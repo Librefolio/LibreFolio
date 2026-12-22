@@ -45,14 +45,16 @@ but those ``inspect`` and a dry run already print for a zip (``test_backup_cli.p
     ``decrypt`` of the envelope it wrote with ``--password-file``, each exit 0: the password is on no stream of any of
     the four processes and in no file of the data directory, where no clear archive is left. ``create --encrypt`` in a
     process without a terminal, the password waiting on its standard input: exit 1, ``password_required``, no backup.
-(j) Security review, a hard kill: ``inspect`` of an envelope decrypts into ``<data dir>/backups/.decrypt-<random>/``,
-    which a killed ``inspect`` leaves behind with a clear archive inside. When ``inspect`` of an envelope makes its own
-    folder, it first removes every ``backups/.decrypt-*`` FOLDER last modified more than an hour (3600 s) ago — one
+(j) Security review, a hard kill: ``inspect`` of an envelope decrypts into ``<work>/jobs/inspect-<random>/``, in the
+    work folder outside the data directory (CLD-3b), which a killed ``inspect`` leaves behind with a clear archive
+    inside. When ``inspect`` of an envelope makes its own folder, it first removes every ``inspect-*`` FOLDER there
+    last modified more than an hour (3600 s) ago — one
     left while checking (``archive.zip``), one while decrypting (``archive.zip.part``), two hours old — and nothing
     else. A younger one, just made or 50 minutes old, stays: another ``inspect`` may be using it. An entry that is not
     a plain folder is neither followed nor removed, however old: a link to a folder outside the data directory (the
-    link, its folder and the folder's file two hours old), a file named ``.decrypt-file``. A job folder of
-    ``backups/.jobs/`` and the earlier backups beside it (a ``.zip``, an ``.lfbk``), two hours old, stay too. Each
+    link, its folder and the folder's file two hours old), a file named ``inspect-file``, another job's work folder
+    (``backup-<id>``). A job folder of ``backups/.jobs/`` and the earlier backups (a ``.zip``, an ``.lfbk``), two hours
+    old, stay too. Each
     entry kept as it was, to its mode and modification time; ``inspect`` exits 0 as before, its own folder removed.
     Lot B4b moves that rule into the backend (``leftovers.py``); the command line keeps this behaviour, unchanged here.
 (k) Lot B4b, B-24 (red until it lands): ``decrypt`` of an envelope whose archive carries the instance key — its
@@ -148,9 +150,10 @@ from typing import Any, TextIO
 import pytest
 
 from backend.app.config import get_data_dir
+from backend.app.config.work_dir import JOBS_FOLDER, ensure_work_subdir
 from backend.app.services.accounts.password_policy import failed_rules
 from backend.app.services.platform.instance_backup.archive import build_archive, check_archive
-from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, MANIFEST_ENTRY, STATE_FILE, backups_dir, ensure_private_dir
+from backend.app.services.platform.instance_backup.paths import BACKUP_WORK_PREFIX, DATABASE_ENTRY, MANIFEST_ENTRY, STATE_FILE, backups_dir, ensure_private_dir
 from backend.test_scripts.test_utilities import test_backup_cli as cli
 from backend.test_scripts.test_utils import print_section, print_success
 from scripts import backup_cli
@@ -952,14 +955,14 @@ def test_the_script_without_a_terminal_refuses_to_encrypt_without_a_source(tmp_p
 # =============================================================================
 
 
-#: Seconds. ``inspect`` of an envelope first removes the ``backups/.decrypt-*`` folders older than this.
+#: Seconds. ``inspect`` of an envelope first removes the ``<work>/jobs/inspect-*`` folders older than this.
 SWEEP_AGE = 3600
 #: Seconds: two hours. The age of what a killed ``inspect`` left, and of every entry the sweep must leave alone all the same.
 OLD = 2 * 3600
 #: The folders two killed ``inspect`` runs left, and the clear file in each: one was checking, one decrypting.
-STALE = {".decrypt-old": "archive.zip", ".decrypt-killed": "archive.zip.part"}
-#: Younger ``.decrypt-*`` folders and their age in seconds, just made or 50 minutes old: another ``inspect`` may be using them.
-YOUNG = {".decrypt-new": 0, ".decrypt-recent": 50 * 60}
+STALE = {"inspect-old": "archive.zip", "inspect-killed": "archive.zip.part"}
+#: Younger ``inspect-*`` folders and their age in seconds, just made or 50 minutes old: another ``inspect`` may be using them.
+YOUNG = {"inspect-new": 0, "inspect-recent": 50 * 60}
 #: An earlier secure backup, beside the earlier clear one (``cli.NAME``).
 EARLIER_ENVELOPE = Path(cli.NAME).with_suffix(".lfbk").name
 
@@ -1013,14 +1016,17 @@ def differences(expected: dict[str, tuple[Any, ...]], actual: dict[str, tuple[An
 
 
 def test_inspect_of_an_envelope_first_removes_the_decrypt_folders_a_killed_inspect_left_and_nothing_else(tmp_path, monkeypatch, capsys, prompts):
-    """(j) Security review: a hard kill leaves ``backups/.decrypt-<random>/`` behind, a clear archive inside, and nothing
-    swept it. Every case in one ``backups/``, as the sweep finds them: the stale folders that must go prove the sweep
-    ran — without them, «untouched» would also hold for a sweep that never runs, as today."""
+    """(j) Security review: a hard kill leaves ``<work>/jobs/inspect-<random>/`` behind, a clear archive inside. Every
+    case in the work folder's ``jobs/``, as the sweep finds them, and ``backups/`` beside: the stale folders that must go
+    prove the sweep ran — without them, «untouched» would also hold for a sweep that never runs."""
     print_section("dev.py backup inspect, the folders a killed inspect left")
     root = instance(tmp_path, monkeypatch)
     clear = clear_archive(tmp_path / "backup")
     path = sealed(clear, tmp_path / "inputs")
-    backups = ensure_private_dir(backups_dir(root), root)
+    volume = ensure_private_dir(backups_dir(root), root)
+    backups = ensure_work_subdir(root, JOBS_FOLDER)
+    # Another job's work folder, two hours old: never an inspect's
+    folder_holding(backups / f"{BACKUP_WORK_PREFIX}{'b' * 32}", "librefolio-backup-20261015-101500.zip.part", KEPT, OLD)
     # (a) Left by two killed inspects, two hours ago, a clear archive in each. (b) Younger: perhaps in use.
     for name, entry in STALE.items():
         folder_holding(backups / name, entry, clear.read_bytes(), OLD)
@@ -1028,35 +1034,36 @@ def test_inspect_of_an_envelope_first_removes_the_decrypt_folders_a_killed_inspe
         folder_holding(backups / name, "archive.zip", clear.read_bytes(), age)
     # (c) A link to a folder outside the data directory: the link, the folder and its file two hours old.
     target = folder_holding(tmp_path / "outside" / "linked", "kept.txt", KEPT, OLD)
-    link = backups / ".decrypt-link"
+    link = backups / "inspect-link"
     link.symlink_to(target, target_is_directory=True)
     aged(link, OLD)
     # (d) A file named as the folders are, two hours old.
-    (backups / ".decrypt-file").write_bytes(KEPT)
-    aged(backups / ".decrypt-file", OLD)
+    (backups / "inspect-file").write_bytes(KEPT)
+    aged(backups / "inspect-file", OLD)
     # (e) A job's folder, and the earlier backups, a clear one and a secure one: two hours old.
     job = cli.job_archive(root)
     for entry in (job, job.parent, job.parent.parent):
         aged(entry, OLD)
     for name, source in ((cli.NAME, clear), (EARLIER_ENVELOPE, path)):
-        shutil.copyfile(source, backups / name)
-        aged(backups / name, OLD)
+        shutil.copyfile(source, volume / name)
+        aged(volume / name, OLD)
     ages = {name: round(time.time() - (backups / name).lstat().st_mtime) for name in [*STALE, *YOUNG]}
     assert all(ages[name] > SWEEP_AGE for name in STALE) and all(ages[name] < SWEEP_AGE for name in YOUNG), f"precondition: the stale folders older than an hour, the young ones younger (seconds): {ages}"
     assert link.is_symlink() and link.is_dir(), "precondition: .decrypt-link is a link to a folder"
-    before, outside = entries(backups), entries(target.parent)
+    before, outside, on_volume = entries(backups), entries(target.parent), entries(volume)
     flags, typed = given("file", tmp_path / "inputs")
     with stdin_holding(monkeypatch, typed):
         ran = run(capsys, "inspect", str(path), *flags)
     assert ran.code == 0 and VERIFIED_LINE in ran.out, f"inspect of the envelope exits 0, as before: exit {ran.code}: {ran.text[-cli.TAIL:]}"
     changed = differences(without(before, set(STALE)), without(entries(backups), set(STALE)))
     left = sorted(name for name in STALE if os.path.lexists(backups / name))
-    assert left == [], f"the .decrypt-* folders older than an hour are removed, with the clear archive in each: {left} still there (elsewhere in backups/: {changed or 'nothing changed'})"
-    assert changed == {}, f"nothing else in backups/ changes, to its mode and modification time — the younger folders, the link, the file, the job, the earlier backups — and inspect's own folder is gone: {changed}"
+    assert left == [], f"the inspect-* folders older than an hour are removed, with the clear archive in each: {left} still there (elsewhere in the work folder: {changed or 'nothing changed'})"
+    assert changed == {}, f"nothing else in the work folder changes, to its mode and modification time — the younger folders, the link, the file, another job's folder — and inspect's own folder is gone: {changed}"
+    assert entries(volume) == on_volume, f"backups/ is untouched — the job, the earlier backups: {differences(on_volume, entries(volume))}"
     assert entries(target.parent) == outside, f"the folder the link points to, outside the data directory, and its file are untouched: {differences(outside, entries(target.parent))}"
     assert prompts == [], f"a source was given: nothing is asked: {prompts}"
     not_shown(ran, PASSWORD)
-    print_success("stale .decrypt-* folders removed; the young ones, the link and its folder, the file, the job and the earlier backups untouched")
+    print_success("stale inspect-* folders removed; the young ones, the link and its folder, the file, another job's folder, backups/ untouched")
 
 
 # =============================================================================

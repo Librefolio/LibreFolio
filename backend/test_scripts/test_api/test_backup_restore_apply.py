@@ -194,7 +194,7 @@ from backend.app.db.session import get_session_generator
 from backend.app.logging_config import get_logger
 from backend.app.services.platform.instance_backup import restore_jobs
 from backend.app.services.platform.instance_backup import staging as staging_service
-from backend.app.services.platform.instance_backup.paths import check_state_path, restore_dir, stage_dir
+from backend.app.services.platform.instance_backup.paths import check_state_path, restore_dir, stage_data_dir, stage_dir
 from backend.app.services.platform.instance_backup.staging import STAGE_LIFETIME, StagingReport, read_report
 from backend.test_scripts.test_api import test_backup_restore as api
 from backend.test_scripts.test_services import test_backup_staging as cases
@@ -215,7 +215,7 @@ B3_ADMIN = SimpleNamespace(id=7, username="b3-admin", is_superuser=True)
 #: Every field of ``RestoreStatus`` (``extra="forbid"``): an answer has these and no other.
 #: Lot B5-1 (o) keeps ``RestoreStatus`` as it was: what became of the owner's account is told by ``dev.py backup pending``
 #: on the server only (workstream H's panel status is built from this model, closed, so a field here would reach it).
-STATUS_FIELDS = {"state", "stage_id", "confirmed_at", "confirmed_by", "backup_created_at", "backup_app_version", "action", "finished_at", "reason", "waiting", "upload_limit_mb"}
+STATUS_FIELDS = {"state", "stage_id", "confirmed_at", "confirmed_by", "backup_created_at", "backup_app_version", "action", "finished_at", "reason", "waiting", "safety_backup_restored", "upload_limit_mb"}
 ACTIVE = ["pending", "applying", "applied", "rolling_back"]
 TERMINAL = ["committed", "rolled_back"]
 #: The state ``GET /status`` answers for each phase on disk.
@@ -242,7 +242,7 @@ A_TICKET = re.compile(r"[A-Za-z0-9_-]{43}")
 RESTART_FIELDS = STATUS_FIELDS | {"outcome_ticket"}
 TICKET_FIELDS = {"format", "sha256", "stage_id", "issued_at", "expires_at"}
 #: The outcome, and nothing more: no name, no date, no version, no path.
-OUTCOME_FIELDS = {"state", "reason", "waiting"}
+OUTCOME_FIELDS = {"state", "reason", "waiting", "safety_backup_restored"}
 OUTCOME_STATES = {"pending", "in_progress", "committed", "rolled_back"}
 ROLLBACK_REASONS = ["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing"]
 #: The one answer to every ticket that does not open the outcome, whatever the reason.
@@ -669,14 +669,14 @@ async def no_such_check(s: Setting) -> str:
 
 async def copy_database_gone(s: Setting) -> str:
     stage_id = await checked(s.archive)
-    (stage_dir(s.root, stage_id) / "data" / "sqlite" / "app.db").unlink()
+    (stage_data_dir(s.root, stage_id) / "sqlite" / "app.db").unlink()
     return stage_id
 
 
 async def copy_folder_a_link(s: Setting) -> str:
     """A folder of the copy replaced by a link: the copy is not one a restore may move into place."""
     stage_id = await checked(s.archive)
-    folder = stage_dir(s.root, stage_id) / "data" / "custom-uploads"
+    folder = stage_data_dir(s.root, stage_id) / "custom-uploads"
     elsewhere = s.tmp_path / "elsewhere-uploads"
     folder.rename(elsewhere)
     folder.symlink_to(elsewhere, target_is_directory=True)
@@ -1008,7 +1008,7 @@ async def test_without_a_restore_the_status_is_none_and_nothing_is_created(insta
     print_section("GET /backup/restore/status")
     response = await restore_status()
     assert response.status_code == 200, api.shown(response)
-    assert response.json() == {**dict.fromkeys(STATUS_FIELDS), "state": "none", "upload_limit_mb": 0}, f"none, the upload limit of a self-hosted instance (0), every other field null: {response.json()}"
+    assert response.json() == {**dict.fromkeys(STATUS_FIELDS), "state": "none", "safety_backup_restored": False, "upload_limit_mb": 0}, f"none, the upload limit of a self-hosted instance (0), every other field null: {response.json()}"
     assert not restore_dir(instance.root).exists(), "a status read creates nothing, not even .restore"
     print_success("none, nothing created")
 
@@ -1032,7 +1032,7 @@ async def test_the_status_of_each_phase_is_what_its_state_records(instance, phas
 
 #: Why a start left a restore pending (contract §2; §10: another server process serves the data directory; §11, P7: the
 #: hosting provider blocked the instance).
-WAIT_REASONS = ["backup_running", "other_data_directory", "server_running", "instance_blocked"]
+WAIT_REASONS = ["backup_running", "other_data_directory", "server_running", "instance_blocked", "no_space"]
 
 
 @pytest.mark.asyncio
@@ -1514,7 +1514,7 @@ def test_openapi_documents_the_four_routes_their_answers_and_codes():
     drop = document["paths"][api.STAGE_ITEM]["delete"]["responses"].get("409", {}).get("description", "")
     assert "restore_pending" in drop, f"the drop of a check documents restore_pending: {drop!r}"
     schema = document["components"]["schemas"]["RestoreStatus"]
-    assert set(schema["properties"]) == STATUS_FIELDS, f"RestoreStatus has its 11 fields, upload_limit_mb included, confirmed_via (L3-2) kept off the answer since CF-7b: {sorted(schema['properties'])}"
+    assert set(schema["properties"]) == STATUS_FIELDS, f"RestoreStatus has its 12 fields, upload_limit_mb included, confirmed_via (L3-2) kept off the answer since CF-7b: {sorted(schema['properties'])}"
     waiting = schema["properties"]["waiting"]
     reasons = {value for option in waiting.get("anyOf", [waiting]) for value in option.get("enum", [])}
     assert reasons == set(WAIT_REASONS), f"RestoreStatus.waiting lists exactly the four reasons, instance_blocked included (§11): {waiting}"
@@ -1636,7 +1636,7 @@ async def test_a_second_restart_replaces_the_ticket_of_the_first(instance):
     assert (record["sha256"], record["stage_id"]) == (hash_of(second), api.UNKNOWN_ID), f"the file is the second ticket's: {record}"
     old, new = await get_outcome(first), await get_outcome(second)
     assert (old.status_code, old.json()) == (404, NOT_FOUND), f"the first ticket opens nothing: {api.shown(old)}"
-    assert (new.status_code, new.json()) == (200, {"state": "pending", "reason": None, "waiting": None}), f"the second does: {api.shown(new)}"
+    assert (new.status_code, new.json()) == (200, {"state": "pending", "reason": None, "waiting": None, "safety_backup_restored": False}), f"the second does: {api.shown(new)}"
     print_success("the second ticket replaces the first")
 
 
@@ -1666,7 +1666,7 @@ async def test_the_outcome_needs_no_session_and_reads_its_ticket_from_the_header
     assert barrier.status_code == 401, f"barrier: nobody is signed in to this app: {api.shown(barrier)}"
     response = await get_outcome(ticket)
     assert response.status_code == 200, f"no session, the ticket in its header: 200: {api.shown(response)}"
-    assert response.json() == {"state": "pending", "reason": None, "waiting": None}, f"the outcome, and nothing more: {response.json()}"
+    assert response.json() == {"state": "pending", "reason": None, "waiting": None, "safety_backup_restored": False}, f"the outcome, and nothing more: {response.json()}"
     assert no_store(response), f"Cache-Control: no-store: {response.headers.get('cache-control')!r}"
     in_the_query = await get_outcome(params={"ticket": ticket})
     assert (in_the_query.status_code, in_the_query.json()) == (404, NOT_FOUND), f"in the query: ignored: {api.shown(in_the_query)}"
@@ -1829,7 +1829,7 @@ async def test_the_outcome_of_each_phase_is_its_state_its_reason_and_why_it_wait
     record = json.loads(state_path(root).read_text(encoding="utf-8"))
     response = await get_outcome(issued(root))
     assert response.status_code == 200, f"{phase}: 200: {api.shown(response)}"
-    assert response.json() == {"state": STATE_OF[phase], "reason": record.get("reason"), "waiting": record.get("waiting")}, f"{phase}: {response.json()}"
+    assert response.json() == {"state": STATE_OF[phase], "reason": record.get("reason"), "waiting": record.get("waiting"), "safety_backup_restored": bool(record.get("safety_backup_restored"))}, f"{phase}: {response.json()}"
     assert no_store(response), f"{phase}: no-store"
     print_success(f"{phase} → {response.json()['state']}")
 
@@ -1842,7 +1842,7 @@ async def test_the_outcome_of_a_restore_a_start_left_waiting_says_why(instance, 
     ticket = await restart_requested(root)
     left_waiting(root, waiting)
     response = await get_outcome(ticket)
-    assert (response.status_code, response.json()) == (200, {"state": "pending", "reason": None, "waiting": waiting}), f"pending, {waiting}: {api.shown(response)}"
+    assert (response.status_code, response.json()) == (200, {"state": "pending", "reason": None, "waiting": waiting, "safety_backup_restored": False}), f"pending, {waiting}: {api.shown(response)}"
     print_success(f"pending, {waiting}")
 
 
@@ -1860,7 +1860,7 @@ async def test_a_final_outcome_is_answered_the_same_until_its_ticket_expires(ins
     record = json.loads(state_path(root).read_text(encoding="utf-8"))
     before = ticket_path(root).read_bytes()
     answers = [await get_outcome(ticket) for _ in range(3)]
-    expected = {"state": phase, "reason": record.get("reason"), "waiting": None}
+    expected = {"state": phase, "reason": record.get("reason"), "waiting": None, "safety_backup_restored": False}
     assert [(answer.status_code, answer.json()) for answer in answers] == [(200, expected)] * 3, f"{phase}: the outcome at every read, not once: {[api.shown(answer) for answer in answers]}"
     assert all(same_answer(answer, answers[0]) for answer in answers[1:]), f"{phase}: the very same answer each time: {[answer.headers.multi_items() for answer in answers]}"
     assert ticket_path(root).read_bytes() == before, f"{phase}: the ticket's file as it was: a read does not use it up"
@@ -1957,7 +1957,7 @@ async def test_on_a_blocked_instance_the_outcome_answers_its_ticket_without_a_se
     assert instance_blocked() is True, "precondition: the instance is blocked"
     response = await get_outcome(ticket, app=blocked_app())
     assert response.status_code == 200, f"blocked: the outcome still answers its ticket: {api.shown(response)} (401: the route is not in ALLOWED_WHEN_BLOCKED yet, workstream H's line)"
-    assert response.json() == {"state": "pending", "reason": None, "waiting": "instance_blocked"}, f"pending, waiting for the unblock: {response.json()}"
+    assert response.json() == {"state": "pending", "reason": None, "waiting": "instance_blocked", "safety_backup_restored": False}, f"pending, waiting for the unblock: {response.json()}"
     assert no_store(response), "no-store"
     print_success("blocked: 200 pending, instance_blocked")
 
@@ -2043,8 +2043,8 @@ def test_openapi_documents_the_outcome_its_header_its_404_and_the_ticket_of_the_
     assert parameters == [("header", TICKET_HEADER.lower(), False)], f"one parameter, the ticket's header, not required; none in the query: {parameters}"
     schemas = document["components"]["schemas"]
     outcome = schemas.get("RestoreOutcome", {}).get("properties", {})
-    assert set(outcome) == OUTCOME_FIELDS, f"RestoreOutcome: state, reason, waiting, nothing else: {sorted(outcome)}"
-    allowed = {name: values_of(outcome[name], schemas) for name in sorted(OUTCOME_FIELDS)}
+    assert set(outcome) == OUTCOME_FIELDS, f"RestoreOutcome: state, reason, waiting, safety_backup_restored, nothing else: {sorted(outcome)}"
+    allowed = {name: values_of(outcome[name], schemas) for name in sorted(OUTCOME_FIELDS - {"safety_backup_restored"})}
     assert allowed == {"reason": {*ROLLBACK_REASONS, None}, "state": OUTCOME_STATES, "waiting": {*WAIT_REASONS, None}}, f"the values of each field: {allowed}"
     accepted = schemas.get("RestoreRestartAccepted", {})
     assert set(accepted.get("properties", {})) == RESTART_FIELDS and "outcome_ticket" in accepted.get("required", []), f"RestoreRestartAccepted: the status and the ticket, required: {accepted}"
@@ -2265,7 +2265,7 @@ async def test_the_outcome_of_a_restore_whose_state_cannot_be_read_is_the_one_40
     assert ticket_path(root).read_bytes() == kept, f"{unreadable.way}: the ticket as it was"
     unreadable.cure()
     again = await get_outcome(ticket)
-    assert answer_of(again) == (200, {"state": "pending", "reason": None, "waiting": None}), f"{unreadable.way}: readable again, the same ticket opens the outcome: {api.shown(again)}"
+    assert answer_of(again) == (200, {"state": "pending", "reason": None, "waiting": None, "safety_backup_restored": False}), f"{unreadable.way}: readable again, the same ticket opens the outcome: {api.shown(again)}"
     print_success(f"{unreadable.way}: the one 404, the ticket kept; readable again, pending")
 
 

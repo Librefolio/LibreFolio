@@ -74,3 +74,4 @@ start again.
 | A `JWT_SECRET_FILE` or a `LIBREFOLIO_INSTANCE_KEY_FILE` that cannot give its secret | The file the variable points to ([Secrets in Files](../configuration_secrets/secrets.md#secret-files)) |
 | An instance key of your own shorter than 32 characters | `.env`, `LIBREFOLIO_INSTANCE_KEY` |
 | A `LIBREFOLIO_LOGIN_LIMIT` other than `on` or `off` | `.env` ([Failed Sign-ins](../configuration_accounts/login_limit.md#login-limit)) |
+| A work or cache folder that is a link, belongs to another user, can be read by others, lies inside the data directory or is not an absolute path | `.env`, `LIBREFOLIO_WORK_DIR` or `LIBREFOLIO_CACHE_DIR` ([Server, data and logs](../configuration/server.md#librefolio-work-dir)) |

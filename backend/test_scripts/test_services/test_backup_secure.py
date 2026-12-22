@@ -32,8 +32,8 @@ Under test, in ``backend/app/services/platform/instance_backup/``: ``jobs.py`` (
     generated key's text (a BOM and the trailing line break dropped), ``None`` for a configured key, for no key and for
     an unusable one; nothing ever created or changed.
 (d) §5 The check of an envelope, ``stage_archive(..., key=unlock(envelope, password))``: ``decrypting`` first, over the
-    envelope's bytes, into ``.restore/stage/<id>/archive.zip`` (0600), then B2's check of that zip, which is gone at the
-    end: the report is the clear zip's, but ``encrypted``. Without a key: ``password_required``; a byte changed in its
+    envelope's bytes, into ``archive.zip`` (0600) of the check's work folder (``<work>/jobs/check-<id>``, CLD-3b; it was
+    ``.restore/stage/<id>/`` before), then B2's check of that zip, which is gone with its folder at the end: the report is the clear zip's, but ``encrypted``. Without a key: ``password_required``; a byte changed in its
     second chunk: ``envelope_damaged``, while decrypting. Nothing of the stage left, the lock free, no path said.
 (e) §5, revised 23:25, the key entry, read into memory, never unpacked: accepted wherever the manifest announces it with
     its SHA-256, in a decrypted envelope as in the plain zip ``dev.py backup decrypt`` writes out of one (refusing it
@@ -165,18 +165,21 @@ from backend.app.services.platform.instance_backup.jobs import BackupJob, archiv
 from backend.app.services.platform.instance_backup.paths import (
     DATABASE_ENTRY,
     MANIFEST_ENTRY,
-    STAGE_DATA_FOLDER,
     STAGE_LOCK_FILE,
     STAGE_REPORT_FILE,
     STATE_FILE,
+    backup_work_dir,
+    check_work_dir,
     checks_dir,
     ensure_private_dir,
+    ensure_uploads_dir,
     jobs_dir,
     restore_dir,
+    stage_data_dir,
     stage_dir,
     stages_dir,
     upload_path,
-    uploads_dir,
+    work_jobs_dir,
 )
 from backend.app.services.platform.instance_backup.snapshot import file_digest
 from backend.app.services.platform.instance_backup.staging import StagingBusyError, StagingReport, new_stage_id, read_report, stage_archive
@@ -413,7 +416,7 @@ def readable_with(rows: dict[tuple, tuple[bytes, str]], subkey: bytes) -> dict[t
 
 def copy_database(root: Path, report: StagingReport) -> Path:
     """The database of a check's copy."""
-    return stage_dir(root, report.stage_id) / STAGE_DATA_FOLDER / DATABASE_ENTRY
+    return stage_data_dir(root, report.stage_id) / DATABASE_ENTRY
 
 
 def files_holding(root: Path, needle: bytes) -> list[str]:
@@ -437,9 +440,10 @@ def assert_rekeyed_to(own: bytes, root: Path, report: StagingReport, source: Sec
     assert (set(rows), key_ids) == (set(source.values), [key_id_of(own)]), f"every secret kept, under this instance's key id: {key_ids}"
     assert readable_with(rows, own) == source.values, "every secret decrypts with this instance's subkey to its value"
     stage = stage_dir(root, report.stage_id)
-    assert sorted(os.listdir(stage)) == [STAGE_DATA_FOLDER, STAGE_REPORT_FILE], f"the copy and its report, nothing else: {sorted(os.listdir(stage))}"
-    assert not (stage / STAGE_DATA_FOLDER / "secrets").exists(), "the archive's key is never unpacked"
-    assert files_holding(stage, source.key.encode("utf-8")) == [], "the archive's key is in no file of the stage"
+    copy = stage_data_dir(root, report.stage_id)
+    assert sorted(os.listdir(stage)) == [STAGE_REPORT_FILE], f"the report, nothing else: {sorted(os.listdir(stage))}"
+    assert not (copy / "secrets").exists(), "the archive's key is never unpacked"
+    assert files_holding(stage, source.key.encode("utf-8")) == [] and files_holding(copy, source.key.encode("utf-8")) == [], "the archive's key is in no file of the stage or of the copy"
 
 
 # -----------------------------------------------------------------------------
@@ -629,13 +633,14 @@ def replace_encryption(monkeypatch: pytest.MonkeyPatch, env: ModuleType, replace
 
 
 def no_room_once_a_zip_is_built(monkeypatch: pytest.MonkeyPatch, data: Path) -> list[Path]:
-    """``shutil.disk_usage`` answering no free byte once a backup's zip is built in ``data`` (the build's own check, before
-    it, sees the real disk); the paths it was asked about then."""
+    """``shutil.disk_usage`` answering no free byte once a backup's zip is built for ``data``, in its work folder (CLD-3b;
+    the build's own check, before it, sees the real disk); the paths it was asked about then."""
     real = shutil.disk_usage
     asked: list[Path] = []
 
     def disk_usage(path: str | os.PathLike[str]) -> Any:
-        if not any(jobs_dir(data).rglob("*.zip")):
+        work = work_jobs_dir(data)
+        if not (work.is_dir() and any(work.rglob("*.zip"))):
             return real(path)
         asked.append(Path(path))
         return SimpleNamespace(total=1 << 40, used=1 << 40, free=0)
@@ -650,17 +655,21 @@ def no_room_once_a_zip_is_built(monkeypatch: pytest.MonkeyPatch, data: Path) -> 
 
 
 class StageWatch(cases.Progress):
-    """A check's ``progress`` that also notes the files of its stage, with their modes, when the check of the zip begins."""
+    """A check's ``progress`` that also notes, with their modes, the files of its stage and of its work folder
+    (``<work>/jobs/check-<stage id>``, CLD-3b) when the check of the zip begins."""
 
     def __init__(self, root: Path, stage_id: str) -> None:
         super().__init__()
         self.stage = stage_dir(root, stage_id)
+        self.work = check_work_dir(root, stage_id)
         self.at_checking: dict[str, int] | None = None
+        self.work_at_checking: dict[str, int] | None = None
 
     def __call__(self, phase: str, done: int, total: int) -> None:
         super().__call__(phase, done, total)
         if phase == "checking" and self.at_checking is None:
             self.at_checking = {path.name: cases.mode(path) for path in self.stage.iterdir() if path.is_file()}
+            self.work_at_checking = {path.name: cases.mode(path) for path in self.work.iterdir() if path.is_file()} if self.work.is_dir() else {}
 
 
 def fake_threads(monkeypatch: pytest.MonkeyPatch) -> api.Threads:
@@ -673,7 +682,7 @@ def fake_threads(monkeypatch: pytest.MonkeyPatch) -> api.Threads:
 def uploaded(root: Path, archive: Path) -> str:
     """``archive`` where an upload is received, ``.restore/upload/<id>`` (0600): its id."""
     upload_id = new_stage_id()
-    ensure_private_dir(uploads_dir(root), root)
+    ensure_uploads_dir(root)
     target = upload_path(root, upload_id)
     shutil.copyfile(archive, target)
     target.chmod(0o600)
@@ -797,10 +806,12 @@ def test_an_encryption_that_fails_ends_the_job_failed_with_only_its_state_left(t
         job, folder = run_backup(origin="cli", data_dir=data, password=PASSWORD)
     assert len(stopped.calls) == 1, f"barrier: the backup reached encrypt_file through a name this test replaced: {stopped.calls}, the job {job}"
     source, target, with_the_password = stopped.calls[0]
-    expected_target = folder / (Path(archive_name(job.created_at)).stem + ".lfbk")
-    assert (source.parent, source.suffix, target, with_the_password) == (folder, ".zip", expected_target, True), f"the job's zip is encrypted with the password into its .lfbk: {source} → {target}"
+    work = backup_work_dir(data, job.job_id)
+    expected_target = work / (Path(archive_name(job.created_at)).stem + ".lfbk")
+    assert (source.parent, source.suffix, target, with_the_password) == (work, ".zip", expected_target, True), f"the job's zip is encrypted with the password into its .lfbk, in its work folder: {source} → {target}"
     assert (job.status, job.error_code, job.phase, job.file_name) == ("failed", error_code, None, None), f"the job failed, {error_code}: {job}"
     assert os.listdir(folder) == [STATE_FILE], f"the job's folder keeps its state only: {sorted(os.listdir(folder))}"
+    assert not work.exists(), "the work folder is removed: no zip, no envelope, no partial"
     assert not jobs._run_lock_held(data), "the lock is free once the run returned"
     assert PASSWORD not in (folder / STATE_FILE).read_text(encoding="utf-8"), "the password is not in state.json"
     assert any(event.get("job_id") == job.job_id for event in events), f"barrier: the backup's log reaches the capture: {[event.get('event') for event in events]}"
@@ -818,6 +829,7 @@ def test_without_room_for_the_envelope_the_job_fails_backup_no_space_with_only_i
     assert asked, f"barrier: the free space was asked (shutil.disk_usage) once the zip was built: the job {job}"
     assert (job.status, job.error_code, job.file_name) == ("failed", "backup_no_space", None), f"no room for the envelope: {job}"
     assert os.listdir(folder) == [STATE_FILE], f"the job's folder keeps its state only: {sorted(os.listdir(folder))}"
+    assert not backup_work_dir(data, job.job_id).exists(), "the work folder is removed, the zip with it"
     assert not jobs._run_lock_held(data), "the lock is free once the run returned"
     print_success(f"backup_no_space, asked about {sorted({path.name for path in asked})}")
 
@@ -960,8 +972,9 @@ def test_exportable_instance_key_is_the_generated_key_alone_and_creates_nothing(
 
 
 def test_a_secure_archive_is_checked_as_its_clear_zip_after_decrypting_it(instance, tmp_path, databases, monkeypatch):
-    """(d) §5 ``stage_archive(..., key=)``: ``decrypting`` first, over the envelope's bytes, into the stage's
-    ``archive.zip`` (0600); then the clear zip's check, phase for phase. The report is the clear zip's (tables, rows,
+    """(d) §5 ``stage_archive(..., key=)``: ``decrypting`` first, over the envelope's bytes, into ``archive.zip`` (0600)
+    of the check's work folder (``<work>/jobs/check-<stage id>``, CLD-3b: never in the stage, on the data directory),
+    removed with that folder at the end; then the clear zip's check, phase for phase. The report is the clear zip's (tables, rows,
     action, migrations, totals, administrators: everything but the check's own id and dates), ``encrypted`` true. The
     stage holds the copy and its report only, read back equal; no ``secrets/`` in the copy."""
     print_section("The check of a secure archive")
@@ -983,10 +996,12 @@ def test_a_secure_archive_is_checked_as_its_clear_zip_after_decrypting_it(instan
     size = path.stat().st_size
     decrypting = [(done, total) for phase, done, total in progress.events if phase == "decrypting"]
     assert decrypting[-1] == (size, size) and all(done <= total for done, total in decrypting), f"decrypting counts the envelope's {size} bytes: {decrypting[:2]} … {decrypting[-1:]}"
-    assert (progress.at_checking or {}).get("archive.zip") == 0o600, f"the envelope is decrypted into the stage's archive.zip, 0600: {progress.at_checking}"
+    assert progress.work_at_checking == {"archive.zip": 0o600}, f"the envelope is decrypted into archive.zip of the check's work folder, 0600: {progress.work_at_checking}"
+    assert "archive.zip" not in (progress.at_checking or {}), f"never into the stage, on the data directory: {progress.at_checking}"
+    assert not progress.work.exists(), f"the check's work folder is gone, the decrypted zip with it: {progress.work}"
     stage = stage_dir(root, stage_id)
-    assert sorted(os.listdir(stage)) == [STAGE_DATA_FOLDER, STAGE_REPORT_FILE], f"the decrypted zip is gone once unpacked: {sorted(os.listdir(stage))}"
-    assert not (stage / STAGE_DATA_FOLDER / "secrets").exists(), "no secrets/ in the copy"
+    assert sorted(os.listdir(stage)) == [STAGE_REPORT_FILE], f"the stage holds the report, the copy is in the work folder: {sorted(os.listdir(stage))}"
+    assert not (stage_data_dir(root, stage_id) / "secrets").exists(), "no secrets/ in the copy"
     assert read_report(root, stage_id) == from_envelope, "report.json reads back as returned"
     print_success(f"{progress.phases}: the zip's report, encrypted")
 
@@ -1022,6 +1037,9 @@ def test_a_secure_archive_damaged_in_its_second_chunk_is_refused_envelope_damage
     error, progress = cases.refused(damaged, instance, key=key)
     assert error.code == "envelope_damaged", f"envelope_damaged, not {error.code}: {error}"
     assert progress.phases == ["decrypting"], f"refused while decrypting, before the zip is checked: {progress.phases}"
+    work = work_jobs_dir(instance.root)
+    left = sorted(entry.name for entry in work.iterdir() if entry.name.startswith("check-")) if work.is_dir() else []
+    assert left == [], f"the part already decrypted is gone with the check's work folder: {left}"
     print_success(f"envelope_damaged: {error}")
 
 
@@ -1067,7 +1085,7 @@ def test_a_secure_archive_repacked_unchanged_is_checked_as_a_zip_and_as_an_envel
     root = checked_on(monkeypatch, instance)
     report = stage_archive(archive, root, **key_for(env, archive, encrypted))
     assert (report.restorable, report.instance_key_included, b4_report(report)["encrypted"]) == (True, True, encrypted), f"checked, the key included: {report.blockers}, {report.instance_key_included}"
-    assert not (stage_dir(root, report.stage_id) / STAGE_DATA_FOLDER / "secrets").exists(), "the key entry is never unpacked"
+    assert not (stage_data_dir(root, report.stage_id) / "secrets").exists(), "the key entry is never unpacked"
     print_success(f"{'an envelope' if encrypted else 'a plain zip'} repacked unchanged: checked")
 
 
@@ -1884,13 +1902,14 @@ def test_while_sealing_the_clear_zip_is_already_gone(tmp_path, databases, monkey
 
     def progress(phase: str, done: int, total: int) -> None:
         if phase == "sealing" and not seen:
-            seen.append(sorted(path.name for folder in (data / "backups" / ".jobs").iterdir() if folder.is_dir() for path in folder.iterdir()))
+            seen.append(sorted(path.name for root in (jobs_dir(data), work_jobs_dir(data)) for folder in root.iterdir() if folder.is_dir() for path in folder.iterdir()))
 
     job, _ = sealed_backup(data, (recipient,), progress=progress)
     assert (job.status, job.error_code) == ("done", None), f"the sealed backup is done: {job}"
     assert seen, "precondition: the progress reported the sealing phase"
     clear = [name for name in seen[0] if name.endswith(".zip")]
-    assert clear == [], f"when the seal starts, no clear zip is left in the job's folder: {seen[0]}"
+    assert any(name.endswith(".lfbk") for name in seen[0]), f"barrier: the envelope the seal reads is seen: {seen[0]}"
+    assert clear == [], f"when the seal starts, no clear zip is left in the job's folders (on the volume, in the work folder): {seen[0]}"
     print_success(f"at the seal: {seen[0]}")
 
 
@@ -1905,9 +1924,12 @@ def test_a_sealed_backup_started_in_the_background_ends_as_a_tar(tmp_path, datab
     assert (first.status, first.file_name) == ("running", None), f"the first state of a run: {first}"
     job = jobs_cases.wait_until_finished(first.job_id, data)
     folder = jobs._locate(data, job.job_id)
+    work = backup_work_dir(data, job.job_id)
     assert (job.status, job.error_code, l3_2_field(job, "sealed")) == ("done", None, True), f"the run ends done, sealed: {job}"
-    assert job.file_name == sealed_name(job) and sorted(os.listdir(folder)) == sorted([STATE_FILE, job.file_name]), f"the state and the tar, nothing else: {sorted(os.listdir(folder))}"
-    opened = open_seal(env, read_tar(folder / job.file_name), identity, tmp_path / "opened")
+    assert os.listdir(folder) == [STATE_FILE], f"a panel's backup is not kept: the state alone on the volume: {sorted(os.listdir(folder))}"
+    assert job.file_name == sealed_name(job) and os.listdir(work) == [job.file_name], f"the tar alone in the work folder (CLD-3b), nothing else: {sorted(os.listdir(work))}"
+    assert jobs.job_archive(job.job_id, data_dir=data)[0] == work / job.file_name, "and the job serves it from there"
+    opened = open_seal(env, read_tar(work / job.file_name), identity, tmp_path / "opened")
     assert check_archive(opened.archive.zip).ok, "the tar holds an archive that checks ok"
     assert opened.password not in (folder / STATE_FILE).read_text(encoding="utf-8"), "the password is not in state.json"
     print_success(f"{job.file_name}, in the background")
@@ -1967,7 +1989,8 @@ def test_a_pyrage_failure_while_sealing_ends_the_job_failed_with_only_its_state_
     assert failing.calls >= 1, f"barrier: the backup reached pyrage.encrypt through a name this test replaced: the job {job}"
     assert (job.status, job.error_code, job.phase, job.file_name) == ("failed", "backup_failed", None, None), f"the job failed, backup_failed: {job}"
     assert os.listdir(folder) == [STATE_FILE], f"the job's folder keeps its state only: {sorted(os.listdir(folder))}"
-    left = sorted(path.name for path in jobs_dir(data).rglob("*") if path.suffix in (".tar", ".lfbk", ".zip", ".part"))
-    assert left == [], f"no archive nor partial left anywhere in the jobs folder: {left}"
+    left = sorted(path.name for root in (jobs_dir(data), work_jobs_dir(data)) if root.is_dir() for path in root.rglob("*") if path.suffix in (".tar", ".lfbk", ".zip", ".part"))
+    assert left == [], f"no archive nor partial left anywhere in the jobs folder nor in the work folder: {left}"
+    assert not backup_work_dir(data, job.job_id).exists(), "the job's work folder is removed"
     assert not jobs._run_lock_held(data), "the lock is free once the run returned"
     print_success("EncryptError → backup_failed, the state alone")

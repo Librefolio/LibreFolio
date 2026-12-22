@@ -61,6 +61,7 @@ import asyncio
 import gc
 import importlib
 import inspect
+import stat
 import threading
 import time
 import warnings
@@ -886,6 +887,55 @@ def test_a_step_reaches_its_function_through_the_module_when_it_runs(tuple_name:
     assert calls == [((), {})], f"the step did not call app_lifespan.{function_name} as it is when the step runs"
     assert result is sentinel
     print_success("✓ the replaced function was called")
+
+
+def test_the_work_folder_steps_of_cld_3b_stand_where_their_folders_are_needed() -> None:
+    """CLD-3b: ``sqlite-tmp`` before ``pending-restore`` (SQLite reads ``SQLITE_TMPDIR`` once, when the first database
+    opens, and the restore opens one); ``work-folders`` right after it and before ``pending-restore``: a folder that
+    breaks the rules stops the start before a pending restore is applied, never between it and ``restore-commit``,
+    which a stopped start would roll back."""
+    print_section("STARTUP_STEPS: sqlite-tmp and work-folders (CLD-3b)")
+    assert_in_relative_order(app_lifespan.STARTUP_STEPS, ("sqlite-tmp", "pending-restore"), "STARTUP_STEPS")
+    assert_in_relative_order(app_lifespan.STARTUP_STEPS, ("sqlite-tmp", "work-folders", "pending-restore", "restore-commit"), "STARTUP_STEPS")
+    print_success("✓ sqlite-tmp → work-folders → pending-restore → restore-commit")
+
+
+@pytest.mark.asyncio
+async def test_the_work_folders_step_checks_both_folders_then_sweeps_and_removes_the_legacy_fonts(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """CLD-3b ``work-folders``: the work and cache folders of the data directory checked and created (0700), then
+    ``sweep_work_folder`` and ``remove_legacy_cache`` called with the data directory, read through the module when the step
+    runs; a work folder that breaks the rules (a relative ``LIBREFOLIO_WORK_DIR``) stops the start, ``WorkDirError``,
+    before the sweep."""
+    from backend.app.config.work_dir import WorkDirError, cache_dir, work_dir  # noqa: PLC0415
+
+    print_section("STARTUP_STEPS work-folders (CLD-3b)")
+    data = tmp_path / "data"
+    data.mkdir(mode=0o700)
+    monkeypatch.setenv("LIBREFOLIO_TEST_MODE", "1")
+    monkeypatch.setenv("LIBREFOLIO_TEST_DATA_DIR", str(data))
+    monkeypatch.setenv("LIBREFOLIO_WORK_DIR", str(tmp_path / "work-base"))
+    monkeypatch.setenv("LIBREFOLIO_CACHE_DIR", str(tmp_path / "cache-base"))
+    called: list[tuple[str, Path]] = []
+    monkeypatch.setattr(app_lifespan, "sweep_work_folder", lambda folder: called.append(("sweep_work_folder", folder)) or 0)
+    monkeypatch.setattr(app_lifespan, "remove_legacy_cache", lambda folder: called.append(("remove_legacy_cache", folder)) or 0)
+    step = _step(app_lifespan.STARTUP_STEPS, "work-folders")
+
+    result = step.run()
+    if inspect.isawaitable(result):
+        await result
+
+    resolved = data.resolve()
+    assert called == [("sweep_work_folder", resolved), ("remove_legacy_cache", resolved)], f"the sweep, then the legacy fonts, of the data directory: {called}"
+    for folder in (work_dir(resolved), cache_dir(resolved)):
+        assert folder.is_dir() and stat.S_IMODE(folder.stat().st_mode) == 0o700, f"{folder} created, 0700"
+    called.clear()
+    monkeypatch.setenv("LIBREFOLIO_WORK_DIR", "relative/work")
+    with pytest.raises(WorkDirError):
+        result = step.run()
+        if inspect.isawaitable(result):
+            await result
+    assert called == [], f"a work folder that breaks the rules stops the step before the sweep: {called}"
+    print_success("✓ both folders checked, sweep and legacy fonts called; WorkDirError stops the start")
 
 
 def test_the_plugin_secrets_check_runs_after_the_global_settings_and_before_the_scheduler() -> None:

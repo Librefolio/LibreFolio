@@ -147,7 +147,9 @@
         "raise": "Espacio insuficiente: así LibreFolio superaría su espacio total. Sube el espacio total a al menos {required} en Configuración › Administración › Configuración Global, o elimina archivos o copias de seguridad.",
         "locked": "Espacio insuficiente: así LibreFolio superaría su espacio total. Pide a quien aloja esta instancia que suba el límite a al menos {required}, o elimina archivos o copias de seguridad.",
         "disk": "El disco también necesita al menos {missing} más libres.",
-        "member": "Espacio insuficiente: así LibreFolio superaría su espacio total. Libera al menos {free} eliminando archivos o informes, o pide a un administrador que suba el límite."
+        "member": "Espacio insuficiente: así LibreFolio superaría su espacio total. Libera al menos {free} eliminando archivos o informes, o pide a un administrador que suba el límite.",
+        "diskFull": "Espacio insuficiente en el disco: LibreFolio siempre mantiene allí una reserva libre. Libera al menos {missing}, eliminando archivos o copias de seguridad, u otros archivos del disco.",
+        "diskFullMember": "Espacio insuficiente en el disco: LibreFolio siempre mantiene allí una reserva libre. Libera al menos {missing} eliminando archivos o informes, o pide ayuda a un administrador."
       },
       "openSettings": "Abrir la configuración",
       "marker": "Límite {limit}"

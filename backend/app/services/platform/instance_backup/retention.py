@@ -6,7 +6,8 @@ the newest first; it is where the Backup tab and the Files page get their table.
 
 The clean-up has two rules, both optional (0 switches a rule off): a total size (``backup_cleanup_max_mb``: when the
 kept archives weigh more, the oldest go until they fit) and an age (``backup_cleanup_max_days``: the older ones go).
-**The latest backup is never removed**, whatever the rules say, so an instance always keeps one. It runs after every
+**The latest backup is never removed**, whatever the rules say, so an instance always keeps one; nor is the safety backup
+of a restore not finished yet (``apply.protected_backup``), its way back. It runs after every
 backup, at every start, and at most once an hour in the scheduler's run (``scheduler.py``); a self-hosted instance
 starts with both rules off, a managed one with 250 MB and 30 days (``config/backup.py``).
 
@@ -20,7 +21,7 @@ from __future__ import annotations
 import re
 import shutil
 import stat
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -150,6 +151,62 @@ def _whole_number(effective: str | None, row: object | None) -> int:
     return int(text) if re.fullmatch(r"\d{1,9}", text) else 0
 
 
+#: The origin of a restore's safety backup (``replace.SAFETY_ORIGIN``, CLD-3c).
+_SAFETY_ORIGIN = "pre-restore"
+
+
+def _protected(data_dir: Path) -> Callable[[KeptBackup], bool]:
+    """Which kept backups the clean-up never removes: the safety backup of a restore not finished yet, or every safety
+    backup when the state of the restore cannot be read or there is none (``apply.protected_backup``)."""
+    from backend.app.services.platform.instance_backup.apply import EVERY_SAFETY_BACKUP, protected_backup  # noqa: PLC0415 — apply reads this package
+
+    protected = protected_backup(data_dir)
+    if protected == EVERY_SAFETY_BACKUP:
+        return lambda item: item.job.origin == _SAFETY_ORIGIN
+    return lambda item: item.folder.name == protected
+
+
+def remove_stray_safety_backups(data_dir: Path) -> tuple[str, ...]:
+    """Remove the safety backups the last restore made and no longer needs (CLD-3c): one a start made and was killed
+    before it wrote the journal that names it, the retry then settled; or the one it did not get to remove. Only once
+    the state says a restore was settled (``committed`` or ``rolled_back``): a pending restore may be making its safety
+    backup in another process, before its journal names it; and without any state (none, or an unreadable one set aside
+    by ``--recover previous``) a safety backup may be the only copy of the data of before, so it stays as a kept backup.
+    Only those made since that restore was confirmed: an older one belongs to an earlier restore, and may be the only
+    copy of the data of before it (the archive restored after ``--recover previous``), so it stays as a kept backup.
+    None when the state of the restore cannot be read; the ids removed. Never raises."""
+    from backend.app.services.platform.instance_backup.apply import ACTIVE, RestoreStateUnreadableError, read_restore  # noqa: PLC0415 — apply reads this package
+
+    try:
+        try:
+            state = read_restore(data_dir)
+        except RestoreStateUnreadableError:
+            return ()
+        if state is None or state.status in ACTIVE:
+            return ()
+        return remove_safety_backups_since(data_dir, state.confirmed_at)
+    except Exception as exc:  # noqa: BLE001 — isolation boundary: a clean-up never stops a start
+        logger.error("The clean-up of the stray safety backups failed", exc_info=exc)
+    return ()
+
+
+def remove_safety_backups_since(data_dir: Path, since: datetime, *, keep: str | None = None) -> tuple[str, ...]:
+    """Remove the kept safety backups made at ``since`` or later, but the folder ``keep``: those of one restore, confirmed
+    at ``since``. The ids removed; a folder that cannot be removed is logged and stays."""
+    removed: list[str] = []
+    for item in list_kept(data_dir):
+        if item.job.origin != _SAFETY_ORIGIN or item.job.created_at < since or item.folder.name == keep:
+            continue
+        try:
+            shutil.rmtree(item.folder)
+        except OSError as exc:
+            logger.warning("A safety backup no restore needs could not be removed", job_id=item.job.job_id, exc_info=exc)
+            continue
+        removed.append(item.job.job_id)
+        logger.info("Safety backup no restore needs removed", job_id=item.job.job_id, size_bytes=item.size)
+    return tuple(removed)
+
+
 def apply_cleanup(data_dir: Path, policy: CleanupPolicy | None = None, *, now: datetime | None = None) -> tuple[str, ...]:
     """Remove the kept backups ``policy`` (default: the rules in the database) takes at ``now``; the ids removed. Never
     raises: a folder that cannot be removed is logged and the others still go."""
@@ -158,7 +215,9 @@ def apply_cleanup(data_dir: Path, policy: CleanupPolicy | None = None, *, now: d
         policy = policy if policy is not None else read_policy()
         if policy.max_mb <= 0 and policy.max_days <= 0:
             return ()
-        for item, reason in plan_cleanup(list_kept(data_dir), policy, now or datetime.now(UTC)):
+        protected = _protected(data_dir)
+        kept = [item for item in list_kept(data_dir) if not protected(item)]
+        for item, reason in plan_cleanup(kept, policy, now or datetime.now(UTC)):
             try:
                 shutil.rmtree(item.folder)
             except OSError as exc:

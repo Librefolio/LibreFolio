@@ -163,7 +163,7 @@ def read_outcome(ticket: str | None, state: "RestoreState | Callable[[], Restore
     if state is None or state.stage_id != record.stage_id:
         return None
     phase = "in_progress" if state.status in _IN_PROGRESS else state.status
-    return RestoreOutcome(state=phase, reason=state.reason, waiting=state.waiting)
+    return RestoreOutcome(state=phase, reason=state.reason, waiting=state.waiting, safety_backup_restored=state.safety_backup_restored)
 
 
 def drop_ticket(*, data_dir: Path | None = None) -> None:

@@ -21,7 +21,8 @@ Under test: ``backend/app/services/platform/instance_backup/jobs.py``.
     full disk or quota after the space check: ``ENOSPC``, ``EDQUOT`` or SQLite's ``SQLITE_FULL``, as the failure or
     as one of its causes (a ``PartialEntryError`` caused by ``ENOSPC``, the database copy finding the disk full, the
     archive's own writes failing); a file that fails while it is being archived for any other reason (a read error)
-    is ``backup_failed``. The partial archive such a build leaves is removed: it was there when the cleanup ran.
+    is ``backup_failed``. The partial archive such a build leaves is removed: it was in the job's work folder
+    (``<work>/jobs/backup-<id>``, CLD-3b) when the run ended, and the whole work folder is gone after it.
 (e) ``remove_expired_jobs`` removes what ended more than ``JOB_RETENTION`` (1 h) ago from ``backups/.jobs/``: finished
     jobs (a failed one, or a ``done`` one of a run that was not kept), dead runs, job folders whose state cannot be read
     (by the folder's date). It keeps the rest, a running job whose lock is held included, never follows a link and never
@@ -100,17 +101,26 @@ Under test: ``backend/app/services/platform/instance_backup/jobs.py``.
     name's ending (the first 8 digits of the id) and the ``job_id`` of the state; a kept job never expires, and
     ``remove_expired_jobs``, ``end_interrupted_jobs`` and the next start leave it alone. A move that happens between the
     search and the read is not a 404: the read is tried once more. A run that fails, or ends ``done`` with ``keep=False``
-    (the command line with ``--output``), stays in ``.jobs/`` and expires after an hour. A ``rename`` that fails is logged
+    (the command line with ``--output``), stays in ``.jobs/`` and expires after an hour; since CLD-3b the archive of a
+    ``keep=False`` run stays in its work folder, which ``run_backup`` answers and which expires with it. A ``rename`` that fails is logged
     and leaves the job in ``.jobs/``, valid. After each backup that ended ``done`` the clean-up of the kept backups runs
     (``retention.apply_cleanup``); an error there changes nothing in the backup's outcome.
 (n) A10 (T-10): a run that ends ``done`` records what its archive holds once restored, from the manifest's sizes
     (``content_bytes``, and the database, the uploads and the broker reports apart); a state written before reads none.
 (o) Lot 90 B2, a hosting panel's backup is temporary (the four criteria of librefolio-cloud): ``start_backup`` of an
-    origin of ``TEMPORARY_ORIGINS`` (``panel``) does not keep it: it ends done in ``.jobs/<id>/``, never in a kept folder
-    nor in ``list_kept``, so the owner's clean-up neither counts it nor keeps it as the latest; its id reads, serves and
-    deletes it; it counts in ``backups_bytes`` until ``remove_expired_jobs`` removes it, a second past ``JOB_RETENTION``
-    after its end (a minute short of it, it stays); its id then answers not found. Every other origin is still kept. A
-    folder that vanishes while the sweep looks at it is skipped.
+    origin of ``TEMPORARY_ORIGINS`` (``panel``) does not keep it: it ends done with its state in ``.jobs/<id>/`` and,
+    since CLD-3b, its archive in the work folder (never on the volume), never in a kept folder nor in ``list_kept``, so
+    the owner's clean-up neither counts it nor keeps it as the latest; its id reads, serves and deletes it (work folder
+    included); ``remove_expired_jobs`` removes state and work folder a second past ``JOB_RETENTION`` after its end (a
+    minute short of it, both stay); its id then answers not found. Every other origin is still kept. A folder that
+    vanishes while the sweep looks at it is skipped.
+(p) CLD-3b, the work folder: a run builds in ``<work>/jobs/backup-<id>``, outside the data directory, and removes it at
+    its end (done and kept, failed, interrupted, deleted, expired). A kept archive is moved into the job's folder with
+    ``move_durably``: across disks (``os.rename`` refused with ``EXDEV`` for the work folder, another ``st_dev`` there,
+    in this process only) it is copied whole, ``0600``, no ``.part`` left; the copy is refused first, the job failed
+    ``backup_no_space``, when the volume's free space is one byte short of the archive's size plus
+    ``disk_reserve_bytes`` (exactly that much passes); a volume that fills up during the copy (``ENOSPC``) is
+    ``backup_no_space`` too, nothing partial left.
 
 Pure: every data directory is in ``tmp_path`` and every call is given its ``data_dir``; ``jobs.get_data_dir`` is
 replaced by a guard that fails the test, so the lane's data directory is never reached (the cases of the routes' views,
@@ -133,6 +143,7 @@ import importlib
 import io
 import json
 import os
+import shutil
 import sqlite3
 import stat
 import threading
@@ -169,8 +180,9 @@ from backend.app.services.platform.instance_backup.jobs import (
     run_backup,
     start_backup,
 )
-from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, STAGE_LOCK_FILE, STATE_FILE, backups_dir, ensure_private_dir, is_job_id, job_dir, jobs_dir, lock_path, stages_dir
+from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, STAGE_LOCK_FILE, STATE_FILE, backup_work_dir, backups_dir, ensure_backup_work_dir, ensure_private_dir, is_job_id, job_dir, jobs_dir, lock_path, stages_dir, work_jobs_dir
 from backend.app.services.platform.instance_backup.snapshot import file_digest
+from backend.app.services.platform.storage_limit import disk_reserve_bytes
 from backend.app.utils.runtime.version import get_git_version
 from backend.test_scripts.test_services import test_backup_retention as retention_cases
 from backend.test_scripts.test_utils import print_section, print_success
@@ -375,6 +387,9 @@ class BrokenBuild:
     def __init__(self, real_build):
         self.real_build = real_build
         self.calls = 0
+        #: The folder the first build was given, and what it held when that build failed.
+        self.work: Path | None = None
+        self.left: list[str] = []
 
     def __call__(self, data_dir, work_dir, target, **kwargs):
         self.calls += 1
@@ -384,6 +399,7 @@ class BrokenBuild:
         target.with_name(target.name + ".part").write_bytes(b"PK half an archive")
         (work_dir / "scratch").mkdir()
         (work_dir / "scratch" / "piece").write_bytes(b"piece")
+        self.work, self.left = work_dir, sorted(os.listdir(work_dir))
         raise RuntimeError("the disk went away")
 
 
@@ -429,16 +445,29 @@ def watch_releases(data_dir: Path, monkeypatch) -> list[Release]:
 
 
 def watch_cleanup(monkeypatch) -> list[list[str]]:
-    """What a run's folder held each time the run started removing its work files: proof of what was removed."""
+    """What a run's work folder (CLD-3b, ``<work>/jobs/backup-<id>``) held each time the run came to its end, before its
+    work files were removed: proof of what was removed. ``[]`` for a run whose work folder was already gone."""
     seen: list[list[str]] = []
-    real_remove = jobs._remove_work_files
+    real_end_run = jobs._end_run
 
-    def remove_work_files(folder: Path, keep: str | None) -> None:
-        seen.append(sorted(os.listdir(folder)))
-        real_remove(folder, keep)
+    def end_run(data_dir: Path, folder: Path, work: Path, *args, **kwargs) -> None:
+        seen.append(sorted(os.listdir(work)) if work.is_dir() else [])
+        real_end_run(data_dir, folder, work, *args, **kwargs)
 
-    monkeypatch.setattr(jobs, "_remove_work_files", remove_work_files)
+    monkeypatch.setattr(jobs, "_end_run", end_run)
     return seen
+
+
+def work_folder(data_dir: Path, job_id: str) -> Path:
+    """Where a job builds its archive (CLD-3b): ``<work>/jobs/backup-<id>``, outside the data directory."""
+    folder = backup_work_dir(data_dir, job_id)
+    assert not folder.resolve().is_relative_to(data_dir.resolve()), f"precondition: the work folder is outside the data directory: {folder}"
+    return folder
+
+
+def files_under(root: Path, *suffixes: str) -> list[str]:
+    """Every file under ``root`` whose name ends with one of ``suffixes``, relative and sorted."""
+    return sorted(path.relative_to(root).as_posix() for path in root.rglob("*") if path.name.endswith(suffixes))
 
 
 #: ``EDQUOT`` (quota exceeded) where the platform has it.
@@ -761,7 +790,9 @@ def test_a_failed_build_ends_the_job_failed_with_its_work_files_removed_and_the_
     job = wait_until_finished(start_backup(data_dir=data_dir).job_id, data_dir)
     assert (job.status, job.error_code, job.phase, job.file_name) == ("failed", "backup_failed", None, None), f"a failed build ends the job failed/backup_failed: {job}"
     assert job.finished_at is not None, "a failed job is dated"
-    assert os.listdir(job_dir(data_dir, job.job_id)) == [STATE_FILE], f"the work files (copy, partial archive, folders) are removed: {os.listdir(job_dir(data_dir, job.job_id))}"
+    assert broken.work is not None and broken.left == ["app.db", archive_name(job.created_at) + ".part", "scratch"], f"barrier: the build wrote its work files in the work folder: {broken.left}"
+    assert not broken.work.exists(), f"the work folder (copy, partial archive, folders) is removed: {broken.work}"
+    assert os.listdir(job_dir(data_dir, job.job_id)) == [STATE_FILE], f"only the state is on the data directory: {os.listdir(job_dir(data_dir, job.job_id))}"
     assert not jobs._run_lock_held(data_dir), "the lock is released after a failure"
     following = wait_until_finished(start_backup(data_dir=data_dir).job_id, data_dir)
     assert (following.status, broken.calls) == ("done", 2), f"the next start runs a real build to done: {following.status}, {broken.calls} builds"
@@ -773,6 +804,7 @@ def test_without_enough_space_the_job_fails_with_backup_no_space(data_dir, monke
     job = wait_until_finished(start_backup(data_dir=data_dir).job_id, data_dir)
     assert (job.status, job.error_code, job.file_name) == ("failed", "backup_no_space", None), f"no space: failed/backup_no_space, no archive: {job}"
     assert os.listdir(job_dir(data_dir, job.job_id)) == [STATE_FILE], "nothing but the state in the job folder"
+    assert not work_folder(data_dir, job.job_id).exists(), "and the work folder is removed"
     assert not jobs._run_lock_held(data_dir), "the lock is released"
     print_success("failed/backup_no_space")
 
@@ -825,7 +857,8 @@ def test_a_file_that_fails_while_archived_ends_the_job_by_its_cause(data_dir, mo
     cleanup = watch_cleanup(monkeypatch)
     job, folder = run_backup(data_dir=data_dir)
     assert (job.status, job.error_code, job.file_name) == ("failed", error_code, None), f"{errno.errorcode[cause]} behind the failure: failed/{error_code}, no archive: {job}"
-    assert cleanup == [sorted([STATE_FILE, archive_name(job.created_at) + ".part"])], f"the partial archive was in the job folder when the cleanup ran: {cleanup}"
+    assert cleanup == [[archive_name(job.created_at) + ".part"]], f"the partial archive was in the work folder when the run ended: {cleanup}"
+    assert not work_folder(data_dir, job.job_id).exists(), "the work folder is removed, the partial archive with it"
     assert os.listdir(folder) == [STATE_FILE], f"and only the state is left: {os.listdir(folder)}"
     assert not jobs._run_lock_held(data_dir), "the lock is released"
     print_success(f"{errno.errorcode[cause]} → {error_code}, partial archive removed")
@@ -839,8 +872,9 @@ def test_a_file_that_fails_while_it_is_read_ends_the_job_failed_and_its_partial_
     cleanup = watch_cleanup(monkeypatch)
     job, folder = run_backup(data_dir=data_dir)
     assert (job.status, job.error_code, job.file_name, job.skipped) == ("failed", "backup_failed", None, ()), f"a file failing half-way stops the backup, it is not left out: {job}"
-    assert cleanup == [sorted([STATE_FILE, archive_name(job.created_at) + ".part"])], f"the build had written part of the archive when it stopped: {cleanup}"
-    assert os.listdir(folder) == [STATE_FILE], f"the partial archive is removed: {os.listdir(folder)}"
+    assert len(cleanup) == 1 and archive_name(job.created_at) + ".part" in cleanup[0], f"the build had written part of the archive in the work folder when it stopped: {cleanup}"
+    assert not work_folder(data_dir, job.job_id).exists(), "the partial archive is removed with the work folder"
+    assert os.listdir(folder) == [STATE_FILE], f"only the state is left: {os.listdir(folder)}"
     print_success("read error half-way → backup_failed, partial archive removed")
 
 
@@ -851,8 +885,9 @@ def test_a_disk_that_fills_up_while_the_archive_is_written_ends_the_job_with_bac
     cleanup = watch_cleanup(monkeypatch)
     job, folder = run_backup(data_dir=data_dir)
     assert (job.status, job.error_code, job.file_name) == ("failed", "backup_no_space", None), f"a disk full during the build is backup_no_space: {job}"
-    assert len(cleanup) == 1 and archive_name(job.created_at) + ".part" in cleanup[0], f"the build had started the archive when the disk was full: {cleanup}"
-    assert os.listdir(folder) == [STATE_FILE], f"the partial archive and the database copy are removed: {os.listdir(folder)}"
+    assert len(cleanup) == 1 and archive_name(job.created_at) + ".part" in cleanup[0], f"the build had started the archive in the work folder when the disk was full: {cleanup}"
+    assert not work_folder(data_dir, job.job_id).exists(), "the partial archive and the database copy are removed with the work folder"
+    assert os.listdir(folder) == [STATE_FILE], f"only the state is left: {os.listdir(folder)}"
     assert not jobs._run_lock_held(data_dir), "the lock is released"
     print_success("disk full while writing → backup_no_space")
 
@@ -2429,17 +2464,37 @@ def test_a_failed_backup_stays_in_jobs_and_expires_after_an_hour(data_dir, monke
     assert job_folders(data_dir) == [], "an hour and a minute on, it is gone"
 
 
-def test_a_backup_run_without_keeping_stays_in_jobs_is_served_for_an_hour_and_expires(data_dir, monkeypatch):
-    """(m) ``run_backup(keep=False)`` (the command line with ``--output``): done, in ``.jobs/<id>``, no kept folder, the
-    folder answered is the job's."""
+def test_a_finished_backup_not_kept_whose_archive_a_restart_swept_answers_not_found_and_can_be_deleted(data_dir):
+    """(m) CLD-3b: the start empties the work folder of every backup not running (``sweep_work_folder``), so the archive
+    of a finished backup that was not kept (a hosting panel's, ``--output``) is gone after a restart while its state
+    still says done. The job reads done, its archive is ``BackupJobNotFoundError`` (the route's 404
+    ``backup_job_not_found``), never a traceback, and the job can be deleted."""
+    from backend.app.services.platform.instance_backup.leftovers import sweep_work_folder  # noqa: PLC0415
+
     job, folder = run_backup(data_dir=data_dir, keep=False)
-    assert job.status == "done" and folder == job_dir(data_dir, job.job_id), f"the folder answered is the job's folder: {folder}"
-    assert (folder / job.file_name).is_file() and kept_folders(data_dir) == [], "the archive is in .jobs/ and nothing is kept"
+    assert job.status == "done" and (folder / job.file_name).is_file(), "precondition: the archive in the work folder"
+    assert sweep_work_folder(data_dir) >= 1 and not folder.exists(), "the start's sweep removes the finished job's work folder"
+    assert jobs.get_job(job.job_id, data_dir=data_dir).status == "done", "the state on the volume still reads done"
+    expect_not_found(job_archive, job.job_id, data_dir)
+    jobs.delete_job(job.job_id, data_dir=data_dir)
+    assert not job_dir(data_dir, job.job_id).exists(), "the job is deleted"
+    print_success("archive swept at start → not found, job deletable")
+
+
+def test_a_backup_run_without_keeping_stays_in_jobs_is_served_for_an_hour_and_expires(data_dir, monkeypatch):
+    """(m) ``run_backup(keep=False)`` (the command line with ``--output``): done, its state in ``.jobs/<id>``, its archive
+    left in the work folder (CLD-3b), which is the folder answered; no kept folder. Served for an hour, then the read
+    removes both."""
+    job, folder = run_backup(data_dir=data_dir, keep=False)
+    work = work_folder(data_dir, job.job_id)
+    assert job.status == "done" and folder == work, f"the folder answered is the job's work folder: {folder}"
+    assert sorted(os.listdir(work)) == [job.file_name], f"the archive alone stays in the work folder: {sorted(os.listdir(work))}"
+    assert os.listdir(job_dir(data_dir, job.job_id)) == [STATE_FILE] and kept_folders(data_dir) == [], "the state alone is in .jobs/ and nothing is kept"
     monkeypatch.setattr(jobs, "_now", lambda: job.finished_at + JOB_RETENTION - timedelta(minutes=1))
-    assert job_archive(job.job_id, data_dir=data_dir) == (folder / job.file_name, job.file_name), "59 minutes on, the archive is served"
+    assert job_archive(job.job_id, data_dir=data_dir) == (work / job.file_name, job.file_name), "59 minutes on, the archive is served from the work folder"
     monkeypatch.setattr(jobs, "_now", lambda: job.finished_at + JOB_RETENTION + timedelta(minutes=1))
     expect_not_found(job_archive, job.job_id, data_dir)
-    assert not folder.exists(), "an hour and a minute on, the folder is gone"
+    assert not job_dir(data_dir, job.job_id).exists() and not work.exists(), "an hour and a minute on, the state and the work folder are gone"
 
 
 def refuse_the_move_into_backups(monkeypatch, data_dir: Path) -> list[str]:
@@ -2589,23 +2644,26 @@ def test_the_cleanup_after_a_backup_removes_the_kept_backups_the_policy_names_an
 
 
 def test_a_panel_backup_started_in_the_background_stays_a_job_of_jobs_and_is_never_kept(data_dir):
-    """(o) Criterion 2 of the cloud: ``start_backup(origin="panel")`` ends done in ``backups/.jobs/<id>/``, its state and
-    archive there, never a kept folder, never in ``list_kept``; the job id finds it (state, archive) and deletes it."""
+    """(o) Criterion 2 of the cloud: ``start_backup(origin="panel")`` ends done, its state in ``backups/.jobs/<id>/`` and
+    its archive in the work folder (CLD-3b), never a kept folder, never in ``list_kept``; the job id finds it (state,
+    archive) and deletes it, work folder and all."""
     first = start_backup(origin="panel", data_dir=data_dir)
     job = wait_until_finished(first.job_id, data_dir)
     assert job.status == "done", f"the panel's backup ends done: {job}"
     folder = job_dir(data_dir, job.job_id)
-    assert sorted(os.listdir(folder)) == sorted([STATE_FILE, job.file_name]), f"the state and the archive stay in .jobs/<id>: {sorted(os.listdir(folder))}"
+    work = work_folder(data_dir, job.job_id)
+    assert os.listdir(folder) == [STATE_FILE], f"the state alone stays in .jobs/<id>: {sorted(os.listdir(folder))}"
+    assert os.listdir(work) == [job.file_name], f"the archive alone stays in the work folder: {sorted(os.listdir(work))}"
     assert kept_folders(data_dir) == [], f"no kept folder: {kept_folders(data_dir)}"
     assert [item.job.job_id for item in retention_cases.retention_module().list_kept(data_dir)] == [], "never among the owner's kept backups"
     assert get_job(job.job_id, data_dir=data_dir) == job, "its id still reads it"
     path, name = job_archive(job.job_id, data_dir=data_dir)
-    assert path == folder / job.file_name and name == job.file_name, f"and serves its archive: {path}"
+    assert path == work / job.file_name and name == job.file_name, f"and serves its archive from the work folder: {path}"
     delete_job(job.job_id, data_dir=data_dir)
-    assert not folder.exists(), "the panel's DELETE removes it, archive and all"
+    assert not folder.exists() and not work.exists(), "the panel's DELETE removes it: state, work folder and archive"
     with pytest.raises(BackupJobNotFoundError):
         get_job(job.job_id, data_dir=data_dir)
-    print_success("panel: done in .jobs/<id>, not kept, read, served, deleted")
+    print_success("panel: state in .jobs/<id>, archive in the work folder, not kept, read, served, deleted")
 
 
 @pytest.mark.parametrize("origin", ["ui", "cli"])
@@ -2618,25 +2676,25 @@ def test_a_backup_of_any_other_origin_started_in_the_background_is_still_kept(da
     assert not job_dir(data_dir, job.job_id).exists(), f"{origin}: nothing left in .jobs/"
 
 
-def test_a_panel_job_counts_in_the_space_used_until_its_hour_then_any_sweep_removes_it(data_dir):
-    """(o) Criteria 1 and 3 of the cloud: until it is removed the job counts in ``backups_bytes`` (``.jobs/`` included);
-    a minute short of ``JOB_RETENTION`` after its end the sweep keeps it, a second past it the sweep removes it, and its
-    id then answers not found, its deletion too (the panel's ``DELETE`` 404 ``backup_job_not_found``)."""
-    from backend.app.services.platform.storage_usage import measure_storage  # noqa: PLC0415 — the space bar's own measure
-
+def test_a_panel_job_leaves_only_its_state_on_the_volume_and_any_sweep_removes_its_archive_past_its_hour(data_dir):
+    """(o) Criteria 1 and 3 of the cloud, since CLD-3b: the panel's archive never reaches the volume. The data directory
+    holds the job's state only, the archive is in the work folder; a minute short of ``JOB_RETENTION`` after its end the
+    sweep keeps both, a second past it the sweep removes both, and the id then answers not found, its deletion too (the
+    panel's ``DELETE`` 404 ``backup_job_not_found``)."""
     first = start_backup(origin="panel", data_dir=data_dir)
     job = wait_until_finished(first.job_id, data_dir)
     folder = job_dir(data_dir, job.job_id)
-    with_job = measure_storage(data_dir, limit_mb=0).backups_bytes
-    assert with_job >= job.file_size, f"the panel's archive counts in the backups' space: {with_job} < {job.file_size}"
-    assert remove_expired_jobs(data_dir, now=job.finished_at + JOB_RETENTION - timedelta(minutes=1)) == 0 and folder.is_dir(), "within its hour it stays"
+    work = work_folder(data_dir, job.job_id)
+    assert files_under(data_dir, ".zip", ".part") == [], f"no archive anywhere on the data directory: {files_under(data_dir, '.zip', '.part')}"
+    assert os.listdir(folder) == [STATE_FILE], f"the volume holds the job's state only: {os.listdir(folder)}"
+    assert (work / job.file_name).stat().st_size == job.file_size, "the archive is whole, in the work folder"
+    assert remove_expired_jobs(data_dir, now=job.finished_at + JOB_RETENTION - timedelta(minutes=1)) == 0 and folder.is_dir() and work.is_dir(), "within its hour both stay"
     assert remove_expired_jobs(data_dir, now=job.finished_at + JOB_RETENTION + timedelta(seconds=1)) == 1, "past its hour the sweep removes it"
-    assert not folder.exists(), "archive and state gone"
-    assert with_job - measure_storage(data_dir, limit_mb=0).backups_bytes >= job.file_size, "and the space it took is free again"
+    assert not folder.exists() and not work.exists(), "state and archive gone, the work folder with it"
     for read in (get_job, delete_job):
         with pytest.raises(BackupJobNotFoundError):
             read(job.job_id, data_dir=data_dir)
-    print_success(f"counted ({job.file_size} B) for JOB_RETENTION, then removed by the sweep")
+    print_success(f"state on the volume, archive ({job.file_size} B) in the work folder for JOB_RETENTION, then both removed by the sweep")
 
 
 def test_a_folder_removed_while_the_sweep_looks_at_it_is_skipped(data_dir, monkeypatch):
@@ -2672,3 +2730,180 @@ def test_the_owners_cleanup_never_sees_a_panel_backup(data_dir):
     assert kept_folders(data_dir) == [kept_folder(data_dir, latest).name], f"the owner's latest is kept: {kept_folders(data_dir)}"
     assert job_dir(data_dir, panel.job_id).is_dir(), "and the panel's job is untouched, left to its own expiry"
     print_success("owner's latest kept, older removed, panel's job untouched")
+
+
+# =============================================================================
+# (p) CLD-3b: the work folder outside the data directory, and a kept archive moved across disks
+# =============================================================================
+
+
+@dataclass
+class AcrossDisks:
+    """The work folder on another disk than the data directory, in this process only: ``os.rename`` of anything under
+    the work folder's ``jobs/`` fails with ``EXDEV`` (as it does between two file systems; every other rename, the move
+    of a job folder to its kept folder included, is the real one), and ``Path.stat`` of a path there answers another
+    ``st_dev``. ``refused``: the renames refused, as (source, target)."""
+
+    work_jobs: Path
+    refused: list[tuple[Path, Path]] = field(default_factory=list)
+
+
+@pytest.fixture
+def across_disks(data_dir, monkeypatch) -> AcrossDisks:
+    world = AcrossDisks(work_jobs=work_jobs_dir(data_dir).resolve())
+    real_rename = os.rename
+    real_stat = Path.stat
+
+    def under_work(path) -> bool:
+        return Path(os.fspath(path)).resolve().is_relative_to(world.work_jobs)
+
+    def rename(source, target, *args, **kwargs):
+        if under_work(source):
+            world.refused.append((Path(os.fspath(source)), Path(os.fspath(target))))
+            raise os_error(errno.EXDEV)
+        return real_rename(source, target, *args, **kwargs)
+
+    def stat_on_its_disk(self, *args, **kwargs):
+        info = real_stat(self, *args, **kwargs)
+        if not under_work(self):
+            return info
+        return os.stat_result((info.st_mode, info.st_ino, info.st_dev + 1, info.st_nlink, info.st_uid, info.st_gid, info.st_size, int(info.st_atime), int(info.st_mtime), int(info.st_ctime)))
+
+    monkeypatch.setattr(os, "rename", rename)
+    monkeypatch.setattr(Path, "stat", stat_on_its_disk)
+    return world
+
+
+def volume_free(monkeypatch, data_dir: Path, *, past_the_reserve: int) -> list[int]:
+    """``shutil.disk_usage`` of a job folder on the data directory answering, as free, the size of the archive waiting
+    in its work folder plus the reserve plus ``past_the_reserve`` (negative: short of it); every other path the real
+    disk. The free bytes answered for the job folder, in order."""
+    real = shutil.disk_usage
+    jobs_folder = jobs_dir(data_dir).resolve()
+    answered: list[int] = []
+
+    def disk_usage(path):
+        folder = Path(os.fspath(path)).resolve()
+        if folder.parent != jobs_folder or not is_job_id(folder.name):
+            return real(path)
+        waiting = [entry for entry in backup_work_dir(data_dir, folder.name).iterdir() if entry.suffix == ".zip"]
+        assert len(waiting) == 1, f"precondition: one archive waits in the work folder when the volume is asked: {waiting}"
+        free = waiting[0].stat().st_size + disk_reserve_bytes() + past_the_reserve
+        answered.append(free)
+        return SimpleNamespace(total=1 << 40, used=(1 << 40) - free, free=free)
+
+    monkeypatch.setattr(shutil, "disk_usage", disk_usage)
+    return answered
+
+
+def test_a_backup_builds_in_the_work_folder_outside_the_data_directory_and_removes_it_once_kept(data_dir, monkeypatch):
+    """(p) The build is given the job's work folder, ``<work>/jobs/backup-<id>``, outside the data directory; once the
+    backup is kept, the work folder is gone and the kept folder holds its state and its archive."""
+    given: list[Path] = []
+    real_build = jobs.build_archive
+
+    def build(data_dir, work_dir, target, **kwargs):
+        given.append(work_dir)
+        return real_build(data_dir, work_dir, target, **kwargs)
+
+    monkeypatch.setattr(jobs, "build_archive", build)
+    job, folder = run_backup(data_dir=data_dir)
+    assert job.status == "done" and folder == kept_folder(data_dir, job), f"precondition: kept: {job}, {folder}"
+    assert given == [work_folder(data_dir, job.job_id)], f"the build was given the job's work folder: {given}"
+    assert not given[0].exists(), "the work folder is removed once the backup is kept"
+    assert sorted(os.listdir(folder)) == sorted([STATE_FILE, job.file_name]), f"the kept folder: state and archive: {sorted(os.listdir(folder))}"
+    assert file_digest(folder / job.file_name) == (job.file_size, job.file_sha256), "the archive kept is the one built"
+    print_success("built in the work folder, kept on the volume, work folder removed")
+
+
+def test_a_kept_backup_built_on_another_disk_lands_whole_in_its_kept_folder(data_dir, across_disks):
+    """(p) The archive cannot be renamed across disks: it is copied (``move_durably``), readable by its owner only, whole,
+    into the job's folder, which then becomes the kept folder; no ``.part`` anywhere, the work folder removed."""
+    job, folder = run_backup(data_dir=data_dir)
+    assert (job.status, job.error_code) == ("done", None), f"the backup is done: {job}"
+    assert [(source.name, target.name) for source, target in across_disks.refused] == [(job.file_name, job.file_name)], f"barrier: the rename of the archive across disks was refused, once: {across_disks.refused}"
+    assert folder == kept_folder(data_dir, job), f"the backup is kept: {folder}"
+    archive_path = folder / job.file_name
+    assert sorted(os.listdir(folder)) == sorted([STATE_FILE, job.file_name]), f"state and archive in the kept folder: {sorted(os.listdir(folder))}"
+    assert file_digest(archive_path) == (job.file_size, job.file_sha256), "the copy is whole: its size and SHA-256 are the job's"
+    if POSIX:
+        assert mode(archive_path) == 0o600, f"the copy is readable by its owner only: {oct(mode(archive_path))}"
+    assert check_archive(archive_path).ok, "and it is an archive that checks ok"
+    assert files_under(data_dir, ".part") == [], f"no partial copy on the volume: {files_under(data_dir, '.part')}"
+    assert not work_folder(data_dir, job.job_id).exists(), "the work folder is removed"
+    print_success(f"{job.file_name}: copied across disks, whole, 0600")
+
+
+@pytest.mark.parametrize(("past_the_reserve", "kept"), [pytest.param(-1, False, id="one-byte-short"), pytest.param(0, True, id="exactly-enough")])
+def test_a_kept_backup_moved_across_disks_needs_its_size_and_the_reserve_free_on_the_volume(data_dir, monkeypatch, across_disks, past_the_reserve, kept):
+    """(p) Before the copy across disks the volume must keep ``disk_reserve_bytes`` (64 MiB) free after it: one byte short,
+    the job fails ``backup_no_space`` with nothing on the volume but its state (no ``.part``) and the work folder removed;
+    exactly enough, the backup is kept."""
+    answered = volume_free(monkeypatch, data_dir, past_the_reserve=past_the_reserve)
+    job, folder = run_backup(data_dir=data_dir)
+    assert len(answered) == 1, f"barrier: the free space of the volume was asked once, for the job folder: {answered}"
+    work = work_folder(data_dir, job.job_id)
+    assert files_under(data_dir, ".part") == [], f"no partial copy on the volume: {files_under(data_dir, '.part')}"
+    assert not work.exists(), "the work folder is removed"
+    if kept:
+        assert (job.status, folder) == ("done", kept_folder(data_dir, job)), f"exactly the size and the reserve free: kept: {job}"
+        assert file_digest(folder / job.file_name) == (job.file_size, job.file_sha256), "whole"
+    else:
+        assert (job.status, job.error_code, job.file_name) == ("failed", "backup_no_space", None), f"one byte short of the reserve: backup_no_space: {job}"
+        assert across_disks.refused == [], f"refused before any copy began: {across_disks.refused}"
+        assert os.listdir(job_dir(data_dir, job.job_id)) == [STATE_FILE] and kept_folders(data_dir) == [], f"only the state on the volume, nothing kept: {os.listdir(job_dir(data_dir, job.job_id))}"
+        assert not jobs._run_lock_held(data_dir), "the lock is released"
+    print_success(f"{past_the_reserve:+d} bytes past the reserve: {'kept' if kept else 'backup_no_space'}")
+
+
+def test_a_volume_that_fills_up_during_the_copy_across_disks_ends_the_job_with_backup_no_space(data_dir, monkeypatch, across_disks):
+    """(p) The copy finds the volume full half way (``ENOSPC``): the job fails ``backup_no_space``, the partial copy is
+    removed, only the state is on the volume, and the work folder is removed."""
+    real_copy = shutil.copyfileobj
+    stopped: list[str] = []
+
+    def copy_until_full(source, target, *args, **kwargs):
+        if not Path(getattr(source, "name", "")).resolve().is_relative_to(across_disks.work_jobs):
+            return real_copy(source, target, *args, **kwargs)
+        target.write(source.read(64))
+        target.flush()
+        stopped.append(Path(source.name).name)
+        raise os_error(errno.ENOSPC)
+
+    monkeypatch.setattr(shutil, "copyfileobj", copy_until_full)
+    job, _folder = run_backup(data_dir=data_dir)
+    assert stopped, f"barrier: the copy across disks began: {job}"
+    assert (job.status, job.error_code, job.file_name) == ("failed", "backup_no_space", None), f"a full volume during the copy: backup_no_space: {job}"
+    assert files_under(data_dir, ".part", ".zip") == [], f"no partial copy nor archive on the volume: {files_under(data_dir, '.part', '.zip')}"
+    assert os.listdir(job_dir(data_dir, job.job_id)) == [STATE_FILE] and kept_folders(data_dir) == [], "only the state on the volume"
+    assert not work_folder(data_dir, job.job_id).exists(), "the work folder is removed"
+    print_success("ENOSPC during the copy → backup_no_space, nothing partial left")
+
+
+@pytest.mark.parametrize("read", ["get_job", "end_interrupted_jobs"])
+def test_a_run_that_died_with_its_process_has_its_work_folder_removed(data_dir, read):
+    """(p) A state that says running while nobody holds the lock is ended ``backup_interrupted``: its work folder, with the
+    database copy and the partial archive the dead run left there, is removed; only the state stays."""
+    job = write_job(data_dir, status="running", created=datetime.now(UTC) - timedelta(minutes=5))
+    work = ensure_backup_work_dir(data_dir, job.job_id)
+    (work / "app.db").write_bytes(b"a database copy")
+    (work / (archive_name(job.created_at) + ".part")).write_bytes(b"PK part of an archive")
+    if read == "get_job":
+        ended = get_job(job.job_id, data_dir=data_dir)
+    else:
+        assert end_interrupted_jobs(data_dir) == 1, "the dead run is ended"
+        ended = get_job(job.job_id, data_dir=data_dir)
+    assert (ended.status, ended.error_code) == ("failed", "backup_interrupted"), f"the dead run reads interrupted: {ended}"
+    assert not work.exists(), f"its work folder is removed: {sorted(os.listdir(work)) if work.exists() else None}"
+    assert os.listdir(job_dir(data_dir, job.job_id)) == [STATE_FILE], "only the state stays"
+    print_success(f"{read}: interrupted, work folder removed")
+
+
+def test_deleting_a_finished_job_removes_its_work_folder(data_dir):
+    """(p) ``delete_job`` of a backup not kept (``keep=False``): its state on the volume and its work folder, archive
+    included, both removed."""
+    job, folder = run_backup(data_dir=data_dir, keep=False)
+    assert job.status == "done" and (folder / job.file_name).is_file(), f"precondition: the archive waits in the work folder: {folder}"
+    delete_job(job.job_id, data_dir=data_dir)
+    assert not folder.exists() and not job_dir(data_dir, job.job_id).exists(), "state and work folder removed"
+    expect_not_found(job_archive, job.job_id, data_dir)

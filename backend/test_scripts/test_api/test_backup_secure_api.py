@@ -118,7 +118,7 @@ from backend.app.db.session import get_async_engine
 from backend.app.services.accounts import user_service
 from backend.app.services.platform.instance_backup import paths, restore_jobs
 from backend.app.services.platform.instance_backup.jobs import _RunLock
-from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, MANIFEST_ENTRY, RESTORE_FOLDER, STAGE_DATA_FOLDER, STAGE_REPORT_FILE, STATE_FILE, checks_dir, stage_data_dir, stage_dir, uploads_dir
+from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, MANIFEST_ENTRY, RESTORE_FOLDER, STAGE_REPORT_FILE, STATE_FILE, checks_dir, stage_data_dir, stage_dir, uploads_dir
 from backend.app.services.platform.instance_key import derive_key_from
 from backend.app.services.plugin_settings.crypto import SUBKEY_LENGTH, SUBKEY_PURPOSE, UnreadableSecretError, decrypt_secret, encrypt_secret, key_id_of, secret_aad
 from backend.app.utils.runtime.version import get_git_version
@@ -1169,7 +1169,7 @@ async def test_an_envelope_asks_for_its_password_keeps_its_upload_and_opens_with
     assert datetime.fromisoformat(report["backup_created_at"]) == head_archive.manifest.created_at, f"the backup checked is the one the envelope holds: {report['backup_created_at']}"
     assert (report["action"], report["restorable"]) == ("same", True), f"a backup at the head, restorable: {report['action']}, {report['restorable']}"
     stage_id = state["stage_id"]
-    assert files_in(stage_dir(root, stage_id)) == [STAGE_DATA_FOLDER, STAGE_REPORT_FILE], f"the decrypted zip is removed once unpacked: the copy and its report only: {files_in(stage_dir(root, stage_id))}"
+    assert files_in(stage_dir(root, stage_id)) == [STAGE_REPORT_FILE], f"the decrypted zip is removed once unpacked: the report only: {files_in(stage_dir(root, stage_id))}"
     assert files_in(uploads_dir(root)) == [], f"the upload is consumed by its check: {files_in(uploads_dir(root))}"
     leaked = [shown(answer) for answer in answers if PASSWORD in answer.text or WRONG_PASSWORD in answer.text]
     assert leaked == [], f"no answer holds a password: {leaked}"

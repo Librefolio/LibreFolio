@@ -5,8 +5,10 @@ when a PDF needs it, and asks the instance: the Content-Security-Policy keeps ``
 reaches a third party. These fonts are tens of megabytes each, too heavy for the image: the instance fetches a file once
 from jsDelivr, at the version the lock installed, and keeps it only if its sha256 is the one the list holds
 (``pdf_font_hashes.json``, written by ``frontend/scripts/pdf-font-hashes.mjs`` from the copies in ``node_modules`` and
-kept equal to them by a test). A file is kept in ``DATA_DIR/cache/pdf-fonts/<package>/<file>``: written under a temporary
-name, renamed once complete, never before its hash was checked. Only the files of the list are ever fetched, from one
+kept equal to them by a test). A file is kept in the cache folder, outside the data directory (CLD-3b,
+``config/work_dir.py``): ``<cache>/pdf-fonts/<package>/<file>``, written under a temporary name, renamed once complete,
+never before its hash was checked. ``remove_legacy_cache`` removes, once, the copies an earlier version kept in the data
+directory (``DATA_DIR/cache/pdf-fonts``). Only the files of the list are ever fetched, from one
 fixed host: no name of a request reaches the network.
 
 Everything here is blocking (file and network I/O): the route calls it through ``asyncio.to_thread``.
@@ -15,6 +17,7 @@ Everything here is blocking (file and network I/O): the route calls it through `
 import hashlib
 import json
 import os
+import shutil
 import tempfile
 import threading
 from dataclasses import dataclass
@@ -24,6 +27,7 @@ from pathlib import Path
 import httpx
 
 from backend.app.config import get_data_dir
+from backend.app.config.work_dir import ensure_cache_subdir
 from backend.app.logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -94,9 +98,37 @@ def fetch_font_bytes(url: str, max_bytes: int) -> bytes:
         raise PdfFontUnavailable(f"the font source cannot be reached: {type(exc).__name__}") from exc
 
 
+#: The folder of the fonts inside the cache folder.
+FONT_CACHE_FOLDER = "pdf-fonts"
+#: Where an earlier version kept them, inside the data directory.
+LEGACY_CACHE = Path("cache") / FONT_CACHE_FOLDER
+
+
 def cache_dir() -> Path:
-    """Where the fonts are kept, in the data directory of the moment."""
-    return get_data_dir() / "cache" / "pdf-fonts"
+    """Where the fonts are kept: ``<cache>/pdf-fonts`` of the instance of the moment's data directory, created and checked
+    as the cache folder is (``WorkDirError``)."""
+    return ensure_cache_subdir(get_data_dir(), FONT_CACHE_FOLDER)
+
+
+def remove_legacy_cache(data_dir: Path | None = None) -> int:
+    """Remove the fonts an earlier version kept in the data directory (``cache/pdf-fonts``), and ``cache/`` when it is
+    left empty: the bytes freed, said in one line of the log. Nothing through a link; never raises."""
+    data_dir = data_dir or get_data_dir()
+    legacy = data_dir / LEGACY_CACHE
+    try:
+        # Nothing through a link: neither cache/ nor cache/pdf-fonts may be one
+        if legacy.parent.is_symlink() or legacy.is_symlink() or not legacy.is_dir():
+            return 0
+        freed = sum(entry.lstat().st_size for entry in legacy.rglob("*") if entry.is_file() and not entry.is_symlink())
+        shutil.rmtree(legacy)
+        parent = legacy.parent
+        if not parent.is_symlink() and not any(parent.iterdir()):
+            parent.rmdir()
+    except OSError as exc:
+        logger.warning("The PDF fonts kept in the data directory could not be removed", path=str(legacy), error=type(exc).__name__)
+        return 0
+    logger.info("PDF fonts moved out of the data directory: the old copies removed", freed_bytes=freed)
+    return freed
 
 
 _locks: dict[tuple[str, str], threading.Lock] = {}
@@ -135,7 +167,7 @@ def cached_font(package: str, file: str) -> Path:
         if len(body) != entry.size or hashlib.sha256(body).hexdigest() != entry.sha256:
             logger.warning("A PDF font from the source is not the expected file: thrown away", package=entry.package, file=entry.file, size=len(body))
             raise PdfFontMismatch(f"{entry.package}/{entry.file}")
-        path.parent.mkdir(parents=True, exist_ok=True)
+        path.parent.mkdir(mode=0o700, exist_ok=True)
         descriptor, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{entry.file}.", suffix=".part")
         try:
             with os.fdopen(descriptor, "wb") as handle:

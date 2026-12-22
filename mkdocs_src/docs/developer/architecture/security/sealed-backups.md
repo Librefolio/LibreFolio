@@ -82,8 +82,9 @@ builds the manifest from the archive's own (`app_version`, `alembic_revision`) a
 
 - The job's file is the `.tar`: `file_name`, `file_size` and `file_sha256` describe it.
 - The job records `sealed: true` and `sealed_recipients` (`InstanceBackupJob`); `false` and `[]` otherwise.
-- The zip and the envelope are removed with the other work files at the end of the run. During `sealing` the work
-  folder holds the zip, the envelope and the `.tar`.
+- The clear zip is removed before `_seal()` runs, so during `sealing` the job's
+  [work folder](../database/data_directory.md#work-folder) holds the envelope and the `.tar`, never the three together.
+  The envelope goes with the other work files at the end of the run.
 
 ## 🔑 The Recipients {: #sealed-recipients }
 
