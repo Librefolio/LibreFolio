@@ -279,3 +279,70 @@ def t4_cash_over_target(*, fee_rate: ExactRatio = ZERO, fee_cap: ExactRatio | No
         fee_cap=fee_cap,
         **({"cash_entries": (pac_models.ExactCashEntry(broker_id=BROKER, currency="EUR", minimum=None, maximum=None, weight=R(1, 50)),)} | fields),
     )
+
+
+def with_taxes(
+    base: pac_models.ExactPlannerScenario,
+    *,
+    rules: dict[str, dict],
+    baskets: dict[str, ExactRatio] | None = None,
+    withholding: tuple[str, ...] = (),
+    carried: dict[tuple[str | None, str], ExactRatio] | None = None,
+) -> pac_models.ExactPlannerScenario:
+    """``base`` with its taxes (PN-C2). ``rules`` gives the fields of an Asset's tax (``tax_rate``, ``gain_basket_id``,
+    ``loss_basket_id``, ``foreign_withholding_rate``), ``baskets`` their reference rate, ``withholding`` the Brokers that keep
+    the tax, ``carried`` the losses of earlier years by scope (``None``: the declared income) and basket."""
+    context = base.sell_context
+    return replace(
+        base,
+        sell_context=replace(
+            context,
+            asset_tax=tuple(replace(item, **rules.get(item.asset_id, {})) for item in context.asset_tax),
+            baskets=tuple(pac_models.ExactTaxBasket(basket_id=basket_id, reference_rate=rate) for basket_id, rate in sorted((baskets or {}).items())),
+            broker_tax=tuple(replace(item, tax_regime="administered" if item.broker_id in withholding else "declarative") for item in context.broker_tax),
+            carried_losses=tuple(pac_models.ExactCarriedLoss(broker_id=broker_id, basket_id=basket_id, amount=money(amount), provenance_id=PROVENANCE) for (broker_id, basket_id), amount in sorted((carried or {}).items(), key=lambda item: (item[0][0] or "", item[0][1]))),
+        ),
+    )
+
+
+RATE = R(26, 100)
+OTHER = "basket:other"
+
+
+def t3(*, amount_step: ExactRatio = ONE, withholding: tuple[str, ...] = (), **fields) -> pac_models.ExactPlannerScenario:
+    """T3: T2 with a gain of 30 % on what A is worth (cost 0.70 EUR a unit) and none on B, at 26 %, no basket."""
+    base = t2(amount_step=amount_step, costs={"holding:asset:a": R(7, 10)}, **fields)
+    return with_taxes(base, rules=dict.fromkeys(("asset:a", "asset:b"), {"tax_rate": RATE}), withholding=withholding)
+
+
+def fund_and_stock(*, fund_cost: ExactRatio, stock_cost: ExactRatio, fund: dict, stock: dict, withholding: tuple[str, ...] = (BROKER,), carried: dict | None = None, **fields) -> pac_models.ExactPlannerScenario:
+    """T8, T9 and T10: a fund and a stock, 1 000 EUR of each, no fee, and C to buy. ``fund`` and ``stock`` are their tax rules,
+    at 26 % unless they say otherwise; «other» is the only basket."""
+    names = ("asset:fund", "asset:stock")
+    defaults = {
+        "holdings": dict.fromkeys(names, R(1000)),
+        "cash": ZERO,
+        "weights": {"asset:c": ONE, **dict.fromkeys(names, ZERO)},
+        "amount_step": R(100),
+        "fixed_fee": ZERO,
+        "sells": names,
+        "costs": {"holding:asset:fund": fund_cost, "holding:asset:stock": stock_cost},
+        "caps": dict.fromkeys(names, R(100)),
+    }
+    base = scenario("fund-and-stock", **(defaults | fields))
+    return with_taxes(base, rules={"asset:fund": {"tax_rate": RATE} | fund, "asset:stock": {"tax_rate": RATE} | stock}, baskets={OTHER: RATE}, withholding=withholding, carried=carried)
+
+
+def t8(**fields) -> pac_models.ExactPlannerScenario:
+    """T8: the fund loses 300 into «other», the stock gains 300 in «other»: sold together, on a Broker that withholds, no tax."""
+    return fund_and_stock(fund_cost=R(13, 10), stock_cost=R(7, 10), fund={"loss_basket_id": OTHER}, stock={"gain_basket_id": OTHER, "loss_basket_id": OTHER}, **fields)
+
+
+def t9(**fields) -> pac_models.ExactPlannerScenario:
+    """T9: the fund gains 300, which no basket takes, and the stock loses 300: 78 of tax, and a loss of 300 left."""
+    return fund_and_stock(fund_cost=R(7, 10), stock_cost=R(13, 10), fund={"loss_basket_id": OTHER}, stock={"gain_basket_id": OTHER, "loss_basket_id": OTHER}, **fields)
+
+
+def t10(**fields) -> pac_models.ExactPlannerScenario:
+    """T10: the stock cost nothing and gains 1 000; 10 % is kept abroad, then 26 %: 100 and 234."""
+    return fund_and_stock(fund_cost=ONE, stock_cost=ZERO, fund={}, stock={"foreign_withholding_rate": R(1, 10)}, **fields)
