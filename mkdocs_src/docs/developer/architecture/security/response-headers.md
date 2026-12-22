@@ -145,12 +145,11 @@ Assistant web page) is frame protection and its list of origins alone.
   added, they would.
 - **`worker-src 'self' blob:`**: without it workers follow `script-src`, which has no `blob:`, and the PDF viewer's
   workers are blocked.
-- **`connect-src`**: the app's origin; the canonical origin of `LIBREFOLIO_PUBLIC_URL` (`canonical_origin()`,
+- **`connect-src`**: the app's origin, and the canonical origin of `LIBREFOLIO_PUBLIC_URL` (`canonical_origin()`,
   `backend/app/utils/runtime/origins.py`: `scheme://host[:port]`, lower case, no default port, the same form as the
-  hosting panel's audience); and, in the `selfhosted` profile only, `https://api.github.com`.
-- **GitHub's API** is there for the update check, which runs in the administrator's browser
-  (`frontend/src/lib/features/update-check/updateCheck.ts`). The managed profile never makes it, and gets no GitHub
-  source.
+  hosting panel's audience).
+- **No third party**: no profile names GitHub. The update check is made by the server
+  ([Asking GitHub](deployment.md#github-probe)).
 - **An unusable `LIBREFOLIO_PUBLIC_URL`** (`env_url()` raises) adds nothing to `connect-src`, logs one warning when the
   middleware is built, and the server keeps serving.
 - **Frame protection** (`LIBREFOLIO_FRAME_PROTECTION`, on by default): `frame-ancestors 'self'` in the policy of every
