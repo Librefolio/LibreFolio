@@ -29,7 +29,9 @@
           "costBasisHelp": "Lo que te costó de media cada unidad, en la divisa de valoración. «Auto» es el dato de LibreFolio; «Manual», el tuyo. «Invertir y vender» lo usa para estimar el impuesto de una venta.",
           "costBasisLabel": "Precio medio de compra de {asset} en {broker}",
           "costBasisMissing": "LibreFolio no tiene el precio medio de compra en {broker}: escríbelo o el plan no podrá estimar el impuesto de una venta.",
-          "valueHelp": "Cantidad × precio, en la divisa del precio."
+          "valueHelp": "Cantidad × precio, en la divisa del precio.",
+          "gain": "Plusvalía latente",
+          "gainHelp": "Lo que ganarías vendiendo hoy, antes de comisiones e impuestos: valor menos precio de compra, en la divisa de valoración."
         },
         "brokers": {
           "cashOnly": "solo liquidez",

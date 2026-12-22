@@ -29,7 +29,9 @@
           "costBasisHelp": "Quanto ti è costata in media ogni quota, nella valuta di valutazione. «Auto» è il dato di LibreFolio, «Manuale» il tuo. Serve a «Investi e vendi» per stimare la tassa su una vendita.",
           "costBasisLabel": "Prezzo medio di carico di {asset} su {broker}",
           "costBasisMissing": "LibreFolio non ha il prezzo medio di carico di {broker}: scrivilo, oppure il piano non può stimare la tassa su una vendita.",
-          "valueHelp": "Quantità × prezzo, nella valuta del prezzo."
+          "valueHelp": "Quantità × prezzo, nella valuta del prezzo.",
+          "gain": "Plus latente",
+          "gainHelp": "Quanto guadagneresti vendendo oggi, prima di commissioni e tasse: valore meno costo di carico, nella valuta di valutazione."
         },
         "brokers": {
           "cashOnly": "solo cassa",
