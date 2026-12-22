@@ -148,6 +148,12 @@ PAC_PLANNER_EVALUATOR_TEST_PATH = "backend/test_scripts/test_services/test_pac_p
 PAC_PLANNER_ORACLE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_oracle.py"
 PAC_PLANNER_POLICIES_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_policies.py"
 PAC_PLANNER_SOLVER_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_solver.py"
+PAC_PLANNER_SALES_TEST_PATHS = (
+    "backend/test_scripts/test_services/test_pac_planner_sales.py",
+    "backend/test_scripts/test_services/test_pac_planner_sales_cash.py",
+    "backend/test_scripts/test_services/test_pac_planner_sales_plan.py",
+)
+PAC_PLANNER_PROPERTIES_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_properties.py"
 PAC_PLANNER_PROOF_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_proof.py"
 PAC_PLANNER_WIRE_NUMBERS_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_wire_numbers.py"
 PAC_PLANNER_REPORT_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_report.py"
@@ -197,6 +203,22 @@ def services_pac_planner_solver(verbose: bool = False, test_names: list = None) 
     print_section("Services: PAC/Rebalancer Lexicographic Solver")
     cmd = _build_pytest_cmd(PAC_PLANNER_SOLVER_TEST_PATH, test_names)
     return run_command(cmd, "PAC/Rebalancer lexicographic solver tests", verbose=verbose)
+
+
+def services_pac_planner_sales(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the sales of «Invest and sell»: every row of the SCIP model against the exact replay, then the published plan."""
+    print_section("Services: Rebalancer Sales")
+    cmd = [*pipenv_prefix(), "python", "-m", "pytest", *PAC_PLANNER_SALES_TEST_PATHS, "-v"]
+    if test_names:
+        cmd.extend(["-k", " or ".join(test_names)])
+    return run_command(cmd, "Rebalancer sales tests", verbose=verbose)
+
+
+def services_pac_planner_properties(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the properties of the Rebalancer's score over every plan of a small scenario."""
+    print_section("Services: Rebalancer Score Properties")
+    cmd = _build_pytest_cmd(PAC_PLANNER_PROPERTIES_TEST_PATH, test_names)
+    return run_command(cmd, "Rebalancer score property tests", verbose=verbose)
 
 
 def services_pac_planner_proof(verbose: bool = False, test_names: list = None) -> bool:
@@ -3287,6 +3309,22 @@ Note: No backend server required.
         services_pac_planner_solver,
         name="PAC/Rebalancer Lexicographic Solver",
         desc="Lexicographic SCIP cascade adapter: exhaustive-oracle agreement, stage scoping, evidence shape, honest limits and the first-stage infeasible verdict",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-sales",
+        services_pac_planner_sales,
+        name="Rebalancer Sales",
+        desc="«Invest and sell»: proceeds, fees, inventory and cash rule of the SCIP model against the exact replay, the hand-computed cases T2 and T7, exhaustive-oracle agreement, the sale rows and steps of the published plan",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-properties",
+        services_pac_planner_properties,
+        name="Rebalancer Score Properties",
+        desc="Plans that end in the same place rank by the money they lose, over every plan of a small scenario; a needless conversion only adds its loss",
         isolation="pure",
     )
     add_test(
