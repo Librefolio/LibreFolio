@@ -81,11 +81,47 @@ Una última comprobación antes del cálculo:
 El planificador muestra **Cálculo en curso** y bloquea la configuración. **Dejar de esperar** detiene solo la espera: el
 servidor puede terminar de todos modos, y esa respuesta se descarta.
 
+El cálculo ejecuta tres búsquedas. En un servidor con menos de tres procesadores utilizables se turnan, y el panel indica
+en qué turno está.
+
 Si cambias el borrador después de obtener un resultado, aparece un banner de **Resultado no actualizado**: las cifras anteriores siguen siendo legibles,
 pero ya no describen el borrador.
 
 - **Volver a Revisión** vuelve al último paso.
 - **Descartar el resultado anterior** elimina el resultado antiguo y también te lleva allí.
+
+### 🔁 Seguir buscando, o quedarse con el plan {: #keep-searching }
+
+Cuando la búsqueda se detiene en su límite de tiempo con un plan que no ha podido demostrar que sea el mejor, la página
+muestra ese plan y pregunta qué hacer. Cuando lo sabe, indica también a qué distancia está, como máximo, del mejor posible.
+
+- **Seguir buscando** ejecuta una ronda más, desde donde se detuvo la anterior y otra vez con todo el tiempo.
+- **Está bien así** conserva el plan. Durante una ronda más, este botón ocupa el lugar de **Dejar de esperar** y conserva
+  el plan ya encontrado.
+
+Sin respuesta en 2 minutos, la búsqueda se cierra y el plan se queda. Una ronda más solo puede mejorar el plan: nunca
+pierdes el que ves.
+
+<!-- [Screenshot Placeholder: pac-search-paused — la franja sobre un plan no demostrado óptimo, con Seguir buscando y Está bien así] -->
+
+!!! example "Una ronda más"
+
+    La primera ronda se detiene con un plan que está, como máximo, a 4,20 € del mejor posible. Haces clic en **Seguir
+    buscando**, y la segunda ronda reduce esa distancia a 0,90 €. Haces clic en **Está bien así**: otra espera podría
+    mejorar el plan en 0,90 € como máximo.
+
+La página solo lo pregunta por un plan que otra búsqueda puede mejorar: nunca por un **Óptimo demostrado**, ni cuando no
+hay plan.
+
+??? info "Por qué una búsqueda se cierra antes"
+
+    El plan se queda, y una línea indica por qué se cerró la búsqueda:
+
+    - otro cálculo necesitaba su lugar en el servidor;
+    - has pedido un plan nuevo en otra pestaña;
+    - el servidor no tenía memoria para otra ronda;
+    - la búsqueda siguiente se detuvo por un error;
+    - has vuelto a la configuración, o la has cambiado.
 
 ---
 
