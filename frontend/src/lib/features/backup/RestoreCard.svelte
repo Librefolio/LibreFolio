@@ -127,7 +127,7 @@
     {#if lastResult}
         <div class="flex items-start gap-2 rounded-lg border border-lf-warning-line bg-lf-warning-soft p-3 text-sm text-lf-warning-on-soft" data-testid="restore-last-result" data-result={lastResult.state} data-reason={lastResult.reason ?? ''}>
             <TriangleAlert class="mt-0.5 shrink-0" size={16} aria-hidden="true" />
-            <span>{$_('backup.restore.last.rolledBack', {values: {date: formatDateTime(lastResult.finished_at ?? ''), reason: $_(restoreReasonKey(lastResult.reason))}})}</span>
+            <span>{$_(lastResult.safety_backup_restored ? 'backup.restore.last.rolledBackFromSafety' : 'backup.restore.last.rolledBack', {values: {date: formatDateTime(lastResult.finished_at ?? ''), reason: $_(restoreReasonKey(lastResult.reason))}})}</span>
         </div>
     {/if}
 

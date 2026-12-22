@@ -377,6 +377,13 @@
                     <CircleCheck class={confirmable ? 'mt-0.5 shrink-0 text-lf-success' : 'mt-0.5 shrink-0 text-lf-muted'} size={16} aria-hidden="true" />
                     <span>{$_('backup.restore.confirm.instruction')}</span>
                 </p>
+                {#if (report.safety_backup_bytes ?? 0) > 0}
+                    <!-- CLD-3c: the start makes a safety backup of the data of now before it replaces it, and deletes it once the restore is settled. -->
+                    <p class="flex items-start gap-2 text-sm text-lf-secondary" data-testid="restore-safety-backup">
+                        <HardDrive class="mt-0.5 shrink-0 text-lf-muted" size={16} aria-hidden="true" />
+                        <span>{$_('backup.restore.confirm.safetyBackup', {values: {size: formatBytes(report.safety_backup_bytes ?? 0, $_)}})}</span>
+                    </p>
+                {/if}
                 <p class="select-none text-center font-mono text-lg font-semibold tracking-widest text-lf-primary" data-testid="restore-confirm-word">{word}</p>
                 <input
                     class="w-full rounded-lg border border-lf-input bg-lf-field px-3 py-2 text-sm text-lf-primary placeholder:text-lf-placeholder hover:border-lf-input-hover focus:border-lf-focus focus:outline-none focus:ring-1 focus:ring-lf-focus disabled:cursor-not-allowed disabled:opacity-50"

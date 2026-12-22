@@ -749,7 +749,7 @@ export class RestoreFlowController {
             this.slow = false;
             this.notStopping = false;
             this.outcome = 'still_pending';
-            this.outcomeStatus = {state: 'pending', waiting: 'instance_blocked'};
+            this.outcomeStatus = {state: 'pending', waiting: 'instance_blocked', safety_backup_restored: false};
             return true;
         }
         if (read.kind === 'signed_out' || read.status.state === 'committed') {
