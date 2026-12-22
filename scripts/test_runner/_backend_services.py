@@ -2855,6 +2855,22 @@ def services_work_dir(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "Work folder tests", verbose=verbose)
 
 
+def services_launcher(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the launcher that starts the server again in place for a restore (lot CLD-3c)."""
+    print_section("Services: the launcher of the server")
+    print_info("Testing: backend/app/launcher.py (SIGUSR1, SIGTERM, SIGINT, a failed start), instance_backup/restart.py (request_restart)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_launcher.py", test_names)
+    return run_command(cmd, "Launcher tests", verbose=verbose)
+
+
+def services_backup_replace(verbose: bool = False, test_names: list = None) -> bool:
+    """Test a restore applied in place behind a safety backup (lot CLD-3c)."""
+    print_section("Services: a restore applied in place")
+    print_info("Testing: backend/app/services/platform/instance_backup/replace.py, apply.py (mode replace), retention.py, leftovers.py (sweep_work_folder)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_replace.py", test_names)
+    return run_command(cmd, "Backup replace tests", verbose=verbose)
+
+
 def services_restore_waiting(verbose: bool = False, test_names: list = None) -> bool:
     """Test the checks of a restore that wait for a decision (lot C9-6)."""
     print_section("Services: the restore checks waiting for a decision")
@@ -5408,6 +5424,17 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "backup-replace",
+        services_backup_replace,
+        name="Instance Backup Restore In Place",
+        desc="Lot CLD-3c: a confirmed restore applied in place: a safety backup of the data of now (origin pre-restore, checked entry by entry, named in the journal before the first removal), then each folder removed and the restored one put in its place with the mode of the one it replaces (renamed, or copied through .restore/incoming/ from another file system); killed after any folder, or the first start dying, the next start puts the data of before back from the safety backup (rolled_back, safety_backup_restored), a way back killed halfway is made again, a changed safety backup stops the start (RestoreApplyError); no space for it → waits (no_space), a link or a foreign file → rolled back before anything moved; nothing to protect (an empty data directory, or awaiting its restore without accounts) → no safety backup, the way back leaves the folders empty; the commit and a settled rollback remove it, the clean-up of kept backups never does while the restore runs; the boot's generation (a restart in place is another boot); the work folder's sweep keeps the confirmed copy and forgets the others with their check",
+        # PURE: every data directory, work folder, database and archive under tmp_path, with a production data directory
+        # of the test configured (which must stay absent); alembic processes make the module's databases. No lane DB,
+        # no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "backup-outcome",
         services_backup_outcome,
         name="Instance Backup Restore Outcome",
@@ -5582,8 +5609,17 @@ Note: No backend server required.
         "work-dir",
         services_work_dir,
         name="Work Folder",
-        desc="Lot CLD-3b: the work folder (LIBREFOLIO_WORK_DIR, else librefolio in the temporary folder) and the cache folder (LIBREFOLIO_CACHE_DIR, else librefolio-cache), one folder per instance from the data directory's real path; base and instance created 0700; a link, a folder of another user, one with a bit for group or others (0755, 0750), one inside the data directory or holding it, a relative variable: WorkDirError naming the folder and the variable; subfolders private too; SQLITE_TMPDIR set to .sqlite-tmp of the data directory, 0700 and emptied, an operator's own value kept; the Dockerfile declares no VOLUME",
+        desc="Lot CLD-3b: the work folder (LIBREFOLIO_WORK_DIR, else librefolio-<uid> in the temporary folder) and the cache folder (LIBREFOLIO_CACHE_DIR, else librefolio-cache-<uid>), one folder per instance from the data directory's real path; base and instance created 0700; a link, a folder of another user, one with a bit for group or others (0755, 0750), one inside the data directory or holding it, a relative variable: WorkDirError naming the folder and the variable; subfolders private too; SQLITE_TMPDIR set to .sqlite-tmp of the data directory, 0700 and emptied, an operator's own value kept; the Dockerfile declares no VOLUME",
         # PURE: every folder under tmp_path, the variables and os.geteuid through monkeypatch. No DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "launcher",
+        services_launcher,
+        name="Launcher",
+        desc="Lot CLD-3c: python -m backend.app.launcher runs uvicorn in its process; real signals on a real uvicorn in a child process: SIGUSR1 starts it again in place (same pid, LIBREFOLIO_BOOT_GENERATION one higher, LIBREFOLIO_LAUNCHER_PID exported), SIGTERM and SIGINT end it (143, 130) and never start it again, a stop right after a restart wins, a failed start (exit 3) is never started again; request_restart sends SIGUSR1 to the launcher only, SIGTERM otherwise",
+        # PURE: each child uvicorn binds its own free port on 127.0.0.1 and serves a tiny app of tmp_path; no DB, no shared server.
         isolation="pure",
     )
     add_test(
