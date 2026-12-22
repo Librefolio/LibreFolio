@@ -11,6 +11,7 @@ import {derived, get, writable} from 'svelte/store';
 import {browser} from '$app/environment';
 import {goto} from '$app/navigation';
 import {zodiosApi} from '$lib/api';
+import {isApiError} from '$lib/api/apiErrorConsole';
 import {debug} from '$lib/debug';
 import type {AuthError, AuthErrorKey, AuthState, AuthUser} from '$lib/types';
 import {isAxiosError} from 'axios';
@@ -145,14 +146,13 @@ function createAuthStore() {
             } catch (error) {
                 if (!isCurrentAuthOperation(operationGeneration)) return false;
                 transitionClientSession(null);
-                debug.log('AuthStore', 'Login error:', error);
+                if (!isApiError(error)) debug.log('AuthStore', 'Login error:', error);
                 // A failure that is not an axios error (a response that did not match the schema, a bug) has no
                 // sentence for a user.
                 let authError: AuthError = {key: 'auth.loginFailed'};
 
                 if (isAxiosError(error)) {
                     debug.log('AuthStore', 'Axios error status:', error.response?.status);
-                    debug.log('AuthStore', 'Axios error data:', error.response?.data);
                     authError = {key: loginErrorKey(error.response?.status, error.response?.data)};
                 }
 

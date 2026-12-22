@@ -2306,10 +2306,12 @@ describe('AssetModal: a provider change refused for a split of the plan (X-R49)'
         assertTraffic();
     });
 
-    it.each<[string, () => unknown]>([
-        ['a 409 the module does not word', otherConflict],
-        ['a request that got no answer', () => new Error('Network Error')],
-    ])('guard — regenerate road, %s: as today, the generic error toast, the very error logged, no banner, and the next save asks again', async (_label, failure) => {
+    // The last column: whether the confirmation's catch writes a console line of its own. An API failure never (the API
+    // client writes its safe line, the object would carry the request); any other error still does.
+    it.each<[string, () => unknown, boolean]>([
+        ['a 409 the module does not word', otherConflict, false],
+        ['an error that is not a failed call', () => new Error('Network Error'), true],
+    ])('guard — regenerate road, %s: as today, the generic error toast, no banner, and the next save asks again', async (_label, failure, printed) => {
         const error = failure();
         const view = await regenerateAndFail(error);
 
@@ -2317,7 +2319,9 @@ describe('AssetModal: a provider change refused for a split of the plan (X-R49)'
         expect(generic, 'premise: the catalogue has common.errorOccurred').not.toBe('common.errorOccurred');
         expect(mocks.toasts.error, 'one error toast').toHaveBeenCalledTimes(1);
         expect(mocks.toasts.error, "the confirmation's own generic sentence").toHaveBeenCalledWith(generic);
-        expect(consoleError, "the confirmation's catch still receives the very error: thrown on, as before").toHaveBeenCalledWith(expect.any(String), error);
+        expect(mocks.refusals.wipeRefusalMessage.mock.calls[0]?.[0], "the confirmation's catch still receives the very error: thrown on, as before").toBe(error);
+        if (printed) expect(consoleError, 'a local failure is still logged').toHaveBeenCalledWith(expect.any(String), error);
+        else expect(consoleError.mock.calls.flat(), 'an API failure is not printed: it holds the request').not.toContain(error);
         expect(screen.queryByTestId('asset-modal-form-error'), 'no banner: the module did not word it').toBeNull();
         expectSaveStopped(view);
 
@@ -2613,7 +2617,7 @@ describe('AssetModal: removing the provider asks the dry run, then one dialog (X
         assertTraffic();
     });
 
-    it('a dry run that failed: no dialog, a console warning, and the save goes on — the server judges', async () => {
+    it('a dry run that failed: no dialog, no console line of its own, and the save goes on — the server judges', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const view = await saveWithoutProvider(
             (expectedArgs) => plan('accepted removal', routes.remove, expectedArgs, removalAccepted()),
@@ -2622,7 +2626,7 @@ describe('AssetModal: removing the provider asks the dry run, then one dialog (X
         );
 
         expectRemovalSaved(view);
-        expect(warn, 'the failure of the dry run is warned, never thrown').toHaveBeenCalled();
+        expect(warn, 'an API failure: the client writes its own line, the modal none').not.toHaveBeenCalled();
         assertTraffic();
     });
 
@@ -2694,12 +2698,13 @@ describe('AssetModal: removing the provider asks the dry run, then one dialog (X
         assertTraffic();
     });
 
-    it('guard — a 500 after the dialog: as the confirmations do, the generic error toast and the very error logged; the next save asks again', async () => {
+    it('guard — a 500 after the dialog: as the confirmations do, the generic error toast; the next save asks again', async () => {
         const failure = removalServerError();
         const view = await saveWithoutProvider((expectedArgs) => planRejection('failed removal', routes.remove, expectedArgs, failure));
 
         expect(mocks.toasts.error, "the confirmation's own generic sentence").toHaveBeenCalledWith(get(_)('common.errorOccurred'));
-        expect(consoleError, "the confirmation's catch still receives the very error").toHaveBeenCalledWith(expect.any(String), failure);
+        expect(mocks.refusals.wipeRefusalMessage.mock.calls[0]?.[0], "the confirmation's catch still receives the very error").toBe(failure);
+        expect(consoleError.mock.calls.flat(), 'an API failure is not printed: it holds the request').not.toContain(failure);
         expect(mocks.toasts.error).toHaveBeenCalledTimes(1);
         expect(screen.queryByTestId('asset-modal-form-error'), 'no banner: the module did not word it').toBeNull();
         expectRemovalStopped(view);
@@ -2908,7 +2913,7 @@ describe('AssetModal: a provider change asks the dry run, then one dialog by kin
         await sync.finish();
 
         expectUpdated(view);
-        if (typeof dryRun === 'function') expect(warn, 'the failure is warned, never thrown').toHaveBeenCalled();
+        if (typeof dryRun === 'function') expect(warn, 'an API failure: the client writes its own line, the modal none').not.toHaveBeenCalled();
         assertTraffic();
     });
 
@@ -3019,10 +3024,10 @@ describe('AssetModal: «Ask provider» refused for too many probes (X-R66)', () 
         assertTraffic();
     });
 
-    it.each<[string, () => unknown]>([
-        ['a 429 the probe’s limiter did not send, another code', otherTooManyRequests],
-        ['a request that got no answer', () => new Error('Network Error')],
-    ])('guard — %s: as today, the generic «an error occurred», the very error logged', async (_label, failure) => {
+    it.each<[string, () => unknown, boolean]>([
+        ['a 429 the probe’s limiter did not send, another code', otherTooManyRequests, false],
+        ['an error that is not a failed call', () => new Error('Network Error'), true],
+    ])('guard — %s: as today, the generic «an error occurred»', async (_label, failure, printed) => {
         const error = failure();
         await askProviderRefused(error);
 
@@ -3030,7 +3035,8 @@ describe('AssetModal: «Ask provider» refused for too many probes (X-R66)', () 
         expect(generic, 'premise: the catalogue has common.errorOccurred').not.toBe('common.errorOccurred');
         expect(mocks.toasts.error, 'one error toast').toHaveBeenCalledTimes(1);
         expect(mocks.toasts.error, 'the generic sentence, as today').toHaveBeenCalledWith(generic);
-        expect(consoleError, 'the catch still receives the very error').toHaveBeenCalledWith(expect.any(String), error);
+        if (printed) expect(consoleError, 'a local failure is still logged').toHaveBeenCalledWith(expect.any(String), error);
+        else expect(consoleError.mock.calls.flat(), 'an API failure is not printed: it holds the request').not.toContain(error);
         expect(mocks.toasts.success).not.toHaveBeenCalled();
         expect(mocks.toasts.info).not.toHaveBeenCalled();
         assertTraffic();

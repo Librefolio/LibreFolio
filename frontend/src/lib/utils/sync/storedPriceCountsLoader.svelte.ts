@@ -11,6 +11,7 @@
  */
 
 import {loadStoredPriceCounts, type StoredPriceCount} from './storedPriceCounts';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 
 export interface StoredPriceCountsSource {
     open: () => boolean;
@@ -37,7 +38,7 @@ export function createStoredPriceCountsLoader({open, targetIds, range}: StoredPr
                 if (mine === generation) counts = answer;
             })
             .catch((error) => {
-                console.error('Stored prices not counted before the sync', error);
+                logLocalError('Stored prices not counted before the sync', error);
                 if (mine === generation) counts = new Map();
             });
     });

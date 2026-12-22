@@ -8,6 +8,7 @@
 
 import {Pencil, RefreshCw, RotateCw, Trash2} from 'lucide-svelte';
 import {zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {selectionToolbarActions} from '$lib/components/table/selectionActions';
 import type {BulkAction} from '$lib/components/table/types';
 import {loadAssetEditData, type AssetEditData} from '$lib/features/assets/assetEditData';
@@ -218,7 +219,7 @@ export function createAssetListActions(deps: AssetListActionsDeps) {
             const response = await zodiosApi.count_stored_prices_api_v1_assets_prices_stored_count_post([{asset_id: asset.id, date_range: deps.syncRange()}]);
             counted = (response as any)?.items?.[0];
         } catch (e) {
-            console.warn('Stored prices not counted before the sync', {assetId: asset.id}, e);
+            logLocalError(`Stored prices not counted before the sync (asset ${asset.id})`, e, 'warn');
         }
         if ((counted?.stored_count ?? 0) > 0) {
             syncConfirm = {asset, stored: counted!.stored_count!, manual: counted!.manual_count ?? 0};

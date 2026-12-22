@@ -15,6 +15,7 @@ import {ASSET_LIST_LIVE_INTERVAL_MS} from '$lib/features/live-updates/cadence';
 import {computeDirection, fetchCurrentPrices, livePollFailure, livePollOutcome, type LivePriceDirection, type LivePriceResult} from '$lib/services/livePriceService';
 import {todayIso} from '$lib/utils/dateOnly';
 import {rangeStartFor} from '$lib/utils/rangeChange';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 
 /** What the page holds and the poll reads or writes: getters, so that each read sees the page as it is now. */
 export interface AssetListLiveDeps {
@@ -148,7 +149,7 @@ export function createAssetListLive(deps: AssetListLiveDeps) {
             }
             return livePollOutcome(results);
         } catch (e: any) {
-            console.warn('[Assets] fetchLivePrices error (non-critical):', e?.message);
+            logLocalError('[Assets] fetchLivePrices error (non-critical):', e, 'warn');
             return livePollFailure(e);
         }
     }

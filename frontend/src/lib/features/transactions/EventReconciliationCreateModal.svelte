@@ -22,6 +22,7 @@
     import {getAssetInfo, assetStoreVersion} from '$lib/stores/reference/assetStore';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {getEventTypeEmoji} from '$lib/features/transactions/transactionTypeStore';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {eventSaveErrorMessage} from './events/eventSaveError';
     import {createMissingEvents, eventTypesOfRow, plainEventAmount, suggestedEventAmount, type NewEventEntry, type ReconciliationRow} from './eventReconciliation';
 
@@ -107,7 +108,7 @@
             await createMissingEvents(entries);
             oncreated?.();
         } catch (err: unknown) {
-            console.error('[event-reconciliation] the events could not be created', err);
+            logLocalError('[event-reconciliation] the events could not be created', err);
             error = eventSaveErrorMessage(
                 err,
                 $t,

@@ -10,6 +10,7 @@
  */
 
 import {axiosInstance, zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {_ as t} from '$lib/i18n';
 import {get} from 'svelte/store';
 import {parseFxConvertWithSignalIsolation, type FxConvertAnswer} from '$lib/features/fx/fxDetailConvertQuery';
@@ -169,7 +170,7 @@ export function createFxDetailChartLoad(deps: FxDetailChartLoadDeps) {
             try {
                 signalResults = parseBackendSignalResults(signalGroup?.signals);
             } catch (signalError) {
-                console.error('Invalid FX signal results:', signalError);
+                logLocalError('Invalid FX signal results:', signalError);
                 signalRequestFailed = withSignals;
             }
             if (signalResults !== null) {
@@ -189,7 +190,7 @@ export function createFxDetailChartLoad(deps: FxDetailChartLoadDeps) {
                 if (e?.response?.status === 404) {
                     for (const gap of gaps) store.markFetched(gap.start, gap.end);
                 } else {
-                    console.error('Failed to load FX chart range:', e);
+                    logLocalError('Failed to load FX chart range:', e);
                 }
                 chartData = existingData;
                 if (chartData.length === 0) error = '_i18n:fxDetail.noData';
@@ -202,7 +203,7 @@ export function createFxDetailChartLoad(deps: FxDetailChartLoadDeps) {
                 store.invalidateRange(start, end);
                 error = '_i18n:fxDetail.noData';
             } else {
-                console.error('Failed to load chart data:', e);
+                logLocalError('Failed to load chart data:', e);
                 chartData = [];
                 error = e?.message || get(t)('fxDetail.loadFailed');
             }

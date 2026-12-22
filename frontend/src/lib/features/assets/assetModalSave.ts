@@ -77,7 +77,7 @@ export async function createAsset({fields, provider, onCreated}: CreateDraft): P
     try {
         await zodiosApi.assign_providers_bulk_api_v1_assets_provider_post([buildProviderAssignItem(assetId, assignment)] as any);
     } catch (assignErr) {
-        console.error('Provider assignment failed after asset creation:', assignErr);
+        logLocalError('Provider assignment failed after asset creation:', assignErr);
         return {assetId, item, provider: 'failed'};
     }
     return {assetId, item, provider: 'assigned'};
@@ -96,7 +96,7 @@ export function startFirstPriceSync(assetId: number, report: (result: AssetCreat
         (response) => report(((response as any)?.results?.[0] ?? null) as AssetCreateSyncResult | null),
         // Only the request's failure: an error of the caller's handler must not report the sync a second time.
         (syncErr) => {
-            console.warn('Post-create full-history sync failed (non-blocking):', syncErr);
+            logLocalError('Post-create full-history sync failed (non-blocking):', syncErr, 'warn');
             report(null);
         },
     );

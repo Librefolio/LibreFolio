@@ -151,6 +151,7 @@ npm run test:unit -- gate.test   # every *.gate.test.ts (Vitest filters by file 
 | `caseOnlyNames.gate.test.ts` | No two paths under `src/` or `e2e/` differ only in letter case |
 | `changelogImports.gate.test.ts` | `changelog.ts` is imported statically only by the two changelog windows, which are themselves loaded on demand |
 | `clipboardSink.gate.test.ts` | Every clipboard write goes through `$lib/utils/clipboard.ts` |
+| `consoleErrors.gate.test.ts` | No caught error handed to the console by hand: it goes through `logLocalError`, which writes nothing for a failed API call |
 | `cspEarlyListener.gate.test.ts` | The early CSP-violation collector in `app.html`, and the anti-flash block beside it |
 | `currencyField.gate.test.ts` | A currency field is `CurrencySearchSelect`, a country field `CountrySearchSelect` |
 | `financialMathExceptions.gate.test.ts` | The frontend computes no financial quantity, except the measures it declares |

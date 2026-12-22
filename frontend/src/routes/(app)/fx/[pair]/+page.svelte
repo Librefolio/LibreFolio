@@ -90,6 +90,7 @@
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
     import {subscribeFxCreationSyncCompleted} from '$lib/services/fxCreationSync';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
 
     const DISABLED_AI_EXPORT_COMPATIBILITY = emptyAiExportCompatibility();
 
@@ -347,7 +348,7 @@
             rangeDeltasKey = key;
         } catch (requestError) {
             if (version !== rangeDeltaVersion) return;
-            console.error('Failed to fetch the change of the pair over the range:', requestError);
+            logLocalError('Failed to fetch the change of the pair over the range:', requestError);
         }
     }
 
@@ -682,7 +683,7 @@
             // The routes of the pair on screen only
             providers = fxRoutesOfPair(items, data.canonicalBase, data.canonicalQuote).map(fxRouteProvider);
         } catch (e) {
-            console.error('Failed to load providers:', e);
+            logLocalError('Failed to load providers:', e);
         }
     }
 
@@ -703,7 +704,7 @@
                     quote_base_quantity: a.quote_base_quantity ?? null,
                 }));
         } catch (e) {
-            console.error('Failed to load asset list:', e);
+            logLocalError('Failed to load asset list:', e);
         }
     }
 
