@@ -2746,6 +2746,11 @@ function atlasSync(): unknown[] {
     return [[{asset_id: ATLAS_ASSET_ID, date_range: {start: 'resume', end: SYNC_DAY}}]];
 }
 
+/** What the server answers for that sync: one result, for the asset asked. */
+function atlasSynced() {
+    return {results: [{asset_id: ATLAS_ASSET_ID, status: 'ok'}], success_count: 1};
+}
+
 /** Change the note of the stored Atlas provider through the real field. Ends on a changed, untested provider. */
 async function changeAtlasNote(note = 'changed note') {
     await input('param-note', note);
@@ -2812,7 +2817,7 @@ describe('AssetModal: a provider change asks the dry run, then one dialog by kin
 
         const patch = plan('regenerate PATCH', routes.patch, [atlasPatch()], atlasPatchAccepted());
         const assignment = plan('regenerate assignment', routes.assign, [atlasAssignment('changed note')], assignAccepted());
-        const sync = plan('regenerate sync', routes.sync, atlasSync(), {results: [], success_count: 0});
+        const sync = plan('regenerate sync', routes.sync, atlasSync(), atlasSynced());
         await confirmImpact('regenerate');
         patch.assertUnchanged();
         await patch.finish();
@@ -2838,7 +2843,7 @@ describe('AssetModal: a provider change asks the dry run, then one dialog by kin
 
         const patch = plan('switch PATCH', routes.patch, [atlasPatch()], atlasPatchAccepted());
         const assignment = plan('switch assignment', routes.assign, [beaconAssignment()], assignAccepted());
-        const sync = plan('switch sync', routes.sync, atlasSync(), {results: [], success_count: 0});
+        const sync = plan('switch sync', routes.sync, atlasSync(), atlasSynced());
         await confirmImpact('switch');
         await patch.finish();
         await assignment.finish();
@@ -2892,7 +2897,7 @@ describe('AssetModal: a provider change asks the dry run, then one dialog by kin
         const impact = typeof dryRun === 'function' ? dryRun(body) : planImpact('plain dry run', body, dryRun);
         const patch = plan('plain PATCH', routes.patch, [atlasPatch()], atlasPatchAccepted());
         const assignment = plan('plain assignment', routes.assign, [atlasAssignment('changed note')], assignAccepted());
-        const sync = plan('plain sync', routes.sync, atlasSync(), {results: [], success_count: 0});
+        const sync = plan('plain sync', routes.sync, atlasSync(), atlasSynced());
         await saveUntestedProvider();
         impact.assertUnchanged();
         await answerDryRun(impact);
