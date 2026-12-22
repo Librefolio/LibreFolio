@@ -1169,6 +1169,12 @@ Il rendimento del tuo portafoglio e di ciascuna posizione rispetto alle sue osci
     <img class="gallery-img" data-category="dashboard" data-name="risk-paid" alt="⚖️ Sono pagato per questo rischio?">
 </div>
 
+Lo stesso blocco, sul grafico e sulla barra del tempo che lo muove.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-time" alt="⚖️ Sono pagato per questo rischio? — nel tempo">
+</div>
+
 ### 🔮 E se…?
 
 Un periodo passato reale applicato al portafoglio che detieni oggi: il replay storico con un preset di crisi, la posizione esclusa, il totale e ciò che ciascuna posizione ha contribuito.

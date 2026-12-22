@@ -39,7 +39,7 @@ on a Saturday, or a genuinely flat weekday, stays a quote.
 - A build has 120 s; after a failure, weekends alone apply for 10 minutes before the next attempt.
 - `RiskService` awaits the table once per request and passes it to every preparation.
   `market_series.mark_market_closed_carries()` turns stored carries into carried points,
-  `eligibility.load_price_window_facts()` applies the same rule in SQL, and the signal price query
+  `eligibility.load_price_window_facts()` and `quote_days()` apply the same rule in SQL, and the signal price query
   (`backend/app/services/assets/price_query.py`) applies it when signals are requested.
 
 ## ✅ Analysis Eligibility {: #eligibility }

@@ -9,6 +9,7 @@ by the trajectory.
 from __future__ import annotations
 
 import math
+from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
@@ -316,13 +317,24 @@ class DatedWindows:
     calendar_length: int
 
 
-def dated_windows(calendar: Sequence[date], instants: Sequence[date], window_days: int) -> DatedWindows:
-    """The windows of ``window_days`` calendar days ending on each instant, over an ascending ``calendar`` of return dates."""
-    if window_days < 1:
+def dated_windows(calendar: Sequence[date], instants: Sequence[date], window_days: int | Sequence[int]) -> DatedWindows:
+    """The windows of ``window_days`` calendar days ending on each instant, over an ascending ``calendar`` of return dates.
+
+    A sequence gives each instant its own length: a portfolio's window opens on the close of its first day, or on the eve of
+    a day that starts from zero.
+    """
+    lengths = [window_days] * len(instants) if isinstance(window_days, int) else list(window_days)
+    if len(lengths) != len(instants):
+        raise ValueError("the windows need one length per instant")
+    if min(lengths, default=1) < 1 or (isinstance(window_days, int) and window_days < 1):
         raise ValueError("a window needs at least one calendar day")
+    return _windows_from(calendar, instants, tuple(instant - timedelta(days=length) for instant, length in zip(instants, lengths, strict=True)))
+
+
+def _windows_from(calendar: Sequence[date], instants: Sequence[date], baselines: tuple[date, ...]) -> DatedWindows:
+    """The windows that open on the close of each baseline and end on each instant."""
     if any(later <= earlier for earlier, later in pairwise(calendar)):
         raise ValueError("calendar dates must be strictly increasing")
-    baselines = tuple(instant - timedelta(days=window_days) for instant in instants)
     ordinals = np.asarray([day.toordinal() for day in calendar], dtype="int64")
     first_index = np.searchsorted(ordinals, [day.toordinal() for day in baselines], side="right")
     counts = np.searchsorted(ordinals, [day.toordinal() for day in instants], side="right") - first_index
@@ -373,6 +385,60 @@ def window_samples(windows: DatedWindows, returns: Sequence[float], closes: Sequ
     if not np.isfinite(values).all():
         raise ValueError("returns must be finite inside a full window")
     return WindowSamples(windows, values, inside, present, window_return)
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class DatedLevels:
+    """What a series is worth at the end of each of its own ``days``, and where each window opens (None: no value to start from)."""
+
+    days: Sequence[date]
+    levels: Sequence[Decimal | float]
+    opening_levels: Sequence[Decimal | float | None]
+
+
+def common_day_samples(windows: DatedWindows, primary: DatedLevels, comparison: DatedLevels) -> tuple[WindowSamples, WindowSamples]:
+    """Two series read on the days they share, for :func:`window_comparison`: ``windows`` are the primary's.
+
+    A return runs from one shared day of the window to the next, so a move on a day only one of the two has is compounded,
+    never lost. As ``comparison`` does today, the primary's days before the first shared one are dropped and the window opens
+    on the last of them: the windows returned say where. A window is absent for both when either has no value to open on.
+    """
+    primary_levels, primary_openings = _checked_levels(windows, primary)
+    comparison_levels, comparison_openings = _checked_levels(windows, comparison)
+    shared = [day for day in primary.days if day in comparison_levels]
+    baselines: list[date] = []
+    for row, (instant, baseline) in enumerate(zip(windows.instants, windows.baselines, strict=True)):
+        first = bisect_right(shared, baseline)
+        dropped = primary.days[bisect_right(primary.days, baseline) : bisect_left(primary.days, shared[first])] if first < len(shared) and shared[first] <= instant else ()
+        absent = primary_openings[row] is None or comparison_openings[row] is None
+        if absent:
+            primary_openings[row] = comparison_openings[row] = None
+        elif dropped:
+            primary_openings[row] = primary_levels[dropped[-1]]
+            last_before = bisect_right(comparison.days, dropped[-1]) - 1
+            if last_before >= 0 and comparison.days[last_before] > baseline:
+                comparison_openings[row] = comparison_levels[comparison.days[last_before]]
+        baselines.append(dropped[-1] if dropped else baseline)
+    shared_windows = _windows_from(shared, windows.instants, tuple(baselines))
+    return _samples_of_levels(shared_windows, [primary_levels[day] for day in shared], primary_openings), _samples_of_levels(shared_windows, [comparison_levels[day] for day in shared], comparison_openings)
+
+
+def _checked_levels(windows: DatedWindows, series: DatedLevels) -> tuple[dict[date, float], list[Optional[float]]]:
+    """The levels by day and the openings, as floats: a return has no meaning from a level that is not above zero."""
+    if len(series.levels) != len(series.days) or len(series.opening_levels) != len(windows.instants):
+        raise ValueError("a series needs one level per day, and one opening level per window")
+    if any(later <= earlier for earlier, later in pairwise(series.days)):
+        raise ValueError("the days of a series must be strictly increasing")
+    levels = [float(level) for level in series.levels]
+    openings = [None if level is None else float(level) for level in series.opening_levels]
+    if not all(math.isfinite(level) and level > 0 for level in (*levels, *(level for level in openings if level is not None))):
+        raise ValueError("a level must be a number above zero")
+    return dict(zip(series.days, levels, strict=True)), openings
+
+
+def _samples_of_levels(windows: DatedWindows, levels: Sequence[float], openings: Sequence[Optional[float]]) -> WindowSamples:
+    returns = [math.nan, *(float_price_return(start, end) for start, end in pairwise(levels))] if levels else []
+    return window_samples(windows, returns, levels, openings)
 
 
 def _published(computed: np.ndarray, defined: np.ndarray) -> list[float | None]:
@@ -499,11 +565,13 @@ def window_comparison(primary: WindowSamples, comparison: WindowSamples) -> Wind
 
 
 __all__ = [
+    "DatedLevels",
     "DatedWindows",
     "WindowComparison",
     "WindowPositions",
     "WindowRatios",
     "WindowSamples",
+    "common_day_samples",
     "dated_windows",
     "rolling_annualized_downside_deviation_values",
     "rolling_annualized_sharpe_values",

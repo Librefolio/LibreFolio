@@ -285,8 +285,9 @@ def test_registry_discovers_all_deterministic_analytics():
         "risk_contribution",
         "simulation",
         "stress",
-        # TJ-B3: the three layers of the trajectory, on one calendar and one list of instants.
+        # TJ-B3 and TJ-B4: the four layers of the trajectory, on one list of instants.
         "trajectory_benchmark",
+        "trajectory_portfolio",
         "trajectory_positions",
         "trajectory_ratios",
     ]
@@ -430,20 +431,6 @@ def test_drawdown_summary_broker_filtered_portfolio_reuses_twrr_path():
     # P19, on the portfolio TWRR: the trough is 0.96 * 0.98 of the peak, and the episode is still open.
     assert output.maximum_drawdown_trough_to_peak_ratio == pytest.approx(-output.maximum_drawdown / (1.0 + output.maximum_drawdown))
     assert output.maximum_drawdown_trough_to_peak_ratio == pytest.approx(1.0 / (0.96 * 0.98) - 1.0)
-
-
-def test_drawdown_summary_labels_a_current_composition_backtest_as_one():
-    # A sliced portfolio in historical mode reads today's weights replayed over past returns (Q-C1, `risk/results.py`):
-    # neither a price series nor the portfolio's TWRR. The label names that series, as historical_kpi's method does,
-    # never «price_only_close», which says one asset's closes.
-    returns = [0.01, -0.04, -0.02, 0.03]
-    context = replace(make_context({1: returns, 2: returns}), primary_return_basis=RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST)
-    computation = DrawdownSummaryAnalytic().compute(DrawdownSummaryParams(), context)
-    output = computation.output
-    assert output.return_basis == RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST
-    assert output.calculation_basis == "current_composition_backtest"
-    assert computation.method == "current_composition_backtest"
-    assert computation.return_basis == RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST
 
 
 def test_drawdown_summary_requires_primary_history():
@@ -640,14 +627,14 @@ def test_asset_risk_return_registers_canonical_capabilities():
     assert AssetRiskReturnAnalytic.output_kind.value == "risk_return"
     # RN-17 (consultant, 17/11): the Asset Detail reads the same pair on one asset — its own risk and return.
     assert AssetRiskReturnAnalytic.supported_scopes == (RiskScopeKind.ASSET, RiskScopeKind.PORTFOLIO)
-    # A per-asset point is a statement about the mix held now. `historical` has one
-    # TWRR curve and no composition to decompose, so offering it there would have to
-    # invent weights — and the invented ones would be today's, which is this mode.
-    assert AssetRiskReturnAnalytic.supported_modes == (RiskMode.CURRENT_COMPOSITION,)
+    # Both modes (release 1.5, Trajectory). A point per holding speaks of the mix held now, so a portfolio has them
+    # in `current_composition` only; in `historical` it gets the whole alone, on its real series. No weight is made up
+    # for that answer. On one asset the two modes give the same numbers.
+    assert AssetRiskReturnAnalytic.supported_modes == (RiskMode.CURRENT_COMPOSITION, RiskMode.HISTORICAL)
     assert AssetRiskReturnAnalytic.min_observations == 20
     # 1.2.0 (k6, 06/10/2026): every point also states its own Sharpe and Sortino, charged at the
     # request's risk-free rate and target. 1.3.0 (F-6 of 1.5): the payload adds `held_cash_weight`.
-    assert AssetRiskReturnAnalytic.algorithm_version == "1.5.0"  # F-6 of 1.5: 1.3.0 held cash, 1.4.0 and 1.5.0 the line's slope
+    assert AssetRiskReturnAnalytic.algorithm_version == "1.6.0"  # 1.6.0 the historical mode; before, F-6 of 1.5: held cash and the line's slope
     assert AssetRiskReturnAnalytic.name_i18n_key == "risk.analytics.assetRiskReturn.name"
 
 
@@ -1270,11 +1257,13 @@ def test_comparison_compounds_both_series_across_a_primary_date_the_benchmark_la
     assert output.comparison_volatility == pytest.approx(annualized_volatility(benchmark_pairs, factor), rel=1e-12)
 
 
-def test_comparison_pairing_by_span_is_a_new_algorithm_version():
+def test_each_change_of_the_comparison_is_a_new_algorithm_version():
     # 1.1.0 paired the two series by span. 1.2.0 (k6, 06/10/2026) adds the benchmark's own Sharpe and
     # Sortino and, on a portfolio scope, one beta and correlation per holding. 1.3.0 (CF-6c, 15/12/2026)
     # adds the window of the pairs, both cumulative returns over it and the return of each calendar year.
-    assert ComparisonAnalytic.algorithm_version == "1.4.0"  # F-6 of 1.5: the payload adds the line's slope
+    # 1.4.0 (F-6 of 1.5) adds the slope of the line through the benchmark. 1.5.0 (TJ-B5 of 1.5) reads the benchmark of a
+    # portfolio's real history from the beginning of the period, and gives no holding under the observations of the whole.
+    assert ComparisonAnalytic.algorithm_version == "1.5.0"
 
 
 # CF-6c: a window across New Year, the primary and the benchmark on the same dates (invented figures).

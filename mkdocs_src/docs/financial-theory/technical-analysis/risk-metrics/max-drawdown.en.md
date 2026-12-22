@@ -30,9 +30,9 @@ $$
 
     The returns are those of the series the analysis prepared (`wealth_index` and `underwater_drawdown`, read by `summarize_drawdown` and `drawdown_episodes`):
 
-    - on a **portfolio** or a **broker**, the [time-weighted return](../performance-metrics/portfolio-engine/twrr.md) (TWRR) of each day, which is neutral to deposits and withdrawals by construction;
+    - on a **portfolio**, a **broker** or some of its assets, the [time-weighted return](../performance-metrics/portfolio-engine/twrr.md) (TWRR) of each day, which is neutral to deposits and withdrawals by construction;
     - on an **asset**, its price returns, converted into the currency of the analysis;
-    - on a portfolio narrowed to some of its assets, or in the mode that measures today's composition, today's weights replayed over the past returns of the assets — a backtest of the current holdings, which the result declares in its `return_basis` (`current_composition_backtest`).
+    - in the mode that measures today's composition, today's weights replayed over the past returns of the assets — a backtest of the current holdings, which the result declares in its `return_basis` (`current_composition_backtest`).
 
     The [Current Drawdown](current-drawdown.md), the [Ulcer Index](ulcer-index.md) and the drawdown quantiles walk the same curve.
 

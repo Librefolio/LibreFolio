@@ -467,7 +467,7 @@
           "allUnpriced": "Todo en posiciones sin precios",
           "allCash": "Todo en efectivo"
         },
-        "rowsCaption": "La barra muestra la diferencia entre peso y riesgo: a la derecha más riesgo que peso, a la izquierda menos. Los pesos son cuotas de la cartera entera.",
+        "rowsCaption": "La barra muestra la diferencia entre peso y riesgo: a la derecha más riesgo que peso, a la izquierda menos. Los pesos son las cuotas de hoy sobre la cartera entera.",
         "correlation": {
           "title": "¿Cuáles de estas son la misma apuesta?",
           "basis": "Medida sobre la ventana histórica; los pesos de arriba son los de hoy.",
@@ -486,12 +486,10 @@
         "activeDocs": "Qué miden la diferencia, el tracking error y el ratio de información",
         "benchmark": "Comparado con",
         "perimeter": {
-          "current_composition": "sobre la composición actual",
           "historical": "sobre el histórico real"
         },
         "scatter": {
           "title": "Riesgo frente a rentabilidad, activo por activo",
-          "portfolio": "Cartera, composición actual",
           "axisVolatility": "Volatilidad anualizada",
           "axisReturn": "Rentabilidad media anual",
           "line": "Recta riesgo-rentabilidad",
@@ -505,8 +503,9 @@
             "outsideUnpriced": "posiciones sin precios {share}",
             "expectedWarning": "en un activo muy volátil, la realmente vivida es más baja.",
             "lineBenchmark": "La recta parte del tipo sin riesgo y pasa por el índice de referencia: su pendiente es el ratio de Sharpe del índice.",
-            "priceOnly": "La rentabilidad viene solo de los precios: los cupones y los dividendos aún no están incluidos.",
-            "lineDocs": "De dónde sale la recta, y qué índice de referencia elegir"
+            "priceOnly": "La rentabilidad de cada activo proviene solo de los precios: los cupones y los dividendos aún no están incluidos.",
+            "lineDocs": "De dónde sale la recta, y qué índice de referencia elegir",
+            "outsideSold": "activos vendidos después {share}"
           },
           "tooltip": {
             "weight": "Peso en la cartera: {share}",
@@ -514,9 +513,6 @@
             "heldBenchmark": "Índice de referencia · en cartera, peso {share}"
           },
           "portfolioName": "Cartera"
-        },
-        "rows": {
-          "kpi": "Sortino, Sharpe y volatilidad"
         },
         "table": {
           "weight": "Peso",
@@ -530,15 +526,70 @@
           "trackingHint": "la diferencia anual con la referencia suele oscilar alrededor de {spread}",
           "paid": "alejarse de la referencia ha compensado",
           "notPaid": "alejarse de la referencia no ha compensado",
-          "caption": "Del {start} al {end}, sobre la composición actual"
+          "caption": "Del {start} al {end}, sobre el historial real"
         },
         "bars": {
           "title": "Rentabilidad por año: la cartera y las referencias",
           "legend": "Series del gráfico",
           "portfolio": "Cartera",
-          "note": "Cada grupo es un año natural; un año marcado con * no está completo (empieza más tarde o llega hasta hoy). Las barras de la cartera usan la composición actual, como el resto de esta sección, y compuestas dan la diferencia de arriba. Las referencias son los activos marcados como «Referencia»; la elegida arriba va primero.",
+          "note": "Cada grupo es un año natural; un año marcado con * no está completo (empieza más tarde o llega hasta hoy). Las barras de la cartera siguen la cartera tal como la tuviste de verdad, y compuestas dan la diferencia de arriba. Las referencias son los activos marcados como «Referencia»; la elegida arriba va primero.",
           "partial": "del {start} al {end}",
           "unavailable": "No medible en este periodo"
+        },
+        "trajectory": {
+          "weightsToday": "pesos de hoy",
+          "weightsOn": "pesos del {date}",
+          "window": "Ventana",
+          "windowHelp": "Cuántos días de historia miden cada punto. Corta: reacciona enseguida, pero el rendimiento medio es en gran parte azar.",
+          "period": "Periodo",
+          "periodHelp": "La ventana dura lo mismo que el periodo de la página.",
+          "custom": "Personalizado",
+          "customAmount": "Duración de la ventana",
+          "customUnit": "Unidad de la ventana",
+          "customLimits": "De 3 meses a 3 años.",
+          "span": {
+            "months3": "3 meses",
+            "months6": "6 meses",
+            "year1": "1 año",
+            "days": "{days} días"
+          },
+          "measuredOn": "Medido a {date} · ventana {window} ({start} → {date})",
+          "notToday": "· no es hoy: mueve el control a la derecha para las cifras de hoy",
+          "centre": {
+            "label": "Centro de los cuadrantes",
+            "benchmark": "Índice de referencia",
+            "portfolio": "Cartera",
+            "fixed": "Fijo (índice de hoy)"
+          },
+          "quadrant": {
+            "efficient": "Eficiencia",
+            "volatile": "Crecimiento volátil",
+            "defensive": "Defensivo",
+            "stress": "Estrés / Ineficiente",
+            "stressShort": "Estrés"
+          },
+          "points": "puntos",
+          "windowReturn": "En la ventana rindió",
+          "showAll": "Ver todo",
+          "tooltip": {
+            "portfolio": "Como fue de verdad, día a día",
+            "notHeld": "No estaba en la cartera ese día"
+          },
+          "notHeld": "No estaba en la cartera el {date}",
+          "weightUnknown": "En la cartera el {date}, pero sin valor",
+          "absent": {
+            "appears": "{name} aún no tiene {span} de precios: aparece desde el {date}.",
+            "never": "{name} no tiene {span} de precios: no aparece con esta ventana.",
+            "too_few_observations": "{name}: muy pocas cotizaciones en esta ventana.",
+            "unknown_value": "En esta ventana hay un día cuyo valor se desconoce.",
+            "total_loss": "En esta ventana la cartera perdió todo su valor en un día.",
+            "no_value": "En esta fecha la cartera no tenía valor."
+          },
+          "stillCounted": "En la cartera cuenta igualmente, desde los días en que lo tenías.",
+          "shortWindow": "Ventana corta: el movimiento vertical es en gran parte azar. Las dos barras dicen cuánto.",
+          "lineBenchmark": "La recta parte de la tasa sin riesgo y pasa por el índice de referencia del día; la más tenue es la misma recta tres meses antes.",
+          "linePortfolio": "La recta parte de la tasa sin riesgo y pasa por la cartera del día; la más tenue es la misma recta tres meses antes.",
+          "unavailable": "La trayectoria no ha llegado: estas son las cifras de todo el periodo."
         }
       },
       "l4": {
@@ -637,9 +688,9 @@
         "ratesMissingLink": "Abrir el Perfil",
         "ratesPointsUnit": "puntos",
         "ratesStale": "Duración confirmada el {date}, sin actualizar.",
-        "ratesStep": "Magnitud de la variación de los tipos"
+        "ratesStep": "Magnitud de la variación de los tipos",
+        "lead": "Repetición, choque y simulación trabajan con las posiciones que tienes hoy."
       },
-      "backtestNotice": "Con un subconjunto activo, estas cifras se reconstruyen sobre la composición de hoy: dicen cómo *habría* ido, no cómo fue en realidad.",
       "notice": {
         "partialTitle": "Algunos resultados son parciales",
         "notesTitle": "Conviene saber sobre estos resultados",
@@ -676,7 +727,6 @@
           "averageDrawdown": "Bajo el máximo, de media",
           "extremeDaysValue": "{value}× una campana",
           "semiDeviationValue": "a la baja {down} · sobre una oscilación de {swing} en el periodo",
-          "semiDeviationPerimeter": "Medidas sobre la cartera tal como la tuviste en el periodo. La tabla «¿Me están pagando por este riesgo?» mide la composición actual: por eso su volatilidad puede ser distinta.",
           "semiDeviationValueWithRate": "por debajo de la tasa {down} · sobre una oscilación de {swing} en el periodo",
           "semiDeviationBelowRate": "La semidesviación solo cuenta los días por debajo de la tasa libre de riesgo."
         },

@@ -49,10 +49,13 @@ const discriminatedSchemas = [
     'RiskTrajectoryPositionsOutput',
     'RiskTrajectoryRatiosOutput',
     'RiskTrajectoryBenchmarkOutput',
+    'RiskTrajectoryPortfolioOutput',
     // Not discriminated: the exported type writes their points by date as `{}`, the inferred one keeps the fields.
     'RiskTrajectorySubject',
     'RiskTrajectoryRatios',
     'RiskTrajectoryComparisons',
+    'RiskTrajectoryPortfolioTrack',
+    'RiskTrajectoryHolding',
     'RiskHistoricalReplayScenario',
     'RiskHypotheticalShockScenario',
     'SchedulerLogCurrentPriceEntry',
@@ -108,6 +111,7 @@ const requiredLiteralDiscriminators = [
     ['RiskTrajectoryPositionsOutput', 'kind', 'trajectory_positions'],
     ['RiskTrajectoryRatiosOutput', 'kind', 'trajectory_ratios'],
     ['RiskTrajectoryBenchmarkOutput', 'kind', 'trajectory_benchmark'],
+    ['RiskTrajectoryPortfolioOutput', 'kind', 'trajectory_portfolio'],
 ];
 
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

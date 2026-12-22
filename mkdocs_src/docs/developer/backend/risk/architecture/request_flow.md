@@ -80,8 +80,9 @@ bounds its window itself ([Replay Coverage](data_quality.md#replay-coverage)).
    `PortfolioService.get_report()` for the holdings, today's weights and the zero-return cash
    residual.
 3. **A slice.** `asset_ids` narrows a portfolio to a *slice*: weights are renormalized to 100 % of
-   the slice and no cash residual remains. Requested assets not held are dropped with a
-   `slice_assets_not_held` warning; a slice that holds none of them → **404**.
+   the slice and no cash residual remains. Requested assets not held at the end of the range get no
+   weight and a `slice_assets_not_held` warning; a slice that holds none of them → **404**.
+   In historical mode `load_held_history()` also reads the slice's past, with the assets sold since.
 4. **Composition errors.** Negative asset values, a scope value that is not positive, or holdings
    worth more than the scope (negative cash) are recorded as a composition error.
 5. **Existence check.** A scope asset id that does not exist → **404**. A benchmark named by
@@ -93,7 +94,7 @@ bounds its window itself ([Replay Coverage](data_quality.md#replay-coverage)).
    scope), which converts them to the target currency and aligns them on one joint calendar.
    A request that asks for trajectory layers alone skips this reading: they never use it.
 7. **One set for all.** Every analytic reads that set, benchmark included, so their figures are
-   commensurable.
+   commensurable. One exception, [the benchmark of a portfolio's real history](#benchmark-from-the-beginning).
 8. **Execution context** (`build_execution_context()` in `risk/results.py`). A frozen, DB-free
    `RiskExecutionContext` carries the prepared set, the scope's *primary* series and its basis
    ([table below](#primary-series)), the observed annualization factor, coverage, data quality,
@@ -105,7 +106,8 @@ bounds its window itself ([Replay Coverage](data_quality.md#replay-coverage)).
     ([Replay Coverage](data_quality.md#replay-coverage)), and so does the simulation
     ([The Simulation Window](quant_workers.md#simulation-window)). The trajectory layers get a
     context of their own from `TrajectoryContexts` (`risk/trajectory.py`), one preparation for all
-    the layers with the same window and assets. Then the observation gate refuses with
+    the layers with the same window and assets; the portfolio's own layer also reads what was held,
+    from one window before the period. Then the observation gate refuses with
     `insufficient_history` any analytic below its `min_observations`.
 11. **Execution.** `await analytic.execute(params, context)`: `compute()` in a worker thread, or
     a job in a spawn worker pool ([Compute or Execute](plugin_contract.md#compute-or-execute)).
@@ -120,19 +122,45 @@ bounds its window itself ([Replay Coverage](data_quality.md#replay-coverage)).
 
 | Scope · mode | Primary series in the context | `return_basis` |
 |---|---|---|
-| `portfolio` · `historical`, no slice | The portfolio's own TWRR from the report, kept on the days some held asset has a quote of its own and chain-linked across the days dropped | `twrr` |
-| `portfolio` · `current_composition`, or any sliced portfolio | Today's weights replayed buy-and-hold over the assets' returns | `current_composition_backtest` |
+| `portfolio` · `historical` | The TWRR of what was held day by day — the whole portfolio, its brokers or a slice — kept on the days some held asset has a quote of its own and chain-linked across the days dropped | `twrr` |
+| `portfolio` · `current_composition` | Today's weights replayed buy-and-hold over the assets' returns | `current_composition_backtest` |
 | `asset` | The asset's own returns | `price_only` |
 | `asset_set` | None: a selection has no weights, so there is no whole; analytics read each prepared series | `price_only` |
 
-A portfolio TWRR cannot be sliced (the portfolio report filters by broker only), so a sliced
-portfolio takes the backtest branch even in historical mode, and says so through `return_basis`.
+The TWRR comes from `perimeter_returns()` ([The Series of a Perimeter](../../financial_math/returns.md#perimeter-returns)).
+For a slice:
+
+- An asset sold during the range is part of the series until its sale. Each result names the assets it
+  read in `sliced_asset_ids` and `scope_reference`: with the sold ones for a reader of the series, today's
+  holdings for `correlation` and `portfolio_optimization`.
+- `slice_assets_not_held` follows the same line: a reader of the series gets it only for an asset never
+  held in the range.
+- A day on which the slice's value is not known makes the series undefined: its readers answer
+  `undefined_metric`, with the day in `details.first_unknown_day`.
+- The data-quality report is still the whole portfolio's: an old price on an asset outside the slice
+  makes the slice's figures `partial`.
 
 Each analytic declares the series it reads in `series_inputs`: `PRIMARY` (`historical_kpi`,
 `historical_var`, `drawdown_summary`), `PRIMARY_AND_BENCHMARK` (`comparison`) or the default
-`SCOPE_ASSETS`. On the TWRR basis the first two lose nothing when a holding has no series of its
+`SCOPE_ASSETS`. `series_inputs_of()`, in `risk/plan.py`, is what the runtime asks: it reads `asset_risk_return` as
+`PRIMARY` on a portfolio in historical mode, where it publishes the whole alone. On the TWRR basis the first two lose nothing when a holding has no series of its
 own (the TWRR already values every holding). So they do not inherit the scope's exclusions, and
 their data-quality report is the one of the series they actually consumed.
+
+### 🏁 The Benchmark of a Portfolio's Real History {: #benchmark-from-the-beginning }
+
+The joint calendar starts on the first day every asset has a price. The TWRR does not wait for it, so
+`comparison` reads its benchmark on the days before that one too.
+
+Example: a period from 1 January to 30 June, and an ETF first quoted on 1 March. The comparison is
+measured from 1 January; `items`, one row per holding, from 1 March.
+
+- `series_from_the_beginning()` (`market_series.py`) values the benchmark on every day some asset of
+  the set is quoted, as the trajectory does. From the joint calendar on, the series is the set's own.
+- Only the benchmark is read again, and only when the joint calendar starts inside the period. The
+  report of those days is merged with the set's.
+- A holding with fewer pairs than `min_observations` has no row.
+- Every other scope and mode keeps the joint calendar, where the primary series lives too.
 
 ### 🚦 The Observation Gate {: #observation-gate }
 

@@ -48,8 +48,7 @@ exactly 1.
   rows, the state of the whole split (`_whole_split_changes()`), never a state halfway between two brokers;
 - the Gantt fragments' unit prices;
 - the resolver's native marks, each at the date it values;
-- the income, FEE / TAX amounts and the `BUY` / `SELL` amounts that weight the FEE / TAX split;
-- the external flows of the performance history (`build_performance_history()`, which no analysis calls).
+- the income, FEE / TAX amounts and the `BUY` / `SELL` amounts that weight the FEE / TAX split.
 
 For the opening rows `collect_fx_needs()` registers the lot's currency on every opening event. The lot's currency is a
 `BUY`'s own, or the cost basis's for an `ADJUSTMENT_IN` priced by its `cost_basis_override` (see
@@ -74,7 +73,6 @@ A figure that needs a missing rate is `None`, or has no point. It is never compu
 |---|---|
 | Daily valuation | `market_prices[date]` is `None`; the day has no point in either price series, and a still-open lot has no value or return point. Never at cost: only a day with no observation on or before it is valued at cost (see [Estimated-at-Cost Fallback](estimated-at-cost.md)) |
 | Value and return histories | No point for a lot whose original cost (a SHORT: its proceeds) has no rate. The series stops the day before the first closure whose proceeds (a SHORT: its buy-back cost) have no rate |
-| Performance history | ROI and TWRR are `None` from the date of a flow without a rate (`invalid_external_flow_from`) |
 | Lot summary | See the list below |
 | Gantt topology | `GanttSegmentSchema.unit_price` is `None` when the rate at the fragment's `start_date` is missing |
 | Income, FEE, TAX | The pool is degraded and the figures it feeds are withheld (see [Economic events and degraded pools](economics.md#degraded-economic-pools)) |
@@ -83,10 +81,6 @@ A figure that needs a missing rate is `None`, or has no point. It is never compu
   `_closure_prefix(lot, closures, fx_resolver, leg)` (`financial_math/lots/histories.py`) returns the running sum of
   the converted leg by close date, and the date it stops at. In an emitted point, the income, fee and tax fields a
   degraded pool withholds are `None`.
-- **Performance flows without a rate:** a `BUY` amount; an `ADJUSTMENT`-in's money (`_adjustment_native_cost()` /
-  `adjustment_cash_flow_cost()`); a `SELL` closure's proceeds at the sale's date; a short sale's proceeds at its
-  opening date; the cost of a purchase closing a short. `collect_performance_fx_needs()` registers each, none for an
-  `ADJUSTMENT`-out, which has no value.
 
 **Lot summary**, field by field:
 
@@ -142,8 +136,7 @@ returns a `ConvertedClosure` in the target currency:
 - A missing rate leaves `None` the figures that need it: `close_unit_price` and `proceeds` the closing rate,
   `open_unit_price` the opening rate, `cost` the rate of its leg, `realized_pnl` both.
 - `need_closure_rates()` registers the two rates, `(close_currency, close_date)` and `(lot.currency, opening_date)`.
-  `collect_fx_needs()` calls it for the lot summary, the return history and the event rows;
-  `collect_performance_fx_needs()` for a LONG lot's `SELL` closures.
+  `collect_fx_needs()` calls it for the lot summary, the return history and the event rows.
 
 **Every reader goes through `convert_closure()`:**
 
@@ -152,7 +145,6 @@ returns a `ConvertedClosure` in the target currency:
   sale's, at the opening date;
 - **value and return histories**: the running sums of `_closure_prefix()` — a LONG lot's `proceeds`, a SHORT lot's
   `cost`;
-- **performance history**: the `SELL` closures' proceeds, its inflows;
 - **event history**: the closure rows (`_build_closure_rows()`): `unit_price` and `close_unit_price` at the closing
   rate, `open_unit_price` at the opening rate, `proceeds` and `realized_pnl` as above.
 
@@ -174,7 +166,7 @@ works an example through.
 
 **An `ADJUSTMENT_OUT` read from the database** has no value (see
 [An `ADJUSTMENT_OUT` has no value](../fifo_lot_engine/matching.md#handover-at-cost)): every fragment closes at 0, the
-closure realizes minus the lot's cost at the opening date, and the performance history counts no flow. Only a transfer
+closure realizes minus the lot's cost at the opening date. Only a transfer
 leg leaving the scope carries a value, the market value of its day in the mark's currency. Its proceeds convert at the
 leg's date and realize against the lot's cost at the opening date.
 

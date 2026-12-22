@@ -8,7 +8,7 @@
     import RiskReturnLevel from '../RiskReturnLevel.svelte';
     import type {RiskReturnRow} from '../riskReturnLevel';
     import {buildRiskAdjusted, uncoveredWeight} from './levelHelpers';
-    import {buildRiskReturnPoints, buildRiskReturnRows, selectKpiWave} from './l3Helpers';
+    import {buildRiskReturnPoints, buildRiskReturnRows, kpiPerimeter} from './l3Helpers';
     import {usedRiskFreeRate} from '../riskFreeRate';
 
     /**
@@ -26,19 +26,15 @@
      * volatility, so it punishes violent rises exactly as it punishes falls. Sharpe stays,
      * because it is the number most readers have met elsewhere. Neither is a grade.
      *
-     * ⚠️ EVERY FIGURE HERE SHARES ONE PERIMETER, AND THE TITLE SAYS WHICH.
-     * This level reads the *current composition* wave: today's weights replayed over past asset
-     * returns. That is a backtest and is labelled as one. The alternative — the portfolio's real
-     * history — answers a different question, in the past tense, and for a portfolio that was
-     * mostly cash for most of the window it answers it uselessly: its correlation against a stock
-     * benchmark collapses towards zero, so the beta computed on it has nothing to estimate. The
-     * two perimeters can disagree on Sharpe and Sortino by more than half, which is why they may
-     * not be mixed silently, and why the perimeter is read from the payload's `metadata` rather
-     * than assumed here.
+     * ⚠️ THE PORTFOLIO'S ROW IS READ ON THE PORTFOLIO AS IT WAS REALLY HELD, AND THE TITLE SAYS SO.
+     * Its Sortino and Sharpe come from the historical wave, its beta and correlation from the
+     * comparison on the same series (release 1.5, Trajectory). The title reads the series from the
+     * payload's `metadata`, never assumes it.
      */
     interface Props {
+        /** The historical wave: the portfolio's KPI and its risk/return pair are read here. */
         historicalResults: RiskAnalyticResult[];
-        /** The whole `current_composition` wave: the KPI and the scatter both live in it. */
+        /** The `current_composition` wave: today's holdings' risk/return points live in it. */
         currentResults?: RiskAnalyticResult[];
         comparisonResult: RiskAnalyticResult | null;
         /** Name of the benchmark beta is measured against, when one is chosen. */
@@ -55,19 +51,21 @@
     }
 
     let {historicalResults, currentResults = [], comparisonResult, benchmarkName = null, assetNames = {}, assetIcons = new Map(), loading = false, tableRef = $bindable(), afterTable}: Props = $props();
-    let wave = $derived(selectKpiWave(currentResults, historicalResults));
-    // RN-18b: the row names the perimeter its figures have — today's holdings when the current-composition KPI came back,
-    // the plain «Portfolio» when L3 fell back to the history (the title says which).
-    let portfolioLabel = $derived(wave.perimeter === 'current_composition' ? $t('risk.levels.l3.scatter.portfolio') : $t('risk.levels.l3.scatter.portfolioName'));
-    let figures = $derived(buildRiskAdjusted(wave.results, comparisonResult));
-    let perimeterLabel = $derived(wave.perimeter === null ? '' : $t(`risk.levels.l3.perimeter.${wave.perimeter}`));
+    let perimeter = $derived(kpiPerimeter(historicalResults));
+    let portfolioLabel = $derived($t('risk.levels.l3.scatter.portfolioName'));
+    let figures = $derived(buildRiskAdjusted(historicalResults, comparisonResult));
+    let perimeterLabel = $derived(perimeter === null ? '' : $t(`risk.levels.l3.perimeter.${perimeter}`));
     // The perimeter the cards used to state, now said once, beside the table's title.
     let title = $derived(perimeterLabel ? `${$t('risk.levels.l3.scatter.title')} · ${perimeterLabel}` : $t('risk.levels.l3.scatter.title'));
 
+    // One basis per row: the holdings, their weights and what is outside are today's; the portfolio's dot, row and line
+    // are its real series.
     let riskReturnResult = $derived(resultByCode(currentResults, 'asset_risk_return'));
+    let portfolioReturnResult = $derived(resultByCode(historicalResults, 'asset_risk_return'));
     let points = $derived(
         buildRiskReturnPoints({
             riskReturnResult,
+            portfolioReturnResult,
             comparisonResult,
             assetNames,
             benchmarkName,
@@ -86,16 +84,17 @@
     // when it is unknown, neither sentence is said rather than call it all cash.
     /**
      * The rate the answers on screen were charged (RN-21): the Sharpe and Sortino helps name it.
-     * The risk/return answer's, else the benchmark's, else the KPI the cards show (L3 fallen back to the history has
-     * neither of the first two); 0 when none names one. The line has its own, on the dot it runs through.
+     * The risk/return answer's, else the benchmark's, else the portfolio's KPI; 0 when none names one. The line has its
+     * own, on the dot it runs through.
      */
-    let chargedRate = $derived(usedRiskFreeRate(riskReturnResult) ?? usedRiskFreeRate(comparisonResult) ?? usedRiskFreeRate(resultByCode(wave.results, 'historical_kpi')) ?? 0);
+    let chargedRate = $derived(usedRiskFreeRate(riskReturnResult) ?? usedRiskFreeRate(comparisonResult) ?? usedRiskFreeRate(resultByCode(historicalResults, 'historical_kpi')) ?? 0);
     let uncovered = $derived(uncoveredWeight(riskReturnResult));
     let outside = $derived(uncovered === null ? null : {cash: uncovered.cash, unpriced: uncovered.unpriced});
 
     let rows = $derived(
         buildRiskReturnRows({
             riskReturnResult,
+            portfolioReturnResult,
             comparisonResult,
             assetNames,
             benchmarkName,
@@ -107,7 +106,7 @@
     let benchmarkApplies = $derived(figures.beta !== null || rows.some((row) => row.role === 'benchmark'));
 </script>
 
-<div class="space-y-4" data-testid="risk-l3" data-perimeter={wave.perimeter ?? ''} data-risk-free-rate={chargedRate}>
+<div class="space-y-4" data-testid="risk-l3" data-perimeter={perimeter ?? ''} data-risk-free-rate={chargedRate}>
     {#if loading && rows.length === 0}
         <div class="h-40 animate-pulse rounded-lg bg-lf-panel" data-testid="risk-l3-loading"></div>
     {:else if rows.length === 0}

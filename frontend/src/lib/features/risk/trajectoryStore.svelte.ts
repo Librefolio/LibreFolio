@@ -58,7 +58,7 @@ const marks: Record<MutationReach, number> = {holdings: 0, prices: 0};
 /** Bumped by `invalidateTrajectory()`: an answer asked before it is discarded. */
 let generation = 0;
 
-/** The last join of each positions answer: the same tracks object while nothing changed. */
+/** The last join of each set of answers, filed under its positions (or, without them, its portfolio): the same tracks object while nothing changed. */
 let joins = new WeakMap<RiskAnalyticResult, {results: TrajectoryResults; tracks: TrajectoryTracks | null}>();
 
 function groupKey(question: TrajectoryQuestion): string {
@@ -76,11 +76,12 @@ function freshSince(question: TrajectoryQuestion, layer: TrajectoryLayer): numbe
 }
 
 function joinedOnce(results: TrajectoryResults): TrajectoryTracks | null {
-    if (!results.positions) return null;
-    const last = joins.get(results.positions);
-    if (last && last.results.ratios === results.ratios && last.results.benchmark === results.benchmark) return last.tracks;
+    const filedUnder = results.positions ?? results.portfolio;
+    if (!filedUnder) return null;
+    const last = joins.get(filedUnder);
+    if (last && (['positions', 'ratios', 'benchmark', 'portfolio'] as const).every((layer) => last.results[layer] === results[layer])) return last.tracks;
     const tracks = joinTracks(results);
-    joins.set(results.positions, {results, tracks});
+    joins.set(filedUnder, {results, tracks});
     return tracks;
 }
 
