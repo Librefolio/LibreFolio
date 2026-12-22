@@ -142,7 +142,8 @@ For a slice:
 
 Each analytic declares the series it reads in `series_inputs`: `PRIMARY` (`historical_kpi`,
 `historical_var`, `drawdown_summary`), `PRIMARY_AND_BENCHMARK` (`comparison`) or the default
-`SCOPE_ASSETS`. On the TWRR basis the first two lose nothing when a holding has no series of its
+`SCOPE_ASSETS`. `series_inputs_of()`, in `risk/plan.py`, is what the runtime asks: it reads `asset_risk_return` as
+`PRIMARY` on a portfolio in historical mode, where it publishes the whole alone. On the TWRR basis the first two lose nothing when a holding has no series of its
 own (the TWRR already values every holding). So they do not inherit the scope's exclusions, and
 their data-quality report is the one of the series they actually consumed.
 

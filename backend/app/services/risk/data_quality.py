@@ -19,7 +19,7 @@ from backend.app.services.risk.base import (
     RiskExecutionContext,
     RiskSeriesInputs,
 )
-from backend.app.services.risk.plan import AnalyticPlan, is_historical_replay_plan, reads_no_price_series
+from backend.app.services.risk.plan import AnalyticPlan, is_historical_replay_plan, reads_no_price_series, series_inputs_of
 from backend.app.utils.day_spans import merged_spans
 
 _PRICE_EXCLUSION_REASONS = frozenset({DataQualityExclusionReason.MISSING_PRICE.value, "no_price_source"})
@@ -204,7 +204,7 @@ def plan_data_quality(
         # Judged on the series it consumed. The TWRR is the portfolio's own, so its report is the
         # whole story for a PRIMARY reader. A benchmark is prepared on the scope's joint calendar,
         # which the assets excluded from the scope never entered: their entries are not its own.
-        series_inputs = plan.analytic_class.series_inputs
+        series_inputs = series_inputs_of(plan, context)
         if series_inputs == RiskSeriesInputs.PRIMARY:
             return context.portfolio_data_quality
         if series_inputs == RiskSeriesInputs.PRIMARY_AND_BENCHMARK and context.prepared_data_quality is not None:

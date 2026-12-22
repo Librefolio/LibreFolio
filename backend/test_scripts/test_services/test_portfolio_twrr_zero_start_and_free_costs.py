@@ -33,6 +33,7 @@ from decimal import Decimal
 
 import pytest
 
+import backend.app.services.risk.eligibility as risk_eligibility_module
 import backend.app.services.risk.scope as risk_scope_module
 from backend.app.db.models import FxRate
 from backend.app.schemas.common import DateRangeModel, OpenDateRangeModel
@@ -509,7 +510,7 @@ async def test_the_ai_export_counts_the_first_day_as_the_card_does(tmp_path):
 
 @pytest.fixture
 def prices_read(monkeypatch) -> list[int]:
-    """The assets sold since whose prices ``load_held_history`` reads, in order."""
+    """The assets sold since whose quote days ``load_held_history`` reads, in order."""
     read: list[int] = []
 
     async def no_holidays() -> frozenset[date]:
@@ -517,10 +518,10 @@ def prices_read(monkeypatch) -> list[int]:
 
     async def recorded(db, *, asset_ids, **arguments):
         read.extend(asset_ids)
-        return await prepare_asset_series(db, asset_ids=asset_ids, **arguments)
+        return await risk_eligibility_module.quote_days(db, asset_ids=asset_ids, **arguments)
 
     monkeypatch.setattr(risk_scope_module, "ensure_market_holidays", no_holidays)
-    monkeypatch.setattr(risk_scope_module, "prepare_asset_series", recorded)
+    monkeypatch.setattr(risk_scope_module, "quote_days", recorded)
     return read
 
 
@@ -572,7 +573,7 @@ async def test_the_held_history_of_a_slice_is_that_of_its_assets_alone(tmp_path,
         history = await _held_history(stored, 0, 6, held_at_end=("A",), assets=("A", "GONE"))
         assert history.spans == {a: ((_day(0), _day(6)),), gone: ((_day(0), _day(3)),)}
         assert history.sold_quote_dates == {gone: _dates(0, 1, 3)}
-        assert prices_read == [gone], "the prices of what is outside are not read"
+        assert prices_read == [gone], "the quotes of what is outside are not read"
         assert history.series == perimeter_returns(run, slice_asset_ids=(a, gone), date_from=_day(0), date_to=_day(6))
         # 2 000 -> 2 030 -> 2 050 -> 1 020 and 1 050 taken out -> 1 040
         expected = D(2030) / 2000 * D(2050) / 2030 * D(2070) / 2050 * D(1040) / 1020 - 1

@@ -357,6 +357,7 @@ async def test_clean_data_answer_ok_with_the_names_of_the_assets(private_db):
 # and every asset is quoted on weekdays unless said otherwise.
 
 PORTFOLIO = "trajectory_portfolio"
+HISTORICAL_KPI = "historical_kpi"
 LAST_DAY = 150
 RATES = {"risk_free_annual_rate": 0.02, "target_annual_return": 0.0}
 COMPARED = ("beta", "correlation", "active_return", "tracking_error", "information_ratio")
@@ -624,6 +625,43 @@ async def test_a_day_that_lost_everything_refuses_the_period_and_not_the_other_w
         assert weight > 0.4 and cash > 0.1 and weight + cash == pytest.approx(1, abs=2e-6), day
 
 
+def in_debt(closes: dict[int, str], first: int, last: int) -> dict[int, str]:
+    """A at 40 on the weekdays of a stretch: 20 of them, bought for 2 000 with 1 000 paid in, are worth less than the debt."""
+    return closes | {day: "40" for day in closes if first <= day <= last}
+
+
+@dataclass(frozen=True)
+class Debt:
+    book: _Book
+    last: int
+    reason: str
+
+
+BOUGHT_ON_CREDIT = (_deposit(0, "1000"), _buy(0, "A", "20", "2000"))
+IN_DEBT = {
+    # In debt from Monday 0 to Friday 11: the first day it is worth something is after the one its window opens on.
+    "from-the-first-day": Debt(_Book(BOUGHT_ON_CREDIT, {"A": in_debt(A, 0, 11)}), 100, "no_full_window"),
+    # In debt from Tuesday 92, filled again on Saturday 96, a day without quotes; the period ends on the Sunday.
+    "refilled-on-the-last-weekend": Debt(_Book([*BOUGHT_ON_CREDIT, _deposit(96, "6000")], {"A": in_debt(A, 92, 97)}), 97, "total_loss"),
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", IN_DEBT)
+async def test_a_portfolio_in_debt_may_have_no_last_point_where_the_kpis_have_a_figure(tmp_path, own_books, name):
+    """DECLARED LIMIT, pinned: on the same days the KPIs of the period answer and the last instant has no point, only the reason."""
+    case = IN_DEBT[name]
+    async with _stored(tmp_path, case.book) as stored:
+        results = await ask_book(stored, {"kpi": (HISTORICAL_KPI, RATES), "track": (PORTFOLIO, RATES)}, 0, case.last)
+
+    assert answered(results["kpi"]).output.volatility > 0, "premise: today's measure of the period is a number"
+    portfolio = answered(results["track"]).output.portfolio
+    assert results["track"].output.window_days == case.last + 1
+    assert _day(case.last) not in portfolio.points
+    last_absence = portfolio.absent[-1]
+    assert (last_absence.reason, last_absence.last) == (case.reason, _day(case.last))
+
+
 @pytest.mark.asyncio
 async def test_a_held_asset_never_priced_costs_the_portfolio_nothing(tmp_path, own_books):
     """A loan at its cost has a name and a weight, and is excluded by the layers of the assets alone; a benchmark never priced
@@ -662,3 +700,97 @@ async def test_a_scope_that_is_not_a_portfolio_has_no_layer_of_its_own(private_d
 
     assert answered(results["positions"]).status == OK
     assert (results["track"].status, results["track"].error.code) == (UNAVAILABLE, RiskErrorCode.INCOMPATIBLE_SCOPE)
+
+
+# =============================================================================
+# A slice: the assets its series is made of (TJ-B4, second half)
+# =============================================================================
+
+#: The period starts on day 120 and the first window of 91 days on day 30. A is held all along. B is sold on day 100, before
+#: the period; EDGE on day 30, the first day read; GONE on day 20, before it. NEVER is never held.
+SOLD_ONE_BY_ONE = _Book(
+    [*TWO_BROKERS.rows, *(_buy(0, name, "10", "1000", name=name) for name in ("EDGE", "GONE")), _Row(T.SELL, 30, "-10", "1010", "EDGE"), _Row(T.SELL, 20, "-10", "990", "GONE")],
+    {**TWO_BROKERS.closes, "EDGE": quoted(5), "GONE": quoted(6), "NEVER": quoted(7)},
+)
+
+
+def not_held(result: RiskAnalyticResult) -> list[list[int]]:
+    """The assets each ``slice_assets_not_held`` warning names."""
+    return [warning.details["asset_ids"] for warning in answered(result).warnings if warning.code == "slice_assets_not_held"]
+
+
+def of_assets(result: RiskAnalyticResult) -> tuple[list[int] | None, str]:
+    """The assets a result says it is about, and the end of its reference."""
+    return result.metadata.sliced_asset_ids, result.metadata.scope_reference.partition("/assets:")[2]
+
+
+@pytest.mark.asyncio
+async def test_a_slice_names_the_assets_its_windows_held(tmp_path, own_books):
+    """The portfolio's layer speaks of every picked asset held on some day from the start of its first window; the KPIs of the
+    period, of those held in the period; the three layers of the assets, of those held at the end."""
+    async with _stored(tmp_path, SOLD_ONE_BY_ONE) as stored:
+        a, b, edge, gone, never = (stored.assets[name] for name in ("A", "B", "EDGE", "GONE", "NEVER"))
+        analytics = {code: (code, {"window_days": 91, "comparison_asset_id": stored.assets["Yardstick"]}) for code in (*LAYERS, PORTFOLIO)} | {HISTORICAL_KPI: (HISTORICAL_KPI, {})}
+        results = await ask_book(stored, analytics, 120, asset_ids=[never, gone, edge, b, a])
+        broker = stored.brokers["main"], stored.brokers["other"]
+
+    assert (of_assets(results[HISTORICAL_KPI])[0], not_held(results[HISTORICAL_KPI])) == ([a], [sorted((b, edge, gone, never))]), "premise: the period held A alone"
+    held = sorted((a, b, edge))
+    assert of_assets(results[PORTFOLIO]) == (held, ",".join(map(str, held)))
+    assert results[PORTFOLIO].metadata.scope_reference.startswith("portfolio:" + ",".join(map(str, sorted(broker))))
+    assert [sorted(ids) for ids in not_held(results[PORTFOLIO])] == [sorted((gone, never))]
+    for layer in LAYERS:
+        assert (of_assets(results[layer]), [sorted(ids) for ids in not_held(results[layer])]) == (([a], str(a)), [sorted((b, edge, gone, never))]), layer
+
+
+@pytest.mark.asyncio
+async def test_a_slice_held_in_its_windows_has_nothing_to_say_about_the_assets_sold_since(tmp_path, own_books):
+    """B, sold before the period, is in the series: nothing is left out, and the answer is whole. The layers of the assets do
+    leave it out."""
+    async with _stored(tmp_path, SOLD_ONE_BY_ONE) as stored:
+        a, b = stored.assets["A"], stored.assets["B"]
+        results = await ask_book(stored, {code: (code, {"window_days": 91}) for code in (LAYERS[0], PORTFOLIO)}, 120, asset_ids=[a, b])
+
+    track = answered(results[PORTFOLIO])
+    assert (track.status, track.warnings, of_assets(track)[0]) == (OK, [], [a, b])
+    assert (results[LAYERS[0]].status, not_held(results[LAYERS[0]])) == (PARTIAL, [[b]])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("perimeter", ["whole", "broker"])
+async def test_without_a_slice_the_layer_names_no_asset(tmp_path, own_books, perimeter):
+    async with _stored(tmp_path, SOLD_ONE_BY_ONE) as stored:
+        brokers = [stored.brokers["main"]] if perimeter == "broker" else sorted(stored.brokers.values())
+        results = await ask_book(stored, {code: (code, {"window_days": 91}) for code in (LAYERS[0], PORTFOLIO)}, 120, **({"broker_ids": brokers} if perimeter == "broker" else {}))
+
+    for result in results.values():
+        assert (answered(result).metadata.sliced_asset_ids, result.metadata.scope_reference, result.warnings) == (None, "portfolio:" + ",".join(map(str, brokers)), [])
+
+
+def compared_with(point, kpi: RiskAnalyticResult, comparison: RiskAnalyticResult) -> None:
+    """A point against the KPIs and the comparison asked for the days its window covers."""
+    today, against = answered(kpi).output, answered(comparison).output
+    wanted = {"x": today.volatility, "sharpe": today.sharpe, "sortino": today.sortino, "y": today.sortino * today.downside_deviation} | {name: getattr(against, name) for name in COMPARED}
+    assert {name: getattr(point, name) for name in wanted} == pytest.approx(wanted, abs=PUBLISHED)
+
+
+@pytest.mark.asyncio
+async def test_the_points_of_a_slice_are_what_its_own_series_gives_today(tmp_path, own_books):
+    """A and B, sold on day 100. On the window of the period the last point is the KPIs and the comparison of the same request;
+    on windows of 91 days each point is the ones asked for its own 91 days, before the sale, across it and after it."""
+    async with _stored(tmp_path, SOLD_ONE_BY_ONE) as stored:
+        against = {"comparison_asset_id": stored.assets["Yardstick"]}
+        historical = {"kpi": (HISTORICAL_KPI, RATES), "comparison": ("comparison", against)}
+        picked = [stored.assets["A"], stored.assets["B"]]
+        period = await ask_book(stored, {"track": (PORTFOLIO, against | RATES)} | historical, 30, asset_ids=picked)
+        track = answered((await ask_book(stored, {"track": (PORTFOLIO, against | RATES | {"window_days": 91})}, 95, asset_ids=picked))["track"])
+        points = track.output.portfolio.points
+        asked = [95, 109, 130, LAST_DAY]
+        assert {_day(day) for day in asked} <= set(points)
+        windows = {day: await ask_book(stored, historical, day - 90, day, asset_ids=picked) for day in asked}
+
+    assert answered(period["kpi"]).metadata.sliced_asset_ids == picked, "premise: the KPIs read the asset sold since"
+    assert_is_today(period["track"], period["kpi"], period["comparison"])
+    assert of_assets(period["track"]) == of_assets(period["kpi"])
+    for day, results in windows.items():
+        compared_with(points[_day(day)], results["kpi"], results["comparison"])

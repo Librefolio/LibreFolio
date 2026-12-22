@@ -29,7 +29,6 @@ from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.risk.results import observation_days
 from backend.app.services.risk.rolling import DatedLevels, WindowComparison, WindowPositions, WindowRatios, WindowSamples, common_day_samples, dated_windows, window_comparison, window_positions, window_ratios, window_samples
 from backend.app.services.risk.scope import ScopeInputs, load_held_history
-from backend.app.utils.datetime_utils import latest_range_end
 
 _ONE = Decimal("1")
 _ONE_DAY = timedelta(days=1)
@@ -42,7 +41,7 @@ class PortfolioReading:
     ``read`` gives the daily series from a day to the end of the period, and ``read_from`` is the day the first instant's
     window opens on. ``held_quote_days`` are the days on which an asset held that day has a quote of its own. ``first_day``
     is the first one the portfolio, or the slice, was worth something: it may come before the reading. ``weights`` has one
-    entry per instant.
+    entry per instant. ``held_asset_ids`` are the assets held on some day of the reading, the ones sold since included.
     """
 
     read: Callable[[date], tuple[PerimeterStep, ...]]
@@ -51,6 +50,7 @@ class PortfolioReading:
     held_quote_days: AbstractSet[date]
     first_day: date | None
     weights: tuple[WeightsOnDate, ...]
+    held_asset_ids: tuple[int, ...] = ()
 
 
 @dataclass(slots=True)
@@ -278,7 +278,7 @@ async def load_portfolio_reading(db: AsyncSession, *, user_id: int, request: Ris
     broker_ids = list(scope.broker_ids) if scope.broker_ids else None
     picked = tuple(scope.asset_ids or ())
     read_from = instants[0] - timedelta(days=window_days - 1)
-    date_end = min(request.date_range.end or request.date_range.start, latest_range_end())
+    date_end = scope_inputs.composition_as_of  # the end of the range, as the scope bounded it
     history = await load_held_history(
         db,
         user_id=user_id,
@@ -313,4 +313,5 @@ async def load_portfolio_reading(db: AsyncSession, *, user_id: int, request: Ris
         held_quote_days=frozenset(day for asset_id, spans in history.spans.items() for day in quotes.get(asset_id, ()) if any(start <= day <= end for start, end in spans)),
         first_day=first_day,
         weights=tuple(weights_on_dates(run, instants, slice_asset_ids=picked or None)),
+        held_asset_ids=history.held_in_range,
     )
