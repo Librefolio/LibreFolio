@@ -381,8 +381,9 @@ export async function keepTempDataHiddenUnder(page: Page, alias: string, lane: s
  *   finder), which the asset modal runs by itself when the import wizard opens it pre-filled. Answered as the backend
  *   answers when no provider can be reached: one error per provider asked, no result.
  *
- * And outside the backend: an admin's browser asks GitHub for the latest release on load (updateCheck.ts) — aborted,
- * so no update prompt can depend on the day the gallery runs.
+ * And outside the backend: whatever asks `api.github.com` from the browser (the user guide's pages) is aborted. The
+ * app's own update check goes through the server, which in test mode answers `none`, so no update prompt can depend on
+ * the day the gallery runs.
  *
  * And third-party hosts the gallery must never need ({@link THIRD_PARTY_HOSTS}) — aborted, recorded in `thirdParty`,
  * and a red at the end of the test: the gallery must work without the network, PDF preview included. The PDF viewer
@@ -403,7 +404,7 @@ export interface GalleryOfflineGuard {
     catalogueReads: number;
     /** Searches across the providers, answered as offline. */
     searches: number;
-    /** GitHub requests (the admin's release probe), aborted. */
+    /** Requests to `api.github.com` from the browser, aborted. */
     releaseProbes: number;
     /** Syncs, metadata refreshes and provider probes attempted, by method and path: aborted, each one a red. */
     syncs: string[];

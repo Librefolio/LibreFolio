@@ -43,7 +43,7 @@
                 <div class="flex items-center justify-between gap-2 text-sm">
                     <span class="font-medium">{typeName(event.type)} · {formatDay(event.date)}</span>
                     <span class="whitespace-nowrap font-mono">
-                        <span>{existingAmountText(event.value.amount)}</span>
+                        <span>{existingAmountText(event.value.amount, event.value.code)}</span>
                         <span class="text-lf-muted">{event.value.code}</span>
                     </span>
                 </div>

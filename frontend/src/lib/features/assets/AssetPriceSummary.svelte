@@ -19,6 +19,7 @@
     import {goto} from '$app/navigation';
     import {TrendingUp, TrendingDown, AlertTriangle, Coins} from 'lucide-svelte';
     import {CurrencySearchSelect} from '$lib/components/ui/select';
+    import TrendFigure from '$lib/components/ui/display/TrendFigure.svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import {Button} from '$lib/components/ui/button';
     import type {LayoutMode} from '$lib/utils/layout/responsiveLayout.svelte';
@@ -122,10 +123,14 @@
 
                 {#if deltaPercent !== null}
                     {#snippet rangeDelta(percent: number)}
-                        <span class="flex items-center gap-0.5 text-xs font-medium {signTone(percent, 'market')}" data-testid="asset-price-summary-range-delta" data-reference-date={rangeReferenceDate}>
-                            {#if percent >= 0}<TrendingUp size={12} />{:else}<TrendingDown size={12} />{/if}
-                            {formatPercent(percent)}
-                        </span>
+                        <TrendFigure
+                            value={percent}
+                            text={formatPercent(Math.abs(percent), {signed: false})}
+                            icons={{up: TrendingUp, down: TrendingDown}}
+                            class="flex items-center gap-0.5 text-xs font-medium {signTone(percent, 'market')}"
+                            data-testid="asset-price-summary-range-delta"
+                            data-reference-date={rangeReferenceDate}
+                        />
                     {/snippet}
                     {#if rangeReferenceDate}
                         <Tooltip text={$t('assets.rangeChangeSince', {values: {date: formatDay(rangeReferenceDate)}})} position="bottom">

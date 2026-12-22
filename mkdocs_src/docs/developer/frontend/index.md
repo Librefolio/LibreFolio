@@ -60,7 +60,7 @@ frontend/
 │       ├── services/        # livePriceService, fxCreationSync
 │       ├── stores/          # Store Client System (state/)
 │       │   ├── app/             # auth, clientSession, settings, globalSettings, themeStore, language, privacyStore, pageBusy, toastStore, …
-│       │   ├── core/            # EntityStore, EditBuffer, TimeSeriesStore
+│       │   ├── core/            # EntityStore, TimeSeriesStore
 │       │   ├── reference/       # brokerStore, assetStore, currencyStore, countryStore, sectorStore, fxRoutesStore, …
 │       │   ├── portfolio/       # portfolioStore (report cache), portfolioMutation
 │       │   ├── files/           # imagePreviewCache

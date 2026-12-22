@@ -23,7 +23,6 @@
     import {watchPointedRow, type PointedPosition} from './rowPointing';
     import BrokerBadgeStack from '$lib/components/ui/display/BrokerBadgeStack.svelte';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
-    import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
     import {attachOverflowMarqueeToDescendants} from '$lib/actions/scrollOnOverflow';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';

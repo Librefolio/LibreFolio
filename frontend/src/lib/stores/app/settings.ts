@@ -13,6 +13,7 @@ import type {UserSettings} from '$lib/types';
 import {getClientSessionGeneration, getClientSessionUserId, isClientSessionCurrent, registerClientSessionReset} from '$lib/stores/app/clientSession';
 import {globalSettings} from '$lib/stores/app/globalSettings';
 import {registerPortfolioMutationListener} from '$lib/stores/portfolio/portfolioMutation';
+import {writeStorage, writeStorageJson} from '$lib/utils/storedValue';
 import {FALLBACK_UI_PREFERENCE_DEFAULTS, ownUiPreference, withUiPreference, type UiPreferenceKey, type UiPreferenceValues} from '$lib/stores/app/uiPreferences';
 
 // Re-export type for backward compatibility
@@ -41,8 +42,8 @@ function storageKey(): string | null {
 function persist(settings: UserSettings): void {
     if (!browser) return;
     const key = storageKey();
-    if (key) localStorage.setItem(key, JSON.stringify(settings));
-    localStorage.removeItem(LEGACY_STORAGE_KEY);
+    if (key) writeStorageJson(key, settings);
+    writeStorage(LEGACY_STORAGE_KEY, null);
 }
 
 /**
@@ -203,8 +204,8 @@ function createUserSettingsStore() {
             set(null);
             if (browser) {
                 const key = storageKey();
-                if (key) localStorage.removeItem(key);
-                localStorage.removeItem(LEGACY_STORAGE_KEY);
+                if (key) writeStorage(key, null);
+                writeStorage(LEGACY_STORAGE_KEY, null);
             }
         },
 

@@ -162,6 +162,13 @@ describe('actualColours — the countries read the countries’ sequence, ranked
 
         expect(actualColours(rows, 'geography', dark, poles(dark))).toEqual([expected[0], categoryColor('sector', 'Unknown', dark), ...expected.slice(1)]);
     });
+
+    it.each(THEMES)('%s: a provider’s «Other» is unclassified too, as on the dashboard (GR5): the Unknown colour, and no rank', (_theme, dark) => {
+        const rows = [row('ITA', decimal('0.6')), row('Other', decimal('0.3')), row('USA', decimal('0.1'))];
+        const ranked = (rank: number) => sequenceColor(COUNTRY_SEQUENCE, rank, dark, poles(dark));
+
+        expect(actualColours(rows, 'geography', dark, poles(dark))).toEqual([ranked(0), categoryColor('sector', 'Unknown', dark), ranked(1)]);
+    });
 });
 
 describe('actualColours — what reads as unclassified', () => {

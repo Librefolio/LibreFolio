@@ -21,6 +21,7 @@
     import {onDestroy} from 'svelte';
     import {Check, ExternalLink, LoaderCircle, Plus, Search, TriangleAlert} from 'lucide-svelte';
     import {Button} from '$lib/components/ui/button';
+    import {debounce} from '$lib/utils/core/debounce';
     import EnricherTile from './EnricherTile.svelte';
     import {addFromSearch, isinFollowUp, searchExcluded, searchPills, searchRows, type EnricherInfo, type EnrichersDraft, type SearchAnswer, type SearchHit, type SearchRow} from './enrichersEditState';
     import {searchEnrichersOnline, type EnricherSearchEvent, type EnricherSearchOutcome, type EnricherSearchRequest} from './enricherSearchStream';
@@ -55,11 +56,12 @@
     let confirming = $state<string | null>(null);
     let lastAdded = $state<{code: string; position: number} | null>(null);
 
-    let timer: ReturnType<typeof setTimeout> | null = null;
+    /** The search, once the typing pauses. */
+    const schedule = debounce(() => run(query), DEBOUNCE_MS);
     let controller: AbortController | null = null;
     const followControllers: AbortController[] = [];
     onDestroy(() => {
-        if (timer !== null) clearTimeout(timer);
+        schedule.cancel();
         controller?.abort();
         followControllers.forEach((each) => each.abort());
     });
@@ -117,16 +119,8 @@
         );
     }
 
-    function schedule(): void {
-        if (timer !== null) clearTimeout(timer);
-        timer = setTimeout(() => {
-            timer = null;
-            run(query);
-        }, DEBOUNCE_MS);
-    }
-
     function suggest(value: string): void {
-        if (timer !== null) clearTimeout(timer);
+        schedule.cancel();
         query = value;
         run(value);
     }

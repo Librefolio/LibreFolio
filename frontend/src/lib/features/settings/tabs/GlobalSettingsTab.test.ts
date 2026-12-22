@@ -639,6 +639,7 @@ describe('GlobalSettingsTab — every row it renders is named in the four catalo
         setting('default_language', 'en', 'str'),
         setting('default_theme', 'auto', 'str'),
         setting('storage_limit_mb', '0', 'int'),
+        setting('update_check_enabled', 'true', 'bool'),
     ];
 
     /** The leaf behind a dotted key, read from the catalogue file itself. */
@@ -692,8 +693,8 @@ describe('GlobalSettingsTab — every row it renders is named in the four catalo
 
         await fireEvent.click(screen.getByTestId('global-settings-category-sync'));
 
-        // The Sync category claims one setting, `scheduler_enabled`: its switch is the only one left.
-        await waitFor(() => expect(screen.getAllByTestId('setting-toggle-switch'), 'premise: the Sync category shows one setting switch, scheduler_enabled').toHaveLength(1));
+        // The Sync category claims two switches, `scheduler_enabled` and `update_check_enabled`: no other is left.
+        await waitFor(() => expect(screen.getAllByTestId('setting-toggle-switch'), 'premise: the Sync category shows its two switches').toHaveLength(2));
         expect(screen.queryByText(marked(`${NAME}scheduler_enabled`)), 'the Sync row is named from the catalogue, not de-slugged from its key').not.toBeNull();
     });
 });
@@ -2047,6 +2048,59 @@ describe('GlobalSettingsTab — the space limit (B10)', () => {
 });
 
 // =========================================================================
+describe('GlobalSettingsTab — the check for a new version (PV-U1)', () => {
+    const KEY = 'update_check_enabled';
+    const row = () => screen.getByTestId(`global-setting-${KEY}`);
+    const toggle = () => within(row()).getByTestId('setting-toggle-switch');
+    const forcedReloads = () => instance.load.mock.calls.filter(([options]) => options?.force === true);
+    const managed = () => {
+        instance.box.config = {...instance.UNPINNED, profile: 'managed'};
+    };
+
+    it('UPD-01: a switch of the Sync category, named and explained; saving it reads the public configuration again', async () => {
+        // A description a catalogue lacks is not shown: this case gives the row one.
+        const description = `settings.globalSettingDescriptions.${KEY}`;
+        translator.set((key: string) => (key === description ? 'what the check does' : (DICT[key] ?? key)));
+        await mountUnlocked([setting('session_ttl_hours', '24', 'int'), setting(KEY, 'true', 'bool')]);
+        await fireEvent.click(screen.getByTestId('global-settings-category-sync'));
+
+        expect(within(row()).getByText('what the check does'), 'its explanation').toBeInTheDocument();
+        expect(row()).toHaveAttribute('data-locked', 'false');
+        await fireEvent.click(toggle());
+        await fireEvent.click(within(row()).getByRole('button', {name: 'common.save'}));
+
+        await waitFor(() => expect(lastPatchBody()).toEqual({items: [{key: KEY, value: 'false'}]}));
+        await waitFor(() => expect(forcedReloads()).toHaveLength(1));
+    });
+
+    it('UPD-02: a save of another setting does not read the public configuration again', async () => {
+        await mountUnlocked([setting('scheduler_enabled', 'true', 'bool'), setting(KEY, 'true', 'bool')]);
+        const other = () => screen.getByTestId('global-setting-scheduler_enabled');
+        await fireEvent.click(within(other()).getByTestId('setting-toggle-switch'));
+        await fireEvent.click(within(other()).getByRole('button', {name: 'common.save'}));
+
+        // The row's Save goes once the save is applied: everything that follows the PATCH has run by then.
+        await waitFor(() => expect(within(other()).queryByRole('button', {name: 'common.save'})).not.toBeInTheDocument());
+        expect(lastPatchBody()).toEqual({items: [{key: 'scheduler_enabled', value: 'false'}]});
+        expect(forcedReloads()).toHaveLength(0);
+    });
+
+    it('UPD-03: on a managed instance the row is locked and says who decides; the bulk reset leaves it alone', async () => {
+        managed();
+        await mountUnlocked([setting('session_ttl_hours', '48', 'int'), setting(KEY, 'false', 'bool')]);
+
+        expect(row()).toHaveAttribute('data-locked', 'true');
+        expect(within(row()).getByText('updateCheck.settingLocked')).toBeInTheDocument();
+        expect(toggle()).toBeDisabled();
+        expect(within(row()).queryByRole('button', {name: 'common.reset'})).not.toBeInTheDocument();
+
+        await fireEvent.click(resetAll());
+        await fireEvent.click(saveAll());
+
+        await waitFor(() => expect(lastPatchBody()).toEqual({items: [{key: 'session_ttl_hours', value: '24'}]}));
+    });
+});
+
 describe('GlobalSettingsTab — a global write reads the session’s user settings again (PERF-1)', () => {
     const userGet = () => vi.mocked(zodiosApi.get_user_settings_endpoint_api_v1_settings_user_get as never) as ReturnType<typeof vi.fn>;
     const ITEMS = [setting('session_ttl_hours', '24', 'int'), setting('custom_banner', 'hello')];

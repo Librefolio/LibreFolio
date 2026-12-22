@@ -19,9 +19,7 @@
  *     (`auth.passwordStrength.rules.<key>`), and they do not change: workstream T's `e2e/layout/theme-roles.spec.ts`
  *     reads those test ids;
  *   - `ruleMet(rule, password)`: true or false for a code this build knows, `null` for one it does not — the server
- *     checks those when the form is sent;
- *   - `unmetRules(password, rules)`: the known codes the password does not meet, in the order of `rules`; unknown codes
- *     are left out.
+ *     checks those when the form is sent.
  *
  * The classes are Unicode, the same in Python and in JS (the coordinator's night decision, approved «to review»): an
  * upper-case letter is `\p{Lu}`, a lower-case one `\p{Ll}`, a digit `\p{Nd}`, and a special character is any character
@@ -38,16 +36,13 @@
  * Written red-first, before `passwordRules.ts` exists: every case fails on the import until it does.
  */
 import {describe, expect, it} from 'vitest';
-import {DEFAULT_PASSWORD_RULES, RULE_UI_KEYS, ruleMet, unmetRules} from './passwordRules';
+import {DEFAULT_PASSWORD_RULES, RULE_UI_KEYS, ruleMet} from './passwordRules';
 import type {PasswordRule} from './passwordRules';
 
 /** One entry of `password_rules`, as the server sends it: `value` only where the rule has one. */
 function rule(code: string, value?: number): PasswordRule {
     return value === undefined ? {code} : {code, value};
 }
-
-/** The five rules of today, in the server's order. */
-const FIVE: PasswordRule[] = [rule('min_length', 8), rule('uppercase'), rule('lowercase'), rule('digit'), rule('special')];
 
 /** Eleven characters and all five classes: the password the component tests use as the good one. */
 const ELEVEN = 'Str0ng!pass';
@@ -177,43 +172,15 @@ describe('ruleMet — a code this build does not know', () => {
     });
 });
 
-describe('unmetRules — the known codes a password misses, in the order of the rules', () => {
-    it('is empty for a password that meets the five defaults', () => {
-        expect(unmetRules(ELEVEN, DEFAULT_PASSWORD_RULES)).toEqual([]);
-    });
-
-    it('names every rule for the empty password, in their order', () => {
-        expect(unmetRules('', DEFAULT_PASSWORD_RULES)).toEqual(['min_length', 'uppercase', 'lowercase', 'digit', 'special']);
-    });
-
-    it('lists what is missing in the order of the rules it is given, not in an order of its own', () => {
-        // 'abc': lower case only — too short, no capital, no digit, no symbol.
-        expect(unmetRules('abc', FIVE)).toEqual(['min_length', 'uppercase', 'digit', 'special']);
-        expect(unmetRules('abc', [...FIVE].reverse())).toEqual(['special', 'digit', 'uppercase', 'min_length']);
-    });
-
-    it('reads the length from the value the rule carries', () => {
-        const twelve = [rule('min_length', 12), ...FIVE.slice(1)];
-
-        expect(unmetRules(ELEVEN, twelve)).toEqual(['min_length']);
-        expect(unmetRules(TWELVE, twelve)).toEqual([]);
-    });
-
-    it('leaves out the codes it does not know, wherever they sit', () => {
-        const rules = [rule('no_dictionary_word'), rule('min_length', 8), rule('max_repeated_characters', 3), rule('digit')];
-
-        expect(unmetRules('abc', rules)).toEqual(['min_length', 'digit']);
-        expect(unmetRules('abcdefgh1', rules), 'every known rule is met: nothing to name, whatever the server says of the others').toEqual([]);
-    });
-
-    it('checks only the rules it is given', () => {
-        expect(unmetRules('abc', [rule('lowercase')])).toEqual([]);
-        expect(unmetRules('', [])).toEqual([]);
+describe('ruleMet — the five defaults together', () => {
+    it('a password with all five classes meets every one, and the empty password meets none', () => {
+        expect(DEFAULT_PASSWORD_RULES.filter((entry) => ruleMet(entry, ELEVEN) !== true)).toEqual([]);
+        expect(DEFAULT_PASSWORD_RULES.filter((entry) => ruleMet(entry, '') !== false)).toEqual([]);
     });
 
     it('uses the Unicode classes: É, çéüßà, ٣ and € meet the five defaults in eight characters', () => {
         expect([...UNICODE_EIGHT], 'premise: eight code points').toHaveLength(8);
 
-        expect(unmetRules(UNICODE_EIGHT, DEFAULT_PASSWORD_RULES)).toEqual([]);
+        expect(DEFAULT_PASSWORD_RULES.filter((entry) => ruleMet(entry, UNICODE_EIGHT) !== true)).toEqual([]);
     });
 });

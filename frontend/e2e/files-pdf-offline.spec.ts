@@ -42,8 +42,8 @@
  * the seeded brokers have a portal URL and no icon. Those would be requests to other origins outside this spec's
  * subject. Signed in this way, the Files page is the first page the browser loads, and the whole log is the subject's.
  *
- * Precondition: TEST_USER is an ordinary member. An administrator's browser asks GitHub for a newer release after it
- * loads the app (F14, `updateCheck.ts`): another origin by design, outside this subject. Read on the sign-in's answer,
+ * Precondition: TEST_USER is an ordinary member. For an administrator the app also checks for a newer release after it
+ * loads (F14, `updateCheck.ts`), and may then prompt: outside this subject. Read on the sign-in's answer,
  * before any page is loaded.
  *
  * Waiting: on the states the app publishes — the Files page's `data-busy`, the row of this file, the preview shell's
@@ -264,7 +264,7 @@ test.describe('PDF preview without internet (1.2 gap 7)', () => {
         if (!offline) throw new Error('beforeEach did not cut the browser off from other origins');
 
         const user = await signInThroughApi(page);
-        expect(user.is_superuser, `precondition: ${user.username} is an ordinary member — an administrator's browser asks GitHub for a newer release once the app loads (F14, updateCheck.ts), another origin outside this spec's subject`).toBe(false);
+        expect(user.is_superuser, `precondition: ${user.username} is an ordinary member — for an administrator the app also checks for a newer release once it loads (F14, updateCheck.ts), outside this spec's subject`).toBe(false);
 
         const filename = `pdf-offline-${uniqueSuffix()}.pdf`;
         const fileId = await uploadStaticPdf(page, filename, latinPdf(PDF_TEXT));

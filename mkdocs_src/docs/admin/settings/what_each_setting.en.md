@@ -40,6 +40,14 @@ Turns the automatic price and exchange-rate updates, and the weekly asset profil
 
 **Where**: 🔄 Update Job · **Default**: On.
 
+## 🔄 Check for a New Version {: #setting-check-for-a-new-version }
+
+When an administrator opens LibreFolio, the server asks GitHub for the latest release, and keeps the answer for an hour. Turned off, nothing asks until an administrator clicks **Check for updates** in the changelog. See [Update Notifications](../index.md#update-notifications).
+
+On a `managed` instance it is off and locked: the hosting provider does the updates.
+
+**Where**: 🔄 Update Job · **Default**: On.
+
 ## 🧠 Max File Upload Size {: #setting-max-file-upload-size }
 
 The largest file users can upload, broker reports included. Raise it if a large export is refused.

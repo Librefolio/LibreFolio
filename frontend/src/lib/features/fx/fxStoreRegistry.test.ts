@@ -2,12 +2,12 @@
  * Unit tests for fxStoreRegistry — the per-pair cache of FX time series.
  *
  * Covers the slug grammar, the registry lifecycle, the gap-detection + bulk
- * fetch + merge + return flow of the three loaders, and the two single-day
+ * fetch + merge + return flow of the loaders, and the two single-day
  * lookups. zodiosApi is mocked so no real network calls are made.
  *
  * The last block (Z-14): the registry listens to the portfolio bus from its
  * import, and a price catch-up (`notifyPricesCaughtUp()`, `{kind: 'prices'}`)
- * makes every cached pair stale — for the three loaders and for
+ * makes every cached pair stale — for the loaders and for
  * `lookupFxRate`, never for `lookupFxRateSync`. It is driven through the real
  * bus, never through a helper exported for the test (N58).
  *
@@ -26,8 +26,8 @@
  *
  * One behaviour the suite deliberately pins rather than asserts as correct,
  * flagged in the coverage report:
- *   - `loadFxRatesAndSignalsBulk` re-throws where the two `ensureFxRangeLoaded*`
- *     siblings swallow.
+ *   - `loadFxRatesAndSignalsBulk` re-throws where `ensureFxRangeLoaded` and
+ *     `ensureFxRangeFromFirstDay` swallow.
  */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -58,7 +58,6 @@ import {
     displayFxRate,
     ensureFxRangeFromFirstDay,
     ensureFxRangeLoaded,
-    ensureFxRangeLoadedBulk,
     getFxStore,
     getFxStoreByPair,
     getRegisteredPairs,
@@ -837,160 +836,6 @@ describe('ensureFxRangeLoaded with an empty answer', () => {
 });
 
 // =============================================================================
-//  ensureFxRangeLoadedBulk — many pairs, one POST
-// =============================================================================
-
-describe('ensureFxRangeLoadedBulk', () => {
-    /** One result per pair/date, in the canonical direction the caller asked for. */
-    function bulkResp(...rows: Array<[string, string, string, string]>) {
-        return {
-            success_count: rows.length,
-            results: rows.map(([from, to, date, rate]) => ({
-                from_amount: {code: from, amount: '1'},
-                to_amount: {code: to, amount: rate},
-                conversion_date: date,
-                rate,
-                backward_fill_info: null,
-            })),
-        } as any;
-    }
-
-    it('asks for nothing when every pair is already cached', async () => {
-        getFxStore('EUR-USD').merge([{date: '2024-01-01', rate: 1.2, inverseRate: 0.833333333333333, backwardFillInfo: null}]);
-        getFxStore('GBP-USD').merge([{date: '2024-01-01', rate: 0.8, inverseRate: 1.25, backwardFillInfo: null}]);
-
-        const result = await ensureFxRangeLoadedBulk([
-            {slug: 'EUR-USD', start: '2024-01-01', end: '2024-01-01'},
-            {slug: 'GBP-USD', start: '2024-01-01', end: '2024-01-01'},
-        ]);
-
-        expect(mockConvert).not.toHaveBeenCalled();
-        expect(result.get('EUR-USD')?.[0].rate).toBe(1.2);
-        expect(result.get('GBP-USD')?.[0].rate).toBe(0.8);
-    });
-
-    it('collects the gaps of every pair into a single POST', async () => {
-        mockConvert.mockResolvedValueOnce(bulkResp(['EUR', 'USD', '2024-01-01', '1.2'], ['GBP', 'USD', '2024-01-01', '0.8']));
-
-        await ensureFxRangeLoadedBulk([
-            {slug: 'EUR-USD', start: '2024-01-01', end: '2024-01-01'},
-            {slug: 'GBP-USD', start: '2024-01-01', end: '2024-01-01'},
-        ]);
-
-        expect(mockConvert).toHaveBeenCalledOnce();
-        const requests = mockConvert.mock.calls[0][0] as any[];
-        expect(requests).toHaveLength(2);
-        expect(requests.map((r) => [r.from_amount.code, r.to])).toEqual([
-            ['EUR', 'USD'],
-            ['GBP', 'USD'],
-        ]);
-    });
-
-    it('sends one entry per hole when a pair has several', async () => {
-        getFxStore('EUR-USD').merge([
-            {date: '2024-01-01', rate: 1.1, inverseRate: 0.909090909090909, backwardFillInfo: null},
-            {date: '2024-01-03', rate: 1.3, inverseRate: 0.769230769230769, backwardFillInfo: null},
-        ]);
-        mockConvert.mockResolvedValueOnce(bulkResp(['EUR', 'USD', '2024-01-02', '1.2'], ['EUR', 'USD', '2024-01-05', '1.5']));
-
-        await ensureFxRangeLoadedBulk([{slug: 'EUR-USD', start: '2024-01-01', end: '2024-01-05'}]);
-
-        const requests = mockConvert.mock.calls[0][0] as any[];
-        expect(requests.map((r) => r.date_range)).toEqual([
-            {start: '2024-01-02', end: '2024-01-02'},
-            {start: '2024-01-04', end: '2024-01-05'},
-        ]);
-    });
-
-    it('files each result under the pair its own codes name', async () => {
-        mockConvert.mockResolvedValueOnce(bulkResp(['EUR', 'USD', '2024-01-01', '1.2'], ['GBP', 'USD', '2024-01-01', '0.8']));
-
-        const result = await ensureFxRangeLoadedBulk([
-            {slug: 'EUR-USD', start: '2024-01-01', end: '2024-01-01'},
-            {slug: 'GBP-USD', start: '2024-01-01', end: '2024-01-01'},
-        ]);
-
-        expect(result.get('EUR-USD')?.map((p) => p.rate)).toEqual([1.2]);
-        expect(result.get('GBP-USD')?.map((p) => p.rate)).toEqual([0.8]);
-    });
-
-    it.each([
-        ['no from code', {to_amount: {code: 'USD'}}],
-        ['no to code', {from_amount: {code: 'EUR'}}],
-        ['neither code', {}],
-    ])('skips a result with %s instead of filing it under a wrong pair', async (_label, partial) => {
-        mockConvert.mockResolvedValueOnce({
-            success_count: 1,
-            results: [{...partial, conversion_date: '2024-01-01', rate: '1.2', backward_fill_info: null}],
-        } as any);
-
-        const result = await ensureFxRangeLoadedBulk([{slug: 'EUR-USD', start: '2024-01-01', end: '2024-01-01'}]);
-
-        expect(result.get('EUR-USD')).toEqual([]);
-        expect(getRegisteredPairs()).toEqual(['EUR-USD']);
-    });
-
-    it('marks every gap fetched, so a repeat call is free even where nothing came back', async () => {
-        mockConvert.mockResolvedValueOnce(bulkResp(['EUR', 'USD', '2024-01-01', '1.2']));
-
-        const requests = [
-            {slug: 'EUR-USD', start: '2024-01-01', end: '2024-01-01'},
-            {slug: 'GBP-USD', start: '2024-01-01', end: '2024-01-01'},
-        ];
-        await ensureFxRangeLoadedBulk(requests);
-        await ensureFxRangeLoadedBulk(requests);
-
-        expect(mockConvert).toHaveBeenCalledOnce();
-    });
-
-    it('returns an entry for every requested pair, even one with no data', async () => {
-        mockConvert.mockResolvedValueOnce(bulkResp(['EUR', 'USD', '2024-01-01', '1.2']));
-
-        const result = await ensureFxRangeLoadedBulk([
-            {slug: 'EUR-USD', start: '2024-01-01', end: '2024-01-01'},
-            {slug: 'GBP-USD', start: '2024-01-01', end: '2024-01-01'},
-        ]);
-
-        expect([...result.keys()].sort()).toEqual(['EUR-USD', 'GBP-USD']);
-        expect(result.get('GBP-USD')).toEqual([]);
-    });
-
-    it.each([
-        ['a response carrying no results field', {success_count: 0} as any],
-        ['no response body at all', undefined as any],
-    ])('files nothing but still marks the range, given %s', async (_label, response) => {
-        mockConvert.mockResolvedValueOnce(response);
-
-        const requests = [{slug: 'EUR-USD', start: '2024-01-01', end: '2024-01-01'}];
-        expect(await ensureFxRangeLoadedBulk(requests)).toEqual(new Map([['EUR-USD', []]]));
-
-        await ensureFxRangeLoadedBulk(requests);
-        expect(mockConvert).toHaveBeenCalledOnce();
-    });
-
-    it('treats a 404 as "there are no rates here" and stops asking', async () => {
-        mockConvert.mockRejectedValueOnce(Object.assign(new Error('Not Found'), {response: {status: 404}}));
-
-        const requests = [{slug: 'EUR-USD', start: '2024-01-01', end: '2024-01-01'}];
-        expect(await ensureFxRangeLoadedBulk(requests)).toEqual(new Map([['EUR-USD', []]]));
-
-        await ensureFxRangeLoadedBulk(requests);
-        expect(mockConvert).toHaveBeenCalledOnce();
-    });
-
-    it('keeps a network failure retryable and never throws at the caller', async () => {
-        mockConvert.mockRejectedValueOnce(new Error('Network error'));
-
-        const requests = [{slug: 'EUR-USD', start: '2024-01-01', end: '2024-01-01'}];
-        expect(await ensureFxRangeLoadedBulk(requests)).toEqual(new Map([['EUR-USD', []]]));
-
-        mockConvert.mockResolvedValueOnce(bulkResp(['EUR', 'USD', '2024-01-01', '1.2']));
-        expect((await ensureFxRangeLoadedBulk(requests)).get('EUR-USD')?.[0].rate).toBe(1.2);
-        expect(mockConvert).toHaveBeenCalledTimes(2);
-    });
-});
-
-// =============================================================================
 //  loadFxRatesAndSignalsBulk — the paths the existing tests do not walk
 // =============================================================================
 
@@ -1019,6 +864,35 @@ describe('loadFxRatesAndSignalsBulk', () => {
         const requests = mockConvert.mock.calls[0][0] as any[];
         expect(requests).toHaveLength(1);
         expect(requests[0].date_range).toEqual({start: '2024-01-02', end: '2024-01-02'});
+    });
+
+    it('sends one entry per hole when a pair has several', async () => {
+        getFxStore('EUR-USD').merge([
+            {date: '2024-01-01', rate: 1.1, inverseRate: 0.909090909090909, backwardFillInfo: null},
+            {date: '2024-01-03', rate: 1.3, inverseRate: 0.769230769230769, backwardFillInfo: null},
+        ]);
+        mockConvert.mockResolvedValueOnce({success_count: 0, results: []} as any);
+
+        await loadFxRatesAndSignalsBulk([{...cachedNoSignals, end: '2024-01-05'}]);
+
+        const requests = mockConvert.mock.calls[0][0] as any[];
+        expect(requests.map((request) => request.date_range)).toEqual([
+            {start: '2024-01-02', end: '2024-01-02'},
+            {start: '2024-01-04', end: '2024-01-05'},
+        ]);
+    });
+
+    it('gives every requested pair an entry, even one the answer has nothing for', async () => {
+        mockConvert.mockResolvedValueOnce({
+            success_count: 1,
+            results: [{from_amount: {code: 'EUR', amount: '1'}, to_amount: {code: 'USD', amount: '1.2'}, conversion_date: '2024-01-01', rate: '1.2', backward_fill_info: null}],
+        } as any);
+
+        const result = await loadFxRatesAndSignalsBulk([cachedNoSignals, {...cachedNoSignals, slug: 'GBP-USD'}]);
+
+        expect([...result.dataBySlug.keys()].sort()).toEqual(['EUR-USD', 'GBP-USD']);
+        expect(result.dataBySlug.get('EUR-USD')?.map((point) => point.rate)).toEqual([1.2]);
+        expect(result.dataBySlug.get('GBP-USD')).toEqual([]);
     });
 
     it('sends the displayed orientation, not the canonical one', async () => {
@@ -1054,15 +928,20 @@ describe('loadFxRatesAndSignalsBulk', () => {
         expect(getFxStore('EUR-USD').get('2024-01-01')?.rate).toBe(1.25);
     });
 
-    it('skips a result whose currencies it cannot read', async () => {
+    it.each([
+        ['neither code', {}],
+        ['no from code', {to_amount: {code: 'USD'}}],
+        ['no to code', {from_amount: {code: 'EUR'}}],
+    ])('skips a result with %s instead of filing it under a wrong pair', async (_label, codes) => {
         mockConvert.mockResolvedValueOnce({
             success_count: 1,
-            results: [{conversion_date: '2024-01-01', rate: '1.2', backward_fill_info: null}],
+            results: [{...codes, conversion_date: '2024-01-01', rate: '1.2', backward_fill_info: null}],
         } as any);
 
         const result = await loadFxRatesAndSignalsBulk([cachedNoSignals]);
 
         expect(result.dataBySlug.get('EUR-USD')).toEqual([]);
+        expect(getRegisteredPairs()).toEqual(['EUR-USD']);
     });
 
     it('groups several days of the same pair under one store', async () => {
@@ -1083,13 +962,16 @@ describe('loadFxRatesAndSignalsBulk', () => {
     it.each([
         ['a response carrying no results field', {success_count: 0} as any],
         ['no response body at all', undefined as any],
-    ])('reads %s as no rates rather than failing', async (_label, response) => {
+    ])('reads %s as no rates rather than failing, and marks the range', async (_label, response) => {
         mockConvert.mockResolvedValueOnce(response);
 
         const result = await loadFxRatesAndSignalsBulk([cachedNoSignals]);
 
         expect(result.dataBySlug.get('EUR-USD')).toEqual([]);
         expect(result.signalsBySlug.size).toBe(0);
+
+        await loadFxRatesAndSignalsBulk([cachedNoSignals]);
+        expect(mockConvert).toHaveBeenCalledOnce();
     });
 
     it('returns no signals when the response carries no signal block', async () => {
@@ -1173,7 +1055,7 @@ describe('loadFxRatesAndSignalsBulk', () => {
         expect(mockConvert).toHaveBeenCalledOnce();
     });
 
-    describe('failures reach the caller here, unlike the other bulk loaders', () => {
+    describe('failures reach the caller here, unlike `ensureFxRangeLoaded`', () => {
         it('re-throws a 404 after marking the range fetched', async () => {
             const err404 = Object.assign(new Error('Not Found'), {response: {status: 404}});
             mockConvert.mockRejectedValueOnce(err404);
@@ -1567,7 +1449,7 @@ describe('lookupFxRate', () => {
 //  after the server caught up on rates. The registry listens to the portfolio
 //  bus from its import (`registerPortfolioMutationListener('fxStoreRegistry',
 //  …)`): on `{kind: 'prices'}` — `notifyPricesCaughtUp()` — it marks every
-//  pair's store stale. The three loaders then ask a range loaded before again,
+//  pair's store stale. The loaders then ask a range loaded before again,
 //  each for the whole of it in one interval although every day has a point,
 //  and `lookupFxRate` takes a stale point for a miss: one request for its day,
 //  then that day is fresh. `lookupFxRateSync` stays a pure cache read.
@@ -1587,7 +1469,7 @@ describe('fxStoreRegistry after a price catch-up (Z-14)', () => {
     const END = '2026-01-05';
     const DAYS = ['2026-01-01', '2026-01-02', '2026-01-03', '2026-01-04', '2026-01-05'] as const;
 
-    /** One result per day for `base`→`quote` at `rate`, with the codes the bulk loaders file it by: every day answered, as the backward fill does. */
+    /** One result per day for `base`→`quote` at `rate`, with the codes the bulk loader files it by: every day answered, as the backward fill does. */
     function ratesAt(base: string, quote: string, rate: string, days: readonly string[] = DAYS) {
         return days.map((date) => ({from_amount: {code: base, amount: '1'}, to_amount: {code: quote, amount: rate}, conversion_date: date, rate, backward_fill_info: null}));
     }
@@ -1632,21 +1514,18 @@ describe('fxStoreRegistry after a price catch-up (Z-14)', () => {
         expect(mockConvert, 'the fresh answer marks the range fetched: one catch-up, one question').toHaveBeenCalledTimes(2);
     });
 
-    it('ensureFxRangeLoadedBulk asks every pair loaded before the catch-up again, in one POST, each for its whole range — then nothing', async () => {
-        const requests = [
-            {slug: 'EUR-USD', start: START, end: END},
-            {slug: 'GBP-USD', start: START, end: END},
-        ];
+    it('loadFxRatesAndSignalsBulk without signals asks every pair loaded before the catch-up again, in one POST, each for its whole range — then nothing', async () => {
+        const cards = ['EUR-USD', 'GBP-USD'].map((slug) => ({slug, start: START, end: END, displayedInverted: false, signals: []}));
         mockConvert.mockResolvedValueOnce(converted(...ratesAt('EUR', 'USD', '1.10'), ...ratesAt('GBP', 'USD', '1.30')));
-        await ensureFxRangeLoadedBulk(requests);
-        await ensureFxRangeLoadedBulk(requests);
-        expect(mockConvert, 'premise: two loaded ranges are served from the cache').toHaveBeenCalledOnce();
+        await loadFxRatesAndSignalsBulk(cards);
+        await loadFxRatesAndSignalsBulk(cards);
+        expect(mockConvert, 'premise: without signals two loaded ranges are served from the cache').toHaveBeenCalledOnce();
 
         notifyPricesCaughtUp();
         mockConvert.mockResolvedValueOnce(converted(...ratesAt('EUR', 'USD', '1.20'), ...ratesAt('GBP', 'USD', '1.40')));
-        const fresh = await ensureFxRangeLoadedBulk(requests);
+        const fresh = await loadFxRatesAndSignalsBulk(cards);
 
-        expect(mockConvert, 'after a price catch-up the bulk loader served the pairs loaded before from the cache again (Z-14)').toHaveBeenCalledTimes(2);
+        expect(mockConvert, 'after a price catch-up the FX cards’ loader served the ranges loaded before from the cache again (Z-14)').toHaveBeenCalledTimes(2);
         expect(
             (mockConvert.mock.calls[1][0] as any[]).map((request) => [request.from_amount.code, request.to, request.date_range]),
             'one POST, one interval per pair, each its whole range',
@@ -1654,33 +1533,11 @@ describe('fxStoreRegistry after a price catch-up (Z-14)', () => {
             ['EUR', 'USD', {start: START, end: END}],
             ['GBP', 'USD', {start: START, end: END}],
         ]);
-        expect(fresh.get('EUR-USD')?.map((point) => point.rate)).toEqual([1.2, 1.2, 1.2, 1.2, 1.2]);
-        expect(fresh.get('GBP-USD')?.map((point) => point.rate)).toEqual([1.4, 1.4, 1.4, 1.4, 1.4]);
-
-        await ensureFxRangeLoadedBulk(requests);
-        expect(mockConvert, 'the fresh answer marks both ranges fetched').toHaveBeenCalledTimes(2);
-    });
-
-    it('loadFxRatesAndSignalsBulk without signals asks a range loaded before the catch-up again — then nothing', async () => {
-        const card = {slug: 'EUR-USD', start: START, end: END, displayedInverted: false, signals: []};
-        mockConvert.mockResolvedValueOnce(converted(...ratesAt('EUR', 'USD', '1.10')));
-        await loadFxRatesAndSignalsBulk([card]);
-        await loadFxRatesAndSignalsBulk([card]);
-        expect(mockConvert, 'premise: without signals a loaded range is served from the cache').toHaveBeenCalledOnce();
-
-        notifyPricesCaughtUp();
-        mockConvert.mockResolvedValueOnce(converted(...ratesAt('EUR', 'USD', '1.20')));
-        const fresh = await loadFxRatesAndSignalsBulk([card]);
-
-        expect(mockConvert, 'after a price catch-up the FX cards’ loader served the range loaded before from the cache again (Z-14)').toHaveBeenCalledTimes(2);
-        expect(
-            (mockConvert.mock.calls[1][0] as any[]).map((request) => request.date_range),
-            'one interval, the whole range',
-        ).toEqual([{start: START, end: END}]);
         expect(fresh.dataBySlug.get('EUR-USD')?.map((point) => point.rate)).toEqual([1.2, 1.2, 1.2, 1.2, 1.2]);
+        expect(fresh.dataBySlug.get('GBP-USD')?.map((point) => point.rate)).toEqual([1.4, 1.4, 1.4, 1.4, 1.4]);
 
-        await loadFxRatesAndSignalsBulk([card]);
-        expect(mockConvert, 'the fresh answer marks the range fetched').toHaveBeenCalledTimes(2);
+        await loadFxRatesAndSignalsBulk(cards);
+        expect(mockConvert, 'the fresh answer marks both ranges fetched').toHaveBeenCalledTimes(2);
     });
 
     it('lookupFxRate takes a point the catch-up made stale for a miss: it asks that day once, answers the fresh point the way round it was asked, and asks nothing the next time', async () => {
@@ -1739,7 +1596,6 @@ describe('fxStoreRegistry after a price catch-up (Z-14)', () => {
         requestPortfolioRefresh();
 
         await ensureFxRangeLoaded('EUR-USD', START, END);
-        await ensureFxRangeLoadedBulk([range]);
         await loadFxRatesAndSignalsBulk([{...range, displayedInverted: false, signals: []}]);
         expect((await lookupFxRate('EUR', 'USD', '2026-01-03'))?.rate).toBe(1.1);
         expect(mockConvert, 'a portfolio mutation or «Aggiorna» made the FX cache stale: the live poll alone would ask every chart again every 30 s').not.toHaveBeenCalled();
@@ -1868,9 +1724,8 @@ describe('fxStoreRegistry generations (N64)', () => {
 });
 
 // =============================================================================
-//  Deliberately left uncovered — two arms that cannot be reached
+//  Deliberately left uncovered — an arm that cannot be reached
 //
-//  ensureFxRangeLoadedBulk    `if (points.length > 0)`   (false arm)
 //  loadFxRatesAndSignalsBulk  `if (points.length > 0)`   (false arm)
 //      `pointsBySlug` only gains a key through
 //      `if (!pointsBySlug.has(slug)) pointsBySlug.set(slug, [])`, which is

@@ -11,6 +11,7 @@ and the deletion of the account. Every field is behind an edit-mode toggle that 
 - **Username** and **Email**: editable once the edit lock is open, each with its own save and undo
   (`PUT /api/v1/auth/profile`).
 - **Password change**: opens [`PasswordChangeModal`](#password-change-modal).
+- **Your data**: [`PersonalDataExport`](#personal-data-export), the download of the user's own data.
 - **Delete account**: `delete-account-button` opens the
   [`AccountDeletionDialog`](account-deletion.md#accountdeletiondialog) in `self` mode, with
   `testIdPrefix="profile-delete"`. Once the account is deleted, the tab calls `auth.logout()` and goes to `/`.
@@ -85,6 +86,32 @@ The tab words the refusals of `PASSWORD_REFUSALS` itself and publishes their cod
 - Any other refusal shows the server's `detail` when it is a sentence (*Email already registered*), and
   `settings.updateFailed` for any other `detail` (another code, a `422` list). The field goes back to the stored value.
 - The banner clears after 5 seconds.
+
+---
+
+## 📦 PersonalDataExport {: #personal-data-export }
+
+`features/settings/PersonalDataExport.svelte`: the row «Your data», above the account's deletion. It takes no props and
+asks the server nothing until `personal-data-export-button` is pressed. Then:
+
+1. it reads `GET /api/v1/my-data/export/status`;
+2. available, the browser follows a plain link to `GET /api/v1/my-data/export` (`download`, without a name: the server
+   gives it), so the ZIP goes to the disk while the server makes it, never through the page's memory; event
+   `settings.profile.data.started`;
+3. refused, `personal-data-export-refused` says why (`running` or `recent`) with the wait in `data-minutes`; event
+   `settings.profile.data.refused`.
+
+A status that cannot be read is an error toast, `settings.profile.data.failed`.
+
+**The server side**, `backend/app/services/my_data/`:
+
+- `export.py` builds the ZIP as it is sent, without a temporary file: the README goes out before any read, then one
+  entry at a time, off the event loop, and a wait longer than five seconds sends a few bytes to keep the proxies on the
+  line. An error breaks the connection, so the ZIP never opens as if it were whole.
+- `transactions_csv.py` writes the columns the generic CSV plugin reads; `series_export.py` gives the rows of prices,
+  events and rates, the same the single exports use.
+- `limits.py` allows one download at a time per user and one every five minutes after a success. The count is kept per
+  process.
 
 ---
 

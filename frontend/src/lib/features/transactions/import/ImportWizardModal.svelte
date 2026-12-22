@@ -12,7 +12,6 @@
     import {_ as t} from '$lib/i18n';
     import {Trash2} from 'lucide-svelte';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
-    import {notify} from '$lib/stores/app/notify.svelte';
     import {getAssetInfo} from '$lib/stores/reference/assetStore';
     import {isFakeAssetId} from '$lib/features/transactions/import/isFakeAssetId';
     import AssetModal from '$lib/features/assets/AssetModal.svelte';
