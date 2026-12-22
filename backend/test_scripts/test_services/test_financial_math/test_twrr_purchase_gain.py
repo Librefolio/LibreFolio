@@ -8,7 +8,7 @@ to the close, their linked costs taken off.
 * F > 0 and G != 0: r = (V1 - F - G) / V0 * V1 / (V1 - G) - 1;
 * with ``exposure_by_date`` (E0, E1): r = (1 + (V1 - F - G - V0) / E0) * (1 + G / (E1 - G)) - 1;
 * F <= 0, G = 0, or V1 - G (E1 - G) at or below zero: today's (V1 - F - V0) / V0 (over E0), digit for digit;
-* V0 (E0) = 0: 0.
+* V0 (E0) = 0: V1 / (V1 - G) - 1 (on E1) with F > 0, else 0. Below zero: ``test_twrr_below_zero.py``.
 
 ``NAVSnapshot(purchase_gain=...)`` is written inside the tests, so before the field exists each test that needs it fails
 by itself (TypeError, unexpected keyword) and the pins on today's rule stay green.
@@ -128,9 +128,20 @@ class TestWhereTodaysRuleStays:
         (point,) = calculate_twrr_period_series([NAVSnapshot(date=D0, nav=D("700")), NAVSnapshot(date=D1, nav=D("590"), purchase_gain=D("-10"))], flows)
         assert _same_digits(point.period_return, D("-10") / D("700"))
 
-    def test_from_a_value_of_zero(self):
-        """Not approved to change: a day that starts from nothing returns 0, whatever its purchases made."""
-        assert _day("0", "4900", "5000", "-100") == 0
+    def test_from_a_value_of_zero_without_new_money(self):
+        """Nothing before and nothing in: there is no money to measure a gain on."""
+        assert _day("0", "25", "0", "5") == 0
+
+
+class TestFromZero:
+    """New money that finds nothing before it earns from the price paid: V1 / (V1 - G) - 1."""
+
+    def test_on_the_value(self):
+        assert _day("0", "4900", "5000", "-100") == D("-0.02")
+
+    def test_on_the_exposure(self):
+        got = _day("0", "3920", "5000", "-100", exposure=("0", "5880"))
+        assert abs(got - (D("5880") / D("5980") - 1)) < TOL
 
 
 class TestOnTheExposure:
@@ -153,7 +164,7 @@ class TestOnTheExposure:
             pytest.param("-10", "-100", ("7", "5880"), id="outflow"),
             pytest.param("5000", "600", ("7", "500"), id="exposure-less-gain-below-zero"),
             pytest.param("5000", "500", ("7", "500"), id="exposure-less-gain-zero"),
-            pytest.param("5000", "-100", ("0", "5880"), id="no-exposure-before"),
+            pytest.param("-10", "-100", ("0", "5880"), id="no-exposure-before-and-no-new-money"),
         ],
     )
     def test_where_todays_rule_stays(self, inflow, gain, exposure):

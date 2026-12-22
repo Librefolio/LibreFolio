@@ -240,6 +240,10 @@ def build_performance_history(  # noqa: C901 — cash-flow collection loops with
         # The short side's flows before the first NAV count on it too, by the rule of every flow
         # (returns.flows_by_snapshot_date, MF-E2b): they keep their side there
 
+    # A day that starts with nothing held and brings money in counts from the price paid, the first one too: its return is
+    # in the points after it, and the first day itself keeps having no TWRR
+    first_inflow = bool(nav_snapshots) and sum((flow.amount for flow in cash_flows if flow.date == nav_snapshots[0].date), Decimal("0")) < 0
+    opens_from_zero = first_inflow and not any(_open_quantity_on_date(fragments, nav_snapshots[0].date - timedelta(days=1)) for fragments in scoped_fragments_by_lot.values())
     first_cash_flow_date = min((flow.date for flow in cash_flows), default=None)
     roi_map: dict[date_type, Decimal] = {}
     twrr_map: dict[date_type, Decimal] = {}
@@ -247,12 +251,12 @@ def build_performance_history(  # noqa: C901 — cash-flow collection loops with
         if short_lots:
             capital_by_date = _committed_capital_by_date(nav_snapshots, cash_flows, short_proceeds, short_buybacks)
             roi_series = calculate_simple_roi_series(nav_snapshots, cash_flows, capital_by_date=capital_by_date)
-            twrr_series = calculate_twrr_series(nav_snapshots, cash_flows, exposure_by_date=exposure_by_date)
+            twrr_series = calculate_twrr_series(nav_snapshots, cash_flows, exposure_by_date=exposure_by_date, opens_from_zero=opens_from_zero)
         else:
             roi_series = calculate_simple_roi_series(nav_snapshots, cash_flows)
-            twrr_series = calculate_twrr_series(nav_snapshots, cash_flows)
+            twrr_series = calculate_twrr_series(nav_snapshots, cash_flows, opens_from_zero=opens_from_zero)
         roi_map = {point.date: point.roi for point in roi_series if point.date >= first_cash_flow_date}
-        twrr_map = {point.date: point.twrr for point in twrr_series if point.date >= first_cash_flow_date}
+        twrr_map = {point.date: point.twrr for point in twrr_series if point.date >= first_cash_flow_date and point.date > nav_snapshots[0].date}
 
     return [
         PerformanceHistoryPoint(

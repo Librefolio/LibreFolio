@@ -325,8 +325,9 @@ class DailyPortfolioState:
     # compute_acquisition_funding=True AND at least one BUY happened this day (a
     # genuine "no acquisition today" gap, never a zero-valued contribution).
     acquisition_funding: AcquisitionFundingContribution | None = None
-    # What the day's purchases gained by its end, from the price paid, their linked fees and taxes included
-    # (portfolio.purchase_gain); 0 on a day without one. The TWRR of a day with new money reads it.
+    # What the day's purchases gained by its end from the price paid, with the costs linked to them, the ones linked to
+    # nothing and what the day's conversions lost against its rate (portfolio.purchase_gain); 0 on a day without any. The
+    # TWRR reads it on a day with new money only.
     purchase_gain: Decimal = Decimal("0")
     # Unrealized gain/loss of the held positions (market_value - open_cost_basis) by asset
     # currency, split into asset and exchange-rate effect (see UnrealizedSplit).
