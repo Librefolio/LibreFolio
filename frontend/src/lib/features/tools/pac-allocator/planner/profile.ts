@@ -58,7 +58,7 @@ export const PAC_PLANNER_PROFILE: PlannerProfile = Object.freeze({
     testIdPrefix: 'pac-planner',
     correlationPrefix: 'pac-rev',
     events: Object.freeze({completed: 'tool.pac-plan.completed', failed: 'tool.pac-plan.failed'}),
-    steps: Object.freeze([...PLANNER_STEPS]),
+    steps: Object.freeze(PLANNER_STEPS.filter((step) => step !== 'tax')),
     text: 'pac',
     positions: false,
     fundingRoutes: true,
@@ -67,7 +67,7 @@ export const PAC_PLANNER_PROFILE: PlannerProfile = Object.freeze({
 
 /**
  * The Rebalancer's profile (F3a of project 67): its own Tool, test id prefix (plan §3 n. 3: `rebalancer-planner`), run names
- * and text variant. Its steps are the mockup's order; in F3a they are the PAC's nine (the «Tax» step comes with F3b, §3 n. 5).
+ * and text variant. Its steps are the mockup's order: the PAC's nine and «Tax», shown only with «Invest and sell» (F3b).
  */
 export const REBALANCER_PLANNER_PROFILE: PlannerProfile = Object.freeze({
     toolCode: 'portfolio_rebalancer',
