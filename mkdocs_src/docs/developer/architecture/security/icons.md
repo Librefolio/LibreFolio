@@ -52,15 +52,49 @@ not `image` gets a `404`. Without that header (an instance on plain `http`), so 
 ## 🔏 Signed Addresses {: #icon-addresses }
 
 The signature stops a caller from choosing what the server fetches. It is an HMAC-SHA256 of the address, under the key
-`derive_key()` gives the purpose `icons.v1` ([Instance Key](secrets.md#instance-key)). There is no table: the address is
-read back from the path itself, in base64url.
+`derive_key()` gives the purpose `icons.v1` ([Instance Key](secrets.md#instance-key)), read once per process. There is no
+table: the address is read back from the path itself, in base64url.
 
 - **What passes unchanged**: an empty value, a `data:` image, and a path of the instance (an upload, a file of the app, an
   address already served).
-- **A signed address is never stored.** It stops working when the instance key changes, which a restore can do. A value
-  that comes from the browser goes through `original_icon_url()` first, which gives back the address to store. It does
-  not check the signature: whoever sends the value may write any address anyway.
+- **A signed address is never stored.** Only the key that signed it accepts it: in a backup restored on another instance
+  it would be dead.
+- **The way back is `original_icon_url()`.** It gives the address to store, without the instance's origin or the query a
+  page adds (`?img_preview=48x48`), even when the address was signed twice. It does not check the signature: whoever
+  sends the value may write any address anyway.
 - **When the instance key cannot be used**, a random key signs until the process ends, with one warning in the log.
+
+---
+
+## 📤 Icons in the API {: #icon-fields }
+
+A schema field that holds the address of an icon or an avatar has the type `IconAddress`
+(`backend/app/schemas/common.py`), which signs and turns back by itself:
+
+| Where | What it holds |
+|-------|---------------|
+| In the process, and in `model_dump()` | The original address |
+| In the JSON of an answer | The signed address |
+| Read from a request | The original, also when the browser sends back the signed one |
+
+`StoredIconAddress` is the same type with a limit of 500 characters. The limit counts the original, because the signed
+address is longer.
+
+!!! warning "JSON that is saved"
+
+    `model_dump(mode="json")` and `model_dump_json()` hold the **signed** address. Take a value to store from the model's
+    own field, as `_prepare_patch_payloads()` does for an asset.
+
+- **The scheduler's job log** stores the original. The `SchedulerLog…Item` schemas sign it when the log is read.
+- **JSON written without a model**, such as the events of the asset search, calls `served_icon_url()` itself.
+- **The answer to an asset's patch** lists the old and the new icon in `updated_fields` as they are stored: a record of
+  the change, never shown as an image.
+- **`portal_icon_url`** is the icon of a broker's portal: `/favicon.ico` at the origin of `portal_url`, or null without a
+  usable one. `BRReadItem` and `PortfolioPlannerSourceBroker` compute it with `favicon_address()`; `BrokerService` does
+  for the results of a create or an update.
+- **A test guards the rule** (`schemas icon-address`). A model field with `icon`, `avatar`, `logo` or `favicon` in its
+  name must behave as an `IconAddress`, or be listed in `NOT_ADDRESSES` with the reason, such as the name of a drawing.
+  A tool's input and output hold no icon address at all.
 
 ---
 
@@ -119,7 +153,9 @@ generic icon.
 | `./dev.py test services icon-fetch` | The guard, the fetch, the types |
 | `./dev.py test services icon-signing` | The signed address and the way back |
 | `./dev.py test services icon-cache` | The copies, the renewal, the route's answers |
-| `./dev.py test api icons` | The route on a test server |
+| `./dev.py test services icons-not-stored` | No signed address in the database or in a file, after every write that sends one back |
+| `./dev.py test schemas icon-address` | The two types, and every field that must use one |
+| `./dev.py test api icons` | The route on a test server, and the icons in the answers of brokers, assets, settings and users |
 
 ---
 
@@ -128,6 +164,8 @@ generic icon.
 | File | What it holds |
 |------|---------------|
 | `backend/app/api/v1/icons.py` | The route: which answer, with which headers |
+| `backend/app/schemas/common.py` | `IconAddress`, `StoredIconAddress` |
+| `backend/app/utils/runtime/origins.py` | `favicon_address()` |
 | `backend/app/services/icons/signing.py` | `served_icon_url()`, `original_icon_url()`, `address_of_token()` |
 | `backend/app/services/icons/service.py` | `IconService` (copy, fetch or renewal), `PlaceholderIcons`, `browser_address()` |
 | `backend/app/services/icons/cache.py` | `IconCache`: the files, the durations, the 20 MB |
