@@ -31,6 +31,7 @@ completed, and after a way back put the data of before back (``remove_safety_bac
 from __future__ import annotations
 
 import contextlib
+import errno
 import hashlib
 import os
 import shutil
@@ -318,14 +319,24 @@ def _copy_file(source: Path, target: Path) -> None:
         os.fsync(writer.fileno())
 
 
+def _renamed(source: Path, target: Path) -> bool:
+    """``rename`` ``source`` to ``target``: ``False`` when they lie on two mounts (``EXDEV``), any other error raised."""
+    try:
+        os.rename(source, target)
+    except OSError as exc:
+        if exc.errno != errno.EXDEV:
+            raise
+        return False
+    return True
+
+
 def place_folder(data_dir: Path, source: Path, name: str, mode: int | None) -> None:
     """Put the restored folder ``source`` at ``<data dir>/<name>``, where nothing stands: a ``rename`` on the same file
-    system, otherwise a synced copy in ``.restore/incoming/`` renamed into place. ``mode``: the mode of the folder it
-    replaces, when there was one."""
+    system, otherwise a synced copy in ``.restore/incoming/`` renamed into place. Two mounts of one file system (bind
+    mounts of one host disk) share their device yet refuse the ``rename`` (``EXDEV``): the copy then. ``mode``: the mode
+    of the folder it replaces, when there was one."""
     target = data_dir / name
-    if _same_file_system(source, data_dir):
-        os.rename(source, target)
-    else:
+    if not (_same_file_system(source, data_dir) and _renamed(source, target)):
         incoming = ensure_private_dir(incoming_dir(data_dir), data_dir)
         staged = incoming / name
         _remove(staged)
