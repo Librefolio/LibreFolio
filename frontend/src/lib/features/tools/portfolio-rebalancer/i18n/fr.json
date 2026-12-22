@@ -24,7 +24,10 @@
           "quantityLabel": "Quantité de {asset} chez {broker}",
           "custody": "En dépôt",
           "custodyHelp": "Les unités que le courtier détient sur le compte, et votre part du compte lorsqu’il est partagé.",
-          "share": "votre part {share}"
+          "share": "votre part {share}",
+          "costBasis": "Prix de revient moyen",
+          "costBasisHelp": "Ce que chaque unité vous a coûté en moyenne, dans la devise de valorisation. « Auto » : le chiffre de LibreFolio ; « Manuel » : le vôtre. « Investir et vendre » s'en sert pour estimer l'impôt d'une vente.",
+          "costBasisLabel": "Prix de revient moyen de {asset} chez {broker}"
         },
         "brokers": {
           "cashOnly": "liquidités seulement",
