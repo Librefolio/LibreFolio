@@ -186,6 +186,7 @@ def evaluate_taxes(
                 )
                 for line in scope.baskets
             ),
+            loose_gains=sum((taxes.sales[sale.route_id].taxed_gain for sale in scope.loose if sale.route_id in taxes.sales), _EXACT_ZERO),
             loose_tax=taxes.full_tax(scope.loose),
         )
         for scope in lines.scopes
