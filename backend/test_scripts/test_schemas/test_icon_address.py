@@ -17,6 +17,7 @@ In the process, and in what is stored, it is always the original: a form that se
 - ICT-030…031, writing the OpenAPI document or the tools' schemas signs nothing: ``api sync`` has no instance key to make.
 - ICT-040…045, ``portal_icon_url``: the favicon of the broker's portal, computed by the model.
 - ICT-050…053, the answers: no address of another site in an icon field; an old line of the job log, and a new instance key.
+- ICT-054, the catalogue of the real enrichers, which a lane's server never lists (it serves only the test one).
 
 No server, no lane database, no network. The key of every signature is this test's, from the environment.
 
@@ -52,11 +53,13 @@ from backend.app.schemas.portfolio.planner_source import PortfolioPlannerSourceA
 from backend.app.schemas.provider import FAProviderInfo, FAProviderSearchResultItem
 from backend.app.schemas.settings import OnboardingWelcomeSettings, SchedulerLogResponse, UserSettingsRead, UserSettingsUpdate
 from backend.app.schemas.users import AdminUserRead, UserSearchItem
+from backend.app.services.enrichers.bindings import enrichers_catalogue
+from backend.app.services.enrichers.registry import EnricherRegistry
 from backend.app.services.icons import signing
 from backend.app.services.icons.signing import SERVED_ICON_PREFIX, original_icon_url, served_icon_url
 from backend.app.services.tools.registry import ToolPluginRegistry
 from backend.app.services.tools.schema_export import export_tool_contracts_document
-from backend.test_scripts.icon_addresses import icon_key_of_the_test, stored_icon  # noqa: F401 - the fixture is used by name
+from backend.test_scripts.icon_addresses import icon_key_of_the_test, is_external, stored_icon  # noqa: F401 - the fixture is used by name
 from backend.test_scripts.test_schemas.test_excluded_fields_gate import _all_models, _models_in, _routes
 
 pytestmark = pytest.mark.usefixtures("icon_key_of_the_test")
@@ -628,7 +631,7 @@ def test_the_portals_icon_has_no_limit(model: type[BaseModel], payload: Any) -> 
 
 
 # =============================================================================
-# ICT-050…053 · THE ANSWERS
+# ICT-050…054 · THE ANSWERS
 # =============================================================================
 
 
@@ -733,3 +736,17 @@ def test_after_a_restore_the_same_line_has_a_new_signature(monkeypatch: pytest.M
     assert signing.address_of_token(after.removeprefix(SERVED_ICON_PREFIX)) == _of("fund")
     assert signing.address_of_token(before.removeprefix(SERVED_ICON_PREFIX)) is None
     assert [BRUpdateItem(icon_url=value).icon_url for value in (before, after)] == [_of("fund")] * 2
+
+
+def test_the_catalogue_of_the_enrichers_carries_no_address_of_another_site(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ICT-054: what ``GET /assets/enrichers`` answers, with every enricher active: a lane's server is given
+    ``LIBREFOLIO_ENRICHERS_ENABLED=mockenrich``, so ICA-006 (``test_api/test_icons_api.py``) never sees a real one."""
+    monkeypatch.delenv("LIBREFOLIO_ENRICHERS_ENABLED", raising=False)
+    declared = {code: EnricherRegistry.get_plugin_instance(code).icon for code in EnricherRegistry.list_plugin_codes() if not EnricherRegistry.get_plugin(code).test_only}
+    assert any(is_external(icon) for icon in declared.values()), f"barrier: no enricher declares an icon on another site: {declared}"
+
+    wire = json.loads(enrichers_catalogue().model_dump_json())
+
+    listed = {row["code"]: stored_icon(row["icon"]) for row in wire["enrichers"] if row["code"] in declared}
+    assert listed == declared
+    assert not [place for place, icon in _address_fields(wire) if is_external(icon)]
