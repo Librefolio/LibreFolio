@@ -1179,15 +1179,13 @@ export class PlannerDraft {
             } else if (fx.stamp) modified += 1;
             else manual += 1;
         }
-        // The Rebalancer's positions the request carries (the Review lists the same): copied until the quantity changes.
+        // The Rebalancer's positions the request carries (the Review lists the same): copied until the quantity changes,
+        // each with its average cost where one is known.
         if (this.profile.positions) {
             for (const position of this.data.positions) {
                 if (!this.asset(position.assetKey)) continue;
                 if (positionIsCopied(position)) copied += 1;
                 else modified += 1;
-            }
-            // The average costs a sale carries, listed by the Review too (F3b).
-            for (const {position} of this.saleRoutes) {
                 if (positionCostBasis(position, this.data.valuationCurrency) === '') continue;
                 if (!costBasisIsManual(position, this.data.valuationCurrency)) copied += 1;
                 else if (position.costBasisStamp) modified += 1;
