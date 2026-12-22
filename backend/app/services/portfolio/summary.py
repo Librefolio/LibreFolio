@@ -436,10 +436,10 @@ class PortfolioSummaryMixin:
         mwrr_result: Decimal | None = None
         # The Dashboard's TWRR rule lives in the house: the card is the last point of the line (MF-K3), «—» at a value at
         # or below zero
-        twrr_result = period_twrr(period_navs, period_cfs)
+        twrr_result = period_twrr(period_navs, period_cfs, opens_from_zero=views.opens_from_zero(date_from))
         # The Dashboard's MWRR rule lives in the house: the card is the last point of the line by construction
         # (D-MF5): no rate without net invested capital or with a value at or below zero.
-        mwrr_result = (await asyncio.to_thread(period_mwrr, period_navs, period_cfs, date_to or today, engine_nav)).mwrr
+        mwrr_result = (await asyncio.to_thread(period_mwrr, period_navs, period_cfs, date_to or today, engine_nav, opening_value=views.opening_value_from_zero(date_from))).mwrr
 
         # ── MWRR cumulative derivation ──
         mwrr_period_days: int | None = None

@@ -40,6 +40,9 @@ class NAVSnapshot(NamedTuple):
 
     date: date
     nav: Decimal
+    # What the date's new money did by its end: its purchases' gain from the price paid, and the date's costs linked to
+    # them or to nothing (portfolio.purchase_gain)
+    purchase_gain: Decimal = Decimal("0")
 
 
 @dataclass(frozen=True)
@@ -560,8 +563,6 @@ def flows_by_snapshot_date(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Ite
 def calculate_simple_roi_series(
     nav_snapshots: list[NAVSnapshot],
     cash_flows: list[CashFlowInput],
-    *,
-    capital_by_date: Mapping[date, Decimal] | None = None,
 ) -> list[SimpleROIPoint]:
     """Cumulative Simple ROI series — one point per NAV snapshot.
 
@@ -570,11 +571,6 @@ def calculate_simple_roi_series(
     Each flow counts on the first snapshot dated on or after it (:func:`flows_by_snapshot_date`).
 
     Then: ROI_t = (NAV_t - Net_Invested_t) / Net_Invested_t.
-
-    With ``capital_by_date`` (MF-E2, the lots' performance with short positions) the capital of each snapshot's date is
-    given, and the return is the gain on it: ROI_t = (NAV_t + sum(CF_i for i <= t)) / Capital_t, 0 where the capital is 0.
-    A short's NAV is negative and its sale a withdrawal, so the gain stays NAV plus the net flows; the capital it
-    commits is not the net deposit.
 
     Returns:
         List of SimpleROIPoint, one per snapshot.
@@ -596,11 +592,6 @@ def calculate_simple_roi_series(
 
         # Net invested is the opposite of cumulative CF (since deposits are negative)
         # If cumulative_cf is positive, we've withdrawn more than deposited, so invested is 0.
-        if capital_by_date is not None:
-            capital = capital_by_date[snap.date]
-            roi = Decimal("0") if capital == Decimal("0") else ((snap.nav + cumulative_cf) / capital).quantize(_PREC_PCT, rounding=ROUND_HALF_UP)
-            result.append(SimpleROIPoint(date=snap.date, roi=roi))
-            continue
         net_invested = net_invested_capital(cumulative_cf)
 
         roi = calculate_simple_roi(snap.nav, net_invested)
@@ -646,22 +637,54 @@ def calculate_twrr(
     return TWRRPoint(date=final.date, twrr=twrr)
 
 
+def _new_money_return(end_base: Decimal, gain: Decimal) -> Decimal:
+    """The return of money that found nothing before it: from the value it was put to work at to the end of the day; 0
+    when either is not positive."""
+    start_base = end_base - gain
+    return end_base / start_base - Decimal("1") if end_base > 0 and start_base > 0 else Decimal("0")
+
+
+def _sub_period_return(previous: NAVSnapshot, current: NAVSnapshot, cash_flow: Decimal) -> Decimal:
+    """The return of the sub-period between two snapshots, its flow counted at the end.
+
+    With a net inflow and purchases that gained or lost (``current.purchase_gain``), the sub-period is cut at the purchase:
+    before it the gain of the rest over the NAV it starts from, after it the purchases' gain over all the money then at stake, new and
+    old. Buying 5 000 at 100 beside 50 of cash, with a close at 98, gives −1.98 %, not −200 %. From a NAV of exactly 0
+    there is no «before»: a net inflow has the second half alone, anything else returns 0. From a NAV below 0 (a portfolio
+    in debt) a return has no meaning, and the wrong sign: 0 as well.
+    """
+    if previous.nav < 0:
+        return Decimal("0")
+    gain = current.purchase_gain
+    if previous.nav == 0:
+        return _new_money_return(current.nav, gain) if cash_flow < 0 else Decimal("0")
+    after_purchase = current.nav - gain
+    if cash_flow >= 0 or gain == 0 or after_purchase <= 0:
+        return (current.nav + cash_flow - previous.nav) / previous.nav
+    before_purchase = (current.nav + cash_flow - gain - previous.nav) / previous.nav
+    return (Decimal("1") + before_purchase) * (current.nav / after_purchase) - Decimal("1")
+
+
 def calculate_twrr_period_series(
     nav_snapshots: list[NAVSnapshot],
     cash_flows: list[CashFlowInput],
     *,
-    exposure_by_date: Mapping[date, Decimal] | None = None,
+    opens_from_zero: bool = False,
 ) -> list[TWRRPeriodPoint]:
     """Return exact sub-period HPR and unrounded cumulative TWRR values.
 
     Each flow counts on the first snapshot dated on or after it (:func:`flows_by_snapshot_date`): one on a day without a
     NAV joins the sub-period that ends on the next snapshot, with the value it bought or sold.
 
-    Each sub-period's gain is divided by the NAV it starts from, or, with ``exposure_by_date`` (MF-E2, the lots'
-    performance with short positions), by the exposure of its first snapshot's date: a NAV that nets a debt against a
-    holding can be small or negative while the money at stake is not. A base of 0 gives a sub-period return of 0.
+    Each sub-period's gain is divided by the NAV it starts from.
+
+    On a date that brings new money and buys (rule (c) of TJ-P0b, developer decision of 22/12/2026), what the purchases
+    gained after their price was paid belongs to the new money too, so it is not divided by the old money alone: see
+    :func:`_sub_period_return`. A day that starts from exactly 0 and brings money in counts from the price paid to its
+    close. With ``opens_from_zero`` (nothing was there the day before the first snapshot, and money came in on it) the
+    first snapshot is such a day: it has a point of its own, and the series compounds on it.
     """
-    if len(nav_snapshots) < 2:
+    if len(nav_snapshots) < (1 if opens_from_zero else 2):
         return []
 
     sorted_navs = sorted(nav_snapshots, key=lambda snapshot: snapshot.date)
@@ -669,18 +692,18 @@ def calculate_twrr_period_series(
 
     compound = Decimal("1")
     result: list[TWRRPeriodPoint] = []
+    if opens_from_zero:
+        opening = sorted_navs[0]
+        opening_return = _new_money_return(opening.nav, opening.purchase_gain)
+        compound += opening_return
+        result.append(TWRRPeriodPoint(date=opening.date, period_return=opening_return, wealth_index=compound, cumulative_twrr=opening_return))
     for previous, current in zip(
         sorted_navs,
         sorted_navs[1:],
         strict=False,
     ):
         cash_flow = cf_by_date.get(current.date, Decimal("0"))
-        value_before_cash_flow = current.nav + cash_flow
-        if exposure_by_date is None:
-            period_return = Decimal("0") if previous.nav == Decimal("0") else (value_before_cash_flow - previous.nav) / previous.nav
-        else:
-            base = exposure_by_date[previous.date]
-            period_return = Decimal("0") if base == Decimal("0") else (value_before_cash_flow - previous.nav) / base
+        period_return = _sub_period_return(previous, current, cash_flow)
         compound *= Decimal("1") + period_return
         result.append(
             TWRRPeriodPoint(
@@ -697,25 +720,22 @@ def calculate_twrr_series(
     nav_snapshots: list[NAVSnapshot],
     cash_flows: list[CashFlowInput],
     *,
-    exposure_by_date: Mapping[date, Decimal] | None = None,
+    opens_from_zero: bool = False,
 ) -> list[TWRRPoint]:
     """Cumulative TWRR series — one point per NAV snapshot (O(N) iterative).
 
-    At each snapshot the TWRR is the geometric product from t0 to that point. ``exposure_by_date``: the base of each
-    sub-period, as :func:`calculate_twrr_period_series` reads it.
+    At each snapshot the TWRR is the geometric product from t0 to that point. ``opens_from_zero`` is
+    :func:`calculate_twrr_period_series`'s.
 
     Returns:
-        List of TWRRPoint, one per snapshot (excluding the first).
+        List of TWRRPoint, one per snapshot (excluding the first, unless the series opens from zero).
     """
-    if len(nav_snapshots) < 2:
-        return []
-
     return [
         TWRRPoint(
             date=point.date,
             twrr=point.cumulative_twrr.quantize(_PREC_PCT, rounding=ROUND_HALF_UP),
         )
-        for point in calculate_twrr_period_series(nav_snapshots, cash_flows, exposure_by_date=exposure_by_date)
+        for point in calculate_twrr_period_series(nav_snapshots, cash_flows, opens_from_zero=opens_from_zero)
     ]
 
 
@@ -727,23 +747,25 @@ class PeriodTWRRPoint:
     twrr: Decimal | None
 
 
-def period_twrr_series(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput]) -> list[PeriodTWRRPoint]:
+def period_twrr_series(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput], *, opens_from_zero: bool = False) -> list[PeriodTWRRPoint]:
     """The Dashboard's TWRR line (MF-K3): at every snapshot after the first, the cumulative TWRR from the first.
 
     A point is None where the value is at or below zero: a portfolio emptied (or in debt) has no time-weighted return
-    to show, as the MWRR has none (D-MF5). The sub-periods after it keep compounding as before (a sub-period starting
-    from 0 returns 0), so a portfolio filled again shows its TWRR again. :func:`period_twrr` is the last point, the
-    card of the whole period. Empty without two snapshots or without flows.
+    to show, as the MWRR has none (D-MF5). The sub-periods after it keep compounding, so a portfolio
+    filled again shows its TWRR again, the day it was filled counted from the price paid. A period that
+    ``opens_from_zero`` (:func:`calculate_twrr_period_series`) has a point at its first snapshot too.
+    :func:`period_twrr` is the last point, the card of the whole period. Empty without two snapshots (one, opening from
+    zero) or without flows.
     """
-    if len(nav_snapshots) < 2 or not cash_flows:
+    if not cash_flows:
         return []
     navs = {snapshot.date: snapshot.nav for snapshot in nav_snapshots}
-    return [PeriodTWRRPoint(date=point.date, twrr=point.twrr if navs[point.date] > 0 else None) for point in calculate_twrr_series(list(nav_snapshots), list(cash_flows))]
+    return [PeriodTWRRPoint(date=point.date, twrr=point.twrr if navs[point.date] > 0 else None) for point in calculate_twrr_series(list(nav_snapshots), list(cash_flows), opens_from_zero=opens_from_zero)]
 
 
-def period_twrr(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput]) -> Decimal | None:
+def period_twrr(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput], *, opens_from_zero: bool = False) -> Decimal | None:
     """The TWRR of a period as the Dashboard's card shows it: the last point of :func:`period_twrr_series`."""
-    series = period_twrr_series(nav_snapshots, cash_flows)
+    series = period_twrr_series(nav_snapshots, cash_flows, opens_from_zero=opens_from_zero)
     return series[-1].twrr if series else None
 
 
@@ -1062,7 +1084,7 @@ def calculate_mwrr_series(nav_snapshots: list[NAVSnapshot], cash_flows: list[Cas
     return points
 
 
-def period_mwrr(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput], end_date: date, end_nav: Decimal) -> MWRRPoint:
+def period_mwrr(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput], end_date: date, end_nav: Decimal, *, opening_value: Decimal | None = None) -> MWRRPoint:
     """The MWRR of a period as the Dashboard shows it: from the first snapshot to ``end_date``.
 
     A rate exists only for a period with snapshots and flows, a positive value at the end, and capital in it: the net
@@ -1070,11 +1092,24 @@ def period_mwrr(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashF
     "buys" at the start, a deposit of that day included) plus the flows after it up to ``end_date`` — so a period that
     opens before the portfolio's first day, with its deposit inside the opening value, still has its capital.
     Otherwise ``mwrr`` is None — the card shows «—», and so does :func:`period_mwrr_series` on that day.
+
+    ``opening_value``: what the period's money was put to work at, when that is not the first snapshot's value: a period
+    that opens from zero counts its first day too, from the price paid
+    (``DerivedViewsBuilder.opening_value_from_zero``), as its TWRR does. At zero or less there is no rate: nothing was
+    put to work at that price.
     """
     snapshots = sorted(nav_snapshots, key=lambda snapshot: snapshot.date)
-    if not snapshots or not cash_flows or end_nav <= 0 or _net_invested(snapshots[0], cash_flows, end_date) <= 0:
+    if not snapshots or not cash_flows or end_nav <= 0:
         return MWRRPoint(date=end_date, mwrr=None)
-    return calculate_mwrr(list(cash_flows), snapshots[0].nav, end_nav, snapshots[0].date, end_date)
+    start = _mwrr_start(snapshots[0], opening_value)
+    if (opening_value is not None and opening_value <= 0) or _net_invested(start, cash_flows, end_date) <= 0:
+        return MWRRPoint(date=end_date, mwrr=None)
+    return calculate_mwrr(list(cash_flows), start.nav, end_nav, start.date, end_date)
+
+
+def _mwrr_start(first: NAVSnapshot, opening_value: Decimal | None) -> NAVSnapshot:
+    """The snapshot an MWRR solve starts from: the period's first, at ``opening_value`` when the caller gives one."""
+    return first if opening_value is None else first._replace(nav=opening_value)
 
 
 def _net_invested(start: NAVSnapshot, cash_flows: Iterable[CashFlowInput], end_date: date) -> Decimal:
@@ -1082,11 +1117,11 @@ def _net_invested(start: NAVSnapshot, cash_flows: Iterable[CashFlowInput], end_d
     return start.nav - sum((cf.amount for cf in cash_flows if start.date < cf.date <= end_date), Decimal("0"))
 
 
-def period_mwrr_series(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput]) -> list[MWRRPoint]:
+def period_mwrr_series(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput], *, opening_value: Decimal | None = None) -> list[MWRRPoint]:
     """The Dashboard's MWRR line: at every snapshot after the first, :func:`period_mwrr` of the period ending there.
 
     A point is None where the card of that period would be: a value ≤ 0, or no net invested capital up to that day
-    (see :func:`period_mwrr`). The last point is the card of the whole period. A point starts from the previous point's
+    (see :func:`period_mwrr`, ``opening_value`` too). The last point is the card of the whole period. A point starts from the previous point's
     rate only where that cannot change the answer (:func:`_mwrr_solve`, P1).
     """
     snapshots = sorted(nav_snapshots, key=lambda snapshot: snapshot.date)
@@ -1094,7 +1129,7 @@ def period_mwrr_series(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequenc
         return []
     flows_by_date = _flows_by_date(cash_flows)
     dated_flows = sorted(flows_by_date.items())
-    start = snapshots[0]
+    start = _mwrr_start(snapshots[0], opening_value)
     points: list[MWRRPoint] = []
     previous_rate: float | None = None
     net_invested = start.nav
@@ -1105,7 +1140,7 @@ def period_mwrr_series(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequenc
         while next_flow < len(dated_flows) and dated_flows[next_flow][0] <= snapshot.date:
             net_invested -= dated_flows[next_flow][1]
             next_flow += 1
-        if snapshot.nav <= 0 or net_invested <= 0:
+        if snapshot.nav <= 0 or net_invested <= 0 or (opening_value is not None and opening_value <= 0):
             points.append(MWRRPoint(date=snapshot.date, mwrr=None))
         else:
             point, rate = _mwrr_solve(flows_by_date, start.nav, snapshot.nav, start.date, snapshot.date, previous_rate)
