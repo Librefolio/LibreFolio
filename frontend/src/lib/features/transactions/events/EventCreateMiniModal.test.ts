@@ -201,8 +201,8 @@ describe('EventCreateMiniModal — the save toast shows the value exactly, two t
     }
 
     /** Type `typed`, leave the field, save; the message of the one success toast the save raised. */
-    async function savedToast(typed: string): Promise<string> {
-        const {oncreated} = mount();
+    async function savedToast(typed: string, props: Record<string, unknown> = {}): Promise<string> {
+        const {oncreated} = mount(props);
         const amount = await seededAmount();
         await fireEvent.input(amount, {target: {value: typed}});
         await fireEvent.blur(amount);
@@ -254,6 +254,24 @@ describe('EventCreateMiniModal — the save toast shows the value exactly, two t
         expect(uiLocale(), 'control: the English UI on jsdom’s en-US browser is written en-US').toBe('en-US');
 
         expect(await savedToast('1234.123456789')).toMatch(numberToken('1,234.123456789'));
+    });
+
+    it('a JPY amount of 1500 is announced 1,500 — the currency has no decimals (FMT-1)', async () => {
+        expect(await savedToast('1500', {assetCurrency: 'JPY'})).toMatch(numberToken('1,500'));
+    });
+
+    // FMT-1: the zeros the blur adds are the currency's, so the field (and what it sends) follows it too.
+    it.each([
+        ['JPY', '50', '50'],
+        ['KWD', '1.5', '1.500'],
+        ['JPY', '1234.56', '1234.56'],
+        ['HUF', '1234.56', '1234.56'],
+    ])('a %s amount of %s reads %s in the field after the blur', async (assetCurrency, typed, shown) => {
+        mount({assetCurrency});
+        const amount = await seededAmount();
+        await fireEvent.input(amount, {target: {value: typed}});
+        await fireEvent.blur(amount);
+        expect(amount).toHaveValue(shown);
     });
 });
 
