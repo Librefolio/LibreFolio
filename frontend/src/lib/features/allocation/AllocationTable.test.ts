@@ -99,6 +99,15 @@ describe('opening a slice', () => {
         expect(ids()).toEqual(['slice:USA', 'slice:ITA', 'excluded:bucket:Unknown']);
     });
 
+    it('opens and closes from the keyboard too: the rows take the focus, Enter does what a click does (ALF-5b)', async () => {
+        render(AllocationTable, {view: view(), testId: 't'});
+        expect(row('slice:USA')).toHaveAttribute('tabindex', '0');
+        await fireEvent.keyDown(row('slice:USA')!, {key: 'Enter'});
+        expect(ids()).toEqual(['slice:USA', 'detail:USA:1', 'detail:USA:2', 'slice:ITA', 'excluded:bucket:Unknown']);
+        await fireEvent.keyDown(row('slice:USA')!, {key: ' '});
+        expect(ids()).toEqual(['slice:USA', 'slice:ITA', 'excluded:bucket:Unknown']);
+    });
+
     it('does nothing on a click on a slice with no assets, an excluded row or a detail row', async () => {
         render(AllocationTable, {view: view({slices: [{key: 'USA', asset_id: null, amount: '10.00', share_of_selection: '100.00', share_of_portfolio: '10.00', assets: []}]}), testId: 't'});
         await fireEvent.click(row('slice:USA')!);
