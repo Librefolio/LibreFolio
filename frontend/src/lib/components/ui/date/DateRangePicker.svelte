@@ -180,6 +180,8 @@
     let startInputEl: HTMLInputElement | null = $state(null);
     let endInputEl: HTMLInputElement | null = $state(null);
     let popoverStyle = $state('');
+    /** The open calendar's panel, measured to keep it on screen. */
+    let calendarPanelEl: HTMLElement | null = $state(null);
 
     /** The two months of the open calendar, each with its own navigation. */
     const calendar = createCalendarPair();
@@ -248,10 +250,14 @@
     let singleColumn = $state(false);
 
     /**
-     * The placement engine (FS-P3). Two months side by side (560 px, about 380 high), or one (280 px, about 420 high)
-     * when the viewport is under 576 px; the heights are estimates, not measures. 8 px from the fields and from every
-     * viewport edge; under the fields, or over them when the room below is under that height and above is larger; the
-     * left edge on the fields', slid back to stay inside.
+     * The placement engine (FS-P3). Two months side by side (560 px, counted 380 high), or stacked (280 px, counted 420
+     * high) when the viewport is under 576 px; the measured height counts when it is larger. 8 px from the fields and
+     * from every viewport edge; under the fields, or over them when the room below is under that height and above is
+     * larger; the left edge on the fields', slid back to stay inside.
+     *
+     * Always all on screen (FM-5b), a phone on its side included: where that place would cut the measured panel, it moves
+     * back to 8 px from the edge, over the fields if it must; a screen shorter than the calendar caps its height, and it
+     * scrolls inside.
      */
     function updatePopoverPosition() {
         if (!triggerEl) return;
@@ -261,9 +267,16 @@
 
         // Determine if single-column layout is needed
         singleColumn = vw < DUAL_W + MARGIN * 2;
-        const calendar = singleColumn ? {width: Math.min(280, vw - 16), height: 420} : {width: DUAL_W, height: 380};
+        // The height of its whole content, whatever cap it has now, with its borders; 0 before it is laid out.
+        const measured = calendarPanelEl ? calendarPanelEl.scrollHeight + calendarPanelEl.offsetHeight - calendarPanelEl.clientHeight : 0;
+        const calendar = singleColumn ? {width: Math.min(280, vw - 16), height: Math.max(420, measured)} : {width: DUAL_W, height: Math.max(380, measured)};
         const placed = placeAgainst(triggerEl, null, {side: 'bottom', flip: 'room', enoughRoom: calendar.height, gap: MARGIN, margin: MARGIN}, calendar);
-        popoverStyle = `position: fixed; top: ${placed.top}px; left: ${placed.left}px; width: ${calendar.width}px; z-index: 99999;`;
+        const maxHeight = window.innerHeight - MARGIN * 2;
+        const shownHeight = Math.min(measured || calendar.height, maxHeight);
+        // Only a cut calendar keeps the wheel and the finger to itself; over any other the page scrolls, as ever.
+        const scrolls = measured > maxHeight;
+        const top = Math.max(MARGIN, Math.min(placed.top, window.innerHeight - MARGIN - shownHeight));
+        popoverStyle = `position: fixed; top: ${top}px; left: ${placed.left}px; width: ${calendar.width}px; max-height: ${maxHeight}px;${scrolls ? ' overscroll-behavior: contain;' : ''} z-index: 99999;`;
     }
 
     function openCalendar() {
@@ -296,6 +309,15 @@
                 updatePopoverPosition();
             }
         });
+    });
+
+    // The panel's height is known only once drawn at its width, and changes while it is open: the line for the second
+    // date, one column or two when a phone turns.
+    $effect(() => {
+        if (!calendarPanelEl) return;
+        const observer = new ResizeObserver(() => updatePopoverPosition());
+        observer.observe(calendarPanelEl);
+        return () => observer.disconnect();
     });
 
     // Moved to the document body (`usePortal`), the calendar had a full-screen backdrop that took the click outside and
@@ -721,7 +743,20 @@
             </div>
 
             {#if calendarOpen}
-                <DateRangeCalendarPopover pair={calendar} {weekdayLabels} {monthLabels} highlights={calHighlights} {allowFuture} {singleColumn} {popoverStyle} {usePortal} awaitingSecondDate={pendingDate !== null} onDayClick={handleDayClick} onDayHover={handleDayHover} />
+                <DateRangeCalendarPopover
+                    pair={calendar}
+                    {weekdayLabels}
+                    {monthLabels}
+                    highlights={calHighlights}
+                    {allowFuture}
+                    {singleColumn}
+                    {popoverStyle}
+                    bind:panelEl={calendarPanelEl}
+                    {usePortal}
+                    awaitingSecondDate={pendingDate !== null}
+                    onDayClick={handleDayClick}
+                    onDayHover={handleDayHover}
+                />
             {/if}
         </div>
     {/if}
