@@ -852,12 +852,12 @@ describe('the split todo and the editor: the row answers it by linking an event'
     it('a link made and then removed leaves the row as the close guard first saw it', async () => {
         const {serializeOps} = await import('./bulkDisplay');
         const remainingTodos = await remaining();
-        const write = (row: {tempId: string; fields: Record<string, unknown>; todos?: TodoLike[]}, asset_event_id: number | null) => {
+        const write = (row: {tempId: string; fields: DraftFieldsLike; todos?: TodoLike[]}, asset_event_id: number | null) => {
             const values = {...row.fields, asset_event_id};
             const todos = remainingTodos(row.todos ?? [], values);
             return {tempId: row.tempId, fields: values, ...(todos.length ? {todos} : {})};
         };
-        const seeded = {tempId: 'r', fields: fields({asset_id: 41, asset_event_id: null}) as Record<string, unknown>, todos: [split()]};
+        const seeded = {tempId: 'r', fields: fields({asset_id: 41, asset_event_id: null}), todos: [split()]};
         const key = (row: object) => serializeOps([row as never]);
 
         const linked = write(seeded, 555);

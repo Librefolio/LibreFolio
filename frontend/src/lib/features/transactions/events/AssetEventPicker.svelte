@@ -219,7 +219,7 @@
     type LinkedRead = {id: number; status: 'found'; event: PickerEvent} | {id: number; status: 'unread' | 'gone'};
 
     /** Where the last read of a linked event ended. It counts only while its id is the one chosen. */
-    let linkedRead: LinkedRead | null = $state(null);
+    let linkedRead = $state<LinkedRead | null>(null);
     /** The newest read of the linked event; an older one that answers later is ignored. */
     let latestLinkedRead = 0;
 
