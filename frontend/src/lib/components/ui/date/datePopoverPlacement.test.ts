@@ -7,9 +7,9 @@
  * code answered. jsdom lays nothing out, so the field's box is stubbed at each grid point. Both pickers place the
  * calendar from an estimated height (it is not measured), so nothing else needs stubbing.
  *
- * - `SingleDatePicker`: 280 px wide, about 330 high; above when the room below (less 8 px) is under 330 and above is
+ * - `SingleDatePicker`: 280 px wide, counted 330 high; above when the room below (less 8 px) is under 330 and above is
  *   larger; 4 px from the field; its left edge on the field's, 4 px from both side edges (the old code kept 4 px from
- *   the left edge only).
+ *   the left edge only). Kept on screen as the other (FM-5c).
  * - `DateRangePicker`: two months side by side (560 px) or stacked (280 px, under 576 px of viewport), counted 380 or
  *   420 high, or their measured height when that is larger; 8 px from the fields; above when the room below is under
  *   that height and above is larger. Where that would leave the screen, it moves back to 8 px from the edge, over the
@@ -101,6 +101,8 @@ describe('SingleDatePicker — where the calendar opens', () => {
     // Declared (FS-P3): 4 px from the right edge too. The old calendar stopped at the edge itself (left 720 at
     // x = 800 for 280 px in 1000); everything else is the old answer.
     it('keeps the old geometry over the grid, 4 px from both side edges', async () => {
+        // Its height as drawn, estimated from the classes: unmeasured, it would count as 330 and move 4 px up at 428.
+        vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(300);
         viewport = {width: 1000, height: 800};
         expect(await grid(openSingle, [0, 400, 800])).toMatchInlineSnapshot(`
           [
@@ -127,6 +129,128 @@ describe('SingleDatePicker — where the calendar opens', () => {
             "800,700 → above top=366 left=716px",
           ]
         `);
+    });
+});
+
+describe('SingleDatePicker — the calendar stays inside the screen (FM-5c)', () => {
+    const EDGE = 8;
+    /** Estimated from the classes, not measured in a browser: one month, six weeks. */
+    const ONE_MONTH = 300;
+
+    let contentHeight = 0;
+    let resized: Array<() => void> = [];
+
+    const isPanel = (el: HTMLElement) => el.dataset.testid === `${TID}-popover`;
+
+    beforeEach(() => {
+        resized = [];
+        contentHeight = ONE_MONTH;
+        vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) {
+            return isPanel(this) ? contentHeight : 0;
+        });
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                constructor(private readonly callback: ResizeObserverCallback) {}
+                observe(target: HTMLElement) {
+                    if (isPanel(target)) resized.push(() => this.callback([], this as unknown as ResizeObserver));
+                }
+                unobserve() {}
+                disconnect() {}
+            },
+        );
+    });
+
+    function setScreen(width: number, height: number): void {
+        viewport = {width, height};
+        vi.stubGlobal('innerWidth', width);
+        vi.stubGlobal('innerHeight', height);
+    }
+
+    async function open(top: number, left = 20): Promise<HTMLElement> {
+        fieldAt = {left, top};
+        await openSingle();
+        return screen.getByTestId(`${TID}-popover`);
+    }
+
+    /** The calendar's box on screen: its content, cut at its `max-height` when it has one. */
+    function boxOf(panel: HTMLElement) {
+        const top = Number.parseFloat(panel.style.top);
+        const max = Number.parseFloat(panel.style.maxHeight);
+        const height = Number.isNaN(max) ? contentHeight : Math.min(contentHeight, max);
+        return {top, bottom: top + height, height};
+    }
+
+    function expectInside(panel: HTMLElement): void {
+        const {top, bottom} = boxOf(panel);
+        expect(top, 'its top').toBeGreaterThanOrEqual(EDGE);
+        expect(bottom, 'its bottom').toBeLessThanOrEqual(viewport.height - EDGE);
+    }
+
+    describe.each([
+        {phone: 'a small phone', width: 375, height: 600},
+        {phone: 'a phone on its side', width: 667, height: 375},
+    ])('$phone, $width × $height', ({width, height}) => {
+        it.each([
+            ['at the top', 8],
+            ['halfway', Math.round(height / 2) - 17],
+            ['at the bottom', height - 42],
+            ['half scrolled out above', -20],
+            ['half scrolled out below', height - 10],
+        ])('the field %s: all of it is on screen', async (_where, top) => {
+            setScreen(width, height);
+            const panel = await open(top);
+            expectInside(panel);
+            expect(boxOf(panel).height, 'nothing cut off: the screen has the room').toBe(ONE_MONTH);
+        });
+    });
+
+    it('a screen shorter than the calendar: it fills the height and scrolls inside', async () => {
+        setScreen(667, 280);
+        const panel = await open(120);
+        expect(boxOf(panel)).toEqual({top: EDGE, bottom: 280 - EDGE, height: 280 - EDGE * 2});
+        expect(panel, 'jsdom loads no CSS: the class says it scrolls').toHaveClass('overflow-y-auto');
+        expect(panel.style.overscrollBehavior, 'the page behind it stays still').toBe('contain');
+    });
+
+    it('its height changes while it is open: it moves to stay inside', async () => {
+        setScreen(375, 667);
+        const panel = await open(300);
+        expect(boxOf(panel).bottom, 'premise: it opens under the field, near the bottom').toBeGreaterThan(620);
+        contentHeight = 340;
+        for (const notify of resized) notify();
+        await tick();
+        expectInside(panel);
+    });
+
+    it('4 px from both side edges, as before', async () => {
+        setScreen(375, 667);
+        expect((await open(100, 0)).style.left).toBe('4px');
+        cleanup();
+        expect((await open(100, 300)).style.left).toBe('91px');
+    });
+
+    // Guard, green before the change: where the calendar fits, its place is the one of the plain rule in the header.
+    it.each([
+        {screen: 'a phone', width: 375, height: 800},
+        {screen: 'a laptop', width: 1280, height: 720},
+        {screen: 'a desktop', width: 1920, height: 1080},
+    ])('on $screen, a calendar that fits opens exactly where it did', async ({width, height}) => {
+        setScreen(width, height);
+        let fitting = 0;
+        for (let top = 8; top < height - 34; top += 37) {
+            const below = height - (top + 34) - EDGE;
+            const above = top - EDGE;
+            const old = below < 330 && above > below ? top - 4 - 330 : top + 34 + 4;
+            const panel = await open(top);
+            const {top: now} = boxOf(panel);
+            expect(panel.style.overscrollBehavior, 'nothing to scroll: the wheel stays the page’s').toBe('');
+            cleanup();
+            if (old < EDGE || old + ONE_MONTH > height - EDGE) continue;
+            fitting += 1;
+            expect(now, `field at ${top}`).toBe(old);
+        }
+        expect(fitting, 'premise: most places fit').toBeGreaterThan(12);
     });
 });
 
