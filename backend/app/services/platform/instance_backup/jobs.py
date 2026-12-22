@@ -56,6 +56,7 @@ except ImportError:  # pragma: no cover - not POSIX: runs are serialised per pro
 from backend.app.config import get_data_dir
 from backend.app.logging_config import get_logger
 from backend.app.services.platform.instance_backup import sealed as sealed_backup
+from backend.app.services.platform.instance_backup import space_needed
 from backend.app.services.platform.instance_backup.archive import BackupNoSpaceError, build_archive
 from backend.app.services.platform.instance_backup.envelope import FILE_SUFFIX, EncryptedFile, encrypt_file
 from backend.app.services.platform.instance_backup.manifest import BackupManifest, BackupOrigin
@@ -358,20 +359,27 @@ def _run(
             _write_state(folder, current)
 
     started = time.monotonic()
+    # CLD-3d: the disk a failure for want of space concerns, and what it lacked (None: not measured), recorded once the
+    # work files are gone (``space_needed``).
+    writing_on: space_needed.Disk = "work_dir"
+    need: tuple[space_needed.Disk, int | None] | None = None
     try:
         # A sealed backup leaves for a hosting panel, which configured the instance key itself: never in it (decision 39).
         key = exportable_instance_key() if password is not None and not recipients else None
         built = build_archive(data_dir, work, work / name, origin=job.origin, progress=on_progress, instance_key=key)
         file_name, file_size, file_sha256, warnings = _protected(work, name, job, built, key, password, recipients, on_progress)
         if keep:
+            writing_on = "volume"
             _place_on_volume(work / file_name, folder / file_name, file_size)
     except BackupNoSpaceError as exc:
         current = replace(current, status="failed", phase=None, finished_at=_now(), error_code="backup_no_space")
-        logger.warning("Instance backup refused: not enough free space", job_id=job.job_id, needed_bytes=exc.needed, free_bytes=exc.free)
+        logger.warning("Instance backup refused: not enough free space", job_id=job.job_id, needed_bytes=exc.needed, free_bytes=exc.free, disk=exc.disk)
+        need = (exc.disk, exc.needed - exc.free)
     except Exception as exc:  # noqa: BLE001 — any failure ends the job as failed, with the cause in the log
         error_code: JobError = "backup_no_space" if out_of_space(exc) else "backup_failed"
         current = replace(current, status="failed", phase=None, finished_at=_now(), error_code=error_code)
         logger.error("Instance backup failed", job_id=job.job_id, error_code=error_code, error=f"{type(exc).__name__}: {exc}")
+        need = (writing_on, None) if error_code == "backup_no_space" else None
     else:
         current = replace(
             current,
@@ -405,9 +413,22 @@ def _run(
             warnings=list(warnings),
             skipped=list(built.skipped[:_SKIPPED_KEPT]),
         )
+        # A backup not kept never needed the volume's room: only the work folder's need goes with it.
+        space_needed.clear(data_dir, _need_kind(job.origin), space_needed.DISKS if keep else ("work_dir",))
     finally:
         _end_run(data_dir, folder, work, current, keep, lock, clean_up=clean_up)
+    _record_need(data_dir, job.origin, need)
     return current
+
+
+def _record_need(data_dir: Path, origin: BackupOrigin, need: tuple[space_needed.Disk, int | None] | None) -> None:
+    if need is not None:
+        space_needed.record(data_dir, _need_kind(origin), need[0], need[1])
+
+
+def _need_kind(origin: BackupOrigin) -> space_needed.NeedKind:
+    """The kind of job a backup is for the room it needs (CLD-3d): a restore's safety backup is the restore's."""
+    return "restore_apply" if origin == "pre-restore" else "backup"
 
 
 def _protected(work: Path, name: str, job: BackupJob, built, key: str | None, password: str | None, recipients: tuple[str, ...] | None, on_progress) -> tuple[str, int, str, tuple[str, ...]]:
@@ -430,7 +451,7 @@ def _place_on_volume(source: Path, target: Path, size: int) -> None:
     needed = size + disk_reserve_bytes()
     free = shutil.disk_usage(target.parent).free
     if source.stat().st_dev != target.parent.stat().st_dev and free < needed:
-        raise BackupNoSpaceError(needed, free)
+        raise BackupNoSpaceError(needed, free, disk="volume")
     move_durably(source, target)
 
 
