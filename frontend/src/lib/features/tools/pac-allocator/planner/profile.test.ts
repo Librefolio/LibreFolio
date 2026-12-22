@@ -13,7 +13,7 @@ describe('planner profile', () => {
 
         expect(profile).toBe(PAC_PLANNER_PROFILE);
         expect(profile.toolCode).toBe('pac_allocator');
-        expect(profile.contractVersion).toBe('2.0.0');
+        expect(profile.contractVersion).toBe('2.1.0');
         expect(profile.testIdPrefix).toBe('pac-planner');
         expect(profile.correlationPrefix).toBe('pac-rev');
         expect(profile.events).toEqual({completed: 'tool.pac-plan.completed', failed: 'tool.pac-plan.failed'});
@@ -52,7 +52,7 @@ describe('planner profile', () => {
         const profile: PlannerProfile = REBALANCER_PLANNER_PROFILE;
 
         expect(profile.toolCode).toBe('portfolio_rebalancer');
-        expect(profile.contractVersion).toBe('2.0.0');
+        expect(profile.contractVersion).toBe('2.1.0');
         expect(profile.testIdPrefix).toBe('rebalancer-planner');
         expect(profile.correlationPrefix).toBe('reb-rev');
         expect(profile.events).toEqual({completed: 'tool.rebalancer-plan.completed', failed: 'tool.rebalancer-plan.failed'});

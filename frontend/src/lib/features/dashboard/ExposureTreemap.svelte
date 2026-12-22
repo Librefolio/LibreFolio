@@ -25,6 +25,8 @@
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import {brokerStoreVersion, ensureBrokersLoaded, getBrokerInfo} from '$lib/stores/reference/brokerStore';
     import {ensurePluginIconsLoaded, getBrokerIconUrl} from '$lib/utils/broker/brokerHelpers';
+    import {createIconProbe} from '$lib/components/charts/assetPieIcons';
+    import {GENERIC_BROKER_ICON_URL} from '$lib/utils/icons/genericIcon';
     import {attachTreemapZoomGuard, resetTreemapView, panTreemapBy} from '$lib/components/charts/echartsTreemapZoomGuard';
     import {truncateName} from '$lib/utils/text';
     import {safeCurrency, safeDecimal, safeNumber, safeString} from '$lib/types';
@@ -224,11 +226,18 @@
         touchPanState = e.touches.length === 2 && isZoomedIn ? centroidOf(e.touches) : null;
     }
 
+    // ECharts draws a rich-text image with no hook for a failed load, so a broker's icon is probed first: until it is
+    // known to load, and for good when it does not, the tile wears the generic briefcase.
+    let loadedIconsVersion = $state(0);
+    const iconProbe = createIconProbe(undefined, () => (loadedIconsVersion += 1));
+    $effect(() => () => iconProbe.dispose());
+
     $effect(() => {
         void holdings;
         void displayCurrency;
         void $brokerStoreVersion;
         void brokerIconsReady;
+        void loadedIconsVersion;
         void uiLocale();
         tick().then(() => renderChart());
     });
@@ -369,7 +378,9 @@
             const brokerKey = globalView ? 'global' : bid != null ? `broker_${bid}` : `broker_name_${bName}`;
 
             if (!brokerMap.has(brokerKey)) {
-                const brokerIconUrl = globalView ? null : getBrokerIconUrl(brokerInfo);
+                const ownIconUrl = globalView ? null : getBrokerIconUrl(brokerInfo);
+                if (ownIconUrl) iconProbe.ask([{assetId: bid ?? 0, iconUrl: ownIconUrl}]);
+                const brokerIconUrl = ownIconUrl && !iconProbe.loaded.has(ownIconUrl) ? GENERIC_BROKER_ICON_URL : ownIconUrl;
                 brokerMap.set(brokerKey, {
                     name: globalView ? '' : bName,
                     brokerId: globalView ? null : bid,

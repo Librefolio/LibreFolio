@@ -55,7 +55,7 @@ import {get} from 'svelte/store';
 const allocationSource = vi.hoisted(() => vi.fn());
 const listRoutes = vi.hoisted(() => vi.fn());
 /** The Broker scope's answer: one Broker the user owns. */
-const OWNED = vi.hoisted(() => ({id: 7, name: 'Broker Seven probe', role: 'OWNER', share: null, active: true, selectable: true, iconUrl: null, portalUrl: null, pluginCode: null}));
+const OWNED = vi.hoisted(() => ({id: 7, name: 'Broker Seven probe', role: 'OWNER', share: null, active: true, selectable: true, iconUrl: null, portalIconUrl: null, pluginCode: null}));
 
 // The reader, the FX setup and the currency codes import the API client. Nothing here talks to a server: the
 // allocation-source endpoint answers the queued snapshot, the FX routes endpoint answers no route, the currency

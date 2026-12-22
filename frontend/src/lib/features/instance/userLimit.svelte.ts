@@ -8,7 +8,12 @@
  */
 import {userLimitState} from '$lib/features/instance/userLimitState';
 
-export {USER_LIMIT_CODE, isUserLimitError} from '$lib/features/instance/userLimitState';
+export {
+    /** @readByTests Only the tests read it, in a way knip does not follow. */
+    USER_LIMIT_CODE,
+    /** @readByTests Only the tests read it, in a way knip does not follow. */
+    isUserLimitError,
+} from '$lib/features/instance/userLimitState';
 
 let exceeded = $state(userLimitState.exceeded);
 

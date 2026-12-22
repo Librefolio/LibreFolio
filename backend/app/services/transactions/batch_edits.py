@@ -250,7 +250,9 @@ def _apply_update_values(
     transaction: Transaction,
     item: TXUpdateItem,
 ) -> None:
-    """Apply optional scalar fields: a missing field leaves the stored value.
+    """Apply optional scalar fields: a field left out leaves the stored value.
+
+    ``description`` and ``tags`` sent empty (null, an empty list, a text of spaces only) clear the stored value, as NULL.
 
     An explicit null ``cost_basis_override`` removes the manual cost basis (decision P5, W-B30) where the row's final
     type and side take one (``cost_basis_allowed``); elsewhere it is ignored, so the handover cost decision 47 writes
@@ -263,10 +265,10 @@ def _apply_update_values(
     if item.cash is not None:
         transaction.amount = item.cash.amount
         transaction.currency = item.cash.code
-    if item.tags is not None:
+    if "tags" in item.model_fields_set:
         transaction.tags = tags_to_csv(item.tags)
-    if item.description is not None:
-        transaction.description = item.description
+    if "description" in item.model_fields_set:
+        transaction.description = item.description if item.description and item.description.strip() else None
     if item.cost_basis_override is not None:
         transaction.cost_basis_override = item.cost_basis_override.amount
         transaction.cost_basis_currency = item.cost_basis_override.code
@@ -360,9 +362,9 @@ async def validate_updated_pairs(
     service: TransactionService,
     context: TransactionBatchContext,
 ) -> None:
-    """Validate pair description/tag equality after updates."""
+    """Validate pair description/tag equality after updates that send either field, an empty one included."""
     for original_index, item in context.parsed_updates:
-        if item.tags is None and item.description is None:
+        if item.model_fields_set.isdisjoint({"tags", "description"}):
             continue
         transaction = context.existing_by_id.get(item.id)
         if not transaction or not transaction.related_transaction_id:

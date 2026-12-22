@@ -14,11 +14,11 @@ part) and `html`:
 | `EmailKind` | Builder | Arguments | Greeting | Link | Caller |
 |-------------|---------|-----------|----------|------|--------|
 | `password_reset` | `build_password_reset()` | `language`, `link`, `ttl`, `instance` | Anonymous | Yes | [`send_link_email()`](flows.md#flow-link), [`forgotten_password_work()`](flows.md#flow-forgot) |
-| `password_reset` | `build_password_reset_after_restore()` | `language`, `link`, `ttl`, `instance` | Anonymous | Yes | `instance_owner.assign_owner_and_send_reset()` |
+| `password_reset` | `build_password_reset_after_restore()` | `language`, `link`, `ttl`, `instance` | Anonymous | Yes | `instance_owner.assign_owner_and_send_reset()`, `instance_owner.resend_owner_link()` |
 | `invite` | `build_invite()` | `language`, `link`, `ttl`, `instance`, `inviter=None`, `grants_admin=False` | Anonymous | Yes | [`send_link_email()`](flows.md#flow-link) |
 | `email_verification` | `build_verification()` | `language`, `link`, `ttl`, `instance` | Anonymous | Yes | [`_issue_and_send()`](verification-links.md#verification-email) |
 | `admin_setup` | `build_admin_setup()` | `language`, `username`, `link`, `ttl`, `instance` | By username | Yes | `bootstrap_admin_service.deliver_setup_link()` |
-| `email_change_confirmation` | `build_email_change_confirmation()` | `language`, `username`, `link`, `ttl`, `instance` | By username | Yes | `instance_owner.deliver_owner_change_link()` |
+| `email_change_confirmation` | `build_email_change_confirmation()` | `language`, `username`, `link`, `ttl`, `instance` | By username | Yes | `instance_owner.deliver_owner_change_link()`, `instance_owner.resend_owner_link()` |
 | `test` | `build_test_message()` | `language`, `username`, `instance` | By username | No | [`send_test_email()`](flows.md#flows) |
 | `email_changed` | `build_email_changed()` | `language`, `instance`, `by_host=False` | Anonymous | No | [`email_changed_work()`](email-change.md#flow-email-changed) |
 | `email_changed` | `build_email_changed_new_address()` | `language`, `instance`, `by_host=False` | Anonymous | No | [`email_changed_work()`](email-change.md#flow-email-changed) |

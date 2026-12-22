@@ -64,6 +64,8 @@ Le refus ou le silence du serveur met fin à la demande : le lien est révoqué 
 
 Inchangé : il ne peut pas changer son adresse depuis le Profil, et le changement de l'hôte est confirmé par un lien qu'il reçoit à la nouvelle adresse, sans session nécessaire ([Changements d'adresse e-mail](#email-change-notice)).
 
+Si l'e-mail contenant ce lien n'est pas parti, ou si le lien a expiré, la personne qui gère le serveur en envoie un nouveau avec [`user owner-link`](../users/command_line/owner_link.md#owner-link). Le lien n'est jamais dans le journal.
+
 ---
 
 ## 🔔 Changements d'adresse e-mail {: #email-change-notice }

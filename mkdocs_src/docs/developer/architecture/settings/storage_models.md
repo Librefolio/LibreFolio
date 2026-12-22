@@ -86,6 +86,7 @@ global setting. `get_setting_value()` and `GET /api/v1/settings/global` both ans
 | `backup_cleanup_max_mb` | `250` on a `managed` instance | An administrator saves the setting |
 | `backup_cleanup_max_days` | `30` on a `managed` instance | An administrator saves the setting |
 | `storage_limit_mb` | `LIBREFOLIO_STORAGE_LIMIT_MB`, when usable | Always |
+| `update_check_enabled` | Off on a `managed` instance | Always |
 
 «Saved» means the row's `updated_by_user_id` is set: the row the startup seeds has none. From the administrator's
 first save on, the row wins, even when it says the default again. An unusable variable stands for nothing here: the
@@ -114,12 +115,13 @@ Only then are all the values written, in one commit, with `updated_by_user_id` s
 
 ### 🔒 Pinned settings {: #pinned-settings }
 
-Two settings cannot be written while their variable is set (`_PINNED_BY_ENV` in `settings_service.py`):
+Three settings cannot be written while a variable pins them (`_PINNED_BY_ENV` in `settings_service.py`):
 
 | Setting | Pinned while |
 |---|---|
 | `registration_mode` | `LIBREFOLIO_REGISTRATION` is set, valid or not |
 | `storage_limit_mb` | `LIBREFOLIO_STORAGE_LIMIT_MB` is set to a usable value |
+| `update_check_enabled` | `LIBREFOLIO_PROFILE` is `managed` |
 
 While `LIBREFOLIO_REGISTRATION` is set, the `registration_mode` row decides nothing. `GET /api/v1/settings/global`
 still returns the stored value; the mode in force is in

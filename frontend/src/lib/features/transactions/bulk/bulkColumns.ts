@@ -29,6 +29,7 @@ import {getUserStorage} from '$lib/utils/storage';
 import {opTxId, quantityText} from './bulkRowModel';
 import {SPLIT_TYPE_MAP, postSplitType} from './splitTypes';
 import type {PendingOp} from './txBulkTypes';
+import {assetIconFallbackAttributes} from '$lib/utils/icons/genericIcon';
 
 /** What the columns read from the editor. The state members are getters: a cell reads the value of that moment. */
 export interface BulkColumnsContext {
@@ -91,7 +92,7 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
         const name = info?.display_name ?? `#${assetId}`;
         // Bug11-fix: use asset type icon as fallback when icon_url is null
         const iconUrl = info?.icon_url ?? (info?.asset_type ? getAssetTypeIconUrl(info.asset_type) : null);
-        const iconHtml = iconUrl ? `<img src="${escapeHtml(iconUrl)}" alt="" class="w-4 h-4 rounded-full object-cover shrink-0" data-hide-on-error="display" />` : '';
+        const iconHtml = iconUrl ? `<img src="${escapeHtml(iconUrl)}" alt="" class="w-4 h-4 rounded-full object-cover shrink-0"${assetIconFallbackAttributes(!!info?.icon_url, info?.asset_type)} />` : '';
         return `<span class="inline-flex items-center gap-1.5 text-sm truncate">${iconHtml}${escapeHtml(name)}</span>`;
     }
 

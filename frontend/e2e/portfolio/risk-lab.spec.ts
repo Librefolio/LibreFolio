@@ -354,6 +354,10 @@ const MIN_OBSERVATIONS: Readonly<Record<string, number>> = {
     asset_set_risk_return: 20,
     asset_set_comparison: 20,
     portfolio_optimization: 30,
+    trajectory_positions: 20,
+    trajectory_ratios: 20,
+    trajectory_benchmark: 20,
+    trajectory_portfolio: 20,
 };
 
 const CATALOG = {
@@ -382,8 +386,9 @@ const CATALOG = {
         // needs it is precisely the drift that guard exists to catch. Nothing
         // requests it: `buildBaseAnalytics` never adds the code.
         definition('portfolio_optimization', [ASSET_SET_SCOPE, 'portfolio'], ['historical']),
-        // The tracks over time (release 1.5, Trajectory). The stub publishes them only to a test that asks
-        // (`trajectory`), so the tests of the whole period's figures keep the view they read.
+        // The tracks over time (release 1.5, Trajectory). Declared here for fidelity; the stub publishes them
+        // only to a test that asks (`trajectory`), so the tests of the whole period's figures keep the view
+        // they read.
         ...TRAJECTORY_DEFINITIONS,
     ],
 };

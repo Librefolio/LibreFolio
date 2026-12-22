@@ -36,6 +36,7 @@ Quando un avvio ha trovato un ripristino in attesa senza applicarlo, una riga in
 - `⚠️ The hosting provider blocked this instance: the restore waits until it is unblocked (instance_blocked)`: l'istanza è bloccata dal suo provider di hosting. La riga compare anche quando il blocco viene rilevato dal comando stesso, non solo all'ultimo avvio.
 - Nessuno spazio sul disco per il [backup di sicurezza](restore.md#restore-next-start) termina la sua riga con `(no_space)`, e `--json` dà `"waiting":"no_space"`. Libera spazio sul disco dei dati, poi riavvia LibreFolio.
 - Su un'istanza gestita, l'account del proprietario del ripristino ha la sua riga: `✉️ The owner's account is set: a link to choose its password went to the owner's address`, oppure `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`.
+    - Quando l'email non è potuta partire, `⚠️ The owner's account is set, but no email could be sent`: ripara l'email, poi esegui [`user owner-link`](../users/command_line/owner_link.md#owner-link).
     - Quando è fallito, `❌ The owner's account could not be set (<cause>)`: `backup pending --recover owner` riprova.
     - Senza alcun account da prendere, `⚠️ No owner was assigned at the restore` dice di nominarne uno con `./dev.py user reassign-owner <username>`.
 

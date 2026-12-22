@@ -33,6 +33,7 @@
     import {translateErrorCode} from '$lib/features/risk/levels/levelHelpers';
     import chartColumnRaw from 'lucide-static/icons/chart-column.svg?raw';
     import {iconSvg} from '$lib/utils/icons/iconSvg';
+    import {assetIconFallbackAttributes} from '$lib/utils/icons/genericIcon';
 
     // =========================================================================
     // Types
@@ -146,7 +147,7 @@
     function assetIconHtml(row: AssetRow): string {
         const iconSrc = row.icon_url || (row.asset_type ? getAssetTypeIconUrl(row.asset_type) : null);
         if (iconSrc) {
-            return `<img src="${escapeHtml(iconSrc)}" alt="" class="w-5 h-5 rounded-full object-cover shrink-0" data-hide-on-error="display" />`;
+            return `<img src="${escapeHtml(iconSrc)}" alt="" class="w-5 h-5 rounded-full object-cover shrink-0"${assetIconFallbackAttributes(!!row.icon_url, row.asset_type)} />`;
         }
         return `<div class="w-5 h-5 rounded-full bg-lf-selected flex items-center justify-center shrink-0 text-lf-link">${iconSvg(chartColumnRaw, {width: 12})}</div>`;
     }

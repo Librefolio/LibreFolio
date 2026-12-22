@@ -64,6 +64,8 @@ The server's refusal or silence ends the request: the link is revoked and nothin
 
 Unchanged: it cannot change its address from Profile, and the host's change is confirmed with a link it receives at the new address, with no session needed ([Email Address Changes](#email-change-notice)).
 
+If the email with that link did not go, or the link expired, whoever runs the server sends a new one with [`user owner-link`](../users/command_line/owner_link.md#owner-link). The link is never in the log.
+
 ---
 
 ## 🔔 Email Address Changes {: #email-change-notice }

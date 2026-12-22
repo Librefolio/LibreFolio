@@ -35,7 +35,7 @@ from pydantic import ConfigDict, Field, field_validator, model_validator
 
 from backend.app.db.models import AssetType
 from backend.app.schemas.assets.enrichers import FAEnricherBinding
-from backend.app.schemas.common import BaseBulkDeleteResponse, BaseBulkResponse, BaseDeleteResult, DateRangeModel, MinStartDateRangeModel, StepSpan, StrictModel
+from backend.app.schemas.common import BaseBulkDeleteResponse, BaseBulkResponse, BaseDeleteResult, DateRangeModel, IconAddress, MinStartDateRangeModel, StepSpan, StrictModel
 from backend.app.utils.json_utils import ensure_json_safe
 
 
@@ -252,7 +252,7 @@ class FAProfileChange(StrictModel):
     source: str = Field(..., description="An enricher's code, user, or legacy")
     user_id: Optional[int] = Field(None, exclude=True, description="Who wrote a user row; null for the sources and for a deleted user")
     user_name: Optional[str] = Field(None, description="The username of who wrote a user row (never the email); null for the sources and for a deleted user")
-    user_avatar_url: Optional[str] = Field(None, description="The avatar of who wrote a user row, when it has one")
+    user_avatar_url: Optional[IconAddress] = Field(None, description="The avatar of who wrote a user row, when it has one")
     read_on: date
     source_date: Optional[date] = None
     created_at: datetime = Field(..., description="When the row was written: the «written by … on …» note of a hand row")

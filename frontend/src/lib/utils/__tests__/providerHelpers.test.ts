@@ -113,6 +113,17 @@ describe('ensureAssetProvidersCached — one read for the session', () => {
     });
 });
 
+describe('assetProviderBadgeHtml — a source icon that cannot load (PV-I4)', () => {
+    it('gives way to the generic source icon', async () => {
+        const {helpers} = await load();
+        await helpers.ensureAssetProvidersCached();
+
+        const html = helpers.assetProviderBadgeHtml('perf1_provider');
+
+        expect(html).toContain('data-fallbacks="[&quot;/icons/generic/source.svg&quot;]" data-hide-on-error="display"');
+    });
+});
+
 describe('ensureAssetProvidersCached — what reads the list again', () => {
     it('after «Aggiorna» the next call asks again; the old values stand until the new answer, then the version moves', async () => {
         const {helpers, bus} = await load();

@@ -61,7 +61,7 @@ vi.mock('$lib/utils/providerHelpers', () => ({
 vi.mock('$lib/stores/app/toastStore.svelte', () => ({
     toasts: {success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn()},
 }));
-vi.mock('$lib/stores/reference/assetStore', () => ({mergeAssets: vi.fn(), invalidateAfterMutation: vi.fn(), loadAssetCatalogue: vi.fn(async () => [])}));
+vi.mock('$lib/stores/reference/assetStore', () => ({mergeAssets: vi.fn(), ensureAssetsLoaded: vi.fn(async () => {}), invalidateAfterMutation: vi.fn(), loadAssetCatalogue: vi.fn(async () => [])}));
 vi.mock('$lib/stores/reference/currencyStore', async () => {
     const {writable} = await import('svelte/store');
     const currencies = [

@@ -5,7 +5,7 @@
     import {page} from '$app/stores';
     import {_} from '$lib/i18n';
     import {notify} from '$lib/stores/app/notify.svelte';
-    import {Plus, Upload, Pencil, Copy, Trash2, RefreshCw, Link2, Unlink} from 'lucide-svelte';
+    import {Plus, Upload, Pencil, Copy, Trash2, RefreshCw, Link2} from 'lucide-svelte';
     import PageBackButton from '$lib/components/layout/PageBackButton.svelte';
 
     import type {ResolverContext} from '$lib/features/transactions/resolveValidationMessage';

@@ -28,6 +28,7 @@ from backend.app.config import get_settings
 from backend.app.db.session import get_async_engine
 from backend.app.schemas.settings import GlobalSettingRead
 from backend.app.services.accounts import user_service
+from backend.test_scripts.icon_addresses import stored_icon
 from backend.test_scripts.test_server_helper import _TestingServerManager
 from backend.test_scripts.test_utils import print_info, print_section, print_success
 
@@ -49,6 +50,12 @@ def test_server():
 # ============================================================================
 # Helper Functions
 # ============================================================================
+
+
+def _as_stored(answer: dict, keys) -> dict:
+    """``keys`` of the settings an answer carries, the avatar as it is stored: the answer serves it (PV-I3, Privacy)."""
+    return {key: stored_icon(answer[key]) if key == "avatar_url" else answer[key] for key in keys}
+
 
 # Global counter for unique usernames
 _user_counter = 0
@@ -291,12 +298,12 @@ class TestUserSettings:
 
             assert resp.status_code == 200, f"Expected 200, got {resp.status_code}: {resp.text}"
             body = resp.json()
-            assert {key: body[key] for key in payload} == payload
+            assert _as_stored(body, payload) == payload
             assert set(body["ui_preference_defaults"]) == {"theme", "chart_line_shape"}
 
             get_resp = await client.get(f"{API_BASE}/settings/user", timeout=TIMEOUT)
             assert get_resp.status_code == 200
-            assert {key: get_resp.json()[key] for key in payload} == payload
+            assert _as_stored(get_resp.json(), payload) == payload
 
             print_success("✓ User settings created with expected values")
 
@@ -322,7 +329,7 @@ class TestUserSettings:
 
             assert resp.status_code == 200, f"Expected 200, got {resp.status_code}: {resp.text}"
             body = resp.json()
-            assert {key: body[key] for key in ("language", "base_currency", "ui_preferences", "avatar_url")} == {
+            assert _as_stored(body, ("language", "base_currency", "ui_preferences", "avatar_url")) == {
                 "language": initial_resp.json()["language"],
                 "base_currency": initial_resp.json()["base_currency"],
                 "ui_preferences": {"theme": "auto"},
@@ -351,7 +358,7 @@ class TestUserSettings:
             }
             set_resp = await client.put(f"{API_BASE}/settings/user", json=set_payload, timeout=TIMEOUT)
             assert set_resp.status_code == 200, f"Expected 200, got {set_resp.status_code}: {set_resp.text}"
-            assert {key: set_resp.json()[key] for key in set_payload} == set_payload
+            assert _as_stored(set_resp.json(), set_payload) == set_payload
 
             # Now clear only avatar_url via explicit null.
             clear_resp = await client.put(
@@ -891,7 +898,7 @@ class TestOnboardingWelcomeAtomicApi:
             settings = settings_resp.json()
             assert settings["language"] == "fr"
             assert settings["base_currency"] == "CHF"
-            assert settings["avatar_url"] == "https://example.com/onb-atomic-avatar.png"
+            assert stored_icon(settings["avatar_url"]) == "https://example.com/onb-atomic-avatar.png"
 
             flows_after = await _get_onboarding_flows(client)
             assert flows_after["welcome"]["status"] == "completed"

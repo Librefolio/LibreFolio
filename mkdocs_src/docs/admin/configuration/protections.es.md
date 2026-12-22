@@ -2,15 +2,21 @@
 
 ## `LIBREFOLIO_FRAME_PROTECTION` {: #librefolio-frame-protection }
 
-Déjala sin establecer en una instalación propia. `true` permite que solo las páginas propias de LibreFolio lo muestren en un marco. Consulta [Protección de marcos](../configuration_security/frame_protection.md#frame-protection).
+Déjala sin establecer: solo las páginas propias de LibreFolio, y las que incluyas en la lista de más abajo, pueden mostrarlo en un marco. Consulta [Protección de marcos](../configuration_security/frame_protection.md#frame-protection).
 
-**Valor predeterminado**: `false`.
+**Valor predeterminado**: `true`.
 
-**`LIBREFOLIO_FRAME_PROTECTION`** sin establecer: los paneles en otra dirección, como los paneles de Home Assistant, pueden mostrar LibreFolio en un marco. `true` añade `X-Frame-Options: SAMEORIGIN` y `Content-Security-Policy: frame-ancestors 'self'` a cada respuesta.
-
-Las tres reglas `object-src 'none'; base-uri 'self'; form-action 'self'` no dependen de esta opción: las páginas de LibreFolio siempre las incluyen ([La Content-Security-Policy](../configuration_security/csp.md#csp)).
+Cada respuesta lleva `X-Frame-Options: SAMEORIGIN` y `Content-Security-Policy: frame-ancestors 'self'`. `false` quita ambas, y entonces cualquier página puede mostrar LibreFolio en un marco.
 
 Valores válidos: `true` o `false`; `1`/`0`, `yes`/`no` y `on`/`off` también, sin distinguir mayúsculas de minúsculas; cualquier otro valor detiene el servidor al arrancar.
+
+## `LIBREFOLIO_FRAME_ANCESTORS` {: #librefolio-frame-ancestors }
+
+Las direcciones de otras páginas a las que se permite mostrar LibreFolio en un marco, como tu Home Assistant: separadas por comas, `http(s)://name[:port]`. Consulta [Mostrar LibreFolio en Home Assistant](../configuration_security/frame_protection.md#frame-home-assistant).
+
+**Valor predeterminado**: ninguno.
+
+Con una lista, `frame-ancestors` las nombra después de `'self'` y `X-Frame-Options` no se envía. Un valor que no es una dirección detiene el servidor al arrancar.
 
 ## `LIBREFOLIO_CSP_REPORT_ONLY` {: #librefolio-csp-report-only }
 

@@ -131,6 +131,18 @@ export function formatPrice(value: number | string | null | undefined, {signed =
     return new Intl.NumberFormat(locale, {minimumFractionDigits: min, maximumFractionDigits: max, signDisplay: signed ? 'exceptZero' : 'auto'}).format(literal);
 }
 
+/**
+ * The number `formatPrice` writes for `value` with the same decimals: what an arrow, a colour or a word of direction
+ * beside the price reads, so none of them contradicts it. A price keeps four significant digits, so only a value under
+ * its twelfth decimal is `0` here.
+ */
+export function roundPrice(value: number, digits: PriceDecimalsOptions = {}): number {
+    const {max} = priceFractionDigits(value, digits);
+    // Intl's own rounding, as in `formatPrice`: `toFixed` would part from it on a tie. `+ 0` turns `-0` into `0` and
+    // leaves a value that is no number as it is.
+    return Number(new Intl.NumberFormat('en', {useGrouping: false, maximumFractionDigits: max}).format(value)) + 0;
+}
+
 // ─── the compact form of the language (FS-B9) ────────────────────────────────────────────────────────────────────────
 
 /** How `formatCompactNumber` writes a number. */
@@ -165,19 +177,21 @@ export function formatCompactNumber(value: number, {fractionDigits, signed = fal
 
 /**
  * The text a number of a table shows (DF-8, Q2: the developer's decision of 15/12/2026, for every number a table shows;
- * the detail and the copies keep the whole value): decimals = 2 when the integer part is not zero, else as many as the
- * first 2 significant digits need; rounded half-up on the text (`halfExpand`, as Intl rounds every other number shown —
- * the stored value is half-even at its 15th digit, the backend's); then trailing zeros dropped down to `minFraction`
- * (2 for an amount or a price, 0 for a quantity). `12.345` → `12.35`, `0.02600996` → `0.026`, `0.0995` → `0.10`,
- * `0.995` → `1.00`, `0.020000` → `0.02`; with `minFraction` 0, `10` → `10` and `1.5` → `1.5`. Null for a text that is no
- * canonical decimal.
+ * the detail and the copies keep the whole value): decimals = `unitPlaces` (2, or the currency's own for an amount,
+ * FMT-1) when the integer part is not zero, else as many as the first 2 significant digits need, never fewer than
+ * `unitPlaces`; rounded half-up on the text (`halfExpand`, as Intl rounds every other number shown — the stored value is
+ * half-even at its 15th digit, the backend's); then trailing zeros dropped down to `minFraction` (the currency's own for
+ * an amount, 2 for a number without a currency, 0 for a quantity). `12.345` → `12.35`, `0.02600996` → `0.026`,
+ * `0.0995` → `0.10`, `0.995` → `1.00`, `0.020000` → `0.02`; with `minFraction` 0, `10` → `10` and `1.5` → `1.5`.
+ * With `unitPlaces` of a currency, `1234.56` → `1235` in JPY (`0.45` stays `0.45`) and `12.3456` → `12.346` in KWD.
+ * Null for a text that is no canonical decimal.
  */
-export function compactDecimalText(text: string, minFraction = 2): string | null {
+export function compactDecimalText(text: string, minFraction = 2, unitPlaces = 2): string | null {
     const counts = decimalDigitCounts(text.trim());
     if (counts === null) return null;
     const fraction = counts.stripped.split('.')[1] ?? '';
     const leadingZeros = fraction.length - fraction.replace(/^0+/, '').length;
-    const places = counts.integerDigits > 0 || fraction === '' ? 2 : leadingZeros + 2;
+    const places = counts.integerDigits > 0 || fraction === '' ? unitPlaces : Math.max(unitPlaces, leadingZeros + 2);
     const rounded = roundToDecimalPlaces(counts.stripped, places, 'halfExpand');
     if (rounded === null) return null;
     return padDecimalFraction(decimalDigitCounts(rounded)?.stripped ?? rounded, minFraction);
@@ -204,8 +218,8 @@ export interface CompactDecimalParts {
     whole: string | null;
 }
 
-export function compactDecimalParts(text: string, {minFraction = 2, locale = uiLocale()}: {minFraction?: number; locale?: string} = {}): CompactDecimalParts | null {
-    const compact = compactDecimalText(text, minFraction);
+export function compactDecimalParts(text: string, {minFraction = 2, unitPlaces = 2, locale = uiLocale()}: {minFraction?: number; unitPlaces?: number; locale?: string} = {}): CompactDecimalParts | null {
+    const compact = compactDecimalText(text, minFraction, unitPlaces);
     const counts = decimalDigitCounts(text.trim());
     if (compact === null || counts === null) return null;
     const negative = compact.startsWith('-');

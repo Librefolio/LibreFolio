@@ -45,11 +45,17 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Con un benchmark scelto, la scheda Rischio mostra come è andato il portafoglio rispetto a esso — la differenza nel periodo, il tracking error e l'information ratio — sotto «Confrontato con», e il laboratorio degli asset mostra gli stessi tre come colonne, un valore per asset. Il calo peggiore ora dice il giorno in cui è stato recuperato, e gli scenari di stress dicono di che cosa parlano.
 - **Rendimento per anno nella scheda Rischio**: sotto la tabella «Sto venendo pagato per questo rischio?», delle barre affiancano il rendimento del tuo portafoglio in ogni anno solare a quello dei benchmark, i primi tre accesi e ognuno attivabile dal suo badge. La differenza, il tracking error e l'information ratio ora stanno in tre riquadri, ciascuno con una frase che lo legge e il periodo che copre. Un anno è segnato con l'asterisco quando le quotazioni mancano della sua prima o ultima settimana, e l'anno in corso è mostrato come parziale.
 
+#### 📈 Grafici
+
+- Grafici: clicca o tocca un punto per tenere fermo il riquadro dei dettagli. Un clic su un altro punto lo sposta; di nuovo sullo stesso punto, fuori dal grafico o con Esc lo liberi. Mentre misuri fra due punti segue il mouse come prima.
+
 #### ⚙️ Impostazioni, plugin e account
 
 - Il pannello di condivisione del broker mostra l'email di chi ha accesso, con un link per scrivergli e un pulsante per copiarla.
 - Impostazioni: lo stato del lavoro dei prezzi dice quanti giri di fila sono falliti, e nel log dello scheduler ogni voce rinviata dice a che ora sarà ritentata («Nuovo tentativo alle …»).
 - Le pagine di invito, di reimpostazione della password e di primo accesso dicono quando scade il loro link.
+- **Scarica i miei dati**, nel profilo: uno ZIP con le transazioni di ogni broker, i report, i prezzi, i cambi e i file caricati, tutti reimportabili.
+- **Spegni il controllo delle nuove versioni** con **Controlla se c'è una nuova versione** in Impostazioni › Amministrazione › Impostazioni Globali. Un amministratore può ancora controllare a mano dalle Note di rilascio.
 
 #### 🐳 Docker, backup e documentazione
 
@@ -59,7 +65,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Backup: un backup sigillato dice quante persone possono aprirlo («Sigillato · apribile da 2 persone»).
 - **Un disco quasi pieno rifiuta ciò che lo riempirebbe**: con un limite di spazio o senza, un caricamento, un report del broker, un backup avviato a mano o un ripristino vengono rifiutati quando lascerebbero meno di 64 MB liberi sul disco; il messaggio dice quanto liberare.
 - **Un controllo senza spazio dice quanto liberare.** Quando nella cartella di lavoro manca lo spazio per controllare un archivio, la scheda del ripristino dice quanto spazio liberare lì prima di controllarlo di nuovo.
-- **I pannelli di hosting vedono quale disco è a corto di spazio.** `GET /api/v1/panel/status` dà `space_needed`: quanto devono ancora guadagnare il volume dei dati e la cartella di lavoro per i lavori fermati per mancanza di spazio, oppure `null`.
+- **I pannelli di hosting vedono quale disco è a corto di spazio.** `GET /api/v1/panel/status` dà `space_needed`: quanto devono ancora guadagnare il volume dei dati e la cartella di lavoro per i lavori fermati per mancanza di spazio, oppure `null`. Il controllo di un ripristino inviato dal pannello dice anche se lo ferma il limite di spazio o il disco, e quanto spazio manca.
 
 ### 🔄 Modifiche
 
@@ -83,6 +89,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Procedura guidata di importazione: le tabelle di revisione e dei doppioni mostrano quantità e importi in forma compatta (si copia il valore intero); la finestra di confronto e i dettagli della correzione dei buchi mostrano ogni cifra.
 - **Anteprima dell'importazione**: il tasso implicito di un cambio di valuta ha lo stesso tooltip del modulo della transazione e dell'editor bulk: il tasso di mercato del giorno, chiesto quando il tooltip si apre, e lo scarto rispetto a esso.
 - Revolut: le criptovalute mostrano ora il loro nome nel passo **Risolvi Asset** («BTC (Crypto)»), come in Bitvavo e Crypto.com; un asset nuovo creato dall'importazione parte da quel nome.
+- **Caricare un report grande è più veloce e leggero.** Per capire da quale broker arriva un report, l'app ne legge solo l'inizio: un Excel lungo non occupa più molte volte la sua dimensione nella memoria del server.
+- L'importazione CSV generico toglie l'apostrofo scritto davanti a un testo che comincia con `=`, `+`, `-` o `@`.
 
 #### 🧾 Transazioni e spese collegate
 
@@ -98,6 +106,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 📊 Dashboard e Allocazione
 
 - Nell'allocazione per tipo, la quota di una famiglia è presa sul totale della famiglia, quindi può differire di 0,01 dalla somma delle parti (66,67% invece di 66,66%).
+- La mappa del mondo dell'allocazione geografica ora passa gradualmente ai nuovi colori quando i valori cambiano, invece di saltare.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -134,6 +143,11 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Una variazione, un guadagno o un rendimento esattamente pari a zero ora è mostrato in un colore neutro, né verde né rosso, in tabelle, elenchi e schede.
 - Le domande «Annullare le Modifiche?» dell'editor di immagini, della rinomina di un file, della finestra del broker e del profilo ora hanno l'aspetto di tutte le altre conferme, con una ✕ per chiudere.
 - L'app si apre più in fretta: il primo download è circa un sesto di prima. I dizionari per la robustezza delle password, le formule, il changelog e il grafo delle valute si caricano solo quando servono, e le pagine con i grafici scaricano solo i pezzi dei grafici che disegnano; la prima formula di una sessione può mostrare per un istante il suo testo sorgente.
+- Gli importi sono scritti con i decimali della loro valuta: nessuno per lo yen giapponese, tre per il dinaro kuwaitiano, due per l'euro e il dollaro. Anche le tabelle arrotondano a quei decimali. Cambia solo ciò che si vede: i valori salvati e le copie tengono tutte le cifre.
+- Nel pianificatore PAC i paesi hanno gli stessi colori della Dashboard: un paese «Other» prende il colore dei non classificati.
+- Dove una freccia dice se un valore è salito o sceso, la cifra non lo ripete più con + o −; gli screen reader dicono «in aumento» o «in calo».
+- Una variazione troppo piccola per vedersi, come `0,00%`, non ha più la freccia né il colore di guadagno o perdita.
+- Le icone che stanno su altri siti (broker, asset, fonti dei dati, avatar) ora arrivano dalla tua istanza; quando una non si può avere, al suo posto compare un'icona generica.
 
 #### 📈 Grafici
 
@@ -146,6 +160,11 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Il filtro Broker della pagina File mostra ogni broker con lo stesso colore del resto dell'app.
 - La tabella dei prezzi perde la colonna del prezzo di chiusura rettificato: nessuna fonte la riempiva e nessuno la leggeva. Il database si aggiorna da solo al primo avvio.
+- **I caricamenti vanno su disco un pezzo alla volta.** Un file grande della pagina File non occupa più tutta la sua dimensione nella memoria del server, e il caricamento di un file o di un report del broker che si interrompe a metà non lascia niente.
+
+#### ⚙️ Impostazioni, plugin e account
+
+- **È il tuo server a cercare le nuove versioni**: l'app nel browser non contatta più GitHub.
 
 #### 🐳 Docker, backup e documentazione
 
@@ -154,6 +173,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - I backup e le verifiche di ripristino ora lavorano in una cartella fuori dalla cartella dei dati (`LIBREFOLIO_WORK_DIR`, di default nella cartella temporanea del sistema), e i font dei PDF stanno in una cache fuori da essa (`LIBREFOLIO_CACHE_DIR`). Il disco dei dati contiene solo i tuoi dati e i backup che conservi.
 - **Un ripristino non chiede più una seconda copia dei dati sul disco.** L'avvio che lo applica fa prima un backup di sicurezza dei dati di adesso, poi mette al loro posto le cartelle ripristinate. Se viene interrotto, l'avvio successivo rimette i tuoi dati da quel backup di sicurezza, che sparisce quando il ripristino è concluso. La conferma mostra quanto spazio occupa; senza spazio il ripristino aspetta e lo dice.
 - **L'immagine Docker fa ripartire LibreFolio sul posto dopo un ripristino**, senza fermare il container, anche con più worker.
+- **Istanze gestite: i link del proprietario, per la conferma dell'indirizzo e per la password, non finiscono mai nel log.** Se l'email non parte, `./dev.py user owner-link` manda un nuovo link senza riavvio. `GET /api/v1/panel/status` dà `owner_link`: se il link è stato inviato e se è scaduto, oppure `null`.
+- La guida ora mostra i loghi di banche, broker e fonti dei prezzi da copie sue, quindi aprire una pagina non contatta più i loro siti (tranne pochi che non permettono la copia).
 
 ### 🐛 Corretto
 
@@ -185,6 +206,11 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Editor bulk: un importo pagato lungo o molto piccolo conserva tutte le cifre.
 - Premendo Esc con l'elenco degli asset aperto si chiude solo l'elenco, non più anche la finestra che lo contiene (per esempio il modulo della transazione).
 - Premendo Esc con l'elenco degli eventi collegati aperto si chiude solo l'elenco, non più anche il modulo della transazione o l'editor in blocco che lo contiene.
+- Cambiare lingua con la finestra della transazione aperta non cancella più quanto hai scritto.
+- Ora si possono svuotare la descrizione o i tag di una transazione salvata: restano vuoti dopo il salvataggio, su entrambe le righe di un trasferimento o di un cambio valuta. Prima tornavano i valori vecchi.
+- Il campo dell'evento collegato ora mostra l'evento anche se la sua data è lontana da quella della transazione. Se gli eventi dell'asset non si possono caricare lo dice, invece di mostrare un elenco vuoto o «nessun evento collegato», e riprova quando lo riapri.
+- Cambiando l'asset di una transazione nuova, il collegamento all'evento dell'asset precedente ora viene tolto, anche quando il cambio arriva da una spesa collegata, invece di restare e far rifiutare il salvataggio.
+- Il promemoria «potrebbe essere uno split» ora torna quando la riga perde l'evento collegato.
 
 #### 🪙 Premi in natura (staking, airdrop)
 
@@ -194,6 +220,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Le candele del profitto e perdita del fine settimana non dipendono più da un asset che non possiedi ancora.
 - Dashboard › Le tue posizioni › Mappa: il valore e il peso sul NAV di un broker o di un tipo di asset sono ora i totali del portafoglio — il peso non è più una somma di percentuali arrotondate, e una posizione con valore negativo è contata.
+- Sul telefono il titolo della scheda Allocazione resta su una riga: il pulsante «Analizza» passa su una riga sua, sotto il titolo.
+- La tabella dell'Allocazione ora si usa da tastiera: Tab raggiunge una riga, Invio o Spazio apre una fetta.
+- **TWRR nel giorno di un deposito**: quello che compri con denaro nuovo non falsa più il rendimento del denaro che avevi già. Un deposito di 5.000 € investito subito, su un conto di 50 €, poteva mostrare un forte guadagno o una forte perdita per un movimento di pochi euro. Il TWRR di alcuni portafogli cambia, nella Dashboard, nell'analisi del rischio, nei lotti e nell'esportazione AI.
+- **Il primo giorno conta**: TWRR e MWRR comprendono ora il giorno in cui un portafoglio comincia, o quello in cui ne riempi uno svuotato, a partire dal prezzo che hai pagato. Se depositi 5.000 €, compri subito e chiudi il giorno a 4.900 €, segnano tutti e due −2%, mentre prima quel giorno restava fuori. Nel giorno di un deposito, una commissione o un'imposta senza collegamento e il costo di un cambio di valuta si dividono ora su tutto il denaro che hai quel giorno. Un giorno che comincia con il portafoglio in debito conta 0.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -204,6 +234,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Asset: il badge Transazioni nella pagina di un asset, la colonna «Tx» e gli «N tx» sulle card contano ora solo le transazioni nei broker che puoi vedere, non quelle di altri utenti.
 - **Piano Interessi**: le finestre «Elimina Periodo» e «Dividi Periodo» tengono il focus della tastiera al loro interno; Esc chiude solo quella finestra, non anche quella dell'asset sotto, e Invio su un pulsante preme quel pulsante invece di confermare.
 - **Pagina dell'asset**: dopo un salvataggio nell'editor dei dati che allarga il periodo, i pulsanti del periodo non tengono più acceso il preset scelto prima (per esempio «1M»), come nella pagina del cambio.
+- Quando un asset viene salvato ma i prezzi non si possono aggiornare, ora un avviso lo dice, invece del solo «salvato».
 
 #### 💱 Tassi di cambio
 
@@ -212,6 +243,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Il tooltip della conversione FX mostra «—» invece di uno spread dello 0 % quando non c'è un tasso di mercato disponibile.
 - **Il tasso implicito di un cambio di valuta conserva tutte le cifre.** Nel modulo della transazione e nell'editor bulk è calcolato in modo esatto dai due importi (un tasso di 0.0000412 non si legge più 0.0000), e l'anteprima dell'importazione mostra il tasso calcolato dall'importazione stessa, o quello dei nuovi importi quando ne modifichi uno.
 - Pagina della coppia di valute: se apri una coppia appena aggiunta prima che arrivino i tassi, ora i confronti compaiono alla fine della prima sincronizzazione, senza «Ricarica».
+- Il file CSV dei tassi di cambio esportato dall'app si reimporta così com'è: il verso lo dicono le colonne «base» e «quote».
 
 #### 🧮 Analisi dei lotti
 
@@ -225,6 +257,11 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Grafico rischio/rendimento: la linea tratteggiata prende ora il tasso di partenza e la pendenza dalla stessa risposta del punto per cui passa. Con un benchmark che non possiedi, per un momento dopo che cambi il tasso privo di rischio può partire da un tasso diverso da prima.
 - Analisi del rischio, «Come si è mosso ciascuno?»: il rapporto «Guadagni / perdite» e i «Giorni estremi» ora usano i separatori decimali e delle migliaia della tua lingua.
+- Analisi del rischio: volatilità, indice di Sharpe e drawdown di un portafoglio leggono ora il suo rendimento nei giorni in cui erano quotati gli asset che possedevi **allora**, non solo quelli che possiedi oggi. Un rendimento di −100% o meno non blocca più tutta la scheda: mancano solo i numeri che ne hanno bisogno.
+
+#### 🎯 Ribilanciatore e Allocatore PAC
+
+- Ribilanciatore: copiare le tue posizioni non mostra più un avviso fiscale senza spiegazione per ogni posizione.
 
 #### 🤖 AI Export
 
@@ -238,6 +275,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🖥️ Interfaccia e accessibilità
 
 - I link alla guida ora si aprono nella lingua dell'interfaccia, anche quando non è mai stata scelta a mano e segue quella del browser.
+- «Copia cella» e «Copia riga», usate mentre una cifra si sta ancora muovendo, ora copiano il valore finale, non un numero di passaggio.
+- I calendari per scegliere una data o un intervallo di date ora restano sempre dentro lo schermo, anche sul telefono; se uno è più alto dello schermo, scorre.
+- Scegliere un mese dall'elenco di un calendario ora cambia il mese invece di chiudere il calendario, e il calendario non copre più l'elenco.
 
 #### 📈 Grafici
 
@@ -253,12 +293,19 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### ⚙️ Impostazioni, plugin e account
 
 - La pagina di benvenuto e il tour introduttivo non seguono più un link di ritorno costruito ad arte verso un altro sito.
+- Quando il browser rifiuta di salvare i dati, il tema scelto ora si applica e resta per tutta la visita, e le tue impostazioni non tornano più a quelle predefinite.
+- Impostazioni, «Informazioni»: il rapporto di sistema ora indica la lingua che stai usando, anche se non ne hai mai scelta una; prima indicava l'inglese.
+- Il log dello scheduler ora dice quando non è stato possibile caricarlo, invece di sembrare vuoto o di mostrare ancora il periodo precedente.
+- **Un'uscita non riuscita non sembra più riuscita**: se il server non risponde o rifiuta, resti connesso e un messaggio ti chiede di riprovare, invece di arrivare alla pagina di accesso e rientrare da solo.
+- Quando un cambio password falliva, l'app scriveva la password attuale e quella nuova nella console per sviluppatori del browser, dalla 1.2.0. Ora non lo fa più. Se hai condiviso una copia di quella console, cambia la password.
+- Il grafico delle quote di un broker si disegna anche quando un proprietario ha un avatar preso da un altro sito.
 
 #### 🐳 Docker, backup e documentazione
 
 - Un'interruzione di corrente durante un backup o una verifica di ripristino non lascia più il suo stato di avanzamento vuoto o scritto a metà.
 - Un server avviato con più worker su un database nuovo non si ferma più da solo un minuto dopo: un worker crea il database, gli altri lo aspettano.
 - Un comando `dev.py` lanciato come root dentro il container (`docker exec`, `fly ssh console`) ora gira come proprietario della cartella dei dati, così i file che crea restano scrivibili dall'app. `LIBREFOLIO_ALLOW_ROOT=1` mantiene root di proposito; `dev.py backup` continua a cambiare utente da sé dopo aver letto i suoi file segreti.
+- **La sospensione per inattività su Fly.io funziona.** Con `LIBREFOLIO_IDLE_SUSPEND_MODE=fly` la macchina non si sospendeva mai: il server non aveva il permesso di usare il socket con cui lo chiede a Fly, e il log diceva solo `connection`. Ora l'immagine dà quel permesso al server a ogni avvio. Se usi già questa opzione, aggiorna l'immagine e riavvia: non c'è altro da cambiare, purché il container parta come root, che è l'impostazione predefinita. Dove il permesso manca, il log ora dice `permission_denied`. Tieni una sola istanza per ogni app Fly.
 
 ### ⚠️ Modifiche incompatibili
 
@@ -269,6 +316,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Swissquote e Avanza (🧪 Beta)**: gli interessi addebitati salvati come interessi ricevuti, e una vendita che è costata più di quanto ha reso, restano come sono; importare di nuovo il file aggiunge le righe giuste accanto a quelle. Cancella prima quelle transazioni, poi importa di nuovo.
 - **Freetrade**: nelle nuove importazioni, lo Stamp Duty e la FX Fee di un acquisto o di una vendita diventano una TAX e una FEE collegate all'operazione, e l'importo dell'operazione non le include più. Le transazioni importate prima non cambiano.
 - **Crédit Agricole 2.2.0**: per avere lo storico precedente al tuo export del conto, cancella le transazioni di Crédit Agricole del broker e importa di nuovo.
+
+#### ⚙️ Impostazioni, plugin e account
+
+- **LibreFolio non si lascia più mostrare nel riquadro di un'altra pagina**, come un pannello di Home Assistant. Per continuare a farlo, aggiungi l'indirizzo di quella pagina a `LIBREFOLIO_FRAME_ANCESTORS`.
 
 #### 🛠️ Server, API e riga di comando
 
@@ -289,6 +340,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - `POST /api/v1/portfolio/lots/analysis` rifiuta `CUSTODY_HISTORY`, `PRICE_HISTORY` e `PERFORMANCE_HISTORY` con un 422, e la risposta non ha più `custody_history`, `price_history` né `performance_history`. `EVENT_HISTORY` dà ogni riga di custodia in `lot_events`; `MARKET_PRICE_HISTORY` dà la linea del prezzo dell'asset.
 - API degli asset: i campi che nessuna schermata legge non ci sono più: `FAEnricherInfo.terms`; in `FAProfileChange`, `previous_user_id` e `user_id`; `FAProfileForgetResult.deleted_count`; in `FAProviderInfo`, `supports_meaningful_volume` e `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (l'evento SSE `done` lo mantiene); in `FAPricePoint`, `original_open`, `original_high` e `original_low`; in `FAAssetMergeResponse`, `source_asset_id` e `target_asset_id`.
 - Le risposte di amministrazione, impostazioni e sistema non portano più 27 campi che nessuna schermata legge: `required` della scelta del titolare; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` e `foreign_key_violations_after` del controllo di un ripristino; `confirmed_via` dello stato del ripristino dell'admin (il pannello di hosting li mostra ancora); `completed_at` e `skipped_at` dell'onboarding; `updated_by` delle impostazioni globali; `last_duration_s`, `last_items_ok`, `last_items_err` e `last_items_deferred` dello stato di un lavoro dello scheduler, e `asset_id` delle voci del suo log; `available` di `email` in `GET /api/v1/system/instance` (resta `links`); `reason`, `job`, `since` e `last_finished_at` di `GET /api/v1/system/price-refresh` (restano `state` e `last_refreshed`); `csv_delimiter` dell'anteprima di un file; `language` dell'elenco delle valute.
+- Gli strumenti Allocatore PAC e Ribilanciatore ora servono il contratto `2.1.0`: una richiesta che nomina `2.0.0` è rifiutata; i suoi parametri restano validi.
+- `POST /transactions/commit` e `/validate`: in `updates`, un campo `description` o `tags` mandato `null` o vuoto ora cancella il valore salvato; prima era ignorato. Per tenere un valore, ometti il campo. In una coppia collegata, svuota le due righe nella stessa richiesta.
 
 ## [1.4.0] - 2026-12-14
 

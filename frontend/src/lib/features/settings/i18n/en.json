@@ -90,7 +90,8 @@
       "scheduler_history_sync_horizon_days": "Lookback Horizon",
       "scheduler_enabled": "Scheduler Enabled",
       "registration_mode": "Registration",
-      "default_chart_line_shape": "Default Chart Line Shape"
+      "default_chart_line_shape": "Default Chart Line Shape",
+      "update_check_enabled": "Check for a new version"
     },
     "globalSettingDescriptions": {
       "session_ttl_hours": "How long a user session remains valid before requiring re-login",
@@ -105,7 +106,8 @@
       "scheduler_history_sync_days": "Days of the week when historical data is synced",
       "scheduler_history_sync_horizon_days": "How many days back to look for missing historical data",
       "registration_mode": "Who can create an account: anyone (open), only people with an invitation link (by invitation), or nobody (closed).",
-      "default_chart_line_shape": "Chart line shape of every user who has not chosen one"
+      "default_chart_line_shape": "Chart line shape of every user who has not chosen one",
+      "update_check_enabled": "Once an hour, when an administrator opens LibreFolio, the server asks GitHub for the latest version. When off, only a manual check asks."
     },
     "globalSettingUnits": {
       "session_ttl_hours": "hours",
@@ -168,7 +170,8 @@
           "deferred": "Deferred: provider paused",
           "retryAt": "Retry at {time}",
           "profileRead": "Profile read",
-          "voicesWritten": "{count, plural, one {# profile field written} other {# profile fields written}}"
+          "voicesWritten": "{count, plural, one {# profile field written} other {# profile fields written}}",
+          "loadFailed": "The log could not be loaded."
         },
         "status": {
           "title": "Scheduler Status",
@@ -494,6 +497,15 @@
       "security": "How this instance protects sign-ins and connections: the checks it runs, and what to fix when one fails."
     },
     "pluginSystemEnricher": "Enrichers",
-    "enrichers": "Enrichers"
+    "enrichers": "Enrichers",
+    "myData": {
+      "title": "Your data",
+      "description": "A ZIP with the transactions of every broker, the reports, the prices, the exchange rates and the files you uploaded, all of which can be imported again",
+      "action": "Download my data",
+      "started": "Download started: with a lot of data it can take a few minutes.",
+      "running": "A download of your data is already in progress.",
+      "recent": "You have just downloaded your data. You can do it again in {minutes} min.",
+      "failed": "The download could not start. Try again."
+    }
   }
 }

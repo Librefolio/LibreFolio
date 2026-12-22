@@ -64,6 +64,8 @@ El rechazo o el silencio del servidor termina la solicitud: el enlace se revoca 
 
 Sin cambios: no puede cambiar su dirección desde Perfil, y el cambio del host se confirma con un enlace que recibe en la dirección nueva, sin necesidad de sesión ([Cambios de dirección de correo electrónico](#email-change-notice)).
 
+Si el correo con ese enlace no salió, o el enlace caducó, quien gestiona el servidor envía uno nuevo con [`user owner-link`](../users/command_line/owner_link.md#owner-link). El enlace nunca está en el registro.
+
 ---
 
 ## 🔔 Cambios de dirección de correo electrónico {: #email-change-notice }

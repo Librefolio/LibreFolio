@@ -90,7 +90,8 @@
       "scheduler_history_sync_horizon_days": "Horizonte de Recuperación",
       "scheduler_enabled": "Planificador Activado",
       "registration_mode": "Registro",
-      "default_chart_line_shape": "Forma de Línea Predeterminada"
+      "default_chart_line_shape": "Forma de Línea Predeterminada",
+      "update_check_enabled": "Comprobar si hay una nueva versión"
     },
     "globalSettingDescriptions": {
       "session_ttl_hours": "Tiempo de validez de una sesión de usuario antes de requerir nuevo login",
@@ -105,7 +106,8 @@
       "scheduler_history_sync_days": "Días de la semana en que se sincronizan los datos históricos",
       "scheduler_history_sync_horizon_days": "Cuántos días atrás buscar datos históricos faltantes",
       "registration_mode": "Quién puede crear una cuenta: cualquiera (abierto), solo quien tenga un enlace de invitación (por invitación) o nadie (cerrado).",
-      "default_chart_line_shape": "Forma de las líneas de los gráficos para cada usuario que no haya elegido una"
+      "default_chart_line_shape": "Forma de las líneas de los gráficos para cada usuario que no haya elegido una",
+      "update_check_enabled": "Una vez por hora, cuando un administrador abre LibreFolio, el servidor pregunta a GitHub cuál es la última versión. Desactivado, solo se comprueba a mano."
     },
     "globalSettingUnits": {
       "session_ttl_hours": "horas",
@@ -168,7 +170,8 @@
           "deferred": "Aplazado: proveedor en pausa",
           "retryAt": "Reintento a las {time}",
           "profileRead": "Lectura de perfiles",
-          "voicesWritten": "{count, plural, one {# campo del perfil escrito} other {# campos del perfil escritos}}"
+          "voicesWritten": "{count, plural, one {# campo del perfil escrito} other {# campos del perfil escritos}}",
+          "loadFailed": "No se ha podido cargar el registro."
         },
         "status": {
           "title": "Estado del Planificador",
@@ -494,6 +497,15 @@
       "security": "Cómo esta instancia protege los accesos y las conexiones: las comprobaciones que hace y qué corregir cuando una falla."
     },
     "pluginSystemEnricher": "Enriquecedores",
-    "enrichers": "Enriquecedores"
+    "enrichers": "Enriquecedores",
+    "myData": {
+      "title": "Tus datos",
+      "description": "Un ZIP con las transacciones de cada bróker, los reportes, los precios, los tipos de cambio y los archivos que subiste, todos reimportables",
+      "action": "Descargar mis datos",
+      "started": "Descarga iniciada: con muchos datos puede tardar unos minutos.",
+      "running": "Ya hay una descarga de tus datos en curso.",
+      "recent": "Acabas de descargar tus datos. Podrás repetirlo dentro de {minutes} min.",
+      "failed": "No se pudo iniciar la descarga. Inténtalo de nuevo."
+    }
   }
 }

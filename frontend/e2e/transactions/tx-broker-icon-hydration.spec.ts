@@ -430,7 +430,7 @@ test.describe('Transactions page — broker icon hydration (C3)', () => {
     });
 
     test('E2: a broker with a portal_url is never asked by id either — after the first load and after a second round trip of the page', async ({page, owned, baseURL}) => {
-        // A portal on the lane's own origin: its favicon candidate never leaves the machine.
+        // A portal on the lane's own origin. Its icon is asked of the instance (`portal_icon_url`), which in test mode fetches nothing.
         const broker = await ownBrokerWithDeposit(page, owned, 'portal', {portal_url: `${baseURL}/e2e-c3-broker-portal`});
 
         // The visible badge is the presence barrier: a request, if any, is sent while it mounts or once the list answers.

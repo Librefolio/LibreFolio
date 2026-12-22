@@ -40,6 +40,14 @@ Activa o desactiva las actualizaciones automáticas de precios y tipos de cambio
 
 **Dónde**: 🔄 Tarea de actualización · **Valor predeterminado**: Activado.
 
+## 🔄 Comprobar si hay una nueva versión {: #setting-check-for-a-new-version }
+
+Cuando un administrador abre LibreFolio, el servidor pide a GitHub la última versión y guarda la respuesta durante una hora. Si está desactivado, no se pide nada hasta que un administrador haga clic en **Buscar actualizaciones** en el registro de cambios. Ver [Notificaciones de actualización](../index.md#update-notifications).
+
+En una instancia `managed` está desactivado y bloqueado: de las actualizaciones se encarga el proveedor de alojamiento.
+
+**Dónde**: 🔄 Tarea de actualización · **Valor predeterminado**: Activado.
+
 ## 🧠 Tamaño máximo de archivo para cargar {: #setting-max-file-upload-size }
 
 El archivo más grande que los usuarios pueden cargar, incluidos los informes del bróker. Auméntalo si se rechaza una exportación grande.

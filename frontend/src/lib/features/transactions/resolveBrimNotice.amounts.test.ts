@@ -78,8 +78,8 @@ describe('brimNoticeValues — money params', () => {
         expect(values({amount: '-15114.05', currency: 'EUR'}).amount).toBe(`-${en(15114.05)} € 🇪🇺 EUR`);
     });
 
-    it('writes every currency at the app’s two decimals, the yen too (as the rest of the app writes it)', () => {
-        expect(values({cash: '1500.000000', currency: 'JPY'}).cash).toBe(`${en(1500)} ¥ 🇯🇵 JPY`);
+    it('writes each currency at its own decimals, the yen with none (FMT-1: as the rest of the app writes it)', () => {
+        expect(values({cash: '1500.000000', currency: 'JPY'}).cash).toBe(`${en(1500, 0)} ¥ 🇯🇵 JPY`);
     });
 
     it('formats every money name of the contract', () => {

@@ -130,10 +130,10 @@ historical `historical_kpi`, `asset_risk_return` in both waves and the on-demand
   sorts.
 - **Dashes.** A blank figure has the `blankNote` tooltip, an uncalculated ratio a bare dash, the benchmark's own beta
   and correlation `referenceItself`, and a benchmark nobody holds `notHeld` under the weight.
-- **Moving figures.** A measured figure is a `RiskFigureCell`: it starts at its value, so a table drawn, sorted or
-  paged never counts up. It moves from the old value to the new one only when a new answer changes the figure of the
-  same row (a new risk-free rate); a cell the table hands another row jumps, and so does every cell under
-  `prefers-reduced-motion`.
+- **Moving figures.** A measured figure is the tables' shared `TweenedCell` (`components/table/`): it starts at its
+  value, so a table drawn, sorted or paged never counts up. It moves from the old value to the new one only when a new
+  answer changes the figure of the same row (a new risk-free rate); another row's, column's or time-bar instant's figure
+  jumps (its `jumpKey`), and so does every cell under `prefers-reduced-motion` or with more than 50 rows in view.
 
 ---
 

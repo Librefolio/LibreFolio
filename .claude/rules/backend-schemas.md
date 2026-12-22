@@ -59,6 +59,13 @@ The `common.py` module provides shared building blocks used across all subsystem
   `is_canonical_iso_currency(value)` says whether a value is stored exactly as `iso_currency_code` stores it (`"eur"` is
   not). Quote a refused or stored currency text through `shown_currency_text()` (16 characters), never whole.
 
+### IconAddress
+- Every schema field that holds the address of an icon or an avatar has the type `IconAddress`, never `str`; a request
+  field that stores one uses `StoredIconAddress` (500 characters, counted on the original). In the JSON the address is the
+  instance's own, signed, so the browser asks the instance and not the other site; in the process and in the database it
+  is the original one.
+- Values to store come from the model, never from `model_dump(mode="json")`: a signed address works on one instance only.
+
 ### Response Base Classes (Generic)
 
 | Class | Use | Key Fields |

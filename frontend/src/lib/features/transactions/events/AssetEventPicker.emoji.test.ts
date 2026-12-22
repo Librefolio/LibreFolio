@@ -15,6 +15,7 @@ const ensureTypesLoaded = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('$lib/api', () => ({
     zodiosApi: {
         query_events_bulk_api_v1_assets_events_query_post: vi.fn(async () => ({items: [{events: [{id: 5, date: '2024-06-10', type: 'INTEREST', value: {amount: '12', code: 'EUR'}, notes: null}]}]})),
+        get_events_by_ids_api_v1_assets_events_get: vi.fn(async () => ({items: [{events: [{id: 5, date: '2024-06-10', type: 'INTEREST', value: {amount: '12', code: 'EUR'}, notes: null}]}]})),
     },
     ApiError: class ApiError extends Error {},
     axiosInstance: {},

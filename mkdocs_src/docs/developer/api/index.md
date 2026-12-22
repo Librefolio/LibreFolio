@@ -55,6 +55,7 @@ matches the code. `backend/app/api/v1/router.py` mounts every router under `/api
 | `/system` | Server info, probes, diagnostics and instance state ([below](#system)) |
 | `/uploads` | File uploads and media serving |
 | `/files/pdf-fonts` | The PDF viewer's CJK fonts, fetched once and served by the instance; signed-in users only, out of the OpenAPI schema |
+| `/icons` | The icons of brokers, assets and data sources, fetched by the server and served from its own copy; signed-in users only, out of the OpenAPI schema: [Icons Served by the Instance](../architecture/security/icons.md) |
 | `/assets` | Asset management (CRUD, price history): includes `/prices`, `/provider` (search, live quotes), `/events` |
 | `/transactions` | Transaction management |
 | `/brokers` | Broker management and sharing: includes `/import` (BRIM broker report import) |
@@ -110,7 +111,8 @@ router.
 | `GET /system/health` | Anyone | Health check |
 | `GET /system/ready` | Anyone | `200` when the database answers and its schema is at the head revision; `503` otherwise, with `migrations` `behind` or `ahead`, the database's `database_revision` and the running `app_version` |
 | `GET /system/plugin-diagnostics` | Signed in | Plugin diagnostics |
-| `GET /system/connection`, `GET /system/container-image-status` | Signed in | The connection and container-image checks |
+| `GET /system/connection` | Signed in | The connection check |
+| `GET /system/latest-release`, `GET /system/container-image-status` | Signed in | The [update check](../architecture/security/deployment.md#container-image-check); `404` on a managed instance |
 | `GET /system/instance` | Anyone | The public instance configuration ([Public instance configuration](../architecture/settings/public_instance.md#public-instance-configuration)) |
 | `GET /system/block` | Signed in | Whether the hosting provider blocked the instance, its deletion date and, for an administrator, where the subscription is managed and whether a backup can still be downloaded ([Instance Block](../architecture/security/instance-block.md#instance-block)) |
 | `GET /system/price-refresh` | Signed in | Whether the scheduler is catching up on prices now, for the notice **Updating prices…** ([Catch-up Progress](../backend/scheduler/catch_up_progress.md#price-refresh)) |
@@ -146,7 +148,7 @@ hours, counted from the scheduler's job log, which keeps 500 entries.
 
 ### 🚦 `GET /panel/status`
 
-`PanelStatusResponse` holds exactly twelve keys. It never carries a name, an email address, an id or the key:
+`PanelStatusResponse` holds exactly thirteen keys. It never carries a name, an email address, an id or the key:
 
 | Key | Values | Meaning |
 |---|---|---|
@@ -162,6 +164,7 @@ hours, counted from the scheduler's job log, which keeps 500 entries.
 | `owner_language` | `en`, `it`, `fr`, `es`, `null` | The language the owner chose in their account settings; `null` without an owner or a chosen language |
 | `data_changed_at` | UTC time or `null` | [The data-changed mark](../architecture/security/endpoints.md#data-changed-mark): the last change a backup would lose; `null` when there is no readable mark |
 | `space_needed` | `PanelSpaceNeeded` or `null` | [The room a stopped job needs](../architecture/security/endpoints.md#space-needed): `volume_bytes`, `work_dir_bytes`, `measured_at`; `null` when no job still lacks room |
+| `owner_link` | `PanelOwnerLink` or `null` | [The link the owner is expected to open](../architecture/access_control/admin_api.md#owner-link): `purpose` (`email_change`, `reset`), `sent`, `expires_at`, `expired`; `null` when none waits, which after a restore does not mean that the owner chose a password |
 
 ??? info "The special states of `restore`"
 
@@ -180,7 +183,7 @@ this order: the first that stands answers.
 | State | Trigger | Answer | Allowed routes |
 |---|---|---|---|
 | **Blocked** | `LIBREFOLIO_BLOCKED` | `423 Locked`, `detail.code` `instance_blocked`, to a signed-in user; `401` to a caller without a valid session, public routes outside the list included | A short list ([Instance Block](../architecture/security/instance-block.md#instance-block)) |
-| **Awaiting restore** | `LIBREFOLIO_AWAIT_RESTORE` | `423 Locked`, `instance_awaiting_restore`, to anyone | The probes (`/system/health`, `/system/ready`, `/system/info`), `/system/instance`, the scheduled wake-up and the panel's routes ([Awaiting Restore](../architecture/security/instance-block.md#await-restore)) |
+| **Awaiting restore** | `LIBREFOLIO_AWAIT_RESTORE` | `423 Locked`, `instance_awaiting_restore`, to anyone | The probes (`/system/health`, `/system/ready`, `/system/info`), `/system/instance`, the scheduled wake-up, the sign-out (`/auth/logout`) and the panel's routes ([Awaiting Restore](../architecture/security/instance-block.md#await-restore)) |
 | **Restore interrupted** | The restore state (`.restore/restore.json`) unreadable at the process start, or an instance restored from the app whose owner has no account yet | `423 Locked`, `instance_restore_interrupted`, to anyone; the panel's backup start answers `409` `backup_restore_interrupted` once the panel's credential is checked | The same as awaiting restore ([A Restore Stopped Half Way](../architecture/security/instance-block.md#restore-interrupted)) |
 | **Over the user limit** | Active accounts outnumber `LIBREFOLIO_MAX_USERS` | `423 Locked`, `user_limit_exceeded`, to a signed-in user; `401` without a session | The blocked list less the administrator's full backup; for an administrator also the full backup and `GET`/`POST /users/over-limit…` ([Over the limit](../architecture/access_control/registration.md#user-limit)) |
 

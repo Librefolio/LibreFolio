@@ -150,11 +150,6 @@ export function resultConfig(draft: EnrichersDraft): Record<string, EnricherBind
     return Object.fromEntries(draft.order.map((code) => [code, draft.bindings[code]]));
 }
 
-/** The draft differs from the config it was opened with: another order, another code, another binding. */
-export function isChanged(draft: EnrichersDraft, config: Record<string, EnricherBinding>): boolean {
-    return JSON.stringify(Object.entries(resultConfig(draft))) !== JSON.stringify(Object.entries(config));
-}
-
 /** Remove a chosen enricher: its binding stays known, to come back as it was. */
 export function removeEnricher(draft: EnrichersDraft, code: string): EnrichersDraft {
     return {...draft, order: draft.order.filter((candidate) => candidate !== code)};

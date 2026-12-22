@@ -93,7 +93,7 @@ wizard while `mismatchPrompt` is set. Its props:
 - `targets` (`BrokerMismatchTarget`: a broker with its `plugin`).
 
 `reviewDefaultPluginMismatches` builds them from the wizard's `brokers` and the plugin catalogue: plugin names in the
-UI language (`brimPluginName`), a plugin's icon from its `icon_url`, and each broker's `icon_url`, `portal_url` and
+UI language (`brimPluginName`), a plugin's icon from its `icon_url`, and each broker's `icon_url`, `portal_icon_url` and
 default plugin, so that its icon follows [`BrokerIcon`](../brokers/forms.md#brokericon)'s chain.
 
 What the prompt shows:

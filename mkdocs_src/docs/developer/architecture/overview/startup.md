@@ -107,31 +107,34 @@ request, in this order.
 22. `backup-leftovers`: removes what backup runs killed outright left in clear (`sweep_backup_leftovers()`, in
     `backend/app/services/platform/instance_backup/leftovers.py`, in a thread) — see
     [What a run killed outright leaves](#backup-leftovers).
+23. `upload-leftovers`: removes the uploads a run killed outright left half written (`sweep_upload_leftovers()`, in
+    `backend/app/services/files/upload_leftovers.py`, in a thread). A file another worker is receiving is locked, and
+    stays. It never raises. See [Data Directory on Disk](../database/data_directory.md#uploads).
 
 **Key checks**
 
-23. `instance-key-check`: checks the instance key against its stored check value (`run_instance_key_check_at_start()`).
+24. `instance-key-check`: checks the instance key against its stored check value (`run_instance_key_check_at_start()`).
     The value is written on the first start; a mismatch is said in the log; a deliberate change is accepted with
     `LIBREFOLIO_INSTANCE_KEY_ACCEPT`. It also runs while the instance awaits a restore, and never raises.
-24. `plugin-secrets-check`: runs the [plugin secrets check](../security/configuration-checks.md#plugin-secrets-check)
+25. `plugin-secrets-check`: runs the [plugin secrets check](../security/configuration-checks.md#plugin-secrets-check)
     (`log_plugin_secrets_check()`). Stored system secrets of the plugin settings that the instance key cannot read are
     one error in the log, with their count. It never stops the startup.
 
 **Background work**
 
-25. `stored-currencies`: starts the audit of the stored currency codes in a worker thread and goes on at once
+26. `stored-currencies`: starts the audit of the stored currency codes in a worker thread and goes on at once
     (`log_stored_currency_audit()` in `backend/app/services/platform/stored_currencies.py`) — see
     [The stored currency audit](#stored-currencies).
-26. `provider-prewarm`: starts the provider cache pre-warm in the background (`_prewarm_provider_caches()`).
-27. `market-holidays`: starts building the market-holiday table in the background, in its own process
+27. `provider-prewarm`: starts the provider cache pre-warm in the background (`_prewarm_provider_caches()`).
+28. `market-holidays`: starts building the market-holiday table in the background, in its own process
     (`start_market_holiday_prewarm()`).
-28. `brim-parse-pool`: starts the BRIM parse pool's forkserver when the warm-up is on — see
+29. `brim-parse-pool`: starts the BRIM parse pool's forkserver when the warm-up is on — see
     [The BRIM parse-pool warm-up](#brim-parse-pool).
-29. `scheduler`: starts the [scheduler](../../backend/scheduler/index.md) task (`scheduler_loop()`).
-30. `idle-monitor`: only with `LIBREFOLIO_IDLE_SUSPEND_MODE=fly`. It registers the busy checks `tools` and `backup` on
-    the activity record and starts the idle monitor (`start_idle_monitor()`, in `sleep_wake/idle_monitor.py`). The
-    monitor asks Fly.io to suspend the machine when nothing is busy and no user request has come for
-    `LIBREFOLIO_IDLE_SUSPEND_MINUTES`.
+30. `scheduler`: starts the [scheduler](../../backend/scheduler/index.md) task (`scheduler_loop()`).
+31. `idle-monitor`: only with `LIBREFOLIO_IDLE_SUSPEND_MODE=fly`. It registers the busy checks `tools` and `backup`
+    (a backup or the check of an archive for a restore) on the activity record and starts the idle monitor
+    (`start_idle_monitor()`, in `sleep_wake/idle_monitor.py`). The monitor asks Fly.io to suspend the machine when nothing is busy and no user request has come for
+    `LIBREFOLIO_IDLE_SUSPEND_MINUTES`, on a socket the [container's entrypoint](docker.md#fly-api-socket) gives it.
 
 ---
 
@@ -211,6 +214,7 @@ forkserver is preloaded with the BRIM module and its plugins, so the first parse
 | `brim-parse-pool` | The BRIM parse pool (`blocking=True`) |
 | `quant-pools` | The quant worker pools |
 | `portfolio-engine` | The portfolio replay's threads: a queued replay is cancelled, never waited for |
+| `icons` | The fetches of icons, cancelled; a name being resolved is not waited for ([Icons Served by the Instance](../security/icons.md)) |
 | `market-holidays` | Any holiday build, ended at once |
 | `caches` | The TTL caches |
 | `child-processes` | The child processes still alive (parse, risk, Tool workers), so none outlives the server; only where the watchdog is installed |
@@ -295,5 +299,5 @@ middleware outside the ones added before it.
   [Catch-up Progress](../../backend/scheduler/catch_up_progress.md#price-refresh-header)).
 - **`request_id`** also covers the `500` of an exception nobody handled.
 - **`security_headers`** sets `X-Content-Type-Options: nosniff`, `Referrer-Policy` and `Permissions-Policy` on every response. With
-  `LIBREFOLIO_FRAME_PROTECTION` and `LIBREFOLIO_CSP_REPORT_ONLY` on (as in the managed profile) it adds frame
-  protection and, on the web app's pages, a report-only Content-Security-Policy, each unless the route set its own.
+  `LIBREFOLIO_FRAME_PROTECTION` on (the default) it adds frame protection; with `LIBREFOLIO_CSP_REPORT_ONLY` on (as in
+  the managed profile), a report-only Content-Security-Policy on the web app's pages. Each unless the route set its own.

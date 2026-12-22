@@ -148,6 +148,8 @@ npm run test:unit -- gate.test   # every *.gate.test.ts (Vitest filters by file 
 | Gate (under `frontend/src/`) | What it holds |
 |---|---|
 | `button.gate.test.ts` | Hand-written `<button>`s per file only go down (ratchet over `button.baseline.tsv`) |
+| `caseOnlyNames.gate.test.ts` | No two paths under `src/` or `e2e/` differ only in letter case |
+| `changelogImports.gate.test.ts` | `changelog.ts` is imported statically only by the two changelog windows, which are themselves loaded on demand |
 | `clipboardSink.gate.test.ts` | Every clipboard write goes through `$lib/utils/clipboard.ts` |
 | `cspEarlyListener.gate.test.ts` | The early CSP-violation collector in `app.html`, and the anti-flash block beside it |
 | `currencyField.gate.test.ts` | A currency field is `CurrencySearchSelect`, a country field `CountrySearchSelect` |

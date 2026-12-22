@@ -2582,7 +2582,7 @@ OWNER_SIDE_VARIABLES = ("LIBREFOLIO_ADMIN_USERNAME", "LIBREFOLIO_ADMIN_BOOTSTRAP
 #: B5-1: is_superuser and is_active as the backup holds them, the labels of A's OwnerChoiceModal (its signature, 23/10).
 VIEW_CANDIDATE_FIELDS = {"user_id", "username", "email", "owner_email", "administrator", "is_superuser", "is_active"}
 #: The value of a stale ``owner_reset_path`` key in a state file of an older LibreFolio: never in an answer (R13: the
-#: state no longer has the field, the owner's link is in the instance log only).
+#: state no longer has the field, the owner's link is in the email only).
 STALE_RESET_PATH = "/reset-password#token=b51-api-secret-never-in-an-answer-0123456789"
 
 

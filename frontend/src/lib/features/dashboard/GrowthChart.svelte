@@ -256,7 +256,7 @@
     // replacing it wholesale on a resolution switch is still the clearest way to reposition it).
     const CHART_SERIES_UPDATE_OPTS = {notMerge: false, replaceMerge: ['dataZoom']};
     /**
-     * Width of the chart container, measured by the existing ResizeObserver.
+     * Width of the chart container, measured at each resize the chart host reports (`onContainerResize`) and after each full draw.
      *
      * The control labels used to collapse on a `sm:` Tailwind breakpoint, i.e. on the
      * VIEWPORT. That is the wrong quantity: a narrow chart inside a wide window kept its

@@ -10,7 +10,8 @@
  * @module features/assets/assetModalSave
  */
 import {zodiosApi} from '$lib/api';
-import {mergeAssets} from '$lib/stores/reference/assetStore';
+import {logLocalError} from '$lib/api/apiErrorConsole';
+import {ensureAssetsLoaded, mergeAssets} from '$lib/stores/reference/assetStore';
 import {todayIso} from '$lib/utils/dateOnly';
 import {formatDay} from '$lib/utils/core/formatAxisDate';
 import {ensureAssetProvidersCached, isParametricProvider} from '$lib/utils/providerHelpers';
@@ -24,10 +25,15 @@ import {loadProviderImpact, type ProviderImpact} from './providerImpact';
 
 type Translate = Parameters<typeof assertPatchCommitted>[1];
 
-/** Keeps the shared asset cache in step with what was just sent: the asset's own fields, not its enrichers or its profile. */
-function cacheSavedFields(assetId: number, item: object): void {
-    const {enrichers: _enrichers, profile: _profile, ...cached} = item as Record<string, unknown>;
+/**
+ * Keeps the shared asset cache in step with what was just sent: the asset's own fields, not its enrichers or its profile.
+ * PV-I4: not its icon either. What was typed is an address of another site; the save turned the catalogue old, so it is
+ * read again and gives the address the instance serves.
+ */
+export function cacheSavedFields(assetId: number, item: object): void {
+    const {enrichers: _enrichers, profile: _profile, icon_url: _icon, ...cached} = item as Record<string, unknown>;
     mergeAssets([{id: assetId, ...cached}]);
+    void ensureAssetsLoaded();
 }
 
 // ── Create ────────────────────────────────────────────────────────────────────
@@ -202,12 +208,16 @@ export function needsPriceResync(change: {impactConfirmed: boolean; providerDirt
 /**
  * The sync after an edit, awaited. `resume` covers both cases: the backend wipes the prices of a regenerated series before
  * this runs, so it reads the full history; a provider change wipes nothing, so the new provider only fills the gap.
- * A failure does not block the save: the user can sync again.
+ * A failure does not block the save: the user can sync again. Answers whether the prices could be updated: not when the
+ * request fails, when no result comes back or when the source gave none (`failed`, with a 200).
  */
-export async function resyncPrices(assetId: number): Promise<void> {
+export async function resyncPrices(assetId: number): Promise<boolean> {
     try {
-        await zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post([{asset_id: assetId, date_range: {start: 'resume', end: todayIso()}}]);
+        const response = await zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post([{asset_id: assetId, date_range: {start: 'resume', end: todayIso()}}]);
+        const result = (response as any)?.results?.[0] as AssetCreateSyncResult | undefined;
+        return !!result && result.status !== 'failed';
     } catch (syncErr) {
-        console.warn('Post-save auto-sync failed (non-blocking):', syncErr);
+        logLocalError('Post-save auto-sync failed (non-blocking):', syncErr, 'warn');
+        return false;
     }
 }

@@ -20,6 +20,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from itertools import filterfalse
 from pathlib import Path
 from typing import Literal
 
@@ -30,6 +31,7 @@ from backend.app.services.platform.instance_backup.paths import ARCHIVED_FOLDERS
 from backend.app.services.platform.instance_backup.snapshot import file_digest, snapshot_database
 from backend.app.services.platform.instance_backup.totals import ledger_totals_of
 from backend.app.utils.runtime.durable_files import fsync_dir
+from backend.app.utils.runtime.upload_files import is_provisional_upload
 
 logger = get_logger(__name__)
 
@@ -108,7 +110,8 @@ class BuiltArchive:
 def collect_files(data_dir: Path) -> tuple[list[SourceFile], list[str]]:
     """The regular files of the archived folders, by entry; and the entries left out (links, special files, bad names).
 
-    Links are never followed: a link in an archived folder could point anywhere, the instance key included.
+    Links are never followed: a link in an archived folder could point anywhere, the instance key included. An upload
+    being written (UP-1) is not a file yet: neither archived nor reported, since its name goes before it could be read.
     """
     files: list[SourceFile] = []
     skipped: list[str] = []
@@ -127,7 +130,7 @@ def collect_files(data_dir: Path) -> tuple[list[SourceFile], list[str]]:
 
         for current, dirs, names in os.walk(root, followlinks=False, onerror=unreadable):
             dirs.sort()
-            for name in sorted(names):
+            for name in sorted(filterfalse(is_provisional_upload, names)):
                 path = Path(current) / name
                 entry = path.relative_to(data_dir).as_posix()
                 try:

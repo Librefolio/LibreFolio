@@ -86,6 +86,8 @@ the safety backup). The hosting panel's views carry `waiting` and `safety_backup
 | `DELETE …/stage/{stage_id}` | `409` `restore_pending` | The copy belongs to a restore not finished yet |
 | `…/confirm` | `404` `restore_stage_not_found`, `410` `restore_stage_expired` | No such check, or it expired |
 | `…/confirm` | `409` `restore_stage_running`, `restore_not_restorable`, `restore_stage_outdated`, `restore_already_pending` | The check still runs; it refused the archive or found what forbids a restore; LibreFolio was updated since the check; another restore waits |
+| `…/confirm`, managed instance | `409` `owner_choice_required`, `owner_choice_invalid`, `owner_email_not_set` | No owner's account named; one the report does not offer; no `LIBREFOLIO_ADMIN_EMAIL`. Only a restore confirmed from the app answers these: the hosting panel and the command line name no account, and without the variable they confirm the restore with no owner |
+| `…/confirm`, managed instance | `409` `owner_conflict` | The backup's accounts would defeat the owner's assignment. The hosting panel's confirmation answers it too |
 | `…/confirm` | `500` `restore_folder_unusable` | `.restore` is not a plain folder ([The Restore State](backup-restore-apply.md#backup-restore-state)) |
 | `…/confirm` | `507` `backup_no_space` | A full disk or quota anywhere in the confirmation: the `.restore` folder, the lock, the state's write |
 | `…/confirm` | `500` `restore_confirm_failed` | Any other failure of the file system |

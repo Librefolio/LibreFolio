@@ -112,6 +112,18 @@ describe('asking', () => {
         expect(loading.textContent?.trim(), 'the sentence stays').not.toBe('');
     });
 
+    it('declares itself busy while the page waits for the first day of «All» (ALF-4)', async () => {
+        const {rerender} = render(PortfolioAllocationTab, props({scope: null, waiting: true}));
+        await Promise.resolve();
+        expect(mocks.fetch).not.toHaveBeenCalled();
+        expect(screen.getByTestId('alloc')).toHaveAttribute('data-busy', 'true');
+        expect(screen.getByTestId('alloc')).toHaveAttribute('aria-busy', 'true');
+
+        await rerender(props({waiting: false}));
+        await loaded();
+        expect(mocks.fetch).toHaveBeenCalledTimes(1);
+    });
+
     it('asks once with the report’s scope and the first-opening filters, busy until the answer lands', async () => {
         let answer!: (value: ReturnType<typeof makeView>) => void;
         mocks.fetch.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));

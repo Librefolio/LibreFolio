@@ -10,7 +10,7 @@ vi.hoisted(() => {
 import {waitLocale} from 'svelte-i18n';
 import {currentLanguage} from '$lib/stores/app/language';
 import {formatFixed} from '../formatFixed';
-import {formatPercent, type FormatPercentOptions} from '../formatPercent';
+import {formatPercent, roundPercent, type FormatPercentOptions} from '../formatPercent';
 
 /**
  * These pin the five behaviours that used to live in five private copies, because
@@ -451,5 +451,38 @@ describe('formatPercent — trim (M-18 CP2)', () => {
     it('a missing value keeps its placeholder (guard)', () => {
         expect(trimmed(null, {digits: 2, trim: true})).toBe('—');
         expect(trimmed(NaN, {digits: 2, trim: true, empty: 'n/a'})).toBe('n/a');
+    });
+});
+
+/** What an arrow and a colour read (FM-1c): the number `formatPercent` writes, so neither can contradict the figure. */
+describe('roundPercent — the number the figure shows', () => {
+    it('a change too small for the digits is a plain zero, never -0', () => {
+        for (const value of [0, -0, 0.001, -0.001, 0.0049, -0.0049]) expect(roundPercent(value), String(value)).toBe(0);
+    });
+
+    it('a change that reaches the last digit keeps its sign', () => {
+        expect([0.006, -0.006].map((value) => roundPercent(value))).toEqual([0.01, -0.01]);
+    });
+
+    it.each([NaN, Infinity, -Infinity])('%s is not a zero: the figure keeps its placeholder', (value) => {
+        expect(formatPercent(value), 'premise').toBe('—');
+        expect(formatPercent(roundPercent(value))).toBe('—');
+    });
+
+    it('takes the scale and the digits of the figure', () => {
+        expect(roundPercent(-0.00001, {scale: 100})).toBe(0);
+        expect(roundPercent(-0.0006, {scale: 100})).toBe(-0.06);
+        expect(roundPercent(-0.04, {digits: 1})).toBe(0);
+    });
+
+    it.each(['en', 'it', 'fr', 'es'])('in %s, its sign is up or down exactly when the figure has a digit other than zero', (locale) => {
+        for (const value of [0, 0.001, 0.004999, 0.005, 0.006, 1.005, 1.2345, 12.5, 1234.567]) {
+            for (const signed of [value, -value]) {
+                const shown = roundPercent(signed);
+                const text = formatPercent(Math.abs(signed), {signed: false, locale});
+                expect(shown !== 0, `${signed} → ${text}`).toBe(/[1-9]/.test(text));
+                expect(formatPercent(Math.abs(shown), {signed: false, locale}), 'rounding first changes no digit').toBe(text);
+            }
+        }
     });
 });

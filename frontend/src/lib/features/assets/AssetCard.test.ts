@@ -53,6 +53,7 @@ import {formatDay} from '$lib/utils/core/formatAxisDate';
 import type {RenderedSignal} from '$lib/features/signals';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import {DEFAULT_CHART_SETTINGS, type ChartSettings} from '$lib/stores/chartSettingsStore.svelte';
+import {SIGN_TEXT} from '$lib/theme/toneClasses';
 import AssetCard from './AssetCard.svelte';
 
 type View = 'absolute' | 'percentage' | 'calendar-return';
@@ -305,5 +306,60 @@ describe('AssetCard — its footer', () => {
         const {card} = mount({primaryView: 'percentage', syncing: true});
 
         expect(within(card).getByTestId('asset-card-sync-btn')).toHaveAttribute('aria-busy', 'true');
+    });
+});
+
+describe('AssetCard — the arrow says the direction, the figure has no sign (FM-1)', () => {
+    /** The Δ as a sighted reader sees it, whitespace collapsed. */
+    function deltaOf(card: HTMLElement) {
+        const delta = within(card).getByTestId('asset-range-delta');
+        return {text: (delta.textContent ?? '').replace(/\s+/g, ' ').trim(), direction: delta.getAttribute('data-direction')};
+    }
+
+    it.each([
+        {what: 'a rise in percent', view: 'percentage', delta: 5, text: '▲ 5.00%', direction: 'up', spoken: /5\.00%\s+WORD/, word: 'trend.up'},
+        {what: 'a fall in percent', view: 'percentage', delta: -5, text: '▼ 5.00%', direction: 'down', spoken: /5\.00%\s+WORD/, word: 'trend.down'},
+        {what: 'a rise in money', view: 'absolute', delta: 4.76, text: '▲ 4.76 EUR', direction: 'up', spoken: /4\.76\s+EUR\s+WORD/, word: 'trend.up'},
+        {what: 'a fall in money', view: 'absolute', delta: -4.76, text: '▼ 4.76 EUR', direction: 'down', spoken: /4\.76\s+EUR\s+WORD/, word: 'trend.down'},
+    ])('$what reads $text, and the name of the card says the direction in words', ({view, delta, text, direction, spoken, word}) => {
+        // With the day it is measured from: the word stays inside what the tooltip explains.
+        const {card} = mount({primaryView: view, deltaPercent: delta, deltaAbs: delta, deltaSince: '2024-06-28'});
+        const said = get(t)(word);
+        expect(said, 'premise: the word is translated').not.toBe(word);
+
+        expect(deltaOf(card)).toEqual({text, direction});
+        expect(card).toHaveAccessibleName(new RegExp(spoken.source.replace('WORD', said)));
+        expect(card, 'the arrow is not read out').not.toHaveAccessibleName(/[▲▼]/);
+        expect(within(card).getByTestId('asset-range-delta').closest('.tooltip-wrapper')).toHaveTextContent(said);
+    });
+
+    // What the figure shows decides, not the value under it: a change too small for its digits is no change (FM-1c).
+    it.each([
+        {what: 'no change in percent', view: 'percentage', delta: 0, text: '0.00%'},
+        {what: 'a rise under the two decimals', view: 'percentage', delta: 0.001, text: '0.00%'},
+        {what: 'a fall under the two decimals', view: 'percentage', delta: -0.001, text: '0.00%'},
+        {what: 'no change in money', view: 'absolute', delta: 0, text: '0.00 EUR'},
+        {what: 'a fall under the decimals a price shows', view: 'absolute', delta: -1e-13, text: '0.00 EUR'},
+    ])('$what reads $text: no arrow, no word, the neutral colour', ({view, delta, text}) => {
+        const {card} = mount({primaryView: view, deltaPercent: delta, deltaAbs: delta});
+        expect(deltaOf(card)).toEqual({text, direction: 'flat'});
+        expect(within(card).getByTestId('asset-range-delta')).toHaveClass(SIGN_TEXT.market.zero);
+        for (const word of ['trend.up', 'trend.down']) expect(card.textContent).not.toContain(get(t)(word));
+    });
+
+    it('a fall that rounds to the last decimal shown keeps its arrow and its colour', () => {
+        const {card} = mount({primaryView: 'percentage', deltaPercent: -0.006, deltaAbs: null});
+        expect(deltaOf(card)).toEqual({text: '▼ 0.01%', direction: 'down'});
+        expect(within(card).getByTestId('asset-range-delta')).toHaveClass(SIGN_TEXT.market.loss);
+    });
+
+    // Wanted: each figure follows what it shows itself, so one card can be flat in percent and falling in money.
+    it('the same tiny fall is flat in percent and keeps its arrow in money, which shows more decimals', () => {
+        const tiny = {deltaPercent: -0.0012, deltaAbs: -0.0012};
+        expect(deltaOf(mount({primaryView: 'percentage', ...tiny}).card)).toEqual({text: '0.00%', direction: 'flat'});
+        cleanup();
+        const {card} = mount({primaryView: 'absolute', ...tiny});
+        expect(deltaOf(card)).toEqual({text: '▼ 0.0012 EUR', direction: 'down'});
+        expect(within(card).getByTestId('asset-range-delta')).toHaveClass(SIGN_TEXT.market.loss);
     });
 });

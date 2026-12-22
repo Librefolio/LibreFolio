@@ -30,22 +30,17 @@
     import {onDestroy, tick, untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import {currentLanguage} from '$lib/stores/app/language';
-    import {X, Plus, Check, Save, Upload, ChevronDown, ChevronRight, Zap} from 'lucide-svelte';
+    import {X, Check, Save, Zap} from 'lucide-svelte';
 
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
-    import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
-    import BrimEvidenceTable from '$lib/features/transactions/import/BrimEvidenceTable.svelte';
-    import {initialCostBasisMode, remainingTodos, withoutPossibleSplit, possibleSplitEntries as buildSplitEntries, rewardFillCandidates, applyRewardFill, type PossibleSplitEntry, type RewardFillAnswer, type RewardFillCounts} from './bulkTodos';
+    import {initialCostBasisMode, isOpenTodo, remainingTodos, withoutPossibleSplit, possibleSplitEntries as buildSplitEntries, rewardFillCandidates, applyRewardFill, type PossibleSplitEntry, type RewardFillAnswer, type RewardFillCounts} from './bulkTodos';
     import {fetchRewardValues} from '$lib/features/transactions/form/rewardValue';
     import {isPreFloorDateTodo, preFloorEntries as buildPreFloorEntries} from '$lib/features/transactions/preFloorDate';
     import EventCreateMiniModal from '../events/EventCreateMiniModal.svelte';
     import {resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
-    import TransactionResultBanner from './TransactionResultBanner.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
-    import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
 
     import type {ColumnDef, CellContent} from '$lib/components/table/types';
     import {zodiosApi} from '$lib/api';
@@ -53,20 +48,18 @@
     import {ensureBrokersLoaded, getAccessibleBrokers, getEditableBrokers, brokerStoreVersion, type BrokerInfo} from '$lib/stores/reference/brokerStore';
     import {getBrokerIconHtmlById} from '$lib/utils/broker/brokerHelpers';
     import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
-    import {type TransactionTypeCode, getTypeRule, ensureTypesLoaded, isTypesLoaded, getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
+    import {type TransactionTypeCode, getTypeRule, ensureTypesLoaded, isTypesLoaded} from '$lib/features/transactions/transactionTypeStore';
     import PromoteMergeModal from './PromoteMergeModal.svelte';
     import {commitTransactions} from '$lib/features/transactions/txCommitApi';
-    import {buildCreatePayload, buildBatchPayload, diffDualItem, applySignRules, type ImportTodo} from '$lib/features/transactions/txPayloadHelpers';
+    import {buildCreatePayload, buildBatchPayload, applySignRules, type ImportTodo} from '$lib/features/transactions/txPayloadHelpers';
     import {buildBulkRowLabels, createBulkDateComparator, firstAutoCostRefusalRowId, isBulkBalanceIssue, resolveBulkIssueRows, type BulkIssueRow, type BulkOperationIndex} from '$lib/features/transactions/bulk/bulkDisplay';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
-    import {resolveIssueMessage, type ResolverContext} from '$lib/features/transactions/resolveValidationMessage';
-    import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
+    import type {ResolverContext} from '$lib/features/transactions/resolveValidationMessage';
     import {generateUUID} from '$lib/utils/core/uuid';
-    import {formatCurrencyCodeHtml} from '$lib/utils/currency/currencyFormat';
     import TransactionFormModal from '../form/TransactionFormModal.svelte';
     import TransactionPickerModal from './TransactionPickerModal.svelte';
     import ImportWizardModal from '../import/ImportWizardModal.svelte';
-    import {txStoreGet, txStoreCount, txStoreAddExtras} from '$lib/features/transactions/txStore.svelte';
+    import {txStoreGet, txStoreAddExtras} from '$lib/features/transactions/txStore.svelte';
     import {adoptCharges, foldBulkCharges, isUnderParent, rowAnchor, linkedChargesOf, bulkLinkSelection, bulkChargeCandidates, bulkParentCandidates, type BulkChargeProbe, newGroupOf, lostCharges, savedGroupInBulk} from './bulkCharges';
     import {postSplitType} from './splitTypes';
     import {txRowRef} from '../chargeLinkRules';
@@ -1136,15 +1129,15 @@
      *  Without this the user only sees a red row and a disabled Save, never the reason. */
     let todoBlockerEntries = $derived(ops.flatMap((op) => (op.todos ?? []).filter((t) => t.severity === 'blocker').map((todo) => ({rowId: op.pairedWith ?? op.tempId, rowNumber: visualRowLabels.get(op.tempId) ?? '—', date: op.fields.date, todo}))));
     /** Warning todos with their row, so the banner can lead to each of them (D4). */
-    /** The warning todos of a row that belong to the «fields to verify»: the one for a date before 1900 has its own banner and its own save gate (D-P4, W5-10). */
-    const warningTodos = <T extends {field: string; severity?: string; reasonCode?: string}>(todos: T[] | undefined): T[] => (todos ?? []).filter((todo) => todo.severity === 'warning' && !isPreFloorDateTodo(todo));
-    let todoWarningEntries = $derived(ops.flatMap((op) => withoutPossibleSplit(warningTodos(op.todos)).map((todo) => ({rowId: op.pairedWith ?? op.tempId, rowNumber: visualRowLabels.get(op.tempId) ?? '—', todo}))));
+    /** The open warning todos of a row that belong to the «fields to verify»: the one for a date before 1900 has its own banner and its own save gate (D-P4, W5-10). */
+    const warningTodos = (op: PendingOp) => (op.todos ?? []).filter((todo) => todo.severity === 'warning' && !isPreFloorDateTodo(todo) && isOpenTodo(todo, op.fields));
+    let todoWarningEntries = $derived(ops.flatMap((op) => withoutPossibleSplit(warningTodos(op)).map((todo) => ({rowId: op.pairedWith ?? op.tempId, rowNumber: visualRowLabels.get(op.tempId) ?? '—', todo}))));
     let todoWarningsExpanded = $state(false);
     // Folded by default: with evidence tables attached, an expanded banner can be taller
     // than the viewport and push the grid — the thing the user has to fix — off-screen.
     let todoBlockersExpanded = $state(false);
-    let todoWarningRowCountAll = $derived(ops.filter((op) => warningTodos(op.todos).length > 0).length);
-    let todoWarningRowCount = $derived(ops.filter((op) => withoutPossibleSplit(warningTodos(op.todos)).length > 0).length);
+    let todoWarningRowCountAll = $derived(ops.filter((op) => warningTodos(op).length > 0).length);
+    let todoWarningRowCount = $derived(ops.filter((op) => withoutPossibleSplit(warningTodos(op)).length > 0).length);
     let possibleSplitEntries = $derived(buildSplitEntries(ops, (tempId) => visualRowLabels.get(tempId) ?? '—'));
     /** The rows dated before 1900 (D-P4, W5-10): a warning per row in the banner, one confirmation at save. */
     let preFloorEntries = $derived(buildPreFloorEntries(ops, (tempId) => visualRowLabels.get(tempId) ?? '—'));
@@ -1191,7 +1184,7 @@
     }
     let splitCreateAsset = $derived(splitCreateEntry?.assetId != null ? getAssetInfo(splitCreateEntry.assetId) : null);
     /** Human-readable list of the auto-derived fields still awaiting verification (for the Save-gate dialog). */
-    let todoWarningItems = $derived(ops.flatMap((op) => warningTodos(op.todos).map((todo) => resolveBrimTodoMessage(todo, $t) || todo.field)));
+    let todoWarningItems = $derived(ops.flatMap((op) => warningTodos(op).map((todo) => resolveBrimTodoMessage(todo, $t) || todo.field)));
     // 66 F7-c1 (§14.2): while the charges of a parent are being read, the batch is not complete: «Save all» waits.
     let commitDisabled = $derived(committing || ops.length === 0 || actionCount === 0 || hasTodoBlockers || chargesInFlight.size > 0);
 

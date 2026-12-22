@@ -160,3 +160,21 @@ describe('FixFlaggedStep — the split hints are worded by their codes', () => {
         expect(Array.from(hints.querySelectorAll('li')).map((li) => li.textContent?.trim())).toEqual(['PROBE-CATALOGUE-HINT A', 'PROBE-PLUGIN-HINT B']);
     });
 });
+
+describe('FixFlaggedStep — the split panel writes amounts with the currency’s decimals (FMT-1)', () => {
+    it('a JPY purchase and its nominal carry no decimals', async () => {
+        const base = flaggedRow(0);
+        const row = {
+            ...base,
+            tx: {...base.tx, cash: {code: 'JPY', amount: '-46000'}},
+            todos: [{field: 'cash', severity: 'blocker' as const, reasonCode: 'probe_split_nominal', message: 'plugin wording', context: {row: 58, split_hint: 'trade_charges', compare_nominal: true, nominale: '50000'}}],
+        };
+        mountStep([row], [0]);
+
+        const panel = await screen.findByTestId('fix-step-split');
+
+        expect(panel.textContent).toMatch(/46,000 JPY/);
+        expect(panel.textContent).toMatch(/50,000 JPY/);
+        expect(panel.textContent).not.toMatch(/\.00/);
+    });
+});

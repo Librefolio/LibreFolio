@@ -24,6 +24,8 @@ Then run just the BRIM suite:
 ./dev.py test external brim-providers --providers broker_mybroker   # one plugin
 ```
 
+- `SAMPLE_PLUGINS` in `test_services/test_brim_detection.py` names the exact plugins that accept each sample: add the line
+  of yours. If the line of another sample changes, your `can_parse` accepts a file that is not its own.
 - `test_all_plugins_used_at_least_once` and `test_specific_broker_detection_via_plugin_pattern` fail if the sample is
   missing or if `can_parse` collides with another plugin: keep the header check specific.
 - A report-set plugin's members are never parsed alone: declare its samples as sets in `test_sample_sets`
@@ -91,8 +93,9 @@ its source.
 
 ## 🖼️ Favicons {: #favicons }
 
-Set `icon_url` to the broker's favicon (`https://<domain>/favicon.ico`). It is rendered both in the app's
-**Settings → Import** UI and on the mkdocs import page, so it must be embeddable **cross-origin**.
+Set `icon_url` to the broker's favicon (`https://<domain>/favicon.ico`). The app shows it through the instance, which
+downloads it and keeps a copy ([Icons Served by the Instance](../../security/icons.md)). The guide's import page shows
+it too.
 
 **Which icon a broker shows.** It is also the icon of every broker that uses the plugin as its default import plugin
 and has no custom icon: it comes before the favicon of the broker's **Portal URL**. A generic fallback plugin
@@ -100,27 +103,16 @@ and has no custom icon: it comes before the favicon of the broker's **Portal URL
 for every broker (`FALLBACK_PLUGIN_PRIORITY_LIMIT` in `frontend/src/lib/utils/brim/pluginKind.ts`, used by
 `brokerIconChain.svelte.ts` and `getBrokerIconCandidates`).
 
-Two failure modes to check for:
+**A site that refuses the download** (a bot block, for example) leaves the instance without a copy: the browser is
+then sent to the site itself. So `curl -sI` is *not* conclusive; if the icon renders in the app, keep it. A site that
+also sends `cross-origin-resource-policy: same-origin` renders nowhere in that case, and the fallback takes its place.
 
-- **Cloudflare / bot block**: the domain returns `403`/`404` to non-browser requests but the icon still loads in a
-  real browser. `curl -sI` is *not* conclusive here; if it renders in the UI, keep it.
-- **`cross-origin-resource-policy: same-origin`**: the icon downloads fine with `curl`, but the browser refuses to
-  embed it from another origin, so it renders **nowhere** in-app (Delta's favicon is such a case). Check for it in a
-  terminal:
+Always write the real address of the site, **never a third-party proxy** such as Google's favicon service: a proxy
+learns which broker a person looks at.
 
-    ```bash
-    curl -sI -L https://<domain>/favicon.ico | grep -i cross-origin-resource-policy
-    ```
-
-    If it reports `same-origin`, don't hotlink it: use Google's CORP-free favicon proxy (which sends
-    `cross-origin-resource-policy: cross-origin`):
-
-    ```python
-    return "https://www.google.com/s2/favicons?domain=<domain>&sz=64"
-    ```
-
-    When you place that proxy URL in an HTML `<img src="…">` inside the docs, escape the ampersand as `&amp;sz=64`;
-    the raw `&` is fine in the Python `icon_url` string.
+**The guide shows its own copy** of every logo, kept in `mkdocs_src/docs/static/logos/`. After a page gets an `<img>`
+with a new address, run `./dev.py mkdocs logos` and commit the files it writes. A site that refuses the download is
+listed under `refused` in `logos.json`: leave it there.
 
 If no working icon exists, ship `icon_url = None` and mark the broker in
 [Providers List](../../../backend/brim/providers_list.md) for a maintainer to fill in.

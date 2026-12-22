@@ -21,7 +21,8 @@
     "guideLink": "Come aggiornare",
     "releaseLink": "Note di rilascio su GitHub",
     "laterButton": "Ricordamelo dopo",
-    "skipVersion": "Salta questa versione"
+    "skipVersion": "Salta questa versione",
+    "settingLocked": "La decide chi ospita questa istanza."
   },
   "changelog": {
     "title": "Note di rilascio",
@@ -112,5 +113,9 @@
     "disclaimerShort": "Non è una consulenza finanziaria.",
     "terms": "Termini di servizio",
     "privacy": "Informativa sulla privacy"
+  },
+  "trend": {
+    "up": "in aumento",
+    "down": "in calo"
   }
 }

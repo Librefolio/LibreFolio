@@ -69,6 +69,7 @@ from backend.app.db.session import get_async_engine
 from backend.app.schemas.plugin_settings import PluginSettingFieldRead
 from backend.app.services.accounts import user_service
 from backend.app.services.asset_source_providers.mockprov.plugin import SETTINGS_ECHO_QUERY, MockProvider
+from backend.test_scripts.icon_addresses import stored_icon
 from backend.test_scripts.test_db_config import verify_test_database
 from backend.test_scripts.test_server_helper import _TestingServerManager
 from backend.test_scripts.test_utils import print_section, print_success
@@ -433,7 +434,7 @@ def _a_valid_icon(value: Any) -> bool:
 
 @pytest.mark.asyncio
 async def test_every_entry_carries_its_plugins_icon(lane: _Lane):
-    """1: every entry has ``icon_url``, null or a URL: justetf's is the icon ``GET /assets/provider`` publishes for it;
+    """1: every entry has ``icon_url``, null or an address: justetf's is the icon ``GET /assets/provider`` publishes for it;
     mockprov and MOCKFX, named, have none and answer null — the key is there all the same."""
     print_section("1: the plugin's icon in the catalogue")
     member = await lane.member("ps_icon")
@@ -450,7 +451,8 @@ async def test_every_entry_carries_its_plugins_icon(lane: _Lane):
     assert "justetf" in icons, f"the full catalogue lists {sorted(icons)}"
     assert providers.status_code == 200, providers.text
     published = [provider["icon_url"] for provider in providers.json() if provider["code"] == "justetf"]
-    assert (icons["justetf"], published) == (JUSTETF_ICON, [JUSTETF_ICON]), "justetf's icon in the catalogue is the one the asset provider list publishes"
+    # PV-I3 (Privacy): served by the instance, and standing for the plugin's own address
+    assert (stored_icon(icons["justetf"]), [stored_icon(icon) for icon in published]) == (JUSTETF_ICON, [JUSTETF_ICON]), "justetf's icon in the catalogue is the one the asset provider list publishes"
     assert (icons["mockprov"], icons["MOCKFX"]) == (None, None)
     print_success("icon_url in every entry; justetf's is the provider list's, the test doubles' null")
 
