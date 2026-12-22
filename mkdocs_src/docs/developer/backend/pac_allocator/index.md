@@ -14,8 +14,8 @@ that computes a plan, a proposal to evaluate, from the scenario it is handed. Wh
 !!! info "Scope: purchases only, in both Tools"
 
     - The PAC is the engine's «Invest only» problem with no holdings (docstring of `plan_pac_allocation` in `planner.py`).
-    - The Rebalancer's request accepts only the strategy `invest_only` and refuses any SELL order route at the schema
-      (`RebalancerPlannerRequest` in `schemas/pac_allocator/request.py`). The interface shows «Invest and sell» as a
+    - The Rebalancer's request names both strategies, but validators at the schema refuse `invest_and_sell` and any SELL
+      order route (`RebalancerPlannerRequest` in `schemas/pac_allocator/request.py`). The interface shows «Invest and sell» as a
       disabled card marked «coming soon» (`planner/steps/RebalancerStrategyStep.svelte`).
     - Sales and taxes are **modelled but unreachable**. The exact domain keeps `sell_quantum` decisions, the SELL ledger
       families, the tax formulas (`numeric.calculate_taxable_gain`, `calculate_tax_reserve`) and the
