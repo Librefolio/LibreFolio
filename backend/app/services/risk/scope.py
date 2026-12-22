@@ -28,6 +28,7 @@ from backend.app.services.assets.market_calendar import ensure_market_holidays
 from backend.app.services.assets.price_query import PriceQueryOperations
 from backend.app.services.assets.profile.freshness import voice_freshness
 from backend.app.services.assets.profile.store import ProfileStep, profile_today, read_steps
+from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder
 from backend.app.services.financial_math.portfolio.held_spans import asset_held_spans
 from backend.app.services.financial_math.weights import share_of
 from backend.app.services.market_series import prepare_asset_series_set, prepare_asset_series_set_from_readings
@@ -50,10 +51,12 @@ class RiskScopeAccessError(PermissionError):
 
 @dataclass(frozen=True, slots=True)
 class HeldHistory:
-    """When the portfolio held each asset, the ones sold since included, and the quote days of those (`load_held_history`)."""
+    """When the portfolio held each asset, the ones sold since included, the quote days of those, and whether its history in
+    the range opens from zero, on a day that brought money in (`load_held_history`)."""
 
     spans: Mapping[int, tuple[tuple[date, date], ...]]
     sold_quote_dates: Mapping[int, frozenset[date]] = field(default_factory=dict)
+    opens_from_zero: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -473,4 +476,5 @@ async def load_held_history(db: AsyncSession, *, user_id: int, broker_ids: Optio
             continue
         prepared = await prepare_asset_series(db, asset_ids=(asset_id,), date_range=request.date_range, target_currency=request.target_currency, market_holidays=await ensure_market_holidays())
         sold[asset_id] = frozenset(day for series in prepared.series for day in series.quote_dates)
-    return HeldHistory(spans=held_spans, sold_quote_dates=sold)
+    opens_from_zero = DerivedViewsBuilder(run.daily_states, request.target_currency).opens_from_zero(date_start)
+    return HeldHistory(spans=held_spans, sold_quote_dates=sold, opens_from_zero=opens_from_zero)

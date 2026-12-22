@@ -4,9 +4,10 @@ Three rules, through the real services (``PortfolioService.get_report``, ``RiskS
 
 1. on a day with a net inflow F the return is split at the purchase: r = (V1 - F - G) / V0 * V1 / (V1 - G) - 1, with V0
    yesterday's value, V1 today's, and G what the day's purchases made from the price paid to the close, less the FEE and
-   TAX rows of that day linked to them (``parent_transaction_id``). A linked cost follows its operation: one of a sale
-   counts for the units bought that same day, one of a dividend never. Without a net inflow, or with G = 0, today's
-   (V1 - F - V0) / V0 stays, and a day that starts from nothing returns 0;
+   TAX rows of that day linked to them (``parent_transaction_id``) or to nothing. A linked cost follows its operation: one
+   of a sale counts for the units bought that same day, one of a dividend never. Without a net inflow, or with G = 0,
+   (V1 - F - V0) / V0 stays. A day that starts from nothing and the costs without a link have their own file,
+   ``test_portfolio_twrr_zero_start_and_free_costs.py``;
 2. the risk page reads the series on the days on which an asset held THAT day (at its start, at its end, or in transit
    between two brokers of the scope) had a quote, not on the quote days of what is held at the end of the period. An asset
    holds the days without a quote back from its first quote in the period until its last one is stale
@@ -283,8 +284,8 @@ OLD_CASH_INVESTED = _Book([_deposit(0, "1000"), _deposit(1, "10000"), _buy(1, "A
         pytest.param(YESTERDAYS_PRICE, "1000", "1530", "500", "10", "0.026711", id="4-bought-at-yesterdays-price"),
         pytest.param(LINKED_FEE, "50", "4947", "5000", "-103", "-0.020396", id="5-linked-fee"),
         pytest.param(LINKED_FEE_AND_TAX, "50", "4937", "5000", "-113", "-0.022376", id="5b-linked-fee-and-tax"),
-        # On purpose: a fee without a parent stays out of G, so it is still divided by yesterday's 50 (-10 % by itself)
-        pytest.param(FREE_FEE, "50", "4947", "5000", "-98", "-0.117483", id="5c-fee-not-linked"),
+        # A fee without a parent counts as a linked one, never divided by yesterday's 50 alone
+        pytest.param(FREE_FEE, "50", "4947", "5000", "-103", "-0.020396", id="5c-fee-not-linked"),
         # The 50 units never saw the close at 120: they count at the 4 900 they were sold for
         pytest.param(SOLD_THE_SAME_DAY, "50", "4950", "5000", "-100", "-0.019802", id="6-sold-the-same-day"),
         # Every unit sold was bought that day: the whole fee of the sale is theirs
@@ -310,8 +311,6 @@ async def test_the_day_is_split_at_the_purchase(tmp_path, book, v0, v1, inflow, 
     [
         pytest.param(_Book([*INVESTED, _deposit(1, "10000")], A_RISES), "1000", "11020", "0.02", id="2-idle-deposit"),
         pytest.param(_Book([*INVESTED, _deposit(1, "500"), _buy(1, "B", "10", "500")], {**A_RISES, "B": {0: 50, 1: 50}}), "1000", "1520", "0.02", id="3-bought-at-the-close"),
-        # Not approved to change: the 100 lost on the first day are inside the opening value
-        pytest.param(_Book([_deposit(0, "5000"), _buy(0, "A", "50", "5000")], {"A": {0: 98, 1: 98}}), "4900", "4900", "0", id="9-first-day-from-zero"),
         # 500 out, 4 bought at 100 and now 98: (492 + 500 - 1 000) / 1 000
         pytest.param(_Book([_deposit(0, "1000"), _Row(T.WITHDRAWAL, 1, amount="-500"), _buy(1, "A", "4", "400")], A_FALLS), "1000", "492", "-0.008", id="12-net-withdrawal"),
         pytest.param(_Book([_deposit(0, "1000"), _deposit(1, "500"), _Row(T.WITHDRAWAL, 1, amount="-500"), _buy(1, "A", "4", "400")], A_FALLS), "1000", "992", "-0.008", id="12-flows-that-cancel-out"),
@@ -372,7 +371,7 @@ async def test_a_fee_stored_before_its_purchase_is_still_linked(tmp_path):
     [
         pytest.param(ALL_INVESTED, "-100", id="purchase"),
         pytest.param(LINKED_FEE_AND_TAX, "-113", id="linked-fee-and-tax"),
-        pytest.param(FREE_FEE, "-98", id="fee-not-linked"),
+        pytest.param(FREE_FEE, "-103", id="fee-not-linked"),
         pytest.param(SOLD_THE_SAME_DAY, "-100", id="sold-the-same-day"),
         pytest.param(PART_OF_THE_SALE_BOUGHT_THAT_DAY, "-84", id="fee-of-the-sale-prorated"),
         pytest.param(DIVIDEND_WITH_A_TAX, "-100", id="tax-linked-to-a-dividend"),
@@ -450,11 +449,11 @@ def _climbing(first: int, last: int, start: int = 100) -> dict[int, int]:
     return {day: start + day for day in range(first, last + 1)}
 
 
-async def _assert_observations(stored: _Stored, contexts: list[RiskExecutionContext], last_day: int, days: Sequence[int]) -> None:
+async def _assert_observations(stored: _Stored, contexts: list[RiskExecutionContext], last_day: int, days: Sequence[int], *, baseline: int = 0) -> None:
     drawdown = (await stored.risk(last_day, "drawdown_summary"))["drawdown_summary"]
-    # The baseline is the first day of the history with a TWRR, day 0 in these books: where the first return starts from,
-    # never an observation itself.
-    assert contexts[-1].primary_baseline_date == _day(0)
+    # Where the first return starts from, never an observation itself: day 0, the first of the history, or the day before
+    # it when an asset bought on day 0 has a quote that day.
+    assert contexts[-1].primary_baseline_date == _day(baseline)
     assert list(contexts[-1].primary_return_dates) == [_day(day) for day in days]
     assert drawdown.metadata.n_observations == len(days)
 
@@ -477,22 +476,22 @@ async def test_the_cash_days_before_the_first_purchase_are_observations(tmp_path
 @pytest.mark.asyncio
 async def test_the_cash_days_after_the_last_sale_are_read_on_the_quotes_of_what_was_held(tmp_path, contexts):
     """A is sold on day 5 and nothing is held any more. Its quotes go on, on weekdays only: days 7 to 11 and 14 to 18 are
-    observations, the two weekends in between and day 20 are not."""
+    observations, the two weekends in between and day 20 are not. A is bought on day 0 and quoted: day 0 is one too."""
     quoted = [*range(6), *range(7, 12), *range(14, 19)]
     rows = [_deposit(0, "1000"), _buy(0, "A", "10", "1000"), _Row(T.SELL, 5, "-10", "1050", "A")]
     async with _stored(tmp_path, _Book(rows, {"A": {day: 100 + day for day in quoted}})) as stored:
-        await _assert_observations(stored, contexts, 20, quoted[1:])
+        await _assert_observations(stored, contexts, 20, quoted, baseline=-1)
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("beside", [(), (_buy(0, "LOAN", "4", "400", name="loan"),)], ids=["alone", "beside-an-asset-never-quoted"])
 async def test_a_day_with_only_an_unquoted_asset_is_not_an_observation(tmp_path, contexts, beside):
     """A is held from day 0 and has no quote on days 3 to 5; B has one, but is bought on day 8. Those are not cash days:
-    A's last quote is still a good one, and what it did on those days is not known until day 6."""
+    A's last quote is still a good one, and what it did on those days is not known until day 6. Day 0, when A is bought, counts."""
     rows = [_deposit(0, "2000"), *beside, _buy(0, "A", "10", "1000", name="a"), _buy(8, "B", "10", "580", name="b")]
     closes = {"A": {day: 100 + day for day in range(11) if day not in (3, 4, 5)}, "B": _climbing(0, 10, 50)}
     async with _stored(tmp_path, _Book(rows, closes)) as stored:
-        await _assert_observations(stored, contexts, 10, [1, 2, *range(6, 11)])
+        await _assert_observations(stored, contexts, 10, [0, 1, 2, *range(6, 11)], baseline=-1)
 
 
 #: A is quoted on weekdays from the Friday before day 0 to day 60, a Friday, except one Wednesday; 100 + the day.
@@ -698,21 +697,23 @@ async def test_the_days_in_transit_between_two_brokers_are_observations(tmp_path
 @pytest.mark.asyncio
 async def test_a_long_stretch_of_cash_counts_in_the_measures(tmp_path):
     """A held for 10 days, 60 days of cash, A again for 10. A is quoted on weekdays, the benchmark every day and never held:
-    the measures are read on the weekdays, the cash ones at a return of 0. Expected values: from the day returns of the
-    book, worked out here with ``statistics``."""
+    the measures are read on the weekdays, the cash ones at a return of 0. A is bought at its close on day 0, which
+    is the first observation, a return of 0 too; both are quoted before it, so the benchmark has a return for that day. Expected
+    values: from the day returns of the book, worked out here with ``statistics``."""
     weekdays = [day for day in range(81) if _day(day).weekday() < 5]
     price = {day: round(100 + 3 * math.sin(day * 0.9), 2) for day in weekdays}
-    index = {day: round(200 + 5 * math.sin(day * 0.9 + 0.4) + 0.1 * day, 2) for day in range(81)}
+    index = {day: round(200 + 5 * math.sin(day * 0.9 + 0.4) + 0.1 * day, 2) for day in range(-1, 81)}
     sold, bought = round(10 * price[10], 2), round(9 * price[70], 2)
     rows = [_deposit(0, "1000"), _buy(0, "A", "10", "1000", name="first purchase"), _Row(T.SELL, 10, "-10", str(sold), "A"), _buy(70, "A", "9", str(bought))]
 
     value = {day: 10 * price[day] if day < 10 else sold if day < 70 else sold - bought + 9 * price[day] for day in weekdays}
-    spans = list(zip(weekdays, weekdays[1:], strict=False))
+    value[-1] = value[0]  # nothing the day before, and all of it bought at the close
+    spans = list(zip([-1, *weekdays], weekdays, strict=False))
     mine, market = ([series[after] / series[before] - 1 for before, after in spans] for series in (value, index))
     assert mine.count(0) >= 40, "precondition: most days are cash"
-    yearly = math.sqrt(len(spans) * 365 / (weekdays[-1] - weekdays[0]))
+    yearly = math.sqrt(len(spans) * 365 / (weekdays[-1] + 1))
 
-    async with _stored(tmp_path, _Book(rows, {"A": price, "BENCHMARK": index})) as stored:
+    async with _stored(tmp_path, _Book(rows, {"A": {-3: 99, **price}, "BENCHMARK": index})) as stored:
         results = await stored.risk(80, "historical_kpi", "comparison", benchmark="BENCHMARK")
         kpi, comparison = results["historical_kpi"].output, results["comparison"].output
         assert comparison.observations == results["historical_kpi"].metadata.n_observations == len(spans)

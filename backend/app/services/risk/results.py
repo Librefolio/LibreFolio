@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from bisect import bisect_left, bisect_right
 from collections.abc import Set as AbstractSet
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Optional
 
 from sqlalchemy import select
@@ -53,6 +53,17 @@ def _portfolio_quote_dates(prepared: PreparedAssetSeriesSet, scope_inputs: Scope
     return quotes
 
 
+def opening_day_is_observed(prepared: PreparedAssetSeriesSet, scope_inputs: ScopeInputs) -> bool:
+    """Whether the day the portfolio's history opens on from zero is an observation of its own: an asset bought that day
+    was quoted. A first day in cash, or with a purchase nobody quoted, is only where the series starts."""
+    report, history = scope_inputs.portfolio_report, scope_inputs.held_history
+    if history is None or not history.opens_from_zero or report is None or not report.history:
+        return False
+    opening = report.history[0].date
+    quotes = _portfolio_quote_dates(prepared, scope_inputs)
+    return any(opening in quotes.get(asset_id, frozenset()) and any(start <= opening <= end for start, end in held) for asset_id, held in history.spans.items())
+
+
 def held_quote_dates(prepared: PreparedAssetSeriesSet, scope_inputs: ScopeInputs) -> frozenset[date]:
     """The days the portfolio's return is read on: a benchmark's quotes don't count.
 
@@ -87,6 +98,8 @@ def held_quote_dates(prepared: PreparedAssetSeriesSet, scope_inputs: ScopeInputs
 def portfolio_twrr_returns(
     report: Optional[PortfolioReportResponse],
     observation_dates: AbstractSet[date] = frozenset(),
+    *,
+    opening_observed: bool = False,
 ) -> tuple[
     Optional[date],
     tuple[date, ...],
@@ -103,6 +116,10 @@ def portfolio_twrr_returns(
     chain-linked from the cumulative TWRR across the days dropped, so the TWRR stays exact; coverage is then measured against
     those days, not against the calendar. With none (nothing held has a quote), every calendar day is kept.
 
+    The baseline is the report's first day, whose level is 0: when that day started from zero its own return (the TWRR's
+    first point) is chained into the first observation. With `opening_observed` (:func:`opening_day_is_observed`) that day
+    is an observation itself, so the baseline is the day before it, when the portfolio was worth nothing.
+
     A loss of the whole capital or more (possible with a negative cash balance) leaves nothing to compound the next day's
     return on: the series does not exist, and the call answers `undefined_metric`.
     """
@@ -117,9 +134,11 @@ def portfolio_twrr_returns(
         points = [(day, value_at(report.history, day).twrr) for day in kept_days]
     else:
         points = [(day, step.twrr) for step in with_twrr for day in days_through(max(step.date, baseline_day), step.through)]
+    if opening_observed:
+        points = [(baseline_day - timedelta(days=1), 0), *points]
     if len(points) < 2:
         return None, (), (), 0, None, 0.0
-    cumulative = [float(twrr) for _day, twrr in points]
+    cumulative = [0.0, *(float(twrr) for _day, twrr in points[1:])]
     if min(cumulative) <= -1.0:
         raise RiskUnavailableError("The portfolio's return reached -100% or less: the returns after it are undefined", code=RiskErrorCode.UNDEFINED_METRIC)
     returns = tuple(period_returns_from_cumulative(cumulative))
@@ -316,7 +335,7 @@ def build_execution_context(
     # return_basis: not "what the portfolio did" but "what today's slice would have done".
     if request.scope.kind == RiskScopeKind.PORTFOLIO and request.mode == RiskMode.HISTORICAL and not scope_inputs.slice_asset_ids:
         try:
-            twrr = portfolio_twrr_returns(scope_inputs.portfolio_report, observation_dates=held_quote_dates(prepared, scope_inputs))
+            twrr = portfolio_twrr_returns(scope_inputs.portfolio_report, observation_dates=held_quote_dates(prepared, scope_inputs), opening_observed=opening_day_is_observed(prepared, scope_inputs))
         except RiskUnavailableError as exc:
             # Only the analytics that read this series pay for it (the service answers them with this error)
             primary_series_error = exc

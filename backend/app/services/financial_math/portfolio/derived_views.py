@@ -448,6 +448,31 @@ class DerivedViewsBuilder:
                 cash_flows.append(CashFlowInput(date=segment.start, amount=-delta))
         return nav_snapshots, cash_flows
 
+    def opens_from_zero(self, date_from: date_type | None = None) -> bool:
+        """True when the period's opening day started from nothing and brought money in: the portfolio was worth exactly 0
+        the day before, or had no day before. Its TWRR counts that day from the price paid
+        (:func:`returns.calculate_twrr_period_series`), whatever day the period was asked from."""
+        if not self.daily_states:
+            return False
+        index = self._opening_index(date_from)
+        state = self.daily_states[index]
+        before = self.daily_states[index - 1] if index else None
+        value_before, capital_before = (before.nav_value, before.cumulative_external_cash_flow) if before is not None else (Decimal("0"), Decimal("0"))
+        return value_before == 0 and state.cumulative_external_cash_flow > capital_before
+
+    def opening_value_from_zero(self, date_from: date_type | None = None) -> Decimal | None:
+        """What the money of a period that :meth:`opens_from_zero` was put to work at: the opening day's close less that day's
+        gain (``DayPurchases``), so that its MWRR counts the first day as its TWRR does (``returns.period_mwrr``). None for
+        any other period, which opens at its first value."""
+        if not self.opens_from_zero(date_from):
+            return None
+        opening = self.daily_states[self._opening_index(date_from)]
+        return opening.nav_value - opening.purchase_gain
+
+    def _opening_index(self, date_from: date_type | None) -> int:
+        """The position of the period's opening day: the last one on or before ``date_from``, the first without one."""
+        return max(self._bisect_right(date_from) - 1, 0) if date_from is not None else 0
+
     def _opening_day(self, date_from: date_type) -> date_type:
         """The day of the period's opening state: the last one on or before ``date_from``, else the first."""
         opening = max(self._bisect_right(date_from) - 1, 0)

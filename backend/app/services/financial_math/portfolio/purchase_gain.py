@@ -1,5 +1,6 @@
-"""What the purchases of a day gained by its end, from the price paid: the part of the day's result that belongs to the
-money that came in, which the TWRR of a day with new money reads apart (``returns.calculate_twrr_period_series``)."""
+"""What the new money of a day did by its end: what the day's purchases gained from the price paid, minus the day's costs
+that no other movement explains. The TWRR of a day with new money reads it apart
+(``returns.calculate_twrr_period_series``)."""
 
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ from decimal import Decimal
 from backend.app.db.models import Transaction, TransactionType
 
 _ZERO = Decimal("0")
+_ONE = Decimal("1")
 _CHARGE_TYPES = frozenset({TransactionType.FEE, TransactionType.TAX})
 
 
@@ -42,6 +44,9 @@ class DayPurchases:
         # some parent are matched to it at the end, whatever the order the day's rows were read in
         self._counted_part: dict[int, tuple[Decimal, Decimal]] = {}
         self._linked_charges: list[tuple[int, Decimal]] = []
+        self._free_charges = _ZERO
+        # The legs of the day's conversions, by pair: both at the day's rate, their sum is what the conversion cost
+        self._conversions: dict[tuple[int, int], list[Decimal]] = {}
 
     def move(self, tx: Transaction, key: tuple[int, int], quantity: Decimal, held_before: Decimal, amount: Decimal | None) -> None:
         """A movement of the position ``key`` = (asset, broker): its signed quantity, the units held before it and the
@@ -71,14 +76,24 @@ class DayPurchases:
             bought.sold = bought.sold * held_after / held_before
 
     def charge(self, tx: Transaction, amount: Decimal) -> None:
-        """A movement of cash alone: a fee or a tax follows the movement it is linked to, so it counts here with a purchase of
-        the day, or with the sale of what was bought that day; linked to anything else, or to nothing, it stays out."""
-        if tx.type in _CHARGE_TYPES and tx.parent_transaction_id is not None:
-            self._linked_charges.append((tx.parent_transaction_id, amount if tx.amount < 0 else -amount))
+        """A movement of cash alone. A fee or a tax follows the movement it is linked to, so it counts here with a purchase or
+        a deposit of the day, or with the sale of what was bought that day, and stays out with any other; linked to nothing,
+        it counts: spread over all the day's money, a cost is never magnified. So does what a conversion lost or gained
+        against the day's rate, when its two legs are of the day."""
+        cost = amount if tx.amount < 0 else -amount
+        if tx.type in _CHARGE_TYPES and tx.parent_transaction_id is None:
+            self._free_charges += cost
+        elif tx.type in _CHARGE_TYPES:
+            self._linked_charges.append((tx.parent_transaction_id, cost))
+        elif tx.type == TransactionType.DEPOSIT:
+            self._counted_part[tx.id] = (_ONE, _ONE)
+        elif tx.type == TransactionType.FX_CONVERSION and tx.related_transaction_id is not None:
+            pair = (min(tx.id, tx.related_transaction_id), max(tx.id, tx.related_transaction_id))
+            self._conversions.setdefault(pair, []).append(-cost)
 
     def gain(self, value_of: Callable[[tuple[int, int], Decimal], Decimal | None]) -> Decimal:
         """The day's gain, given what some units of a position are worth at its end; without a price they count at cost."""
-        total = _ZERO
+        total = sum((sum(legs) for legs in self._conversions.values() if len(legs) == 2), _ZERO) - self._free_charges
         for key, bought in self._bought.items():
             left = bought.units - bought.sold
             value = value_of(key, left) if left > 0 else _ZERO
