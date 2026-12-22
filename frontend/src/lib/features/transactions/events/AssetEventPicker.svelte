@@ -27,6 +27,8 @@
     import {cldrCurrencyDigits} from '$lib/utils/currency/currencyDigits';
     import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
     import {addDays} from '$lib/utils/dateOnly';
+    import {debounce} from '$lib/utils/core/debounce';
+    import {storedValue} from '$lib/utils/storedValue';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {registerPortfolioMutationListener} from '$lib/stores/portfolio/portfolioMutation';
     import {ensureTypesLoaded, getEventTypeEmoji, typesVersion} from '$lib/features/transactions/transactionTypeStore';
@@ -47,12 +49,21 @@
     // State
     // =========================================================================
 
-    const LS_KEY = 'librefolio-event-picker-days';
     const DEFAULT_DAYS = 7;
     const MAX_DAYS = 30;
 
+    /** The width of the window, remembered in this browser. */
+    const savedDays = storedValue<number>({
+        key: 'librefolio-event-picker-days',
+        parse: (raw) => {
+            const days = Number(raw);
+            return raw && days >= 1 && days <= MAX_DAYS ? days : DEFAULT_DAYS;
+        },
+        serialize: String,
+    });
+
     let isOpen = $state(false);
-    let daysRange = $state(loadDays());
+    let daysRange = $state(savedDays.read());
     let events: Array<{id: number; date: string; type: string; amount: string; code: string; notes: string | null}> = $state([]);
     let loading = $state(false);
     let fetchKey = $state('');
@@ -69,23 +80,6 @@
     const PLACEMENT: DropdownPlacementOptions = {position: 'auto', minWidth: 240, enoughRoom: 200, margin: 20, heightRange: [140, 280]};
 
     const _uid = `event-picker-${Math.random().toString(36).slice(2, 8)}`;
-
-    function loadDays(): number {
-        try {
-            const v = localStorage.getItem(LS_KEY);
-            if (v) {
-                const n = Number(v);
-                if (n >= 1 && n <= MAX_DAYS) return n;
-            }
-        } catch {}
-        return DEFAULT_DAYS;
-    }
-
-    function saveDays(n: number) {
-        try {
-            localStorage.setItem(LS_KEY, String(n));
-        } catch {}
-    }
 
     // =========================================================================
     // Event type config
@@ -118,8 +112,6 @@
     // =========================================================================
     // Fetch logic
     // =========================================================================
-
-    let fetchTimer: ReturnType<typeof setTimeout> | null = null;
 
     /** The calendar days ± `days` around `date`: shifted in UTC, so a daylight-saving change never moves an end by a day. */
     function computeDateRange(date: string, days: number): {start: string; end: string} {
@@ -157,6 +149,9 @@
         }
     }
 
+    /** One read for a burst of changes (a date being typed, the slider being dragged). */
+    const fetchSoon = debounce(fetchEvents, 200);
+
     $effect(() => {
         const aid = assetId;
         const date = txDate;
@@ -167,8 +162,7 @@
             loadFailed = false;
             return;
         }
-        if (fetchTimer) clearTimeout(fetchTimer);
-        fetchTimer = setTimeout(() => fetchEvents(aid, date, days), 200);
+        fetchSoon(aid, date, days);
     });
 
     // A write on the asset events (a new event, «Edit this» in the mini modal, the data editor) re-reads the
@@ -180,7 +174,7 @@
     });
 
     onDestroy(() => {
-        if (fetchTimer) clearTimeout(fetchTimer);
+        fetchSoon.cancel();
         stopListening();
     });
 
@@ -361,7 +355,7 @@
     function handleSlider(e: Event) {
         const v = Number((e.currentTarget as HTMLInputElement).value);
         daysRange = v;
-        saveDays(v);
+        savedDays.write(v);
     }
 </script>
 

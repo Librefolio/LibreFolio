@@ -774,6 +774,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/transactions/events/AssetEventPicker.digits.test.ts",
             "src/lib/features/transactions/events/AssetEventPicker.placement.test.ts",
             "src/lib/features/transactions/events/AssetEventPicker.errors.test.ts",
+            "src/lib/features/transactions/events/AssetEventPicker.days.test.ts",
             "src/lib/features/transactions/form/TxCashDerived.test.ts",
             "src/lib/features/transactions/form/CompactCashCell.test.ts",
             "src/lib/features/transactions/form/TxFormBanners.test.ts",
