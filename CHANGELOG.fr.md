@@ -231,6 +231,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Calendrier d'intérêts** : les fenêtres « Supprimer la période » et « Diviser la période » gardent le focus du clavier à l'intérieur ; Échap ne ferme que cette fenêtre, pas celle de l'actif en dessous, et Entrée sur un bouton actionne ce bouton au lieu de confirmer.
 - **Page de l'actif** : après un enregistrement dans l'éditeur de données qui élargit la période, les boutons de période ne gardent plus allumé le préréglage choisi avant (par exemple « 1M »), comme sur la page du taux de change.
 - Quand un actif est enregistré mais que ses prix ne peuvent pas être mis à jour, un avertissement le signale désormais, au lieu du seul « enregistré ».
+- **Les prix sont à jour après la mise en veille de l'ordinateur.** Un ordinateur portable, un NAS ou une machine virtuelle mis en veille affichait pendant un moment, au réveil, les prix d'avant, car le temps de veille n'était pas compté. Ils sont maintenant relus à la première demande.
 
 #### 💱 Taux de change
 
@@ -302,6 +303,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Un serveur démarré avec plusieurs workers sur une nouvelle base de données ne s'arrête plus de lui-même une minute plus tard : un worker crée la base, les autres l'attendent.
 - Une commande `dev.py` lancée en root dans le conteneur (`docker exec`, `fly ssh console`) s'exécute désormais en tant que propriétaire du dossier de données, de sorte que les fichiers qu'elle crée restent modifiables par l'application. `LIBREFOLIO_ALLOW_ROOT=1` garde root volontairement ; `dev.py backup` continue de changer d'utilisateur de lui-même après avoir lu ses fichiers secrets.
 - **La suspension en cas d'inactivité sur Fly.io fonctionne.** Avec `LIBREFOLIO_IDLE_SUSPEND_MODE=fly`, la machine ne se suspendait jamais : le serveur n'avait pas le droit d'utiliser le socket par lequel il le demande à Fly, et le journal indiquait seulement `connection`. L'image donne désormais ce droit au serveur à chaque démarrage. Si vous utilisez déjà cette option, mettez l'image à jour et redémarrez : rien d'autre à changer, tant que le conteneur démarre en root, comme c'est le cas par défaut. Là où le droit manque, le journal indique maintenant `permission_denied`. Gardez une seule instance par application Fly.
+- Le nettoyage automatique des anciennes sauvegardes compte aussi les heures de veille de l'ordinateur : une instance éveillée quelques minutes par jour ne le repousse plus pendant des semaines.
 
 ### ⚠️ Changements incompatibles
 

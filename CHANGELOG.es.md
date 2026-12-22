@@ -231,6 +231,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Calendario de intereses**: las ventanas «Eliminar Período» y «Dividir Período» mantienen el foco del teclado dentro; Esc cierra solo esa ventana, no también la del activo que está debajo, e Intro sobre un botón pulsa ese botón en lugar de confirmar.
 - **Página del activo**: después de un guardado en el editor de datos que amplía el período, los botones del período ya no mantienen encendido el preajuste elegido antes (por ejemplo «1M»), como en la página del tipo de cambio.
 - Cuando un activo se guarda pero no se pueden actualizar sus precios, ahora un aviso lo dice, en lugar de solo «guardado».
+- **Los precios están al día después de suspender el ordenador.** Un portátil, un NAS o una máquina virtual que había estado suspendido mostraba durante un rato, al despertar, los precios de antes, porque el tiempo de suspensión no se contaba. Ahora se vuelven a leer en la primera petición.
 
 #### 💱 Tipos de cambio
 
@@ -302,6 +303,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Un servidor arrancado con varios workers sobre una base de datos nueva ya no se detiene solo un minuto después: un worker crea la base de datos y los demás lo esperan.
 - Un comando `dev.py` ejecutado como root dentro del contenedor (`docker exec`, `fly ssh console`) ahora se ejecuta como propietario de la carpeta de datos, así los archivos que crea siguen siendo escribibles por la aplicación. `LIBREFOLIO_ALLOW_ROOT=1` mantiene root a propósito; `dev.py backup` sigue cambiando de usuario por sí solo después de leer sus archivos secretos.
 - **La suspensión por inactividad en Fly.io funciona.** Con `LIBREFOLIO_IDLE_SUSPEND_MODE=fly` la máquina nunca se suspendía: el servidor no tenía permiso para usar el socket con el que se lo pide a Fly, y el registro solo decía `connection`. Ahora la imagen da ese permiso al servidor en cada arranque. Si ya usas esta opción, actualiza la imagen y reinicia: no hay nada más que cambiar, siempre que el contenedor arranque como root, que es lo predeterminado. Donde falta el permiso, el registro ahora dice `permission_denied`. Mantén una sola instancia por cada aplicación de Fly.
+- La limpieza automática de las copias de seguridad antiguas también cuenta las horas en que el ordenador está suspendido: una instancia despierta solo unos minutos al día ya no la aplaza durante semanas.
 
 ### ⚠️ Cambios incompatibles
 

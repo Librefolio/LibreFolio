@@ -231,6 +231,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Piano Interessi**: le finestre «Elimina Periodo» e «Dividi Periodo» tengono il focus della tastiera al loro interno; Esc chiude solo quella finestra, non anche quella dell'asset sotto, e Invio su un pulsante preme quel pulsante invece di confermare.
 - **Pagina dell'asset**: dopo un salvataggio nell'editor dei dati che allarga il periodo, i pulsanti del periodo non tengono più acceso il preset scelto prima (per esempio «1M»), come nella pagina del cambio.
 - Quando un asset viene salvato ma i prezzi non si possono aggiornare, ora un avviso lo dice, invece del solo «salvato».
+- **I prezzi sono aggiornati dopo il sonno del computer.** Un portatile, un NAS o una macchina virtuale rimasti sospesi mostravano per un po', al risveglio, i prezzi di prima, perché il tempo di sospensione non veniva contato. Ora si rileggono alla prima richiesta.
 
 #### 💱 Tassi di cambio
 
@@ -302,6 +303,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Un server avviato con più worker su un database nuovo non si ferma più da solo un minuto dopo: un worker crea il database, gli altri lo aspettano.
 - Un comando `dev.py` lanciato come root dentro il container (`docker exec`, `fly ssh console`) ora gira come proprietario della cartella dei dati, così i file che crea restano scrivibili dall'app. `LIBREFOLIO_ALLOW_ROOT=1` mantiene root di proposito; `dev.py backup` continua a cambiare utente da sé dopo aver letto i suoi file segreti.
 - **La sospensione per inattività su Fly.io funziona.** Con `LIBREFOLIO_IDLE_SUSPEND_MODE=fly` la macchina non si sospendeva mai: il server non aveva il permesso di usare il socket con cui lo chiede a Fly, e il log diceva solo `connection`. Ora l'immagine dà quel permesso al server a ogni avvio. Se usi già questa opzione, aggiorna l'immagine e riavvia: non c'è altro da cambiare, purché il container parta come root, che è l'impostazione predefinita. Dove il permesso manca, il log ora dice `permission_denied`. Tieni una sola istanza per ogni app Fly.
+- La pulizia automatica dei vecchi backup conta anche le ore in cui il computer dorme: un'istanza sveglia solo pochi minuti al giorno non la rimanda più per settimane.
 
 ### ⚠️ Modifiche incompatibili
 
