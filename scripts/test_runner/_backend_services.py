@@ -172,6 +172,7 @@ PAC_PLANNER_SOUNDNESS_TEST_PATH = "backend/test_scripts/test_services/test_pac_p
 PAC_PLANNER_PREVIEW_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_preview.py"
 PAC_PLANNER_REFERENCE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_reference.py"
 PAC_PLANNER_SLIP_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_slip.py"
+PAC_PLANNER_PAC_CASH_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_pac_cash.py"
 
 
 def services_pac_planner_core(verbose: bool = False, test_names: list = None) -> bool:
@@ -318,6 +319,13 @@ def services_pac_planner_slip(verbose: bool = False, test_names: list = None) ->
     print_section("Services: PAC on the Common Engine")
     cmd = _build_pytest_cmd(PAC_PLANNER_SLIP_TEST_PATH, test_names)
     return run_command(cmd, "PAC on the common engine tests", verbose=verbose)
+
+
+def services_pac_planner_pac_cash(verbose: bool = False, test_names: list = None) -> bool:
+    """Test a weight on cash in the PAC (PN-CASSA of release 1.5): the refusals, the base, the rows, the preview."""
+    print_section("Services: PAC Cash as a Target")
+    cmd = _build_pytest_cmd(PAC_PLANNER_PAC_CASH_TEST_PATH, test_names)
+    return run_command(cmd, "PAC cash as a target tests", verbose=verbose)
 
 
 def services_fx_conversion(verbose: bool = False, test_names: list = None) -> bool:
@@ -3525,6 +3533,14 @@ Note: No backend server required.
         services_pac_planner_slip,
         name="PAC on the Common Engine",
         desc="SLIP of project 67: REB's probes of SLIP-0 §3 planned with three seeded searches — stranded cash outside the reference R, a route cap, a chain of three Brokers, a priority that is only a tie-break, the common result form and the score recounted from the rows",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-pac-cash",
+        services_pac_planner_pac_cash,
+        name="PAC Cash as a Target",
+        desc="PN-CASSA of release 1.5: a Broker's cash with a weight in the PAC — the weights of Assets and cash make 100 %, the two refused cases (cash with no road, a cash no money reaches), the base R with the money of a weighted cash, its result row, the exposures on the invested value, the preview",
         isolation="pure",
     )
     add_test(cat, "asset-source", services_asset_source, name="Asset Source", desc="Provider assignment, synthetic yield")

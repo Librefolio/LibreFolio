@@ -116,7 +116,8 @@ class RebalancerAssetPlanRow(AllocationStrictModel):
 
 class RebalancerCashItemRow(AllocationStrictModel):
     """A cash item of the request (a Broker's cash in one currency, with a weight or a limit), before, at its target and
-    after the plan; its spendable cash valued in the valuation currency, every weight a share of ``F``. Only an item with a
+    after the plan; its spendable cash valued in the valuation currency, every weight a share of the reference (``F``; ``R``
+    in the PAC, whose rows of this form always have a target weight). Only an item with a
     target weight is an item of the distance; the cash of one with only a limit is part of the uninvested row."""
 
     broker_id: PlannerId
@@ -566,7 +567,7 @@ class PlannerAccountingSummary(AllocationStrictModel):
     rounding_bound: ExactMoney = Field(description="One minor unit per rounded posting, in the valuation currency: each posting rounds against the plan by less than its unit.")
     identity_delta: ExactMoney
     trapped_loss: ExactMoney = Field(
-        description="What the cash that reaches no buy lost in the plan (its conversions' spread and rounding), in the valuation currency, between zero and trapped_funding. That cash is outside the base, so free cash does not pay it: shortfall = free_cash + physical_reserves + economic_losses + rounding_delta - trapped_loss."
+        description="What the cash that reaches no buy (nor, in the PAC, a cash with a weight) lost in the plan (its conversions' spread and rounding), in the valuation currency, between zero and trapped_funding. That cash is outside the base, so free cash does not pay it: shortfall = free_cash + physical_reserves + economic_losses + rounding_delta - trapped_loss."
     )
 
 

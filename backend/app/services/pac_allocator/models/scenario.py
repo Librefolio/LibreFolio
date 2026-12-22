@@ -75,8 +75,6 @@ class ExactPlannerScenario:
         _require_canonical_tuple(self.cash_entries, lambda item: (item.broker_id, item.currency), "cash_entries")
         if self.valuation_currency not in {item.currency for item in self.currency_specs}:
             raise ValueError("valuation currency requires a currency spec")
-        if self.product == "pac" and any(item.weight != ExactRatio(0) for item in self.cash_entries):
-            raise ValueError("a PAC cash entry carries limits only, never a weight")
         if sum((item.weight for item in (*self.target_weights, *self.cash_entries)), ExactRatio(0)) != ExactRatio(1):
             raise ValueError("target weights of the Assets and the cash cells must total exactly one")
         if {item.asset_id for item in self.target_weights} != {item.asset_id for item in self.assets}:
