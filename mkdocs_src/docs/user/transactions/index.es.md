@@ -80,8 +80,8 @@ transacción también copia sus gastos enlazados ([Clonar](linked-charges/list.m
 
 Marca las filas y abre **Copiar** en la barra de selección: **Copiar N filas** o **Copiar N filas con cabecera**. Copia cada
 fila que hayas marcado, también en otras páginas, como texto para una hoja de cálculo, con los valores tal como los muestra la pantalla, salvo
-los números: la tabla los muestra cortos (2 decimales, o las 2 primeras cifras significativas de un número más pequeño:
-0,026 para 0,02600996), y **Copiar** copia todas las cifras.
+los números: la tabla los muestra cortos (los importes con los decimales de su divisa, los demás números con 2, y las
+2 primeras cifras significativas de un número más pequeño: 0,026 para 0,02600996), y **Copiar** copia todas las cifras.
 
 En un teléfono, **Copiar** está en la barra de la parte inferior, y el menú de una fila marcada también ofrece esa opción.
 

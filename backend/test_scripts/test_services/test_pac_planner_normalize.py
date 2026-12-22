@@ -560,7 +560,6 @@ RANGE_ISSUE_CASES = (
         _field_wire_path("fx", "fx_rate", "EUR/USD", "rate"),
         id="fx-rate",
     ),
-    # «tax-rate» left with B3 (project 67): the normalizer reads the ``tax`` section from C1-C2 on, which brings the case back.
 )
 
 
@@ -1063,7 +1062,7 @@ def test_semantically_invalid_medium_rebalancer_fixture_never_becomes_ready() ->
     }
     for code, expected_path in expected_paths.items():
         assert _issue_wire_path(_single_issue(result, code)) == expected_path
-    # The ``tax`` section is not read before C1-C2 (B3 of project 67): no tax issue, whatever it holds.
+    # «Invest only» sells nothing, so its ``tax`` section is not read: no tax issue, whatever it holds.
     assert not [issue for issue in result.issues if issue.code.startswith("portfolio_rebalancer.tax")]
 
 
@@ -1080,6 +1079,139 @@ def _ready_rebalancer_scenario() -> ExactPlannerScenario:
     assert result.issues == ()
     assert result.normalized is not None
     return result.normalized
+
+
+# ---------------------------------------------------------------------------
+# «Invest and sell»: the sale routes and the ``tax`` section (C1 of project 67, contract §5.4 and §6.7)
+# ---------------------------------------------------------------------------
+
+BASKET = "basket-it-other-income"
+
+
+def _ready_selling_payload() -> JsonObject:
+    """The ready medium request as «Invest and sell»: it may sell asset-a at broker-alpha (withholds) and asset-b at
+    broker-beta (does not). Its cost of asset-c is stated in the valuation currency, as the source gives every cost."""
+    payload = _ready_rebalancer_payload()
+    payload["policy"] = "invest_and_sell"
+    _find_row(payload["tax"]["cost_bases"], "holding_id", "holding-c-beta")["average_unit_cost"]["currency"] = "EUR"
+    common = {"side": "sell", "priority": 1, "minimum_if_active": {"kind": "none"}, "cap": {"kind": "none"}, "execution_margin_rate": "0", "provenance_id": "prov-manual"}
+    payload["order_routes"] += [
+        {"route_id": "route-a-alpha-sell", "asset_id": "asset-a", "broker_id": "broker-alpha", "capability_id": "cap-alpha-eur-whole", "fee_schedule_id": "fee-alpha-eur-sell", **common},
+        {"route_id": "route-b-beta-sell", "asset_id": "asset-b", "broker_id": "broker-beta", "capability_id": "cap-beta-eur-money", "fee_schedule_id": "fee-beta-eur-sell", **common},
+    ]
+    return payload
+
+
+def test_tax_section_builds_the_exact_fiscal_facts() -> None:
+    """C1: baskets, labels, rates, foreign withholding, tax regime, carried losses and costs reach the exact scenario as the
+    request states them, in canonical order; the engine adds no figure of its own."""
+    scenario = _ready_scenario("rebalancer", _ready_selling_payload())
+    context = scenario.sell_context
+    assert scenario.policy == "invest_and_sell"
+    assert [(row.basket_id, row.reference_rate) for row in context.baskets] == [(BASKET, ExactRatio(26, 100))]
+    assert [(row.asset_id, row.gain_basket_id, row.loss_basket_id, row.tax_rate, row.foreign_withholding_rate) for row in context.asset_tax] == [
+        ("asset-a", BASKET, BASKET, ExactRatio(26, 100), ExactRatio(0)),
+        ("asset-b", BASKET, BASKET, ExactRatio(26, 100), ExactRatio(0)),
+        ("asset-c", BASKET, BASKET, ExactRatio(26, 100), ExactRatio(15, 100)),
+        ("asset-d", BASKET, BASKET, ExactRatio(26, 100), ExactRatio(0)),
+    ]
+    assert [(row.broker_id, row.tax_regime) for row in context.broker_tax] == [("broker-alpha", "administered"), ("broker-beta", "declarative")]
+    # ``None`` is the declared income: every Broker that withholds nothing.
+    assert [(row.broker_id, row.basket_id, row.amount) for row in context.carried_losses] == [
+        (None, BASKET, _money(ExactRatio(30), "EUR")),
+        ("broker-alpha", BASKET, _money(ExactRatio(1, 2), "EUR")),
+    ]
+    assert [(row.holding_id, row.average_unit_cost) for row in context.cost_basis] == [
+        ("holding-a-alpha", _money(ExactRatio(8), "EUR")),
+        ("holding-b-beta", _money(ExactRatio(20), "EUR")),
+        ("holding-c-beta", _money(ExactRatio(25), "EUR")),
+        ("holding-d-alpha", _money(ExactRatio(5), "EUR")),
+    ]
+
+
+def test_invest_and_sell_without_a_sale_route_needs_no_tax_fact() -> None:
+    """Nothing to sell, nothing to tax: the strategy alone asks for no tax row, and the plan is the one of a scenario
+    with empty fiscal facts."""
+    payload = _ready_rebalancer_payload() | {"policy": "invest_and_sell"}
+    payload.pop("tax")
+    context = _ready_scenario("rebalancer", payload).sell_context
+    assert (context.cost_basis, context.asset_tax, context.broker_tax, context.baskets, context.carried_losses) == ((), (), (), (), ())
+
+
+def test_invest_and_sell_can_fund_itself_by_selling() -> None:
+    """A plan that sells needs no cash and no contribution; «Invest only» with neither still asks for money (B3)."""
+    payload = _ready_selling_payload()
+    payload["existing_cash"], payload["contributions"] = [], []
+    assert _normalize_payload("rebalancer", payload).availability == "ready"
+
+    invest_only = _ready_rebalancer_payload()
+    invest_only["existing_cash"], invest_only["contributions"] = [], []
+    result = _normalize_payload("rebalancer", invest_only)
+    assert result.availability == "needs_input"
+    assert _single_issue(result, "allocation.no_selected_funding")
+
+
+def _drop_tax_row(name: str, key: str, value: str) -> Callable[[JsonObject], None]:
+    def mutate(payload: JsonObject) -> None:
+        payload["tax"][name] = [row for row in payload["tax"][name] if row[key] != value]
+
+    return mutate
+
+
+def _set_tax_field(name: str, key: str, value: str, field: str, new: Any) -> Callable[[JsonObject], None]:
+    def mutate(payload: JsonObject) -> None:
+        _find_row(payload["tax"][name], key, value)[field] = new
+
+    return mutate
+
+
+def _no_holding_of_asset_b(payload: JsonObject) -> None:
+    payload["holdings"] = [row for row in payload["holdings"] if row["holding_id"] != "holding-b-beta"]
+    _drop_tax_row("cost_bases", "holding_id", "holding-b-beta")(payload)
+
+
+FISCAL_ISSUE_CASES = (
+    pytest.param(_drop_tax_row("assets", "asset_id", "asset-a"), "needs_input", "portfolio_rebalancer.tax_data_missing", _field_wire_path("assets", "asset", "asset-a", "tax.tax_rate"), id="asset-row-missing"),
+    pytest.param(_drop_tax_row("brokers", "broker_id", "broker-beta"), "needs_input", "portfolio_rebalancer.tax_data_missing", _field_wire_path("brokers", "broker", "broker-beta", "tax.tax_regime"), id="broker-row-missing"),
+    pytest.param(_drop_tax_row("cost_bases", "holding_id", "holding-b-beta"), "needs_input", "allocation.wac_missing", _field_wire_path("holdings", "holding", "holding-b-beta", "tax.average_unit_cost"), id="cost-missing"),
+    pytest.param(_set_tax_field("assets", "asset_id", "asset-a", "gain_basket_id", "basket-unknown"), "needs_input", "portfolio_rebalancer.tax_basket_unknown", _field_wire_path("assets", "asset", "asset-a", "tax.gain_basket_id"), id="gain-basket-unknown"),
+    pytest.param(_set_tax_field("assets", "asset_id", "asset-b", "loss_basket_id", "basket-unknown"), "needs_input", "portfolio_rebalancer.tax_basket_unknown", _field_wire_path("assets", "asset", "asset-b", "tax.loss_basket_id"), id="loss-basket-unknown"),
+    pytest.param(_set_tax_field("assets", "asset_id", "asset-a", "tax_rate", "1.01"), "invalid", "portfolio_rebalancer.tax_rate_out_of_range", _field_wire_path("assets", "asset", "asset-a", "tax.tax_rate"), id="rate-above-one"),
+    pytest.param(_set_tax_field("assets", "asset_id", "asset-a", "foreign_withholding_rate", "-0.1"), "invalid", "portfolio_rebalancer.tax_rate_out_of_range", _field_wire_path("assets", "asset", "asset-a", "tax.foreign_withholding_rate"), id="foreign-rate-negative"),
+    pytest.param(_set_tax_field("baskets", "basket_id", BASKET, "reference_rate", "1.5"), "invalid", "portfolio_rebalancer.tax_rate_out_of_range", _field_wire_path("policy", "scenario", "snapshot-rebalancer-medium", "tax.baskets.reference_rate"), id="reference-rate-above-one"),
+    pytest.param(_set_tax_field("cost_bases", "holding_id", "holding-a-alpha", "average_unit_cost", {"amount": "-1", "currency": "EUR"}), "invalid", "portfolio_rebalancer.cost_basis_negative", _field_wire_path("holdings", "holding", "holding-a-alpha", "tax.average_unit_cost"), id="cost-negative"),
+    pytest.param(
+        _set_tax_field("cost_bases", "holding_id", "holding-a-alpha", "average_unit_cost", {"amount": "8", "currency": "USD"}), "invalid", "allocation.currency_mismatch", _field_wire_path("holdings", "holding", "holding-a-alpha", "tax.average_unit_cost"), id="cost-not-in-the-valuation-currency"
+    ),
+    pytest.param(lambda payload: payload["tax"]["carried_losses"][0]["amount"].update(amount="-5"), "invalid", "portfolio_rebalancer.carried_loss_negative", _field_wire_path("brokers", "broker", "broker-alpha", "tax.carried_losses"), id="carried-loss-negative"),
+    pytest.param(lambda payload: payload["tax"]["carried_losses"][1].update(basket_id="basket-unknown"), "needs_input", "portfolio_rebalancer.tax_basket_unknown", _field_wire_path("policy", "scenario", "snapshot-rebalancer-medium", "tax.carried_losses"), id="declared-loss-in-an-unknown-basket"),
+    # A Broker that withholds nothing has no losses of its own: they are the declared income's (specification §8.3).
+    pytest.param(lambda payload: payload["tax"]["carried_losses"][0]["scope"].update(broker_id="broker-beta"), "invalid", "allocation.reference_not_found", _field_wire_path("brokers", "broker", "broker-beta", "tax.carried_losses"), id="broker-loss-where-nothing-is-withheld"),
+    pytest.param(_no_holding_of_asset_b, "invalid", "allocation.reference_not_found", _field_wire_path("routing", "order_route", "route-b-beta-sell", "asset_id"), id="sale-route-without-a-holding"),
+    pytest.param(lambda payload: payload["tax"]["assets"].append(dict(payload["tax"]["assets"][0])), "invalid", "allocation.duplicate_id", _field_wire_path("assets", "asset", "asset-a", "tax.asset_id"), id="asset-row-twice"),
+    pytest.param(lambda payload: payload["tax"]["carried_losses"].append(dict(payload["tax"]["carried_losses"][0])), "invalid", "allocation.duplicate_id", _field_wire_path("brokers", "broker", "broker-alpha", "tax.carried_losses"), id="carried-loss-twice"),
+)
+
+
+@pytest.mark.parametrize(("mutate", "availability", "code", "expected_path"), FISCAL_ISSUE_CASES)
+def test_missing_fiscal_fact_names_the_asset_or_the_broker(mutate: Callable[[JsonObject], None], availability: str, code: PlannerIssueCode, expected_path: JsonObject) -> None:
+    """C1 (contract §6.7, M25): a tax fact a sale needs and the request does not state is asked for, on the Asset, the Broker
+    or the holding it belongs to; a wrong one is refused. The engine never fills in a rate or a regime."""
+    payload = _ready_selling_payload()
+    mutate(payload)
+    result = _normalize_payload("rebalancer", payload)
+    assert result.availability == availability
+    assert _issue_wire_path(_single_issue(result, code)) == expected_path
+
+
+def test_tax_rows_of_assets_the_plan_cannot_sell_are_not_asked_for() -> None:
+    """Only what a sale route names needs tax facts: asset-c and asset-d have none here and the request is ready."""
+    payload = _ready_selling_payload()
+    for asset_id, holding_id in (("asset-c", "holding-c-beta"), ("asset-d", "holding-d-alpha")):
+        _drop_tax_row("assets", "asset_id", asset_id)(payload)
+        _drop_tax_row("cost_bases", "holding_id", holding_id)(payload)
+    scenario = _ready_scenario("rebalancer", payload)
+    assert [row.asset_id for row in scenario.sell_context.asset_tax] == ["asset-a", "asset-b"]
 
 
 def _assert_duplicate_issue(

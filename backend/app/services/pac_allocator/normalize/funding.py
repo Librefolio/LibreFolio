@@ -55,8 +55,8 @@ class _FundingRules(_NormalizerBase):
     def validate_selected_funding(self) -> None:
         funding_values = [self.ratio(item.selected.amount, field_path("cash", "cash", item.cash_id, "selected")) for item in self.request.existing_cash]
         funding_values.extend(self.ratio(item.amount.amount, field_path("contributions", "contribution", item.contribution_id, "amount")) for item in self.request.contributions)
-        # «Invest only» needs money to invest; C1 (project 67) exempts «Invest and sell», which can fund itself by selling.
-        if not funding_values:
+        # A plan that only buys needs money to invest; «Invest and sell» can fund itself by selling.
+        if not funding_values and self.request.policy != "invest_and_sell":
             self.issue("allocation.no_selected_funding", section_path("funding"))
 
     def validate_funding_routes(self, cash_by_id: dict[str, object], contribution_by_id: dict[str, object]) -> None:  # noqa: C901 — flat per-route field checks plus one source lookup per source kind

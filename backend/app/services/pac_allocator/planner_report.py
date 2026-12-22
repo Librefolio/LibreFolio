@@ -27,7 +27,7 @@ from collections import defaultdict
 from datetime import datetime
 from decimal import Decimal
 
-from backend.app.schemas.pac_allocator.base import PlannerNonNegativeMoneyInput, PlannerPositiveMoneyInput
+from backend.app.schemas.pac_allocator.base import PlannerMoneyInput, PlannerNonNegativeMoneyInput, PlannerPositiveMoneyInput
 from backend.app.schemas.pac_allocator.evidence import CanonicalKeyUnit, CountUnit, OrdinalPenaltyUnit, ReportedFloatingSolverEvidence, SolverSettingEvidence, SolverStageEvidence, SolverToleranceEvidence, ValuationMoneySquaredUnit, ValuationMoneyUnit
 from backend.app.schemas.pac_allocator.exact import AvailableExactNumber, ExactFxRate, ExactMoney, UnavailableExactNumber
 from backend.app.schemas.pac_allocator.request import ContributionFundingSourceRef, CurrencySpec, DomainCopyProvenance, ExistingCashFundingSourceRef, ManualProvenance, PlannerProvenance
@@ -53,17 +53,20 @@ from backend.app.schemas.pac_allocator.rows import (
     PlannerPlanAccounts,
     PlannerRoundingTopUp,
     PlannerScenarioCounts,
+    PlannerSellOrderRow,
     TieBreakResult,
     WholeQuantityInstruction,
 )
+from backend.app.services.financial_math.returns import realized_gain
 from backend.app.services.financial_math.weights import share_of
 from backend.app.services.pac_allocator.evaluation.economics import final_cash_by_cell
 from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits
-from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index, exact_scenario_fingerprint
+from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index, exact_scenario_fingerprint, to_valuation
 from backend.app.services.pac_allocator.models import (
     ExactAsset,
     ExactEvaluation,
     ExactFxEvaluation,
+    ExactOrderEvaluation,
     ExactPlannerScenario,
     ExactPolicyView,
     ExactRoundingTopUp,
@@ -531,47 +534,73 @@ def build_conversions(scenario: ExactPlannerScenario, evaluation: ExactEvaluatio
     return conversions
 
 
-def build_order_rows(scenario: ExactPlannerScenario, evaluation: ExactEvaluation, sequence: _SequenceAllocator) -> list[PlannerBuyOrderRow]:
-    """Project posted BUY orders. PAC never emits SELL rows.
+def build_order_rows(scenario: ExactPlannerScenario, evaluation: ExactEvaluation, sequence: _SequenceAllocator) -> list[PlannerBuyOrderRow | PlannerSellOrderRow]:
+    """Project the posted orders. A PAC never sells: a sale in one is a defect.
 
-    ``cash_debit`` and ``fee`` publish the **posted** amounts (they are what
-    the ledger reconciles against); ``mid_value`` and
+    The cash of an order (``cash_debit``, ``gross_credit``, ``fee``) is the
+    **posted** amount, what the ledger reconciles against; ``mid_value`` and
     ``execution_margin_cost`` are economic figures and stay exact.
     """
     provenance_by_route = {route.route_id: route.provenance_id for route in scenario.order_routes}
     capability_by_route = {route.route_id: _capability_for(scenario, route) for route in scenario.order_routes}
-    rows: list[PlannerBuyOrderRow] = []
+    rows: list[PlannerBuyOrderRow | PlannerSellOrderRow] = []
     for order in evaluation.orders:
-        if order.side != "buy":
+        if order.side == "sell" and scenario.product == "pac":
             raise ValueError(f"PAC results cannot contain a {order.side} order ({order.route_id})")
-        capability = capability_by_route[order.route_id]
-        rows.append(
-            PlannerBuyOrderRow(
-                kind="buy",
-                order_id=f"order:{order.route_id}",
-                sequence=sequence.next(),
-                asset_id=order.asset_id,
-                broker_id=order.broker_id,
-                route_id=order.route_id,
-                instruction=_order_instruction(order, capability),
-                economic_quantity=ExactEconomicQuantity(kind="exact", value=ratio_to_exact_number(order.economic_quantity), unit="asset_unit"),
-                source_price=ratio_to_price(order.source_unit_price, order.source_currency, order.source_quote_base_quantity),
-                mid_price=ratio_to_price(order.mid_unit_price, order.native_currency, _EXACT_ONE),
-                charge_price=ratio_to_price(order.execution_unit_price, order.native_currency, _EXACT_ONE),
-                mid_value=_money(order.mid_value, scenario.valuation_currency),
-                execution_margin_cost=_money(order.execution_margin_loss, scenario.valuation_currency),
-                cash_debit=_positive_money(order.posted_cash_amount, order.native_currency),
-                fee=_nonnegative_money(order.posted_fee, order.native_currency),
-                buffer=_nonnegative_money(_EXACT_ZERO, order.native_currency),
-                explanation_keys=[],
-                provenance_ids=_canonical_provenance_ids(
-                    {provenance_by_route[order.route_id], _asset_by_id(scenario, order.asset_id).quote.provenance_id},
-                    context=f"order row for route {order.route_id!r}",
-                    asset_ids=(order.asset_id,),
-                ),
-            )
-        )
+        common = {
+            "order_id": f"order:{order.route_id}",
+            "sequence": sequence.next(),
+            "asset_id": order.asset_id,
+            "broker_id": order.broker_id,
+            "route_id": order.route_id,
+            "instruction": _order_instruction(order, capability_by_route[order.route_id]),
+            "economic_quantity": ExactEconomicQuantity(kind="exact", value=ratio_to_exact_number(order.economic_quantity), unit="asset_unit"),
+            "source_price": ratio_to_price(order.source_unit_price, order.source_currency, order.source_quote_base_quantity),
+            "mid_price": ratio_to_price(order.mid_unit_price, order.native_currency, _EXACT_ONE),
+            "mid_value": _money(order.mid_value, scenario.valuation_currency),
+            "execution_margin_cost": _money(order.execution_margin_loss, scenario.valuation_currency),
+            "fee": _nonnegative_money(order.posted_fee, order.native_currency),
+            "explanation_keys": [],
+        }
+        execution_price = ratio_to_price(order.execution_unit_price, order.native_currency, _EXACT_ONE)
+        provenance = {provenance_by_route[order.route_id], _asset_by_id(scenario, order.asset_id).quote.provenance_id}
+        if order.side == "sell":
+            provenance |= _sale_provenance(scenario, order)
+        common["provenance_ids"] = _canonical_provenance_ids(provenance, context=f"order row for route {order.route_id!r}", asset_ids=(order.asset_id,))
+        if order.side == "buy":
+            rows.append(PlannerBuyOrderRow(kind="buy", charge_price=execution_price, cash_debit=_positive_money(order.posted_cash_amount, order.native_currency), buffer=_nonnegative_money(_EXACT_ZERO, order.native_currency), **common))
+        else:
+            rows.append(PlannerSellOrderRow(kind="sell", sell_price=execution_price, gross_credit=_positive_money(order.posted_cash_amount, order.native_currency), **_sale_parts(scenario, evaluation, order), **common))
     return rows
+
+
+def _sale_provenance(scenario: ExactPlannerScenario, order: ExactOrderEvaluation) -> set[str]:
+    """Where the fiscal facts of a sale come from: the cost of what it sells, its Asset's rate, its Broker's regime."""
+    context = scenario.sell_context
+    (holding_id,) = [item.holding_id for item in scenario.holdings if (item.asset_id, item.broker_id) == (order.asset_id, order.broker_id)]
+    return {item.provenance_id for item in context.cost_basis if item.holding_id == holding_id} | {item.provenance_id for item in context.asset_tax if item.asset_id == order.asset_id} | {item.provenance_id for item in context.broker_tax if item.broker_id == order.broker_id}
+
+
+def _sale_parts(scenario: ExactPlannerScenario, evaluation: ExactEvaluation, order: ExactOrderEvaluation) -> dict:
+    """What a sale's row adds to an order's: the cost and the gain in the valuation currency, exact, where the tax is counted;
+    the taxes and what is left, posted, in the order currency; why it is sold.
+
+    ``loss_offset`` is a label, never a rule of the engine: a sale at a loss of an Asset that was not above its target before the
+    plan. The targets do not ask for it, so its loss is what explains it."""
+    index = build_scenario_index(scenario)
+    cost = to_valuation(index, order.cost_basis, order.native_currency)
+    gain = realized_gain(to_valuation(index, order.exact_cash_amount - order.exact_fee, order.native_currency), cost)
+    (asset,) = [row for row in evaluation.assets if row.asset_id == order.asset_id]
+    tax = order.posted_tax_reserve
+    return {
+        "cost_basis": _money(cost, scenario.valuation_currency),
+        "realized_gain": _money(gain, scenario.valuation_currency),
+        "foreign_withholding_tax": _nonnegative_money(_EXACT_ZERO, order.native_currency),
+        "tax": _nonnegative_money(tax, order.native_currency),
+        "tax_handling": "withheld" if order.withholding_kind == "broker_withheld" else "reserved",
+        "net_credit": _signed_money(order.posted_cash_amount - order.posted_fee - tax, order.native_currency),
+        "reason": "loss_offset" if gain < _EXACT_ZERO and asset.current_value <= asset.target_value else "rebalancing",
+    }
 
 
 def build_ledger_rows(evaluation: ExactEvaluation) -> list[PlannerLedgerRow]:
@@ -799,6 +828,10 @@ def _positive_money(value: ExactRatio, currency: str) -> PlannerPositiveMoneyInp
 
 def _nonnegative_money(value: ExactRatio, currency: str) -> PlannerNonNegativeMoneyInput:
     return PlannerNonNegativeMoneyInput(amount=ratio_to_fixed_decimal(value), currency=currency)
+
+
+def _signed_money(value: ExactRatio, currency: str) -> PlannerMoneyInput:
+    return PlannerMoneyInput(amount=ratio_to_fixed_decimal(value), currency=currency)
 
 
 def _asset_by_id(scenario: ExactPlannerScenario, asset_id: str) -> ExactAsset:

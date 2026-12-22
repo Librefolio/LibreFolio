@@ -5,6 +5,7 @@ broker is serialised by a lock, in-process and across processes. Nothing here pa
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import threading
@@ -12,7 +13,7 @@ import uuid
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple
+from typing import Any, BinaryIO, Callable, Dict, Iterator, List, Optional, Tuple
 
 import structlog
 
@@ -31,6 +32,7 @@ except ImportError:  # pragma: no cover - not POSIX: the in-process lock still s
     fcntl = None  # type: ignore[assignment]
 
 from backend.app.config import get_data_dir, get_version
+from backend.app.utils.runtime.upload_files import store_stream
 from backend.app.utils.runtime.upload_names import stored_suffix
 
 logger = structlog.get_logger(__name__)
@@ -199,7 +201,7 @@ def _get_folder_for_status(status: BRIMFileStatus, broker_id: Optional[int] = No
 
 
 def save_uploaded_file(
-    content: bytes,
+    content: bytes | BinaryIO,
     original_filename: str,
     user_id: Optional[int] = None,
     broker_id: Optional[int] = None,
@@ -211,13 +213,15 @@ def save_uploaded_file(
     Process:
     1. Generate a UUID for the file (security: never expose original filename in path)
     2. Determine file extension from original filename
-    3. Write file content to: uploaded/broker_{id}/{uuid}.{ext} (or uploaded/{uuid}.{ext} if no broker)
+    3. Copy the file, in blocks (UP-1), to: uploaded/broker_{id}/{uuid}.{ext} (or uploaded/{uuid}.{ext} if no broker)
     4. Query BRIMProviderRegistry.get_compatible_plugins() to detect which plugins can parse
     5. Create metadata JSON sidecar: uploaded/broker_{id}/{uuid}.json
     6. Return BRIMFileInfo with all metadata
 
+    A failure at any step leaves nothing in the folder.
+
     Args:
-        content: Raw file bytes from upload
+        content: The open file received, or its content as bytes
         original_filename: Original filename (e.g., "report_2025.csv")
         user_id: ID of user uploading the file (optional, for tracking)
         broker_id: ID of target broker (optional, creates broker-specific folder)
@@ -235,43 +239,48 @@ def save_uploaded_file(
     # Write file to uploaded folder (broker-specific if broker_id provided)
     uploaded_dir = _get_folder_for_status(BRIMFileStatus.UPLOADED, broker_id)
     file_path = uploaded_dir / f"{file_id}{ext}"
-    file_path.write_bytes(content)
+    size_bytes = store_stream(io.BytesIO(content) if isinstance(content, bytes) else content, file_path)
 
-    # Detect compatible plugins
-    signature = detection_signature()
-    compatible_plugins = BRIMProviderRegistry.get_compatible_plugins(file_path)
+    try:
+        # Detect compatible plugins
+        signature = detection_signature()
+        compatible_plugins = BRIMProviderRegistry.get_compatible_plugins(file_path)
 
-    # Create metadata
-    now = utcnow()
-    metadata = {
-        "file_id": file_id,
-        "filename": original_filename,
-        "extension": ext,
-        "size_bytes": len(content),
-        "status": BRIMFileStatus.UPLOADED.value,
-        "uploaded_at": now.isoformat(),
-        "processed_at": None,
-        "compatible_plugins": compatible_plugins,
-        "plugins_signature": signature,
-        "error_message": None,
-        # Multi-user fields
-        "uploaded_by_user_id": user_id,
-        "target_broker_id": broker_id,
-        "last_parse_result": None,
-        "batch_id": batch_id,
-    }
+        # Create metadata
+        now = utcnow()
+        metadata = {
+            "file_id": file_id,
+            "filename": original_filename,
+            "extension": ext,
+            "size_bytes": size_bytes,
+            "status": BRIMFileStatus.UPLOADED.value,
+            "uploaded_at": now.isoformat(),
+            "processed_at": None,
+            "compatible_plugins": compatible_plugins,
+            "plugins_signature": signature,
+            "error_message": None,
+            # Multi-user fields
+            "uploaded_by_user_id": user_id,
+            "target_broker_id": broker_id,
+            "last_parse_result": None,
+            "batch_id": batch_id,
+        }
 
-    # Write metadata JSON
-    meta_path = uploaded_dir / f"{file_id}.json"
-    with _broker_metadata_lock(_broker_id_of(meta_path)):
-        _write_metadata_atomic(meta_path, metadata)
+        # Write metadata JSON
+        meta_path = uploaded_dir / f"{file_id}.json"
+        with _broker_metadata_lock(_broker_id_of(meta_path)):
+            _write_metadata_atomic(meta_path, metadata)
+    except BaseException:
+        # Without its sidecar nobody could find the report, nor delete it
+        file_path.unlink(missing_ok=True)
+        raise
     data_mark.mark_changed()
 
     logger.info(
         "Saved uploaded file",
         file_id=file_id,
         original_filename=original_filename,
-        size_bytes=len(content),
+        size_bytes=size_bytes,
         compatible_plugins=compatible_plugins,
         user_id=user_id,
         broker_id=broker_id,
@@ -280,7 +289,7 @@ def save_uploaded_file(
     return BRIMFileInfo(
         file_id=file_id,
         filename=original_filename,
-        size_bytes=len(content),
+        size_bytes=size_bytes,
         status=BRIMFileStatus.UPLOADED,
         uploaded_at=now,
         compatible_plugins=compatible_plugins,

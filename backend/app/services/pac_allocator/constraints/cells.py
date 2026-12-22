@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from backend.app.services.pac_allocator.constraints.facts import CompiledVariables, ScenarioFacts, as_float, order_notional, planning_fx_rate
+from backend.app.services.pac_allocator.constraints.facts import CompiledVariables, ScenarioFacts, as_float, order_active, order_fee, order_notional, order_quanta, orders_by_side, planning_fx_rate
 from backend.app.services.pac_allocator.constraints.fees import _fee_variable_upper
 from backend.app.services.pac_allocator.constraints.funding import _source_cash_cell
 from backend.app.services.pac_allocator.constraints.pool import add_cash_pool_terms
@@ -41,11 +41,10 @@ class LedgerPostingScopeError(ValueError):
     """
 
 
-# The rounded families this module actually builds SCIP terms for. Neither
-# Tool posts the four SELL/tax families today (the PAC never sells, the
-# Rebalancer plans «Invest only»), but that is a property of today's scope,
-# not of this module — hence the guard below rather than an assumption.
-_MODELLED_ROUNDED_FAMILIES: frozenset[str] = frozenset({"fx_credit", "buy_debit", "buy_fee"})
+# The rounded families this module actually builds SCIP terms for. The two tax
+# families wait for the taxes (PN-C2): a scenario that could post one fails
+# closed in the guard below, never silently planned as if its sales were free.
+_MODELLED_ROUNDED_FAMILIES: frozenset[str] = frozenset({"fx_credit", "buy_debit", "buy_fee", "gross_sell_credit", "sell_fee"})
 
 
 def _scenario_posts_buy(scenario: ExactPlannerScenario, facts: ScenarioFacts) -> bool:
@@ -54,6 +53,24 @@ def _scenario_posts_buy(scenario: ExactPlannerScenario, facts: ScenarioFacts) ->
 
 def _scenario_posts_sell(scenario: ExactPlannerScenario, facts: ScenarioFacts) -> bool:
     return any(route.side == "sell" for route in scenario.order_routes)
+
+
+def _scenario_posts_tax(scenario: ExactPlannerScenario, *, withheld: bool) -> bool:
+    """Whether a sale could be taxed, on a Broker that withholds the tax or on one where the plan sets it aside: a sold Asset
+    with a rate above zero. Whether it gains is not asked, so the answer never misses a tax."""
+    if scenario.sell_context is None:
+        return False
+    taxed = {item.asset_id for item in scenario.sell_context.asset_tax if item.tax_rate.numerator > 0 or item.foreign_withholding_rate.numerator > 0}
+    withholding = {item.broker_id for item in scenario.sell_context.broker_tax if item.tax_regime == "administered"}
+    return any(route.side == "sell" and route.asset_id in taxed and (route.broker_id in withholding) is withheld for route in scenario.order_routes)
+
+
+def _scenario_posts_withheld_tax(scenario: ExactPlannerScenario, facts: ScenarioFacts) -> bool:
+    return _scenario_posts_tax(scenario, withheld=True)
+
+
+def _scenario_posts_reserved_tax(scenario: ExactPlannerScenario, facts: ScenarioFacts) -> bool:
+    return _scenario_posts_tax(scenario, withheld=False)
 
 
 def _scenario_posts_fx_credit(scenario: ExactPlannerScenario, facts: ScenarioFacts) -> bool:
@@ -69,8 +86,8 @@ _ROUNDED_FAMILY_DETECTORS = {
     "buy_fee": _scenario_posts_buy,
     "gross_sell_credit": _scenario_posts_sell,
     "sell_fee": _scenario_posts_sell,
-    "broker_withheld_tax": _scenario_posts_sell,
-    "self_reserved_tax": _scenario_posts_sell,
+    "broker_withheld_tax": _scenario_posts_withheld_tax,
+    "self_reserved_tax": _scenario_posts_reserved_tax,
 }
 
 
@@ -112,10 +129,9 @@ def add_ledger_balance_constraints(
     Mirrors ``ledger.reconcile_broker_ledgers``'s
     ``final_spendable = initial_selected + funding_in + fx_credit +
     gross_sell_credit - funding_out - fx_debit - buy_debit - buy_fee -
-    sell_fee - broker_withheld_tax - self_reserved_tax`` with every SELL-only
-    term at zero while no plan sells (the PAC never does, the Rebalancer plans
-    «Invest only» for now): ``gross_sell_credit = sell_fee =
-    broker_withheld_tax = self_reserved_tax = 0``.
+    sell_fee - broker_withheld_tax - self_reserved_tax``. A sale brings its
+    gross proceeds in and takes its fee out of its quote currency's cell; the
+    two tax terms are zero until the taxes are modelled (the guard above).
 
     **The cell sums continuous amounts, each rounded posting less its reserve.** ``ledger.py``'s ``_ROUNDED_FAMILIES``
     are posted to the currency quantum against the plan (a credit floored, a debit ceiled); the model takes each one's
@@ -145,9 +161,9 @@ def add_ledger_balance_constraints(
         if source_cell is not None:
             cells[source_cell].append(-amount_expr)
 
-    for route in scenario.order_routes:
-        if route.side == "buy":
-            _add_buy_terms(model, route, facts, variables, cells, reserve, reserves_by_cell)
+    for route in orders_by_side(scenario):
+        add_terms = _add_buy_terms if route.side == "buy" else _add_sell_terms
+        add_terms(model, route, facts, variables, cells, reserve, reserves_by_cell)
 
     for spec in facts.fx_decisions:
         _add_fx_terms(model, spec, facts, variables, cells, reserve, reserves_by_cell)
@@ -199,8 +215,29 @@ def _add_buy_terms(model: Model, route: ExactOrderRoute, facts: ScenarioFacts, v
         reserves_by_cell[(route.broker_id, quote_currency)].append(kept)
 
 
+def _add_sell_terms(model: Model, route: ExactOrderRoute, facts: ScenarioFacts, variables: CompiledVariables, cells: dict, reserve: dict[str, float], reserves_by_cell: dict | None = None) -> None:
+    """A sale's gross proceeds into its quote currency's cell and its fee out of it, continuous, each less its reserve: the
+    proceeds come in one minor unit lower where they can round, the fee goes out one higher. A fee above the proceeds takes
+    the rest from the cell's other cash, as in the replay. ``SELL_CREDIT_POSITIVE``: a sale that happens credits at least one
+    minor unit, so its floor posts something, as for a conversion."""
+    quote_currency = facts.assets_by_id[route.asset_id]
+    capability = facts.capability_by_key[(route.broker_id, route.capability_id)]
+    order_step = as_float(capability.order_step)
+    decision = order_quanta(variables, route)
+    gross = order_notional(facts, route, capability, order_step * decision)
+    fee_upper = _fee_variable_upper(facts, route, capability, order_notional(facts, route, capability, order_step * decision.getUbOriginal()))
+    if fee_upper > 0:
+        _require_fee_on_every_order(facts, route)
+    active = order_active(variables, route)
+    model.addCons(gross >= facts.currency_quantum[quote_currency] * active, name=f"sell_credit_positive:{route.route_id}")
+    kept = reserve[f"gross-sell-credit:{route.route_id}"] * active + (reserve[f"sell-fee:{route.route_id}"] * active if fee_upper > 0 else 0.0)
+    cells[(route.broker_id, quote_currency)].append(gross - order_fee(variables, route) - kept)
+    if reserves_by_cell is not None:
+        reserves_by_cell[(route.broker_id, quote_currency)].append(kept)
+
+
 def _require_fee_on_every_order(facts: ScenarioFacts, route: ExactOrderRoute) -> None:
-    """The fee's reserve rides on the buy's binary, so a schedule that can charge must charge every active order a positive
+    """The fee's reserve rides on the order's binary, so a schedule that can charge must charge every active order a positive
     exact fee: then the model (reserve on the binary) and the replay (reserve on a positive amount) agree. ``fixed +
     clamp(rate × notional, minimum, cap)`` does so whenever its upper bound is positive; a schedule that could be zero for
     some active orders and positive for others would break it. None exists today: fail closed if one ever does."""

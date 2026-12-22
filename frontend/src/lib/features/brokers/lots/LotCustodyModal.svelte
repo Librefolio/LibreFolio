@@ -19,7 +19,7 @@
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import type {z} from 'zod';
     import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
-    import {closureValueLabelKey, compareHistoryEvents, eventMarkerKind, getBroker as sharedGetBroker, groupCustodySlices, historyKey, unwrapScalar, type EventMarkerKind} from './lotCustodyModalHelpers';
+    import {closureValueLabelKey, compareHistoryEvents, eventMarkerKind, getBroker as sharedGetBroker, groupCustodySlices, historyKey, unwrapScalar} from './lotCustodyModalHelpers';
     import {eventLabelKind, isUnknownOrNonZero, resolveBrokerName} from './lotChartShared';
     import {formatLotQuantity, lotQuantityText} from './unifiedLotsTableHelpers';
     import {scaleUnitPrice} from './lotWacPriceChartHelpers';

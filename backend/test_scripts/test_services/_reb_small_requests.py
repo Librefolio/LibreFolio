@@ -1,9 +1,9 @@
-"""The small Rebalancer cases (specifica-REB §11) as wire requests: T1, T4, T5, T6 for ``plan_rebalancing``, the Tool and its API.
+"""The small Rebalancer cases (specifica-REB §11) as wire requests: T1, T2, T4, T5, T6 for ``plan_rebalancing``, the Tool and its API.
 
 Not collected by pytest (leading underscore). The same conventions as ``_reb_small_cases.py``, which builds them as exact
 scenarios: valuation currency EUR, one Broker ``broker-x``, Assets priced 1 EUR a unit (T6: 4 000), purchases by amount in
-steps of ``amount_step`` EUR (T6: whole units), a fixed fee of 5 EUR an order. «Invest only», the fidelity «Balanced»
-unless a case says otherwise. Lot B3 of project 67 brings them in.
+steps of ``amount_step`` EUR (T6: whole units), a fixed fee of 5 EUR an order. «Invest only» (T2: «Invest and sell»), the
+fidelity «Balanced» unless a case says otherwise. Lot B3 of project 67 brings them in.
 """
 
 from __future__ import annotations
@@ -81,6 +81,32 @@ def request(
 
 def buy_route(asset_id: str) -> str:
     return f"route-buy-{asset_id}"
+
+
+def sell_route(asset_id: str) -> str:
+    return f"route-sell-{asset_id}"
+
+
+def selling(payload: JsonObject, *, assets: tuple[str, ...], costs: dict[str, str] | None = None, tax_rate: str = "0", tax_regime: str = "declarative") -> JsonObject:
+    """``payload`` as «Invest and sell»: a sale route for each of ``assets``, the way its purchase goes and with the same fee; one
+    rate for all of them and no basket; a cost of 1 EUR a unit unless ``costs`` says otherwise."""
+    payload = deepcopy(payload)
+    (broker,) = payload["brokers"]
+    broker["fee_schedules"] += [{**fee, "fee_schedule_id": f"{fee['fee_schedule_id']}-sell", "side": "sell"} for fee in broker["fee_schedules"]]
+    bought = {route["asset_id"]: route for route in payload["order_routes"]}
+    payload["order_routes"] += [{**bought[asset_id], "route_id": sell_route(asset_id), "side": "sell", "fee_schedule_id": f"{bought[asset_id]['fee_schedule_id']}-sell"} for asset_id in assets]
+    payload["policy"] = "invest_and_sell"
+    payload["tax"] = {
+        "assets": [{"asset_id": asset_id, "gain_basket_id": None, "loss_basket_id": None, "tax_rate": tax_rate, "provenance_id": PROVENANCE} for asset_id in assets],
+        "brokers": [{"broker_id": BROKER, "tax_regime": tax_regime, "provenance_id": PROVENANCE}],
+        "cost_bases": [{"holding_id": f"holding-{asset_id}", "average_unit_cost": _money((costs or {}).get(asset_id, "1")), "provenance_id": PROVENANCE} for asset_id in assets],
+    }
+    return payload
+
+
+def t2(**fields) -> JsonObject:
+    """T2: A 5 600, B 4 400, no cash; the best plan sells 605 of A and buys 595 of B. ``fields`` go to ``selling``."""
+    return selling(request("t2", holdings={"asset-a": "5600", "asset-b": "4400"}, cash=None, weights={"asset-a": "0.5", "asset-b": "0.5"}), assets=("asset-a", "asset-b"), **fields)
 
 
 def t1(**fields) -> JsonObject:

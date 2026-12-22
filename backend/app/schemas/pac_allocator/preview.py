@@ -7,6 +7,9 @@ of the target fidelity, is in the preview. No optimizer runs. A preview that can
 rate, no holdings, a portfolio worth nothing) answers ``needs_input`` or ``invalid`` with the codes of ``plan``. Limits that
 contradict each other or the portfolio do not stop it: it stays ready and names them in ``limit_problems``.
 
+Every answer of the Rebalancer's preview, the ones that cannot count included, carries ``positions``: the unrealized gain of
+each holding, or why it has none (PN-PL of release 1.5). The Assets step shows it before targets and strategy exist.
+
 Its result states are ``preview_*``, so that one discriminated union per service carries both operations' results.
 """
 
@@ -85,6 +88,44 @@ class FidelityLevelWeights(AllocationStrictModel):
         return self
 
 
+class PreviewGainAvailable(AllocationStrictModel):
+    kind: Literal["available"]
+    value: ExactMoney
+
+
+class PreviewGainUnavailable(AllocationStrictModel):
+    """Why a position has no gain, in the planner's own issue codes: one, the first the user can fix (price, average cost, rate)."""
+
+    kind: Literal["unavailable"]
+    reason: Literal[
+        "allocation.price_missing",
+        "allocation.wac_missing",
+        "allocation.fx_rate_missing",
+        "allocation.nonpositive_price",
+        "allocation.invalid_quote_basis",
+        "allocation.planning_quantity_negative",
+        "portfolio_rebalancer.cost_basis_negative",
+        "allocation.currency_mismatch",
+        "allocation.reference_not_found",
+        "allocation.duplicate_id",
+        "allocation.coefficient_envelope_unsupported",
+    ]
+
+
+type PreviewGain = Annotated[Union[PreviewGainAvailable, PreviewGainUnavailable], Field(discriminator="kind")]
+
+
+class PreviewPosition(AllocationStrictModel):
+    """One holding of the draft (PN-PL of release 1.5)."""
+
+    holding_id: PlannerId
+    unrealized_gain: PreviewGain = Field(description="What selling the position today would gain, before fees and taxes, in the valuation currency: planning quantity at the draft's price and official rate, less the same quantity at its average cost.")
+
+
+# Declared on each of the Rebalancer's classes, the PAC having no positions.
+_POSITIONS_DESCRIPTION = "Every holding of the request, by ID, each counted on its own: a row that cannot be counted, or a draft still incomplete, takes nothing from the others."
+
+
 class _PreviewFailureBase(AllocationStrictModel):
     operation: Literal["preview"]
     snapshot: PlannerResultSnapshot
@@ -111,6 +152,18 @@ class PlannerPreviewInvalidResult(_PreviewFailureBase):
 class PlannerPreviewUnsupportedResult(_PreviewFailureBase):
     result_state: Literal["preview_unsupported"]
     availability: Literal["unsupported"]
+
+
+class RebalancerPreviewNeedsInputResult(PlannerPreviewNeedsInputResult):
+    positions: list[PreviewPosition] = Field(description=_POSITIONS_DESCRIPTION)
+
+
+class RebalancerPreviewInvalidResult(PlannerPreviewInvalidResult):
+    positions: list[PreviewPosition] = Field(description=_POSITIONS_DESCRIPTION)
+
+
+class RebalancerPreviewUnsupportedResult(PlannerPreviewUnsupportedResult):
+    positions: list[PreviewPosition] = Field(description=_POSITIONS_DESCRIPTION)
 
 
 # The limits' cross checks (M1, T12) that keep a plan from being computed but not a preview from counting (B4, Q2).
@@ -150,17 +203,19 @@ class PacPreviewReadyResult(_PreviewReadyBase):
 
 
 class RebalancerPreviewReadyResult(_PreviewReadyBase):
-    """The Rebalancer's preview: ``F``, today's items on it, and the λ of the three fidelity levels."""
+    """The Rebalancer's preview: ``F``, today's items on it, the λ of the three fidelity levels and the positions' gains."""
 
     items: list[PreviewItem]
     fidelity_level_weights: FidelityLevelWeights = Field(description=_LEVEL_WEIGHTS_DESCRIPTION)
+    positions: list[PreviewPosition] = Field(description=_POSITIONS_DESCRIPTION)
 
     @model_validator(mode="after")
     def validate_items(self) -> RebalancerPreviewReadyResult:
         total = money_fraction(self.total)
         if total <= 0:
             raise ValueError("A ready Rebalancer preview has a positive total")
-        if any(item.value.currency != self.valuation_currency for item in self.items):
+        gains = [row.unrealized_gain.value for row in self.positions if isinstance(row.unrealized_gain, PreviewGainAvailable)]
+        if any(money.currency != self.valuation_currency for money in [*(item.value for item in self.items), *gains]):
             raise ValueError("Preview amounts must use the valuation currency")
         if any(exact_fraction(item.weight) * total != money_fraction(item.value) for item in self.items):
             raise ValueError("An item's weight must be its value over the total")
@@ -193,9 +248,9 @@ type RebalancerToolOutput = Annotated[
         RebalancerPlannerReadyIncumbentResult,
         RebalancerPlannerReadyInfeasibleResult,
         RebalancerPlannerReadyNoIncumbentResult,
-        PlannerPreviewNeedsInputResult,
-        PlannerPreviewInvalidResult,
-        PlannerPreviewUnsupportedResult,
+        RebalancerPreviewNeedsInputResult,
+        RebalancerPreviewInvalidResult,
+        RebalancerPreviewUnsupportedResult,
         RebalancerPreviewReadyResult,
     ],
     Field(discriminator="result_state"),

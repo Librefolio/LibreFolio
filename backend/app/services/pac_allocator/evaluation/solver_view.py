@@ -1,7 +1,7 @@
 """A plan's objectives «as the solver sees it» (row 6 of lot CR, project 67; specification §16.6–16.7).
 
-The model keeps money continuous (both Tools, the PAC since SLIP of project 67): a buy's cost, its fee and a conversion's credit are their exact amounts, each
-less the reserve the posting keeps back for its rounding (``posting_reserve``). The exact replay posts every amount rounded
+The model keeps money continuous (both Tools, the PAC since SLIP of project 67): a purchase's cost, a sale's
+proceeds, their fees and a conversion's credit are their exact amounts, each less the reserve the posting keeps back for its rounding (``posting_reserve``). The exact replay posts every amount rounded
 against the plan, and its objectives are the ones the result publishes. The two differ by a few cents by construction.
 
 The solver's cascade compares SCIP's numbers with exact ones: the pins of the stages, D4's «no worse before a tie-break» and

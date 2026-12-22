@@ -23,6 +23,7 @@ _ReportAction = _REPORT["action"].annotation
 (_ReportBackupOrigin,) = [arg for arg in get_args(_REPORT["backup_origin"].annotation) if arg is not type(None)]
 _ReportBlockers = _REPORT["blockers"].annotation
 _ReportControlTotals = _REPORT["control_totals"].annotation
+_ReportStorageReason = _REPORT["storage_reason"].annotation
 _ReportWarnings = _REPORT["warnings"].annotation
 _StageErrorCode = _STAGE["error_code"].annotation
 _StagePhase = _STAGE["phase"].annotation
@@ -152,7 +153,11 @@ class PanelMetricsResponse(BaseModel):
 class PanelRestoreStageReport(BaseModel):
     """What a restore of the checked archive would do, as the panel sees it (contract L3 §5, R1): the admin's report
     without its personal or portfolio data — the administrators become their count, the totals their verdict and the
-    number of differences, and the tables, files and sizes are left out."""
+    number of differences, and the tables, files and sizes are left out.
+
+    Release 1.5, asked by the cloud: with the blocker ``storage_limit``, the report also says why and how much room is
+    missing, as the administrator's does, so the panel tells a full disk from a limit passed. The only size among its
+    fields is ``storage_required_bytes``, and only with that blocker."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -171,6 +176,9 @@ class PanelRestoreStageReport(BaseModel):
     secrets_unreadable: RestoreSecretCounts
     warnings: _ReportWarnings
     blockers: _ReportBlockers
+    storage_reason: _ReportStorageReason = Field(None, description="With the blocker storage_limit, why: limit (the space limit would be passed) or disk (the disk would keep too little free); null without it")
+    storage_required_bytes: int | None = Field(None, ge=0, description="With the blocker storage_limit: the space the data would take after the restore; null without it")
+    storage_disk_missing_bytes: int = Field(0, ge=0, description="With the blocker storage_limit: the bytes the data volume lacks for the restore, 0 when it has enough")
     control_totals: _ReportControlTotals
     control_totals_differences_count: int = Field(ge=0)
     restorable: bool

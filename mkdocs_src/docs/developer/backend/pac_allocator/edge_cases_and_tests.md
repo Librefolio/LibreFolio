@@ -9,7 +9,11 @@
 | Triangle that would create money | `allocation.fx_rate_inconsistent` → `invalid` |
 | Targets not summing to one, or missing | `allocation.target_total_not_one`, `target_weight_missing`; the preview still counts on neutral weights |
 | A cash weight in the PAC | `pac_allocator.cash_weight_unsupported` → `unsupported` |
-| A SELL route in the Rebalancer | refused at the schema: the platform answers `invalid_parameters` |
+| A SELL route under `invest_only` | refused at the schema: the platform answers `invalid_parameters` |
+| A sale without its rate, regime or cost | `portfolio_rebalancer.tax_data_missing`, `allocation.wac_missing` → `needs_input` |
+| A sale whose fee is more than it brings | allowed: `net_credit` is negative, the cell pays the difference and the score counts the loss; only a limit makes it worth it |
+| A sale whose proceeds round down to zero | refused (`SELL_CREDIT_POSITIVE`), as a conversion that credits zero |
+| Buying and selling the same Asset | never in one plan, on any Broker (`NO_ASSET_BUY_AND_SELL`) |
 | Limits that contradict each other or today's portfolio | `allocation.bound_min_above_max`, `bounds_min_sum_exceeds_reference`, `bound_max_below_current` → `invalid`; the preview lists them in `limit_problems` |
 | Funding cannot reach any Broker that buys | that cash is "trapped": in the PAC it stays outside `R`, so it does not distort the target |
 | Source Broker equals destination Broker of a funding route | its decision is bounded at `0` |
@@ -35,6 +39,8 @@ Rounding top-ups, cash limits missed by rounding, «infeasible» with limits and
 | `test_services/test_pac_planner_evaluator.py` | `services pac-planner-evaluator` | Policy view, evaluator, ledgers, rounding top-ups |
 | `test_services/test_pac_planner_policies.py` | `services pac-planner-policies` | `constraints/`, `objectives.py`, `compiler.py` |
 | `test_services/test_pac_planner_solver.py` | `services pac-planner-solver` | The lexicographic search of one run |
+| `test_services/test_pac_planner_sales.py`, `test_pac_planner_sales_cash.py`, `test_pac_planner_sales_plan.py` | `services pac-planner-sales` | «Invest and sell»: every sale row of the model against the replay, the hand-computed cases, the published rows and steps |
+| `test_services/test_pac_planner_properties.py` | `services pac-planner-properties` | The score over every plan of a small scenario |
 | `test_services/test_pac_planner_proof.py` | `services pac-planner-proof` | Proof conclusions |
 | `test_services/test_pac_planner_seeds.py` | `services pac-planner-seeds` | The seeded runs and their merge |
 | `test_services/test_pac_planner_cash_rule.py` | `services pac-planner-cash-rule` | The Rebalancer's cash rule |
@@ -74,11 +80,9 @@ Run an action with `./dev.py test <category> <action>` (see the `testing-backend
 - **A new objective stage.** Add the code to `ExactObjectiveCode` and to `references._objective_codes`, its exact value
   to `facts.objective_value_map`, and its SCIP expression to `objectives._rebalancer_cascade`. Decide whether it is a
   tie-break (`tie_break=True`: it may stay open without downgrading the proof) and whether it is integral.
-- **Sales («Invest and sell»)** are modelled but unreachable ([scope](index.md)); the request already carries `tax`.
-  The gates a sale must pass: the two validators of `RebalancerPlannerRequest`, on `policy` and on SELL routes;
-  `sell_context=None` in the normalizer's `build_scenario`; the `sell_quantum` decisions `disabled` in
-  `evaluation/policy.py`; the SELL families outside `_MODELLED_ROUNDED_FAMILIES` in `constraints/cells.py`; the empty
-  tax lists of `planner_composition._solution_parts`.
+- **Taxes on sales.** The facts reach the exact scenario (`normalize/taxes.py`, `ExactSellContext`), but a sale that would
+  post a tax fails closed. What is missing: the two tax families in `_MODELLED_ROUNDED_FAMILIES`
+  (`constraints/cells.py`) with their rows, and the tax lists of `planner_composition._solution_parts`, empty today.
 - **A rounding family.** Add it to `_FAMILY_DIRECTIONS`/`_PLAN_ROUNDING` in `ledger.py` and a detector in
   `constraints/cells.py` (`_ROUNDED_FAMILY_DETECTORS`). Then add it to `_MODELLED_ROUNDED_FAMILIES` and, if it can
   round, to `posting_reserve.RESERVED_FAMILIES`, or the scenario fails closed.

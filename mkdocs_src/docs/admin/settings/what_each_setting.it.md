@@ -40,6 +40,14 @@ Attiva o disattiva gli aggiornamenti automatici dei prezzi e dei tassi di cambio
 
 **Dove**: 🔄 Job di aggiornamento · **Predefinito**: Attivato.
 
+## 🔄 Controlla se c'è una nuova versione {: #setting-check-for-a-new-version }
+
+Quando un amministratore apre LibreFolio, il server chiede a GitHub l'ultima versione e conserva la risposta per un'ora. Se è disattivata, non viene chiesto nulla finché un amministratore non clicca **Verifica aggiornamenti** nelle note di rilascio. Vedi [Notifiche di aggiornamento](../index.md#update-notifications).
+
+Su un'istanza `managed` è disattivata e bloccata: agli aggiornamenti pensa il provider di hosting.
+
+**Dove**: 🔄 Job di aggiornamento · **Predefinito**: Attivato.
+
 ## 🧠 Dimensione massima del file caricabile {: #setting-max-file-upload-size }
 
 Il file più grande che gli utenti possono caricare, inclusi i report del broker. Aumentala se un'esportazione di grandi dimensioni viene rifiutata.

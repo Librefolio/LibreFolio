@@ -1,21 +1,23 @@
 """The plan's step counter: an executable order (contract §6.3 of project 67, specification §15 n. 7).
 
-A plan is a set of steps — deposits, transfers between Brokers, the conversions the user makes, purchases — each with one
+A plan is a set of steps — deposits, sales, the conversions the user makes, transfers between Brokers, purchases — each with one
 number of a counter shared by every list. Followed by its numbers, the plan must be doable: every step finds, in the cash
 it spends, what the steps before it left there. The engine decides *what* to do; this module decides only *in which
 order*, from the posted amounts the ledger reconciles (the minor unit of each currency), so no tolerance is needed: a
 balance is never below zero, exactly.
 
 The order is built greedily. At each turn the first step that the balances can pay, in the contract's order of kinds
-(deposits, conversions, transfers, purchases) and then in its list's order, takes the next number. So an exchange comes
+(deposits, sales, conversions, transfers, purchases) and then in its list's order, takes the next number. So an exchange comes
 before a transfer that spends its proceeds, a transfer before an exchange or a purchase that spends what it brings, and
 the purchases after the cash they need. A conversion the Broker makes by itself (``automatic``) has no number: it happens
 when a step spends its currency on that Broker, and the replay applies it there.
 
 Greedy is not a search: it can refuse a plan that has an order, when cash leaves a cell and comes back to it (an exchange
 of a cell's euros taken first, while a transfer out and back would have come before it). No engine plan has shown it;
-``test_the_known_limit_cash_that_returns_to_its_cell`` pins it. A sale (F3b of project 67) adds a credit to its cell:
-``step_flows`` reads purchases only until then.
+``test_the_known_limit_cash_that_returns_to_its_cell`` pins it.
+
+A sale is one flow, its ``net_credit``: what it leaves in its cell once the fee is paid. Where the fee is more than the sale
+brings, that net is negative and the sale is a step that spends: its cell must hold the difference.
 
 ``assert_executable`` is the invariant, checked on every plan the report builds: it replays the published steps in their
 numbers and refuses a balance below zero, or final balances that differ from the ledger's. A plan the counter cannot
@@ -33,8 +35,8 @@ from typing import Literal
 __all__ = ["PlanNotExecutableError", "PlanStepFlow", "assert_executable", "executable_order", "step_flows"]
 
 Cell = tuple[str, str]
-StepKind = Literal["funding", "conversion", "transfer", "order"]
-_KIND_ORDER: dict[StepKind, int] = {"funding": 0, "conversion": 1, "transfer": 2, "order": 3}
+StepKind = Literal["funding", "sell", "conversion", "transfer", "order"]
+_KIND_ORDER: dict[StepKind, int] = {"funding": 0, "sell": 1, "conversion": 2, "transfer": 3, "order": 4}
 
 
 class PlanNotExecutableError(ValueError):
@@ -77,6 +79,10 @@ def step_flows(funding_actions: Iterable, transfers: Iterable, conversions: Iter
         currency = transfer.amount.currency
         flows.append(PlanStepFlow(transfer.transfer_id, "transfer", (((transfer.source_broker_id, currency), amount),), (((transfer.destination_broker_id, currency), amount),), sequence=transfer.sequence))
     for order in order_rows:
+        if order.kind == "sell":
+            cell, net = (order.broker_id, order.net_credit.currency), _fraction(order.net_credit.amount)
+            flows.append(PlanStepFlow(order.order_id, "sell", ((cell, -net),) if net < 0 else (), ((cell, net),) if net > 0 else (), sequence=order.sequence))
+            continue
         cell = (order.broker_id, order.cash_debit.currency)
         spent = _fraction(order.cash_debit.amount) + _fraction(order.fee.amount)
         flows.append(PlanStepFlow(order.order_id, "order", ((cell, spent),), (), sequence=order.sequence))

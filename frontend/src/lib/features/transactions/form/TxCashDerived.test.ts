@@ -34,8 +34,8 @@ function numberToken(digits: string): RegExp {
     return new RegExp(`(?<![\\d.,])${digits.replace(/\./g, '\\.')}(?![.,]?\\d)`);
 }
 
-function derivedText(mode: 'total' | 'unit_price', value: string): string {
-    render(TxCashDerived, {props: {mode, value, base: 1}});
+function derivedText(mode: 'total' | 'unit_price', value: string, currency?: string): string {
+    render(TxCashDerived, {props: {mode, value, base: 1, currency}});
     const element = screen.getByTestId('tx-form-cash-derived');
     expect(element.getAttribute('data-value'), 'control: the calculated value rides whole in data-value').toBe(value);
     return element.textContent ?? '';
@@ -64,6 +64,12 @@ describe('TxCashDerived — the derived value shows every digit (DF-8e2)', () =>
         expect(whole, 'control: Intl writes every digit from the string').toBe('0.0000001234567891');
 
         expect(derivedText('unit_price', '0.0000001234567891')).toMatch(numberToken(whole));
+    });
+
+    it('at least the currency’s decimals: none for JPY, three for KWD (FMT-1)', () => {
+        expect(derivedText('total', '1234', 'JPY')).toMatch(numberToken('1,234'));
+        cleanup();
+        expect(derivedText('total', '12.5', 'KWD')).toMatch(numberToken('12.500'));
     });
 
     // DF-8e2: the detail shows the full value (the developer, 15/12/2026)

@@ -300,8 +300,8 @@ def _rebalancer_request() -> JsonObject:
     return _fixture("rebalancer_plan_request.medium.2-0-0.json")
 
 
-# The two SELL routes of the medium fixture before B3. Until C1 a Rebalancer request refuses any sale route (S1), so the
-# tests of the SELL route class read them here, on their own.
+# The two SELL routes that go with the medium fixture, which is «Invest only»: the tests of the SELL route class and of
+# «Invest and sell» read them here.
 _MEDIUM_SELL_ROUTES: dict[str, JsonObject] = {
     "route-a-alpha-sell": {
         "route_id": "route-a-alpha-sell",
@@ -2386,32 +2386,36 @@ def test_rebalancer_request_has_no_funding_routes() -> None:
     _assert_extra_forbidden(REBALANCER_PLAN_INPUT_ADAPTER, {**payload, "funding_routes": []}, "funding_routes")
 
 
-INVEST_AND_SELL_REJECTION_CASES = (
-    pytest.param(lambda payload: {**payload, "policy": "invest_and_sell"}, ("value_error", "policy"), id="strategy"),
-    pytest.param(lambda payload: {**payload, "order_routes": [*payload["order_routes"], _medium_sell_route("route-a-alpha-sell")]}, ("value_error", ()), id="sell-route"),
-    pytest.param(
-        lambda payload: {**payload, "policy": "invest_and_sell", "order_routes": [*payload["order_routes"], _medium_sell_route("route-b-beta-sell")]},
-        ("value_error", "policy"),
-        id="strategy-and-sell-route",
-    ),
-)
+def _invest_and_sell_request() -> JsonObject:
+    """The medium request as «Invest and sell», with a sale route by quantity and one by amount."""
+    payload = _rebalancer_request()
+    routes = [*payload["order_routes"], _medium_sell_route("route-a-alpha-sell"), _medium_sell_route("route-b-beta-sell")]
+    return {**payload, "policy": "invest_and_sell", "order_routes": routes}
 
 
-@pytest.mark.parametrize(("mutate", "error"), INVEST_AND_SELL_REJECTION_CASES)
-def test_invest_and_sell_is_rejected_by_the_schema_until_c1(mutate: Callable[[JsonObject], JsonObject], error: tuple[str, Any]) -> None:
-    """B3 test 19, the adapter's half (S1, D10): «Invest and sell» and any sale route are refused by the schema, so a sale
-    never reaches an engine that does not model it yet. The strategy field names both since contract 2.1.0 (PN-V of release
-    1.5): the refusal is a problem on the field, which C1 lifts."""
-    payload = mutate(_rebalancer_request())
+def test_rebalancer_strategy_field_accepts_invest_and_sell() -> None:
+    """C1 of project 67 (contract §5.4): the request may sell. The whole request with its sale routes and its ``tax`` section
+    makes a strict roundtrip; the tax section is not the schema's to require, nor are the sale routes."""
+    payload = _invest_and_sell_request()
+    model, emitted = _strict_roundtrip(REBALANCER_PLAN_INPUT_ADAPTER, payload)
+    assert model.policy == "invest_and_sell"
+    assert {route.route_id for route in model.order_routes if route.side == "sell"} == {"route-a-alpha-sell", "route-b-beta-sell"}
+    assert json.loads(emitted)["tax"] == payload["tax"]
+
+    _strict_roundtrip(REBALANCER_PLAN_INPUT_ADAPTER, {**_rebalancer_request(), "policy": "invest_and_sell"})
+    _reject(REBALANCER_PLAN_INPUT_ADAPTER, {**payload, "policy": "sell_only"})
+
+
+def test_invest_only_still_refuses_a_sale_route() -> None:
+    """«Invest only» sells nothing (S1): a sale route is a problem of the request, whichever side of the plan it is on."""
+    payload = {**_invest_and_sell_request(), "policy": "invest_only"}
     with pytest.raises(ValidationError) as exc_info:
         REBALANCER_PLAN_INPUT_ADAPTER.validate_json(_wire(payload), strict=True)
-    errors = exc_info.value.errors(include_url=False)
-    assert [(item["type"], item["loc"][-1] if item["loc"] else ()) for item in errors] == [error]
+    assert [(item["type"], item["loc"]) for item in exc_info.value.errors(include_url=False)] == [("value_error", ())]
 
 
 def test_the_published_strategy_field_names_both_strategies() -> None:
-    """PN-V of release 1.5 (contract 2.1.0): the generated client can write «Invest and sell» before the engine models it. The
-    PAC's field stays its one policy."""
+    """Contract 2.1.0: the Rebalancer's strategy field names both strategies, the PAC's stays its one policy."""
     rebalancer = generate_tool_schema(REBALANCER_PLAN_INPUT_ADAPTER, "validation")["properties"]["policy"]
     pac = generate_tool_schema(PAC_PLAN_INPUT_ADAPTER, "validation")["properties"]["policy"]
     assert rebalancer["enum"] == ["invest_only", "invest_and_sell"]
@@ -2421,7 +2425,7 @@ def test_the_published_strategy_field_names_both_strategies() -> None:
 def test_rebalancer_request_carries_the_final_tax_section() -> None:
     """B3 test 17 (contract §5.4, M6, M19): the ``tax`` section's classes make a strict roundtrip, each on the medium
     fixture's own rows; ``tax_regime`` admits only ``administered`` and ``declarative``; ``sell_context`` and an unknown
-    field are refused; a route has no ``required_minimum``. C1 adds the whole request that uses them for a sale."""
+    field are refused; a route has no ``required_minimum``."""
     payload = _rebalancer_request()
     tax = payload["tax"]
     assert all(tax[name] for name in ("baskets", "assets", "brokers", "carried_losses", "cost_bases")), "the fixture fills every list"
@@ -4041,6 +4045,7 @@ def test_distinct_deployment_rejects_identity_count_coverage_and_arithmetic_erro
 # SLIP of project 67 (cash that reaches no buy, the developer's decision (b) of 02/12) moves both: the accounting summary
 # gains ``trapped_loss``, what that cash lost, outside the base.
 # PN-V (release 1.5, contract 2.1.0) moves the Rebalancer's alone: its strategy field names ``invest_and_sell`` too, still refused.
+# PN-PL (release 1.5) moves the Rebalancer's alone: the description of ``tax``, whose average costs travel with both strategies.
 PLANNER_FULL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param(
         PAC_PLAN_INPUT_ADAPTER,
@@ -4051,7 +4056,7 @@ PLANNER_FULL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param(
         REBALANCER_PLAN_INPUT_ADAPTER,
         REBALANCER_PLAN_OUTPUT_ADAPTER,
-        "5344835a4d5b80842e7d0be71549c5674d6fe7d23dae46cc1c72c31edc347b60",
+        "be4854c5ebee7ac1733bd08c76af68c02decb43220996d96a2446e430d382ea5",
         id="rebalancer",
     ),
 )
@@ -4746,9 +4751,11 @@ def test_a_fixed_order_may_be_not_applied_after_a_rejected_named_tie_break() -> 
 # gains ``trapped_loss``, what that cash lost, outside the base.
 # SLIP-C (project 67) moves the PAC's alone: its preview gives the λ of the three fidelity levels, as the Rebalancer's.
 # PN-V (release 1.5, contract 2.1.0) moves the Rebalancer's alone: its strategy field names ``invest_and_sell`` too, still refused.
+# PN-PL (release 1.5) moves the Rebalancer's alone: its preview gives ``positions``, each with its unrealized gain, in every answer,
+# and ``tax`` has a new description. The PAC's failures keep their own classes, so its fingerprint stays.
 TOOL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "92ae3495fd196e1cf728d6e0807866a001a4c63d5dcdfa740e8afc523717eec5", id="pac"),
-    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "de12ca57154a27e5ad90c0d0a82d0608e97b5da7d0fe4a33aa39b57285300814", id="rebalancer"),
+    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "2a4a289d85c0ddc82bccfadd5ddf810ec6174d2e59b4a5f267cb235e6eae853a", id="rebalancer"),
 )
 
 
