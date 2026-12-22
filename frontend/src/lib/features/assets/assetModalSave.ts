@@ -10,6 +10,7 @@
  * @module features/assets/assetModalSave
  */
 import {zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {mergeAssets} from '$lib/stores/reference/assetStore';
 import {todayIso} from '$lib/utils/dateOnly';
 import {formatDay} from '$lib/utils/core/formatAxisDate';
@@ -202,12 +203,16 @@ export function needsPriceResync(change: {impactConfirmed: boolean; providerDirt
 /**
  * The sync after an edit, awaited. `resume` covers both cases: the backend wipes the prices of a regenerated series before
  * this runs, so it reads the full history; a provider change wipes nothing, so the new provider only fills the gap.
- * A failure does not block the save: the user can sync again.
+ * A failure does not block the save: the user can sync again. Answers whether the prices could be updated: not when the
+ * request fails, when no result comes back or when the source gave none (`failed`, with a 200).
  */
-export async function resyncPrices(assetId: number): Promise<void> {
+export async function resyncPrices(assetId: number): Promise<boolean> {
     try {
-        await zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post([{asset_id: assetId, date_range: {start: 'resume', end: todayIso()}}]);
+        const response = await zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post([{asset_id: assetId, date_range: {start: 'resume', end: todayIso()}}]);
+        const result = (response as any)?.results?.[0] as AssetCreateSyncResult | undefined;
+        return !!result && result.status !== 'failed';
     } catch (syncErr) {
-        console.warn('Post-save auto-sync failed (non-blocking):', syncErr);
+        logLocalError('Post-save auto-sync failed (non-blocking):', syncErr, 'warn');
+        return false;
     }
 }
