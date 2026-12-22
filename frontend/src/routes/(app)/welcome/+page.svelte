@@ -181,9 +181,14 @@
     }
 
     async function logout(): Promise<void> {
+        const generation = getClientSessionGeneration();
         await restorePersistedLanguage();
-        await auth.logout();
-        await goto('/');
+        if (await auth.logout()) {
+            await goto('/');
+            return;
+        }
+        // Still signed in, on this page: back to the language being previewed, unless the session has changed since.
+        if (getClientSessionGeneration() === generation) await previewLanguage(language);
     }
 </script>
 

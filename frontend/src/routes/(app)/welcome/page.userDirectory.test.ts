@@ -33,7 +33,7 @@ vi.mock('$lib/features/onboarding/onboardingGuide.svelte', () => ({onboardingGui
 vi.mock('$lib/features/onboarding/onboardingApi', () => ({onboardingApi: {}}));
 vi.mock('$lib/stores/app/auth', async () => {
     const {readable} = await import('svelte/store');
-    return {auth: {logout: vi.fn(async () => undefined)}, currentUser: readable({id: 4107, username: 'perf1-welcome'})};
+    return {auth: {logout: vi.fn(async () => true)}, currentUser: readable({id: 4107, username: 'perf1-welcome'})};
 });
 vi.mock('$lib/features/settings/SettingCurrency.svelte', async () => ({default: (await import('$test/harness/SettingCurrencyProbe.svelte')).default}));
 vi.mock('$lib/components/charts/LineShapePreview.svelte', async () => ({default: (await import('$test/harness/LineShapePreviewProbe.svelte')).default}));
