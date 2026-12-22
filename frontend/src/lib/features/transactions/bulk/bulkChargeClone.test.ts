@@ -5,6 +5,7 @@
  * `bulkCharges.fixture.ts`.
  */
 import {describe, expect, it, vi} from 'vitest';
+import {possibleSplitEntries, remainingTodos} from './bulkTodos';
 import type {TXReadItem} from '../types';
 import type {DraftFields, PendingOp} from './txBulkTypes';
 import {type ImportTodo} from '../txPayloadHelpers';
@@ -637,5 +638,21 @@ describe('syncNewGroup — a row that leaves its asset leaves the event linked t
         const ops = patched(linkedGroup({asset_id: NEW_ASSET}), 'n-fee', {asset_id: NEW_ASSET});
         const out = syncNewGroup(ops, 'n-fee', OLD, syncOpts(ops));
         expect(eventOf(out, 'n-buy')).toBe(EVENT);
+    });
+});
+
+// A «possible split» row is an ADJUSTMENT, which holds no charges: this is the guarantee of the function, for a row that
+// came to sit in a group under another type.
+describe('syncNewGroup — the «possible split» reminder comes back with the link it loses', () => {
+    it('a parent that carries it, linked and then moved to another asset: the banner lists it again', () => {
+        const split = {field: 'asset_event_id', severity: 'warning', reasonCode: 'possible_split', message: '[[split]]', context: {}} as unknown as ImportTodo;
+        const start = patched(newGroup(), 'n-buy', {asset_event_id: 40});
+        const linked = start.map((op) => (op.tempId === 'n-buy' ? {...op, todos: remainingTodos([split], op.fields)} : op));
+        expect(possibleSplitEntries(linked, String), 'premise: answered').toEqual([]);
+
+        const ops = patched(linked, 'n-fee', {asset_id: NEW_ASSET});
+        const out = syncNewGroup(ops, 'n-fee', OLD, syncOpts(ops));
+
+        expect(possibleSplitEntries(out, String).map((entry) => [entry.tempId, entry.assetId])).toEqual([['n-buy', NEW_ASSET]]);
     });
 });
