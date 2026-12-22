@@ -552,6 +552,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/ui/date/SingleDatePicker.test.ts",
             "src/lib/components/ui/date/DateRangePicker.test.ts",
             "src/lib/components/ui/date/datePopoverPlacement.test.ts",
+            "src/lib/components/ui/date/calendarMonthList.test.ts",
             "src/lib/components/ui/date/datePresets.test.ts",
             "src/lib/components/ui/date/timeBarPosition.test.ts",
             "src/lib/components/ui/date/TimeBar.test.ts",

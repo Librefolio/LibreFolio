@@ -33,6 +33,7 @@ import {render, setupI18n, within} from '$test/component';
 import {_} from '$lib/i18n';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {formatFixed, formatPrice} from '$lib/utils/core/formatFixed';
+import {SIGN_TEXT} from '$lib/theme/toneClasses';
 import FxPriceSummary from './FxPriceSummary.svelte';
 
 /**
@@ -85,13 +86,16 @@ describe('FxPriceSummary — the trend icon says the direction, the percentage h
         {what: 'a rise', delta: 5, text: '5.00%', direction: 'up', word: 'trend.up'},
         {what: 'a fall', delta: -5, text: '5.00%', direction: 'down', word: 'trend.down'},
         {what: 'no change', delta: 0, text: '0.00%', direction: 'flat', word: null},
-    ])('$what: $text beside its icon, and the direction in words next to it', ({delta, text, direction, word}) => {
+        {what: 'a change under the two decimals', delta: -0.001, text: '0.00%', direction: 'flat', word: null},
+    ])('$what: $text, with its icon and the direction in words when it moved', ({delta, text, direction, word}) => {
         const {container} = render(FxPriceSummary, {lastRate: 1.08, deltaPercent: delta, layoutMode: 'oneRow', filtersStacked: false});
         const shown = within(container).getByTestId('fx-price-summary-range-delta');
 
         expect((shown.textContent ?? '').trim()).toBe(text);
         expect(shown).toHaveAttribute('data-direction', direction);
-        expect(shown.querySelector('svg'), 'the icon is not read out').toHaveAttribute('aria-hidden', 'true');
+        expect(shown).toHaveClass(SIGN_TEXT.market[direction === 'up' ? 'gain' : direction === 'down' ? 'loss' : 'zero']);
+        if (word) expect(shown.querySelector('svg'), 'the icon is not read out').toHaveAttribute('aria-hidden', 'true');
+        else expect(shown.querySelector('svg'), 'no icon at zero').toBeNull();
         // The word follows the figure: with a tooltip, inside what it explains.
         const beside = (shown.parentElement?.textContent ?? '').replace(/\s+/g, ' ');
         if (word) expect(beside).toContain(`${text} ${get(_)(word)}`);

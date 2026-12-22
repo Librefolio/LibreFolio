@@ -89,4 +89,16 @@ describe('ProfileMapBars — the arrow says the direction, the difference has no
             expect((bar.textContent ?? '').replace(/\s+/g, ' ')).toContain(`5 ${get(_)(word)}`);
         }
     });
+
+    it('a weight that moved less than the two decimals shown reads 0, with no arrow and no word', () => {
+        render(ProfileMapBars, {props: {voice: GEOGRAPHY, previous: {USA: '0.5', DEU: '0.5'}, value: {USA: '0.50001', DEU: '0.49999'}, colorOrder: ['USA', 'DEU']}});
+        for (const key of ['USA', 'DEU']) {
+            const bar = screen.getByTestId(`profile-map-bars-bar-${key}`);
+            const shown = bar.querySelector<HTMLElement>('[data-direction]');
+            expect(shown).toHaveAttribute('data-direction', 'flat');
+            expect((shown?.textContent ?? '').trim()).toBe('0');
+            expect(shown?.querySelector('svg')).toBeNull();
+            for (const word of ['trend.up', 'trend.down']) expect(bar.textContent).not.toContain(get(_)(word));
+        }
+    });
 });
