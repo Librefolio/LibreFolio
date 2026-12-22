@@ -12,6 +12,7 @@ import {cleanup, render, screen, setupI18n} from '$test/component';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import {catalogCurrencyDigits} from '../format';
+import {searchTurn} from '../policies';
 import type {BuiltRequest} from '../request';
 import type {PlannerReadyResult} from '../types';
 import topUp from './__fixtures__/pac-top-up-noroad.json';
@@ -191,17 +192,33 @@ describe('BusyPanel turns', () => {
     const built = (kind: 'level' | 'target_first') => ({resolved: {target_fidelity: {kind}}, revision: 1, counts: {assets: 1, operativeBrokers: 1, buyRoutes: 1, fxPairs: 0}}) as unknown as BuiltRequest;
     const turn = () => screen.queryByTestId('pac-planner-busy-turn');
 
-    // The searches have 3 named stages under the score, 4 under «Target first»; the steps run over every turn.
+    // The searches have 3 named stages under the score and 4 under «Target first», one more in the plans with the tie-break
+    // on the tax set aside; the steps run over every turn. Each row reads the first and the last step of every turn.
     it.each([
-        ['level', 1, 9, '1', '3'],
-        ['level', 3, 9, '1', '3'],
+        ['the score, 2 turns of 3', false, 6, 2, [1, 3, 4, 6], [1, 1, 2, 2]],
+        ['the score, 3 turns of 3', false, 9, 3, [1, 3, 4, 6, 7, 9], [1, 1, 2, 2, 3, 3]],
+        ['the score, 2 turns of 4', false, 8, 2, [1, 4, 5, 8], [1, 1, 2, 2]],
+        ['the score, 3 turns of 4', false, 12, 3, [1, 4, 5, 8, 9, 12], [1, 1, 2, 2, 3, 3]],
+        ['«Target first», 2 turns of 4', true, 8, 2, [1, 4, 5, 8], [1, 1, 2, 2]],
+        ['«Target first», 3 turns of 4', true, 12, 3, [1, 4, 5, 8, 9, 12], [1, 1, 2, 2, 3, 3]],
+        ['«Target first», 2 turns of 5', true, 10, 2, [1, 5, 6, 10], [1, 1, 2, 2]],
+        ['«Target first», 3 turns of 5', true, 15, 3, [1, 5, 6, 10, 11, 15], [1, 1, 2, 2, 3, 3]],
+    ])('the turn of a step: %s', (_name, targetFirst, total, turns, steps, expected) => {
+        expect(steps.map((step) => searchTurn({step, total}, targetFirst))).toEqual(expected.map((turn) => ({turn, turns})));
+    });
+
+    // One turn (every search at once), four turns or more, or a total no count of stages divides.
+    it.each([
+        ['the score', false, [3, 4, 10, 15, 16]],
+        ['«Target first»', true, [4, 5, 6, 9, 16, 20]],
+    ])('no turn is told for any other total: %s', (_name, targetFirst, totals) => {
+        for (const total of totals) for (const step of [1, total]) expect(searchTurn({step, total}, targetFirst), `${step} of ${total}`).toBeNull();
+    });
+
+    it.each([
         ['level', 4, 9, '2', '3'],
-        ['level', 9, 9, '3', '3'],
-        ['level', 3, 6, '1', '2'],
-        ['level', 4, 6, '2', '2'],
-        ['target_first', 4, 12, '1', '3'],
-        ['target_first', 5, 12, '2', '3'],
         ['target_first', 5, 8, '2', '2'],
+        ['target_first', 6, 10, '2', '2'],
     ] as const)('%s, step %i of %i: turn %s of %s', (kind, step, total, expected, turns) => {
         render(BusyPanel, {...BASE, built: built(kind), progressPhases: PHASES, progressPhase: 'search', progressSteps: {step, total}});
         expect([turn()?.dataset.turn, turn()?.dataset.turns]).toEqual([expected, turns]);
@@ -211,7 +228,7 @@ describe('BusyPanel turns', () => {
     it.each([
         ['every search at once', 'level', 'search', {step: 1, total: 3}],
         ['a count that is no whole number of turns', 'target_first', 'search', {step: 1, total: 9}],
-        ['more turns than the searches there are', 'level', 'search', {step: 1, total: 12}],
+        ['more turns than the searches there are', 'level', 'search', {step: 1, total: 15}],
         ['no step told', 'level', 'search', null],
         ['another phase', 'level', 'verify', {step: 9, total: 9}],
     ] as const)('says nothing for %s', (_name, kind, progressPhase, progressSteps) => {

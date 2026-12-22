@@ -395,7 +395,8 @@
           "plan_score": "Score",
           "target_distance": "Distance aux cibles",
           "wealth_loss": "Frais et commissions",
-          "operation_count": "Moins d’opérations"
+          "operation_count": "Moins d’opérations",
+          "reserve_outside_sales": "Impôt à mettre de côté là où l’on vend"
         },
         "origin": {
           "copied": "Copié",
