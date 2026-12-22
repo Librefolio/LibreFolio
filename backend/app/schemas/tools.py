@@ -31,6 +31,13 @@ TOOL_MAX_PROGRESS_PHASES = 16
 ToolFieldPath = Annotated[list[Annotated[str, Field(strict=True, max_length=64)] | Annotated[int, Field(strict=True, ge=0)]], Field(max_length=16)]
 ToolMemoryLimitMode = Literal["cgroup_v2_hard", "process_tree_observed", "unavailable"]
 
+#: What the page answers to a paused calculation: search for another round, or keep the plan it shows.
+ToolRoundAnswer = Literal["continue", "enough"]
+#: Why a calculation that could pause ended on the plan it had already shown: the user kept it; nobody answered in time;
+#: another calculation needed its lane; the same user started a new plan; its memory was near the limit; the round after
+#: it failed.
+ToolClosedReason = Literal["accepted", "unanswered", "yielded", "replaced", "memory", "failed"]
+
 ToolErrorCode = Literal[
     "unknown_tool",
     "tool_unavailable",
@@ -101,6 +108,12 @@ class ToolPlatformPolicy(ToolTransportModel):
     request_timeout_ms: ToolPositiveInt = 129_000
     client_timeout_ms: ToolPositiveInt = 135_000
     memory_limit_bytes: ToolPositiveInt = 1_073_741_824
+    # The pause of a resumable calculation (lot PN-P2 of release 1.5; the developer's rules of 20/11/2026). Off the wire: the
+    # page reads the time to answer from the round's line.
+    #: How long a paused calculation waits for an answer.
+    round_answer_timeout_ms: ToolPositiveInt = Field(default=120_000, exclude=True)
+    #: From this share of its memory limit on, a calculation is not offered another round.
+    round_memory_percent: Annotated[int, Field(strict=True, ge=1, le=100)] = Field(default=80, exclude=True)
 
     @model_validator(mode="after")
     def coherent_limits(self) -> Self:
@@ -132,6 +145,9 @@ class ToolOperationPolicy(ToolTransportModel):
     pure: Literal[True] = Field(default=True, exclude=True)
     deterministic: bool = True
     deduplication: Literal["none"] = Field(default="none", exclude=True)
+    # Lot PN-P2 of release 1.5: the calculation can pause after a round and go on (``ToolExecutionContext.deliver_round``).
+    # Off the wire: the page asks for the pause on the streaming route, and the platform decides.
+    resumable: bool = Field(default=False, exclude=True)
     max_parameter_bytes: ToolPositiveInt = 131_072
     max_result_bytes: ToolPositiveInt = 262_144
     queue_timeout_ms: ToolPositiveInt = 5_000
@@ -410,9 +426,44 @@ class ToolPoolSnapshot(ToolTransportModel):
     degraded_lanes: Annotated[int, Field(strict=True, ge=0)]
     completed: Annotated[int, Field(strict=True, ge=0)]
     failed: Annotated[int, Field(strict=True, ge=0)]
+    # Lot PN-P2: how many of the active calculations are paused, waiting for an answer. In the process only, as ``resources``.
+    paused: Annotated[int, Field(strict=True, ge=0)] = Field(default=0, exclude=True)
     # CF-7a: the pool's memory accounting stays in the process and leaves the wire, where nobody read it. Optional:
     # the model reads back what it writes, and the wire has no such field.
     resources: ToolPoolResourceReservation | None = Field(default=None, exclude=True)
+
+
+class ToolComputeRound(ToolTransportModel):
+    """A round of a resumable calculation has ended (lot PN-P2 of release 1.5): its whole result, as the result line would
+    carry it. The calculation is paused: POST /tools/rounds/{execution_id} answers it within answer_within_ms."""
+
+    kind: Literal["round"] = Field(..., json_schema_extra={"enum": ["round"]})
+    result: ToolComputeSuccess
+    answer_within_ms: ToolPositiveInt
+
+
+class ToolComputeWaiting(ToolTransportModel):
+    """Nothing new, the stream is alive: sent on a stream that may pause when it has been silent for a while, so that no
+    proxy takes a pause for a dead connection."""
+
+    kind: Literal["waiting"] = Field(..., json_schema_extra={"enum": ["waiting"]})
+
+
+class ToolComputeClosed(ToolTransportModel):
+    """The calculation will search no more, and why. The result line that follows carries the last plan it had."""
+
+    kind: Literal["closed"] = Field(..., json_schema_extra={"enum": ["closed"]})
+    correlation_id: ToolToken
+    reason: ToolClosedReason
+
+
+class ToolRoundAnswerRequest(ToolTransportModel):
+    answer: ToolRoundAnswer
+
+
+class ToolRoundAnswerResponse(ToolTransportModel):
+    execution_id: ToolToken
+    answer: ToolRoundAnswer
 
 
 class ToolComputeStreamResult(ToolTransportModel):
@@ -422,8 +473,9 @@ class ToolComputeStreamResult(ToolTransportModel):
     response: ToolComputeBatchResponse
 
 
-#: One line of ``POST /tools/compute/stream``: progress messages, then the result line.
-ToolComputeStreamLine = Annotated[ToolComputeProgress | ToolComputeStreamResult, Field(discriminator="kind")]
+#: One line of ``POST /tools/compute/stream``: progress messages, then the result line. A stream that may pause
+#: (``pausable``) also carries the rounds, the waiting lines and why the search was closed.
+ToolComputeStreamLine = Annotated[ToolComputeProgress | ToolComputeRound | ToolComputeWaiting | ToolComputeClosed | ToolComputeStreamResult, Field(discriminator="kind")]
 
 
 class ToolDiagnosticsResponse(ToolTransportModel):

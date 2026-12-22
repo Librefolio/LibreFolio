@@ -23,6 +23,7 @@ def effective_operation(policy: ToolOperationPolicy, platform: ToolPlatformPolic
         pure=policy.pure,
         deterministic=policy.deterministic,
         deduplication="none",
+        resumable=policy.resumable,
         max_parameter_bytes=min(policy.max_parameter_bytes, platform.max_parameter_bytes),
         max_result_bytes=min(policy.max_result_bytes, platform.max_result_bytes),
         queue_timeout_ms=queue,
