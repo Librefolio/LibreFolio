@@ -14,7 +14,7 @@ from backend.app.schemas.common import DateRangeModel
 from backend.app.schemas.portfolio.data_quality import DataQualityExclusionReason
 from backend.app.schemas.risk.results import RiskAnalyticResult, RiskError, RiskQueryResponse
 from backend.app.schemas.risk.scope import RiskAssetEligibility, RiskEligibilityRequest, RiskEligibilityResponse, RiskMissingFx, RiskQueryRequest
-from backend.app.schemas.risk.vocabulary import RiskEligibilityLevel, RiskEligibilityReason, RiskErrorCode, RiskOutputKind, RiskResultStatus, RiskScopeKind
+from backend.app.schemas.risk.vocabulary import RiskEligibilityLevel, RiskEligibilityReason, RiskErrorCode, RiskResultStatus, RiskScopeKind
 from backend.app.services.assets.market_calendar import ensure_market_holidays
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS, STALE_PRICE_THRESHOLD_DAYS
 from backend.app.services.risk.base import RiskUnavailableError
@@ -208,9 +208,7 @@ class RiskService:
                         data_quality=plan_data_quality(plan, context),
                     )
                     continue
-            # A risk/return answer also places the portfolio itself, on that series: beside its holdings' points it has
-            # nothing to stand on without it, so it is refused with the series' own error like the TWRR's readers.
-            if (series_error := plan_context.primary_series_error) is not None and (reads_the_twrr_alone(plan, plan_context) or plan.analytic_class.output_kind == RiskOutputKind.RISK_RETURN):
+            if (series_error := plan_context.primary_series_error) is not None and reads_the_twrr_alone(plan, plan_context):
                 results[index] = unavailable_result(
                     plan.request,
                     series_error.code,

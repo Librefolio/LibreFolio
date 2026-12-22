@@ -138,6 +138,7 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_data_quality_thresholds.py",
     "backend/test_scripts/test_services/test_risk_warnings_i18n.py",
     "backend/test_scripts/test_services/test_risk_eligibility.py",
+    "backend/test_scripts/test_services/test_risk_quote_days.py",
     "backend/test_scripts/test_services/test_risk_exclusion_reasons.py",
     "backend/test_scripts/test_services/test_risk_price_day_budget.py",
     "backend/test_scripts/test_services/test_risk_replay_range_bounds.py",
@@ -490,6 +491,14 @@ def services_risk_trajectory(verbose: bool = False, test_names: list = None) -> 
     for name in ("test_risk_trajectory_portfolio.py", "test_risk_trajectory_service.py"):
         cmd.insert(cmd.index("-v"), f"backend/test_scripts/test_services/{name}")
     return run_command(cmd, "Risk trajectory tests", verbose=verbose)
+
+
+def services_risk_quote_days(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the quote days of several assets read together, against the preparation of each one alone."""
+    print_section("Services: Risk Quote Days")
+    print_info("Testing: risk/eligibility.py, quote_days and the facts of a window, and the statements of load_held_history")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_quote_days.py", test_names)
+    return run_command(cmd, "Risk quote days tests", verbose=verbose)
 
 
 def services_risk_sliced_portfolio(verbose: bool = False, test_names: list = None) -> bool:
@@ -3535,6 +3544,15 @@ Note: No backend server required.
         name="Risk Of A Slice Of The Portfolio",
         desc="TJ-P2a: on a portfolio scope with asset_ids the historical KPI, VaR, drawdown and comparison read the slice's own TWRR series, assets sold since included, and name as not held only what was never held in the range; weights, correlation, optimisation and current_composition stay on today's holdings; a day without a value stops only the readers of the series; another user's asset is only ever «not held»",
         # PURE: the real services on a private SQLite file per test under tmp_path, the optimiser's worker ended by its test; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "risk-quote-days",
+        services_risk_quote_days,
+        name="Risk Quote Days",
+        desc="The quote days of the assets sold since, read together: the days the series preparation gives each one alone (closed-day repeats, rates that start late, unusable rates, mixed currencies), the facts of a window read from the same rows, and a history that costs the same statements however many assets were sold",
+        # PURE: a private SQLite file per test under tmp_path; no lane DB, no server, no network.
         isolation="pure",
     )
     add_test(cat, "risk-all", services_risk_all, name="Risk Analysis", desc="Complete canonical-series, analytic, QuantLib, Riskfolio and worker suite, plus data-quality thresholds, translatable warnings, per-window eligibility/replay coverage and exclusion reasons")

@@ -35,7 +35,7 @@ from backend.app.services.financial_math.weights import share_of
 from backend.app.services.market_series import prepare_asset_series_set, prepare_asset_series_set_from_readings
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.risk.base import RiskAssetClassification, resource_limit_error
-from backend.app.services.risk.eligibility import first_useful_day, load_price_window_facts
+from backend.app.services.risk.eligibility import first_useful_day, load_price_window_facts, quote_days
 from backend.app.services.risk.plan import TRAJECTORY_ANALYTICS
 from backend.app.services.risk.scenario_catalog import get_loaded_risk_scenario_catalog
 from backend.app.utils.date_range_limits import range_span_floor
@@ -496,8 +496,8 @@ async def load_held_history(db: AsyncSession, *, user_id: int, broker_ids: Optio
     it and sold since (``held_at_end``: the others). With them, the portfolio's own daily returns (``perimeter_returns``).
 
     The first and the last come from the engine run of the scope's report, asked with the same arguments and so read from
-    the engine's cache. The second takes no part in the scope: only the days the portfolio's return is read on need it. Each
-    asset sold is read alone, by the preparation every other asset goes through, so a quote day means the same for all.
+    the engine's cache. The second takes no part in the scope: only the days the portfolio's return is read on need it. It
+    is read by ``quote_days``, all of them together, on the rule of the preparation every other asset goes through.
 
     With ``slice_asset_ids`` everything is the slice's own: its assets' spans, its first day, its returns. ``read_from`` starts
     the reading before the request's range, on the same engine run: the run always replays from the first movement.
@@ -509,6 +509,8 @@ async def load_held_history(db: AsyncSession, *, user_id: int, broker_ids: Optio
     held_spans = {asset_id: spans for asset_id, spans in asset_held_spans(run).items() if not slice_asset_ids or asset_id in slice_asset_ids}
     held_in_range = [asset_id for asset_id, spans in held_spans.items() if any(start <= date_end and end >= read_from for start, end in spans)]
     market_holidays = await ensure_market_holidays()
+    sold_since = [asset_id for asset_id in held_in_range if asset_id not in held_at_end]
+    sold = await quote_days(db, asset_ids=sold_since, date_range=DateRangeModel(start=read_from, end=date_end), target_currency=request.target_currency, market_holidays=market_holidays)
     facts = await load_price_window_facts(db, asset_ids=held_in_range, window_start=read_from, window_end=date_end, target_currency=request.target_currency, market_holidays=market_holidays)
     # A quote counts from the first rate that converts it: before, the asset stands at its cost
     quoted_spans: dict[int, tuple[date, date]] = {}
@@ -516,11 +518,5 @@ async def load_held_history(db: AsyncSession, *, user_id: int, broker_ids: Optio
         first = first_useful_day(fact.first_quote, fact.fx_first_rate_date)
         if first is not None and fact.last_quote is not None and (fact.fx_available or fact.fx_first_rate_date is not None):
             quoted_spans[asset_id] = (first, fact.last_quote)
-    sold: dict[int, frozenset[date]] = {}
-    for asset_id in held_in_range:
-        if asset_id in held_at_end:
-            continue
-        prepared = await prepare_asset_series(db, asset_ids=(asset_id,), date_range=DateRangeModel(start=read_from, end=date_end), target_currency=request.target_currency, market_holidays=market_holidays)
-        sold[asset_id] = frozenset(day for series in prepared.series for day in series.quote_dates)
     series = perimeter_returns(run, slice_asset_ids=slice_asset_ids or None, date_from=read_from, date_to=date_end)
     return HeldHistory(spans=held_spans, held_in_range=tuple(sorted(held_in_range)), sold_quote_dates=sold, quoted_spans=quoted_spans, opens_from_zero=bool(series) and series[0].opens_from_zero, series=series)

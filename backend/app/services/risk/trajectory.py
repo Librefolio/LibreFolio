@@ -38,9 +38,9 @@ from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSER
 from backend.app.services.risk.base import RiskComputation, RiskExecutionContext, RiskUnavailableError
 from backend.app.services.risk.plan import PORTFOLIO_TRACK, AnalyticPlan
 from backend.app.services.risk.portfolio_track import PortfolioTrack, build_portfolio_track, load_portfolio_reading
-from backend.app.services.risk.results import assets_excluded_warnings
+from backend.app.services.risk.results import assets_excluded_warnings, never_held_warnings
 from backend.app.services.risk.rolling import DatedWindows, WindowSamples, dated_windows, window_samples
-from backend.app.services.risk.scope import ScopeInputs, excluded_assets_of, load_never_priced_asset_ids, read_observed_prices
+from backend.app.services.risk.scope import ScopeInputs, excluded_assets_of, load_never_priced_asset_ids, portfolio_reference, read_observed_prices
 
 MIN_WINDOW_DAYS = 91
 """Three months: below it a volatility says little (decision A8)."""
@@ -272,12 +272,21 @@ class TrajectoryContexts:
             )
             self._portfolios[trajectory.window_days] = await asyncio.to_thread(build_portfolio_track, reading, trajectory.instants, trajectory.window_days)
         excluded = tuple(item for item in answer.excluded_assets if item.asset_id == comparison_asset_id)
+        portfolio = self._portfolios[trajectory.window_days]
+        picked = self._scope_inputs.slice_asset_ids
+        warnings = self._scope_inputs.warnings
+        if picked:
+            # A slice's series holds the assets sold since too: only one never held in it is worth a note
+            picked = tuple(sorted({*picked, *portfolio.reading.held_asset_ids}))
+            warnings = never_held_warnings(warnings, set(picked))
         return replace(
             answer,
+            scope_reference=portfolio_reference(answer.broker_ids, picked),
+            sliced_asset_ids=picked,
             data_quality=self._scope_inputs.data_quality,
             excluded_assets=excluded,
-            execution_warnings=(*self._scope_inputs.warnings, *assets_excluded_warnings(excluded)),
-            trajectory=replace(trajectory, portfolio=self._portfolios[trajectory.window_days]),
+            execution_warnings=(*warnings, *assets_excluded_warnings(excluded)),
+            trajectory=replace(trajectory, portfolio=portfolio),
         )
 
     async def _prepare(self, window_days: int, asset_ids: tuple[int, ...]) -> RiskExecutionContext:
