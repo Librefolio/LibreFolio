@@ -128,7 +128,8 @@ bounds its window itself ([Replay Coverage](data_quality.md#replay-coverage)).
 | `asset_set` | None: a selection has no weights, so there is no whole; analytics read each prepared series | `price_only` |
 
 The TWRR comes from `perimeter_returns()` ([The Series of a Perimeter](../../financial_math/returns.md#perimeter-returns)).
-For a slice:
+A held asset the preparation leaves out (no exchange rate, a price of zero) is still part of it: its
+quote days are read apart, by `quote_days()`, as those of an asset sold since. For a slice:
 
 - An asset sold during the range is part of the series until its sale. Each result names the assets it
   read in `sliced_asset_ids` and `scope_reference`: with the sold ones for a reader of the series, today's
