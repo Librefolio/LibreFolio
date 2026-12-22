@@ -404,16 +404,22 @@ class WindowPositions:
     window_return: list[float | None]
 
 
-def window_positions(samples: WindowSamples) -> WindowPositions:
-    """``annualized_volatility``, ``annualized_expected_return``, their standard errors and the window's return, window by window."""
+def window_positions(samples: WindowSamples, sessions: Optional[Sequence[int]] = None) -> WindowPositions:
+    """``annualized_volatility``, ``annualized_expected_return``, their standard errors and the window's return, window by window.
+
+    ``sessions`` counts the observations of each window on which the series itself was quoted: a day added by another asset of the
+    calendar says nothing about this one, so the volatility's error does not shrink for it. The expected return's error reads how
+    long the window is, which those days do not change. Without it every observation is the series' own.
+    """
     factor = samples.windows.annualization
+    own_sessions = samples.windows.counts.tolist() if sessions is None else sessions
     deviations = _window_deviations(samples)
     volatility = _published(np.sqrt(_sample_moment(deviations, deviations, samples)) * np.sqrt(factor), samples.present)
     measured = list(zip(volatility, samples.windows.counts.tolist(), factor.tolist(), strict=True))
     return WindowPositions(
         volatility=volatility,
         expected_return=_published(_window_means(samples) * factor, samples.present),
-        volatility_error=[None if value is None else volatility_standard_error(value, count) for value, count, _ in measured],
+        volatility_error=[None if value is None else volatility_standard_error(value, count) for value, count in zip(volatility, own_sessions, strict=True)],
         expected_return_error=[None if value is None else expected_return_standard_error(value, count, per_year) for value, count, per_year in measured],
         window_return=_published(samples.window_return, samples.present),
     )

@@ -333,6 +333,48 @@ def test_a_young_series_is_absent_until_its_first_price_is_on_a_baseline():
     assert_measures(rolling.window_comparison(older_samples, samples), judged_comparison(older_slices, slices))
 
 
+def test_the_volatility_error_can_count_the_assets_own_sessions():
+    """An asset carried beside a more open market: fewer sessions than the window's observations make its volatility less
+    sure. The expected return is as sure as the time that passed, whatever the sessions."""
+    calendar = weekdays(FIRST, LAST)
+    instants = [date(2024, 6, 28), date(2024, 12, 31), LAST]
+    samples = samples_of(rolling.dated_windows(calendar, instants, 91), random_path(51), calendar)
+    plain = rolling.window_positions(samples)
+    sessions = [50, 8, int(samples.windows.counts[2])]
+
+    counted = rolling.window_positions(samples, sessions)
+
+    # A volatility over √(2 × 50) and √(2 × 8): a tenth and a quarter of it.
+    assert counted.volatility_error == pytest.approx([plain.volatility[0] / 10, plain.volatility[1] / 4, plain.volatility_error[2]], rel=REL_TOLERANCE)
+    for name in ("volatility", "expected_return", "expected_return_error", "window_return"):
+        assert getattr(counted, name) == getattr(plain, name), name
+    assert rolling.window_positions(samples, None) == plain
+    assert rolling.window_positions(samples, samples.windows.counts.tolist()) == plain
+
+
+@pytest.mark.parametrize("sessions", [[], [20], [20, 20, 20]], ids=["none", "one-short", "one-long"])
+def test_the_sessions_are_one_per_window(sessions):
+    calendar = weekdays(FIRST, LAST)
+    samples = samples_of(rolling.dated_windows(calendar, [date(2024, 12, 31), LAST], 91), random_path(52), calendar)
+    window_positions = rolling.window_positions
+    assert window_positions(samples, sessions=[20, 20]).volatility_error[0] is not None, "premise: one per window is accepted"
+
+    with pytest.raises(ValueError):
+        window_positions(samples, sessions=sessions)
+
+
+def test_an_absent_window_has_no_error_whatever_its_sessions():
+    calendar = weekdays(FIRST, LAST)
+    first_price = date(2025, 5, 5)
+    samples = samples_of(rolling.dated_windows(calendar, [first_price, date(2025, 6, 30), LAST], 91), random_path(53, first_price), calendar)
+    assert samples.present.tolist() == [False, False, True]
+
+    positions = rolling.window_positions(samples, [0, 41, 60])
+
+    assert positions.volatility_error[:2] == positions.expected_return_error[:2] == [None, None]
+    assert positions.volatility_error[2] == pytest.approx(positions.volatility[2] / math.sqrt(120), rel=REL_TOLERANCE)
+
+
 def test_a_comparison_refuses_two_series_read_on_different_windows():
     path = path_of(GAPPED, [0.01, -0.02, 0.03, 0.04])
     one, same_days = (samples_of(rolling.dated_windows(GAPPED, GAPPED_INSTANTS, 5), path, GAPPED) for _ in range(2))
