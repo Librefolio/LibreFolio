@@ -48,8 +48,9 @@ $$
 
 * $V_0$, $V_1$ = la valeur du portefeuille à la clôture d'hier et d'aujourd'hui.
 * $F$ = le dépôt net du jour.
-* $G$ = ce que les achats du jour ont gagné entre le prix que vous avez payé et la clôture, moins les frais et les impôts
-  qui leur sont liés.
+* $G$ = ce que les achats du jour ont gagné entre le prix que vous avez payé et la clôture, moins les coûts du jour :
+  les frais et impôts liés à ces achats, à un dépôt ou à rien, et ce qu'une conversion de devises a perdu par rapport au taux du
+  jour.
 
 !!! example "Un gros dépôt à côté d'un petit solde"
 
@@ -67,8 +68,26 @@ $(V_1 - F - V_0) / V_0$.
     - **Le chemin de la journée.** Ce que vous déteniez déjà est mesuré de clôture à clôture, avant que l'achat ne soit
       compté. Si vous rachetez une action au prix d'hier et qu'elle clôture en baisse de 2 %, la baisse compte dans les
       deux moitiés.
-    - **Un coût sans lien.** Un frais ou un impôt qui n'est pas [lié](../../../../user/transactions/linked-charges/index.md) à son achat compte sur l'argent qui était là
-      avant le dépôt. Liez-le, et il compte avec l'achat.
+    - **Un coût ancien.** Un frais sans [lien](../../../../user/transactions/linked-charges/index.md) compte sur tout l'argent, même s'il concernait
+      l'argent ancien. Vous détenez 1 000 €, déposez 10 000 € et payez 10 € de droits de garde : la journée affiche
+      -0,09 %. Sans le dépôt, elle affiche -1 %.
+    - **Un coût lié à une vente ou à un dividende** compte avec cette opération, sur l'argent qui était là avant le dépôt.
+
+### 🌱 Un jour qui part de zéro {: #zero-start-day }
+
+Le premier jour d'un portefeuille, ou le jour où vous en remplissez un qui était vide, n'a pas d'« avant ». Seule la
+seconde moitié compte :
+
+$$
+r = \frac{V_1}{V_1 - G} - 1
+$$
+
+!!! example "Le premier jour"
+
+    Vous déposez 5 000 € et achetez 50 parts à 100 € ; elles clôturent à 98 €. Le rendement du jour est
+    $4,900 / 5,000 - 1 = -2\%$, et la ligne du TWRR part de là, pas de 0.
+
+Un jour qui part sous zéro, avec un portefeuille endetté, rend 0 : un pourcentage d'une dette n'a pas de sens.
 
 ---
 

@@ -49,8 +49,9 @@ $$
 
 * $V_0$, $V_1$ = il valore del portafoglio alla chiusura di ieri e di oggi.
 * $F$ = il deposito netto del giorno.
-* $G$ = quanto hanno guadagnato gli acquisti del giorno dal prezzo che hai pagato alla chiusura, meno le commissioni e
-  le imposte ad essi collegate.
+* $G$ = quanto hanno guadagnato gli acquisti del giorno dal prezzo che hai pagato alla chiusura, meno i costi del giorno:
+  commissioni e imposte collegate a quegli acquisti, a un deposito o a nulla, e quanto un cambio di valuta ha perso rispetto al tasso
+  del giorno.
 
 !!! example "Un deposito grande accanto a un saldo piccolo"
 
@@ -68,8 +69,27 @@ $(V_1 - F - V_0) / V_0$.
     - **Il percorso della giornata.** Ciò che già detenevi è misurato da chiusura a chiusura, prima che l'acquisto venga
       contato. Se compri altre quote di un'azione al prezzo di ieri e chiude in calo del 2%, il calo conta in entrambe le
       metà.
-    - **Un costo senza collegamento.** Una commissione o un'imposta non [collegata](../../../../user/transactions/linked-charges/index.md) al suo acquisto conta sul denaro
-      che c'era prima del deposito. Collegala, e conta con l'acquisto.
+    - **Un costo vecchio.** Una commissione senza [collegamento](../../../../user/transactions/linked-charges/index.md) conta su tutto il denaro, anche
+      quando era del denaro vecchio. Hai €1.000, depositi €10.000 e paghi €10 di custodia: il giorno segna -0,09%. Senza
+      il deposito segna -1%.
+    - **Un costo collegato a una vendita o a un dividendo** conta con quell'operazione, sul denaro che c'era prima del
+      deposito.
+
+### 🌱 Un giorno che parte da zero {: #zero-start-day }
+
+Il primo giorno di un portafoglio, o il giorno in cui ne riempi uno svuotato, non ha un «prima». Conta solo la seconda
+metà:
+
+$$
+r = \frac{V_1}{V_1 - G} - 1
+$$
+
+!!! example "Il primo giorno"
+
+    Depositi €5.000 e compri 50 quote a €100; chiudono a €98. Il rendimento del giorno è $4.900 / 5.000 - 1 = -2\%$, e la
+    linea del TWRR parte da lì, non da 0.
+
+Un giorno che parte sotto zero, con un portafoglio in debito, rende 0: una percentuale di un debito non ha significato.
 
 ---
 

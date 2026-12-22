@@ -49,8 +49,9 @@ $$
 
 * $V_0$, $V_1$ = el valor de la cartera al cierre de ayer y de hoy.
 * $F$ = el depósito neto del día.
-* $G$ = lo que ganaron las compras del día desde el precio que pagaste hasta el cierre, menos las comisiones y los
-  impuestos enlazados a ellas.
+* $G$ = lo que ganaron las compras del día desde el precio que pagaste hasta el cierre, menos los costes del día: las
+  comisiones y los impuestos enlazados a esas compras, a un depósito o a nada, y lo que un cambio de divisa perdió frente al tipo del
+  día.
 
 !!! example "Un depósito grande junto a un saldo pequeño"
 
@@ -67,8 +68,27 @@ $(V_1 - F - V_0) / V_0$.
       depósito, aunque la haya pagado efectivo más antiguo.
     - **El recorrido del día.** Lo que ya tenías se mide de cierre a cierre, antes de contar la compra. Si compras más de
       una acción al precio de ayer y cierra un 2 % a la baja, la caída cuenta en las dos mitades.
-    - **Un coste sin enlace.** Una comisión o un impuesto que no está [enlazado](../../../../user/transactions/linked-charges/index.md) a su compra cuenta sobre el dinero
-      que había antes del depósito. Enlázalo, y cuenta con la compra.
+    - **Un coste antiguo.** Una comisión sin [enlace](../../../../user/transactions/linked-charges/index.md) cuenta sobre todo el dinero, aunque fuera del
+      dinero antiguo. Tienes 1.000 €, depositas 10.000 € y pagas 10 € de custodia: el día marca -0,09 %. Sin el depósito
+      marca -1 %.
+    - **Un coste enlazado a una venta o a un dividendo** cuenta con esa operación, sobre el dinero que había antes del
+      depósito.
+
+### 🌱 Un día que parte de cero {: #zero-start-day }
+
+El primer día de una cartera, o el día en que llenas una que estaba vacía, no tiene un «antes». Solo cuenta la segunda
+mitad:
+
+$$
+r = \frac{V_1}{V_1 - G} - 1
+$$
+
+!!! example "El primer día"
+
+    Depositas 5.000 € y compras 50 participaciones a 100 €; cierran a 98 €. La rentabilidad del día es
+    $4\,900 / 5\,000 - 1 = -2\,\%$, y la línea del TWRR parte de ahí, no de 0.
+
+Un día que parte por debajo de cero, con una cartera endeudada, da 0: un porcentaje de una deuda no tiene sentido.
 
 ---
 
