@@ -248,6 +248,23 @@ const TYPES_RESPONSE = schemas.TXTypesResponse.parse({
             charge_role: 'parent',
         },
         {
+            code: 'DIVIDEND',
+            name: 'Dividend',
+            description: 'Dividend paid by an asset',
+            icon_slug: 'dividend',
+            doc_slug: 'dividend-interest',
+            asset_mode: 'required',
+            cash_mode: 'required',
+            quantity_mode: 'forbidden',
+            requires_link: false,
+            quantity_sign: 'zero',
+            cash_sign: 'positive',
+            event_compatible: true,
+            event_types: SERVER_EVENT_TYPES,
+            swap_group: ['INTEREST'],
+            charge_role: 'parent',
+        },
+        {
             code: 'WITHDRAWAL',
             name: 'Withdrawal',
             description: 'Remove cash from broker account',
@@ -5396,6 +5413,41 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
                         });
                     }
                 }
+            });
+
+            describe('a new dividend linked to an event, moved to another asset by its new charge (syncNewGroup)', () => {
+                const NEW_DIV = 'FM15f new dividend';
+                const NEW_TAX = 'FM15f new tax';
+                const EVENT_ID = 40;
+
+                /** The dividend of the asset 101 with its event, a new TAX under it; the TAX's Form is open. */
+                async function taxFormUnderLinkedDividend(): Promise<void> {
+                    await openEditor();
+                    await addRow(buyPayload({description: NEW_DIV, type: 'DIVIDEND', quantity: '0', cash: {code: 'EUR', amount: '12.000000'}, asset_event_id: EVENT_ID, _charges: [newDraft('TAX', '2', NEW_TAX)]}));
+                    expect(chargeOfCell(gridRowDescribed(NEW_TAX)), 'premise: the TAX is under the new DIVIDEND').toBe(tempIdOf(NEW_DIV));
+                    await editRow(gridRowDescribed(NEW_TAX));
+                }
+
+                it('the dividend follows to the other asset and its link to the event is not sent', async () => {
+                    await taxFormUnderLinkedDividend();
+
+                    await push(shown({asset_id: 102}));
+
+                    const body = await saveAll();
+                    const dividend = onlyCreateOf(body, 'DIVIDEND');
+                    expect(dividend.asset_id, 'premise: the group moved').toBe(102);
+                    expect(onlyCreateOf(body, 'TAX').asset_id).toBe(102);
+                    expect(dividend.asset_event_id ?? null).toBeNull();
+                });
+
+                it('guard: the TAX applied on the same asset leaves the link as it was', async () => {
+                    await taxFormUnderLinkedDividend();
+
+                    await push(shown());
+
+                    const body = await saveAll();
+                    expect(onlyCreateOf(body, 'DIVIDEND')).toMatchObject({asset_id: BUY.asset_id, asset_event_id: EVENT_ID});
+                });
             });
 
             describe('66 TL-16 point 2: a new parent whose new type drops the asset — its new charges lose it too', () => {

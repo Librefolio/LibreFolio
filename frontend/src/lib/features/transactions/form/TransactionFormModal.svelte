@@ -44,6 +44,7 @@
     import {assetStoreVersion, getAssetInfo, getAllAssets} from '$lib/stores/reference/assetStore';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {getEditableBrokers, brokerStoreVersion, type BrokerInfo} from '$lib/stores/reference/brokerStore';
+    import {eventAfterAssetChange} from '../assetEventLink';
     import {type TransactionTypeCode, type PairFormLayout, getTypeRule, getPairFormLayout, isDraftReadyForValidation, isTypesLoaded, getSwapGroup, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import {type ResolverContext} from '$lib/features/transactions/resolveValidationMessage';
     import {draftFromTx, emptyDraftFor, emptyDualTo} from './txFormDraft';
@@ -809,10 +810,9 @@
     function setAsset(v: number | null) {
         links.changeContext({asset_id: v}, () => applyAsset(v));
     }
-    /** A linked event belongs to an asset: when the draft leaves that asset, the link goes with it. */
+    /** The draft's asset, written together with the link to its event (`assetEventLink.ts`). */
     function putAsset(v: number | null) {
-        const left = draft.asset_id != null && draft.asset_id !== v;
-        draft = {...draft, asset_id: v, asset_event_id: left ? null : draft.asset_event_id};
+        draft = {...draft, asset_id: v, asset_event_id: eventAfterAssetChange(draft.asset_event_id, draft.asset_id, v)};
     }
     function applyAsset(v: number | null) {
         putAsset(v);
