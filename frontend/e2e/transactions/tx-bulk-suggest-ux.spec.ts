@@ -76,17 +76,6 @@ async function selectRow(page: Page, rowId: string) {
     await checkbox.click();
 }
 
-/** Hover a BulkModal row and click its action via the kebab menu (row-actions-{id} → context-menu-action-{actionId}). */
-async function clickBulkRowAction(page: Page, rowLocator: ReturnType<Page['locator']>, actionId: string) {
-    await rowLocator.hover();
-    const kebabBtn = rowLocator.getByTestId(/^row-actions-/);
-    await expect(kebabBtn).toBeVisible({timeout: 2_000});
-    await kebabBtn.click();
-    const btn = page.getByTestId(`context-menu-action-${actionId}`);
-    await expect(btn).toBeVisible({timeout: 2_000});
-    await btn.click();
-}
-
 /**
  * Close the BulkModal, discarding whatever is pending, and prove it closed.
  *
