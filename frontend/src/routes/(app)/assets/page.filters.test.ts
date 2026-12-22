@@ -66,8 +66,9 @@ const pressed = (testId: string) => screen.getByTestId(testId).getAttribute('ari
 
 async function mount() {
     boundary.cards.clear();
-    render(AssetListPage);
+    const view = render(AssetListPage);
     await waitFor(() => expect(screen.getByTestId('assets-page')).toHaveAttribute('data-busy', 'false'));
+    return view;
 }
 
 let account = 0;
@@ -125,6 +126,21 @@ describe('asset list: the filters live in the address (K-19)', () => {
             await fireEvent.input(search(), {target: {value: 'aurora'}});
 
             expect(address().searchParams.get('q')).toBe('aurora');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('leaves no search pause running once the page is left', async () => {
+        const {unmount} = await mount();
+        vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+        try {
+            await fireEvent.input(search(), {target: {value: 'aurora'}});
+            expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+            unmount();
+
+            expect(vi.getTimerCount()).toBe(0);
         } finally {
             vi.useRealTimers();
         }
