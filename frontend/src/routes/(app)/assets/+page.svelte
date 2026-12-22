@@ -71,6 +71,7 @@
     import {createAssetListPeriod} from '$lib/features/assets/list/assetListPeriod.svelte';
     import {createAssetListLive} from '$lib/features/assets/list/assetListLive.svelte';
     import {createAssetListActions} from '$lib/features/assets/list/assetListActions.svelte';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
 
     // =========================================================================
     // Types
@@ -498,7 +499,7 @@
                 };
             });
         } catch (e: any) {
-            console.error('Failed to load assets:', e);
+            logLocalError('Failed to load assets:', e);
             error = e?.message || 'Failed to load assets';
         } finally {
             loading = false;

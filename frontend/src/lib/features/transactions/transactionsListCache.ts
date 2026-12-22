@@ -17,6 +17,7 @@
  */
 
 import {zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {getClientSessionGeneration, isClientSessionCurrent, registerClientSessionReset} from '$lib/stores/app/clientSession';
 import {fetchEventTooltipMap, fetchPartnerRows} from './loadTransactionRows';
 import {ageTransactions, isCurrentStamp, transactionsStamp, type TransactionsStamp} from './transactionsFreshness';
@@ -46,7 +47,7 @@ async function orEmpty<T>(read: Promise<T>, empty: T): Promise<{value: T; read: 
     try {
         return {value: await read, read: true};
     } catch (error) {
-        console.warn('[transactions] a read beside the list failed:', error);
+        logLocalError('[transactions] a read beside the list failed:', error, 'warn');
         return {value: empty, read: false};
     }
 }

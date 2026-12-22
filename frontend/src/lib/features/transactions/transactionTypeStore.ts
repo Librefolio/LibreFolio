@@ -16,6 +16,7 @@
 import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
 import {zodiosApi} from '$lib/api';
 import {schemas} from '$lib/api/generated';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {writable} from 'svelte/store';
 import {decimalDigitCounts, normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
 import type {z} from 'zod';
@@ -156,7 +157,7 @@ export async function ensureTypesLoaded(): Promise<void> {
             _ruleMap = rebuildRuleMap(resp.transaction_types);
             typesVersion.update((v) => v + 1);
         } catch (e) {
-            console.error('[transactionTypeStore] Failed to fetch /transactions/types', e);
+            logLocalError('[transactionTypeStore] Failed to fetch /transactions/types', e);
             throw e; // let caller handle — frontend cannot work without type rules
         } finally {
             _loading = null;

@@ -50,6 +50,7 @@
     import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import {schemas} from '$lib/api';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {fetchLotsAnalysis, methodAnalysis, peekLotsAnalysis, type LotMatchingMethod, type LotsAnalysisMethodsResponse} from '$lib/features/brokers/lots/lotsAnalysisStore.svelte';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import type {z} from 'zod';
@@ -332,7 +333,7 @@
             if (response !== shownMain) applyMain(response);
         } catch (e) {
             if (version !== fetchVersion) return;
-            console.error('Failed to load lots analysis:', e);
+            logLocalError('Failed to load lots analysis:', e);
             if (cached) {
                 // A failed refresh keeps the lots it was refreshing on screen.
                 toasts.error($_('brokers.lots.loadFailed'));
@@ -386,7 +387,7 @@
             if (response !== shownSelection) applySelection(response, method);
         } catch (e) {
             if (version !== selectionFetchVersion) return;
-            console.error('Failed to load selected-lot histories:', e);
+            logLocalError('Failed to load selected-lot histories:', e);
             if (!cached) {
                 shownSelection = null;
                 valueHistory = [];

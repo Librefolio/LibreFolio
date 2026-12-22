@@ -14,6 +14,7 @@
  */
 
 import {zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import type {buildProviderAssignItem} from './assetPayload';
 import {asRecord} from '$lib/utils/core/guards';
 
@@ -51,7 +52,7 @@ export async function loadProviderImpact(assetId: number, change: ProviderChange
     try {
         answer = await zodiosApi.provider_change_impact_api_v1_assets_provider_impact_post(body as never);
     } catch (error) {
-        console.warn('Could not measure what the provider change deletes; the save goes on without the count:', error);
+        logLocalError('Could not measure what the provider change deletes; the save goes on without the count:', error, 'warn');
         return null;
     }
     const results = asRecord(answer)?.results;

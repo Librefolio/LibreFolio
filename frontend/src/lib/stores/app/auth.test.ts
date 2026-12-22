@@ -1,6 +1,8 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {AxiosError, AxiosHeaders, isAxiosError, type InternalAxiosRequestConfig} from 'axios';
 import {get} from 'svelte/store';
+import {debug} from '$lib/debug';
+import {axiosFailure} from '$test/consoleSecrets';
 import type {SupportedLocale} from '$lib/i18n';
 import type {AuthError, AuthErrorKey} from '$lib/types';
 import en from '$lib/i18n/en.json';
@@ -268,6 +270,26 @@ describe('checkAuth — only a 401 signs the user out', () => {
         expect(getAuthState().user?.id).toBe(2);
         expect(getAuthState().isInitialized).toBe(true);
         expect(getClientSessionUserId(), 'the stale 401 must not end the new session').toBe('2');
+    });
+});
+
+describe('login — the password stays out of the debug log', () => {
+    // A debug build prints what `login()` hands to `debug`: an Axios error carries the request's body, and a 422 may
+    // repeat the value it refused. Invented values only.
+    const secret = 'invented-login-secret';
+
+    it('a refused login logs its status, never the error or the answer', async () => {
+        auth.reset();
+        const logs = Object.values(vi.mocked(debug));
+        logs.forEach((log) => log.mockClear());
+        loginApi.mockReset();
+        loginApi.mockRejectedValueOnce(axiosFailure(422, {detail: [{loc: ['body', 'password'], input: secret}]}, JSON.stringify({username: 'someone', password: secret})));
+
+        expect(await auth.login('someone', secret)).toBe(false);
+
+        const written = JSON.stringify(logs.flatMap((log) => log.mock.calls));
+        expect(written, 'premise: the failure still leaves its status').toContain('422');
+        expect(written).not.toContain(secret);
     });
 });
 

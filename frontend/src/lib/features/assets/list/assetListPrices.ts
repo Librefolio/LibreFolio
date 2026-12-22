@@ -32,6 +32,7 @@ import {splitHeldComparedPairs} from '$lib/features/signals/calendarReturnAnswer
 import {cardCalendarReturnOf} from '$lib/features/signals/cardViews';
 import {fxPairTargetsOf} from '$lib/features/assets/detail/assetDetailChartRequest';
 import {bulkRefusalMessage} from '$lib/api/bulkRefusal';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import type {ProcessedAssetResult} from '$lib/workers/priceProcessing.worker';
 import {_ as t} from '$lib/i18n';
 import {get} from 'svelte/store';
@@ -186,12 +187,12 @@ export function createAssetListPrices(input: AssetListPricesInput) {
                 (entry) => estimateListFxPairDays(entry, todayIso()),
                 (batch) => zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post(batch.map((entry) => entry.request)),
             );
-            if (outcome.failed) console.error('Failed to fetch the compared FX pairs of the cards:', outcome.error);
+            if (outcome.failed) logLocalError('Failed to fetch the compared FX pairs of the cards:', outcome.error);
             const answers = outcome.answers.map(({batch, answer}) => ({entries: batch.items, answer}));
             if (isClientSessionCurrent(sessionGeneration)) split.keep(answers);
             settle(listFxPairComparisonViews([...split.held, ...answers]));
         } catch (requestError) {
-            console.error('Failed to fetch the compared FX pairs of the cards:', requestError);
+            logLocalError('Failed to fetch the compared FX pairs of the cards:', requestError);
             const byCard = listFxPairComparisonViews(split.held);
             for (const {cardKey, configId} of split.missing.flatMap((entry) => entry.owners)) byCard.set(cardKey, (byCard.get(cardKey) ?? new Map()).set(configId, emptyCalendarReturnView('error')));
             settle(byCard);
@@ -349,7 +350,7 @@ export function createAssetListPrices(input: AssetListPricesInput) {
             const answeredCardIds = new Set(outcome.answers.flatMap(({batch}) => batch.items.map((entry) => entry.cardId)));
             const unansweredCardIds = new Set([...sentCardIds].filter((assetId) => !answeredCardIds.has(assetId)));
             if (outcome.failed) {
-                console.error('Failed to fetch prices bulk:', outcome.error);
+                logLocalError('Failed to fetch prices bulk:', outcome.error);
                 // X-R58: a request the backend refused as too large is said, not left as cards without prices.
                 const refusal = bulkRefusalMessage(outcome.error, get(t));
                 if (refusal !== null) toasts.error(refusal);
@@ -421,7 +422,7 @@ export function createAssetListPrices(input: AssetListPricesInput) {
             // As before a failure: «All» resolves only from a complete load, never from part of it.
             if (!outcome.failed) input.resolveMaxStartFromAssets();
         } catch (e: any) {
-            console.error('Failed to fetch prices bulk:', e);
+            logLocalError('Failed to fetch prices bulk:', e);
             input.signalRequestFailed = [...requestContexts.values()].some((context) => context.plan.requests.length > 0);
             const failedCalendar = new Map(input.calendarByCard);
             for (const assetId of calendarCards) {

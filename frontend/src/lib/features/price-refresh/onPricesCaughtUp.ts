@@ -14,6 +14,7 @@
  */
 
 import {registerPortfolioMutationListener} from '$lib/stores/portfolio/portfolioMutation';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 
 /** One key per call: a page may hold several views that listen (the risk controllers of a list, a detail). */
 let nextListener = 0;
@@ -28,7 +29,7 @@ let nextListener = 0;
 export function onPricesCaughtUp(reload: () => void | Promise<void>): () => void {
     const run = () => {
         try {
-            void Promise.resolve(reload()).catch((error: unknown) => console.error('[onPricesCaughtUp] reload failed', error));
+            void Promise.resolve(reload()).catch((error: unknown) => logLocalError('[onPricesCaughtUp] reload failed', error));
         } catch (error) {
             console.error('[onPricesCaughtUp] reload failed', error);
         }

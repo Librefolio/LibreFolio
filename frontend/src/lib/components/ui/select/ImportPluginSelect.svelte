@@ -13,6 +13,7 @@
     import {SearchSelect, type SelectOption} from '$lib/components/ui/select';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
     import {brimPluginDescription, brimPluginName} from '$lib/utils/brim/pluginText';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
 
     interface Props {
         value?: string;
@@ -72,7 +73,7 @@
             plugins = ((await importPluginCatalogue.load()) as BrimPlugin[]) || [];
         } catch (e) {
             if (isCatalogueSessionChange(e)) return;
-            console.error('Failed to load import plugins:', e);
+            logLocalError('Failed to load import plugins:', e);
             if (plugins.length === 0) error = 'Failed to load plugins';
         } finally {
             loading = false;

@@ -10,6 +10,7 @@
   Svelte 5 runes.
 -->
 <script lang="ts">
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {translateOr} from '$lib/utils/core/translateOr';
     import {onDestroy, untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
@@ -306,7 +307,7 @@
             providers = Array.isArray(response) ? [...response] : [];
             providersLoaded = true;
         } catch (e: any) {
-            console.error('Failed to load providers:', e);
+            logLocalError('Failed to load providers:', e);
         }
     }
 
