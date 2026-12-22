@@ -279,7 +279,7 @@
             "taxable": "Base imponible",
             "taxableHelp": "Lo que queda por gravar tras las minusvalías.",
             "tax": "Impuesto",
-            "taxHelp": "La base imponible al tipo de la cesta. Sin cesta, cada plusvalía al tipo de su activo.",
+            "taxHelp": "La base imponible al tipo de la cesta. Sin cesta, cada plusvalía paga el tipo de su activo.",
             "left": "Minusvalías restantes",
             "leftHelp": "Las minusvalías que el plan te deja para compensar más adelante.",
             "noBasket": "ninguna cesta",

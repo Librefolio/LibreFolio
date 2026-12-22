@@ -279,7 +279,7 @@
             "taxable": "Taxable",
             "taxableHelp": "What is left to tax after the losses.",
             "tax": "Tax",
-            "taxHelp": "The taxable amount at the basket’s rate. With no basket, each gain at its Asset’s rate.",
+            "taxHelp": "The taxable amount at the basket’s rate. With no basket, each gain pays its Asset’s rate.",
             "left": "Losses left",
             "leftHelp": "The losses the plan leaves you to offset later.",
             "noBasket": "no basket",
