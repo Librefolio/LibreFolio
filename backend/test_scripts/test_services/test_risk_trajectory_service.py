@@ -10,8 +10,10 @@ no lane database, no server, no network; the market holiday table is an empty on
 
 from __future__ import annotations
 
+import importlib
 from collections import Counter
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Iterator, Sequence
+from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -29,9 +31,17 @@ from backend.app.schemas.risk.scope import RiskQueryRequest
 from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskResultStatus, RiskReturnBasis, RiskScopeKind
 from backend.app.services.assets import price_query
 from backend.app.services.assets.price_query import PriceQueryOperations
+from backend.app.services.financial_math.portfolio.daily_state import DailyStateBuilder
+from backend.app.services.financial_math.portfolio.engine import PortfolioCalculationEngine
+from backend.app.services.financial_math.portfolio.perimeter_returns import perimeter_returns
+from backend.app.services.risk import scope as risk_scope_module
 from backend.app.services.risk import service as risk_service_module
 from backend.app.services.risk.scope import ScopeInputs
 from backend.app.services.risk.service import RiskService
+from backend.test_scripts.test_services import test_portfolio_twrr_new_money as books
+from backend.test_scripts.test_services.test_portfolio_twrr_new_money import T, _Book, _buy, _day, _deposit, _Row, _Stored, _stored
+from backend.test_scripts.test_services.test_risk_trajectory import PUBLISHED
+from backend.test_scripts.test_services.test_risk_trajectory_portfolio import quoted
 
 OK, PARTIAL, UNAVAILABLE = RiskResultStatus.OK, RiskResultStatus.PARTIAL, RiskResultStatus.UNAVAILABLE
 JUNE_1, JUNE_30 = date(2024, 6, 1), date(2024, 6, 30)
@@ -337,3 +347,318 @@ async def test_clean_data_answer_ok_with_the_names_of_the_assets(private_db):
     assert {code: (result.status, result.error, result.warnings) for code, result in results.items()} == dict.fromkeys(LAYERS, (OK, None, []))
     subjects = results[LAYERS[0]].output.subjects
     assert {key: (subject.label, subject.role) for key, subject in subjects.items()} == {f"asset:{asset_id}": ("World shares", "asset"), f"asset:{benchmark}": ("Euro bonds", "benchmark")}
+
+
+# =============================================================================
+# The portfolio's own layer (TJ-B4)
+# =============================================================================
+#
+# THE BOOKS are those of ``test_portfolio_twrr_new_money.py``: day 0 is Monday 6 January 2025, each on a private SQLite file,
+# and every asset is quoted on weekdays unless said otherwise.
+
+PORTFOLIO = "trajectory_portfolio"
+LAST_DAY = 150
+RATES = {"risk_free_annual_rate": 0.02, "target_annual_return": 0.0}
+COMPARED = ("beta", "correlation", "active_return", "tracking_error", "information_ratio")
+
+A, B, C = quoted(1), quoted(2, start=50.0), quoted(3, start=30.0)
+YARDSTICK = quoted(9, first=-150)
+#: «main» holds A all along, buys more of it on day 60 and sells B on day 100; «other» holds C.
+TWO_BROKERS = _Book(
+    [
+        _deposit(0, "10000"),
+        _buy(0, "A", "40", "4000"),
+        _buy(8, "B", "60", "3000", name="B"),
+        _deposit(0, "3000", broker="other"),
+        _buy(3, "C", "80", "2400", name="C", broker="other"),
+        _deposit(60, "2500"),
+        _buy(60, "A", "20", "2100", name="more A"),
+        _Row(T.SELL, 100, "-60", "3100", "B"),
+    ],
+    {"A": A, "B": B, "C": C, "Yardstick": YARDSTICK},
+)
+
+
+def empty_the_caches() -> None:
+    for cache in (books.engine_module._portfolio_blob_cache, books.report_module._portfolio_l2_cache, books.wac_module._wac_cache):
+        cache.clear()
+
+
+@pytest.fixture
+def own_books(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """The process caches emptied around the test: their keys are the row ids, which every private file starts from 1."""
+
+    async def _none() -> frozenset[date]:
+        return frozenset()
+
+    monkeypatch.setattr(risk_scope_module, "ensure_market_holidays", _none)
+    empty_the_caches()
+    yield
+    empty_the_caches()
+
+
+async def ask_book(stored: _Stored, analytics: dict[str, tuple[str, dict]], first: int, last: int = LAST_DAY, **scope) -> dict[str, RiskAnalyticResult]:
+    """The portfolio of a book from day ``first`` to day ``last``: the result of each ``instance: (code, parameters)``."""
+    request = RiskQueryRequest.model_validate(
+        {
+            "scope": {"kind": "portfolio", **scope},
+            "date_range": {"start": _day(first).isoformat(), "end": _day(last).isoformat()},
+            "target_currency": "EUR",
+            "mode": "historical",
+            "analytics": [{"instance_id": instance, "analytic_code": code, "parameters": parameters} for instance, (code, parameters) in analytics.items()],
+        }
+    )
+    response = await RiskService(stored.db).execute(user_id=stored.user_id, request=request)
+    return {item.instance_id: item for item in response.items}
+
+
+def assert_is_today(track: RiskAnalyticResult, kpi: RiskAnalyticResult, comparison: RiskAnalyticResult | None, last: int = LAST_DAY) -> None:
+    """The last point of the track is what the historical analytics answer (B19), on the same days."""
+    point, today = answered(track).output.portfolio.points[_day(last)], answered(kpi).output
+    wanted = {"x": today.volatility, "sharpe": today.sharpe, "sortino": today.sortino, "y": today.sortino * today.downside_deviation}
+    if comparison is not None:
+        against = answered(comparison).output
+        wanted |= {name: getattr(against, name) for name in COMPARED}
+    assert {name: getattr(point, name) for name in wanted} == pytest.approx(wanted, abs=PUBLISHED)
+    described = ("n_observations", "calendar_days", "annualization_factor", "analyzed_range", "return_basis", "coverage")
+    assert {name: getattr(track.metadata, name) for name in described} == {name: getattr(kpi.metadata, name) for name in described}
+
+
+@dataclass(frozen=True)
+class Today:
+    book: _Book
+    first: int = 30
+    observations: int = 86  # the weekdays after day 30, up to day 150
+    compared: bool = True
+
+
+TODAY = {
+    # K was brought in at its cost, 20, and is first quoted on day 72: today's comparison waits for it, the track does not.
+    "an-asset-first-quoted-inside": Today(_Book([*TWO_BROKERS.rows, _Row(T.ADJUSTMENT, 0, "50", asset="K", unit_cost="20")], {**TWO_BROKERS.closes, "K": quoted(4, first=72, start=21.0)}), compared=False),
+    "an-asset-sold-inside": Today(TWO_BROKERS),
+    "a-benchmark-quoted-at-weekends-too": Today(_Book(TWO_BROKERS.rows, {**TWO_BROKERS.closes, "Yardstick": {day: f"{80 + day / 9 + day % 5:.3f}" for day in range(-150, LAST_DAY + 1)}})),
+    # Nothing before day 30: 4 100 paid that day for A, which closes elsewhere, and that day is an observation.
+    "a-first-day-from-zero": Today(_Book([_deposit(30, "5000"), _buy(30, "A", "40", "4100")], {"A": A, "Yardstick": YARDSTICK}), observations=87),
+    # Emptied on day 20 and filled again on Saturday 33 with C: A, sold, is still quoted that day, and C is not.
+    "a-first-day-from-zero-with-only-the-sold-quoted": Today(
+        _Book([_deposit(0, "5000"), _buy(0, "A", "40", "4000"), _Row(T.SELL, 20, "-40", "4100", "A"), _Row(T.WITHDRAWAL, 20, amount="-5100"), _deposit(33, "3000"), _buy(33, "C", "80", "2600", name="C")], {"A": A | dict.fromkeys(range(5, LAST_DAY, 7), "101"), "C": C, "Yardstick": YARDSTICK}),
+        first=33,
+        observations=84,
+    ),
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", TODAY)
+async def test_the_last_point_on_the_window_of_the_period_is_what_the_page_measures_today(tmp_path, own_books, name):
+    case = TODAY[name]
+    async with _stored(tmp_path, case.book) as stored:
+        against = {"comparison_asset_id": stored.assets["Yardstick"]}
+        results = await ask_book(stored, {"track": (PORTFOLIO, against | RATES), "kpi": ("historical_kpi", RATES), "comparison": ("comparison", against)}, case.first)
+
+    assert answered(results["kpi"]).metadata.n_observations == case.observations
+    if not case.compared:
+        assert answered(results["comparison"]).output.observations < case.observations, "premise: today's comparison starts late"
+    assert answered(results["track"]).output.window_days == LAST_DAY - case.first + 1
+    assert_is_today(results["track"], results["kpi"], results["comparison"] if case.compared else None)
+
+
+@pytest.mark.asyncio
+async def test_a_window_longer_than_the_period_reads_what_was_held_before_it(tmp_path, own_books):
+    """The bar starts on day 121 and the window has 100 days: B, sold on day 100, and M, quoted once a month, are read from
+    day 51 as when the period starts there."""
+    book = _Book([*TWO_BROKERS.rows, _Row(T.ADJUSTMENT, 0, "10", asset="M", unit_cost="90")], {**TWO_BROKERS.closes, "M": {day: str(90 + day // 7) for day in (2, 30, 58, 86, 114, 142)}})
+    async with _stored(tmp_path, book) as stored:
+        against = {"comparison_asset_id": stored.assets["Yardstick"]}
+        track = (await ask_book(stored, {"track": (PORTFOLIO, against | RATES | {"window_days": 100})}, 121))["track"]
+        today = await ask_book(stored, {"kpi": ("historical_kpi", RATES), "comparison": ("comparison", against)}, 51)
+
+    assert list(track.output.portfolio.points)[0] == _day(121)
+    assert_is_today(track, today["kpi"], today["comparison"])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("perimeter", ["whole", "broker", "slice"])
+async def test_the_portfolio_layer_answers_for_the_whole_a_broker_and_a_slice(tmp_path, own_books, perimeter):
+    """The slice picks C, and B sold since: B's share of the past is in ``sold_weights``, never lost. Beside the weekdays A is
+    quoted on Saturdays and B on Sundays: each counts where it is held, and while it is."""
+    closes = TWO_BROKERS.closes | {"A": A | dict.fromkeys(range(5, LAST_DAY, 7), "101"), "B": B | dict.fromkeys(range(6, LAST_DAY, 7), "51")}
+    async with _stored(tmp_path, _Book(TWO_BROKERS.rows, closes)) as stored:
+        a, b, c, main = (*(stored.assets[name] for name in "ABC"), stored.brokers["main"])
+        scope, slice_ids, brokers, subjects, born = {
+            "whole": ({}, None, None, {a: "A", c: "C"}, 0),
+            "broker": ({"broker_ids": [main]}, None, [main], {a: "A"}, 0),
+            "slice": ({"asset_ids": [b, c]}, [b, c], None, {c: "C"}, 3),
+        }[perimeter]
+        result = answered((await ask_book(stored, {"track": (PORTFOLIO, {})}, 60, **scope))["track"])
+        run = await PortfolioCalculationEngine(stored.db).calculate(user_id=stored.user_id, broker_ids=brokers, date_to=_day(LAST_DAY), target_currency="EUR", include_positions=True)
+
+    output = result.output
+    assert output.window_days == 91
+    for instant, point in output.portfolio.points.items():
+        series = perimeter_returns(run, slice_asset_ids=slice_ids, date_from=instant - timedelta(days=90), date_to=instant)
+        assert point.window_return == pytest.approx(float(series[-1].cumulative), abs=PUBLISHED), instant
+    # A window of 91 days is full 90 days after the first purchase: of A on day 0, of C on day 3.
+    full = [day for day in output.instants if day >= _day(born + 90)]
+    assert (output.portfolio.first_day, list(output.portfolio.points)) == (_day(born), full)
+    assert absences(output.portfolio) == [("no_full_window", _day(60), output.instants[-len(full) - 1])]
+    assert {key: subject.label.split()[0] for key, subject in output.subjects.items()} == {f"asset:{asset_id}": name for asset_id, name in subjects.items()}
+    for day in output.instants:
+        weights = sum(subject.weights[day] for subject in output.subjects.values())
+        assert weights + output.cash_weights[day] + output.sold_weights[day] == pytest.approx(1, abs=3e-6), day
+        assert (output.sold_weights[day] > 0.1) == (day < _day(100)), day
+        assert (output.cash_weights[day] == 0) == (perimeter == "slice"), day
+    # The last window runs from day 60 to day 150
+    observed = [day for day in range(61, LAST_DAY + 1) if day % 7 < 5 or (day % 7 == 6 and day < 100) or (day % 7 == 5 and perimeter != "slice")]
+    assert (result.metadata.n_observations, result.metadata.return_basis, result.metadata.scope) == (len(observed), RiskReturnBasis.TWRR, RiskScopeKind.PORTFOLIO)
+
+
+@pytest.fixture
+def portfolio_reads(monkeypatch: pytest.MonkeyPatch) -> Counter[str]:
+    """How many times the engine replays the book, and how many the history of what was held is loaded."""
+    reads: Counter[str] = Counter()
+    replay, load = DailyStateBuilder.build, risk_scope_module.load_held_history
+
+    def counted_replay(self, *args, **kwargs):
+        reads["replays"] += 1
+        return replay(self, *args, **kwargs)
+
+    async def counted_load(*args, **kwargs):
+        reads["histories"] += 1
+        return await load(*args, **kwargs)
+
+    monkeypatch.setattr(DailyStateBuilder, "build", counted_replay)
+    for name in ("scope", "portfolio_track"):
+        monkeypatch.setattr(importlib.import_module(f"backend.app.services.risk.{name}"), "load_held_history", counted_load, raising=False)
+    return reads
+
+
+NOT_THE_CLOCK = {"metadata": {"computed_at"}}
+
+
+@pytest.mark.asyncio
+async def test_four_layers_share_one_preparation_and_one_engine_run(tmp_path, own_books, price_reads, portfolio_reads):
+    """The page asks for the four together. The prices of the assets held at the end and of the benchmark are read once, from
+    one window before the bar; the three layers of the assets answer as without the fourth, down to the last byte, and load
+    no history; the head is one, also when the portfolio's layer is asked alone."""
+    async with _stored(tmp_path, TWO_BROKERS) as stored:
+        against = {"comparison_asset_id": stored.assets["Yardstick"]}
+        layers = {code: (code, against) for code in LAYERS}
+        shown = [stored.assets[name] for name in ("A", "C", "Yardstick")]
+
+        three = await ask_book(stored, layers, 60)
+        assert (portfolio_reads["histories"], portfolio_reads["replays"]) == (0, 1)
+        assert price_reads == {(asset_id, _day(60 - 91)): 1 for asset_id in shown}
+
+        for reads in (price_reads, portfolio_reads):
+            reads.clear()
+        empty_the_caches()
+        four = await ask_book(stored, layers | {PORTFOLIO: (PORTFOLIO, against | RATES)}, 60)
+        assert (portfolio_reads["histories"], portfolio_reads["replays"]) == (1, 1)
+        assert {read: count for read, count in price_reads.items() if read[0] in shown} == {(asset_id, _day(60 - 91)): 1 for asset_id in shown}
+
+        alone = (await ask_book(stored, {PORTFOLIO: (PORTFOLIO, against | RATES)}, 60))[PORTFOLIO]
+
+    for code in LAYERS:
+        assert answered(four[code]).model_dump_json(exclude=NOT_THE_CLOCK) == three[code].model_dump_json(exclude=NOT_THE_CLOCK)
+    assert answered(four[PORTFOLIO]).model_dump_json(exclude=NOT_THE_CLOCK) == answered(alone).model_dump_json(exclude=NOT_THE_CLOCK)
+    assert len({(output.window_days, output.step_weeks, output.calendar_id, tuple(output.instants)) for output in (result.output for result in four.values())}) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_weekend_benchmark_moves_the_calendar_of_the_assets_and_not_the_portfolio(tmp_path, own_books, portfolio_reads):
+    """The benchmark changes which days the assets are measured on. The portfolio is read once for both."""
+    book = _Book(TWO_BROKERS.rows, {**TWO_BROKERS.closes, "Weekends": {day: str(70 + day % 6) for day in range(-150, LAST_DAY + 1)}})
+    async with _stored(tmp_path, book) as stored:
+        results = await ask_book(stored, {name: (PORTFOLIO, {"comparison_asset_id": stored.assets[name]}) for name in ("Yardstick", "Weekends")}, 60)
+
+    assert portfolio_reads["histories"] == 1
+    plain, weekends = (answered(results[name]) for name in ("Yardstick", "Weekends"))
+    assert plain.output.calendar_id != weekends.output.calendar_id
+    points = [{day: point.model_dump(exclude=set(COMPARED)) for day, point in result.output.portfolio.points.items()} for result in (plain, weekends)]
+    assert points[0] == points[1] and points[0]
+    assert plain.metadata.n_observations == weekends.metadata.n_observations
+    assert all(point.beta is not None for result in (plain, weekends) for point in result.output.portfolio.points.values())
+
+
+@pytest.mark.asyncio
+async def test_an_emptied_portfolio_is_answered_with_its_past(tmp_path, own_books):
+    """Everything sold and withdrawn on day 120, a Tuesday: no subject at the end, and the points of before."""
+    book = _Book([_deposit(0, "5000"), _buy(0, "A", "40", "4000"), _Row(T.SELL, 120, "-40", "4200", "A"), _Row(T.WITHDRAWAL, 120, amount="-5200")], {"A": A})
+    async with _stored(tmp_path, book) as stored:
+        result = answered((await ask_book(stored, {"track": (PORTFOLIO, {"window_days": 91})}, 95))["track"])
+
+    output = result.output
+    before = [day for day in output.instants if day < _day(120)]
+    assert (result.status, output.subjects, list(output.portfolio.points)) == (OK, {}, before)
+    assert absences(output.portfolio) == [("no_value", output.instants[len(before)], _day(LAST_DAY))]
+    for day in output.instants:
+        if day in before:
+            assert output.sold_weights[day] + output.cash_weights[day] == pytest.approx(1, abs=2e-6) and output.sold_weights[day] > 0.5
+        else:
+            assert (output.sold_weights[day], output.cash_weights[day]) == (None, None)
+
+
+@pytest.mark.asyncio
+async def test_a_day_that_lost_everything_refuses_the_period_and_not_the_other_windows(tmp_path, own_books):
+    """On Wednesday 100 a fee of 6 000 EUR takes more than the portfolio is worth, and 8 000 arrive the day after. The KPIs of
+    the period, days 92 to 230, are refused: its series is lost. The layer answers, window by window."""
+    last = 230
+    book = _Book([_deposit(0, "5000"), _buy(0, "A", "40", "4000"), _Row(T.FEE, 100, amount="-6000"), _deposit(101, "8000")], {"A": quoted(1, last=last)})
+    async with _stored(tmp_path, book) as stored:
+        results = await ask_book(stored, {"kpi": ("historical_kpi", RATES), "track": (PORTFOLIO, RATES | {"window_days": 91})}, 92, last)
+        # The 91 days of the last window, asked as a period: the loss is behind them.
+        after = (await ask_book(stored, {"kpi": ("historical_kpi", RATES)}, last - 90, last))["kpi"]
+        asset_id = stored.assets["A"]
+
+    assert (results["kpi"].status, results["kpi"].error.code) == (UNAVAILABLE, RiskErrorCode.UNDEFINED_METRIC), "premise: the period is lost"
+    track = answered(results["track"])
+    output = track.output
+    lost = [day for day in output.instants if _day(100) <= day < _day(190)]
+    assert (track.status, output.instants[:3], lost[0]) == (OK, [_day(92), _day(95), _day(102)], _day(102))
+    assert list(output.portfolio.points) == [day for day in output.instants if day not in lost]
+    assert absences(output.portfolio) == [("total_loss", lost[0], lost[-1])]
+    assert_is_today(track, after, None, last)
+    for day in output.instants:
+        weight, cash = output.subjects[f"asset:{asset_id}"].weights[day], output.cash_weights[day]
+        assert weight > 0.4 and cash > 0.1 and weight + cash == pytest.approx(1, abs=2e-6), day
+
+
+@pytest.mark.asyncio
+async def test_a_held_asset_never_priced_costs_the_portfolio_nothing(tmp_path, own_books):
+    """A loan at its cost has a name and a weight, and is excluded by the layers of the assets alone; a benchmark never priced
+    is excluded by the portfolio's layer too, whose comparison is null."""
+    book = _Book([*TWO_BROKERS.rows, _buy(20, "Loan", "1", "1500", name="loan")], {**TWO_BROKERS.closes, "Never": {}})
+    async with _stored(tmp_path, book) as stored:
+        loan, never = stored.assets["Loan"], stored.assets["Never"]
+        results = await ask_book(stored, {"positions": (LAYERS[0], {}), "track": (PORTFOLIO, {}), "against-never": (PORTFOLIO, {"comparison_asset_id": never})}, 95)
+
+    assert [item.asset_id for item in answered(results["positions"]).metadata.excluded_assets] == [loan]
+    track, against = answered(results["track"]), answered(results["against-never"])
+    assert (track.status, track.metadata.excluded_assets, [item.asset_id for item in against.metadata.excluded_assets]) == (OK, [], [never])
+    subject = track.output.subjects[f"asset:{loan}"]
+    assert (subject.label.split()[0], list(subject.weights), subject.unvalued) == ("Loan", track.output.instants, [])
+    assert all(0.05 < weight < 0.2 for weight in subject.weights.values())
+    assert list(against.output.portfolio.points) == track.output.instants
+    assert {getattr(point, name) for point in against.output.portfolio.points.values() for name in COMPARED} == {None}
+
+
+@pytest.mark.asyncio
+async def test_the_value_in_transit_is_said_by_the_layer_that_counts_it(tmp_path, own_books):
+    """10 of A leave «main» on day 148 and are still on their way at the end: they weigh with the cash."""
+    transfer = [_Row(T.TRANSFER, 148, "-10", asset="A", name="leaves", unit_cost="100"), _Row(T.TRANSFER, 155, "10", asset="A", broker="other", pair="leaves", unit_cost="100")]
+    async with _stored(tmp_path, _Book([*TWO_BROKERS.rows, *transfer], TWO_BROKERS.closes)) as stored:
+        results = await ask_book(stored, {"positions": (LAYERS[0], {}), "track": (PORTFOLIO, {})}, 95)
+
+    codes = {instance: [warning.code for warning in answered(result).warnings] for instance, result in results.items()}
+    assert codes == {"positions": [], "track": ["zero_risk_residual_includes_in_transit"]}
+
+
+@pytest.mark.asyncio
+async def test_a_scope_that_is_not_a_portfolio_has_no_layer_of_its_own(private_db):
+    asset_id = await store_asset(private_db, "Asset", LONG_AGO)
+
+    results = await ask(private_db, [asset_id], {"positions": (LAYERS[0], {}), "track": (PORTFOLIO, {})})
+
+    assert answered(results["positions"]).status == OK
+    assert (results["track"].status, results["track"].error.code) == (UNAVAILABLE, RiskErrorCode.INCOMPATIBLE_SCOPE)

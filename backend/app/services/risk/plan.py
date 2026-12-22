@@ -14,8 +14,9 @@ from backend.app.services.risk.base import (
     RiskSeriesInputs,
 )
 
-# The layers of the trajectory
-TRAJECTORY_ANALYTICS = frozenset({"trajectory_positions", "trajectory_ratios", "trajectory_benchmark"})
+PORTFOLIO_TRACK = "trajectory_portfolio"
+# The layers of the trajectory: none reads the portfolio's history of the period (the portfolio's own reads a longer one)
+TRAJECTORY_ANALYTICS = frozenset({"trajectory_positions", "trajectory_ratios", "trajectory_benchmark", PORTFOLIO_TRACK})
 
 
 @dataclass(frozen=True, slots=True)

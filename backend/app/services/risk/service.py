@@ -148,7 +148,7 @@ class RiskService:
                 geography_groups=(geography_group_members() if any(is_geography_hypothetical_plan(plan) for plan in plans.values()) else {}),
             )
 
-        trajectories = TrajectoryContexts(self.db, request=request, scope_inputs=scope_inputs, context=context, market_holidays=market_holidays)
+        trajectories = TrajectoryContexts(self.db, user_id=user_id, request=request, scope_inputs=scope_inputs, context=context, market_holidays=market_holidays)
         for index, plan in plans.items():
             if index in results:
                 continue

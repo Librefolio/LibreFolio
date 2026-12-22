@@ -53,7 +53,7 @@ FLOOR_ANALYTICS = [
     RiskContributionAnalytic,
 ]
 # The layers of the trajectory were born after them; looked up by code, so that one missing fails its own case.
-TRAJECTORY_LAYERS = ["trajectory_benchmark", "trajectory_positions", "trajectory_ratios"]
+TRAJECTORY_LAYERS = ["trajectory_benchmark", "trajectory_portfolio", "trajectory_positions", "trajectory_ratios"]
 
 # Who reads which threshold, and must read it from the shared module.
 CONSUMERS = {
@@ -70,6 +70,8 @@ CONSUMERS = {
     "backend/app/services/risk/eligibility.py": {"RISK_MIN_OBSERVATIONS", "STALE_PRICE_THRESHOLD_DAYS"},
     # The trajectory asks the floor of each asset's own sessions, window by window.
     "backend/app/services/risk/trajectory.py": {"RISK_MIN_OBSERVATIONS"},
+    # ...and of the portfolio's own series.
+    "backend/app/services/risk/portfolio_track.py": {"RISK_MIN_OBSERVATIONS"},
     "backend/app/services/risk/service.py": {"RISK_MIN_OBSERVATIONS", "STALE_PRICE_THRESHOLD_DAYS"},
     # A risk result's data quality states the threshold in its stale warnings and the banner's FX issue.
     "backend/app/services/risk/data_quality.py": {"STALE_PRICE_THRESHOLD_DAYS"},
