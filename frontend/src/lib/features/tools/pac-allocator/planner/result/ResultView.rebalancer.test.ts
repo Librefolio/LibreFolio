@@ -89,7 +89,15 @@ const METRICS = {
     total_ms: 920,
 };
 
-function mounted(fixture: {request: unknown; result: unknown}): void {
+/** What a case sets apart from a finished run: the view's own props, and the run's (`batch` is `null` after a pause). */
+interface View {
+    props?: Record<string, unknown>;
+    batch?: {server_processing_ms: number} | null;
+    /** The plan of another draft than the one on screen. */
+    stale?: boolean;
+}
+
+function mounted(fixture: {request: unknown; result: unknown}, {props = {}, batch = {server_processing_ms: 925}, stale = false}: View = {}) {
     // Each case sees its own charts only.
     charts.length = 0;
     const draft = new PlannerDraft('EUR', 'invest_only', REBALANCER_PLANNER_PROFILE);
@@ -100,17 +108,27 @@ function mounted(fixture: {request: unknown; result: unknown}): void {
             resolved: contract.input.parse(fixture.request),
             ids: {routes: new Map(), funding: new Map(), capabilities: new Map(), provenance: new Map()},
             revision: 1,
-            fingerprint: draft.fingerprint,
+            fingerprint: stale ? `${draft.fingerprint}-before` : draft.fingerprint,
             counts: {assets: 0, operativeBrokers: 0, buyRoutes: 0, fxPairs: 0},
         },
         result: contract.output.parse(fixture.result),
         metrics: METRICS,
-        batch: {server_processing_ms: 925},
+        batch,
         executionId: null,
     } as unknown as RunOutcome;
     const handlers = {ongoto: vi.fn(), onedit: vi.fn(), oncalculate: vi.fn(), onretry: vi.fn(), ondiscard: vi.fn()};
-    render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: ResultView, childProps: {outcome, draft, apiVersion: '2.1.0', busy: false, ...handlers}}});
+    const childProps = {outcome, draft, apiVersion: '2.1.0', busy: false, ...handlers};
+    const view = render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: ResultView, childProps: {...childProps, ...props}}});
     flushSync();
+    return {
+        handlers,
+        /** The same plan, with other props: what the run publishes next. */
+        async show(next: Record<string, unknown>): Promise<void> {
+            await view.rerender({childProps: {...childProps, ...next}});
+            flushSync();
+            await tick();
+        },
+    };
 }
 
 describe('a ready Rebalancer result renders', () => {
@@ -287,5 +305,31 @@ describe('the Rebalancer exposures', () => {
         const offMap = geography.querySelector('[data-testid="rebalancer-planner-exposures-off-map"]');
         expect(offMap?.textContent ?? '').not.toContain('Cash');
         expect(exposures.querySelectorAll('[data-testid="rebalancer-planner-exposures-row"]')).toHaveLength(browser.result.primary_solution.exposure_rows.length);
+    });
+});
+
+/**
+ * The pause of a search (lot PN-P3 of release 1.5) under the Rebalancer's profile, on the consultant's case Y, stopped at
+ * the time limit here (the file untouched). The cases both Tools share are in `ResultView.pac.test.ts`.
+ */
+describe('a Rebalancer plan whose search is paused', () => {
+    const open = {request: yTopUp.request, result: {...yTopUp.result, stop_reason: 'time_limit'}};
+    const PAUSE = {answerWithinMs: 5 * 60_000};
+
+    it('has its own strip, then its own line, on the same plan; the focus goes to its title', async () => {
+        const {show} = mounted(open, {props: {pause: PAUSE}, batch: null});
+        const root = screen.getByTestId('rebalancer-planner-result');
+        expect([root.dataset.paused, root.dataset.round]).toEqual(['true', '1']);
+        expect(screen.getByTestId('rebalancer-planner-pause')).toBeTruthy();
+        const table = screen.getByTestId('rebalancer-planner-allocation-table');
+        screen.getByTestId('rebalancer-planner-pause-accept').focus();
+
+        await show({pause: null, closed: {reason: 'yielded', answerWithinMs: PAUSE.answerWithinMs}});
+        expect(screen.queryByTestId('rebalancer-planner-pause')).toBeNull();
+        expect(screen.getByTestId('rebalancer-planner-pause-closed').dataset.reason).toBe('yielded');
+        // The plan was not drawn again under the reader.
+        expect(screen.getByTestId('rebalancer-planner-allocation-table')).toBe(table);
+        await vi.waitFor(() => expect(document.activeElement?.id).toBe('rebalancer-planner-result-title'));
+        expect(document.querySelector('[data-testid^="pac-planner-"]')).toBeNull();
     });
 });

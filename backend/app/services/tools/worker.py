@@ -20,7 +20,7 @@ from backend.app.schemas.tools import ToolError, ToolErrorCode, ToolItemMetrics
 from backend.app.services.plugin_settings.contract import BoundSettings
 from backend.app.services.tools.base import ToolExecutionContext, ToolExecutionError
 from backend.app.services.tools.registry import ToolDefinition, ToolPluginRegistry
-from backend.app.services.tools.wire import decode_json, encode_json, encode_log_frame, encode_progress_frame, plain_json_object, validation_error
+from backend.app.services.tools.wire import CONTINUE_COMMAND_BYTES, decode_continue, decode_json, encode_json, encode_log_frame, encode_progress_frame, plain_json_object, validation_error
 from backend.app.utils.runtime.errors import code_site, is_reported
 from backend.app.utils.runtime.secret_masking import secrets_in_flight
 
@@ -44,6 +44,18 @@ class PipeCancellation:
         except (EOFError, OSError):
             self.stopped = True
         return not self.stopped
+
+    def await_continue(self) -> tuple[float, float] | None:
+        """A paused child waits here for its parent, who holds the clock of the pause (lot PN-P2 of release 1.5): the next
+        round's soft and hard deadlines, or None for a stop, which is also what a vanished parent means."""
+        if self.stopped:
+            return None
+        try:
+            deadlines = decode_continue(self.connection.recv_bytes(CONTINUE_COMMAND_BYTES))
+        except (EOFError, OSError):
+            deadlines = None
+        self.stopped = deadlines is None
+        return deadlines
 
     def is_set(self) -> bool:
         if not self.stopped:
@@ -127,6 +139,18 @@ class PipeProgressReporter:
                 return
             self._sent += 1
             self._write(payload)
+
+    def send_round(self, payload: bytes) -> None:
+        """A round's result frame (lot PN-P2 of release 1.5), whole between the other lines. Unlike them it must arrive: a
+        broken pipe raises ``OSError``."""
+        with self._lock:
+            self._connection.send_bytes(payload)
+
+    def open_round(self) -> None:
+        """A new round: its caps start again, or a long pause-and-go would fall silent."""
+        with self._lock:
+            self._sent = 0
+            self._log_sent = 0
 
     def close_progress(self) -> None:
         """Compute returned: no more progress frames. Log lines still go until ``close``, so that a failure the worker
@@ -212,6 +236,8 @@ class ToolWorkerJob:
     settings: BoundSettings | None = None
     #: The parent's logging level (lot LOGS of project 67): the child sends the lines at or above it.
     log_level: int = logging.WARNING
+    #: Lot PN-P2 of release 1.5: the operation is resumable and somebody can answer, so the job may pause between rounds.
+    pausable: bool = False
 
 
 def _elapsed_ms(started_ns: int) -> int:
@@ -251,6 +277,75 @@ def _failure_frame(job: ToolWorkerJob, error: ToolError, metrics: dict[str, int 
         "error": error.model_dump(mode="json"),
         "metrics": ToolItemMetrics.model_validate(metrics).model_dump(mode="json"),
     }
+
+
+def _dumped_output(job: ToolWorkerJob, definition: ToolDefinition, result: BaseModel, metrics: dict[str, int | None]) -> tuple[object, bytes]:
+    started = time.monotonic_ns()
+    try:
+        output = definition.output_adapter.dump_python(result, mode="json", by_alias=True, warnings="error")
+        return output, encode_json(output, max_depth=job.max_json_depth, max_bytes=job.max_result_bytes, limit_code="output_limit_exceeded")
+    finally:
+        metrics["serialization_ms"] = _elapsed_ms(started)
+
+
+def _validate_output(definition: ToolDefinition, payload: bytes, metrics: dict[str, int | None]) -> None:
+    started = time.monotonic_ns()
+    try:
+        definition.output_adapter.validate_json(payload, strict=True)
+    finally:
+        metrics["output_validation_ms"] = _elapsed_ms(started)
+
+
+def _success_frame(job: ToolWorkerJob, kind: str, output: object, metrics: dict[str, int | None]) -> dict[str, object]:
+    return {
+        "kind": kind,
+        "execution_id": job.execution_id,
+        "status": "success",
+        "result": output,
+        "metrics": ToolItemMetrics.model_validate(metrics).model_dump(mode="json"),
+    }
+
+
+def _encoded_frame(job: ToolWorkerJob, frame: dict[str, object]) -> bytes:
+    return encode_json(frame, max_depth=job.max_json_depth + 4, max_bytes=job.max_result_bytes + 65_536, limit_code="output_limit_exceeded")
+
+
+class PipeRounds:
+    """The child's side of a pause (lot PN-P2 of release 1.5): a round's result goes to the parent checked as a final one
+    is, then the child waits on the command pipe. ``waited_ns`` is the time spent waiting, which is not computing."""
+
+    def __init__(self, job: ToolWorkerJob, definition: ToolDefinition, channel: PipeProgressReporter, cancellation: PipeCancellation) -> None:
+        self._job = job
+        self._definition = definition
+        self._channel = channel
+        self._cancellation = cancellation
+        self._started_ns = time.monotonic_ns()
+        self.waited_ns = 0
+
+    def compute_ms(self) -> int:
+        return (time.monotonic_ns() - self._started_ns - self.waited_ns) // 1_000_000
+
+    def deliver(self, result: BaseModel) -> tuple[float, float]:
+        metrics: dict[str, int | None] = {"compute_ms": self.compute_ms()}
+        try:
+            output, payload = _dumped_output(self._job, self._definition, result, metrics)
+            _validate_output(self._definition, payload, metrics)
+        except ToolExecutionError:
+            raise
+        except Exception as exc:  # an isolation boundary: a round the contract refuses is the plugin's, logged by class and site
+            _log_plugin_failure(self._job, "round", exc)
+            raise ToolExecutionError("invalid_output") from exc
+        paused_ns = time.monotonic_ns()
+        try:
+            self._channel.send_round(_encoded_frame(self._job, _success_frame(self._job, "round", output, metrics)))
+        except OSError as exc:  # the parent is gone: nobody will answer
+            raise ToolExecutionError("execution_limit", retryable=True) from exc
+        deadlines = self._cancellation.await_continue()
+        self.waited_ns += time.monotonic_ns() - paused_ns
+        if deadlines is None:
+            raise ToolExecutionError("execution_limit", retryable=True)
+        self._channel.open_round()
+        return deadlines
 
 
 def _error_code_for_phase(phase: str) -> ToolErrorCode:
@@ -297,39 +392,26 @@ def _execute_job(job: ToolWorkerJob, cancellation: CancellationSignal, registry_
         context.checkpoint()
         phase = "compute"
         started = time.monotonic_ns()
+        rounds = PipeRounds(job, definition, progress, cancellation) if job.pausable and progress is not None and isinstance(cancellation, PipeCancellation) else None
+        context.rounds = rounds
         try:
             result = plugin.compute(definition.descriptor.tool_code, parameters, context)
         finally:
-            metrics["compute_ms"] = _elapsed_ms(started)
+            metrics["compute_ms"] = _elapsed_ms(started) if rounds is None else rounds.compute_ms()
             if progress is not None:
                 progress.close_progress()
         context.checkpoint()
         if not isinstance(result, BaseModel):
             raise ToolExecutionError("invalid_output")
         phase = "serialization"
-        started = time.monotonic_ns()
-        try:
-            output = definition.output_adapter.dump_python(result, mode="json", by_alias=True, warnings="error")
-            payload = encode_json(output, max_depth=job.max_json_depth, max_bytes=job.max_result_bytes, limit_code="output_limit_exceeded")
-        finally:
-            metrics["serialization_ms"] = _elapsed_ms(started)
+        output, payload = _dumped_output(job, definition, result, metrics)
         phase = "output"
-        started = time.monotonic_ns()
-        try:
-            definition.output_adapter.validate_json(payload, strict=True)
-        finally:
-            metrics["output_validation_ms"] = _elapsed_ms(started)
-        if time.monotonic() >= job.hard_deadline:
+        _validate_output(definition, payload, metrics)
+        if time.monotonic() >= context.hard_deadline:
             raise ToolExecutionError("execution_timeout", retryable=True)
         if cancellation.is_set():
             raise ToolExecutionError("execution_limit", retryable=True)
-        return {
-            "kind": "result",
-            "execution_id": job.execution_id,
-            "status": "success",
-            "result": output,
-            "metrics": ToolItemMetrics.model_validate(metrics).model_dump(mode="json"),
-        }
+        return _success_frame(job, "result", output, metrics)
     except ValidationError as exc:
         if phase != "input":
             # Past the input, a refused model is the plugin's: its cause is kept, the refused values are not.
@@ -387,7 +469,7 @@ def execute_tool_job(
                     progress.close()
             else:
                 frame = _failure_frame(job, ToolError(code="execution_limit", retryable=True), {})
-        response.send_bytes(encode_json(frame, max_depth=job.max_json_depth + 4, max_bytes=job.max_result_bytes + 65_536, limit_code="output_limit_exceeded"))
+        response.send_bytes(_encoded_frame(job, frame))
     finally:
         response.close()
         if isinstance(cancellation, PipeCancellation):

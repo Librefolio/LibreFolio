@@ -51,13 +51,15 @@ Entre los planes con la misma puntuación, el cálculo prefiere el menor número
 
 ## ✅ Revisión, copias y la espera
 
-El paso **Revisión**, la forma en que se marcan y se releen los valores copiados y el panel **Cálculo en curso** funcionan como en el PAC: consulta [Revisión](../pac-allocator/strategy.md#review), [Valores copiados o escritos](../pac-allocator/index.md#copied-or-typed-values) y [Mientras calcula](../pac-allocator/strategy.md#while-it-calculates) en el asignador PAC. Antes de un cálculo, las posiciones que copiaste y no modificaste se releen desde LibreFolio, igual que los precios, los tipos de cambio y los saldos; una posición copiada que LibreFolio ya no tiene se lee como cerrada, a cero. Una cantidad que hayas modificado se mantiene tal como la escribiste.
+El paso **Revisión**, la forma en que se marcan y se releen los valores copiados y el panel **Cálculo en curso** funcionan como en el PAC: consulta [Revisión](../pac-allocator/strategy.md#review), [Valores copiados o escritos](../pac-allocator/index.md#copied-or-typed-values) y [Mientras calcula](../pac-allocator/strategy.md#while-it-calculates) en el asignador PAC. Lo mismo vale para la opción de [seguir buscando](../pac-allocator/strategy.md#keep-searching) cuando no se ha demostrado que un plan sea el mejor.
+
+Antes de un cálculo, las posiciones que copiaste y no modificaste se releen desde LibreFolio, igual que los precios, los tipos de cambio y los saldos; una posición copiada que LibreFolio ya no tiene se lee como cerrada, a cero. Una cantidad que hayas modificado se mantiene tal como la escribiste.
 
 ## 🧮 Qué hace el motor de cálculo
 
 El motor es el del asignador PAC, con tus posiciones dentro. Sus tres propiedades también se cumplen aquí: compra según los incrementos de cada bróker, sus cifras publicadas proceden de aritmética exacta y nunca presenta un plan no demostrado como óptimo.
 
-Cada cálculo ejecuta **tres búsquedas**, cada una con su propio punto de partida aleatorio. Un plan se marca como **Óptimo demostrado** solo cuando al menos dos de ellas cerraron su búsqueda en el mismo mejor valor; de lo contrario, el mejor plan encontrado se publica como **Óptimo local**. Del mismo modo, **Inviabilidad demostrada** requiere dos búsquedas que hayan llegado a ese veredicto. Cada búsqueda tiene un límite de tiempo, hoy 30 segundos. En un servidor con menos de tres procesadores utilizables, las búsquedas se ejecutan por turnos, por lo que la espera puede ser mayor.
+Cada cálculo ejecuta **tres búsquedas**, cada una con su propio punto de partida aleatorio. Un plan se marca como **Óptimo demostrado** solo cuando al menos dos de ellas cerraron su búsqueda en el mismo mejor valor; de lo contrario, el mejor plan encontrado se publica como **Óptimo local**. Del mismo modo, **Inviabilidad demostrada** requiere dos búsquedas que hayan llegado a ese veredicto. Cada búsqueda tiene un límite de tiempo, hoy 30 segundos, de nuevo completo en cada ronda más. En un servidor con menos de tres procesadores utilizables, las búsquedas se ejecutan por turnos, por lo que la espera puede ser mayor.
 
 ---
 

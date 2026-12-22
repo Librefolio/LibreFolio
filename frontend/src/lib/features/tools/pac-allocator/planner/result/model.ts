@@ -96,6 +96,23 @@ export function isReady(result: PlannerResult): result is PlannerReadyResult {
     return result.availability === 'ready';
 }
 
+/** The backend's margin of a plan not proven, as text: how far the best possible plan can be, at most. `null` when none was published. */
+export function planMargin(result: PlannerReadyResult, digits?: CurrencyDigits): string | null {
+    if (result.outcome === 'no_incumbent') return null;
+    const published = (result.proof as {margin?: {amount: string; currency: string} | null}).margin;
+    return published ? formatPlannerMoneyPlain(published.amount, published.currency, {digits}) : null;
+}
+
+/** How long a pause waits for an answer, in whole minutes. */
+export function pauseMinutes(answerWithinMs: number): number {
+    return Math.max(1, Math.round(answerWithinMs / 60_000));
+}
+
+/** A setting the solver reports on its stages, as it wrote it; `null` when no stage has it. */
+export function solverSetting(result: PlannerReadyResult, name: string): string | null {
+    return result.solver_evidence.stages.flatMap((stage) => stage.settings).find((entry) => entry.name === name)?.value ?? null;
+}
+
 /**
  * Four fields, four badges: availability, outcome, proof, stop reason (C1). "Completed" never means optimal. `text` is the
  * Tool's (F4a of project 67, step 7): the Rebalancer's proof names its objective, not the Strategy's order.
@@ -159,8 +176,8 @@ export function resultBadges(result: PlannerReadyResult, digits?: CurrencyDigits
             break;
         case 'not_proven': {
             // Lot MG: «local optimum», with the margin the backend published when two runs bound it; personal money.
-            const published = result.outcome === 'no_incumbent' ? null : ((result.proof as {margin?: {amount: string; currency: string} | null}).margin ?? null);
-            const margin = published ? {margin: formatPlannerMoneyPlain(published.amount, published.currency, {digits})} : undefined;
+            const published = planMargin(result, digits);
+            const margin = published === null ? undefined : {margin: published};
             badges.push({
                 id: 'proof',
                 // A result with no plan is not a «local optimum»: it keeps the plain «optimality not proven».

@@ -17,13 +17,14 @@ import {
     type ToolComputeResponse,
     type ToolDiagnosticsResponse,
     type ToolInput,
+    type ToolItemMetrics,
     type ToolOutput,
     type ToolVersion,
     type ToolWireResult,
     type VerifiedToolCatalog,
 } from './contracts';
 
-import {postComputeStream, type ToolProgress} from './computeStream';
+import {postComputeStream, type ToolClosedLine, type ToolProgress, type ToolRoundLine} from './computeStream';
 
 export {ToolClientError} from './contracts';
 export type {ToolProgress} from './computeStream';
@@ -36,6 +37,22 @@ export interface ToolCatalogReadOptions extends ToolReadOptions {
     reload?: boolean;
 }
 
+/** Why a calculation that could pause searches no more, as the server says it. */
+export type ToolClosedReason = ToolClosedLine['reason'];
+
+/** The answer to a paused calculation: search for another round, or keep the result shown. */
+export type ToolRoundAnswer = 'continue' | 'enough';
+
+/** A round of a calculation that waits for an answer (lot PN-P3 of release 1.5): its result, checked and decoded like a final one. */
+export interface ToolRound<C extends ToolCode, V extends ToolVersion<C>> {
+    readonly executionId: string;
+    readonly metrics: ToolItemMetrics;
+    readonly result: ToolOutput<C, V>;
+    readonly answerWithinMs: number;
+    /** Sends the answer. `false`: the calculation is not paused any more, and nothing changed. Any other failure rejects. */
+    readonly answer: (answer: ToolRoundAnswer) => Promise<boolean>;
+}
+
 export interface ToolRunOptions<C extends ToolCode, V extends ToolVersion<C>> {
     descriptor: CompatibleToolDescriptor<C, V>;
     correlationId: ToolComputeRequest['items'][number]['correlation_id'];
@@ -46,6 +63,13 @@ export interface ToolRunOptions<C extends ToolCode, V extends ToolVersion<C>> {
      * progress message of this item arrives here before the result; the result is the same as without it.
      */
     onProgress?: (event: ToolProgress) => void;
+    /**
+     * Lets the calculation pause between two rounds, on the streaming route: each paused round arrives here, and
+     * `runTool` ends with the last result once the calculation searches no more. An operation that cannot pause never calls it.
+     */
+    onRound?: (round: ToolRound<C, V>) => void;
+    /** The server closed the search, before the result: never called for a search that ended by itself. */
+    onClosed?: (reason: ToolClosedReason) => void;
 }
 
 type ResultContext<C extends ToolCode, V extends ToolVersion<C>> = {
@@ -273,6 +297,10 @@ function snapshotRequest(request: unknown): {body: string; value: unknown} {
     throw new ToolClientError('validation', 'invalid_request');
 }
 
+function describesItem(result: ToolWireResult | ToolRoundLine['result'], item: ExpectedBatch['items'][number] | undefined): boolean {
+    return item !== undefined && result.correlation_id === item.correlation_id && result.tool_code === item.tool_code && result.contract_version === item.contract_version && result.implementation_version === item.implementation_version && result.schema_fingerprint === item.schema_fingerprint;
+}
+
 function validateBatchResponse(raw: unknown, expected: ExpectedBatch): ToolComputeResponse {
     const batch = parseToolCodec(toolTransportSchemas.computeResponse, raw, 'protocol', 'invalid_response');
     if (batch.request_id !== expected.request_id) {
@@ -283,8 +311,7 @@ function validateBatchResponse(raw: unknown, expected: ExpectedBatch): ToolCompu
     }
     const executions = new Set<string>();
     for (const [index, result] of batch.results.entries()) {
-        const item = expected.items[index];
-        if (!item || result.correlation_id !== item.correlation_id || result.tool_code !== item.tool_code || result.contract_version !== item.contract_version || result.implementation_version !== item.implementation_version || result.schema_fingerprint !== item.schema_fingerprint) {
+        if (!describesItem(result, expected.items[index])) {
             throw new ToolClientError('protocol', 'response_identity_mismatch');
         }
         if (result.execution_id !== null) {
@@ -304,9 +331,23 @@ function validateBatchResponse(raw: unknown, expected: ExpectedBatch): ToolCompu
     return batch;
 }
 
+/** An answer is a plain request: it is short, or it is lost. */
+const ROUND_ANSWER_TIMEOUT_MS = 15_000;
+
+async function answerRound(executionId: string, answer: ToolRoundAnswer, accountGeneration: number, signal: AbortSignal): Promise<boolean> {
+    try {
+        await axiosInstance.post<unknown>(`/api/v1/tools/rounds/${encodeURIComponent(executionId)}`, {answer}, {signal, timeout: ROUND_ANSWER_TIMEOUT_MS});
+    } catch (error) {
+        if (isAxiosError<unknown>(error) && error.response?.status === 409) return false;
+        throw safeToolTransportError(error, accountGeneration);
+    }
+    assertResponseCurrent(accountGeneration, signal);
+    return true;
+}
+
 /** A stopped wait is not a server cancellation acknowledgement. No retries or toasts are performed here. */
 export async function runTool<const C extends ToolCode, const V extends ToolVersion<C>>(code: C, version: V, options: ToolRunOptions<NoInfer<C>, NoInfer<V>>): Promise<ToolItemResult<C, V>> {
-    const {descriptor, correlationId, parameters, signal, onProgress} = options;
+    const {descriptor, correlationId, parameters, signal, onProgress, onRound, onClosed} = options;
     if (signal?.aborted) throw new ToolClientError('aborted', 'waiting_stopped');
     const context = prepareToolRun(code, version, descriptor);
     const request = {
@@ -346,12 +387,32 @@ export async function runTool<const C extends ToolCode, const V extends ToolVers
             context.accountGeneration,
             async (requestSignal) => {
                 let raw: unknown;
-                if (onProgress) {
+                if (onProgress || onRound) {
                     raw = await postComputeStream(snapshot.body, {
                         signal: requestSignal,
                         timeoutMs: clientTimeoutMs,
                         onProgress: (event) => {
-                            if (event.correlation_id === correlationId && !requestSignal.aborted) onProgress(event);
+                            if (event.correlation_id === correlationId && !requestSignal.aborted) onProgress?.(event);
+                        },
+                        onRound: onRound
+                            ? ({result: item, answer_within_ms}, resume) => {
+                                  assertResponseCurrent(context.accountGeneration, requestSignal);
+                                  if (!describesItem(item, expected.items[0])) throw new ToolClientError('protocol', 'response_identity_mismatch');
+                                  onRound({
+                                      executionId: item.execution_id,
+                                      metrics: item.metrics,
+                                      result: context.decodeOutput(item.result),
+                                      answerWithinMs: answer_within_ms,
+                                      answer: async (answer) => {
+                                          const accepted = await answerRound(item.execution_id, answer, context.accountGeneration, requestSignal);
+                                          if (accepted && answer === 'continue') resume();
+                                          return accepted;
+                                      },
+                                  });
+                              }
+                            : undefined,
+                        onClosed: (closed) => {
+                            if (closed.correlation_id === correlationId && !requestSignal.aborted) onClosed?.(closed.reason);
                         },
                     });
                 } else {

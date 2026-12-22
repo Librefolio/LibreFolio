@@ -39,7 +39,7 @@ Lorsque certaines entrées du catalogue ou interfaces sont indisponibles, le hub
 - **Un outil ne modifie jamais votre portefeuille.** Il n'enregistre aucune transaction, ne
   passe aucun ordre et ne sauvegarde rien dans votre portefeuille : c'est à vous d'agir sur
   son résultat.
-- **Serveur occupé ou délai dépassé ?** Vous n'obtenez aucun résultat, et cela ne dit rien sur
+- **Serveur occupé, ou trop lent à répondre ?** Vous n'obtenez aucun résultat, et cela ne dit rien sur
   vos chiffres : attendez un instant, puis réessayez.
 - **Un outil est manquant ou ne peut pas être ouvert ?** Consultez **Paramètres → À propos →
   Diagnostics du plugin** : son panneau **Outils** indique, outil par outil, s'il est

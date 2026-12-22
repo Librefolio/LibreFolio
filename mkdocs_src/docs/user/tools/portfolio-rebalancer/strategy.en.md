@@ -79,10 +79,15 @@ The **Review** step, the way copied values are marked and read again, and the
 **Calculation in progress** panel work as in the PAC: see
 [Review](../pac-allocator/strategy.md#review),
 [Copied or typed values](../pac-allocator/index.md#copied-or-typed-values), and
-[While it calculates](../pac-allocator/strategy.md#while-it-calculates) in the PAC allocator. Before a calculation, the
-positions you copied and did not change are read again from LibreFolio, like
-prices, rates, and balances; a copied position that LibreFolio no longer has
-is read as closed, at zero. A quantity you changed stays as you typed it.
+[While it calculates](../pac-allocator/strategy.md#while-it-calculates) in the PAC allocator.
+So does the choice to
+[keep searching](../pac-allocator/strategy.md#keep-searching) when a plan is not
+proven the best.
+
+Before a calculation, the positions you copied and did not change are read again
+from LibreFolio, like prices, rates, and balances; a copied position that
+LibreFolio no longer has is read as closed, at zero. A quantity you changed
+stays as you typed it.
 
 ## 🧮 What the calculation engine does
 
@@ -96,8 +101,9 @@ point. A plan is marked **Proven optimal** only when at least two of them
 closed their search on the same best value; otherwise the best plan found is
 published as **Local optimum**. In the same way, **Infeasibility proven** needs
 two searches that reached that verdict. Each search has a time limit, 30
-seconds today. On a server with fewer than three usable processors the
-searches run in turns, so the wait can be longer.
+seconds today, and the whole of it again in every further round. On a server
+with fewer than three usable processors the searches run in turns, so the wait
+can be longer.
 
 ---
 

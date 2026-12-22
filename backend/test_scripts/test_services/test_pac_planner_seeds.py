@@ -29,7 +29,7 @@ from backend.app.config.planner import planner_fixed_seeds  # the real reader: t
 from backend.app.services.pac_allocator import planner, seed_runs
 from backend.app.services.pac_allocator.proof import PROOF_NOT_CONFIRMED_REASON, SeededRunVote, merge_seeded_runs, seeded_margin, seeded_runs_agree
 from backend.app.services.tool_plugins.pac_allocator import plugin as pac_plugin
-from backend.app.services.tools.base import ToolExecutionContext
+from backend.app.services.tools.base import ToolEngineWindow, ToolExecutionContext, ToolExecutionError
 from backend.test_scripts.test_services import _reb_small_cases as cases
 
 # ---------------------------------------------------------------------------- the runs
@@ -1489,3 +1489,91 @@ def test_both_tools_pass_the_question_on(monkeypatch, tool: str) -> None:
     else:
         planner.plan_rebalancing(REBALANCER_TOOL_INPUT_ADAPTER.validate_python(requests.t4()), between_rounds=_never_asked)
     assert seen["between_rounds"] is _never_asked
+
+
+# ---------------------------------------------------------------------------- PN-P2 of release 1.5: the plugin between two rounds
+
+
+class _RoundsContext(ToolExecutionContext):
+    """The job's context, with the engine windows it gave on record."""
+
+    __slots__ = ("windows",)
+
+    def claim_engine_window(self, *, post_engine_reserve_ms: int) -> ToolEngineWindow:
+        window = super().claim_engine_window(post_engine_reserve_ms=post_engine_reserve_ms)
+        self.windows.append(window.deadline)
+        return window
+
+
+class _Answerer:
+    """Who answers the rounds: it keeps what it was shown, and gives each next round ``seconds`` until its soft deadline; with
+    none left, the platform's «the calculation ends here»."""
+
+    def __init__(self, *seconds: float) -> None:
+        self.seconds = list(seconds)
+        self.shown: list[object] = []
+
+    def deliver(self, result):
+        self.shown.append(result)
+        if not self.seconds:
+            raise ToolExecutionError("execution_limit", retryable=True)
+        soft = time.monotonic() + self.seconds.pop(0)
+        return soft, soft + 10
+
+
+def _plan_with_rounds(monkeypatch, tool_code: str, rounds: _Answerer | None, engine):
+    """The Tool's own ``compute`` of a plan, with ``engine`` in place of both Tools' planner."""
+    from backend.app.schemas.pac_allocator.preview import REBALANCER_TOOL_INPUT_ADAPTER  # noqa: PLC0415
+    from backend.app.schemas.pac_allocator.request import PacPlannerRequest  # noqa: PLC0415
+    from backend.test_scripts.test_services import _reb_small_requests as requests  # noqa: PLC0415
+    from backend.test_scripts.test_services._pac_synthetic_requests import V, make  # noqa: PLC0415
+
+    monkeypatch.setattr(pac_plugin, "plan_pac_allocation", engine)
+    monkeypatch.setattr(pac_plugin, "plan_rebalancing", engine)
+    parameters = PacPlannerRequest.model_validate(make(**V["2x2"])) if tool_code == "pac_allocator" else REBALANCER_TOOL_INPUT_ADAPTER.validate_python(requests.t4())
+    now = time.monotonic()
+    context = _RoundsContext(execution_id="rounds", soft_deadline=now + 600, hard_deadline=now + 700, cancelled=lambda: False, engine_timeout_ms=65_000, rounds=rounds)
+    context.windows = []
+    return pac_plugin.PacAllocatorTool().compute(tool_code, parameters, context), context
+
+
+@pytest.mark.parametrize("tool_code", ["pac_allocator", "portfolio_rebalancer"])
+def test_the_plugin_asks_between_rounds_only_where_somebody_answers(monkeypatch, tool_code: str) -> None:
+    """Without an answerer the engine gets none, and searches as today; with one, each round goes to the platform and comes
+    back with a window claimed then, on the round's own deadlines."""
+    seen: list[dict] = []
+
+    def engine(_parameters, **options):
+        seen.append(options)
+        ask = options["between_rounds"]
+        return "one round" if ask is None else [ask("the first plan"), ask("the second plan")]
+
+    result, context = _plan_with_rounds(monkeypatch, tool_code, None, engine)
+    assert (result, seen[-1]["between_rounds"], len(context.windows)) == ("one round", None, 1)
+
+    answerer = _Answerer(600, 600)
+    budgets, context = _plan_with_rounds(monkeypatch, tool_code, answerer, engine)
+    assert answerer.shown == ["the first plan", "the second plan"]
+    assert budgets == [planner.RoundBudget(time_budget_seconds=30.0, window_seconds=65.0)] * 2
+    assert (seen[-1]["solver_time_budget_seconds"], seen[-1]["solver_window_seconds"]) == (30.0, 65.0), "the first round has the same limits"
+    assert len(context.windows) == 3 and context.windows == sorted(context.windows), "one window a round, each from its own start"
+
+
+@pytest.mark.parametrize("seconds", [(), (30.0,)], ids=["the platform ends it", "no whole window left"])
+def test_a_pause_that_does_not_go_on_leaves_the_engine_as_a_platform_code(monkeypatch, seconds: tuple) -> None:
+    """The platform closes the pause, or gives the round less than the engine's window: the engine sees the platform's own
+    error, which leaves the Tool as it is, and nobody writes an engine failure in the log."""
+    from structlog.testing import capture_logs  # noqa: PLC0415 — beside its only use
+
+    ended: list[str] = []
+
+    def engine(_parameters, **options):
+        try:
+            return options["between_rounds"]("a plan")
+        finally:
+            ended.append("the searches are freed")
+
+    with capture_logs() as logs, pytest.raises(ToolExecutionError) as caught:
+        _plan_with_rounds(monkeypatch, "pac_allocator", _Answerer(*seconds), engine)
+    assert (caught.value.code, caught.value.retryable, ended) == ("execution_limit", True, ["the searches are freed"])
+    assert [entry["event"] for entry in logs if entry["event"] == "PAC planner engine failure"] == []

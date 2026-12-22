@@ -81,11 +81,47 @@ A last check before the calculation:
 The planner shows **Calculation in progress** and locks the configuration. **Stop waiting** stops only the wait: the
 server may finish anyway, and that answer is discarded.
 
+The calculation runs three searches. On a server with fewer than three usable processors they take turns, and the
+panel says which turn it is on.
+
 If you change the draft after a result, a **Result not up to date** banner appears: the old figures stay readable,
 but no longer describe the draft.
 
 - **Back to Review** returns to the last step.
 - **Discard the previous result** removes the old result and takes you there too.
+
+### 🔁 Keep searching, or keep the plan {: #keep-searching }
+
+When the search stops at its time limit with a plan it could not prove the best, the page shows that plan and asks
+what to do. When it is known, it also says how far at most the plan is from the best possible.
+
+- **Keep searching** runs one more round, from where the last one stopped and with the whole time again.
+- **This is fine** keeps the plan. During a further round this button takes the place of **Stop waiting**, and keeps
+  the plan already found.
+
+With no answer in 2 minutes, the search is closed and the plan stays. A further round can only improve the plan: you
+never lose the one you see.
+
+<!-- [Screenshot Placeholder: pac-search-paused — the strip above a plan not proven the best, with Keep searching and This is fine] -->
+
+!!! example "One more round"
+
+    The first round stops with a plan at most 4.20 € from the best possible. You click **Keep searching**, and the
+    second round brings that to 0.90 €. You click **This is fine**: another wait could improve the plan by 0.90 € at
+    most.
+
+The page asks only about a plan that more searching can improve: never about a **Proven optimal** one, nor when there
+is no plan.
+
+??? info "Why a search closes early"
+
+    The plan stays, and a line says why the search was closed:
+
+    - another calculation needed its place on the server;
+    - you asked for a new plan in another tab;
+    - the server had no memory for another round;
+    - the next search stopped on an error;
+    - you went back to the configuration, or changed it.
 
 ---
 
