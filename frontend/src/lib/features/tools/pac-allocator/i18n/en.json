@@ -118,7 +118,7 @@
           "locked": "The configuration is locked while this request is active.",
           "searching": "Validating and searching for the operational plan…",
           "snapshot": "Snapshot rev. {revision} · {assets, plural, one {# Asset} other {# Assets}} · {brokers, plural, one {# operative Broker} other {# operative Brokers}} · {routes, plural, one {# BUY route} other {# BUY routes}} · {pairs, plural, one {# FX pair} other {# FX pairs}}",
-          "stop": "Stop waiting",
+          "stop": "Stop the calculation",
           "stopHint": "Stopping ends the calculation; the configuration stays as it is.",
           "title": "Calculation in progress",
           "refreshing": "Reading the copied data again from LibreFolio…",
@@ -931,7 +931,7 @@
         },
         "stopped": {
           "body": "You stopped the calculation. The configuration is intact.",
-          "previous": "You stopped waiting: the plan below is the previous one.",
+          "previous": "You stopped the calculation: the plan below is the previous one.",
           "title": "Calculation stopped"
         },
         "strategy": {

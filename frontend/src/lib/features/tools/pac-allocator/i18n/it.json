@@ -118,7 +118,7 @@
           "locked": "La configurazione è bloccata mentre questa richiesta è attiva.",
           "searching": "Validazione e ricerca del piano operativo…",
           "snapshot": "Snapshot rev. {revision} · {assets, plural, one {# Asset} other {# Asset}} · {brokers, plural, one {# Broker operativo} other {# Broker operativi}} · {routes, plural, one {# route BUY} other {# route BUY}} · {pairs, plural, one {# coppia FX} other {# coppie FX}}",
-          "stop": "Interrompi attesa",
+          "stop": "Interrompi il calcolo",
           "stopHint": "Interrompere ferma il calcolo; la configurazione resta com’è.",
           "title": "Calcolo in corso",
           "refreshing": "Rilettura da LibreFolio dei dati copiati…",
@@ -931,7 +931,7 @@
         },
         "stopped": {
           "body": "Hai interrotto il calcolo. La configurazione è intatta.",
-          "previous": "Hai interrotto l’attesa: il piano qui sotto è quello precedente.",
+          "previous": "Hai interrotto il calcolo: il piano qui sotto è quello precedente.",
           "title": "Calcolo interrotto"
         },
         "strategy": {
