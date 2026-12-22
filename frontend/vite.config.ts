@@ -3,6 +3,7 @@ import {defineConfig, createLogger} from 'vite';
 import {execSync} from 'child_process';
 import istanbul from 'vite-plugin-istanbul';
 import {designerLabEnabled, designerLabPlugin} from './scripts/designer-lab/vite-plugin.mjs';
+import {demoEnabled, demoPlugin} from './scripts/demo/vite-plugin.mjs';
 import {withCoverageDataAsJson} from './scripts/coverage/coverage-data-as-json.mjs';
 
 /**
@@ -91,13 +92,15 @@ const coverageInstrumentation =
         : [];
 
 export default defineConfig(({mode, command}) => ({
-    plugins: [sveltekit(), designerLabPlugin({enabled: designerLabEnabled({mode, command}), appVersion: getAppVersion}), ...coverageInstrumentation],
+    plugins: [sveltekit(), designerLabPlugin({enabled: designerLabEnabled({mode, command}), appVersion: getAppVersion}), demoPlugin({enabled: demoEnabled()}), ...coverageInstrumentation],
     customLogger: logger,
     // Inject version at build time
     define: {
         __APP_VERSION__: JSON.stringify(getAppVersion()),
         // Designer Lab switch: true in debug builds and `vite dev`, false in release (scripts/designer-lab/vite-plugin.mjs).
         __LF_DESIGNER_LAB__: JSON.stringify(designerLabEnabled({mode, command})),
+        // Static demo switch: true only for `./dev.py front build --demo` (scripts/demo/vite-plugin.mjs).
+        __LF_DEMO__: JSON.stringify(demoEnabled()),
     },
     build: {
         // Debug mode: sourcemaps + no minify for easy debugging

@@ -758,7 +758,8 @@ def build_typecheck_tsconfig(debug: bool, environ=None) -> str:
 
 
 def cmd_fe_build(args):
-    """Build frontend for production."""
+    """Build frontend for production, or the static demo with ``--demo`` (its own folder: ``frontend/build/`` is left alone)."""
+    demo = getattr(args, "demo", False)
     # Before anything that runs npm or npx, such as the svelte-check below.
     deps_result = require_frontend_dependencies(FRONTEND_BUILD_BINARIES, purpose="the frontend build")
     if deps_result != 0:
@@ -801,14 +802,19 @@ def cmd_fe_build(args):
     run_command_live(["npx", "svelte-check", "--tsconfig", tsconfig], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
     print(Colors.info("[DEBUG] END OF DIAGNOSTICS"))
 
+    # The switch of vite.config.ts and svelte.config.js, always said: one left in the shell must not decide which build this is.
+    build_env = node_heap_env({"LF_DEMO": "1" if demo else "0"})
     if args.debug:
         print(Colors.success("Building frontend in DEBUG mode (no minify, with sourcemaps)..."))
-        result = run_command_live(["npm", "run", "build:debug"], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
+        result = run_command_live(["npm", "run", "build:debug"], cwd=PROJECT_ROOT / "frontend", env=build_env)
     else:
-        print(Colors.success("Building frontend for production..."))
-        result = run_command_live(["npm", "run", "build"], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
+        print(Colors.success("Building the static demo..." if demo else "Building frontend for production..."))
+        result = run_command_live(["npm", "run", "build"], cwd=PROJECT_ROOT / "frontend", env=build_env)
 
-    if result == 0:
+    if result == 0 and demo:
+        print_success("Static demo build complete!")
+        print(Colors.warning("Output in: frontend/build-demo/ (the recorded answers are not in it)"))
+    elif result == 0:
         # Record which mode this build was made in, so auto_build_frontend() can detect a
         # debug/production mismatch later (e.g. `./dev.py server --debug` after a plain
         # build) even when the build isn't otherwise stale. Not tracked by git (frontend/build
@@ -2875,7 +2881,9 @@ Examples:
         help="Build for production",
         description="Build the frontend. Its svelte-check reads tsconfig.app.json (the app's code, tests left out); the whole project, tests included, is checked with --debug or when CI or GITHUB_ACTIONS is set, as `front check` always does.",
     )
-    fe_p.add_argument("--debug", "-d", action="store_true", help="Build in debug mode (no minify, with sourcemaps); svelte-check covers the tests too")
+    fe_mode = fe_p.add_mutually_exclusive_group()
+    fe_mode.add_argument("--debug", "-d", action="store_true", help="Build in debug mode (no minify, with sourcemaps); svelte-check covers the tests too")
+    fe_mode.add_argument("--demo", action="store_true", help="Build the static demo into frontend/build-demo/: a stand-in backend answers from recorded files")
     fe_p.set_defaults(func=cmd_fe_build)
 
     fe_p = fe_sub.add_parser("check", help="Type check with svelte-check")
