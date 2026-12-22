@@ -161,3 +161,26 @@ describe('AssetPriceSummary — the day the change is measured from (CF-2)', () 
         expect(delta.closest('.tooltip-wrapper')).toBeNull();
     });
 });
+
+describe('AssetPriceSummary — the trend icon says the direction, the percentage has no sign (FM-1b)', () => {
+    it.each([
+        {what: 'a rise', delta: 5, text: '5.00%', direction: 'up', word: 'trend.up'},
+        {what: 'a fall', delta: -5, text: '5.00%', direction: 'down', word: 'trend.down'},
+        {what: 'no change', delta: 0, text: '0.00%', direction: 'flat', word: null},
+    ])('$what: $text beside its icon, and the direction in words next to it', ({delta, text, direction, word}) => {
+        const {container} = render(AssetPriceSummary, {lastPrice: 100, deltaPercent: delta, deltaAbs: null, rangeReferenceDate: '2024-06-28', displayCurrency: 'USD', assetCurrency: 'USD', layoutMode: 'oneRow', filtersStacked: false});
+        const shown = within(container).getByTestId('asset-price-summary-range-delta');
+
+        expect((shown.textContent ?? '').trim()).toBe(text);
+        expect(shown).toHaveAttribute('data-direction', direction);
+        expect(shown.querySelector('svg'), 'the icon is not read out').toHaveAttribute('aria-hidden', 'true');
+        // The word follows the figure: with a tooltip, inside what it explains.
+        const beside = (shown.parentElement?.textContent ?? '').replace(/\s+/g, ' ');
+        if (word) expect(beside).toContain(`${text} ${get(_)(word)}`);
+        else for (const key of ['trend.up', 'trend.down']) expect(container.textContent).not.toContain(get(_)(key));
+    });
+
+    it('the amount in brackets has no icon, so it keeps its sign', () => {
+        expect({rise: deltaFor(1.5), fall: deltaFor(-1.5)}).toEqual({rise: '(+1.50)', fall: '(-1.50)'});
+    });
+});

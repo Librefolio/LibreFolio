@@ -17,7 +17,6 @@
     import {
         AI_EXPORT_PERIOD_PRESETS,
         AI_EXPORT_PERIOD_UNITS,
-        aiExportOptionsFingerprint,
         estimateAiExportTokenSeverity,
         normalizeAiExportPeriod,
         normalizeAiExportUserNotes,

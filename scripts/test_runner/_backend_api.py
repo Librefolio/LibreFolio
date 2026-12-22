@@ -508,6 +508,16 @@ def api_transactions_charges(verbose: bool = False, test_names: list = None) -> 
     return run_command(cmd, "Linked charges API tests", verbose=verbose)
 
 
+def api_transactions_clear_notes(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the tests of a note and tags emptied by an update (1.5, FM-14)."""
+    print_section("Transaction Clear Notes API Tests")
+    print_info("Testing POST /transactions/commit updates with description null and tags [], read back with GET /transactions")
+    print_info("Tests: null and [] clear, a missing key does not; a pair is emptied on both rows or not at all")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_transactions_clear_notes_api.py", test_names)
+    return run_command(cmd, "Transaction clear notes API tests", verbose=verbose)
+
+
 def api_transactions_wac_inline(verbose: bool = False, test_names: list = None) -> bool:
     """Run WAC inline validate/commit tests (P16-P28)."""
     print_section("WAC Inline Validate/Commit Tests")
@@ -669,6 +679,15 @@ def api_backup_export_extras(verbose: bool = False, test_names: list = None) -> 
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_backup_export_extras.py", test_names)
     return run_command(cmd, "Backup export extras tests", verbose=verbose)
+
+
+def api_my_data(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the API tests of «Download my data»: GET /my-data/export and /my-data/export/status, in-process."""
+    print_section("My Data API Tests")
+    print_info("Testing GET /my-data/export and /my-data/export/status on a private SQLite; the lane's backend is never called")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_my_data_api.py", test_names)
+    return run_command(cmd, "My data API tests", verbose=verbose)
 
 
 def api_uploads_serve_file(verbose: bool = False, test_names: list = None) -> bool:
@@ -1630,6 +1649,13 @@ Tests for REST API endpoints (server auto-started):
         name="Linked Charges",
         desc="Project 66 R3: charges linked to their parent in a batch (ref, parent_ref, parent_transaction_id), read back with parent_transaction_id and charges_count, the parent_ids and without_parent filters, /validate, another user's parent not found, charge_role in /transactions/types",
     )
+    add_test(
+        api,
+        "transactions-clear-notes",
+        api_transactions_clear_notes,
+        name="Transaction Clear Notes",
+        desc="FM-14: an update with description null and tags [] clears them, a missing key does not; one row of a linked pair emptied alone is refused, both rows together go",
+    )
     add_test(api, "transactions-wac", api_transactions_wac_inline, name="WAC Cost Basis", desc="WAC inline validate/commit (P16-P28)")
     add_test(api, "assets-patch-fields", api_assets_patch_fields, name="Assets Patch Fields", desc="PATCH /assets field-level updates, all or nothing batches, assetNameTaken; POST/PATCH write the profile in the authenticated user's name")
     add_test(
@@ -1689,6 +1715,13 @@ Tests for REST API endpoints (server auto-started):
         desc="PF-E1: POST /transactions/event-value-basis and the reconciliation rows give the quantity held at the broker at the start of the day (PF-D50) and the quote base; only brokers the caller can view",
     )
     add_test(api, "backup-export-extras", api_backup_export_extras, name="Backup Export Extras", desc="Events + FX rates export")
+    add_test(
+        api,
+        "my-data",
+        api_my_data,
+        name="My Data API",
+        desc="PV-X1, «Download my data», in-process: 401 signed out, the ZIP and its headers, 429 with the wait after a success and none after a failure, 403 as a script, no parameter names a user, a broker exported and imported back over HTTP, the README in the user's language",
+    )
     add_test(api, "uploads-serve-file", api_uploads_serve_file, name="Uploads Serve File", desc="Preview, download, MIME")
     add_test(api, "uploads-file-disposition", api_uploads_file_disposition, name="Uploads File Disposition", desc="H6-2: inline for safe types, attachment otherwise, nosniff, download flag")
     add_test(api, "brokers", api_brokers, name="Brokers API", desc="CRUD broker endpoints")

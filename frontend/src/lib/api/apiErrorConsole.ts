@@ -49,7 +49,11 @@ export function setApiConsoleLevel(level: ApiConsoleLevel): void {
     consoleLevel = level === 'debug' ? 'debug' : 'error';
 }
 
-/** How much the console gets: `error` until the instance says otherwise. */
+/**
+ * How much the console gets: `error` until the instance says otherwise.
+ *
+ * @readByTests Only the tests read it, in a way knip does not follow.
+ */
 export function apiConsoleLevel(): ApiConsoleLevel {
     return consoleLevel;
 }

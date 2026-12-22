@@ -189,7 +189,11 @@ export async function loadCatalogueAsset(id: number): Promise<AssetInfo | null> 
 /** The rows turned old: the next load asks again. For «Aggiorna», and for a read that must be the server's own. */
 export const markAssetCatalogueStale = store.markStale;
 
-/** Whether the next load answers from the cache. */
+/**
+ * Whether the next load answers from the cache.
+ *
+ * @readByTests Only the tests read it, in a way knip does not follow.
+ */
 export const isAssetCatalogueFresh = store.isLoaded;
 
 const TRANSACTIONS_COMMIT = '/api/v1/transactions/commit';

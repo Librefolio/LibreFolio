@@ -13,12 +13,12 @@ LibreFolio and the browser adds a script to the page ([A Script You Did Not Send
 | The pages of the web app | `worker-src 'self' blob:` | The workers of the PDF viewer. |
 | The API's own pages at `/api/v1/docs` and `/api/v1/redoc`, only where `LIBREFOLIO_API_DOCS` is on | `script-src 'self' https://cdn.jsdelivr.net`, `worker-src 'self' blob:`, `connect-src 'self'` | LibreFolio's own pages, not FastAPI's: Swagger UI and ReDoc from `cdn.jsdelivr.net` at a fixed version, with a checksum the browser verifies (Subresource Integrity). Start scripts from your instance: no inline script, no Google Fonts. The worker is ReDoc's search. With the pages off, none of this exists. |
 | The scripts of the web app's build, the files under `/_app/` | `script-src 'self'`, the same `connect-src` as the pages, `worker-src 'self' blob:`, `object-src 'none'`, `base-uri 'self'` | It applies only if a browser runs one of these files as a **worker**: it loads LibreFolio's scripts and nothing else, and connects only where the pages may. Today the only worker started from a file is the one that processes prices; the PDF viewer's worker starts from a `blob:` and keeps the page's policy. |
-| The pages of the web app | `connect-src 'self'`, the origin of [`LIBREFOLIO_PUBLIC_URL`](../configuration_accounts/sign_ups.md#accounts) when it is set, and `https://api.github.com` on a self-hosted install only | Where the page may send requests. GitHub is for the check for a new release, which your browser makes when an administrator signs in (never in the `managed` profile). |
-| Every response, with [Frame Protection](frame_protection.md#frame-protection) on | `frame-ancestors 'self'` | Only LibreFolio's own pages may show it in a frame. |
+| The pages of the web app | `connect-src 'self'`, and the origin of [`LIBREFOLIO_PUBLIC_URL`](../configuration_accounts/sign_ups.md#accounts) when it is set | Where the page may send requests: to your own instance only. |
+| Every response, with [Frame Protection](frame_protection.md#frame-protection) on (the default) | `frame-ancestors 'self'`, then the addresses of `LIBREFOLIO_FRAME_ANCESTORS` | Only LibreFolio's own pages, and the pages you list, may show it in a frame. |
 
 It does **not** enforce `default-src`, `style-src`, `img-src`, `font-src` and `frame-src`: images (the icons of assets and
 brokers are a link to any address), styles, fonts and frames stay free. Whether another page may show LibreFolio in a
-frame is decided by [`LIBREFOLIO_FRAME_PROTECTION`](frame_protection.md#frame-protection) alone.
+frame is decided by [Frame Protection](frame_protection.md#frame-protection) alone.
 
 When you rebuild the web app from the sources while LibreFolio is running, the hashes follow the new build: you do not
 need to restart it.

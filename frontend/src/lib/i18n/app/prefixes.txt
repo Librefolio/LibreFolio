@@ -7,3 +7,4 @@ donationPopup
 help
 connectionSecurity
 legal
+trend

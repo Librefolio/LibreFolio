@@ -4,7 +4,7 @@ La pestaña **Perfil** gestiona tu **identidad** en LibreFolio: quién eres y c�
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
     <img class="gallery-img" data-category="settings" data-name="profile"
-         alt="La pestaña Perfil, bloqueada: los iconos de lápiz y libro en la esquina superior derecha, el avatar, los campos Nombre de usuario y Correo electrónico, la fecha de creación de la cuenta y el bloque Seguridad con los botones Cambiar contraseña y Eliminar cuenta">
+         alt="La pestaña Perfil, bloqueada: los iconos de lápiz y libro en la esquina superior derecha, el avatar, los campos Nombre de usuario y Correo electrónico, la fecha de creación de la cuenta y el bloque Seguridad con los botones Cambiar contraseña, Descargar mis datos y Eliminar cuenta">
 </div>
 
 Las opciones de visualización (idioma, divisa, tema) se encuentran en **[Preferencias](../preferences.md)**; las opciones de toda la instancia,
@@ -64,6 +64,34 @@ Los espacios, las letras acentuadas y los signos como `.`, `_`, `-` o `+` están
   que envía LibreFolio por correo
 - **[🔑 Cambiar contraseña](password.md){: #change-password }** — siempre disponible, no requiere desbloqueo
 - **[🗑️ Eliminar cuenta](delete-account.md){: #delete-account }** — qué se elimina con tu cuenta y qué se conserva
+
+---
+
+## 📦 Tus datos {: #your-data }
+
+**Descargar mis datos** guarda un ZIP con lo que es tuyo en esta instancia. No hace falta desbloquear nada.
+
+1. Haz clic en **Descargar mis datos**: el navegador empieza a guardar el archivo al instante.
+2. Abre el ZIP y lee su `README.md`, escrito en tu idioma: explica cómo volver a importar cada archivo.
+
+| En el ZIP | Qué contiene |
+|---|---|
+| `brokers/` | Las transacciones de cada bróker que puedes ver, y los informes originales de los brókers de los que eres propietario |
+| `assets/`, `fx/` | Los precios y eventos de los activos de tus transacciones, y los tipos de cambio de tus divisas |
+| `files/` | Los archivos que has subido |
+| `account/` | Tu perfil, tu configuración y la de tus complementos, solo para leer. La clave de un complemento nunca está: solo se indica si está definida |
+
+Cada archivo se vuelve a importar por separado, aquí o en otra instancia. Las transacciones usan la importación
+[CSV genérico](../../transactions/import/generic-csv.md); los precios, los eventos y los tipos de cambio usan **Importar CSV** en su
+[editor de datos](../../assets/detail/data-editor.md).
+
+Puedes iniciar una descarga a la vez, y otra cinco minutos después de la última. Con años de datos y muchos informes
+puede tardar unos minutos.
+
+??? info "Transferencias entre dos brókers"
+
+    Cada bróker tiene su propio archivo, así que una transferencia vuelve como dos filas separadas. Importa ambos brókers y luego enlaza las dos
+    filas con las sugerencias del [espacio de trabajo masivo](../../transactions/bulk-workspace.md).
 
 ---
 

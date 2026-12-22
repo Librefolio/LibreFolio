@@ -50,6 +50,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Le panneau de partage du courtier affiche l'e-mail de chaque personne qui y a accès, avec un lien pour lui écrire et un bouton pour la copier.
 - Paramètres : l'état de la tâche des prix indique combien d'exécutions d'affilée ont échoué, et dans le journal du planificateur chaque élément en pause indique quand il sera réessayé («Nouvel essai à …»).
 - Les pages d'invitation, de réinitialisation du mot de passe et de première configuration indiquent quand leur lien expire.
+- **Télécharger mes données**, dans le profil : un ZIP avec les transactions de chaque courtier, les rapports, les prix, les taux de change et les fichiers téléversés, tous réimportables.
+- **Désactivez la recherche de nouvelles versions** avec **Vérifier s'il existe une nouvelle version** dans Paramètres › Administration › Paramètres Globaux. Un administrateur peut toujours vérifier à la main depuis le Journal des modifications.
 
 #### 🐳 Docker, sauvegardes et documentation
 
@@ -83,6 +85,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Assistant d'import : les tableaux de revue et de doublons affichent quantités et montants sous forme compacte (la valeur entière est copiée) ; la fenêtre de comparaison et les détails de la correction des trous affichent chaque chiffre.
 - **Aperçu de l'import** : le taux implicite d'une conversion de devises a la même infobulle que dans le formulaire de transaction et l'éditeur en masse : le taux de marché du jour, demandé à l'ouverture de l'infobulle, et l'écart par rapport à lui.
 - Revolut : les cryptomonnaies affichent désormais leur nom à l'étape **Résoudre les actifs** (« BTC (Crypto) »), comme dans Bitvavo et Crypto.com ; un nouvel actif créé depuis l'import reprend ce nom.
+- **L'envoi d'un gros rapport est plus rapide et plus léger.** Pour savoir de quel courtier vient un rapport, l'application n'en lit que le début : un long fichier Excel n'occupe plus plusieurs fois sa taille dans la mémoire du serveur.
+- L'importation CSV générique enlève l'apostrophe écrite devant un texte qui commence par `=`, `+`, `-` ou `@`.
 
 #### 🧾 Transactions et frais liés
 
@@ -132,6 +136,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - L'application s'ouvre plus vite : son premier téléchargement fait environ un sixième de ce qu'il était. Les dictionnaires de robustesse des mots de passe, les formules, le journal des modifications et le graphe des devises ne se chargent que lorsqu'ils servent, et les pages à graphiques ne téléchargent que les parties des graphiques qu'elles dessinent ; la première formule d'une session peut afficher un instant son texte source.
 - Les montants s'écrivent avec les décimales de leur devise : aucune pour le yen japonais, trois pour le dinar koweïtien, deux pour l'euro et le dollar. Les tableaux arrondissent aussi à ces décimales. Seul l'affichage change : les valeurs enregistrées et les copies gardent tous les chiffres.
 - Dans le planificateur PAC, les pays ont les mêmes couleurs que sur le tableau de bord : un pays «Other» prend la couleur des non classés.
+- Là où une flèche indique si une valeur a monté ou baissé, le chiffre ne le répète plus avec + ou − ; les lecteurs d'écran disent « en hausse » ou « en baisse ».
 
 #### 📈 Graphiques
 
@@ -145,6 +150,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Le filtre Courtier de la page Fichiers montre chaque courtier dans la même couleur que le reste de l'application.
 - La table des prix perd sa colonne de clôture ajustée : aucune source ne la remplissait et rien ne la lisait. La base de données se met à jour d'elle-même au premier démarrage.
 - **Les fichiers envoyés vont sur le disque morceau par morceau.** Un gros fichier de la page Fichiers n'occupe plus toute sa taille dans la mémoire du serveur, et l'envoi d'un fichier ou d'un rapport de courtier qui échoue à mi-chemin ne laisse rien derrière lui.
+
+#### ⚙️ Paramètres, plugins et comptes
+
+- **C'est votre serveur qui recherche les nouvelles versions** : l'application dans le navigateur ne contacte plus GitHub.
 
 #### 🐳 Docker, sauvegardes et documentation
 
@@ -184,6 +193,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Éditeur Bulk : un montant payé long ou très petit garde tous ses chiffres.
 - Appuyer sur Échap quand la liste des actifs est ouverte ne ferme plus que la liste, et non la fenêtre qui la contient (par exemple le formulaire de transaction).
 - Appuyer sur Échap quand la liste des événements liés est ouverte ne ferme plus que la liste, et non le formulaire de transaction ou l'éditeur groupé qui la contient.
+- Changer de langue avec la fenêtre de transaction ouverte n'efface plus ce que vous avez saisi.
+- Vous pouvez maintenant vider la description ou les étiquettes d’une transaction enregistrée : elles restent vides après l’enregistrement, sur les deux lignes d’un transfert ou d’un change de devises. Avant, les anciennes valeurs revenaient.
 
 #### 🪙 Récompenses en nature (staking, airdrops)
 
@@ -213,6 +224,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - L'infobulle de la conversion FX affiche « — » au lieu d'un écart de 0 % quand aucun taux de marché n'est disponible.
 - **Le taux implicite d'une conversion de devises garde tous ses chiffres.** Dans le formulaire de transaction et l'éditeur en masse, il est calculé exactement à partir des deux montants (un taux de 0.0000412 ne s'affiche plus 0.0000), et l'aperçu de l'import montre le taux calculé par l'import lui-même, ou celui des nouveaux montants quand vous en modifiez un.
 - Page d'une paire de devises : si vous ouvrez une paire tout juste ajoutée avant l'arrivée de ses taux, les comparaisons apparaissent désormais à la fin de la première synchronisation, sans « Recharger ».
+- Le fichier CSV des taux de change exporté par l'application se réimporte tel quel : les colonnes « base » et « quote » donnent le sens.
 
 #### 🧮 Analyse des lots
 
@@ -226,6 +238,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Graphique risque/rendement : la ligne en pointillés prend désormais son taux de départ et sa pente dans la même réponse que le point par lequel elle passe. Avec un indice de référence que vous ne détenez pas, elle peut partir d'un taux différent d'avant pendant un instant après un changement du taux sans risque.
 - Analyse des risques, « Comment chacun a-t-il bougé ? » : le ratio « Gains / pertes » et les « Jours extrêmes » utilisent désormais les séparateurs décimaux et de milliers de votre langue.
+
+#### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
+
+- Rééquilibreur de portefeuille : copier vos positions n'affiche plus un avertissement fiscal sans explication pour chacune.
 
 #### 🤖 Export IA
 
@@ -255,6 +271,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### ⚙️ Paramètres, plugins et comptes
 
 - La page de bienvenue et la visite d'introduction ne suivent plus un lien de retour forgé vers un autre site.
+- Quand le navigateur refuse d'enregistrer des données, le thème choisi s'applique désormais et reste actif pendant la visite, et vos paramètres ne reviennent plus aux valeurs par défaut.
+- Paramètres, « À propos » : le rapport système indique désormais la langue que vous utilisez, même si vous n'en avez jamais choisi une ; il indiquait auparavant l'anglais.
 
 #### 🐳 Docker, sauvegardes et documentation
 
@@ -271,6 +289,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Swissquote et Avanza (🧪 Bêta)** : des intérêts débités enregistrés comme intérêts reçus, et une vente qui a coûté plus qu'elle n'a rapporté, restent tels quels ; réimporter le fichier ajoute les bonnes lignes à côté. Supprimez d'abord ces transactions, puis importez de nouveau.
 - **Freetrade** : dans les nouveaux imports, le Stamp Duty et les FX Fee d'un achat ou d'une vente deviennent une TAX et une FEE liées à l'opération, et le montant de l'opération ne les inclut plus. Les transactions importées avant ne changent pas.
 - **Crédit Agricole 2.2.0** : pour obtenir l'historique antérieur à votre export de compte, supprimez les transactions Crédit Agricole du courtier et importez de nouveau.
+
+#### ⚙️ Paramètres, plugins et comptes
+
+- **LibreFolio ne se laisse plus afficher dans le cadre d'une autre page**, comme un tableau de bord Home Assistant. Pour continuer, ajoutez l'adresse de cette page à `LIBREFOLIO_FRAME_ANCESTORS`.
 
 #### 🛠️ Serveur, API et ligne de commande
 
@@ -292,6 +314,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - API des actifs : les champs qu'aucun écran ne lit ont disparu : `FAEnricherInfo.terms` ; dans `FAProfileChange`, `previous_user_id` et `user_id` ; `FAProfileForgetResult.deleted_count` ; dans `FAProviderInfo`, `supports_meaningful_volume` et `volume_kind` ; `FAProviderRemovalResult.deleted_count` ; `FAProviderImpactSplit.event_id` ; `FAProviderSearchResponse.total_results` (l'événement SSE `done` le garde) ; dans `FAPricePoint`, `original_open`, `original_high` et `original_low` ; dans `FAAssetMergeResponse`, `source_asset_id` et `target_asset_id`.
 - Les réponses d'administration, de paramètres et du système ne portent plus 27 champs qu'aucun écran ne lit : `required` du choix du propriétaire ; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` et `foreign_key_violations_after` du contrôle d'une restauration ; `confirmed_via` de l'état de la restauration de l'admin (le panneau d'hébergement les affiche encore) ; `completed_at` et `skipped_at` de l'onboarding ; `updated_by` des paramètres globaux ; `last_duration_s`, `last_items_ok`, `last_items_err` et `last_items_deferred` de l'état d'une tâche du planificateur, et `asset_id` des éléments de son journal ; `available` de `email` dans `GET /api/v1/system/instance` (`links` reste) ; `reason`, `job`, `since` et `last_finished_at` de `GET /api/v1/system/price-refresh` (`state` et `last_refreshed` restent) ; `csv_delimiter` de l'aperçu d'un fichier ; `language` de la liste des devises.
 - Les outils Allocateur PAC et Rééquilibreur de portefeuille servent désormais le contrat `2.1.0` : une requête qui nomme `2.0.0` est refusée ; ses paramètres restent valides.
+- `POST /transactions/commit` et `/validate` : dans `updates`, un champ `description` ou `tags` envoyé à `null` ou vide efface maintenant la valeur enregistrée ; avant, il était ignoré. Pour garder une valeur, omettez le champ. Pour une paire liée, videz les deux lignes dans la même requête.
 
 ## [1.4.0] - 2026-12-14
 

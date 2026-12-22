@@ -35,6 +35,7 @@ same file.
 | `require_email_verification` | bool | `false` | Security → **Require Email Verification** (see below) |
 | `max_file_upload_mb` | int | `10` | Memory → **Max File Upload Size** |
 | `scheduler_enabled` | bool | `true` | Update Job → **Scheduler Enabled** (label from `settings.globalSettingNames.scheduler_enabled`) |
+| `update_check_enabled` | bool | `true` | Update Job → **Check for a New Version** (off and locked on a `managed` instance) |
 | `scheduler_current_price_frequency_minutes` | int | `10` | Schedule Configuration dialog → **Refresh every** |
 | `scheduler_history_sync_times` | str | `06:00,23:00` | Schedule Configuration dialog → **Sync times** |
 | `scheduler_history_sync_days` | str | `mon,tue,wed,thu,fri,sat` | Schedule Configuration dialog → **Sync days** |

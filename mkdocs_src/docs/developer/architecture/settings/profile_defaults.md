@@ -25,10 +25,12 @@ leave unset. `managed` sets:
 |---|---|---|
 | `RISK_SIMULATION_IDLE_TIMEOUT_SECONDS` | `600.0` | `60.0` |
 | `RISK_OPTIMIZATION_IDLE_TIMEOUT_SECONDS` | `600.0` | `60.0` |
-| `LIBREFOLIO_FRAME_PROTECTION` | `False` | `True` |
+| `LIBREFOLIO_FRAME_PROTECTION` | `True` | `True` |
+| `LIBREFOLIO_FRAME_ANCESTORS` | `""` | `""` |
 | `LIBREFOLIO_CSP_REPORT_ONLY` | `False` | `True` |
 
-The two security switches are described in
+The two frame protection entries equal the code default: every security setting states its managed value. The
+switches are described in
 [The Content-Security-Policy and Frame Protection](../security/response-headers.md#managed-headers).
 
 ### 🔧 How it is applied

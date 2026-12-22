@@ -101,7 +101,7 @@ marked stale on `{kind: 'prices'}`, kept, and nothing asked.
   order; a fetch of the whole range makes the store fresh, a second mark stale again;
 - `invalidateAll()` ends the state, and `invalidateRange()` still works in it; without a mark the gaps are the usual
   ones;
-- on `{kind: 'prices'}` the FX registry marks every pair stale: `ensureFxRangeLoaded`, `ensureFxRangeLoadedBulk` and
+- on `{kind: 'prices'}` the FX registry marks every pair stale: `ensureFxRangeLoaded` and
   `loadFxRatesAndSignalsBulk` without signals ask a range loaded before again, in one interval for the whole range,
   then answer from the cache;
 - `lookupFxRate` takes a stale day for a miss, asks it once and makes only that day fresh; `lookupFxRateSync` still
@@ -112,8 +112,9 @@ marked stale on `{kind: 'prices'}`, kept, and nothing asked.
 same for the asset prices:
 
 - on `{kind: 'prices'}` every store is stale, every asset in every currency, converted prices included;
-- `ensureAssetPriceRangeLoaded` asks a range loaded before again, once, in one query for the whole range, then answers
-  from the cache; the old points stay readable while the answer is in flight;
+- the comparisons' loader (`ensureComparisonSeries`, `lib/features/signals/comparisonSeries.ts`) asks a range loaded
+  before again, once, in one query for the whole range, then answers from the cache; the old points stay readable while
+  the answer is in flight;
 - a `mutation` or a `refresh` changes nothing.
 
 ## 🎭 `asset-live-pause.spec.ts` {: #live-pause-e2e }
