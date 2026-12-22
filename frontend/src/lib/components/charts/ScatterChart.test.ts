@@ -51,7 +51,10 @@ interface FakeChart {
     getOption(): Record<string, unknown>;
     on(event: string, queryOrListener: unknown, listener?: unknown): FakeChart;
     off(event: string, listener?: Listener): FakeChart;
-    dispatchAction(): void;
+    /** Every `dispatchAction`, in order. */
+    actions: unknown[];
+    dispatchAction(action?: unknown): void;
+    convertToPixel(finder: unknown, value: number[]): number[];
     resize(): void;
     getDom(): HTMLElement;
     getWidth(): number;
@@ -69,8 +72,10 @@ interface FakeChart {
  * of the surface a click wiring may reasonably touch (`off`, `dispatchAction`,
  * `getOption`), so a legitimate implementation never goes red here on a missing method.
  */
-const {charts, echartsModule} = vi.hoisted(() => {
+const {charts, chartWidth, echartsModule} = vi.hoisted(() => {
     const charts: FakeChart[] = [];
+    /** The drawing's width; a test narrows it for a phone. */
+    const chartWidth = {px: 800};
 
     function createFakeChart(dom: HTMLElement): FakeChart {
         let disposed = false;
@@ -94,10 +99,12 @@ const {charts, echartsModule} = vi.hoisted(() => {
                 chart.listeners.set(event, listener ? (chart.listeners.get(event) ?? []).filter((entry) => entry !== listener) : []);
                 return chart;
             },
-            dispatchAction: () => {},
+            actions: [],
+            dispatchAction: (action) => void chart.actions.push(action),
+            convertToPixel: (_finder, [x, y]) => [x * 1000, y * 1000],
             resize: () => {},
             getDom: () => dom,
-            getWidth: () => 800,
+            getWidth: () => chartWidth.px,
             getHeight: () => 420,
             isDisposed: () => disposed,
             dispose: () => {
@@ -109,7 +116,7 @@ const {charts, echartsModule} = vi.hoisted(() => {
         return chart;
     }
 
-    return {charts, echartsModule: {init: (dom: HTMLElement) => createFakeChart(dom)}};
+    return {charts, chartWidth, echartsModule: {init: (dom: HTMLElement) => createFakeChart(dom)}};
 });
 
 vi.mock('echarts', () => echartsModule);
@@ -118,7 +125,7 @@ import {flushSync, tick, type ComponentProps} from 'svelte';
 import {get} from 'svelte/store';
 import {locale, waitLocale} from 'svelte-i18n';
 
-import {cleanup, render, screen, waitFor} from '$test/component';
+import {cleanup, fireEvent, render, screen, waitFor} from '$test/component';
 import {reactiveBox} from '$test/runes.svelte';
 import {currentLanguage} from '$lib/stores/app/language';
 import {setRoleReader} from '$lib/theme/roleColors';
@@ -126,7 +133,10 @@ import {notifyChartColorsChange} from '$lib/theme/themeMode';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS} from './echartsAnimationConfig';
 import {buildTooltipTheme} from './echartsTooltipHelpers';
+import {buildXYDataZoom} from './chartCoreHelpers';
 import {buildScatterOption, type RiskReturnPoint} from './scatterChartHelpers';
+import type {Trajectory, TrajectorySubject} from './scatterTrajectory';
+import type {TrajectoryView} from './scatterTrajectoryOption';
 import ScatterChart from './ScatterChart.svelte';
 
 // =============================================================================
@@ -268,6 +278,7 @@ async function clickListenerRegistered(chart: FakeChart): Promise<void> {
 
 beforeEach(() => {
     charts.length = 0;
+    chartWidth.px = 800;
     document.documentElement.classList.remove('dark');
 });
 
@@ -610,5 +621,167 @@ describe('ScatterChart', () => {
             expect(ticksOf(chart.setOptionCalls.at(-1)!.option)).toEqual(french);
             expect(theChart(), 'the switch redrew the same chart').toBe(chart);
         });
+    });
+});
+
+/**
+ * The moving chart (release 1.5, Trajectory): the same component, handed subjects over time instead of still points.
+ * What is drawn at a position is pinned in `scatterTrajectoryOption.test.ts`; here, what only the component does — the
+ * redraw as the position moves, the zoom it sets once and keeps, the way back to the whole picture, the two fingers.
+ */
+describe('ScatterChart, moving', () => {
+    const DATES = ['2026-01-02', '2026-01-09', '2026-01-16'];
+
+    function subject(id: string, role: TrajectorySubject['role'], volatility: number): TrajectorySubject {
+        const samples = Object.fromEntries(DATES.map((date, index) => [date, {volatility: volatility + index * 0.01, annualReturn: 0.05 + index * 0.01, weight: 0.25, line: {riskFreeRate: RISK_FREE, slope: 0.4}}]));
+        return {id, name: `name of ${id}`, role, samples};
+    }
+
+    const DATA: Trajectory = {dates: DATES, subjects: [subject('portfolio', 'portfolio', 0.1), subject('asset-1', 'asset', 0.2), subject('benchmark', 'benchmark', 0.15)]};
+
+    function view(over: Partial<TrajectoryView> = {}): TrajectoryView {
+        return {
+            data: DATA,
+            position: 2,
+            zoomKey: '1Y',
+            labels: {
+                quadrants: {efficient: 'a', volatile: 'b', defensive: 'c', stress: 'd', stressShort: 'e'},
+                points: 'pts',
+                windowReturn: 'window',
+                detail: (one, _sample, date) => `${one.id} ${date}`,
+                showAll: 'Show all (fixture)',
+            },
+            ...over,
+        };
+    }
+
+    function moving(initial: TrajectoryView, props: Partial<ComponentProps<typeof ScatterChart>> = {}) {
+        const caller = reactiveBox<{trajectory: TrajectoryView}>({trajectory: initial});
+        const utils = mount({
+            points: undefined,
+            get trajectory() {
+                return caller.trajectory;
+            },
+            ...props,
+        });
+        return {...utils, caller};
+    }
+
+    async function redraw(chart: FakeChart, change: () => void): Promise<void> {
+        const draws = chart.setOptionCalls.length;
+        change();
+        flushSync();
+        await waitFor(() => expect(chart.setOptionCalls.length, 'no setOption followed the change').toBeGreaterThan(draws), WAIT);
+    }
+
+    const volatilityOf = (chart: FakeChart, id: string): number => locate(lastOption(chart).series, id).datum.value[0];
+
+    it('publishes the instant and the dots, and sets the zoom of both axes once', async () => {
+        const {host} = moving(view());
+        const chart = await firstDraw();
+
+        expect(chart.setOptionCalls.at(-1)!.option.animation).toBe(false);
+        expect(chart.setOptionCalls[0].option.dataZoom).toEqual(buildXYDataZoom(true));
+        expect(host).toHaveAttribute('data-instant', '2026-01-16');
+        expect(host).toHaveAttribute('data-point-count', '3');
+        expect(host).toHaveAttribute('data-zoomed', 'false');
+    });
+
+    it('draws its first frame for the width it has, short names on a phone', async () => {
+        chartWidth.px = 360;
+        moving(view());
+        const chart = await firstDraw();
+
+        const quadrants = (chart.setOptionCalls[0].option.series as {id: string; markArea?: {data: {name: string}[][]}}[]).find((entry) => entry.id === 'quadrants');
+        expect(quadrants!.markArea!.data[3][0].name).toBe('e');
+    });
+
+    it('moves on the same chart as the position moves, without touching the zoom', async () => {
+        const {host, caller} = moving(view());
+        const chart = await firstDraw();
+        const before = volatilityOf(chart, 'asset-1');
+
+        await redraw(chart, () => (caller.trajectory = view({position: 0})));
+
+        expect(volatilityOf(chart, 'asset-1')).toBeCloseTo(0.2, 10);
+        expect(before).toBeCloseTo(0.22, 10);
+        expect(chart.setOptionCalls.at(-1)!.option).not.toHaveProperty('dataZoom');
+        expect(host).toHaveAttribute('data-instant', '2026-01-02');
+        expect(theChart()).toBe(chart);
+    });
+
+    it('offers the whole picture back once zoomed, and takes it', async () => {
+        const {host} = moving(view());
+        const chart = await firstDraw();
+        expect(screen.queryByRole('button', {name: 'Show all (fixture)'})).toBeNull();
+
+        chart.getOption = () => ({
+            dataZoom: [
+                {start: 20, end: 60},
+                {start: 0, end: 100},
+            ],
+        });
+        emit(chart, 'datazoom', {});
+        flushSync();
+        await waitFor(() => expect(host).toHaveAttribute('data-zoomed', 'true'), WAIT);
+
+        await fireEvent.click(screen.getByRole('button', {name: 'Show all (fixture)'}));
+        expect(chart.actions.at(-1)).toEqual({
+            type: 'dataZoom',
+            batch: [
+                {dataZoomIndex: 0, start: 0, end: 100},
+                {dataZoomIndex: 1, start: 0, end: 100},
+            ],
+        });
+    });
+
+    it('goes back to the whole picture when the window changes, not when time runs', async () => {
+        const {caller} = moving(view());
+        const chart = await firstDraw();
+
+        await redraw(chart, () => (caller.trajectory = view({position: 1})));
+        expect(chart.actions).toEqual([]);
+
+        await redraw(chart, () => (caller.trajectory = view({position: 1, zoomKey: '3Y'})));
+        expect(chart.actions).toEqual([expect.objectContaining({type: 'dataZoom'})]);
+    });
+
+    it('moves the view with two fingers, and stops listening once gone', async () => {
+        const {host, unmount} = moving(view());
+        const chart = await firstDraw();
+        const surface = host.querySelector('[data-testid="scatter-under-test-surface"]') as HTMLElement;
+        const fingers = (type: string, x: number) => {
+            const event = new Event(type, {bubbles: true, cancelable: true}) as unknown as {touches: unknown};
+            event.touches = [
+                {clientX: x, clientY: 0},
+                {clientX: x + 100, clientY: 0},
+            ];
+            surface.dispatchEvent(event as unknown as Event);
+        };
+
+        fingers('touchstart', 10);
+        fingers('touchmove', 60);
+        expect(chart.actions).toEqual([expect.objectContaining({type: 'dataZoom', batch: expect.any(Array)})]);
+
+        unmount();
+        fingers('touchstart', 10);
+        fingers('touchmove', 60);
+        expect(chart.actions).toHaveLength(1);
+    });
+
+    it('reports the dot clicked, and writes its published figures in the tooltip', async () => {
+        const onpointclick = vi.fn<(id: string) => void>();
+        moving(view(), {onpointclick});
+        const chart = await firstDraw();
+        await clickListenerRegistered(chart);
+
+        emit(chart, 'click', clickOn(lastOption(chart), 'asset-1'));
+        expect(onpointclick.mock.calls).toEqual([['asset-1']]);
+
+        const tooltip = chart.setOptionCalls.at(-1)!.option.tooltip as {formatter: (params: unknown) => string};
+        const box = document.createElement('div');
+        box.innerHTML = tooltip.formatter({data: locate(lastOption(chart).series, 'asset-1').datum});
+        expect(box.children[0].textContent).toBe('name of asset-1');
+        expect(box.children[1].textContent).toBe('asset-1 2026-01-16');
     });
 });
