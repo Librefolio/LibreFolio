@@ -124,7 +124,13 @@
           "refreshing": "Rilettura da LibreFolio dei dati copiati…",
           "elapsed": "In attesa da {elapsed} s su un massimo di {limit} s",
           "barLabel": "Tempo di attesa",
-          "phase": "{phase} ({index} di {total})"
+          "phase": "{phase} ({index} di {total})",
+          "round": "Giro {round} ·",
+          "kept": "Il piano già trovato resta. Questo giro può solo migliorarlo.",
+          "keptWithin": "Il piano già trovato resta: al massimo {margin} dal migliore. Questo giro può solo migliorarlo.",
+          "acceptHint": "Chiude la ricerca e tiene il piano del giro {round}.",
+          "turnOfThree": "Ricerca {turn} di 3 · su questo computer le tre ricerche fanno a turno",
+          "turnOfTwo": "Turno {turn} di 2 · su questo computer le ricerche fanno a turno"
         },
         "cash": {
           "custody": "Disponibile (custodia) {amount}",
@@ -611,12 +617,14 @@
               "timeHelp": "Il tempo che il backend ha impiegato per calcolare il piano. Il totale conta anche l’attesa in coda, l’avvio del worker e i controlli su input e output.",
               "total": "totale {value}",
               "budget": "Tempo concesso",
-              "budgetHelp": "Il tempo massimo che l’ottimizzatore può cercare per ogni obiettivo. Quando finisce, si tiene il miglior piano trovato fin lì e il risultato dice che non è provato ottimo.",
+              "budgetHelp": "Il tempo massimo che l’ottimizzatore può usare per ogni ricerca. Quando finisce, si tiene il miglior piano trovato fin lì e il risultato dice che non è provato ottimo.",
               "objectives": "Obiettivi chiusi",
               "objectivesHelp": "Gli obiettivi si ottimizzano uno dopo l’altro. Un obiettivo è chiuso quando l’ottimizzatore ha provato che per esso non esiste niente di meglio; gli altri si sono fermati a un limite.",
               "objectivesValue": "{closed} su {total}",
               "nodeLimit": "Limite di nodi",
-              "engine": "Motore"
+              "engine": "Motore",
+              "rounds": "Giri",
+              "roundsHelp": "Quante volte la ricerca è andata avanti, ogni volta con tutto il tempo concesso. Un giro nuovo riparte da dove si era fermato il precedente."
             },
             "autoConversions": "{count, plural, one {# conversione automatica} other {# conversioni automatiche}}",
             "cashTitle": "Cassa all’inizio → alla fine",
@@ -1064,6 +1072,27 @@
         },
         "policyScope": {
           "proportional": "Solo acquisti: non vende nulla."
+        },
+        "pause": {
+          "label": "Ricerca in pausa",
+          "title": "La ricerca si è fermata al limite di tempo",
+          "foundWithin": "Questo è il miglior piano trovato finora: al massimo {margin} dal migliore possibile.",
+          "found": "Questo è il miglior piano trovato finora.",
+          "choice": "Puoi tenerlo, oppure lasciare cercare ancora un giro{seconds, plural, =0 {} other { (fino a # s per ricerca)}}.",
+          "deadline": "Se non rispondi entro {minutes, plural, one {# minuto} other {# minuti}}, resta questo piano.",
+          "continue": "Continua a cercare",
+          "accept": "Va bene così",
+          "closesHelp": "Chiude la ricerca in pausa. Il piano resta.",
+          "restartsHelp": "Chiude la ricerca in pausa e ricomincia da capo.",
+          "closed": {
+            "unanswered": "Ricerca chiusa: nessuna risposta in {minutes, plural, one {# minuto} other {# minuti}}. Il piano qui sotto resta la risposta.",
+            "yielded": "Ricerca chiusa per far partire un altro calcolo sul server. Il piano qui sotto resta la risposta.",
+            "replaced": "Ricerca chiusa: hai chiesto un piano nuovo in un’altra scheda. Il piano qui sotto resta la risposta.",
+            "memory": "Il server non ha memoria per un altro giro: il piano qui sotto è la risposta.",
+            "failed": "La ricerca successiva si è fermata per un errore: il piano qui sotto resta la risposta.",
+            "changed": "Ricerca chiusa: hai cambiato la configurazione.",
+            "reopened": "Ricerca chiusa: hai riaperto la configurazione. Il piano qui sotto resta la risposta."
+          }
         }
       },
       "progress": {

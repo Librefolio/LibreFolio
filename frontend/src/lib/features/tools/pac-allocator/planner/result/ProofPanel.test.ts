@@ -68,9 +68,9 @@ const METRICS = {
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-function mounted(result: Json, profile: PlannerProfile = REBALANCER_PLANNER_PROFILE): void {
+function mounted(result: Json, profile: PlannerProfile = REBALANCER_PLANNER_PROFILE, batch: {server_processing_ms: number} | null = {server_processing_ms: 925}): void {
     const digits = catalogCurrencyDigits(result.catalogs.currencies);
-    render(ProfileHarness, {props: {profile, child: ProofPanel, childProps: {result: result as unknown as PlannerReadyResult, metrics: METRICS, batch: {server_processing_ms: 925}, digits}}});
+    render(ProfileHarness, {props: {profile, child: ProofPanel, childProps: {result: result as unknown as PlannerReadyResult, metrics: METRICS, batch, digits}}});
     flushSync();
 }
 
@@ -210,5 +210,24 @@ describe('the PAC proof: the money lost help (SLIP-D3b)', () => {
         const card = document.querySelector('[data-testid="pac-planner-objective"][data-objective="wealth_loss"]');
         expect(descriptionOf(card?.querySelector('[data-testid="pac-planner-objective-help"]'))).toContain(help);
         expect(descriptionOf(card?.querySelector('[data-testid="pac-planner-objective-help"]'))).not.toContain(rebalancerHelp);
+    });
+});
+
+/**
+ * A plan that came with a pause (lot PN-P3 of release 1.5): the time of the whole request also counts the wait for the
+ * user's answer, so the run gives none. The calculation's own times stay.
+ */
+describe('the timings of a search that paused', () => {
+    const figure = (name: string) => document.querySelector(`[data-testid="tool-metrics-${name}"]`)?.textContent?.trim();
+
+    it('the request’s own time is missing, never a zero; the calculation’s times stay', () => {
+        mounted(structuredClone(pacNoroad.result) as Json, PAC_PLANNER_PROFILE);
+        const [request, compute] = [figure('server_processing_ms'), figure('compute_ms')];
+        expect(request, 'PREMISE: without a pause it is a figure').toMatch(/\d/);
+        cleanup();
+        mounted(structuredClone(pacNoroad.result) as Json, PAC_PLANNER_PROFILE, null);
+        expect(figure('server_processing_ms')).toBeTruthy();
+        expect(figure('server_processing_ms')).not.toMatch(/\d/);
+        expect(figure('compute_ms')).toBe(compute);
     });
 });

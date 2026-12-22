@@ -6,6 +6,7 @@
  * must exist before Vitest collects this file. Runtime exports are mocked below
  * to keep these tests independent of the currently generated tool catalogue.
  */
+import {AxiosError, AxiosHeaders, type InternalAxiosRequestConfig} from 'axios';
 import {afterAll, afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
 // ---------------------------------------------------------------------------
@@ -145,10 +146,14 @@ vi.mock('$lib/api/generated-tools', async () => {
 
     const progressStep = z.union([z.number().int().gte(1), z.null()]);
     const computeProgressSchema = z.object({kind: z.literal('progress'), correlation_id: z.string(), phase: z.string(), step: progressStep, total: progressStep}).strict();
+    const computeRoundSchema = z.object({kind: z.literal('round'), answer_within_ms: z.number().positive(), result: wireResultSuccessSchema.extend({execution_id: z.string()})}).strict();
+    const computeClosedSchema = z.object({kind: z.literal('closed'), correlation_id: z.string(), reason: z.enum(['accepted', 'unanswered', 'yielded', 'replaced', 'memory', 'failed'])}).strict();
 
     return {
         toolTransportSchemas: {
             computeProgress: computeProgressSchema,
+            computeRound: computeRoundSchema,
+            computeClosed: computeClosedSchema,
             catalog: catalogSchema,
             diagnostics: diagnosticsSchema,
             computeRequest: computeRequestSchema,
@@ -172,7 +177,8 @@ vi.mock('$lib/api/tool-contract-map.generated', async () => {
                     componentKey: DEMO.componentKey,
                     uiVersion: DEMO.uiVersion,
                     input: z.any(),
-                    output: z.any(),
+                    // A `plan` comes out marked: the mark proves an output went through this codec.
+                    output: z.preprocess((value) => (value !== null && typeof value === 'object' && 'plan' in value ? {...value, decoded: true} : value), z.any()),
                     operations: [DEMO.operation],
                 },
             },
@@ -219,7 +225,9 @@ type DemoResult = {status: 'success'; correlation_id: string; result: unknown} |
 
 const verifyDescriptorForTest = verifyToolDescriptor as unknown as (catalog: unknown, code: string, version: string) => unknown;
 type ProgressForTest = {phase: string; step: number | null; total: number | null; correlation_id: string};
-const runToolForTest = runTool as unknown as (code: string, version: string, options: {descriptor: unknown; correlationId: string; parameters: unknown; signal?: AbortSignal; onProgress?: (event: ProgressForTest) => void}) => Promise<DemoResult>;
+type RoundForTest = {executionId: string; metrics: unknown; result: unknown; answerWithinMs: number; answer: (answer: 'continue' | 'enough') => Promise<boolean>};
+type RunOptionsForTest = {descriptor: unknown; correlationId: string; parameters: unknown; signal?: AbortSignal; onProgress?: (event: ProgressForTest) => void; onRound?: (round: RoundForTest) => void; onClosed?: (reason: string) => void};
+const runToolForTest = runTool as unknown as (code: string, version: string, options: RunOptionsForTest) => Promise<DemoResult>;
 const toolContractMapForTest = toolContractMap as unknown as Record<
     string,
     Record<
@@ -926,5 +934,157 @@ describe('tools client — compute request wire contract', () => {
         } finally {
             vi.unstubAllGlobals();
         }
+    });
+
+    // -------------------------------------------------------------------
+    // The pause (lot PN-P3 of release 1.5): with onRound a paused round comes
+    // decoded and carries the way to answer it, a plain request through Axios.
+    // -------------------------------------------------------------------
+
+    type WireRequest = {request_id: string; items: Array<Record<string, unknown>>};
+
+    /** The stream of one calculation, its lines sent by the test. */
+    function pausedCalculation(correlationId: string) {
+        let controller!: ReadableStreamDefaultController<Uint8Array>;
+        let request!: WireRequest;
+        const stream = new ReadableStream<Uint8Array>({start: (given) => void (controller = given)});
+        const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
+            request = JSON.parse(String(init.body)) as WireRequest;
+            return new Response(stream, {status: 200, headers: {'Content-Type': 'application/x-ndjson'}});
+        });
+        vi.stubGlobal('fetch', fetchMock);
+        const rounds: RoundForTest[] = [];
+        const reasons: string[] = [];
+        const done = runToolForTest(DEMO.toolCode, DEMO.contractVersion, {
+            descriptor: demoDescriptor,
+            correlationId,
+            parameters: {},
+            onRound: (round) => rounds.push(round),
+            onClosed: (reason) => reasons.push(reason),
+        });
+        // A case that expects a rejection reads `done` later than it settles.
+        done.catch(() => undefined);
+        const send = (line: string) => controller.enqueue(encoder.encode(line));
+        return {
+            fetchMock,
+            rounds,
+            reasons,
+            done,
+            /** The round line of the item asked, or of another one (`identity`). */
+            async round(plan: unknown, identity: Record<string, unknown> = {}): Promise<void> {
+                await vi.waitFor(() => expect(request).toBeDefined());
+                const {parameters: _parameters, ...item} = request.items[0];
+                send(`${JSON.stringify({kind: 'round', answer_within_ms: 90_000, result: {...item, execution_id: 'exec/1', metrics: null, status: 'success', result: plan, ...identity}})}\n`);
+            },
+            closed: (reason: string, of = correlationId) => send(`${JSON.stringify({kind: 'closed', correlation_id: of, reason})}\n`),
+            result: (plan: unknown) => send(resultLine(request, plan)),
+        };
+    }
+
+    function refusal(status: number): AxiosError {
+        const config = {headers: new AxiosHeaders()} as InternalAxiosRequestConfig;
+        return new AxiosError('refused', AxiosError.ERR_BAD_REQUEST, config, undefined, {status, statusText: '', headers: {}, config, data: {detail: 'the body of a refusal is never kept'}});
+    }
+
+    describe('runTool with a pause', () => {
+        afterEach(() => {
+            vi.unstubAllGlobals();
+        });
+
+        it('a round comes checked and decoded, then the calculation ends with its result', async () => {
+            const calculation = pausedCalculation('corr-round');
+            await calculation.round({plan: 'first'});
+            await vi.waitFor(() => expect(calculation.rounds).toHaveLength(1));
+            expect(calculation.rounds[0]).toMatchObject({executionId: 'exec/1', answerWithinMs: 90_000, result: {plan: 'first', decoded: true}});
+            expect(new URL(String(calculation.fetchMock.mock.calls[0][0]), 'http://localhost').searchParams.get('pausable')).toBe('true');
+
+            calculation.result({plan: 'last'});
+            const result = await calculation.done;
+            expect(result).toMatchObject({status: 'success', result: {plan: 'last', decoded: true}});
+        });
+
+        it.each(['continue', 'enough'] as const)('«%s» is posted to the round’s execution', async (answer) => {
+            const calculation = pausedCalculation(`corr-${answer}`);
+            await calculation.round({plan: 1});
+            await vi.waitFor(() => expect(calculation.rounds).toHaveLength(1));
+            axiosPost.mockResolvedValueOnce({data: {}});
+
+            expect(await calculation.rounds[0].answer(answer)).toBe(true);
+            expect(axiosPost).toHaveBeenCalledTimes(1);
+            expect(axiosPost.mock.calls[0].slice(0, 2)).toEqual(['/api/v1/tools/rounds/exec%2F1', {answer}]);
+        });
+
+        it('a calculation not paused any more (409) says so, and goes on', async () => {
+            const calculation = pausedCalculation('corr-late');
+            await calculation.round({plan: 1});
+            await vi.waitFor(() => expect(calculation.rounds).toHaveLength(1));
+            axiosPost.mockRejectedValueOnce(refusal(409));
+
+            expect(await calculation.rounds[0].answer('continue')).toBe(false);
+            calculation.result({plan: 1});
+            await expect(calculation.done).resolves.toMatchObject({status: 'success'});
+        });
+
+        it('an accepted «continue» gives the round the operation’s own timeout again; one refused does not', async () => {
+            const CLIENT_TIMEOUT_MS = 7_000; // the descriptor's, `rawCatalog`
+            for (const [name, accepted] of [
+                ['accepted', true],
+                ['refused', false],
+            ] as const) {
+                vi.useFakeTimers();
+                try {
+                    const calculation = pausedCalculation(`corr-timeout-${name}`);
+                    await calculation.round({plan: 1});
+                    await vi.advanceTimersByTimeAsync(0);
+                    expect(calculation.rounds).toHaveLength(1);
+                    if (accepted) axiosPost.mockResolvedValueOnce({data: {}});
+                    else axiosPost.mockRejectedValueOnce(refusal(409));
+                    await calculation.rounds[0].answer('continue');
+
+                    const settled = vi.fn();
+                    void calculation.done.then(settled, settled);
+                    await vi.advanceTimersByTimeAsync(CLIENT_TIMEOUT_MS - 1);
+                    expect(settled, name).not.toHaveBeenCalled();
+                    const signal = (calculation.fetchMock.mock.calls[0][1] as RequestInit).signal as AbortSignal;
+                    await vi.advanceTimersByTimeAsync(1);
+                    expect(signal.aborted, name).toBe(accepted);
+                } finally {
+                    vi.useRealTimers();
+                }
+            }
+        });
+
+        it('any other failure of the answer rejects, with nothing of the refusal in it', async () => {
+            const calculation = pausedCalculation('corr-broken');
+            await calculation.round({plan: 1});
+            await vi.waitFor(() => expect(calculation.rounds).toHaveLength(1));
+            axiosPost.mockRejectedValueOnce(refusal(500));
+
+            const error = await calculation.rounds[0].answer('continue').catch((caught: unknown) => caught);
+            expect(error).toBeInstanceOf(ToolClientError);
+            expect(error).toMatchObject({kind: 'http', code: 'request_rejected', httpStatus: 500});
+            expect(JSON.stringify(error)).not.toContain('refusal');
+        });
+
+        it.each([
+            ['another item', {correlation_id: 'corr-other'}],
+            ['another contract version', {contract_version: 'v2'}],
+            ['another schema', {schema_fingerprint: 'fp-other'}],
+        ])('a round of %s is refused and never shown', async (_name, identity) => {
+            const calculation = pausedCalculation('corr-identity');
+            await calculation.round({plan: 1}, identity);
+            await expect(calculation.done).rejects.toMatchObject({kind: 'protocol', code: 'response_identity_mismatch'});
+            expect(calculation.rounds).toEqual([]);
+        });
+
+        it('forwards why this item’s calculation closed, not another’s', async () => {
+            const calculation = pausedCalculation('corr-closed');
+            await calculation.round({plan: 1});
+            calculation.closed('failed', 'corr-other');
+            calculation.closed('unanswered');
+            calculation.result({plan: 1});
+            await calculation.done;
+            expect(calculation.reasons).toEqual(['unanswered']);
+        });
     });
 });

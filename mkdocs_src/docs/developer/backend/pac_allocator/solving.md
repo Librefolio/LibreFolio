@@ -66,6 +66,40 @@ lower bound of the runs, posted up to the currency's minor unit.
     Three runs, none closed, reach 12.40, 12.40 and 12.55 EUR, with lower bounds 12.10, 12.25 and 12.30. 12.40 is
     published, not proven, with a margin of 12.40 − 12.25 = 0.15 EUR.
 
+### ⏸️ Searching in rounds {: #rounds }
+
+With `between_rounds`, the planner may show a plan and go on searching when asked (`planner._plan_in_rounds`). It asks
+only when going on can improve what is shown, that is when all three hold:
+
+- the published plan is the **prudent** model's;
+- it is `not_proven`;
+- a search is still open: one stopped at its limit, or one that never had its turn.
+
+A proven plan, «impossible», «no plan» and a plan of the wide model are final. So is any plan of the single-run path
+(fewer than two seeds).
+
+**What stays in memory.** Each open run waits in its own process with its SCIP model (`seed_runs.SeedRounds`,
+`solver.PausableSearch`), and the next round resumes the same search. The rules above hold for each round, on the runs
+still open:
+
+- a run that closed repeats its answer, and one that fails while going on keeps its last one;
+- a run that had no time left in one round starts in the next;
+- a run that can go on has its whole grace, since stopping it would lose its search.
+
+Every way out, an exception included, ends all the processes.
+
+**Tie-breaks on a copy.** A search pauses at the first objective stage its limit cut. The stages after it would free the
+model and lose the search, so the plan to show gets them on a second model of the same problem, with the same pins and
+the plans found so far. Once the objective stages close, the rest of the cascade runs on the search's own model. A
+tie-break cut by a limit does not keep a search open: it does not touch the proof.
+
+**The shown plan never gets worse.** A paused search keeps the plan it already showed unless the new one is at least as
+good, stage by stage, in exact arithmetic. SCIP's lower bound never falls either. The merge publishes the lowest of the
+runs, so the plan holds or improves and the margin shrinks. When a round closes every stage, SCIP's own optimum is
+published, equal to the earlier plan or better within SCIP's tolerance.
+
+From the second round on, the solver evidence carries the setting `rounds`, the number of rounds searched so far.
+
 ---
 
 ## 7️⃣ Replay and rounding {: #replay }

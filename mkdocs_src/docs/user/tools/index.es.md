@@ -38,7 +38,7 @@ Cuando algunas entradas del catálogo o interfaces no están disponibles, el hub
 
 - **Una herramienta nunca cambia tu cartera.** No registra ninguna transacción, no cursa ninguna orden y
   no guarda nada en tu cartera: actuar según su resultado depende de ti.
-- **¿Servidor ocupado o se ha alcanzado un límite de tiempo?** No obtienes ningún resultado, y eso no dice nada sobre tus
+- **¿Servidor ocupado, o demasiado lento en responder?** No obtienes ningún resultado, y eso no dice nada sobre tus
   cifras: espera un momento e inténtalo de nuevo.
 - **¿Falta una herramienta o no se puede abrir?** Consulta **Configuración → Acerca de → Diagnóstico de plugins**:
   su panel **Herramientas** indica, herramienta por herramienta, si está disponible y, si no lo está, por qué. Consulta

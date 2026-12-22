@@ -14,7 +14,7 @@ import time
 import uuid
 from collections.abc import Callable, Mapping
 from contextlib import ExitStack
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from multiprocessing.connection import Connection
 
 import structlog
@@ -23,12 +23,15 @@ from pydantic import ValidationError
 from backend.app.logging_config import get_logger
 from backend.app.schemas.tools import (
     ToolBatchMetrics,
+    ToolClosedReason,
     ToolComputeBatchRequest,
     ToolComputeBatchResponse,
+    ToolComputeClosed,
     ToolComputeFailure,
     ToolComputeItem,
     ToolComputeProgress,
     ToolComputeResult,
+    ToolComputeRound,
     ToolComputeSuccess,
     ToolError,
     ToolErrorCode,
@@ -38,6 +41,7 @@ from backend.app.schemas.tools import (
     ToolPoolResourceReservation,
     ToolPoolSnapshot,
     ToolResourceCapabilities,
+    ToolRoundAnswer,
 )
 from backend.app.services.plugin_settings.contract import BoundSettings
 from backend.app.services.tools.base import ToolDefinitionError, ToolExecutionError
@@ -46,7 +50,8 @@ from backend.app.services.tools.cpus import cpu_count_usable
 from backend.app.services.tools.process_tree import OwnedProcessTree
 from backend.app.services.tools.registry import ToolPluginRegistry, ToolRegistrySnapshot
 from backend.app.services.tools.resources import ToolResourceController
-from backend.app.services.tools.wire import LOG_FRAME_MAX_BYTES, MAX_SAFE_JSON_INTEGER, PROGRESS_FRAME_MAX_BYTES, decode_json, encode_json, plain_json_object
+from backend.app.services.tools.rounds import JobRounds, RoundLimits, ToolRoundsChannel
+from backend.app.services.tools.wire import LOG_FRAME_MAX_BYTES, MAX_SAFE_JSON_INTEGER, PROGRESS_FRAME_MAX_BYTES, decode_json, encode_continue, encode_json, plain_json_object
 from backend.app.services.tools.worker import CHILD_LOG_FRAME_CAP, PipeCancellation, ToolWorkerJob, execute_tool_job
 
 logger = get_logger(__name__)
@@ -54,11 +59,14 @@ logger = get_logger(__name__)
 # A crashed worker's pipe closes a moment before the process can be reaped, longer under load: the most the parent waits
 # to read its exit status. ``join`` returns as soon as the worker exits, so only a worker still alive waits it all.
 _EXIT_GRACE_SECONDS = 0.5
-#: The most progress messages one item hands to its listener (lot V1 of project 67); past it they are dropped.
+#: How soon a paused job's owner sees a cancellation, and how often it reads the paused child's memory and exit.
+_PAUSE_POLL_SECONDS = 0.05
+_PAUSE_WATCH_SECONDS = 1.0
+#: The most progress messages one item hands to its listener in a round (lot V1 of project 67); past it they are dropped.
 TOOL_PROGRESS_MESSAGE_CAP = 50
 _PROGRESS_KEYS = frozenset({"kind", "execution_id", "phase"})
 _PROGRESS_OPTIONAL_KEYS = frozenset({"step", "total"})
-#: The most worker log lines the parent writes for one job (lot LOGS of project 67): the child's cap and its count line.
+#: The most worker log lines the parent writes for one job's round (lot LOGS of project 67): the child's cap and its count line.
 TOOL_LOG_LINE_CAP = CHILD_LOG_FRAME_CAP + 1
 _LOG_KEYS = frozenset({"kind", "execution_id", "level", "logger", "message"})
 _LOG_LEVELS = frozenset({5, logging.DEBUG, logging.INFO, logging.WARNING, logging.ERROR, logging.CRITICAL})
@@ -169,12 +177,35 @@ class _OwnedJob:
     crash_reason: str | None = None
     #: The class name of the exception a ``start_failed`` or ``pipe_error`` came from, never its message.
     crash_cause: str | None = None
+    #: The rounds of a job that may pause (lot PN-P2 of release 1.5); None for every other job.
+    rounds: JobRounds | None = None
+
+    @property
+    def paused(self) -> bool:
+        return self.rounds is not None and self.rounds.paused
+
+    @property
+    def resting(self) -> bool:
+        return self.rounds is not None and self.rounds.resting
 
 
 @dataclass(slots=True)
 class _ItemTicket:
     principal_key: str
     job: _OwnedJob | None = None
+
+
+@dataclass(eq=False, slots=True)
+class _Batch:
+    """A user's batch from its admission to its answer. It keeps the user busy, but while its one calculation is paused
+    (only a batch of one item may pause): read from the job each time, so that nothing has to be given back and taken again."""
+
+    principal_key: str
+    ticket: _ItemTicket | None = None
+
+    @property
+    def busy(self) -> bool:
+        return self.ticket is None or self.ticket.job is None or not self.ticket.job.resting
 
 
 def _read_exact(connection: Connection, size: int, job: _OwnedJob) -> bytes:
@@ -298,14 +329,17 @@ def _accept_log(frame: dict[str, object], job: _OwnedJob) -> None:
     get_logger(name).log(level, event, **{**fields, "worker": "tool", "worker_logger": name, "execution_id": job.spec.execution_id})
 
 
+def _check_limits(job: _OwnedJob) -> None:
+    if job.cancel.is_set():
+        raise ToolExecutionError("execution_limit", retryable=True)
+    if time.monotonic() >= job.spec.hard_deadline:
+        raise ToolExecutionError("execution_timeout", retryable=True)
+
+
 def _wait_result(response: Connection, cancellation: Connection, job: _OwnedJob) -> tuple[object, ToolError | None]:
     ready = False
     while True:
-        if job.cancel.is_set():
-            raise ToolExecutionError("execution_limit", retryable=True)
-        remaining = job.spec.hard_deadline - time.monotonic()
-        if remaining <= 0:
-            raise ToolExecutionError("execution_timeout", retryable=True)
+        _check_limits(job)
         frame = _read_frame(response, job)
         if frame.get("kind") == "ready" and not ready:
             _accept_ready(frame, job)
@@ -316,12 +350,69 @@ def _wait_result(response: Connection, cancellation: Connection, job: _OwnedJob)
             if time.monotonic() >= job.spec.hard_deadline:
                 raise ToolExecutionError("execution_timeout", retryable=True)
             return result
+        elif frame.get("kind") == "round" and ready and job.rounds is not None:
+            if _accept_round(frame, cancellation, job, job.rounds) is not None:
+                return job.rounds.shown, None
         elif frame.get("kind") == "progress" and ready:
             _accept_progress(frame, job)
         elif frame.get("kind") == "log" and ready:
             _accept_log(frame, job)
         else:
             raise ToolExecutionError("worker_crashed", reason="frame_out_of_order")
+
+
+def _accept_round(frame: dict[str, object], cancellation: Connection, job: _OwnedJob, rounds: JobRounds) -> ToolClosedReason | None:
+    """A child's round frame: its result is checked and kept as a final one is, then the job pauses. None to go on."""
+    shown, failure = _accept_result(frame, job)
+    if failure is not None:
+        raise ToolExecutionError("worker_crashed", reason="result_frame_invalid")
+    rounds.show(shown)
+    try:
+        return _wait_answer(cancellation, job, rounds)
+    except ToolExecutionError as exc:
+        rounds.close(_failed_reason(exc.code))  # no pause outlives its job
+        raise
+
+
+def _failed_reason(code: ToolErrorCode) -> ToolClosedReason:
+    return "memory" if code == "memory_limit" else "failed"
+
+
+def _wait_answer(cancellation: Connection, job: _OwnedJob, rounds: JobRounds) -> ToolClosedReason | None:
+    """A round is shown: pause until somebody decides (lot PN-P2 of release 1.5). None when the child goes on, with new
+    deadlines and its caps started again; otherwise why the calculation is closed, and the caller ends the job. The child
+    stays whole and still: its memory and its exit are watched here, as ``_read_exact`` watches a searching one's."""
+    if job.tree is not None:
+        job.tree.observe_memory_limit()
+        if (job.tree.current_observed_bytes or 0) >= rounds.limits.memory_bytes:
+            rounds.close("memory")
+            return rounds.closed
+    deadline = rounds.open_pause(time.monotonic())
+    # The supervisor of the job waits for the pause's end from here on, not for the round's (``ToolExecutor._await_job``).
+    job.spec = replace(job.spec, hard_deadline=deadline)
+    rounds.on_round(rounds.shown, job.metrics, deadline)
+    logger.info("Tool calculation paused", execution_id=job.spec.execution_id, tool_code=job.spec.tool_code, round=rounds.count)
+    watch_at = time.monotonic() + _PAUSE_WATCH_SECONDS
+    while not rounds.decided.wait(_PAUSE_POLL_SECONDS):
+        if job.cancel.is_set():
+            raise ToolExecutionError("execution_limit", retryable=True)
+        now = time.monotonic()
+        if now >= deadline:
+            rounds.decide("unanswered")  # an answer that came just before stands
+        elif now >= watch_at and job.tree is not None:
+            watch_at = now + _PAUSE_WATCH_SECONDS
+            job.tree.observe_memory_limit()
+            if job.tree.process.exitcode is not None:
+                raise ToolExecutionError("worker_crashed", reason="exited_without_frame")
+    if rounds.closed is not None:
+        return rounds.closed
+    soft_deadline, hard_deadline = rounds.limits.next_deadlines(time.monotonic())
+    job.spec = replace(job.spec, soft_deadline=soft_deadline, hard_deadline=hard_deadline)
+    job.progress_seen.clear()
+    job.log_lines = 0
+    rounds.on_resumed(hard_deadline)
+    cancellation.send_bytes(encode_continue(soft_deadline, hard_deadline))
+    return None
 
 
 def _finish_physical_job(job: _OwnedJob, cancellation: Connection | None, cleanup_ms: int) -> bool:
@@ -404,6 +495,23 @@ def _run_owned_job(
     return _Outcome(value, error, job.metrics, cleaned)
 
 
+def _answer_shown(job: _OwnedJob, outcome: _Outcome, correlation_id: str, channel: ToolRoundsChannel | None) -> _Outcome:
+    """The item's answer once a round was shown (lot PN-P2 of release 1.5): the last shown result, whatever ended the job
+    after it, and to ``channel`` why it was closed. The job's own outcome keeps its error and its cleanup, which the lane
+    and the log go by."""
+    rounds = job.rounds
+    if rounds is None or not rounds.count:
+        return outcome
+    if outcome.error is not None:
+        logger.warning("Tool round failed after a shown result", execution_id=job.spec.execution_id, tool_code=job.spec.tool_code, round=rounds.count, code=outcome.error.code)
+        rounds.close(_failed_reason(outcome.error.code))
+        outcome = replace(outcome, value=rounds.shown, error=None)
+    logger.info("Tool calculation ended after a pause", execution_id=job.spec.execution_id, tool_code=job.spec.tool_code, rounds=rounds.count, closed=rounds.closed)
+    if channel is not None and rounds.closed is not None:
+        channel.listener(ToolComputeClosed(kind="closed", correlation_id=correlation_id, reason=rounds.closed))
+    return outcome
+
+
 def _progress_forward(correlation_id: str, admitted_at: float, listener: ToolProgressListener) -> _ProgressForward:
     """The I/O owner's thread hands an accepted message to the listener in the event loop; the loop also receives the
     item's outcome after it, so every message arrives before its result. A listener's failure never reaches the job."""
@@ -448,7 +556,7 @@ class ToolExecutor:
             self._available.put_nowait(lane)
         self._jobs: dict[str, _OwnedJob] = {}
         self._items: dict[asyncio.Task[ToolComputeResult], _ItemTicket] = {}
-        self._batches: set[str] = set()
+        self._batches: set[_Batch] = set()
         self._principals: dict[str, int] = {}
         self._pending = 0
         self._queued = 0
@@ -468,6 +576,7 @@ class ToolExecutor:
                 degraded_lanes=degraded,
                 completed=self._completed,
                 failed=self._failed,
+                paused=sum(job.paused for job in self._jobs.values()),
                 resources=ToolPoolResourceReservation(
                     memory_capacity_bytes=self.policy.workers * self.policy.memory_limit_bytes,
                     memory_reserved_bytes=memory_reserved_bytes,
@@ -481,12 +590,51 @@ class ToolExecutor:
         with self._lock:
             if self._closed or os.name != "posix" or all(job.quarantined for job in self._jobs.values()) and len(self._jobs) >= self.policy.workers:
                 raise ToolExecutionError("service_unavailable", retryable=True)
-            if not principal_key or principal_key in self._batches or count > self.policy.max_batch_items or self._pending + count > self.policy.max_pending_items or self._principals.get(principal_key, 0) + count > self.policy.max_pending_per_principal:
+            busy = any(batch.principal_key == principal_key and batch.busy for batch in self._batches)
+            # A calculation at rest between two rounds counts for nobody: it gives its place up to whoever needs it.
+            resting = [job.principal_key for job in self._jobs.values() if job.resting and not job.quarantined]
+            pending = self._pending - len(resting)
+            own = self._principals.get(principal_key, 0) - resting.count(principal_key)
+            if not principal_key or busy or count > self.policy.max_batch_items or pending + count > self.policy.max_pending_items or own + count > self.policy.max_pending_per_principal:
                 raise ToolExecutionError("queue_full", retryable=True)
-            self._batches.add(principal_key)
             self._principals[principal_key] = self._principals.get(principal_key, 0) + count
             self._pending += count
             return time.monotonic()
+
+    def _replace_paused(self, principal_key: str) -> None:
+        """A new plan of a user closes the one they left paused, in either Tool (the developer's rule T2 of 19/11/2026)."""
+        with self._lock:
+            for job in self._jobs.values():
+                if job.principal_key == principal_key and job.rounds is not None:
+                    job.rounds.decide("replaced")
+
+    def _yield_lanes(self) -> None:
+        """A paused calculation gives its lane up to any that waits for one, the longest paused first (rule T4). Those that
+        wait are first served by the lanes that are free or already on their way back."""
+        with self._lock:
+            paused = [job for job in self._jobs.values() if job.paused]
+            if not paused:
+                return
+            leaving = sum(job.resting and not job.paused and not job.quarantined for job in self._jobs.values())
+            wanted = self._queued - self._available.qsize() - leaving
+            for job in sorted(paused, key=lambda candidate: candidate.rounds.paused_since or 0.0):
+                if wanted <= 0:
+                    return
+                wanted -= job.rounds.decide("yielded")
+
+    def answer_round(self, principal_key: str, execution_id: str, answer: ToolRoundAnswer) -> bool:
+        """The user's answer to a paused calculation of theirs: another round, or the shown result as it is. False, with no
+        effect, for a calculation that is not theirs, is not known here, or is not paused (any more)."""
+        # TODO(tools platform): «continue» and «that is enough» are plain requests. With more than one API process
+        # (uvicorn --workers N) they may reach a process that does not own the paused calculation: that process refuses the
+        # command and the page keeps the plan it shows. The pause is guaranteed only with one API process, as the Docker image
+        # runs. The fix is one manager of the calculations for the whole machine (TODO_FUTURI.md, «Gestore dei calcoli degli
+        # Strumenti come processo unico»).
+        with self._lock:
+            job = self._jobs.get(execution_id)
+            if job is None or job.principal_key != principal_key or job.rounds is None:
+                return False
+            return job.rounds.decide("continue" if answer == "continue" else "accepted")
 
     def _release_credit(self, principal_key: str) -> None:
         self._pending -= 1
@@ -500,6 +648,7 @@ class ToolExecutor:
         with self._lock:
             if task.cancelled() or task.exception() is not None or not task.result().cleaned:
                 job.quarantined = True
+                self._yield_lanes()  # its lane does not come back: who counted on it may need another
                 return
             self._jobs.pop(job.spec.execution_id)
             self._release_credit(job.principal_key)
@@ -545,9 +694,16 @@ class ToolExecutor:
     async def _await_job(self, job: _OwnedJob) -> _Outcome:
         if job.io_task is None:
             raise RuntimeError("Tool I/O owner is missing")
-        remaining = job.spec.hard_deadline + job.cleanup_timeout_ms / 1000 - time.monotonic()
         try:
-            return await asyncio.wait_for(asyncio.shield(job.io_task), timeout=max(0, remaining))
+            while True:
+                hard_deadline = job.spec.hard_deadline
+                remaining = hard_deadline + job.cleanup_timeout_ms / 1000 - time.monotonic()
+                try:
+                    return await asyncio.wait_for(asyncio.shield(job.io_task), timeout=max(0, remaining))
+                except TimeoutError:
+                    if job.spec.hard_deadline == hard_deadline:
+                        raise
+                    # A pause or a new round moved the deadline while this waited (lot PN-P2 of release 1.5).
         except TimeoutError:
             job.cancel.set()
             with self._lock:
@@ -572,6 +728,7 @@ class ToolExecutor:
         request_deadline: float,
         bound: BoundSettings | None = None,
         on_progress: ToolProgressListener | None = None,
+        rounds: ToolRoundsChannel | None = None,
     ) -> ToolComputeResult:
         job: _OwnedJob | None = None
         lane: int | None = None
@@ -588,6 +745,7 @@ class ToolExecutor:
             with self._lock:
                 self._queued += 1
                 queued = True
+            self._yield_lanes()
             queue_deadline = min(admitted_at + operation.queue_timeout_ms / 1000, request_deadline - (operation.cleanup_timeout_ms + self.policy.response_reserve_ms) / 1000)
             lane = await asyncio.wait_for(self._available.get(), timeout=max(0, queue_deadline - time.monotonic()))
             with self._lock:
@@ -595,9 +753,9 @@ class ToolExecutor:
                 queued = False
             if time.monotonic() >= queue_deadline:
                 raise ToolExecutionError("queue_timeout", retryable=True)
-            job = self._start_job(item, operation, parameters, ticket.principal_key, lane, admitted_at, request_deadline, bound, on_progress)
+            job = self._start_job(item, operation, parameters, ticket.principal_key, lane, admitted_at, request_deadline, bound, on_progress, rounds)
             ticket.job = job
-            outcome = await self._await_job(job)
+            outcome = _answer_shown(job, await self._await_job(job), item.correlation_id, rounds)
             identity = _identity(item, job.spec.execution_id, outcome.metrics)
             if outcome.error is not None:
                 return ToolComputeFailure(status="error", error=outcome.error, **identity)
@@ -629,6 +787,7 @@ class ToolExecutor:
         request_deadline: float,
         bound: BoundSettings | None = None,
         on_progress: ToolProgressListener | None = None,
+        rounds: ToolRoundsChannel | None = None,
     ) -> _OwnedJob:
         with self._lock:
             if self._closed:
@@ -654,6 +813,7 @@ class ToolExecutor:
             memory_limit_bytes=operation.memory_limit_bytes,
             settings=bound,
             log_level=logging.getLogger().getEffectiveLevel(),
+            pausable=rounds is not None and operation.resumable,
         )
         job = _OwnedJob(
             spec,
@@ -665,12 +825,56 @@ class ToolExecutor:
             metrics=ToolItemMetrics(queue_wait_ms=_milliseconds(admitted_at)),
             progress_phases=operation.progress_phases,
             on_progress=_progress_forward(item.correlation_id, admitted_at, on_progress) if on_progress is not None else None,
+            rounds=self._job_rounds(item, spec.execution_id, operation, rounds) if rounds is not None and operation.resumable else None,
         )
         with self._lock:
             self._jobs[spec.execution_id] = job
         job.io_task = asyncio.create_task(asyncio.to_thread(_run_owned_job, job, self.registry_class, None, self.resource_controller))
         job.io_task.add_done_callback(lambda task: self._job_finished(job, task))
         return job
+
+    def _job_rounds(self, item: ToolComputeItem, execution_id: str, operation: ToolOperationPolicy, channel: ToolRoundsChannel) -> JobRounds:
+        """The rounds of one job; what its I/O owner's thread reports is handed to ``channel`` in the event loop, where a
+        round is shown before its lane can be asked back."""
+        loop = asyncio.get_running_loop()
+        tail_seconds = (operation.cleanup_timeout_ms + self.policy.response_reserve_ms) / 1000
+
+        def in_loop(deliver: Callable[[], None]) -> None:
+            try:
+                loop.call_soon_threadsafe(deliver)
+            except RuntimeError:
+                pass  # the loop is closing: nobody is listening any more
+
+        def on_round(shown: object, metrics: ToolItemMetrics, answer_deadline: float) -> None:
+            def deliver() -> None:
+                channel.deadline = answer_deadline + tail_seconds
+                success = ToolComputeSuccess(status="success", result=shown, **_identity(item, execution_id, metrics))
+                channel.listener(ToolComputeRound(kind="round", result=success, answer_within_ms=self.policy.round_answer_timeout_ms))
+                self._yield_lanes()
+
+            in_loop(deliver)
+
+        def on_resumed(hard_deadline: float) -> None:
+            in_loop(lambda: setattr(channel, "deadline", hard_deadline + tail_seconds))
+
+        limits = RoundLimits(
+            soft_timeout_ms=operation.soft_timeout_ms,
+            job_timeout_ms=operation.job_timeout_ms,
+            output_reserve_ms=self.policy.output_reserve_ms,
+            answer_timeout_ms=self.policy.round_answer_timeout_ms,
+            memory_bytes=operation.memory_limit_bytes * self.policy.round_memory_percent // 100,
+        )
+        return JobRounds(limits=limits, on_round=on_round, on_resumed=on_resumed)
+
+    def _starts_a_plan(self, batch: ToolComputeBatchRequest, snapshot: ToolRegistrySnapshot) -> bool:
+        """Whether the batch asks for a resumable calculation, whoever asks and whether it may pause: a user has one at a time."""
+        for item in batch.items:
+            try:
+                if self._operation(item, snapshot).resumable:
+                    return True
+            except ToolExecutionError:
+                continue
+        return False
 
     async def compute(
         self,
@@ -680,17 +884,28 @@ class ToolExecutor:
         request_started: float | None = None,
         settings: Mapping[str, BoundSettings] | None = None,
         on_progress: ToolProgressListener | None = None,
+        rounds: ToolRoundsChannel | None = None,
     ) -> ToolComputeBatchResponse:
         """Run every item; ``on_progress`` receives, in this event loop, the accepted progress messages of every item,
-        each before its item's result."""
+        each before its item's result. With ``rounds`` a batch of one resumable item may pause after a round and go on
+        (``answer_round``); its answer is then the last result it showed."""
         started = time.monotonic() if request_started is None else request_started
         snapshot = await asyncio.to_thread(self.registry_class.get_snapshot)
-        admitted_at = self._admit(principal_key, len(batch.items))
+        entry = _Batch(principal_key)
+        starts_a_plan = self._starts_a_plan(batch, snapshot)
+        with self._lock:
+            admitted_at = self._admit(principal_key, len(batch.items))
+            self._batches.add(entry)
+            if starts_a_plan:
+                self._replace_paused(principal_key)
+        if len(batch.items) != 1:
+            rounds = None
         deadline = started + self.batch_request_timeout_ms(batch, snapshot) / 1000
         tasks: list[asyncio.Task[ToolComputeResult]] = []
         for item in batch.items:
             ticket = _ItemTicket(principal_key)
-            task = asyncio.create_task(self._run_item(item, snapshot, ticket, admitted_at, deadline, settings.get(item.tool_code) if settings else None, on_progress))
+            entry.ticket = ticket
+            task = asyncio.create_task(self._run_item(item, snapshot, ticket, admitted_at, deadline, settings.get(item.tool_code) if settings else None, on_progress, rounds))
             with self._lock:
                 self._items[task] = ticket
             task.add_done_callback(self._item_finished)
@@ -704,7 +919,7 @@ class ToolExecutor:
                     task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
             with self._lock:
-                self._batches.discard(principal_key)
+                self._batches.discard(entry)
 
     async def shutdown(self) -> None:
         with self._lock:

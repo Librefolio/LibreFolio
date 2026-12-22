@@ -47,6 +47,17 @@ export function isTieBreak(code: string): boolean {
     return TIE_BREAKS.includes(code);
 }
 
+/**
+ * The turn the searches are in, when the server has fewer CPUs than searches and they take turns; `null` when they run all
+ * at once, or when the steps say nothing certain. The engine counts its steps over every turn, `turn × stages + stage` of
+ * `turns × stages`, and every search has the same named stages: the score, or «Target first»'s two, then the tie-breaks.
+ */
+export function searchTurn({step, total}: {step: number; total: number}, targetFirst: boolean): {turn: number; turns: number} | null {
+    const stages = (targetFirst ? 2 : 1) + TIE_BREAKS.length;
+    const turns = total / stages;
+    return turns === 2 || turns === 3 ? {turn: Math.ceil(step / stages), turns} : null;
+}
+
 /** The Rebalancer's names that differ from the PAC's: it has no cash sources, so its priority is the routes' alone. */
 const REBALANCER_OBJECTIVE_NAMES: Readonly<Record<string, string>> = {route_priority: 'Route priority'};
 

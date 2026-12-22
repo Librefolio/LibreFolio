@@ -9,7 +9,14 @@
 import {flushSync} from 'svelte';
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {cleanup, render, screen, setupI18n} from '$test/component';
+import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
+import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
+import {catalogCurrencyDigits} from '../format';
+import type {BuiltRequest} from '../request';
+import type {PlannerReadyResult} from '../types';
+import topUp from './__fixtures__/pac-top-up-noroad.json';
 import BusyPanel from './BusyPanel.svelte';
+import {planMargin} from './model';
 
 beforeAll(async () => {
     await setupI18n();
@@ -109,5 +116,107 @@ describe('BusyPanel phases', () => {
         await view.rerender({timeoutMs: 60_000, onstop: () => {}, progressPhases: PHASES, progressPhase: 'report'});
         flushSync();
         expect([phase()?.dataset.progressPhase, phase()?.dataset.progressIndex]).toEqual(['report', '5']);
+    });
+});
+
+/**
+ * The rounds (lot PN-P3 of release 1.5). The plan is the engine's answer `pac-top-up-noroad.json`, not proven, with an
+ * invented margin set here (the file untouched). The labels are compared with one another, never with a sentence.
+ */
+type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+function keptPlan(margin: {amount: string; currency: string} | null): PlannerReadyResult {
+    const result = structuredClone(topUp.result) as Json;
+    result.proof.margin = margin;
+    return result as unknown as PlannerReadyResult;
+}
+
+const BASE = {timeoutMs: 60_000, onstop: () => {}};
+const MARGIN = {amount: '4.25', currency: 'EUR'};
+const text = (id: string) => screen.queryByTestId(`pac-planner-${id}`)?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
+
+describe('BusyPanel in a further round', () => {
+    afterEach(() => setPrivacyEnabled(false));
+
+    it('the first round is today’s panel: no round, no plan kept', () => {
+        const today = render(BusyPanel, BASE);
+        const html = today.container.innerHTML;
+        today.unmount();
+        const first = render(BusyPanel, {...BASE, round: 1, kept: null, progressSteps: null});
+        expect(first.container.innerHTML).toBe(html);
+        expect([text('busy-round'), text('busy-kept'), text('busy-turn')]).toEqual([null, null, null]);
+    });
+
+    it('says the round and the plan that stays, with its margin', () => {
+        const kept = keptPlan(MARGIN);
+        const margin = planMargin(kept, catalogCurrencyDigits(kept.catalogs.currencies));
+        expect(margin, 'PREMISE: a margin is published').not.toBeNull();
+        render(BusyPanel, {...BASE, round: 2, kept});
+        expect(screen.getByTestId('pac-planner-busy').dataset.round).toBe('2');
+        expect(text('busy-round')).toContain('2');
+        expect(text('busy-kept')).toContain(margin);
+    });
+
+    it('without a margin the plan stays all the same, and no figure is made up', () => {
+        render(BusyPanel, {...BASE, round: 3, kept: keptPlan(null)});
+        expect(text('busy-kept')).toBeTruthy();
+        expect(text('busy-kept')).not.toMatch(/\d/);
+    });
+
+    it('the margin is personal money: masked in privacy mode', () => {
+        setPrivacyEnabled(true);
+        render(BusyPanel, {...BASE, round: 2, kept: keptPlan(MARGIN)});
+        expect(text('busy-kept')).toContain(PRIVACY_PLACEHOLDER);
+        expect(document.body.textContent).not.toMatch(/4[.,]25/);
+    });
+
+    it('its button is «this is fine», not «stop waiting», and the hint names the round that is kept', async () => {
+        const onstop = vi.fn();
+        const button = () => screen.getByTestId('pac-planner-busy-stop');
+        const hint = () => button().nextElementSibling?.textContent ?? '';
+        const first = render(BusyPanel, {...BASE, onstop});
+        const [stop, stopHint] = [button().textContent, hint()];
+        first.unmount();
+        render(BusyPanel, {...BASE, round: 4, kept: keptPlan(MARGIN), onstop});
+        expect(button().textContent).not.toBe(stop);
+        expect(hint()).not.toBe(stopHint);
+        expect(hint()).toMatch(/3/);
+        expect(hint()).not.toMatch(/4/);
+        button().click();
+        expect(onstop).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('BusyPanel turns', () => {
+    const built = (kind: 'level' | 'target_first') => ({resolved: {target_fidelity: {kind}}, revision: 1, counts: {assets: 1, operativeBrokers: 1, buyRoutes: 1, fxPairs: 0}}) as unknown as BuiltRequest;
+    const turn = () => screen.queryByTestId('pac-planner-busy-turn');
+
+    // The searches have 3 named stages under the score, 4 under «Target first»; the steps run over every turn.
+    it.each([
+        ['level', 1, 9, '1', '3'],
+        ['level', 3, 9, '1', '3'],
+        ['level', 4, 9, '2', '3'],
+        ['level', 9, 9, '3', '3'],
+        ['level', 3, 6, '1', '2'],
+        ['level', 4, 6, '2', '2'],
+        ['target_first', 4, 12, '1', '3'],
+        ['target_first', 5, 12, '2', '3'],
+        ['target_first', 5, 8, '2', '2'],
+    ] as const)('%s, step %i of %i: turn %s of %s', (kind, step, total, expected, turns) => {
+        render(BusyPanel, {...BASE, built: built(kind), progressPhases: PHASES, progressPhase: 'search', progressSteps: {step, total}});
+        expect([turn()?.dataset.turn, turn()?.dataset.turns]).toEqual([expected, turns]);
+        expect(turn()?.textContent).toContain(expected);
+    });
+
+    it.each([
+        ['every search at once', 'level', 'search', {step: 1, total: 3}],
+        ['a count that is no whole number of turns', 'target_first', 'search', {step: 1, total: 9}],
+        ['more turns than the searches there are', 'level', 'search', {step: 1, total: 12}],
+        ['no step told', 'level', 'search', null],
+        ['another phase', 'level', 'verify', {step: 9, total: 9}],
+    ] as const)('says nothing for %s', (_name, kind, progressPhase, progressSteps) => {
+        render(BusyPanel, {...BASE, built: built(kind), progressPhases: PHASES, progressPhase, progressSteps});
+        expect(phase()?.dataset.progressPhase, 'the panel is drawn').toBe(progressPhase);
+        expect(turn()).toBeNull();
     });
 });

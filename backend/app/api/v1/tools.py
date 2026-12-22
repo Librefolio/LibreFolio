@@ -5,8 +5,9 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
 from starlette.responses import Response, StreamingResponse
@@ -15,12 +16,27 @@ from starlette.types import Message, Receive, Scope
 from backend.app.api.v1.auth import get_current_user
 from backend.app.db.models import User
 from backend.app.logging_config import get_logger
-from backend.app.schemas.tools import ToolCatalogResponse, ToolComputeBatchRequest, ToolComputeBatchResponse, ToolComputeProgress, ToolComputeStreamLine, ToolDiagnosticsResponse, ToolPlatformPolicy
+from backend.app.schemas.tools import (
+    ToolCatalogResponse,
+    ToolComputeBatchRequest,
+    ToolComputeBatchResponse,
+    ToolComputeClosed,
+    ToolComputeProgress,
+    ToolComputeRound,
+    ToolComputeStreamLine,
+    ToolComputeWaiting,
+    ToolDiagnosticsResponse,
+    ToolPlatformPolicy,
+    ToolRoundAnswerRequest,
+    ToolRoundAnswerResponse,
+    ToolToken,
+)
 from backend.app.services.plugin_settings.contract import BoundSettings
 from backend.app.services.tools.base import ToolExecutionError
 from backend.app.services.tools.catalog import effective_catalog_entries
 from backend.app.services.tools.catalog import get_tool_catalog as build_tool_catalog
 from backend.app.services.tools.executor import get_tool_executor
+from backend.app.services.tools.rounds import ToolRoundsChannel
 from backend.app.services.tools.settings import bound_settings_for_batch
 from backend.app.services.tools.wire import encode_json, parse_json, validate_json_value
 
@@ -28,6 +44,11 @@ logger = get_logger(__name__)
 
 # Request budget of the catalogue and diagnostics routes, capped by the platform's request_timeout_ms.
 _READ_ROUTE_TIMEOUT_MS = 20_000
+#: The longest silence of a stream that may pause (lot PN-P2 of release 1.5): then a ``waiting`` line.
+_STREAM_WAITING_SECONDS = 10.0
+
+#: What the executor hands to a stream while its calculation runs.
+type _StreamEvent = ToolComputeProgress | ToolComputeRound | ToolComputeClosed
 
 
 def _validate_envelope_strings(value: object, max_depth: int) -> None:
@@ -190,28 +211,41 @@ def _release(*tasks: asyncio.Task) -> None:
         task.add_done_callback(lambda done: done.cancelled() or done.exception())
 
 
-async def _stream_lines(work: asyncio.Task[ToolComputeBatchResponse], events: asyncio.Queue[ToolComputeProgress], first: ToolComputeProgress | None, deadline: float, max_bytes: int) -> AsyncIterator[bytes]:
+async def _stream_lines(
+    work: asyncio.Task[ToolComputeBatchResponse],
+    events: asyncio.Queue[_StreamEvent],
+    first: _StreamEvent | None,
+    deadline: float,
+    max_bytes: int,
+    rounds: ToolRoundsChannel | None = None,
+) -> AsyncIterator[bytes]:
     """The stream's body: every progress message as it comes, then ``{kind: "result", response}``. A stream that cannot
     end well (past its deadline, an unexpected failure, a result over the response ceiling) ends without a result line,
     which the client reads as a broken answer. A closed browser cancels it, and with it the calculation. The deadline is
-    checked between lines, never around a ``yield``: a cancel must not land in the transport's send."""
-    getter: asyncio.Task[ToolComputeProgress] | None = None
+    checked between lines, never around a ``yield``: a cancel must not land in the transport's send.
+
+    With ``rounds`` (lot PN-P2 of release 1.5) the calculation may pause: the deadline is the channel's, which the executor
+    moves at each pause and round, and a silent stream says ``waiting``."""
+    getter: asyncio.Task[_StreamEvent] | None = None
     try:
         if first is not None:
             yield _ndjson_line(first.model_dump(mode="json"))
         while not work.done():
-            remaining = deadline - time.monotonic()
+            remaining = (deadline if rounds is None else rounds.deadline) - time.monotonic()
             if remaining <= 0:
                 logger.warning("Tool stream deadline exceeded before the result")
                 return
             getter = asyncio.create_task(events.get())
-            await asyncio.wait((work, getter), timeout=remaining, return_when=asyncio.FIRST_COMPLETED)
+            silence = remaining if rounds is None else min(remaining, _STREAM_WAITING_SECONDS)
+            done, _pending = await asyncio.wait((work, getter), timeout=silence, return_when=asyncio.FIRST_COMPLETED)
             event = getter.result() if getter.done() else None
             if event is None:
                 getter.cancel()
             getter = None
             if event is not None:
                 yield _ndjson_line(event.model_dump(mode="json"))
+            elif rounds is not None and not done:
+                yield _ndjson_line(ToolComputeWaiting(kind="waiting").model_dump(mode="json"))
         # The outcome reaches this loop after its item's last messages: hand them over first.
         while not events.empty():
             yield _ndjson_line(events.get_nowait().model_dump(mode="json"))
@@ -244,15 +278,24 @@ class _NDJSONResponse(StreamingResponse):
     responses={
         200: {
             "model": ToolComputeStreamLine,
-            "description": "One ToolComputeStreamLine per line: progress lines, then the result line. A stream without its result line is a broken answer.",
+            "description": "One ToolComputeStreamLine per line: progress lines, then the result line; with pausable, also round, waiting and closed lines. A stream without its result line is a broken answer.",
         }
     },
 )
-async def compute_tools_stream(batch: ToolComputeBatchRequest, request: Request, current_user: User = Depends(get_current_user)) -> Response:
+async def compute_tools_stream(
+    batch: ToolComputeBatchRequest,
+    request: Request,
+    pausable: bool = Query(default=False, description="The caller answers the rounds of a resumable calculation. Without it the calculation has one round, as on POST /tools/compute."),
+    current_user: User = Depends(get_current_user),
+) -> Response:
     """``POST /tools/compute`` with the progress of its calculations (lot V1 of project 67). The same admission,
     deadlines, cancellation and result; refusals before any job (429, 503) and a disconnect before the first line are
     the same HTTP answers. Then a stream of lines, never compressed (``MIDDLEWARE_STACK`` excludes the media type), so
-    each line leaves as soon as it is written."""
+    each line leaves as soon as it is written.
+
+    With ``pausable`` (lot PN-P2 of release 1.5) a batch of one resumable calculation may pause: a ``round`` line carries its
+    result so far, and ``POST /tools/rounds/{execution_id}`` answers it. The open stream keeps the calculation alive: once it
+    is closed, so is the calculation. The result line stays the last, with the last result shown."""
     executor = get_tool_executor()
     request_timeout_ms = await asyncio.to_thread(executor.batch_request_timeout_ms, batch)
     bounded_request = _execution_request(request, timeout_ms=request_timeout_ms)
@@ -262,8 +305,10 @@ async def compute_tools_stream(batch: ToolComputeBatchRequest, request: Request,
         settings = await bound_settings_for_batch(batch, user_id=current_user.id)
     except ToolExecutionError as exc:
         raise _refusal(exc) from exc
-    events: asyncio.Queue[ToolComputeProgress] = asyncio.Queue()
-    work = asyncio.create_task(executor.compute(batch, principal_key=str(current_user.id), request_started=bounded_request.started, settings=settings, on_progress=events.put_nowait))
+    events: asyncio.Queue[_StreamEvent] = asyncio.Queue()
+    rounds = ToolRoundsChannel(events.put_nowait, bounded_request.deadline) if pausable else None
+    answered = {} if rounds is None else {"rounds": rounds}
+    work = asyncio.create_task(executor.compute(batch, principal_key=str(current_user.id), request_started=bounded_request.started, settings=settings, on_progress=events.put_nowait, **answered))
     first = asyncio.create_task(events.get())
     disconnect = asyncio.create_task(_client_disconnected(bounded_request))
     try:
@@ -286,7 +331,23 @@ async def compute_tools_stream(batch: ToolComputeBatchRequest, request: Request,
         raise failure  # what /compute would answer for it, never a 200 with an empty stream
     # GZip leaves application/x-ndjson alone (platform/middleware.py); a proxy is asked not to transform or buffer it.
     headers = {"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"}
-    return _NDJSONResponse(_stream_lines(work, events, initial, bounded_request.deadline, executor.policy.max_response_bytes), headers=headers)
+    return _NDJSONResponse(_stream_lines(work, events, initial, bounded_request.deadline, executor.policy.max_response_bytes, rounds), headers=headers)
+
+
+@router.post(
+    "/rounds/{execution_id}",
+    response_model=ToolRoundAnswerResponse,
+    responses={409: {"description": "Code not_paused: no calculation of this user is paused under this id. Nothing changed; the plan on the page stays the answer."}},
+)
+async def answer_tool_round(execution_id: Annotated[ToolToken, Path()], body: ToolRoundAnswerRequest, request: Request, current_user: User = Depends(get_current_user)) -> ToolRoundAnswerResponse:
+    """Answer a paused calculation: ``continue`` searches for another round, ``enough`` keeps the plan shown. The lines that
+    follow arrive on the stream that started it. With more than one API process see ``ToolExecutor.answer_round``."""
+    _execution_request(request)
+    if current_user.id is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    if not get_tool_executor().answer_round(str(current_user.id), execution_id, body.answer):
+        raise HTTPException(status_code=409, detail={"code": "not_paused", "retryable": False})
+    return ToolRoundAnswerResponse(execution_id=execution_id, answer=body.answer)
 
 
 @router.get("/diagnostics", response_model=ToolDiagnosticsResponse)

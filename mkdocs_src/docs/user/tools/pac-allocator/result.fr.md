@@ -37,7 +37,8 @@ Un **Plan disponible** porte l'un des deux badges :
 - **Optimum local** : le meilleur plan trouvé, mais pas prouvé comme le meilleur. La recherche s'est arrêtée sur une
   limite de temps ou de nœuds, ses nombres ne correspondaient pas à la vérification exacte, ou une seconde recherche
   ne l'a pas confirmé. **Optimum local (à … près)** indique l'amélioration maximale qu'un meilleur plan pourrait apporter :
-  une estimation, pas une preuve.
+  une estimation, pas une preuve. Quand une recherche plus longue peut améliorer le plan, la page demande s'il faut
+  [continuer à chercher](strategy.md#keep-searching).
 
 Chaque plan affiché a été revérifié en arithmétique décimale exacte, indépendamment du solveur : **Vérifié en Decimal**.
 Le dernier badge indique comment la recherche s'est terminée : **Terminé**, **Limite de temps** ou **Limite de nœuds**.
@@ -73,7 +74,8 @@ Le dernier badge indique comment la recherche s'est terminée : **Terminé**, **
 
 1. **Chiffres clés** : **Base des cibles**, **Investi après**, **Resté en liquidités**, **Liquidités choisies**,
    **Frais et commissions** et **Ordres**, chacun avec un **?** qui l'explique. Sous la plupart d'entre eux, les parties qui
-   les composent. À côté, l'encadré **Calcul** : combien de temps l'optimiseur a travaillé, avec ses limites.
+   les composent. À côté, l'encadré **Calcul** : combien de temps l'optimiseur a travaillé, avec ses limites
+   et, à partir du deuxième tour, le nombre de **Tours**.
 2. **Allocation par ligne** : pour chaque Actif, sa **Part cible** à côté de sa **Part finale**, sa **Valeur idéale**,
    sa **Valeur finale** et son **Écart à l'idéal**. Les deux dernières lignes, **Liquidités libres** et **Coûts de la base**,
    complètent les 100 % de la base. Lorsqu'une ligne a une limite, des colonnes **Minimum** et **Maximum** apparaissent.

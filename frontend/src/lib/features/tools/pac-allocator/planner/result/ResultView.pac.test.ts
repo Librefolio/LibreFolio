@@ -106,7 +106,15 @@ const METRICS = {
     total_ms: 920,
 };
 
-function mounted(fixture: {request: unknown; result: unknown}): void {
+/** What a case sets apart from a finished run: the view's own props, and the run's (`batch` is `null` after a pause). */
+interface View {
+    props?: Record<string, unknown>;
+    batch?: {server_processing_ms: number} | null;
+    /** The plan of another draft than the one on screen. */
+    stale?: boolean;
+}
+
+function mounted(fixture: {request: unknown; result: unknown}, {props = {}, batch = {server_processing_ms: 925}, stale = false}: View = {}) {
     charts.length = 0;
     const draft = new PlannerDraft('EUR', '', PAC_PLANNER_PROFILE);
     const outcome = {
@@ -116,17 +124,27 @@ function mounted(fixture: {request: unknown; result: unknown}): void {
             resolved: contract.input.parse(fixture.request),
             ids: {routes: new Map(), funding: new Map(), capabilities: new Map(), provenance: new Map()},
             revision: 1,
-            fingerprint: draft.fingerprint,
+            fingerprint: stale ? `${draft.fingerprint}-before` : draft.fingerprint,
             counts: {assets: 0, operativeBrokers: 0, buyRoutes: 0, fxPairs: 0},
         },
         result: contract.output.parse(fixture.result),
         metrics: METRICS,
-        batch: {server_processing_ms: 925},
+        batch,
         executionId: null,
     } as unknown as RunOutcome;
     const handlers = {ongoto: vi.fn(), onedit: vi.fn(), oncalculate: vi.fn(), onretry: vi.fn(), ondiscard: vi.fn()};
-    render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: ResultView, childProps: {outcome, draft, apiVersion: '2.1.0', busy: false, ...handlers}}});
+    const childProps = {outcome, draft, apiVersion: '2.1.0', busy: false, ...handlers};
+    const view = render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: ResultView, childProps: {...childProps, ...props}}});
     flushSync();
+    return {
+        handlers,
+        /** The same plan, with other props: what the run publishes next. */
+        async show(next: Record<string, unknown>): Promise<void> {
+            await view.rerender({childProps: {...childProps, ...next}});
+            flushSync();
+            await tick();
+        },
+    };
 }
 
 describe('a ready PAC result renders', () => {
@@ -243,5 +261,107 @@ describe('«Proof and timings» brings the proof into view', () => {
             scroll.mockRestore();
             motion.reduced = false;
         }
+    });
+});
+
+/**
+ * The pause of a search (lot PN-P3 of release 1.5), on the engine's answer `pac-top-up-noroad.json`, not proven, stopped
+ * at the time limit here (the file untouched; the codec accepts it).
+ */
+describe('a plan whose search is paused', () => {
+    const PAUSE = {answerWithinMs: 5 * 60_000};
+    const open = {request: topUp.request, result: {...topUp.result, stop_reason: 'time_limit'}};
+    const strip = () => screen.queryByTestId('pac-planner-pause');
+    const closed = () => screen.queryByTestId('pac-planner-pause-closed');
+    const heading = () => document.getElementById('pac-planner-result-title') as HTMLElement;
+    const follows = (first: Element, second: Element) => (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    /** What a screen reader adds to a button's name: the text its `aria-describedby` points at. */
+    const description = (id: string) =>
+        (screen.getByTestId(id).getAttribute('aria-describedby') ?? '')
+            .split(/\s+/)
+            .map((ref) => document.getElementById(ref)?.textContent ?? '')
+            .join(' ')
+            .trim();
+
+    it('shows the whole plan, the strip between the header and the plan, and says it is paused', async () => {
+        const errors: unknown[] = [];
+        const onError = (event: ErrorEvent) => errors.push(event.error);
+        window.addEventListener('error', onError);
+        try {
+            const {handlers, show} = mounted(open, {props: {pause: PAUSE, round: 2}, batch: null});
+            const root = screen.getByTestId('pac-planner-result');
+            expect([root.dataset.paused, root.dataset.round, root.dataset.state]).toEqual(['true', '2', 'ready_incumbent']);
+            expect(follows(heading(), strip() as Element)).toBe(true);
+            expect(follows(strip() as Element, screen.getByTestId('pac-planner-allocation-table'))).toBe(true);
+            // The two buttons of the header still act, and say that they close the pause.
+            await fireEvent.click(screen.getByTestId('pac-planner-edit'));
+            await fireEvent.click(screen.getByTestId('pac-planner-recalculate'));
+            expect([handlers.onedit.mock.calls.length, handlers.oncalculate.mock.calls.length]).toEqual([1, 1]);
+            const helps = ['pac-planner-edit', 'pac-planner-recalculate'].map(description);
+            expect(helps.every((help) => help !== '')).toBe(true);
+            expect(helps[0]).not.toBe(helps[1]);
+            // Every section opens: the proof too, with no time of the whole request.
+            await fireEvent.click(screen.getByTestId('pac-planner-result-toggle-all'));
+            flushSync();
+            await tick();
+            expect(screen.getByTestId('tool-metrics-server_processing_ms').textContent).not.toMatch(/\d/);
+
+            await show({pause: null});
+            expect(root.dataset.paused).toBe('false');
+            expect([strip(), closed()]).toEqual([null, null]);
+            expect(['pac-planner-edit', 'pac-planner-recalculate'].map(description)).toEqual(['', '']);
+        } finally {
+            window.removeEventListener('error', onError);
+        }
+        expect(errors).toEqual([]);
+    });
+
+    it('its two buttons are the page’s', async () => {
+        const [oncontinue, onaccept] = [vi.fn(), vi.fn()];
+        mounted(open, {props: {pause: PAUSE, oncontinue, onaccept}});
+        await fireEvent.click(screen.getByTestId('pac-planner-pause-continue'));
+        await fireEvent.click(screen.getByTestId('pac-planner-pause-accept'));
+        expect([oncontinue.mock.calls.length, onaccept.mock.calls.length]).toEqual([1, 1]);
+    });
+
+    it.each(['pac-planner-pause-accept', 'pac-planner-pause-continue'])('a pause that ends under the focus (%s) hands it to the plan’s title', async (id) => {
+        const {show} = mounted(open, {props: {pause: PAUSE}});
+        screen.getByTestId(id).focus();
+        expect(document.activeElement).toBe(screen.getByTestId(id));
+        await show({pause: null, closed: {reason: 'unanswered', answerWithinMs: PAUSE.answerWithinMs}});
+        await vi.waitFor(() => expect(document.activeElement).toBe(heading()));
+    });
+
+    it('a pause that ends elsewhere leaves the focus where the user is', async () => {
+        const {show} = mounted(open, {props: {pause: PAUSE}});
+        const reading = screen.getByTestId('pac-planner-result-toggle-all');
+        reading.focus();
+        await show({pause: null, closed: {reason: 'unanswered', answerWithinMs: PAUSE.answerWithinMs}});
+        expect(closed()?.dataset.reason).toBe('unanswered');
+        await tick();
+        expect(document.activeElement).toBe(reading);
+    });
+
+    it.each(['unanswered', 'yielded', 'replaced', 'memory', 'failed'])('closed by the server (%s): one line where the strip was, the plan below', (reason) => {
+        mounted(open, {props: {closed: {reason, answerWithinMs: PAUSE.answerWithinMs}}});
+        expect([strip(), closed()?.dataset.reason]).toEqual([null, reason]);
+        expect(follows(heading(), closed() as Element)).toBe(true);
+        expect(follows(closed() as Element, screen.getByTestId('pac-planner-allocation-table'))).toBe(true);
+        expect(screen.getAllByTestId('pac-planner-pause-closed')).toHaveLength(1);
+    });
+
+    it('closed by a change of the draft: the reason comes first, then what the change means for the plan', () => {
+        mounted(open, {props: {closed: {reason: 'configuration', answerWithinMs: PAUSE.answerWithinMs}}, stale: true});
+        const banner = screen.getByTestId('pac-planner-stale');
+        expect(screen.getByTestId('pac-planner-result').dataset.stale).toBe('true');
+        expect(follows(closed() as Element, banner)).toBe(true);
+        expect(follows(banner, heading())).toBe(true);
+        expect(screen.getAllByTestId('pac-planner-pause-closed')).toHaveLength(1);
+    });
+
+    it('a search that never paused has neither the strip nor the line', () => {
+        mounted(open);
+        expect(screen.getByTestId('pac-planner-result').dataset.paused).toBe('false');
+        expect([strip(), closed()]).toEqual([null, null]);
     });
 });

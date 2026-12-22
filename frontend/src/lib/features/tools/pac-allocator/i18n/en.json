@@ -124,7 +124,13 @@
           "refreshing": "Reading the copied data again from LibreFolio…",
           "elapsed": "Waiting {elapsed} s of at most {limit} s",
           "barLabel": "Time waited",
-          "phase": "{phase} ({index} of {total})"
+          "phase": "{phase} ({index} of {total})",
+          "round": "Round {round} ·",
+          "kept": "The plan already found stays. This round can only improve it.",
+          "keptWithin": "The plan already found stays: at most {margin} from the best. This round can only improve it.",
+          "acceptHint": "It closes the search and keeps the plan of round {round}.",
+          "turnOfThree": "Search {turn} of 3 · on this computer the three searches take turns",
+          "turnOfTwo": "Turn {turn} of 2 · on this computer the searches take turns"
         },
         "cash": {
           "custody": "Available (custody) {amount}",
@@ -611,12 +617,14 @@
               "timeHelp": "The time the backend spent computing the plan. The total also counts the wait in the queue, the start of the worker and the checks on input and output.",
               "total": "total {value}",
               "budget": "Time allowed",
-              "budgetHelp": "The longest the optimizer may search for each objective. When it runs out before the plan is proven, the best plan found so far is kept and marked «Local optimum».",
+              "budgetHelp": "The longest the optimizer may work on each search. When it runs out before the plan is proven, the best plan found so far is kept and marked «Local optimum».",
               "objectives": "Objectives closed",
               "objectivesHelp": "The objectives are optimized one after the other. An objective is closed when the optimizer proved that nothing better exists for it; the others stopped at a limit.",
               "objectivesValue": "{closed} of {total}",
               "nodeLimit": "Node limit",
-              "engine": "Engine"
+              "engine": "Engine",
+              "rounds": "Rounds",
+              "roundsHelp": "How many times the search went on, each with the whole time allowed. A new round starts from where the last one stopped."
             },
             "autoConversions": "{count, plural, one {# automatic conversion} other {# automatic conversions}}",
             "cashTitle": "Cash at the start → at the end",
@@ -1064,6 +1072,27 @@
         },
         "policyScope": {
           "proportional": "Purchases only: it sells nothing."
+        },
+        "pause": {
+          "label": "Search paused",
+          "title": "The search stopped at its time limit",
+          "foundWithin": "This is the best plan found so far: at most {margin} from the best possible.",
+          "found": "This is the best plan found so far.",
+          "choice": "You can keep it, or let the search go on for one more round{seconds, plural, =0 {} other { (up to # s per search)}}.",
+          "deadline": "If you do not answer within {minutes, plural, one {# minute} other {# minutes}}, this plan stays.",
+          "continue": "Keep searching",
+          "accept": "This is fine",
+          "closesHelp": "It closes the paused search. The plan stays.",
+          "restartsHelp": "It closes the paused search and starts again from the beginning.",
+          "closed": {
+            "unanswered": "Search closed: no answer in {minutes, plural, one {# minute} other {# minutes}}. The plan below stays the answer.",
+            "yielded": "Search closed to let another calculation start on the server. The plan below stays the answer.",
+            "replaced": "Search closed: you asked for a new plan in another tab. The plan below stays the answer.",
+            "memory": "The server has no memory for another round: the plan below is the answer.",
+            "failed": "The next search stopped on an error: the plan below stays the answer.",
+            "changed": "Search closed: you changed the configuration.",
+            "reopened": "Search closed: you went back to the configuration. The plan below stays the answer."
+          }
         }
       },
       "progress": {
