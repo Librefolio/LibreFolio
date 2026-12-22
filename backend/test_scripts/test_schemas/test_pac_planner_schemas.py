@@ -2387,11 +2387,11 @@ def test_rebalancer_request_has_no_funding_routes() -> None:
 
 
 INVEST_AND_SELL_REJECTION_CASES = (
-    pytest.param(lambda payload: {**payload, "policy": "invest_and_sell"}, ("literal_error", "policy"), id="strategy"),
+    pytest.param(lambda payload: {**payload, "policy": "invest_and_sell"}, ("value_error", "policy"), id="strategy"),
     pytest.param(lambda payload: {**payload, "order_routes": [*payload["order_routes"], _medium_sell_route("route-a-alpha-sell")]}, ("value_error", ()), id="sell-route"),
     pytest.param(
         lambda payload: {**payload, "policy": "invest_and_sell", "order_routes": [*payload["order_routes"], _medium_sell_route("route-b-beta-sell")]},
-        ("literal_error", "policy"),
+        ("value_error", "policy"),
         id="strategy-and-sell-route",
     ),
 )
@@ -2400,12 +2400,22 @@ INVEST_AND_SELL_REJECTION_CASES = (
 @pytest.mark.parametrize(("mutate", "error"), INVEST_AND_SELL_REJECTION_CASES)
 def test_invest_and_sell_is_rejected_by_the_schema_until_c1(mutate: Callable[[JsonObject], JsonObject], error: tuple[str, Any]) -> None:
     """B3 test 19, the adapter's half (S1, D10): «Invest and sell» and any sale route are refused by the schema, so a sale
-    never reaches an engine that does not model it yet. C1 widens the strategy field."""
+    never reaches an engine that does not model it yet. The strategy field names both since contract 2.1.0 (PN-V of release
+    1.5): the refusal is a problem on the field, which C1 lifts."""
     payload = mutate(_rebalancer_request())
     with pytest.raises(ValidationError) as exc_info:
         REBALANCER_PLAN_INPUT_ADAPTER.validate_json(_wire(payload), strict=True)
     errors = exc_info.value.errors(include_url=False)
     assert [(item["type"], item["loc"][-1] if item["loc"] else ()) for item in errors] == [error]
+
+
+def test_the_published_strategy_field_names_both_strategies() -> None:
+    """PN-V of release 1.5 (contract 2.1.0): the generated client can write «Invest and sell» before the engine models it. The
+    PAC's field stays its one policy."""
+    rebalancer = generate_tool_schema(REBALANCER_PLAN_INPUT_ADAPTER, "validation")["properties"]["policy"]
+    pac = generate_tool_schema(PAC_PLAN_INPUT_ADAPTER, "validation")["properties"]["policy"]
+    assert rebalancer["enum"] == ["invest_only", "invest_and_sell"]
+    assert pac["const"] == "proportional"
 
 
 def test_rebalancer_request_carries_the_final_tax_section() -> None:
@@ -4010,7 +4020,7 @@ def test_distinct_deployment_rejects_identity_count_coverage_and_arithmetic_erro
 # B4 (project 67, decisioni-REB §11.6): both move once more, for ``operation`` = ``plan`` | ``preview`` and the preview's euros.
 # B3 (project 67, S1, D11): only the Rebalancer's moves, to its final request (one class, fidelity, ``tax``, no funding routes)
 # and result (items on F, cash items, uninvested, transfers, top-ups, plan accounts, score, tax parts, the final sale row);
-# the PAC's stays where A4 left it. C1 moves the Rebalancer's once more, to widen the strategy field.
+# the PAC's stays where A4 left it.
 # The PAC accounts on the wire (B3, coordinator's instruction against X1): the PAC's moves once, for ``plan_accounts`` on its
 # solution, the shared type both Tools publish (contract §6.1); the PAC's screen does not change (X17).
 # Lot SE (project 67, the coordinator's decision of 16/11) moves both: one more closed issue code,
@@ -4030,6 +4040,7 @@ def test_distinct_deployment_rejects_identity_count_coverage_and_arithmetic_erro
 # tax parts, the common proof, the basis with the fidelity and F), with its own cash and exposure rows.
 # SLIP of project 67 (cash that reaches no buy, the developer's decision (b) of 02/12) moves both: the accounting summary
 # gains ``trapped_loss``, what that cash lost, outside the base.
+# PN-V (release 1.5, contract 2.1.0) moves the Rebalancer's alone: its strategy field names ``invest_and_sell`` too, still refused.
 PLANNER_FULL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param(
         PAC_PLAN_INPUT_ADAPTER,
@@ -4040,7 +4051,7 @@ PLANNER_FULL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param(
         REBALANCER_PLAN_INPUT_ADAPTER,
         REBALANCER_PLAN_OUTPUT_ADAPTER,
-        "cd4b6312ae8d0f0dc33fb238d338686a77254dc2261383cbc13a295800b9dbd1",
+        "5344835a4d5b80842e7d0be71549c5674d6fe7d23dae46cc1c72c31edc347b60",
         id="rebalancer",
     ),
 )
@@ -4734,9 +4745,10 @@ def test_a_fixed_order_may_be_not_applied_after_a_rejected_named_tie_break() -> 
 # SLIP of project 67 (cash that reaches no buy, the developer's decision (b) of 02/12) moves both: the accounting summary
 # gains ``trapped_loss``, what that cash lost, outside the base.
 # SLIP-C (project 67) moves the PAC's alone: its preview gives the λ of the three fidelity levels, as the Rebalancer's.
+# PN-V (release 1.5, contract 2.1.0) moves the Rebalancer's alone: its strategy field names ``invest_and_sell`` too, still refused.
 TOOL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "92ae3495fd196e1cf728d6e0807866a001a4c63d5dcdfa740e8afc523717eec5", id="pac"),
-    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "737b1c7fe47d024d879065d0dd4368f7de4e805a370fbc9e4354496083f3de89", id="rebalancer"),
+    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "de12ca57154a27e5ad90c0d0a82d0608e97b5da7d0fe4a33aa39b57285300814", id="rebalancer"),
 )
 
 
