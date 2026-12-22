@@ -233,8 +233,8 @@ instance with a usable variable.
 
 - **The new link** lasts 7 days, with `email` set to the new address. It is issued under
   SQLite's write lock, so two workers issue one.
-- It is emailed to the **new** address in a background task (`build_email_change_confirmation()`). The link is logged
-  at `warning` only when the email did not go.
+- It is emailed to the **new** address in a background task (`build_email_change_confirmation()`). When the
+  email does not go, one warning gives the `reason`, never the link ([The Owner's Link](#owner-link)).
 - **`owner_change_status(session)`** answers `"pending"`, `"blocked"` or `None` for the security checks and the hosting
   panel. It only reads, and never returns an address.
 
@@ -254,6 +254,44 @@ The same route serves the changes a user asks for from Profile; `email_change.li
 `created_by_user_id`. A Profile link confirms only with the session of its account; without it, `403`
 `EMAIL_CHANGE_SIGN_IN_REQUIRED` ([A Change Asked from Profile](../../backend/email/email-change.md#flow-profile-email-change)).
 
+### ✉️ The Owner's Link {: #owner-link }
+
+Two links are the owner's: the confirmation above, and the password link `assign_owner_and_send_reset()` issues after a
+restore. Either opens the owner's account, so neither is ever logged, printed or returned: it reaches the owner by email
+only.
+
+- **`account_tokens.sent_at`** is written by whoever emails the link, once the email went. An email that went whose mark
+  cannot be written still counts as sent in the answer; the failure is logged.
+- **`resend_owner_link(session)`**, behind `./dev.py user owner-link`, sends the pending link again.
+- **`owner_link_status(session)`** gives its purpose, whether it was sent, its expiry and whether it expired. It is `None`
+  exactly when there is no link to send again.
+
+Both read the pending link the same way (`_pending_link()`):
+
+1. the last link for the variable's address, while the change is `pending`, even expired or refused. A `blocked` change
+   has none;
+2. otherwise the last password link marked with the owner's address, neither used nor revoked, even expired. An ordinary
+   «forgot password» link carries no address, so it never counts.
+
+```mermaid
+flowchart TD
+    A["resend_owner_link()"] --> B{"Managed, an owner,<br>a pending link?"}
+    B -->|"no"| R3["Not sent: the old link<br>is not touched"]
+    B -->|"yes"| C{"Not blocked, email usable,<br>public URL, budget left?"}
+    C -->|"no"| R3
+    C -->|"yes"| D["Under the write lock: read again,<br>revoke, issue for 7 days,<br>compose the email, commit"]
+    D --> E{"Email accepted?"}
+    E -->|"yes"| R0["Sent: sent_at written"]
+    E -->|"no"| R5["Not sent: the old link<br>no longer works"]
+```
+
+What can be known without sending is checked before the revocation, so a fault seen in time costs nothing. The email is
+composed before the commit for the same reason. The hourly budget is counted per process: the command starts with a full one.
+
+The words of an SMTP server that quotes the link back are masked
+([What Is Logged](../../backend/email/delivery.md#logs)), and the `repr` of `IssuedToken` and `EmailContent` leaves the
+token and the body out.
+
 ---
 
 ## 🧪 Tests
@@ -263,6 +301,7 @@ The same route serves the changes a user asks for from Profile; `email_change.li
 | `./dev.py test api users-admin` | `backend/test_scripts/test_api/test_users_admin_api.py` | The administrator API, its guards and its logs; the deletion and its preview; in process: the protection hook replaced, the log event, an injected failure; `avatar_url` (UADM-AV-01 to 04) and `pending_verification` (UADM-VER-01 to 05) in `GET /users` and in the `PATCH` answer; `TestDecidedUnderTheWriteLock` (UADM-LOCK-01 to 15) |
 | `./dev.py test api account-deletion` | `backend/test_scripts/test_api/test_account_deletion_api.py` | The own deletion and its preview over HTTP; its `TestDecidedUnderTheWriteLock` (ACCDEL-LOCK-01 to 03) |
 | `./dev.py test services admin-bootstrap` | `backend/test_scripts/test_services/test_admin_bootstrap.py` | The user CLI read under the lock (LOCK-CLI-01, LOCK-CLI-02) |
+| `./dev.py test services owner-link`, `./dev.py test utils user-cli-owner-link` | `test_owner_link.py`, `test_user_cli_owner_link.py` | The owner's link: in no log, sent again, its state; the command's exit codes and JSON line |
 | `./dev.py test services owner-email-change`, `./dev.py test api owner-email-change`, `./dev.py test db migration-005` | — | The owner's address |
 
 The lock tests run without threads: a rival commits on another connection right before the code's first write. The

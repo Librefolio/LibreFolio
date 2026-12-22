@@ -201,6 +201,7 @@ Notes on the table:
   reads, with the instance's `mode` and its `restore`, the counts `users_used` and `users_limit`, `owner_email_change`
   (`pending`, `blocked` or `null`), `instance_key` ([The Key Check](secrets.md#instance-key-check)) and
   `users_over_limit`, a yes or no ([Over the limit](../access_control/registration.md#user-limit)): never a name or an address.
+  Every field is in [`GET /panel/status`](../../api/index.md).
 - **The metrics.** `collect_panel_metrics()` in `backend/app/services/platform/hosting_panel/metrics.py` collects them;
   the answer is `PanelMetricsResponse`.
 
