@@ -92,6 +92,21 @@ const created = vi.hoisted(() => ({controllers: [] as unknown[]}));
 /** What the backend's catalogue offers an asset set: the correlation and the per-asset family, historical only. */
 const ASSET_SET_HISTORICAL_CODES = vi.hoisted(() => new Set(['correlation', 'asset_set_kpi', 'asset_set_var', 'asset_set_drawdown', 'asset_set_risk_return', 'asset_set_comparison']));
 
+// The memory of the tracks over time, a stand-in: its requests are `trajectoryStore.test.ts`'s. It is asked only where the
+// catalogue publishes the trajectory, which the last block alone does.
+const memory = vi.hoisted(() => ({query: vi.fn(), snapshot: vi.fn()}));
+vi.mock('$lib/features/risk/trajectoryStore.svelte', () => ({queryTrajectory: memory.query, getTrajectorySnapshot: memory.snapshot}));
+
+// The chart is a stand-in: what it draws is its own tests', and the moving one needs a canvas jsdom does not have.
+const chart = vi.hoisted(() => ({
+    ScatterChartStandIn(anchor: ChildNode, props: {testId?: string}): void {
+        const stand = document.createElement('div');
+        stand.setAttribute('data-testid', props.testId ?? 'scatter');
+        anchor.before(stand);
+    },
+}));
+vi.mock('$lib/components/charts/ScatterChart.svelte', () => ({default: chart.ScatterChartStandIn}));
+
 vi.mock('$lib/features/risk/riskStore.svelte', async (importOriginal) => {
     const actual = await importOriginal<typeof import('$lib/features/risk/riskStore.svelte')>();
     return {
@@ -1572,5 +1587,65 @@ describe("AssetSetComparisonLevels — «How did each one move?» shares L1°'s 
         await fireEvent.click(retry);
         await waitFor(() => expect(screen.getAllByTestId('risk-asset-set-move-bestDay')[0]).toHaveAttribute('data-measured', 'true'));
         expectAskedAlone('l1', before, "the move table's retry");
+    });
+});
+
+describe('AssetSetComparisonLevels — L3° over time (release 1.5, Trajectory)', () => {
+    const FRIDAYS = ['2023-12-15', '2023-12-22', '2023-12-29'];
+    const LAYERS = ['trajectory_positions', 'trajectory_ratios', 'trajectory_benchmark'];
+    const at = (x: number) => ({x, y: x / 2, x_err: 0.01, y_err: 0.1, window_return: x / 4, sharpe: 0.7, sortino: 0.9});
+    const track = (assetId: number, x: number) => ({assetId, label: `Invented ${assetId}`, role: 'asset' as const, absent: [], points: Object.fromEntries(FRIDAYS.map((day) => [day, at(x)]))});
+    const TRACKS = {windowDays: 365, stepWeeks: 1, calendarId: 'calendar-1', instants: FRIDAYS, subjects: {[`asset:${HOLDING_A}`]: track(HOLDING_A, 0.21), [`asset:${HOLDING_B}`]: track(HOLDING_B, 0.14)}};
+    const LAYER_RESULT: RiskAnalyticResult = {instance_id: 'positions', analytic_code: 'trajectory_positions', status: 'ok'};
+    const answered = () => ({tracks: TRACKS, results: {positions: LAYER_RESULT}, stale: false, missing: []});
+
+    beforeEach(() => {
+        for (const code of LAYERS) ASSET_SET_HISTORICAL_CODES.add(code);
+        memory.snapshot.mockReset().mockReturnValue({tracks: null, results: {}, stale: false, missing: ['positions']});
+        memory.query.mockReset().mockImplementation(async () => answered());
+    });
+
+    afterEach(() => {
+        for (const code of LAYERS) ASSET_SET_HISTORICAL_CODES.delete(code);
+    });
+
+    const moving = () => waitFor(() => expect(screen.getByTestId('risk-asset-set-l3')).toHaveAttribute('data-trajectory', 'true'));
+
+    it('draws the moving view, asking the selection’s tracks and no portfolio', async () => {
+        const {view} = mount();
+        await moving();
+
+        await waitFor(() => expect(screen.getByTestId('risk-asset-set-l3')).toHaveAttribute('data-instant', FRIDAYS[2]));
+        // One question, however often it is put: the memory shares what is in flight.
+        expect(new Set(memory.query.mock.calls.map(([question]) => JSON.stringify(question))).size).toBe(1);
+        expect(memory.query.mock.calls[0][0]).toMatchObject({scope: {kind: 'asset_set', asset_ids: SELECTION}, dateStart: DATE_START, dateEnd: DATE_END, targetCurrency: 'EUR', benchmarkId: null, layers: ['positions', 'ratios']});
+        expect(screen.getByTestId('risk-asset-set-l3-time-slider')).toBeInTheDocument();
+        expect(screen.queryByTestId('risk-asset-set-l3-period'), 'the whole period’s line under a table of one window').toBeNull();
+        expect(screen.queryByTestId('risk-asset-set-l3-trajectory-unavailable')).toBeNull();
+
+        const {results} = (view.component as unknown as {qualitySource: () => AssetSetQualitySource}).qualitySource();
+        const codes = results.filter(Boolean).map((result) => result!.analytic_code);
+        expect(codes, 'the notice reads what the frame draws').toContain('trajectory_positions');
+        expect(codes).not.toContain('asset_set_risk_return');
+    });
+
+    it('asks the tracks against the benchmark, once it is confirmed', async () => {
+        const {view} = mount({...PROPS, benchmarkId: BENCHMARK, benchmarkPending: true} as typeof PROPS);
+        await waitFor(() => expect(queryRisk).toHaveBeenCalled());
+        expect(memory.query, 'asked while the benchmark was still unconfirmed').not.toHaveBeenCalled();
+
+        await view.rerender({benchmarkPending: false});
+        await waitFor(() => expect(memory.query).toHaveBeenCalled());
+        expect([...new Set(memory.query.mock.calls.map(([question]) => question.benchmarkId))]).toEqual([BENCHMARK]);
+        expect(memory.query.mock.calls[0][0].layers).toEqual(['positions', 'ratios', 'benchmark']);
+    });
+
+    it('keeps the whole period’s figures, and says so, when the tracks do not come', async () => {
+        memory.query.mockReset().mockRejectedValue(new Error('invented: no tracks'));
+        mount();
+
+        await waitFor(() => expect(screen.getByTestId('risk-asset-set-l3-trajectory-unavailable')).toBeInTheDocument());
+        await expectL3Figures();
+        expect(screen.getByTestId('risk-asset-set-l3')).not.toHaveAttribute('data-trajectory', 'true');
     });
 });

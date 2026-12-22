@@ -34,6 +34,11 @@ export interface L3TrajectoryInput {
     assetNames: Readonly<Record<number, string>>;
     portfolioLabel: string;
     texts: L3TrajectoryTexts;
+    /**
+     * A selection, in the page's order (the lab): every selected asset has its row, figures or not, and an asset of older
+     * tracks that is no longer selected has none. Absent: the tracks' own assets, heaviest first.
+     */
+    order?: readonly number[];
 }
 
 /** The stretch `day` falls in, if the subject is absent that day. */
@@ -55,14 +60,15 @@ function weightOn(portfolio: TrajectoryPortfolio, assetId: number, day: string):
     return holding.unvalued.includes(day) ? 'unknown' : null;
 }
 
-type Measures = Pick<RiskReturnRow, 'volatility' | 'expectedReturn' | 'sortino' | 'sharpe' | 'beta' | 'correlation'>;
+type Measures = Pick<RiskReturnRow, 'volatility' | 'expectedReturn' | 'sortino' | 'sharpe' | 'beta' | 'correlation' | 'activeReturn' | 'trackingError' | 'informationRatio'>;
 
-const NO_MEASURES: Measures = {volatility: null, expectedReturn: null, sortino: null, sharpe: null, beta: null, correlation: null};
+const NO_MEASURES: Measures = {volatility: null, expectedReturn: null, sortino: null, sharpe: null, beta: null, correlation: null, activeReturn: null, trackingError: null, informationRatio: null};
 
 /** A layer that is not there leaves its figures `undefined`: «not calculated here», never «not measurable». */
 function measuresOf(point: TrajectoryPoint | undefined): Measures {
     if (!point) return NO_MEASURES;
-    return {volatility: point.x, expectedReturn: point.y, sortino: point.sortino, sharpe: point.sharpe, beta: point.beta, correlation: point.correlation};
+    const {x, y, sortino, sharpe, beta, correlation, active_return, tracking_error, information_ratio} = point;
+    return {volatility: x, expectedReturn: y, sortino, sharpe, beta, correlation, activeReturn: active_return, trackingError: tracking_error, informationRatio: information_ratio};
 }
 
 /** One subject of the table: an asset of the scope, a holding, the benchmark or the portfolio. */
@@ -77,8 +83,11 @@ interface Entry {
     appearsOn?: string | null;
 }
 
-/** The subjects of the tracks and the holdings never priced, the same at every instant; assets heaviest at the last one first. */
-function entriesOf({tracks, benchmarkId, assetNames, portfolioLabel}: L3TrajectoryInput): Entry[] {
+/**
+ * The subjects of the tracks and the holdings never priced, the same at every instant: assets heaviest at the last one
+ * first, or in the order of the selection.
+ */
+function entriesOf({tracks, benchmarkId, assetNames, portfolioLabel, order}: L3TrajectoryInput): Entry[] {
     const entries: Entry[] = [];
     const {portfolio} = tracks;
     if (portfolio) entries.push({assetId: 0, name: portfolioLabel, role: 'portfolio', added: true, points: portfolio.points, absent: portfolio.absent, appearsOn: portfolio.appearsOn});
@@ -93,6 +102,8 @@ function entriesOf({tracks, benchmarkId, assetNames, portfolioLabel}: L3Trajecto
     for (const holding of Object.values(portfolio?.holdings ?? {})) {
         if (!assets.has(holding.assetId)) assets.set(holding.assetId, {assetId: holding.assetId, name: assetNames[holding.assetId] ?? holding.label, points: {}, absent: []});
     }
+
+    if (order) return [...entries, ...order.map((assetId) => assets.get(assetId) ?? {assetId, name: assetNames[assetId] ?? `#${assetId}`, points: {}, absent: []})];
 
     const last = tracks.instants[tracks.instants.length - 1] ?? '';
     const heaviness = (assetId: number): number => {
@@ -127,7 +138,7 @@ function rowAt(entry: Entry, day: string, input: L3TrajectoryInput): RiskReturnR
 }
 
 /** The figures a column sorts by. */
-const SORTED = ['weight', 'volatility', 'expectedReturn', 'sortino', 'sharpe', 'beta', 'correlation'] as const;
+const SORTED = ['weight', 'volatility', 'expectedReturn', 'sortino', 'sharpe', 'beta', 'correlation', 'activeReturn', 'trackingError', 'informationRatio'] as const;
 
 /**
  * The table's rows at one instant: the portfolio, the benchmark, then every asset — the same rows at every instant, so the
@@ -153,14 +164,15 @@ function sampleOf(point: TrajectoryPoint, weight: number | null | undefined): Tr
 }
 
 /** The chart's subjects, under the ids of their rows (`pointIdOf`). */
-export function buildL3Trajectory({tracks, benchmarkId, assetNames, portfolioLabel}: Pick<L3TrajectoryInput, 'tracks' | 'benchmarkId' | 'assetNames' | 'portfolioLabel'>): Trajectory {
+export function buildL3Trajectory({tracks, benchmarkId, assetNames, portfolioLabel, order}: Pick<L3TrajectoryInput, 'tracks' | 'benchmarkId' | 'assetNames' | 'portfolioLabel' | 'order'>): Trajectory {
     const {portfolio} = tracks;
     const subjects: TrajectorySubject[] = [];
     if (portfolio) subjects.push({id: 'portfolio', name: portfolioLabel, role: 'portfolio', samples: Object.fromEntries(Object.entries(portfolio.points).map(([day, point]) => [day, sampleOf(point, undefined)]))});
 
     const role = (track: TrajectoryTrack): TrajectorySubject['role'] => (track.role === 'benchmark' || track.assetId === benchmarkId ? 'benchmark' : 'asset');
     const rank = (track: TrajectoryTrack): number => (role(track) === 'benchmark' ? 0 : 1);
-    const ordered = Object.values(tracks.subjects).sort((left, right) => rank(left) - rank(right) || left.assetId - right.assetId);
+    const drawn = Object.values(tracks.subjects).filter((track) => !order || track.role === 'benchmark' || order.includes(track.assetId));
+    const ordered = drawn.sort((left, right) => rank(left) - rank(right) || left.assetId - right.assetId);
     for (const track of ordered) {
         const samples = Object.entries(track.points).map(([day, point]) => {
             const weight = portfolio ? weightOn(portfolio, track.assetId, day) : undefined;

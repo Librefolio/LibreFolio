@@ -5,6 +5,9 @@
   time bar, under the window the reader chose. Moving the bar asks nothing: the tracks are whole. Every written figure is
   that of a published instant, the nearest to the bar; only the drawing between two instants is mixed (E8). While time
   moves the table keeps its order, and sorts again when it stops (B20).
+
+  The portfolio's L3 and Asset Global's L3° draw the same view (TJ-F4): the lab passes its own test ids, its selection's
+  order and its words, and its tracks hold no portfolio, so nothing here speaks of a weight.
 -->
 <script lang="ts">
     import {untrack, type Snippet} from 'svelte';
@@ -33,9 +36,21 @@
         tableRef?: DataTable<RiskReturnRow>;
         /** The page's yearly bars, under the table. */
         afterTable?: Snippet;
+        /** Prefix of the blocks' test ids, and the table's storage key. */
+        testIdPrefix?: string;
+        /** Prefix of the cells' test ids. */
+        cellTestIdPrefix?: string;
+        /** The return axis, when the page names it otherwise. */
+        returnAxis?: string;
+        /** The rows carry the difference, the tracking error and the information ratio too (CF-6b, the lab's). */
+        relative?: boolean;
+        /** The selection, in the page's order; absent: the tracks' own assets, heaviest first. */
+        order?: readonly number[];
+        /** A sentence under «measured on». */
+        note?: string;
     }
 
-    let {trajectory, benchmarkId, assetNames = {}, assetIcons = new Map(), tableRef = $bindable(), afterTable: bars}: Props = $props();
+    let {trajectory, benchmarkId, assetNames = {}, assetIcons = new Map(), tableRef = $bindable(), afterTable: bars, testIdPrefix = 'risk-l3', cellTestIdPrefix = 'risk-l3-row', returnAxis, relative = false, order, note}: Props = $props();
 
     /** A short window: the dots' vertical movement is mostly chance. */
     const A_YEAR = 365;
@@ -91,8 +106,8 @@
         absent: absentText,
     });
 
-    let rows = $derived(tracks && instant ? buildL3TrajectoryRows({tracks, instant, sortInstant: sortInstant || instant, benchmarkId, assetNames, portfolioLabel, texts}) : []);
-    let data = $derived(tracks ? buildL3Trajectory({tracks, benchmarkId, assetNames, portfolioLabel}) : null);
+    let rows = $derived(tracks && instant ? buildL3TrajectoryRows({tracks, instant, sortInstant: sortInstant || instant, benchmarkId, assetNames, portfolioLabel, texts, order}) : []);
+    let data = $derived(tracks ? buildL3Trajectory({tracks, benchmarkId, assetNames, portfolioLabel, order}) : null);
     let points = $derived(data && instant ? pointsAt(data, instant) : []);
 
     let centre = $derived<QuadrantCentre>(benchmarkId === null ? 'portfolio' : chosenCentre === 'portfolio' && !tracks?.portfolio ? 'benchmark' : chosenCentre);
@@ -143,26 +158,37 @@
     let windowLabel = $derived(presetDays ? $t(`datePicker.presets.${presetDays.unit}`, {values: {n: presetDays.count}}) : spanName);
 </script>
 
-<div class="space-y-4" data-testid="risk-l3" data-perimeter="historical" data-risk-free-rate={chargedRate} data-trajectory="true" data-instant={instant} data-window-days={tracks?.windowDays ?? ''} data-state={trajectory.busy ? 'refreshing' : 'ready'} aria-busy={trajectory.busy}>
+<div
+    class="space-y-4"
+    data-testid={testIdPrefix}
+    data-perimeter="historical"
+    data-benchmark={benchmarkId !== null}
+    data-risk-free-rate={chargedRate}
+    data-trajectory="true"
+    data-instant={instant}
+    data-window-days={tracks?.windowDays ?? ''}
+    data-state={trajectory.busy ? 'refreshing' : 'ready'}
+    aria-busy={trajectory.busy}
+>
     <L3WindowControls window={trajectory.window} onchoose={trajectory.choose} />
 
     {#if !tracks}
-        <div class="h-40 animate-pulse rounded-lg bg-lf-panel" data-testid="risk-l3-loading"></div>
+        <div class="h-40 animate-pulse rounded-lg bg-lf-panel" data-testid="{testIdPrefix}-loading"></div>
     {:else}
         <div class={trajectory.busy ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
             <RiskReturnLevel
                 {rows}
                 {points}
                 trajectory={view}
-                capabilities={{weight: tracks.portfolio !== undefined, ratios: true, benchmark: benchmarkId !== null}}
+                capabilities={{weight: tracks.portfolio !== undefined, ratios: true, benchmark: benchmarkId !== null, relative: relative && benchmarkId !== null}}
                 {assetIcons}
-                testIdPrefix="risk-l3"
-                cellTestIdPrefix="risk-l3-row"
-                storageKey="risk-l3"
-                {title}
+                {testIdPrefix}
+                {cellTestIdPrefix}
+                storageKey={testIdPrefix}
+                title={tracks.portfolio ? title : undefined}
                 labels={{
                     volatility: $t('risk.levels.l3.scatter.axisVolatility'),
-                    return: $t('risk.levels.l3.scatter.axisReturn'),
+                    return: returnAxis ?? $t('risk.levels.l3.scatter.axisReturn'),
                     capitalMarketLine: $t('risk.levels.l3.scatter.line'),
                 }}
                 riskFreeRate={chargedRate}
@@ -172,32 +198,35 @@
             >
                 {#snippet afterTable()}
                     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                        <p class="text-xs text-lf-muted" data-testid="risk-l3-measured">
+                        <p class="text-xs text-lf-muted" data-testid="{testIdPrefix}-measured">
                             {$t('risk.levels.l3.trajectory.measuredOn', {values: {date: formatDay(instant), window: windowLabel, start: formatDay(windowStart(instant, tracks?.windowDays ?? 0))}})}
                             {#if !atEnd}
-                                <strong class="font-semibold text-lf-secondary" data-testid="risk-l3-not-today">{$t('risk.levels.l3.trajectory.notToday')}</strong>
+                                <strong class="font-semibold text-lf-secondary" data-testid="{testIdPrefix}-not-today">{$t('risk.levels.l3.trajectory.notToday')}</strong>
                             {/if}
                         </p>
                         {#if benchmarkId !== null}
-                            <div class="flex items-center gap-2" data-testid="risk-l3-centre" data-centre={centre}>
+                            <div class="flex items-center gap-2" data-testid="{testIdPrefix}-centre" data-centre={centre}>
                                 <span class="text-xs text-lf-muted">{$t('risk.levels.l3.trajectory.centre.label')}</span>
-                                <SimpleSelect compact value={centre} options={centreOptions} ariaLabel={$t('risk.levels.l3.trajectory.centre.label')} testId="risk-l3-centre-select" onchange={(next) => (chosenCentre = next as QuadrantCentre)} />
+                                <SimpleSelect compact value={centre} options={centreOptions} ariaLabel={$t('risk.levels.l3.trajectory.centre.label')} testId="{testIdPrefix}-centre-select" onchange={(next) => (chosenCentre = next as QuadrantCentre)} />
                             </div>
                         {/if}
                     </div>
+                    {#if note}
+                        <p class="text-xs text-lf-muted" data-testid="{testIdPrefix}-period-annualized">{note}</p>
+                    {/if}
                     {@render bars?.()}
                 {/snippet}
                 {#snippet afterChart()}
-                    <TimeBar dates={[...instants]} bind:position bind:moving testId="risk-l3-time" />
+                    <TimeBar dates={[...instants]} bind:position bind:moving testId="{testIdPrefix}-time" />
                 {/snippet}
                 {#snippet notesLead()}
                     {#if (tracks?.windowDays ?? A_YEAR) < A_YEAR}
-                        <li class="font-semibold text-lf-warning" data-testid="risk-l3-short-window">{$t('risk.levels.l3.trajectory.shortWindow')}</li>
+                        <li class="font-semibold text-lf-warning" data-testid="{testIdPrefix}-short-window">{$t('risk.levels.l3.trajectory.shortWindow')}</li>
                     {/if}
                 {/snippet}
                 {#snippet notesTail()}
                     {#each absences as absence (absence.id)}
-                        <li data-testid="risk-l3-absent-note" data-subject={absence.id}>
+                        <li data-testid="{testIdPrefix}-absent-note" data-subject={absence.id}>
                             {absence.text}
                             {#if absence.counted}{$t('risk.levels.l3.trajectory.stillCounted')}{/if}
                         </li>
