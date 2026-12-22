@@ -19,6 +19,7 @@ Where each part of the [risk engine](index.md) lives.
 | `backend/app/services/risk/base.py` | The plugin contract: `RiskAnalytic`, `RiskExecutionContext`, `RiskComputation`, `RiskUnavailableError`, `RiskSeriesInputs`; the size refusal `resource_limit_error()` and `REMEDY_BY_METRIC`. |
 | `backend/app/services/risk/eligibility.py` | Per-asset window facts, analysis eligibility, replay coverage, common and suggested periods. |
 | `backend/app/services/risk/metrics.py` | Pure numeric primitives: volatility, Sharpe and Sortino, drawdown episodes, VaR/CVaR, correlation, risk contributions, buy-and-hold replay. |
+| `backend/app/services/risk/rolling.py` | The statistics of `metrics.py` over rolling windows, all windows in one pass: windows counted in observations for the rolling signals, windows counted in calendar days up to a list of instants. |
 | `backend/app/services/risk/acquired.py` | Measures re-implemented from the Riskfolio-Lib catalogue in the project's sign conventions; the library is their test oracle, never a runtime dependency. |
 | `backend/app/services/risk/analytic_helpers.py` | Extraction helpers that turn a missing input into a declared refusal (`require_primary_returns`, `prepared_scope_series`, …). |
 | `backend/app/services/signals/risk_adapters.py` | Adapters reused by the six risk-family [signal plugins](../../../architecture/patterns/signal_plugin_guide/index.md) that read the prepared series (drawdown, rolling volatility, Sharpe, beta, downside deviation and Omega). |
