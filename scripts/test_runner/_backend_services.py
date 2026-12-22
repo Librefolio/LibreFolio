@@ -1724,6 +1724,16 @@ def services_ownership_share_option(verbose: bool = False, test_names: list = No
     return run_command(cmd, "Ownership share option tests", verbose=verbose)
 
 
+def services_portfolio_twrr_new_money(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the TWRR of a day whose new money is invested, and the days the risk page reads that series on (TJ-P0b)."""
+    print_section("Services: Portfolio TWRR And New Money (TJ-P0b)")
+    print_info("Testing: PortfolioService.get_report (twrr_percent, history), the engine's purchase gain, RiskService.execute (risk/results.py, risk/scope.py)")
+    print_info("Tests: the day split at the purchase (linked fees and taxes, same-day sale, split, FX, share), the days that keep the old rule, the observation days, one replay per request, a TWRR at or below -100 % (private SQLite files)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_portfolio_twrr_new_money.py", test_names)
+    return run_command(cmd, "Portfolio TWRR and new money tests", verbose=verbose)
+
+
 def services_closed_by(verbose: bool = False, test_names: list = None) -> bool:
     """Test how a closed position closed: AssetPeriodContribution.closed_by and closed_to_broker_id (MF-CB)."""
     print_section("Services: Closed By (MF-CB)")
@@ -4450,6 +4460,15 @@ Note: No backend server required.
         # skips this action so that the file runs once there.
         in_all=False,
         # PURE: PortfolioService on a private SQLite file under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "portfolio-twrr-new-money",
+        services_portfolio_twrr_new_money,
+        name="Portfolio TWRR And New Money",
+        desc="TJ-P0b: on a day with a net inflow the return is split at the purchase, its gain from the price paid to the close less its linked FEE and TAX (same-day sale, split, FX conversion, ownership share); idle deposits, withdrawals, transfers and a first day from zero keep the old rule; the risk page reads the series on the quote days of what was held that day, cash days on those of what was held in the period, with one replay per request; a TWRR at or below -100 % makes only its readers undefined_metric",
+        # PURE: the real services on a private SQLite file per test under tmp_path; no lane DB, no server, no network.
         isolation="pure",
     )
     add_test(
