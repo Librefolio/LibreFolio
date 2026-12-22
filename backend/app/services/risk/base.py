@@ -170,7 +170,10 @@ class RiskExecutionContext:
     scope_value: Optional[Decimal] = None
     broker_ids: tuple[int, ...] = ()
     composition_as_of: Optional[date] = None
+    # The assets of the slice held at the end of the range: the ones the weights and the per-asset series are about
     sliced_asset_ids: tuple[int, ...] = ()
+    # On the TWRR basis, the assets of the slice its return series is about, the ones sold since included
+    series_sliced_asset_ids: tuple[int, ...] = ()
     historical_replay: Optional[RiskHistoricalReplayContext] = None
     simulation_history: Optional[RiskSimulationHistoryContext] = None
     asset_classifications: Mapping[int, RiskAssetClassification] = field(default_factory=dict)

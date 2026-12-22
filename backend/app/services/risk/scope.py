@@ -58,6 +58,8 @@ class HeldHistory:
     its history in the range opens from zero, on a day that brought money in, and its daily returns (`load_held_history`)."""
 
     spans: Mapping[int, tuple[tuple[date, date], ...]]
+    # The assets held on some day of the range read
+    held_in_range: tuple[int, ...] = ()
     sold_quote_dates: Mapping[int, frozenset[date]] = field(default_factory=dict)
     # The first and the last quote of each asset held in the range, in its whole history up to the range's end
     quoted_spans: Mapping[int, tuple[date, date]] = field(default_factory=dict)
@@ -78,8 +80,10 @@ class ScopeInputs:
     composition_error: Optional[str] = None
     broker_ids: tuple[int, ...] = ()
     composition_as_of: Optional[date] = None
+    # The assets of the slice held at the end of the range, the ones with a weight; its past is in ``held_history``
     slice_asset_ids: tuple[int, ...] = ()
-    # The portfolio's past, for the days its TWRR is read on (historical mode). None: only today's holdings are known
+    # The past of the portfolio or of its slice: its returns and the days they are read on (historical mode). None: only
+    # today's holdings are known
     held_history: Optional[HeldHistory] = None
 
 
@@ -111,6 +115,10 @@ def scope_reference(
         return f"asset:{scope.asset_id}"
     if isinstance(scope, AssetSetRiskScope):
         return "asset_set:" + ",".join(str(asset_id) for asset_id in scope.asset_ids)
+    return portfolio_reference(broker_ids, slice_asset_ids)
+
+
+def portfolio_reference(broker_ids: tuple[int, ...], slice_asset_ids: tuple[int, ...] = ()) -> str:
     suffix = ",".join(str(broker_id) for broker_id in broker_ids) or "none"
     reference = f"portfolio:{suffix}"
     if slice_asset_ids:
@@ -276,8 +284,17 @@ async def load_scope_inputs(  # noqa: C901 — scope-variant dispatch + sequenti
     held_history: Optional[HeldHistory] = None
     # The trajectory's layers read the prices of the assets, never the portfolio's own returns
     only_trajectory = all(analytic.analytic_code in TRAJECTORY_ANALYTICS for analytic in request.analytics)
-    if request.mode == RiskMode.HISTORICAL and not slice_asset_ids and not only_trajectory:
-        held_history = await load_held_history(db, user_id=user_id, broker_ids=report_broker_ids, apply_ownership_share=scope.apply_ownership_share, request=request, held_at_end=requested_asset_ids)
+    if request.mode == RiskMode.HISTORICAL and not only_trajectory:
+        # Every asset picked for the slice, not only the ones held at the end: one sold since is part of what the slice did
+        held_history = await load_held_history(
+            db,
+            user_id=user_id,
+            broker_ids=report_broker_ids,
+            apply_ownership_share=scope.apply_ownership_share,
+            request=request,
+            held_at_end=requested_asset_ids,
+            slice_asset_ids=tuple(scope.asset_ids or ()),
+        )
 
     return ScopeInputs(
         requested_asset_ids=requested_asset_ids,
@@ -506,4 +523,4 @@ async def load_held_history(db: AsyncSession, *, user_id: int, broker_ids: Optio
         prepared = await prepare_asset_series(db, asset_ids=(asset_id,), date_range=DateRangeModel(start=read_from, end=date_end), target_currency=request.target_currency, market_holidays=market_holidays)
         sold[asset_id] = frozenset(day for series in prepared.series for day in series.quote_dates)
     series = perimeter_returns(run, slice_asset_ids=slice_asset_ids or None, date_from=read_from, date_to=date_end)
-    return HeldHistory(spans=held_spans, sold_quote_dates=sold, quoted_spans=quoted_spans, opens_from_zero=bool(series) and series[0].opens_from_zero, series=series)
+    return HeldHistory(spans=held_spans, held_in_range=tuple(sorted(held_in_range)), sold_quote_dates=sold, quoted_spans=quoted_spans, opens_from_zero=bool(series) and series[0].opens_from_zero, series=series)

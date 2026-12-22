@@ -128,6 +128,7 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_risk_registry.py",
     "backend/test_scripts/test_services/test_risk_signal_plugins.py",
     "backend/test_scripts/test_services/test_risk_service.py",
+    "backend/test_scripts/test_services/test_risk_sliced_portfolio.py",
     "backend/test_scripts/test_services/test_risk_scenario_catalog.py",
     "backend/test_scripts/test_services/test_risk_analytics.py",
     "backend/test_scripts/test_services/test_risk_asset_set.py",
@@ -488,6 +489,15 @@ def services_risk_trajectory(verbose: bool = False, test_names: list = None) -> 
     for name in ("test_risk_trajectory_portfolio.py", "test_risk_trajectory_service.py"):
         cmd.insert(cmd.index("-v"), f"backend/test_scripts/test_services/{name}")
     return run_command(cmd, "Risk trajectory tests", verbose=verbose)
+
+
+def services_risk_sliced_portfolio(verbose: bool = False, test_names: list = None) -> bool:
+    """Test what a slice of the portfolio reads: its own series in historical mode, today's holdings elsewhere (TJ-P2a)."""
+    print_section("Services: Risk Of A Slice Of The Portfolio (TJ-P2a)")
+    print_info("Testing: RiskService.execute on a portfolio scope with asset_ids (risk/scope.py, risk/results.py)")
+    print_info("Tests: the four readers of the slice's own series, sold assets included, the assets each measure names, a day without a value, another user's asset (private SQLite files)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_sliced_portfolio.py", test_names)
+    return run_command(cmd, "Risk of a slice of the portfolio tests", verbose=verbose)
 
 
 def services_risk_all(verbose: bool = False, test_names: list = None) -> bool:
@@ -3517,6 +3527,15 @@ Note: No backend server required.
     add_test(cat, "risk-oracle", services_risk_oracle, name="Risk Metrics Oracle", desc="riskfolio/NumPy/SciPy reference pins, name traps, undefined windows and matrix consistency", isolation="pure")
     add_test(cat, "risk-rolling-windows", services_risk_rolling_windows, name="Risk Rolling Windows", desc="Windows counted in calendar days against the scalar metrics on each slice: positions, ratios, comparisons, flat stretches, young series and the same period prepared alone", isolation="pure")
     add_test(cat, "risk-trajectory", services_risk_trajectory, name="Risk Trajectory", desc="Instants, windows and absences of the tracks, the four layers against today's analytics, the portfolio's own series on real books, one price reading per window and the day budget, on a private database")
+    add_test(
+        cat,
+        "risk-sliced-portfolio",
+        services_risk_sliced_portfolio,
+        name="Risk Of A Slice Of The Portfolio",
+        desc="TJ-P2a: on a portfolio scope with asset_ids the historical KPI, VaR, drawdown and comparison read the slice's own TWRR series, assets sold since included, and name as not held only what was never held in the range; weights, correlation, optimisation and current_composition stay on today's holdings; a day without a value stops only the readers of the series; another user's asset is only ever «not held»",
+        # PURE: the real services on a private SQLite file per test under tmp_path, the optimiser's worker ended by its test; no lane DB, no server, no network.
+        isolation="pure",
+    )
     add_test(cat, "risk-all", services_risk_all, name="Risk Analysis", desc="Complete canonical-series, analytic, QuantLib, Riskfolio and worker suite, plus data-quality thresholds, translatable warnings, per-window eligibility/replay coverage and exclusion reasons")
     add_test(cat, "series-preparation", services_series_preparation, name="Canonical Series", desc="Converted valuations, joint calendar, returns, annualization and FX fingerprint")
     add_test(cat, "union-calendar", services_union_calendar, name="Union Calendar", desc="Series on the days somebody quotes, each asset from its first price, reference days and exact parity with the joint calendar on full histories", isolation="pure")

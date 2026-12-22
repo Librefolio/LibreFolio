@@ -80,8 +80,9 @@ bounds its window itself ([Replay Coverage](data_quality.md#replay-coverage)).
    `PortfolioService.get_report()` for the holdings, today's weights and the zero-return cash
    residual.
 3. **A slice.** `asset_ids` narrows a portfolio to a *slice*: weights are renormalized to 100 % of
-   the slice and no cash residual remains. Requested assets not held are dropped with a
-   `slice_assets_not_held` warning; a slice that holds none of them → **404**.
+   the slice and no cash residual remains. Requested assets not held at the end of the range get no
+   weight and a `slice_assets_not_held` warning; a slice that holds none of them → **404**.
+   In historical mode `load_held_history()` also reads the slice's past, with the assets sold since.
 4. **Composition errors.** Negative asset values, a scope value that is not positive, or holdings
    worth more than the scope (negative cash) are recorded as a composition error.
 5. **Existence check.** A scope asset id that does not exist → **404**. A benchmark named by
@@ -121,13 +122,23 @@ bounds its window itself ([Replay Coverage](data_quality.md#replay-coverage)).
 
 | Scope · mode | Primary series in the context | `return_basis` |
 |---|---|---|
-| `portfolio` · `historical`, no slice | The portfolio's own TWRR from the report, kept on the days some held asset has a quote of its own and chain-linked across the days dropped | `twrr` |
-| `portfolio` · `current_composition`, or any sliced portfolio | Today's weights replayed buy-and-hold over the assets' returns | `current_composition_backtest` |
+| `portfolio` · `historical` | The TWRR of what was held day by day — the whole portfolio, its brokers or a slice — kept on the days some held asset has a quote of its own and chain-linked across the days dropped | `twrr` |
+| `portfolio` · `current_composition` | Today's weights replayed buy-and-hold over the assets' returns | `current_composition_backtest` |
 | `asset` | The asset's own returns | `price_only` |
 | `asset_set` | None: a selection has no weights, so there is no whole; analytics read each prepared series | `price_only` |
 
-A portfolio TWRR cannot be sliced (the portfolio report filters by broker only), so a sliced
-portfolio takes the backtest branch even in historical mode, and says so through `return_basis`.
+The TWRR comes from `perimeter_returns()` ([The Series of a Perimeter](../../financial_math/returns.md#perimeter-returns)).
+For a slice:
+
+- An asset sold during the range is part of the series until its sale. Each result names the assets it
+  read in `sliced_asset_ids` and `scope_reference`: with the sold ones for a reader of the series, today's
+  holdings for `correlation` and `portfolio_optimization`.
+- `slice_assets_not_held` follows the same line: a reader of the series gets it only for an asset never
+  held in the range.
+- A day on which the slice's value is not known makes the series undefined: its readers answer
+  `undefined_metric`, with the day in `details.first_unknown_day`.
+- The data-quality report is still the whole portfolio's: an old price on an asset outside the slice
+  makes the slice's figures `partial`.
 
 Each analytic declares the series it reads in `series_inputs`: `PRIMARY` (`historical_kpi`,
 `historical_var`, `drawdown_summary`), `PRIMARY_AND_BENCHMARK` (`comparison`) or the default

@@ -106,9 +106,10 @@ Ne derivano tre conseguenze, ciascuna esatta:
 
 Nella scheda Rischio la serie è quella storica che leggono le schede «Quanto può fare male?»:
 
-- il rendimento ponderato per il tempo su un portafoglio o un broker;
-- i rendimenti di prezzo su un asset;
-- i pesi odierni riapplicati, su un portafoglio ristretto ad alcuni dei suoi asset — vedi la pagina [Drawdown massimo](max-drawdown.md#formula).
+- il rendimento ponderato per il tempo su un portafoglio, un broker o alcuni dei suoi asset;
+- i rendimenti di prezzo su un asset.
+
+Vedi la pagina [Drawdown massimo](max-drawdown.md#formula).
 
 Nella scheda Correlazione ogni asset è misurato sui propri rendimenti di prezzo sul calendario condiviso della selezione.
 
