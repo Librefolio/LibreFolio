@@ -1257,11 +1257,13 @@ def test_comparison_compounds_both_series_across_a_primary_date_the_benchmark_la
     assert output.comparison_volatility == pytest.approx(annualized_volatility(benchmark_pairs, factor), rel=1e-12)
 
 
-def test_comparison_pairing_by_span_is_a_new_algorithm_version():
+def test_each_change_of_the_comparison_is_a_new_algorithm_version():
     # 1.1.0 paired the two series by span. 1.2.0 (k6, 06/10/2026) adds the benchmark's own Sharpe and
     # Sortino and, on a portfolio scope, one beta and correlation per holding. 1.3.0 (CF-6c, 15/12/2026)
     # adds the window of the pairs, both cumulative returns over it and the return of each calendar year.
-    assert ComparisonAnalytic.algorithm_version == "1.4.0"  # F-6 of 1.5: the payload adds the line's slope
+    # 1.4.0 (F-6 of 1.5) adds the slope of the line through the benchmark. 1.5.0 (TJ-B5 of 1.5) reads the benchmark of a
+    # portfolio's real history from the beginning of the period, and gives no holding under the observations of the whole.
+    assert ComparisonAnalytic.algorithm_version == "1.5.0"
 
 
 # CF-6c: a window across New Year, the primary and the benchmark on the same dates (invented figures).

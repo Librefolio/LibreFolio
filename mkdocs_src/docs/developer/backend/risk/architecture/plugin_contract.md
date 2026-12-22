@@ -153,8 +153,10 @@ calculation is in `risk/portfolio_track.py`.
 
 **Every point is the historical measures of the period its window covers**: the same first day,
 the same observation days and the same returns as `historical_kpi` on that period. `beta` and the
-other comparison measures equal `comparison` when every asset has a price before the period: that
-analytic starts where they all have one, the track does not wait.
+other comparison measures are those of `comparison`: neither waits for the first price of every asset
+([The Benchmark](request_flow.md#benchmark-from-the-beginning)).
+One case differs: when the benchmark's own first price falls inside the window, the point has no
+comparison, while `comparison` starts from that price.
 
 - **Its days are its own**: those on which something held was quoted (`observation_days()`), not
   the union calendar. `calendar_id` is still that of the assets, so that the layers can be joined.

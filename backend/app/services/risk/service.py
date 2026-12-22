@@ -16,9 +16,10 @@ from backend.app.schemas.risk.results import RiskAnalyticResult, RiskError, Risk
 from backend.app.schemas.risk.scope import RiskAssetEligibility, RiskEligibilityRequest, RiskEligibilityResponse, RiskMissingFx, RiskQueryRequest
 from backend.app.schemas.risk.vocabulary import RiskEligibilityLevel, RiskEligibilityReason, RiskErrorCode, RiskResultStatus, RiskScopeKind
 from backend.app.services.assets.market_calendar import ensure_market_holidays
+from backend.app.services.market_series import starts_inside_the_range
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS, STALE_PRICE_THRESHOLD_DAYS
 from backend.app.services.risk.base import RiskUnavailableError
-from backend.app.services.risk.data_quality import plan_data_quality, with_asset_set_quality_issues
+from backend.app.services.risk.data_quality import merge_data_quality, plan_data_quality, with_asset_set_quality_issues
 from backend.app.services.risk.eligibility import (
     analysis_eligibility,
     common_quoted_range,
@@ -26,11 +27,11 @@ from backend.app.services.risk.eligibility import (
     period_limits_coverage,
     suggested_analysis_ranges,
 )
-from backend.app.services.risk.plan import AnalyticPlan, is_geography_hypothetical_plan, is_historical_replay_plan, is_simulation_plan, is_trajectory_plan, reads_asset_profile, reads_the_twrr_alone
+from backend.app.services.risk.plan import AnalyticPlan, is_geography_hypothetical_plan, is_historical_replay_plan, is_simulation_plan, is_trajectory_plan, reads_a_benchmark_beside_the_twrr, reads_asset_profile, reads_the_twrr_alone
 from backend.app.services.risk.registry import RiskAnalyticRegistry
 from backend.app.services.risk.replay import prepare_historical_replay_context
 from backend.app.services.risk.results import available_observations, build_execution_context, requires_valid_composition, result_metadata, success_result, unavailable_result, with_warning_asset_names
-from backend.app.services.risk.scope import RiskScopeNotFoundError, bounded_range, geography_group_members, load_asset_classifications, load_existing_asset_ids, load_never_priced_asset_ids, load_scope_inputs, prepare_asset_series, scope_exclusions
+from backend.app.services.risk.scope import RiskScopeNotFoundError, bounded_range, geography_group_members, load_asset_classifications, load_existing_asset_ids, load_never_priced_asset_ids, load_scope_inputs, prepare_asset_series, prepare_from_the_beginning, scope_exclusions
 from backend.app.services.risk.simulation_window import prepare_simulation_context
 from backend.app.services.risk.trajectory import TrajectoryContexts
 
@@ -141,6 +142,12 @@ class RiskService:
         if only_trajectory:
             # An unread period excludes nobody: each layer states its own exclusions.
             context = replace(context, excluded_assets=(), execution_warnings=scope_inputs.warnings)
+        if starts_inside_the_range(prepared) and any(reads_a_benchmark_beside_the_twrr(plan, context) for plan in plans.values()):
+            # The joint calendar waits for the first price of every asset, the portfolio's own history does not: its benchmark
+            # is read on the days before it too, as the trajectory reads it.
+            benchmark_ids = {item.returns.asset_id for item in prepared.series} & comparison_dependency_asset_ids
+            benchmark_series, earlier_quality = await prepare_from_the_beginning(self.db, prepared, asset_ids=tuple(sorted(benchmark_ids)), market_holidays=market_holidays)
+            context = replace(context, benchmark_series=benchmark_series, prepared_data_quality=merge_data_quality(prepared.data_quality, earlier_quality))
         if any(reads_asset_profile(plan) for plan in plans.values()):
             context = replace(
                 context,
