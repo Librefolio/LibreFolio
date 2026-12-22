@@ -44,7 +44,7 @@ interface FakeChart {
 
 const {charts, echartsModule, stabilityFix, pins, attachPin} = vi.hoisted(() => {
     const charts: FakeChart[] = [];
-    const pins: Array<{chart: unknown; element: unknown; enabled: unknown; dispose: ReturnType<typeof vi.fn>}> = [];
+    const pins: Array<{chart: unknown; element: unknown; enabled?: unknown; dispose: ReturnType<typeof vi.fn>}> = [];
     function createFakeChart(dom: HTMLElement, theme: unknown, opts: Record<string, unknown>): FakeChart {
         let disposed = false;
         const chart: FakeChart = {
