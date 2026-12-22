@@ -44,10 +44,10 @@ function numberToken(digits: string): RegExp {
     return new RegExp(`(?<![\\d.,])${digits.replace(/\./g, '\\.')}(?![.,]?\\d)`);
 }
 
-/** Mount the picker on one event of `amount` EUR, open it, and return the text of that event's row. */
-async function eventRowText(amount: string): Promise<string> {
-    query.mockResolvedValue({items: [{events: [{id: 501, date: TX_DATE, type: 'DIVIDEND', value: {code: 'EUR', amount}, notes: NOTE}]}]} as never);
-    render(AssetEventPicker, {props: {assetId: ASSET_ID, txDate: TX_DATE, value: null, onChange: vi.fn()}});
+/** Mount the picker on one event of `amount` in `code`, open it, and return the text of that event's row. */
+async function eventRowText(amount: string, code = 'EUR', txCash: {code: string; amount: string} | null = null): Promise<string> {
+    query.mockResolvedValue({items: [{events: [{id: 501, date: TX_DATE, type: 'DIVIDEND', value: {code, amount}, notes: NOTE}]}]} as never);
+    render(AssetEventPicker, {props: {assetId: ASSET_ID, txDate: TX_DATE, value: null, onChange: vi.fn(), txCash}});
     // The fetch sits behind a 200 ms debounce.
     await waitFor(() => expect(query, 'premise: the picker asked for the events').toHaveBeenCalled(), {timeout: 5_000});
 
@@ -92,5 +92,17 @@ describe('AssetEventPicker — an event amount shows every digit (DF-8e2)', () =
         expect(uiLocale(), 'control: the English UI on jsdom’s en-US browser is written en-US').toBe('en-US');
 
         expect(await eventRowText('0.5')).toMatch(/(?<![\d.,])0\.50?(?![.,]?\d)/);
+    });
+});
+
+describe('AssetEventPicker — the delta against the cash takes its currency’s decimals (FMT-1)', () => {
+    it.each([
+        ['JPY', '1500', '1450', '+50'],
+        ['KWD', '12.5', '12', '+0.500'],
+        ['EUR', '12.5', '12', '+0.50'],
+    ])('in %s, %s against an event of %s reads %s', async (code, cash, event, delta) => {
+        const row = await eventRowText(event, code, {code, amount: cash});
+
+        expect(row).toMatch(new RegExp(`Δ${delta.replace(/[+.]/g, '\\$&')}(?![.,]?\\d)`));
     });
 });
