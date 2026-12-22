@@ -224,7 +224,7 @@ test.describe('Planner — a search that pauses', () => {
         expect(compute.answers).toEqual([{executionId: lines.executionId, answer: 'enough'}]);
 
         await expect(planner).toHaveAttribute('data-busy', 'false');
-        await expect(planner, 'the plan, not a stopped wait').toHaveAttribute('data-state', 'ready_incumbent');
+        await expect(planner, 'the plan, not a stopped calculation').toHaveAttribute('data-state', 'ready_incumbent');
         await expect(view).toHaveAttribute('data-paused', 'false');
         await expect(view.getByTestId(`${PREFIX}-allocation-table`)).toBeVisible();
         await expect(view.getByTestId(`${PREFIX}-pause-closed`), 'the user knows why: no line says it').toHaveCount(0);
