@@ -64,7 +64,7 @@ Apre un `.tar` per `inspect`, `restore` e `decrypt`: un file di chiave come lo s
 
 - 🔑 **Nessuna password da fornire**: `--sealed` e `--recipient` vanno senza `--encrypt`, `--password-file` e `--password-stdin`, altrimenti il comando si ferma prima che qualsiasi cosa venga scritta. Non richiede un terminale: funziona da cron così com'è.
 - 🗝️ **Mai la chiave dell'istanza**, nemmeno una generata da LibreFolio: a differenza di un [archivio sicuro](secure.md#backup-secure), un archivio sigillato lascia fuori `secrets/instance.key`.
-- 💽 **Spazio**: la sigillatura scrive il `.tar` accanto al `.lfbk`, quindi la cartella di lavoro in `backups/` richiede di nuovo la dimensione del `.lfbk`, più 64 MB, altrimenti `backup_no_space`.
+- 💽 **Spazio**: la sigillatura scrive il `.tar` accanto al `.lfbk`, quindi la [cartella di lavoro](../filesystem.md#work-folder) richiede di nuovo la dimensione del `.lfbk`, più 64 MB, altrimenti `backup_no_space`.
 - 🔓 **Come si apre**: il comando verifica il `.tar` e il suo manifest, apre la password con la chiave, la verifica rispetto a `backup.lfbk`, poi copia `backup.lfbk` in una cartella privata della cartella temporanea di sistema, rimossa alla fine.
 - ❌ Un `.tar` senza `--identity-file` si ferma con `sealed_backup_needs_key`; `--identity-file` con qualsiasi altro archivio si ferma con `❌ --identity-file opens a sealed backup (.tar) only: <path> is not one`.
 - 🧾 **I rifiuti**, alla fine del messaggio. Ogni messaggio, con cosa fare: [Creare o aprire un backup sigillato](../backup_moving.md#sealed-problems).

@@ -1,7 +1,7 @@
 # 📂 Struttura del filesystem
 
 Tutto ciò che LibreFolio memorizza risiede in un'unica **directory dati**: database, file caricati, report del broker, log e la chiave dell'istanza.
-Conoscerla è tutto ciò che serve per i backup e la manutenzione.
+Conoscerla è tutto ciò che serve per i backup e la manutenzione. Ciò di cui un backup ha bisogno solo mentre è in corso, e le copie che possono essere scaricate di nuovo, stanno fuori: [Cartelle fuori dalla directory dati](#outside-folders).
 
 **Dove si trova.** Nel resto della pagina, `<data>` è questa cartella:
 
@@ -28,7 +28,7 @@ backend/data/
 │   ├── 💾 backups/                   # Backups kept by LibreFolio, one folder each
 │   ├── ♻️ .restore/                  # Created by a restore check, not part of any backup
 │   ├── 🎭 scenario_catalog/          # Optional: your own stress scenarios
-│   ├── 🗄️ cache/                     # Safe to delete: PDF preview fonts, fetched again
+│   ├── 🧮 .sqlite-tmp/               # SQLite's temporary files, emptied at every start
 │   ├── 🔐 secrets/                   # Created when LibreFolio first needs the key
 │   │   └── 🔑 instance.key           # The instance key: back it up, never change it
 │   ├── 📋 scheduler_state.json       # Scheduled syncs: last run, pending retry
@@ -50,9 +50,9 @@ backend/data/
 | 📝 `logs/` | `librefolio.log` e i suoi archivi settimanali | Il server scrive, tu leggi |
 | 💾 `backups/` | I backup conservati sul server, una cartella ciascuno | Backup e ripristino |
 | 🎭 `scenario_catalog/` | I tuoi scenari di stress, se ne hai aggiunti | Tu |
-| 🗄️ `cache/` | Copie che possono essere scaricate di nuovo (`pdf-fonts/`) | L'anteprima PDF |
+| 🧮 `.sqlite-tmp/` | I file temporanei di SQLite, durante le query grandi | Il server e la riga di comando |
 | 🔐 `secrets/` | `instance.key`, la chiave dell'istanza | LibreFolio, la prima volta che ha bisogno della chiave |
-| ♻️ `.restore/` | Gli archivi caricati per un ripristino e le loro copie aperte, il ripristino in attesa del prossimo avvio | Il ripristino |
+| ♻️ `.restore/` | I rapporti degli archivi controllati per un ripristino, il ripristino in attesa del prossimo avvio | Il ripristino |
 | 📋 `scheduler_state.json` | Ultima esecuzione e nuovo tentativo in sospeso delle sincronizzazioni pianificate | Le sincronizzazioni pianificate |
 | 🕒 `data_changed.json` | Quando i tuoi dati sono cambiati l'ultima volta, così che un servizio di hosting sappia se copiarli di nuovo (con il suo file di lock vuoto `.data_changed.lock`) | Il server e la riga di comando |
 | 🎫 `panel_tickets.sqlite3` | Il registro dei ticket già accettati da un pannello di hosting (piccolo file SQLite, `0600`) | Il server, al primo uso di un ticket del pannello |
@@ -130,16 +130,17 @@ Una riga scritta durante una richiesta porta il suo `request_id`; quando qualcos
 
 ### ♻️ `.restore/`
 
-Creata la prima volta che un archivio viene controllato per un ripristino, con permessi `0700`. Contiene gli archivi caricati, le loro copie aperte e il ripristino confermato per il prossimo avvio. Non fa mai parte di un [backup](backup_restore/index.md): lasciala stare.
+Creata la prima volta che un archivio viene controllato per un ripristino, con permessi `0700`. Contiene i rapporti degli archivi controllati e il ripristino confermato per il prossimo avvio; le copie aperte sono nella [cartella di lavoro](#work-folder). Non fa mai parte di un [backup](backup_restore/index.md): lasciala stare.
+
+Il backup di sicurezza che l'avvio di un ripristino fa prima di sostituire i dati è un normale backup in `backups/`, con `pre-restore` nel nome della sua cartella, eliminato una volta concluso il ripristino ([L'avvio dopo un ripristino](backup_restore/next_start.md#what-changes)).
 
 ### 🎫 `panel_tickets.sqlite3`
 
 Presente solo quando un pannello di hosting apre la tua istanza. Non è in un [backup](backup_restore/index.md) e un ripristino non lo tocca; può essere escluso da una copia manuale.
 
-### 🗄️ `cache/`
+### 🧮 `.sqlite-tmp/` {: #sqlite-tmp }
 
-`pdf-fonts/`: i font cinesi, giapponesi e coreani che l'anteprima PDF scarica al primo uso quando il PDF li utilizza, vedi [La Content-Security-Policy](configuration_security/csp.md#csp).
-Eliminarla non fa perdere nulla; non fa parte di un [backup](backup_restore/index.md).
+SQLite vi scrive i file temporanei di una query grande. Contengono i tuoi dati, quindi restano nella directory dei dati, `0700`. LibreFolio svuota la cartella a ogni avvio; con [`SQLITE_TMPDIR`](configuration/server.md#sqlite-tmpdir) impostata, SQLite usa invece quella cartella.
 
 ### 🔐 `secrets/`
 
@@ -150,6 +151,32 @@ Eliminarla non fa perdere nulla; non fa parte di un [backup](backup_restore/inde
 - ⚙️ Con la chiave in `LIBREFOLIO_INSTANCE_KEY` o `LIBREFOLIO_INSTANCE_KEY_FILE`, LibreFolio non usa questa cartella.
 
 🔗 Per gli sviluppatori: [Directory dati su disco](../developer/architecture/database/data_directory.md#data-directory) — ogni file, il suo formato e il codice che lo scrive, `scenario_catalog/` incluso.
+
+---
+
+## 📁 Cartelle fuori dalla directory dati {: #outside-folders }
+
+Due cartelle non contengono nulla che tu possa perdere, quindi restano fuori dal disco dei tuoi dati. Ognuna ha una sottocartella per istanza; dove si trovano, e le regole che seguono: [`LIBREFOLIO_WORK_DIR`](configuration/server.md#librefolio-work-dir) e [`LIBREFOLIO_CACHE_DIR`](configuration/server.md#librefolio-cache-dir).
+
+### 🛠️ La cartella di lavoro {: #work-folder }
+
+Predefinita `/tmp/librefolio-<user id>/<instance>/`. La sua cartella `jobs/` contiene, finché il lavoro è in corso:
+
+- 💾 un backup in costruzione (`backup-<id>/`): la copia del database, l'archivio e, per un backup protetto o sigillato, il suo `.lfbk` o `.tar`;
+- ♻️ gli archivi caricati per una verifica di ripristino (`upload/`), un archivio protetto decifrato per essere controllato (`check-<id>/`) e la copia aperta di un archivio controllato (`stage-<id>/`);
+- 🔎 l'archivio decifrato di `./dev.py backup inspect` (`inspect-<random>/`).
+
+Ogni avvio di LibreFolio svuota `jobs/`, tranne ciò che un backup o una verifica in corso usa ancora e la copia di un ripristino confermato: una verifica non confermata non sopravvive a un riavvio. Un riavvio che svuota la cartella di lavoro stessa, come un container ricreato, perde anche la copia di un ripristino confermato, e il suo avvio lo riporta indietro (`stage_missing`). Un backup conservato sul server passa in `backups/` una volta costruito; uno non conservato, come `backup create -o`, resta fuori dal disco dei tuoi dati. Quanto spazio richiede un backup, e dove: [Lo spazio che richiede un backup](backup_restore/space.md#backup-space).
+
+### 🗄️ La cartella della cache {: #cache }
+
+Predefinita `/tmp/librefolio-cache-<user id>/<instance>/`. `pdf-fonts/` contiene i font cinesi, giapponesi e coreani che l'anteprima PDF scarica al primo uso, vedi [La Content-Security-Policy](configuration_security/csp.md#csp).
+
+LibreFolio non la svuota mai. Eliminarla non fa perdere nulla: i font vengono scaricati di nuovo quando un PDF ne ha bisogno. Non fa parte di un [backup](backup_restore/index.md).
+
+!!! info "🐳 Con Docker"
+
+    `/tmp` è il disco proprio del container, non la RAM: entrambe le cartelle spariscono quando il container viene ricreato, per esempio a un aggiornamento. Una cartella dell'host montata per una di esse deve appartenere all'utente del container ([Utente e permessi](docker_advanced/permissions.md#user-and-permissions)), con permessi `0700`.
 
 ---
 
@@ -189,7 +216,7 @@ flowchart LR
     end
     subgraph N [Mai in un archivio]
         L["logs/"]
-        C["cache/"]
+        C[".sqlite-tmp/"]
         B["backups/"]
         R[".restore/"]
         T["scheduler_state.json<br/>panel_tickets.sqlite3"]

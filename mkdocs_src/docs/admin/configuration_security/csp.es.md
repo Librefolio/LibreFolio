@@ -34,8 +34,8 @@ compilación: no necesitas reiniciarlo.
 
     La primera vez, **el servidor** descarga la
     fuente desde `cdn.jsdelivr.net` (dirección y versión fijas), la conserva solo si su checksum (sha256) coincide con
-    la lista que se distribuye con LibreFolio, y la guarda en `cache/pdf-fonts/` dentro del
-    [directorio de datos](../filesystem.md).
+    la lista que se distribuye con LibreFolio, y la guarda en `pdf-fonts/` de la [carpeta de caché](../filesystem.md#cache), fuera del
+    directorio de datos.
 
     - Puedes eliminar esa carpeta: las fuentes se descargan de nuevo cuando un PDF las necesita. No forma parte de
       una copia de seguridad.
