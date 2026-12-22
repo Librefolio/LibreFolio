@@ -107,7 +107,7 @@ function overlayComponent(): Component<Record<string, unknown>> {
 // --- Fixtures ---------------------------------------------------------------------------------------------------------
 
 const REASONS: RollbackReason[] = ['first_start_failed', 'swap_interrupted', 'swap_failed', 'stage_missing'];
-const WAITINGS: WaitingReason[] = ['backup_running', 'other_data_directory', 'server_running', 'instance_blocked'];
+const WAITINGS: WaitingReason[] = ['backup_running', 'other_data_directory', 'server_running', 'instance_blocked', 'no_space'];
 
 type StatusFields = Omit<Partial<RestoreStatus>, 'waiting'> & {waiting?: WaitingReason | null};
 
@@ -218,6 +218,23 @@ describe('RestartOverlay — a failure shows on the same screen, with the reason
         expect(i18n.asked).toContain(`backup.restore.waiting.${waiting}`);
         expect(screen.getByTestId('restart-back')).toBeInTheDocument();
         expect(screen.queryByTestId('restart-sign-in')).toBeNull();
+    });
+
+    it('rolled back from the safety backup (CLD-3c): data-safety-backup-restored true, told with rolledBackFromSafety and the reason', () => {
+        mount('rolled_back', restoreStatus({state: 'rolled_back', finished_at: '2026-10-16T11:21:00Z', reason: 'swap_interrupted', safety_backup_restored: true}));
+
+        expect(overlay()).toHaveAttribute('data-safety-backup-restored', 'true');
+        expect(i18n.asked).toContain('backup.restore.restart.rolledBackFromSafety');
+        expect(i18n.asked).not.toContain('backup.restore.restart.rolledBack');
+        expect(i18n.asked).toContain('backup.restore.reason.swap_interrupted');
+    });
+
+    it('rolled back without a safety backup: data-safety-backup-restored false, told with rolledBack', () => {
+        mount('rolled_back', rolledBack('swap_failed'));
+
+        expect(overlay()).toHaveAttribute('data-safety-backup-restored', 'false');
+        expect(i18n.asked).toContain('backup.restore.restart.rolledBack');
+        expect(i18n.asked).not.toContain('backup.restore.restart.rolledBackFromSafety');
     });
 
     it.each<[string, RestartOutcome, RestoreStatus]>([

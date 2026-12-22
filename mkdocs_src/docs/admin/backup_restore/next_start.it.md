@@ -1,23 +1,34 @@
 # 🔄 L'avvio dopo un ripristino {: #next-start }
 
-Un ripristino confermato attende il prossimo avvio di LibreFolio, dall'app come dalla riga di comando. Quell'avvio scambia i dati e conserva lo scambio solo se si completa: fino ad allora i dati precedenti sono ancora lì.
+Un ripristino confermato attende il prossimo avvio di LibreFolio, dall'app come dalla riga di comando. Quell'avvio fa prima un backup di sicurezza dei dati così come sono, poi sostituisce i dati, e conserva il ripristino solo se si completa: fino ad allora il backup di sicurezza contiene i dati precedenti.
 
 ```mermaid
 flowchart LR
-    A[Ripristino confermato] --> B[Avvio successivo: scambio]
+    A[Ripristino confermato] --> S[Avvio successivo: backup di sicurezza]
+    S --> B[Dati sostituiti]
     B --> C{Il primo avvio si completa?}
-    C -- sì --> D[Ripristino conservato, dati precedenti rimossi]
-    C -- no --> E[L'avvio successivo rimette i dati precedenti]
+    C -- sì --> D[Ripristino conservato, backup di sicurezza eliminato]
+    C -- no --> E[L'avvio successivo lo rimette a posto]
 ```
 
 ---
 
 ## 🔀 Cosa cambia {: #what-changes }
 
-- 🔀 **Lo scambio.** Il database e le tre cartelle di file cambiano posto con la copia verificata, in un istante qualunque sia la dimensione. `secrets/`, `logs/`, `scheduler_state.json` e `backups/` restano come sono: l'installazione mantiene la propria chiave dell'istanza, e le chiavi dei provider di dati sono già state ricifrate con essa sulla copia.
+- 🛟 **Prima un backup di sicurezza.** Prima di rimuovere qualunque cosa, l'avvio fa un normale backup dei dati così come sono, senza password, e lo verifica. Compare tra i [backup sul server](kept.md#kept-backups) come **Prima di un ripristino**. Una cartella dati che non ha mai contenuto dati, o un'istanza che attende il primo ripristino senza account, non ha nulla da proteggere: nessun backup di sicurezza.
+- 🔀 **I dati sostituiti.** Il database e le tre cartelle di file vengono sostituiti dalla copia verificata, uno dopo l'altro. `secrets/`, `logs/`, `scheduler_state.json` e `backups/` restano come sono: l'installazione mantiene la propria chiave dell'istanza, e le chiavi dei provider di dati sono già state ricifrate con essa sulla copia.
 - 🚪 **Ogni sessione termina.** Tutti accedono di nuovo, su ogni dispositivo, con un account del backup e la password che aveva allora.
 - 🔗 **I link monouso vengono revocati.** Nessun link di invito, reimpostazione password o verifica email inviato prima funziona più, nemmeno quelli nel backup: inviane di nuovi.
-- ✅ **Il primo avvio deve completarsi.** Se fallisce (migrazione fallita, file danneggiato), l'avvio successivo rimette da solo i dati precedenti, e `backup pending`, come la scheda in Impostazioni › Amministrazione › Backup, dice che il rollback è stato eseguito, con il motivo.
+- ✅ **Il primo avvio deve completarsi.** Se fallisce (migrazione fallita, file danneggiato) o viene interrotto, l'avvio successivo rimette da solo i dati precedenti dal backup di sicurezza. `backup pending`, come la scheda in Impostazioni › Amministrazione › Backup, dice che il rollback è stato eseguito, con il motivo.
+- 🗑️ **Il backup di sicurezza viene eliminato** quando il ripristino è concluso: quando viene conservato, e dopo un rollback una volta che i dati sono tornati. Per conservare i dati di prima, [fai un backup](create_app.md#settings-backup) prima di confermare.
+
+!!! example "Lo spazio che richiede un ripristino"
+
+    I dati occupano 400 MB e, una volta verificato l'archivio, il disco ha 600 MB liberi. L'avvio richiede spazio per il backup di sicurezza, al massimo 400 MB, più i 64 MB che LibreFolio tiene sempre liberi: 464 MB, che bastano. Con 400 MB liberi non basterebbero, e la verifica blocca il ripristino ([La riserva del disco](space.md#disk-reserve)).
+
+??? info "💽 Nessuno spazio per il backup di sicurezza all'avvio"
+
+    Se il disco si è riempito dopo la verifica, l'avvio lascia i dati come sono e il ripristino attende: la scheda dice che non c'è abbastanza spazio libero per il backup di sicurezza (`no_space` in `backup pending --json`). Libera spazio, poi riavvia LibreFolio.
 
 ??? info "👤 Un account in attesa della verifica email"
 
@@ -27,17 +38,19 @@ flowchart LR
 
 ## 🔌 Chi riavvia LibreFolio {: #supervisors }
 
-Avvii tu il ripristino: con il riavvio della riga di comando, o con **Ripristina e riavvia** in Impostazioni › Amministrazione › Backup, che arresta LibreFolio. Nulla in LibreFolio riavvia il server: lo fa ciò che lo supervisiona, dopo quell'arresto e dopo un primo avvio che fallisce.
+**Ripristina e riavvia**, in Impostazioni › Amministrazione › Backup, riavvia LibreFolio da solo nell'immagine Docker: lo stesso processo riparte, e il container non viene riavviato. Dopo un ripristino confermato dalla riga di comando, riavvii LibreFolio tu stesso ([Ripristinare un archivio](../cli_backup/restore.md#backup-restore)).
 
-| Supervisore | Riavvia LibreFolio da solo |
+Un primo avvio che fallisce termina LibreFolio: ciò che lo supervisiona lo avvia di nuovo, e quell'avvio rimette i dati precedenti.
+
+| Supervisore | Avvia di nuovo LibreFolio dopo un avvio fallito |
 | --- | --- |
-| Docker Compose | Con `restart: unless-stopped`, in entrambi i file compose forniti con LibreFolio |
+| Docker Compose | Sì, con `restart: unless-stopped`, in entrambi i file compose forniti con LibreFolio |
 | systemd | Con `Restart=always` |
-| Nessuno | No: avvia LibreFolio tu stesso, e il ripristino, o il ritorno allo stato precedente, avviene a quell'avvio |
+| Nessuno | No: avvia LibreFolio tu stesso, e il ritorno allo stato precedente avviene a quell'avvio |
 
-!!! warning "🔁 Una policy che riavvia solo dopo un errore"
+!!! warning "🔁 Un server avviato direttamente con uvicorn"
 
-    **Ripristina e riavvia** arresta LibreFolio in modo pulito: una policy come `on-failure` non lo avvia dopo quell'arresto.
+    Un server che avvii tu stesso con `uvicorn`, non tramite l'immagine, si limita a fermarsi con **Ripristina e riavvia**. Il suo supervisore deve avviarlo anche dopo un arresto pulito: `on-failure` no.
 
 ---
 

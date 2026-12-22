@@ -301,6 +301,35 @@ sequenceDiagram
     Note over P: 08:15 is later than 03:00: take a new copy
 ```
 
+### 📐 The room a stopped job needs {: #space-needed }
+
+A hosting provider grows a disk only when it knows which one, and by how much. `GET /panel/status` gives it as
+`space_needed`: `volume_bytes` (the disk of the data), `work_dir_bytes` (the [work folder](../database/data_directory.md#work-folder)),
+and `measured_at`. `null` means no job still lacks room (`backend/app/services/platform/instance_backup/space_needed.py`).
+
+| Kind | Stopped by | Disk |
+|---|---|---|
+| `backup` | a backup that ended `backup_no_space` | the work folder while it builds, the volume while a kept archive moves in |
+| `restore_check` | a check that ended `no_space`; a check or a confirmation the room of the volume refused (`storage_disk_missing_bytes`) | the work folder; the volume |
+| `restore_apply` | the safety backup of a restore that waits `no_space` | as a backup |
+
+- **Recorded after the clean-up.** Each need is written to `backups/.jobs/space-needed.json` with the disk's free space
+  once the job's work files are gone. `read()` subtracts the room gained since, so a grown disk reads less, then `null`;
+  never more than was recorded.
+- **Not measured.** A disk that fills while a job writes gives no figure: the need is at least the 64 MB reserve.
+- **Cleared by success.** A job of the same kind that succeeds clears the disks it used. A backup that is not kept never
+  clears the volume's need. A check's need also ends with its check, a restore's when it no longer waits `no_space`.
+- **One disk or two.** When the work folder lies on the volume's file system, its needs are the volume's.
+- **Largest, not the sum.** The jobs run one at a time, so each disk gives its largest need.
+- **Not counted.** The plan's space limit (its `507` names the limit to set), and a request refused at once with a
+  `507`, such as an upload, the start of a job or a backup started by hand: the refusal is the answer. A confirmation
+  is the exception: its need is its check's, and ends with it.
+
+!!! example "A backup that does not fit"
+
+    A backup needs 700 MB in the work folder, which has 200 MB free: `work_dir_bytes` is 500 MB. The provider adds
+    300 MB to that disk, and the next `GET /panel/status` reads 200 MB. A backup that then succeeds clears the need.
+
 ## 🎫 The Hosting Panel's Signed Tickets {: #panel-tickets }
 
 Beside the tokens, `panel_access()` accepts a ticket signed by the panel's Ed25519 key, scope by scope. The panel's

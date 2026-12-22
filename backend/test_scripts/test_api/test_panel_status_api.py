@@ -56,6 +56,10 @@ CLD-14 (last section, DC-1 to DC-5): ``data_changed_at``, the eleventh key: the 
 data directory, aware and in UTC, or null when there is none to read; red until the route answers it. That the route
 never moves the mark, on a real database: ``test_services/test_data_mark_outside.py`` (p7).
 
+CLD-3d (last section, SN-1 to SN-3): ``space_needed``, the twelfth key: the room each disk must still gain for the jobs
+stopped for want of space, ``{volume_bytes, work_dir_bytes, measured_at}``, or null when no job lacks any. How the needs
+are recorded: ``test_services/test_backup_space_needed.py``.
+
 Red today: ``backend/app/api/v1/panel.py`` does not exist. R1-01 to R1-05 fail on their first step, installing the
 stand-in in the route's module; R1-06 and R1-07 on the OpenAPI document, which has no ``GET /api/v1/panel/status``.
 """
@@ -96,6 +100,7 @@ from backend.app.services.accounts.auth_service import create_jwt_token
 from backend.app.services.accounts.token_service import DEFAULT_TTL
 from backend.app.services.platform import data_mark
 from backend.app.services.platform.instance_backup import apply as restore_apply
+from backend.app.services.platform.instance_backup import space_needed
 from backend.app.services.platform.sleep_wake import activity as activity_module
 from backend.app.utils.datetime_utils import utcnow
 from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
@@ -140,8 +145,10 @@ BLOCKED_ANSWER = {"detail": {"code": "instance_blocked", "message": "This instan
 #: CL-9 (checkpoint 1 of workstream H) adds ``owner_language`` (``en``, ``it``, ``fr``, ``es`` or null: the owner's language, never anything else of the
 #: account): the tenth key, additive, red until CL-9. Its own cases are their section.
 #: CLD-14 adds ``data_changed_at`` (an aware UTC datetime or null, always in the answer: when the data last changed): the
-#: eleventh key, red until CLD-14. Its own cases are the last section.
-ANSWER_KEYS = {"admin_setup", "setup_expires_at", "mode", "restore", "users_used", "users_limit", "owner_email_change", "instance_key", "users_over_limit", "owner_language", "data_changed_at"}
+#: eleventh key, red until CLD-14. Its own cases are their section.
+#: CLD-3d adds ``space_needed`` (an object or null, always in the answer: the room the jobs stopped for want of space still
+#: need, per disk): the twelfth key, red until CLD-3d. Its own cases are the last section.
+ANSWER_KEYS = {"admin_setup", "setup_expires_at", "mode", "restore", "users_used", "users_limit", "owner_email_change", "instance_key", "users_over_limit", "owner_language", "data_changed_at", "space_needed"}
 SETUP_STATES = ("none", "pending", "done", "expired")
 
 #: The OpenAPI document: the route's responses, exactly; its one tag; the scheme of its token.
@@ -171,7 +178,21 @@ STRAY_DATE = datetime(2026, 10, 17, 6, 5, 0, tzinfo=UTC)
 #: H5-7: and no instance key to compare (no key, no check file, in this test's data directory): ``instance_key`` ``ok``.
 #: H5-8: and no limit, so the accounts cannot outnumber it: ``users_over_limit`` false.
 #: CLD-14: and no mark in this test's data directory (``in_process`` checks it): ``data_changed_at`` null.
-PENDING_ANSWER = {"admin_setup": "pending", "setup_expires_at": SETUP_EXPIRES_AT, "mode": "normal", "restore": None, "users_used": 0, "users_limit": None, "owner_email_change": None, "instance_key": "ok", "users_over_limit": False, "owner_language": None, "data_changed_at": None}
+#: CLD-3d: and no job stopped for want of space: ``space_needed`` null.
+PENDING_ANSWER = {
+    "admin_setup": "pending",
+    "setup_expires_at": SETUP_EXPIRES_AT,
+    "mode": "normal",
+    "restore": None,
+    "users_used": 0,
+    "users_limit": None,
+    "owner_email_change": None,
+    "instance_key": "ok",
+    "users_over_limit": False,
+    "owner_language": None,
+    "data_changed_at": None,
+    "space_needed": None,
+}
 
 #: Logged through a logger of this file inside the capture first: a capture that sees nothing proves nothing.
 LOG_CANARY = "R1-04 canary: a line written inside the capture reaches it"
@@ -574,6 +595,7 @@ async def test_the_status_answers_the_setup_state_and_the_expiry_of_a_pending_se
         "users_over_limit": False,
         "owner_language": None,
         "data_changed_at": None,
+        "space_needed": None,
     }, f"the setup {state}, its status holding {held.isoformat()}: expected admin_setup {state!r} and setup_expires_at {answered.isoformat() if answered else None} (ISO 8601 with the UTC offset, for pending only), got {response.text}"
     assert len(reader.calls) == 1, f"admin_setup_status is called once per request: {reader.calls}"
     call = reader.calls[0]
@@ -1018,19 +1040,19 @@ async def test_the_status_gives_the_state_of_the_owners_email_change(in_process,
 
 # red today: the answer has no owner_email_change
 @pytest.mark.asyncio
-async def test_the_owner_key_is_present_in_every_mode_and_the_answer_keeps_its_eleven_keys(in_process, monkeypatch):
+async def test_the_owner_key_is_present_in_every_mode_and_the_answer_keeps_its_twelve_keys(in_process, monkeypatch):
     """R1-14 (H5-4): the key is in the answer whatever the instance does: the default (nothing waits, real function on an empty
-    database: null), the awaiting-restore mode, and an unreadable restore; the answer holds exactly ``ANSWER_KEYS``, eleven keys (H5-8, CL-9, CLD-14)."""
-    print_section("R1-14: owner_email_change always present, eleven keys")
-    assert len(ANSWER_KEYS) == 11, "Barrier: ANSWER_KEYS is the eleven keys of the contract (H5-8, CL-9, CLD-14)"
+    database: null), the awaiting-restore mode, and an unreadable restore; the answer holds exactly ``ANSWER_KEYS``, twelve keys (H5-8, CL-9, CLD-14, CLD-3d)."""
+    print_section("R1-14: owner_email_change always present, twelve keys")
+    assert len(ANSWER_KEYS) == 12, "Barrier: ANSWER_KEYS is the twelve keys of the contract (H5-8, CL-9, CLD-14, CLD-3d)"
 
     response, body = await _status_body(in_process, monkeypatch)
-    assert set(body) == ANSWER_KEYS and body[OWNER_KEY] is None, f"default: exactly the eleven keys, {OWNER_KEY} null (an empty database, no managed profile): {response.text}"
+    assert set(body) == ANSWER_KEYS and body[OWNER_KEY] is None, f"default: exactly the twelve keys, {OWNER_KEY} null (an empty database, no managed profile): {response.text}"
 
     monkeypatch.setenv("LIBREFOLIO_AWAIT_RESTORE", "1")
     response, body = await _status_body(in_process, monkeypatch)
     assert body.get("mode") == "awaiting_restore", f"Barrier: the mode is awaiting_restore: {response.text}"
-    assert set(body) == ANSWER_KEYS and body[OWNER_KEY] is None, f"awaiting restore: exactly the eleven keys: {response.text}"
+    assert set(body) == ANSWER_KEYS and body[OWNER_KEY] is None, f"awaiting restore: exactly the twelve keys: {response.text}"
 
     def unreadable(_root: Any) -> Any:
         raise restore_apply.RestoreStateUnreadableError("invalid")
@@ -1039,8 +1061,8 @@ async def test_the_owner_key_is_present_in_every_mode_and_the_answer_keeps_its_e
     monkeypatch.setattr(restore_apply, "read_restore", unreadable)
     response, body = await _status_body(in_process, monkeypatch)
     assert (body.get("restore") or {}).get("state") == "unreadable", f"Barrier: the restore is unreadable: {response.text}"
-    assert set(body) == ANSWER_KEYS and body[OWNER_KEY] is None, f"unreadable restore: exactly the eleven keys: {response.text}"
-    print_success("eleven keys in every mode")
+    assert set(body) == ANSWER_KEYS and body[OWNER_KEY] is None, f"unreadable restore: exactly the twelve keys: {response.text}"
+    print_success("twelve keys in every mode")
 
 
 # red today: the answer has no owner_email_change, so the barrier on it fails
@@ -1104,7 +1126,8 @@ async def test_the_owner_change_does_not_change_the_other_answers_or_the_refusal
         "users_over_limit": False,
         "owner_language": None,
         "data_changed_at": None,
-    }, f"the whole answer, blocked change (eleven keys): {response.text}"
+        "space_needed": None,
+    }, f"the whole answer, blocked change (twelve keys): {response.text}"
 
     calls = len(stand_in.sessions)
     refused = await _send(in_process.app, "GET", STATUS_PATH, None)
@@ -1336,7 +1359,7 @@ def test_openapi_documents_users_over_limit_as_a_required_boolean_after_instance
     assert schema.get("description"), f"{OVER_KEY} is described: {schema}"
     order = list(properties)
     assert order[order.index("instance_key") + 1] == OVER_KEY, f"{OVER_KEY} is declared right after instance_key: {order}"
-    assert set(order[order.index("instance_key") + 1 :]) - {DATA_CHANGED_KEY} == {OVER_KEY, OWNER_LANGUAGE_KEY}, f"CL-9: after instance_key only {OVER_KEY}, {OWNER_LANGUAGE_KEY} and, wherever it is, {DATA_CHANGED_KEY}: {order}"
+    assert set(order[order.index("instance_key") + 1 :]) - {DATA_CHANGED_KEY, "space_needed"} == {OVER_KEY, OWNER_LANGUAGE_KEY}, f"CL-9: after instance_key only {OVER_KEY}, {OWNER_LANGUAGE_KEY} and, wherever they are, {DATA_CHANGED_KEY} and space_needed (CLD-3d): {order}"
     print_success("users_over_limit: boolean, required, right after instance_key")
 
 
@@ -1803,3 +1826,55 @@ def test_openapi_documents_data_changed_at_as_a_nullable_date_time_with_its_fres
     missing = [said for said, pattern in FRESHNESS_RULE.items() if not re.search(pattern, description)]
     assert missing == [], f"the description of {DATA_CHANGED_KEY} does not say {missing}: {description!r}"
     print_success("data_changed_at: date-time | null, with the rule of freshness")
+
+
+# =============================================================================
+# CLD-3d — space_needed: the room the jobs stopped for want of space still need
+# =============================================================================
+
+SPACE_KEY = "space_needed"
+SPACE_KEYS = {"volume_bytes", "work_dir_bytes", "measured_at"}
+MEASURED = datetime(2026, 12, 22, 9, 30, 0, 250000, tzinfo=UTC)
+
+
+@pytest.mark.asyncio
+async def test_space_needed_is_null_while_no_job_lacks_room(in_process, monkeypatch):
+    """SN-1 (CLD-3d): nothing recorded: ``space_needed`` null, and the request writes nothing."""
+    print_section("SN-1: space_needed null")
+    response, body = await _status_body(in_process, monkeypatch)
+    assert SPACE_KEY in body and body[SPACE_KEY] is None, f"no job stopped for want of space: {SPACE_KEY} null: {response.text}"
+    assert not space_needed.needs_path(get_data_dir()).exists(), "a request of the status writes no need"
+    print_success("null")
+
+
+@pytest.mark.asyncio
+async def test_space_needed_is_the_room_each_disk_still_lacks(in_process, monkeypatch):
+    """SN-2 (CLD-3d): the needs recorded give, per disk, the bytes still missing and when they were measured, in UTC."""
+    print_section("SN-2: space_needed per disk")
+    monkeypatch.setattr(space_needed, "_free", lambda data_dir, disk: 0)
+    monkeypatch.setattr(space_needed, "_same_disk", lambda data_dir: False)
+    get_data_dir().mkdir(parents=True, exist_ok=True)
+    space_needed.record(get_data_dir(), "backup", "work_dir", 5_000_000, now=MEASURED - timedelta(minutes=5))
+    space_needed.record(get_data_dir(), "backup", "volume", 2_000_000, now=MEASURED)
+    response, body = await _status_body(in_process, monkeypatch)
+    need = body.get(SPACE_KEY)
+    assert isinstance(need, dict) and set(need) == SPACE_KEYS, f"{SPACE_KEY} holds exactly {sorted(SPACE_KEYS)}: {response.text}"
+    assert (need["volume_bytes"], need["work_dir_bytes"]) == (2_000_000, 5_000_000), f"the bytes each disk lacks: {response.text}"
+    assert _utc_instant(need["measured_at"]) == MEASURED, f"measured_at is the latest measure, in UTC: {response.text}"
+    print_success("volume 2 MB, work folder 5 MB")
+
+
+def test_openapi_documents_space_needed_as_a_nullable_object_of_three_fields(app):
+    """SN-3 (CLD-3d): in the document, ``space_needed`` is ``PanelSpaceNeeded`` or null; that object has exactly its three
+    required fields and forbids any other; the description says what null means and that the limit is not counted."""
+    print_section("SN-3: space_needed in the OpenAPI document")
+    schemas = app.openapi().get("components", {}).get("schemas", {})
+    schema = schemas.get("PanelStatusResponse", {}).get("properties", {}).get(SPACE_KEY, {})
+    variants = schema.get("anyOf", [])
+    assert {"type": "null"} in variants and {"$ref": "#/components/schemas/PanelSpaceNeeded"} in variants, f"{SPACE_KEY} is PanelSpaceNeeded or null: {schema}"
+    description = schema.get("description") or ""
+    assert re.search(r"(?i)\bnull\b", description) and "limit" in description, f"the description says what null means and that the limit is not counted: {description!r}"
+    component = schemas.get("PanelSpaceNeeded", {})
+    assert set(component.get("properties", {})) == SPACE_KEYS and set(component.get("required", [])) == SPACE_KEYS, f"PanelSpaceNeeded: {component}"
+    assert component.get("additionalProperties") is False, f"PanelSpaceNeeded forbids any other property: {component}"
+    print_success("PanelSpaceNeeded | null")

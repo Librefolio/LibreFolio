@@ -65,8 +65,8 @@ One line of the standard input, without its line break, such as from a pipe.
 - 📏 **The rules**: as for an account password, at least 12 characters with an uppercase letter, a lowercase letter, a digit and a symbol (classes counted in Unicode as for the accounts), at most 1024. Checked before the backup starts: a password that breaks one writes nothing.
 - 🗝️ **The instance key**: `secrets/instance.key` is in the archive when LibreFolio generated the key and can use it; never a key from `LIBREFOLIO_INSTANCE_KEY` or `LIBREFOLIO_INSTANCE_KEY_FILE`.
 - ⚠️ A generated key that cannot be used (damaged, out of reach, over 4096 bytes, more than a restore reads back) is left out with `⚠️ The instance key cannot be used: the secure backup was made without it, so saved provider keys must be entered again after a restore`; the archive is written all the same.
-- 💽 **Space**: the encryption (`… encrypting`, after the usual phases) writes the `.lfbk` beside the zip in `backups/`: the zip's size is needed there again, plus 64 MB, otherwise `❌ Backup failed (backup_no_space): not enough free space`.
-- 🧹 The zip is removed once encrypted, or if the backup fails. After an abrupt interruption (power cut, `kill -9`), the next start of LibreFolio ends that backup as interrupted and removes what is left in `backups/.jobs/`, zip and copy of the database included.
+- 💽 **Space**: the encryption (`… encrypting`, after the usual phases) writes the `.lfbk` beside the zip in the [work folder](../filesystem.md#work-folder): the zip's size is needed there again, plus 64 MB, otherwise `❌ Backup failed (backup_no_space): not enough free space`.
+- 🧹 The zip is removed once encrypted, or if the backup fails. After an abrupt interruption (power cut, `kill -9`), the next start of LibreFolio ends that backup as interrupted and empties its work folder, zip and copy of the database included.
 
 ??? note "❌ Password errors — what the messages mean"
 

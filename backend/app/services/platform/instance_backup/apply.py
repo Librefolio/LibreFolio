@@ -4,17 +4,21 @@ A restore confirmed from Settings › Administration › Backup or from ``dev.py
 ``.restore/restore.json``, the state of the one restore of a data directory, until a start applies it: the startup
 step ``pending-restore`` (``app_lifespan.py``) runs before any step reads the data.
 
-- **The swap.** The four folders an archive carries (``SWAPPED_FOLDERS``) swap places with those of the checked copy,
-  by renames inside the data directory, each instant whatever its size: the live ones go to ``.restore/previous/``, the
-  copy's take their place. ``secrets/``, ``logs/``, ``scheduler_state.json``, ``backups/`` and ``.restore`` itself
-  stay as they are, so the one-time ticket of the outcome (``.restore/outcome-ticket.json``, ``outcome.py``) outlives
-  the swap, the commit and a rollback; a new confirmation and a cancel remove it. A
-  journal, written before the first move, records what existed: a start that dies during the swap is undone by the next
-  one, from what the files say, and again by the one after if that too is cut.
+- **The safety backup, then the replacement** (CLD-3c, ``replace.py``). The start first makes a safety backup of the
+  data as it is (origin ``pre-restore``, kept in ``backups/``, read back entry by entry); none is made when there is
+  nothing to protect (no database, or an instance waiting for its restore without accounts), and a data disk without
+  room for it leaves the restore waiting (``no_space``). Then a journal (``mode: "replace"``, naming the safety backup)
+  and, folder by folder of ``SWAPPED_FOLDERS``, the checked copy takes the live folder's place: a rename on the same
+  file system, otherwise a copy through ``.restore/incoming/``, synced, then a rename. ``secrets/``, ``logs/``,
+  ``scheduler_state.json``, ``backups/`` and ``.restore`` itself stay as they are, so the one-time ticket of the outcome
+  (``.restore/outcome-ticket.json``, ``outcome.py``) outlives the replacement, the commit and a rollback; a new
+  confirmation and a cancel remove it. A start that dies during the replacement is undone by the next one, from the
+  safety backup (``rolled_back``, ``safety_backup_restored``). A journal an earlier version wrote (``mode: "swap"``:
+  the live folders moved to ``.restore/previous/``) is still undone and committed as then.
 - **The first start must complete.** Its step ``restore-commit`` ends every session (decision 40: each account's
   session version becomes the restore time in milliseconds), revokes every one-time link the backup still held live
   (invitations, password resets, email verifications, the admin setup: a link used or revoked on the instance after the
-  backup was taken must not work again), removes the data of before (decision 41: it only served to go back) and
+  backup was taken must not work again), removes the data of before, the safety backup (decision 41: it only served to go back) and
   records the restore as committed. A start that dies before it — a migration that fails, a damaged file —
   leaves the restore applied by a boot that no longer runs: the next start puts the data of before back and records the
   restore as rolled back, with why.
@@ -53,6 +57,7 @@ import shutil
 import sqlite3
 import stat
 import threading
+import time
 from collections.abc import Iterator
 from contextlib import closing
 from dataclasses import dataclass
@@ -69,10 +74,10 @@ except ImportError:  # pragma: no cover - not POSIX: the restores of one process
     fcntl = None  # type: ignore[assignment]
 
 from backend.app.config import get_data_dir
-from backend.app.config.platform import instance_blocked
+from backend.app.config.platform import boot_generation, instance_blocked
 from backend.app.logging_config import get_logger
 from backend.app.services.platform import data_mark
-from backend.app.services.platform.instance_backup import restart
+from backend.app.services.platform.instance_backup import jobs, replace, restart, retention, space_needed
 from backend.app.services.platform.instance_backup.jobs import _lock_held
 from backend.app.services.platform.instance_backup.outcome import drop_ticket, issue_ticket
 from backend.app.services.platform.instance_backup.paths import (
@@ -111,7 +116,12 @@ RollbackReason = Literal["first_start_failed", "swap_interrupted", "swap_failed"
 #: Why a pending restore was not applied at a start, and still waits: a backup was running; the data directory is not
 #: the one the restore was confirmed for (a copy of it); another server process was serving it (a worker started again
 #: under its running siblings, or a second server); the hosting provider blocked the instance (developer decision P7).
-WaitReason = Literal["backup_running", "other_data_directory", "server_running", "instance_blocked"]
+#: CLD-3c: the safety backup of the data of now does not fit on the disk (``no_space``).
+WaitReason = Literal["backup_running", "other_data_directory", "server_running", "instance_blocked", "no_space"]
+#: How a restore is applied: ``swap`` (until 1.4: the live folders renamed into ``.restore/previous/``), only for a
+#: restore an earlier LibreFolio left half applied; ``replace`` (CLD-3c, ``replace.py``): a safety backup, then each live
+#: folder removed and the restored one put in its place.
+ApplyMode = Literal["swap", "replace"]
 #: The phases of a restore not finished yet: its copy is kept, and no other restore can be confirmed.
 ACTIVE: frozenset[str] = frozenset({"pending", "applying", "applied", "rolling_back"})
 
@@ -129,6 +139,9 @@ class Boot(BaseModel):
 
     pid: int
     started: float
+    #: CLD-3c: how many times the launcher started the server again in this process (``boot_generation``): a restart in
+    #: place keeps the pid and its creation time. 0 in a state written before.
+    generation: int = 0
 
 
 class SwapEntry(BaseModel):
@@ -139,6 +152,8 @@ class SwapEntry(BaseModel):
     name: str
     live: bool
     staged: bool
+    #: CLD-3c: the mode of the live folder, which the restored one takes and the way back gives back.
+    mode: int | None = None
 
     @field_validator("name")
     @classmethod
@@ -180,6 +195,24 @@ class RestoreState(BaseModel):
     action: Literal["same", "upgrade"]
     #: The journal of the swap, written before its first move.
     swap: list[SwapEntry] = []
+    #: CLD-3c: how the restore is applied; the safety backup of the data it replaces (``None``: nothing to protect); the
+    #: folders the run replaced so far (for the log: the way back starts from the safety backup whatever it reached);
+    #: whether a rollback put the data back from the safety backup.
+    mode: ApplyMode = "swap"
+    safety_backup: replace.SafetyBackupRef | None = None
+    replaced: list[str] = []
+    safety_backup_restored: bool = False
+    #: CLD-3c: the largest session version of the database the restore replaced, read before the run removed it: the
+    #: commit puts every account above it (``_close_the_way_in``). ``None`` for a swap, whose ``previous/`` holds it.
+    session_version_before: int | None = None
+
+    @field_validator("replaced")
+    @classmethod
+    def _swapped_folders(cls, value: list[str]) -> list[str]:
+        if any(name not in SWAPPED_FOLDERS for name in value):
+            raise ValueError("not a folder a restore replaces")
+        return value
+
     boot: Boot | None = None
     applied_at: datetime | None = None
     finished_at: datetime | None = None
@@ -330,9 +363,9 @@ def _now() -> datetime:
 
 
 def current_boot() -> Boot:
-    """This start of the server: its root process (``restart.server_pid``, looked up at each call) and its creation
-    time, read once per process (``_boot_of``)."""
-    return _boot_of(restart.server_pid())
+    """This start of the server: its root process (``restart.server_pid``, looked up at each call), that process's
+    creation time, read once per process (``_boot_of``), and the launcher's generation (CLD-3c)."""
+    return _boot_of(restart.server_pid()).model_copy(update={"generation": boot_generation()})
 
 
 @functools.cache
@@ -347,11 +380,13 @@ def _boot_of(pid: int) -> Boot:
 
 
 def boot_alive(boot: Boot) -> bool:
-    """Whether the root process of ``boot`` still runs: its pid exists, with the same creation time."""
+    """Whether the root process of ``boot`` still runs: its pid exists, with the same creation time, and, when it is
+    this server's own root process, the same generation (CLD-3c: after a restart in place the earlier start is gone)."""
     try:
-        return round(psutil.Process(boot.pid).create_time(), 3) == boot.started
+        alive = round(psutil.Process(boot.pid).create_time(), 3) == boot.started
     except psutil.Error:
         return False
+    return alive and not (boot.pid == restart.server_pid() and boot.generation != boot_generation())
 
 
 # =============================================================================
@@ -490,6 +525,28 @@ def protected_stage(data_dir: Path) -> str | None:
     return state.stage_id if state is not None and state.status in ACTIVE else None
 
 
+#: ``protected_backup`` when the state of the restore cannot be read: every safety backup may be the way back.
+EVERY_SAFETY_BACKUP = "*"
+
+
+def protected_backup(data_dir: Path) -> str | None:
+    """The kept folder of the safety backup of a restore not finished yet (CLD-3c): the clean-up of the kept backups
+    never removes it, it is the way back. ``None`` when there is none. ``EVERY_SAFETY_BACKUP`` when the state cannot be
+    read (logged by the reader), or when there is no state at all (a cancel, or an unreadable state set aside by
+    ``--recover previous``): then a safety backup may be the only copy of the data of before, and none is removed. Also
+    for a restore not finished whose journal names none yet: a start may be making it."""
+    try:
+        state = read_restore(data_dir)
+    except RestoreStateUnreadableError:
+        return EVERY_SAFETY_BACKUP
+    if state is None:
+        return EVERY_SAFETY_BACKUP
+    if state.status not in ACTIVE:
+        return None
+    # A restore not finished whose journal names no safety backup yet may be making it in another process: every one.
+    return state.safety_backup.folder if state.safety_backup is not None else EVERY_SAFETY_BACKUP
+
+
 def restore_state_problem(data_dir: Path | None = None) -> RestoreStateUnreadableError | None:
     """Why the state of the restore cannot be read, or ``None`` when it can or when there is none; never raises. The
     hook of the start (H-62): an instance whose restore state is unreadable serves no data until the administrator runs
@@ -582,10 +639,12 @@ def _copy_usable(data_dir: Path, stage_id: str) -> bool:
         return False
 
 
-def _remove_leftovers(data_dir: Path, stage_id: str | None) -> None:
-    """Remove what a finished restore leaves: the data of before, the restored data a rollback set aside, its copy."""
-    for path in (previous_dir(data_dir), failed_dir(data_dir)):
+def _remove_leftovers(data_dir: Path, stage_id: str | None, safety_backup: replace.SafetyBackupRef | None = None) -> None:
+    """Remove what a finished restore leaves: the data of before, the restored data a rollback set aside, a folder copied
+    halfway, its safety backup (CLD-3c), its copy."""
+    for path in (previous_dir(data_dir), failed_dir(data_dir), replace.incoming_dir(data_dir)):
         _remove_path(path)
+    replace.remove_safety_backup(data_dir, safety_backup)
     if stage_id is None or not is_job_id(stage_id):
         return
     remove_stage(data_dir, stage_id)
@@ -819,8 +878,11 @@ def confirm_restore(
     if report.blockers:
         raise RestoreNotRestorableError(f"The archive cannot be restored: {', '.join(report.blockers)}")
     # C8: data grown since the check, or a limit its hosting provider lowered: asked again here with the numbers of now, from the
-    # database-free limit of the check (a confirmation writes nothing outside ``.restore/``); the check is made again.
-    if problem_at_confirmation(report.database_size + report.files_size, report.storage_limit_mb, report.storage_limit_locked, data_dir=data_dir) is not None:
+    # limit the check recorded, never the setting in the database; the check is made again.
+    problem = problem_at_confirmation(report.database_size + report.files_size, report.storage_limit_mb, report.storage_limit_locked, data_dir=data_dir, restored_database_bytes=report.database_size)
+    if problem is not None:
+        # CLD-3d: what the volume lacks is the room the hosting panel can give (``space_needed``).
+        space_needed.record(data_dir, "restore_check", "volume", problem.disk_missing_bytes, job_id=stage_id)
         raise RestoreNotRestorableError("The archive cannot be restored: storage_limit")
     if report.expires_at <= now:
         raise RestoreStageExpiredError("The check of the archive expired: check it again")
@@ -833,7 +895,8 @@ def confirm_restore(
         current = _read_state(data_dir)
         if current is not None and current.status in ACTIVE:
             raise RestoreAlreadyPendingError("A restore already waits for the next start")
-        _remove_leftovers(data_dir, None)
+        # A finished restore's safety backup a start did not get to remove: its data is settled, it protects nothing.
+        _remove_leftovers(data_dir, None, current.safety_backup if current is not None else None)
         state = RestoreState(
             status="pending",
             stage_id=stage_id,
@@ -850,6 +913,8 @@ def confirm_restore(
         _write_state(data_dir, state)
         # A new restore: no ticket of an older one reads it.
         drop_ticket(data_dir=data_dir)
+    # The room of the volume for this restore is judged enough: a need of a check on the volume is gone.
+    space_needed.clear(data_dir, "restore_check", ("volume",))
     logger.warning("Restore confirmed: the next start of the server applies it", stage_id=stage_id, confirmed_by=confirmed_by, confirmed_via=confirmed_via, action=report.action)
     return state
 
@@ -1014,31 +1079,85 @@ def apply_pending_restore(data_dir: Path | None = None, *, boot: Boot | None = N
 
 
 def _swap(data_dir: Path, state: RestoreState, boot: Boot, now: datetime) -> RestoreState:
-    """Move the checked copy into place, the live data into ``.restore/previous/``; the journal first. The serving lock
-    is held exclusively from the checks to the last move."""
+    """Apply a pending restore in place (CLD-3c, ``replace.py``): the safety backup of the data of now, the journal, then
+    each live folder removed and the restored one put in its place. The serving lock is held exclusively from the checks
+    to the last move."""
     with _exclusive_serving_lock(data_dir) as served:
         refused = _not_applicable(data_dir, state, now, served=served)
         if refused is not None:
             return refused
         _remove_leftovers(data_dir, None)
+        # A start killed after its safety backup was kept and before the journal named it left that backup: none of it
+        # is needed, this start makes its own. Only those made since this restore was confirmed.
+        retention.remove_safety_backups_since(data_dir, state.confirmed_at)
         copy = stage_data_dir(data_dir, state.stage_id)
-        swap = [SwapEntry(name=name, live=os.path.lexists(data_dir / name), staged=os.path.lexists(copy / name)) for name in SWAPPED_FOLDERS]
-        journal = state.model_copy(update={"status": "applying", "swap": swap, "boot": boot, "waiting": None, "reason": None})
+        swap = [_entry(data_dir, copy, name) for name in SWAPPED_FOLDERS]
+        safety = _safety_backup(data_dir, state, now)
+        if isinstance(safety, RestoreState):
+            return safety
+        try:
+            replace.sync_copy(data_dir, copy, [entry.name for entry in swap if entry.staged])
+        except OSError as exc:
+            logger.error("The checked copy could not be put on the disk: nothing is restored, the restore still waits", exc_info=exc)
+            replace.remove_safety_backup(data_dir, safety)
+            return state
+        before = _largest_session_version(database_path(data_dir))
+        journal = state.model_copy(update={"status": "applying", "mode": "replace", "swap": swap, "boot": boot, "waiting": None, "reason": None, "safety_backup": safety, "replaced": [], "session_version_before": before})
         try:
             _write_state(data_dir, journal)
         except (OSError, BackupPathError) as exc:
             logger.error("The journal of the restore could not be written: nothing is restored, the restore still waits", error=str(exc))
+            replace.remove_safety_backup(data_dir, safety)
             return state
+        started = time.monotonic()
         try:
-            _move_into_place(data_dir, copy, swap)
+            for entry in swap:
+                replace.replace_folder(data_dir, copy, entry.name, live=entry.live, staged=entry.staged, mode=entry.mode)
+                journal = _record(data_dir, journal.model_copy(update={"replaced": [*journal.replaced, entry.name]}))
             applied = journal.model_copy(update={"status": "applied", "applied_at": now, "token_watermark": _largest_token_id(database_path(data_dir))})
             _write_state(data_dir, applied)
         except (OSError, BackupPathError) as exc:
-            logger.error("The restore could not move the folders into place: the data of before is put back", error=str(exc))
+            logger.error("The restore could not put the folders in place: the data of before is put back from the safety backup", error=str(exc), replaced=journal.replaced)
             return _undo(data_dir, journal, "swap_failed", now)
         data_mark.mark_changed(data_dir)  # the data is the backup's from here: a copy made before this is another data's
-        logger.warning("Restore applied: this start must complete for it to be kept", stage_id=state.stage_id, action=state.action, pid=boot.pid)
+        logger.warning("Restore applied: this start must complete for it to be kept", stage_id=state.stage_id, action=state.action, pid=boot.pid, seconds=round(time.monotonic() - started, 1))
         return applied
+
+
+def _entry(data_dir: Path, copy: Path, name: str) -> SwapEntry:
+    """One folder of the run as it is before it: whether the live one and the restored one exist, the live one's mode."""
+    live = data_dir / name
+    exists = os.path.lexists(live)
+    return SwapEntry(name=name, live=exists, staged=os.path.lexists(copy / name), mode=stat.S_IMODE(live.lstat().st_mode) if exists else None)
+
+
+def _safety_backup(data_dir: Path, state: RestoreState, now: datetime) -> replace.SafetyBackupRef | RestoreState | None:
+    """The safety backup of the data of now (``None``: nothing to protect), or the state recorded when it cannot be made:
+    still waiting when the disk lacks the space or a backup runs, rolled back when the data holds what a backup cannot
+    carry or the backup fails. Nothing of the data changes in either case."""
+    if replace.nothing_to_protect(data_dir, warn=True):
+        logger.info("Nothing to protect (no database, or an instance waiting for its restore without accounts): no safety backup", stage_id=state.stage_id)
+        return None
+    started = time.monotonic()
+    try:
+        safety = replace.make_safety_backup(data_dir)
+    except jobs.BackupBusyError:
+        logger.error("A backup runs on the data directory: the restore waits for the next start", stage_id=state.stage_id)
+        return _record(data_dir, state.model_copy(update={"waiting": "backup_running"}))
+    except replace.SafetyBackupError as exc:
+        if exc.reason == "no_space":
+            logger.error("The safety backup of the data does not fit on the disk: the restore waits, the data is unchanged", stage_id=state.stage_id)
+            return _record(data_dir, state.model_copy(update={"waiting": "no_space"}))
+        return _record(data_dir, state.model_copy(update={"status": "rolled_back", "reason": "swap_failed", "finished_at": now, "waiting": None}))
+    except (OSError, BackupPathError) as exc:
+        if jobs.out_of_space(exc):
+            # A full disk before the backup's run even started (its work folder, its first state): as one during its run.
+            logger.error("The safety backup of the data could not start on a full disk: the restore waits, the data is unchanged", stage_id=state.stage_id, exc_info=exc)
+            return _record(data_dir, state.model_copy(update={"waiting": "no_space"}))
+        logger.error("The safety backup of the data could not be made: nothing is restored", stage_id=state.stage_id, exc_info=exc)
+        return _record(data_dir, state.model_copy(update={"status": "rolled_back", "reason": "swap_failed", "finished_at": now, "waiting": None}))
+    logger.info("Safety backup checked", stage_id=state.stage_id, seconds=round(time.monotonic() - started, 1))
+    return safety
 
 
 def _blocked() -> bool:
@@ -1075,25 +1194,11 @@ def _not_applicable(data_dir: Path, state: RestoreState, now: datetime, *, serve
     return None
 
 
-def _move_into_place(data_dir: Path, copy: Path, swap: list[SwapEntry]) -> None:
-    """The moves of the swap, in order: each live folder to ``previous/``, then the copy's in its place, with its mode."""
-    previous = ensure_private_dir(previous_dir(data_dir), data_dir)
-    for entry in swap:
-        live = data_dir / entry.name
-        mode = stat.S_IMODE(live.lstat().st_mode) if entry.live else None
-        if entry.live:
-            _move(live, previous / entry.name)
-        if entry.staged:
-            _move(copy / entry.name, live)
-            if mode is not None:
-                with contextlib.suppress(OSError):
-                    os.chmod(live, mode)
-    for folder in (data_dir, previous, copy):
-        fsync_dir(folder)
-
-
 def _undo(data_dir: Path, state: RestoreState, reason: RollbackReason, now: datetime) -> RestoreState:
-    """Put the data of before back, from what the files say; the restored data set aside in ``.restore/failed/``."""
+    """Put the data of before back: from the safety backup for a restore applied in place (CLD-3c), otherwise from what
+    the files of a swap say, the restored data set aside in ``.restore/failed/``."""
+    if state.mode == "replace":
+        return _undo_replace(data_dir, state, reason, now)
     state = _record(data_dir, state.model_copy(update={"status": "rolling_back", "reason": reason}))
     copy = stage_data_dir(data_dir, state.stage_id)
     previous = previous_dir(data_dir)
@@ -1121,6 +1226,24 @@ def _undo(data_dir: Path, state: RestoreState, reason: RollbackReason, now: date
     return _record(data_dir, state.model_copy(update={"status": "rolled_back", "finished_at": now}))
 
 
+def _undo_replace(data_dir: Path, state: RestoreState, reason: RollbackReason, now: datetime) -> RestoreState:
+    """The way back of a restore applied in place: every folder put back from its safety backup (``replace.py``), or left
+    empty when there was nothing to protect. ``RestoreApplyError`` when the safety backup cannot be put back: the start
+    stops, and mixed data is never served."""
+    state = _record(data_dir, state.model_copy(update={"status": "rolling_back", "reason": reason}))
+    live = {entry.name: entry.mode for entry in state.swap if entry.live}
+    try:
+        replace.restore_from_safety_backup(data_dir, state.safety_backup, live)
+    except replace.SafetyRestoreError as exc:
+        logger.critical("The data could not be put back from the safety backup, and LibreFolio does not start on it", reason=reason, stage_id=state.stage_id, folder=state.safety_backup.folder if state.safety_backup else None, exc_info=exc)
+        data_mark.mark_changed(data_dir)
+        raise RestoreApplyError("The data could not be put back from the safety backup: the data directory is not whole") from exc
+    data_mark.mark_changed(data_dir)
+    restored = state.safety_backup is not None
+    logger.error("Restore rolled back: the data of before is back", reason=reason, stage_id=state.stage_id, safety_backup_restored=restored)
+    return _record(data_dir, state.model_copy(update={"status": "rolled_back", "finished_at": now, "safety_backup_restored": restored}))
+
+
 def _set_aside(path: Path, target: Path, data_dir: Path) -> None:
     """Move what stands at ``path`` to ``target`` in ``.restore/failed/``, an older one there removed first."""
     ensure_private_dir(target.parent, data_dir)
@@ -1145,7 +1268,7 @@ def finish_pending_restore(data_dir: Path | None = None, *, boot: Boot | None = 
         if state.status == "applied" and state.boot == boot:
             now = now or _now()
             kept, to_close = _owner_at_commit(data_dir, state)
-            value, revoked = _close_the_way_in(data_dir, now, to_close, stage_id=state.stage_id, token_watermark=state.token_watermark, kept_owner_user_id=kept)
+            value, revoked = _close_the_way_in(data_dir, now, to_close, stage_id=state.stage_id, token_watermark=state.token_watermark, kept_owner_user_id=kept, before=state.session_version_before)
             update = {"status": "committed", "finished_at": now, "session_version": value}
             if state.owner_outcome == OWNER_OUTCOME_KEPT and kept is None:
                 update["owner_outcome"] = None  # the account no longer fits the rule: treated as B5-1j, the first start gives the link
@@ -1157,7 +1280,7 @@ def finish_pending_restore(data_dir: Path | None = None, *, boot: Boot | None = 
             else:
                 logger.warning("Restore committed: every session ended but the owner's, the backup's one-time links revoked", stage_id=state.stage_id, session_version=value, links_revoked=revoked)
         if state.status in ("committed", "rolled_back"):
-            _remove_leftovers(data_dir, state.stage_id)
+            _remove_leftovers(data_dir, state.stage_id, state.safety_backup)
         return state
 
 
@@ -1193,7 +1316,7 @@ def _kept_owner_valid(database: Path, user_id: int) -> bool:
         return False
 
 
-def _close_the_way_in(data_dir: Path, now: datetime, owner_user_id: int | None = None, *, stage_id: str | None = None, token_watermark: int | None = None, kept_owner_user_id: int | None = None) -> tuple[int, int]:
+def _close_the_way_in(data_dir: Path, now: datetime, owner_user_id: int | None = None, *, stage_id: str | None = None, token_watermark: int | None = None, kept_owner_user_id: int | None = None, before: int | None = None) -> tuple[int, int]:
     """Close in the restored database every way in that was open before the restore, in one transaction; the session
     version given to every account, and how many one-time links were revoked.
 
@@ -1217,7 +1340,8 @@ def _close_the_way_in(data_dir: Path, now: datetime, owner_user_id: int | None =
 
         owner_email = configured_owner_email()
     restore_ms = int(now.timestamp() * 1000)
-    before = _largest_session_version(previous_dir(data_dir) / DATABASE_ENTRY)
+    # The database before: read at the run of a restore applied in place (``before``), in ``previous/`` after a swap.
+    before = _largest_session_version(previous_dir(data_dir) / DATABASE_ENTRY) if before is None else before
     # As SQLAlchemy stores a datetime in SQLite: UTC, without offset.
     revoked_at = now.astimezone(UTC).replace(tzinfo=None).isoformat(sep=" ", timespec="microseconds")
     database = database_path(data_dir)

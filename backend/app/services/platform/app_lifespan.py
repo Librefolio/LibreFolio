@@ -19,9 +19,10 @@ from dataclasses import dataclass
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.config import ensure_data_dirs, get_settings, is_test_mode
+from backend.app.config import ensure_data_dirs, get_data_dir, get_settings, is_test_mode
 from backend.app.config.brim import BrimConfigError, brim_prewarm_enabled
 from backend.app.config.platform import awaiting_restore
+from backend.app.config.work_dir import ensure_cache_dir, ensure_work_dir, prepare_sqlite_tmp_dir
 from backend.app.db.session import get_async_engine
 from backend.app.logging_config import get_logger
 from backend.app.services.accounts.bootstrap_admin_service import startup_admin_bootstrap
@@ -33,13 +34,14 @@ from backend.app.services.brim.brim_parse_pool import prewarm as prewarm_brim_pa
 from backend.app.services.brim.brim_parse_pool import shutdown_pool as shutdown_brim_parse_pool
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.enrichers.registry import EnricherRegistry
+from backend.app.services.files.pdf_fonts import remove_legacy_cache
 from backend.app.services.files.static_uploads import seed_default_avatars
 from backend.app.services.financial_math.portfolio.engine import shutdown_engine_executor
 from backend.app.services.fx.registry import FXProviderRegistry
 from backend.app.services.platform.config_audit import log_configuration_audit
 from backend.app.services.platform.database_bootstrap import ensure_database_exists, run_post_migration_fixes_at_startup
 from backend.app.services.platform.instance_backup.apply import apply_pending_restore, finish_pending_restore, hold_serving_lock
-from backend.app.services.platform.instance_backup.leftovers import sweep_backup_leftovers
+from backend.app.services.platform.instance_backup.leftovers import sweep_backup_leftovers, sweep_work_folder
 from backend.app.services.platform.instance_backup.owner import assign_restored_owner
 from backend.app.services.platform.instance_key_check import run_instance_key_check_at_start
 from backend.app.services.platform.lifecycle import Step, run_shutdown_steps, run_startup_steps
@@ -225,6 +227,24 @@ def _shutdown_brim_parse_pool() -> None:
 # =============================================================================
 
 
+def _prepare_sqlite_tmp_dir() -> None:
+    """SQLite's temporary files in ``.sqlite-tmp/`` of the data directory, created and emptied (CLD-3b) before any
+    database opens; ``main.py`` set the variable before ``sqlite3`` was imported."""
+    folder = prepare_sqlite_tmp_dir(get_data_dir())
+    logger.info("SQLite temporary folder", path=str(folder) if folder else None, set_by_operator=folder is None)
+
+
+def _prepare_work_folders() -> None:
+    """The work and cache folders checked and created (CLD-3b): one that breaks the rules stops the start, naming the
+    folder and the variable that moves it. Then the jobs a stopped process left in the work folder are removed, and the
+    PDF fonts an earlier version kept in the data directory."""
+    data_dir = get_data_dir()
+    work, cache = ensure_work_dir(data_dir), ensure_cache_dir(data_dir)
+    logger.info("Work and cache folders", work_dir=str(work), cache_dir=str(cache))
+    sweep_work_folder(data_dir)
+    remove_legacy_cache(data_dir)
+
+
 def _serving_no_data() -> bool:
     """The instance serves no data: it awaits its restore (H-62) or its restore stopped half way (B-33)."""
     return awaiting_restore() or restore_interrupted()
@@ -247,6 +267,13 @@ STARTUP_STEPS: tuple[Step, ...] = (
     Step("configuration-checks", lambda: _check_configuration()),
     Step("signal-plugins", lambda: _load_signal_plugins()),
     Step("tool-catalog", lambda: _load_tool_catalog()),
+    # CLD-3b: the folder SQLITE_TMPDIR points to (set at the top of main.py, before sqlite3 is imported), created and
+    # emptied before the restore's steps open the first database
+    Step("sqlite-tmp", lambda: _prepare_sqlite_tmp_dir()),
+    # CLD-3b: the work and cache folders, outside the data directory, checked (a folder that breaks the rules stops the
+    # start) and the work folder's jobs emptied, the running ones skipped. Before the restore's steps: a start that a
+    # misconfigured folder stops must stop before a pending restore is applied, never between it and its commit
+    Step("work-folders", lambda: asyncio.to_thread(_prepare_work_folders)),
     Step("pending-restore", lambda: asyncio.to_thread(apply_pending_restore)),
     # B-33: a state of the restore that cannot be read may hide a restore stopped half way: from here on this process
     # serves no data (restore_guard.py), and the steps that repair, write or warm up the data are skipped

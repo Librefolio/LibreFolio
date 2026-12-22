@@ -1,23 +1,34 @@
 # 🔄 The Start After a Restore {: #next-start }
 
-A confirmed restore waits for the next start of LibreFolio, from the app or from the command line alike. That start swaps the data, and keeps the swap only if it completes: until then the former data is still there.
+A confirmed restore waits for the next start of LibreFolio, from the app or from the command line alike. That start first makes a safety backup of the data as it is, then replaces the data, and keeps the restore only if it completes: until then the safety backup holds the former data.
 
 ```mermaid
 flowchart LR
-    A[Restore confirmed] --> B[Next start: swap]
+    A[Restore confirmed] --> S[Next start: safety backup]
+    S --> B[Data replaced]
     B --> C{First start completes?}
-    C -- yes --> D[Restore kept, former data removed]
-    C -- no --> E[Next start puts the former data back]
+    C -- yes --> D[Restore kept, safety backup deleted]
+    C -- no --> E[Next start puts it back]
 ```
 
 ---
 
 ## 🔀 What Changes {: #what-changes }
 
-- 🔀 **The swap.** The database and the three folders of files change places with the checked copy, in an instant whatever the size. `secrets/`, `logs/`, `scheduler_state.json` and `backups/` stay as they are: the installation keeps its own instance key, and the keys of the data providers were already re-encrypted with it on the copy.
+- 🛟 **A safety backup first.** Before it removes anything, the start makes an ordinary backup of the data as it is, without a password, and checks it. It shows among the [backups on the server](kept.md#kept-backups) as **Before a restore**. A data directory that never held data, or an instance waiting for its first restore with no accounts, has nothing to protect: no safety backup.
+- 🔀 **The data replaced.** The database and the three folders of files are replaced by the checked copy, one after the other. `secrets/`, `logs/`, `scheduler_state.json` and `backups/` stay as they are: the installation keeps its own instance key, and the keys of the data providers were already re-encrypted with it on the copy.
 - 🚪 **Every session ends.** Everyone signs in again, on every device, with an account of the backup and the password it had then.
 - 🔗 **One-time links are revoked.** No invitation, password-reset or email-verification link sent before works any more, not even those in the backup: send new ones.
-- ✅ **The first start must complete.** If it fails (failed migration, damaged file), the next start puts the former data back by itself, and `backup pending`, like the card in Settings › Administration › Backup, says that the rollback was done, with the reason.
+- ✅ **The first start must complete.** If it fails (failed migration, damaged file) or is interrupted, the next start puts the former data back from the safety backup by itself. `backup pending`, like the card in Settings › Administration › Backup, says that the rollback was done, with the reason.
+- 🗑️ **The safety backup is deleted** once the restore is settled: when it is kept, and after a rollback once the data is back. To keep the data of before, [make a backup](create_app.md#settings-backup) before you confirm.
+
+!!! example "The room a restore needs"
+
+    The data takes 400 MB and, once the archive is checked, the disk has 600 MB free. The start needs room for the safety backup, at most 400 MB, plus the 64 MB LibreFolio always keeps free: 464 MB, which fits. With 400 MB free it would not, and the check blocks the restore ([The Disk Reserve](space.md#disk-reserve)).
+
+??? info "💽 No room for the safety backup at the start"
+
+    If the disk filled up since the check, the start leaves the data as it is and the restore waits: the card says there is not enough free space for the safety backup (`no_space` in `backup pending --json`). Free some space, then restart LibreFolio.
 
 ??? info "👤 An account waiting for its email verification"
 
@@ -27,17 +38,19 @@ flowchart LR
 
 ## 🔌 Who Starts LibreFolio Again {: #supervisors }
 
-You start the restore: with the restart of the command line, or with **Restore and restart** in Settings › Administration › Backup, which stops LibreFolio. Nothing in LibreFolio restarts the server: whatever supervises it does, after that stop and after a first start that fails.
+**Restore and restart**, in Settings › Administration › Backup, starts LibreFolio again by itself in the Docker image: the same process starts again, and the container is not restarted. After a restore confirmed on the command line, you restart LibreFolio yourself ([Restore an Archive](../cli_backup/restore.md#backup-restore)).
 
-| Supervisor | Restarts LibreFolio by itself |
+A first start that fails ends LibreFolio: whatever supervises it starts it again, and that start puts the former data back.
+
+| Supervisor | Starts LibreFolio again after a failed start |
 | --- | --- |
-| Docker Compose | With `restart: unless-stopped`, in both compose files LibreFolio ships |
+| Docker Compose | Yes, with `restart: unless-stopped`, in both compose files LibreFolio ships |
 | systemd | With `Restart=always` |
-| None | No: start LibreFolio yourself, and the restore, or the way back, happens at that start |
+| None | No: start LibreFolio yourself, and the way back happens at that start |
 
-!!! warning "🔁 A policy that restarts only after a failure"
+!!! warning "🔁 A server started with uvicorn directly"
 
-    **Restore and restart** stops LibreFolio cleanly: a policy such as `on-failure` does not start it after that stop.
+    A server you start with `uvicorn` yourself, not through the image, only stops at **Restore and restart**. Its supervisor must start it after a clean stop too: `on-failure` does not.
 
 ---
 

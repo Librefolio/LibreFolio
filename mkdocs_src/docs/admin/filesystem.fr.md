@@ -1,7 +1,7 @@
 # 📂 Structure du système de fichiers
 
 Tout ce que LibreFolio stocke réside dans un seul **répertoire de données** : base de données, fichiers téléversés, rapports de courtier, journaux et clé d'instance.
-Le connaître suffit pour les sauvegardes et la maintenance.
+Le connaître suffit pour les sauvegardes et la maintenance. Ce dont une sauvegarde n'a besoin que pendant son exécution, et les copies qui peuvent être téléchargées à nouveau, vivent en dehors : [Dossiers en dehors du répertoire de données](#outside-folders).
 
 **Où se trouve-t-il.** Dans la suite de la page, `<data>` désigne ce dossier :
 
@@ -28,7 +28,7 @@ backend/data/
 │   ├── 💾 backups/                   # Backups kept by LibreFolio, one folder each
 │   ├── ♻️ .restore/                  # Created by a restore check, not part of any backup
 │   ├── 🎭 scenario_catalog/          # Optional: your own stress scenarios
-│   ├── 🗄️ cache/                     # Safe to delete: PDF preview fonts, fetched again
+│   ├── 🧮 .sqlite-tmp/               # SQLite's temporary files, emptied at every start
 │   ├── 🔐 secrets/                   # Created when LibreFolio first needs the key
 │   │   └── 🔑 instance.key           # The instance key: back it up, never change it
 │   ├── 📋 scheduler_state.json       # Scheduled syncs: last run, pending retry
@@ -50,9 +50,9 @@ backend/data/
 | 📝 `logs/` | `librefolio.log` et ses archives hebdomadaires | Le serveur écrit, vous lisez |
 | 💾 `backups/` | Les sauvegardes conservées sur le serveur, un dossier par sauvegarde | Sauvegarde et restauration |
 | 🎭 `scenario_catalog/` | Vos propres scénarios de stress, si vous en avez ajouté | Vous |
-| 🗄️ `cache/` | Copies pouvant être téléchargées à nouveau (`pdf-fonts/`) | L'aperçu PDF |
+| 🧮 `.sqlite-tmp/` | Les fichiers temporaires de SQLite, pendant les grosses requêtes | Le serveur et la ligne de commande |
 | 🔐 `secrets/` | `instance.key`, la clé d'instance | LibreFolio, la première fois qu'il a besoin de la clé |
-| ♻️ `.restore/` | Les archives téléversées pour une restauration et leurs copies ouvertes, la restauration en attente du prochain démarrage | Restauration |
+| ♻️ `.restore/` | Les rapports des archives vérifiées pour une restauration, la restauration en attente du prochain démarrage | Restauration |
 | 📋 `scheduler_state.json` | Dernière exécution et nouvelle tentative en attente des synchronisations planifiées | Les synchronisations planifiées |
 | 🕒 `data_changed.json` | Le moment du dernier changement de vos données, pour qu'un service d'hébergement sache s'il doit les copier à nouveau (avec son fichier de verrou vide `.data_changed.lock`) | Le serveur et la ligne de commande |
 | 🎫 `panel_tickets.sqlite3` | Le registre des tickets qu'un panneau d'hébergement a déjà acceptés (petit fichier SQLite, `0600`) | Le serveur, à la première utilisation d'un ticket de panneau |
@@ -130,16 +130,17 @@ Une ligne écrite pendant une requête porte son `request_id` ; quand quelque ch
 
 ### ♻️ `.restore/`
 
-Créé la première fois qu'une archive est vérifiée pour une restauration, avec les droits `0700`. Il contient les archives téléversées, leurs copies ouvertes et la restauration confirmée pour le prochain démarrage. Il ne fait jamais partie d'une [sauvegarde](backup_restore/index.md) : n'y touchez pas.
+Créé la première fois qu'une archive est vérifiée pour une restauration, avec les droits `0700`. Il contient les rapports des archives vérifiées et la restauration confirmée pour le prochain démarrage ; les copies ouvertes sont dans le [dossier de travail](#work-folder). Il ne fait jamais partie d'une [sauvegarde](backup_restore/index.md) : n'y touchez pas.
+
+La sauvegarde de sécurité que le démarrage d'une restauration fait avant de remplacer les données est une sauvegarde ordinaire dans `backups/`, `pre-restore` dans le nom de son dossier, supprimée une fois la restauration réglée ([Le démarrage après une restauration](backup_restore/next_start.md#what-changes)).
 
 ### 🎫 `panel_tickets.sqlite3`
 
 Présent uniquement lorsqu'un panneau d'hébergement ouvre votre instance. Il n'est pas inclus dans une [sauvegarde](backup_restore/index.md) et une restauration n'y touche pas ; il peut être omis d'une copie manuelle.
 
-### 🗄️ `cache/`
+### 🧮 `.sqlite-tmp/` {: #sqlite-tmp }
 
-`pdf-fonts/` : les polices chinoises, japonaises et coréennes que l'aperçu PDF télécharge à la première utilisation lorsque le PDF les utilise, voir [La Content-Security-Policy](configuration_security/csp.md#csp).
-La suppression de ce dossier ne fait perdre aucune donnée ; il ne fait pas partie d'une [sauvegarde](backup_restore/index.md).
+SQLite y écrit les fichiers temporaires d'une grosse requête. Ils contiennent vos données, donc ils restent dans le répertoire de données, en `0700`. LibreFolio vide le dossier à chaque démarrage ; avec [`SQLITE_TMPDIR`](configuration/server.md#sqlite-tmpdir) défini, SQLite utilise ce dossier à la place.
 
 ### 🔐 `secrets/`
 
@@ -150,6 +151,32 @@ La suppression de ce dossier ne fait perdre aucune donnée ; il ne fait pas part
 - ⚙️ Avec la clé dans `LIBREFOLIO_INSTANCE_KEY` ou `LIBREFOLIO_INSTANCE_KEY_FILE`, LibreFolio n'utilise pas ce dossier.
 
 🔗 Pour les développeurs : [Le répertoire de données sur le disque](../developer/architecture/database/data_directory.md#data-directory) — chaque fichier, son format et le code qui l'écrit, `scenario_catalog/` inclus.
+
+---
+
+## 📁 Dossiers en dehors du répertoire de données {: #outside-folders }
+
+Deux dossiers ne contiennent rien que vous puissiez perdre, donc ils restent hors du disque de vos données. Chacun a un sous-dossier par instance ; où ils se trouvent, et les règles qu'ils suivent : [`LIBREFOLIO_WORK_DIR`](configuration/server.md#librefolio-work-dir) et [`LIBREFOLIO_CACHE_DIR`](configuration/server.md#librefolio-cache-dir).
+
+### 🛠️ Le dossier de travail {: #work-folder }
+
+Par défaut `/tmp/librefolio-<user id>/<instance>/`. Son dossier `jobs/` contient, pendant l'exécution du travail :
+
+- 💾 une sauvegarde en construction (`backup-<id>/`) : la copie de la base de données, l'archive et, pour une sauvegarde sécurisée ou scellée, son `.lfbk` ou son `.tar` ;
+- ♻️ les archives téléversées pour une vérification de restauration (`upload/`), une archive sécurisée déchiffrée pour être vérifiée (`check-<id>/`) et la copie ouverte d'une archive vérifiée (`stage-<id>/`) ;
+- 🔎 l'archive déchiffrée de `./dev.py backup inspect` (`inspect-<random>/`).
+
+Chaque démarrage de LibreFolio vide `jobs/`, sauf ce qu'une sauvegarde ou une vérification en cours utilise encore et la copie d'une restauration confirmée : une vérification non confirmée ne survit pas à un redémarrage. Un redémarrage qui vide lui-même le dossier de travail, comme un conteneur recréé, fait perdre aussi la copie d'une restauration confirmée, et son démarrage l'annule (`stage_missing`). Une sauvegarde conservée sur le serveur passe dans `backups/` une fois construite ; une sauvegarde non conservée, comme `backup create -o`, reste hors du disque de vos données. L'espace nécessaire à une sauvegarde, et où : [L'espace nécessaire à une sauvegarde](backup_restore/space.md#backup-space).
+
+### 🗄️ Le dossier de cache {: #cache }
+
+Par défaut `/tmp/librefolio-cache-<user id>/<instance>/`. `pdf-fonts/` contient les polices chinoises, japonaises et coréennes que l'aperçu PDF télécharge à la première utilisation, voir [La Content-Security-Policy](configuration_security/csp.md#csp).
+
+LibreFolio ne le vide jamais. Le supprimer ne fait rien perdre : les polices sont téléchargées à nouveau lorsqu'un PDF en a besoin. Il ne fait pas partie d'une [sauvegarde](backup_restore/index.md).
+
+!!! info "🐳 Avec Docker"
+
+    `/tmp` est le disque propre du conteneur, pas de la RAM : les deux dossiers disparaissent quand le conteneur est recréé, par exemple lors d'une mise à jour. Un dossier de l'hôte monté pour l'un d'eux doit appartenir à l'utilisateur du conteneur ([Utilisateur et permissions](docker_advanced/permissions.md#user-and-permissions)), avec les permissions `0700`.
 
 ---
 
@@ -189,7 +216,7 @@ flowchart LR
     end
     subgraph N [Jamais dans une archive]
         L["logs/"]
-        C["cache/"]
+        C[".sqlite-tmp/"]
         B["backups/"]
         R[".restore/"]
         T["scheduler_state.json<br/>panel_tickets.sqlite3"]

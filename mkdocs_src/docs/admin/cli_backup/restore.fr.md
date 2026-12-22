@@ -25,11 +25,15 @@
        ./dev.py backup pending shows it; ./dev.py backup pending --cancel drops it.
     ```
 
-    Rien n’a encore changé : le serveur continue de fonctionner sur ses données, et la copie vérifiée attend dans `.restore/stage/<id>/`, quel que soit le temps que cela prend.
+    Rien n’a encore changé : le serveur continue de fonctionner sur ses données, et la copie vérifiée attend dans le [dossier de travail](../filesystem.md#work-folder), `jobs/stage-<id>/`, quel que soit le temps que cela prend, tant que le dossier de travail la garde.
 
 3. **Redémarrez LibreFolio** quand cela vous convient : arrêtez tout le serveur, puis [redémarrez-le](../cli_tools/server.md#start-the-server) ; avec Docker, `docker compose restart librefolio` ([Sauvegarder avec Docker](docker.md#backup-docker)). Si le serveur est arrêté, son démarrage suivant applique la restauration.
 
     Résultat : ce démarrage applique la restauration avant de lire la moindre donnée (ci-dessous).
+
+    !!! warning "Un redémarrage qui vide le dossier de travail fait perdre la copie"
+
+        Un conteneur recréé (`docker compose down`, un `up -d` après une mise à jour) ou un redémarrage de la machine avec le dossier de travail en RAM supprime la copie vérifiée : le démarrage laisse les données telles quelles et enregistre le retour arrière avec `stage_missing`. Relancez `backup restore`.
 
 ---
 
@@ -76,22 +80,25 @@ stateDiagram-v2
     Checked --> [*]: not confirmed, copy removed
     Checked --> Waiting: restore
     Waiting --> [*]: backup pending --cancel
-    Waiting --> Swapped: démarrage de tout le serveur
-    Swapped --> Completed: le premier démarrage se termine
-    Swapped --> RolledBack: le premier démarrage échoue
+    Waiting --> Replaced: démarrage de tout le serveur, après sa sauvegarde de sécurité
+    Replaced --> Completed: le premier démarrage se termine
+    Replaced --> RolledBack: le premier démarrage échoue
     RolledBack --> [*]: data as before
     Completed --> [*]
 ```
 
-Tant que le premier démarrage sur les données restaurées n’est pas terminé, les données d’avant attendent dans `.restore/previous/` : c’est pourquoi un démarrage qui échoue peut toujours revenir en arrière.
+Tant que le premier démarrage sur les données restaurées n’est pas terminé, les données d’avant attendent dans une sauvegarde de sécurité, faite par le démarrage avant qu’il supprime quoi que ce soit : c’est pourquoi un démarrage qui échoue peut toujours revenir en arrière.
 
 1. 🛑 **Uniquement un démarrage de tout le serveur.** Chaque processus serveur détient un verrou sur le répertoire de données du début de son démarrage jusqu’à sa sortie. Un démarrage qui le trouve détenu par un autre processus laisse la restauration en attente (`server_running`) : redémarrez tout le serveur, jamais un seul worker.
     - L’autre processus est un worker qu’uvicorn relance à côté de ses frères, avec `--workers`, ou un second serveur sur le même répertoire.
     - Un démarrage qui trouve la restauration appliquée par un autre serveur encore en cours, ou par un autre démarrage, s’arrête au lieu de servir des données dont la restauration n’est pas terminée.
-2. 🔀 **L’échange.** Les dossiers `sqlite/`, `custom-uploads/`, `broker_reports/` et `scenario_catalog/` de l’instance échangent leur place avec ceux de la copie : des renommages à l’intérieur du répertoire de données, instantanés quelle que soit la taille. Les dossiers de l’instance vont dans `.restore/previous/`.
-3. 🔒 **Ce qui reste.** `secrets/`, `logs/`, `scheduler_state.json` et `backups/` ne sont pas touchés : l’instance conserve sa [clé d’instance](../configuration_secrets/instance_key.md#instance-key), ses journaux et ses archives.
-4. ✅ **Le premier démarrage doit aller au bout.** Il continue, sur les données restaurées, déjà à la révision de ce LibreFolio. Une fois terminé, avant de répondre à quiconque, il met fin à toutes les sessions, révoque les liens à usage unique de la sauvegarde et supprime les anciennes données et la copie : la restauration est terminée.
-5. ↩️ **Sinon, retour à l’état antérieur.** Si ce premier démarrage échoue (une migration, un fichier endommagé), le démarrage suivant remet les données comme elles étaient de lui-même et enregistre le retour arrière avec la raison ([Suivre ou annuler une restauration](pending.md#backup-pending)). Avec Docker, le conteneur redémarre tout seul ; si rien ne redémarre le serveur, démarrez-le vous-même.
+2. 🛟 **La sauvegarde de sécurité.** Une sauvegarde des données telles qu’elles sont, dans `backups/` (**Avant une restauration** dans la liste, `pre-restore` dans le nom de son dossier), sans mot de passe, relue et vérifiée avant que quoi que ce soit soit supprimé.
+    - Sans place pour elle sur le disque, la restauration attend (`no_space`) : libérez de l’espace, puis redémarrez.
+    - Un répertoire de données qui n’a jamais contenu de données n’a rien à protéger, et n’en reçoit pas.
+3. 🔀 **Les données remplacées.** Les dossiers `sqlite/`, `custom-uploads/`, `broker_reports/` et `scenario_catalog/` de l’instance sont supprimés un à un et remplacés par ceux de la copie : un renommage lorsque la copie est sur le même disque, sinon une copie écrite et synchronisée sur le disque d’abord, puis renommée.
+4. 🔒 **Ce qui reste.** `secrets/`, `logs/`, `scheduler_state.json` et `backups/` ne sont pas touchés : l’instance conserve sa [clé d’instance](../configuration_secrets/instance_key.md#instance-key), ses journaux et ses archives.
+5. ✅ **Le premier démarrage doit aller au bout.** Il continue, sur les données restaurées, déjà à la révision de ce LibreFolio. Une fois terminé, avant de répondre à quiconque, il met fin à toutes les sessions, révoque les liens à usage unique de la sauvegarde et supprime la sauvegarde de sécurité et la copie : la restauration est terminée.
+6. ↩️ **Sinon, retour à l’état antérieur.** Si ce premier démarrage échoue (une migration, un fichier endommagé) ou est interrompu, le démarrage suivant remet les données en place depuis la sauvegarde de sécurité de lui-même, la supprime et enregistre le retour arrière avec la raison ([Suivre ou annuler une restauration](pending.md#backup-pending)). Avec Docker, le conteneur redémarre tout seul ; si rien ne redémarre le serveur, démarrez-le vous-même.
 
 ---
 
@@ -110,8 +117,9 @@ Tant que le premier démarrage sur les données restaurées n’est pas terminé
 - 🚦 Une restauration à la fois : pendant qu’une attend ou est en cours d’application, `backup restore` s’arrête avant le contrôle avec `❌ A restore already waits for the next start: ./dev.py backup pending --cancel drops it (restore_already_pending)`, code de sortie `1`. `--dry-run` fonctionne encore.
 - ❓ Elle s’arrête aussi là lorsqu’elle ne peut pas lire l’état de la restauration, car elle ne peut pas dire si une attend : `❌ The state of the restore cannot be read: <reason> (restore_state_unreadable)`, code de sortie `1`, rien n’est vérifié.
 - ❌ Si la confirmation est refusée, la commande affiche une ligne avec un code, supprime la copie et sort avec `1` : `restore_stage_outdated` (LibreFolio mis à jour entre le contrôle et la confirmation), `restore_stage_expired` (question en attente depuis plus de 24 heures), `restore_already_pending` (une autre restauration confirmée entre-temps). Relancez la commande ; après `restore_stage_outdated`, vérifiez de nouveau l’archive.
-- 🔗 Gardez les quatre dossiers comme de vrais dossiers du répertoire de données : un dossier qui est un lien, ou monté séparément, ne peut pas être échangé. Le démarrage laisse les données comme elles sont et enregistre le retour arrière avec `swap_failed`.
-- 💽 L’échange n’a pas besoin d’espace propre : la copie du contrôle devient les données de l’instance, et les anciennes données sont supprimées une fois le premier démarrage terminé.
+- 🔗 Gardez les quatre dossiers comme de vrais dossiers du répertoire de données, ni liens ni montés séparément, ne contenant que des fichiers de LibreFolio. Un dossier qui est un lien, un lien à l’intérieur de l’un d’eux, ou un fichier de `sqlite/` qui n’est pas celui de la base ne peut pas entrer dans la sauvegarde de sécurité : le démarrage laisse les données comme elles sont et enregistre le retour arrière avec `swap_failed`.
+- 💽 Le démarrage a besoin de la place de la sauvegarde de sécurité, au plus la taille de la base de données et des fichiers ; avec le dossier de travail sur un autre disque, aussi de celle des données restaurées copiées. Le contrôle bloque une restauration qui n’y tiendrait pas ([La réserve du disque](../backup_restore/space.md#disk-reserve)).
+- 🗃️ Pour garder les données d’avant, faites une sauvegarde avant de confirmer : la sauvegarde de sécurité est supprimée une fois la restauration réglée.
 - 🗝️ La restauration conserve la clé d’instance de cette installation. Le contrôle rechiffre avec elle les secrets enregistrés d’une archive d’une autre installation, lorsqu’il connaît leur clé :
     - l’archive la contient : une [archive sécurisée](secure.md#backup-secure), avec une clé générée par LibreFolio ;
     - vous la fournissez avec `--instance-key-file` ([La clé d’instance d’une autre installation](instance_key.md#backup-restore-instance-key)).

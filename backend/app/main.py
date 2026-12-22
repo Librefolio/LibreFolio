@@ -12,6 +12,22 @@ import warnings
 # These are ISO 4217 duplicates (old SLL + new SLE, old VEF + new VES) — harmless.
 warnings.filterwarnings("ignore", message=".*already taken in index.*")
 
+
+def _point_sqlite_tmp_dir() -> None:
+    """SQLite's temporary files in ``.sqlite-tmp/`` of the data directory: SQLite reads ``SQLITE_TMPDIR`` when
+    ``sqlite3`` is imported, so before the imports below load it. A data directory that cannot be read yet leaves the
+    start to fail on it later, with its own message."""
+    from backend.app.config import get_data_dir  # noqa: PLC0415 — imports no sqlite3
+    from backend.app.config.work_dir import point_sqlite_tmp_dir  # noqa: PLC0415
+
+    try:
+        point_sqlite_tmp_dir(get_data_dir())
+    except (OSError, ValueError):
+        pass
+
+
+_point_sqlite_tmp_dir()
+
 from fastapi import FastAPI
 
 from backend.app.api.api_docs import install_api_docs

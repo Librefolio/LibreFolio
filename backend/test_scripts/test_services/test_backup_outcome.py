@@ -124,7 +124,7 @@ TTL = timedelta(hours=1)
 #: What ``secrets.token_urlsafe(32)`` gives: 32 random bytes in URL-safe base64, without padding.
 A_TICKET = re.compile(r"[A-Za-z0-9_-]{43}")
 TICKET_FIELDS = {"format", "sha256", "stage_id", "issued_at", "expires_at"}
-OUTCOME_FIELDS = {"state", "reason", "waiting"}
+OUTCOME_FIELDS = {"state", "reason", "waiting", "safety_backup_restored"}
 OUTCOME_STATES = {"pending", "in_progress", "committed", "rolled_back"}
 STAGE = "0123456789abcdef0123456789abcdef"
 OTHER_STAGE = "fedcba9876543210fedcba9876543210"
@@ -143,7 +143,7 @@ OUTCOME_OF = {"pending": "pending", "applying": "in_progress", "applied": "in_pr
 PHASES = tuple(OUTCOME_OF)
 FINAL = ("committed", "rolled_back")
 NOT_FINAL = ("pending", "applying", "applied", "rolling_back")
-WAIT_REASONS = ("backup_running", "other_data_directory", "server_running", "instance_blocked")
+WAIT_REASONS = ("backup_running", "other_data_directory", "server_running", "instance_blocked", "no_space")
 ROLLBACK_REASONS = ("first_start_failed", "swap_interrupted", "swap_failed", "stage_missing")
 #: Not a stage id: a ticket is issued for a stage of ``.restore/stage/`` only, never for a path.
 NOT_STAGE_IDS = ["", "../" + "0" * 29, STAGE.upper(), STAGE[:31], STAGE + "0", STAGE + "\n"]
@@ -267,7 +267,7 @@ def restore_in(root: Path, phase: str, *, stage_id: str = STAGE, **changes: Any)
 
 def outcome_of(state: RestoreState) -> dict[str, Any]:
     """The outcome of ``state`` as the contract says it: the state of an outcome, its reason, why it waits."""
-    return {"state": OUTCOME_OF[state.status], "reason": state.reason, "waiting": state.waiting}
+    return {"state": OUTCOME_OF[state.status], "reason": state.reason, "waiting": state.waiting, "safety_backup_restored": state.safety_backup_restored}
 
 
 def shown(outcome: Any) -> dict[str, Any] | None:
@@ -521,8 +521,8 @@ def test_an_outcome_says_its_state_why_it_rolled_back_and_why_it_waits_nothing_m
     """(a) ``RestoreOutcome``, the route's answer: no name, no date, no version, no path; ``none`` is not an outcome."""
     schema = outcome_model().model_json_schema()
     properties = schema["properties"]
-    assert set(properties) == OUTCOME_FIELDS, f"state, reason, waiting, and nothing else: {sorted(properties)}"
-    allowed = {name: values_of(properties[name], schema.get("$defs", {})) for name in sorted(OUTCOME_FIELDS)}
+    assert set(properties) == OUTCOME_FIELDS, f"state, reason, waiting, safety_backup_restored, and nothing else: {sorted(properties)}"
+    allowed = {name: values_of(properties[name], schema.get("$defs", {})) for name in sorted(OUTCOME_FIELDS - {"safety_backup_restored"})}
     expected = {"reason": {*ROLLBACK_REASONS, None}, "state": OUTCOME_STATES, "waiting": {*WAIT_REASONS, None}}
     assert allowed == expected, f"the values of each field: {allowed}"
     print_success("RestoreOutcome: state, reason, waiting")
@@ -659,7 +659,7 @@ def test_the_outcome_of_a_restore_a_start_left_waiting_says_why(tmp_path, waitin
     hosting provider's block (§11) — what the page shows after a restart that applied nothing."""
     root = an_instance(tmp_path)
     state = restore_in(root, "pending", waiting=waiting)
-    assert shown(opened(issued(root), state, root)) == {"state": "pending", "reason": None, "waiting": waiting}, f"pending, waiting {waiting}"
+    assert shown(opened(issued(root), state, root)) == {"state": "pending", "reason": None, "waiting": waiting, "safety_backup_restored": False}, f"pending, waiting {waiting}"
     print_success(f"pending, {waiting}")
 
 
@@ -667,7 +667,7 @@ def test_the_outcome_of_a_restore_a_start_left_waiting_says_why(tmp_path, waitin
 def test_the_outcome_of_a_restore_rolled_back_says_why(tmp_path, reason):
     root = an_instance(tmp_path)
     state = restore_in(root, "rolled_back", reason=reason)
-    assert shown(opened(issued(root), state, root)) == {"state": "rolled_back", "reason": reason, "waiting": None}, f"rolled back, {reason}"
+    assert shown(opened(issued(root), state, root)) == {"state": "rolled_back", "reason": reason, "waiting": None, "safety_backup_restored": False}, f"rolled back, {reason}"
     print_success(f"rolled_back, {reason}")
 
 

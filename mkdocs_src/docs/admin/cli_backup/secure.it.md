@@ -65,8 +65,8 @@ Una riga dello standard input, senza il carattere di fine riga, ad esempio da un
 - 📏 **Le regole**: come per la password di un account, almeno 12 caratteri con una lettera maiuscola, una minuscola, una cifra e un simbolo (classi contate in Unicode come per gli account), al massimo 1024. Verificate prima che il backup inizi: una password che ne infrange una non scrive nulla.
 - 🗝️ **La chiave dell'istanza**: `secrets/instance.key` è nell'archivio quando LibreFolio ha generato la chiave e può usarla; mai una chiave da `LIBREFOLIO_INSTANCE_KEY` o `LIBREFOLIO_INSTANCE_KEY_FILE`.
 - ⚠️ Una chiave generata che non può essere usata (danneggiata, irraggiungibile, oltre 4096 byte, più lunga di quanto un ripristino rilegga) viene esclusa con `⚠️ The instance key cannot be used: the secure backup was made without it, so saved provider keys must be entered again after a restore`; l'archivio viene comunque scritto.
-- 💽 **Spazio**: la cifratura (`… encrypting`, dopo le fasi abituali) scrive il `.lfbk` accanto allo zip in `backups/`: serve di nuovo lì la dimensione dello zip, più 64 MB, altrimenti `❌ Backup failed (backup_no_space): not enough free space`.
-- 🧹 Lo zip viene rimosso una volta cifrato, oppure se il backup fallisce. Dopo un'interruzione brusca (interruzione di corrente, `kill -9`), il successivo avvio di LibreFolio segna quel backup come interrotto e rimuove ciò che resta in `backups/.jobs/`, zip e copia del database inclusi.
+- 💽 **Spazio**: la cifratura (`… encrypting`, dopo le fasi abituali) scrive il `.lfbk` accanto allo zip nella [cartella di lavoro](../filesystem.md#work-folder): serve di nuovo lì la dimensione dello zip, più 64 MB, altrimenti `❌ Backup failed (backup_no_space): not enough free space`.
+- 🧹 Lo zip viene rimosso una volta cifrato, oppure se il backup fallisce. Dopo un'interruzione brusca (interruzione di corrente, `kill -9`), il successivo avvio di LibreFolio segna quel backup come interrotto e svuota la sua cartella di lavoro, zip e copia del database inclusi.
 
 ??? note "❌ Errori della password — cosa significano i messaggi"
 

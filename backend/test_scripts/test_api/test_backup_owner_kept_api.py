@@ -30,7 +30,7 @@ import json
 import pytest
 
 from backend.app.services.platform.instance_backup import apply as apply_module
-from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, STAGE_DATA_FOLDER, STAGE_REPORT_FILE, stage_dir
+from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, STAGE_REPORT_FILE, stage_data_dir, stage_dir
 from backend.test_scripts.test_api import test_backup_owner_channels_api as channels
 from backend.test_scripts.test_api import test_panel_restore_api as panel_cases
 from backend.test_scripts.test_services import test_backup_staging as cases
@@ -50,7 +50,7 @@ def report_as_if_the_backup_marked(panel: panel_cases.Panel, stage_id: str, *, m
     """The checked copy as a check of a backup that marks ``HOLDER`` as the instance's owner would have left it: the copy's
     database flags the account (``marked``), the report's candidate says so, and ``owner_marks`` is ``marks``. Raw JSON, so
     that it reads before B5-1l too (the key then ignored)."""
-    database = stage_dir(panel.root, stage_id) / STAGE_DATA_FOLDER / DATABASE_ENTRY
+    database = stage_data_dir(panel.root, stage_id) / DATABASE_ENTRY
     if marked:
         cases.execute(database, f"UPDATE users SET is_instance_owner = 1 WHERE username = '{HOLDER}'")
     path = stage_dir(panel.root, stage_id) / STAGE_REPORT_FILE

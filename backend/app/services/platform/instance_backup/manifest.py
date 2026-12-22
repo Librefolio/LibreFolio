@@ -21,8 +21,9 @@ FORMAT_VERSION = 1
 #: A manifest larger than this is not one LibreFolio wrote (a hundred thousand files take about 15 MB).
 MANIFEST_MAX_BYTES = 64 * 1024 * 1024
 
-#: What made an archive: the Settings tab, the CLI, the hosting panel (B8).
-BackupOrigin = Literal["ui", "cli", "panel"]
+#: What made an archive: the Settings tab, the CLI, the hosting panel (B8), a restore before it replaced the data
+#: (CLD-3c: its safety backup, ``replace.py``).
+BackupOrigin = Literal["ui", "cli", "panel", "pre-restore"]
 
 
 class ManifestError(ValueError):

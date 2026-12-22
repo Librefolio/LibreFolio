@@ -36,13 +36,22 @@
         outcome === 'state_unreadable'
             ? $_('backup.restore.restart.stateUnreadable', {values: {reason: reason ?? '?'}})
             : outcome === 'rolled_back'
-              ? $_('backup.restore.restart.rolledBack', {values: {reason: $_(restoreReasonKey(reason))}})
+              ? $_(status?.safety_backup_restored ? 'backup.restore.restart.rolledBackFromSafety' : 'backup.restore.restart.rolledBack', {values: {reason: $_(restoreReasonKey(reason))}})
               : $_('backup.restore.restart.stillPending', {values: {waiting: $_(restoreWaitingKey(waiting))}}),
     );
 </script>
 
 <ModalBase open zIndex={80} maxWidth="md" closeOnBackdropClick={false} closeOnEscape={false} labelledBy="restart-overlay-title" trapFocus>
-    <div class="space-y-4 p-5 text-lf-primary" data-testid="restart-overlay" data-outcome={outcome} data-slow={slow ? 'true' : 'false'} data-not-stopping={notStopping ? 'true' : 'false'} data-reason={reason ?? ''} data-waiting={waiting ?? ''}>
+    <div
+        class="space-y-4 p-5 text-lf-primary"
+        data-testid="restart-overlay"
+        data-outcome={outcome}
+        data-slow={slow ? 'true' : 'false'}
+        data-not-stopping={notStopping ? 'true' : 'false'}
+        data-reason={reason ?? ''}
+        data-waiting={waiting ?? ''}
+        data-safety-backup-restored={status?.safety_backup_restored ? 'true' : 'false'}
+    >
         {#if failed}
             <h2 id="restart-overlay-title" class="flex items-center gap-2 text-base font-semibold">
                 <TriangleAlert class="shrink-0 text-lf-warning" size={20} aria-hidden="true" />

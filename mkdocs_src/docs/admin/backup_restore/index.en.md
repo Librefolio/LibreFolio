@@ -59,7 +59,7 @@ A restore replaces the data of the installation with the archive's: database and
 
 | Where | Who | After confirming | Page |
 | --- | --- | --- | --- |
-| **Settings › Administration › Backup**, in the app | Administrators | LibreFolio stops at once, for that start | [Restore from the App](restore_app.md#restore-settings) |
+| **Settings › Administration › Backup**, in the app | Administrators | LibreFolio restarts at once, and that start applies it | [Restore from the App](restore_app.md#restore-settings) |
 | **Terminal on the server**: `backup restore` | Whoever has access to the server | You restart it when it suits you | [Restore from the Command Line](restore_cli.md#restore-command) |
 
 On an instance someone hosts for you, the command line is on their server: use Settings › Administration › Backup, or ask them.
@@ -103,7 +103,7 @@ Never in the archive:
 
 - 🔑 `secrets/`, apart from the generated key of a secure backup: never a key you set yourself with `LIBREFOLIO_INSTANCE_KEY` or `LIBREFOLIO_INSTANCE_KEY_FILE`;
 - 📝 `logs/` and `scheduler_state.json` (the last run of the scheduled syncs);
-- 💾 `backups/`, where LibreFolio [keeps the backups it makes](kept.md#kept-backups), and `.restore/`, the work folder of a restore;
+- 💾 `backups/`, where LibreFolio [keeps the backups it makes](kept.md#kept-backups), `.restore/`, which keeps the state of a restore, and `.sqlite-tmp/`, SQLite's temporary files;
 - ⚙️ the configuration: `.env` and the environment variables, the [email](../email/index.md) settings included.
 
 ### 🧭 What Follows {: #what-follows }
@@ -121,6 +121,6 @@ Never in the archive:
 - 📂 **[Filesystem Structure](../filesystem.md)** — The data directory, `secrets/` and a copy made by hand
 - 🐳 **[Installation with Docker](../../user/installation.md)** — Installing LibreFolio and updating it
 - 📝 **[Environment Variables](../configuration/index.md)** — «The Instance Key» and every option of `.env`
-- 🧑‍💻 For developers: **[Restoring a Backup](../../developer/architecture/security/backup-restore.md#backup-restore)** — The swap, the journal, the rollback and the restart
+- 🧑‍💻 For developers: **[Restoring a Backup](../../developer/architecture/security/backup-restore.md#backup-restore)** — The safety backup, the journal, the rollback and the restart
 - 🧑‍💻 For developers: **[Secure Backups (`.lfbk`)](../../developer/architecture/security/secure-backups.md#secure-backups)** — The envelope, the password and the instance key a secure backup carries
 - 🧑‍💻 For developers: **[Sealed Backups (`.tar`)](../../developer/architecture/security/sealed-backups.md#sealed-backups)** — The three members, age through `pyrage` and the strict reader

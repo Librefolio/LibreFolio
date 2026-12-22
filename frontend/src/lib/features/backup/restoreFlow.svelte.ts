@@ -167,6 +167,8 @@ export class RestoreFlowController {
     failure = $state<RestoreFailure | null>(null);
     /** With `backup_too_large`: the limit, in megabytes. */
     errorLimitMb = $state<number | null>(null);
+    /** With a check that ended `no_space`: the bytes its work folder lacked, when the server measured them. */
+    errorMissingBytes = $state<number | null>(null);
     uploadedBytes = $state(0);
     totalBytes = $state(0);
     /** A running check the administrator dropped: it is removed once it ends. */
@@ -640,6 +642,7 @@ export class RestoreFlowController {
         }
         this.#forget();
         this.#fail(stage.error_code ?? 'stage_failed', 'check', news);
+        this.errorMissingBytes = stage.error_code === 'no_space' ? (stage.missing_bytes ?? null) : null;
     }
 
     async #dropNow(stageId: string): Promise<void> {
@@ -749,7 +752,7 @@ export class RestoreFlowController {
             this.slow = false;
             this.notStopping = false;
             this.outcome = 'still_pending';
-            this.outcomeStatus = {state: 'pending', waiting: 'instance_blocked'};
+            this.outcomeStatus = {state: 'pending', waiting: 'instance_blocked', safety_backup_restored: false};
             return true;
         }
         if (read.kind === 'signed_out' || read.status.state === 'committed') {
@@ -802,6 +805,7 @@ export class RestoreFlowController {
     #setError(code: string | null, what: RestoreFailure | null): void {
         this.errorCode = code;
         this.failure = what;
+        this.errorMissingBytes = null;
     }
 
     #emit(name: RestoreEventName, detail: Record<string, unknown>): void {

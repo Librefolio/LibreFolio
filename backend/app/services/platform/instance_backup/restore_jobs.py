@@ -1,7 +1,7 @@
 """The restore's background work for the API (lot B2b): the archive an administrator uploads, and its check on a copy
 (``staging.py``), run in a thread and followed through a state file, so that every worker of the server sees one check.
 
-- ``UploadWriter`` receives an archive in pieces into ``.restore/upload/``: never beyond the limit the hosting provider
+- ``UploadWriter`` receives an archive in pieces into the work folder (``<work>/jobs/upload/``, CLD-3b): never beyond the limit the hosting provider
   set (``LIBREFOLIO_BACKUP_MAX_UPLOAD_MB``, decision 43), never past the free space. A finished upload replaces the
   previous one, unless a check is reading it.
 - ``start_check`` checks an upload in the background, one check at a time: the lock of the checks is taken by the
@@ -33,6 +33,7 @@ from typing import Literal
 
 from backend.app.config import get_data_dir
 from backend.app.logging_config import get_logger
+from backend.app.services.platform.instance_backup import space_needed
 from backend.app.services.platform.instance_backup.apply import EVERY_STAGE, ConfirmedVia, RestoreNotRestorableError, RestoreState, confirm_restore, protected_stage
 from backend.app.services.platform.instance_backup.envelope import EnvelopeKey, is_envelope, read_header, unlock
 from backend.app.services.platform.instance_backup.jobs import _lock_held, _RunLock, out_of_space
@@ -44,6 +45,7 @@ from backend.app.services.platform.instance_backup.paths import (
     check_state_path,
     checks_dir,
     ensure_private_dir,
+    ensure_uploads_dir,
     is_job_id,
     is_plain_dir,
     read_regular_file,
@@ -130,6 +132,8 @@ class RestoreCheck:
     error_code: str | None = None
     #: Who started it (L3); a state written before reads ``admin``, the only caller then.
     origin: CheckOrigin = "admin"
+    #: CLD-3d: with ``no_space``, the room the work folder lacked, when it was measured before writing.
+    missing_bytes: int | None = None
 
 
 def _now() -> datetime:
@@ -153,7 +157,7 @@ class UploadWriter:
         if max_bytes is not None and declared is not None and declared > max_bytes:
             raise UploadTooLargeError(max_bytes)
         try:
-            folder = ensure_private_dir(uploads_dir(data_dir), data_dir)
+            folder = ensure_uploads_dir(data_dir)
         except OSError as exc:
             if out_of_space(exc):
                 raise UploadNoSpaceError("Not enough free space for the archive") from None
@@ -256,7 +260,7 @@ def upload_from_kept(job_id: str, *, data_dir: Path | None = None) -> RestoreUpl
         raise KeptBackupNotFoundError("The archive of this backup is gone")
     if kept.job.sealed or archive.name.endswith(SEALED_SUFFIX):
         raise KeptBackupSealedError("A sealed backup opens only with the private key of its recipients")
-    folder = ensure_private_dir(uploads_dir(data_dir), data_dir)
+    folder = ensure_uploads_dir(data_dir)
     upload_id = new_stage_id()
     target = upload_path(data_dir, upload_id)
     try:
@@ -282,7 +286,7 @@ def upload_from_kept(job_id: str, *, data_dir: Path | None = None) -> RestoreUpl
 
 def remove_replaced_uploads(data_dir: Path, *, keep: str) -> None:
     """Remove the finished uploads other than ``keep``, but the one a running check reads."""
-    if not _plain_folders(data_dir, uploads_dir(data_dir)):
+    if not is_plain_dir(uploads_dir(data_dir)):
         return
     reading = {check.upload_id for check in _checks(data_dir) if check.status == "running"}
     for path in uploads_dir(data_dir).iterdir():
@@ -308,8 +312,9 @@ def start_check(upload_id: str, *, data_dir: Path | None = None, password: str |
     data_dir = data_dir or get_data_dir()
     if not is_job_id(upload_id):
         raise UploadNotFoundError("No uploaded archive has this id")
-    for folder in (stages_dir(data_dir), checks_dir(data_dir), uploads_dir(data_dir)):
+    for folder in (stages_dir(data_dir), checks_dir(data_dir)):
         ensure_private_dir(folder, data_dir)
+    ensure_uploads_dir(data_dir)
     prune(data_dir)
     if not upload_path(data_dir, upload_id).is_file():
         raise UploadNotFoundError("No uploaded archive has this id")
@@ -356,14 +361,26 @@ def _run_check(data_dir: Path, check: RestoreCheck, lock: _RunLock, key: Envelop
             written = time.monotonic()
 
     error_code: str | None = None
+    missing_bytes: int | None = None
+    # CLD-3d: the disk a check stopped for want of space lacked room on, and how much (None: not measured), recorded once
+    # its upload and its copy are gone (``space_needed``).
+    need: tuple[space_needed.Disk, int | None] | None = None
     try:
         report = stage_archive(upload, data_dir, stage_id=check.stage_id, progress=progress, lock=lock, key=key, max_unpacked=max_unpacked)
         if "storage_limit" in report.blockers:
             # C9-5: the space limit refuses this restore: its copy gives its room back at once; the report stays, to say why.
             drop_copy(data_dir, check.stage_id)
             logger.info("A restore check refused by the space limit: its copy removed, its report kept", stage_id=check.stage_id)
+        if "storage_limit" in report.blockers and report.storage_disk_missing_bytes > 0:
+            need = ("volume", report.storage_disk_missing_bytes)
+        else:
+            # A check that ends with its copy written and the room of the volume judged enough: no need of a check is left.
+            space_needed.clear(data_dir, "restore_check")
     except StagingError as exc:
         error_code = exc.code
+        if exc.code == "no_space":
+            missing_bytes = exc.missing_bytes
+            need = ("work_dir", missing_bytes)
     except BackupPathError:
         error_code = "restore_folder_unusable"
     except Exception:
@@ -373,10 +390,12 @@ def _run_check(data_dir: Path, check: RestoreCheck, lock: _RunLock, key: Envelop
         _remove_upload(data_dir, check.upload_id)
     status: CheckStatus = "failed" if error_code else "done"
     try:
-        _write_state(data_dir, replace(current, status=status, phase=None, finished_at=_now(), error_code=error_code))
+        _write_state(data_dir, replace(current, status=status, phase=None, finished_at=_now(), error_code=error_code, missing_bytes=missing_bytes))
     finally:
         # Released only now: a reader that finds the lock free must find the check's end already written.
         lock.release()
+    if need is not None:
+        space_needed.record(data_dir, "restore_check", need[0], need[1], job_id=check.stage_id)
 
 
 def read_check(stage_id: str, *, data_dir: Path | None = None) -> RestoreCheck:
@@ -615,7 +634,8 @@ def _plain_folders(data_dir: Path, folder: Path) -> bool:
 
 
 def _remove_upload(data_dir: Path, upload_id: str) -> None:
-    if _plain_folders(data_dir, uploads_dir(data_dir)):
+    """Remove an uploaded archive from the work folder (CLD-3b); nothing through a link."""
+    if is_plain_dir(uploads_dir(data_dir)):
         upload_path(data_dir, upload_id).unlink(missing_ok=True)
 
 

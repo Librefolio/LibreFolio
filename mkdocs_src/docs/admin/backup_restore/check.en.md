@@ -30,7 +30,7 @@ Host installation: `pipenv run ./dev.py backup …` with the path of the archive
 | --- | --- | --- |
 | It answers | Whether the archive is whole: size and SHA-256 of every entry, compared with the manifest | Whether this installation can restore it: archive unpacked into a copy, brought up to date and checked |
 | It shows | Who made the archive and when, revision of the database, rows and tables, files, whether the instance key is included | The same, plus: the migrations a restore would apply, the ledger totals of the copy compared with those of the archive, the provider keys re-encrypted with this installation's key or to enter again, the administrators you would sign in with |
-| It needs | Any LibreFolio, server running or stopped; no data directory, except for a secure backup, which it decrypts there | The installation that would receive the archive (the server may keep running) and free space in its data directory: archive unpacked + twice its database + 64 MB |
+| It needs | Any LibreFolio, server running or stopped; no data directory, except for a secure backup, which it decrypts in its [work folder](../filesystem.md#work-folder) | The installation that would receive the archive (the server may keep running) and free space in its [work folder](../filesystem.md#work-folder): archive unpacked + twice its database + 64 MB |
 | It ends with | `✅ Every entry matches the manifest` | `✅ The archive can be restored. Dry run: the instance was left as it is, and the copy removed.` |
 
 - 🗝️ `--dry-run` says what becomes of the saved keys of the data providers: `Saved provider keys: 2 re-encrypted with this instance's key` when the backup carries the key that encrypted them, `⚠️ 1 saved provider key cannot be read with this instance's key: enter it again after the restore` for those it cannot read ([The Instance Key](instance_key.md#instance-key)).
@@ -46,7 +46,7 @@ Both commands ask the password of an `.lfbk` first, at the terminal or with `--p
 docker compose exec librefolio python dev.py backup inspect /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.lfbk
 ```
 
-- 📂 They decrypt it into a private folder of the data directory, which only the server's user can open, and remove the decrypted archive at the end: room is needed for that too, about the size of the `.lfbk`.
+- 📂 They decrypt it into a private folder of the [work folder](../filesystem.md#work-folder), outside the data directory, which only the server's user can open, and remove the decrypted archive at the end: room is needed there too, about the size of the `.lfbk`.
 - ✅ The report adds `Secure backup: decrypted with its password`. Wrong password: `❌ The password does not open this backup (wrong_password)`.
 
 ??? info "⚡ After an abrupt interruption"
