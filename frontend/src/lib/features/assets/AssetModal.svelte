@@ -57,6 +57,7 @@
     import {mergeAssets, invalidateAfterMutation, loadAssetCatalogue} from '$lib/stores/reference/assetStore';
     import {entityDetailLinkHtml} from '$lib/utils/core/entityLink';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {createProviderProbeState, providerConfigurationKey, type ProviderConfiguration, type ProviderRequestTicket} from './providerProbeState.svelte';
     import {identifierQuestion, type IdentifierQuestion} from './providerComparisonQueue';
 
@@ -1237,7 +1238,7 @@
         // proceeds to PATCH + assign/remove + sync.
         if (aid !== null) {
             saveEdit(aid).catch((err) => {
-                console.error('saveEdit after the provider-impact confirmation failed:', err);
+                logLocalError('saveEdit after the provider-impact confirmation failed:', err);
                 toasts.error($t('common.errorOccurred'));
                 pendingSaveAssetId = null;
             });
