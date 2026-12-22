@@ -34,11 +34,15 @@ Pour les personnes qui installent et exploitent LibreFolio. Presque tout se fait
 
 ## 🔔 Notifications de mise à jour {: #update-notifications }
 
-Lorsqu'un administrateur se connecte, LibreFolio vérifie sur GitHub s'il existe une version **stable** plus récente. Si c'est le cas, la fenêtre **Nouvelle version disponible** affiche côte à côte votre version et la dernière version, avec les liens **Comment mettre à jour** ([guide de mise à jour](../user/installation.md#updating)) et **Notes de version sur GitHub**.
+Lorsqu'un administrateur ouvre LibreFolio, le serveur demande à GitHub la dernière version **stable** et garde la réponse pendant une heure. La requête ne transmet rien sur votre instance ni sur ses utilisateurs.
+
+S'il en existe une plus récente, la fenêtre **Nouvelle version disponible** affiche côte à côte votre version et la dernière version, avec les liens **Comment mettre à jour** ([guide de mise à jour](../user/installation.md#updating)) et **Notes de version sur GitHub**.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="auth" data-name="update-available-modal" alt="Fenêtre de mise à jour disponible avec la version actuelle et la dernière version">
 </div>
+
+Pour arrêter la vérification automatique, désactivez [Vérifier s'il existe une nouvelle version](settings/what_each_setting.md#setting-check-for-a-new-version).
 
 | Bouton | Effet |
 | --- | --- |
