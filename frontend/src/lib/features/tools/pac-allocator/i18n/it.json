@@ -119,7 +119,7 @@
           "searching": "Validazione e ricerca del piano operativo…",
           "snapshot": "Snapshot rev. {revision} · {assets, plural, one {# Asset} other {# Asset}} · {brokers, plural, one {# Broker operativo} other {# Broker operativi}} · {routes, plural, one {# route BUY} other {# route BUY}} · {pairs, plural, one {# coppia FX} other {# coppie FX}}",
           "stop": "Interrompi attesa",
-          "stopHint": "Interrompere ferma solo l’attesa: il server può comunque terminare, e quella risposta viene scartata.",
+          "stopHint": "Interrompere ferma il calcolo; la configurazione resta com’è.",
           "title": "Calcolo in corso",
           "refreshing": "Rilettura da LibreFolio dei dati copiati…",
           "elapsed": "In attesa da {elapsed} s su un massimo di {limit} s",
@@ -930,7 +930,7 @@
           "tax": "Fisco"
         },
         "stopped": {
-          "body": "Hai interrotto l’attesa. Se il server termina, la sua risposta viene scartata. La configurazione è intatta.",
+          "body": "Hai interrotto il calcolo. La configurazione è intatta.",
           "previous": "Hai interrotto l’attesa: il piano qui sotto è quello precedente.",
           "title": "Calcolo interrotto"
         },
