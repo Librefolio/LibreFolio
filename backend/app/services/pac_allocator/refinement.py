@@ -11,51 +11,63 @@ and bound stay the plan's), and it never returns a plan worse than the one found
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from fractions import Fraction
 
-from backend.app.logging_config import get_logger
 from backend.app.services.pac_allocator.compiler import compile_policy_program
 from backend.app.services.pac_allocator.evaluation.errors import ExactReplayRejectedError
 from backend.app.services.pac_allocator.evaluation.evaluator import evaluate_exact_candidate, rounding_top_ups
 from backend.app.services.pac_allocator.evaluation.solver_view import solver_view_objectives
 from backend.app.services.pac_allocator.models import CandidateActionVector, Checkpoint, ExactPlannerScenario, ExactPolicyView
 from backend.app.services.pac_allocator.numeric import ExactRatio
-from backend.app.services.pac_allocator.solver import SolverStageError, solve_policy_program
+from backend.app.services.pac_allocator.solver import solve_policy_program
 
-__all__ = ["REFINEMENT_SECONDS", "refine_plan"]
+__all__ = ["REFINEMENT_MINIMUM_SECONDS", "REFINEMENT_SECONDS", "refine_plan"]
 
-logger = get_logger(__name__)
-
-#: The pass's own cap, outside the search's limit (``planner._refinement_seconds`` shortens it). Measured on 22/12/2026 on the four plans that asked for it (two Brokers,
-#: two currencies, two contributions): 0.2 to 0.4 s.
+#: The solver's own cap in the pass, outside the search's limit. Measured on 22/12/2026 on the four plans that asked for it (two
+#: Brokers, two currencies, two contributions): 0.2 to 0.4 s.
 REFINEMENT_SECONDS = 2.0
+#: Under this the pass is not worth its model: building it took 0.1 to 0.15 s on 8 Assets at 3 Brokers (22/12/2026).
+REFINEMENT_MINIMUM_SECONDS = 0.2
 
 _ORDER_FAMILIES = frozenset({"buy_quantum", "sell_quantum"})
 #: What a plan is worth, before every tie-break.
 _SCORE_CODES = frozenset({"plan_score", "target_distance", "wealth_loss"})
 
 
-def refine_plan(scenario: ExactPlannerScenario, view: ExactPolicyView, found: CandidateActionVector, *, seed: int | None = None, time_budget_seconds: float = REFINEMENT_SECONDS, checkpoint: Checkpoint | None = None) -> CandidateActionVector | None:
+def refine_plan(scenario: ExactPlannerScenario, view: ExactPolicyView, found: CandidateActionVector, *, seed: int | None = None, time_budget_seconds: float = REFINEMENT_SECONDS, deadline: float | None = None, checkpoint: Checkpoint | None = None) -> CandidateActionVector | None:
     """The plan with ``found``'s orders that the tie-breaks prefer, or ``None`` to keep ``found``.
 
-    The model is a new one, of the prudent kind: a paused search goes on with its own. ``None`` too when the cap leaves no
-    better plan, when the replay refuses it, or when SCIP fails: ``found`` is already a plan to publish.
+    The model is a new one, of the prudent kind: a paused search goes on with its own. ``None`` too when the time leaves no
+    better plan or when the replay refuses it: ``found`` is already a plan to publish. A failure is the caller's to catch.
+
+    ``time_budget_seconds`` caps the solver alone; ``deadline``, on ``time.monotonic``'s clock, ends the whole pass. On a very
+    large request the model and the replays take longer than the solver, so the clock is read again after each, and the solver
+    gets what they leave, less two more replays: its own on its last plan, and the comparison's.
     """
+
+    def solver_seconds(reserved: float) -> float:
+        return time_budget_seconds if deadline is None else min(time_budget_seconds, deadline - reserved - time.monotonic())
+
+    started = time.monotonic()
+    if solver_seconds(0.0) < REFINEMENT_MINIMUM_SECONDS:
+        return None
+    before = _values(scenario, view, found)
+    replays = 2 * (time.monotonic() - started)
+    if before is None or solver_seconds(replays) < REFINEMENT_MINIMUM_SECONDS:
+        return None
     quanta = {decision.decision_id: decision.quanta for decision in found.decisions}
     program = compile_policy_program(scenario, view)
     for access in view.decisions:
         if access.family in _ORDER_FAMILIES:
             program.model.fixVar(program.variables.quanta[access.decision_id], quanta[access.decision_id])
-    try:
-        refined = solve_policy_program(program, time_budget_seconds=time_budget_seconds, seed=seed, checkpoint=checkpoint).candidate
-    except SolverStageError as error:
-        logger.warning("The finishing pass of a plan failed, the plan found is kept", exc_info=error)
+    seconds = solver_seconds(replays)
+    if seconds < REFINEMENT_MINIMUM_SECONDS:
         return None
-    if refined is None:
-        return None
-    before, after = _values(scenario, view, found), _values(scenario, view, refined)
-    if before is None or after is None:
+    refined = solve_policy_program(program, time_budget_seconds=seconds, seed=seed, checkpoint=checkpoint).candidate
+    after = None if refined is None else _values(scenario, view, refined)
+    if after is None:
         return None
     return refined if after.published <= before.published and after.stages < before.stages else None
 

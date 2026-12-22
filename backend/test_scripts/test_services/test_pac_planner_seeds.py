@@ -211,6 +211,47 @@ def test_a_task_that_works_on_after_its_limit_asks_for_a_longer_settle(monkeypat
     assert [run.failure for run in runs] == [None, answered]
 
 
+def _works_on(finish):
+    """A task whose second seed answers 20 and works on."""
+    return lambda seed, progress, budget=None: seed_runs.AnsweredRun(seed * 10, finish) if seed == 2 else seed * 10
+
+
+@pytest.mark.parametrize("mode", ["in_process", "processes"])
+def test_a_run_that_works_on_its_answer_has_the_last_word(mode: str) -> None:
+    runs = seed_runs.run_seeds(_works_on(lambda: 21), seeds=(1, 2, 3), time_budget_seconds=5, mode=mode)
+    assert [(run.seed, run.result, run.failure) for run in runs] == [(1, 10, None), (2, 21, None), (3, 30, None)]
+
+
+@pytest.mark.parametrize("how", ["raises", "dies", "never ends"])
+def test_a_run_lost_while_it_works_on_its_answer_has_answered(monkeypatch, how: str) -> None:
+    monkeypatch.setattr(seed_runs, "_GRACE_SECONDS", 0.5)
+
+    def lost():
+        if how == "raises":
+            raise RuntimeError("a run that fails")
+        if how == "dies":
+            os._exit(1)
+        time.sleep(60)
+
+    runs = seed_runs.run_seeds(_works_on(lost), seeds=(1, 2, 3), time_budget_seconds=1)
+    assert [(run.seed, run.result, run.failure, run.paused) for run in runs] == [(1, 10, None, False), (2, 20, None, False), (3, 30, None, False)]
+    assert [process.name for process in multiprocessing.active_children() if process.name.startswith("planner-seed-")] == []
+
+
+def test_an_answer_sent_in_time_and_not_read_yet_is_read_before_the_run_is_stopped(monkeypatch) -> None:
+    """The caller may be busy when the deadline passes: what the run sent before it still counts."""
+    monkeypatch.setattr(seed_runs, "_GRACE_SECONDS", 0.2)
+    late = iter([1.5])
+
+    def talkative(seed: int, progress, budget=None):
+        for stage in range(1, 4):  # messages in front of the answer
+            progress("search", step=stage, total=3)
+        return seed_runs.AnsweredRun(seed, lambda: time.sleep(60))
+
+    runs = seed_runs.run_seeds(talkative, seeds=(1,), time_budget_seconds=0.5, checkpoint=lambda: time.sleep(next(late, 0)))
+    assert [(run.result, run.failure) for run in runs] == [(1, None)]
+
+
 def test_when_the_first_run_fails_the_others_keep_the_whole_grace(monkeypatch) -> None:
     """With no first answer, the others are what the request has: they are waited for up to the limit and the grace."""
     monkeypatch.setattr(seed_runs, "_GRACE_SECONDS", 30.0)
@@ -1147,6 +1188,24 @@ def test_a_run_with_no_time_left_starts_in_the_next_round(monkeypatch) -> None:
         second = rounds.run_round(time_budget_seconds=5, window_seconds=30)
         assert second[0] == first[0]
         assert [(run.failure, run.result.round) for run in second[1:]] == [(None, 1), (None, 1)]
+        assert not rounds.open
+
+
+@pytest.mark.parametrize(("answers", "stands"), [(True, "2 found"), (False, "1 finished")], ids=["after-its-answer", "before-any-answer"])
+def test_a_later_round_that_is_lost_leaves_the_last_thing_said(monkeypatch, answers: bool, stands: str) -> None:
+    """A round lost while it works on its answer keeps that one; a round with no answer keeps the last word of the round
+    before, never what that round had improved on."""
+    monkeypatch.setattr(seed_runs, "_GRACE_SECONDS", 0.5)
+
+    def second():
+        return seed_runs.AnsweredRun("2 found", lambda: time.sleep(60)) if answers else time.sleep(60)
+
+    def first():
+        return seed_runs.PausedRun("1 finished", lambda progress, budget: second())
+
+    with seed_runs.SeedRounds(lambda seed, progress, budget: seed_runs.AnsweredRun("1 found", first), seeds=(1,)) as rounds:
+        said = [rounds.run_round(time_budget_seconds=1)[0] for _round in range(2)]
+        assert [(run.result, run.failure, run.paused) for run in said] == [("1 finished", None, True), (stands, None, False)]
         assert not rounds.open
 
 
