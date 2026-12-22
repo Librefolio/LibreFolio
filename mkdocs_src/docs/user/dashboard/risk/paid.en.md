@@ -24,7 +24,12 @@ Risk is worth taking only if it pays. This block sets the return of your portfol
 - **The risk-free rate** beside **Compared with** draws the start of the dashed line and enters Sharpe and Sortino → [The Risk-Free Rate](index.md#risk-free-rate)
 - **Above the dashed line**, a dot was better paid for its risk than the benchmark — or, with no benchmark, than your portfolio.
 - **Click** a column title to sort the table, or a row to find its dot in the chart. Hover a title (on a phone, press and hold it) for what it measures.
-- **The Portfolio row** (*Portfolio, today's holdings*) replays today's holdings, at today's weights, over the period — the title says *on the current composition* — so it is not the history of your trades. Returns come from prices only, without dividends or coupons for now.
+- **The Portfolio row** follows the portfolio as you really held it, day by day, with your purchases and sales: its figures are *on the real history*. Dividends and interest count in it.
+- **A holding's row** reads that asset's own price over the period: dividends and coupons are not counted yet.
+
+??? info "Beta and correlation of the portfolio near zero"
+
+    A portfolio with a lot of cash moves little with the market. So does one with many movements that are not market moves: transfers between brokers you own in different shares, adjustments, purchases far from the market price. Its beta and correlation then stay near zero, and that is the right figure.
 
 ---
 

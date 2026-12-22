@@ -143,6 +143,7 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_risk_replay_range_bounds.py",
     "backend/test_scripts/test_services/test_risk_rate_shock.py",
     "backend/test_scripts/test_services/test_risk_derived_figures.py",
+    "backend/test_scripts/test_services/test_risk_return_historical.py",
 )
 
 PAC_PLANNER_CORE_TEST_PATHS = (
