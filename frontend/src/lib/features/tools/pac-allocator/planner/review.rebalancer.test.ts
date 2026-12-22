@@ -18,7 +18,7 @@ vi.mock('$lib/api', () => ({
     axiosInstance: {get: vi.fn(), post: vi.fn()},
 }));
 
-import {cleanup, fireEvent, render, screen, setupI18n} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import ProfileHarness from '../__tests__/ProfileHarness.svelte';
@@ -26,6 +26,8 @@ import {applyOwnedPositions, newCopyRecord, ownedAssets} from './copies';
 import {PlannerDraft, type DraftAsset} from './draft.svelte';
 import {defaultPolicy} from './policies';
 import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE, type PlannerProfile} from './profile';
+import {listLocalProblem} from './labels';
+import {localProblems} from './request';
 import {sectionCounts, snapshotFacts} from './review';
 import SummaryPanel from './shell/SummaryPanel.svelte';
 import type {PlannerSource} from './source';
@@ -316,5 +318,25 @@ describe('the Review of a plan that sells (F3b of project 67)', () => {
         render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: SummaryPanel, childProps: {draft: sellingScenario(), step: 'tax', apiVersion: '2.1.0', uiVersion: '1.0.0'}}});
         flushSync();
         expect(screen.getAllByTestId('rebalancer-planner-summary-row').map((row) => row.getAttribute('data-row'))).toEqual(['preset', 'brokers', 'sale-routes']);
+    });
+});
+
+describe('the Review with no money to invest (PN §9.8)', () => {
+    it('with «Invest only» it stops «Calculate», with one «Go to» per remedy', async () => {
+        const draft = scenario(REBALANCER_PLANNER_PROFILE);
+        draft.data.cash = [];
+        draft.data.contributions = [];
+        const ongoto = vi.fn();
+        render(ProfileHarness, {
+            props: {profile: REBALANCER_PLANNER_PROFILE, child: ReviewStep, childProps: {draft, problems: localProblems(draft).map(listLocalProblem), busy: false, hasResult: false, ongoto, oncalculate: vi.fn(), onshowresult: vi.fn()}},
+        });
+        flushSync();
+        const item = screen.getAllByTestId('rebalancer-planner-review-problem-item').find((row) => row.getAttribute('data-step') === 'strategy') as HTMLElement;
+        const gotos = within(item).getAllByTestId('rebalancer-planner-review-problem-goto');
+
+        expect(gotos.map((button) => button.getAttribute('data-goto'))).toEqual(['liquidity', 'strategy']);
+        for (const button of gotos) await fireEvent.click(button);
+        expect(ongoto.mock.calls).toEqual([['liquidity'], ['strategy']]);
+        expect(screen.getByTestId('rebalancer-planner-calculate')).toBeDisabled();
     });
 });
