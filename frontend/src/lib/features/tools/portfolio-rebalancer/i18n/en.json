@@ -26,10 +26,12 @@
           "custodyHelp": "The units the Broker holds on the account, and your share of the account when it is shared.",
           "share": "your share {share}",
           "costBasis": "Average cost",
-          "costBasisHelp": "What each unit cost you on average, in the valuation currency. «Auto» is LibreFolio's figure, «Manual» is yours. “Invest and sell” uses it to estimate the tax on a sale.",
+          "costBasisHelp": "What each unit cost you on average, in the valuation currency. «Auto» is LibreFolio's figure, «Manual» is yours. It gives the unrealized gain; “Invest and sell” also uses it to estimate the tax on a sale.",
           "costBasisLabel": "Average cost of {asset} at {broker}",
           "costBasisMissing": "LibreFolio has no average cost at {broker}: write it, or the plan cannot estimate the tax on a sale.",
-          "valueHelp": "Quantity × price, in the currency of the price."
+          "valueHelp": "Quantity × price, in the currency of the price.",
+          "gain": "Unrealized gain",
+          "gainHelp": "What selling today would gain, before fees and taxes: value less average cost, in the valuation currency."
         },
         "brokers": {
           "cashOnly": "cash only",
@@ -90,7 +92,6 @@
           "investOnlyHelp": "It uses the cash to buy what is below target. It sells nothing.",
           "investAndSell": "Invest and sell",
           "investAndSellHelp": "It can also sell, to get closer to the target. It estimates fees and taxes: it needs the Tax step.",
-          "comingSoon": "coming soon",
           "fidelityTitle": "Target fidelity",
           "fidelityLead": "How much putting back what is off target is worth to you.",
           "fidelityHelp": "The plan spends on fees, to put back money that is off target, at most what the table below accepts for that amount. The higher the fidelity, the more it accepts to spend.",

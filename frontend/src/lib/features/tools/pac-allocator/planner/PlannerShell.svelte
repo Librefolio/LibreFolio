@@ -477,7 +477,7 @@
                 {:else if step === 'brokers'}
                     <BrokersStep {draft} {accountGeneration} />
                 {:else if step === 'assets'}
-                    <AssetsStep {draft} {accountGeneration} />
+                    <AssetsStep {draft} {accountGeneration} {preview} />
                 {:else if step === 'routing'}
                     <RoutingStep {draft} />
                 {:else if step === 'targets'}

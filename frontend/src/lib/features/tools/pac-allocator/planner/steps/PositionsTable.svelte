@@ -5,8 +5,9 @@
   the user's role (R1-D of project 67). Quantities are personal: masked in privacy mode
   (`formatPlannerQuantity`), the quantity field included (it shows the masked quantity until privacy is off). The average cost
   of one unit (`PositionCostBasisCell`, F3b of project 67) is the user's to correct, and masked as the quantity is; the
-  value (`PositionValueCell`, D3) is the quantity × the Asset's price, masked too, on a screen wide enough. Where
-  the plan would sell and there is no cost in the valuation currency, a line under the table says so.
+  value (`PositionValueCell`, D3) is the quantity × the Asset's price, and the unrealized gain (`PositionGainCell`,
+  PN-PL) is the server's, from the draft's preview: both masked too, on a screen wide enough. Where the plan would sell and
+  there is no cost in the valuation currency, a line under the table says so.
 -->
 <script lang="ts">
     import {MediaQuery} from 'svelte/reactivity';
@@ -19,8 +20,10 @@
     import {formatPlannerPercentUnits, formatPlannerQuantity} from '../format';
     import PositionBrokerCell from '../shared/PositionBrokerCell.svelte';
     import PositionCostBasisCell from '../shared/PositionCostBasisCell.svelte';
+    import PositionGainCell from '../shared/PositionGainCell.svelte';
     import PositionQuantityCell from '../shared/PositionQuantityCell.svelte';
     import PositionValueCell from '../shared/PositionValueCell.svelte';
+    import type {PlannerPreview} from '../preview.svelte';
     import {getPlannerProfile, storageKey, testId} from '../profile';
 
     /** Read once, while the component is created: the Tool's profile. */
@@ -31,9 +34,11 @@
         draft: PlannerDraft;
         assetKey: string;
         assetLabel: string;
+        /** The draft's preview, for the gains; none in a mount without the shell. */
+        preview?: PlannerPreview | null;
     }
 
-    let {draft, assetKey, assetLabel}: Props = $props();
+    let {draft, assetKey, assetLabel, preview = null}: Props = $props();
 
     const phone = new MediaQuery('max-width: 768px');
     const positions = $derived(draft.positionsOf(assetKey));
@@ -95,6 +100,18 @@
             minWidth: 120,
             hiddenByDefault: phone.current,
             cell: (position) => ({type: 'custom', component: PositionValueCell, props: {draft, positionKey: position.key}}),
+        },
+        {
+            id: 'gain',
+            header: () => $t(`${KEY}.gain`),
+            headerTooltip: () => $t(`${KEY}.gainHelp`),
+            type: 'custom',
+            sortable: false,
+            filterable: false,
+            align: 'right',
+            minWidth: 130,
+            hiddenByDefault: phone.current,
+            cell: (position) => ({type: 'custom', component: PositionGainCell, props: {preview, positionKey: position.key}}),
         },
         {
             id: 'custody',
