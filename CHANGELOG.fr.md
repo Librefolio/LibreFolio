@@ -57,6 +57,9 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Le guide a une page Confidentialité : ni statistiques d'usage ni cookies, et la liste de ce que le guide conserve dans votre navigateur.
 - Pour les hébergeurs : le panneau d'hébergement indique désormais l'espace occupé par les sauvegardes, l'espace compté dans la limite de stockage, la date du dernier changement des données et si le lien de récupération du propriétaire a été envoyé par e-mail.
 - Sauvegardes : une sauvegarde scellée indique combien de personnes peuvent l'ouvrir («Scellée · ouvrable par 2 personnes»).
+- **Un disque presque plein refuse ce qui le remplirait** : avec ou sans limite d'espace, un envoi de fichier, un relevé de courtier, une sauvegarde lancée à la main ou une restauration sont refusés s'ils laissaient moins de 64 Mo libres sur le disque ; le message indique combien libérer.
+- **Une vérification sans place dit combien libérer.** Quand le dossier de travail manque de place pour vérifier une archive, la carte de restauration indique combien d'espace y libérer avant de la vérifier à nouveau.
+- **Les panneaux d'hébergement voient quel disque manque de place.** `GET /api/v1/panel/status` donne `space_needed` : ce que le volume des données et le dossier de travail doivent encore gagner pour les tâches arrêtées faute de place, ou `null`.
 
 ### 🔄 Modifié
 
@@ -144,6 +147,9 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Le guide ne charge plus Google Fonts, et le bouton café est servi par le guide lui-même.
 - Mise à jour des bibliothèques du front-end (Axios, DOMPurify, KaTeX, Svelte et d'autres) pour corriger la plupart des alertes de sécurité connues.
+- Les sauvegardes et les vérifications de restauration travaillent désormais dans un dossier hors du dossier des données (`LIBREFOLIO_WORK_DIR`, par défaut dans le dossier temporaire du système), et les polices des PDF sont mises en cache hors de celui-ci (`LIBREFOLIO_CACHE_DIR`). Le disque des données ne contient que vos données et les sauvegardes que vous gardez.
+- **Une restauration ne demande plus une seconde copie de vos données sur le disque.** Le démarrage qui l'applique fait d'abord une sauvegarde de sécurité des données actuelles, puis met en place les dossiers restaurés. S'il est interrompu, le démarrage suivant remet vos données depuis cette sauvegarde de sécurité, supprimée une fois la restauration terminée. La confirmation indique la place qu'elle prend ; sans place, la restauration attend et le dit.
+- **L'image Docker relance LibreFolio sur place après une restauration**, sans arrêter le conteneur, y compris avec plusieurs workers.
 
 ### 🐛 Corrections
 
