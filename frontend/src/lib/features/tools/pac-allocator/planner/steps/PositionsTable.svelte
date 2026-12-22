@@ -3,7 +3,8 @@
   under the Asset's card. The quantity is the user's to change (`PositionQuantityCell`); the units in custody and the
   user's share of a shared account are facts of the copy; the share is the Broker page's badge beside the Broker's name, with
   the user's role (R1-D of project 67). Quantities are personal: masked in privacy mode
-  (`formatPlannerQuantity`), the quantity field included (it shows the masked quantity until privacy is off). The average purchase price and the columns that need prices come with F3b and F4a.
+  (`formatPlannerQuantity`), the quantity field included (it shows the masked quantity until privacy is off). The average cost
+  of one unit (`PositionCostBasisCell`, F3b of project 67) is the user's to correct, and masked as the quantity is.
 -->
 <script lang="ts">
     import {MediaQuery} from 'svelte/reactivity';
@@ -15,6 +16,7 @@
     import type {DraftPosition, PlannerDraft} from '../draft.svelte';
     import {formatPlannerPercentUnits, formatPlannerQuantity} from '../format';
     import PositionBrokerCell from '../shared/PositionBrokerCell.svelte';
+    import PositionCostBasisCell from '../shared/PositionCostBasisCell.svelte';
     import PositionQuantityCell from '../shared/PositionQuantityCell.svelte';
     import {getPlannerProfile, storageKey, testId} from '../profile';
 
@@ -64,6 +66,18 @@
             width: 220,
             minWidth: phone.current ? 150 : 200,
             cell: (position) => ({type: 'custom', component: PositionQuantityCell, props: {draft, positionKey: position.key, assetLabel}}),
+        },
+        {
+            id: 'costBasis',
+            header: () => $t(`${KEY}.costBasis`),
+            headerTooltip: () => $t(`${KEY}.costBasisHelp`),
+            type: 'custom',
+            sortable: false,
+            filterable: false,
+            align: 'right',
+            width: 330,
+            minWidth: 320,
+            cell: (position) => ({type: 'custom', component: PositionCostBasisCell, props: {draft, positionKey: position.key, assetLabel}}),
         },
         {
             id: 'custody',
