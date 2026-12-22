@@ -13,12 +13,6 @@
  * (`anchoredPanel.ts`), on a `class="fixed z-50 ..."` panel (not `absolute`).
  */
 import type {PlacementOptions, Size} from './anchoredPlacement';
-import {placeAgainst} from './anchoredPanel';
-
-export interface DropdownPosition {
-    left: number;
-    top: number;
-}
 
 /** Minimum gap kept between the dropdown panel and the viewport edges. */
 export const DROPDOWN_VIEWPORT_MARGIN = 8;
@@ -33,17 +27,4 @@ export const UNMEASURED_PANEL: Size = {width: 224, height: 0};
 
 export function clamp(value: number, min: number, max: number): number {
     return Math.min(Math.max(value, min), max);
-}
-
-/**
- * The fixed dropdown's `{left, top}` under (or over) `triggerEl`. Kept as a wrapper of the engine for the Asset list's
- * type filter (`routes/(app)/assets/+page.svelte`) until that page moves to `CheckMenu` (FS-D4).
- *
- * @param horizontalAlign 'start' aligns the panel's left edge with the trigger's left edge;
- *   'end' aligns the panel's right edge with the trigger's right edge.
- */
-export function getFixedDropdownPosition(triggerEl: HTMLElement | null, panelEl: HTMLElement | null, horizontalAlign: 'start' | 'end'): DropdownPosition {
-    if (!triggerEl) return {left: DROPDOWN_VIEWPORT_MARGIN, top: DROPDOWN_VIEWPORT_MARGIN};
-    const {left, top} = placeAgainst(triggerEl, panelEl, {...FIXED_DROPDOWN, align: horizontalAlign}, UNMEASURED_PANEL);
-    return {left, top};
 }

@@ -1,9 +1,6 @@
 /**
  * txTradeAmount — the logic of «Total amount / Unit price» in the transaction form (#47), no DOM, no network.
  *
- *   - `driverAfterEdit(current, edit)`: the driver is the value written LAST. Typing an amount gives it to `amount`, typing in
- *     the unit-price field gives it to `unit_price`; a new quantity or asset is not a write of either, so it keeps
- *     whoever drives and the other value is recalculated from it.
  *   - `amountFromUnitPrice` / `unitPriceFromAmount`: exact decimal arithmetic on BigInt, `amount = quantity /
  *     quote_base_quantity × price`, exact when the result has at most 15 significant digits, else rounded half-even at
  *     its 15th significant digit.
@@ -31,7 +28,7 @@
  * The inputs arrive canonical (dot decimal, the comma already normalised by the field).
  */
 import {describe, expect, it} from 'vitest';
-import {amountFromUnitPrice, calculateTradeValue, driverAfterEdit, perUnitFromTotal, rowUnitPrice, totalFromPerUnit, tradeTotalWithCharges, unitPriceFromAmount, type CashLine, type TradeAmountDriver, type TradeAmountEdit, type TradeAmountInput} from './txTradeAmount';
+import {amountFromUnitPrice, calculateTradeValue, perUnitFromTotal, rowUnitPrice, totalFromPerUnit, tradeTotalWithCharges, unitPriceFromAmount, type CashLine, type TradeAmountDriver, type TradeAmountInput} from './txTradeAmount';
 
 const DRIVERS: TradeAmountDriver[] = ['amount', 'unit_price'];
 
@@ -169,45 +166,6 @@ const PRICE_PARITY: Array<[number, string, string, string]> = [
     [1, '2', '2.00000000000003', '1.00000000000002'],
     [7, '7', '1', '1'],
 ];
-
-describe('driverAfterEdit — the driver is the value written last', () => {
-    // Every current × edit combination, written out: the table is the contract.
-    const TABLE: Array<[TradeAmountDriver, TradeAmountEdit, TradeAmountDriver]> = [
-        ['amount', 'amount', 'amount'],
-        ['amount', 'unit_price', 'unit_price'],
-        ['amount', 'quantity', 'amount'],
-        ['amount', 'asset', 'amount'],
-        ['unit_price', 'amount', 'amount'],
-        ['unit_price', 'unit_price', 'unit_price'],
-        ['unit_price', 'quantity', 'unit_price'],
-        ['unit_price', 'asset', 'unit_price'],
-    ];
-
-    it.each(TABLE)('current %s, the user edits the %s → the driver is %s', (current, edit, expected) => {
-        expect(driverAfterEdit(current, edit)).toBe(expected);
-    });
-
-    it('the table above covers every combination of the two drivers and the four edits', () => {
-        const edits: TradeAmountEdit[] = ['amount', 'unit_price', 'quantity', 'asset'];
-        const covered = new Set(TABLE.map(([current, edit]) => `${current}/${edit}`));
-        for (const current of DRIVERS) for (const edit of edits) expect(covered, `${current}/${edit} is in the table`).toContain(`${current}/${edit}`);
-        expect(covered.size).toBe(DRIVERS.length * edits.length);
-    });
-
-    it('typing an amount always hands the driver to amount; typing a unit price always hands it to unit_price', () => {
-        for (const current of DRIVERS) {
-            expect(driverAfterEdit(current, 'amount'), `from ${current}`).toBe('amount');
-            expect(driverAfterEdit(current, 'unit_price'), `from ${current}`).toBe('unit_price');
-        }
-    });
-
-    it('a quantity or asset edit never changes the driver', () => {
-        for (const current of DRIVERS) {
-            expect(driverAfterEdit(current, 'quantity'), `quantity from ${current}`).toBe(current);
-            expect(driverAfterEdit(current, 'asset'), `asset from ${current}`).toBe(current);
-        }
-    });
-});
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The arithmetic

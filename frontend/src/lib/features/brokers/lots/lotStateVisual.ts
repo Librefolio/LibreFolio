@@ -41,8 +41,3 @@ export function lotStateSymbol(state: LotDisplayState): 'circle' | 'diamond' | '
             return 'rect';
     }
 }
-
-/** The two filter buckets a lot falls into for the Gantt "Aperti | Chiusi" toggle. */
-export function lotIsOpenBucket(state: LotDisplayState): boolean {
-    return state !== 'CLOSED';
-}
