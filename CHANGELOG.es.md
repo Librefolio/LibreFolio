@@ -50,6 +50,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El panel de compartir del bróker muestra el correo de cada persona con acceso, con un enlace para escribirle y un botón para copiarlo.
 - Ajustes: el estado de la tarea de precios indica cuántas ejecuciones seguidas han fallado, y en el registro del planificador cada elemento en pausa indica cuándo se reintentará («Reintento a las …»).
 - Las páginas de invitación, de restablecimiento de la contraseña y de primera configuración indican cuándo caduca su enlace.
+- **Descargar mis datos**, en el perfil: un ZIP con las transacciones de cada bróker, los reportes, los precios, los tipos de cambio y los archivos subidos, todos reimportables.
+- **Desactiva la búsqueda de versiones nuevas** con **Comprobar si hay una nueva versión** en Configuración › Administración › Configuración Global. Un administrador puede seguir comprobándolo a mano desde el Registro de cambios.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
@@ -83,6 +85,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Asistente de importación: las tablas de revisión y de duplicados muestran cantidades e importes en forma compacta (se copia el valor entero); la ventana de comparación y los detalles de la corrección de huecos muestran cada cifra.
 - **Vista previa de la importación**: el tipo implícito de un cambio de divisa tiene el mismo tooltip que en el formulario de la transacción y el editor masivo: el tipo de mercado del día, pedido al abrirse el tooltip, y el diferencial respecto a él.
 - Revolut: las criptomonedas muestran ahora su nombre en el paso **Resolver Activos** («BTC (Crypto)»), como en Bitvavo y Crypto.com; un activo nuevo creado desde la importación parte de ese nombre.
+- **Subir un informe grande es más rápido y ligero.** Para saber de qué bróker viene un informe, la aplicación lee solo el principio: un Excel largo ya no ocupa varias veces su tamaño en la memoria del servidor.
+- La importación CSV genérico quita el apóstrofo escrito delante de un texto que empieza por `=`, `+`, `-` o `@`.
 
 #### 🧾 Transacciones y gastos vinculados
 
@@ -132,6 +136,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - La aplicación se abre más rápido: su primera descarga es aproximadamente una sexta parte de la de antes. Los diccionarios de robustez de las contraseñas, las fórmulas, el registro de cambios y el grafo de divisas se cargan solo cuando hacen falta, y las páginas con gráficos descargan solo las partes de los gráficos que dibujan; la primera fórmula de una sesión puede mostrar un instante su texto fuente.
 - Los importes se escriben con los decimales de su divisa: ninguno para el yen japonés, tres para el dinar kuwaití, dos para el euro y el dólar. Las tablas también redondean a esos decimales. Solo cambia lo que se ve: las cifras guardadas y las copias conservan todos los dígitos.
 - En el planificador PAC, los países tienen los mismos colores que en el Panel: un país «Other» toma el color de los no clasificados.
+- Donde una flecha indica si un valor ha subido o bajado, la cifra ya no lo repite con + o −; los lectores de pantalla dicen «al alza» o «a la baja».
 
 #### 📈 Gráficos
 
@@ -145,6 +150,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El filtro Bróker de la página Archivos muestra cada bróker con el mismo color que el resto de la aplicación.
 - La tabla de precios pierde su columna de cierre ajustado: ninguna fuente la rellenaba y nada la leía. La base de datos se actualiza sola en el primer arranque.
 - **Las subidas van al disco por partes.** Un archivo grande de la página Archivos ya no ocupa todo su tamaño en la memoria del servidor, y la subida de un archivo o de un informe de bróker que falla a medias no deja nada.
+
+#### ⚙️ Ajustes, plugins y cuentas
+
+- **Ahora es tu servidor el que busca versiones nuevas**: la aplicación en el navegador ya no contacta con GitHub.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
@@ -184,6 +193,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Editor Bulk: un importe pagado largo o muy pequeño conserva todas sus cifras.
 - Pulsar Esc con la lista de activos abierta cierra solo la lista, ya no la ventana que la contiene (por ejemplo el formulario de transacción).
 - Pulsar Esc con la lista de eventos enlazados abierta cierra solo la lista, ya no el formulario de transacción ni el editor masivo que la contiene.
+- Cambiar de idioma con la ventana de la transacción abierta ya no borra lo que has escrito.
+- Ahora puedes vaciar la descripción o las etiquetas de una transacción guardada: siguen vacías después de guardar, en las dos filas de una transferencia o de un cambio de divisas. Antes volvían los valores antiguos.
 
 #### 🪙 Recompensas en especie (staking, airdrops)
 
@@ -213,6 +224,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El tooltip de la conversión FX muestra «—» en lugar de un diferencial del 0 % cuando no hay un tipo de mercado disponible.
 - **El tipo implícito de un cambio de divisa conserva todas sus cifras.** En el formulario de la transacción y el editor masivo se calcula de forma exacta a partir de los dos importes (un tipo de 0.0000412 ya no se lee 0.0000), y la vista previa de la importación muestra el tipo calculado por la propia importación, o el de los nuevos importes cuando cambias uno.
 - Página de un par de divisas: si abres un par recién añadido antes de que lleguen sus tipos, ahora las comparaciones aparecen al terminar la primera sincronización, sin «Recargar».
+- El archivo CSV de tipos de cambio que exporta la aplicación se vuelve a importar tal cual: las columnas «base» y «quote» indican el sentido.
 
 #### 🧮 Análisis de lotes
 
@@ -226,6 +238,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - Gráfico de riesgo y rentabilidad: la línea discontinua toma ahora su tipo de partida y su pendiente de la misma respuesta que el punto por el que pasa. Con un índice de referencia que no tienes, puede partir de un tipo distinto al de antes durante un momento después de cambiar el tipo sin riesgo.
 - Análisis de riesgos, «¿Cómo se movió cada uno?»: la ratio «Ganancias / pérdidas» y los «Días extremos» usan ahora los separadores decimales y de millares de tu idioma.
+
+#### 🎯 Reequilibrador de cartera y Asignador PAC
+
+- Reequilibrador de cartera: copiar tus posiciones ya no muestra un aviso fiscal sin explicación por cada una.
 
 #### 🤖 Exportación IA
 
@@ -255,6 +271,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### ⚙️ Ajustes, plugins y cuentas
 
 - La página de bienvenida y el recorrido introductorio ya no siguen un enlace de retorno manipulado hacia otro sitio.
+- Cuando el navegador se niega a guardar datos, el tema elegido ahora se aplica y se mantiene durante la visita, y tus ajustes ya no vuelven a los predeterminados.
+- Ajustes, «Acerca de»: el informe del sistema indica ahora el idioma que estás usando, aunque nunca hayas elegido uno; antes indicaba el inglés.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
@@ -271,6 +289,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Swissquote y Avanza (🧪 Beta)**: los intereses cargados guardados como intereses recibidos, y una venta que costó más de lo que aportó, se quedan como están; importar de nuevo el archivo añade las filas correctas a su lado. Borra primero esas transacciones y luego vuelve a importar.
 - **Freetrade**: en las nuevas importaciones, el Stamp Duty y la FX Fee de una compra o venta pasan a ser una TAX y una FEE vinculadas a la operación, y el importe de la operación ya no las incluye. Las transacciones importadas antes no cambian.
 - **Crédit Agricole 2.2.0**: para obtener el historial anterior a tu exportación de la cuenta, borra las transacciones de Crédit Agricole del bróker y vuelve a importar.
+
+#### ⚙️ Ajustes, plugins y cuentas
+
+- **LibreFolio ya no permite que otra página lo muestre en un marco**, como un panel de Home Assistant. Para seguir haciéndolo, añade la dirección de esa página a `LIBREFOLIO_FRAME_ANCESTORS`.
 
 #### 🛠️ Servidor, API y línea de comandos
 
@@ -292,6 +314,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - API de activos: los campos que ninguna pantalla lee ya no están: `FAEnricherInfo.terms`; en `FAProfileChange`, `previous_user_id` y `user_id`; `FAProfileForgetResult.deleted_count`; en `FAProviderInfo`, `supports_meaningful_volume` y `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (el evento SSE `done` lo conserva); en `FAPricePoint`, `original_open`, `original_high` y `original_low`; en `FAAssetMergeResponse`, `source_asset_id` y `target_asset_id`.
 - Las respuestas de administración, ajustes y sistema ya no llevan 27 campos que ninguna pantalla lee: `required` de la elección del titular; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` y `foreign_key_violations_after` de la comprobación de una restauración; `confirmed_via` del estado de la restauración del administrador (el panel de hosting todavía los muestra); `completed_at` y `skipped_at` del onboarding; `updated_by` de los ajustes globales; `last_duration_s`, `last_items_ok`, `last_items_err` y `last_items_deferred` del estado de una tarea del planificador, y `asset_id` de los elementos de su registro; `available` de `email` en `GET /api/v1/system/instance` (`links` se queda); `reason`, `job`, `since` y `last_finished_at` de `GET /api/v1/system/price-refresh` (`state` y `last_refreshed` se quedan); `csv_delimiter` de la vista previa de un archivo; `language` de la lista de divisas.
 - Las herramientas Asignador PAC y Reequilibrador de cartera ahora sirven el contrato `2.1.0`: una solicitud que nombra `2.0.0` se rechaza; sus parámetros siguen siendo válidos.
+- `POST /transactions/commit` y `/validate`: en `updates`, un campo `description` o `tags` enviado como `null` o vacío ahora borra el valor guardado; antes se ignoraba. Para conservar un valor, omite el campo. En un par vinculado, vacía las dos filas en la misma petición.
 
 ## [1.4.0] - 2026-12-14
 
