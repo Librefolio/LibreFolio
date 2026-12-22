@@ -16,10 +16,9 @@ import math
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from backend.app.services.pac_allocator.constraints.facts import CompiledVariables, ScenarioFacts, as_float, asset_final_value_exprs
+from backend.app.services.pac_allocator.constraints.facts import CompiledVariables, ScenarioFacts, as_float, asset_final_value_exprs, order_quanta
 from backend.app.services.pac_allocator.evaluation.bounds import current_value_by_asset
-from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
-from backend.app.services.pac_allocator.evaluation.limits import LimitEntry, ResolvedBounds, ResolvedLimits, buy_value_per_quantum
+from backend.app.services.pac_allocator.evaluation.limits import LimitEntry, ResolvedBounds, ResolvedLimits, order_value_per_quantum
 from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index, to_valuation
 from backend.app.services.pac_allocator.models import ExactOrderRoute, ExactPlannerScenario
 from backend.app.services.pac_allocator.numeric import ExactRatio
@@ -61,11 +60,12 @@ def add_limit_constraints(
     67, specification §16.16). ``outer`` writes the wide model's rows, the ones every plan the replay could accept
     satisfies: no margin, no inward tightening, and a cash cell's reserves on the side that admits.
 
-    * An Asset bought on one route depends on one decision: its limits become an integer bound on that variable, computed
-      exactly (floor of the maximum, ceil of the minimum). No float, and a plan exactly on the limit stays allowed.
+    * An Asset with at most one route to buy it and one to sell it moves by one decision at a time (``constraints.inventory``:
+      never both in one plan): its limits become integer bounds on those variables, computed exactly (floor of the maximum,
+      ceil of the minimum). No float, and a plan exactly on the limit stays allowed.
     * A cash cell is a sum of integer quanta of its currency: its row is written in those units with an exact floor or ceil
       bound; above 10^6 units a margin of ``ceil(1e-6 * N)`` units covers SCIP's relative tolerance.
-    * An Asset on several routes stays a float row, tightened inward by ``2e-6 * max(1, |limit|)``. This has a cost: a plan
+    * An Asset on several routes of one side stays a float row, tightened inward by ``2e-6 * max(1, |limit|)``. This has a cost: a plan
       closer to the limit than that, which the replay would accept, is excluded. It is the price of never accepting one the
       replay refuses, and it only touches Assets with several routes.
     """
@@ -73,33 +73,54 @@ def add_limit_constraints(
         return
     index = build_scenario_index(scenario)
     zero = model.addVar(vtype="C", lb=0.0, ub=0.0, name="limit_zero")
-    buy_routes: dict[str, list[ExactOrderRoute]] = defaultdict(list)
+    routes_by_asset: dict[str, list[ExactOrderRoute]] = defaultdict(list)
     for route in scenario.order_routes:
-        if route.side == "buy":
-            buy_routes[route.asset_id].append(route)
+        routes_by_asset[route.asset_id].append(route)
     final_value = asset_final_value_exprs(scenario, facts, variables)
     current = current_value_by_asset(scenario, index)
     for entry, bounds in limits.by_entry.items():
         if entry.kind == "cash":
             _cash_rows(model, index, facts, cells, zero, entry, bounds, (reserves_by_cell or {}).get((entry.broker_id, entry.currency), []), outer=outer)
-        elif len(buy_routes[entry.asset_id]) == 1:
-            _single_route_bounds(model, index, variables, zero, entry, bounds, buy_routes[entry.asset_id][0], current.get(entry.asset_id, ExactRatio(0)))
+        elif _one_route_a_side(routes_by_asset[entry.asset_id]):
+            _single_route_bounds(model, index, variables, zero, entry, bounds, routes_by_asset[entry.asset_id], current.get(entry.asset_id, ExactRatio(0)))
         else:
             _float_rows(model, final_value[entry.asset_id], entry, bounds, outer=outer)
 
 
-def _single_route_bounds(model: Model, index, variables: CompiledVariables, zero, entry: LimitEntry, bounds: ResolvedBounds, route: ExactOrderRoute, current: ExactRatio) -> None:
-    """One route, one decision: the limits, less what the Asset is already worth (``current``, zero in the PAC), as integer
-    bounds on its quanta; an empty range is an infeasible row."""
-    variable = variables.quanta[exact_decision_id("buy_quantum", route.route_id)]
-    unit = buy_value_per_quantum(index, route)
-    lower = max(int(variable.getLbOriginal()), 0 if bounds.minimum is None else _ceil((bounds.minimum - current) / unit))
-    upper = int(variable.getUbOriginal()) if bounds.maximum is None else min(int(variable.getUbOriginal()), _floor((bounds.maximum - current) / unit))
-    if lower > upper:
+def _one_route_a_side(routes: list[ExactOrderRoute]) -> bool:
+    sides = [route.side for route in routes]
+    return bool(sides) and len(set(sides)) == len(sides)
+
+
+def _single_route_bounds(model: Model, index, variables: CompiledVariables, zero, entry: LimitEntry, bounds: ResolvedBounds, routes: list[ExactOrderRoute], current: ExactRatio) -> None:
+    """One route a side, one decision at a time: the limits, less what the Asset is already worth (``current``, zero in the PAC),
+    as integer bounds on the quanta of its purchase and of its sale.
+
+    Each side's range holds the quanta that, alone, end the Asset within its limits. Today's value within them: both ranges
+    start at zero. Above its maximum only the sale has a range, and it starts above zero; below its minimum, only the
+    purchase. A side without a range stays at zero and leaves the work to the other; no range at all is an infeasible row."""
+    ranges = [(order_quanta(variables, route), _quanta_range(index, order_quanta(variables, route), route, bounds, current)) for route in routes]
+    if all(lower > upper for _variable, (lower, upper) in ranges):
         model.addCons(zero >= 1, name=f"entry_limit_empty:{entry.key}")
         return
-    model.chgVarUb(variable, upper)
-    model.chgVarLb(variable, lower)
+    for variable, (lower, upper) in ranges:
+        model.chgVarUb(variable, upper if lower <= upper else 0)
+        model.chgVarLb(variable, lower if lower <= upper else 0)
+
+
+def _quanta_range(index, variable, route: ExactOrderRoute, bounds: ResolvedBounds, current: ExactRatio) -> tuple[int, int]:
+    """The quanta of ``route`` that, alone, take an Asset worth ``current`` within ``bounds``, inside the variable's own box."""
+    unit = order_value_per_quantum(index, route)
+    # A purchase climbs towards the maximum, a sale goes down towards the minimum.
+    if route.side == "buy":
+        least = None if bounds.minimum is None else bounds.minimum - current
+        most = None if bounds.maximum is None else bounds.maximum - current
+    else:
+        least = None if bounds.maximum is None else current - bounds.maximum
+        most = None if bounds.minimum is None else current - bounds.minimum
+    lower = max(int(variable.getLbOriginal()), 0 if least is None else _ceil(least / unit))
+    upper = int(variable.getUbOriginal()) if most is None else min(int(variable.getUbOriginal()), _floor(most / unit))
+    return lower, upper
 
 
 def _cash_rows(model: Model, index, facts: ScenarioFacts, cells, zero, entry: LimitEntry, bounds: ResolvedBounds, reserves: list | None = None, *, outer: bool = False) -> None:
@@ -147,7 +168,7 @@ def _tolerance_margin(side: float) -> int:
 
 
 def _float_rows(model: Model, value: LinearTerm, entry: LimitEntry, bounds: ResolvedBounds, *, outer: bool = False) -> None:
-    """An Asset on several routes: a float row tightened inward, see ``add_limit_constraints``; the outer model's is not."""
+    """An Asset on several routes of one side: a float row tightened inward, see ``add_limit_constraints``; the outer model's is not."""
     tightening = 0.0 if outer else _FLOAT_TIGHTENING
     if bounds.maximum is not None:
         limit = as_float(bounds.maximum)

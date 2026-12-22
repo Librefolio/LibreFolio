@@ -22,7 +22,7 @@
     import {formatExactMoneyPlain, formatExactPercent, formatExactPoints, type CurrencyDigits} from '../format';
     import type {PlannerExactMoney, PlannerReadyResult, PlannerSolution, RebalancerSolution} from '../types';
     import {BADGE, CARD, HINT, SECTION_TITLE} from '../ui';
-    import {exactSign, resultNames} from './model';
+    import {exactSign, planBuys, planSells, resultNames, solverSetting} from './model';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {getPlannerProfile, testId} from '../profile';
     import {isTieBreak} from '../policies';
@@ -117,6 +117,7 @@
         const brokers = new Set(rebalancer.order_rows.map((order) => order.broker_id)).size;
         const manualConversions = rebalancer.conversions.filter((action) => action.mode === 'manual').length;
         const automaticConversions = rebalancer.conversions.length - manualConversions;
+        const sells = planSells(rebalancer).length;
         const count = (id: string, key: string, fallback: string, value: number): Chip[] => (value > 0 ? [{id, label: $t(key, {default: fallback, values: {count: value}}), tone: 'neutral'}] : []);
         const tile = (kpi: Kpi, key: string, value: string, chips: Chip[]): Tile => ({kpi, label: $t(`${R}.${key}`), help: $t(`${R}.${key}Help`), value, chips});
         return [
@@ -131,6 +132,8 @@
                 help: text('help.orders', 'How many orders the plan asks you to place.'),
                 value: String(rebalancer.order_rows.length),
                 chips: [
+                    // Only a plan that sells tells its orders apart (PN-F4b of release 1.5).
+                    ...(sells > 0 ? [...count('sells', `${R}.sells`, '{count, plural, one {# sale} other {# sales}}', sells), ...count('buys', `${R}.buys`, '{count, plural, one {# purchase} other {# purchases}}', planBuys(rebalancer.order_rows).length)] : []),
                     ...count('brokers', `${KEY}.brokers`, 'at {count, plural, one {# Broker} other {# Brokers}}', brokers),
                     ...count('transfers', `${R}.transfers`, '{count, plural, one {# transfer} other {# transfers}}', rebalancer.transfers.length),
                     ...count('fx', `${KEY}.fxActions`, '{count, plural, one {# currency exchange} other {# currency exchanges}}', manualConversions),
@@ -190,9 +193,10 @@
 
     // -- the «Calcolo» box: backend timings and the solver's own report, no money ----------
     const stages = $derived(result.solver_evidence.stages);
-    const setting = (name: string) => stages.flatMap((stage) => stage.settings).find((entry) => entry.name === name)?.value ?? null;
-    const budget = $derived(setting('time_budget'));
-    const nodeLimit = $derived(setting('limits/nodes'));
+    const budget = $derived(solverSetting(result, 'time_budget'));
+    const nodeLimit = $derived(solverSetting(result, 'limits/nodes'));
+    /** The rounds a paused calculation searched (lot PN-P3 of release 1.5); the engine reports them from the second. */
+    const rounds = $derived(solverSetting(result, 'rounds'));
     const infeasible = $derived(stages.some((stage) => stage.status === 'infeasible'));
     // The tie-breaks are not objectives (F4a of project 67, step 6; the PAC's too since A2b, SLIP-D3): only the score, or
     // the distance and the money lost, are counted.
@@ -302,12 +306,26 @@
                             <span
                                 ><ExplainLabel
                                     text={text('compute.budget', 'Time allowed')}
-                                    help={text('compute.budgetHelp', 'The longest the optimizer may search for each objective. When it runs out before the plan is proven, the best plan found so far is kept and marked «Local optimum».')}
+                                    help={text('compute.budgetHelp', 'The longest the optimizer may work on each search. When it runs out before the plan is proven, the best plan found so far is kept and marked «Local optimum».')}
                                     testId={testId('kpi-compute-row-help', profile)}
                                 /></span
                             >
                         </dt>
                         <dd class="font-semibold tabular-nums text-lf-primary">{settingNumber(budget, formats.budget.format)}</dd>
+                    </div>
+                {/if}
+                {#if rounds !== null && Number(rounds) > 1}
+                    <div data-testid={testId('kpi-compute-row', profile)} data-row="rounds">
+                        <dt class="{HINT} flex items-center gap-1">
+                            <span
+                                ><ExplainLabel
+                                    text={text('compute.rounds', 'Rounds')}
+                                    help={text('compute.roundsHelp', 'How many times the search went on, each with the whole time allowed. A new round starts from where the last one stopped.')}
+                                    testId={testId('kpi-compute-row-help', profile)}
+                                /></span
+                            >
+                        </dt>
+                        <dd class="font-semibold tabular-nums text-lf-primary">{rounds}</dd>
                     </div>
                 {/if}
                 {#if !infeasible}

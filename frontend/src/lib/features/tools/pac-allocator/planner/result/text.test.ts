@@ -46,6 +46,10 @@
  * (`distribution.differs`, `distribution.source`) change in R7 too. Their fallbacks are read from
  * the component source, every `$t('<key>', {default: '…'})`, and must equal `en.json`.
  *
+ * Sales (lot PN-F4b of release 1.5). A sale has its own words, under the Rebalancer's keys: `sellUnits` and `sellAmount`.
+ * It is not one of the sites above, whose fallbacks and keys are the PAC's: its cases stand apart, with the same recorder,
+ * and `sellUnits` joins the ICU check of the four catalogues.
+ *
  * Environment. The formatter graph imports the currency catalogue store, which imports the API
  * client: the client is inert, so a price keeps its bare currency code. The shared
  * `$app/environment` mock reports `browser: false`, so the privacy flag never touches
@@ -67,7 +71,7 @@ import fr from '$lib/i18n/fr.json';
 import es from '$lib/i18n/es.json';
 import {isPrivacyEnabled, setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
-import {catalogCurrencyDigits, exactQuantityCount, formatExactPricePlain, formatExactQuantity, formatPlannerPlainDecimal, formatPlannerQuantity, plannerPlainDecimalCount, plannerQuantityCount} from '../format';
+import {catalogCurrencyDigits, exactQuantityCount, formatExactPricePlain, formatExactQuantity, formatPlannerMoneyPlain, formatPlannerPlainDecimal, formatPlannerQuantity, plannerPlainDecimalCount, plannerQuantityCount} from '../format';
 import type {PlannerExactNumber, PlannerExactPrice, PlannerOrderRow, PlannerResolvedOrderRoute} from '../types';
 import {economicQuantityText, instructionStepText, instructionText, priceText, routeCapText, routeMinimumText, type Translator} from './text';
 
@@ -84,6 +88,11 @@ const PLURAL_KEYS: Record<string, string[]> = {
     [`${DETAIL_KEY}.quantityExact`]: ['count', 'quantity'],
     [`${DETAIL_KEY}.quantityEstimated`]: ['count', 'quantity'],
 };
+
+const SELL_KEY = 'tools.portfolioRebalancer.planner.result.text';
+
+/** The keys whose messages are checked: the six, and the Rebalancer's sale of units. */
+const MESSAGE_KEYS: Record<string, string[]> = {...PLURAL_KEYS, [`${SELL_KEY}.sellUnits`]: ['count', 'quantity']};
 
 /** Typed on the app's locale list, so a fifth locale without a catalogue here fails `front check`. */
 const CATALOGUES: Record<SupportedLocale, unknown> = {en, it: itCatalogue, fr, es};
@@ -381,6 +390,47 @@ describe('result text — privacy on: a personal figure is masked and counts NaN
     }
 });
 
+describe('result text — the instruction of a sale (lot PN-F4b)', () => {
+    type Order = Parameters<typeof instructionText>[0];
+    /** Only what the sentence reads of an order: its kind and its instruction. */
+    const order = (kind: 'buy' | 'sell', instruction: object) => ({kind, instruction}) as unknown as Order;
+    const units = (quantity: string) => ({kind: 'whole_quantity', quantity, quantity_step: '1', unit: 'asset_unit'});
+    const amount = (value: string, currency: string) => ({kind: 'monetary_amount', amount: {amount: value, currency}, order_amount_step: {amount: '1', currency}});
+
+    function call(row: Order): TranslateCall {
+        const {calls, translate} = recorder();
+        const sentence = instructionText(row, translate, digits);
+        expect(calls, 'one call').toHaveLength(1);
+        expect(sentence, "the sentence is the translator's answer").toBe(answer(calls[0].key));
+        return calls[0];
+    }
+
+    it('a sale of units: its own key, with the quantity and its count', () => {
+        const {key, values} = call(order('sell', units('1.5')));
+        expect(key).toBe(`${SELL_KEY}.sellUnits`);
+        expect(values).toEqual({quantity: '1.5', count: 1.5});
+    });
+
+    it('a sale for an amount: its own key, with the amount in its own currency', () => {
+        const {key, values} = call(order('sell', amount('1488', 'USD')));
+        expect(key).toBe(`${SELL_KEY}.sellAmount`);
+        expect(values).toEqual({amount: formatPlannerMoneyPlain('1488', 'USD', {digits})});
+    });
+
+    it('with privacy on a sale is masked, and its count hidden', () => {
+        privacy(true);
+        const {key, values} = call(order('sell', units('1')));
+        expect(key).toBe(`${SELL_KEY}.sellUnits`);
+        expect(values).toEqual({quantity: MASK, count: NaN});
+        expect(call(order('sell', amount('1488', 'USD'))).values.amount).toContain(MASK);
+    });
+
+    it('a purchase keeps the shared words', () => {
+        expect(call(order('buy', units('2'))).key).toBe(`${KEY}.buyUnits`);
+        expect(call(order('buy', amount('600', 'EUR'))).key).toBe(`${KEY}.buyAmount`);
+    });
+});
+
 /** The message at a dotted key of a catalogue; undefined when the key is missing or names a subtree. */
 function messageAt(catalogue: unknown, key: string): string | undefined {
     const node = key.split('.').reduce<unknown>((parent, part) => (parent !== null && typeof parent === 'object' ? (parent as Record<string, unknown>)[part] : undefined), catalogue);
@@ -561,7 +611,7 @@ describe('result text — the plural messages, in the four catalogues (ICU)', ()
         });
     }
 
-    for (const key of Object.keys(PLURAL_KEYS)) {
+    for (const key of Object.keys(MESSAGE_KEYS)) {
         for (const locale of SUPPORTED_LOCALES) {
             it(`${key}, ${locale}: one cardinal plural on count, with one and other and no #, selected by the ${locale} rules`, () => {
                 const message = requiredMessage(locale, key);
@@ -579,7 +629,7 @@ describe('result text — the plural messages, in the four catalogues (ICU)', ()
                 expect(poundsIn(plural), 'no #: the count stands for the figure shown and is never printed').toEqual([]);
 
                 const names = argumentNames(ast);
-                expect(names, 'the arguments of the key').toEqual(PLURAL_KEYS[key]);
+                expect(names, 'the arguments of the key').toEqual(MESSAGE_KEYS[key]);
                 expect(names, 'the arguments of EN').toEqual(argumentNames(selector(requiredMessage('en', key), 'en').getAst()));
 
                 // Selection, read through the rendered text: every other argument is fixed, so only the plural can change it.

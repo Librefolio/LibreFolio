@@ -26,6 +26,11 @@ from backend.app.services.pac_allocator.numeric import (
 _EXACT_ZERO = ExactRatio(0)
 
 
+def converts_into(index: ScenarioIndex, source_currency: str, destination_currency: str) -> bool:
+    """Whether money of one currency can be in the other on the same Broker: it is already, or one conversion takes it there."""
+    return source_currency == destination_currency or fx_pair_key(source_currency, destination_currency) in index.fx_rate_by_pair
+
+
 def _can_reach_buy(
     scenario: ExactPlannerScenario,
     index: ScenarioIndex,
@@ -44,7 +49,7 @@ def _can_reach_buy(
         if route.side != "buy" or route.broker_id != broker_id or route.asset_id not in positive_targets or (route.cap is not None and route.cap.value <= _EXACT_ZERO):
             continue
         quote_currency = index.assets[route.asset_id].quote.price.currency
-        if currency == quote_currency or fx_pair_key(currency, quote_currency) in index.fx_rate_by_pair:
+        if converts_into(index, currency, quote_currency):
             return True
     return False
 
@@ -71,6 +76,25 @@ def can_reach_buy_over_lanes(
     return False
 
 
+def can_reach_target(
+    scenario: ExactPlannerScenario,
+    index: ScenarioIndex,
+    *,
+    broker_id: str,
+    currency: str,
+    checkpoint: Checkpoint | None,
+) -> bool:
+    """Cash of ``currency`` at ``broker_id`` is money of the plan: it reaches a buy or, in the PAC, a cash with a weight there.
+
+    In the PAC a cash with a weight is a destination like an Asset, so the base ``R`` counts the money that can reach only it
+    (the developer's decision of 22/12/2026, which widens «reaches a buy» of 02/12). The Rebalancer's base is the whole ``F``:
+    its reading stays the buys alone. Without a cash weight the two readings are the same.
+    """
+    if can_reach_buy_over_lanes(scenario, index, broker_id=broker_id, currency=currency, checkpoint=checkpoint):
+        return True
+    return scenario.product == "pac" and any(entry.weight > _EXACT_ZERO and entry.broker_id == broker_id and converts_into(index, currency, entry.currency) for entry in scenario.cash_entries)
+
+
 def source_reachability(
     scenario: ExactPlannerScenario,
     index: ScenarioIndex,
@@ -82,7 +106,11 @@ def source_reachability(
     source_currency: str,
     remaining: ExactRatio,
     checkpoint: Checkpoint | None,
+    buys_only: bool = False,
 ) -> tuple[ExactRatio, ExactRatio]:
+    """What of ``remaining`` can become money of the plan (``can_reach_target``) and what cannot. ``buys_only`` asks for the
+    purchases alone, whatever the cash weights: the PAC's refusal of a cash weight reads it (``limits.check_weighted_cash``)."""
+    reaches = can_reach_buy_over_lanes if buys_only else can_reach_target
     # `remaining` may be negative on an overcommitted source (transferred >
     # selected); that violation is reported separately via the
     # FUNDING_WITHIN_SELECTED fact. The reachable/trapped split always
@@ -90,7 +118,7 @@ def source_reachability(
     # nonnegative and reconcile with `ExactFundingSourceEvaluation`'s
     # invariant, instead of raising before the violation can be reported.
     effective_remaining = max(remaining, _EXACT_ZERO)
-    if source_broker_id is not None and can_reach_buy_over_lanes(
+    if source_broker_id is not None and reaches(
         scenario,
         index,
         broker_id=source_broker_id,
@@ -103,7 +131,7 @@ def source_reachability(
         check_budget(checkpoint)
         if route.source_kind != source_kind or route.source_id != source_id:
             continue
-        if not can_reach_buy_over_lanes(scenario, index, broker_id=route.broker_id, currency=route.currency, checkpoint=checkpoint):
+        if not reaches(scenario, index, broker_id=route.broker_id, currency=route.currency, checkpoint=checkpoint):
             continue
         unused = route.transfer_cap.amount - transferred_by_route.get(route.route_id, _EXACT_ZERO)
         if unused > _EXACT_ZERO:

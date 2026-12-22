@@ -39,7 +39,7 @@ When some catalogue entries or interfaces are unavailable, the hub says how many
 
 - **A tool never changes your portfolio.** It records no transactions, places no orders, and
   saves nothing to your portfolio: acting on its result is up to you.
-- **Server busy, or a time limit reached?** You get no result, and that says nothing about your
+- **Server busy, or too slow to answer?** You get no result, and that says nothing about your
   figures: wait a moment, then try again.
 - **A tool is missing or cannot be opened?** Look in **Settings → About → Plugin diagnostics**:
   its **Tools** panel says, tool by tool, whether it is available and, if not, why. See

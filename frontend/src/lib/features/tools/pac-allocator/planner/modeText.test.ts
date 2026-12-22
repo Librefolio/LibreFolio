@@ -48,7 +48,7 @@ import {isPrivacyEnabled, setPrivacyEnabled} from '$lib/stores/app/privacyStore.
 import {canonicalInput} from '$lib/utils/core/exactDecimal';
 import type {DraftMode, ModeKind} from './draft.svelte';
 import {formatPlannerPlainDecimal, formatPlannerPricePlain, plannerPlainDecimalCount, plannerQuantityCount} from './format';
-import {modeIncrementText, type PlannerTranslate} from './modeText';
+import {modeFeeText, modeIncrementText, type PlannerTranslate} from './modeText';
 
 const KEY = 'tools.pacAllocator.planner.brokers.stepUnits';
 
@@ -181,4 +181,19 @@ describe('modeIncrementText — a monetary-amount step is an amount of money, no
             expect(text, 'control: a figure, not the empty cell').toMatch(/\d/);
         });
     }
+});
+
+describe('modeFeeText — the sale fee names its side (F3b of project 67)', () => {
+    const tr: PlannerTranslate = (key) => key;
+    const mode: DraftMode = {key: 'mode:1', currency: 'EUR', kind: 'whole_quantity', step: '1', fixedFee: '2', ratePercent: '0', floor: '0', cap: ''};
+
+    it('no side is the purchase fee, as before', () => {
+        expect(modeFeeText(tr, {...mode, sale: {fixedFee: '7', ratePercent: '0', floor: '0', cap: ''}})).toBe(formatPlannerPricePlain('2', 'EUR'));
+    });
+
+    it('the sale side is its own fee, or «same as the purchase» without one', () => {
+        expect(modeFeeText(tr, {...mode, sale: {fixedFee: '7', ratePercent: '0', floor: '0', cap: ''}}, 'sell')).toBe(formatPlannerPricePlain('7', 'EUR'));
+        expect(modeFeeText(tr, mode, 'sell')).toBe('brokers.operatingProfile.sameAsBuy');
+        expect(modeFeeText(tr, {...mode, sale: {fixedFee: '0', ratePercent: '0', floor: '0', cap: ''}}, 'sell')).toBe('tools.pacAllocator.planner.brokers.feeZero');
+    });
 });

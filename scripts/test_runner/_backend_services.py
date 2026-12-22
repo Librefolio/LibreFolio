@@ -152,6 +152,18 @@ PAC_PLANNER_EVALUATOR_TEST_PATH = "backend/test_scripts/test_services/test_pac_p
 PAC_PLANNER_ORACLE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_oracle.py"
 PAC_PLANNER_POLICIES_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_policies.py"
 PAC_PLANNER_SOLVER_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_solver.py"
+PAC_PLANNER_SALES_TEST_PATHS = (
+    "backend/test_scripts/test_services/test_pac_planner_sales.py",
+    "backend/test_scripts/test_services/test_pac_planner_sales_cash.py",
+    "backend/test_scripts/test_services/test_pac_planner_sales_plan.py",
+)
+PAC_PLANNER_TAXES_TEST_PATHS = (
+    "backend/test_scripts/test_services/test_pac_planner_taxes.py",
+    "backend/test_scripts/test_services/test_pac_planner_taxes_model.py",
+    "backend/test_scripts/test_services/test_pac_planner_tax_rows.py",
+    "backend/test_scripts/test_services/test_pac_planner_refinement.py",
+)
+PAC_PLANNER_PROPERTIES_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_properties.py"
 PAC_PLANNER_PROOF_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_proof.py"
 PAC_PLANNER_WIRE_NUMBERS_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_wire_numbers.py"
 PAC_PLANNER_REPORT_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_report.py"
@@ -164,6 +176,7 @@ PAC_PLANNER_SOUNDNESS_TEST_PATH = "backend/test_scripts/test_services/test_pac_p
 PAC_PLANNER_PREVIEW_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_preview.py"
 PAC_PLANNER_REFERENCE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_reference.py"
 PAC_PLANNER_SLIP_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_slip.py"
+PAC_PLANNER_PAC_CASH_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_pac_cash.py"
 
 
 def services_pac_planner_core(verbose: bool = False, test_names: list = None) -> bool:
@@ -201,6 +214,31 @@ def services_pac_planner_solver(verbose: bool = False, test_names: list = None) 
     print_section("Services: PAC/Rebalancer Lexicographic Solver")
     cmd = _build_pytest_cmd(PAC_PLANNER_SOLVER_TEST_PATH, test_names)
     return run_command(cmd, "PAC/Rebalancer lexicographic solver tests", verbose=verbose)
+
+
+def services_pac_planner_sales(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the sales of «Invest and sell»: every row of the SCIP model against the exact replay, then the published plan."""
+    print_section("Services: Rebalancer Sales")
+    cmd = [*pipenv_prefix(), "python", "-m", "pytest", *PAC_PLANNER_SALES_TEST_PATHS, "-v"]
+    if test_names:
+        cmd.extend(["-k", " or ".join(test_names)])
+    return run_command(cmd, "Rebalancer sales tests", verbose=verbose)
+
+
+def services_pac_planner_taxes(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the taxes of «Invest and sell»: the exact replay, the SCIP model against it, the published tax rows."""
+    print_section("Services: Rebalancer Taxes")
+    cmd = [*pipenv_prefix(), "python", "-m", "pytest", *PAC_PLANNER_TAXES_TEST_PATHS, "-v"]
+    if test_names:
+        cmd.extend(["-k", " or ".join(test_names)])
+    return run_command(cmd, "Rebalancer tax tests", verbose=verbose)
+
+
+def services_pac_planner_properties(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the properties of the Rebalancer's score over every plan of a small scenario."""
+    print_section("Services: Rebalancer Score Properties")
+    cmd = _build_pytest_cmd(PAC_PLANNER_PROPERTIES_TEST_PATH, test_names)
+    return run_command(cmd, "Rebalancer score property tests", verbose=verbose)
 
 
 def services_pac_planner_proof(verbose: bool = False, test_names: list = None) -> bool:
@@ -285,6 +323,13 @@ def services_pac_planner_slip(verbose: bool = False, test_names: list = None) ->
     print_section("Services: PAC on the Common Engine")
     cmd = _build_pytest_cmd(PAC_PLANNER_SLIP_TEST_PATH, test_names)
     return run_command(cmd, "PAC on the common engine tests", verbose=verbose)
+
+
+def services_pac_planner_pac_cash(verbose: bool = False, test_names: list = None) -> bool:
+    """Test a weight on cash in the PAC (PN-CASSA of release 1.5): the refusals, the base, the rows, the preview."""
+    print_section("Services: PAC Cash as a Target")
+    cmd = _build_pytest_cmd(PAC_PLANNER_PAC_CASH_TEST_PATH, test_names)
+    return run_command(cmd, "PAC cash as a target tests", verbose=verbose)
 
 
 def services_fx_conversion(verbose: bool = False, test_names: list = None) -> bool:
@@ -1625,8 +1670,10 @@ def services_brim_create_transaction(verbose: bool = False, test_names: list = N
 def services_financial_math(verbose: bool = False, test_names: list = None) -> bool:
     """Test the financial_math layer: average cost, native cash, returns, periods, ledger control totals, and the boundaries of the whole layer."""
     print_section("Services: Financial Math (average cost, native cash, returns, periods, ledger totals, layer boundaries)")
-    print_info("Testing: backend/app/services/financial_math/ (average_cost.py, native_cash.py, returns.py, portfolio/period.py, ledger_totals.py, fees.py; imports and packages of every module)")
-    print_info("Tests: average costs and cost movements, native cash and cash movements, the first negative cash day (first_negative_cash), effective share, exchange results, rebasing and ratios, the verified MWRR root, periods and unit costs, control totals, fees, layer boundaries")
+    print_info("Testing: backend/app/services/financial_math/ (average_cost.py, native_cash.py, returns.py, portfolio/period.py, ledger_totals.py, fees.py, taxes.py; imports and packages of every module)")
+    print_info(
+        "Tests: average costs and cost movements, native cash and cash movements, the first negative cash day (first_negative_cash), effective share, exchange results, rebasing and ratios, the verified MWRR root, periods and unit costs, control totals, fees, the tax on sales, layer boundaries"
+    )
     print_info("Pure — convert_bulk is stubbed: no server, no shared DB (the ledger totals read private SQLite files under tmp_path)")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial_math/", test_names)
@@ -3447,6 +3494,30 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "pac-planner-sales",
+        services_pac_planner_sales,
+        name="Rebalancer Sales",
+        desc="«Invest and sell»: proceeds, fees, inventory and cash rule of the SCIP model against the exact replay, the hand-computed cases T2 and T7, exhaustive-oracle agreement, the sale rows and steps of the published plan",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-taxes",
+        services_pac_planner_taxes,
+        name="Rebalancer Taxes",
+        desc="Foreign withholding, offset by scope and basket, carried losses, the cells that pay: the replay on the hand-computed cases T3 and T7 to T10, the SCIP model against it and against the exhaustive oracle, the tax rows and the note on currencies of the published plan, where a declared tax is set aside and the finishing pass of a plan stopped on its limit",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-properties",
+        services_pac_planner_properties,
+        name="Rebalancer Score Properties",
+        desc="Plans that end in the same place rank by the money they lose, over every plan of a small scenario; a needless conversion only adds its loss",
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "pac-planner-proof",
         services_pac_planner_proof,
         name="PAC/Rebalancer Proof Semantics",
@@ -3539,6 +3610,14 @@ Note: No backend server required.
         services_pac_planner_slip,
         name="PAC on the Common Engine",
         desc="SLIP of project 67: REB's probes of SLIP-0 §3 planned with three seeded searches — stranded cash outside the reference R, a route cap, a chain of three Brokers, a priority that is only a tie-break, the common result form and the score recounted from the rows",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-pac-cash",
+        services_pac_planner_pac_cash,
+        name="PAC Cash as a Target",
+        desc="PN-CASSA of release 1.5: a Broker's cash with a weight in the PAC — the weights of Assets and cash make 100 %, the two refused cases (cash with no road, a cash no money reaches), the base R with the money of a weighted cash, its result row, the exposures on the invested value, the preview",
         isolation="pure",
     )
     add_test(cat, "asset-source", services_asset_source, name="Asset Source", desc="Provider assignment, synthetic yield")
@@ -4461,7 +4540,7 @@ Note: No backend server required.
         "financial-math",
         services_financial_math,
         name="Financial Math",
-        desc="Average cost, native cash and its first negative day, returns and periods, the ledger control totals: movements, conversions through the FX service, diagnostics; boundaries of the whole layer, the day-count primitives' one home, the annual coupon from the period coupon (COUPONS_PER_YEAR, annual_coupon_rate)",
+        desc="Average cost, native cash and its first negative day, returns and periods, the ledger control totals, the tax on sales: movements, conversions through the FX service, diagnostics; boundaries of the whole layer, the day-count primitives' one home, the annual coupon from the period coupon (COUPONS_PER_YEAR, annual_coupon_rate)",
         # PURE: each module's only I/O is convert_bulk, which every test replaces on its
         # module with a double; the session handed to it is None or a sentinel, or, for the
         # ledger control totals, one on a private SQLite file under tmp_path that no other

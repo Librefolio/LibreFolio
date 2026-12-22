@@ -688,20 +688,18 @@ describe('localProblems: the limits of a target entry (F2)', () => {
 });
 
 describe('the PAC cash rows (F3a of project 67, step 14; U8)', () => {
-    it('PAC cash rows carry only minimum and maximum', () => {
+    it('a PAC cash row with limits and no weight carries its minimum and maximum, weight zero', () => {
         const {draft, brokerKey} = cashScenario();
         const limited = draft.addCashEntry(brokerKey, 'EUR');
         draft.setLimit(limited.key, 'minimum', '100');
         draft.setLimit(limited.key, 'maximum', '20%');
-        // A stray figure in the targets never travels: the PAC's cash has no weight (contract §5.2).
-        draft.data.targets[limited.key] = '5';
         // A cash row with no limit says nothing: it does not travel.
         draft.addCashEntry(draft.data.cash[0].brokerKey, 'EUR');
 
         const wire = wireOf(build(draft));
         const cash = asList(wire.target_weights).filter((entry) => entry.kind === 'cash');
         expect(cash).toEqual([{kind: 'cash', broker_id: brokerKey, currency: 'EUR', weight: '0', minimum: {kind: 'amount', amount: {amount: '100', currency: 'EUR'}}, maximum: {kind: 'share', share: '0.2'}}]);
-        // The total of the targets is the Assets' alone.
+        // With no weight on a cash, the total of the targets is the Assets' alone.
         expect(localProblems(draft).map((problem) => problem.key)).not.toContain('targetTotalNotHundred');
     });
 });
@@ -793,5 +791,69 @@ describe("the PAC's target fidelity (SLIP-C of project 67)", () => {
         draft.data.fidelity = {kind: 'custom', lambda: ''};
         expect(localProblems(draft).map((problem) => [problem.step, problem.key])).toEqual([['strategy', 'fidelityCustomMissing']]);
         expect(buildRequest(draft, NOW).ok).toBe(false);
+    });
+});
+
+/**
+ * The developer's example of PN §9.10: 900 to the Broker of the ETFs, 100 to a savings Broker whose cash has a weight. The
+ * savings Broker has no cash row: its currency comes from its order mode, and the money reaches it on a funding route.
+ */
+function savingsScenario(): Scenario & {secondKey: string; savingsKey: string} {
+    const scenario = twoAssetScenario();
+    const savingsKey = scenario.draft.addManualBroker('Saving probe').key;
+    scenario.draft.data.targets[scenario.assetKey] = '60';
+    scenario.draft.data.targets[scenario.secondKey] = '30';
+    return {...scenario, savingsKey};
+}
+
+describe('the PAC’s cash with a weight (PN-CASSA of release 1.5)', () => {
+    const targetProblems = (draft: PlannerDraft) =>
+        localProblems(draft)
+            .filter((problem) => problem.step === 'targets')
+            .map((problem) => [problem.key, problem.entity]);
+
+    it('the weights of Assets and cash total 100 and travel together', () => {
+        const {draft, assetKey, secondKey, savingsKey} = savingsScenario();
+        expect(draft.cashEntryChoices).toContainEqual({brokerKey: savingsKey, currency: 'EUR'});
+        const entry = draft.addCashEntry(savingsKey, 'EUR');
+        const before = draft.previewFingerprint;
+        draft.data.targets[entry.key] = '10';
+
+        // The preview asks again: its total and the refusal of a weight depend on this figure.
+        expect(draft.previewFingerprint).not.toBe(before);
+        expect(targetProblems(draft)).toEqual([]);
+        expect(wireOf(build(draft)).target_weights).toStrictEqual([
+            {kind: 'asset', asset_id: assetKey, weight: '0.6'},
+            {kind: 'asset', asset_id: secondKey, weight: '0.3'},
+            {kind: 'cash', broker_id: savingsKey, currency: 'EUR', weight: '0.1'},
+        ]);
+    });
+
+    it('a cash entry with limits alone travels with weight zero, as before; an entry that says nothing does not travel', () => {
+        const {draft, assetKey, secondKey, savingsKey} = savingsScenario();
+        draft.data.targets[secondKey] = '40';
+        const entry = draft.addCashEntry(savingsKey, 'EUR');
+        const assets = [
+            {kind: 'asset', asset_id: assetKey, weight: '0.6'},
+            {kind: 'asset', asset_id: secondKey, weight: '0.4'},
+        ];
+
+        for (const value of ['', '0', ' ']) {
+            draft.data.targets[entry.key] = value;
+            expect(wireOf(build(draft)).target_weights, `target «${value}»`).toStrictEqual(assets);
+        }
+        draft.setLimit(entry.key, 'minimum', '50');
+        expect(wireOf(build(draft)).target_weights).toStrictEqual([...assets, {kind: 'cash', broker_id: savingsKey, currency: 'EUR', weight: '0', minimum: {kind: 'amount', amount: {amount: '50', currency: 'EUR'}}}]);
+    });
+
+    it('a cash target that is not a number from 0 is a problem of the Targets step, named by its cell', () => {
+        const {draft, secondKey, savingsKey} = savingsScenario();
+        draft.data.targets[secondKey] = '40';
+        const entry = draft.addCashEntry(savingsKey, 'EUR');
+
+        for (const value of ['abc', '-5']) {
+            draft.data.targets[entry.key] = value;
+            expect(targetProblems(draft), value).toContainEqual(['targetInvalid', 'Saving probe · EUR']);
+        }
     });
 });

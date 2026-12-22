@@ -16,15 +16,23 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import time
+from copy import deepcopy
+from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
 
 import pytest
+from structlog.testing import capture_logs
 
 from backend.app.schemas.pac_allocator.exact import exact_fraction
 from backend.app.schemas.pac_allocator.preview import PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER
+from backend.app.services.pac_allocator import preview as preview_module
 from backend.app.services.pac_allocator.models import FIDELITY_LEVEL_WEIGHTS
+from backend.app.services.pac_allocator.normalize import normalize_rebalancer_plan
 from backend.app.services.pac_allocator.planner import plan_rebalancing
 from backend.app.services.pac_allocator.preview import preview_pac_allocation, preview_rebalancing
+from backend.app.services.tool_plugins.pac_allocator.plugin import PacAllocatorTool
+from backend.app.services.tools.base import ToolExecutionContext
 from backend.test_scripts.test_schemas.test_pac_planner_schemas import _pac_request
 from backend.test_scripts.test_services import _reb_small_requests as reb
 
@@ -372,3 +380,272 @@ def test_pac_preview_keeps_its_total_with_a_limit_problem() -> None:
     assert "allocation.bounds_min_sum_exceeds_reference" in {problem.code for problem in result.limit_problems}
     # TL-4 of project 67: the base in the sentence is the PAC's own total, the cash the plan can invest.
     assert _sum_figures(result.limit_problems) == {(("minimums", "50", "EUR"), ("reference", result.total.value.value, "EUR"))}
+
+
+# --------------------------------------------------------------------------
+# PN-PL (release 1.5): the unrealized gain of every position, row by row, whatever the rest of the draft says
+# --------------------------------------------------------------------------
+
+
+def _in_dollars(payload: dict, asset_id: str, rate: str = "1.085") -> dict:
+    """``asset_id`` quoted in USD, bought in USD, at ``rate`` USD a EUR."""
+    next(asset for asset in payload["assets"] if asset["asset_id"] == asset_id)["quote"]["currency"] = "USD"
+    payload["fx_rates"] = {"EUR/USD": rate}
+    (broker,) = payload["brokers"]
+    if not any(item["capability_id"] == "cap-usd-amount" for item in broker["capabilities"]):
+        broker["capabilities"].append({"kind": "monetary_amount", "capability_id": "cap-usd-amount", "order_amount_step": {"amount": "1", "currency": "USD"}})
+    next(route for route in payload["order_routes"] if route["asset_id"] == asset_id).update(capability_id="cap-usd-amount", fee_schedule_id=None)
+    return payload
+
+
+def _with_costs(payload: dict, **costs: str) -> dict:
+    """The average cost of the holdings of the named Assets («asset_a» is ``asset-a``), in EUR."""
+    rows = [{"holding_id": f"holding-{name.replace('_', '-')}", "average_unit_cost": {"amount": cost, "currency": "EUR"}, "provenance_id": reb.PROVENANCE} for name, cost in costs.items()]
+    payload["tax"] = {**payload.get("tax", {}), "cost_bases": rows}
+    return payload
+
+
+def _apple(*, quantity: str = "20", price: str = "316.16", rate: str = "1.085", cost: str = "220") -> dict:
+    """The plan's example (§9.6): 20 AAPL at 316.16 USD, 1 EUR = 1.0850 USD, average cost 220.00 EUR."""
+    payload = reb.request("aapl", holdings={"aapl": "20"}, cash="300", weights={"aapl": "1"}, prices={"aapl": price})
+    payload["holdings"][0]["planning_quantity"] = quantity
+    return _with_costs(_in_dollars(payload, "aapl", rate), aapl=cost)
+
+
+def _gains(result) -> dict[str, Fraction | str]:
+    """Each position's gain as an exact fraction, or the reason it has none."""
+    rows = {}
+    for row in result.positions:
+        gain = row.unrealized_gain
+        if gain.kind == "available":
+            assert gain.value.currency == "EUR"
+        rows[row.holding_id] = _money(gain.value) if gain.kind == "available" else gain.reason
+    assert len(rows) == len(result.positions)
+    return rows
+
+
+def test_the_unrealized_gain_of_the_plan_s_example() -> None:
+    """20 × 316.16 USD ÷ 1.0850 − 20 × 220.00 EUR = +1,427.83 EUR: exact on the wire, those cents once rounded."""
+    result = _rebalancer_preview(_apple())
+
+    assert result.result_state == "preview_ready"
+    assert _gains(result) == {"holding-aapl": Fraction("6323.20") / Fraction("1.0850") - 4_400}
+    shown = result.positions[0].unrealized_gain.value.value.display_decimal
+    assert Decimal(shown).quantize(Decimal("0.01"), ROUND_HALF_UP) == Decimal("1427.83")
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        pytest.param({"quantity": "10"}, 10 * (Fraction("316.16") / Fraction("1.085") - 220), id="quantity"),
+        pytest.param({"price": "200"}, 20 * (200 / Fraction("1.085") - 220), id="price-a-loss"),
+        pytest.param({"cost": "0"}, 20 * Fraction("316.16") / Fraction("1.085"), id="cost-of-a-free-reward"),
+        pytest.param({"rate": "1.25"}, 20 * (Fraction("316.16") / Fraction("1.25") - 220), id="rate"),
+        pytest.param({"quantity": "0"}, Fraction(0), id="nothing-held"),
+    ],
+)
+def test_the_gain_follows_the_draft(change: dict, expected: Fraction) -> None:
+    """Each figure the user can change in the draft moves the gain."""
+    assert _gains(_rebalancer_preview(_apple(**change))) == {"holding-aapl": expected}
+
+
+def test_the_gain_reads_the_quote_s_base_and_the_edited_quantity() -> None:
+    """A bond at 98.50 per 100 of nominal, average cost 0.95 per unit: 5,000 of nominal gain 175 EUR. The quantity is the
+    editable one, not the custody's."""
+    payload = _with_costs(reb.request("bond", holdings={"bond": "9999"}, cash="300", weights={"bond": "1"}, prices={"bond": "98.50"}), bond="0.95")
+    payload["assets"][0]["quote"]["quote_base_quantity"] = "100"
+    payload["holdings"][0]["planning_quantity"] = "5000"
+    assert _gains(_rebalancer_preview(payload)) == {"holding-bond": 175}
+
+
+def test_the_gains_stand_on_the_values_the_plan_counts() -> None:
+    """One reading of quantity, price and rate: on a ready preview each Asset's gains plus its costs are its value today, the
+    one the engine's replay gives, a position at a positions-only Broker included."""
+    payload = _in_dollars(reb.t4(), "asset-b")
+    payload = _with_costs(reb.with_positions_only_broker(payload), asset_a="0.7", asset_b="1.2")
+    outside = next(row["holding_id"] for row in payload["holdings"] if row["broker_id"] != reb.BROKER)
+    # Custody, share and the edited quantity all differ: both readings take the edited one.
+    payload["holdings"][0].update(custody_quantity="9000", economic_share="0.5", planning_quantity="4321.5")
+    payload["tax"]["cost_bases"].append({"holding_id": outside, "average_unit_cost": {"amount": "0.4", "currency": "EUR"}, "provenance_id": reb.PROVENANCE})
+    result = _rebalancer_preview(payload)
+
+    assert result.result_state == "preview_ready"
+    cost_of = {row["holding_id"]: Fraction(row["average_unit_cost"]["amount"]) for row in payload["tax"]["cost_bases"]}
+    gains = _gains(result)
+    assert len(gains) == 3
+    values: dict[str, Fraction] = {}
+    for holding in payload["holdings"]:
+        values[holding["asset_id"]] = values.get(holding["asset_id"], Fraction(0)) + gains[holding["holding_id"]] + Fraction(holding["planning_quantity"]) * cost_of[holding["holding_id"]]
+    assert values == {item.asset_id: _money(item.value) for item in result.items if item.kind == "asset"}
+
+
+def _three_positions() -> dict:
+    """A 5,000 at a cost of 0.80, B 4,800 at 1.10, C 100 at 0.50; one EUR a unit."""
+    payload = reb.request("three", holdings={"asset-a": "5000", "asset-b": "4800", "asset-c": "100"}, cash="200", weights={"asset-a": "0.5", "asset-b": "0.3", "asset-c": "0.2"})
+    return _with_costs(payload, asset_a="0.80", asset_b="1.10", asset_c="0.50")
+
+
+def _asset_b(payload: dict) -> dict:
+    return next(asset for asset in payload["assets"] if asset["asset_id"] == "asset-b")
+
+
+def _holding_b(payload: dict) -> dict:
+    return next(row for row in payload["holdings"] if row["holding_id"] == "holding-asset-b")
+
+
+def _cost_b(payload: dict) -> dict:
+    return next(row for row in payload["tax"]["cost_bases"] if row["holding_id"] == "holding-asset-b")
+
+
+def _in_dollars_without_a_rate(payload: dict) -> None:
+    _in_dollars(payload, "asset-b")["fx_rates"] = {}
+
+
+BROKEN_ROWS = (
+    pytest.param(lambda p: _asset_b(p).update(quote=None), "allocation.price_missing", "preview_needs_input", id="no-price"),
+    pytest.param(lambda p: p["tax"]["cost_bases"].remove(_cost_b(p)), "allocation.wac_missing", "preview_ready", id="no-cost"),
+    pytest.param(_in_dollars_without_a_rate, "allocation.fx_rate_missing", "preview_needs_input", id="no-rate"),
+    pytest.param(lambda p: _in_dollars(p, "asset-b", "0"), "allocation.fx_rate_missing", "preview_invalid", id="a-rate-of-zero"),
+    pytest.param(lambda p: _asset_b(p)["quote"].update(amount="0"), "allocation.nonpositive_price", "preview_invalid", id="a-price-of-zero"),
+    pytest.param(lambda p: _asset_b(p)["quote"].update(quote_base_quantity="0"), "allocation.invalid_quote_basis", "preview_invalid", id="a-quote-base-of-zero"),
+    pytest.param(lambda p: _holding_b(p).update(planning_quantity="-1"), "allocation.planning_quantity_negative", "preview_invalid", id="a-negative-quantity"),
+    pytest.param(lambda p: _holding_b(p).update(asset_id="asset-gone"), "allocation.reference_not_found", "preview_invalid", id="an-unknown-asset"),
+    pytest.param(lambda p: _cost_b(p)["average_unit_cost"].update(amount="-1"), "portfolio_rebalancer.cost_basis_negative", "preview_ready", id="a-negative-cost"),
+    pytest.param(lambda p: _cost_b(p)["average_unit_cost"].update(currency="USD"), "allocation.currency_mismatch", "preview_ready", id="a-cost-in-another-currency"),
+    pytest.param(lambda p: p["tax"]["cost_bases"].append({**_cost_b(p), "average_unit_cost": {"amount": "9", "currency": "EUR"}}), "allocation.duplicate_id", "preview_ready", id="two-costs"),
+    pytest.param(lambda p: p["assets"].append(deepcopy(_asset_b(p))), "allocation.duplicate_id", "preview_invalid", id="two-assets-with-one-id"),
+)
+
+
+@pytest.mark.parametrize(("break_it", "reason", "state"), BROKEN_ROWS)
+def test_a_row_that_cannot_be_counted_says_why_and_leaves_the_others(break_it, reason: str, state: str) -> None:
+    """One position without its figure, with the planner's own code for the reason; the other two keep theirs, whether the
+    preview as a whole counts or not."""
+    payload = _three_positions()
+    break_it(payload)
+
+    result = _rebalancer_preview(payload)
+
+    assert result.result_state == state
+    assert _gains(result) == {"holding-asset-a": 1_000, "holding-asset-b": reason, "holding-asset-c": 50}
+
+
+def test_a_row_names_what_the_user_can_fix_first() -> None:
+    """Price, then average cost (both in the Assets step), then the rate (the FX step)."""
+    payload = _three_positions()
+    _in_dollars_without_a_rate(payload)
+    payload["tax"]["cost_bases"].remove(_cost_b(payload))
+    quote = _asset_b(payload)["quote"]
+    _asset_b(payload)["quote"] = None
+    assert _gains(_rebalancer_preview(payload))["holding-asset-b"] == "allocation.price_missing"
+    _asset_b(payload)["quote"] = quote
+    assert _gains(_rebalancer_preview(payload))["holding-asset-b"] == "allocation.wac_missing"
+
+
+def test_a_draft_still_at_the_assets_step_has_its_gains() -> None:
+    """The Assets step comes before targets, routes, cash and strategy: with none of them the preview counts nothing else, and
+    still gives every position's gain."""
+    payload = _three_positions() | {"target_weights": [], "order_routes": [], "existing_cash": []}
+    result = _rebalancer_preview(payload)
+    assert result.result_state in ("preview_needs_input", "preview_invalid")
+    assert _gains(result) == {"holding-asset-a": 1_000, "holding-asset-b": -480, "holding-asset-c": 50}
+
+
+def test_an_unsupported_draft_keeps_the_gains_of_the_others() -> None:
+    """A custody below zero makes the request «unsupported»; the gains, on the edited quantity, are there all the same."""
+    payload = _three_positions()
+    _holding_b(payload)["custody_quantity"] = "-1"
+    result = _rebalancer_preview(payload)
+    assert result.result_state == "preview_unsupported"
+    assert _gains(result) == {"holding-asset-a": 1_000, "holding-asset-b": -480, "holding-asset-c": 50}
+
+
+def test_a_portfolio_without_positions_has_no_rows() -> None:
+    result = _rebalancer_preview(_three_positions() | {"holdings": []})
+    assert result.result_state == "preview_needs_input" and result.positions == []
+
+
+def test_the_average_costs_change_no_other_number_and_no_plan() -> None:
+    """The costs travel with «Invest only» too, where the plan reads none: same preview but for the gains, same scenario (so the
+    same plan), even when a cost is one a sale would refuse."""
+    bare = reb.t4()
+    costed = _with_costs(reb.t4(), asset_a="0.7", asset_b="-3")
+
+    left, right = _rebalancer_preview(bare).model_dump(mode="json"), _rebalancer_preview(costed).model_dump(mode="json")
+    assert left.pop("positions") != right.pop("positions")
+    assert left == right
+    scenarios = [normalize_rebalancer_plan(REBALANCER_TOOL_INPUT_ADAPTER.validate_python(payload)).normalized for payload in (bare, costed)]
+    assert scenarios[0] is not None and scenarios[0] == scenarios[1]
+
+
+def test_the_strategy_does_not_change_the_gains() -> None:
+    """The table is a picture of the positions, not of the sales: the same gains with «Invest only» and with «Invest and sell»."""
+    buying = _with_costs(reb.t4(), asset_a="0.7", asset_b="1.2")
+    selling = reb.selling(reb.t4(), assets=("asset-a", "asset-b"), costs={"asset-a": "0.7", "asset-b": "1.2"})
+    gains = _gains(_rebalancer_preview(buying))
+    assert gains == {"holding-asset-a": 1_500, "holding-asset-b": -960}
+    assert _gains(_rebalancer_preview(selling)) == gains
+
+
+@pytest.mark.parametrize("ready", [True, False])
+def test_the_pac_has_no_positions(ready: bool) -> None:
+    payload = _pac_request() if ready else _without_a_price(_pac_request())
+    result = preview_pac_allocation(PAC_TOOL_INPUT_ADAPTER.validate_python({**payload, "operation": "preview"}))
+    assert result.result_state == ("preview_ready" if ready else "preview_needs_input")
+    assert "positions" not in result.model_dump(mode="json")
+
+
+# A price and a quantity of 90 digits each: a gain of 180, past the 96 characters of a decimal and, over 1.085, no ratio of 192.
+_LONG_FIGURE = "7" * 90
+
+
+def _too_long() -> dict:
+    payload = _in_dollars(_three_positions(), "asset-b", "1." + "3" * 60)
+    _holding_b(payload).update(planning_quantity=_LONG_FIGURE)
+    _asset_b(payload)["quote"]["amount"] = _LONG_FIGURE
+    return payload
+
+
+def _tool_preview(payload: dict):
+    now = time.monotonic()
+    context = ToolExecutionContext(execution_id="gains", soft_deadline=now + 60, hard_deadline=now + 70, cancelled=lambda: False)
+    return PacAllocatorTool().compute("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER.validate_python({**payload, "operation": "preview"}), context)
+
+
+def test_a_gain_too_long_for_the_contract_says_so_and_reaches_no_log() -> None:
+    """A gain no wire number holds costs its own row, not the whole preview, and is written in no log line."""
+    with capture_logs() as lines:
+        result = _tool_preview(_too_long())
+    assert _gains(result) == {"holding-asset-a": 1_000, "holding-asset-b": "allocation.coefficient_envelope_unsupported", "holding-asset-c": 50}
+    assert lines == []
+
+
+def test_a_failure_of_the_preview_logs_no_gain(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A preview that breaks after the gains were counted logs the class and the place, never a figure (``_log_engine_failure``),
+    even when the exception's own message carries one."""
+
+    def _broken(*_args, **_kwargs):
+        raise ValueError("the gain is 1427.83 on 6323.2")
+
+    monkeypatch.setattr(preview_module, "evaluate_do_nothing", _broken)
+    with capture_logs() as lines, pytest.raises(ValueError, match="the gain is"):
+        _tool_preview(_apple(cost="220.07"))
+    assert [(line["event"], line["error_type"]) for line in lines] == [("PAC planner engine failure", "ValueError")]
+    # With their decimals: a bare «220» could be a line number of the code locations.
+    assert not [figure for figure in ("1427.8", "6323.2", "316.16", "220.07") if figure in repr(lines)]
+
+
+def test_the_gains_of_a_large_portfolio_fit_the_byte_cap() -> None:
+    """A gain over a rate of 15 digits has no decimal form and is the longest row of the answer: on 120 positions in dollars,
+    each with its cost, the result is still smaller than the request, ready or not, so the cap that holds the request twice
+    holds the answer."""
+    weights = {f"asset-{index:03d}": "0.0075" for index in range(120)}
+    payload = reb.request("gains", holdings={asset: f"{37 + index}.123456" for index, asset in enumerate(weights)}, cash="1234.57", weights=weights, prices=dict.fromkeys(weights, "316.1234"))
+    for asset in weights:
+        _in_dollars(payload, asset, "1.08512345678901")
+    payload["tax"] = {"cost_bases": [{"holding_id": f"holding-{asset}", "average_unit_cost": {"amount": "220.123456", "currency": "EUR"}, "provenance_id": reb.PROVENANCE} for asset in weights]}
+    for draft in (payload, payload | {"target_weights": []}):
+        result = _rebalancer_preview(draft)
+        assert all(row.unrealized_gain.value.value.kind == "exact_ratio" for row in result.positions) and len(result.positions) == 120
+        size = len(REBALANCER_TOOL_OUTPUT_ADAPTER.dump_json(result))
+        assert size < len(json.dumps({**draft, "operation": "preview"})), (result.result_state, size)

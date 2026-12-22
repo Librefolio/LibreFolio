@@ -38,7 +38,7 @@ Quando alcune voci del catalogo o alcune interfacce non sono disponibili, l'hub 
 
 - **Uno strumento non modifica mai il tuo portafoglio.** Non registra transazioni, non effettua ordini e
   non salva nulla nel tuo portafoglio: agire in base al suo risultato spetta a te.
-- **Server occupato o limite di tempo raggiunto?** Non ottieni alcun risultato, e questo non dice nulla sui
+- **Server occupato, o troppo lento a rispondere?** Non ottieni alcun risultato, e questo non dice nulla sui
   tuoi dati: attendi un momento, poi riprova.
 - **Uno strumento manca o non può essere aperto?** Controlla in **Impostazioni → Informazioni → Diagnostica plugin**:
   il suo pannello **Strumenti** dice, strumento per strumento, se è disponibile e, in caso contrario, perché. Vedi

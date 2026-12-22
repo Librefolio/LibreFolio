@@ -2272,7 +2272,6 @@ async def test_wac_contexts_call_canonical_runtime_sequentially_without_a_fiscal
             "broker_id",
             "method",
             "unit_cost",
-            "fiscal_currency",
             "target_currency",
             "as_of",
             "fx_evidence",
@@ -2281,8 +2280,7 @@ async def test_wac_contexts_call_canonical_runtime_sequentially_without_a_fiscal
         for row in by_asset.values()
     )
     assert all(row["target_currency"] == "EUR" for row in by_asset.values())
-    assert all(row["fiscal_currency"] is None for row in by_asset.values())
-    # The engine reads no fiscal currency: a copied position with its cost has nothing to warn about (PN-V of release 1.5).
+    # A copied position with its cost has nothing to warn about (PN-V of release 1.5).
     assert issues == []
 
 

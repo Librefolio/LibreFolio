@@ -96,6 +96,8 @@ async function addAll(profile: PlannerProfile | null, prepare: (draft: PlannerDr
     await fireEvent.click(apply);
     expect(onclose).toHaveBeenCalledOnce();
     expect(allocationSource.mock.calls[0][0].requested_sections).toContain('holdings');
+    // The average cost is the Rebalancer's alone (F3b of project 67).
+    expect(allocationSource.mock.calls[0][0].requested_sections.includes('wac_contexts')).toBe(profile !== null);
     return draft;
 }
 

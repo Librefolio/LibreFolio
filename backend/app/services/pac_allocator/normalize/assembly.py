@@ -14,26 +14,35 @@ from backend.app.services.pac_allocator.normalize.holdings import _HoldingRules
 from backend.app.services.pac_allocator.normalize.orders import _OrderRules
 from backend.app.services.pac_allocator.normalize.rebalancer import _rebalancer_lanes
 from backend.app.services.pac_allocator.normalize.targets import _TargetRules, exact_fidelity
+from backend.app.services.pac_allocator.normalize.taxes import _TaxRules
 from backend.app.services.pac_allocator.numeric import ExactRatio
 
 
-class _ScenarioAssembly(_AssetRules, _OrderRules, _HoldingRules, _FundingRules, _TargetRules):
+class _ScenarioAssembly(_AssetRules, _OrderRules, _HoldingRules, _FundingRules, _TargetRules, _TaxRules):
     """Puts the exact records of every rule group into one scenario."""
 
     def build_scenario(self, *, neutral_weights: bool = False) -> ExactPlannerScenario:
         """The exact scenario. ``neutral_weights`` (the preview's counted scenario of targets that do not sum to one, F3a step 8
         of project 67): every entry gets an equal share, so the scenario's invariants hold (the weights sum to one, a cash entry
-        says something); the entries themselves, their limits and today's facts are the request's. Nothing the preview answers
-        reads a weight; the plan never receives such a scenario."""
+        says something); the entries themselves, their limits and today's facts are the request's. What the preview answers
+        reads at most which entries have a weight, never how much; the plan never receives such a scenario."""
+
+        def says_weight(item) -> bool:
+            return Decimal(item.weight) != 0
+
         asset_entries = sorted((value for value in self.request.target_weights if value.kind == "asset"), key=lambda value: value.asset_id)
         rebalancer = isinstance(self.request, RebalancerPlannerRequest)
-        cash_items = [item for item in sorted((value for value in self.request.target_weights if value.kind == "cash"), key=lambda value: (value.broker_id, value.currency)) if item.minimum is not None or item.maximum is not None or (rebalancer and Decimal(item.weight) != 0)]
+        cash_items = [item for item in sorted((value for value in self.request.target_weights if value.kind == "cash"), key=lambda value: (value.broker_id, value.currency)) if item.minimum is not None or item.maximum is not None or says_weight(item)]
 
-        weighted = len(asset_entries) + (len(cash_items) if rebalancer else 0)
+        # In the PAC a weight on a cash decides what money is the plan's (``reachability.can_reach_target``), so a cash with
+        # limits alone stays without one even here; the Rebalancer's ``F`` reads no weight.
+        weighted = len(asset_entries) + sum(1 for item in cash_items if rebalancer or says_weight(item))
         neutral = ExactRatio(1, weighted) if neutral_weights and weighted > 0 else ExactRatio(0)
 
         def weight_of(item) -> ExactRatio:
-            return neutral if neutral_weights else ExactRatio.from_decimal(Decimal(item.weight))
+            if neutral_weights:
+                return neutral if item.kind == "asset" or rebalancer or says_weight(item) else ExactRatio(0)
+            return ExactRatio.from_decimal(Decimal(item.weight))
 
         fx_rates = tuple(
             ExactFxRate(
@@ -114,13 +123,12 @@ class _ScenarioAssembly(_AssetRules, _OrderRules, _HoldingRules, _FundingRules, 
             funding_routes=funding_routes,
             order_routes=order_routes,
             target_weights=tuple(ExactTargetWeight(asset_id=item.asset_id, weight=weight_of(item), minimum=self.build_limit(item.minimum), maximum=self.build_limit(item.maximum)) for item in asset_entries),
-            # Sales and their tax facts enter with C1 and C2 (project 67): the request carries no sale before then.
-            sell_context=None,
+            sell_context=self.build_sell_context(),
             # Transfers between Brokers: none in the PAC, whose funding routes stay as the user declares them; the Rebalancer
             # moves cash between every pair of its Brokers (specification §15 n. 2, B3 of project 67).
             transfer_lanes=_rebalancer_lanes(self.request) if isinstance(self.request, RebalancerPlannerRequest) else (),
-            # A cash entry with no weight, no minimum and no maximum says nothing: it is left out. The PAC's weight is zero.
-            cash_entries=tuple(ExactCashEntry(broker_id=item.broker_id, currency=item.currency, minimum=self.build_limit(item.minimum), maximum=self.build_limit(item.maximum), weight=weight_of(item) if rebalancer else ExactRatio(0)) for item in cash_items),
+            # A cash entry with no weight, no minimum and no maximum says nothing: it is left out.
+            cash_entries=tuple(ExactCashEntry(broker_id=item.broker_id, currency=item.currency, minimum=self.build_limit(item.minimum), maximum=self.build_limit(item.maximum), weight=weight_of(item)) for item in cash_items),
             # Both requests carry it: the Rebalancer's since B3, the PAC's since SLIP-A2 (project 67).
             target_fidelity=exact_fidelity(self.request.target_fidelity),
         )

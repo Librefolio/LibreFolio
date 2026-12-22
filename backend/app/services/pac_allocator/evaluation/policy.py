@@ -21,6 +21,7 @@ from backend.app.services.pac_allocator.models import (
     ExactPlannerScenario,
     ExactPolicyPurpose,
     ExactUnit,
+    PlannerPolicy,
     TieBreakRef,
     check_budget,
 )
@@ -73,12 +74,13 @@ def baseline_state_for_purpose(
 def _decision_mode_for_purpose(
     *,
     purpose: ExactPolicyPurpose,
+    policy: PlannerPolicy,
     family: DecisionFamily,
 ) -> DecisionMode:
-    """``primary``: every decision is open but the sells, ``disabled`` until C1 (project 67) opens them. ``deployment``: the
-    buys grow from the verified primary candidate, everything else is frozen at it."""
+    """``primary``: every decision is open; a sell only for ``invest_and_sell``. ``deployment``: the buys grow from the
+    verified primary candidate, everything else is frozen at it."""
     if purpose == "primary":
-        return "disabled" if family == "sell_quantum" else "mutable"
+        return "disabled" if family == "sell_quantum" and policy != "invest_and_sell" else "mutable"
     return "additive_only" if family == "buy_quantum" else "frozen_exact"
 
 
@@ -119,6 +121,7 @@ def _decision_access(
 def build_decision_accesses(
     *,
     purpose: ExactPolicyPurpose,
+    policy: PlannerPolicy,
     rows: tuple[
         tuple[str, DecisionFamily, tuple[EntityRef, ...]],
         ...,
@@ -135,7 +138,7 @@ def build_decision_accesses(
                 decision_id=decision_id,
                 family=family,
                 entity_refs=entity_refs,
-                mode=_decision_mode_for_purpose(purpose=purpose, family=family),
+                mode=_decision_mode_for_purpose(purpose=purpose, policy=policy, family=family),
                 upper_bound=upper_bounds[decision_id],
                 baseline_value=baseline_quanta[decision_id],
             )

@@ -41,9 +41,9 @@
 
     const KEY = 'tools.pacAllocator.planner.review';
     const PLANNER_KEY = 'tools.pacAllocator.planner';
-    const SECTIONS: PlannerStep[] = ['scenario', 'liquidity', 'brokers', 'assets', 'routing', 'targets', 'fx', 'strategy'];
-    const KIND_ORDER: FactKind[] = ['broker', 'cash', 'contribution', 'price', 'position', 'fx'];
-    const KIND_FALLBACKS: Record<Exclude<FactKind, 'position'>, string> = {broker: 'Broker', cash: 'Cash', contribution: 'Contribution', price: 'Price', fx: 'Exchange rate'};
+    const SECTIONS: PlannerStep[] = ['scenario', 'liquidity', 'brokers', 'assets', 'routing', 'targets', 'fx', 'strategy', 'tax'];
+    const KIND_ORDER: FactKind[] = ['broker', 'cash', 'contribution', 'price', 'position', 'costBasis', 'fx'];
+    const KIND_FALLBACKS: Record<Exclude<FactKind, 'position' | 'costBasis'>, string> = {broker: 'Broker', cash: 'Cash', contribution: 'Contribution', price: 'Price', fx: 'Exchange rate'};
     const ORIGIN_ORDER: FactOriginState[] = ['librefolio', 'manual', 'modified'];
 
     // On a phone (the table's own 768 px breakpoint) the columns are fluid down to a floor each, and the facts' secondary columns are hidden by
@@ -59,7 +59,7 @@
     const facts = $derived(snapshotFacts(draft));
     const blocked = $derived(new Set(problems.map((problem) => problem.step)));
     /** R9.4: FX is listed only when the scenario needs a rate, or has a problem there. */
-    const sections = $derived(SECTIONS.filter((step) => step !== 'fx' || draft.fxNeeded || blocked.has('fx')));
+    const sections = $derived(SECTIONS.filter((step) => (step !== 'fx' || draft.fxNeeded || blocked.has('fx')) && (step !== 'tax' || draft.selling)));
 
     function summary(step: PlannerStep): {text: string; currencies: string[]} {
         switch (step) {
@@ -94,7 +94,7 @@
             case 'targets':
                 return {
                     text:
-                        (profile.cashEntries === 'full'
+                        (profile.text === 'rebalancer' || counts.targets.entries > counts.assets.count
                             ? $t('tools.portfolioRebalancer.planner.review.targets', {values: {count: counts.targets.count, total: counts.targets.entries}})
                             : $t(`${KEY}.targets`, {default: '{count} of {total, plural, one {# Asset} other {# Assets}} with a target', values: {count: counts.targets.count, total: counts.assets.count}})) +
                         $t(`${KEY}.limited`, {default: '{count, plural, =0 {} one { · # with a limit} other { · # with limits}}', values: {count: counts.targets.limited}}),
@@ -105,6 +105,13 @@
                     text: $t(`${KEY}.fxRated`, {
                         default: '{count, plural, one {# exchange rate} other {# exchange rates}}{missing, plural, =0 {} other { · # without a rate}}{stale, plural, =0 {} other { · # not of today}}',
                         values: {count: counts.fx.needed, missing: counts.fx.missing, stale: counts.fx.stale},
+                    }),
+                    currencies: [],
+                };
+            case 'tax':
+                return {
+                    text: $t('tools.portfolioRebalancer.planner.review.tax', {
+                        values: {preset: $t(counts.tax.preset === 'custom' ? 'tools.portfolioRebalancer.planner.tax.presetCustom' : 'tools.portfolioRebalancer.planner.tax.presetNone'), brokers: counts.tax.brokers},
                     }),
                     currencies: [],
                 };
@@ -146,6 +153,7 @@
 
     function kindLabel(kind: FactKind): string {
         if (kind === 'position') return $t('tools.portfolioRebalancer.planner.review.kindPosition');
+        if (kind === 'costBasis') return $t('tools.portfolioRebalancer.planner.review.costBasis');
         return $t(`${KEY}.kind.${kind}`, {default: KIND_FALLBACKS[kind]});
     }
 

@@ -44,14 +44,39 @@ class ToolProgressChannel(Protocol):
     def report(self, phase: str, step: int | None = None, total: int | None = None) -> None: ...
 
 
-@dataclass(frozen=True, slots=True)
+class ToolRoundChannel(Protocol):
+    """Where a resumable child delivers a round's result and waits for the answer (lot PN-P2 of release 1.5)."""
+
+    def deliver(self, result: BaseModel) -> tuple[float, float]: ...
+
+
+@dataclass(slots=True)
 class ToolExecutionContext:
+    """What a job knows of its limits. The deadlines are the current round's: only ``deliver_round`` moves them, and
+    ``checkpoint`` reads them live, so a caller may keep the bound method across rounds."""
+
     execution_id: str
     soft_deadline: float
     hard_deadline: float
     cancelled: Callable[[], bool]
     engine_timeout_ms: int = 4_000
     progress: ToolProgressChannel | None = None
+    #: None when nobody can answer: the caller did not ask for the pause, or the operation is not ``resumable``.
+    rounds: ToolRoundChannel | None = None
+
+    @property
+    def can_pause(self) -> bool:
+        """Whether this job may deliver a round and wait: a plugin that sees False calculates as if there were no rounds."""
+        return self.rounds is not None
+
+    def deliver_round(self, result: BaseModel) -> None:
+        """Hand over a round's whole result, checked as a final one is, and wait. It returns when the user asked to search
+        on, with this context's deadlines moved to the new round. Every other end of the pause raises ``execution_limit``
+        here: the platform already holds the result, so the plugin only lets the error out."""
+        if self.rounds is None:
+            raise RuntimeError("This Tool job cannot pause")
+        self.checkpoint()
+        self.soft_deadline, self.hard_deadline = self.rounds.deliver(result)
 
     def report_progress(self, phase: str, step: int | None = None, total: int | None = None) -> None:
         """Tell the platform the calculation is in ``phase`` (one the operation declares), optionally at ``step`` of

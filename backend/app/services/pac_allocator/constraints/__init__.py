@@ -1,12 +1,10 @@
 """Hard-constraint builders for the PAC/Rebalancer SCIP compiler (Step 3).
 
 Scope: the ``primary`` purpose of both Tools, the PAC ``proportional`` and
-the Rebalancer (B2 of project 67). SELL is off for both today: the PAC never
-sells, and the Rebalancer plans «Invest only» (its request refuses sale routes
-at the schema), so no SELL-only ``ExactConstraintCode``
-(``SELL_WITHIN_INVENTORY``, ``NO_ASSET_BUY_AND_SELL``, ...) is built here; a
-sale that got through would fail closed in the ledger guard
-(``LedgerPostingScopeError``).
+the Rebalancer (B2 of project 67), which sells only under «Invest and sell»
+(PN-C1) and pays its taxes (``taxes``, PN-C2). The rows of a sale exist only
+where there is a sale route, those of a tax only where one can be owed, so a
+plan that only buys compiles to the model it had.
 
 Every ``ExactConstraintCode`` that ``evaluator.py`` enforces at replay time
 falls into exactly one of three buckets here:
@@ -30,11 +28,14 @@ falls into exactly one of three buckets here:
    ``NO_SHORT_OR_LEVERAGE`` (Broker×currency ledger balance, folding in
    ``FX_SOURCE_CASH``'s spendable-cash floor), ``FX_CREDIT_POSITIVE`` (an
    active conversion credits at least one minor unit: ``fx_credit_positive``
-   in ``cells._add_fx_terms``), ``ORDER_MIN_IF_ACTIVE`` (semi-continuous:
+   in ``cells._add_fx_terms``), ``SELL_CREDIT_POSITIVE`` (the same for a
+   sale: ``sell_credit_positive`` in ``cells._add_sell_terms``), ``ORDER_MIN_IF_ACTIVE`` (semi-continuous:
    measure is either exactly zero or at least the active floor),
    ``FUNDING_NO_OPPOSITE_LANES`` (at most one of two opposite funding routes,
    C3 of SLIP: an SOS1 constraint on their amounts, ``addConsSOS1``, not an
-   ``addCons`` row; ``funding.add_opposite_lane_constraints``), and the
+   ``addCons`` row; ``funding.add_opposite_lane_constraints``),
+   ``NO_ASSET_BUY_AND_SELL`` and, for a holding several routes sell,
+   ``SELL_WITHIN_INVENTORY`` (``inventory``), and the
    fee epigraph (linearizes ``financial_math.fees.calculate_fee``'s ``fixed +
    clamp(rate * notional, floor, cap)`` for the ``explicit_cost`` objective).
 
@@ -58,7 +59,7 @@ fee is exactly ``fixed + cap``. The minimal fee the model admits is then
 ledger, so this is also what lets the model reach the plans the exact
 replay accepts.
 
-Fee bound (``_fee_clamp_upper``): the fee variable of an active BUY route is
+Fee bound (``_fee_clamp_upper``): the fee variable of an active order route is
 bounded by ``fixed + max(floor, min(rate * notional_upper, cap))``, in the
 epigraph's Big-M and in the posted-fee units alike. Two defects found on
 2026-09-24 shaped it:
@@ -101,6 +102,7 @@ from backend.app.services.pac_allocator.constraints.facts import (
 from backend.app.services.pac_allocator.constraints.fees import add_fee_epigraph_constraints
 from backend.app.services.pac_allocator.constraints.funding import add_funding_activation_constraints, add_funding_pool_constraints, add_opposite_lane_constraints
 from backend.app.services.pac_allocator.constraints.fx import add_fx_no_relay_constraints
+from backend.app.services.pac_allocator.constraints.inventory import add_inventory_constraints, add_side_constraints
 from backend.app.services.pac_allocator.constraints.limits import add_limit_constraints
 from backend.app.services.pac_allocator.constraints.orders import add_order_activation_constraints
 from backend.app.services.pac_allocator.evaluation.limits import ResolvedLimits
@@ -160,6 +162,8 @@ def compile_hard_constraints(
     add_fx_no_relay_constraints(model, scenario, facts, variables)
     add_limit_constraints(model, scenario, facts, variables, cells, limits, reserves_by_cell, outer=outer)
     add_move_activity_constraints(model, variables)
+    add_side_constraints(model, scenario, variables)
+    add_inventory_constraints(model, scenario, variables, outer=outer)
     return cells
 
 

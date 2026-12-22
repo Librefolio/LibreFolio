@@ -29,6 +29,7 @@ _FAMILY_DIRECTIONS: dict[LedgerPostingFamily, LedgerPostingDirection] = {
     "gross_sell_credit": "credit",
     "buy_fee": "debit",
     "sell_fee": "debit",
+    "foreign_withholding_tax": "debit",
     "broker_withheld_tax": "debit",
     "self_reserved_tax": "debit",
     "transfer_in": "credit",
@@ -57,6 +58,7 @@ _PLAN_ROUNDING: dict[LedgerPostingFamily, Literal["floor", "ceiling"]] = {
     "buy_debit": "ceiling",
     "buy_fee": "ceiling",
     "sell_fee": "ceiling",
+    "foreign_withholding_tax": "ceiling",
     "broker_withheld_tax": "ceiling",
     "self_reserved_tax": "ceiling",
 }
@@ -159,6 +161,33 @@ def rounded_money_posting(
     )
 
 
+def append_rounded_posting(
+    postings: list[ExactLedgerPosting],
+    *,
+    posting_id: str,
+    family: LedgerPostingFamily,
+    broker_id: str,
+    currency: str,
+    exact_amount: ExactRatio,
+    quantum: ExactRatio,
+    entity_refs: tuple[EntityRef, ...],
+) -> ExactRatio:
+    """Post one rounded movement among ``postings`` and return what was posted; an exact zero posts nothing."""
+    if exact_amount == _ZERO:
+        return _ZERO
+    posting = rounded_money_posting(
+        posting_id=posting_id,
+        family=family,
+        broker_id=broker_id,
+        currency=currency,
+        exact_amount=exact_amount,
+        quantum=quantum,
+        entity_refs=entity_refs,
+    )
+    postings.append(posting)
+    return posting.posted_amount
+
+
 def reconcile_broker_ledgers(
     *,
     ledger_keys: Iterable[tuple[str, str]],
@@ -191,7 +220,20 @@ def reconcile_broker_ledgers(
         check_budget(checkpoint)
         row = amounts[(broker_id, currency)]
         final_spendable = (
-            row["initial_selected"] + row["funding_in"] + row["fx_credit"] + row["gross_sell_credit"] + row["transfer_in"] - row["funding_out"] - row["fx_debit"] - row["buy_debit"] - row["buy_fee"] - row["sell_fee"] - row["broker_withheld_tax"] - row["self_reserved_tax"] - row["transfer_out"]
+            row["initial_selected"]
+            + row["funding_in"]
+            + row["fx_credit"]
+            + row["gross_sell_credit"]
+            + row["transfer_in"]
+            - row["funding_out"]
+            - row["fx_debit"]
+            - row["buy_debit"]
+            - row["buy_fee"]
+            - row["sell_fee"]
+            - row["foreign_withholding_tax"]
+            - row["broker_withheld_tax"]
+            - row["self_reserved_tax"]
+            - row["transfer_out"]
         )
         result.append(
             ExactBrokerLedgerEvaluation(
@@ -214,6 +256,7 @@ def reconcile_broker_ledgers(
                 final_physical=(final_spendable + row["self_reserved_tax"]),
                 transfer_in=row["transfer_in"],
                 transfer_out=row["transfer_out"],
+                foreign_withholding_tax=row["foreign_withholding_tax"],
             )
         )
     check_budget(checkpoint)

@@ -2,10 +2,11 @@
 
 One cascade for both Tools (B2 of project 67; the PAC since SLIP, which retired the PAC's five stages ``fixed_l2``,
 ``shortfall``, ``route_priority``, ``explicit_cost``, ``active_order_rows``): one score ``J`` (SCIP minimizes ``λ·D/R + C``)
-or the «Target first» chain ``D`` then ``C``, then ``operation_count``, ``route_priority`` and the canonical vector as
-tie-breaks (``_rebalancer_cascade``). ``R`` is ``evaluation.limits.plan_reference``: ``F`` in the Rebalancer, the reachable
-cash ``fixed_reference`` in the PAC. The canonical vector is ``view.tie_breaks[0].decision_ids``, read directly off the
-view rather than re-derived, per the same public-contract-only discipline as the exhaustive oracle of the test tree.
+or the «Target first» chain ``D`` then ``C``, then ``operation_count``, ``reserve_outside_sales`` (only where a
+declared tax has a choice of cells), ``route_priority`` and the canonical vector as tie-breaks (``_rebalancer_cascade``).
+``R`` is ``evaluation.limits.plan_reference``: ``F`` in the Rebalancer, the reachable cash ``fixed_reference`` in the PAC.
+The canonical vector is ``view.tie_breaks[0].decision_ids``, read directly off the view rather than re-derived, per the same
+public-contract-only discipline as the exhaustive oracle of the test tree.
 
 Each builder returns an ``ObjectiveStage`` (a name plus the linear/quadratic
 SCIP expression to *minimize* for that stage). The actual lexicographic
@@ -28,7 +29,7 @@ from backend.app.services.pac_allocator.constraints import (
     ScenarioFacts,
     valuation_rate,
 )
-from backend.app.services.pac_allocator.constraints.facts import as_float, asset_final_value_exprs
+from backend.app.services.pac_allocator.constraints.facts import as_float, asset_final_value_exprs, order_active, orders_by_side
 from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
 from backend.app.services.pac_allocator.models import ExactPlannerScenario, ExactPolicyView, ExactTargetFidelity
 
@@ -103,15 +104,13 @@ def build_route_priority_stage(model: Model, scenario: ExactPlannerScenario, fac
     * active)`` — evaluator.py only sums priority for routes whose transfer/
     order actually posted a nonzero amount (``_evaluate_funding``/
     ``_evaluate_orders`` both skip zero-amount rows), which is exactly what
-    ``funding_active``/``buy_active`` represent.
+    ``funding_active``/``buy_active``/``sell_active`` represent.
     """
     total: LinearTerm = 0.0
     for route in scenario.funding_routes:
         total = total + route.priority * variables.funding_active[route.route_id]
-    for route in scenario.order_routes:
-        if route.side != "buy":
-            continue
-        total = total + route.priority * variables.buy_active[route.route_id]
+    for route in orders_by_side(scenario):
+        total = total + route.priority * order_active(variables, route)
     return ObjectiveStage(code="route_priority", expression=total, integral=True)
 
 
@@ -141,7 +140,7 @@ class _RebalancerParts:
 def _rebalancer_parts(model: Model, scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables, inputs: ObjectiveInputs, cells: dict) -> _RebalancerParts:
     """``D``, and ``C = F − W``, as SCIP expressions over the decisions.
 
-    Every Asset is worth ``V⁰`` plus its buys (``asset_final_value_exprs``). A cash cell is worth the sum of its POSTED terms
+    Every Asset is worth ``V⁰`` plus its purchases, less its sales (``asset_final_value_exprs``). A cash cell is worth the sum of its POSTED terms
     (``add_ledger_balance_constraints``): the same amounts the replay's ledger posts, rounded against the plan. ``W`` is the
     Assets, every cell, and the contributions no route deposited; ``N`` is ``F`` less the Assets and the cells with a
     target. ``D`` squares each residual through one epigraph variable: the square is convex, so minimizing pushes each
@@ -185,11 +184,19 @@ def build_operation_count_stage(scenario: ExactPlannerScenario, variables: Compi
     The transfers come from the cash rule's balances (lot CR of project 67): per currency, the cells that move less one, the
     number of transfers ``pool.derive_transfer_quanta`` makes from them (one when two Brokers share the currency).
     """
-    binaries = (*variables.buy_active.values(), *variables.funding_active.values(), *variables.fx_active.values())
+    binaries = (*variables.buy_active.values(), *variables.funding_active.values(), *variables.fx_active.values(), *variables.sell_active.values())
     expression = sum(binaries, 0.0)
     if variables.pool is not None:
         expression = expression + sum(variables.pool.active.values(), 0.0) - sum(variables.pool.moving.values(), 0.0)
     return ObjectiveStage(code="operation_count", expression=expression, integral=True, tie_break=True)
+
+
+def build_reserve_stage(variables: CompiledVariables) -> list[ObjectiveStage]:
+    """``reserve_outside_sales`` (plan §9.16 of release 1.5): a declared tax stays where the sales that owe it credit their
+    money. No stage where no declared tax has a choice of cells, as in the view (``evaluation.references``)."""
+    if not variables.reserve_outside:
+        return []
+    return [ObjectiveStage(code="reserve_outside_sales", expression=sum(variables.reserve_outside.values(), 0.0), integral=True, tie_break=True)]
 
 
 def _over(wealth: Fraction) -> Fraction:
@@ -219,7 +226,7 @@ def _rebalancer_cascade(model: Model, scenario: ExactPlannerScenario, facts: Sce
             )
         ]
     priority = build_route_priority_stage(model, scenario, facts, variables, inputs)
-    stages += [build_operation_count_stage(scenario, variables), ObjectiveStage(code=priority.code, expression=priority.expression, integral=True, tie_break=True)]
+    stages += [build_operation_count_stage(scenario, variables), *build_reserve_stage(variables), ObjectiveStage(code=priority.code, expression=priority.expression, integral=True, tie_break=True)]
     stages += [ObjectiveStage(code=stage.code, expression=stage.expression, integral=True, tie_break=True) for stage in build_canonical_tie_stages(variables, view)]
     return stages
 

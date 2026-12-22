@@ -24,7 +24,14 @@
           "quantityLabel": "Quantità di {asset} su {broker}",
           "custody": "In custodia",
           "custodyHelp": "Le quote che il Broker custodisce sul conto, e la tua quota del conto quando è condiviso.",
-          "share": "tua quota {share}"
+          "share": "tua quota {share}",
+          "costBasis": "Prezzo medio di carico",
+          "costBasisHelp": "Quanto ti è costata in media ogni quota, nella valuta di valutazione. «Auto» è il dato di LibreFolio, «Manuale» il tuo. Serve a calcolare la plus latente e, con «Investi e vendi», a stimare la tassa su una vendita.",
+          "costBasisLabel": "Prezzo medio di carico di {asset} su {broker}",
+          "costBasisMissing": "LibreFolio non ha il prezzo medio di carico di {broker}: scrivilo, oppure il piano non può stimare la tassa su una vendita.",
+          "valueHelp": "Quantità × prezzo, nella valuta del prezzo.",
+          "gain": "Plus latente",
+          "gainHelp": "Quanto guadagneresti vendendo oggi, prima di commissioni e tasse: valore meno costo di carico, nella valuta di valutazione."
         },
         "brokers": {
           "cashOnly": "solo cassa",
@@ -32,7 +39,8 @@
           "positionsOnly": "solo posizioni",
           "positionsOnlyHint": "Le sue posizioni contano nel portafoglio, ma il piano qui non compra né vende e non usa la sua cassa. Aggiungilo al piano per operare anche qui.",
           "addToPlan": "Aggiungi al piano",
-          "addToPlanFailed": "Non è stato possibile leggere il Broker: non è stato aggiunto niente."
+          "addToPlanFailed": "Non è stato possibile leggere il Broker: non è stato aggiunto niente.",
+          "saleFeeHelp": "Quanto chiede il broker su ogni vendita. Nessuna vendita, nessuna commissione. Serve a «Investi e vendi»."
         },
         "targets": {
           "cashEntry": "Cassa · {broker} · {currency}",
@@ -63,11 +71,14 @@
           "assets": "{count, plural, one {# Asset} other {# Asset}}{positions, plural, =0 {} one { · # posizione} other { · # posizioni}}{missing, plural, =0 {} other { · # senza prezzo}}{stale, plural, =0 {} one { · # prezzo non di oggi} other { · # prezzi non di oggi}}",
           "targets": "{count} di {total, plural, one {# voce} other {# voci}} con un obiettivo",
           "strategy": "{strategy} · {fidelity}",
-          "kindPosition": "Posizione"
+          "kindPosition": "Posizione",
+          "tax": "{preset} · {brokers, plural, one {# broker} other {# broker}}",
+          "costBasis": "Prezzo medio di carico"
         },
         "summary": {
           "positionsOnly": "Solo posizioni",
-          "entries": "Voci"
+          "entries": "Voci",
+          "saleRoutes": "Rotte di vendita"
         },
         "strategy": {
           "investOnly": "Investi soltanto",
@@ -81,7 +92,6 @@
           "investOnlyHelp": "Usa la cassa per comprare ciò che è sotto obiettivo. Non vende niente.",
           "investAndSell": "Investi e vendi",
           "investAndSellHelp": "Può anche vendere, per avvicinarsi di più all'obiettivo. Stima commissioni e tasse: serve il passo Fisco.",
-          "comingSoon": "in arrivo",
           "fidelityTitle": "Fedeltà al target",
           "fidelityLead": "Quanto vale, per te, rimettere a posto ciò che è fuori obiettivo.",
           "fidelityHelp": "Per rimettere a posto i soldi fuori obiettivo il piano spende in commissioni al massimo quanto la tabella sotto accetta per quella cifra. Più alta è la fedeltà, più accetta di spendere.",
@@ -114,7 +124,18 @@
         "result": {
           "plan": {
             "buysAt": "Acquisti su {broker}",
-            "sequenceHint": "Segui i numeri: prima i depositi, i trasferimenti e i cambi, nell’ordine indicato, poi gli acquisti."
+            "sequenceHint": "Segui i numeri: prima i depositi, i trasferimenti e i cambi, nell’ordine indicato, poi gli acquisti.",
+            "sellsAt": "Vendite su {broker}",
+            "sequenceHintSales": "Segui i numeri, nell’ordine indicato: le vendite vengono prima di ciò che pagano.",
+            "lossesFirst": "Su ogni Broker, le vendite in perdita vengono per prime.",
+            "proceeds": "Incasso",
+            "proceedsHelp": "Quanto la vendita porta nella cassa del Broker, prima della commissione e delle tasse.",
+            "gain": "Plus o minus",
+            "gainHelp": "Quanto guadagni o perdi con la vendita: l’incasso meno la commissione e il costo di carico delle quote vendute, nella valuta di valutazione. È calcolata sugli importi esatti, prima degli arrotondamenti al centesimo.",
+            "tax": "Tassa",
+            "taxHelp": "La tassa stimata su questa vendita, dopo la compensazione fra plus e minus. La ritenuta estera è a parte, nel dettaglio.",
+            "offset": "compensazione",
+            "taxCurrenciesNote": "Su questo Broker una minus compensa plus in più valute. Il Broker segue il suo ordine: può trattenere lo stesso totale su vendite diverse da quelle indicate qui."
           },
           "allocation": {
             "beforeShare": "Quota oggi",
@@ -124,7 +145,7 @@
             "targetShareHelp": "La quota che hai scelto per questa voce nel passo Obiettivi, sull’intero portafoglio.",
             "targetValueHelp": "Quanto varrebbe la voce con esattamente la sua quota obiettivo dell’intero portafoglio di oggi.",
             "finalShareHelp": "Il suo valore dopo il piano, come quota dell’intero portafoglio di oggi, cassa compresa. Ciò che il piano spende in commissioni e tasse sta nella riga «Costi e commissioni».",
-            "finalValueHelp": "Quanto vale la voce dopo il piano: le quote che hai più quelle comprate, o la cassa rimasta.",
+            "finalValueHelp": "Quanto vale la voce dopo il piano: le quote che hai più quelle comprate e meno quelle vendute, o la cassa rimasta.",
             "boughtHelp": "Il valore di ciò che il piano compra di questo Asset, al prezzo di quotazione: senza commissioni né margine sul prezzo.",
             "residualHelp": "Valore dopo il piano meno valore ideale: positivo se la voce finisce sopra la sua quota, negativo se sotto.",
             "minimum": "Minimo",
@@ -135,7 +156,9 @@
             "untargetedCash": "Cassa senza obiettivo",
             "untargetedCashHelp": "La cassa senza un obiettivo suo e i versamenti che il piano non usa. Prima del piano è tutto ciò che non sta in un Asset né in una cassa con obiettivo; dopo, lo stesso senza i soldi che il piano spende in costi.",
             "costs": "Costi e commissioni",
-            "costsHelp": "Ciò che il piano spende: commissioni, spread dei cambi, margini di prezzo, tasse e arrotondamenti. Nulla prima del piano. Insieme alla cassa senza obiettivo fa ciò che non è investito."
+            "costsHelp": "Ciò che il piano spende: commissioni, spread dei cambi, margini di prezzo, tasse e arrotondamenti. Nulla prima del piano. Insieme alla cassa senza obiettivo fa ciò che non è investito.",
+            "sold": "Valore venduto",
+            "soldHelp": "Il valore di ciò che il piano vende di questo Asset, al prezzo di quotazione: prima di commissioni, margine sul prezzo e tasse."
           },
           "kpi": {
             "valueToday": "Vale oggi",
@@ -158,7 +181,9 @@
             "beforePointsItem": "prima: {value} punti, {item} al {weight} contro {target}",
             "cashItem": "Cassa {broker} {currency}",
             "finalCash": "Rimasto in cassa",
-            "finalCashHelp": "Tutta la cassa a fine piano, nella valuta di valutazione: le casse con e senza obiettivo e i versamenti non usati. Sotto, valuta per valuta e ognuna nella sua: quanta ce n’era all’inizio e quanta ne resta."
+            "finalCashHelp": "Tutta la cassa a fine piano, nella valuta di valutazione: le casse con e senza obiettivo e i versamenti non usati. Sotto, valuta per valuta e ognuna nella sua: quanta ce n’era all’inizio e quanta ne resta.",
+            "sells": "{count, plural, one {# vendita} other {# vendite}}",
+            "buys": "{count, plural, one {# acquisto} other {# acquisti}}"
           },
           "header": {
             "score": "Punteggio {value}",
@@ -177,7 +202,11 @@
               "transfer_out": "Quanto esce da questa cassa verso un altro Broker del piano.",
               "funding_in": "I depositi dei tuoi versamenti in questa cassa.",
               "funding_out": "Sempre 0 nel Ribilanciatore: il denaro passa da un Broker all’altro con i trasferimenti, nelle loro colonne.",
-              "alwaysZeroInvestOnly": "Sempre 0 con «Investi soltanto»: il piano compra soltanto."
+              "gross_sell_credit": "Quanto le vendite del piano portano in questa cassa, prima di commissioni e tasse.",
+              "sell_fees": "Le commissioni del Broker su quelle vendite.",
+              "broker_withheld_tax": "La tassa stimata sulle vendite che il Broker prende da questa cassa (regime amministrato).",
+              "foreign_withholding_tax": "Quanto viene trattenuto all’estero sulle plus, prima che il denaro arrivi qui.",
+              "self_reserved_tax": "La tassa stimata che resta in questa cassa, messa da parte: la dichiari tu (regime dichiarativo)."
             }
           },
           "proof": {
@@ -220,6 +249,47 @@
             "mapAbove": "Sopra l’obiettivo",
             "mapBelow": "Sotto l’obiettivo",
             "mapEqual": "In linea con l’obiettivo"
+          },
+          "text": {
+            "sellUnits": "vendi {quantity} {count, plural, one {quota} other {quote}}",
+            "sellAmount": "vendi per {amount}"
+          },
+          "detail": {
+            "sellPrice": "Prezzo di vendita",
+            "grossCredit": "Incasso lordo",
+            "costBasis": "Costo di carico delle quote vendute",
+            "taxWithheld": "{amount} · trattenuta dal Broker",
+            "taxReserved": "{amount} · da mettere da parte",
+            "netCredit": "Netto che puoi spendere",
+            "reason": "Motivo",
+            "reasonRebalancing": "ribilanciamento",
+            "reasonOffset": "compensazione: una vendita in perdita di un Asset che non era sopra il suo obiettivo"
+          },
+          "taxes": {
+            "title": "Tasse del piano",
+            "estimates": "stime prudenti",
+            "disclaimer": "Sono stime prudenti, non un calcolo fiscale.",
+            "where": "Dove · paniere",
+            "gains": "Plus",
+            "gainsHelp": "Le plus che vanno in questo paniere, tolta la ritenuta estera, ognuna pesata con l’aliquota del suo Asset rispetto a quella del paniere. Senza paniere non sono pesate.",
+            "losses": "Minus",
+            "lossesHelp": "Le minus del piano che vanno in questo paniere, pesate allo stesso modo.",
+            "carried": "Minus che avevi, usate",
+            "carriedHelp": "Quanto il piano usa delle minus che avevi già. Si usano per prime.",
+            "taxable": "Imponibile",
+            "taxableHelp": "Quanto resta da tassare dopo le minus.",
+            "tax": "Tassa",
+            "taxHelp": "L’imponibile all’aliquota del paniere. Senza paniere, ogni plus paga l’aliquota del suo Asset.",
+            "left": "Minus rimasta",
+            "leftHelp": "Le minus che il piano ti lascia da compensare più avanti.",
+            "noBasket": "nessun paniere",
+            "byType": "Plus e minus per tipo di Asset",
+            "byTypeHelp": "Ogni vendita è divisa secondo la composizione del suo Asset. La ritenuta estera non è compresa.",
+            "noType": "Senza tipo",
+            "reserves": "Da mettere da parte",
+            "reservesHelp": "La tassa che resta sul conto di un Broker che non trattiene nulla: la paghi tu quando la dichiari.",
+            "noReserves": "Niente da mettere da parte.",
+            "withholdingInSales": "La ritenuta estera è nel dettaglio di ogni vendita."
           }
         },
         "objectives": {
@@ -232,6 +302,52 @@
         },
         "problems": {
           "limitMinimumAboveTotal": "Il minimo da solo supera il totale che entra nel piano, {reference}."
+        },
+        "brokerEditor": {
+          "saleNotInPlan": "La commissione di vendita non entra in questo piano: serve a «Investi e vendi» e si salva nel broker."
+        },
+        "routing": {
+          "buy": "Compra",
+          "sell": "Vendi",
+          "minimumSale": "Vendita minima",
+          "maximumSale": "Vendita massima",
+          "saleLimitHelp": "Vale solo se il piano vende su questa rotta. Vuoto = nessun limite proprio.",
+          "sellNote": "«Vendi» conta solo con la strategia «Investi e vendi»."
+        },
+        "tax": {
+          "lead": "Come stimare le tasse sulle vendite. Sono stime prudenti, non un calcolo fiscale.",
+          "brokersTitle": "Chi paga le tasse, broker per broker",
+          "presetTitle": "Come compensano plus e minus",
+          "presetNone": "Nessuna compensazione",
+          "presetNoneHelp": "Ogni plusvalenza è tassata per intero: la stima più prudente.",
+          "presetCustom": "Personalizzata",
+          "presetCustomHelp": "Dici tu in quale paniere vanno plus e minus di ogni asset.",
+          "baskets": "Panieri",
+          "addBasket": "Aggiungi paniere",
+          "removeBasket": "Rimuovi il paniere {name}",
+          "basketName": "Nome",
+          "basketRate": "Aliquota",
+          "defaultBasketName": "Redditi diversi",
+          "columns": {
+            "asset": "Asset",
+            "gain": "Le plus vanno in",
+            "loss": "Le minus vanno in",
+            "rate": "Aliquota",
+            "withholding": "Ritenuta estera"
+          },
+          "noBasket": "nessuno",
+          "noBasketHelp": "«nessuno» per le plus: sono sempre tassate per intero.",
+          "applyAll": "Applica a tutti…",
+          "applyAllTitle": "Applica a tutti gli asset",
+          "applyAllConfirm": "Applica",
+          "applyAllCount": "{changing, plural, =0 {Nessuna riga cambia.} one {# riga cambia} other {# righe cambiano}}{typed, plural, =0 {} one {, di cui # scritta a mano} other {, di cui # scritte a mano}}",
+          "carriedTitle": "Minus che hai già",
+          "carriedHelp": "Minus degli anni passati che puoi ancora compensare.",
+          "carriedDeclared": "Broker in dichiarativo (tutti insieme)",
+          "noSaleRoutes": "Nessuna rotta di vendita: il piano non venderà."
+        },
+        "liquidity": {
+          "noMoney": "Senza denaro da investire il piano può solo vendere per comprare: serve la strategia «Investi e vendi» (passo Strategia)."
         }
       }
     }

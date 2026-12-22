@@ -24,6 +24,8 @@
  *   - the summary row of the Targets step (TL-4 of project 67, `limitSums.ts`): the limits the user types, summed — an
  *     amount as typed, a percentage as its share of the preview's total. Drawn only: the verdict on the minimums is the
  *     backend's `limit_problems`.
+ *   - the value of a position on the Rebalancer's Assets step (D3 of project 67, `positionValue.ts`): the quantity × the
+ *     price ÷ the quote base, in the price's currency, while the user types either.
  *   - the charge split of the import wizard (DEC-4, `splitRowCharges.ts`): the charges the user types, summed, and the
  *     trade leg left over of the statement row, at once while they type.
  *   - the info tooltip of an FX_CONVERSION pair (DEC-4 of release 1.5, `fxConversionHelper.ts`): the implied rate, one
@@ -136,6 +138,7 @@ const LOT_COMPARISON = 'src/lib/features/brokers/lots/lotComparisonChartHelpers.
 const TRADE_AMOUNT = 'src/lib/features/transactions/form/txTradeAmount.ts';
 const ACCEPTABLE_COST = 'src/lib/features/tools/pac-allocator/planner/acceptableCost.ts';
 const LIMIT_SUMS = 'src/lib/features/tools/pac-allocator/planner/limitSums.ts';
+const POSITION_VALUE = 'src/lib/features/tools/pac-allocator/planner/positionValue.ts';
 const SPLIT_CHARGES = 'src/lib/features/transactions/import/splitRowCharges.ts';
 const FX_CONVERSION = 'src/lib/features/fx/fxConversionHelper.ts';
 const EVENT_VALUE = 'src/lib/features/transactions/events/eventValue.ts';
@@ -170,6 +173,7 @@ const DECLARED_EXCEPTIONS: readonly DeclaredException[] = [
     {file: TRADE_AMOUNT, annualizes: false, measure: "W5-9 (#47), the transaction form: the trade's amount from the unit price the user types, or the unit price from the amount — one product or one quotient, exact decimals"},
     {file: ACCEPTABLE_COST, annualizes: false, measure: "R1-F (b) of project 67, the Rebalancer's Strategy step: the table «Maximum acceptable cost» (2·λ·d²/F on the preview's total and the levels' λ) and the «Custom» λ from the euros the user types"},
     {file: LIMIT_SUMS, annualizes: false, measure: "TL-4 of project 67, the Targets step's summary row: the minimums typed together and the maximums typed together, an amount as typed and a percentage as share × the preview's total"},
+    {file: POSITION_VALUE, annualizes: false, measure: "D3 of project 67, the Rebalancer's Assets step: a position's value, quantity × price ÷ quote base in the price's currency, while the user types either"},
     {file: SPLIT_CHARGES, annualizes: false, measure: "DEC-4, the import wizard's charge split: the charges the user types, summed, and the trade leg left over of the statement row, computed while they type"},
     {
         file: EVENT_VALUE,
