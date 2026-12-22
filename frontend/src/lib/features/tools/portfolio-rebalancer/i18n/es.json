@@ -24,7 +24,10 @@
           "quantityLabel": "Cantidad de {asset} en {broker}",
           "custody": "En custodia",
           "custodyHelp": "Las unidades que el bróker custodia en la cuenta, y tu parte de la cuenta cuando es compartida.",
-          "share": "tu parte {share}"
+          "share": "tu parte {share}",
+          "costBasis": "Precio medio de compra",
+          "costBasisHelp": "Lo que te costó de media cada unidad, en la divisa de valoración. «Auto» es el dato de LibreFolio; «Manual», el tuyo. «Invertir y vender» lo usa para estimar el impuesto de una venta.",
+          "costBasisLabel": "Precio medio de compra de {asset} en {broker}"
         },
         "brokers": {
           "cashOnly": "solo liquidez",
