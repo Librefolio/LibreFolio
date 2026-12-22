@@ -23,12 +23,12 @@ Per Tool:
 
 | Field | `PacPlannerRequest` | `RebalancerPlannerRequest` |
 |---|---|---|
-| `policy` | `"proportional"` | `"invest_only"`; the type also names `"invest_and_sell"`, which a validator still refuses |
+| `policy` | `"proportional"` | `"invest_only"` or `"invest_and_sell"` |
 | `target_fidelity` | `level` (`cost_aware`, `balanced`, `faithful`), `custom` (`lambda`), or `target_first` | the same |
 | `funding_routes[]` | which source reaches which Broker and currency, with `priority` and an optional `transfer_cap` | absent: generated |
-| `order_routes[]` | BUY only: per (Asset, Broker) `capability_id`, `priority`, `minimum_if_active`, `cap`, `execution_margin_rate`, optional `fee_schedule_id` | BUY or SELL in the type, but a validator refuses any SELL route under `invest_only` |
+| `order_routes[]` | BUY only: per (Asset, Broker) `capability_id`, `priority`, `minimum_if_active`, `cap`, `execution_margin_rate`, optional `fee_schedule_id` | BUY or SELL (`side`), SELL only under `invest_and_sell`, on a position the request holds, with its own `fee_schedule_id` |
 | `holdings[]` | absent | custody quantity, economic share, planning quantity, unit |
-| `tax` | absent | `RebalancerTaxInput` (baskets, rates, regimes, carried losses, cost bases); empty under «Invest only», never read by the engine |
+| `tax` | absent | `RebalancerTaxInput` (baskets, rates, regimes, carried losses, cost bases); read only when a SELL route exists: then the rate, the regime and the cost of everything it may sell are required |
 
 - **`conversion_mode`** changes only how the plan is presented: numbered steps the user performs, or conversions the
   Broker performs when the orders execute. It changes no figure.
@@ -111,7 +111,8 @@ The repository rule is one implementation per financial calculation, in
 | Average cost shown in the copies | `services/portfolio/wac.compute_wac_iterative`, built on `financial_math/average_cost`, through `source/wac.py` |
 | Exact rationals, quantum posting (`post_floor`, `post_ceiling`, `ceil_to_quantum_units`) | `pac_allocator/numeric.py` |
 | FX: effective rate `rate·(1 − spread)`, the planning rate capped at the triangle through the valuation currency, the credit | `numeric.calculate_effective_fx_rate`, `calculate_planning_fx_rate`, `calculate_fx_credit` |
-| Taxable gain and tax reserve (SELL side, unreachable) | `numeric.calculate_taxable_gain`, `calculate_tax_reserve` |
+| Realized gain of a sale row, in the valuation currency | `financial_math/returns.realized_gain`, called by `planner_report.py` |
+| Taxable gain and tax reserve (a taxed sale fails closed) | `numeric.calculate_taxable_gain`, `calculate_tax_reserve` |
 | Valuation, targets, `F`, `W`, `C`, `N`, accounting identity | `evaluation/economics.py` |
 | `D` and `J` | `evaluation/facts.rebalancer_score_of` (read by the replay's objectives, the report's score, and the value «as the solver sees it», `evaluation/solver_view.py`) |
 | Exposure aggregation of the report | `planner_report.build_exposure_rows`, `rebalancer_report.build_rebalancer_exposure_rows` |

@@ -119,7 +119,7 @@ All are non-negative integers ("quanta") with finite bounds from `evaluation/bou
 | `fx:<key>` | `fx_debit` | the source currency's minor unit | the resource bound, converted to that currency |
 | `buy:<route_id>` | `buy_quantum` | the capability's `order_step` (units, or an amount) | resource bound over the execution price (whole quantity) or the resource bound (amount), capped by the route `cap` |
 | `transfer:<key>` | `broker_transfer` | the currency's minor unit | the resource bound, converted to that currency (Rebalancer lanes only) |
-| `sell:<route_id>` | `sell_quantum` | the capability's `order_step` | **disabled** in the primary view (`evaluation/policy.py`) |
+| `sell:<route_id>` | `sell_quantum` | the capability's `order_step` | the position held on that Broker, capped by the route `cap`; the decision is open only under `invest_and_sell` |
 
 - **Resource bound**: the value already invested plus the selected funding plus a small margin, all in the valuation
   currency (`_total_resource_bound`).
@@ -153,7 +153,10 @@ The rows the model writes (`constraints.compile_hard_constraints`):
 | `FUNDING_NO_OPPOSITE_LANES` | `funding.py` | of two opposite funding routes between two Brokers in one currency, one at most (an SOS1 constraint on their amounts) |
 | `NO_SHORT_OR_LEVERAGE` (with `FX_SOURCE_CASH`) | `cells.py` | each Broker × currency cell stays non-negative |
 | `FX_CREDIT_POSITIVE` | `cells.py` | an active conversion posts a non-zero credit |
-| `ORDER_MIN_IF_ACTIVE` | `orders.py` | the route's measure is zero or at least its active floor (a `buy_active` binary) |
+| `SELL_CREDIT_POSITIVE` | `cells.py` | a sale that happens posts a non-zero credit |
+| `SELL_WITHIN_INVENTORY` | `inventory.py` | the sale routes of one position together sell no more than what is held; one route alone is bounded by its variable |
+| `NO_ASSET_BUY_AND_SELL` | `inventory.py` | an Asset is bought or sold, never both, over all its routes (an `asset_side` binary, only for an Asset with both sides) |
+| `ORDER_MIN_IF_ACTIVE` | `orders.py` | the route's measure is zero or at least its active floor (a `buy_active` or `sell_active` binary) |
 | fee epigraph | `fees.py` | linearizes the fee `fixed + clamp(rate·notional, floor, cap)`; a `fee_capped` binary exists where the cap can bind |
 | `FX_NO_RELAY` | `fx.py` | on a Broker, a currency either receives conversions or gives them, never both |
 | `ENTRY_VALUE_WITHIN_LIMITS` | `limits.py` | the final value of an Asset or of a cash cell between its resolved limits |
@@ -165,12 +168,12 @@ an arbitrary constant.
 ### 💶 Money: continuous, less a reserve per posting
 
 The replay rounds every posting against the plan (see [Rounding](solving.md#rounding)). The model takes each
-`buy_debit`, `buy_fee` and `fx_credit` at its exact amount less one minor unit where it can round
+`buy_debit`, `buy_fee`, `fx_credit`, `gross_sell_credit` and `sell_fee` at its exact amount less one minor unit where it can round
 (`posting_reserve.posting_reserves`, `RESERVE_ENABLED = True` in both Tools). So a plan the model holds never ends a
 cell short after rounding.
 
-Only those three rounded families are modelled (`_MODELLED_ROUNDED_FAMILIES` in `constraints/cells.py`). A scenario
-that would post another one (the SELL and tax families) fails closed with `LedgerPostingScopeError`.
+Only those five rounded families are modelled (`_MODELLED_ROUNDED_FAMILIES` in `constraints/cells.py`). A scenario
+that would post another one (the tax families) fails closed with `LedgerPostingScopeError`.
 
 ### 🧭 The prudent model and the wide one
 
