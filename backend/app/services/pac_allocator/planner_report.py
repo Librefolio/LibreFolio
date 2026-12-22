@@ -1044,6 +1044,12 @@ def build_stop_reason(result: SolverRunResult) -> str:
     2026-10-05 and 2026-10-06, on a loaded machine). So size a scenario in
     assets x brokers, not in assets, and do not read the table above as a
     promise.
+
+    **Added 2026-12-22: sales and their taxes** (lot PN-C3 of release 1.5; three searches side by side, 30 s, invented
+    portfolios, ``rebalancer_sales_probe.py``). With taxes, 5 assets at 2 brokers close in 4-5 s with one or two
+    currencies, 8 and 10 at 3 brokers in 24-30 s: at the edge. What does not close: taxes with three currencies from 5
+    assets at 2 brokers up, and a tax declared across three brokers from 5 assets up. Every run published a plan, those
+    not proven within 0.36 EUR of the best.
     """
     # D4: a tie-break whose plan the exact comparison rejected was closed by SCIP; no limit stopped the search there.
     unfinished = [stage for stage in result.stages if stage.status == "unfinished" and not stage.rejected]
