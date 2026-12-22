@@ -17,7 +17,7 @@ beforeAll(async () => {
 
 afterEach(cleanup);
 
-const broker = (patch: Partial<ScopeBroker> = {}): ScopeBroker => ({id: 7, name: 'Broker Seven', role: 'OWNER', share: null, active: true, selectable: true, iconUrl: null, portalUrl: null, pluginCode: null, ...patch});
+const broker = (patch: Partial<ScopeBroker> = {}): ScopeBroker => ({id: 7, name: 'Broker Seven', role: 'OWNER', share: null, active: true, selectable: true, iconUrl: null, portalIconUrl: null, pluginCode: null, ...patch});
 const tile = () => screen.getByTestId('t-check');
 
 describe('BrokerTile', () => {

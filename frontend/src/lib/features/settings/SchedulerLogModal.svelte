@@ -26,6 +26,9 @@
     import {formatFixed} from '$lib/utils/core/formatFixed';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {itemRetryAt} from './schedulerRetry';
+    import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
+    import SourceIcon from '$lib/components/ui/display/SourceIcon.svelte';
+    import FallbackImage from '$lib/components/ui/media/FallbackImage.svelte';
 
     // =========================================================================
     // Types matching backend JSONL format
@@ -97,6 +100,8 @@
     let loadFailed = $state(false);
     /** The newest read; an older one that answers later is ignored. */
     let latestRead = 0;
+    // Icons that could not load: the provider's code takes their place.
+    let failedIcons = $state<string[]>([]);
     let filterJob = $state('all');
     let filterStatus = $state('all');
     let filterTime = $state('24h');
@@ -529,7 +534,7 @@
                                                         <td class="py-1 pr-2">
                                                             <div class="flex items-center gap-1.5">
                                                                 {#if item.icon_url}
-                                                                    <img src={item.icon_url} alt="" class="w-4 h-4 rounded-sm object-contain shrink-0" />
+                                                                    <FallbackImage sources={[item.icon_url, getAssetTypeIconUrl(null)]} class="w-4 h-4 rounded-sm object-contain shrink-0" />
                                                                 {/if}
                                                                 <span class="font-medium text-lf-secondary">{item.name || '?'}</span>
                                                             </div>
@@ -538,7 +543,7 @@
                                                             {#if item.provider}
                                                                 <span class="inline-flex items-center gap-1 text-lf-muted">
                                                                     {#if provIconUrl}
-                                                                        <img src={provIconUrl} alt="" class="w-3.5 h-3.5 rounded-sm object-contain" />
+                                                                        <SourceIcon src={provIconUrl} class="w-3.5 h-3.5 rounded-sm object-contain" />
                                                                     {/if}
                                                                     {item.provider}
                                                                 </span>
@@ -624,8 +629,8 @@
                                                                     {#each chain as prov, i}
                                                                         {@const iconUrl = getFxProviderIconUrl(prov)}
                                                                         <span class="inline-flex items-center gap-0.5 px-1 py-0.5 text-[9px] font-medium rounded {PROVIDER_COLORS[prov] ?? DEFAULT_PROVIDER_COLOR}" title={prov}>
-                                                                            {#if iconUrl}
-                                                                                <img src={iconUrl} alt={prov} class="w-3.5 h-3.5 rounded-sm object-contain" />
+                                                                            {#if iconUrl && !failedIcons.includes(iconUrl)}
+                                                                                <img src={iconUrl} alt={prov} class="w-3.5 h-3.5 rounded-sm object-contain" onerror={() => (failedIcons = [...failedIcons, iconUrl])} />
                                                                             {:else}
                                                                                 {prov}
                                                                             {/if}

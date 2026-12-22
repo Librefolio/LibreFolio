@@ -4,7 +4,7 @@
      * Unified broker icon component. Fallback chain (invariant):
      *   1. custom icon_url
      *   2. default_import_plugin icon (async, shared cache), when the plugin is made for a broker
-     *   3. portal_url/favicon.ico
+     *   3. portal_icon_url (the portal site's icon, served by the instance)
      *   4. default_import_plugin icon, when the plugin is a generic fallback such as the generic CSV
      *   5. System briefcase icon
      *
@@ -21,13 +21,13 @@
     interface Props {
         brokerId?: number | null;
         iconUrl?: string | null;
-        portalUrl?: string | null;
+        portalIconUrl?: string | null;
         pluginCode?: string | null;
         altText?: string;
         size?: 'sm' | 'md' | 'lg' | number;
     }
 
-    let {brokerId = null, iconUrl = null, portalUrl = null, pluginCode = null, altText, size = 'md'}: Props = $props();
+    let {brokerId = null, iconUrl = null, portalIconUrl = null, pluginCode = null, altText, size = 'md'}: Props = $props();
     // An empty altText is decorative on purpose (an icon inside a named control): only a missing one takes the default.
     const alt = $derived(altText ?? $_('brokers.iconAlt'));
 
@@ -47,13 +47,13 @@
     // Shared reactive fallback chain
     const chain = createBrokerIconChain(() => ({
         icon_url: iconUrl,
-        portal_url: portalUrl,
+        portal_icon_url: portalIconUrl,
         default_import_plugin: pluginCode,
     }));
 
     $effect(() => {
         if (brokerId == null || brokerId <= 0) return;
-        if (normalizeBrokerIconField(iconUrl) || normalizeBrokerIconField(portalUrl) || normalizeBrokerIconField(pluginCode)) {
+        if (normalizeBrokerIconField(iconUrl) || normalizeBrokerIconField(portalIconUrl) || normalizeBrokerIconField(pluginCode)) {
             return;
         }
         void ensureBrokerIconFieldsLoaded(brokerId);

@@ -33,6 +33,7 @@
     import {ensureAssetsLoaded, getAllAssets, assetStoreVersion, type AssetInfo} from '$lib/stores/reference/assetStore';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import FallbackImage from '$lib/components/ui/media/FallbackImage.svelte';
 
     /** One instrument this import found, already unified across files. */
     export interface ImportAssetItem {
@@ -155,11 +156,6 @@
         onchange({kind: 'asset', id: Number(id)});
     }
 
-    function hideOnError(e: Event) {
-        const img = e.currentTarget as HTMLImageElement | null;
-        if (img) img.style.display = 'none';
-    }
-
     interface OptionData {
         source: 'import' | 'db' | 'none';
         item?: ImportAssetItem;
@@ -192,7 +188,7 @@
             {@const d = payload(option.data)}
             <div class="flex min-w-0 items-center gap-2">
                 {#if option.icon}
-                    <img src={option.icon} alt="" class="h-5 w-5 shrink-0 rounded-sm object-contain" onerror={hideOnError} />
+                    <FallbackImage sources={[option.icon, getAssetTypeIconUrl(d.asset?.asset_type)]} class="h-5 w-5 shrink-0 rounded-sm object-contain" />
                 {/if}
                 <span class="truncate text-sm text-lf-primary">{option.label}</span>
                 {#if d.source === 'import' && typeof d.item?.archiveId === 'number'}
@@ -207,7 +203,7 @@
             {@const d = payload(option.data)}
             <div class="flex min-w-0 items-center gap-2">
                 {#if option.icon}
-                    <img src={option.icon} alt="" class="h-4 w-4 shrink-0 rounded-sm object-contain" onerror={hideOnError} />
+                    <FallbackImage sources={[option.icon, getAssetTypeIconUrl(d.asset?.asset_type)]} class="h-4 w-4 shrink-0 rounded-sm object-contain" />
                 {/if}
                 <span class="min-w-0 flex-1">
                     <span class="block truncate text-sm {d.asset?.active === false ? 'opacity-60' : ''}">{option.label}</span>

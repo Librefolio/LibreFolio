@@ -864,6 +864,7 @@ async def test_the_brim_parse_pool_step_logs_an_invalid_setting_starts_nothing_a
         ("FINALLY_STEPS", "tool-executor", "shutdown_tool_executor"),
         ("SHUTDOWN_STEPS", "market-holidays", "shutdown_market_holidays"),
         ("SHUTDOWN_STEPS", "portfolio-engine", "shutdown_engine_executor"),
+        ("SHUTDOWN_STEPS", "icons", "shutdown_icons"),
     ],
 )
 def test_a_step_reaches_its_function_through_the_module_when_it_runs(tuple_name: str, step_name: str, function_name: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

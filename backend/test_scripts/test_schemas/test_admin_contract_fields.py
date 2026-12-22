@@ -173,6 +173,17 @@ def test_the_panel_report_still_shows_the_backup_s_origin_and_revisions():
 STORAGE_FIELDS = ("storage_reason", "storage_required_bytes", "storage_disk_missing_bytes")
 
 
+def test_the_panel_report_says_nothing_of_the_administrators_avatars():
+    """PV-I3 (Privacy): the hosting panel sees neither the addresses of the avatars nor the ones the instance serves them at:
+    the panel has no session to ask them with, and they are data of a person."""
+    report = _report(administrator_avatar_addresses={"ada_admin": "https://avatars.example/ada.png"})
+    assert report.administrator_avatar_addresses == {"ada_admin": "https://avatars.example/ada.png"}, "barrier: the administrator's report holds one"
+    panel = PanelRestoreStageReport.of(report)
+    assert not [name for name in PanelRestoreStageReport.model_fields if "avatar" in name or "icon" in name]
+    text = panel.model_dump_json()
+    assert not [leaked for leaked in ("avatars.example", "/api/v1/icons/", "ada_admin", "avatar") if leaked in text]
+
+
 @pytest.mark.parametrize(
     ("changes", "expected"),
     [

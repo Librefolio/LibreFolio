@@ -37,10 +37,9 @@
  * Chinese, Japanese and Korean are out of scope here (this PDF is Latin), but not exempt: since H-55 wave 4 their fallback
  * fonts come from the app's own `/api/v1/files/pdf-fonts/` route, so no preview asks jsDelivr, whatever it draws.
  *
- * Signed in through the API, not through the login page: a sign-in lands on the Dashboard, which can draw broker icons,
- * and a broker icon falls back on the broker's own site («portal_url → origin + /favicon.ico», `brokerHelpers.ts`) —
- * the seeded brokers have a portal URL and no icon. Those would be requests to other origins outside this spec's
- * subject. Signed in this way, the Files page is the first page the browser loads, and the whole log is the subject's.
+ * Signed in through the API, not through the login page: a sign-in lands on the Dashboard, which draws the brokers'
+ * icons and asks for much that is outside this spec's subject. Signed in this way, the Files page is the first page the
+ * browser loads, and the whole log is the subject's.
  *
  * Precondition: TEST_USER is an ordinary member. For an administrator the app also checks for a newer release after it
  * loads (F14, `updateCheck.ts`), and may then prompt: outside this subject. Read on the sign-in's answer,

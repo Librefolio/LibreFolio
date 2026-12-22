@@ -118,6 +118,21 @@
         await tick();
     }
 
+    /**
+     * The avatar the session holds after a first run, whose answer carries no settings (PV-I4): a new one is read back,
+     * for the address the instance serves. When that read fails the avatar of before stays, and the welcome goes on.
+     */
+    async function avatarAfterWelcome(chosen: string | null, before: string | null): Promise<string | null> {
+        if (chosen === before || !chosen) return chosen || null;
+        try {
+            const saved = await zodiosApi.get_user_settings_endpoint_api_v1_settings_user_get();
+            return safeString(saved.avatar_url) || null;
+        } catch {
+            // The API client already writes the failure to the console.
+            return before;
+        }
+    }
+
     async function completeWelcome(draft: WelcomeDraft): Promise<void> {
         const generation = getClientSessionGeneration();
         const userId = getClientSessionUserId();
@@ -145,11 +160,13 @@
             if (updatedSettings) {
                 userSettings.setDirect(updatedSettings);
             } else if (currentSettings) {
+                const avatar = await avatarAfterWelcome(draft.avatarUrl, safeString(currentSettings.avatar_url) || null);
+                if (!isClientSessionCurrent(generation) || getClientSessionUserId() !== userId) return;
                 userSettings.setDirect({
-                    ...currentSettings,
+                    ...(userSettings.get() ?? currentSettings),
                     language: draft.language as 'en' | 'it' | 'fr' | 'es',
                     base_currency: draft.baseCurrency,
-                    avatar_url: draft.avatarUrl,
+                    avatar_url: avatar,
                 });
             }
             currentLanguage.set(draft.language as 'en' | 'it' | 'fr' | 'es');

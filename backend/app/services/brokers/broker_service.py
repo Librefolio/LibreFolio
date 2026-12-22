@@ -53,6 +53,7 @@ from backend.app.services.brokers.access import BrokerAccessMixin
 from backend.app.services.transactions.transaction_batch_context import BalanceValidationError
 from backend.app.services.transactions.transaction_service import TransactionService
 from backend.app.utils.datetime_utils import today_date, utcnow
+from backend.app.utils.runtime.origins import favicon_address
 
 logger = structlog.get_logger(__name__)
 
@@ -198,6 +199,8 @@ class BrokerService(BrokerAccessMixin):
                         broker_id=broker.id,
                         name=item.name,
                         deposits_created=deposits_created,
+                        icon_url=broker.icon_url,
+                        portal_icon_url=favicon_address(broker.portal_url),
                     )
                 )
                 success_count += 1
@@ -440,7 +443,7 @@ class BrokerService(BrokerAccessMixin):
                         results.append(BRUpdateResult(id=broker_id, success=False, validation_triggered=True, error=str(e)))
                         continue
 
-                results.append(BRUpdateResult(id=broker_id, success=True, validation_triggered=validation_triggered))
+                results.append(BRUpdateResult(id=broker_id, success=True, validation_triggered=validation_triggered, icon_url=broker.icon_url, portal_icon_url=favicon_address(broker.portal_url)))
                 success_count += 1
 
             except Exception as e:

@@ -986,6 +986,16 @@ def api_address_probe(verbose: bool = False, test_names: list[str] | None = None
     return run_command(cmd, "Address probe API tests", verbose=verbose)
 
 
+def api_icons(verbose: bool = False, test_names: list[str] | None = None) -> bool:
+    """Run the served icons API tests: GET /icons/{token} on the lane's server, in test mode (PV-I2)."""
+    print_section("Icons API Tests")
+    print_info("Testing GET /api/v1/icons/{token}: 401 without a session, a generated PNG for a signed address, 404 for .invalid and for a forged token, never a 302")
+    print_info("Note: Server will be automatically started and stopped by test")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_icons_api.py", test_names)
+    return run_command(cmd, "Icons API tests", verbose=verbose)
+
+
 def api_address_probe_image(verbose: bool = False, test_names: list[str] | None = None) -> bool:
     """Run the address probe image tests: GET /auth/address-probe.png, 1x1 for this instance's nonce, 2x1 otherwise (H-55 v2)."""
     print_section("Address Probe Image API Tests")
@@ -1819,6 +1829,15 @@ Tests for REST API endpoints (server auto-started):
     # global row is written; the one write is the login counters of e2e_test_admin / e2e_test_user, which no unit asserts.
     # The instance key is switched in this process only (monkeypatch), never while the lane's server is asked.
     add_test(api, "address-probe", api_address_probe, name="Address Probe API", desc="Admin nonce 401/403/200, public {match} with ACAO * and no-store, Origin from elsewhere through the CORSMiddleware, forged/expired/foreign nonces false, cookies ignored, another instance in process")
+    # Write-scoped (the category default): its only rows are the user it registers and deletes. The test mode's icons are
+    # drawn in memory: nothing is cached and nothing leaves the lane.
+    add_test(
+        api,
+        "icons",
+        api_icons,
+        name="Icons API",
+        desc="PV-I2: GET /icons/{token}: 401 without a session, a signed address gives a PNG with nosniff and a private day of cache, .invalid and a forged signature 404, never a 302; PV-I3: brokers, assets, settings, accesses and user search carry no icon or avatar address of another site, and keep the original when one is sent back; nor do the catalogues of the plugins (price sources, exchange rates, imports, enrichers, plugin settings)",
+    )
     add_test(
         api,
         "address-probe-image",

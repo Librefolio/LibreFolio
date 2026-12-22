@@ -4,9 +4,11 @@ import {TEST_USER} from '../fixtures/test-users';
 
 // The icon this spec patches onto the broker under test. The data URL makes the
 // assertion source-independent: the cell can only contain it if it read the
-// patched broker payload (icon_url wins the icon chain over portal favicon and
-// plugin icon), never from a real network fetch or a cached asset file.
+// patched broker payload (icon_url wins the icon chain over the portal's icon and
+// the plugin icon), never from a real network fetch or a cached asset file.
 const IBKR_ICON_DATA_URL = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#0d2f6e"/><text x="8" y="11" text-anchor="middle" font-size="7" fill="#f5f4ef">IB</text></svg>');
+// The portal's icon of the same payload, the next link of the chain: it must not be the one drawn.
+const PORTAL_ICON_DATA_URL = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="#0d2f6e"/></svg>');
 
 // Earned parallel: this file's blocks own the data they touch (the route
 // interceptions live inside each test's own browser context) and wait on
@@ -36,6 +38,7 @@ test.describe('Portfolio broker icons', () => {
                           ...broker,
                           icon_url: IBKR_ICON_DATA_URL,
                           portal_url: 'https://www.interactivebrokers.com',
+                          portal_icon_url: PORTAL_ICON_DATA_URL,
                           default_import_plugin: 'broker_generic_csv',
                       }
                     : broker,
@@ -71,7 +74,8 @@ test.describe('Portfolio broker icons', () => {
         await expect(ibkrCell).toBeVisible({timeout: 10_000});
 
         const ibkrHtml = await ibkrCell.innerHTML();
-        expect(ibkrHtml).toContain('data:image/svg+xml');
+        expect(ibkrHtml).toContain(IBKR_ICON_DATA_URL);
+        expect(ibkrHtml).not.toContain(PORTAL_ICON_DATA_URL);
         expect(ibkrHtml).not.toContain('lucide-briefcase');
     });
 });

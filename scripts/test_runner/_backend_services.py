@@ -2471,6 +2471,30 @@ def services_icon_fetch(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "Icon guard and downloader tests", verbose=verbose)
 
 
+def services_icon_signing(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the signed address of an icon the instance serves (PV-I2): what is signed, the round trip, forged tokens, the key."""
+    print_section("Services: Icon Signing")
+    print_info("Testing: backend/app/services/icons/signing.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_icon_signing.py", test_names)
+    return run_command(cmd, "Icon signing tests", verbose=verbose)
+
+
+def services_icon_cache(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the icons the instance keeps and serves (PV-I2): the cache on disk, one fetch per address, renewals, the route and its fallback (D15)."""
+    print_section("Services: Icon Cache")
+    print_info("Testing: backend/app/services/icons/cache.py, service.py, backend/app/api/v1/icons.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_icon_cache.py", test_names)
+    return run_command(cmd, "Icon cache, service and route tests", verbose=verbose)
+
+
+def services_icons_not_stored(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that no served address of an icon is ever stored (PV-I3): brokers, assets, user settings and the welcome, sent back as shown."""
+    print_section("Services: Icons Not Stored")
+    print_info("Testing: assets/crud_patch.py (_prepare_patch_payloads), broker_service.py, assets/crud.py, settings_service.py, onboarding_service.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_icons_not_stored.py", test_names)
+    return run_command(cmd, "Icons not stored tests", verbose=verbose)
+
+
 def services_client_address(verbose: bool = False, test_names: list = None) -> bool:
     """Test the client address behind a trusted proxy: LIBREFOLIO_CLIENT_IP_HEADER, client_address and client_rate_key (P17); no function only for the tests (N58)."""
     print_section("Services: Client Address")
@@ -3767,7 +3791,7 @@ Note: No backend server required.
         "broker-update-bulk-refusal",
         services_broker_update_bulk_refusal,
         name="Broker update_bulk Refusal",
-        desc="Checkpoint 6: a refused overdraft/shorting turn-off in BrokerService.update_bulk leaves the broker exactly as it was (every field of the item, flag included), in the session before any commit and after the caller commits a partial success; valid turn-off, rename-only, unknown id, access denied, duplicate name keep their results",
+        desc="Checkpoint 6: a refused overdraft/shorting turn-off in BrokerService.update_bulk leaves the broker exactly as it was (every field of the item, flag included), in the session before any commit and after the caller commits a partial success; valid turn-off, rename-only, unknown id, access denied, duplicate name keep their results; PV-I3: a create's and an update's result carries the saved icon and the portal's, a refused one neither",
         # PURE: one private in-memory SQLite per test (create_all), disposed at teardown; no lane DB, server or network.
         isolation="pure",
     )
@@ -5198,6 +5222,33 @@ Note: No backend server required.
         name="Icon Fetch",
         desc="PV-I1 (security, SSRF): the guard and the downloader of the icons: only https on port 443 without user info, every address of the name public (one refused family per row, IPv4 and IPv6, IPv4 inside IPv6, the clouds' metadata), numeric hosts refused; the connection goes to the address checked, resolved once, with the real name in Host and in the certificate check (real TLS on loopback); redirects by hand, at most 3, each checked again; 512 KB counted while decompressing, 5 seconds in all on a fake clock, 4 at a time; the type read from the bytes, SVG without DOCTYPE or entities; no proxy of the environment; the log holds the reason and the site's name, never the address",
         # PURE: fake resolver, fake sites in memory, one TLS site of the test itself on 127.0.0.1 at a free port. No lane DB, no server, no outside network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "icon-signing",
+        services_icon_signing,
+        name="Icon Signing",
+        desc="PV-I2: /api/v1/icons/<address>.<signature>: data:, a path of the instance and an address already served pass unchanged, everything else signed (//site/x, a backslash, a control character too); altered, cut, foreign or garbage tokens refused; the way back, absolute form included; the key read once per data directory; an unusable instance key: a random one, one log line",
+        # PURE: a data directory of its own under tmp_path, for the instance key. No server, no DB, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "icon-cache",
+        services_icon_cache,
+        name="Icon Cache",
+        desc="PV-I2: two files per icon, atomic, unreadable or altered ones no copy; 7 days, 24 h, 10 min; 20 MB, least used out; an unusable folder: 10 min without network; one fetch per address, renewals in the background, two at a time, never work in progress; the route behind the real middleware: headers, SVG policy, 401, 404, the 302 of D15; the test mode's icons",
+        # PURE: data directory and cache folder of its own under tmp_path, a fake fetcher, fresh apps in process, a clock moved by hand.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "icons-not-stored",
+        services_icons_not_stored,
+        name="Icons Not Stored",
+        desc="PV-I3 (Privacy): a broker created and updated, an asset created and patched, the user's settings and the welcome, sent with served addresses: no cell of the database and no file of the data directory holds one, each row holds the original; null still clears an asset's icon",
+        # PURE: a data directory and an SQLite file of its own under tmp_path. No lane DB, no server, no network.
         isolation="pure",
     )
     add_test(

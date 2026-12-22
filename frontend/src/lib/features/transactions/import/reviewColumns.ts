@@ -23,6 +23,8 @@ import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {tagChipsHtml} from '../tagChips';
 import {formatCompactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
 import type {ParsedFileResult} from './wizardTypes';
+import {getBrokerIconHtml} from '$lib/utils/broker/brokerHelpers';
+import {assetIconFallbackAttributes, GENERIC_BROKER_ICON_URL} from '$lib/utils/icons/genericIcon';
 
 /** The component's translator, read at every call so a language change is picked up. */
 type Translate = (key: string, options?: {values: Record<string, string | number>}) => string;
@@ -299,7 +301,8 @@ export function buildReviewColumns(t: Translate, ctx: ReviewColumnsContext): Col
                             if (!opts.has(key)) {
                                 const rInfo = getAssetInfo(res.resolvedAssetId);
                                 const rIcon = rInfo?.icon_url ?? (rInfo?.asset_type ? getAssetTypeIconUrl(rInfo.asset_type) : undefined);
-                                opts.set(key, {value: key, label: rInfo?.display_name ?? `#${res.resolvedAssetId}`, iconUrl: rIcon ?? undefined});
+                                const iconCandidates = rInfo?.icon_url ? [rInfo.icon_url, getAssetTypeIconUrl(rInfo.asset_type)] : undefined;
+                                opts.set(key, {value: key, label: rInfo?.display_name ?? `#${res.resolvedAssetId}`, iconUrl: rIcon ?? undefined, iconCandidates});
                             }
                             continue;
                         }
@@ -313,7 +316,8 @@ export function buildReviewColumns(t: Translate, ctx: ReviewColumnsContext): Col
                     if (!opts.has(key)) {
                         const info = getAssetInfo(assetId);
                         const iconUrl = info?.icon_url ?? (info?.asset_type ? getAssetTypeIconUrl(info.asset_type) : undefined);
-                        opts.set(key, {value: key, label: info?.display_name ?? `#${assetId}`, iconUrl: iconUrl ?? undefined});
+                        const iconCandidates = info?.icon_url ? [info.icon_url, getAssetTypeIconUrl(info.asset_type)] : undefined;
+                        opts.set(key, {value: key, label: info?.display_name ?? `#${assetId}`, iconUrl: iconUrl ?? undefined, iconCandidates});
                     }
                 }
                 const list = [...opts.values()].sort((a, b) => a.label.localeCompare(b.label));
@@ -329,7 +333,7 @@ export function buildReviewColumns(t: Translate, ctx: ReviewColumnsContext): Col
                         const rInfo = getAssetInfo(res.resolvedAssetId);
                         const rName = rInfo?.display_name ?? `#${res.resolvedAssetId}`;
                         const rIconUrl = rInfo?.icon_url ?? (rInfo?.asset_type ? getAssetTypeIconUrl(rInfo.asset_type) : null);
-                        const rIconHtml = rIconUrl ? `<img src="${escapeHtml(rIconUrl)}" alt="" class="w-4 h-4 rounded-full object-cover shrink-0" data-hide-on-error="display" />` : '';
+                        const rIconHtml = rIconUrl ? `<img src="${escapeHtml(rIconUrl)}" alt="" class="w-4 h-4 rounded-full object-cover shrink-0"${assetIconFallbackAttributes(!!rInfo?.icon_url, rInfo?.asset_type)} />` : '';
                         const origName = getAssetDisplayName(assetId);
                         return {type: 'html', html: `<span class="inline-flex items-center gap-1.5 truncate text-lf-success" title="${escapeHtml(origName)} → ${escapeHtml(rName)}">${rIconHtml}<span class="truncate">${escapeHtml(rName)}</span></span>`};
                     }
@@ -339,7 +343,7 @@ export function buildReviewColumns(t: Translate, ctx: ReviewColumnsContext): Col
                 const info = getAssetInfo(assetId);
                 const name = info?.display_name ?? `#${assetId}`;
                 const iconUrl = info?.icon_url ?? (info?.asset_type ? getAssetTypeIconUrl(info.asset_type) : null);
-                const iconHtml = iconUrl ? `<img src="${escapeHtml(iconUrl)}" alt="" class="w-4 h-4 rounded-full object-cover shrink-0" data-hide-on-error="display" />` : '';
+                const iconHtml = iconUrl ? `<img src="${escapeHtml(iconUrl)}" alt="" class="w-4 h-4 rounded-full object-cover shrink-0"${assetIconFallbackAttributes(!!info?.icon_url, info?.asset_type)} />` : '';
                 return {type: 'html', html: `<span class="inline-flex items-center gap-1.5 truncate">${iconHtml}<span class="truncate">${escapeHtml(name)}</span></span>`};
             },
         },
@@ -363,7 +367,8 @@ export function buildReviewColumns(t: Translate, ctx: ReviewColumnsContext): Col
                     const key = String(brokerId);
                     if (!opts.has(key)) {
                         const b = ctx.brokers.find((x) => x.id === brokerId) ?? getBrokerInfo(brokerId);
-                        opts.set(key, {value: key, label: b?.name ?? `#${brokerId}`, iconUrl: b?.icon_url ?? undefined});
+                        const iconCandidates = b?.icon_url ? [b.icon_url, GENERIC_BROKER_ICON_URL] : undefined;
+                        opts.set(key, {value: key, label: b?.name ?? `#${brokerId}`, iconUrl: b?.icon_url ?? undefined, iconCandidates});
                     }
                 }
                 return [...opts.values()].sort((a, b) => a.label.localeCompare(b.label));
@@ -374,7 +379,7 @@ export function buildReviewColumns(t: Translate, ctx: ReviewColumnsContext): Col
                 const b = ctx.brokers.find((x) => x.id === brokerId) ?? getBrokerInfo(brokerId);
                 const name = b?.name ?? `#${brokerId}`;
                 const iconUrl = b?.icon_url ?? null;
-                const iconHtml = iconUrl ? `<img src="${escapeHtml(iconUrl)}" alt="" class="w-4 h-4 rounded-full object-cover shrink-0" data-hide-on-error="display" />` : '';
+                const iconHtml = iconUrl ? getBrokerIconHtml({icon_url: iconUrl}, {width: 16, height: 16, className: 'w-4 h-4 rounded-full object-cover shrink-0'}) : '';
                 // For rows blocked by the broker's opening date, surface a discoverable
                 // "edit opening date" affordance directly in the destination-broker column.
                 if (ctx.beforeOpeningIndices.has(mt.index)) {
