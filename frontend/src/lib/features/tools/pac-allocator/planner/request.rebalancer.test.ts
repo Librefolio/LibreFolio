@@ -28,7 +28,7 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {toolContractMap} from '$lib/api/tool-contract-map.generated';
-import {applyOwnedPositions, newCopyRecord, ownedAssets, refreshCopiedFacts, refreshPlan} from './copies';
+import {applyAwaitingFxRates, applyOwnedPositions, newCopyRecord, ownedAssets, refreshCopiedFacts, refreshPlan} from './copies';
 import {PlannerDraft, cashEntryKey, routeKey, type DraftAsset} from './draft.svelte';
 import {defaultPolicy} from './policies';
 import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE} from './profile';
@@ -490,6 +490,31 @@ describe('the Rebalancer request, «Invest and sell»', () => {
         expect(list(wire, 'holdings')[0].planning_quantity).toBe('7');
         expect(cost.average_unit_cost).toEqual({amount: '12.5', currency: 'EUR'});
         expect(list(wire, 'provenance').map((record) => record.provenance_id)).toContain(cost.provenance_id);
+    });
+
+    it('a rate read on the Assets step travels in the preview, so a foreign position can have its gain (PN §9.10)', () => {
+        const {draft, brokerKey} = scenario();
+        draft.asset('asset:11')!.price!.currency = 'USD';
+        const broker = draft.broker(brokerKey)!;
+        broker.modes.push({...broker.modes[0], key: 'mode:usd', currency: 'USD'});
+        const held = heldSource();
+        const rates: PlannerSource = {
+            ...held,
+            provenance: [...held.provenance, {provenance_id: 'source:saved-fx', domain: 'fx', source_ref: 'fx_rates', source_label: null, captured_at: `${AS_OF}T09:00:00Z`}],
+            fxQuotes: [{fx_quote_id: 'fx:EUR/USD:probe', pair: 'EUR/USD', rate: '1.1', reference_date: AS_OF, source: 'ECB', days_before_requested: 0, provenance_id: 'source:saved-fx'}],
+        };
+        const preview = () => {
+            const outcome = buildRequest(draft, NOW, {operation: 'preview'});
+            if (!outcome.ok) throw new Error(outcome.problems.map((problem) => problem.key).join());
+            return outcome.built.request as unknown as Wire;
+        };
+        const before = draft.previewFingerprint;
+        expect(preview()).not.toHaveProperty('fx_rates');
+
+        applyAwaitingFxRates(draft, rates, newCopyRecord(draft, 'fx', rates), ['EUR/USD']);
+
+        expect(JSON.stringify(preview().fx_rates)).toContain('1.1');
+        expect(draft.previewFingerprint, 'the shell asks the preview again').not.toBe(before);
     });
 
     it('a negative cost of a position the plan does not sell is a problem only when the plan sells: the server then reads every cost', () => {
