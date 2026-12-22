@@ -758,7 +758,7 @@ def _owner_lines(report) -> list[str]:
 _ROLLBACK_REASONS = {
     "first_start_failed": "the first start after it did not complete",
     "swap_interrupted": "the start that applied it was interrupted",
-    "swap_failed": "its folders could not be moved into place",
+    "swap_failed": "its safety backup could not be made, or its folders could not be put in place",
     "stage_missing": "its checked copy was gone",
 }
 
@@ -854,7 +854,7 @@ def _restore_already_active(data_dir: Path) -> bool:
 def _check_on_a_copy(path: Path, data_dir: Path, key=None, instance_key: str | None = None):
     """Check the archive on a copy, printing its phases: the report, or ``None`` when it was refused (said why).
     ``key``: the key of a secure backup; ``instance_key``: the one ``--instance-key-file`` gave (B-18)."""
-    from backend.app.services.platform.instance_backup.paths import BackupPathError, stages_dir  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.paths import BackupPathError, work_jobs_dir  # noqa: PLC0415
     from backend.app.services.platform.instance_backup.staging import StagingBusyError, StagingError, stage_archive  # noqa: PLC0415
 
     shown: list[str] = []
@@ -867,7 +867,7 @@ def _check_on_a_copy(path: Path, data_dir: Path, key=None, instance_key: str | N
     readable, max_unpacked = _restore_limit()
     if not readable:
         return None
-    print(f"🔎 Checking {path} on a copy, in {stages_dir(data_dir)}")
+    print(f"🔎 Checking {path} on a copy, in {work_jobs_dir(data_dir)}")
     try:
         return stage_archive(path, data_dir, progress=progress, key=key, instance_key=instance_key, max_unpacked=max_unpacked)
     except StagingBusyError:
@@ -875,7 +875,7 @@ def _check_on_a_copy(path: Path, data_dir: Path, key=None, instance_key: str | N
     except StagingError as exc:
         print(f"❌ {exc} ({exc.code})")
     except BackupPathError as exc:
-        print(f"❌ {exc.path} is not a plain folder (a link, or a file): the copy is made in a folder of the data directory")
+        print(f"❌ {exc.path} is not a plain folder (a link, or a file): the check needs plain folders in the data and work folders")
     return None
 
 
@@ -987,6 +987,14 @@ def _instance_key_from_file(args) -> tuple[bool, str | None]:
         return False, None
 
 
+#: Why a restore waits, as ``dev.py backup pending`` says it (``other_data_directory`` names the folder: apart).
+_WAITING_LINES = {
+    "backup_running": "⚠️  At the last start a backup was running: the next start applies it (backup_running)",
+    "server_running": "⚠️  At the last start another server process was serving the data directory: restart the whole server to apply it (server_running)",
+    "no_space": "⚠️  At the last start the data disk had no room for the safety backup: free some space, then restart the server (no_space)",
+}
+
+
 def _print_restore_state(state) -> None:
     if state is None:
         print("ℹ️  No restore waits for the next start")
@@ -995,12 +1003,10 @@ def _print_restore_state(state) -> None:
     if state.status == "pending":
         print("⏳ A restore waits for the next start of the server")
         print(f"   {backup}; confirmed by {_safe(state.confirmed_by)} on {_when(state.confirmed_at)}")
-        if state.waiting == "backup_running":
-            print("⚠️  At the last start a backup was running: the next start applies it (backup_running)")
-        elif state.waiting == "other_data_directory":
+        if state.waiting == "other_data_directory":
             print(f"⚠️  It was confirmed for another data directory ({_safe(state.data_dir)}): this one does not apply it (other_data_directory)")
-        elif state.waiting == "server_running":
-            print("⚠️  At the last start another server process was serving the data directory: restart the whole server to apply it (server_running)")
+        elif state.waiting in _WAITING_LINES:
+            print(_WAITING_LINES[state.waiting])
         # What the last start found, or the block read now: a restore confirmed on a blocked instance waits for the unblock.
         # A copy of another data directory never applies it, unblocked or not: there the block says nothing.
         if state.waiting == "instance_blocked" or (state.waiting != "other_data_directory" and _instance_blocked()):
@@ -1011,6 +1017,8 @@ def _print_restore_state(state) -> None:
     elif state.status == "rolled_back":
         reason = _ROLLBACK_REASONS.get(state.reason or "", "for a reason this LibreFolio does not know")
         print(f"⚠️  The last restore was rolled back on {_when(state.finished_at)}, the data is as it was before: {reason} ({state.reason})")
+        if state.safety_backup_restored:
+            print("   The data of before was put back from the safety backup the start made before the restore")
     else:
         print("⏳ A restore is being applied by the server")
 
@@ -1521,11 +1529,16 @@ def _recover_owner(data_dir: Path, said: dict[str, str]) -> tuple[int, str | Non
 def _print_unreadable_state(data_dir: Path, exc) -> None:
     """What an unreadable state of the restore means, what is on disk, and the way out (B-33)."""
     from backend.app.services.platform.instance_backup.paths import SWAPPED_FOLDERS, is_plain_dir, previous_dir, stages_dir  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.replace import SAFETY_ORIGIN  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.retention import list_kept  # noqa: PLC0415
 
+    kept: list[str] = []
+    safety: list[Path] = []
     print(f"❌ {exc}: a restore may have stopped half way. LibreFolio serves no data until you choose ({exc.code}: {exc.reason})")
     previous = previous_dir(data_dir)
     try:
         kept = [name for name in SWAPPED_FOLDERS if is_plain_dir(previous) and os.path.lexists(previous / name)]
+        safety = [item.folder for item in list_kept(data_dir) if item.job.origin == SAFETY_ORIGIN]
         copies = sum(1 for _ in stages_dir(data_dir).iterdir()) if is_plain_dir(stages_dir(data_dir)) else 0
     except OSError as error:
         # The same refusal that hides the state may hide the folder: say so, and still give the way out.
@@ -1534,9 +1547,16 @@ def _print_unreadable_state(data_dir: Path, exc) -> None:
         if kept:
             print(f"   The data of before is kept in .restore/previous/: {', '.join(kept)}")
         else:
-            print("   No data of before is kept in .restore/previous/: no folder was swapped, or the restore was committed")
+            print("   No data of before is kept in .restore/previous/: no folder was swapped, the restore replaced the data in place, or it was committed")
         print(f"   Checked copies kept: {copies} (none is removed while the state cannot be read)")
-    print("👉 Stop LibreFolio, then run ./dev.py backup pending --recover previous: it puts the data of before back.")
+        for folder in safety:
+            print(f"   A safety backup made before a restore is kept in backups/{folder.name}: none is removed while the state cannot be read")
+    if safety and not kept:
+        # A restore in place: the data of before is in its safety backup, and a new restore waits for a readable state.
+        print("👉 Stop LibreFolio, then run ./dev.py backup pending --recover previous: it sets the state aside.")
+        print("   Then restore the safety backup with ./dev.py backup restore backups/<its folder>/<its archive>.")
+    else:
+        print("👉 Stop LibreFolio, then run ./dev.py backup pending --recover previous: it puts the data of before back.")
     print("   Then start LibreFolio as it was, or restore a backup with ./dev.py backup restore ARCHIVE.")
 
 
@@ -1597,17 +1617,20 @@ def _cancel_pending(data_dir: Path) -> int:
 
 
 def _copy_left(data_dir: Path, stage_id: str) -> bool:
-    """Whether the checked copy of the restore just dropped is still there. One that cannot even be looked at counts as
-    there: never say that a copy went when it may not have."""
-    from backend.app.services.platform.instance_backup.paths import stage_dir  # noqa: PLC0415
+    """Whether the checked copy of the restore just dropped is still there: its report's folder, or its unpacked data in
+    the work folder (CLD-3c). One that cannot even be looked at counts as there: never say that a copy went when it may
+    not have."""
+    from backend.app.services.platform.instance_backup.paths import stage_dir, stage_work_dir  # noqa: PLC0415
 
-    try:
-        os.lstat(stage_dir(data_dir, stage_id))
-    except FileNotFoundError:
-        return False
-    except OSError:
+    for place in (stage_dir(data_dir, stage_id), stage_work_dir(data_dir, stage_id)):
+        try:
+            os.lstat(place)
+        except FileNotFoundError:
+            continue
+        except (OSError, ValueError):
+            return True
         return True
-    return True
+    return False
 
 
 def register_subparser(parent_subparsers):

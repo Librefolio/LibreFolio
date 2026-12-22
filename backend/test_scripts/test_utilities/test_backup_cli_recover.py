@@ -466,6 +466,7 @@ def test_recover_json_names_neither_the_administrator_nor_the_data_directory_nor
         base.previous_holding(root, "custom-uploads")
     else:
         (stage_data_dir(root, CANARY_STAGE) / "sqlite").mkdir(mode=0o700, parents=True)
+        stage_dir(root, CANARY_STAGE).mkdir(mode=0o700, parents=True, exist_ok=True)
         (stage_dir(root, CANARY_STAGE) / "report.json").write_text("{}\n", encoding="utf-8")
         base.write_state(root, "pending", confirmed_by=CANARY_USER, stage_id=CANARY_STAGE)
     ran = go(capsys, "pending", "--json", "--recover", choice)
