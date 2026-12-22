@@ -260,41 +260,6 @@ export function comparedAssetId(result: RiskAnalyticResult | null | undefined): 
 }
 
 /**
- * The value `return_basis` carries when the series is a backtest, not a report.
- *
- * Compared as a **literal string**, never as an enum member: C's
- * `RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST` does not exist in this tree yet,
- * so importing it would not compile — while the wire has always carried a plain
- * string. The comparison is therefore correct *before* the integration, where it
- * simply never matches and nothing appears, and correct *after* it, with nobody
- * having to come back and change it.
- */
-export const BACKTEST_RETURN_BASIS = 'current_composition_backtest';
-
-/**
- * Whether the historical series stopped being a record of what happened.
- *
- * With a slice active, the backend cannot use the report's TWRR — that filters by
- * broker only — so it recomposes the series from **today's weights**. The two
- * answer different questions: TWRR says *how it actually went*, a weighted
- * recomposition says *how today's composition would have gone*. The second is a
- * backtest, and a backtest presented as a report is a wrong answer that reads as
- * a right one.
- *
- * Read across the whole wave rather than from one result, because the basis is a
- * property of the series every historical analytic consumed — so the notice
- * belongs above all of them, not inside the one that happened to be inspected.
- */
-export function backtestDeclared(results: ReadonlyArray<RiskAnalyticResult | null | undefined>): boolean {
-    for (const result of results) {
-        if (!result) continue;
-        const metadata = record(result.metadata);
-        if (metadata.return_basis === BACKTEST_RETURN_BASIS) return true;
-    }
-    return false;
-}
-
-/**
  * Which side of zero a field states its losses on.
  *
  * The backend carries **two opposite conventions**, each self-consistent and
