@@ -114,6 +114,7 @@ from backend.app.api.v1.system import wake
 from backend.app.config import API_V1_PREFIX
 from backend.app.config import sleep_wake as sleep_wake_config
 from backend.app.config.sleep_wake import SleepWakeConfigError
+from backend.app.schemas.tools import ToolComputeBatchRequest
 from backend.app.services.platform import app_lifespan, lifecycle
 from backend.app.services.platform.lifecycle import Step
 from backend.app.services.platform.scheduler.scheduler import RunReport
@@ -121,6 +122,9 @@ from backend.app.services.platform.sleep_wake import activity as activity_module
 from backend.app.services.platform.sleep_wake import idle_monitor
 from backend.app.services.platform.sleep_wake import suspend as suspend_module
 from backend.app.services.platform.sleep_wake.activity import Activity
+from backend.app.services.tools import executor as tools_executor
+from backend.app.services.tools.rounds import ToolRoundsChannel
+from backend.test_scripts.test_services._tools_executor_fixtures import FIXTURE_TOOL_CODE, FixtureRegistry
 from backend.test_scripts.test_utils import print_section, print_success
 
 #: The classes under test, read from their modules: imported through the package, which exists, so that the order of the
@@ -1728,6 +1732,41 @@ async def test_started_in_fly_mode_the_monitor_lists_tools_and_backup_while_they
     assert {"tools", "backup"} <= set(activity.registered), f"registered on current_activity(): {activity.registered}"
     assert listed == [reasons for _, reasons in BUSY_SCRIPT]
     print_success("tools while pending, backup while in progress")
+
+
+@pytest.mark.asyncio
+async def test_a_paused_calculation_keeps_the_instance_awake_until_it_ends(monkeypatch: pytest.MonkeyPatch, activity: RecordingActivity, timeline: Timeline) -> None:
+    """SWS-048 — contract (i), lot PN-P2 of release 1.5: the real tool executor, its one calculation paused between two rounds, waiting for an answer: "tools" is listed. The user keeps the plan, the calculation ends, and it is listed no more. The job's owner is played here, without a process: it shows a round and waits as the real one does."""
+    print_section("SWS-048: a paused calculation is work in progress")
+    _fly_environment(monkeypatch, timeline)
+    monkeypatch.setattr(idle_monitor, "IDLE_CHECK_SECONDS", LONG_CHECK_SECONDS)
+
+    def owner(job: Any, *_arguments: Any) -> Any:
+        rounds = job.rounds
+        rounds.show({"private": True})
+        rounds.on_round(rounds.shown, job.metrics, rounds.open_pause(time.monotonic()))
+        assert rounds.decided.wait(WAIT_SECONDS), "nobody answered the pause"
+        return tools_executor._Outcome(rounds.shown, None, job.metrics, True)
+
+    monkeypatch.setattr(tools_executor, "_run_owned_job", owner)
+    executor = tools_executor.ToolExecutor(registry_class=FixtureRegistry)
+    monkeypatch.setattr(idle_monitor, "get_tool_executor", lambda: executor)
+    descriptor = FixtureRegistry.get_definition(FIXTURE_TOOL_CODE).descriptor
+    item = {name: getattr(descriptor, name) for name in ("tool_code", "contract_version", "implementation_version", "schema_fingerprint")}
+    batch = ToolComputeBatchRequest.model_validate({"request_id": "sws-048", "items": [{**item, "correlation_id": "paused", "parameters": {"operation": "search", "scenario": "rounds"}}]})
+    lines: asyncio.Queue[Any] = asyncio.Queue()
+
+    async with _started():
+        await timeline.until(lambda: timeline.count("reading") >= 1, "the monitor's first check")
+        work = asyncio.create_task(executor.compute(batch, principal_key="1", rounds=ToolRoundsChannel(lines.put_nowait, time.monotonic() + WAIT_SECONDS)))
+        shown = await _within(lines.get(), "the round")
+        while_paused = (executor.snapshot().paused, "tools" in activity.busy_reasons())
+        assert executor.answer_round("1", shown.result.execution_id, "enough")
+        await _within(work, "the calculation's answer")
+        once_ended = (executor.snapshot().paused, "tools" in activity.busy_reasons())
+
+    assert (while_paused, once_ended) == ((1, True), (0, False))
+    print_success("listed while paused, not once it ended")
 
 
 @pytest.mark.asyncio
