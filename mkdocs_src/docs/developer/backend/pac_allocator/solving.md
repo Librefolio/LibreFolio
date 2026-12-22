@@ -102,21 +102,25 @@ From the second round on, the solver evidence carries the setting `rounds`, the 
 
 ### 🧹 Finishing a plan the limit cut {: #finishing }
 
-A search the limit stopped before its last tie-break may hold a plan with transfers and conversions nobody needs. Each run then finishes its own plan before it answers (`planner._finished`,
-`refinement.refine_plan`): the orders stay as they are, and the cascade settles only what serves them: deposits,
-conversions, transfers and the tax set aside.
+A search the limit stopped before its last tie-break may hold a plan with transfers and conversions nobody needs. Each
+run then finishes its own plan (`planner._finished`, `refinement.refine_plan`): the orders stay as they are, and the
+cascade settles only what serves them: deposits, conversions, transfers and the tax set aside.
 
 - **Never worse.** The new plan replaces the found one only if it improves on it stage by stage, in exact arithmetic, and
   its published score is not worse either. Otherwise the found plan stays.
 - **The proof does not move.** The stages, their bounds and the margin are the search's own. A score that closed stays
   proven: the proof is about the value, and the finished plan has it too, inside the bounds SCIP closed
   (`solver.score_against_bounds`). A finished plan *below* those bounds refutes them: it is published, not proven.
-- **At most two seconds**, less for a short budget and none for a run already late (`planner._refinement_seconds`).
+- **The plan first.** A run sends the plan it found before it starts the pass (`seed_runs.AnsweredRun`). If the pass fails, or
+  its process is stopped or dies, that plan stands, with the run's vote.
+- **A deadline, not a duration.** SCIP has at most two seconds, or a tenth of a short budget; the whole pass, with its model
+  and its replays, ends three seconds after the run's limit (`planner._answered`). A very large request may leave no time
+  for it: then the plan stays as found.
 - **In the run's own process**, on a model of its own: a cancellation ends it with the run, and a paused search is untouched.
 - **Before a round is shown.** The pause shows the finished plan, and the next round must beat it (`PausableSearch.show`).
 
 A search that closed every stage gets no pass. When the first run has answered, `run_seeds` waits for the others through
-their pass (`settle_seconds`), so none loses its vote.
+their pass (`settle_seconds`).
 
 ---
 
