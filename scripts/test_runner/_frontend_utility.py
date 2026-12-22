@@ -326,6 +326,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/button.gate.test.ts",
             "src/changelogImports.gate.test.ts",
             "src/caseOnlyNames.gate.test.ts",
+            "src/consoleErrors.gate.test.ts",
             "src/coverageDataAsJson.test.ts",
             "src/vitestLucideIcons.test.ts",
             "src/lib/components/ui/button/buttonClasses.test.ts",
