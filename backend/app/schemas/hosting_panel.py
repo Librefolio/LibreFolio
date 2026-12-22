@@ -50,6 +50,16 @@ class PanelRestoreSummary(BaseModel):
     stage_id: str | None = None
 
 
+class PanelSpaceNeeded(BaseModel):
+    """How much room each disk must gain for the jobs stopped for want of space to finish (CLD-3d)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    volume_bytes: int = Field(..., ge=0, description="The bytes the volume of the customer's data must gain: 0 when it lacks none")
+    work_dir_bytes: int = Field(..., ge=0, description="The bytes the work folder (LIBREFOLIO_WORK_DIR) must gain: 0 when it lacks none")
+    measured_at: datetime = Field(..., description="When the latest of these needs was measured, in UTC")
+
+
 class PanelStatusResponse(BaseModel):
     """``GET /api/v1/panel/status``: the state of the initial administrator's setup, the instance's mode and restore, how
     many places its users take, where a change of the owner's address stands, and when the data last changed.
@@ -90,6 +100,10 @@ class PanelStatusResponse(BaseModel):
     data_changed_at: datetime | None = Field(
         None,
         description="When the instance's data last changed in a way a backup would lose, in UTC; every start of the instance counts too. A copy is fresh only if this is not later than the created_at of its backup job; null when the time cannot be read: take a new copy (CLD-14)",
+    )
+    space_needed: PanelSpaceNeeded | None = Field(
+        None,
+        description="How much room each disk must gain for the jobs stopped for want of space to finish: a backup that ended backup_no_space, a check of an archive that ended no_space or that the room of the volume refused, a restore that waits with waiting no_space. The jobs run one at a time, so each disk's figure is the largest of its needs, never their sum. A job of the same kind that succeeds removes its need. Each figure is what the disk still lacks: what it lacked, less the room it gained since, never more. Null when no job still lacks room. The space limit of the plan is never counted here: its 507 says what it should be; nor a request refused at once with a 507 (CLD-3d)",
     )
 
 
@@ -189,6 +203,7 @@ class PanelRestoreStage(BaseModel):
     created_at: datetime
     finished_at: datetime | None = None
     error_code: _StageErrorCode = None
+    missing_bytes: int | None = Field(None, ge=0, description="With error_code no_space: the bytes the work folder lacked to check the archive, measured before writing; null when the disk filled up while writing (CLD-3d)")
     report: PanelRestoreStageReport | None = None
 
 
