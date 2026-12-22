@@ -59,7 +59,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Sauvegardes : une sauvegarde scellée indique combien de personnes peuvent l'ouvrir («Scellée · ouvrable par 2 personnes»).
 - **Un disque presque plein refuse ce qui le remplirait** : avec ou sans limite d'espace, un envoi de fichier, un relevé de courtier, une sauvegarde lancée à la main ou une restauration sont refusés s'ils laissaient moins de 64 Mo libres sur le disque ; le message indique combien libérer.
 - **Une vérification sans place dit combien libérer.** Quand le dossier de travail manque de place pour vérifier une archive, la carte de restauration indique combien d'espace y libérer avant de la vérifier à nouveau.
-- **Les panneaux d'hébergement voient quel disque manque de place.** `GET /api/v1/panel/status` donne `space_needed` : ce que le volume des données et le dossier de travail doivent encore gagner pour les tâches arrêtées faute de place, ou `null`.
+- **Les panneaux d'hébergement voient quel disque manque de place.** `GET /api/v1/panel/status` donne `space_needed` : ce que le volume des données et le dossier de travail doivent encore gagner pour les tâches arrêtées faute de place, ou `null`. Le contrôle d'une restauration envoyée par le panneau dit aussi si c'est la limite d'espace ou le disque qui l'arrête, et combien de place il manque.
 
 ### 🔄 Modifié
 
@@ -142,6 +142,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Le filtre Courtier de la page Fichiers montre chaque courtier dans la même couleur que le reste de l'application.
 - La table des prix perd sa colonne de clôture ajustée : aucune source ne la remplissait et rien ne la lisait. La base de données se met à jour d'elle-même au premier démarrage.
+- **Les fichiers envoyés vont sur le disque morceau par morceau.** Un gros fichier de la page Fichiers n'occupe plus toute sa taille dans la mémoire du serveur, et l'envoi d'un fichier ou d'un rapport de courtier qui échoue à mi-chemin ne laisse rien derrière lui.
 
 #### 🐳 Docker, sauvegardes et documentation
 
