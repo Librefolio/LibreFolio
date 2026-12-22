@@ -284,6 +284,9 @@
           "carriedHelp": "Moins-values passées encore imputables.",
           "carriedDeclared": "Courtiers déclarés par vous (ensemble)",
           "noSaleRoutes": "Aucune route de vente : le plan ne vendra pas."
+        },
+        "liquidity": {
+          "noMoney": "Sans argent à investir, le plan ne peut que vendre pour acheter : il faut la stratégie « Investir et vendre » (étape Stratégie)."
         }
       }
     }

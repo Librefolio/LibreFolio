@@ -455,7 +455,8 @@
           "carriedLossNegative": "Une moins-value existante est un montant à partir de 0.",
           "costBasisNegative": "Le prix de revient moyen est un montant à partir de 0.",
           "basketIncomplete": "Chaque panier demande un nom et un taux.",
-          "saleLimitInvalid": "Une limite de vente n'est pas un nombre."
+          "saleLimitInvalid": "Une limite de vente n'est pas un nombre.",
+          "noLiquidityInvestOnly": "Avec « Investir seulement », il faut de l’argent à investir : ajoutez-le à l’étape Liquidités, ou choisissez « Investir et vendre »."
         },
         "removal": {
           "cash": "Ligne de liquidités {broker} · {currency}",

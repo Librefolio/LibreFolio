@@ -284,6 +284,9 @@
           "carriedHelp": "Minusvalías de años anteriores aún compensables.",
           "carriedDeclared": "Brókeres que declaras tú (juntos)",
           "noSaleRoutes": "Ninguna ruta de venta: el plan no venderá."
+        },
+        "liquidity": {
+          "noMoney": "Sin dinero para invertir, el plan solo puede vender para comprar: necesita la estrategia «Invertir y vender» (paso Estrategia)."
         }
       }
     }
