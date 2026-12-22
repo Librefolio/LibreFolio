@@ -129,7 +129,7 @@ import {afterEach, beforeAll, beforeEach, describe, expect, it, vi, type MockIns
 import type {z} from 'zod';
 import type {schemas} from '$lib/api';
 import {assertEffectsRun} from '$test/runes.svelte';
-import {restoreErrorKey} from './restoreText';
+import {restoreErrorKey, restoreFailureKey} from './restoreText';
 
 const zodios = vi.hoisted(() => ({
     get_restore_status_api_v1_backup_restore_status_get: vi.fn(),
@@ -209,6 +209,7 @@ interface RestoreFlowController {
     readonly errorCode: string | null;
     readonly failure: RestoreFailure | null;
     readonly errorLimitMb: number | null;
+    readonly errorMissingBytes: number | null;
     readonly uploadedBytes: number;
     readonly totalBytes: number;
     readonly limitMb: number | null;
@@ -1163,6 +1164,47 @@ describe('B-35 — an archive too large once unpacked; a restore limit the serve
             ['backup.restore.failed', {code: 'backup_restore_unavailable', what: 'check'}],
         ]);
         expect(restoreErrorKey(controller.errorCode), 'the sentence the card shows').toBe('backup.restore.errors.backup_restore_unavailable');
+    });
+});
+
+/*
+ * CLD-3d: a check that ends `no_space` carries `missing_bytes`, the room its work folder lacked, when the server measured
+ * it before writing. The card says how much with `backup.restore.errors.no_space_missing`; without the figure (the disk
+ * filled while writing) it keeps the sentence of `no_space`. A later failure without a figure never shows an old one.
+ */
+describe('CLD-3d — a check without room says how much it lacks', () => {
+    it('no_space with missing_bytes: errorMissingBytes the figure, worded by backup.restore.errors.no_space_missing', async () => {
+        const {controller, api} = await checking();
+        api.getCheck.mockResolvedValueOnce({...failedStage('no_space'), missing_bytes: 12_582_912});
+
+        await vi.advanceTimersByTimeAsync(POLL_MS);
+
+        expect(controller.state).toBe('failed');
+        expect(controller.errorCode).toBe('no_space');
+        expect(controller.errorMissingBytes).toBe(12_582_912);
+        expect(restoreFailureKey(controller.errorCode, controller.errorMissingBytes), 'the sentence the card shows').toBe('backup.restore.errors.no_space_missing');
+    });
+
+    it('no_space without a figure: errorMissingBytes null, worded by backup.restore.errors.no_space', async () => {
+        const {controller, api} = await checking();
+        api.getCheck.mockResolvedValueOnce({...failedStage('no_space'), missing_bytes: null});
+
+        await vi.advanceTimersByTimeAsync(POLL_MS);
+
+        expect(controller.errorCode).toBe('no_space');
+        expect(controller.errorMissingBytes).toBeNull();
+        expect(restoreFailureKey(controller.errorCode, controller.errorMissingBytes)).toBe('backup.restore.errors.no_space');
+    });
+
+    it('another failure never carries a figure, even with missing_bytes in the answer', async () => {
+        const {controller, api} = await checking();
+        api.getCheck.mockResolvedValueOnce({...failedStage('archive_damaged'), missing_bytes: 4096});
+
+        await vi.advanceTimersByTimeAsync(POLL_MS);
+
+        expect(controller.errorCode).toBe('archive_damaged');
+        expect(controller.errorMissingBytes).toBeNull();
+        expect(restoreFailureKey(controller.errorCode, controller.errorMissingBytes)).toBe(restoreErrorKey('archive_damaged'));
     });
 });
 

@@ -208,6 +208,7 @@
         "checksum_mismatch": "Un fichier de l'archive diffère de sa description : l'archive est endommagée ou a été modifiée.",
         "missing_entry": "Des fichiers de l'archive manquent.",
         "no_space": "Pas assez d'espace libre sur le serveur pour vérifier l'archive.",
+        "no_space_missing": "Pas assez d'espace libre sur le serveur pour vérifier l'archive : il manque {missing}. Libérez au moins cet espace, puis vérifiez de nouveau l'archive.",
         "stage_failed": "La copie n'a pas pu être écrite : le journal du serveur donne la cause.",
         "database_damaged": "La base de données de la sauvegarde est endommagée : elle ne peut pas être restaurée.",
         "database_foreign_objects": "La base de données de la sauvegarde contient des déclencheurs, des vues ou d'autres objets que LibreFolio ne crée jamais : elle ne vient pas de LibreFolio, ou elle a été modifiée, et elle ne peut pas être restaurée.",

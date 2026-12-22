@@ -208,6 +208,7 @@
         "checksum_mismatch": "A file of the archive differs from its description: the archive is damaged or was changed.",
         "missing_entry": "Files of the archive are missing.",
         "no_space": "Not enough free space on the server to check the archive.",
+        "no_space_missing": "Not enough free space on the server to check the archive: it lacks {missing}. Free that much space, then check the archive again.",
         "stage_failed": "The copy could not be written: the server's log has the cause.",
         "database_damaged": "The backup's database is damaged: it cannot be restored.",
         "database_foreign_objects": "The backup's database holds triggers, views or other objects LibreFolio never creates: it was not made by LibreFolio, or it was changed, and it cannot be restored.",

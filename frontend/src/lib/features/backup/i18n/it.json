@@ -208,6 +208,7 @@
         "checksum_mismatch": "Un file dell'archivio è diverso dalla sua descrizione: l'archivio è danneggiato o è stato modificato.",
         "missing_entry": "Mancano dei file dell'archivio.",
         "no_space": "Sul server non c'è abbastanza spazio libero per controllare l'archivio.",
+        "no_space_missing": "Sul server non c'è abbastanza spazio libero per controllare l'archivio: mancano {missing}. Libera almeno questo spazio, poi controlla di nuovo l'archivio.",
         "stage_failed": "La copia non è stata scritta: la causa è nel log del server.",
         "database_damaged": "Il database del backup è danneggiato: non può essere ripristinato.",
         "database_foreign_objects": "Il database del backup contiene trigger, viste o altri oggetti che LibreFolio non crea mai: non viene da LibreFolio, oppure è stato modificato, e non può essere ripristinato.",
