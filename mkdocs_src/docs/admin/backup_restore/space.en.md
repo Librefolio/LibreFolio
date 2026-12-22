@@ -15,9 +15,11 @@
 | **Database** | The database and the files it keeps beside it |
 | **Uploaded files** | The files uploaded in the app, such as those of the **Files** page |
 | **Broker reports** | The statements uploaded to import transactions |
-| **Backups** | Everything in `backups/`: the [backups kept on the server](kept.md#kept-backups), a backup in progress, a failed one and a hosting panel's backup not deleted yet |
-| **Restore under way** | A [restore](index.md#restore) not finished or dropped yet: the uploaded archive and its unpacked version |
+| **Backups** | Everything in `backups/`: the [backups kept on the server](kept.md#kept-backups) and the state of the latest backups |
+| **Restore under way** | A [restore](index.md#restore) not finished or dropped yet: the report of its check, and while the start applies it, a folder copied from another disk |
 | **Other LibreFolio files** | The rest of the data directory: logs, state and the like |
+
+A backup being built, a hosting panel's backup, an archive uploaded for a restore and its unpacked copy are in the [work folder](../filesystem.md#work-folder), outside the data directory: the bar does not count them. The safety backup a restore makes at its start is in **Backups** until the restore is settled.
 
 What the bar is drawn against:
 
@@ -52,3 +54,32 @@ LibreFolio refuses what would add data: an uploaded file, a broker report, a bac
 - ⚙️ An administrator finds **Open the settings**, which opens **Global Settings** with the **LibreFolio total space (MB)** row in view and highlighted: unlock the tab to change it. A user reads how much space to free, or to ask an administrator; with a limit set by whoever hosts the instance, the message says to ask them.
 - ⚠️ The bar warns that the limit is exceeded and becomes your data, so that no part is left out: a *Limit 20 MB* tick shows where the limit falls, the red lines after it by how much you pass it.
 - 🧹 **Start with the backups.** Every backup deleted in **Settings › Administration › Backup** or in **Files › Backups** shortens **Backups** in the bar; the [automatic clean-up](kept.md#backup-cleanup) keeps them in check from then on.
+
+## 💽 The Disk Reserve {: #disk-reserve }
+
+LibreFolio always keeps 64 MB free on the disk of its data, with a limit or without one. It refuses the same additions as above when they would leave less, even below the limit.
+
+- 💬 The message says how much to free on the disk. It has no **Open the settings**: a higher limit would not help.
+- 🧹 Free room by deleting backups or files in LibreFolio, or other files on the same disk.
+- ✅ What is never stopped by the limit is never stopped by the reserve either.
+
+!!! example "A disk almost full"
+
+    The disk has 100 MB free and you upload a 50 MB file. After it, 50 MB would be left, under the 64 MB reserve: the upload is refused, and the message asks you to free at least 14 MB.
+
+---
+
+## 🛠️ The Space a Backup Needs {: #backup-space }
+
+A backup is built in the [work folder](../filesystem.md#work-folder), outside the data directory. Only a backup kept on the server then takes room on the disk of your data.
+
+1. **On the disk of the work folder**, before anything is written: about twice the database, plus the uploaded files and broker reports, plus 64 MB. A secure backup needs the zip's size again for its `.lfbk`; a sealed one, the `.lfbk`'s size again for its `.tar`.
+2. **On the disk of the data**, for a kept backup on another disk: the archive's size, and the 64 MB reserve still free after it. Otherwise the backup fails with *not enough free space* and nothing is written there.
+
+A backup that is not kept, such as `backup create -o` or a hosting panel's, takes no room on the disk of the data; only an `-o` that cannot receive the archive leaves it in `backups/` ([Create an Archive](../cli_backup/create.md#create-output)).
+
+!!! example "A database of 300 MB"
+
+    With 300 MB of database and 100 MB of files, the work folder needs about 764 MB free: 600 + 100 + 64. The finished zip, say 250 MB, then moves to `backups/`: the disk of the data needs 314 MB free, the zip plus the reserve.
+
+When the work folder is on the same disk as the data, the archive is moved without a copy: step 2 needs no extra room.

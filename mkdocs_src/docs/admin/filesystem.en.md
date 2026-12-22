@@ -1,7 +1,7 @@
 # 📂 Filesystem Structure
 
 Everything LibreFolio stores lives in one **data directory**: database, uploaded files, broker reports, logs and the instance key.
-Knowing it is all you need for backups and maintenance.
+Knowing it is all you need for backups and maintenance. What a backup needs only while it runs, and copies that can be downloaded again, live outside it: [Folders Outside the Data Directory](#outside-folders).
 
 **Where it is.** In the rest of the page, `<data>` is this folder:
 
@@ -28,7 +28,7 @@ backend/data/
 │   ├── 💾 backups/                   # Backups kept by LibreFolio, one folder each
 │   ├── ♻️ .restore/                  # Created by a restore check, not part of any backup
 │   ├── 🎭 scenario_catalog/          # Optional: your own stress scenarios
-│   ├── 🗄️ cache/                     # Safe to delete: PDF preview fonts, fetched again
+│   ├── 🧮 .sqlite-tmp/               # SQLite's temporary files, emptied at every start
 │   ├── 🔐 secrets/                   # Created when LibreFolio first needs the key
 │   │   └── 🔑 instance.key           # The instance key: back it up, never change it
 │   ├── 📋 scheduler_state.json       # Scheduled syncs: last run, pending retry
@@ -50,9 +50,9 @@ backend/data/
 | 📝 `logs/` | `librefolio.log` and its weekly archives | The server writes, you read |
 | 💾 `backups/` | The backups kept on the server, one folder each | Backup and restore |
 | 🎭 `scenario_catalog/` | Your own stress scenarios, if you added any | You |
-| 🗄️ `cache/` | Copies that can be downloaded again (`pdf-fonts/`) | The PDF preview |
+| 🧮 `.sqlite-tmp/` | SQLite's temporary files, during large queries | The server and the command line |
 | 🔐 `secrets/` | `instance.key`, the instance key | LibreFolio, the first time it needs the key |
-| ♻️ `.restore/` | The archives uploaded for a restore and their opened copies, the restore waiting for the next start | Restore |
+| ♻️ `.restore/` | The reports of the archives checked for a restore, the restore waiting for the next start | Restore |
 | 📋 `scheduler_state.json` | Last run and pending retry of the scheduled syncs | The scheduled syncs |
 | 🕒 `data_changed.json` | When your data last changed, so that a hosting service knows whether to copy it again (with its empty lock file `.data_changed.lock`) | The server and the command line |
 | 🎫 `panel_tickets.sqlite3` | A hosting panel's registry of the tickets it has already accepted (small SQLite file, `0600`) | The server, on first use of a panel ticket |
@@ -130,16 +130,17 @@ A line written during a request carries its `request_id`; when something fails, 
 
 ### ♻️ `.restore/`
 
-Created the first time an archive is checked for a restore, as `0700`. It holds the uploaded archives, their opened copies and the restore confirmed for the next start. It is never part of a [backup](backup_restore/index.md): leave it alone.
+Created the first time an archive is checked for a restore, as `0700`. It holds the reports of the archives checked and the restore confirmed for the next start; the opened copies are in the [work folder](#work-folder). It is never part of a [backup](backup_restore/index.md): leave it alone.
+
+The safety backup the start of a restore makes before it replaces the data is an ordinary backup in `backups/`, `pre-restore` in its folder name, deleted once the restore is settled ([The Start After a Restore](backup_restore/next_start.md#what-changes)).
 
 ### 🎫 `panel_tickets.sqlite3`
 
 Present only when a hosting panel opens your instance. It is not in a [backup](backup_restore/index.md) and a restore does not touch it; it can be left out of a manual copy.
 
-### 🗄️ `cache/`
+### 🧮 `.sqlite-tmp/` {: #sqlite-tmp }
 
-`pdf-fonts/`: the Chinese, Japanese and Korean fonts the PDF preview downloads at first use when the PDF uses them, see [The Content-Security-Policy](configuration_security/csp.md#csp).
-Deleting it loses nothing; it is not part of a [backup](backup_restore/index.md).
+SQLite writes there the temporary files of a large query. They hold your data, so they stay in the data directory, `0700`. LibreFolio empties the folder at every start; with [`SQLITE_TMPDIR`](configuration/server.md#sqlite-tmpdir) set, SQLite uses that folder instead.
 
 ### 🔐 `secrets/`
 
@@ -150,6 +151,32 @@ Deleting it loses nothing; it is not part of a [backup](backup_restore/index.md)
 - ⚙️ With the key in `LIBREFOLIO_INSTANCE_KEY` or `LIBREFOLIO_INSTANCE_KEY_FILE`, LibreFolio does not use this folder.
 
 🔗 For developers: [Data directory on disk](../developer/architecture/database/data_directory.md#data-directory) — every file, its format and the code that writes it, `scenario_catalog/` included.
+
+---
+
+## 📁 Folders Outside the Data Directory {: #outside-folders }
+
+Two folders hold nothing you could lose, so they stay off the disk of your data. Each has one subfolder per instance; where they are, and the rules they follow: [`LIBREFOLIO_WORK_DIR`](configuration/server.md#librefolio-work-dir) and [`LIBREFOLIO_CACHE_DIR`](configuration/server.md#librefolio-cache-dir).
+
+### 🛠️ The Work Folder {: #work-folder }
+
+Default `/tmp/librefolio-<user id>/<instance>/`. Its `jobs/` folder holds, while the job runs:
+
+- 💾 a backup being built (`backup-<id>/`): the copy of the database, the archive and, for a secure or sealed backup, its `.lfbk` or `.tar`;
+- ♻️ the archives uploaded for a restore check (`upload/`), a secure archive decrypted to be checked (`check-<id>/`) and the opened copy of a checked archive (`stage-<id>/`);
+- 🔎 the decrypted archive of `./dev.py backup inspect` (`inspect-<random>/`).
+
+Every start of LibreFolio empties `jobs/`, except what a running backup or check still uses and the copy of a confirmed restore: a check not confirmed does not survive a restart. A restart that empties the work folder itself, such as a container recreated, loses the copy of a confirmed restore too, and its start rolls it back (`stage_missing`). A backup kept on the server moves to `backups/` once built; one that is not kept, such as `backup create -o`, stays off the disk of your data. How much room a backup needs, and where: [The Space a Backup Needs](backup_restore/space.md#backup-space).
+
+### 🗄️ The Cache Folder {: #cache }
+
+Default `/tmp/librefolio-cache-<user id>/<instance>/`. `pdf-fonts/` holds the Chinese, Japanese and Korean fonts the PDF preview downloads at first use, see [The Content-Security-Policy](configuration_security/csp.md#csp).
+
+LibreFolio never empties it. Deleting it loses nothing: the fonts are downloaded again when a PDF needs them. It is not part of a [backup](backup_restore/index.md).
+
+!!! info "🐳 With Docker"
+
+    `/tmp` is the container's own disk, not RAM: both folders go when the container is recreated, for example at an update. A folder of the host mounted for one of them must belong to the container's user ([User and Permissions](docker_advanced/permissions.md#user-and-permissions)), with permissions `0700`.
 
 ---
 
@@ -189,7 +216,7 @@ flowchart LR
     end
     subgraph N [Never in an archive]
         L["logs/"]
-        C["cache/"]
+        C[".sqlite-tmp/"]
         B["backups/"]
         R[".restore/"]
         T["scheduler_state.json<br/>panel_tickets.sqlite3"]

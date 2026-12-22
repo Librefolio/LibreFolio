@@ -9,7 +9,9 @@
  *
  * The message says what to do: raise the total space to at least `required`, which the limit would have to hold (or, when
  * the hosting provider fixes the limit, ask whoever hosts the instance to), and free up space; when the disk itself lacks
- * room for it, how much more the disk needs free.
+ * room for it, how much more the disk needs free. Since CLD-3a (release 1.5) the backend also refuses below the limit, or
+ * without one, when the disk would keep less free than its reserve (`reason: 'disk'`): then the message says only how
+ * much to free, and raising the limit is never offered.
  */
 
 import {get} from 'svelte/store';
@@ -23,8 +25,13 @@ export const STORAGE_LIMIT_CODE = 'storage_limit_exceeded';
 
 const BYTES_PER_MB = 1024 * 1024;
 
+/** Why an action was refused: it would pass the space limit, or only the disk lacks room (CLD-3a). */
+export type StorageRefusalReason = 'limit' | 'disk';
+
 /** The numbers of a refusal: what the screens word their message from. */
 export interface StorageLimitNumbers {
+    /** `limit`: the limit would be passed; `disk`: only the disk would keep less free than its reserve. */
+    reason: StorageRefusalReason;
     /** The limit that would allow the action, in whole megabytes. */
     requiredMb: number;
     /** The room the disk lacks to hold it, in bytes; 0 when it has enough. */
@@ -58,7 +65,8 @@ export function storageLimitNumbersOf(detail: unknown): StorageLimitNumbers | nu
     const requiredBytes = whole(detail.required_bytes);
     const limitMb = whole(detail.limit_mb);
     const excessBytes = requiredBytes !== null && limitMb !== null ? Math.max(0, requiredBytes - limitMb * BYTES_PER_MB) : 0;
-    return {requiredMb, diskMissingBytes: whole(detail.disk_missing_bytes) ?? 0, limitLocked: detail.limit_locked === true, excessBytes};
+    const reason: StorageRefusalReason = detail.reason === 'disk' ? 'disk' : 'limit';
+    return {reason, requiredMb, diskMissingBytes: whole(detail.disk_missing_bytes) ?? 0, limitLocked: detail.limit_locked === true, excessBytes};
 }
 
 /**
@@ -75,11 +83,13 @@ export function storageLimitNumbersOfError(error: unknown): StorageLimitNumbers 
 /**
  * The message of a refusal, in the interface's language. An administrator: the limit to raise (or, when the hosting provider
  * fixes it, whom to ask) and how much room the disk lacks. A member, who cannot raise it: how much to free, or to ask an
- * administrator; a limit the provider fixes reads the same for everyone.
+ * administrator; a limit the provider fixes reads the same for everyone. A refusal of the disk only: how much to free,
+ * for an administrator or, with «ask an administrator», for a member.
  */
 export function storageLimitMessage(numbers: StorageLimitNumbers, translate: Translate = get(_) as Translate, viewer: StorageLimitViewer = 'admin'): string {
     const bytes = (value: number) => formatBytes(value, (key) => translate(key));
     const values = {required: bytes(numbers.requiredMb * BYTES_PER_MB), missing: bytes(numbers.diskMissingBytes), free: bytes(numbers.excessBytes)};
+    if (numbers.reason === 'disk') return translate(viewer === 'member' ? 'storage.limit.exceeded.diskFullMember' : 'storage.limit.exceeded.diskFull', {values});
     if (viewer === 'member') return translate(numbers.limitLocked ? 'storage.limit.exceeded.locked' : 'storage.limit.exceeded.member', {values});
     const sentence = translate(numbers.limitLocked ? 'storage.limit.exceeded.locked' : 'storage.limit.exceeded.raise', {values});
     return numbers.diskMissingBytes > 0 ? `${sentence} ${translate('storage.limit.exceeded.disk', {values})}` : sentence;

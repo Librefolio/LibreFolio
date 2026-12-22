@@ -211,17 +211,17 @@ def _unlock(args, path: Path, password: str | None = None):
 
 @contextlib.contextmanager
 def _private_folder(data_dir: Path):
-    """A new folder of the data directory that only its owner reads, removed with everything in it at the end. The ones
-    killed runs left are removed first, once an hour old: the rule of ``leftovers.py``, which every start of the server
-    applies too (lot B4b)."""
+    """A new folder of the work folder, outside the data directory, that only its owner reads, removed with everything
+    in it at the end. The ones killed runs left are removed first, once an hour old: the rule of ``leftovers.py``, which
+    every start of the server applies too."""
     import tempfile  # noqa: PLC0415
 
-    from backend.app.services.platform.instance_backup.leftovers import DECRYPT_FOLDER_PREFIX, remove_stale_decrypt_folders  # noqa: PLC0415
-    from backend.app.services.platform.instance_backup.paths import backups_dir, ensure_private_dir  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.leftovers import remove_stale_decrypt_folders  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.paths import INSPECT_WORK_PREFIX, ensure_work_jobs_dir  # noqa: PLC0415
 
-    parent = ensure_private_dir(backups_dir(data_dir), data_dir)
-    remove_stale_decrypt_folders(parent)
-    folder = Path(tempfile.mkdtemp(prefix=DECRYPT_FOLDER_PREFIX, dir=parent))
+    parent = ensure_work_jobs_dir(data_dir)
+    remove_stale_decrypt_folders(parent, prefix=INSPECT_WORK_PREFIX)
+    folder = Path(tempfile.mkdtemp(prefix=INSPECT_WORK_PREFIX, dir=parent))
     try:
         yield folder
     finally:
@@ -323,8 +323,9 @@ def _place_archive(source: Path, target: Path, data_dir: Path) -> tuple[Path, st
 
     Returns where the archive is, and why it is not at ``target`` (``None`` when it is). The archive is never lost: a
     move that fails half-way leaves no partial copy at ``target``, and when ``backups/`` cannot take it either, it stays
-    in its job folder.
+    in its work folder.
     """
+    from backend.app.services.platform.instance_backup import jobs  # noqa: PLC0415
     from backend.app.services.platform.instance_backup.paths import backups_dir  # noqa: PLC0415
 
     if target.exists() or target.is_symlink():
@@ -337,9 +338,10 @@ def _place_archive(source: Path, target: Path, data_dir: Path) -> tuple[Path, st
     fallback = _free_path(backups_dir(data_dir), source.name)
     if fallback.parent != target.parent:
         try:
-            os.replace(source, fallback)  # same file system: the job folder is inside backups/
+            # The work folder may be on another disk: copied, then renamed, and only if the data disk keeps its reserve
+            jobs._place_on_volume(source, fallback, source.stat().st_size)
             return fallback, problem
-        except OSError:
+        except (OSError, jobs.BackupNoSpaceError):
             pass
     return source, problem
 
@@ -363,7 +365,17 @@ def _data_dir_for(args, *, need_database: bool = True) -> Path | None:
     if need_database and not database_path(data_dir).is_file():
         print(f"❌ No database at {database_path(data_dir)}: nothing to back up")
         return None
+    _use_sqlite_tmp_dir(data_dir)
     return data_dir
+
+
+def _use_sqlite_tmp_dir(data_dir: Path) -> None:
+    """SQLite's temporary files in ``.sqlite-tmp/`` of the data directory, as the server's: set once this process runs
+    as the directory's owner, before anything imports ``sqlite3`` (SQLite reads the variable then). Nothing is
+    written: until the server made the folder, SQLite uses the system's temporary folder."""
+    from backend.app.config.work_dir import point_sqlite_tmp_dir  # noqa: PLC0415
+
+    point_sqlite_tmp_dir(data_dir)
 
 
 def _print_warnings(job) -> None:
@@ -384,6 +396,7 @@ def _run_backup(data_dir: Path, password: str | None = None, recipients: tuple[s
     ``None`` when the run could not start (another backup runs, ``backups/`` is not a plain folder, it cannot be written).
     ``password``: a secure backup; ``recipients``: a sealed one (L3). ``keep``: the instance keeps the backup in its own
     folder in ``backups/``; without it the caller moves the archive away (``--output``)."""
+    from backend.app.config.work_dir import WorkDirError  # noqa: PLC0415
     from backend.app.services.platform.instance_backup import jobs  # noqa: PLC0415 — keep dev.py's start light
     from backend.app.services.platform.instance_backup.paths import BackupPathError, backups_dir  # noqa: PLC0415
 
@@ -401,7 +414,12 @@ def _run_backup(data_dir: Path, password: str | None = None, recipients: tuple[s
     except jobs.BackupBusyError:
         print("❌ Another backup is running (from the web interface or another command): try again when it ends")
     except BackupPathError as exc:
-        print(f"❌ {exc.path} is not a plain folder (a link, or a file): backups are built in a folder of the data directory. Make it a folder; --output puts the archives on another disk.")
+        if isinstance(exc.__cause__, WorkDirError):
+            print(f"❌ {exc.__cause__}")  # the work folder, outside the data directory: the message names its variable
+        else:
+            print(f"❌ {exc.path} is not a plain folder (a link, or a file): backups are built in a folder of the data directory. Make it a folder; --output puts the archives on another disk.")
+    except WorkDirError as exc:
+        print(f"❌ {exc}")
     except OSError as exc:
         print(f"❌ The backup could not run in {backups_dir(data_dir)}: {exc.strerror or exc}")
     return None
@@ -431,7 +449,7 @@ def cmd_create(args) -> int:
     if job.status != "done" or job.file_name is None:
         reason = {"backup_no_space": "not enough free space"}.get(job.error_code or "", "the cause is in the log above")
         print(f"❌ Backup failed ({job.error_code}): {reason}")
-        shutil.rmtree(folder, ignore_errors=True)
+        _forget_job(job, data_dir)
         return 1
     if not args.output:
         return _kept_in_place(job, folder, data_dir, started)
@@ -442,10 +460,19 @@ def cmd_create(args) -> int:
         target = _free_path(target.parent, target.name)
     placed, problem = _place_archive(folder / job.file_name, target, data_dir)
     if placed.parent == folder:
-        print(f"❌ {problem}: the archive stays in {placed}. Move it within the hour: the next backup after that removes it.")
+        print(f"❌ {problem}: the archive stays in {placed}. Move it now: the next start of the server removes it, and so does the next backup after an hour.")
         return 1
-    shutil.rmtree(folder, ignore_errors=True)
+    _forget_job(job, data_dir)
     return _print_written(job, placed, problem, started)
+
+
+def _forget_job(job, data_dir: Path) -> None:
+    """Remove the job of a ``create`` that is over: its state in ``backups/.jobs`` and its work folder, the archive
+    moved away first."""
+    from backend.app.services.platform.instance_backup import jobs  # noqa: PLC0415
+
+    with contextlib.suppress(jobs.BackupJobNotFoundError, jobs.BackupJobStateError, OSError):
+        jobs.delete_job(job.job_id, data_dir=data_dir)
 
 
 def _kept_in_place(job, folder: Path, data_dir: Path, started: float) -> int:
@@ -492,7 +519,7 @@ def _print_written(job, placed: Path, problem: str | None, started: float) -> in
 
 def cmd_inspect(args) -> int:
     """Check an archive against its manifest and print what it holds; a secure backup is decrypted first, in a private
-    folder of the data directory removed at the end; a sealed one is opened with its key first (L3)."""
+    folder of the work folder removed at the end; a sealed one is opened with its key first (L3)."""
     from backend.app.services.platform.instance_backup.archive import ArchiveError, check_archive  # noqa: PLC0415
     from backend.app.services.platform.instance_backup.envelope import is_envelope  # noqa: PLC0415
     from backend.app.services.platform.instance_backup.manifest import ManifestError  # noqa: PLC0415
@@ -542,7 +569,11 @@ def _inspect_envelope(args, path: Path) -> int:
                 return 1
             return _print_check(path, check, encrypted=True)
     except BackupPathError as exc:
-        print(f"❌ {exc.path} is not a plain folder (a link, or a file): a secure backup is decrypted in a folder of the data directory")
+        # The work folder, outside the data directory: its own message names the variable that moves it
+        print(f"❌ {exc.__cause__ or exc}")
+        return 1
+    except OSError as exc:
+        print(f"❌ The work folder could not be prepared for the decrypted archive: {exc.strerror or exc}")
         return 1
 
 
@@ -587,9 +618,14 @@ _STAGE_BLOCKERS = {
 
 
 def _blocker_line(report, code: str) -> str:
-    """The sentence of a blocker; the space limit's carries the numbers and the way out (C8)."""
+    """The sentence of a blocker; the space limit's carries the numbers and the way out (C8), or, when only the disk lacks
+    room (CLD-3a), how much to free on it."""
     if code != "storage_limit":
         return _STAGE_BLOCKERS.get(code, code)
+    if report.storage_reason == "disk":
+        from backend.app.services.platform.storage_limit import disk_reserve_bytes  # noqa: PLC0415 — only for this sentence
+
+        return f"The restore would leave the disk with less free than the {_human(disk_reserve_bytes())} LibreFolio always keeps: free at least {_human(report.storage_disk_missing_bytes)} on it, and check again"
     needed = -(-(report.storage_required_bytes or 0) // (1024 * 1024))
     line = f"The data after the restore would take {_human(report.storage_required_bytes or 0)}, past the space limit of {report.storage_limit_mb} MB: " f"set LIBREFOLIO_STORAGE_LIMIT_MB to at least {needed} for this command (0 for no limit), or raise the limit in Files › Advanced, and check again"
     if report.storage_disk_missing_bytes:
@@ -722,7 +758,7 @@ def _owner_lines(report) -> list[str]:
 _ROLLBACK_REASONS = {
     "first_start_failed": "the first start after it did not complete",
     "swap_interrupted": "the start that applied it was interrupted",
-    "swap_failed": "its folders could not be moved into place",
+    "swap_failed": "its safety backup could not be made, or its folders could not be put in place",
     "stage_missing": "its checked copy was gone",
 }
 
@@ -818,7 +854,7 @@ def _restore_already_active(data_dir: Path) -> bool:
 def _check_on_a_copy(path: Path, data_dir: Path, key=None, instance_key: str | None = None):
     """Check the archive on a copy, printing its phases: the report, or ``None`` when it was refused (said why).
     ``key``: the key of a secure backup; ``instance_key``: the one ``--instance-key-file`` gave (B-18)."""
-    from backend.app.services.platform.instance_backup.paths import BackupPathError, stages_dir  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.paths import BackupPathError, work_jobs_dir  # noqa: PLC0415
     from backend.app.services.platform.instance_backup.staging import StagingBusyError, StagingError, stage_archive  # noqa: PLC0415
 
     shown: list[str] = []
@@ -831,7 +867,7 @@ def _check_on_a_copy(path: Path, data_dir: Path, key=None, instance_key: str | N
     readable, max_unpacked = _restore_limit()
     if not readable:
         return None
-    print(f"🔎 Checking {path} on a copy, in {stages_dir(data_dir)}")
+    print(f"🔎 Checking {path} on a copy, in {work_jobs_dir(data_dir)}")
     try:
         return stage_archive(path, data_dir, progress=progress, key=key, instance_key=instance_key, max_unpacked=max_unpacked)
     except StagingBusyError:
@@ -839,7 +875,7 @@ def _check_on_a_copy(path: Path, data_dir: Path, key=None, instance_key: str | N
     except StagingError as exc:
         print(f"❌ {exc} ({exc.code})")
     except BackupPathError as exc:
-        print(f"❌ {exc.path} is not a plain folder (a link, or a file): the copy is made in a folder of the data directory")
+        print(f"❌ {exc.path} is not a plain folder (a link, or a file): the check needs plain folders in the data and work folders")
     return None
 
 
@@ -951,6 +987,14 @@ def _instance_key_from_file(args) -> tuple[bool, str | None]:
         return False, None
 
 
+#: Why a restore waits, as ``dev.py backup pending`` says it (``other_data_directory`` names the folder: apart).
+_WAITING_LINES = {
+    "backup_running": "⚠️  At the last start a backup was running: the next start applies it (backup_running)",
+    "server_running": "⚠️  At the last start another server process was serving the data directory: restart the whole server to apply it (server_running)",
+    "no_space": "⚠️  At the last start the data disk had no room for the safety backup: free some space, then restart the server (no_space)",
+}
+
+
 def _print_restore_state(state) -> None:
     if state is None:
         print("ℹ️  No restore waits for the next start")
@@ -959,12 +1003,10 @@ def _print_restore_state(state) -> None:
     if state.status == "pending":
         print("⏳ A restore waits for the next start of the server")
         print(f"   {backup}; confirmed by {_safe(state.confirmed_by)} on {_when(state.confirmed_at)}")
-        if state.waiting == "backup_running":
-            print("⚠️  At the last start a backup was running: the next start applies it (backup_running)")
-        elif state.waiting == "other_data_directory":
+        if state.waiting == "other_data_directory":
             print(f"⚠️  It was confirmed for another data directory ({_safe(state.data_dir)}): this one does not apply it (other_data_directory)")
-        elif state.waiting == "server_running":
-            print("⚠️  At the last start another server process was serving the data directory: restart the whole server to apply it (server_running)")
+        elif state.waiting in _WAITING_LINES:
+            print(_WAITING_LINES[state.waiting])
         # What the last start found, or the block read now: a restore confirmed on a blocked instance waits for the unblock.
         # A copy of another data directory never applies it, unblocked or not: there the block says nothing.
         if state.waiting == "instance_blocked" or (state.waiting != "other_data_directory" and _instance_blocked()):
@@ -975,6 +1017,8 @@ def _print_restore_state(state) -> None:
     elif state.status == "rolled_back":
         reason = _ROLLBACK_REASONS.get(state.reason or "", "for a reason this LibreFolio does not know")
         print(f"⚠️  The last restore was rolled back on {_when(state.finished_at)}, the data is as it was before: {reason} ({state.reason})")
+        if state.safety_backup_restored:
+            print("   The data of before was put back from the safety backup the start made before the restore")
     else:
         print("⏳ A restore is being applied by the server")
 
@@ -1485,11 +1529,16 @@ def _recover_owner(data_dir: Path, said: dict[str, str]) -> tuple[int, str | Non
 def _print_unreadable_state(data_dir: Path, exc) -> None:
     """What an unreadable state of the restore means, what is on disk, and the way out (B-33)."""
     from backend.app.services.platform.instance_backup.paths import SWAPPED_FOLDERS, is_plain_dir, previous_dir, stages_dir  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.replace import SAFETY_ORIGIN  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.retention import list_kept  # noqa: PLC0415
 
+    kept: list[str] = []
+    safety: list[Path] = []
     print(f"❌ {exc}: a restore may have stopped half way. LibreFolio serves no data until you choose ({exc.code}: {exc.reason})")
     previous = previous_dir(data_dir)
     try:
         kept = [name for name in SWAPPED_FOLDERS if is_plain_dir(previous) and os.path.lexists(previous / name)]
+        safety = [item.folder for item in list_kept(data_dir) if item.job.origin == SAFETY_ORIGIN]
         copies = sum(1 for _ in stages_dir(data_dir).iterdir()) if is_plain_dir(stages_dir(data_dir)) else 0
     except OSError as error:
         # The same refusal that hides the state may hide the folder: say so, and still give the way out.
@@ -1498,9 +1547,16 @@ def _print_unreadable_state(data_dir: Path, exc) -> None:
         if kept:
             print(f"   The data of before is kept in .restore/previous/: {', '.join(kept)}")
         else:
-            print("   No data of before is kept in .restore/previous/: no folder was swapped, or the restore was committed")
+            print("   No data of before is kept in .restore/previous/: no folder was swapped, the restore replaced the data in place, or it was committed")
         print(f"   Checked copies kept: {copies} (none is removed while the state cannot be read)")
-    print("👉 Stop LibreFolio, then run ./dev.py backup pending --recover previous: it puts the data of before back.")
+        for folder in safety:
+            print(f"   A safety backup made before a restore is kept in backups/{folder.name}: none is removed while the state cannot be read")
+    if safety and not kept:
+        # A restore in place: the data of before is in its safety backup, and a new restore waits for a readable state.
+        print("👉 Stop LibreFolio, then run ./dev.py backup pending --recover previous: it sets the state aside.")
+        print("   Then restore the safety backup with ./dev.py backup restore backups/<its folder>/<its archive>.")
+    else:
+        print("👉 Stop LibreFolio, then run ./dev.py backup pending --recover previous: it puts the data of before back.")
     print("   Then start LibreFolio as it was, or restore a backup with ./dev.py backup restore ARCHIVE.")
 
 
@@ -1561,17 +1617,20 @@ def _cancel_pending(data_dir: Path) -> int:
 
 
 def _copy_left(data_dir: Path, stage_id: str) -> bool:
-    """Whether the checked copy of the restore just dropped is still there. One that cannot even be looked at counts as
-    there: never say that a copy went when it may not have."""
-    from backend.app.services.platform.instance_backup.paths import stage_dir  # noqa: PLC0415
+    """Whether the checked copy of the restore just dropped is still there: its report's folder, or its unpacked data in
+    the work folder (CLD-3c). One that cannot even be looked at counts as there: never say that a copy went when it may
+    not have."""
+    from backend.app.services.platform.instance_backup.paths import stage_dir, stage_work_dir  # noqa: PLC0415
 
-    try:
-        os.lstat(stage_dir(data_dir, stage_id))
-    except FileNotFoundError:
-        return False
-    except OSError:
+    for place in (stage_dir(data_dir, stage_id), stage_work_dir(data_dir, stage_id)):
+        try:
+            os.lstat(place)
+        except FileNotFoundError:
+            continue
+        except (OSError, ValueError):
+            return True
         return True
-    return True
+    return False
 
 
 def register_subparser(parent_subparsers):

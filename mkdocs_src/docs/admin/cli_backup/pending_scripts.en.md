@@ -8,9 +8,9 @@ A script, or a machine that reaches the server over `ssh`, reads the state with 
 | --- | --- |
 | `state` | `none`, `pending`, `in_progress`, `committed`, `rolled_back` or `unreadable` |
 | `reason` | The rollback reason of a `rolled_back` state (`first_start_failed`, `swap_interrupted`, `swap_failed`, `stage_missing`), `owner_assignment` for a `committed` state whose owner's account failed, or `io`, `not_a_file`, `invalid` for an `unreadable` one; `null` otherwise |
-| `waiting` | Why a start did not apply a restore that waits: `backup_running`, `other_data_directory`, `server_running`, `instance_blocked`, or `null` |
+| `waiting` | Why a start did not apply a restore that waits: `backup_running`, `other_data_directory`, `server_running`, `instance_blocked`, `no_space` (no room for the safety backup), or `null` |
 | `backup_created_at` | When the backup of the restore was made, as `2026-10-23T03:00:12Z` (UTC); `null` with no state, or an unreadable one |
-| `safety_copy` | `{"present": true, "at": "<date>Z"}` when the data of before a swap is in `.restore/previous/`, otherwise `{"present": false, "at": null}` |
+| `safety_copy` | `{"present": true, "at": "<date>Z"}` when folders of before are in `.restore/previous/`, otherwise `{"present": false, "at": null}`. A restore applied behind a safety backup keeps none there: `false` |
 | `choices` | The words `--recover` accepts now, in the table below |
 
 After a `--recover`, the line describes the state **after** it and adds `recover`, `{"choice": "<word>", "done": true}` or `false`, and, with an exit code other than `0`, `error`, the word of the exit-code table.

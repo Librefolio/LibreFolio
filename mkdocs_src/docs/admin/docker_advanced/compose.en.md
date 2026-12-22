@@ -42,6 +42,8 @@ For the `${…}` placeholders of the Compose file, such as `${PORT:-6040}`, a va
 **Bind mount** next to the Compose file: SQLite database, custom uploads, broker reports, logs.
 It survives container stop, restart and removal; you back it up straight from the host.
 
+The work folder of the backups and the cache stay in the container's `/tmp`, on the disk of Docker, not in RAM: the space a backup needs is taken there ([Folders Outside the Data Directory](../filesystem.md#outside-folders)).
+
 ---
 
 ## 🎮 Customizing `docker-compose.yml` {: #1-customizing-docker-composeyml }

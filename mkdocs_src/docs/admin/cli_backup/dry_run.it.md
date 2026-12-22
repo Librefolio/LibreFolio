@@ -7,7 +7,7 @@
 pipenv run ./dev.py backup restore /mnt/nas/librefolio/librefolio-backup-20261015-121500.zip --dry-run
 ```
 
-Risultato: l'archivio viene estratto in una copia, `.restore/stage/<id>/` nella directory dei dati, aggiornata e verificata. Poi il report dice cosa farebbe un ripristino e la copia viene rimossa.
+Risultato: l'archivio viene estratto in una copia, `jobs/stage-<id>/` nella [cartella di lavoro](../filesystem.md#work-folder), aggiornata e verificata. Poi il report dice cosa farebbe un ripristino e la copia viene rimossa.
 
 ```mermaid
 flowchart LR
@@ -33,7 +33,7 @@ Le frecce tratteggiate del diagramma sono il motivo per cui una prova è sicura:
 - ✅ Termina con `✅ The archive can be restored. Dry run: the instance was left as it is, and the copy removed.`, codice di uscita `0`.
 - ❌ Codice di uscita `1` quando l'archivio viene rifiutato o il ripristino bloccato: una riga con un codice tra parentesi, come `❌ The file is not a LibreFolio backup (not_a_backup)`. Della copia non resta nulla ([i codici](#dry-run-refusals)).
 - ♻️ Senza `--dry-run`, lo stesso controllo è la prima metà di un ripristino: [Ripristinare un archivio](restore.md#backup-restore).
-- 🔐 Un [archivio sicuro](secure.md#backup-secure) chiede prima la password, come fa `inspect`, e viene decifrato nella copia come `.restore/stage/<id>/archive.zip`, rimosso una volta estratto.
+- 🔐 Un [archivio sicuro](secure.md#backup-secure) chiede prima la password, come fa `inspect`, e viene decifrato nella cartella di lavoro come `jobs/check-<id>/archive.zip`, rimosso una volta estratto.
 - 🧹 Un controllo interrotto bruscamente lascia quell'archivio, o la sua parte `archive.zip.part`: il successivo avvio di LibreFolio lo rimuove.
 
 ---
@@ -63,7 +63,7 @@ Sette passaggi, che si fermano al primo che rifiuta l'archivio. Il terminale mos
 
     Gli altri vengono contati, per essere inseriti di nuovo dopo il ripristino. Una copia senza segreti non legge nemmeno la chiave di questa istanza.
 
-7. **Limite di spazio**: quando l'istanza ha un limite di spazio e i dati dopo il ripristino (database e file della copia, più ciò che resta) lo supererebbero, il ripristino è bloccato. Alza il limite per il comando con `LIBREFOLIO_STORAGE_LIMIT_MB` (`0` per nessun limite), oppure in **File › Avanzate**.
+7. **Limite di spazio**: quando l'istanza ha un limite di spazio e i dati dopo il ripristino (database e file della copia, più ciò che resta) lo supererebbero, il ripristino è bloccato. Alza il limite per il comando con `LIBREFOLIO_STORAGE_LIMIT_MB` (`0` per nessun limite), oppure in **File › Avanzate**. Con un limite o senza, il ripristino è bloccato anche quando il suo avvio lascerebbe meno di 64 MB liberi sul disco dei dati: quell'avvio scrive il backup di sicurezza dei dati di ora e, con la cartella di lavoro su un altro disco, i dati ripristinati copiati ([La riserva del disco](../backup_restore/space.md#disk-reserve)).
 
 ---
 
@@ -119,8 +119,8 @@ I blocchi fermano il ripristino:
 
 ## 💡 Da sapere {: #dry-run-good-to-know }
 
-- 💽 La copia richiede spazio libero sul disco della directory dei dati: il contenuto estratto dell'archivio, più il doppio del suo database per l'aggiornamento, più 64 MB (`backup inspect` mostra quelle dimensioni). L'archivio viene letto dove si trova, mai copiato.
-- 🔐 Un archivio sicuro richiede anche spazio per l'archivio decifrato, circa la sua dimensione, finché non viene estratto.
+- 💽 La copia richiede spazio libero sul disco della cartella di lavoro: il contenuto estratto dell'archivio, più il doppio del suo database per l'aggiornamento, più 64 MB (`backup inspect` mostra quelle dimensioni). L'archivio viene letto dove si trova, mai copiato.
+- 🔐 Un archivio sicuro richiede anche spazio per l'archivio decifrato, circa la sua dimensione, nella stessa cartella di lavoro, finché non viene estratto.
 - ⛔ Spazio insufficiente → il controllo si ferma prima dell'estrazione, con i byte necessari (`no_space`); anche un disco che si riempie durante il controllo lo ferma.
 - 📦 Un archivio che una volta estratto supera `LIBREFOLIO_BACKUP_MAX_RESTORE_MB` viene rifiutato con `unpacked_too_large`, prima di estrarre qualsiasi cosa: [Limitare la dimensione estratta](../backup_restore/restore_limits.md#restore-size-limit). Per togliere il limite per un singolo comando, anteponi `LIBREFOLIO_BACKUP_MAX_RESTORE_MB=0`:
 
@@ -136,7 +136,7 @@ I blocchi fermano il ripristino:
 
 - 🚦 Un archivio alla volta: se è in corso un altro controllo, `❌ Another archive is being checked (from the web interface or another command): try again when it ends`.
 - 🆕 È necessaria solo la directory dei dati, altrimenti `❌ No data directory at <path>`. Come con `-o`, un percorso relativo parte dalla radice del progetto.
-- 🔗 Mantieni `.restore/` e `.restore/stage/` come cartelle reali: un collegamento, o un file, al loro posto → `❌ <path> is not a plain folder (a link, or a file): the copy is made in a folder of the data directory`.
+- 🔗 Mantieni `.restore/` e `.restore/stage/`, dove è conservato il rapporto della verifica, come cartelle reali: un collegamento, o un file, al loro posto → `❌ <path> is not a plain folder (a link, or a file): the copy is made in a folder of the data directory`.
 
 ---
 

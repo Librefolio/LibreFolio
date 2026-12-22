@@ -241,7 +241,7 @@ async def upload_file(
     try:
         await asyncio.to_thread(require_room_for, len(content))
     except StorageLimitExceededError as exc:
-        logger.warning("Upload refused: the space limit would be passed", user_id=current_user.id, size_bytes=len(content), limit_mb=exc.problem.limit_mb)
+        logger.warning("Upload refused: no room for it", reason=exc.problem.reason, user_id=current_user.id, size_bytes=len(content), limit_mb=exc.problem.limit_mb, disk_missing_bytes=exc.problem.disk_missing_bytes)
         raise HTTPException(status_code=status.HTTP_507_INSUFFICIENT_STORAGE, detail=storage_limit_detail(exc.problem)) from None
 
     # Save file (includes security validation), off the event loop: it writes the file and its sidecar

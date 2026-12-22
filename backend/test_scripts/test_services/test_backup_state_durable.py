@@ -18,14 +18,22 @@ writers did not.
     nothing is raised: a folder that cannot be synced never stops a write.
 (c) ``write_private_atomic`` writes through ``.part``, readable by its owner only even over a file that was not, synced
     before and after its rename; the backup modules and the instance key keep no folder sync of their own.
+(d) CLD-3b, ``move_durably(source, target)``: on one file system a rename, then the folder synced. Across two
+    (``os.rename`` refused with ``EXDEV``, here by a stand-in) a copy to ``<target>.part``, readable by its owner only
+    even from a source that was ``0644``, synced, renamed over ``target``, the folder synced, then the source removed;
+    a copy that fails (``ENOSPC`` half way) leaves no ``.part``, the source whole, and the ``OSError`` reaches the
+    caller; a ``.part`` already there, a file or a link, is never written through nor over. Any other error of the
+    rename reaches the caller, nothing copied.
 
 PURE: every folder under tmp_path; no lane DB, no server, no network.
 """
 
 from __future__ import annotations
 
+import errno
 import json
 import os
+import shutil
 import stat
 from datetime import UTC, datetime
 from pathlib import Path
@@ -182,3 +190,129 @@ def test_the_restore_state_is_written_by_the_common_writer_with_the_same_text(tm
 def test_no_module_keeps_a_folder_sync_of_its_own(module, name):
     """(c) One folder sync: ``durable_files.fsync_dir``. A copy of it, under any name, is a second place to fix."""
     assert not hasattr(module, name), f"{module.__name__}.{name}: call durable_files.fsync_dir"
+
+
+# =============================================================================
+# (d) CLD-3b: move_durably
+# =============================================================================
+
+#: Bytes of a moved file: more than one chunk of the copy is not needed, its exact content is.
+MOVED = b"LibreFolio CLD-3b: an archive moved from the work folder to the volume.\n" * 64
+
+
+@pytest.fixture
+def source_file(tmp_path) -> Path:
+    """A file in a work folder, ``0644`` (so that a copy's ``0600`` is its own, never the source's)."""
+    work = tmp_path / "work"
+    work.mkdir()
+    source = work / "archive.zip"
+    source.write_bytes(MOVED)
+    source.chmod(0o644)
+    return source
+
+
+@pytest.fixture
+def volume(tmp_path) -> Path:
+    folder = tmp_path / "volume"
+    folder.mkdir()
+    return folder
+
+
+def across_disks(monkeypatch) -> list[tuple[str, str]]:
+    """``os.rename`` refused with ``EXDEV``, as between two file systems: the renames asked, as names."""
+    asked: list[tuple[str, str]] = []
+
+    def rename(source, target, *args, **kwargs):
+        asked.append((Path(source).name, Path(target).name))
+        raise OSError(errno.EXDEV, os.strerror(errno.EXDEV))
+
+    monkeypatch.setattr(os, "rename", rename)
+    return asked
+
+
+def test_move_durably_on_one_file_system_renames_and_syncs_the_folder(source_file, volume, calls):
+    """(d) One file system: the file renamed (its inode, its mode kept), the folder synced; nothing copied."""
+    print_section("CLD-3b: move_durably on one file system")
+    inode = source_file.stat().st_ino
+    target = volume / "archive.zip"
+    durable_files.move_durably(source_file, target)
+    assert calls == [("fsync", "folder")], f"a rename, then the folder synced; no copy synced, no replace: {calls}"
+    assert (target.read_bytes(), target.stat().st_ino) == (MOVED, inode), "the same file, renamed"
+    assert not source_file.exists() and not (volume / "archive.zip.part").exists(), "the source gone, no partial file"
+    print_success("rename, fsync folder")
+
+
+def test_move_durably_across_file_systems_copies_owner_only_synced_then_removes_the_source(source_file, volume, monkeypatch, calls):
+    """(d) ``EXDEV``: copied to ``.part`` (0600), the copy synced, renamed over the target, the folder synced, the source
+    removed; the target holds the source's exact bytes."""
+    print_section("CLD-3b: move_durably across file systems")
+    asked = across_disks(monkeypatch)
+    target = volume / "archive.zip"
+    durable_files.move_durably(source_file, target)
+    assert asked == [("archive.zip", "archive.zip")], f"barrier: the rename was tried first, and refused: {asked}"
+    assert calls == [("fsync", "file"), ("replace", target.name), ("fsync", "folder")], f"the copy synced, renamed over the target, then its folder: {calls}"
+    assert target.read_bytes() == MOVED, "the copy is whole"
+    assert stat.S_IMODE(target.stat().st_mode) == 0o600, f"readable by its owner only, though the source was 0644: {oct(stat.S_IMODE(target.stat().st_mode))}"
+    assert not source_file.exists(), "the source is removed once the copy is in place"
+    assert sorted(path.name for path in volume.iterdir()) == ["archive.zip"], f"no partial file left: {sorted(path.name for path in volume.iterdir())}"
+    print_success("EXDEV: .part 0600, fsync, replace, fsync folder, source removed")
+
+
+def test_a_copy_across_file_systems_that_fills_the_disk_leaves_no_part_and_the_source_whole(source_file, volume, monkeypatch):
+    """(d) ``ENOSPC`` half way through the copy (some bytes already written): the ``OSError`` reaches the caller, no
+    ``.part`` and no target are left, the source is whole where it was."""
+    across_disks(monkeypatch)
+    started: list[int] = []
+
+    def copy_until_full(origin, handle, *args, **kwargs):
+        handle.write(origin.read(100))
+        handle.flush()
+        started.append(os.fstat(handle.fileno()).st_size)
+        raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
+
+    monkeypatch.setattr(shutil, "copyfileobj", copy_until_full)
+    target = volume / "archive.zip"
+    with pytest.raises(OSError) as raised:
+        durable_files.move_durably(source_file, target)
+    assert raised.value.errno == errno.ENOSPC, f"the disk's error reaches the caller: {raised.value!r}"
+    assert started == [100], f"barrier: the copy had written part of the file when the disk filled: {started}"
+    assert list(volume.iterdir()) == [], f"no .part, no target: {sorted(path.name for path in volume.iterdir())}"
+    assert source_file.read_bytes() == MOVED, "the source is whole, where it was"
+
+
+@pytest.mark.parametrize("planted", ["file", "link"])
+def test_a_copy_across_file_systems_never_writes_through_nor_over_a_part_already_there(source_file, volume, tmp_path, monkeypatch, planted):
+    """(d) A ``<target>.part`` already there (a file, or a link to a file elsewhere) is never written over nor through:
+    the ``OSError`` reaches the caller, what it is or leads to is unchanged, the source is whole."""
+    if planted == "link" and os.name == "nt":
+        pytest.skip("symbolic links need a privilege on Windows")
+    across_disks(monkeypatch)
+    target = volume / "archive.zip"
+    part = volume / "archive.zip.part"
+    elsewhere = tmp_path / "elsewhere.bin"
+    elsewhere.write_bytes(b"not to be written")
+    if planted == "file":
+        part.write_bytes(b"someone's file")
+    else:
+        part.symlink_to(elsewhere)
+    with pytest.raises(OSError):
+        durable_files.move_durably(source_file, target)
+    assert elsewhere.read_bytes() == b"not to be written", "nothing written through a link"
+    if planted == "file":
+        assert part.read_bytes() == b"someone's file", "nor over the file there"
+    else:
+        assert part.is_symlink(), "the link stays"
+    assert not target.exists() and source_file.read_bytes() == MOVED, "no target, the source whole"
+
+
+def test_a_rename_that_fails_for_another_reason_reaches_the_caller_without_a_copy(source_file, volume, monkeypatch):
+    """(d) Only ``EXDEV`` turns into a copy: ``EACCES`` reaches the caller, nothing written, the source where it was."""
+
+    def refused(source, target, *args, **kwargs):
+        raise OSError(errno.EACCES, os.strerror(errno.EACCES))
+
+    monkeypatch.setattr(os, "rename", refused)
+    with pytest.raises(OSError) as raised:
+        durable_files.move_durably(source_file, volume / "archive.zip")
+    assert raised.value.errno == errno.EACCES
+    assert list(volume.iterdir()) == [] and source_file.read_bytes() == MOVED, "nothing copied, the source whole"

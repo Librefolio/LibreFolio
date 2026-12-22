@@ -20,6 +20,36 @@ Carpeta de la base de datos, las subidas, los informes de brókeres y los regist
 
 **`LIBREFOLIO_DATA_DIR` con Docker**: fijada en `/app/backend/data/prod-docker`. Para mover los datos en el host, **en `docker-compose.yml`** cambia el lado izquierdo del volumen `./LibreFolio-data`.
 
+## `LIBREFOLIO_WORK_DIR` {: #librefolio-work-dir }
+
+Carpeta de los archivos que una copia de seguridad o una comprobación de restauración necesita solo mientras se ejecuta: la copia de la base de datos, el archivo que se está construyendo, un archivo subido. Defínela cuando la carpeta predeterminada esté en RAM o en un disco con poco espacio para una copia de seguridad. Consulta [La carpeta de trabajo](../filesystem.md#work-folder).
+
+**Valor predeterminado**: `librefolio-<user id>/` en la carpeta temporal del sistema (`TMPDIR`, o si no `/tmp`), como `/tmp/librefolio-1000/`: cada usuario de la máquina tiene la suya.
+
+- 📁 LibreFolio añade una subcarpeta por instancia, ocho caracteres calculados a partir de la ruta del directorio de datos: dos instancias en una máquina nunca comparten una.
+- 🔒 Una ruta absoluta, nunca dentro del directorio de datos ni una carpeta que lo contenga. Debe ser una carpeta real (no un enlace), propiedad del usuario con el que se ejecuta LibreFolio, con permisos `0700`; LibreFolio la crea así cuando falta.
+- ⛔ Una carpeta que incumple una regla detiene el servidor al iniciar. El registro nombra la carpeta y la variable que hay que cambiar.
+
+!!! warning "🧠 Una carpeta temporal en RAM"
+
+    En muchos sistemas Linux `/tmp` es un disco en RAM (`tmpfs`): ejecuta `findmnt /tmp` para verlo. Allí una copia de seguridad grande llena la memoria de la máquina. Apunta `LIBREFOLIO_WORK_DIR` a una carpeta en disco que el usuario de LibreFolio pueda crear, como `/home/librefolio/work`, o créala antes, propiedad de ese usuario, con `chmod 700`.
+
+## `LIBREFOLIO_CACHE_DIR` {: #librefolio-cache-dir }
+
+Carpeta de las copias que LibreFolio puede volver a descargar, como las fuentes de la vista previa de PDF. Consulta [La carpeta de caché](../filesystem.md#cache).
+
+**Valor predeterminado**: `librefolio-cache-<user id>/` en la carpeta temporal del sistema (`TMPDIR`, o si no `/tmp`).
+
+La misma subcarpeta por instancia y las mismas reglas que [`LIBREFOLIO_WORK_DIR`](#librefolio-work-dir). LibreFolio nunca la vacía.
+
+## `SQLITE_TMPDIR` {: #sqlite-tmpdir }
+
+Carpeta de los archivos temporales que SQLite escribe para consultas grandes. Contienen tus datos, así que por defecto se quedan en el directorio de datos. Déjala sin definir. Consulta [`.sqlite-tmp/`](../filesystem.md#sqlite-tmp).
+
+**Valor predeterminado**: _sin definir_: `.sqlite-tmp/` en el directorio de datos, vaciada en cada inicio.
+
+Una carpeta que definas se usa tal cual: LibreFolio nunca la vacía.
+
 ## `LOG_LEVEL` {: #log-level }
 
 Cuánto escribe el servidor en los registros: `TRACE`, `DEBUG`, `INFO`, `WARNING`, `ERROR` o `CRITICAL`.

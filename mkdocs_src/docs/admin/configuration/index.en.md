@@ -40,7 +40,7 @@ A value of the wrong type or out of range stops the server at startup with an er
 
 | Page | Options |
 | --- | --- |
-| [Server, data and logs](server.md) | [`PORT`](server.md#port), [`TEST_PORT`](server.md#test-port), [`LIBREFOLIO_DATA_DIR`](server.md#librefolio-data-dir), [`LOG_LEVEL`](server.md#log-level), [`PREVIEW_CACHE_MAX_MB`](server.md#preview-cache-max-mb) |
+| [Server, data and logs](server.md) | [`PORT`](server.md#port), [`TEST_PORT`](server.md#test-port), [`LIBREFOLIO_DATA_DIR`](server.md#librefolio-data-dir), [`LIBREFOLIO_WORK_DIR`](server.md#librefolio-work-dir), [`LIBREFOLIO_CACHE_DIR`](server.md#librefolio-cache-dir), [`SQLITE_TMPDIR`](server.md#sqlite-tmpdir), [`LOG_LEVEL`](server.md#log-level), [`PREVIEW_CACHE_MAX_MB`](server.md#preview-cache-max-mb) |
 | [Login sessions and reverse proxies](sessions.md) | [`JWT_SECRET`](sessions.md#jwt-secret), [`SESSION_COOKIE_SECURE`](sessions.md#session-cookie-secure), [`LIBREFOLIO_CLIENT_IP_HEADER`](sessions.md#librefolio-client-ip-header) |
 | [Browser protections and API documentation](protections.md) | [`LIBREFOLIO_FRAME_PROTECTION`](protections.md#librefolio-frame-protection), [`LIBREFOLIO_CSP_REPORT_ONLY`](protections.md#librefolio-csp-report-only), [`LIBREFOLIO_API_DOCS`](protections.md#librefolio-api-docs) |
 | [Instance links: support, terms of service, privacy](instance_links.md) | [`LIBREFOLIO_SUPPORT_URL`](instance_links.md#librefolio-support-url), [`LIBREFOLIO_TOS_URL`](instance_links.md#librefolio-tos-url), [`LIBREFOLIO_PRIVACY_URL`](instance_links.md#librefolio-privacy-url) |
@@ -80,6 +80,7 @@ A variable with a wrong value still wins and leaves the plugin not configured. A
 
 - **Production**: `backend/data/prod/`, or `LIBREFOLIO_DATA_DIR`. It holds the database (`sqlite/app.db`), `custom-uploads/`, `broker_reports/`, `logs/` and, once LibreFolio has created the [instance key](../configuration_secrets/instance_key.md#instance-key), `secrets/`.
 - **Test**: `backend/data/test/`, or `LIBREFOLIO_TEST_DATA_DIR`. Same layout, kept apart.
+- **Work and cache**: outside the data directory, in the system's temporary folder, or `LIBREFOLIO_WORK_DIR` and `LIBREFOLIO_CACHE_DIR`.
 
 [Filesystem Structure](../filesystem.md) details each folder and how to back it up.
 

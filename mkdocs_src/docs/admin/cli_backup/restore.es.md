@@ -25,11 +25,15 @@
        ./dev.py backup pending shows it; ./dev.py backup pending --cancel drops it.
     ```
 
-    Nada ha cambiado todavía: el servidor sigue funcionando con sus datos, y la copia comprobada espera en `.restore/stage/<id>/`, por mucho que tarde.
+    Nada ha cambiado todavía: el servidor sigue funcionando con sus datos, y la copia comprobada espera en la [carpeta de trabajo](../filesystem.md#work-folder), `jobs/stage-<id>/`, por mucho que tarde, mientras la carpeta de trabajo la conserve.
 
 3. **Reinicia LibreFolio** cuando te venga bien: detén todo el servidor y luego [vuelve a iniciarlo](../cli_tools/server.md#start-the-server); con Docker, `docker compose restart librefolio` ([Hacer copias de seguridad con Docker](docker.md#backup-docker)). Si el servidor está detenido, su siguiente inicio aplica la restauración.
 
     Resultado: ese inicio aplica la restauración antes de leer ningún dato (más abajo).
+
+    !!! warning "Un reinicio que vacía la carpeta de trabajo pierde la copia"
+
+        Un contenedor recreado (`docker compose down`, un `up -d` tras una actualización) o un reinicio del equipo con la carpeta de trabajo en RAM elimina la copia comprobada: el inicio deja los datos como están y registra la reversión con `stage_missing`. Ejecuta `backup restore` de nuevo.
 
 ---
 
@@ -76,22 +80,25 @@ stateDiagram-v2
     Checked --> [*]: not confirmed, copy removed
     Checked --> Waiting: restore
     Waiting --> [*]: backup pending --cancel
-    Waiting --> Swapped: inicio de todo el servidor
-    Swapped --> Completed: el primer inicio se completa
-    Swapped --> RolledBack: el primer inicio falla
+    Waiting --> Replaced: inicio de todo el servidor, tras su copia de seguridad previa
+    Replaced --> Completed: el primer inicio se completa
+    Replaced --> RolledBack: el primer inicio falla
     RolledBack --> [*]: data as before
     Completed --> [*]
 ```
 
-Hasta que el primer inicio sobre los datos restaurados se completa, los datos de antes esperan en `.restore/previous/`: por eso un inicio fallido siempre puede volver atrás.
+Hasta que el primer inicio sobre los datos restaurados se completa, los datos de antes esperan en una copia de seguridad previa, hecha por el inicio antes de eliminar nada: por eso un inicio fallido siempre puede volver atrás.
 
 1. 🛑 **Solo un inicio de todo el servidor.** Cada proceso del servidor mantiene un bloqueo sobre el directorio de datos desde el principio de su inicio hasta que termina. Un inicio que lo encuentra bloqueado por otro proceso deja la restauración esperando (`server_running`): reinicia todo el servidor, nunca un solo worker.
     - El otro proceso es un worker que uvicorn vuelve a iniciar junto a sus hermanos, con `--workers`, o un segundo servidor en el mismo directorio.
     - Un inicio que encuentra la restauración aplicada por otro servidor que sigue en marcha, o por otro inicio, se detiene en lugar de servir datos cuya restauración no está completada.
-2. 🔀 **El intercambio.** `sqlite/`, `custom-uploads/`, `broker_reports/` y `scenario_catalog/` de la instancia intercambian su lugar con los de la copia: renombrados dentro del directorio de datos, instantáneos sea cual sea el tamaño. Las carpetas de la instancia van a `.restore/previous/`.
-3. 🔒 **Lo que se queda.** `secrets/`, `logs/`, `scheduler_state.json` y `backups/` no se tocan: la instancia conserva su [clave de instancia](../configuration_secrets/instance_key.md#instance-key), sus registros y sus copias de seguridad.
-4. ✅ **El primer inicio debe completarse.** Continúa, sobre los datos restaurados, ya en la revisión de este LibreFolio. Una vez completado, antes de responder a nadie, termina todas las sesiones, revoca los enlaces de un solo uso de la copia de seguridad y elimina los datos anteriores y la copia: la restauración está completada.
-5. ↩️ **De lo contrario, todo como antes.** Si ese primer inicio falla (una migración, un archivo dañado), el siguiente inicio devuelve los datos a su estado anterior por sí solo y registra la reversión con el motivo ([Seguir o cancelar una restauración](pending.md#backup-pending)). Con Docker el contenedor se reinicia solo; si nada reinicia el servidor, inícialo tú.
+2. 🛟 **La copia de seguridad previa.** Una copia de seguridad de los datos tal como están, en `backups/` (**Antes de una restauración** en la lista, `pre-restore` en el nombre de su carpeta), sin contraseña, releída y comprobada antes de eliminar nada.
+    - Sin espacio para ella en el disco, la restauración espera (`no_space`): libera espacio y reinicia.
+    - Un directorio de datos que nunca tuvo datos no tiene nada que proteger, y no recibe ninguna.
+3. 🔀 **Los datos reemplazados.** `sqlite/`, `custom-uploads/`, `broker_reports/` y `scenario_catalog/` de la instancia se eliminan una a una y se reemplazan por los de la copia: un renombrado cuando la copia está en el mismo disco; si no, una copia escrita y sincronizada con el disco primero, y luego renombrada.
+4. 🔒 **Lo que se queda.** `secrets/`, `logs/`, `scheduler_state.json` y `backups/` no se tocan: la instancia conserva su [clave de instancia](../configuration_secrets/instance_key.md#instance-key), sus registros y sus copias de seguridad.
+5. ✅ **El primer inicio debe completarse.** Continúa, sobre los datos restaurados, ya en la revisión de este LibreFolio. Una vez completado, antes de responder a nadie, termina todas las sesiones, revoca los enlaces de un solo uso de la copia de seguridad y elimina la copia de seguridad previa y la copia: la restauración está completada.
+6. ↩️ **De lo contrario, todo como antes.** Si ese primer inicio falla (una migración, un archivo dañado) o se interrumpe, el siguiente inicio devuelve los datos desde la copia de seguridad previa por sí solo, la elimina y registra la reversión con el motivo ([Seguir o cancelar una restauración](pending.md#backup-pending)). Con Docker el contenedor se reinicia solo; si nada reinicia el servidor, inícialo tú.
 
 ---
 
@@ -110,8 +117,9 @@ Hasta que el primer inicio sobre los datos restaurados se completa, los datos de
 - 🚦 Una restauración a la vez: mientras una espera o se está aplicando, `backup restore` se detiene antes de la comprobación con `❌ A restore already waits for the next start: ./dev.py backup pending --cancel drops it (restore_already_pending)`, código de salida `1`. `--dry-run` sigue funcionando.
 - ❓ También se detiene ahí cuando no puede leer el estado de la restauración, porque no puede saber si hay una esperando: `❌ The state of the restore cannot be read: <reason> (restore_state_unreadable)`, código de salida `1`, sin comprobar nada.
 - ❌ Si se rechaza la confirmación, el comando imprime una línea con un código, elimina la copia y sale con `1`: `restore_stage_outdated` (LibreFolio se actualizó entre la comprobación y la confirmación), `restore_stage_expired` (la pregunta esperó más de 24 horas), `restore_already_pending` (otra restauración confirmada mientras tanto). Vuelve a ejecutar el comando; después de `restore_stage_outdated`, comprueba la copia de seguridad de nuevo.
-- 🔗 Mantén las cuatro carpetas como carpetas reales del directorio de datos: una que sea un enlace, o esté montada por separado, no se puede intercambiar. El inicio deja los datos como están y registra la reversión con `swap_failed`.
-- 💽 El intercambio no necesita espacio propio: la copia de la comprobación se convierte en los datos de la instancia, y los datos anteriores se eliminan una vez completado el primer inicio.
+- 🔗 Mantén las cuatro carpetas como carpetas reales del directorio de datos, ni enlaces ni montadas por separado, con solo archivos de LibreFolio. Una carpeta que sea un enlace, un enlace dentro de una, o un archivo en `sqlite/` que no sea de la propia base de datos no puede ir en la copia de seguridad previa: el inicio deja los datos como están y registra la reversión con `swap_failed`.
+- 💽 El inicio necesita espacio para la copia de seguridad previa, como máximo el tamaño de la base de datos y los archivos; con la carpeta de trabajo en otro disco, también para los datos restaurados copiados. La comprobación bloquea una restauración que no cabría ([La reserva del disco](../backup_restore/space.md#disk-reserve)).
+- 🗃️ Para conservar los datos de antes, haz una copia de seguridad antes de confirmar: la copia de seguridad previa se elimina cuando la restauración se resuelve.
 - 🗝️ La restauración conserva la clave de instancia de esta instalación. La comprobación vuelve a cifrar con ella los secretos guardados de una copia de seguridad de otra instalación, cuando conoce su clave:
     - la copia de seguridad la contiene: un [archivo seguro](secure.md#backup-secure), con una clave generada por LibreFolio;
     - se la das con `--instance-key-file` ([La clave de instancia de otra instalación](instance_key.md#backup-restore-instance-key)).

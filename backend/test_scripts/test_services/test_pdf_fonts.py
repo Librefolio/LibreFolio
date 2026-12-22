@@ -6,12 +6,13 @@ Under test: ``backend/app/services/files/pdf_fonts.py`` (new) and ``backend/app/
 viewer's worker reads four packages of CJK fonts (``fonts-jp``, ``fonts-kr``, ``fonts-sc``, ``fonts-tc``, 26 files). The
 page's ``connect-src`` stays ``'self'``, so the instance fetches each file once from jsDelivr, checks it against the
 expected hash (a list generated from the copies in ``node_modules``, the version pinned,
-``backend/app/services/files/pdf_font_hashes.json``), keeps it on the volume and serves it:
+``backend/app/services/files/pdf_font_hashes.json``), keeps it in the cache folder, outside the data directory (CLD-3b,
+``config/work_dir.py``), and serves it:
 
 - the list: ``font_list()`` is the parsed JSON, a version and 26 entries ``{package, file, size, sha256}``; ``font_entry``
   gives an entry only for an exact name of the list (``..``, a ``/``, another package, another extension: ``None``);
   ``source_url(entry, version)`` is ``PDF_FONT_SOURCE/<package>@<version>/fonts/<file>``;
-- ``cached_font(package, file)`` is blocking: the file ``<data dir>/cache/pdf-fonts/<package>/<file>`` when it exists with
+- ``cached_font(package, file)`` is blocking: the file ``<cache>/pdf-fonts/<package>/<file>`` when it exists with
   the entry's size, else one fetch (``fetch_font_bytes(url, max_bytes)``, ``max_bytes`` the entry's size), the sha256 checked
   BEFORE anything is written, a temporary name in the same folder renamed atomically, one fetch at a time per file; a
   mismatch raises ``PdfFontMismatch`` (logged as a warning naming package and file, nothing written), an unreachable
@@ -26,7 +27,8 @@ The tests, with what each covers:
 - PFT-001: the real list: 26 entries, the four packages, safe names, a hash and a size each, one version; it is the JSON.
 - PFT-002: ``font_entry`` answers for every name of the list and for nothing else.
 - PFT-003: ``source_url`` is exact for every entry; ``PDF_FONT_SOURCE`` is the jsDelivr address.
-- PFT-004: ``cached_font`` fetches, checks, writes under the data directory and returns the path; a second call fetches nothing.
+- PFT-004: ``cached_font`` fetches, checks, writes under the cache folder (nothing in the data directory, folders 0700) and
+  returns the path; a second call fetches nothing.
 - PFT-005: wrong bytes raise ``PdfFontMismatch``, write nothing (no temporary file left), warn naming package and file, and
   poison nothing.
 - PFT-006: an unreachable source raises ``PdfFontUnavailable``, writes nothing, and is retried by the next call.
@@ -38,11 +40,15 @@ The tests, with what each covers:
 - PFT-012: the route, 404 for every name not in the list, without a fetch.
 - PFT-013: the route, 503 and 502 with their codes; nothing cached; no internal text in the body.
 - PFT-014: the blocking fetch runs off the event loop's thread.
+- PFT-016: ``remove_legacy_cache`` removes the copies an earlier version kept in ``<data dir>/cache/pdf-fonts``, and
+  ``cache/`` when left empty; answers and logs the bytes freed; keeps ``cache/`` holding anything else; nothing through a
+  link; 0 and no line without copies; a removal that fails logs a warning and never raises.
 - PFT-015: the route is out of the OpenAPI schema, on its own router and on the app of ``backend.app.main``, where it is
   registered.
 
 How. Pure: no network, no server, no lane database, no file outside ``tmp_path``. Each test has a data directory of its own
-(``LIBREFOLIO_TEST_MODE``, ``LIBREFOLIO_TEST_DATA_DIR``), made empty with mode ``0700``. The network call is replaced by a
+(``LIBREFOLIO_TEST_MODE``, ``LIBREFOLIO_TEST_DATA_DIR``), made empty with mode ``0700``, and a cache folder of its own
+(``LIBREFOLIO_CACHE_DIR`` under ``tmp_path``; the instance's folder in it, written here from the contract). The network call is replaced by a
 fake ``fetch_font_bytes`` (the module attribute the contract names), and, for every test that writes or serves a file, the
 list by a small FAKE one holding the hash of bytes made here: never a real font, never the real network. This assumes
 ``font_entry`` and ``cached_font`` read the list through ``font_list()``, looked up in the module at each call, and call
@@ -61,6 +67,7 @@ import hashlib
 import importlib
 import json
 import logging
+import os
 import re
 import threading
 from collections.abc import Callable, Iterator, Sequence
@@ -79,6 +86,7 @@ from structlog.testing import capture_logs
 
 from backend.app.api.v1.auth import get_current_user
 from backend.app.config import PROJECT_ROOT, get_data_dir
+from backend.app.config.work_dir import ensure_cache_subdir
 from backend.app.db.session import get_session_generator
 from backend.app.logging_config import get_logger
 from backend.test_scripts.test_utils import print_section, print_success
@@ -103,7 +111,11 @@ PDF_FONT_SOURCE = "https://cdn.jsdelivr.net/npm/@embedpdf"
 API_PREFIX = "/api/v1"
 ROUTE_PREFIX = "/files/pdf-fonts"
 ROUTE_TEMPLATE = f"{API_PREFIX}{ROUTE_PREFIX}/{{package}}/{{file}}"
-CACHE_FOLDER = ("cache", "pdf-fonts")
+#: The fonts' folder inside the cache folder (CLD-3b: outside the data directory), and where an earlier version kept them.
+CACHE_FOLDER = ("pdf-fonts",)
+LEGACY_CACHE_FOLDER = ("cache", "pdf-fonts")
+#: The variable that moves the cache folder (``config/work_dir.py``).
+CACHE_DIR_VARIABLE = "LIBREFOLIO_CACHE_DIR"
 FONT_MEDIA_TYPE = "font/otf"
 FONT_CACHE_CONTROL = "private, max-age=31536000, immutable"
 UNAVAILABLE_CODE = "pdf_font_unavailable"
@@ -184,6 +196,8 @@ def data_dir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     monkeypatch.delenv("LIBREFOLIO_DATA_DIR", raising=False)
     folder = tmp_path / "data"
     folder.mkdir(mode=0o700)
+    # The cache folder of this test only, beside the data directory (CLD-3b): whatever the module caches is visible
+    monkeypatch.setenv(CACHE_DIR_VARIABLE, str(tmp_path / "cache-base"))
     monkeypatch.setenv("LIBREFOLIO_TEST_MODE", "1")
     monkeypatch.setenv("LIBREFOLIO_TEST_DATA_DIR", str(folder))
     data = folder.resolve()
@@ -256,8 +270,20 @@ def network(monkeypatch: pytest.MonkeyPatch, fonts: ModuleType) -> Network:
     return fake_network
 
 
+def _cache_root(data_dir: Path) -> Path:
+    """The cache folder of the instance of ``data_dir`` (CLD-3b), written here from the contract: ``LIBREFOLIO_CACHE_DIR``,
+    then eight hexadecimal digits of the SHA-256 of the data directory's real path."""
+    instance = hashlib.sha256(str(data_dir.resolve()).encode("utf-8")).hexdigest()[:8]
+    return Path(os.environ[CACHE_DIR_VARIABLE]) / instance
+
+
 def _cache_path(data_dir: Path, package: str, file: str) -> Path:
-    return data_dir.joinpath(*CACHE_FOLDER, package, file)
+    return _cache_root(data_dir).joinpath(*CACHE_FOLDER, package, file)
+
+
+def _written(data_dir: Path) -> list[str]:
+    """Every file the module may have written: under the data directory and under the cache folder."""
+    return _files_under(data_dir) + _files_under(_cache_root(data_dir))
 
 
 def _files_under(folder: Path) -> list[str]:
@@ -409,10 +435,11 @@ def test_source_url_is_the_address_of_the_file_in_its_package_at_the_pinned_vers
 # =============================================================================
 
 
-def test_cached_font_fetches_checks_writes_under_the_data_directory_and_serves_the_second_call_from_the_cache(fonts: ModuleType, network: Network, data_dir: Path) -> None:
-    """PFT-004 (§2): an uncached file is fetched once, from its address, asking at most its size; the bytes that match the
-    entry's hash and size are written as ``<data dir>/cache/pdf-fonts/<package>/<file>`` and that path is returned; the second
-    call returns it without fetching; nothing else is left in the folder (no temporary name)."""
+def test_cached_font_fetches_checks_writes_under_the_cache_folder_and_serves_the_second_call_from_the_cache(fonts: ModuleType, network: Network, data_dir: Path) -> None:
+    """PFT-004 (§2, CLD-3b): an uncached file is fetched once, from its address, asking at most its size; the bytes that
+    match the entry's hash and size are written as ``<cache>/pdf-fonts/<package>/<file>``, outside the data directory,
+    and that path is returned; the second call returns it without fetching; nothing else is left in the folder (no
+    temporary name), nothing at all in the data directory; the folders are readable by their owner only."""
     print_section("H-55 w4 PFT-004: cached_font fetches once and caches")
     name = "Fake-Regular.otf"
     good = FAKE_BYTES[name]
@@ -421,11 +448,14 @@ def test_cached_font_fetches_checks_writes_under_the_data_directory_and_serves_t
 
     path = fonts.cached_font(FAKE_PACKAGE, name)
 
-    assert isinstance(path, Path) and path == expected_path, f"cached_font returns the file under the data directory, {expected_path}: {path!r}"
+    assert isinstance(path, Path) and path == expected_path, f"cached_font returns the file under the cache folder, {expected_path}: {path!r}"
+    assert _files_under(data_dir) == [], f"nothing is written in the data directory: {_files_under(data_dir)}"
+    folders = [_cache_root(data_dir), _cache_root(data_dir) / CACHE_FOLDER[0], path.parent]
+    assert [oct(folder.stat().st_mode & 0o777) for folder in folders] == ["0o700"] * 3, f"the cache folder, its fonts' folder and the package's folder are 0700: {[oct(folder.stat().st_mode & 0o777) for folder in folders]}"
     assert path.read_bytes() == good, "the file holds the fetched bytes"
     assert network.calls and network.urls == [_url(FAKE_PACKAGE, name)], f"one fetch, from {_url(FAKE_PACKAGE, name)}: {network.urls}"
     assert network.calls[0][1] == len(good), f"the fetch is bounded by the entry's size, {len(good)} bytes: max_bytes is {network.calls[0][1]}"
-    assert _files_under(data_dir / CACHE_FOLDER[0]) == [f"pdf-fonts/{FAKE_PACKAGE}/{name}"], f"only the file is in the cache folder, no temporary name: {_files_under(data_dir / CACHE_FOLDER[0])}"
+    assert _files_under(_cache_root(data_dir)) == [f"pdf-fonts/{FAKE_PACKAGE}/{name}"], f"only the file is in the cache folder, no temporary name: {_files_under(_cache_root(data_dir))}"
 
     again = fonts.cached_font(FAKE_PACKAGE, name)
 
@@ -433,7 +463,7 @@ def test_cached_font_fetches_checks_writes_under_the_data_directory_and_serves_t
     other_package, other_name, other_bytes = OTHER_PACKAGE_FAKE
     assert fonts.cached_font(other_package, other_name) == _cache_path(data_dir, other_package, other_name), "another package has its own folder"
     assert _cache_path(data_dir, other_package, other_name).read_bytes() == other_bytes and len(network.calls) == 2, "canary: another file is fetched on its own, so the first call's single fetch was the cache's"
-    print_success("fetched once, written under the data directory, then served from the cache")
+    print_success("fetched once, written under the cache folder, then served from the cache")
 
 
 @pytest.mark.parametrize("kind", list(WRONG_BODIES))
@@ -453,7 +483,7 @@ def test_wrong_bytes_raise_a_mismatch_write_nothing_and_warn_naming_package_and_
         warnings = logged()
 
     assert len(network.calls) == 1, f"one fetch: {network.urls}"
-    assert _files_under(data_dir / CACHE_FOLDER[0]) == [], f"a mismatch writes nothing, no temporary file either: {_files_under(data_dir / CACHE_FOLDER[0])}"
+    assert _files_under(_cache_root(data_dir)) == [], f"a mismatch writes nothing, no temporary file either: {_files_under(_cache_root(data_dir))}"
     assert any(FAKE_PACKAGE in text and name in text for text in warnings), f"a warning names the package {FAKE_PACKAGE} and the file {name}: {warnings}"
 
     network.bodies[_url(FAKE_PACKAGE, name)] = good
@@ -476,7 +506,7 @@ def test_an_unreachable_source_raises_unavailable_writes_nothing_and_is_tried_ag
         fonts.cached_font(FAKE_PACKAGE, name)
 
     assert raised.value is failure, f"the error of the fetch propagates, not another one wrapped around it: {raised.value!r}"
-    assert _files_under(data_dir / CACHE_FOLDER[0]) == [], f"nothing is written when the source cannot be reached: {_files_under(data_dir / CACHE_FOLDER[0])}"
+    assert _files_under(_cache_root(data_dir)) == [], f"nothing is written when the source cannot be reached: {_files_under(_cache_root(data_dir))}"
 
     network.failure = None
     path = fonts.cached_font(FAKE_PACKAGE, name)
@@ -523,7 +553,7 @@ def test_threads_asking_for_one_uncached_file_together_fetch_it_once_and_get_the
     assert results == [expected_path] * THREADS, f"every thread gets the same path, {expected_path}: {results}"
     assert len(network.calls) == 1, f"{THREADS} threads asking together fetch once, one lock per file: {len(network.calls)} fetches"
     assert expected_path.read_bytes() == FAKE_BYTES[name], "the file is whole"
-    assert _files_under(data_dir / CACHE_FOLDER[0]) == [f"pdf-fonts/{FAKE_PACKAGE}/{name}"], f"nothing but the file is left in the cache folder: {_files_under(data_dir / CACHE_FOLDER[0])}"
+    assert _files_under(_cache_root(data_dir)) == [f"pdf-fonts/{FAKE_PACKAGE}/{name}"], f"nothing but the file is left in the cache folder: {_files_under(_cache_root(data_dir))}"
     print_success(f"{THREADS} threads, one fetch, one path")
 
 
@@ -534,7 +564,7 @@ def test_a_cached_file_of_another_size_than_the_entrys_is_fetched_again(fonts: M
     name = "Fake-Light.otf"
     good = FAKE_BYTES[name]
     path = _cache_path(data_dir, FAKE_PACKAGE, name)
-    path.parent.mkdir(parents=True, mode=0o700)
+    ensure_cache_subdir(data_dir, *CACHE_FOLDER, FAKE_PACKAGE)
     path.write_bytes(good[: len(good) // 2])
     assert path.stat().st_size != len(good), "Precondition: the cached file is cut short"
 
@@ -542,7 +572,7 @@ def test_a_cached_file_of_another_size_than_the_entrys_is_fetched_again(fonts: M
 
     assert result == path and path.read_bytes() == good, f"the cut-short file is replaced by the fetched bytes: {path.stat().st_size} bytes of {len(good)}"
     assert network.urls == [_url(FAKE_PACKAGE, name)], f"the file was fetched again, once: {network.urls}"
-    assert _files_under(data_dir / CACHE_FOLDER[0]) == [f"pdf-fonts/{FAKE_PACKAGE}/{name}"], f"no temporary name is left: {_files_under(data_dir / CACHE_FOLDER[0])}"
+    assert _files_under(_cache_root(data_dir)) == [f"pdf-fonts/{FAKE_PACKAGE}/{name}"], f"no temporary name is left: {_files_under(_cache_root(data_dir))}"
     fonts.cached_font(FAKE_PACKAGE, name)
     assert len(network.calls) == 1, "canary: the whole file is then served from the cache"
     print_success("a file of the wrong size fetched again and replaced")
@@ -570,7 +600,7 @@ def test_cached_font_refuses_a_name_that_is_not_in_the_list_without_fetching_or_
         fonts.cached_font(package, file)
 
     assert network.calls == [], f"no fetch for a name that is not in the list: {network.urls}"
-    assert _files_under(data_dir) == [], f"nothing is written anywhere in the data directory: {_files_under(data_dir)}"
+    assert _written(data_dir) == [], f"nothing is written anywhere, in the data directory nor in the cache folder: {_written(data_dir)}"
     print_success("refused, nothing fetched or written")
 
 
@@ -640,7 +670,7 @@ async def test_the_route_serves_a_font_with_its_type_the_year_long_private_cache
     assert response.headers.get("content-type") == FONT_MEDIA_TYPE, f"Content-Type is exactly {FONT_MEDIA_TYPE}: {response.headers.get('content-type')!r}"
     assert response.headers.get("cache-control") == FONT_CACHE_CONTROL, f"Cache-Control is exactly {FONT_CACHE_CONTROL!r}: {response.headers.get('cache-control')!r}"
     assert response.content == FAKE_BYTES[name], "the body is the file's exact bytes"
-    assert _cache_path(data_dir, FAKE_PACKAGE, name).read_bytes() == FAKE_BYTES[name], "the file was cached under the data directory"
+    assert _cache_path(data_dir, FAKE_PACKAGE, name).read_bytes() == FAKE_BYTES[name], "the file was cached under the cache folder"
 
     again = await _get(app, _font_path(FAKE_PACKAGE, name))
 
@@ -662,7 +692,7 @@ async def test_the_route_needs_a_session_and_answers_401_before_anything_else(kn
 
     assert response.status_code == 401, f"without a session the font route answers 401, never 200 nor 404: {response.status_code} {response.text[:200]!r}"
     assert network.calls == [], f"nothing is fetched for a visitor without a session: {network.urls}"
-    assert _files_under(data_dir) == [], f"nothing is written for a visitor without a session: {_files_under(data_dir)}"
+    assert _written(data_dir) == [], f"nothing is written for a visitor without a session: {_written(data_dir)}"
     assert FAKE_BYTES["Fake-Regular.otf"] not in response.content, "no byte of a font reaches a visitor without a session"
     if known:
         signed = await _get(_app(route, signed_in=True), _font_path(FAKE_PACKAGE, name))
@@ -694,7 +724,7 @@ async def test_the_route_answers_404_for_a_name_that_is_not_in_the_list_without_
 
     assert response.status_code == 404, f"{package}/{file} is not in the list: 404, never 200, 500 or 502: {response.status_code} {response.text[:200]!r}"
     assert network.calls == [], f"nothing is fetched for a name that is not in the list: {network.urls}"
-    assert _files_under(data_dir) == [], f"nothing is written for a name that is not in the list: {_files_under(data_dir)}"
+    assert _written(data_dir) == [], f"nothing is written for a name that is not in the list: {_written(data_dir)}"
     assert not any(data in response.content for data in FAKE_BYTES.values()), "no byte of a font is in a 404"
     print_success("404, nothing fetched or written")
 
@@ -738,7 +768,7 @@ async def test_the_route_answers_503_or_502_with_the_code_and_no_internal_text(f
     assert response.status_code == case.status, f"{case.error_name} is a {case.status}: {response.status_code} {response.text[:200]!r}"
     assert isinstance(detail, dict) and detail.get("code") == case.code, f"the body is {{'detail': {{'code': {case.code!r}, …}}}}: {body!r}"
     assert case.text not in response.text and "10.255.0.7" not in response.text, f"the text of the internal error never goes to the client: {response.text[:300]!r}"
-    assert _files_under(data_dir) == [], f"nothing is cached after a {case.status}: {_files_under(data_dir)}"
+    assert _written(data_dir) == [], f"nothing is cached after a {case.status}: {_written(data_dir)}"
 
     network.failure = None
     network.bodies[_url(FAKE_PACKAGE, name)] = FAKE_BYTES[name]
@@ -764,6 +794,104 @@ async def test_the_blocking_fetch_runs_off_the_event_loop(route: ModuleType, fon
     fetch_thread = network.calls[0][2]
     assert fetch_thread != loop_thread, f"the fetch ran on the event loop's thread ({loop_thread}): to be awaited through asyncio.to_thread"
     print_success("the fetch ran in another thread")
+
+
+# =============================================================================
+# PFT-016: the copies an earlier version kept in the data directory (CLD-3b)
+# =============================================================================
+
+
+def _legacy_fonts(data_dir: Path) -> dict[str, bytes]:
+    """Two fonts where an earlier version kept them, ``<data dir>/cache/pdf-fonts/<package>/<file>``: their path
+    relative to ``cache/`` and their bytes."""
+    planted = {f"pdf-fonts/{FAKE_PACKAGE}/Fake-Regular.otf": FAKE_BYTES["Fake-Regular.otf"], f"pdf-fonts/{OTHER_PACKAGE_FAKE[0]}/{OTHER_PACKAGE_FAKE[1]}": OTHER_PACKAGE_FAKE[2]}
+    for relative, content in planted.items():
+        target = data_dir.joinpath(LEGACY_CACHE_FOLDER[0], relative)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(content)
+    return planted
+
+
+def _freed_events(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [event for event in events if "freed_bytes" in event]
+
+
+def test_the_legacy_font_copies_are_removed_with_their_empty_cache_folder_and_the_bytes_freed_are_logged(data_dir: Path) -> None:
+    """PFT-016 (CLD-3b): ``remove_legacy_cache`` removes ``<data dir>/cache/pdf-fonts`` and ``cache/``, left empty; it
+    answers the bytes freed, the sum of the files' sizes, and says them in one info line."""
+    print_section("CLD-3b PFT-016: the legacy font copies")
+    fonts = _module(FONTS_MODULE)
+    planted = _legacy_fonts(data_dir)
+    with capture_logs() as events:
+        freed = fonts.remove_legacy_cache(data_dir)
+    assert freed == sum(len(content) for content in planted.values()), f"the bytes freed are the files' sizes, {sum(len(content) for content in planted.values())}: {freed}"
+    assert not (data_dir / LEGACY_CACHE_FOLDER[0]).exists(), "cache/, left empty, is removed with the fonts"
+    logged = _freed_events(events)
+    assert [(event.get("log_level"), event.get("freed_bytes")) for event in logged] == [("info", freed)], f"one info line says the bytes freed: {logged}"
+    assert fonts.remove_legacy_cache(data_dir) == 0, "a second call has nothing to do"
+    print_success(f"{freed} bytes freed, cache/ removed")
+
+
+def test_the_legacy_cache_folder_is_kept_when_it_holds_something_else(data_dir: Path) -> None:
+    """PFT-016 (CLD-3b): only ``pdf-fonts`` goes; ``cache/`` stays when it holds anything else, untouched."""
+    fonts = _module(FONTS_MODULE)
+    planted = _legacy_fonts(data_dir)
+    other = data_dir / LEGACY_CACHE_FOLDER[0] / "kept-by-someone-else.txt"
+    other.write_bytes(b"not a font")
+    assert fonts.remove_legacy_cache(data_dir) == sum(len(content) for content in planted.values()), "the fonts' bytes freed"
+    assert sorted(path.name for path in (data_dir / LEGACY_CACHE_FOLDER[0]).iterdir()) == [other.name], "cache/ stays, holding only what was not a font"
+    assert other.read_bytes() == b"not a font", "and untouched"
+
+
+def test_without_legacy_copies_nothing_is_done_nor_logged(data_dir: Path) -> None:
+    """PFT-016 (CLD-3b): no ``cache/pdf-fonts`` (a new instance, or a second start): 0, nothing created, no line."""
+    fonts = _module(FONTS_MODULE)
+    with capture_logs() as events:
+        assert fonts.remove_legacy_cache(data_dir) == 0, "nothing to free"
+    assert _freed_events(events) == [] and _files_under(data_dir) == [] and not (data_dir / LEGACY_CACHE_FOLDER[0]).exists(), f"nothing created, nothing logged: {events}"
+
+
+@pytest.mark.parametrize(
+    "linked",
+    [
+        pytest.param("pdf-fonts", id="cache-pdf-fonts-a-link"),
+        pytest.param("cache", id="cache-a-link"),
+    ],
+)
+@pytest.mark.skipif(os.name == "nt", reason="symbolic links need a privilege on Windows")
+def test_no_legacy_copy_is_removed_through_a_link(data_dir: Path, tmp_path: Path, linked: str) -> None:
+    """PFT-016 (CLD-3b): nothing through a link. With ``cache/pdf-fonts`` a link to a folder elsewhere, or ``cache/``
+    itself a link, the files it leads to stay where they are, and the link with them; 0 freed."""
+    fonts = _module(FONTS_MODULE)
+    elsewhere = tmp_path / "elsewhere"
+    planted = _legacy_fonts(elsewhere)
+    target = elsewhere / LEGACY_CACHE_FOLDER[0]
+    if linked == "pdf-fonts":
+        (data_dir / LEGACY_CACHE_FOLDER[0]).mkdir()
+        (data_dir.joinpath(*LEGACY_CACHE_FOLDER)).symlink_to(target / LEGACY_CACHE_FOLDER[1], target_is_directory=True)
+    else:
+        (data_dir / LEGACY_CACHE_FOLDER[0]).symlink_to(target, target_is_directory=True)
+    link = data_dir / (LEGACY_CACHE_FOLDER[0] if linked == "cache" else "/".join(LEGACY_CACHE_FOLDER))
+    assert link.is_symlink(), "precondition: the link is in place"
+    assert fonts.remove_legacy_cache(data_dir) == 0, "nothing is freed through a link"
+    assert link.is_symlink(), "the link stays"
+    assert {relative: target.joinpath(relative).read_bytes() for relative in planted} == planted, "the files it leads to stay, whole"
+
+
+def test_a_legacy_cache_that_cannot_be_removed_is_logged_and_never_raises(data_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """PFT-016 (CLD-3b): a removal that fails (``PermissionError``) never stops a start: 0, one warning naming the error's
+    class."""
+    fonts = _module(FONTS_MODULE)
+    _legacy_fonts(data_dir)
+
+    def refused(path, *args, **kwargs):
+        raise PermissionError(13, "Permission denied", str(path))
+
+    monkeypatch.setattr(fonts.shutil, "rmtree", refused)
+    with capture_logs() as events:
+        assert fonts.remove_legacy_cache(data_dir) == 0, "nothing freed"
+    warnings = [event for event in events if event.get("log_level") == "warning"]
+    assert [event.get("error") for event in warnings] == ["PermissionError"], f"one warning naming the error: {warnings}"
 
 
 # =============================================================================
