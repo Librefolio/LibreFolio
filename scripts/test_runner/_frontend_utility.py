@@ -879,6 +879,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/brokers/lots/LotWacPriceChart.quoteBase.test.ts",
             "src/lib/features/brokers/lots/LotGanttChart.quoteBase.test.ts",
             "src/lib/features/brokers/lots/LotGanttChart.privacy.test.ts",
+            "src/lib/features/brokers/lots/LotGanttChart.tooltipPin.test.ts",
             "src/lib/features/dashboard/PositionsPanel.test.ts",
             "src/lib/components/table/DataTableHeaderTooltip.test.ts",
             "src/lib/features/transactions/import/FixFlaggedStep.test.ts",
