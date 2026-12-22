@@ -10,7 +10,7 @@
     import {presentIssues} from '../issues';
     import {listIssue} from '../labels';
     import type {RunClosed, RunOutcome, RunPause} from '../run.svelte';
-    import type {PlannerOrderRow, PlannerStep} from '../types';
+    import type {PlannerAnyOrderRow, PlannerStep, RebalancerSolution} from '../types';
     import {CARD, SECTION_TITLE} from '../ui';
     import RebalancerAllocationTable from './RebalancerAllocationTable.svelte';
     import ExposureSection from './ExposureSection.svelte';
@@ -26,6 +26,7 @@
     import SearchPause from './SearchPause.svelte';
     import StaleBanner from './StaleBanner.svelte';
     import StateNotice from './StateNotice.svelte';
+    import TaxSummary from './TaxSummary.svelte';
     import ToolErrorPanel from './ToolErrorPanel.svelte';
     import {hasPlanSteps, isReady, limitedEntries, notesBesideLimitsBanner, planLookup, planStepCount, resultNames} from './model';
     import {getPlannerProfile, domId, testId} from '../profile';
@@ -70,13 +71,18 @@
     const hasPlan = $derived(solution !== null && hasPlanSteps(solution));
     // Every numbered step and every order, in both Tools (TL-8 of project 67): `planStepCount`.
     const planCount = $derived(solution ? planStepCount(solution) : 0);
-    const sections = $derived(solution ? ['allocation', ...(hasPlan ? ['plan'] : []), 'exposures', 'ledger', 'proof'] : ['proof']);
-    /** R9.8: the allocation and the operational plan open, the rest on request. */
-    const OPEN_BY_DEFAULT = new Set(['allocation', 'plan']);
+    /** The taxes of a Rebalancer's plan that sells (PN-F4b of release 1.5): the backend publishes them by Asset type then, and only then. */
+    const taxed = $derived.by((): RebalancerSolution | null => {
+        const published = solution as unknown as RebalancerSolution | null;
+        return profile.text === 'rebalancer' && published && published.asset_type_tax_rows.length > 0 ? published : null;
+    });
+    const sections = $derived(solution ? ['allocation', ...(hasPlan ? ['plan'] : []), ...(taxed ? ['taxes'] : []), 'exposures', 'ledger', 'proof'] : ['proof']);
+    /** R9.8: the allocation and the operational plan open, the rest on request; the taxes of the sales open too, as approved. */
+    const OPEN_BY_DEFAULT = new Set(['allocation', 'plan', 'taxes']);
     const resultState = $derived(outcome.kind === 'result' ? outcome.result.result_state : outcome.kind);
 
     const open = new SvelteSet<string>();
-    let selectedOrder = $state<PlannerOrderRow | null>(null);
+    let selectedOrder = $state<PlannerAnyOrderRow | null>(null);
 
     // A new result starts from the default sections; without a solution the proof is the only one, and it opens.
     $effect(() => {
@@ -172,6 +178,11 @@
             {#if hasPlan}
                 <ResultSection id="plan" title={title('plan', 'Operational plan')} count={planCount} open={open.has('plan')} ontoggle={toggle}>
                     <OperationalPlan {solution} {names} {lookup} {digits} {draft} onorder={(order) => (selectedOrder = order)} />
+                </ResultSection>
+            {/if}
+            {#if taxed}
+                <ResultSection id="taxes" title={$t('tools.portfolioRebalancer.planner.result.taxes.title')} open={open.has('taxes')} ontoggle={toggle}>
+                    <TaxSummary solution={taxed} {names} {lookup} {digits} />
                 </ResultSection>
             {/if}
             <ResultSection
