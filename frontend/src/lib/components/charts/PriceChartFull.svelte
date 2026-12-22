@@ -23,6 +23,7 @@
     import {buildMainSeries, COLORS, noteArrowMarkers, updateArrowRotations} from './lineChartHelpers';
     import {assignOverlaySignalAxes, buildPriceYAxis, buildSecondaryYAxes, buildOverlaySignalSeries, buildDataZoom, computeRightMargin, getChartColors} from './chartCoreHelpers';
     import {tooltipPositionSide} from './echartsTooltipHelpers';
+    import {isTooltipPinned} from './echartsTooltipPin';
     import {attachDataZoomTouchPan} from './echartsDataZoomTouchPan';
     import type {SignalLabelInfo} from '$lib/components/charts/signalLabel';
     import {clearTimer} from '$lib/utils/core/clearTimer';
@@ -275,6 +276,8 @@
 
     const host = createEChartHost({
         name: 'price-full',
+        // J-5: never pinned in measure mode, where a pinned box would cover where the mouse is going.
+        tooltipPin: () => !measureMode,
         setup: (chart, element) => {
             const touchPan = attachDataZoomTouchPan(chart, element);
 
@@ -455,23 +458,24 @@
                     }
                 }
                 clearLongPress();
-                // Hide ECharts tooltip after finger lift (fade out)
+                // Hide ECharts tooltip after finger lift (fade out), unless a tap pinned it (J-5)
                 setTimeout(() => {
-                    if (!chart.isDisposed()) chart.dispatchAction({type: 'hideTip'});
+                    if (!chart.isDisposed() && !isTooltipPinned(element)) chart.dispatchAction({type: 'hideTip'});
                 }, 3000);
             }
 
-            element.addEventListener('touchstart', onTouchStart, {passive: true});
-            element.addEventListener('touchmove', onTouchMove, {passive: true});
-            element.addEventListener('touchend', onTouchEnd);
-            element.addEventListener('touchcancel', onTouchEnd);
+            // In the capture phase, so a finger is heard (the long press) while a pinned box holds it back from ECharts (J-5).
+            element.addEventListener('touchstart', onTouchStart, {capture: true, passive: true});
+            element.addEventListener('touchmove', onTouchMove, {capture: true, passive: true});
+            element.addEventListener('touchend', onTouchEnd, {capture: true});
+            element.addEventListener('touchcancel', onTouchEnd, {capture: true});
 
             return () => {
                 clearLongPress();
-                element.removeEventListener('touchstart', onTouchStart);
-                element.removeEventListener('touchmove', onTouchMove);
-                element.removeEventListener('touchend', onTouchEnd);
-                element.removeEventListener('touchcancel', onTouchEnd);
+                element.removeEventListener('touchstart', onTouchStart, true);
+                element.removeEventListener('touchmove', onTouchMove, true);
+                element.removeEventListener('touchend', onTouchEnd, true);
+                element.removeEventListener('touchcancel', onTouchEnd, true);
                 touchPan.dispose();
                 scheduleResolutionRecompute.cancel();
                 chartOptionSet = false;

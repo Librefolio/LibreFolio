@@ -315,6 +315,33 @@ describe('default value formatter in the interface language (M-18)', () => {
     });
 });
 
+describe('setupTooltipAutoHide — a box the reader pinned (J-5)', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('hides the box 3 seconds after the finger lifts, unless it was pinned by then', () => {
+        vi.useFakeTimers();
+        const container = document.createElement('div');
+        const dispatchAction = vi.fn();
+        const undo = setupTooltipAutoHide(container, () => ({dispatchAction}));
+
+        container.dispatchEvent(new Event('touchstart'));
+        container.dispatchEvent(new Event('touchend'));
+        // The tap's click pins the box after the finger has lifted.
+        container.dataset.tooltipPinned = 'true';
+        vi.advanceTimersByTime(3000);
+        expect(dispatchAction).not.toHaveBeenCalled();
+
+        delete container.dataset.tooltipPinned;
+        container.dispatchEvent(new Event('touchstart'));
+        container.dispatchEvent(new Event('touchend'));
+        vi.advanceTimersByTime(3000);
+        expect(dispatchAction).toHaveBeenCalledExactlyOnceWith({type: 'hideTip'});
+        undo();
+    });
+});
+
 describe('tooltipPositionSide', () => {
     it('places the tooltip on the left when the cursor is on the right half', () => {
         // viewW 1000, cursor at x=800 (>500) → left side: x = 800 - 100 - 36 = 664

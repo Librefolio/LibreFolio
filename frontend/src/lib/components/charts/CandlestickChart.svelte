@@ -155,6 +155,8 @@
 
     const host = createEChartHost({
         name: 'candlestick',
+        // J-5: never pinned in measure mode, where a pinned box would cover where the mouse is going.
+        tooltipPin: () => !measureMode,
         setup: (chart, element) => {
             const touchPan = attachDataZoomTouchPan(chart, element);
             // A zoom changes the pixel aspect: the x labels are re-spaced on the window, and the arrow markers re-aimed, once the
