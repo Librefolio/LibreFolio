@@ -35,6 +35,44 @@ $$
 
 ---
 
+## 🛒 Un giorno con nuovo denaro e un acquisto {: #new-money-day }
+
+LibreFolio conosce un solo valore al giorno, quello di chiusura. Quando depositi e compri nello stesso giorno, il prezzo
+può muoversi tra il tuo acquisto e la chiusura. Quel movimento riguarda tutto il denaro in gioco dopo l'acquisto, nuovo
+denaro compreso.
+
+Perciò il giorno viene tagliato in due all'acquisto, e i due rendimenti vengono moltiplicati:
+
+$$
+r = \left(1 + \frac{V_1 - F - G - V_0}{V_0}\right) \times \frac{V_1}{V_1 - G} - 1
+$$
+
+* $V_0$, $V_1$ = il valore del portafoglio alla chiusura di ieri e di oggi.
+* $F$ = il deposito netto del giorno.
+* $G$ = quanto hanno guadagnato gli acquisti del giorno dal prezzo che hai pagato alla chiusura, meno le commissioni e
+  le imposte ad essi collegate.
+
+!!! example "Un deposito grande accanto a un saldo piccolo"
+
+    Hai €50 in contanti. Oggi depositi €5.000, compri 50 quote a €100, e chiudono a €98: una perdita di €100
+    su €5.050. Allora $V_1 = 4.950$, $G = -100$, e il rendimento del giorno è $4.950 / 5.050 - 1 = -1.98\%$. Dividere la
+    perdita per i €50 del giorno prima darebbe -200%.
+
+In un giorno senza deposito netto, o in cui gli acquisti non hanno guadagnato nulla entro la chiusura, $r$ è il semplice
+$(V_1 - F - V_0) / V_0$.
+
+??? info "Cosa un solo valore al giorno non può dire"
+
+    - **Quale denaro ha pagato.** Con un deposito e un acquisto nello stesso giorno, la regola legge l'acquisto come fatto
+      dopo il deposito, anche se l'ha pagato liquidità più vecchia.
+    - **Il percorso della giornata.** Ciò che già detenevi è misurato da chiusura a chiusura, prima che l'acquisto venga
+      contato. Se compri altre quote di un'azione al prezzo di ieri e chiude in calo del 2%, il calo conta in entrambe le
+      metà.
+    - **Un costo senza collegamento.** Una commissione o un'imposta non [collegata](../../../../user/transactions/linked-charges/index.md) al suo acquisto conta sul denaro
+      che c'era prima del deposito. Collegala, e conta con l'acquisto.
+
+---
+
 ??? note "Esempio di scomposizione del TWRR"
 
     ### 🧾 1. Lo scenario

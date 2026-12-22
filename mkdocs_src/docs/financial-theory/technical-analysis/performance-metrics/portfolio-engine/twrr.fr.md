@@ -35,6 +35,43 @@ $$
 
 ---
 
+## 🛒 Un jour avec de l'argent frais et un achat {: #new-money-day }
+
+LibreFolio connaît une seule valeur par jour, à la clôture. Lorsque vous déposez et achetez le même jour, le prix peut
+bouger entre votre achat et la clôture. Ce mouvement concerne tout l'argent en jeu après l'achat, argent frais compris.
+
+La journée est donc coupée en deux à l'achat, et les deux rendements sont multipliés :
+
+$$
+r = \left(1 + \frac{V_1 - F - G - V_0}{V_0}\right) \times \frac{V_1}{V_1 - G} - 1
+$$
+
+* $V_0$, $V_1$ = la valeur du portefeuille à la clôture d'hier et d'aujourd'hui.
+* $F$ = le dépôt net du jour.
+* $G$ = ce que les achats du jour ont gagné entre le prix que vous avez payé et la clôture, moins les frais et les impôts
+  qui leur sont liés.
+
+!!! example "Un gros dépôt à côté d'un petit solde"
+
+    Vous détenez 50 € en liquidités. Aujourd'hui, vous déposez 5 000 €, achetez 50 parts à 100 €, et elles clôturent à
+    98 € : une perte de 100 € sur 5 050 €. Alors $V_1 = 4,950$, $G = -100$, et le rendement du jour est
+    $4,950 / 5,050 - 1 = -1.98\%$. Diviser la perte par les 50 € de la veille donnerait -200 %.
+
+Un jour sans dépôt net, ou dont les achats n'ont rien gagné à la clôture, $r$ est le simple
+$(V_1 - F - V_0) / V_0$.
+
+??? info "Ce qu'une seule valeur par jour ne peut pas dire"
+
+    - **Quel argent a payé.** Avec un dépôt et un achat le même jour, la règle considère que l'achat a été fait après le
+      dépôt, même si des liquidités plus anciennes l'ont payé.
+    - **Le chemin de la journée.** Ce que vous déteniez déjà est mesuré de clôture à clôture, avant que l'achat ne soit
+      compté. Si vous rachetez une action au prix d'hier et qu'elle clôture en baisse de 2 %, la baisse compte dans les
+      deux moitiés.
+    - **Un coût sans lien.** Un frais ou un impôt qui n'est pas [lié](../../../../user/transactions/linked-charges/index.md) à son achat compte sur l'argent qui était là
+      avant le dépôt. Liez-le, et il compte avec l'achat.
+
+---
+
 ??? note "Exemple de déroulement du TWRR"
 
     ### 🧾 1. Le scénario

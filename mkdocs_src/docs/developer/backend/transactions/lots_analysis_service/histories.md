@@ -55,6 +55,10 @@ observation on or before it, at cost (see [Estimated-at-Cost Fallback](estimated
 - **An `ADJUSTMENT`-out** takes its units out of the NAV with no flow to offset them, so ROI and TWRR read their whole
   value as a loss.
 
+- **A `BUY` on a day with a net inflow**: the snapshot carries what the lots it opened gained by the end of the day
+  (`NAVSnapshot.purchase_gain`), and the TWRR reads it by [its one rule](../../financial_math/returns.md#twrr-rule). The
+  linked fees stay out: this NAV and these flows hold none.
+
 ### 📉 Short positions {: #short-positions }
 
 - An open short is a debt, `−quantity × price`; on a day at cost, `−` its share of the opening sale's proceeds at the
@@ -63,7 +67,8 @@ observation on or before it, at cost (see [Estimated-at-Cost Fallback](estimated
   that rate). The purchase that closes it — a `BUY`, or an `ADJUSTMENT`-in at its cost basis — is money in, as any
   `BUY`.
 - With a short in the scope the returns are read on the gross exposure. The TWRR divides each day's gain by
-  `|long values| + |short values|` of the day before (`calculate_twrr_series(..., exposure_by_date=)`).
+  `|long values| + |short values|` of the day before (`calculate_twrr_series(..., exposure_by_date=)`); the purchases'
+  gain by the exposure of the same day, before that gain.
 - The ROI divides the gain (NAV plus the net flows) by the capital committed: the long side's net deposit plus the
   proceeds of every short sale so far (`calculate_simple_roi_series(..., capital_by_date=)`,
   `_committed_capital_by_date()`).

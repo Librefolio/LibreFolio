@@ -80,7 +80,7 @@ El instrumento conserva sus días de negociación, y $f$ se mantiene cerca de 25
 
     La serie de rentabilidades de una **cartera** llega a la primera fila por otra vía. Su [rentabilidad ponderada por tiempo](../performance-metrics/portfolio-engine/twrr.md) se calcula día natural a día natural, fines de semana y festivos incluidos, arrastrando hacia adelante el último precio conocido donde no se cotizó nada.
 
-    El análisis de riesgos la lee solo en sus **días de observación** — los días en que al menos una de las posiciones mantenidas al final del período analizado tuvo una cotización propia. Encadena la rentabilidad de todos los demás días en el siguiente día de observación, de modo que la rentabilidad acumulada no cambia: solo cambia el muestreo.
+    El análisis de riesgos la lee solo en sus **días de observación** — los días en que al menos uno de los activos mantenidos ese día tuvo una cotización propia. Un activo que vendiste cuenta hasta su venta; uno que compraste, desde su compra. En un tramo solo en efectivo, o en activos que aún no han cotizado o que llevan más de una semana sin cotizar, cuentan los días en que cotizó un activo mantenido en el periodo. Encadena la rentabilidad de todos los demás días en el siguiente día de observación, de modo que la rentabilidad acumulada no cambia: solo cambia el muestreo.
 
     - Una cartera de acciones y fondos cotizados en días de negociación contribuye con aproximadamente 252 rentabilidades al año, como la primera fila, aunque su historial tenga un punto por cada día natural.
     - Una que mantiene un instrumento cotizado cada día natural, como un criptoactivo, se observa todos los días, como la segunda.

@@ -80,7 +80,7 @@ Lo strumento mantiene i suoi giorni di negoziazione, e $f$ resta vicino a 252. L
 
     La serie dei rendimenti di un **portafoglio** arriva alla prima riga per un'altra via. Il [rendimento ponderato per il tempo](../performance-metrics/portfolio-engine/twrr.md) del portafoglio è calcolato un giorno di calendario alla volta, weekend e festivi inclusi, mantenendo l'ultimo prezzo noto dove nulla è stato quotato.
 
-    L'analisi del rischio la legge solo nei suoi **giorni di osservazione** — i giorni in cui almeno una delle posizioni detenute alla fine del periodo analizzato aveva una quotazione propria. Concatena il rendimento di ogni altro giorno nel successivo giorno di osservazione, così il rendimento cumulato è invariato: cambia solo il campionamento.
+    L'analisi del rischio la legge solo nei suoi **giorni di osservazione** — i giorni in cui almeno uno degli asset detenuti quel giorno aveva una quotazione propria. Un asset che hai venduto conta fino alla vendita, uno che hai comprato dal suo acquisto. In un tratto con sola liquidità, o con soli asset non ancora quotati o senza quotazioni da più di una settimana, contano i giorni in cui era quotato un asset detenuto nel periodo. Concatena il rendimento di ogni altro giorno nel successivo giorno di osservazione, così il rendimento cumulato è invariato: cambia solo il campionamento.
 
     - Un portafoglio di azioni e fondi quotati nei giorni di negoziazione contribuisce con circa 252 rendimenti all'anno, come la prima riga, sebbene la sua storia abbia un punto per ogni giorno di calendario.
     - Uno che detiene uno strumento quotato ogni giorno di calendario, come un cripto-asset, viene osservato ogni giorno, come la seconda.

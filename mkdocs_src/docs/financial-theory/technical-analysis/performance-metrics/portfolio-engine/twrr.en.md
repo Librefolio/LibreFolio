@@ -35,6 +35,41 @@ $$
 
 ---
 
+## 🛒 A Day With New Money and a Purchase {: #new-money-day }
+
+LibreFolio knows one value per day, at the close. When you deposit and buy on the same day, the price can move between
+your purchase and the close. That move belongs to all the money at stake after the purchase, the new money included.
+
+So the day is cut in two at the purchase, and the two returns are multiplied:
+
+$$
+r = \left(1 + \frac{V_1 - F - G - V_0}{V_0}\right) \times \frac{V_1}{V_1 - G} - 1
+$$
+
+* $V_0$, $V_1$ = the portfolio's value at yesterday's and today's close.
+* $F$ = the day's net deposit.
+* $G$ = what the day's purchases gained from the price you paid to the close, minus the fees and taxes linked to them.
+
+!!! example "A large deposit beside a small balance"
+
+    You hold 50 € in cash. Today you deposit 5,000 €, buy 50 shares at 100 €, and they close at 98 €: a loss of 100 €
+    on 5,050 €. Then $V_1 = 4,950$, $G = -100$, and the day's return is $4,950 / 5,050 - 1 = -1.98\%$. Dividing the loss
+    by the 50 € of the day before would give −200 %.
+
+On a day without a net deposit, or whose purchases gained nothing by the close, $r$ is the plain
+$(V_1 - F - V_0) / V_0$.
+
+??? info "What one value per day cannot tell"
+
+    - **Which money paid.** With a deposit and a purchase on the same day, the rule reads the purchase as made after the
+      deposit, even if older cash paid for it.
+    - **The path of the day.** What you already held is measured from close to close, before the purchase is counted. If
+      you buy more of a share at yesterday's price and it closes 2 % down, the drop counts in both halves.
+    - **A cost with no link.** A fee or a tax that is not [linked](../../../../user/transactions/linked-charges/index.md)
+      to its purchase counts on the money that was there before the deposit. Link it, and it counts with the purchase.
+
+---
+
 ??? note "Example of Unfolding TWRR"
 
     ### 🧾 1. The Scenario
