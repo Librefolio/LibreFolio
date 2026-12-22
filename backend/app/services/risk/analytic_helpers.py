@@ -17,6 +17,11 @@ from backend.app.services.risk.metrics import HorizonWindow, ReturnShape, larges
 WEIGHT_NOISE = 1e-9
 
 
+def cash_above_noise(weight: float) -> float:
+    """A cash weight as it is published: 0 below :data:`WEIGHT_NOISE`, for float noise and an overdrawn account alike."""
+    return weight if weight >= WEIGHT_NOISE else 0.0
+
+
 def held_cash_weight(context: RiskExecutionContext) -> float:
     """What the zero-return residual holds besides the holdings left without a series: cash and value in transit.
 
@@ -25,7 +30,7 @@ def held_cash_weight(context: RiskExecutionContext) -> float:
     stay as they are; only this difference is cleaned.
     """
     held = context.cash_weight - context.excluded_weight
-    return held if held >= WEIGHT_NOISE else 0.0
+    return cash_above_noise(held)
 
 
 def prepared_asset_returns(

@@ -67,10 +67,11 @@ class RiskOutputKind(StrEnum):
     COMPARISON_SET = "comparison_set"
     # RN-25: one asset's price under a parallel move of its yield, from the modified duration of its profile.
     RATE_SHOCK = "rate_shock"
-    # The trajectory (1.5): a point per asset and instant. Three layers of one picture, each asked again on its own.
+    # The trajectory (1.5): a point per subject and instant. Four layers of one picture, each asked again on its own.
     TRAJECTORY_POSITIONS = "trajectory_positions"
     TRAJECTORY_RATIOS = "trajectory_ratios"
     TRAJECTORY_BENCHMARK = "trajectory_benchmark"
+    TRAJECTORY_PORTFOLIO = "trajectory_portfolio"
 
 
 class RiskTrajectoryRole(StrEnum):
@@ -82,10 +83,17 @@ class RiskTrajectoryRole(StrEnum):
 
 
 class RiskTrajectoryAbsenceReason(StrEnum):
-    """Why a subject has no point on an instant: no price at the window's start, or too few quotes of its own inside it."""
+    """Why a subject has no point on an instant: no price at the window's start, or too few quotes of its own inside it.
+
+    The last three are the portfolio's alone: a day of the window whose value nobody knows, nothing held or a value at or
+    below zero on the instant itself, a day of the window that lost everything.
+    """
 
     NO_FULL_WINDOW = "no_full_window"
     TOO_FEW_OBSERVATIONS = "too_few_observations"
+    UNKNOWN_VALUE = "unknown_value"
+    NO_VALUE = "no_value"
+    TOTAL_LOSS = "total_loss"
 
 
 class RiskDrawdownRecoveryStatus(StrEnum):
