@@ -4,9 +4,6 @@ A portfolio in debt (V0 < 0) has no return: divided by a negative value, a gain 
 that lost 100 reads +100 %. ``calculate_twrr_period_series`` gives 0, whatever came in or went out, and the days after it
 compound on nothing wrong. A sub-period that starts from exactly 0 has its own rule (new money counts from the price paid).
 
-``exposure_by_date`` is a size, never below zero: with shorts in the scope a negative value says nothing about the money at
-stake, and the return stays.
-
 Isolation: PURE. Runs in ``./dev.py test services financial-math`` (the whole directory is collected).
 """
 
@@ -23,12 +20,12 @@ D = Decimal
 D0 = date(2025, 3, 3)
 
 
-def _series(*days: tuple[str, str, str], exposure: tuple[str, ...] | None = None) -> list[TWRRPeriodPoint]:
+def _series(*days: tuple[str, str, str]) -> list[TWRRPeriodPoint]:
     """``days``: value, money that came in (above zero) and purchase gain, one a day from D0."""
     dates = [D0 + timedelta(days=index) for index in range(len(days))]
     navs = [NAVSnapshot(date=day, nav=D(nav), purchase_gain=D(gain)) for day, (nav, _inflow, gain) in zip(dates, days, strict=True)]
     flows = [CashFlowInput(day, -D(inflow)) for day, (_nav, inflow, _gain) in zip(dates, days, strict=True) if D(inflow)]
-    return calculate_twrr_period_series(navs, flows, exposure_by_date=None if exposure is None else dict(zip(dates, map(D, exposure), strict=True)))
+    return calculate_twrr_period_series(navs, flows)
 
 
 class TestFromBelowZero:
@@ -75,8 +72,3 @@ class TestTheRulesBesideIt:
         """The two rules meet at 0 and do not mix: 5 000 invested and now 4 900, from 0 and from one cent below it."""
         assert _series(("0", "0", "0"), ("4900", "5000", "-100"))[0].period_return == D("-0.02")
         assert _series(("-0.01", "0", "0"), ("4899.99", "5000", "-100"))[0].period_return == 0
-
-    def test_on_the_exposure_a_negative_value_keeps_its_return(self):
-        """10 sold short at 100, now at 98: the value goes from -1 000 to -980, and the short made 20 on 1 000."""
-        (point,) = _series(("-1000", "0", "0"), ("-980", "0", "0"), exposure=("1000", "980"))
-        assert point.period_return == D("0.02")

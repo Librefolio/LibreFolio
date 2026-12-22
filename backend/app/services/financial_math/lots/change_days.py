@@ -11,8 +11,7 @@ change days every input of a day is the very value of the day before, down to it
 is, field for field, the row a day-by-day computation gives on each of them. No list of every day of the window is ever
 built: a date typed in the year 1 costs what its changes cost.
 
-A series may also change on the day after one of its inputs, with no input of its own changing: a TWRR starts on the
-day after its first value (``histories.build_performance_history``, which no analysis calls today). Every change day
+A series may also change on the day after one of its inputs, with no input of its own changing. Every change day
 therefore brings the day after it; a day after on which nothing changes merges into the step before it.
 
 The rule is the portfolio engine's (decision 28, «recompute whenever a term of the formula changes»), not its function:
