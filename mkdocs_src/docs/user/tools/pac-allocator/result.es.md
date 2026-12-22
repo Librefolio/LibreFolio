@@ -68,7 +68,7 @@ Todo plan mostrado se ha vuelto a comprobar en aritmética decimal exacta, al ma
    y **Órdenes**, cada una con un **?** que la explica. Debajo de la mayoría de ellas, las partes que las componen. Junto a ellas,
    la caja **Cálculo**: cuánto tiempo trabajó el optimizador, con sus límites y, desde la segunda
    ronda, el número de **Rondas**.
-2. **Asignación por partida**: para cada activo, su **Parte objetivo** junto a su **Parte final**, su **Valor ideal**,
+2. **Asignación por partida**: para cada activo, y para cada liquidez con un objetivo, su **Parte objetivo** junto a su **Parte final**, su **Valor ideal**,
    su **Valor final** y su **Diferencia con el ideal**. Las dos últimas filas, **Liquidez libre** y **Costes de la base**, completan el
    100 % de la base. Cuando una entrada tiene un límite, aparecen las columnas **Mínimo** y **Máximo**.
 3. **Plan operativo**: los pasos a seguir, en orden: el efectivo (**Efectivo disponible**, **Transferencia**, **Depósito**),

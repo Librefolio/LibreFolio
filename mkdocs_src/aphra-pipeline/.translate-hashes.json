@@ -20250,7 +20250,7 @@
     }
   },
   "user/tools/pac-allocator/strategy.en.md": {
-    "md5": "a5fc061ec6e91ece025acd50f2085257",
+    "md5": "306e0aa58518c1bafc956f74f9fef908",
     "langs_done": [
       "es",
       "fr",
@@ -20270,7 +20270,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 453.2,
-        "stamped_at": "2026-12-22T16:22:02.309900+00:00",
+        "stamped_at": "2026-12-22T17:46:58.889303+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -20283,7 +20283,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 549.6,
-        "stamped_at": "2026-12-22T16:22:02.309900+00:00",
+        "stamped_at": "2026-12-22T17:46:58.889303+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -20296,7 +20296,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 333.4,
-        "stamped_at": "2026-12-22T16:22:02.309900+00:00",
+        "stamped_at": "2026-12-22T17:46:58.889303+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -21658,7 +21658,7 @@
     }
   },
   "user/tools/pac-allocator/result.en.md": {
-    "md5": "cd3e391b94056675967c18451aba8c77",
+    "md5": "8250b321a16eafa26547ccffe1dc36dc",
     "langs_done": [
       "es",
       "fr",
@@ -21680,7 +21680,7 @@
         "elapsed_s": 358.1,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=87, translated=90 (Δ+3)\n  L5: src=0 trn=1\n    EN: \n    TR: - Il **Punteggio** è il $J$ del piano ([Strategia](strategy.md)); la sua spiegazione riporta il $\\lambda$, la\n  L6: src=1 trn=2\n    EN: - **Score** is the plan's $J$ ([Strategy](strategy.md)); its explanation gives the $\\lambda$, the\n    TR: **Distanza in denaro** e i **Costi e commissioni**.\n  L7: src=2 trn=1\n    EN: **Distance in money** and the **Costs and fees**.\n    TR: - Un badge conta le note lasciate dal calcolo; sono elencate sotto **Note sul calcolo**.\n  L8: src=1 trn=3\n    EN: - A badge counts the notes the calculation left; they are listed under **Notes on the calculation**.\n    TR: - **Modifica configurazione** ti riporta a **Riepilogo**; **Calcola nuovo piano** esegue di nuovo il calcolo.\n  L9: src=3 trn=0\n    EN: - **Edit configuration** takes you back to **Review**; **Calculate new plan** runs the calculation again.\n    TR: \n  L20: src=0 trn=1\n    EN: |---|---|\n    TR: | **Piano disponibile** | Un piano che rispetta ogni vincolo. Un secondo badge dice quanto è buono: vedi sotto |\n  L22: src=1 trn=2\n    EN: | **No operation** | With the cash you chose, no purchase meets the constraints: the plan is to do nothing |\n    TR: | **Impossibile con questi vincoli** | Nessuna combinazione soddisfa insieme ogni vincolo rigido (**Impossibilità dimost\n  L24: src=2 trn=1\n    EN: | **No plan within the limits** | The search found no plan before its limit (**Optimality not proven**). It is not a pro\n    TR: | **Servono più dati** | Manca qualcosa. La tua bozza è intatta: aggiungi il dato mancante o rimuovi l'Asset |\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # 📊 5. Reading the result {: #reading-the-result }\n    ## 🏁 The outcome\n      ### 🏅 Proven or not\n      ### 🚧 When nothing fits\n    ## 🗂️ How a plan is laid out\n      ### 🔎 An order in detail\n    ## 🙈 Privacy mode\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-22T14:35:22.222019+00:00",
+        "stamped_at": "2026-12-22T17:46:56.108819+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -21693,7 +21693,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 579.5,
-        "stamped_at": "2026-12-22T14:35:22.222019+00:00",
+        "stamped_at": "2026-12-22T17:46:56.108819+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -21706,7 +21706,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 634.3,
-        "stamped_at": "2026-12-22T14:35:22.222019+00:00",
+        "stamped_at": "2026-12-22T17:46:56.108819+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -23194,11 +23194,11 @@
     }
   },
   "user/tools/pac-allocator/routing-targets.en.md": {
-    "md5": "b86f67f576614f288cbfaa358715b001",
+    "md5": "0091fd8baae1e49956d8eb74583a1302",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:11:29.389456+00:00",
     "analysis": "[{\"name\": \"Routing\", \"keywords\": [\"portfolio allocation routing\", \"broker asset routing\", \"order routing finance\", \"PAC allocator\"]}, {\"name\": \"targets\", \"keywords\": [\"portfolio target allocation\", \"target weights\", \"investment percentages\", \"rebalancing targets\"]}, {\"name\": \"Broker\", \"keywords\": [\"brokerage account\", \"financial broker\", \"trading broker\", \"broker integration\"]}, {\"name\": \"Asset\", \"keywords\": [\"financial asset\", \"investment instrument\", \"security\", \"portfolio asset\"]}, {\"name\": \"cash\", \"keywords\": [\"uninvested cash\", \"brokerage cash balance\", \"portfolio cash\", \"investable cash\"]}, {\"name\": \"split among the Assets\", \"keywords\": [\"allocate cash across assets\", \"portfolio allocation split\", \"distribute investment\"]}, {\"name\": \"route\", \"keywords\": [\"broker asset route\", \"allocation route\", \"order route finance\", \"eligibility route\"]}, {\"name\": \"Allow all\", \"keywords\": [\"UI action allow all\", \"broker asset selection\", \"checkbox action label\"]}, {\"name\": \"Exclude all\", \"keywords\": [\"UI action exclude all\", \"broker asset exclusion\", \"checkbox action label\"]}, {\"name\": \"set limits on a route\", \"keywords\": [\"route limits\", \"broker asset constraints\", \"allocation limits\"]}, {\"name\": \"orders\", \"keywords\": [\"trade order\", \"brokerage order\", \"order quantity\", \"purchase order finance\"]}, {\"name\": \"in units or as an amount\", \"keywords\": [\"order units vs amount\", \"share quantity\", \"monetary order amount\"]}, {\"name\": \"Minimum purchase\", \"keywords\": [\"minimum order quantity\", \"minimum purchase amount\", \"allocation constraint\"]}, {\"name\": \"Maximum purchase\", \"keywords\": [\"maximum order quantity\", \"maximum purchase amount\", \"allocation constraint\"]}, {\"name\": \"Priority\", \"keywords\": [\"tie-break priority\", \"allocation priority\", \"preferred route\", \"plan ordering\"]}, {\"name\": \"Price margin\", \"keywords\": [\"price buffer\", \"slippage reserve\", \"allocation price margin\", \"not profit margin\"]}, {\"name\": \"unit price\", \"keywords\": [\"asset unit price\", \"share price\", \"per-unit price\"]}, {\"name\": \"cover a price that rises before the order\", \"keywords\": [\"price increase buffer\", \"slippage protection\", \"order execution price\"]}, {\"name\": \"purchase\", \"keywords\": [\"buy order\", \"investment purchase\", \"acquisition transaction\"]}, {\"name\": \"reserve, not invested\", \"keywords\": [\"cash reserve\", \"uninvested buffer\", \"margin reserve\"]}, {\"name\": \"Margin cost\", \"keywords\": [\"price margin cost\", \"buffer cost\", \"allocation cost\", \"not margin interest\"]}, {\"name\": \"Costs and fees\", \"keywords\": [\"transaction costs\", \"fees section\", \"brokerage fees\", \"cost breakdown\"]}, {\"name\": \"By amount\", \"keywords\": [\"order by amount\", \"monetary order sizing\", \"amount vs units\"]}, {\"name\": \"Base of the targets\", \"keywords\": [\"target base\", \"investable cash base\", \"allocation base amount\"]}, {\"name\": \"cash the plan can invest\", \"keywords\": [\"investable cash\", \"allocator budget\", \"available cash for plan\"]}, {\"name\": \"Target %\", \"keywords\": [\"target percentage column\", \"allocation percentage\", \"portfolio weight column\"]}, {\"name\": \"decimals allowed\", \"keywords\": [\"decimal places input\", \"percentage decimals\", \"numeric input format\"]}, {\"name\": \"Balance all\", \"keywords\": [\"balance allocation targets\", \"normalize to 100 percent\", \"rebalance UI action\"]}, {\"name\": \"rescales every target and keeps their ratios\", \"keywords\": [\"proportional rescaling\", \"target ratio preservation\", \"normalize weights\"]}, {\"name\": \"Rounding\", \"keywords\": [\"numeric rounding\", \"percentage rounding\", \"allocation total 100 percent\"]}, {\"name\": \"Balance to 100%\", \"keywords\": [\"normalize target to 100\", \"allocation UI action\", \"rebalance percentages\"]}, {\"name\": \"Balance the selected rows to 100%\", \"keywords\": [\"selected rows normalization\", \"partial rebalance\", \"target row action\"]}, {\"name\": \"Copy current distribution\", \"keywords\": [\"copy current allocation\", \"portfolio weights\", \"current distribution action\"]}, {\"name\": \"current distribution\", \"keywords\": [\"current portfolio allocation\", \"asset weights\", \"distribution vs dividends\"]}, {\"name\": \"weight today\", \"keywords\": [\"current portfolio weight\", \"asset allocation weight\", \"present distribution\"]}, {\"name\": \"tick\", \"keywords\": [\"checkbox select\", \"tick rows UI\", \"British English UI term\"]}, {\"name\": \"entered by hand\", \"keywords\": [\"manual input\", \"manually entered target\", \"user-entered value\"]}, {\"name\": \"weighs what it cost you\", \"keywords\": [\"cost basis weight\", \"asset without price\", \"fallback allocation weight\"]}, {\"name\": \"Limits\", \"keywords\": [\"allocation limits\", \"min max constraints\", \"portfolio value bounds\"]}, {\"name\": \"min and max\", \"keywords\": [\"minimum maximum fields\", \"allocation bounds\", \"limit inputs\"]}, {\"name\": \"valuation currency\", \"keywords\": [\"base currency\", \"portfolio valuation currency\", \"reporting currency\"]}, {\"name\": \"empty field sets no limit\", \"keywords\": [\"blank input no constraint\", \"optional limit field\", \"UI validation\"]}, {\"name\": \"hard constraint\", \"keywords\": [\"mathematical constraint\", \"strict allocation limit\", \"min max bound\"]}, {\"name\": \"Add a cash entry\", \"keywords\": [\"cash row action\", \"cash limit entry\", \"brokerage cash allocation\"]}, {\"name\": \"does not count in the 100 %\", \"keywords\": [\"excluded from target total\", \"cash row not in allocation percent\"]}, {\"name\": \"Check the limits\", \"keywords\": [\"validate limits\", \"allocation validation\", \"UI check action\"]}, {\"name\": \"Total row\", \"keywords\": [\"table total row\", \"target sum\", \"limits summary row\"]}, {\"name\": \"stop the calculation\", \"keywords\": [\"validation error\", \"blocking calculation\", \"invalid allocation input\"]}, {\"name\": \"warn\", \"keywords\": [\"validation warning\", \"non-blocking warning\", \"UI message severity\"]}, {\"name\": \"narrow cash band\", \"keywords\": [\"cash min max band\", \"narrow limit range\", \"cash allocation bounds\"]}, {\"name\": \"Rounding to the cent\", \"keywords\": [\"cent rounding\", \"currency precision\", \"monetary rounding\"]}, {\"name\": \"not offered\", \"keywords\": [\"disabled action\", \"unavailable UI option\", \"not applicable control\"]}, {\"name\": \"off, with its reason\", \"keywords\": [\"disabled with tooltip\", \"unavailable reason\", \"UI disabled state\"]}, {\"name\": \"not a number\", \"keywords\": [\"invalid numeric input\", \"NaN validation\", \"non-numeric target\"]}, {\"name\": \"confirmation\", \"keywords\": [\"user confirmation\", \"overwrite confirmation dialog\", \"UI safeguard\"]}, {\"name\": \"not advice\", \"keywords\": [\"not investment advice\", \"informational only\", \"financial disclaimer\"]}, {\"name\": \"plan\", \"keywords\": [\"allocation plan\", \"investment plan calculation\", \"PAC plan\"]}, {\"name\": \"order settings\", \"keywords\": [\"broker order configuration\", \"purchase settings\", \"allocation order parameters\"]}, {\"name\": \"distribution bar\", \"keywords\": [\"allocation bar chart\", \"target distribution visual\", \"portfolio weight bar\"]}, {\"name\": \"PAC allocator\", \"keywords\": [\"PAC piano di accumulo\", \"systematic investment plan\", \"DCA allocator\"]}, {\"name\": \"FX\", \"keywords\": [\"foreign exchange\", \"forex\", \"currency conversion\", \"FX rates\"]}, {\"name\": \"Scenario\", \"keywords\": [\"portfolio scenario\", \"planning scenario\", \"allocation scenario setup\"]}]",
@@ -23213,7 +23213,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Required — glossary violation for the PAC step name:** the glossary mandates `Routing (PAC allocator step) → Route`, but the translation uses “Routing” in the title, section heading, and alt text. Replace:\n  - `# 🔀 2. Routing e obiettivi` → `# 🔀 2. Route e obiettivi`\n  - `## 🔀 Routing` → `## 🔀 Route`\n  - `Il passaggio Routing:` → `Il passaggio Route:`\n\n- **Required — glossary violation for “price margin”:** the glossary mandates `price margin → margine sul prezzo`, but the translation consistently uses “margine di prezzo”. Replace all occurrences:\n  - `**Margine di prezzo** $m$` → `**Margine sul prezzo** $m$`\n  - `Il margine di prezzo è una riserva` → `Il margine sul prezzo è una riserva`\n  - `Un margine di prezzo dello 0,5 %` → `Un margine sul prezzo dello 0,5 %`\n  - `Margine di prezzo e Priorità` → `Margine sul prezzo e Priorità`\n\n- **Terminology consistency — generic “route”:** since the glossary uses `Route` for the step and `route d'ordine` for “order route”, the generic noun should also remain “route”, not “rotta”. Replace:\n  - `imposta dei limiti su una rotta` → `imposta dei limiti su una route`\n  - `Una rotta non obbliga mai a un acquisto.` → `Una route non obbliga mai a un acquisto.`\n\n- **Grammar/clarity — warning sentence:** `un minimo, o tutti i minimi insieme, supera la liquidità...` is awkward and has a agreement problem with the compound subject. A clearer and more accurate rendering is:\n  - `un minimo, o la somma di tutti i minimi, supera la liquidità che il piano può investire.`\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 640.9
+        "elapsed_s": 640.9,
+        "stamped_at": "2026-12-22T17:52:18.149270+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:11:29.389432+00:00",
@@ -23224,7 +23226,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Step name “Routing” violates the mandatory glossary mapping.** The glossary says `Routing (PAC allocator step) → Routes`, but the translation uses `Routage` in the title, section heading, and alt text. Change:\n   - `# 🔀 2. Routage et cibles` → `# 🔀 2. Routes et cibles`\n   - `## 🔀 Routage {: #routing }` → `## 🔀 Routes {: #routing }` (keep the anchor `#routing`)\n   - `L’étape Routage` → `L’étape Routes`\n   Where `route` means an order route, use the glossary term `route d’ordre`: `Une route ne force jamais un achat` → `Une route d’ordre ne force jamais un achat`; `sur une route` → `sur une route d’ordre`.\n\n2. **`price margin` must be `marge sur le prix`.** The glossary mapping is mandatory, but the text uses `Marge de prix` / `marge de prix`. Correct all occurrences:\n   - `**Marge de prix** $m$` → `**Marge sur le prix** $m$`\n   - `La marge de prix est une réserve...` → `La marge sur le prix est une réserve...`\n   - `!!! example \"Une marge de prix de 0,5 %\"` → `!!! example \"Une marge sur le prix de 0,5 %\"`\n   - alt text: `sa Marge de prix` → `sa Marge sur le prix`.\n\n3. **`FX` step name must be `Change`.** The glossary says `FX (PAC allocator step) → Change`, but the nav keeps `FX`:\n   `3. FX (uniquement si nécessaire) →` → `3. Change (uniquement si nécessaire) →`.\n\n4. **`settings` must be translated as `paramètres`.** The translation uses `Réglage` / `réglages`, which deviates from the mandatory mapping:\n   - `| Réglage |` → `| Paramètre |`\n   - `ses réglages d’ordre` → `ses paramètres d’ordre`.\n\n5. **Dangling pronoun in the minimum-purchase row.** `S’il y achète, le plan achète au moins cette quantité` starts with `il` before introducing the subject. Correct to: `Si le plan y achète, il achète au moins cette quantité`.\n\n6. **Agreement/clarity in “Tout équilibrer”.** `remet à l’échelle chaque cible et conserve leurs proportions` mixes singular `chaque cible` with plural `leurs`. Use: `remet à l’échelle toutes les cibles et conserve leurs proportions`.\n\n7. **Unnatural wording in the warnings bullet.** `Ces cas ne font qu’avertir` is not idiomatic because `avertir` normally needs an object. Use: `Ces cas ne génèrent qu’un avertissement` (or `Ces cas donnent seulement lieu à un avertissement`).\n\n8. **Comma splice in the Targets description.** `..., les décimales sont autorisées.` should be separated more clearly: `... dans la colonne **% cible** ; les décimales sont autorisées.`\n\n9. **Style improvement: `bande de liquidités` is an anglicism.** Prefer `fourchette` in this context: `Arrondi et bande de liquidités étroite` → `Arrondi et fourchette de liquidités étroite`; `dont la bande est très étroite` → `dont la fourchette est très étroite`.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 575.2
+        "elapsed_s": 575.2,
+        "stamped_at": "2026-12-22T17:52:18.149270+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:11:29.389456+00:00",
@@ -23235,7 +23239,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Terminología obligatoria: “Routing” → “Rutas”.**  \n   La traducción usa “Enrutamiento” en el título, la sección y el texto alternativo, pero el glosario exige “Rutas” para el paso del asignador PAC. Corrige:\n   - `# 🔀 2. Enrutamiento y objetivos` → `# 🔀 2. Rutas y objetivos`\n   - `## 🔀 Enrutamiento {: #routing }` → `## 🔀 Rutas {: #routing }`\n   - `El paso Enrutamiento:` → `El paso Rutas:`\n\n2. **Terminología obligatoria: “price margin” → “margen sobre el precio”.**  \n   Se traduce como “margen de precio” en cuatro lugares. Cambia todas las apariciones:\n   - `**Margen de precio** $m$` → `**Margen sobre el precio** $m$`\n   - `El margen de precio es una reserva` → `El margen sobre el precio es una reserva`\n   - `Un margen de precio del 0,5 %` → `Un margen sobre el precio del 0,5 %`\n   - `Margen de precio y Prioridad` → `Margen sobre el precio y Prioridad`\n\n3. **Terminología obligatoria: “valuation currency” → “divisa de valoración”.**  \n   La traducción dice “moneda de valoración”. Corrige:\n   - `un importe en la moneda de valoración, como \\`500\\`;` → `un importe en la divisa de valoración, como \\`500\\`;`\n\n4. **Terminología obligatoria: “FX (PAC allocator step)” → “Cambio”.**  \n   En la navegación final se deja “FX” sin traducir. Corrige el texto del enlace, manteniendo la URL:\n   - `[3. FX (solo cuando sea necesario) →](fx.md)` → `[3. Cambio (solo cuando sea necesario) →](fx.md)`\n\n5. **Error de concordancia gramatical.**  \n   “Solo donde las necesites” usa el pronombre femenino, pero el antecedente es “límites” (masculino). Corrige:\n   - `Solo donde las necesites, establece límites en una ruta.` → `Solo donde los necesites, establece límites en una ruta.`\n\n6. **Acentuación en el título del admonition.**  \n   El título no es una pregunta, por lo que “Cuándo” no debe llevar tilde:\n   - `??? info \"Cuándo no se ofrece Equilibrar\"` → `??? info \"Cuando no se ofrece Equilibrar\"`\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 267.5
+        "elapsed_s": 267.5,
+        "stamped_at": "2026-12-22T17:52:18.149270+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },

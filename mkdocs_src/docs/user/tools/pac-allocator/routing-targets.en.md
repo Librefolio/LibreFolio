@@ -62,7 +62,7 @@ The **Limits** column holds a **min** and a **max** of each Asset's value at the
 
 Unlike a target, a limit is a hard constraint: the plan never ends below a minimum or above a maximum.
 
-### 💶 Cash as a target
+### 💶 Cash as a target {: #cash-as-a-target }
 
 **Add a cash entry** turns a Broker's cash in one currency into a row, like an Asset. Give it a target to keep a share
 of the money there, a min or a max, or both. With no target, the row holds its limits only and does not count in the
