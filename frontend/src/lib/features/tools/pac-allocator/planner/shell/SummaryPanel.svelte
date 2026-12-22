@@ -70,6 +70,7 @@
                         warn: c.routing.assetsWithRoute < c.assets.count,
                     },
                     {id: 'routes', label: $t('tools.pacAllocator.planner.summary.routes', {default: 'BUY routes'}), value: String(c.routing.enabled)},
+                    ...(draft.selling ? [{id: 'sale-routes', label: $t('tools.portfolioRebalancer.planner.summary.saleRoutes'), value: String(c.tax.saleRoutes)}] : []),
                 ];
             case 'targets':
                 return [
@@ -82,6 +83,12 @@
                     {id: 'pairs', label: $t('tools.pacAllocator.planner.summary.rates', {default: 'Rates'}), value: [c.fx.pairs, c.fx.needed].join('/'), warn: c.fx.pairs < c.fx.needed},
                     {id: 'stale', label: $t('tools.pacAllocator.planner.summary.stale', {default: 'Not of the day'}), value: String(c.fx.stale)},
                     ...(c.fx.conversions > 0 ? [{id: 'spread', label: $t('tools.pacAllocator.planner.summary.spread', {default: 'Spread'}), value: c.fx.spreadPercent ? formatPlannerPercentUnits(c.fx.spreadPercent) : '—'}] : []),
+                ];
+            case 'tax':
+                return [
+                    {id: 'preset', label: $t('tools.portfolioRebalancer.planner.tax.presetTitle'), value: $t(c.tax.preset === 'custom' ? 'tools.portfolioRebalancer.planner.tax.presetCustom' : 'tools.portfolioRebalancer.planner.tax.presetNone')},
+                    {id: 'brokers', label: $t('tools.pacAllocator.planner.summary.brokers', {default: 'Brokers'}), value: String(c.tax.brokers)},
+                    {id: 'sale-routes', label: $t('tools.portfolioRebalancer.planner.summary.saleRoutes'), value: String(c.tax.saleRoutes)},
                 ];
             case 'strategy': {
                 // The strategy by its Tool's name; the target fidelity in both Tools (the PAC's since SLIP-C of project 67).
