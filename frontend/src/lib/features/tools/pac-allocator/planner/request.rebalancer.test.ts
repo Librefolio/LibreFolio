@@ -12,7 +12,7 @@
  *   - **no funding route**, whatever the draft holds (contract §5.4);
  *   - a Broker that only holds positions (not among the scenario's Brokers) travels with its identity and no order mode:
  *     it can hold, it cannot buy (Q-F3a-5b, the consultant's (a)); no route touches it;
- *   - under «Invest only», no sale route, no sale fee schedule and no `tax` section, whatever «Sell» says;
+ *   - under «Invest only», no sale route, no sale fee schedule and no tax fact but the known average costs, whatever «Sell» says;
  *   - under «Invest and sell», a sale route per position with «Sell» on, its own fee schedule always (even of zeros), its
  *     sale limits, and the `tax` section: baskets, one row per sellable Asset and per selling Broker (regime always written),
  *     carried losses and the known average costs; a missing tax fact stays the backend's to name.
@@ -28,7 +28,7 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {toolContractMap} from '$lib/api/tool-contract-map.generated';
-import {applyOwnedPositions, newCopyRecord, ownedAssets} from './copies';
+import {applyOwnedPositions, newCopyRecord, ownedAssets, refreshCopiedFacts, refreshPlan} from './copies';
 import {PlannerDraft, cashEntryKey, routeKey, type DraftAsset} from './draft.svelte';
 import {defaultPolicy} from './policies';
 import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE} from './profile';
@@ -136,7 +136,7 @@ function build(draft: PlannerDraft): Wire {
 }
 
 describe('the Rebalancer request', () => {
-    it('invest_only sends positions and buy routes, no tax section, and passes its own codec', () => {
+    it('invest_only sends positions and buy routes, no tax section without a known cost, and passes its own codec', () => {
         const {draft, first} = scenario();
         const wire = build(draft);
 
@@ -304,7 +304,7 @@ const schedules = (wire: Wire, brokerKey: string) => (list(wire, 'brokers').find
 const tax = (wire: Wire) => wire.tax as Record<string, Wire[] | undefined>;
 
 describe('the Rebalancer request, «Invest and sell»', () => {
-    it('«Sell» says nothing under «Invest only»: no sale route, sale fee, tax or exchange rate of its own', () => {
+    it('«Sell» says nothing under «Invest only»: no sale route, sale fee, tax fact of a sale or exchange rate of its own', () => {
         const {draft, brokerKey, first} = selling('invest_only');
         draft.broker(brokerKey)!.modes[0].sale = {fixedFee: '3', ratePercent: '0', floor: '0', cap: ''};
         draft.setSale(first.key, brokerKey, {minimum: '2'});
@@ -457,6 +457,50 @@ describe('the Rebalancer request, «Invest and sell»', () => {
         const draft = new PlannerDraft('EUR', 'proportional', PAC_PLANNER_PROFILE);
 
         expect(localProblems(draft)).toContainEqual(expect.objectContaining({key: 'noLiquidity', step: 'liquidity'}));
+    });
+
+    it('the known average costs travel with both strategies, for the gains of the Assets step; «Invest only» sends no other tax fact (PN-PL)', () => {
+        const {draft, brokerKey} = selling('invest_only');
+        const position = draft.data.positions.find((item) => item.brokerKey === brokerKey)!;
+        position.typedCostBasis = {amount: '7', currency: 'EUR'};
+        const cost = [expect.objectContaining({holding_id: position.key, average_unit_cost: {amount: '7', currency: 'EUR'}})];
+
+        expect(build(draft).tax).toEqual({cost_bases: cost});
+        const previewed = buildRequest(draft, NOW, {operation: 'preview'});
+        expect(previewed.ok && (previewed.built.request as unknown as Wire).tax).toEqual({cost_bases: cost});
+
+        // No route sells: the cost still travels.
+        draft.data.policy = 'invest_and_sell';
+        draft.setSale(position.assetKey, brokerKey, {enabled: false});
+        expect(build(draft).tax).toEqual({cost_bases: cost});
+    });
+
+    it('«Invest only»: the re-read before «Calculate» asks no cost, and the copied one still travels with its source (PN-PL)', () => {
+        const {draft} = scenario();
+        const costed = {...heldSource(), wacContexts: [{holding_id: 'holding:asset:11:broker:9', unit_cost: '12.5', currency: 'EUR', provenance_id: 'source:portfolio-ledger'}]};
+        applyOwnedPositions(draft, costed, newCopyRecord(draft, 'positions', costed), ownedAssets(costed).rows);
+        // Read again later, with another quantity and no costs: «Invest only» does not ask for them.
+        const later = {...heldSource(), generatedAt: `${AS_OF}T11:00:00Z`};
+        later.holdings = [{...later.holdings[0], quantity: {custody: '14', ownershipShare: '0.5', economic: '7'}}];
+        refreshCopiedFacts(draft, later, refreshPlan(draft)!);
+
+        const wire = build(draft);
+        const [cost] = tax(wire).cost_bases!;
+
+        expect(list(wire, 'holdings')[0].planning_quantity).toBe('7');
+        expect(cost.average_unit_cost).toEqual({amount: '12.5', currency: 'EUR'});
+        expect(list(wire, 'provenance').map((record) => record.provenance_id)).toContain(cost.provenance_id);
+    });
+
+    it('a negative cost of a position the plan does not sell is a problem only when the plan sells: the server then reads every cost', () => {
+        const {draft, brokerKey} = selling();
+        const held = draft.data.positions.find((item) => item.brokerKey !== brokerKey)!;
+        held.typedCostBasis = {amount: '-1', currency: 'EUR'};
+        const asked = () => localProblems(draft).map((problem) => problem.key);
+
+        expect(asked()).toContain('costBasisNegative');
+        draft.data.policy = 'invest_only';
+        expect(asked()).not.toContain('costBasisNegative');
     });
 
     it('a sale leaves its money at that Broker: the buys there need its currency converted', () => {
