@@ -61,7 +61,7 @@ snapshot and provenance, assets, brokers, holdings (Rebalancer only), cash, cont
 routes, FX rates, targets, current portfolio (Rebalancer only), FX pair closure, FX coherence. In the Rebalancer the
 funding routes it validates are the generated deposits (`_rebalancer_deposits`).
 
-Every finding is a `PlannerIssue` with a code from a closed taxonomy: 79 codes, `PlannerIssueCode` in
+Every finding is a `PlannerIssue` with a code from a closed taxonomy: 80 codes, `PlannerIssueCode` in
 `schemas/pac_allocator/base.py`; a module-level check in `issues.py` fails the import if the count changes. Issues are
 de-duplicated and sorted canonically (`canonicalize_issues`). The **availability** is the strongest error kind present:
 
@@ -256,7 +256,7 @@ The terms, in exact arithmetic (`evaluation/facts.rebalancer_score_of`, `evaluat
 | `W` | final wealth: the final value of the Assets, plus every cash cell, plus the contributions no route deposited |
 | `C` (`wealth_loss`) | `F − W`: fees, spreads, execution margins and rounding the plan spends |
 | residual of an Asset | its final value `−` `w · R` |
-| residual of a cash entry | its final cash `−` `w · R`, for every cash entry with a weight (Rebalancer only: the PAC's are zero) |
+| residual of a cash entry | its final cash `−` `w · R`, for every cash entry with a weight |
 | `N` (`uninvested`) | `R −` the final value of the Assets `−` the final cash of the weighted cash entries |
 | `D` (`target_distance`) | the sum of the squared residuals, plus `N²` |
 | `J` (`plan_score`) | `λ · D / R + C` |
