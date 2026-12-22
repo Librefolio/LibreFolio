@@ -44,6 +44,11 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Con un benchmark scelto, la scheda Rischio mostra come è andato il portafoglio rispetto a esso — la differenza nel periodo, il tracking error e l'information ratio — sotto «Confrontato con», e il laboratorio degli asset mostra gli stessi tre come colonne, un valore per asset. Il calo peggiore ora dice il giorno in cui è stato recuperato, e gli scenari di stress dicono di che cosa parlano.
 - **Rendimento per anno nella scheda Rischio**: sotto la tabella «Sto venendo pagato per questo rischio?», delle barre affiancano il rendimento del tuo portafoglio in ogni anno solare a quello dei benchmark, i primi tre accesi e ognuno attivabile dal suo badge. La differenza, il tracking error e l'information ratio ora stanno in tre riquadri, ciascuno con una frase che lo legge e il periodo che copre. Un anno è segnato con l'asterisco quando le quotazioni mancano della sua prima o ultima settimana, e l'anno in corso è mostrato come parziale.
+- **Il grafico rischio/rendimento nel tempo**: il grafico di «Sto venendo pagato per questo rischio?» nella scheda Rischio, portafoglio e broker, ora si legge in qualunque giorno del tuo periodo: trascina la barra del tempo o premi ▶ per vedere i pallini muoversi.
+  - Ogni pallino è misurato sui giorni che finiscono in quella data: 3 mesi, 6 mesi, 1 anno, tutto il periodo, o una lunghezza tua da 3 mesi a 3 anni.
+  - Le due barre d'errore di un pallino dicono quanto sono incerte le sue cifre, quattro quadranti dividono il grafico, e una linea tratteggiata più tenue è quella di tre mesi prima.
+  - Un asset che quel giorno avevi già venduto, o non ancora comprato, ha il pallino vuoto e il nome in corsivo.
+  - La scheda Correlazione della pagina Asset ha la stessa barra del tempo, le stesse finestre e le stesse barre d'errore sotto «Quanto ha pagato ciascuno per il suo rischio?».
 
 #### 🎯 Ribilanciatore e Allocatore PAC
 
@@ -141,6 +146,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 📉 Analisi del rischio
 
 - «Confrontato con» nella scheda Rischio, portafoglio e broker: la differenza, il tracking error, l'information ratio e il rendimento per anno ora coprono tutto il periodo anche quando possiedi un asset il cui primo prezzo cade al suo interno. Prima partivano dal giorno in cui tutti i tuoi asset avevano un prezzo. Esempio: da gennaio a giugno, con un ETF quotato per la prima volta il 1° marzo, ora partono dal 1° gennaio. Beta e Correlazione di ogni asset partono ancora da quel giorno successivo.
+- **Il portafoglio è misurato come lo hai avuto davvero**: in «Sto venendo pagato per questo rischio?» le sue cifre, il beta, la correlazione e le barre per anno rispetto a un benchmark leggono ora la sua storia vera, giorno per giorno, e non più le posizioni di oggi riportate nel passato. Il contributo al rischio e «Cosa succede se…?» usano ancora le posizioni che hai oggi.
 
 #### 🎯 Ribilanciatore e Allocatore PAC
 
@@ -150,6 +156,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - AI Export: le analisi di broker, asset e valute rispondono subito e propongono domande di seguito, come quelle di portafoglio.
 - AI Export: le tabelle dei lotti mostrano FIFO e LIFO affiancati; l'IA chiede quale dei due usano le tue regole fiscali.
+- AI Export: **Strategie di protezione** e **Regime di mercato** danno due volte il mese negativo e la volatilità del portafoglio, sulle posizioni di oggi e sulla storia del portafoglio. Prima erano misurate solo le posizioni di oggi. L'IA decide sulle posizioni di oggi; dopo un acquisto, una vendita o un versamento importante le due cifre possono essere molto diverse.
 
 #### 🖥️ Interfaccia e accessibilità
 
@@ -277,6 +284,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Analisi del rischio: volatilità, indice di Sharpe e drawdown di un portafoglio leggono ora il suo rendimento nei giorni in cui erano quotati gli asset che possedevi **allora**, non solo quelli che possiedi oggi. Un rendimento di −100% o meno non blocca più tutta la scheda: mancano solo i numeri che ne hanno bisogno.
 - **Un asset che possiedi ancora con un prezzo a zero** non fa più fallire l'intera pagina del rischio, né gli indicatori di rischio sul grafico di un asset. Quell'asset resta fuori dalle misure sui singoli asset, con il motivo, e tutto il resto risponde; le misure sulla storia del portafoglio contano ancora quel giorno. Un prezzo a zero può venire solo dalla versione 1.2 o precedenti: se è un errore, correggilo nella pagina dell'asset e l'asset rientra.
 - **Le misure di rischio sulla storia del portafoglio** non perdono più i giorni di un asset che possiedi ancora quando resta fuori dalle misure sui singoli asset, per esempio perché i suoi ultimi prezzi non hanno un cambio verso la tua valuta.
+- API del rischio: l'ottimizzazione del portafoglio dava un rendimento e una volatilità annui sbagliati quando gli asset posseduti erano cambiati durante il periodo e sono quotati in giorni diversi.
 
 #### 🎯 Ribilanciatore e Allocatore PAC
 
@@ -366,6 +374,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Gli strumenti Allocatore PAC e Ribilanciatore ora servono il contratto `2.1.0`: una richiesta che nomina `2.0.0` è rifiutata; i suoi parametri restano validi.
 - `POST /transactions/commit` e `/validate`: in `updates`, un campo `description` o `tags` mandato `null` o vuoto ora cancella il valore salvato; prima era ignorato. Per tenere un valore, ometti il campo. In una coppia collegata, svuota le due righe nella stessa richiesta.
 - API degli strumenti: il codice di problema `pac_allocator.cash_weight_unsupported` non esiste più; `pac_allocator.cash_weight_trapped` e `pac_allocator.cash_weight_unreachable` dicono quale obiettivo di cassa il PAC rifiuta. In un risultato del PAC, una voce di `cash_rows` con un peso ha la forma di quella del Ribilanciatore.
+- API del rischio: con `asset_ids` su un portafoglio in modalità `historical`, KPI, VaR, drawdown e confronto sono ora misurati su quanto valevano davvero quegli asset giorno per giorno, compresi quelli venduti nel frattempo, e non più sui pesi di oggi (`return_basis` è `twrr`). Quando in qualche giorno il valore di quegli asset non è noto, queste quattro misure rispondono `undefined_metric` con `first_unknown_day`. `slice_assets_not_held` e `sliced_asset_ids` possono essere diversi da una misura all'altra.
+- API del rischio: `asset_risk_return` risponde anche in modalità `historical`; per un portafoglio restituisce solo il punto del portafoglio, senza punti degli asset.
+- `POST /api/v1/ai-export/snapshot`: i componenti `portfolio.risk_concentration`, `portfolio.tail_risk` e `portfolio.recent_volatility` passano alla versione 2. `portfolio.tail_risk` ora ha `rows`, una per `measured_on` (`portfolio_history`, `todays_holdings`), con le cifre, lo stato e la finestra misurata; `mode` non c'è più. In `portfolio.risk_concentration`, `portfolio_volatility_ratio` ora è `todays_holdings_volatility_ratio`. In `portfolio.recent_volatility`, le quattro cifre `portfolio_*` sono in `portfolio_rows`, `windows` ha sei voci e non più quattro, e `measure` (`portfolio`, `holdings`) ora è `measured_on` (`portfolio_history`, `todays_holdings`, `each_holding`), e `status` e `mode` non ci sono più.
 
 ## [1.4.0] - 2026-12-14
 
