@@ -401,6 +401,25 @@ describe('the Rebalancer request, «Invest and sell»', () => {
         expect(draft.data.tax.baskets).toHaveLength(1);
     });
 
+    it('a Broker that goes back to «declarative» sends no loss of its own: the engine would refuse the request', () => {
+        const {draft, brokerKey} = selling();
+        draft.setTaxPreset('custom', 'Other income');
+        const [basket] = draft.data.tax.baskets;
+        const regime = (taxRegime: 'administered' | 'declarative') => draft.replaceBroker({...draft.broker(brokerKey)!, taxRegime});
+        regime('administered');
+        draft.setCarriedLoss(brokerKey, basket.key, '10');
+        expect(tax(build(draft)).carried_losses).toEqual([expect.objectContaining({scope: {kind: 'broker', broker_id: brokerKey}})]);
+
+        regime('declarative');
+
+        const facts = tax(build(draft));
+        expect(facts.brokers).toEqual([expect.objectContaining({broker_id: brokerKey, tax_regime: 'declarative'})]);
+        expect(facts.carried_losses ?? []).toEqual([]);
+        // A figure the page no longer shows stops nothing either (`build` fails on any local problem).
+        draft.setCarriedLoss(brokerKey, basket.key, '-1');
+        expect(tax(build(draft)).carried_losses ?? []).toEqual([]);
+    });
+
     it('a basket removed takes its choices and its losses with it', () => {
         const {draft, first} = selling();
         draft.setTaxPreset('custom', 'Other income');
