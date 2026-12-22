@@ -55,6 +55,7 @@ import {clearCardInversions} from '$lib/features/fx/fxCardInversionStore';
 import {guardedFxSync, resetFxSyncGuard} from '$lib/features/fx/fxSyncGuard.svelte';
 import {formatFixed, formatPrice} from '$lib/utils/core/formatFixed';
 import type {RangeDelta} from '$lib/utils/rangeChange';
+import {SIGN_TEXT} from '$lib/theme/toneClasses';
 import FxCard from './FxCard.svelte';
 
 /**
@@ -230,7 +231,8 @@ describe('FxCard — the arrow says the direction, the figure has no sign (FM-1)
     it.each([
         {what: 'a rise', delta: 1.25, text: '▲ 1.25%', direction: 'up', word: 'trend.up'},
         {what: 'a fall', delta: -1.25, text: '▼ 1.25%', direction: 'down', word: 'trend.down'},
-        {what: 'no change', delta: 0, text: '▲ 0.00%', direction: 'flat', word: null},
+        {what: 'no change', delta: 0, text: '0.00%', direction: 'flat', word: null},
+        {what: 'a change under the two decimals', delta: -0.001, text: '0.00%', direction: 'flat', word: null},
     ])('$what reads $text, and the name of the card says it in words', ({delta, text, direction, word}) => {
         const {container} = render(FxCard, {base: 'EUR', quote: 'USD', slug: 'EUR-USD', data: [{date: '2026-10-16', rate: 1.08, inverseRate: null, backwardFillInfo: null}], rangeDeltas: {direct: {...NO_DELTA, pct: delta}, inverse: NO_DELTA}});
         const card = within(container).getByTestId('fx-card-EUR-USD');
@@ -238,6 +240,7 @@ describe('FxCard — the arrow says the direction, the figure has no sign (FM-1)
 
         expect(textOf(shown)).toBe(text);
         expect(shown).toHaveAttribute('data-direction', direction);
+        expect(shown).toHaveClass(SIGN_TEXT.market[direction === 'up' ? 'gain' : direction === 'down' ? 'loss' : 'zero']);
         expect(card, 'the arrow is not read out').not.toHaveAccessibleName(/[▲▼]/);
         if (word) expect(card).toHaveAccessibleName(new RegExp(`1\\.25%\\s+${get(t)(word)}`));
         else for (const key of ['trend.up', 'trend.down']) expect(card.textContent).not.toContain(get(t)(key));
