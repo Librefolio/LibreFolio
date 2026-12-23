@@ -52,6 +52,13 @@ __all__ = [
 # can sit that much below the truth. A stage declares its band from its own rows (D3 of the step-2 plan of project 67).
 _QUADRATIC_ROW_TOLERANCE = 1e-6
 
+# «Target first» minimizes D/F, a small number (0.012 on an ordinary portfolio) spread over orders of 100 000 steps of a cent.
+# SCIP solves its relaxations up to 1e-7 per step (numerics/dualfeastol): written as it is, one came back «optimal» at 0.0131
+# when its optimum was 0, and became a false lower bound (release 1.5). In thousandths the same tolerance weighs a thousand
+# times less. Tightening the tolerance instead slowed every other plan, and SCIP 10.0 filled the log with warnings. The PAC
+# shares the objective but keeps D/R as it is: no false bound of this kind was seen there, and the factor was not measured.
+_DISTANCE_UNITS = 1000
+
 
 @dataclass(frozen=True, slots=True)
 class ObjectiveStage:
@@ -59,10 +66,12 @@ class ObjectiveStage:
 
     ``scale``: SCIP minimizes ``scale ×`` the exact value of the view's objective (D2 of the step-2 plan of project 67): the
     Rebalancer's ``plan_score`` is ``J`` in euros at scale 1 (``λ·D/F + C``), and «Target first»'s ``target_distance`` is
-    ``D`` at scale ``1/F`` (lot S1: the residuals are written over ``√F``). ``band``: how far below the truth the stage's
+    ``D`` at scale ``1000/F`` (lot S1: the residuals are written over ``√F``; ``_DISTANCE_UNITS``; the PAC's stays ``1/R``).
+    ``band``: how far below the truth the stage's
     value may sit because of its quadratic rows, in SCIP's units (D3). ``integral``: the expression takes only whole values,
     so it is pinned exactly. ``tie_break``: a plan found at this stage replaces the best one only if the objectives before
-    it are no worse in exact arithmetic (D4).
+    it are no worse in exact arithmetic (D4). ``units``: the part of ``scale`` that is only there for SCIP's tolerances
+    (``_DISTANCE_UNITS``); nothing the user reads carries it (``planner._first_stage_bound``).
     """
 
     code: str
@@ -71,6 +80,7 @@ class ObjectiveStage:
     band: float = 0.0
     integral: bool = False
     tie_break: bool = False
+    units: int = 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -163,9 +173,15 @@ def _rebalancer_parts(model: Model, scenario: ExactPlannerScenario, facts: Scena
     residuals.append(("uninvested", reference - sum(asset_values.values()) - sum(targeted.values())))
     over_root = 1.0 / math.sqrt(reference) if reference > 0 else 1.0
     distance: LinearTerm = 0.0
+    marked = scenario.product == "rebalancer" and not (inputs.fidelity is not None and inputs.fidelity.kind == "target_first")
     for name, residual in residuals:
         scaled = model.addVar(vtype="C", lb=None, ub=None, name=f"distance_res:{name}")
         model.addCons(scaled == residual * over_root, name=f"distance_residual:{name}")
+        if marked:
+            # SCIP must not replace the residual with the order it depends on: for the square of a whole-number variable, its
+            # convex handler can draw a line that is false (``solver._apply_engine_settings``, which says why, and what
+            # «Target first» does instead).
+            model.markDoNotAggrVar(scaled)
         squared = model.addVar(vtype="C", lb=0.0, name=f"distance_sq:{name}")
         model.addCons(squared >= scaled**2, name=f"distance_epigraph:{name}")
         distance = distance + squared
@@ -210,9 +226,10 @@ def _rebalancer_cascade(model: Model, scenario: ExactPlannerScenario, facts: Sce
     parts = _rebalancer_parts(model, scenario, facts, variables, inputs, cells)
     fidelity = inputs.fidelity
     if fidelity is not None and fidelity.kind == "target_first":
+        # SCIP minimizes D/F (lot S1), in thousandths for the Rebalancer; the exact value of the stage is D.
+        units = _DISTANCE_UNITS if scenario.product == "rebalancer" else 1
         stages = [
-            # SCIP minimizes D/F (lot S1); the exact value of the stage is D.
-            ObjectiveStage(code="target_distance", expression=parts.distance, scale=_over(inputs.reference), band=parts.distance_rows * _QUADRATIC_ROW_TOLERANCE),
+            ObjectiveStage(code="target_distance", expression=units * parts.distance, scale=units * _over(inputs.reference), band=units * parts.distance_rows * _QUADRATIC_ROW_TOLERANCE, units=units),
             ObjectiveStage(code="wealth_loss", expression=parts.wealth_loss),
         ]
     else:

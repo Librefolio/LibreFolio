@@ -22,7 +22,9 @@ Three guards:
   ``01_planner/notes/diagnosi-prova-falsa.md`` of release 1.5): a cMIR cut of SCIP's aggregation separator asked a yes/no
   variable for at least 1.001, so the root closed and the plan held was «optimal». The Rebalancer always runs without that
   separator, the PAC when its largest order counts ``solver.LARGE_ORDER_STEPS`` steps or more: a guard of its own holds both
-  sides of that number.
+  sides of that number. Two more Rebalancer cases are ordinary sales of a few thousand euros, each with a cause of its own: a
+  square bounded by a line that lost its variable (``taxed-sale-balanced``, a guard of its own), and a relaxation valued
+  above its optimum because the distance was too small a number (``sale-target-first``, ``objectives._DISTANCE_UNITS``).
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ from fractions import Fraction
 from pathlib import Path
 
 import pytest
+from pyscipopt import SCIP_EVENTTYPE, Eventhdlr
 
 from backend.app.schemas.pac_allocator.preview import REBALANCER_TOOL_INPUT_ADAPTER
 from backend.app.schemas.pac_allocator.request import PacPlannerRequest
@@ -110,6 +113,15 @@ def _in_cents(holdings: tuple[str, str, str], cash: str, *, sells: bool) -> dict
     return selling(payload, assets=tuple(WEIGHTS)) if sells else payload
 
 
+def _small_sale(weights: tuple[str, str, str], holdings: tuple[str, str, str], cash: str, *, tax_rate: str, fidelity: dict) -> dict:
+    """An ordinary portfolio of a few thousand euros, sold and bought in cents for 2 € and 0.19 %, every holding in gain."""
+    by_asset = dict(zip(WEIGHTS, weights, strict=True))
+    payload = request("small-sale", holdings=dict(zip(by_asset, holdings, strict=True)), cash=cash, weights=by_asset, amount_step="0.01", fidelity=fidelity)
+    for fee in payload["brokers"][0]["fee_schedules"]:
+        fee |= {"fixed_fee": {"amount": "2", "currency": "EUR"}, "rate": "0.0019"}
+    return selling(payload, assets=tuple(by_asset), costs=dict.fromkeys(by_asset, "0.8"), tax_rate=tax_rate)
+
+
 def _pac_in_cents(weights: tuple[str, str], deposits: tuple[str, str], *, rate: str, fidelity: dict) -> dict:
     """A PAC of two Assets at 0.01 € a unit, bought on one Broker for ``rate``, and a tenth of the money in cash on another."""
     entries = (*(asset_entry(asset, weight) for asset, weight in zip((pac.ETF_A, pac.ETF_B), weights, strict=True)), cash_entry("fineco", "EUR", weight="0.1"))
@@ -150,6 +162,18 @@ BALANCED = {"kind": "level", "level": "balanced"}
             id="invest-only",
         ),
         pytest.param(
+            _small_sale(("0.45", "0.23", "0.32"), ("640", "1787", "976"), "67", tax_rate="0.26", fidelity=BALANCED),
+            5,
+            {"buy:route-buy-asset-a": 86728, "buy:route-buy-asset-c": 8021, "sell:route-sell-asset-b": 93790},
+            id="taxed-sale-balanced",
+        ),
+        pytest.param(
+            _small_sale(("0.4", "0.17", "0.43"), ("4592", "722", "4045"), "90", tax_rate="0", fidelity={"kind": "target_first"}),
+            8,
+            {"buy:route-buy-asset-b": 88123, "buy:route-buy-asset-c": 1499, "sell:route-sell-asset-a": 81551},
+            id="sale-target-first",
+        ),
+        pytest.param(
             _pac_in_cents(("0.35", "0.55"), ("97678", "9916"), rate="0.0025", fidelity={"kind": "target_first"}),
             1,
             {"buy:route-asset-1-buy": 3793873, "buy:route-asset-2-buy": 5945774, "funding:salary-to-directa": 9767800, "funding:salary-to-fineco": 991600},
@@ -170,8 +194,8 @@ BALANCED = {"kind": "level", "level": "balanced"}
     ],
 )
 def test_no_cut_closes_the_first_stage_above_a_valid_plan(payload: dict, seed: int, valid_plan: dict[str, int]) -> None:
-    """Each seed closed the first stage on a worse plan before the separator was switched off: by 320 to 157 000 €² under «Target
-    first», by 0.13 and 1.64 € of score in the two «Balanced» PACs.
+    """Each seed closed the first stage on a worse plan before its cure: by 320 to 157 000 €² under «Target first», by 0.13 and
+    1.64 € of score in the two «Balanced» PACs; by 3.2 €² and 0.07 € in the two small sales.
 
     The bound may pass the plan by the stage's own ``band`` (about 0.5 €² for the distance), within which the engine compares
     its searches."""
@@ -227,3 +251,43 @@ def test_the_rebalancer_drops_the_separator_at_any_size() -> None:
     _order, count, frequency, reported = _aggregation(normalize_rebalancer_plan(REBALANCER_TOOL_INPUT_ADAPTER.validate_python(payload)).normalized)
     assert count < 100_000, "PREMISE"
     assert (frequency, reported) == (-1, ["-1"])
+
+
+class _Secants(Eventhdlr):
+    """Counts the lines SCIP draws through two whole numbers."""
+
+    def __init__(self) -> None:
+        self.count = 0
+
+    def eventinit(self) -> None:
+        self.model.catchEvent(SCIP_EVENTTYPE.ROWADDEDSEPA, self)
+
+    def eventexec(self, event) -> None:
+        self.count += "convexsecant" in event.getRow().name
+
+
+@pytest.mark.parametrize("fidelity", [pytest.param(BALANCED, id="balanced"), pytest.param({"kind": "target_first"}, id="target-first")])
+def test_no_line_through_two_whole_numbers_bounds_a_square_of_the_rebalancer(fidelity: dict) -> None:
+    """The line that lost its variable (``taxed-sale-balanced``) appeared in one search of ten: here none of its kind may be
+    drawn, in a search that drew hundreds before. Each fidelity has a cure of its own (``solver._apply_engine_settings``)."""
+    payload = _small_sale(("0.45", "0.23", "0.32"), ("640", "1787", "976"), "67", tax_rate="0.26", fidelity=fidelity)
+    scenario = normalize_rebalancer_plan(REBALANCER_TOOL_INPUT_ADAPTER.validate_python(payload)).normalized
+    program = compile_policy_program(scenario, build_exact_policy_view(scenario))
+    secants = _Secants()
+    program.model.includeEventhdlr(secants, "secants", "counts the convex handler's secants")
+    run = solve_policy_program(program, seed=5, time_budget_seconds=1.5)
+    assert run.stages[0].nodes > 0, "PREMISE"
+    assert secants.count == 0
+
+
+@pytest.mark.parametrize("fidelity", [pytest.param(BALANCED, id="balanced"), pytest.param({"kind": "target_first"}, id="target-first")])
+def test_the_pac_keeps_its_model_and_its_settings(fidelity: dict) -> None:
+    """The PAC shares the Rebalancer's objective, not its two cures of release 1.5: none was measured on it."""
+    payload = _pac_in_cents(("0.34", "0.56"), ("68550", "7150"), rate="0.0019", fidelity=fidelity)
+    program = compile_policy_program(scenario := normalize_pac_plan(PacPlannerRequest.model_validate(payload)).normalized, build_exact_policy_view(scenario))
+    assert program.objective_stages[0].units == 1
+    secants = _Secants()
+    program.model.includeEventhdlr(secants, "secants", "counts the convex handler's secants")
+    solve_policy_program(program, seed=1, time_budget_seconds=1.5)
+    assert program.model.getParam("nlhdlr/convex/enabled")
+    assert secants.count > 0, "the residuals are still the orders: SCIP draws its lines through them"
