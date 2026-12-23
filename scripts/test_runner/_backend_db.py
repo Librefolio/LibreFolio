@@ -66,6 +66,11 @@ def _reset_test_file_store() -> None:
         shutil.rmtree(target)
         print_success(f"Test file store cleared: {name} ({file_count} file(s))")
 
+    # The attempts the lane's server counted (services/platform/attempt_store.py) name accounts of the database being
+    # replaced: left there, one run's limits would refuse the next run's requests.
+    for suffix in ("", "-wal", "-shm"):
+        (test_data_dir / f"attempt_limits.sqlite3{suffix}").unlink(missing_ok=True)
+
 
 def _db_create_body(verbose: bool = False) -> bool:
     print_section("Database Creation")

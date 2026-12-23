@@ -242,6 +242,21 @@ def lift_panel_attempt_limit():
         yield
 
 
+@pytest.fixture(autouse=True)
+def attempts_in_memory():
+    """Keep the counted attempts of every limit in this process's memory, never in the lane's ``attempt_limits.sqlite3``.
+
+    The file outlives the process and every pytest process of a lane would share it: the emails an instance may send in
+    an hour are one count, so the tests of one file would refuse those of another, and one run those of the next. The
+    store's own tests (``test_attempt_store.py``) put one on a file of theirs in its place, after this fixture.
+    """
+    from backend.app.services.platform import attempt_store  # noqa: PLC0415 — the app's modules load after the lane's configuration
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(attempt_store, "STORE", attempt_store.AttemptStore(None))
+        yield
+
+
 @pytest.fixture(scope="session")
 def _process_call_counter_engine(tmp_path_factory):
     """A SQLite file of this pytest process holding only ``plugin_call_counters`` (project 76, U2), and its engine."""
