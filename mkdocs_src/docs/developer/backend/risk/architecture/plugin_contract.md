@@ -120,7 +120,7 @@ first-order estimate with no convexity.
 
 - **`date_range.start` never changes the answer.** The portfolio is read from its first day with a value. Send the start of the
   period on screen: the engine then finds the run it already has, instead of computing another one.
-- **`date_range.end`** is where the last bar ends.
+- **`date_range.end`** is the last day a bar can reach. The bar ends on the last day that tells something of its year.
 - **Each series has its own years.** A year runs from the last close of the year before, or from where the series starts.
   `complete` is false for a year entered after its first week, left before its last one, or not over yet; and for one that
   runs from an older close, because the series was silent at the end of the year before.
@@ -146,8 +146,8 @@ zero in the days it is measured on refuses it.
 
 The bars compounded give the portfolio's TWRR since its first day. A year's bar is the return of a period that starts on
 31 December of the year before: a period that starts on 1 January opens on that day's close, and leaves its return out.
-The two differ when the portfolio's value moves after the last quote of the year, as with interest on cash alone: the bar counts
-it, the measures of a period do not.
+Both close the same way ([The Closing Day](request_flow.md#closing-day)). They differ in one case: a portfolio emptied on the
+day of a sale, after the last quote, and funded again the year after. The bar knows the return of that day, the period does not.
 
 ### 🛤️ The Trajectory {: #trajectory }
 
@@ -195,7 +195,8 @@ the assets and today's weights: a purchase from cash moves the weights, not the 
 calculation is in `risk/portfolio_track.py`.
 
 **Every point is the historical measures of the period its window covers**: the same first day,
-the same observation days and the same returns as `historical_kpi` on that period. `beta` and the
+the same observation days, the same [closing day](request_flow.md#closing-day) and the same returns as
+`historical_kpi` on that period. `beta` and the
 other comparison measures are those of `comparison`: neither waits for the first price of every asset
 ([The Benchmark](request_flow.md#benchmark-from-the-beginning)).
 One case differs: when the benchmark's own first price falls inside the window, the point has no
