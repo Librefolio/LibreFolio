@@ -379,8 +379,9 @@ def _use_sqlite_tmp_dir(data_dir: Path) -> None:
     point_sqlite_tmp_dir(data_dir)
 
 
-def _print_warnings(job) -> None:
-    if "database_integrity" in job.warnings:
+def _print_warnings(job, *, integrity: bool = True) -> None:
+    """What the backup says of itself; ``integrity=False``: the damaged database was already said."""
+    if integrity and "database_integrity" in job.warnings:
         print("⚠️  The database failed its integrity check: the archive keeps it as it is (./dev.py backup inspect shows the result)")
     if "foreign_key_violations" in job.warnings:
         print("⚠️  The database has foreign-key violations: the archive keeps it as it is")
@@ -477,15 +478,28 @@ def _forget_job(job, data_dir: Path) -> None:
 
 
 def _kept_in_place(job, folder: Path, data_dir: Path, started: float) -> int:
-    """``create`` without ``--output``: the instance keeps the backup in its own folder of ``backups/`` and nothing is moved.
+    """``create`` without ``--output``: the instance keeps the backup in its own folder of ``backups/`` and nothing is moved,
+    unless its database is damaged (``_print_not_kept``).
     When that folder could not be made, the archive is still in its job folder, which expires after an hour: said, exit 1."""
     from backend.app.services.platform.instance_backup.paths import jobs_dir  # noqa: PLC0415
 
     archive = folder / job.file_name
+    if "database_integrity" in job.warnings:
+        return _print_not_kept(job, archive)
     if folder.parent == jobs_dir(data_dir):
         print(f"❌ The backup could not be kept in backups/: the archive stays in {archive}. Move it within the hour: the next backup after that removes it.")
         return 1
     return _print_written(job, archive, None, started)
+
+
+def _print_not_kept(job, archive: Path) -> int:
+    """A backup whose database is damaged, without ``--output``: the instance does not keep it (``jobs``), so the command
+    says where the archive waits and until when. Exit 1: a script must not count on a backup that is about to go."""
+    print("❌ The database failed its integrity check, three copies out of three: this backup is not kept in backups/, and the sound ones there stay.")
+    print(f"   The archive stays in {archive}. Move it now if you want it: the next start of the server removes it, and so does the next backup after an hour.")
+    print(f"SHA-256: {job.file_sha256}")
+    _print_warnings(job, integrity=False)
+    return 1
 
 
 def _create_protection(args) -> tuple[bool, str | None, tuple[str, ...] | None]:
