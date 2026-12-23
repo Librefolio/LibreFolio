@@ -38,6 +38,8 @@ contract pinned here:
 10. The clock is the date (developer, 23/12/2026: the wait is real time, not the time the machine was awake), and a date
    set back never keeps a key refused for more than one window from then: a hit dated in the future takes the date of
    the first call that finds it, and keeps it, whatever that call is (a refusal too).
+11. ``hit`` says when it counted (``counted_at``, not part of an answer's equality; None in every other answer), and
+   ``take_back(key, counted_at)`` removes that hit: one, when several have the same moment; none, when it left already.
 
 Every test drives an injected fake clock: nothing waits for time to pass. Pure: no database, no server, no network.
 
@@ -99,12 +101,12 @@ def clock() -> FakeClock:
 
 
 def test_rate_decision_is_a_frozen_dataclass() -> None:
-    """RWL-001 — contract 1: three fields in order, compared by value, never edited."""
+    """RWL-001 — contracts 1 and 11: three fields in order and ``counted_at``, None unless given; compared by the value of the three, never edited."""
     print_section("RWL-001: RateDecision")
 
-    assert [field.name for field in dataclasses.fields(RateDecision)] == ["allowed", "remaining", "retry_after"]
+    assert [field.name for field in dataclasses.fields(RateDecision)] == ["allowed", "remaining", "retry_after", "counted_at"]
     decision = RateDecision(allowed=False, remaining=0, retry_after=12.5)
-    assert decision == RateDecision(False, 0, 12.5)
+    assert decision == RateDecision(False, 0, 12.5) == RateDecision(False, 0, 12.5, counted_at=7.0) and decision.counted_at is None
     with pytest.raises(dataclasses.FrozenInstanceError):
         decision.allowed = True  # type: ignore[misc]
     print_success("frozen (allowed, remaining, retry_after)")
@@ -709,6 +711,39 @@ def test_the_eviction_and_the_heap_hold_after_a_date_set_back(clock: FakeClock) 
         assert len(limiter._expiry) <= 2 * len(limiter) + 64
     assert not limiter.peek("locked").allowed and len(limiter) == 20
     print_success("the locked key stays, 20 keys, the heap bounded")
+
+
+def test_a_hit_is_taken_back_alone(clock: FakeClock) -> None:
+    """RWL-033 — contract 11: two hits at 1000 and one at 1020; one of 1000 is taken back: two left, and the window still ends on their dates. A moment nobody counted, another key or a hit out of the window change nothing; the last hit taken back forgets the key."""
+    print_section("RWL-033: take_back")
+    limiter = SlidingWindowLimiter(3, WINDOW, clock=clock)
+    start = clock.now
+    first, second = limiter.hit("k"), limiter.hit("k")
+    clock.now = start + 20
+    third = limiter.hit("k")
+    refused = limiter.hit("k")
+    assert (first.counted_at, second.counted_at, third.counted_at, refused.counted_at, limiter.peek("k").counted_at) == (start, start, start + 20, None, None)
+
+    limiter.take_back("k", start + 1)
+    limiter.take_back("other", start)
+    assert limiter.count("k") == 3 and len(limiter) == 1
+    limiter.take_back("k", start)
+    assert limiter.count("k") == 2 and limiter.hit("k").allowed
+    assert limiter.peek("k").retry_after == WINDOW - 20, "the other hit of the same moment is still the oldest"
+    limiter.take_back("k", start)
+    assert limiter.hit("k").allowed
+    assert limiter.peek("k").retry_after == WINDOW, "the oldest is now the one 20 s later"
+    clock.now = start + 20 + WINDOW
+    limiter.take_back("k", start + 20)
+    assert len(limiter) == 0
+
+    last = limiter.hit("k")
+    limiter.take_back("k", last.counted_at)
+    assert len(limiter) == 0 and limiter.count("k") == 0
+    for _ in range(500):
+        limiter.take_back("k", limiter.hit("k").counted_at)
+    assert len(limiter._expiry) <= 64
+    print_success("one hit, the one named")
 
 
 # =============================================================================
