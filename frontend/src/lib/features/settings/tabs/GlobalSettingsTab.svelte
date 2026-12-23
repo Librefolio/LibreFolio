@@ -4,7 +4,7 @@
     import {currentLanguage} from '$lib/stores/app/language';
     import {zodiosApi} from '$lib/api';
     import {isAxiosError} from 'axios';
-    import {onMount, tick} from 'svelte';
+    import {onMount, tick, untrack} from 'svelte';
     import {page} from '$app/stores';
     import {debug} from '$lib/debug';
     import {BarChart3, CircleEllipsis, Clock, Database, Lock, RefreshCw, Settings, Shield, ShieldOff, Unlock, Users} from 'lucide-svelte';
@@ -199,6 +199,13 @@
         selectedCategory = getClaimedCategoryForSetting(key)?.id ?? 'all';
         highlightedKey = key;
         void tick().then(() => document.querySelector(`[data-testid="global-setting-${key}"]`)?.scrollIntoView?.({block: 'center'}));
+    });
+
+    // Choosing Sync or Memory is seeing their notices (CF-7e): the dots and numbers that led there go off, the rows
+    // keep saying how things are. «All», the view the tab opens on, turns none off: its dots have to say where to look.
+    $effect(() => {
+        const section = selectedCategory;
+        if ((section === 'sync' || section === 'memory') && securityChecks.noticeCount('admin', section) > 0) untrack(() => void securityChecks.see('admin', section));
     });
 
     async function loadSchedulerState() {
