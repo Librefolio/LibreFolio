@@ -6515,7 +6515,7 @@
     }
   },
   "financial-theory/technical-analysis/performance-metrics/weighted-average-cost.en.md": {
-    "md5": "af7c612dfa5146aa22dcf00718daba3d",
+    "md5": "dc41f16ac9603e89bce2fa0b868ac6c7",
     "langs_done": [
       "es",
       "fr",
@@ -6535,7 +6535,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 347.9,
-        "stamped_at": "2026-12-11T12:01:20.344325+00:00",
+        "stamped_at": "2026-12-23T16:56:44.712513+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -6548,7 +6548,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 400.6,
-        "stamped_at": "2026-12-11T12:01:20.344325+00:00",
+        "stamped_at": "2026-12-23T16:56:44.712513+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -6561,7 +6561,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 438.5,
-        "stamped_at": "2026-12-11T12:01:20.344325+00:00",
+        "stamped_at": "2026-12-23T16:56:44.712513+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -24301,7 +24301,7 @@
     }
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.en.md": {
-    "md5": "268dd0b19e7ccd9ea420ef418d5a4269",
+    "md5": "e11d0ce5de2c1f85a869019869e86cea",
     "langs_done": [
       "es",
       "fr",
@@ -24310,15 +24310,15 @@
     "last_translated": "2026-12-11T15:03:52.970980+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T15:03:52.970980+00:00",
+        "stamped_at": "2026-12-23T16:56:47.292326+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T15:03:52.970980+00:00",
+        "stamped_at": "2026-12-23T16:56:47.292326+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T15:03:52.970980+00:00",
+        "stamped_at": "2026-12-23T16:56:47.292326+00:00",
         "stamped_by": "translate-stamp"
       }
     }

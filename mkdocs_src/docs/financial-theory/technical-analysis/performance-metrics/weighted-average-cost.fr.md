@@ -55,7 +55,7 @@ Lorsque plusieurs transactions ont lieu à la même date :
 ### 🔻 Épuisement du pool
 
 - Lorsque la quantité atteint 0, la dernière réduction emporte **tout** le coût restant, de sorte que le coût total est conservé exactement ; le pool repart de zéro, et un achat ultérieur ouvre un nouveau pool complet
-- Une réduction supérieure au pool est plafonnée à la quantité disponible
+- Les unités vendues au-delà de celles détenues ouvrent une **position à découvert** : la quantité et le coût deviennent négatifs, et le coût est ce que cette vente a rapporté. Un achat ultérieur solde d'abord le découvert, et seules les unités restantes entrent dans le pool
 
 ## 📝 Exemples pratiques
 
