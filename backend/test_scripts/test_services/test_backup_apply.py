@@ -1553,6 +1553,34 @@ def test_confirm_while_a_restore_is_active_is_refused_and_changes_nothing(tmp_pa
     print_success(f"{phase}: restore_already_pending")
 
 
+@pytest.mark.parametrize("refusal", ["expired", "storage-limit", "updated", "copy-gone"])
+def test_the_copy_of_the_waiting_restore_is_already_pending_before_any_other_refusal(tmp_path, databases, checked, monkeypatch, refusal):
+    """(e) The check is made before the confirmation, so it expires before it: until then the restore waits, and a
+    confirmation asked again must hear that, never that the check expired, the space is short, LibreFolio was updated or
+    the copy is gone."""
+    from backend.app.services.platform.storage_limit import StorageLimitProblem  # noqa: PLC0415
+
+    apply = apply_module()
+    instance = build(tmp_path / "instance", databases, checked)
+    confirmed_at = instance.report.expires_at - timedelta(hours=1)
+    state = confirm(apply, instance, now=confirmed_at)
+    now = confirmed_at + timedelta(minutes=1)
+    if refusal == "expired":
+        now = instance.report.expires_at + timedelta(hours=1)
+    elif refusal == "storage-limit":
+        problem = StorageLimitProblem(limit_mb=1, used_bytes=1, required_bytes=5 * 1024 * 1024, disk_missing_bytes=0)
+        monkeypatch.setattr(apply, "problem_at_confirmation", lambda *_args, **_kwargs: problem)
+    elif refusal == "updated":
+        monkeypatch.setattr(apply, "alembic_head_revision", lambda: "999_of_the_next_release")
+    else:
+        monkeypatch.setattr(apply, "_copy_usable", lambda *_args: False)
+    items = restore_items(instance.root)
+    with pytest.raises(apply.RestoreAlreadyPendingError):
+        confirm(apply, instance, now=now)
+    assert (restore_items(instance.root), apply._read_state(instance.root, now)) == (items, state), "the restore waits as before"
+    print_success(f"{refusal}: restore_already_pending")
+
+
 @pytest.mark.parametrize("finished", ["rolled-back", "no-state-left"])
 def test_confirm_removes_the_leftovers_of_a_finished_restore(tmp_path, databases, checked, finished):
     """(e) ``previous/`` and ``failed/`` a restore of an earlier version left once it ended, and ``incoming/``, are removed under the lock; nothing else of ``.restore``."""
