@@ -340,6 +340,41 @@ def _release_process_pools():
             pool_module.shutdown_pool(wait=True)
 
 
+def _close_leftover_risk_workers() -> list[str]:
+    """End the risk workers (simulation, optimisation) the tests left alive, and return what to say of each.
+
+    A safety net: the test that starts one ends it, with ``await shutdown_quant_worker_pools()``. They are daemons, which
+    ``multiprocessing`` ends at exit — and ``os._exit`` skips that too. What survives holds some 70 MB, and the run's
+    output as well when the worker started without capture (``-s``): a run read through a pipe then never ends.
+
+    Ended as processes, not through the pool's own ``shutdown()``, whose idle task belongs to the closed loop of a test.
+    Looked up through sys.modules, so a session that never used the risk engine imports nothing here.
+    """
+    if "backend.app.services.risk.quant.workers" not in sys.modules:
+        return []
+    said = []
+    for process in sys.modules["multiprocessing"].active_children():
+        if not process.name.startswith(("risk-simulation-", "risk-optimization-")):
+            continue
+        said.append(f"risk worker left alive by a test, closed now: {process.name} (pid {process.pid})")
+        process.terminate()
+        process.join(timeout=5)
+        if process.is_alive():
+            process.kill()
+            process.join(timeout=5)
+    return said
+
+
+def _name_the_leftovers(config, lines: list[str]) -> None:
+    """After the summary, through pytest's own reporter: ``sys.stdout`` may still be the capture's."""
+    reporter = config.pluginmanager.get_plugin("terminalreporter")
+    if reporter is None:
+        return
+    for line in lines:
+        reporter.write_line(f"WARNING: {line}", yellow=True)
+    reporter.flush()
+
+
 def pytest_unconfigure(config):
     """Force process exit once pytest is fully done, including terminal reporting.
 
@@ -362,6 +397,8 @@ def pytest_unconfigure(config):
     and `pytest --collect-only` redirected to a file produced zero bytes.
     """
     if _exit_status is not None:
+        with contextlib.suppress(Exception):
+            _name_the_leftovers(config, _close_leftover_risk_workers())
         for stream in (sys.stdout, sys.stderr):
             with contextlib.suppress(Exception):
                 stream.flush()

@@ -80,7 +80,7 @@ def _no_holidays_for_the_scope(monkeypatch) -> None:
 
 @pytest_asyncio.fixture
 async def optimiser() -> AsyncIterator[None]:
-    """For the tests that ask for the optimisation: its worker process ends with them."""
+    """For the tests that ask for the optimisation, or for the simulation: its worker process ends with them."""
     yield
     await shutdown_quant_worker_pools()
 
