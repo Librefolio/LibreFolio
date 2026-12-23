@@ -20,6 +20,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Trade Republic: las recompensas de staking en cripto de la exportación de transacciones se importan como recompensas, valoradas al precio del archivo.
 - **Crédit Agricole**: ahora se importa el historial de valores anterior a tu exportación de la cuenta (compras, cupones, reembolsos), con los depósitos y retiradas correspondientes para que la liquidez nunca baje de cero; también se acepta una exportación solo de valores. El saldo inicial se calcula también sobre los días que ninguna exportación de la cuenta cubre. Una importación posterior no vuelve a ofrecer las filas ya importadas con la cuenta, y las patas de una fila sin cuenta se seleccionan junto con ella.
 - Asistente de importación: cuando todas las filas son anteriores a la apertura del bróker, o al inicio de su historial, el motivo aparece junto al botón «Importar».
+- **La lista de archivos dice por qué falló una importación**: un clic en la etiqueta «Fallido» de un informe del bróker muestra el motivo, en su idioma. Un informe que falló antes de la actualización muestra el mensaje del plugin en inglés.
 
 #### 🪙 Recompensas en especie (staking, airdrops)
 
@@ -73,6 +74,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Las páginas de invitación, de restablecimiento de la contraseña y de primera configuración indican cuándo caduca su enlace.
 - **Descargar mis datos**, en el perfil: un ZIP con las transacciones de cada bróker, los reportes, los precios, los tipos de cambio y los archivos subidos, todos reimportables.
 - **Desactiva la búsqueda de versiones nuevas** con **Comprobar si hay una nueva versión** en Configuración › Administración › Configuración Global. Un administrador puede seguir comprobándolo a mano desde el Registro de cambios.
+- Los administradores ven un punto en **Configuración**, y en Configuración › Administración, cuando hay algo que revisar: una tarea programada que ha fallado 3 veces seguidas, el espacio por encima del 90 % de su límite o una restauración anulada. El estado del planificador cuenta ahora los fallos de la tarea que más tiene. Un punto se apaga al abrir el lugar que señala, solo para usted, y vuelve únicamente por algo nuevo.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
@@ -189,6 +191,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### ⚙️ Ajustes, plugins y cuentas
 
 - **Ahora es tu servidor el que busca versiones nuevas**: la aplicación en el navegador ya no contacta con GitHub.
+- **Los límites de intentos siguen el tiempo real.** Tras demasiados inicios de sesión fallidos, la espera continúa aunque el servidor esté apagado o suspendido, y un reinicio ya no la interrumpe. Los límites por hora de los correos funcionan igual. Con varios procesos del servidor, todos comparten un único recuento.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
@@ -199,6 +202,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **La imagen Docker vuelve a arrancar LibreFolio en el sitio tras una restauración**, sin detener el contenedor, también con varios workers.
 - **Instancias gestionadas: los enlaces del propietario, para confirmar su dirección y para su contraseña, nunca se escriben en el registro.** Si el correo no sale, `./dev.py user owner-link` envía un enlace nuevo sin reiniciar. `GET /api/v1/panel/status` da `owner_link`: si el enlace se envió y si ha caducado, o `null`.
 - La guía ahora muestra los logotipos de bancos, brókeres y fuentes de precios desde sus propias copias, así que abrir una página ya no contacta con sus sitios (salvo unos pocos que no permiten la copia).
+- **Una parada lenta ya no se confunde con un fallo.** Cuando el servidor no se detiene dentro de su presupuesto de apagado, también en el reinicio que aplica una restauración, ahora termina con estado de salida 75 en lugar de 1. Si un script o un supervisor lee ese estado, actualízalo; la guía los enumera todos.
 
 ### 🐛 Corregido
 
@@ -297,6 +301,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Asignador PAC: un «Óptimo demostrado» falso con órdenes muy grandes.** El plan podía pararse antes del mejor y mostrar igualmente «Óptimo demostrado». Ahora se acerca más al objetivo; con estas órdenes un plan puede tardar más y se demuestra con menos frecuencia.
 - **Escenarios muy grandes:** cuando un escenario es demasiado grande para calcularlo, ahora los pasos lo dicen, en lugar de decir que el cálculo no se ve afectado.
 - **Si el servidor se detiene o se reinicia durante un cálculo,** el plan ya mostrado se conserva, y un primer cálculo dice que el servicio no está disponible y propone reintentar. El servidor también se detiene antes.
+- **Las cifras de hoy en carteras grandes:** con muchos activos y brókeres, los pasos podían perder los valores, los pesos y las ganancias de hoy, porque su cálculo agotaba el tiempo. Ahora es mucho más rápido. Tampoco desaparecen ya cuando el servidor está ocupado.
+- **Planes con muchos activos:** un cálculo podía llegar al final y no mostrar ningún plan, porque el resultado era demasiado grande. Ahora el límite es el doble.
 
 #### 🤖 Exportación IA
 
@@ -336,6 +342,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Un cierre de sesión fallido ya no parece correcto**: si el servidor no responde o lo rechaza, sigues conectado y un mensaje te pide que lo intentes de nuevo, en lugar de llegar al acceso y volver a entrar solo.
 - Cuando fallaba un cambio de contraseña, la aplicación escribía la contraseña actual y la nueva en la consola de desarrollo del navegador, desde la 1.2.0. Ya no lo hace. Si has compartido una copia de esa consola, cambia tu contraseña.
 - El gráfico de participaciones de un bróker se dibuja también cuando un propietario tiene un avatar tomado de otro sitio.
+- **El límite de contraseñas erróneas vale también para los intentos enviados en el mismo momento.** Muchas contraseñas erróneas enviadas a la vez podían comprobarse todas, más allá del límite de 10. Ahora cada una cuenta antes de comprobarse, en el inicio de sesión, el cambio de contraseña y de correo y el reenvío del enlace.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
@@ -378,12 +385,15 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - `POST /api/v1/portfolio/lots/analysis` rechaza `CUSTODY_HISTORY`, `PRICE_HISTORY` y `PERFORMANCE_HISTORY` con un 422, y su respuesta ya no tiene `custody_history`, `price_history` ni `performance_history`. `EVENT_HISTORY` da cada fila de custodia en `lot_events`; `MARKET_PRICE_HISTORY` da la línea de precio del activo.
 - API de activos: los campos que ninguna pantalla lee ya no están: `FAEnricherInfo.terms`; en `FAProfileChange`, `previous_user_id` y `user_id`; `FAProfileForgetResult.deleted_count`; en `FAProviderInfo`, `supports_meaningful_volume` y `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (el evento SSE `done` lo conserva); en `FAPricePoint`, `original_open`, `original_high` y `original_low`; en `FAAssetMergeResponse`, `source_asset_id` y `target_asset_id`.
 - Las respuestas de administración, ajustes y sistema ya no llevan 27 campos que ninguna pantalla lee: `required` de la elección del titular; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` y `foreign_key_violations_after` de la comprobación de una restauración; `confirmed_via` del estado de la restauración del administrador (el panel de hosting todavía los muestra); `completed_at` y `skipped_at` del onboarding; `updated_by` de los ajustes globales; `last_duration_s`, `last_items_ok`, `last_items_err` y `last_items_deferred` del estado de una tarea del planificador, y `asset_id` de los elementos de su registro; `available` de `email` en `GET /api/v1/system/instance` (`links` se queda); `reason`, `job`, `since` y `last_finished_at` de `GET /api/v1/system/price-refresh` (`state` y `last_refreshed` se quedan); `csv_delimiter` de la vista previa de un archivo; `language` de la lista de divisas.
-- Las herramientas Asignador PAC y Reequilibrador de cartera ahora sirven el contrato `2.1.0`: una solicitud que nombra `2.0.0` se rechaza; sus parámetros siguen siendo válidos.
+- Las herramientas Asignador PAC y Reequilibrador de cartera ahora sirven el contrato `2.1.0`: una solicitud que nombra `2.0.0` se rechaza; sus parámetros siguen siendo válidos, salvo `exposures`: ahora se agrupan por dimensión y fuente, y los nombres de las categorías van en `exposure_labels`. Sus resultados ya no llevan campos que ninguna pantalla lee: `deployment`, con el código `allocation.deployment_omitted`; `solution_id` y `solution_kind`; `message_key` de un aviso; `buffer` de una compra; `rounded_postings` y `valuation_amount` de un complemento por redondeo; `shortfall`, `physical_reserves`, `economic_losses`, `rounding_bound`, `identity_delta` y `trapped_loss` de `accounting`; `uninvested` de `plan_accounts`; `target_distance` del `score` del Reequilibrador de cartera; `sense`, `tolerances` y `ordered_keys` de las etapas. En `POST /api/v1/portfolio/allocation-source` tampoco están ya `requested_sections` y `source_revision` del `snapshot` de la respuesta, `allow_cash_overdraft` y `allow_asset_shorting` de un bróker, `wac_id` y `fx_evidence` de un coste medio, ni `message_key` de un aviso.
 - `POST /transactions/commit` y `/validate`: en `updates`, un campo `description` o `tags` enviado como `null` o vacío ahora borra el valor guardado; antes se ignoraba. Para conservar un valor, omite el campo. En un par vinculado, vacía las dos filas en la misma petición.
 - API de las herramientas: el código de problema `pac_allocator.cash_weight_unsupported` desaparece; `pac_allocator.cash_weight_trapped` y `pac_allocator.cash_weight_unreachable` dicen qué objetivo de liquidez rechaza el PAC. En un resultado del PAC, una entrada de `cash_rows` con un peso tiene la forma de la del Reequilibrador de cartera.
 - API de riesgos: con `asset_ids` en una cartera en modo `historical`, los KPI, el VaR, el drawdown y la comparación se miden ahora sobre lo que esos activos valían de verdad día a día, incluidos los vendidos desde entonces, y ya no sobre los pesos de hoy (`return_basis` es `twrr`). Cuando algún día no se conoce el valor de esos activos, estas cuatro medidas responden `undefined_metric` con `first_unknown_day`. `slice_assets_not_held` y `sliced_asset_ids` pueden diferir de una medida a otra.
 - API de riesgos: `asset_risk_return` responde también en modo `historical`; para una cartera devuelve solo el punto de la cartera, sin puntos de activos.
 - `POST /api/v1/ai-export/snapshot`: los componentes `portfolio.risk_concentration`, `portfolio.tail_risk` y `portfolio.recent_volatility` pasan a la versión 2. `portfolio.tail_risk` ahora tiene `rows`, una por `measured_on` (`portfolio_history`, `todays_holdings`), con las cifras, el estado y la ventana medida; `mode` desaparece. En `portfolio.risk_concentration`, `portfolio_volatility_ratio` ahora es `todays_holdings_volatility_ratio`. En `portfolio.recent_volatility`, las cuatro cifras `portfolio_*` están en `portfolio_rows`, `windows` tiene seis entradas en lugar de cuatro, y `measure` (`portfolio`, `holdings`) ahora es `measured_on` (`portfolio_history`, `todays_holdings`, `each_holding`), y `status` y `mode` desaparecen.
+- `GET /api/v1/users/account-links` ya no devuelve `user_id`, `created_by_user_id` ni `used_by_user_id` (los nombres de usuario se mantienen); la vista previa de eliminación de una cuenta ya no devuelve `user_id`; `GET /api/v1/users/over-limit` ya no devuelve `waiting_accounts`; los resultados de `DELETE /api/v1/brokers` ya no devuelven `deleted_count`.
+- API de tipos de cambio: las respuestas de `DELETE /api/v1/fx/currencies/rate` ya no incluyen `existing_count`, ni las de `POST /api/v1/fx/providers/routes` `error_count`.
+- API de importación de bróker: las respuestas sobre archivos ya no incluyen `parsed_plugin_version`; `GET /api/v1/brokers/import/plugins` ya no devuelve `plugin_version` ni `supported_extensions` de un plugin, ni `multiple` y `must_cover` de un rol de informe; el estado de los roles en la vista previa de un conjunto pierde `multiple`; un aviso sobre un activo de una lectura pierde `transaction_indexes`; una coincidencia de duplicado pierde `tx_date`, `tx_quantity`, `tx_cash_amount` y `tx_cash_currency`, y su candidato `tx_parsed`.
 
 ## [1.4.0] - 2026-12-14
 
