@@ -310,26 +310,29 @@
             <L3Trajectory {trajectory} {assetNames} {assetIcons} order={assetIds} relative testIdPrefix="risk-asset-set-l3" cellTestIdPrefix="risk-asset-set-l3" returnAxis={$t('risk.assetSet.levels.l3.axisReturn')} note={$t('risk.assetSet.levels.l3.period.annualized')} bind:tableRef={movingTable} />
         </div>
     {:else}
-        {#if trajectory.available}
-            <!-- Another window is another question: the way out of a window whose tracks did not come. -->
-            <L3WindowControls window={trajectory.window} onchoose={trajectory.choose} />
-            <p class="text-xs text-lf-warning" data-testid="risk-asset-set-l3-trajectory-unavailable">{$t('risk.levels.l3.trajectory.unavailable')}</p>
-        {/if}
-        <AssetSetRiskReturnSection
-            bind:tableRef={riskTable}
-            {assetIds}
-            {assetLabels}
-            {assetIcons}
-            {riskReturn}
-            {kpi}
-            {comparison}
-            {benchmarkApplies}
-            {dateStart}
-            {dateEnd}
-            loading={paidController?.initialLoading ?? true}
-            failed={paidController?.loadError ?? false}
-            discarded={paidController?.loadDiscarded ?? false}
-            onretry={() => void paidController?.loadBase(true)}
-        />
+        <!-- The rows of the still view stand as far apart as the moving view’s. -->
+        <div class="space-y-4">
+            {#if trajectory.available}
+                <!-- Another window is another question: the way out of a window whose tracks did not come. -->
+                <L3WindowControls window={trajectory.window} onchoose={trajectory.choose} />
+                <p class="text-xs text-lf-warning" data-testid="risk-asset-set-l3-trajectory-unavailable">{$t('risk.levels.l3.trajectory.unavailable')}</p>
+            {/if}
+            <AssetSetRiskReturnSection
+                bind:tableRef={riskTable}
+                {assetIds}
+                {assetLabels}
+                {assetIcons}
+                {riskReturn}
+                {kpi}
+                {comparison}
+                {benchmarkApplies}
+                {dateStart}
+                {dateEnd}
+                loading={paidController?.initialLoading ?? true}
+                failed={paidController?.loadError ?? false}
+                discarded={paidController?.loadDiscarded ?? false}
+                onretry={() => void paidController?.loadBase(true)}
+            />
+        </div>
     {/if}
 </RiskLevelSection>
