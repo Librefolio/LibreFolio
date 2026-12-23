@@ -65,7 +65,7 @@ A [sealed archive](sealed.md#backup-sealed) `.tar`, with no password to give.
 ## 💡 Good to Know {: #create-good-to-know }
 
 - ✅ It ends with `✅ Backup written: <path>`, the size, the time taken and `SHA-256: <checksum>`: compare that checksum with the file's once it is on another disk. Exit code `0` when the archive is where you asked, warnings included; `1` otherwise.
-- 🟢 The server keeps working, and writing: the database is copied with SQLite's `VACUUM INTO`, a consistent snapshot, then the copy passes the integrity check and the foreign-key check.
+- 🟢 The server keeps working, and writing: the database is copied with SQLite's `VACUUM INTO`, a consistent snapshot, then the copy goes through the integrity check and the foreign-key check. A copy that fails the integrity check is made again, up to three copies.
 - 🏷️ The name is the moment the backup starts, in UTC: `librefolio-backup-20261015-121500.zip` (`.lfbk` for a secure archive). A name already in an `--output` folder becomes `…-2.zip`, then `-3`: an archive never replaces a file.
 - 🚦 One backup at a time: with another one running, the command stops and asks you to try again later.
 - 🔒 Without a password the archive is not encrypted: it is written `0600`, for its owner only. Keep it, with every copy, as private as the data directory. The command reminds you: `🔒 The archive holds every user's data: keep it private.`
@@ -83,7 +83,7 @@ A [sealed archive](sealed.md#backup-sealed) `.tar`, with no password to give.
 
     **Warnings**: the archive is written all the same.
 
-    - `The database failed its integrity check` or `The database has foreign-key violations`: the database is in the archive as it is; `backup inspect` shows the result of the check.
+    - `The database failed its integrity check` (three copies out of three) or `The database has foreign-key violations`: the database is in the archive as it is; `backup inspect` shows the result of the check.
     - `Left out (<n>): links, special files, files or folders that could not be read, or files removed during the backup`, then the entries, at most 50: they are not in the archive. Links are never followed, even when a whole folder such as `custom-uploads/` is a link to another disk.
     - `The instance key cannot be used: the secure backup was made without it, so saved provider keys must be entered again after a restore`: a [secure archive](secure.md#backup-secure) without the key.
 
