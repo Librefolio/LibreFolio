@@ -175,7 +175,8 @@ measured from 1 January; `items`, one row per holding, from 1 March.
 - the `trajectory_*` analytics are not gated here: the floor holds for each window
   ([The Trajectory](plugin_contract.md#trajectory));
 - `risk_contribution`, `portfolio_optimization` and the five `asset_set_*` analytics count the
-  prepared set's observations;
+  prepared set's observations. On a scope with no usable series, `risk_contribution` counts zero:
+  the set may still hold the series of a benchmark in the same request;
 - `stress` is not gated for a hypothetical shock, and counts the replay window's observations for
   a historical replay;
 - every other analytic counts the primary series.
