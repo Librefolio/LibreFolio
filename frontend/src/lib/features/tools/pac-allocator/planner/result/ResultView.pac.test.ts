@@ -6,7 +6,7 @@
  * The fixtures are engine answers, never edited (generator: the notes folder's `67-D-gen_pac_result_fixtures.py`, on the
  * requests of `test_pac_planner_slip.py`):
  *   - `pac-noroad-100.json`: a contribution of 100 € with cash that has no road (`slip-noroad-max`), the loss of the cash
- *     that cannot reach its targets (`trapped_loss`);
+ *     that cannot reach its targets;
  *   - `pac-top-up-noroad.json`: the same family with a rounding top-up of 0.01 € in the same plan, the free cash at −0.01 €;
  *   - `pac-trapped-only.json`: all the cash selected has no road, R = 0: a proven «no operation» (SLIP-D3b);
  *   - `pac-weighted-cash.json`: a target on a Broker's cash (PN-CASSA of release 1.5), 1 000 € as 600, 300 and 100, proven

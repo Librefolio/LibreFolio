@@ -311,7 +311,7 @@ describe('the Targets step and the preview', () => {
         // «Ho messo un minimo che era più di tutto il capitale disponibile, mi aspettavo già in 6 un banner» (§2 n. 2).
         /** One of the preview's cross checks of the limits, on `assetKey`'s target entry (contract 2.0.0, a field path). */
         function limitProblem(code: string, assetKey: string, field: 'minimum' | 'maximum' = 'minimum') {
-            return {code, severity: 'error', kind: 'invalid', path: {kind: 'field', section: 'targets', entity_kind: 'asset', entity_id: assetKey, field}, message_key: code, params: []} as unknown as PreviewReady['limit_problems'][number];
+            return {code, severity: 'error', kind: 'invalid', path: {kind: 'field', section: 'targets', entity_kind: 'asset', entity_id: assetKey, field}, params: []} as unknown as PreviewReady['limit_problems'][number];
         }
         const box = (prefix: string) => screen.queryByTestId(`${prefix}-targets-limits-problems`);
         const lines = (prefix: string, key: string) => screen.queryAllByTestId(`${prefix}-targets-limits-problem`).filter((line) => line.getAttribute('data-key') === key);

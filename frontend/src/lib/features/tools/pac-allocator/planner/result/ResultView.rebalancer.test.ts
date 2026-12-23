@@ -215,7 +215,7 @@ describe('a solver numerical error is a note of its own', () => {
     it('lists the warning, without a link to a step', () => {
         const result = structuredClone(browser.result) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
         result.stop_reason = 'time_limit';
-        result.issues = [{code: 'allocation.solver_numerical_error', severity: 'warning', kind: 'proof', path: {kind: 'section', section: 'proof'}, message_key: 'allocation.solver_numerical_error', params: []}];
+        result.issues = [{code: 'allocation.solver_numerical_error', severity: 'warning', kind: 'proof', path: {kind: 'section', section: 'proof'}, params: []}];
         mounted({request: browser.request, result});
         const item = screen.getAllByTestId('rebalancer-planner-notes-list-item').find((node) => node.getAttribute('data-code') === 'allocation.solver_numerical_error');
         expect(item).toBeTruthy();

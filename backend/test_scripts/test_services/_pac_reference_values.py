@@ -48,7 +48,9 @@ REFERENCE_BUDGET_SECONDS = 30.0
 OBJECTIVE_CODES = ("plan_score", "operation_count", "route_priority")
 # The seeds of the three runs (SLIP of project 67, S4): declared, so a recording and its replanning are the same three runs.
 REFERENCE_SEEDS = (1, 2, 3)
-ACCOUNTING_FIELDS = ("final_invested", "shortfall", "free_cash", "economic_losses", "rounding_delta")
+ACCOUNTING_FIELDS = ("final_invested", "free_cash", "rounding_delta")
+# The losses the plan pays: every cost total but the tax set aside, which is a reserve.
+RESERVED_COST_FIELDS = ("self_reserved_tax",)
 COST_FIELDS = ("buy_fees", "sell_fees", "fx_spread_loss", "execution_margin_cost", "broker_withheld_tax", "self_reserved_tax")
 REFERENCE_FIELDS = ("fixed_reference", "selected_funding", "reachable_funding", "trapped_funding")
 CELL_FIELDS = ("final_spendable", "fx_debit", "fx_credit")
@@ -132,7 +134,7 @@ def extract_reference(wire: dict, request: dict) -> Record:
     """The quantities of one published plan, from its dumped wire result and the request that produced it.
 
     Only what a plan says: states, references, the five objective stages, conversions, orders, fundings, cells, top-ups, accounting
-    and the six costs. A result with no solution (no incumbent, infeasible) keeps its states and nothing else.
+    and the six costs. What is missing to the reference and the economic losses are read off the figures the result publishes. A result with no solution (no incumbent, infeasible) keeps its states and nothing else.
     """
     proof = wire.get("proof") or {}
     record: Record = {
@@ -165,7 +167,11 @@ def extract_reference(wire: dict, request: dict) -> Record:
             "fundings": {row["funding_route_id"]: _frac(row["amount"]) for row in sorted(solution["funding_actions"], key=lambda row: row["funding_route_id"])},
             "cells": {f"{row['broker_id']}|{row['currency']}": {name: _frac(row[name]) for name in CELL_FIELDS} for row in sorted(solution["ledger_rows"], key=lambda row: (row["broker_id"], row["currency"]))},
             "rounding_top_ups": len(solution["rounding_top_ups"]),
-            "accounting": {name: _frac(accounting[name]) for name in ACCOUNTING_FIELDS},
+            "accounting": {
+                **{name: _frac(accounting[name]) for name in ACCOUNTING_FIELDS},
+                "shortfall": text_of(wire_fraction(accounting["fixed_reference"]) - wire_fraction(accounting["final_invested"])),
+                "economic_losses": text_of(sum((wire_fraction(value) for name, value in solution["costs"].items() if name not in RESERVED_COST_FIELDS), Fraction())),
+            },
             "costs": {name: _frac(solution["costs"][name]) for name in COST_FIELDS},
         }
     )

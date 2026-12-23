@@ -257,7 +257,6 @@
             "coefficient_envelope_unsupported": "The numbers are too large or too precise for the Tool to handle exactly.",
             "currency_mismatch": "The currencies do not match.",
             "currency_spec_missing": "The currency is not known to the application.",
-            "deployment_omitted": "The deployment view was not calculated.",
             "duplicate_id": "The same identifier is used twice.",
             "dynamic_fee_unsupported": "This fee schedule is not supported.",
             "economic_share_out_of_range": "The economic share must be between 0 and 100%.",
@@ -387,8 +386,6 @@
           "visited": "visited"
         },
         "objectives": {
-          "incremental_cost": "Incremental costs",
-          "incremental_order_rows": "Additional orders",
           "route_priority": "Broker and source priority",
           "split_asset_count": "Assets split across Brokers",
           "turnover": "Turnover",

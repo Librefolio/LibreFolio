@@ -29,7 +29,7 @@
  *   - a price issue, of another section and another entity: it concerns no pair.
  *
  * Mocks. The Broker scope answers one Broker the user owns (`loadCopyScope`; `selectableIds` stays the real one). The
- * API client answers the allocation-source snapshot as the backend serialises it (`message_key` included); the real
+ * API client answers the allocation-source snapshot as the backend serialises it; the real
  * `SourceLoad` and parser map it, on a real tool session. Nothing here talks to a server or reads translated text.
  *
  * Environment. jsdom is here for the compile target, not for the DOM: the reader's `$state` and the draft's FX closure
@@ -140,7 +140,7 @@ const EUR_USD_ROW = quoteRow(EUR_USD, USED.rate, USED.date, quoteId(EUR_USD, USE
 const CHF_USD_ROW = quoteRow(CHF_USD, null, SKIPPED_DATE, quoteId(CHF_USD, SKIPPED_DATE));
 const GBP_USD_ROW = quoteRow(GBP_USD, null, null, quoteId(GBP_USD, AS_OF, MISSING_TOKEN));
 
-/** The answer to an FX read, as the backend serialises it: the parser drops `message_key`. */
+/** The answer to an FX read, as the backend serialises it. */
 function response(quotes: readonly ReturnType<typeof quoteRow>[], issues: readonly SourceIssue[]) {
     const generatedAt = `${AS_OF}T09:30:00Z`;
     return {
@@ -157,7 +157,7 @@ function response(quotes: readonly ReturnType<typeof quoteRow>[], issues: readon
         classifications: [],
         fx_quotes: quotes,
         current_distribution: null,
-        issues: issues.map((issue) => ({...issue, message_key: issue.code})),
+        issues: [...issues],
     };
 }
 

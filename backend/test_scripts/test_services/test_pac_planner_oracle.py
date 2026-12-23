@@ -88,12 +88,10 @@ from backend.test_scripts.test_services.test_pac_planner_evaluator import (
     _capability,
     _cash,
     _decision,
-    _deployment_over,
     _fee,
     _funding_fx_scenario,
     _funding_route,
     _fx_rate,
-    _invest_and_sell_scenario,
     _min_fragmentation_scenario,
     _objective_map,
     _order_route,
@@ -964,38 +962,8 @@ def test_checkpoint_cancellation_during_candidate_evaluation_propagates() -> Non
 
 
 # --------------------------------------------------------------------------
-# Optional: frozen_exact decision (one value, not upper-lower+1)
+# A frozen_exact decision without its frozen point
 # --------------------------------------------------------------------------
-
-
-def test_frozen_exact_decision_contributes_one_value_not_its_theoretical_range() -> None:
-    """`build_exact_policy_view(..., purpose="deployment")` freezes the
-    funding decision to whatever the baseline consumed (per its docstring).
-    The frozen decision's `upper_quanta` is *not* clamped down to the
-    frozen point (it keeps the bound the decision would have had if it
-    were still mutable), so a naive `upper - lower + 1` calculation and
-    the oracle's real per-decision count diverge sharply here - this is
-    exactly the gap `_decision_value_range`'s `frozen_exact` branch exists
-    to close.
-
-    The full `run_exhaustive_oracle` enumeration for this fixture (domain
-    891) takes a couple of seconds, so this test only exercises
-    `estimate_oracle_domain_size` — cheap, precise, and sufficient to
-    prove the one-value-not-a-range contract.
-    """
-    scenario = _invest_and_sell_scenario()
-    sell_view = _deployment_over(scenario, {exact_decision_id("buy_quantum", "route:buy:b"): 2})
-
-    funding_decision_id = exact_decision_id("funding_transfer", "route:funding")
-    frozen_access = _decision(sell_view, funding_decision_id)
-    assert frozen_access.mode == "frozen_exact"
-    assert frozen_access.frozen_quanta is not None
-
-    naive_span = frozen_access.upper_quanta - frozen_access.lower_quanta + 1
-    real_contribution = estimate_oracle_domain_size(_fake_view(frozen_access))
-    assert real_contribution == 1
-    assert naive_span > 1  # the whole point: naive span and real contribution disagree
-    assert naive_span != real_contribution
 
 
 def test_frozen_exact_with_missing_frozen_quanta_is_unreachable_via_valid_construction() -> None:

@@ -74,7 +74,7 @@ function scenario() {
 }
 
 function issue(path: PlannerIssue['path'] | SourceIssue['path'], code = 'allocation.bounds_unsatisfiable'): PlannerIssue {
-    return {code, kind: 'invalid', severity: 'error', message_key: code, params: [], path} as unknown as PlannerIssue;
+    return {code, kind: 'invalid', severity: 'error', params: [], path} as unknown as PlannerIssue;
 }
 
 describe('the Rebalancer issues and their step', () => {

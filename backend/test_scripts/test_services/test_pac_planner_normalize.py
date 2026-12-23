@@ -144,7 +144,6 @@ def _source_issue(
         severity=severity,
         kind=kind,
         path=path,
-        message_key=code,
         params=[],
     )
 
@@ -933,8 +932,8 @@ def test_canonical_issue_universe_matches_schema_and_w1_map_is_explicit() -> Non
     schema_codes = tuple(get_args(PlannerIssueCode))
 
     assert schema_codes == CANONICAL_ISSUE_CODES
-    assert len(schema_codes) == 80
-    assert len(set(schema_codes)) == 80
+    assert len(schema_codes) == 79
+    assert len(set(schema_codes)) == 79
     # FX conversion fix: an incoherent cross rate is a closed code of its own.
     assert "allocation.fx_rate_inconsistent" in schema_codes
     # Contract compaction: the planner reads neither a quote date nor a freshness any more.
@@ -955,7 +954,6 @@ REQUIRED_NONPRODUCER_CODES = {
     "allocation.classification_geography_missing",
     "allocation.classification_invalid",
     "allocation.classification_sector_missing",
-    "allocation.deployment_omitted",
     "allocation.provenance_stale_confirmed",
     "allocation.solver_limit_no_incumbent",
     "allocation.zero_selected_funding",
@@ -1669,7 +1667,6 @@ def test_exposure_dimension_total_above_one_is_one_typed_invalid_issue() -> None
         "severity": "error",
         "kind": "invalid",
         "path": EXPOSURE_WEIGHT_WIRE_PATH,
-        "message_key": EXPOSURE_TOTAL_CODE,
         "params": [{"kind": "text", "name": "dimension", "value": "sector"}],
     }
     assert normalizer_issue_definition(EXPOSURE_TOTAL_CODE).kind == "invalid"
@@ -2167,7 +2164,6 @@ CHF_USD_INCONSISTENT_ISSUE: JsonObject = {
     "severity": "error",
     "kind": "invalid",
     "path": _field_wire_path("fx", "fx_rate", "CHF/USD", "rate"),
-    "message_key": FX_RATE_INCONSISTENT_CODE,
     "params": [
         {"kind": "currency", "name": "destination_currency", "value": "USD"},
         {"kind": "id", "name": "pair", "value": "CHF/USD"},
@@ -2275,7 +2271,6 @@ RON_USD_INCONSISTENT_ISSUE: JsonObject = {
     "severity": "error",
     "kind": "invalid",
     "path": _field_wire_path("fx", "fx_rate", "RON/USD", "rate"),
-    "message_key": FX_RATE_INCONSISTENT_CODE,
     "params": [
         {"kind": "currency", "name": "destination_currency", "value": "USD"},
         {"kind": "id", "name": "pair", "value": "RON/USD"},
