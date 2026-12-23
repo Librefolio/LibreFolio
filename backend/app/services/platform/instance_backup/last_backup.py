@@ -2,8 +2,8 @@
 
 A job's state says when it ended, but goes with the job: a backup of the hosting panel expires after an hour, the command
 line's with ``--output`` is deleted at once, a kept one goes with the clean-up or when the administrator deletes it. This
-file keeps the date after the archive is gone. ``jobs._run`` writes it, once, after the end of a backup that is ``done``:
-from the app, the command line or the hosting panel, kept or not. Two backups do not count, and leave the file as it is:
+file keeps the date after the archive is gone. ``jobs._end_run`` writes it, once, right before the state that says ``done``:
+who reads that state finds the date. From the app, the command line or the hosting panel, kept or not. Two backups do not count, and leave the file as it is:
 
 - a damaged one, whose database failed its integrity check (the warning ``database_integrity``): not one to rely on;
 - a restore's safety backup: it holds the data the restore replaced, and goes when the restore succeeds.
@@ -20,10 +20,11 @@ first start that writes over the date of a backup ended at that very moment move
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -67,13 +68,22 @@ def start_counting(data_dir: Path) -> None:
     _write(data_dir, LastBackup(counting_since=datetime.now(UTC), sound_at=None))
 
 
-def record(data_dir: Path, origin: BackupOrigin, finished_at: datetime, warnings: Sequence[str]) -> None:
-    """Record a backup of ``origin`` completed at ``finished_at`` with ``warnings``, unless it does not count. A file that
-    is missing or cannot be read is written again, its count starting with this backup. Never raises."""
+@contextlib.contextmanager
+def recorded(data_dir: Path, origin: BackupOrigin, finished_at: datetime, warnings: Sequence[str]) -> Iterator[None]:
+    """Record a backup of ``origin`` completed at ``finished_at`` with ``warnings``, unless it does not count, then run the
+    block, which writes the job's end. When the block raises, nobody can read that backup: the date goes back to what it
+    was. A file that is missing or cannot be read is written again, its count starting with this backup. The record itself
+    never raises."""
     if origin == _SAFETY or _DAMAGED in warnings:
+        yield
         return
-    known = read(data_dir)
-    _write(data_dir, LastBackup(counting_since=known.counting_since if known else finished_at, sound_at=finished_at))
+    known = read(data_dir) or LastBackup(counting_since=finished_at, sound_at=None)
+    _write(data_dir, replace(known, sound_at=finished_at))
+    try:
+        yield
+    except BaseException:
+        _write(data_dir, known)
+        raise
 
 
 def read(data_dir: Path) -> LastBackup | None:
