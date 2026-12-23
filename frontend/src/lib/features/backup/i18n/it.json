@@ -41,7 +41,7 @@
       "recheck": "Controlla di nuovo",
       "warningsTitle": "Backup completato, con avvisi",
       "warnings": {
-        "database_integrity": "Il database non ha superato il controllo d'integrità: è stato archiviato così com'è.",
+        "database_integrity": "Il database non ha superato il controllo d'integrità, tre copie su tre, quindi questo backup non resta sul server. Puoi scaricarlo per un'ora, o finché LibreFolio non si riavvia: può contenere i tuoi dati più recenti.",
         "foreign_key_violations": "Il database ha riferimenti non validi fra le tabelle: è stato archiviato così com'è.",
         "files_skipped": "Alcuni file sono stati esclusi: collegamenti, file speciali, file o cartelle illeggibili, o file eliminati durante il backup.",
         "instance_key_unusable": "La chiave dell'istanza non è utilizzabile: il backup è stato fatto senza, quindi dopo un ripristino le chiavi dei fornitori di dati vanno reinserite."
@@ -362,7 +362,7 @@
       "hintSelfhosted": "Inserisci 0 per spegnere questa regola.",
       "hintManaged": "Inserisci almeno 1: qui questa regola non si può spegnere.",
       "saved": "Salvato.",
-      "latestKept": "L'ultimo backup resta sempre.",
+      "latestKept": "L'ultimo backup resta sempre, e anche l'ultimo con il database integro.",
       "errors": {
         "invalid": "Inserisci numeri interi da 0 in su; su un'istanza ospitata il limite di spazio deve essere almeno 1.",
         "forbidden": "Solo gli amministratori possono cambiarlo.",
