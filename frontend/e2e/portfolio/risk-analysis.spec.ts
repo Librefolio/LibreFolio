@@ -1,6 +1,6 @@
 import {expect, test, type Locator, type Page} from '../fixtures/playwright';
 
-import {login, navigateTo} from '../fixtures/auth-helpers';
+import {login, navigateTo, setLanguage} from '../fixtures/auth-helpers';
 import {expectChartCanvas} from '../fixtures/charts';
 import {t as catalogueText} from '../fixtures/i18n-data';
 import {TEST_USER} from '../fixtures/test-users';
@@ -1574,6 +1574,34 @@ test.describe('Risk analysis functional integration', () => {
         const endInput = period.getByTestId('date-range-input-end');
         await endInput.focus();
         await expect(endInput).toHaveValue(proposal.end);
+    });
+
+    test('on a phone, the offer of the common period stays inside its box, in every language', async ({page}) => {
+        test.setTimeout(180_000); // four languages, each on a Dashboard loaded in it
+        await installRiskMocks(page, {replayExclusions: 'partial'});
+
+        // The offer names two dates and a count: longer than a phone's box in every language (RISK-LAB-PHONE).
+        for (const language of ['en', 'it', 'fr', 'es'] as const) {
+            await page.setViewportSize({width: 1280, height: 812});
+            // The language is kept in this browser only (`librefolio-locale`): no other test sees it.
+            await setLanguage(page, language);
+            const level4 = await openLevel4(await openDashboardRisk(page));
+            const replay = level4.getByTestId('risk-replay');
+            await replay.getByTestId('risk-replay-run').click();
+            const offer = replay.getByTestId('risk-replay-excluded').getByTestId('risk-replay-suggested');
+            await expect(offer).toBeVisible({timeout: 10_000});
+
+            for (const width of [320, 390, 430]) {
+                await page.setViewportSize({width, height: 812});
+                const sticksOut = () =>
+                    offer.evaluate((button) => {
+                        const frame = button.closest('[data-testid="risk-replay-excluded"]')!.getBoundingClientRect();
+                        const own = button.getBoundingClientRect();
+                        return Math.max(frame.left - own.left, own.right - frame.right, button.scrollWidth - button.clientWidth);
+                    });
+                await expect.poll(sticksOut, {message: `${language} at ${width} px: the offer sticks out of its box`}).toBeLessThanOrEqual(0.5);
+            }
+        }
     });
 
     test('a replay with nothing left to run says so in its block, not as an error of the level', async ({page}) => {

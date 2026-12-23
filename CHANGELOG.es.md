@@ -287,6 +287,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Las medidas de riesgo sobre el historial de la cartera** ya no pierden los días de un activo que aún tienes cuando queda fuera de las medidas por activo, por ejemplo porque sus últimos precios no tienen tipo de cambio a tu moneda.
 - API de riesgos: la optimización de la cartera daba un rendimiento y una volatilidad anuales incorrectos cuando los activos que tenías habían cambiado durante el periodo y cotizan en días distintos.
 - Pestaña Riesgo de un bróker sin movimientos, o solo con activos sin precio: «¿Estoy tan diversificado como creo?» indica ahora que el historial es insuficiente, en lugar de decir que el cálculo falló.
+- Pestaña Correlación de la página Activos en el teléfono: la lista para añadir activos ya no se abre en parte fuera de la pantalla, con el buscador y los nombres cortados.
+- Riesgo en el teléfono, «¿Qué pasa si…?»: el botón que repite el periodo en que todos los activos tienen precio ahora queda dentro de su recuadro, en dos líneas cuando hace falta.
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
