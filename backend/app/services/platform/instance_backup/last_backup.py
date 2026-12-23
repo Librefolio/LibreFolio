@@ -40,9 +40,9 @@ LAST_BACKUP_FILE = "last-backup.json"
 #: Past this, the file is not ours: what is read of it is no whole document.
 _MAX_FILE_BYTES = 64 * 1024
 #: The warning of a backup whose database failed its integrity check: the only one that makes it not sound.
-_DAMAGED: BuildWarning = "database_integrity"
+DAMAGED: BuildWarning = "database_integrity"
 #: The origin of a restore's safety backup.
-_SAFETY: BackupOrigin = "pre-restore"
+SAFETY_ORIGIN: BackupOrigin = "pre-restore"
 
 
 @dataclass(frozen=True)
@@ -53,6 +53,12 @@ class LastBackup:
     counting_since: datetime
     #: When the last sound backup was completed; ``None``: never since then.
     sound_at: datetime | None
+
+
+def is_sound(origin: BackupOrigin, warnings: Sequence[str]) -> bool:
+    """Whether a backup is one to rely on: its database passed the integrity check, and it is no restore's safety backup.
+    The date counts only those, and the clean-up never removes the latest of them (``retention.py``)."""
+    return origin != SAFETY_ORIGIN and DAMAGED not in warnings
 
 
 def last_backup_path(data_dir: Path) -> Path:
@@ -74,7 +80,7 @@ def recorded(data_dir: Path, origin: BackupOrigin, finished_at: datetime, warnin
     block, which writes the job's end. When the block raises, nobody can read that backup: the date goes back to what it
     was. A file that is missing or cannot be read is written again, its count starting with this backup. The record itself
     never raises."""
-    if origin == _SAFETY or _DAMAGED in warnings:
+    if not is_sound(origin, warnings):
         yield
         return
     known = read(data_dir) or LastBackup(counting_since=finished_at, sound_at=None)

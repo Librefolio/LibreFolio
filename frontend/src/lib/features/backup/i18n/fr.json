@@ -41,7 +41,7 @@
       "recheck": "Vérifier à nouveau",
       "warningsTitle": "Sauvegarde terminée, avec des avertissements",
       "warnings": {
-        "database_integrity": "La base de données a échoué au contrôle d'intégrité : elle a été archivée telle quelle.",
+        "database_integrity": "La base de données a échoué au contrôle d'intégrité, trois copies sur trois : cette sauvegarde n'est donc pas conservée sur le serveur. Vous pouvez la télécharger pendant une heure, ou jusqu'au redémarrage de LibreFolio : elle peut contenir vos données les plus récentes.",
         "foreign_key_violations": "La base de données contient des références invalides entre tables : elle a été archivée telle quelle.",
         "files_skipped": "Certains fichiers ont été exclus : liens, fichiers spéciaux, fichiers ou dossiers illisibles, ou fichiers supprimés pendant la sauvegarde.",
         "instance_key_unusable": "La clé de l'instance est inutilisable : la sauvegarde a été faite sans elle, il faudra donc saisir à nouveau les clés des fournisseurs de données après une restauration."
@@ -362,7 +362,7 @@
       "hintSelfhosted": "Saisissez 0 pour désactiver cette règle.",
       "hintManaged": "Saisissez au moins 1 : cette règle ne peut pas être désactivée ici.",
       "saved": "Enregistré.",
-      "latestKept": "La dernière sauvegarde est toujours conservée.",
+      "latestKept": "La dernière sauvegarde est toujours conservée, tout comme la dernière dont la base de données est intègre.",
       "errors": {
         "invalid": "Saisissez des nombres entiers d'au moins 0 ; sur une instance hébergée, la limite d'espace doit être d'au moins 1.",
         "forbidden": "Seuls les administrateurs peuvent modifier ceci.",

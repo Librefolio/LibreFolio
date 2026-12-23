@@ -1372,20 +1372,54 @@ def test_a_wal_that_goes_while_the_space_is_counted_counts_as_none(tmp_path, mon
     print_success(f"{needed} bytes, the -wal gone")
 
 
-def test_without_enough_space_nothing_is_written(tmp_path, monkeypatch):
-    """(d) The space is checked before the copy: one byte short and the build stops with nothing in the work folder."""
+def test_without_room_for_the_copy_of_the_database_nothing_is_written(tmp_path, monkeypatch):
+    """(d) L6: before anything is written the disk must hold the copy of the database and 64 MiB: one byte short and the
+    build stops with nothing in the work folder, saying what ``required_space`` estimates. Exactly that much is enough: the
+    estimate itself never refuses."""
     data = small_data_dir(tmp_path / "data")
     work = tmp_path / "work"
     work.mkdir()
     needed = required_space(data, collect_files(data)[0])
-    monkeypatch.setattr(archive.shutil, "disk_usage", lambda path: SimpleNamespace(total=needed * 2, used=0, free=needed - 1))
+    least = (data / DATABASE_ENTRY).stat().st_size + 64 * 1024 * 1024
+    assert least < needed, "precondition: the copy alone needs less than the estimate"
+    monkeypatch.setattr(archive.shutil, "disk_usage", lambda path: SimpleNamespace(total=needed * 2, used=0, free=least - 1))
     with pytest.raises(BackupNoSpaceError) as raised:
         build_archive(data, work, work / "backup.zip", origin="cli")
-    assert (raised.value.needed, raised.value.free) == (needed, needed - 1), f"the error says what is needed and what is free: {raised.value.needed}, {raised.value.free}"
+    assert (raised.value.needed, raised.value.free) == (needed, least - 1), f"the error says what is needed and what is free: {raised.value.needed}, {raised.value.free}"
     assert list(work.iterdir()) == [], f"nothing may be written without the space: {sorted(p.name for p in work.iterdir())}"
-    monkeypatch.setattr(archive.shutil, "disk_usage", lambda path: SimpleNamespace(total=needed * 2, used=0, free=needed))
-    assert build_archive(data, work, work / "backup.zip", origin="cli").path.is_file(), "exactly the space needed is enough"
-    print_success(f"{needed - 1} free of {needed} refused, {needed} accepted")
+    monkeypatch.setattr(archive.shutil, "disk_usage", lambda path: SimpleNamespace(total=needed * 2, used=0, free=least))
+    assert build_archive(data, work, work / "backup.zip", origin="cli").path.is_file(), "the room for the copy is enough to try"
+    print_success(f"{least - 1} free refused, {least} accepted, below the estimate of {needed}")
+
+
+@pytest.mark.parametrize("stops_at", ["the-database", "a-file"])
+def test_a_disk_that_runs_short_while_the_archive_is_written_stops_the_build_at_the_margin(tmp_path, monkeypatch, stops_at):
+    """(d) L6: less than 64 MiB left after a piece is written, the build stops: never an archive without the file it was
+    adding, never a full disk. The error carries the estimate and what was free at the start, so that who grows the disk
+    asks once."""
+    data = small_data_dir(tmp_path / "data")
+    work = tmp_path / "work"
+    work.mkdir()
+    margin = 64 * 1024 * 1024
+    start = (data / DATABASE_ENTRY).stat().st_size + margin
+    phases: list[str] = []
+    asked: list[str] = []
+
+    def disk_usage(path):
+        # The archive's first piece is the database's; its report comes after the check, so a file's follows one.
+        writing = (work / "backup.zip.part").exists()
+        short = writing and (stops_at == "the-database" or "database" in phases[1:])
+        asked.append("short" if short else "room")
+        return SimpleNamespace(total=1 << 40, used=0, free=margin - 1 if short else margin if writing else start)
+
+    monkeypatch.setattr(archive.shutil, "disk_usage", disk_usage)
+    with pytest.raises(BackupNoSpaceError) as raised:
+        build_archive(data, work, work / "backup.zip", origin="cli", progress=lambda phase, done, total: phases.append(phase) if done or phase != "database" else None)
+    assert asked[-1] == "short" and asked.count("short") == 1, f"stopped at the first piece past the margin: {asked}"
+    assert ("database" in phases[1:]) == (stops_at == "a-file"), f"barrier: it stopped on {stops_at}: {phases}"
+    assert (raised.value.needed, raised.value.free) == (required_space(data, collect_files(data)[0]), start), f"the estimate, and what was free before writing: {raised.value.needed}, {raised.value.free}"
+    assert not (work / "backup.zip").exists(), "no archive under the final name"
+    print_success(f"stopped on {stops_at}, at the margin")
 
 
 def test_a_failure_during_the_build_never_leaves_a_file_under_the_final_name(tmp_path, monkeypatch):

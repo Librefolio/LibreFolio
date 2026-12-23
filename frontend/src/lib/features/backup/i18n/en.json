@@ -41,7 +41,7 @@
       "recheck": "Check again",
       "warningsTitle": "The backup is complete, with warnings",
       "warnings": {
-        "database_integrity": "The database failed its integrity check: it was archived as it is.",
+        "database_integrity": "The database failed its integrity check, three copies out of three, so this backup is not kept on the server. You can download it for an hour, or until LibreFolio restarts: it may hold your latest data.",
         "foreign_key_violations": "The database has broken references between tables: it was archived as it is.",
         "files_skipped": "Some files were left out: links, special files, files or folders that could not be read, or files removed during the backup.",
         "instance_key_unusable": "The instance key cannot be used: the backup was made without it, so the keys of the data providers must be entered again after a restore."
@@ -362,7 +362,7 @@
       "hintSelfhosted": "Enter 0 to switch this rule off.",
       "hintManaged": "Enter at least 1: this rule cannot be switched off here.",
       "saved": "Saved.",
-      "latestKept": "The latest backup is always kept.",
+      "latestKept": "The latest backup is always kept, and so is the latest one whose database is sound.",
       "errors": {
         "invalid": "Enter whole numbers of 0 or more; on a hosted instance the size limit must be at least 1.",
         "forbidden": "Only administrators can change this.",
