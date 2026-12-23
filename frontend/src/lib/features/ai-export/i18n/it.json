@@ -220,7 +220,7 @@
         "steps": {
           "scenario": "la {currency}, in cui gli importi sono confrontati e riassunti.",
           "liquidity": "da dove arriva il denaro: {contribution} con l’importo della rata, {fromBrokers} per la cassa già sui broker, oppure {external}. Le fonti si possono combinare.",
-          "brokers": "i broker su cui il piano può comprare, con le loro commissioni e modalità d’ordine. LibreFolio non le registra: le inserisce l’utente.",
+          "brokers": "i broker su cui il piano può comprare, con le loro commissioni e modalità d’ordine. {copyBroker} porta ciò che LibreFolio ha registrato per un broker: l’utente lo controlla e completa ciò che manca.",
           "assets": "gli asset che il piano può comprare. Il prezzo {auto} è l’ultimo prezzo salvato in LibreFolio.",
           "routing": "quale broker può comprare quale asset (di solito {allowAll}).",
           "targets": "la percentuale di questo versamento per ogni asset. Il totale deve fare 100%.",
@@ -231,19 +231,20 @@
         "returns": "gli ordini da inserire, broker per broker (in quote o in importo), i costi, il denaro che resta non investito e, per ogni asset, il peso raggiunto accanto all’obiettivo. È una simulazione: non invia ordini."
       },
       "portfolioRebalancer": {
-        "when": "per avvicinare agli obiettivi un portafoglio già investito. Parte da quello che l’utente possiede oggi, più la liquidità che sceglie. Oggi compra soltanto: non vende niente.",
+        "when": "per avvicinare agli obiettivi un portafoglio già investito. Parte da quello che l’utente possiede oggi, più la liquidità che sceglie. Può solo comprare oppure, se l’utente lo sceglie, anche vendere, stimando commissioni e tasse.",
         "steps": {
           "scenario": "la {currency}, in cui gli importi sono confrontati e riassunti.",
-          "liquidity": "la liquidità che il piano può usare: {fromBrokers} per la cassa già sui broker, {contribution} per denaro nuovo, oppure {external}. Le fonti si possono combinare.",
-          "brokers": "i broker su cui il piano può comprare, con le loro commissioni e il modo in cui ognuno prende gli ordini. LibreFolio non li registra: li inserisce l’utente.",
-          "assets": "gli asset del piano. Sotto ogni asset la tabella {positions} mostra quanto l’utente ne possiede, broker per broker, come LibreFolio lo registra oggi: il piano parte da quelle quantità. Il prezzo {auto} è l’ultimo prezzo salvato in LibreFolio.",
-          "routing": "quale broker può comprare quale asset (di solito {allowAll}).",
+          "liquidity": "la liquidità che il piano può usare: {fromBrokers} per la cassa già sui broker, {contribution} per denaro nuovo, oppure {external}. Le fonti si possono combinare. Può restare vuota solo con {investAndSell}.",
+          "brokers": "i broker su cui il piano può comprare o vendere, con le loro commissioni e il modo in cui ognuno prende gli ordini. {copyBroker} porta ciò che LibreFolio ha registrato per un broker: l’utente lo controlla e completa ciò che manca. Un broker lasciato fuori tiene le sue posizioni come sono.",
+          "assets": "gli asset del piano. Sotto ogni asset la tabella {positions} mostra quanto l’utente ne possiede, broker per broker, come LibreFolio lo registra oggi: il piano parte da quelle quantità, e il loro {costBasis} dà il guadagno o la perdita di una vendita. Il prezzo {auto} è l’ultimo prezzo salvato in LibreFolio.",
+          "routing": "quale broker può comprare e vendere quale asset (di solito {allowAll}). Per una posizione che l’utente non vuole vendere si spegne {sell}.",
           "targets": "il peso obiettivo di ogni asset e della cassa, in percentuale del totale che entra nel piano: le posizioni di oggi più la liquidità scelta.",
           "fx": "compare solo se servono tassi di cambio. Ogni tasso resta di solito su {auto}, l’ultimo salvato in LibreFolio. Se un broker può pagare un asset con cassa in un’altra valuta, c’è anche lo spread di conversione: una percentuale di ogni importo convertito, che parte da 0.",
-          "strategy": "{investOnly}: compra con la liquidità ciò che è sotto obiettivo e non vende niente. Poi la {fidelity}, cioè quanto vale avvicinarsi all’obiettivo rispetto a quello che costa: {costAware} spende poco per avvicinarsi, {balanced} sta in mezzo, {faithful} si avvicina anche se costa di più, {targetFirst} raggiunge prima il portafoglio più vicino possibile e solo dopo riduce i costi. C’è anche un valore personalizzato.",
-          "review": "un ultimo controllo, poi {calculate}."
+          "strategy": "{investOnly}: compra con la liquidità ciò che è sotto obiettivo e non vende niente, quindi non riduce ciò che è sopra obiettivo. {investAndSell}: può anche vendere per avvicinarsi all’obiettivo, e conta commissioni e tasse. Poi la {fidelity}, cioè quanto vale avvicinarsi all’obiettivo rispetto a quello che costa: {costAware} spende poco per avvicinarsi, {balanced} sta in mezzo, {faithful} si avvicina anche se costa di più, {targetFirst} raggiunge prima il portafoglio più vicino possibile e solo dopo riduce i costi. C’è anche un valore personalizzato.",
+          "review": "un ultimo controllo, poi {calculate}.",
+          "tax": "compare solo con {investAndSell}. L’utente inserisce le regole del suo paese: per ogni broker, chi paga le tasse; per ogni asset, l’aliquota e l’eventuale ritenuta estera; come si compensano guadagni e perdite, con le perdite che ha già. L’aliquota già scritta è solo un valore di partenza: l’utente la controlla."
         },
-        "returns": "ogni asset e ogni cassa prima del piano, all’obiettivo e dopo, in importo e in percentuale; i passi nell’ordine in cui eseguirli; il denaro che il piano perde, voce per voce. È una simulazione: non invia ordini."
+        "returns": "ogni asset e ogni cassa prima del piano, all’obiettivo e dopo, in importo e in percentuale; i passi nell’ordine in cui eseguirli; il denaro che il piano perde, voce per voce, con le tasse stimate sulle vendite. È una simulazione: non invia ordini."
       },
       "shortIntro": "Per passare dalla strada scelta ai numeri, LibreFolio ha questi strumenti e questa analisi. Indica all’utente, col nome scritto qui, solo quello che serve alla strada che hai scelto; se non ne serve nessuno, non indicarne nessuno.",
       "analysisPointer": {
