@@ -378,6 +378,8 @@ describe('BackupDownloadCard — creating a backup', () => {
             expect(line).toHaveTextContent(exactly(`backup.download.warnings.${line.getAttribute('data-warning')}`));
         }
         expect(screen.getByTestId('backup-download-link'), 'a partial archive is still an archive').toBeInTheDocument();
+        // A backup of a damaged database is not kept: «stays on this server until you delete it» would be false.
+        expect(screen.queryAllByTestId('backup-retention')).toHaveLength(warnings.includes('database_integrity') ? 0 : 1);
 
         expect(events()).toEqual([
             {

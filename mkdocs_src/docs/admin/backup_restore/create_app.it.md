@@ -1,18 +1,18 @@
 # 🖱️ Fare un backup da Impostazioni › Amministrazione › Backup {: #settings-backup }
 
-La scheda **Esegui il backup dell'istanza** crea l'archivio sul server e lo consegna al tuo browser. Solo gli amministratori hanno la scheda **Backup**.
+La scheda **Backup dell'istanza** crea l'archivio sul server e lo consegna al tuo browser. Solo gli amministratori hanno la scheda **Backup**.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="settings" data-name="backup-create" alt="Impostazioni, Amministrazione, scheda Backup: la scheda Esegui il backup dell'istanza con i tipi In chiaro e Protetto e il pulsante Crea backup" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="settings" data-name="backup-create" alt="Impostazioni, Amministrazione, scheda Backup: la scheda Backup dell'istanza con i tipi In chiaro e Sicuro e il pulsante Crea backup" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 ---
 
 ## ⬇️ Eseguirlo {: #make-it }
 
-1. Apri **Impostazioni › Amministrazione › Backup**, sezione **Esegui il backup dell'istanza**.
-2. Scegli il tipo: **In chiaro** (predefinito), un semplice `.zip` che chiunque abbia il file può leggere; oppure **Protetto**, un `.lfbk` che solo la tua password apre e che contiene anche le chiavi dei provider di dati ([Backup protetti](secure.md#secure)).
-3. Per un backup protetto, digita la password in **Password del backup** e di nuovo in **La stessa password di nuovo**. L'indicatore sotto il primo campo elenca mentre digiti le regole della password di un account; **Crea backup** resta disabilitato finché i due campi sono diversi.
+1. Apri **Impostazioni › Amministrazione › Backup**, sezione **Backup dell'istanza**.
+2. Scegli il tipo: **In chiaro** (predefinito), un semplice `.zip` che chiunque abbia il file può leggere; oppure **Sicuro**, un `.lfbk` che solo la tua password apre e che contiene anche le chiavi dei provider di dati ([Backup protetti](secure.md#secure)).
+3. Per un backup protetto, digita la password in **Password del backup** e di nuovo in **Ripeti la password**. L'indicatore sotto il primo campo elenca mentre digiti le regole della password di un account; **Crea backup** resta disabilitato finché i due campi sono diversi.
 4. Fai clic su **Crea backup**. I campi della password si svuotano subito e la scheda segue il backup fase per fase.
 5. Quando appare **Backup pronto**, fai clic su **Scarica**.
 
@@ -30,7 +30,8 @@ Il browser salva `librefolio-backup-20261015-121500.zip` (data e ora di avvio, i
 
 ## ⚠️ Avvisi e un backup già in corso {: #warnings }
 
-- ⚠️ **Il backup è completo, con avvisi**: il database non ha superato il controllo di integrità o ha riferimenti interrotti ed è stato archiviato così com'è; oppure alcuni file sono stati esclusi; oppure, per un backup protetto, non è stato possibile usare la chiave dell'istanza ([Creare un backup protetto](../backup_moving.md#secure-problems)). L'archivio viene comunque scritto: leggi gli avvisi prima di affidarti a esso.
+- ⚠️ **Backup completato, con avvisi**: il database ha riferimenti interrotti ed è stato archiviato così com'è; oppure alcuni file sono stati esclusi; oppure, per un backup protetto, non è stato possibile usare la chiave dell'istanza ([Creare un backup protetto](../backup_moving.md#secure-problems)). L'archivio viene comunque scritto: leggi gli avvisi prima di affidarti a esso.
+- 🩺 **Il database non ha superato il controllo d'integrità**, tre copie su tre: qualcosa nel database è danneggiato. Questo backup non resta sul server, così non prende mai il posto di uno integro. Scaricalo entro un'ora, prima che LibreFolio si riavvii: può contenere i tuoi dati più recenti. Cosa fare poi: [Un database danneggiato](damaged_database.md#damaged-database).
 - 🚦 **È in corso un altro backup**, dall'app o dalla riga di comando: la scheda lo indica; riprova quando termina.
 
 ??? info "🔄 Cosa fa la scheda con un backup già in corso"

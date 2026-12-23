@@ -1112,7 +1112,8 @@ identico sugli endpoint `SafeDecimal` e un benchmark su dati reali.
 
 ## 🩺 Database vivo danneggiato — accorgersene e non perdere il backup sano (23/12/2026)
 
-Non è mai capitato. Se capita oggi, la strada è il ripristino dall'ultimo backup sano.
+Non è mai capitato. Se capita oggi, la strada è il ripristino dall'ultimo backup sano: i passi sono nella guida,
+«A Damaged Database» (`mkdocs_src/docs/admin/backup_restore/damaged_database.en.md`).
 
 ### Contesto
 
@@ -1123,20 +1124,15 @@ Non è mai capitato. Se capita oggi, la strada è il ripristino dall'ultimo back
   lo stesso: l'amministratore non vede niente nell'app.
 - **Non c'è un controllo a orario.** I backup partono solo quando qualcuno li chiede: un server che nessuno
   riavvia può portarsi dietro il guasto a lungo.
-- **La pulizia dei backup tenuti non guarda gli avvisi.** Tiene sempre l'ultimo backup, anche quando porta l'avviso
-  `database_integrity`. Con le regole accese (peso totale, età), i backup nuovi di un database guasto prendono il
-  posto dei vecchi, che sono quelli sani.
+- **Dalla 1.5 i backup sani sono protetti.** La pulizia non toglie mai l'ultimo backup senza l'avviso
+  `database_integrity`, e un backup nuovo che porta quell'avviso non viene tenuto.
 - LibreFolio non ripara un database: le correzioni dell'avvio si fermano apposta davanti a un file che non passa il
   controllo.
 
 ### Azione futura
 
-1. **La pulizia non toglie mai l'ultimo backup senza l'avviso `database_integrity`**, oltre all'ultimo in assoluto.
-   Piccolo: un'ora o due con i test, in `instance_backup/retention.py` (`plan_cleanup`).
-2. **Il controllo dell'avvio, quando non passa, lo dice all'amministratore nell'app.** Un campo nell'API e un
+1. **Il controllo dell'avvio, quando non passa, lo dice all'amministratore nell'app.** Un campo nell'API e un
    avviso in quattro lingue; mezza giornata o una. Chi ospita l'istanza per altri può volerlo leggere anche da fuori.
-3. **Una pagina della guida** per il caso: ripristino a mano, oppure installazione pulita e ripristino dall'ultimo
-   backup. Questa parte entra già nella 1.5.
 
 ### Cosa non fare
 

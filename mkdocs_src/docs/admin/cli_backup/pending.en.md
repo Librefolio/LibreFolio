@@ -9,7 +9,7 @@ pipenv run ./dev.py backup pending
 # Drop the restore waiting, and its checked copy (the same as --recover cancel)
 pipenv run ./dev.py backup pending --cancel
 
-# When the state of the restore cannot be read: put the data of before back (LibreFolio stopped)
+# When the state of the restore cannot be read: set it aside (LibreFolio stopped)
 pipenv run ./dev.py backup pending --recover previous
 
 # For a script: the state as one JSON line, and the same actions with fixed exit codes
@@ -24,11 +24,12 @@ Result: `backup pending` changes nothing and exits with `0`, except when it cann
 | `ℹ️ No restore waits for the next start` | No restore confirmed, or the last one dropped |
 | `⏳ A restore waits for the next start of the server`, then `backup made by LibreFolio <version> on <date> UTC; confirmed by <who> on <date> UTC` | Confirmed, not applied yet. `<who>` is `cli` for this command, otherwise the username of the administrator who confirmed it |
 | `⏳ A restore is being applied by the server` | A start applied it and has not completed yet. If that process ended abnormally, the next one puts the data back |
+| `⛔ A restore made by an earlier version stopped half way, and this version does not start on it` | Start the version you used before, once, then update again ([exit status 78](../configuration_security/shutdown.md#exit-78)) |
 | `✅ The last restore was applied on <date> UTC: backup made by LibreFolio <version> on <date> UTC` | Completed |
 | `⚠️ The last restore was rolled back on <date> UTC, the data is as it was before: <reason> (<code>)` | Undone, for the reason in the table below |
 | `   The data of before was put back from the safety backup the start made before the restore` | Under the line above, when the data came back from the safety backup |
 
-When a start found a restore waiting without applying it, one more line says why, and the restore keeps waiting:
+When a start found a restore waiting without applying it, one more line says why, and the restore keeps waiting, up to 24 hours from its confirmation:
 
 - `⚠️ At the last start a backup was running: the next start applies it (backup_running)`: a backup was running at the start, for example a `backup create` from the command line.
 - `⚠️ It was confirmed for another data directory (<path>): this one does not apply it (other_data_directory)`: the server found its data directory under a different path than the one of the confirmation, for example a copy of the data directory. Drop it with `--cancel`, then run `backup restore` where the server runs.
@@ -46,6 +47,7 @@ When a start found a restore waiting without applying it, one more line says why
 | `swap_interrupted` | `the start that applied it was interrupted` | Nothing: a start stopped while it replaced the data, and the next one put the data back from the safety backup |
 | `swap_failed` | `its safety backup could not be made, or its folders could not be put in place` | The safety backup could not be made, or a folder not put in place. Make the four folders real folders of the data directory, neither links nor separate mounts, with only LibreFolio's files; the log of that start has the cause |
 | `stage_missing` | `its checked copy was gone` | The copy in the [work folder](../filesystem.md#work-folder) was removed or changed, for example by a container recreated: check the archive again |
+| `stage_expired` | `it expired 24 hours after its confirmation, before any start applied it, and the data was not touched` | Run `backup restore` again, then restart LibreFolio within 24 hours |
 
 A rollback also removes the restored data, the copy and the safety backup: to try again, run `backup restore` again. If even going back to the former data fails (disk, permissions, a safety backup changed on disk), LibreFolio does not start: the log holds `The data could not be put back from the safety backup, and LibreFolio does not start on it`, and every start tries again.
 
@@ -85,30 +87,43 @@ flowchart LR
     R --> N["Start LibreFolio,<br/>or restore again"]
 ```
 
-A permission problem is often fixed in place; anything else means LibreFolio cannot trust what it wrote, so it goes back to the data it kept.
+A permission problem is fixed in place: the restore may still be fine. Anything else means that LibreFolio cannot trust the state, so you set it aside.
 
-The state of the restore, `.restore/restore.json`, can become unreadable: owner or permissions changed, a disk error, a link or a folder in its place, content LibreFolio did not write. A restore may have stopped half way, and LibreFolio does not know which data it holds. `backup pending` says so and exits with `1`:
+The state of the restore, `.restore/restore.json`, can become unreadable: owner or permissions changed, a disk error, a link or a folder in its place, content LibreFolio did not write. A restore may have stopped half way, and LibreFolio does not know which data it holds. `backup pending` says so, with what to do, and exits with `1`.
+
+**`io`: the file system refuses it.** The command names the file, its owner and the owner it must have, and prints the command that gives `.restore/` back:
 
 ```text
-❌ The state of the restore cannot be read: <why>: a restore may have stopped half way. LibreFolio serves no data until you choose (restore_state_unreadable: <reason>)
-   The data of before is kept in .restore/previous/: sqlite, custom-uploads, broker_reports, scenario_catalog
-   Checked copies kept: 1 (none is removed while the state cannot be read)
-👉 Stop LibreFolio, then run ./dev.py backup pending --recover previous: it puts the data of before back.
+❌ The state of the restore cannot be read: Permission denied: a restore may have stopped half way. LibreFolio serves no data until you choose (restore_state_unreadable: io)
+   The file: /app/backend/data/prod-docker/.restore/restore.json, of root; it must belong to librefolio
+👉 Give .restore/ back to the user that runs LibreFolio, as root, then run ./dev.py backup pending again:
+   chown -R librefolio /app/backend/data/prod-docker/.restore && chmod -R u+rwX /app/backend/data/prod-docker/.restore
+   If nothing changes, the disk may be failing: look at the system's log.
 ```
 
-`<reason>` is `io` (the file system refuses it: give `.restore/` and its files back to the user that runs LibreFolio, then run `backup pending` again, which may be enough), `not_a_file` or `invalid`.
+Then start LibreFolio again: a restore that waited is applied.
+
+**`not_a_file`, `invalid`: the state is damaged.** Set it aside:
+
+```text
+❌ The state of the restore cannot be read: it holds no state this LibreFolio reads: a restore may have stopped half way. LibreFolio serves no data until you choose (restore_state_unreadable: invalid)
+   Checked copies kept: 1 (none is removed while the state cannot be read)
+👉 Stop LibreFolio, then run ./dev.py backup pending --recover previous: it sets the state aside and moves no data.
+   Then start LibreFolio as it was, or restore a backup with ./dev.py backup restore ARCHIVE.
+```
 
 While the state cannot be read, no checked copy is removed, neither by the server's clean-up nor by Settings › Administration › Backup, and no restore can be confirmed.
 
-**`--recover previous`**, with LibreFolio stopped, puts the data of before back from the folders: each folder kept in `.restore/previous/` returns to its place, and the one it replaces goes to `.restore/failed/`. A completed restore kept no former data: its data stays.
+**`--recover previous`**, with LibreFolio stopped, only sets the state aside: no data moves. LibreFolio then serves the data again, and another restore can be confirmed.
 
-!!! warning "A restore applied behind a safety backup keeps nothing in `.restore/previous/`"
+!!! warning "A restore that stopped while it replaced the data"
 
-    Its data of before is in the safety backup, **Before a restore** in the [backups on the server](../backup_restore/kept.md#kept-backups) (`pre-restore` in its folder name). `backup pending` names its folder. `--recover previous` moves no folder: it only sets the state aside, since a new restore is refused while the state cannot be read. Then restore the safety backup with `backup restore` before you start LibreFolio. The safety backup is never deleted meanwhile.
+    The folders may then be part of the backup and part of before. The data of before is in the safety backup, **Before a restore** in the [backups on the server](../backup_restore/kept.md#kept-backups) (`pre-restore` in its folder name), and `backup pending` names its folder. After `--recover previous`, restore it with `backup restore` before you start LibreFolio. It is never deleted meanwhile.
 
 - 🔍 The unreadable state is kept as `.restore/restore.json.unreadable-<date>` for a look, and never read again.
-- ▶️ Then start LibreFolio on the data of before, or restore a backup again with `backup restore`.
+- ▶️ Then start LibreFolio on the data as it is, or restore a backup again with `backup restore`.
 - ⛔ With LibreFolio running it stops with `(restore_in_use)`, exit code `5`; with no restore state, `(restore_nothing_to_recover)`, exit code `3`; with a readable state, `(choice_not_valid)`, exit code `4` ([For Scripts](pending_scripts.md#backup-pending-json)).
+- 🕰️ With data an earlier version left in `.restore/previous/`, it touches nothing and stops with `(restore_apply_failed)`, exit code `5`: run it with [the version you used before](../configuration_security/shutdown.md#exit-78).
 - 🔁 Run twice, the second run changes nothing.
 
 **`--cancel`**, the same as `--recover cancel` but with the exit codes below, drops the restore waiting with its checked copy, whoever confirmed it:

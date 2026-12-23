@@ -85,12 +85,12 @@ export async function waitForSettled(scope: Page | Locator, timeout = 15_000): P
  * animations. Waiting for the attribute replaces the `waitForTimeout(400)`-style
  * guesses that were really "long enough for the animation, probably".
  *
- * `scope` may be the container itself or any ancestor: the first descendant
+ * `scope` may be the container itself or any ancestor: the first element
  * carrying the attribute is used, which is how the panel-level test ids in the
  * suite already address their charts.
  */
 export async function waitForChart(scope: Page | Locator, timeout = 15_000): Promise<void> {
-    const chart = scope.locator('[data-chart-ready]').first();
+    const chart = scope.locator('css=:scope[data-chart-ready], [data-chart-ready]').first();
     // Two stages on purpose. "Is there a chart here at all?" is answered in a
     // second — pages legitimately without one must not pay the full budget —
     // while "has it finished drawing?" gets the real timeout.

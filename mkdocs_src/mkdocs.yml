@@ -407,6 +407,7 @@ plugins:
             "Backups": "Backup"
             "Sealed Backups": "Backup sigillati"
             "Moving and Troubleshooting": "Trasloco e risoluzione dei problemi"
+            "A Damaged Database": "Un database danneggiato"
             # The nav labels of the cli_backup folder
             "Create an Archive": "Creare un archivio"
             "A Secure Archive": "Un archivio sicuro"
@@ -933,6 +934,7 @@ plugins:
             "Backups": "Sauvegardes"
             "Sealed Backups": "Sauvegardes scellées"
             "Moving and Troubleshooting": "Déménagement et dépannage"
+            "A Damaged Database": "Une base de données endommagée"
             # The nav labels of the cli_backup folder
             "Create an Archive": "Créer une archive"
             "A Secure Archive": "Une archive sécurisée"
@@ -1459,6 +1461,7 @@ plugins:
             "Backups": "Copias de seguridad"
             "Sealed Backups": "Copias selladas"
             "Moving and Troubleshooting": "Traslado y solución de problemas"
+            "A Damaged Database": "Una base de datos dañada"
             # The nav labels of the cli_backup folder
             "Create an Archive": "Crear un archivo"
             "A Secure Archive": "Un archivo seguro"
@@ -2073,6 +2076,7 @@ nav:
                   - Copies off the Server: admin/backup_restore/off_server.md
               - The Instance Key: admin/backup_restore/instance_key.md
               - Moving and Troubleshooting: admin/backup_moving.md
+              - A Damaged Database: admin/backup_restore/damaged_database.md
           - Filesystem Structure: admin/filesystem.md
   - 📚 Financial Theory:
       - Overview: financial-theory/index.md

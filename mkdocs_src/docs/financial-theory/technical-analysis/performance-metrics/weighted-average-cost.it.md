@@ -55,7 +55,7 @@ Quando più transazioni avvengono nella stessa data:
 ### 🔻 Esaurimento del pool
 
 - Quando la quantità raggiunge 0, l'ultima riduzione prende l'**intero** costo rimanente, così il costo totale è conservato esattamente; il pool riparte da zero e un acquisto successivo apre un nuovo pool completo
-- Una riduzione maggiore del pool viene limitata alla quantità disponibile
+- Le unità vendute oltre quelle possedute aprono uno **scoperto**: quantità e costo diventano negativi, e il costo è quanto quella vendita ha fatto incassare. Un acquisto successivo chiude prima lo scoperto, e solo le unità che restano entrano nel pool
 
 ## 📝 Esempi pratici
 

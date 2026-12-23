@@ -64,26 +64,35 @@ A [sealed archive](sealed.md#backup-sealed) `.tar`, with no password to give.
 
 ## 💡 Good to Know {: #create-good-to-know }
 
-- ✅ It ends with `✅ Backup written: <path>`, the size, the time taken and `SHA-256: <checksum>`: compare that checksum with the file's once it is on another disk. Exit code `0` when the archive is where you asked, warnings included; `1` otherwise.
-- 🟢 The server keeps working, and writing: the database is copied with SQLite's `VACUUM INTO`, a consistent snapshot, then the copy passes the integrity check and the foreign-key check.
+- ✅ It ends with `✅ Backup written: <path>`, the size, the time taken and `SHA-256: <checksum>`: compare that checksum with the file's once it is on another disk. Exit code `0` when the archive is where you asked, warnings included; `1` otherwise, and for a [damaged database](#create-damaged) without `-o`.
+- 🟢 The server keeps working, and writing: the database is copied with SQLite's `VACUUM INTO`, a consistent snapshot, then the copy goes through the integrity check and the foreign-key check. A copy that fails the integrity check is made again, up to three copies.
 - 🏷️ The name is the moment the backup starts, in UTC: `librefolio-backup-20261015-121500.zip` (`.lfbk` for a secure archive). A name already in an `--output` folder becomes `…-2.zip`, then `-3`: an archive never replaces a file.
 - 🚦 One backup at a time: with another one running, the command stops and asks you to try again later.
 - 🔒 Without a password the archive is not encrypted: it is written `0600`, for its owner only. Keep it, with every copy, as private as the data directory. The command reminds you: `🔒 The archive holds every user's data: keep it private.`
 
 ??? info "💽 Space, and an `-o` that fails"
 
-    - **Space** is checked before writing, in the work folder, and again before a kept archive moves to `backups/`: [The Space a Backup Needs](../backup_restore/space.md#backup-space). Too little, or a disk or quota that fills up during the backup → `❌ Backup failed (backup_no_space): not enough free space`.
+    - **Space** is checked before writing, in the work folder, and again before a kept archive moves to `backups/`: [The Space a Backup Needs](../backup_restore/space.md#backup-space). For a kept backup the [automatic clean-up](../backup_restore/kept.md#backup-cleanup) may make room first. Too little, or a disk or quota that fills up during the backup → `❌ Backup failed (backup_no_space): not enough free space`.
     - With `-o` on another disk than the work folder, the space there is checked once the archive is built and its size known. The missing folders of `-o` are created only at the move, so a failed backup leaves no empty folder behind.
     - **An `-o` that cannot receive the finished archive**: a file with that name appeared meanwhile, folders that cannot be created, the other disk full, a write error. The archive stays in `backups/` as a loose file, outside the list of kept backups and never removed by the automatic clean-up. Exit code `1`.
     - A move that fails half-way leaves no partial file behind.
     - **`backups/` must be a real folder**, never a link to a NAS or another disk: every backup records its state there, even with `-o`. A link, or a file, in its place → `❌ <data dir>/backups is not a plain folder (a link, or a file): …`.
     - A secure archive ends with `🔐 Encrypted with your password: only that password opens it, and LibreFolio cannot recover a lost one.`
 
+### 🩺 A Damaged Database {: #create-damaged }
+
+When three copies out of three fail the integrity check, something in the database is damaged:
+
+- **Without `-o`** the backup is not kept in `backups/`, so it never takes the place of a sound one. The command prints `❌ The database failed its integrity check, three copies out of three: …`, then the path of the archive in the [work folder](../filesystem.md#work-folder), and ends with exit code `1`. Move the archive now if you want it: the next start of the server removes it, and so does the next backup after an hour.
+- **With `-o`** the archive goes where you asked, with a warning and exit code `0`.
+
+How to go back to a sound database: [A Damaged Database](../backup_restore/damaged_database.md#damaged-database).
+
 ??? note "⚠️ Warnings and errors — what the messages mean"
 
     **Warnings**: the archive is written all the same.
 
-    - `The database failed its integrity check` or `The database has foreign-key violations`: the database is in the archive as it is; `backup inspect` shows the result of the check.
+    - `The database failed its integrity check` (with `-o`; without it, see [A Damaged Database](#create-damaged)) or `The database has foreign-key violations`: the database is in the archive as it is; `backup inspect` shows the result of the check.
     - `Left out (<n>): links, special files, files or folders that could not be read, or files removed during the backup`, then the entries, at most 50: they are not in the archive. Links are never followed, even when a whole folder such as `custom-uploads/` is a link to another disk.
     - `The instance key cannot be used: the secure backup was made without it, so saved provider keys must be entered again after a restore`: a [secure archive](secure.md#backup-secure) without the key.
 
@@ -111,7 +120,7 @@ Command and app leave the finished backups in `backups/`, one folder each: `libr
 | What to do with them | Where |
 | --- | --- |
 | List, download, delete them | **Settings › Administration › Backup**, or **Files › Backups** (administrators only): [Backups Kept on the Server](../backup_restore/kept.md#kept-backups) |
-| Delete the oldest by themselves, never the latest: total size and maximum age, both optional | [Automatic Clean-up](../backup_restore/kept.md#backup-cleanup). The command applies them after each backup, as the app does |
+| Delete the oldest by themselves, never the latest nor the latest sound one: total size and maximum age, both optional | [Automatic Clean-up](../backup_restore/kept.md#backup-cleanup). The command applies them after each backup, as the app does |
 | Check or restore a kept archive from the command line | `backup inspect` or `backup restore`, with the path printed by `backup create` |
 
 💽 A copy on the disk of your data is not a real backup: copy the archive to another disk, or use `--output`.

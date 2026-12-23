@@ -1828,7 +1828,7 @@
     }
   },
   "user/assets/detail/events.en.md": {
-    "md5": "e9b8f16029150ca48499bd8288e6dd0e",
+    "md5": "f17f6f575c5785fef27f6ca10df40610",
     "langs_done": [
       "es",
       "fr",
@@ -1848,7 +1848,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 205.9,
-        "stamped_at": "2026-12-15T19:58:50.936528+00:00",
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1861,7 +1861,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 177.6,
-        "stamped_at": "2026-12-15T19:58:50.936528+00:00",
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1874,7 +1874,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 277.8,
-        "stamped_at": "2026-12-15T19:58:50.936528+00:00",
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -6515,7 +6515,7 @@
     }
   },
   "financial-theory/technical-analysis/performance-metrics/weighted-average-cost.en.md": {
-    "md5": "ccdd4584e2b47f825e9b110d3049ea08",
+    "md5": "09b8b1b55798f1c9c4bd210ea663eb98",
     "langs_done": [
       "es",
       "fr",
@@ -6535,7 +6535,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 347.9,
-        "stamped_at": "2026-12-23T23:41:04.581061+00:00",
+        "stamped_at": "2026-12-23T23:52:50.259211+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -6548,7 +6548,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 400.6,
-        "stamped_at": "2026-12-23T23:41:04.581061+00:00",
+        "stamped_at": "2026-12-23T23:52:50.259211+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -6561,7 +6561,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 438.5,
-        "stamped_at": "2026-12-23T23:41:04.581061+00:00",
+        "stamped_at": "2026-12-23T23:52:50.259211+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -10095,7 +10095,7 @@
     }
   },
   "financial-theory/technical-analysis/risk-metrics/benchmark-selection.en.md": {
-    "md5": "2a502d3e496a066c9b43420d73ce8774",
+    "md5": "9eb986e5f6652aa6e4430d447be0cfc5",
     "langs_done": [
       "es",
       "fr",
@@ -10115,7 +10115,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 221.6,
-        "stamped_at": "2026-12-11T12:06:22.912646+00:00",
+        "stamped_at": "2026-12-23T14:53:53.869789+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -10128,7 +10128,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 292.2,
-        "stamped_at": "2026-12-11T12:06:22.912646+00:00",
+        "stamped_at": "2026-12-23T14:53:53.869789+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -10141,7 +10141,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 171.9,
-        "stamped_at": "2026-12-11T12:06:22.912646+00:00",
+        "stamped_at": "2026-12-23T14:53:53.869789+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -12734,7 +12734,7 @@
     }
   },
   "admin/backup_moving.en.md": {
-    "md5": "73fbaa27a0d9c628140d57b5372f1087",
+    "md5": "8ffa71c10462eefc4627f8bca9e7f70d",
     "langs_done": [
       "es",
       "fr",
@@ -12754,7 +12754,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1405.9,
-        "stamped_at": "2026-12-11T12:05:48.795977+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -12767,7 +12767,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1129.9,
-        "stamped_at": "2026-12-11T12:05:48.795977+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -12780,7 +12780,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1337.9,
-        "stamped_at": "2026-12-11T12:05:48.795977+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -16587,7 +16587,7 @@
     }
   },
   "user/transactions/import/credit_agricole/export-from-the-bank.en.md": {
-    "md5": "791d69c9a82fa324fa8432a7a1f534aa",
+    "md5": "840dd9e97d944198247ca55170621ec3",
     "langs_done": [
       "es",
       "fr",
@@ -16596,15 +16596,15 @@
     "last_translated": "2026-12-11T11:57:08.229091+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17415,7 +17415,7 @@
     }
   },
   "admin/cli_backup/docker.en.md": {
-    "md5": "7509dd2447b7e7f845a279cbf4170793",
+    "md5": "5e48f82df8f3814474d6b6db7809a076",
     "langs_done": [
       "es",
       "fr",
@@ -17424,21 +17424,21 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/cli_backup/inspect.en.md": {
-    "md5": "e80719765f7fb492074d75cfa7ed7950",
+    "md5": "b43c61b756abbbf260e23b8c8c410b47",
     "langs_done": [
       "es",
       "fr",
@@ -17447,15 +17447,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-16T18:29:35.208092+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-16T18:29:35.208092+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-16T18:29:35.208092+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17484,7 +17484,7 @@
     }
   },
   "admin/cli_backup/pending.en.md": {
-    "md5": "5da4edd582ec89c4cf60f4dd16974f52",
+    "md5": "e9574368458ad22a80158abe52122f6d",
     "langs_done": [
       "es",
       "fr",
@@ -17493,21 +17493,21 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/cli_backup/pending_scripts.en.md": {
-    "md5": "3241377e0f4cefa4c709411b6c8ff84a",
+    "md5": "22698d8106cbce1dd8e6cd3e0dde12c4",
     "langs_done": [
       "es",
       "fr",
@@ -17516,15 +17516,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17967,7 +17967,7 @@
     }
   },
   "admin/docker_advanced/compose.en.md": {
-    "md5": "71a54a67eedab06cb788b592f32e2e60",
+    "md5": "cdabdd6fe6b5dd0a6ad59a379bffe9ae",
     "langs_done": [
       "es",
       "fr",
@@ -17976,15 +17976,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-23T19:16:10.756773+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-23T19:16:10.756773+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-23T19:16:10.756773+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -18266,7 +18266,7 @@
     }
   },
   "admin/configuration/backup_space.en.md": {
-    "md5": "a7f5a091d5ae2fa1e1a40ec4afbec96f",
+    "md5": "d8b4a79573b2c3d3dc298541baaead32",
     "langs_done": [
       "es",
       "fr",
@@ -18275,15 +18275,15 @@
     "last_translated": "2026-12-11T12:00:37.512629+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -18565,7 +18565,7 @@
     }
   },
   "admin/configuration_security/shutdown.en.md": {
-    "md5": "5b9d82e1528d8fc4ba275848e8314e55",
+    "md5": "925476bdbc53c7b7f4231c037d89ff9c",
     "langs_done": [
       "es",
       "fr",
@@ -18574,15 +18574,15 @@
     "last_translated": "2026-12-11T12:00:37.512629+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-23T12:34:29.012644+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-23T12:34:29.012644+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-23T12:34:29.012644+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19301,7 +19301,7 @@
     }
   },
   "user/transactions/import/credit_agricole/index.en.md": {
-    "md5": "db1d8aaec0dfe92aef7b1961173c77a6",
+    "md5": "4a695ad24a40ad30d5df106ea112c154",
     "langs_done": [
       "es",
       "fr",
@@ -19310,15 +19310,15 @@
     "last_translated": "2026-12-11T12:04:15.340462+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19485,7 +19485,7 @@
     }
   },
   "admin/cli_backup/dry_run.en.md": {
-    "md5": "b93cb360131442bb4cc99b9f3b13fde6",
+    "md5": "1ab86b0454f686e574a6353f097a2a6d",
     "langs_done": [
       "es",
       "fr",
@@ -19494,15 +19494,15 @@
     "last_translated": "2026-12-11T12:05:13.005605+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19738,7 +19738,7 @@
     }
   },
   "admin/backup_restore/check.en.md": {
-    "md5": "f54e3879ce01c921c10f29981b9a0ab3",
+    "md5": "b6910900d215ec69eea1d0cb54ebbb5f",
     "langs_done": [
       "es",
       "fr",
@@ -19747,21 +19747,21 @@
     "last_translated": "2026-12-11T12:05:48.795977+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:05:48.795977+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:05:48.795977+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:05:48.795977+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/backup_restore/create_app.en.md": {
-    "md5": "f01d0f0aeaf12e25e3c6e4fe8cee87de",
+    "md5": "2d27c7bfb38c73df8fda3be4a14d1122",
     "langs_done": [
       "es",
       "fr",
@@ -19770,15 +19770,15 @@
     "last_translated": "2026-12-11T12:05:48.795977+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:05:48.795977+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:05:48.795977+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:05:48.795977+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19807,7 +19807,7 @@
     }
   },
   "admin/backup_restore/index.en.md": {
-    "md5": "9869120d00afc781e7bd37b2ccc17967",
+    "md5": "f7fc90d7cd44872fe5afa89676dbff67",
     "langs_done": [
       "es",
       "fr",
@@ -19816,21 +19816,21 @@
     "last_translated": "2026-12-11T12:05:48.795977+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:22:39.505640+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:22:39.505640+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:22:39.505640+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/backup_restore/next_start.en.md": {
-    "md5": "d3f98f7a49740044522c5fc13d47bfe8",
+    "md5": "2e5361fcedefbb8aea9edcdc4e76c744",
     "langs_done": [
       "es",
       "fr",
@@ -19839,15 +19839,15 @@
     "last_translated": "2026-12-11T12:05:48.795977+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:05:48.795977+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:05:48.795977+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:05:48.795977+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19876,7 +19876,7 @@
     }
   },
   "admin/backup_restore/restore_limits.en.md": {
-    "md5": "7c454d1ae208f218c92cd7b39b646efc",
+    "md5": "1d11c3047569d2ab6f2856197e8394c6",
     "langs_done": [
       "es",
       "fr",
@@ -19885,15 +19885,15 @@
     "last_translated": "2026-12-11T12:05:48.795977+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:05:48.795977+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:05:48.795977+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:05:48.795977+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -20954,11 +20954,11 @@
     }
   },
   "admin/backup_restore/space.en.md": {
-    "md5": "af6f659893b24d257b65953b2bd42fd5",
+    "md5": "2caa6b73c64892a53acb91a07ae6458b",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:07:22.141649+00:00",
     "analysis": "[{\"name\": \"Space used bar\", \"keywords\": [\"LibreFolio Files \\\"Space used\\\" storage bar UI disk usage\"]}, {\"name\": \"Files\", \"keywords\": [\"LibreFolio Files page UI uploaded files management\"]}, {\"name\": \"administrators\", \"keywords\": [\"LibreFolio administrator role UI permissions\"]}, {\"name\": \"instance\", \"keywords\": [\"LibreFolio instance self-hosted installation deployment\"]}, {\"name\": \"Refresh\", \"keywords\": [\"LibreFolio Refresh button UI update storage bar\"]}, {\"name\": \"kept backups\", \"keywords\": [\"LibreFolio kept backups retention backup list\"]}, {\"name\": \"Database\", \"keywords\": [\"LibreFolio storage bar Database segment database files\"]}, {\"name\": \"Uploaded files\", \"keywords\": [\"LibreFolio storage bar Uploaded files segment app uploads\"]}, {\"name\": \"Broker reports\", \"keywords\": [\"broker reports statements uploaded to import transactions\"]}, {\"name\": \"Backups\", \"keywords\": [\"LibreFolio storage bar Backups segment backup files\"]}, {\"name\": \"Restore under way\", \"keywords\": [\"LibreFolio restore under way in progress storage segment\"]}, {\"name\": \"Other LibreFolio files\", \"keywords\": [\"storage bar Other LibreFolio files segment logs state\"]}, {\"name\": \"data directory\", \"keywords\": [\"LibreFolio data directory storage logs state files\"]}, {\"name\": \"backups/\", \"keywords\": [\"LibreFolio backups directory path code identifier\"]}, {\"name\": \"hosting panel's backup\", \"keywords\": [\"hosting panel backup cPanel Plesk control panel server backup\"]}, {\"name\": \"restore\", \"keywords\": [\"LibreFolio restore backup archive restore operation\"]}, {\"name\": \"uploaded archive and its unpacked version\", \"keywords\": [\"restore uploaded archive unpacked extracted version storage\"]}, {\"name\": \"No limit\", \"keywords\": [\"storage bar No limit legend self-hosted default\"]}, {\"name\": \"self-hosted default\", \"keywords\": [\"self-hosted software default deployment storage limit\"]}, {\"name\": \"What the bar is drawn against\", \"keywords\": [\"bar drawn against meaning scale basis storage bar\"]}, {\"name\": \"Other on the disk\", \"keywords\": [\"storage bar legend Other on the disk grey segment\"]}, {\"name\": \"Free\", \"keywords\": [\"storage bar legend Free empty disk space\"]}, {\"name\": \"With a limit\", \"keywords\": [\"storage bar With a limit legend quota\"]}, {\"name\": \"used of limit\", \"keywords\": [\"storage bar label used of limit usage against quota\"]}, {\"name\": \"No limit and the disk unknown\", \"keywords\": [\"storage bar no limit disk unknown cannot query disk\"]}, {\"name\": \"filled as far as the data goes\", \"keywords\": [\"bar filled as far as data goes meaning fill proportionally to usage\"]}, {\"name\": \"Advanced\", \"keywords\": [\"LibreFolio Files Advanced panel UI\"]}, {\"name\": \"closed panel\", \"keywords\": [\"collapsed panel UI closed panel under bar\"]}, {\"name\": \"LibreFolio total space (MB)\", \"keywords\": [\"LibreFolio Global Settings field total space MB storage limit\"]}, {\"name\": \"whole number of megabytes\", \"keywords\": [\"whole number megabytes integer storage limit field\"]}, {\"name\": \"Settings › Administration › Global Settings\", \"keywords\": [\"LibreFolio Settings Administration Global Settings navigation path\"]}, {\"name\": \"Memory\", \"keywords\": [\"LibreFolio Global Settings Memory category storage limit\"]}, {\"name\": \"LIBREFOLIO_STORAGE_LIMIT_MB\", \"keywords\": [\"environment variable LIBREFOLIO_STORAGE_LIMIT_MB storage limit\"]}, {\"name\": \"read-only\", \"keywords\": [\"UI read-only field set by environment variable\"]}, {\"name\": \"Past the limit\", \"keywords\": [\"storage limit past the limit exceeding quota\"]}, {\"name\": \"refuses what would add data\", \"keywords\": [\"LibreFolio refuses upload backup restore storage limit\"]}, {\"name\": \"automatic clean-up\", \"keywords\": [\"LibreFolio automatic backup clean-up retention feature\"]}, {\"name\": \"command line\", \"keywords\": [\"command line backups CLI backup clean-up\"]}, {\"name\": \"started by hand\", \"keywords\": [\"backup started by hand meaning manual backup\"]}, {\"name\": \"would pass the limit\", \"keywords\": [\"restore would pass the limit meaning exceed storage quota\"]}, {\"name\": \"The limit deletes nothing by itself\", \"keywords\": [\"storage limit does not delete data automatically\"]}, {\"name\": \"Never stopped\", \"keywords\": [\"storage limit never stopped transactions prices database\"]}, {\"name\": \"transactions\", \"keywords\": [\"portfolio tracker transactions financial operations\"]}, {\"name\": \"prices\", \"keywords\": [\"market prices financial instrument quotes portfolio tracker\"]}, {\"name\": \"statements\", \"keywords\": [\"broker statements financial account statements import transactions\"]}, {\"name\": \"refusal is told where you are\", \"keywords\": [\"refusal told where you are meaning error shown in current UI context\"]}, {\"name\": \"what to raise the total space to\", \"keywords\": [\"raise total space to meaning increase storage limit value\"]}, {\"name\": \"the disk lacks room\", \"keywords\": [\"disk lacks room meaning insufficient free disk space\"]}, {\"name\": \"how much more it needs free\", \"keywords\": [\"how much more free space needed disk storage\"]}, {\"name\": \"Open the settings\", \"keywords\": [\"LibreFolio Open the settings button error message\"]}, {\"name\": \"row in view and highlighted\", \"keywords\": [\"settings row in view highlighted scroll into view UI\"]}, {\"name\": \"unlock the tab\", \"keywords\": [\"unlock tab UI editing locked settings tab\"]}, {\"name\": \"Limit 20 MB\", \"keywords\": [\"storage bar Limit 20 MB tick dynamic label\"]}, {\"name\": \"tick\", \"keywords\": [\"tick mark marker on storage bar not time unit\"]}, {\"name\": \"no part is left out\", \"keywords\": [\"no part left out meaning include all storage segments\"]}, {\"name\": \"Start with the backups\", \"keywords\": [\"start with backups meaning first delete backups to free space\"]}, {\"name\": \"shortens Backups in the bar\", \"keywords\": [\"shortens backups in bar meaning reduces backup segment\"]}, {\"name\": \"keeps them in check\", \"keywords\": [\"keep in check idiom control backup growth\"]}, {\"name\": \"whoever hosts the instance\", \"keywords\": [\"whoever hosts the instance meaning hosting provider administrator\"]}, {\"name\": \"dropped yet\", \"keywords\": [\"restore dropped meaning abandoned cancelled restore\"]}, {\"name\": \"logs, state and the like\", \"keywords\": [\"and the like idiom etcetera logs state data directory\"]}, {\"name\": \"Settings › Administration › Backup\", \"keywords\": [\"LibreFolio Settings Administration Backup page\"]}, {\"name\": \"Files › Backups\", \"keywords\": [\"LibreFolio Files Backups page UI\"]}]",
@@ -20973,7 +20973,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Mandatory glossary deviation — “broker report”**: the translation uses “resoconto/estratti conto” instead of the required “report del broker”.\n   - `**Resoconti dei broker**` → `**Report del broker**` (or `**Report dei broker**` if keeping the plural)\n   - `Gli estratti conto caricati per importare le transazioni` → `I report caricati per importare le transazioni`\n   - `un resoconto di un broker` → `un report del broker`\n   - alt text: `resoconti dei broker` → `report del broker` / `report dei broker`\n\n2. **Broken and ambiguous sentence in the warning bullet**:  \n   `La barra avvisa che il limite è superato e diventa i tuoi dati, così che nessuna parte resti esclusa: un segno *Limite 20 MB* mostra dove cade il limite, le linee rosse dopo di esso di quanto lo superi.`  \n   The clause `le linee rosse dopo di esso di quanto lo superi` lacks a verb, and `diventa i tuoi dati` is not idiomatic. Correct to:  \n   `La barra avvisa che il limite è superato e passa a mostrare i tuoi dati, così che nessuna parte resti esclusa: una tacca *Limite 20 MB* mostra dove cade il limite, mentre le linee rosse successive indicano di quanto lo superi.`  \n   Also, `tick` is better rendered as `tacca` than `segno`.\n\n3. **Unnatural table label**:  \n   `*usato del limite*` → `*usato rispetto al limite*` (or `*utilizzato sul limite*`).  \n   `usato del limite` is not idiomatic Italian and can be misread as a partitive.\n\n4. **Unnatural phrasing of “refuses what would add data”**:  \n   `LibreFolio rifiuta ciò che aggiungerebbe dati` → `LibreFolio rifiuta le operazioni che aggiungerebbero dati`.  \n   This preserves the meaning while reading naturally in Italian.\n\n5. **Omitted “administrator” in the user-facing message**:  \n   `Un utente legge quanto spazio liberare, o a chi chiedere` → `Un utente legge quanto spazio liberare o a quale amministratore rivolgersi`.  \n   The source explicitly says “to ask an administrator”; the current wording is vaguer than the original.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 239.6
+        "elapsed_s": 239.6,
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:07:22.141633+00:00",
@@ -20984,7 +20986,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Titre : erreur de sens.** « La barre d'espace » désigne en français la touche d'espacement du clavier, pas la barre de stockage. Remplacez par **« La barre “Espace utilisé” »** ou **« La barre d'occupation de l'espace »**, en cohérence avec le libellé **Espace utilisé** utilisé dans le corps du texte.\n\n2. **Libellé d'interface « Files » non localisé de façon cohérente.** Le texte traduit « Settings » par « Paramètres » et « Backups » par « Sauvegardes », mais conserve « Files ». Remplacez les occurrences par **Fichiers** : « Dans **Fichiers** », « la page **Fichiers** », « **Fichiers › Sauvegardes** », et dans l'attribut alt : « Page Fichiers : … ».\n\n3. **« Sur quoi la barre est calée : » est peu naturel et obscur.** Le sens est « ce que la barre représente / sur quelle base elle est dessinée ». Remplacez par **« Ce que la barre représente : »** ou **« Base de la barre : »**.\n\n4. **« Tout le disque des données » est ambigu.** On comprend mal s'il s'agit d'un disque contenant des données ou du disque où résident les données. Remplacez par **« L'ensemble du disque où se trouvent les données »**.\n\n5. **« *utilisé sur limite* » est grammaticalement incomplet.** Remplacez par **« *utilisé sur la limite* »** ou, plus naturel, **« *utilisé par rapport à la limite* »**.\n\n6. **« Un utilisateur lit combien d'espace libérer, ou à quel administrateur demander » modifie le sens.** La source dit « or to ask an administrator », c'est-à-dire « ou qu'il faut demander à un administrateur », et non « à quel administrateur demander ». Corrigez en : **« Un utilisateur y lit combien d'espace libérer, ou qu'il doit s'adresser à un administrateur »**.\n\n7. **« La barre signale que la limite est dépassée et devient vos données » est obscur.** La barre ne « devient » pas les données ; elle se met à les représenter. Corrigez en : **« La barre signale que la limite est dépassée et se met alors à représenter vos données, afin qu'aucune partie ne soit omise »**.\n\n8. **« les lignes rouges après lui de combien vous la dépassez » est agrammatical : il manque un verbe.** Corrigez en : **« les lignes rouges qui suivent indiquent de combien vous la dépassez »**.\n\n9. **« Il indique jusqu'à combien augmenter l'espace total » est awkward et imprécis.** La source indique la valeur à atteindre. Corrigez en : **« Il indique à quelle valeur porter l'espace total et, si le disque manque de place, de combien d'espace libre supplémentaire il a besoin. »**\n\n10. **« le nettoyage les suit » est un faux sens.** La source signifie que le nettoyage automatique s'applique aussi à ces sauvegardes. Corrigez en : **« le nettoyage s'y applique aussi »** ou **« le nettoyage les prend aussi en charge »**. Profitez-en pour clarifier : **« les sauvegardes de la ligne de commande (le nettoyage s'y applique aussi) et celles d'un panneau d'hébergement »**.\n\n11. **« une restauration non terminée ou abandonnée » perd la nuance de « yet ».** Pour rendre « not finished or dropped yet », préférez : **« une restauration pas encore terminée ni abandonnée »**.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 300.3
+        "elapsed_s": 300.3,
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:07:22.141649+00:00",
@@ -20997,7 +21001,9 @@
         "structural_issues": 0,
         "elapsed_s": 455.6,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=30, translated=31 (Δ+1)\n  L1: src=0 trn=1\n    EN: # 📊 The Space Bar {: #space-used }\n    TR: # 📊 La barra de **Espacio utilizado** {: #space-used }\n\nSOURCE_OUTLINE (for reference):\n  # 📊 The Space Bar {: #space-used }\n    ## 🧩 What Each Part Counts {: #parts }\n    ## 📏 Set a Limit {: #storage-limit }\n    ## 🚧 Past the Limit {: #past-the-limit }",
-        "final_structural_issues": 1
+        "final_structural_issues": 1,
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -21158,11 +21164,11 @@
     }
   },
   "admin/backup_restore/restore_cli.en.md": {
-    "md5": "e6eb515500f7dc93987cf189c125b515",
+    "md5": "975c692896076708134b003392a992bb",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:07:51.825309+00:00",
     "analysis": "[{\"name\": \"Restore from the Command Line\", \"keywords\": [\"CLI restore\", \"command line interface\", \"LibreFolio backup restore\", \"CLI admin tools\", \"terminal command\"]}, {\"name\": \"backup restore\", \"keywords\": [\"LibreFolio backup restore command\", \"restore subcommand\", \"CLI backup module\", \"dev.py backup restore\"]}, {\"name\": \"runs the same check as the app\", \"keywords\": [\"backup integrity check\", \"archive verification\", \"LibreFolio check backup\", \"pre-restore validation\"]}, {\"name\": \"report\", \"keywords\": [\"backup check report\", \"verification report output\", \"LibreFolio restore report\", \"CLI report summary\"]}, {\"name\": \"confirm / type \\\"restore\\\" to confirm\", \"keywords\": [\"CLI confirmation prompt\", \"interactive confirm\", \"type restore to confirm\", \"LibreFolio restore confirmation\"]}, {\"name\": \"restart / its next start applies the restore\", \"keywords\": [\"docker compose restart\", \"LibreFolio restart\", \"next start applies restore\", \"deferred restore on startup\"]}, {\"name\": \"Restore an Archive / the archive\", \"keywords\": [\"backup archive file\", \"zip backup archive\", \"LibreFolio restore archive\", \"lfbk archive\"]}, {\"name\": \"in the container with Docker\", \"keywords\": [\"Docker container\", \"docker compose exec\", \"LibreFolio containerized deployment\", \"docker exec command\"]}, {\"name\": \"Host installation\", \"keywords\": [\"host installation vs Docker\", \"bare metal deployment\", \"non-Docker install\", \"pipenv run dev.py\", \"LibreFolio host install\"]}, {\"name\": \"worker / never one worker alone\", \"keywords\": [\"gunicorn uvicorn worker\", \"web server worker process\", \"restart all workers\", \"LibreFolio server processes\"]}, {\"name\": \"backup pending\", \"keywords\": [\"LibreFolio backup pending command\", \"pending restore state\", \"queued restore\", \"restore awaiting startup\"]}, {\"name\": \"--cancel / drops the restore waiting, with its checked copy\", \"keywords\": [\"backup pending --cancel\", \"cancel pending restore\", \"discard queued restore\", \"temporary checked copy of archive\"]}, {\"name\": \"The last restore was applied on …\", \"keywords\": [\"LibreFolio restore applied message\", \"restore completion timestamp\", \"backup pending output\", \"UI string localization\"]}, {\"name\": \"checked copy\", \"keywords\": [\"working copy of backup archive\", \"temporary extracted copy\", \"verification copy\", \"LibreFolio restore check copy\"]}, {\"name\": \"In a Script / --yes\", \"keywords\": [\"non-interactive CLI\", \"--yes flag\", \"automated backup restore script\", \"skip confirmation prompt\"]}, {\"name\": \"A secure backup (.lfbk)\", \"keywords\": [\"encrypted backup\", \".lfbk file format\", \"LibreFolio secure archive\", \"password protected backup\"]}, {\"name\": \"--password-file / --password-stdin\", \"keywords\": [\"CLI password input options\", \"password file flag\", \"stdin password\", \"LibreFolio secure backup automation\"]}, {\"name\": \"inspect does (Check a Backup)\", \"keywords\": [\"inspect command\", \"LibreFolio backup inspect\", \"check secure backup\", \"CLI inspect archive\"]}, {\"name\": \"The Start After a Restore / next start\", \"keywords\": [\"LibreFolio startup after restore\", \"next start lifecycle\", \"restore applied on boot\", \"pending restore documentation\"]}, {\"name\": \"CLI Admin Tools: Backups\", \"keywords\": [\"LibreFolio CLI admin tools\", \"backup documentation section\", \"mkdocs navigation title\", \"admin CLI reference\"]}, {\"name\": \"Step 1 changes nothing yet\", \"keywords\": [\"non-destructive check step\", \"restore not applied yet\", \"LibreFolio keeps running on its data\", \"idempotent CLI check\"]}]",
@@ -21177,7 +21183,9 @@
         "critique": "<translation_critique>\n<improvements>\n\n**1. [HIGH] Code-block comments left in English — must be translated**\nThe three bash comments are human-readable documentation text (only the commands themselves are untouchable). They were copied verbatim from the source:\n\n```bash\n# 1. Check the archive on a copy, read the report, then type \"restore\" to confirm\n# 2. Restart LibreFolio: its next start applies the restore\n# 3. See how it went\n```\n\nCorrect Italian version (commands, paths, flags unchanged):\n\n```bash\n# 1. Controlla l'archivio su una copia, leggi il report, poi digita \"restore\" per confermare\n# 2. Riavvia LibreFolio: il prossimo avvio applica il ripristino\n# 3. Verifica com'è andata\n```\n\n**2. [MEDIUM] “A secure backup (`.lfbk`)” → “Un backup protetto”**\nThe rest of the page/glossary renders *secure* with the *sicur-* root (“Connessione: sicura”, “indicatore di sicurezza della connessione”, “Come connettersi in sicurezza”). To keep the concept uniform, use:\n`Un backup sicuro (`.lfbk`)`.\n(If the project has deliberately chosen “protetto” for `.lfbk` files, apply it everywhere; otherwise align on “sicuro”.)\n\n**3. [MEDIUM] “In uno script, una delle due opzioni insieme a `--yes`.” — elliptical, reads as a fragment in Italian**\nThe English is elliptical too, but Italian needs the verb to be understandable in an instruction list. Suggest:\n`In uno script, usa una delle due opzioni insieme a `--yes`.`\n\n**4. [LOW] “Il passo 1 non cambia ancora nulla”**\nSlightly literal; more natural and equally faithful:\n`Per ora il passo 1 non cambia nulla: LibreFolio continua a funzionare sui propri dati…`\n\n**5. [LOW] “Ogni opzione e messaggio:”**\nGrammatically fine but clipped; a smoother rendering for a list of references:\n`Tutte le opzioni e i messaggi:` (structure and links unchanged).\n\n**6. [LOW] “Seguire o annullare un ripristino”**\n“Follow” here means *monitor the pending restore*, not *come after*. “Seguire” is acceptable but slightly ambiguous; consider:\n`Monitorare o annullare un ripristino` (only if the same title is not fixed elsewhere; otherwise keep “Seguire” for cross-page consistency).\n\n**Verified as correct — no action needed:**\n- The inline program output `` `✅ The last restore was applied on …` `` is correctly left in English, since it reproduces what the CLI actually prints.\n- All headings, their `{#…}` anchors, the horizontal rules, the `<nav class=\"lf-step-nav\">` HTML block, its `class` attributes and the `#what-follows` / `#start-the-server` / `#backup-restore` / `#backup-pending` / `#check-secure` / `#next-start` anchors are preserved exactly.\n- Emojis (⌨️ ♻️ 🤖 🧪 🖥️ ⏳ ✅ 🔐), bold markers, inline code, file paths and CLI flags are all intact.\n- Core vocabulary (“ripristino”, “backup”, “report”, “verificata/verificare”, “worker”, “container”, “host”) is used consistently; no glossary term mapped in this page (asset, portfolio, PMC, etc.) appears, so no glossary violation beyond point 2.\n\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 239.0
+        "elapsed_s": 239.0,
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:07:51.825292+00:00",
@@ -21188,7 +21196,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Commentaires du bloc `bash` non localisés** : les commandes, chemins et options sont correctement laissés inchangés, mais les commentaires en langage naturel restent en anglais. Dans une page française, il faut les traduire sans modifier les commandes, par exemple :\n  ```bash\n  # 1. Vérifiez l'archive sur une copie, lisez le rapport, puis saisissez « restore » pour confirmer\n  ...\n  # 2. Redémarrez LibreFolio : son prochain démarrage applique la restauration\n  ...\n  # 3. Vérifiez comment cela s'est passé\n  ```\n\n- **Fin de la section « In a Script »** : « Dans un script, l'un des deux avec `--yes`. » est trop elliptique et peu clair. Remplacer par : « Dans un script, utilisez l'une de ces deux options avec `--yes`. »\n\n- **Installation sur l'hôte** : « puis arrêtez tout le serveur et [redémarrez-le] : jamais un seul worker isolément » est ambigu. Préférer : « puis arrêtez l'ensemble du serveur et [redémarrez-le] : ne redémarrez jamais un seul worker. »\n\n- **`--yes`** : « `--yes` confirme sans rien demander » est moins précis que « confirms without asking ». Préférer : « `--yes` confirme sans demander de confirmation. »\n\n- **Référence à la section CLI** : « dans Outils d'administration CLI : Sauvegardes » est syntaxiquement abrupt. Préférer : « dans la section « Outils d'administration CLI : Sauvegardes » ».\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 484.6
+        "elapsed_s": 484.6,
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:07:51.825309+00:00",
@@ -21199,7 +21209,9 @@
         "critique": "<translation_critique>\n<improvements>\nNo structural or glossary-mandated issues were found: headings/anchors, links, code block, lists, emoji, and the HTML nav block are preserved, and no glossary term appears in this excerpt.\n\n1. **Required accuracy fix — “la leva”**: In the secure-backup bullet, “o la leva con `--password-file`…” is a meaning-changing typo. The source says “or reads it with…”; correct to: “o **la lee** con `--password-file` o `--password-stdin`…”.\n\n2. **Clarify “Seguir o cancelar una restauración”**: “Seguir” can be read as “continue” rather than “follow/track”. For the link title, consider: “[Seguir el estado de una restauración o cancelarla](...)” or “[Supervisar o cancelar una restauración](...)”. This better preserves the intended CLI meaning.\n\n3. **Complete the elliptical sentence in the script bullet**: “En un script, una de las dos junto con `--yes`.” reads as an incomplete fragment. Better: “En un script, **usa una de las dos opciones** junto con `--yes`.” This makes the referent of “las dos” explicit without adding new meaning.\n\n4. **Optional naturalness**: “nunca un solo worker por separado” could be rendered more idiomatically as “nunca un único worker de forma aislada” to match “never one worker alone.”\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 360.0
+        "elapsed_s": 360.0,
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -22236,11 +22248,11 @@
     }
   },
   "admin/backup_restore/restore_app.en.md": {
-    "md5": "53498fb8df40f88563217d6116f22789",
+    "md5": "c6c7de7cdab026b026956ca09e6ff4fc",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:08:52.112576+00:00",
     "analysis": "[{\"name\": \"LibreFolio\", \"keywords\": [\"product name\", \"brand name\", \"self-hosted portfolio tracker\", \"do not translate\"]}, {\"name\": \"Restore\", \"keywords\": [\"data restore\", \"backup recovery\", \"restore backup\", \"not financial restitution\"]}, {\"name\": \"Backup\", \"keywords\": [\"backup copy\", \"back up data\", \"noun vs verb\", \"disaster recovery\"]}, {\"name\": \"Back up the instance\", \"keywords\": [\"UI label\", \"backup action\", \"full instance backup\", \"verb phrase\"]}, {\"name\": \"Restore an archive\", \"keywords\": [\"UI card title\", \"restore backup archive\", \"archive restore workflow\"]}, {\"name\": \"Restore a backup\", \"keywords\": [\"server-kept backup\", \"restore window\", \"backup list action\"]}, {\"name\": \"archive\", \"keywords\": [\"backup archive\", \"zip file\", \"lfbk file\", \"not historical records\"]}, {\"name\": \"secure backup\", \"keywords\": [\"encrypted backup\", \"password-protected backup\", \"secure lfbk\"]}, {\"name\": \".zip\", \"keywords\": [\"file extension\", \"ZIP archive\", \"upload file type\", \"keep unchanged\"]}, {\"name\": \".lfbk\", \"keywords\": [\"LibreFolio backup extension\", \"secure backup file\", \"keep unchanged\"]}, {\"name\": \"card\", \"keywords\": [\"UI card\", \"settings card\", \"not payment card\", \"dashboard component\"]}, {\"name\": \"window\", \"keywords\": [\"modal dialog\", \"popup window\", \"UI overlay\", \"not operating-system window\"]}, {\"name\": \"Choose an archive…\", \"keywords\": [\"file picker\", \"upload button\", \"archive selection\", \"UI label\"]}, {\"name\": \"Stop sending\", \"keywords\": [\"cancel upload\", \"stop file transfer\", \"progress bar action\"]}, {\"name\": \"Password of the backup\", \"keywords\": [\"backup password\", \"decryption password\", \"secure backup field\"]}, {\"name\": \"Check the backup\", \"keywords\": [\"validate backup\", \"verify archive\", \"dry-run check\", \"UI action\"]}, {\"name\": \"check\", \"keywords\": [\"validation pass\", \"archive verification\", \"dry-run\", \"not checkbox\"]}, {\"name\": \"dry-run\", \"keywords\": [\"non-destructive test\", \"validation without changes\", \"backup restore dry-run\"]}, {\"name\": \"backup restore --dry-run\", \"keywords\": [\"CLI command\", \"keep unchanged\", \"backup validation\", \"dry run\"]}, {\"name\": \"Stop the check\", \"keywords\": [\"cancel validation\", \"stop archive check\", \"background job\"]}, {\"name\": \"report\", \"keywords\": [\"restore preview report\", \"validation report\", \"not financial report\"]}, {\"name\": \"What this restore would do\", \"keywords\": [\"restore preview\", \"impact report\", \"confirmation window\"]}, {\"name\": \"the word\", \"keywords\": [\"confirmation word\", \"typed confirmation\", \"anti-misclick safeguard\", \"random word\"]}, {\"name\": \"pasted and dropped text\", \"keywords\": [\"paste\", \"drag and drop\", \"input field restriction\", \"manual typing\"]}, {\"name\": \"Restore and restart\", \"keywords\": [\"destructive confirmation button\", \"apply restore\", \"restart service\"]}, {\"name\": \"Restart now and restore\", \"keywords\": [\"pending restore action\", \"restart and apply\", \"UI button\"]}, {\"name\": \"Cancel the restore\", \"keywords\": [\"drop pending restore\", \"cancel backup restore\", \"backup pending --cancel\"]}, {\"name\": \"Drop this archive\", \"keywords\": [\"discard archive check\", \"delete working copy\", \"destructive UI action\"]}, {\"name\": \"A restore waits for your decision until …\", \"keywords\": [\"pending restore state\", \"Resume\", \"Discard\", \"administrator decision\"]}, {\"name\": \"A restore waits for the next start of LibreFolio\", \"keywords\": [\"pending restore\", \"next server start\", \"confirmed but not applied\"]}, {\"name\": \"A start of LibreFolio is applying the restore.\", \"keywords\": [\"startup state\", \"applying restore\", \"server restart status message\"]}, {\"name\": \"rolled back\", \"keywords\": [\"database rollback\", \"restore failed safely\", \"transaction rollback\"]}, {\"name\": \"It did not go through\", \"keywords\": [\"restore failed\", \"did not succeed\", \"failure outcome\"]}, {\"name\": \"It worked\", \"keywords\": [\"restore succeeded\", \"success outcome\", \"sign-in page after restore\"]}, {\"name\": \"It takes long\", \"keywords\": [\"timeout\", \"slow restart\", \"long-running restore\", \"waiting state\"]}, {\"name\": \"How It Went\", \"keywords\": [\"outcome section\", \"restore result\", \"success or failure summary\"]}, {\"name\": \"left it waiting\", \"keywords\": [\"startup left restore pending\", \"not applied\", \"deferred restore\"]}, {\"name\": \"the restore was not applied\", \"keywords\": [\"restore failed to apply\", \"restart without restore\", \"pending state\"]}, {\"name\": \"LibreFolio answers again\", \"keywords\": [\"server responds\", \"service back online\", \"restart completed\"]}, {\"name\": \"has not come back yet\", \"keywords\": [\"server restart timeout\", \"service unavailable\", \"not responding\"]}, {\"name\": \"has not stopped\", \"keywords\": [\"server did not stop\", \"restart blocked\", \"process still running\"]}, {\"name\": \"whatever supervises LibreFolio\", \"keywords\": [\"process supervisor\", \"systemd\", \"container restart policy\", \"service manager\"]}, {\"name\": \"host installation started by hand\", \"keywords\": [\"manual server start\", \"bare-metal install\", \"no supervisor\", \"host deployment\"]}, {\"name\": \"start the server\", \"keywords\": [\"manual server start\", \"CLI server command\", \"restart after stop\"]}, {\"name\": \"instance\", \"keywords\": [\"LibreFolio deployment\", \"self-hosted instance\", \"server installation\"]}, {\"name\": \"copy\", \"keywords\": [\"working copy\", \"duplicate archive\", \"temporary copy\", \"not copy action\"]}, {\"name\": \"database\", \"keywords\": [\"application database\", \"schema\", \"restore target\", \"not generic dataset\"]}, {\"name\": \"migrations\", \"keywords\": [\"database migrations\", \"schema upgrades\", \"version upgrade\"]}, {\"name\": \"fixes applied\", \"keywords\": [\"data fixes\", \"repair steps\", \"migration fixes\", \"applied to copy\"]}, {\"name\": \"brought to it on the copy\", \"keywords\": [\"database upgraded to current version\", \"migration on working copy\"]}, {\"name\": \"tables whose rows the update changed\", \"keywords\": [\"database tables\", \"rows updated\", \"restore preview\", \"changed records\"]}, {\"name\": \"a bar of what the backup holds\", \"keywords\": [\"composition bar\", \"backup contents chart\", \"storage breakdown\", \"not progress bar\"]}, {\"name\": \"keys\", \"keywords\": [\"cryptographic keys\", \"encryption keys\", \"not keyboard keys\"]}, {\"name\": \"instance key\", \"keywords\": [\"deployment encryption key\", \"LibreFolio instance key\", \"data encryption\"]}, {\"name\": \"saved keys of the data providers\", \"keywords\": [\"provider API keys\", \"market data providers\", \"stored credentials\"]}, {\"name\": \"re-encrypted\", \"keywords\": [\"re-encryption\", \"new instance key\", \"provider key migration\"]}, {\"name\": \"private key of its recipients\", \"keywords\": [\"asymmetric encryption\", \"recipient private key\", \"sealed backup decryption\"]}, {\"name\": \"sealed backup of a hosting panel\", \"keywords\": [\"hosting panel backup\", \"encrypted appliance backup\", \"cPanel Plesk style\", \"sealed archive\"]}, {\"name\": \"decrypted archive\", \"keywords\": [\"plaintext archive\", \"secure backup extraction\", \"temporary decrypted copy\"]}, {\"name\": \"unpacked copy\", \"keywords\": [\"extracted archive\", \"decompressed copy\", \"disk usage during restore\"]}, {\"name\": \"ledger totals\", \"keywords\": [\"portfolio ledger\", \"accounting totals\", \"reconciliation\", \"general ledger\"]}, {\"name\": \"the lines listed\", \"keywords\": [\"ledger lines\", \"account entries\", \"reconciliation differences\"]}, {\"name\": \"not recorded, recorded by another version of the method or unreadable\", \"keywords\": [\"ledger discrepancy states\", \"valuation method version\", \"unreadable data\"]}, {\"name\": \"The administrators of the backup\", \"keywords\": [\"backup admin accounts\", \"restore sign-in\", \"administrator users\"]}, {\"name\": \"Administrator of the backup\", \"keywords\": [\"UI field\", \"select administrator\", \"backup admin account\"]}, {\"name\": \"Check a password before you restore\", \"keywords\": [\"verify password\", \"administrator password check\", \"restore preparation\"]}, {\"name\": \"active administrator\", \"keywords\": [\"enabled admin account\", \"restore blocker\", \"active user\"]}, {\"name\": \"space limit\", \"keywords\": [\"storage quota\", \"disk quota\", \"upload limit\", \"instance limit\"]}, {\"name\": \"warnings and blockers\", \"keywords\": [\"non-blocking warnings\", \"blocking errors\", \"restore validation\"]}, {\"name\": \"gives its space back\", \"keywords\": [\"release reserved disk space\", \"quota release\", \"check cleanup\"]}, {\"name\": \"room on the disk\", \"keywords\": [\"disk space\", \"free storage\", \"archive and copy size\"]}, {\"name\": \"count towards the space limit\", \"keywords\": [\"quota usage\", \"storage accounting\", \"archive and unpacked copy\"]}, {\"name\": \"the uploaded archive is kept\", \"keywords\": [\"retention period\", \"uploaded archive TTL\", \"24 hours\", \"temporary storage\"]}, {\"name\": \"passes through the sign-in page\", \"keywords\": [\"redirect through login\", \"authentication flow\", \"Back to Backup\"]}, {\"name\": \"signs everyone out\", \"keywords\": [\"invalidate all sessions\", \"sign out all users\", \"restart session reset\"]}, {\"name\": \"session\", \"keywords\": [\"authenticated session\", \"login session\", \"JWT session\", \"not meeting\"]}, {\"name\": \"one-time ticket\", \"keywords\": [\"one-use token\", \"restart outcome ticket\", \"authentication ticket\"]}, {\"name\": \"JWT_SECRET\", \"keywords\": [\"code identifier\", \"keep unchanged\", \"JWT signing secret\", \"session persistence\"]}, {\"name\": \"block page\", \"keywords\": [\"instance blocked page\", \"suspended instance\", \"UI block screen\"]}, {\"name\": \"goes by its session\", \"keywords\": [\"relies on session\", \"fallback authentication\", \"page state logic\"]}, {\"name\": \"the API and the command line do without it\", \"keywords\": [\"API bypass\", \"CLI bypass\", \"no confirmation word\", \"automation\"]}, {\"name\": \"Settings › Administration › Backup\", \"keywords\": [\"UI navigation path\", \"breadcrumb\", \"keep labels consistent\", \"admin backup settings\"]}, {\"name\": \"Files › Backups\", \"keywords\": [\"UI navigation path\", \"backup files section\", \"breadcrumb\"]}, {\"name\": \"Backups on the Server\", \"keywords\": [\"server-side backups\", \"retained backups\", \"backup list\"]}, {\"name\": \"Back to Backup\", \"keywords\": [\"UI button\", \"return to backup settings\", \"navigation label\"]}, {\"name\": \"A refusal of the upload\", \"keywords\": [\"upload rejected\", \"restore request rejected\", \"error state\"]}, {\"name\": \"a server that does not answer\", \"keywords\": [\"unresponsive server\", \"timeout\", \"network error\"]}, {\"name\": \"reads the state of the restore again\", \"keywords\": [\"refresh restore state\", \"Try again\", \"polling status\"]}, {\"name\": \"One check at a time\", \"keywords\": [\"concurrency lock\", \"single validation job\", \"archive check queue\"]}, {\"name\": \"A reload keeps following the check\", \"keywords\": [\"refresh preserves state\", \"monitoring continues\", \"restore check progress\"]}, {\"name\": \"The check is too old\", \"keywords\": [\"expired check\", \"reconfirm archive\", \"24-hour timeout\"]}, {\"name\": \"never stored, written to the log or sent back\", \"keywords\": [\"password handling\", \"not logged\", \"not returned\", \"security guarantee\"]}, {\"name\": \"invitations and links sent before expire\", \"keywords\": [\"invitation expiry\", \"token links\", \"sessions invalidated by restore\"]}, {\"name\": \"the password of then\", \"keywords\": [\"password at backup time\", \"old password\", \"restore sign-in credential\"]}]",
@@ -22255,7 +22267,9 @@
         "critique": "<translation_critique>\n<improvements>\nNessuna violazione dei mapping obbligatori del glossario e nessun problema strutturale rilevante: link, anchor, blocchi di codice, HTML, tabelle, admonition ed emoji sono preservati correttamente. Le correzioni seguenti riguardano soprattutto accuratezza semantica e naturalezza.\n\n1. **“se potresti volere indietro i dati di oggi”** — la costruzione con “se” + condizionale è innaturale e grammaticalmente debole. Meglio: **“se pensi che potresti voler recuperare i dati di oggi”** oppure **“se potresti aver bisogno di recuperare i dati attuali”**.\n\n2. **“di 6 a 10 lettere”** — preposizione errata. Correggere in: **“da 6 a 10 lettere”**.\n\n3. **“Compila **Password del backup**”** — suona come se “Password del backup” fosse un modulo da compilare, non un campo. Meglio: **“Compila il campo **Password del backup**”** oppure **“Inserisci la **Password del backup**”**.\n\n4. **“**Annulla** dimentica il file.”** — “dimentica” riferito a un pulsante è innaturale. Meglio: **“**Annulla** scarta il file.”** oppure **“**Annulla** fa dimenticare il file.”**\n\n5. **“**Interrompi l'invio** lo ferma”** — il pronome “lo” è ambiguo: sembra riferirsi all’archivio più che all’invio. Meglio: **“**Interrompi l'invio** ferma il trasferimento e non viene conservato nulla.”**\n\n6. **“Chiunque supervisioni LibreFolio lo avvia di nuovo”** — “Chiunque” indica normalmente una persona, mentre il testo inglese usa “Whatever” per un processo/supervisore. Meglio: **“Qualunque processo che supervisiona LibreFolio lo avvia di nuovo”**.\n\n7. **“Fino a quando viene conservato l'archivio caricato”** — traduzione troppo letterale di “Until when”. Meglio: **“Per quanto tempo viene conservato l'archivio caricato: 24 ore dopo il controllo.”**\n\n8. **“ogni sessione aperta ora termina, e le invitazioni e i link inviati prima scadono”** — “ora” è ambiguo e “invitazioni” è poco naturale in questo contesto. Meglio: **“ogni sessione attualmente aperta termina, e gli inviti e i link inviati in precedenza scadono.”**\n\n9. **“**Abbandona questo archivio** abbandona il controllo e la sua copia”** — ripetizione pesante e poco chiara. Meglio: **“**Abbandona questo archivio** scarta il controllo e la sua copia, nulla viene ripristinato.”** Di conseguenza, più avanti: **“solo il pulsante per scartarlo”** invece di **“solo il pulsante che lo abbandona”**.\n\n10. **“Una ricarica continua a seguire il controllo e il report”** — “Una ricarica” come soggetto è innaturale. Meglio: **“Ricaricare la pagina continua a seguire il controllo e il report...”** oppure **“Una ricarica della pagina continua a seguire...”**.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 540.9
+        "elapsed_s": 540.9,
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:08:52.112562+00:00",
@@ -22266,7 +22280,9 @@
         "critique": "<translation_critique>\n<improvements>\n**1. [STRUCTURAL — REQUIRED] Broken internal anchor link after translating a heading.**\nStep 4 links to `[ci-dessous](#what-the-report-says)`, but the target heading is now `## 📋 Ce que dit le rapport`, whose auto-generated slug is `#ce-que-dit-le-rapport`. The link is therefore dead. Since the page already uses explicit anchors elsewhere (`{: #restore-settings }`, `{: #restore-steps }`, `{: #restore-app-notes }`), add one here too, keeping the English slug so external links keep working:\n`## 📋 Ce que dit le rapport {: #what-the-report-says }`\n\n**2. [TERMINOLOGY — REQUIRED] Glossary mapping `settings → paramètres` not applied.**\nThe glossary mandates *paramètres*, but the translation uses **Réglages** in four places: the H1 title, both table rows of \"How It Went\" (`Ce que dit Réglages › Administration › Sauvegarde`), and the `??? info` admonition (`**Réglages › Administration › Sauvegarde** indique…`). Replace with **Paramètres › Administration › Sauvegarde** throughout. (If the application's French UI really displays \"Réglages\", this is a glossary-vs-UI conflict that must be resolved project-wide rather than left inconsistent within the page — but as written the translation deviates from the mandatory mapping.)\n\n**3. [ACCURACY / NATURALNESS] \"Laissez-la être vérifiée.\" is a literal calque.**\nStep 3 reads `**Laissez-la être vérifiée.**`, which is unidiomatic French for \"Let it be checked\". Use `**Laissez la vérification se faire.**` (or `**Laissez l'archive être vérifiée.**`).\n\n**4. [GRAMMAR] Agreement in step 1.**\n`un .zip ou un .lfbk sécurisé créé par LibreFolio` — the participle should agree with the coordinated group: `un .zip ou un .lfbk sécurisé **créés** par LibreFolio`.\n\n**5. [ACCURACY] \"mise à niveau\" overstates the meaning in the report bullets.**\nSource: \"at the version of this LibreFolio, or **brought to it** on the copy\". `mise à niveau` implies an upgrade; the meaning is that the copy is brought to the current version. Prefer: `à la version de ce LibreFolio, ou **amenée à cette version** sur la copie`.\n\n**6. [NATURALNESS] \"les tables dont la mise à jour a changé des lignes\".**\n`changer des lignes` is not idiomatic here; use `les tables **dont la mise à jour a modifié des lignes**`.\n\n**7. [NATURALNESS] \"Une telle vérification rend son espace immédiatement\".**\n`rendre son espace` is ambiguous. Prefer `Une telle vérification **libère immédiatement l'espace qu'elle occupe**`.\n\n**8. [STYLE / CLARITY] Awkward repetition under the report.**\n`**Abandonner cette archive** abandonne la vérification et sa copie` repeats the verb awkwardly. Prefer: `**Abandonner cette archive** **supprime** la vérification et sa copie, rien n'est restauré.`\n\n**9. [UNITS] \"(*Archives jusqu'à 500 MB.*)\"**\nFrench convention uses **Mo**: `(*Archives jusqu'à 500 Mo.*)`. Apply only if the quoted UI string itself is localized; otherwise keep the original unit to stay faithful to the interface.\n\n**10. [CLARITY] \"les invitations et liens envoyés avant expirent\".**\n`envoyés avant` is unclear in isolation; use `les invitations et les liens **envoyés auparavant** expirent`.\n\n**11. [STYLE] \"Les données sont comme avant : …\"**\nSlightly informal for a quoted error message. Prefer `*Les données sont **telles qu'avant** : …*` (keep the same wording in the \"Outcome\" table for consistency with the alt text, which already says `les données sont comme avant` — align both).\n\n**12. [TERMINOLOGY — MINOR] \"grand livre\" (ledger).**\n`ledger` is not in the glossary; verify that **grand livre** matches the term used in `backup_moving.md` and `check.md` (the page links to them for the same report). If those pages use another term (e.g. *registre*), harmonize here.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 512.0
+        "elapsed_s": 512.0,
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:08:52.112576+00:00",
@@ -22277,7 +22293,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Rota la ancla interna `#what-the-report-says` (fix estructural obligatorio).** En el paso 4 se mantiene el enlace `([más abajo](#what-the-report-says))`, pero el encabezado de destino se ha traducido a `## 📋 Qué dice el informe` sin conservar un id explícito. En MkDocs el slug se genera del texto del encabezado, por lo que el enlace apuntaría ahora a `#que-dice-el-informe` y quedaría roto. Como el proyecto ya usa ids explícitos en otros encabezados de esta misma página (`{: #restore-settings }`, `{: #restore-steps }`, `{: #restore-app-notes }`), añade el id al encabezado traducido:\n   `## 📋 Qué dice el informe {: #what-the-report-says }`\n\n2. **Término del glosario incumplido: `settings → configuración`.** La traducción usa **Ajustes** en las cuatro apariciones de la ruta de interfaz (encabezado `Restaurar desde Ajustes › Administración › Copia de seguridad`; en la admonición del ticket `**Ajustes › Administración › Copia de seguridad** indica si la restauración se llevó a cabo`; y dos veces en la tabla: `[Qué dice Ajustes › Administración › Copia de seguridad](...)`). El glosario es de obligado cumplimiento: o se sustituye por **Configuración** en las cuatro apariciones, o se documenta que la cadena literal de la interfaz en español es \"Ajustes\" y se actualiza el glosario para que no haya divergencia entre la terminología oficial y el texto publicado.\n\n3. **Concordancia y referente ambiguo: `la prohíben`.** En «Advertencias y bloqueos»: *«las advertencias permiten que la restauración continúe; una copia de seguridad sin un administrador activo, o una restauración que superaría el [límite de espacio](space.md#past-the-limit), la prohíben»*. El sujeto es una disyuntiva de dos singulares (con «o» el verbo va en singular) y el pronombre «la» queda a dos posibles antecedentes. Reescribe, por ejemplo: *«las advertencias permiten que la restauración continúe; en cambio, una copia de seguridad sin un administrador activo, o una restauración que superaría el [límite de espacio](space.md#past-the-limit), impiden restaurar»*.\n\n4. **Concordancia de número: `se muestra`.** En «Conviene saber»: *«**Un rechazo** de la carga, la comprobación o la confirmación, o un servidor que no responde, se muestra en la tarjeta con el motivo»*. El sujeto compuesto exige plural: *«**Un rechazo** de la subida, la comprobación o la confirmación, o un servidor que no responde, se muestran en la tarjeta con el motivo»*.\n\n5. **\"Upload\" traducido de dos formas distintas y con calco poco claro.** Aparece como «carga» en `sin descarga ni carga` (nota sobre *Backups on the Server*) y en `Un rechazo de la carga`. «Carga» se confunde con \"load\"; usa **subida** (o el verbo «subir») de forma uniforme: `sin descargarlo ni subirlo` y `Un rechazo de la subida, la comprobación o la confirmación…`. Así queda además coherente con «**Detener el envío**» del paso 1.\n\n6. **Construcción agramatical en la introducción.** *«si puede que quieras recuperar los datos de hoy, [haz primero una copia de seguridad]»*. «si puede que» es un calco defectuoso de \"if you may want\". Corrige a: *«si es posible que quieras recuperar los datos de hoy, [haz primero una copia de seguridad]»*.\n\n7. **Orden sintáctico antinatural en el informe.** *«todas las sesiones abiertas ahora terminan»* (de \"every session open now ends\"). El adverbio «ahora» queda descolgado. Propuesta: *«todas las sesiones abiertas en este momento finalizan»*.\n\n8. **Ambigüedad en la tabla de resultados.** *«Inicia sesión con un administrador de la copia de seguridad, con la contraseña que tenía cuando se hizo la copia»*: no queda claro si «la que tenía» se refiere al administrador o a la copia. Añade el pronombre: *«…con la contraseña que este tenía cuando se hizo la copia de seguridad»*.\n\n9. **Frase enrevesada en «Conviene saber» (recarga).** *«**Una recarga sigue** la comprobación y el informe, y cualquier otra pestaña o dispositivo de un administrador la retoma desde la pestaña Copia de seguridad»*. «Una recarga sigue» es un calco de \"a reload keeps following\". Reformula: *«Al recargar la página, la comprobación y el informe se siguen mostrando, y cualquier otra pestaña o dispositivo de un administrador puede retomarlos desde la pestaña Copia de seguridad»*.\n\n10. **Elipsis poco natural: `cuánto, en`.** En «Espacio en el disco»: *«…el archivo descifrado: cuánto, en [Comprobar una copia de seguridad](check.md#compare)»*. Completa el sustantivo para que la frase cierre: *«…el archivo descifrado: cuánto espacio, en [Comprobar una copia de seguridad](check.md#compare)»*.\n\n11. **Calco en el paso 6.** *«Lo que supervise LibreFolio lo inicia de nuevo»* reproduce literalmente \"Whatever supervises LibreFolio starts it again\" y resulta forzado. Alternativa más natural y fiel: *«Cualquier supervisor de LibreFolio lo vuelve a iniciar»*.\n\n12. **Ambigüedad de «Su contraseña».** En el informe, `escribe **Su contraseña** y haz clic en **Verificar**` puede leerse como tratamiento formal («su» = de usted). Si la cadena de interfaz lo permite, usa *«escribe **La contraseña de ese administrador**»*; si debe coincidir literalmente con la etiqueta de la app, mantén «Su contraseña» pero verifica la cadena oficial para asegurar que no se confunde con el «su» de cortesía (el resto del texto usa tuteo).\n\n13. **Pérdida de la distinción \"archive\" / \"file\".** Todo se traduce como «archivo» (p. ej. «el archivo se ha modificado» frente a «los archivos y su tamaño»), lo que difumina la diferencia del original entre el *archive* que se restaura y los *files* contenidos. No es un error grave, pero donde el contexto lo exija (paso 1, límite de tamaño) puede aclararse con «archivo de copia de seguridad» para el primero, manteniendo «archivo» para los ficheros.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 512.8
+        "elapsed_s": 512.8,
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -22378,7 +22396,7 @@
     }
   },
   "financial-theory/technical-analysis/risk-metrics/data-quality/alignment.en.md": {
-    "md5": "463ffab8193a61ff8f647ad6ab91c974",
+    "md5": "4535b878f3db1f1af36b2fad653577a4",
     "langs_done": [
       "es",
       "fr",
@@ -22398,7 +22416,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 511.1,
-        "stamped_at": "2026-12-22T16:01:48.919579+00:00",
+        "stamped_at": "2026-12-23T14:37:09.834896+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -22411,7 +22429,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 415.1,
-        "stamped_at": "2026-12-22T16:01:48.919579+00:00",
+        "stamped_at": "2026-12-23T14:37:09.834896+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -22424,7 +22442,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 450.3,
-        "stamped_at": "2026-12-22T16:01:48.919579+00:00",
+        "stamped_at": "2026-12-23T14:37:09.834896+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -22758,11 +22776,11 @@
     }
   },
   "admin/backup_restore/kept.en.md": {
-    "md5": "7b5c56b5acd5b14881ca64db2083d083",
+    "md5": "e8a600b04dc8e6f6a19609924a9d24d7",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:10:23.442003+00:00",
     "analysis": "[{\"name\": \"Backups on the Server\", \"keywords\": [\"backup server UI section\", \"kept backups\", \"LibreFolio backups list\", \"server-side backup storage\"]}, {\"name\": \"automatic clean-up\", \"keywords\": [\"automatic cleanup backup retention\", \"backup deletion policy\", \"LibreFolio cleanup settings\"]}, {\"name\": \"Settings › Administration › Backup\", \"keywords\": [\"LibreFolio settings administration backup\", \"UI navigation path\", \"localized menu labels\"]}, {\"name\": \"Files › Backups\", \"keywords\": [\"LibreFolio files backups tab\", \"UI navigation path\", \"backup file manager\"]}, {\"name\": \"Download and Delete\", \"keywords\": [\"backup list action buttons\", \"download archive\", \"delete backup\", \"UI button labels\"]}, {\"name\": \"Download it and keep it elsewhere\", \"keywords\": [\"backup warning\", \"off-site backup copy\", \"download and store separately\", \"3-2-1 backup rule\"]}, {\"name\": \"same disk\", \"keywords\": [\"backup same disk as data\", \"disk failure risk\", \"local backup limitation\"]}, {\"name\": \"real backup\", \"keywords\": [\"valid backup copy\", \"reliable backup strategy\", \"off-site backup concept\"]}, {\"name\": \"NAS\", \"keywords\": [\"network attached storage\", \"NAS backup destination\", \"off-site backup target\"]}, {\"name\": \"off-site\", \"keywords\": [\"off-site backup copy\", \"remote backup location\", \"disaster recovery storage\"]}, {\"name\": \"Copies off the Server\", \"keywords\": [\"LibreFolio backup documentation\", \"off-server copies\", \"external backup storage page title\"]}, {\"name\": \"Made from\", \"keywords\": [\"backup origin label\", \"backup created by app or CLI\", \"backup metadata UI\"]}, {\"name\": \"App\", \"keywords\": [\"web application backup origin\", \"LibreFolio UI backup\", \"app versus command line\"]}, {\"name\": \"Command line\", \"keywords\": [\"CLI backup origin\", \"command line interface\", \"LibreFolio CLI backup\"]}, {\"name\": \"Hosting panel\", \"keywords\": [\"hosting control panel\", \"cPanel Plesk backup\", \"panel-triggered backup\", \"origin label\"]}, {\"name\": \"plain\", \"keywords\": [\"unencrypted backup type\", \"plain backup archive\", \"backup without password\"]}, {\"name\": \"with password\", \"keywords\": [\"password-protected backup\", \"encrypted backup type\", \"secure backup option\"]}, {\"name\": \"secure\", \"keywords\": [\"LibreFolio secure backup type\", \"password-protected archive\", \"backup encryption\"]}, {\"name\": \"sealed\", \"keywords\": [\"LibreFolio sealed backup\", \"sealed archive format\", \"backup encryption mode\"]}, {\"name\": \"SHA-256\", \"keywords\": [\"SHA-256 checksum\", \"file integrity verification\", \"backup hash algorithm\"]}, {\"name\": \"checksum\", \"keywords\": [\"backup checksum comparison\", \"downloaded file integrity\", \"hash verification\"]}, {\"name\": \"Once restored\", \"keywords\": [\"after restore\", \"restored backup size\", \"restore operation result\", \"unpacked data size\"]}, {\"name\": \"unpacked\", \"keywords\": [\"extracted archive size\", \"uncompressed backup contents\", \"restore disk space requirement\"]}, {\"name\": \"restore\", \"keywords\": [\"backup restore process\", \"data recovery\", \"LibreFolio restore operation\"]}, {\"name\": \"database\", \"keywords\": [\"application database backup\", \"restore database\", \"LibreFolio data store\"]}, {\"name\": \"uploaded files\", \"keywords\": [\"user-uploaded files backup\", \"attachments restore\", \"LibreFolio file storage\"]}, {\"name\": \"broker reports\", \"keywords\": [\"financial broker reports\", \"imported brokerage statements\", \"portfolio tracker backup contents\"]}, {\"name\": \"Refresh\", \"keywords\": [\"refresh backup list\", \"UI refresh action\", \"reload backups after CLI creation\"]}, {\"name\": \"data directory\", \"keywords\": [\"LibreFolio data directory\", \"backups folder location\", \"application data path\"]}, {\"name\": \"UTC\", \"keywords\": [\"UTC timestamp\", \"backup creation time\", \"coordinated universal time\"]}, {\"name\": \"origin\", \"keywords\": [\"backup origin metadata\", \"ui app origin\", \"cli command line origin\", \"folder naming metadata\"]}, {\"name\": \"ui / cli\", \"keywords\": [\"code identifiers\", \"ui app origin\", \"cli command line origin\", \"keep untranslated technical identifiers\"]}, {\"name\": \"archive\", \"keywords\": [\"backup archive file\", \"zip lfbk tar backup\", \"compressed backup container\"]}, {\"name\": \"backups/.jobs/\", \"keywords\": [\"LibreFolio backups jobs directory\", \"in-progress backup path\", \"failed backup temporary folder\"]}, {\"name\": \"backup in progress\", \"keywords\": [\"active backup job\", \"incomplete backup\", \"backups jobs directory status\"]}, {\"name\": \"Where the Backups Stay\", \"keywords\": [\"LibreFolio CLI backup documentation\", \"backup storage location page title\", \"command line backup retention\"]}, {\"name\": \"Data from an earlier version\", \"keywords\": [\"previous LibreFolio version data\", \"legacy backup migration\", \"earlier version compatibility\"]}, {\"name\": \"hosting provider\", \"keywords\": [\"managed hosting company\", \"hosting provider instance\", \"hosting panel backup source\"]}, {\"name\": \"loose librefolio-backup-*.zip files\", \"keywords\": [\"legacy loose backup archives\", \"orphaned backup zip files\", \"earlier version backup leftovers\"]}, {\"name\": \"Total size limit (MB)\", \"keywords\": [\"backup retention size limit\", \"total backup storage MB\", \"automatic cleanup setting\"]}, {\"name\": \"Keep backups for (days)\", \"keywords\": [\"backup retention days\", \"age-based backup deletion\", \"automatic cleanup setting\"]}, {\"name\": \"latest backup\", \"keywords\": [\"most recent backup always kept\", \"backup retention exception\", \"latest backup protection\"]}, {\"name\": \"Self-hosted\", \"keywords\": [\"self-hosted LibreFolio deployment\", \"own server installation\", \"not SaaS\"]}, {\"name\": \"closed Automatic clean-up panel\", \"keywords\": [\"collapsed settings panel\", \"closed UI accordion\", \"automatic cleanup panel state\"]}, {\"name\": \"goes by itself\", \"keywords\": [\"automatically removed\", \"deleted on its own\", \"hosting panel backup expiration idiom\"]}, {\"name\": \"What needs a word\", \"keywords\": [\"points needing explanation\", \"clarification phrase\", \"idiomatic documentation wording\"]}, {\"name\": \"go together\", \"keywords\": [\"lost together\", \"data and backup on same disk\", \"idiomatic risk explanation\"]}]",
@@ -22777,7 +22795,9 @@
         "critique": "<translation_critique>\n<improvements>\n\n**1. [CRITICAL — grammar/semantics] Bullet “Once restored” contains an ungrammatical and meaning-altering clause**\n- Current: «📦 **Una volta ripristinato**: lo spazio occupato dal contenuto da scompattato, cioè quello che servirà per un ripristino; indica lo spazio per il database, i file caricati, i report del broker e gli altri file.»\n- Problems: (a) «da scompattato» is not valid Italian — the source means “the space the contents take *when unpacked*”; (b) «indica lo spazio per…» mistranslates “point at it” (i.e. hover the mouse over the value to see the breakdown), turning it into an instruction to “indicate” something; (c) the whole sentence becomes circular («una volta ripristinato … quello che servirà per un ripristino»).\n- Corrected: «📦 **Una volta ripristinato**: lo spazio che il contenuto occupa una volta scompattato, cioè quello che servirà per un ripristino; passa il mouse sopra per vedere lo spazio occupato dal database, dai file caricati, dai report del broker e dagli altri file. Un backup senza questo dato mostra «—».»\n\n**2. [HIGH — clarity/word order] Admonition opening phrase is ungrammatical in Italian**\n- Current: «**Nel pannello Pulizia automatica chiuso**, nella sezione **Backup su questo server**, imposti due limiti…»\n- Problem: the adjective «chiuso» cannot follow the panel name like this; the source means “inside the collapsed *Automatic clean-up* panel”.\n- Corrected: «**Nel pannello chiuso Pulizia automatica**, nella sezione **Backup su questo server**, imposti due limiti, entrambi facoltativi:»\n\n**3. [MEDIUM — alt text accuracy] The screenshot `alt` reshapes the UI path**\n- Current: `alt=\"Scheda File, Backup: i backup conservati sul server…\"`\n- Problem: the source describes the *Files* section and the *Backups* tab (“Files, Backups tab”). «Scheda File, Backup» reads as if “File” were the tab name, and the plural “Backups” is lost.\n- Corrected: `alt=\"File, scheda Backup: i backup conservati sul server con la loro data, origine, tipo e dimensione, e i pulsanti Scarica ed Elimina\"`\n\n**4. [MEDIUM — semantics] “never counts it” weakened**\n- Current: «…e la pulizia automatica non lo conta mai.»\n- Problem: the meaning is that such a backup is never *counted towards* the size/age limits; «conta» alone is vague.\n- Corrected: «…e la pulizia automatica non lo conteggia mai.»\n\n**5. [MEDIUM — precision] “appears only then”**\n- Current: «un backup creato dalla riga di comando compare solo dopo.»\n- Problem: «solo dopo» is loose (“only afterwards”); the source is “only then”, i.e. only after refreshing.\n- Corrected: «un backup creato dalla riga di comando compare solo allora.»\n\n**6. [MEDIUM — wording] Origin explanation in “On the Disk” is telegraphic**\n- Current: «l’origine (`ui` app, `cli` riga di comando)»\n- Problem: reads as garbled apposition; the source lists the two origin codes with their meanings.\n- Corrected: «l’origine (`ui` per l’app, `cli` per la riga di comando)»\n\n**7. [LOW-MEDIUM — temporal reference] “after it ended”**\n- Current: «…viene rimosso circa un’ora dopo la fine.» (and later «che sparisce da solo circa un’ora dopo la fine»)\n- Problem: «dopo la fine» is imprecise about *what* ended (the backup job).\n- Suggested: «…viene rimosso circa un’ora dopo che è terminato.» / «…che viene rimosso da solo circa un’ora dopo che è terminato.»\n\n**8. [LOW-MEDIUM — table cell ambiguity] Second table row**\n- Current: «| **Conserva i backup per (giorni)** | Un backup più vecchio viene eliminato | `0` |»\n- Problem: “older” than what is not stated; the Italian leaves the threshold implicit and sounds like a generic statement rather than a rule.\n- Suggested: «| **Conserva i backup per (giorni)** | I backup più vecchi di questo numero di giorni vengono eliminati | `0` |»\n\n**9. [LOW — style] “What needs a word”**\n- Current: «Qualche punto merita una parola:»\n- Slight improvement for a documentation register: «Alcuni punti meritano una spiegazione:» (optional, stylistic only).\n\n**10. [VERIFY — terminology consistency, glossary-compliant elsewhere]**\n- Glossary check: all applicable mandatory mappings are respected — *settings →* **Impostazioni**, *self-hosted →* **self-hosted**, *provider →* **provider**, *broker report →* **report del broker**. No glossary violations found.\n- One term to verify against the rest of the docs: the link text *sealed* is rendered as «sigillato» (`[sigillato](../backup_sealed.md#sealed)`) while the source keeps the English label. This is acceptable, but confirm the target page `backup_sealed.md` uses «sigillato» as its canonical term so link text and landing page title match; otherwise align the wording.\n- Also confirm that the UI strings **Creato da**, **Riga di comando**, **Pannello di hosting**, **Scarica**, **Elimina**, **Aggiorna**, **Backup su questo server** match the actual Italian interface labels — they are used consistently within this page, which is the main requirement.\n\n**Structural check (no issues found):** all headings with their `{: #... }` IDs, the `screenshot-container` div with `class`, `data-category`, `data-name`, `style` attributes, the `text` code block, the `warning`/`info`/`example` admonitions (with the `???` collapsible one correctly indented), the 3-column table, the bulleted lists, emojis and `---` separators are preserved exactly as in the source. URLs and file paths (`off_server.md#keep-copies`, `secure.md#secure`, `../backup_sealed.md#sealed`, `../cli_backup/create.md#backup-kept`, `backups/…`, `librefolio-backup-*.zip`) are untouched. No translator’s notes were added — correct per project rules.\n\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 262.3
+        "elapsed_s": 262.3,
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:10:23.441970+00:00",
@@ -22788,7 +22808,9 @@
         "critique": "<translation_critique>\n<improvements>\nNo structural issues found: headings/anchors, HTML block, admonitions, code block, table, links, and emoji are correctly preserved.\n\n- **Mandatory terminology (`broker report → rapport de courtier`)**: In “... les rapports du courtier et les autres fichiers”, “rapports du courtier” deviates from the glossary. Use “rapports de courtier”. Corrected passage: “... la base de données, les fichiers téléversés, les rapports de courtier et les autres fichiers.”\n- **Semantic precision**: “point at it for the database...” is rendered as “ce chiffre couvre la base de données...”; “couvre” slightly changes the meaning. Better: “il correspond à l’espace nécessaire pour la base de données, les fichiers téléversés, les rapports de courtier et les autres fichiers.” This can be combined with the previous correction.\n- **Mandatory terminology (`self-hosted → auto-hébergé`)**: “**Auto-hébergement :** les deux limites...” should be “**Auto-hébergé :** les deux limites...” to match the glossary mapping.\n- **Terminology consistency (`provider → fournisseur`)**: “exploitée par un hébergeur” uses “hébergeur” rather than the glossary base term. To align strictly, write “exploitée par un fournisseur d’hébergement”.\n- **Idiomatic rendering of “counts it”**: “le nettoyage automatique ne la compte jamais” is understandable but less natural; “ne la prend jamais en compte” better conveys exclusion from the clean-up calculation. Corrected: “... et le nettoyage automatique ne la prend jamais en compte.”\n- **Clarity in the size-limit row**: “jusqu’à ce que le reste tienne” is grammatically correct but elliptical. Prefer “jusqu’à ce que le reste tienne dans la limite” to make the referent explicit.\n- **Grammar/parallelism**: “effectuée depuis l’application ou la ligne de commande” is slightly awkward. Prefer “effectuée depuis l’application ou en ligne de commande” (or “depuis l’application ou depuis la ligne de commande”).\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 526.3
+        "elapsed_s": 526.3,
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:10:23.442003+00:00",
@@ -22799,7 +22821,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Glossary violation — Settings.** The translation uses `**Ajustes › Administración › Copia de seguridad**`, but the mandatory glossary maps *settings* → *configuración*. Replace it with: `**Configuración › Administración › Copia de seguridad**`.\n\n2. **Mistranslation of the UI interaction “point at it”.** `fíjate en ella para la base de datos...` converts *point at it* into “pay attention to it” instead of the interface action of hovering. Use: `pasa el cursor por encima para consultar el espacio correspondiente a la base de datos, los archivos subidos, los informes del bróker y los demás archivos`.\n\n3. **Retention rule is less precise.** In the table, `Se elimina una copia de seguridad más antigua` can suggest that only one backup is deleted, while the source describes deleting every backup older than the limit. Correct to: `Se eliminan las copias de seguridad más antiguas`.\n\n4. **Ungrammatical origin list.** `el origen (`ui` aplicación, `cli` línea de comandos)` reads as telegraphic. Correct to: `el origen (aplicación `ui`, línea de comandos `cli`)`.\n\n5. **Ambiguous pronoun in the Refresh sentence.** `**Actualizar**, en la parte superior de la lista, la vuelve a leer` can make `la` refer to the backup rather than the list. The source means that Refresh rereads the list. Use: `**Actualizar**, en la parte superior de la lista, vuelve a leer la lista: una copia de seguridad creada desde la línea de comandos solo aparece entonces.`\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 575.8
+        "elapsed_s": 575.8,
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -24307,7 +24331,7 @@
     }
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/cash-pools.en.md": {
-    "md5": "268dd0b19e7ccd9ea420ef418d5a4269",
+    "md5": "e11d0ce5de2c1f85a869019869e86cea",
     "langs_done": [
       "es",
       "fr",
@@ -24316,15 +24340,15 @@
     "last_translated": "2026-12-11T15:03:52.970980+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T15:03:52.970980+00:00",
+        "stamped_at": "2026-12-23T16:56:47.292326+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T15:03:52.970980+00:00",
+        "stamped_at": "2026-12-23T16:56:47.292326+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T15:03:52.970980+00:00",
+        "stamped_at": "2026-12-23T16:56:47.292326+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -24376,7 +24400,7 @@
     }
   },
   "admin/cli_backup/create.en.md": {
-    "md5": "56d485c37e7f7c1ec8438288c48cfb89",
+    "md5": "f5609221ccbb603b407f2c506b47de9b",
     "langs_done": [
       "es",
       "fr",
@@ -24385,15 +24409,15 @@
     "last_translated": "2026-12-11T15:04:01.372347+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T15:04:01.372347+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T15:04:01.372347+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T15:04:01.372347+00:00",
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -25821,6 +25845,75 @@
       },
       "es": {
         "stamped_at": "2026-12-22T14:20:15.893644+00:00",
+        "stamped_by": "translate-stamp"
+      }
+    }
+  },
+  "admin/backup_restore/damaged_database.en.md": {
+    "md5": "ca06b9c612489559b5baaae878d8a78e",
+    "langs_done": [
+      "es",
+      "fr",
+      "it"
+    ],
+    "last_translated": "2026-12-23T18:52:02.521388+00:00",
+    "langs": {
+      "it": {
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "fr": {
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "es": {
+        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_by": "translate-stamp"
+      }
+    }
+  },
+  "community/privacy.en.md": {
+    "md5": "e95908894cefc6b49ffd5cced2cb9c9b",
+    "langs_done": [
+      "es",
+      "fr",
+      "it"
+    ],
+    "last_translated": "2026-12-23T19:16:10.756773+00:00",
+    "langs": {
+      "it": {
+        "stamped_at": "2026-12-23T19:16:10.756773+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "fr": {
+        "stamped_at": "2026-12-23T19:16:10.756773+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "es": {
+        "stamped_at": "2026-12-23T19:16:10.756773+00:00",
+        "stamped_by": "translate-stamp"
+      }
+    }
+  },
+  "user/transactions/import/credit_agricole/before-your-account-export.en.md": {
+    "md5": "19b78fa8f1812c9e4dc790441798896b",
+    "langs_done": [
+      "es",
+      "fr",
+      "it"
+    ],
+    "last_translated": "2026-12-23T19:16:10.756773+00:00",
+    "langs": {
+      "it": {
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "fr": {
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "es": {
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       }
     }

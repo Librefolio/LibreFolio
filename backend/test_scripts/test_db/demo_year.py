@@ -33,8 +33,10 @@ from backend.app.services.accounts.auth_service import hash_password
 from backend.app.services.financial_math.fees import calculate_fee
 from backend.app.services.transactions.charges import charge_link_issue
 
-#: No E2E test signs in as this user yet; one that does takes these from here.
+#: As ``TEST_DEMO`` of ``frontend/e2e/fixtures/test-users.ts``.
 DEMO_USER = {"username": "Demo", "email": "demo@test.example.com", "password": "E2eDemoPass123!"}
+#: The default avatar of «Demo», which no test user wears: the side menu of its pictures shows a face, as the others do.
+DEMO_AVATAR = "woman_06.png"
 
 
 def _profile(conversion_mode: str, tax_regime: str, *order_modes: dict) -> BrokerOperatingProfile:
@@ -204,6 +206,15 @@ class _Ledger:
     def income(self, broker: str, day: date, asset: str, kind: TransactionType, gross: Decimal, currency: str, description: str) -> Operation:
         return self.write(Operation(broker=broker, type=kind, date=day, amount=gross.quantize(_CENT), currency=currency, asset=asset, description=description, tags="long-term"))
 
+    def loan_interest(self, day: date, *, last: bool) -> None:
+        """A quarter's interest on the loan and its tax. ``last``: the mock has the loan paid back by then, «Demo» still holds it."""
+        lent = -next(one.amount for one in self.operations if one.asset == LOAN)
+        description = "Quarterly interest"
+        if last:
+            description = "Repayment is late: interest for the extra quarter"
+        interest = self.income(LOANS, day, LOAN, TransactionType.INTEREST, lent * Decimal("0.02"), "EUR", description=description)
+        self.withheld(interest, "0.26", description="Tax withheld on the interest")
+
     def withheld(self, income: Operation, rate: str, description: str) -> None:
         """The tax taken from an income received gross, linked to it."""
         tax = -(income.amount * Decimal(rate)).quantize(_CENT)
@@ -242,9 +253,7 @@ def demo_operations(today: date, price: Price, rate: Rate) -> list[Operation]:
             ledger.deposit(LOANS, start, "2700", description="Transfer for a property loan")
             ledger.buy(LOANS, first, LOAN, "2650", "EUR", description="Share of a renovation loan", tags="speculative")
         elif cycle % 3 == 1:
-            lent = -next(one.amount for one in ledger.operations if one.asset == LOAN)
-            interest = ledger.income(LOANS, second, LOAN, TransactionType.INTEREST, lent * Decimal("0.02"), "EUR", description="Quarterly interest")
-            ledger.withheld(interest, "0.26", description="Tax withheld on the interest")
+            ledger.loan_interest(second, last=cycle == CYCLES - 1)
         if cycle == 5:
             ledger.sell(SAVINGS, second, CHIPS, "0.25", "EUR", description="Trimmed: it weighed too much")
         if cycle == 6:
@@ -316,7 +325,7 @@ def _price_the_funds(session: Session, assets: dict[str, Asset]) -> None:
 
 
 def _create_user_and_brokers(session: Session) -> dict[str, Broker]:
-    from backend.test_scripts.test_db.populate_mock_data import _grandfather_onboarding_for_test_users  # noqa: PLC0415 — it imports this module
+    from backend.test_scripts.test_db.populate_mock_data import _default_avatar_ids, _grandfather_onboarding_for_test_users, _set_avatar  # noqa: PLC0415 — it imports this module
 
     user = User(username=DEMO_USER["username"], email=DEMO_USER["email"], hashed_password=hash_password(DEMO_USER["password"]), is_active=True, is_superuser=False)
     brokers = {data["name"]: Broker(**{**data, "operating_profile": operating_profile_text(data["operating_profile"]) if "operating_profile" in data else None}) for data in DEMO_BROKERS}
@@ -326,6 +335,7 @@ def _create_user_and_brokers(session: Session) -> dict[str, Broker]:
         session.flush()  # the ids in the order of the list
         session.add(BrokerUserAccess(user_id=user.id, broker_id=broker.id, role=UserRole.OWNER, share_percentage=Decimal("1")))
         print(f"  ✅ {user.username} → {broker.name} (OWNER, 100%)")
+    _set_avatar(session, user, DEMO_AVATAR, _default_avatar_ids())  # the populate's own avatar step ran before this user was there
     session.commit()
 
     _grandfather_onboarding_for_test_users(session, [user])

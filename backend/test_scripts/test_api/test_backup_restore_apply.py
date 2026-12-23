@@ -244,7 +244,7 @@ TICKET_FIELDS = {"format", "sha256", "stage_id", "issued_at", "expires_at"}
 #: The outcome, and nothing more: no name, no date, no version, no path.
 OUTCOME_FIELDS = {"state", "reason", "waiting", "safety_backup_restored"}
 OUTCOME_STATES = {"pending", "in_progress", "committed", "rolled_back"}
-ROLLBACK_REASONS = ["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing"]
+ROLLBACK_REASONS = ["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired"]
 #: The one answer to every ticket that does not open the outcome, whatever the reason.
 NOT_FOUND = {"detail": {"code": "restore_outcome_not_found", "message": "No restore outcome for this ticket"}}
 #: Another stage than the restore's.
@@ -334,6 +334,13 @@ class Signals:
 
     def send(self, pid: int, sig: int) -> None:
         self.sent.append((pid, sig, self.answered.done if self.answered is not None else None))
+
+
+@pytest.fixture(autouse=True)
+def within_the_24_hours(monkeypatch) -> None:
+    """The hand-written states are confirmed on a fixed date: the clock of the restore stays just after it, within the 24
+    hours a confirmation is valid (``test_backup_confirmation_expiry.py`` tests its end)."""
+    monkeypatch.setattr(apply_module(), "_now", lambda: CONFIRMED_AT + timedelta(hours=1))
 
 
 @pytest.fixture(autouse=True)
@@ -573,7 +580,8 @@ def values_of(schema: dict[str, Any], definitions: dict[str, Any]) -> set[Any]:
 
 
 @pytest.mark.asyncio
-async def test_a_confirmed_restore_waits_for_the_next_start_with_its_state_on_disk(instance, head_archive):
+async def test_a_confirmed_restore_waits_for_the_next_start_with_its_state_on_disk(instance, head_archive, monkeypatch):
+    monkeypatch.setattr(apply_module(), "_now", lambda: datetime.now(UTC))
     print_section("POST /backup/restore/stage/{id}/confirm")
     root = instance.root
     stage_id = await checked(head_archive)
@@ -616,6 +624,24 @@ async def test_a_second_confirmation_is_refused_while_a_restore_is_pending(insta
     assert answers == dict.fromkeys(answers, (409, "restore_already_pending")), f"one restore at a time: {answers}"
     assert state_path(root).read_bytes() == before, "the pending restore is unchanged"
     print_success("409 restore_already_pending, twice")
+
+
+@pytest.mark.asyncio
+async def test_a_second_confirmation_past_the_check_s_expiry_still_says_that_a_restore_waits(instance, head_archive, monkeypatch):
+    """(a) The check expires before its confirmation does: asked again in between, 409 ``restore_already_pending``, never
+    410 ``restore_stage_expired``, which would tell the administrator that the restore is lost."""
+    root = instance.root
+    stage_id = await confirmed(head_archive)
+    before = state_path(root).read_bytes()
+    apply = apply_module()
+    confirmed_at = apply.read_restore(root).confirmed_at
+    between = confirmed_at + timedelta(hours=23)
+    rewrite_report(root, stage_id, expires_at=between - timedelta(hours=1))
+    monkeypatch.setattr(apply, "_now", lambda: between)
+    response = await confirm(stage_id)
+    assert api.code(response) == (409, "restore_already_pending"), f"it still waits: {api.shown(response)}"
+    assert state_path(root).read_bytes() == before, "the pending restore is unchanged"
+    print_success("check expired, confirmation valid: 409 restore_already_pending")
 
 
 @pytest.mark.asyncio
@@ -747,6 +773,7 @@ REFUSALS = [
 @pytest.mark.parametrize(("prepare", "status_code", "error"), REFUSALS)
 async def test_a_confirmation_that_cannot_be_made_is_refused_with_its_code(instance, head_archive, databases, tmp_path, monkeypatch, prepare, status_code, error):
     """(b) Each refusal of §6, with its status and code; no restore written, the copy as it was, no path said."""
+    monkeypatch.setattr(apply_module(), "_now", lambda: datetime.now(UTC))
     root = instance.root
     stage_id = await prepare(Setting(root, instance, head_archive, databases, tmp_path, monkeypatch))
     copy_before = api.tree(stage_dir(root, stage_id)) if stage_dir(root, stage_id).is_dir() else None

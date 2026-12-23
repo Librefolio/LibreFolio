@@ -645,36 +645,41 @@ def in_debt(closes: dict[int, str], first: int, last: int) -> dict[int, str]:
     return closes | {day: "40" for day in closes if first <= day <= last}
 
 
-@dataclass(frozen=True)
-class Debt:
-    book: _Book
-    last: int
-    reason: str
-
-
 BOUGHT_ON_CREDIT = (_deposit(0, "1000"), _buy(0, "A", "20", "2000"))
-IN_DEBT = {
-    # In debt from Monday 0 to Friday 11: the first day it is worth something is after the one its window opens on.
-    "from-the-first-day": Debt(_Book(BOUGHT_ON_CREDIT, {"A": in_debt(A, 0, 11)}), 100, "no_full_window"),
-    # In debt from Tuesday 92, filled again on Saturday 96, a day without quotes; the period ends on the Sunday.
-    "refilled-on-the-last-weekend": Debt(_Book([*BOUGHT_ON_CREDIT, _deposit(96, "6000")], {"A": in_debt(A, 92, 97)}), 97, "total_loss"),
-}
+
+
+async def ask_a_debt(tmp_path: Path, book: _Book, last: int) -> tuple[RiskAnalyticResult, RiskAnalyticResult]:
+    """The KPIs of the period from day 0 to ``last``, and the portfolio's layer on that window; it has no last point."""
+    async with _stored(tmp_path, book) as stored:
+        results = await ask_book(stored, {"kpi": (HISTORICAL_KPI, RATES), "track": (PORTFOLIO, RATES)}, 0, last)
+    track = answered(results["track"])
+    assert track.output.window_days == last + 1
+    assert _day(last) not in track.output.portfolio.points
+    assert track.output.portfolio.absent[-1].last == _day(last)
+    return results["kpi"], track
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("name", IN_DEBT)
-async def test_a_portfolio_in_debt_may_have_no_last_point_where_the_kpis_have_a_figure(tmp_path, own_books, name):
-    """DECLARED LIMIT, pinned: on the same days the KPIs of the period answer and the last instant has no point, only the reason."""
-    case = IN_DEBT[name]
-    async with _stored(tmp_path, case.book) as stored:
-        results = await ask_book(stored, {"kpi": (HISTORICAL_KPI, RATES), "track": (PORTFOLIO, RATES)}, 0, case.last)
+async def test_a_portfolio_in_debt_on_its_first_day_may_have_no_last_point_where_the_kpis_have_a_figure(tmp_path, own_books):
+    """DECLARED LIMIT, pinned. In debt from Monday 0 to Friday 11: the first day it is worth something is after the one its window
+    opens on. On the same days the KPIs of the period answer, and the last instant has no point, only the reason."""
+    kpi, track = await ask_a_debt(tmp_path, _Book(BOUGHT_ON_CREDIT, {"A": in_debt(A, 0, 11)}), 100)
 
-    assert answered(results["kpi"]).output.volatility > 0, "premise: today's measure of the period is a number"
-    portfolio = answered(results["track"]).output.portfolio
-    assert results["track"].output.window_days == case.last + 1
-    assert _day(case.last) not in portfolio.points
-    last_absence = portfolio.absent[-1]
-    assert (last_absence.reason, last_absence.last) == (case.reason, _day(case.last))
+    assert answered(kpi).output.volatility > 0, "premise: today's measure of the period is a number"
+    assert track.output.portfolio.absent[-1].reason == "no_full_window"
+
+
+@pytest.mark.asyncio
+async def test_a_debt_filled_again_on_the_last_weekend_is_a_total_loss_for_the_kpis_and_for_the_last_point(tmp_path, own_books):
+    """In debt from Tuesday 92, filled again on Saturday 96, a day without quotes; the period ends on the Sunday. The value last
+    moved on that Saturday, after the last quote: the KPIs read it, find that everything was lost, and answer as the layer does."""
+    book = _Book([*BOUGHT_ON_CREDIT, _deposit(96, "6000")], {"A": in_debt(A, 92, 97)})
+    assert _day(96).weekday() == 5 and 96 not in A and 97 not in A, "premise: nothing is quoted on that weekend"
+
+    kpi, track = await ask_a_debt(tmp_path, book, 97)
+
+    assert (kpi.status, kpi.error.code) == (UNAVAILABLE, RiskErrorCode.UNDEFINED_METRIC)
+    assert track.output.portfolio.absent[-1].reason == "total_loss"
 
 
 @pytest.mark.asyncio

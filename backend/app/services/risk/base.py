@@ -188,6 +188,10 @@ class RiskExecutionContext:
     yearly: Optional[YearlyReadings] = None
     # Why the scope has no primary series, when it cannot have one: the analytics that read it answer with this
     primary_series_error: Optional[RiskUnavailableError] = None
+    # The last day of the primary series when nothing held was quoted on it: the value moved after the last observation
+    primary_closing_day: Optional[date] = None
+    # The value of each comparison benchmark on that day, for the ones not quoted on it either
+    benchmark_closings: Mapping[int, Decimal] = field(default_factory=dict)
 
     @property
     def n_observations(self) -> int:

@@ -45,3 +45,5 @@ Déjala sin establecer en una instalación propia: el límite se establece en la
 - **No es un número entero**: se ignora y se aplica la opción.
 
 Más allá del límite, LibreFolio rechaza un archivo subido, un informe de bróker, una copia de seguridad iniciada a mano y una restauración que llevaría los datos más allá; no elimina nada. El administrador no puede subirlo desde aquí: el mensaje pide hacerlo a quien aloja la instancia.
+
+Por debajo del límite, o sin límite, las mismas incorporaciones, salvo una copia de seguridad, se rechazan cuando el disco se quedaría con menos de 64 MB libres: [La reserva del disco](../backup_restore/space.md#disk-reserve).

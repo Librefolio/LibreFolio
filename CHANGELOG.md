@@ -85,6 +85,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A nearly full disk refuses what would fill it**: with a space limit or without one, an upload, a broker report, a backup started by hand or a restore is refused when it would leave less than 64 MB free on the disk; the message says how much to free.
 - **A check without room says how much to free.** When the work folder lacks space to check an archive, the restore card names how much space to free there before you check it again.
 - **Hosting panels see which disk lacks room.** `GET /api/v1/panel/status` gives `space_needed`: how much the data volume and the work folder must still gain for the jobs stopped for want of space, or `null`. The check of a restore sent by the panel also says whether the space limit or the disk stops it, and how much room is missing.
+- **Reminder to back up.** After 30 days without a backup, administrators see a dot on the Backup tab, again every 30 days; the tab says how old the last backup is.
+- The guide explains what to do with a damaged database.
 
 ### 🔄 Changed
 
@@ -203,6 +205,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Managed instances: the owner's confirmation and password links are never written to the log.** If the email does not go, `./dev.py user owner-link` sends a new link without a restart. `GET /api/v1/panel/status` gives `owner_link`: whether the link was sent and whether it expired, or `null`.
 - The guide now shows the logos of banks, brokers and price services from its own copies, so opening a page no longer contacts their sites (except for a few that do not allow a copy).
 - **A slow stop is no longer mistaken for a crash.** When the server does not stop within its shutdown budget, also on the restart that applies a restore, it now ends with exit status 75 instead of 1. If a script or a supervisor reads that status, update it; the guide lists them all.
+- **A confirmed restore is valid for 24 hours**: if LibreFolio is not restarted by then, it is not applied and the data stays as it is.
+- **An update that comes while a restore is being applied no longer touches the data.** LibreFolio does not start and says what to do: start once the version you used before, then update again.
+- A backup whose copy of the database is damaged makes the copy again, up to three times, before it warns you.
+- **A backup of a damaged database is no longer kept on the server**: you can download it for an hour, or until LibreFolio restarts. `backup create` without `--output` ends with exit code 1.
+- A new backup that does not fit on the disk of your data first deletes the old ones your clean-up limits would delete anyway, when that makes enough room.
 
 ### 🐛 Fixed
 
@@ -294,6 +301,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Risk tab of a broker without movements, or with only assets that have no price: «Am I as diversified as I think?» now says the history is insufficient, instead of saying that the calculation failed.
 - Assets page's Correlation tab on a phone: the list that adds assets no longer opens partly off the screen, with its search box and names cut.
 - Risk on a phone, «What if…?»: the button that replays the period where every asset has a price now stays inside its box, on two lines when needed.
+- **The end of the period in the risk measures**: when the portfolio's value moved after the last price of what you held (a sale, interest, a fee, a new exchange rate), the measures left that move out and could show a different return from the Dashboard. They now count it. If that move is a loss of the whole capital, they show «—», as they do for any such loss.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
@@ -353,6 +361,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A `dev.py` command typed as root inside the container (`docker exec`, `fly ssh console`) now runs as the owner of the data folder, so the files it creates stay writable by the app. `LIBREFOLIO_ALLOW_ROOT=1` keeps root on purpose; `dev.py backup` keeps switching by itself after reading its secret files.
 - **Idle suspension on Fly.io works.** With `LIBREFOLIO_IDLE_SUSPEND_MODE=fly` the machine never suspended itself: the server had no permission to use the socket on which it asks Fly to do it, and the log only said `connection`. The image now gives the server that permission at every start. If you already use this option, update the image and restart: nothing else to change, as long as the container starts as root, the default. Where the permission is missing, the log now says `permission_denied`. Keep one Fly app per instance.
 - The automatic clean-up of old backups also counts the hours the computer sleeps: an instance awake only for a few minutes a day no longer puts it off for weeks.
+- The automatic clean-up never deletes the latest backup with a sound database.
+- Confirming again a restore that already waits no longer says that its check expired.
+- `backup pending` says which file has the wrong owner, and the command that puts it right.
+- **Backups on a phone.** The kept backups' title stays readable and its buttons stay inside the card; the Files page's buttons are no longer cut off.
 
 ### ⚠️ Breaking changes
 
@@ -396,6 +408,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `GET /api/v1/users/account-links` no longer returns `user_id`, `created_by_user_id` and `used_by_user_id` (the usernames stay); the account deletion preview no longer returns `user_id`; `GET /api/v1/users/over-limit` no longer returns `waiting_accounts`; the results of `DELETE /api/v1/brokers` no longer return `deleted_count`.
 - FX API: the answers of `DELETE /api/v1/fx/currencies/rate` no longer carry `existing_count`, and those of `POST /api/v1/fx/providers/routes` no longer carry `error_count`.
 - Broker import API: file answers no longer carry `parsed_plugin_version`; `GET /api/v1/brokers/import/plugins` no longer returns a plugin's `plugin_version` and `supported_extensions`, nor a report role's `multiple` and `must_cover`; the role status of a set preview loses `multiple`; an asset notice of a parse loses `transaction_indexes`; a duplicate match loses `tx_date`, `tx_quantity`, `tx_cash_amount` and `tx_cash_currency`, and its candidate `tx_parsed`.
+- The server exits with status 78 when a restore made by 1.3 or 1.4 was left half way, and touches nothing: start once the version you used before.
+- `./dev.py backup pending --recover previous` sets the unreadable state aside and moves no data.
+- In `./dev.py backup pending --json`, `safety_copy` is about the safety backup of that restore, no longer about `.restore/previous/`.
 
 ## [1.4.0] - 2026-12-14
 

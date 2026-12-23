@@ -179,7 +179,8 @@ class PortfolioSummaryMixin:
                     first_position_dates[pos_key] = tx.date
 
         # Realized G/L of the SELLs and outgoing ADJUSTMENTs (proceeds 0, N78-1) in the period: proceeds minus the
-        # historical cost the engine's average-cost pool gave up, both in base currency with the owner's share.
+        # historical cost the engine's average-cost pool gave up, both in base currency with the owner's share; and of the
+        # shorts bought back.
         _realized_accum = sum((gain for sale in period_math.period_realized_sales(engine_result.realized_sales, date_from, date_to) if (gain := realized_gain(sale.proceeds, sale.cost)) is not None), Decimal("0"))
 
         lot_split_ids = await split_linked_ids(self.db, [tx for txns in lot_txns_by_key.values() for tx in txns])

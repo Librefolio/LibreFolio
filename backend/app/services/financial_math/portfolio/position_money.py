@@ -43,7 +43,7 @@ class PositionMoney:
         elif tx.type == TransactionType.TRANSFER and ctxn.classification != "linked_internal":
             money = transfer_capital
         elif in_kind_capital and step is not None and step.effect in (CostEffect.ADD, CostEffect.ADD_MISSING_FX):
-            money = step.cost_report_change if step.effect == CostEffect.ADD else None
+            money = step.moved_cost_report if step.effect == CostEffect.ADD else None
         self._add(position, money)
 
     def cash(self, tx: Transaction, amount: Decimal | None) -> tuple[int, int] | None:

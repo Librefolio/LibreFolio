@@ -32,7 +32,8 @@ Under test, in ``backend/app/services/platform/instance_backup/``:
     ``-shm``, the post-migration lock and copies) never enter an archive, while the rows still in the ``-wal`` do. The
     database is the first entry, the manifest the last; every size and SHA-256 matches; the archive is created 0600 as
     ``<name>.part`` and renamed, so a failed build never leaves a file under the final name; the space is checked
-    before anything is written.
+    before anything is written. Lot L5: a copy of the database that fails its integrity check is made again, three
+    copies at most, before the warning ``database_integrity``.
 (e) ``check_archive``: an intact archive is ok; missing, mismatched (other bytes, more or fewer of them) and
     unexpected entries are reported, a name written twice among the unexpected ones; a file that is not a zip is
     ``ArchiveError('archive_unreadable')``, a zip without manifest ``ManifestError('manifest_missing')``; an entry is
@@ -1371,20 +1372,54 @@ def test_a_wal_that_goes_while_the_space_is_counted_counts_as_none(tmp_path, mon
     print_success(f"{needed} bytes, the -wal gone")
 
 
-def test_without_enough_space_nothing_is_written(tmp_path, monkeypatch):
-    """(d) The space is checked before the copy: one byte short and the build stops with nothing in the work folder."""
+def test_without_room_for_the_copy_of_the_database_nothing_is_written(tmp_path, monkeypatch):
+    """(d) L6: before anything is written the disk must hold the copy of the database and 64 MiB: one byte short and the
+    build stops with nothing in the work folder, saying what ``required_space`` estimates. Exactly that much is enough: the
+    estimate itself never refuses."""
     data = small_data_dir(tmp_path / "data")
     work = tmp_path / "work"
     work.mkdir()
     needed = required_space(data, collect_files(data)[0])
-    monkeypatch.setattr(archive.shutil, "disk_usage", lambda path: SimpleNamespace(total=needed * 2, used=0, free=needed - 1))
+    least = (data / DATABASE_ENTRY).stat().st_size + 64 * 1024 * 1024
+    assert least < needed, "precondition: the copy alone needs less than the estimate"
+    monkeypatch.setattr(archive.shutil, "disk_usage", lambda path: SimpleNamespace(total=needed * 2, used=0, free=least - 1))
     with pytest.raises(BackupNoSpaceError) as raised:
         build_archive(data, work, work / "backup.zip", origin="cli")
-    assert (raised.value.needed, raised.value.free) == (needed, needed - 1), f"the error says what is needed and what is free: {raised.value.needed}, {raised.value.free}"
+    assert (raised.value.needed, raised.value.free) == (needed, least - 1), f"the error says what is needed and what is free: {raised.value.needed}, {raised.value.free}"
     assert list(work.iterdir()) == [], f"nothing may be written without the space: {sorted(p.name for p in work.iterdir())}"
-    monkeypatch.setattr(archive.shutil, "disk_usage", lambda path: SimpleNamespace(total=needed * 2, used=0, free=needed))
-    assert build_archive(data, work, work / "backup.zip", origin="cli").path.is_file(), "exactly the space needed is enough"
-    print_success(f"{needed - 1} free of {needed} refused, {needed} accepted")
+    monkeypatch.setattr(archive.shutil, "disk_usage", lambda path: SimpleNamespace(total=needed * 2, used=0, free=least))
+    assert build_archive(data, work, work / "backup.zip", origin="cli").path.is_file(), "the room for the copy is enough to try"
+    print_success(f"{least - 1} free refused, {least} accepted, below the estimate of {needed}")
+
+
+@pytest.mark.parametrize("stops_at", ["the-database", "a-file"])
+def test_a_disk_that_runs_short_while_the_archive_is_written_stops_the_build_at_the_margin(tmp_path, monkeypatch, stops_at):
+    """(d) L6: less than 64 MiB left after a piece is written, the build stops: never an archive without the file it was
+    adding, never a full disk. The error carries the estimate and what was free at the start, so that who grows the disk
+    asks once."""
+    data = small_data_dir(tmp_path / "data")
+    work = tmp_path / "work"
+    work.mkdir()
+    margin = 64 * 1024 * 1024
+    start = (data / DATABASE_ENTRY).stat().st_size + margin
+    phases: list[str] = []
+    asked: list[str] = []
+
+    def disk_usage(path):
+        # The archive's first piece is the database's; its report comes after the check, so a file's follows one.
+        writing = (work / "backup.zip.part").exists()
+        short = writing and (stops_at == "the-database" or "database" in phases[1:])
+        asked.append("short" if short else "room")
+        return SimpleNamespace(total=1 << 40, used=0, free=margin - 1 if short else margin if writing else start)
+
+    monkeypatch.setattr(archive.shutil, "disk_usage", disk_usage)
+    with pytest.raises(BackupNoSpaceError) as raised:
+        build_archive(data, work, work / "backup.zip", origin="cli", progress=lambda phase, done, total: phases.append(phase) if done or phase != "database" else None)
+    assert asked[-1] == "short" and asked.count("short") == 1, f"stopped at the first piece past the margin: {asked}"
+    assert ("database" in phases[1:]) == (stops_at == "a-file"), f"barrier: it stopped on {stops_at}: {phases}"
+    assert (raised.value.needed, raised.value.free) == (required_space(data, collect_files(data)[0]), start), f"the estimate, and what was free before writing: {raised.value.needed}, {raised.value.free}"
+    assert not (work / "backup.zip").exists(), "no archive under the final name"
+    print_success(f"stopped on {stops_at}, at the margin")
 
 
 def test_a_failure_during_the_build_never_leaves_a_file_under_the_final_name(tmp_path, monkeypatch):
@@ -1561,6 +1596,76 @@ def test_a_database_that_fails_its_checks_is_archived_as_it_is_with_warnings(tmp
     assert database.foreign_key_violations == 1, f"and the number of foreign-key violations: {database.foreign_key_violations}"
     assert check_archive(built.path).ok, "the archive itself is consistent with its manifest"
     print_success(f"warnings {built.warnings}")
+
+
+def copies_spoiled(monkeypatch, times: int) -> list[DatabaseDescription]:
+    """The first ``times`` copies of the database come out damaged, the live one stays sound; what each copy was. The
+    real ``snapshot_database`` makes them, and refuses a place still taken by the copy before."""
+    made: list[DatabaseDescription] = []
+
+    def copy(source: Path, target: Path) -> DatabaseDescription:
+        description = snapshot_database(source, target)
+        if len(made) < times:
+            break_not_null(target, rows=1)
+            description = describe_database(target)
+        made.append(description)
+        return description
+
+    monkeypatch.setattr(archive, "snapshot_database", copy)
+    return made
+
+
+@pytest.mark.parametrize("spoiled", [0, 1, 2])
+def test_a_damaged_copy_of_the_database_is_made_again(tmp_path, monkeypatch, spoiled):
+    """(d) L5: a copy that fails its integrity check is thrown away and made again, up to three times: the archive holds
+    the sound one, and nothing is warned."""
+    data = tmp_path / "data"
+    make_database(data / DATABASE_ENTRY)
+    made = copies_spoiled(monkeypatch, spoiled)
+    with capture_logs() as events:
+        built = build_into(data, tmp_path / "work")
+    assert [description.integrity_check == "ok" for description in made] == [False] * spoiled + [True], f"made again until sound: {made}"
+    assert built.warnings == () and built.manifest.database.integrity_check == "ok", f"nothing to warn of: {built.warnings}"
+    assert "notes" not in built.manifest.database.tables and check_archive(built.path).ok, "the archive holds the sound copy"
+    said = [event for event in events if event["log_level"] == "warning"]
+    assert [event["attempt"] for event in said] == list(range(1, spoiled + 1)), f"each damaged copy leaves a line: {events}"
+    assert not list((tmp_path / "work").glob("app.db*")), "no copy left behind"
+    print_success(f"{spoiled} damaged, then sound")
+
+
+def test_the_third_damaged_copy_is_archived_with_the_warning(tmp_path, monkeypatch):
+    """(d) L5: three copies, never a fourth: the damage is the database's own, and the backup says it."""
+    data = tmp_path / "data"
+    make_database(data / DATABASE_ENTRY)
+    made = copies_spoiled(monkeypatch, 9)
+    built = build_into(data, tmp_path / "work")
+    assert len(made) == 3, f"three copies: {len(made)}"
+    assert built.warnings == ("database_integrity",) and built.manifest.database.integrity_check == made[-1].integrity_check != "ok", f"the last copy, warned: {built.warnings}"
+    print_success("three damaged copies: database_integrity")
+
+
+def test_broken_references_or_a_copy_that_fails_are_not_tried_again(tmp_path, monkeypatch):
+    """(d) L5: a broken reference is in the database, not in its copy; a database SQLite cannot copy fails the build, as
+    it did."""
+    data = tmp_path / "data"
+    make_database(data / DATABASE_ENTRY)
+    with closing(sqlite3.connect(data / DATABASE_ENTRY)) as conn, conn:
+        conn.execute("INSERT INTO brokers (user_id, name) VALUES (404, 'orphan')")
+    made = copies_spoiled(monkeypatch, 0)
+    built = build_into(data, tmp_path / "work")
+    assert (len(made), built.warnings) == (1, ("foreign_key_violations",)), f"one copy: {len(made)}, {built.warnings}"
+
+    tried = []
+
+    def unreadable(source: Path, _target: Path) -> DatabaseDescription:
+        tried.append(source)
+        raise sqlite3.DatabaseError("database disk image is malformed")
+
+    monkeypatch.setattr(archive, "snapshot_database", unreadable)
+    with pytest.raises(sqlite3.DatabaseError, match="malformed"):
+        build_into(data, tmp_path / "again")
+    assert len(tried) == 1, "a copy that cannot be made is not tried again"
+    print_success("one copy each")
 
 
 # =============================================================================

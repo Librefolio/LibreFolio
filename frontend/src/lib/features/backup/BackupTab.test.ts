@@ -2,8 +2,8 @@
 /**
  * BackupTab — opening Settings › Administration › Backup turns its notice off (CF-7e).
  *
- * The tab's three cards are stubbed (each has its own test and its own requests): what is pinned is only when the tab
- * tells the store it was opened. The store is a reactive fake; its counting and its sending are `securityChecks.test.ts`'s.
+ * The tab's three cards and its reminder line are stubbed (each has its own test and its own requests): what is pinned
+ * is that the line is there, and when the tab tells the store it was opened. The store is a reactive fake; its counting and its sending are `securityChecks.test.ts`'s.
  */
 import '@testing-library/jest-dom/vitest';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
@@ -23,6 +23,8 @@ vi.mock('$lib/i18n', async () => {
     const {readable} = await import('svelte/store');
     return {_: readable((key: string) => key)};
 });
+const reminderLine = vi.hoisted(() => vi.fn());
+vi.mock('./BackupReminderLine.svelte', () => ({default: reminderLine}));
 vi.mock('./BackupDownloadCard.svelte', () => ({default: () => undefined}));
 vi.mock('./BackupsSection.svelte', () => ({default: () => undefined}));
 vi.mock('./RestoreCard.svelte', () => ({default: () => undefined}));
@@ -32,6 +34,14 @@ beforeEach(() => {
     attention.see.mockClear();
 });
 afterEach(cleanup);
+
+describe('BackupTab — the reminder (L7)', () => {
+    it('says how old the last backup is', () => {
+        render(BackupTab);
+
+        expect(reminderLine).toHaveBeenCalled();
+    });
+});
 
 describe('BackupTab — opening it is seeing its notice (CF-7e)', () => {
     it('a notice on when the tab opens', async () => {

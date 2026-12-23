@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import json
 import random
 import re
 import time
@@ -46,12 +47,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 from sqlmodel import Session, SQLModel, create_engine, select
 
-from backend.app.db.models import Asset, AssetProfileUpdate, AssetType, Broker, BrokerUserAccess, OnboardingStatus, PriceHistory, Transaction, TransactionType, User, UserOnboardingProgress, UserRole
+from backend.app.db.models import Asset, AssetProfileUpdate, AssetType, Broker, BrokerUserAccess, OnboardingStatus, PriceHistory, Transaction, TransactionType, User, UserOnboardingProgress, UserRole, UserSettings
 from backend.app.schemas.broker_profile import operating_profile_text, stored_operating_profile
 from backend.app.schemas.brokers import BRCreateItem
 from backend.app.schemas.portfolio.report import PortfolioReportQuery
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.accounts.onboarding_service import ONBOARDING_FLOW_VERSIONS
+from backend.app.services.files import static_uploads
 from backend.app.services.financial_math.fees import calculate_fee
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.transactions.transaction_service import TransactionService
@@ -244,6 +246,15 @@ def test_the_words_are_a_persons(years):
     assert tags and tags <= ALLOWED_TAGS
 
 
+def test_only_the_last_interest_says_the_repayment_is_late(years):
+    """The mock has the loan paid back 15 days ago and «Demo» still holds it: the interest received since says why."""
+    for today, operations in years.items():
+        interests = [operation for operation in operations if operation.type == T.INTEREST]
+        words = [operation.description for operation in interests]
+        assert words == ["Quarterly interest"] * (len(words) - 1) + ["Repayment is late: interest for the extra quarter"] and len(words) > 1, f"{today}: {words}"
+        assert interests[-1].date > today - timedelta(days=15), f"{today}: received on {interests[-1].date}, before the repayment was due"
+
+
 def test_the_app_would_accept_every_operation():
     """``TXCreateItem``, the form's own rules on signs and on what each type needs."""
     market = Market(0.03)
@@ -333,8 +344,8 @@ def _rows(session: Session) -> dict[str, list[tuple]]:
 class Seeded:
     """One populated database: what it held before the year, and after."""
 
-    def __init__(self, path: Path, today: date) -> None:
-        self.path, self.today = path, today
+    def __init__(self, path: Path, uploads: Path, today: date) -> None:
+        self.path, self.uploads, self.today = path, uploads, today
         self.engine = create_engine(f"sqlite:///{path}", poolclass=NullPool)
         SQLModel.metadata.create_all(self.engine)
         with Session(self.engine) as session:
@@ -371,7 +382,10 @@ def seeded(request, tmp_path_factory) -> Iterator[Seeded]:
     with pytest.MonkeyPatch.context() as patch:
         _set_today(patch, request.param)
         assert date.today() == request.param, "barrier: the day was not moved"
-        yield Seeded(tmp_path_factory.mktemp("demo_year") / "app.db", request.param)
+        uploads = tmp_path_factory.mktemp("demo_uploads")
+        for module in (static_uploads, populate_mock_data):  # «Demo» gets an avatar: seeded here, never in the lane's folder
+            patch.setattr(module, "get_uploads_dir", lambda: uploads)
+        yield Seeded(tmp_path_factory.mktemp("demo_year") / "app.db", uploads, request.param)
 
 
 def _demo(session: Session) -> User:
@@ -416,6 +430,14 @@ def test_demo_is_an_ordinary_user_past_the_guides(seeded: Seeded):
         assert demo.is_active and not demo.is_superuser
         guides = {row.flow: row.status for row in session.exec(select(UserOnboardingProgress).where(UserOnboardingProgress.user_id == demo.id))}
     assert guides == dict.fromkeys(ONBOARDING_FLOW_VERSIONS, OnboardingStatus.COMPLETED)
+
+
+def test_demo_wears_an_avatar_no_test_user_has(seeded: Seeded):
+    assert demo_year.DEMO_AVATAR not in populate_mock_data.USER_AVATARS.values()
+    with seeded.session() as session:
+        url = session.exec(select(UserSettings.avatar_url).where(UserSettings.user_id == _demo(session).id)).one()
+    stored = json.loads((seeded.uploads / f"{url.rsplit('/', 1)[1]}.json").read_text(encoding="utf-8"))
+    assert stored["original_name"] == demo_year.DEMO_AVATAR
 
 
 def test_the_funds_profile_starts_with_their_prices(seeded: Seeded):
