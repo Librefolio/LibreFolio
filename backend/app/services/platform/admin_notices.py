@@ -28,6 +28,9 @@ from backend.app.services.platform.storage_usage import measure_storage, read_li
 
 logger = get_logger(__name__)
 
+#: ``users`` as a table: the column of what an account saw is not mapped on ``User`` (db/models/users.py says why).
+_USERS = User.__table__  # type: ignore[attr-defined]
+
 #: A scheduler job is a notice from this many runs in a row that raised.
 SCHEDULER_FAILURES_IN_A_ROW = 3
 #: The space is a notice above this share of the limit.
@@ -132,16 +135,16 @@ def without_seen(stored: str | None, notice_ids: tuple[str, ...]) -> str | None:
 
 
 async def _stored(session: AsyncSession, user_id: int) -> str | None:
-    return (await session.execute(select(User.seen_admin_notices).where(User.id == user_id))).scalar_one_or_none()
+    return (await session.execute(select(_USERS.c.seen_admin_notices).where(_USERS.c.id == user_id))).scalar_one_or_none()
 
 
 async def _store(session: AsyncSession, user_id: int, value: str) -> None:
     # This column alone: the «data changed» mark ignores it (services/platform/data_mark.py).
-    await session.execute(update(User).where(User.id == user_id).values(seen_admin_notices=value))
+    await session.execute(update(_USERS).where(_USERS.c.id == user_id).values(seen_admin_notices=value))
 
 
 async def _forget(session: AsyncSession, notice_ids: tuple[str, ...]) -> None:
-    rows = (await session.execute(select(User.id, User.seen_admin_notices).where(User.seen_admin_notices.is_not(None)))).all()
+    rows = (await session.execute(select(_USERS.c.id, _USERS.c.seen_admin_notices).where(_USERS.c.seen_admin_notices.is_not(None)))).all()
     changed = [(user_id, value) for user_id, stored in rows if (value := without_seen(stored, notice_ids)) is not None]
     for user_id, value in changed:
         await _store(session, user_id, value)

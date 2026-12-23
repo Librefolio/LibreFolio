@@ -1292,7 +1292,7 @@ class TestDeletionPreview:
     async def test_anonymous_gets_401_and_an_account_without_brokers_has_nothing_to_lose(self, test_server):
         """ACCDEL-007 — NEW (A6a), red today: the route does not exist.
 
-        A fresh account of this test, with no broker: 200, exactly {user_id, username, brokers_deleted: [],
+        A fresh account of this test, with no broker: 200, exactly {username, brokers_deleted: [],
         brokers_left: [], transfers_unpaired: 0} — the presence barrier that gives the 401 its meaning. Without a
         session: 401.
         """
@@ -1302,12 +1302,12 @@ class TestDeletionPreview:
 
         async with httpx.AsyncClient() as client, httpx.AsyncClient() as anonymous:
             try:
-                user_id, username, _ = await _register(client, owned, "accdel_bare")
+                _, username, _ = await _register(client, owned, "accdel_bare")
 
                 own = await _self_preview(client)
                 stranger = await _self_preview(anonymous)
 
-                expected = {"user_id": user_id, "username": username, "brokers_deleted": [], "brokers_left": [], "transfers_unpaired": 0}
+                expected = {"username": username, "brokers_deleted": [], "brokers_left": [], "transfers_unpaired": 0}
                 assert own == (200, expected), f"Presence barrier: an account without brokers must get 200 with {expected}, got {own}"
                 assert stranger[0] == 401, f"Without a session the preview must be 401, got {stranger}"
             finally:
