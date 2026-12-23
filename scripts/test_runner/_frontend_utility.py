@@ -1093,6 +1093,8 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
 
 
 STATIC_DEMO_UNIT_TEST_PATHS = (
+    "src/lib/features/demo/DemoBar.test.ts",
+    "src/lib/features/demo/demoBarText.test.ts",
     "src/lib/features/demo/demoBackend.test.ts",
     "src/lib/features/demo/demoBatch.test.ts",
     "src/lib/features/demo/demoBoot.test.ts",
