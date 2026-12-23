@@ -127,6 +127,7 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_risk_trajectory_portfolio.py",
     "backend/test_scripts/test_services/test_risk_trajectory_service.py",
     "backend/test_scripts/test_services/test_risk_yearly_returns.py",
+    "backend/test_scripts/test_services/test_risk_closing_move.py",
     "backend/test_scripts/test_services/test_risk_registry.py",
     "backend/test_scripts/test_services/test_risk_signal_plugins.py",
     "backend/test_scripts/test_services/test_risk_service.py",
@@ -540,11 +541,11 @@ def services_risk_rolling_windows(verbose: bool = False, test_names: list = None
 
 
 def services_risk_trajectory(verbose: bool = False, test_names: list = None) -> bool:
-    """Test the trajectory, its instants, tracks and four layers, and the returns by calendar year, through the risk service."""
+    """Test the trajectory, its instants, tracks and four layers, the returns by calendar year, and the day that closes a period, through the risk service."""
     print_section("Services: Risk Trajectory")
-    print_info("Testing: risk/trajectory.py and risk/portfolio_track.py, the four layers, and their one preparation per window; risk/yearly.py")
+    print_info("Testing: risk/trajectory.py and risk/portfolio_track.py, the four layers, and their one preparation per window; risk/yearly.py; closing_move of risk/level_chain.py")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_trajectory.py", test_names)
-    for name in ("test_risk_trajectory_portfolio.py", "test_risk_trajectory_service.py", "test_risk_yearly_returns.py"):
+    for name in ("test_risk_trajectory_portfolio.py", "test_risk_trajectory_service.py", "test_risk_yearly_returns.py", "test_risk_closing_move.py"):
         cmd.insert(cmd.index("-v"), f"backend/test_scripts/test_services/{name}")
     return run_command(cmd, "Risk trajectory tests", verbose=verbose)
 

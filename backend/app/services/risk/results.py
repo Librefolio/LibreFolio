@@ -7,6 +7,7 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from typing import Optional
 
 from sqlalchemy import select
@@ -29,6 +30,7 @@ from backend.app.services.risk.base import (
     RiskUnavailableError,
 )
 from backend.app.services.risk.data_quality import data_quality_warnings, merge_data_quality, plan_data_quality
+from backend.app.services.risk.level_chain import closing_move
 from backend.app.services.risk.metrics import (
     current_buy_and_hold_returns,
     period_returns_from_cumulative,
@@ -125,8 +127,9 @@ def portfolio_twrr_returns(
     holds from its ``date`` to its ``through``, and the cumulative TWRR of a day is that of the step that holds it. A day on
     which nothing held was quoted is a zero return that no market produced. With `observation_dates` — the days a held asset
     was quoted — only those days are kept after the baseline, and each return is chain-linked from the cumulative TWRR across
-    the days dropped, so the TWRR stays exact; coverage is then measured against those days, not against the calendar. With
-    none (nothing held has a quote), every calendar day is kept.
+    the days dropped; coverage is then measured against those days, not against the calendar. With none (nothing held has a
+    quote), every calendar day is kept. What moved the value after the last of them is told on the day it last moved
+    (``level_chain.closing_move``), so the returns always compound to the period's TWRR.
 
     The baseline is the series' first day, whose level is 0: when that day started from zero its own return (the TWRR's
     first point) is chained into the first observation. With `opening_observed` (:func:`opening_day_is_observed`) that day
@@ -145,6 +148,10 @@ def portfolio_twrr_returns(
     if observation_dates:
         kept_days = [baseline_day, *(day for day in sorted(observation_dates) if baseline_day < day <= last_day and (step := value_at(series, day)) is not None and step.cumulative is not None)]
         points = [(day, value_at(series, day).cumulative) for day in kept_days]
+        told = 1 + points[-1][1] if len(points) > 1 or opening_observed else Decimal("1")
+        closing_day = closing_move([step.date for step in with_twrr], [1 + step.cumulative for step in with_twrr], after=kept_days[-1], told=told, through=last_day)
+        if closing_day is not None:
+            points.append((closing_day, value_at(series, closing_day).cumulative))
     else:
         points = [(day, step.cumulative) for step in with_twrr for day in days_through(max(step.date, baseline_day), step.through)]
     if opening_observed:
@@ -160,7 +167,7 @@ def portfolio_twrr_returns(
     calendar_days = (return_dates[-1] - baseline).days
     annualization_factor = observed_annualization(len(returns), baseline, return_dates[-1])[1] if calendar_days > 0 else None
     if observation_dates:
-        candidates = sum(1 for quote_date in observation_dates if baseline < quote_date <= return_dates[-1])
+        candidates = len({day for day in observation_dates if baseline < day <= return_dates[-1]} | {return_dates[-1]})
         coverage = min(1.0, len(returns) / candidates) if candidates else 0.0
     else:
         coverage = min(1.0, len(returns) / calendar_days) if calendar_days > 0 else 0.0
@@ -343,19 +350,23 @@ def build_execution_context(
     calendar_days = prepared.calendar_days
     coverage = prepared.calendar_coverage
     primary_series_error: Optional[RiskUnavailableError] = None
+    primary_closing_day: Optional[date] = None
 
     series_sliced_asset_ids: tuple[int, ...] = ()
 
     # Historical mode reads what was really held day by day, for the whole portfolio, for its brokers and for a slice
     # of its assets alike. Today's weights replayed over the past are the other mode.
     if request.scope.kind == RiskScopeKind.PORTFOLIO and request.mode == RiskMode.HISTORICAL:
+        observed = held_quote_dates(prepared, scope_inputs)
         try:
-            twrr = portfolio_twrr_returns(scope_inputs.held_history.series if scope_inputs.held_history is not None else (), observation_dates=held_quote_dates(prepared, scope_inputs), opening_observed=opening_day_is_observed(prepared, scope_inputs))
+            twrr = portfolio_twrr_returns(scope_inputs.held_history.series if scope_inputs.held_history is not None else (), observation_dates=observed, opening_observed=opening_day_is_observed(prepared, scope_inputs))
         except RiskUnavailableError as exc:
             # Only the analytics that read this series pay for it (the service answers them with this error)
             primary_series_error = exc
             twrr = (None, (), (), 0, None, 0.0)
         primary_baseline_date, primary_return_dates, primary_returns, calendar_days, annualization_factor, coverage = twrr
+        if observed and primary_return_dates and primary_return_dates[-1] not in observed:
+            primary_closing_day = primary_return_dates[-1]
         primary_return_basis = RiskReturnBasis.TWRR
         if scope_inputs.slice_asset_ids and scope_inputs.held_history is not None:
             series_sliced_asset_ids = tuple(sorted({*scope_inputs.slice_asset_ids, *scope_inputs.held_history.held_in_range}))
@@ -424,6 +435,7 @@ def build_execution_context(
         broker_ids=scope_inputs.broker_ids,
         composition_as_of=scope_inputs.composition_as_of,
         primary_series_error=primary_series_error,
+        primary_closing_day=primary_closing_day,
         sliced_asset_ids=scope_inputs.slice_asset_ids,
         series_sliced_asset_ids=series_sliced_asset_ids,
     )

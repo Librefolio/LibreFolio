@@ -197,13 +197,14 @@ class UnrealizedSplit:
 
 @dataclass(frozen=True, slots=True)
 class RealizedSale:
-    """A disposal replayed by the engine: a SELL, or an outgoing ADJUSTMENT (N78-1), with its proceeds and the
-    historical cost it took from the pool.
+    """A result the engine realized: a SELL of units held, or an outgoing ADJUSTMENT of them (N78-1), with its proceeds and
+    the historical cost it took from the pool; or units arriving that bought back a short (``buy_back``), with what their
+    short sale had brought in as ``proceeds`` and what they cost as ``cost``. A short sale realizes nothing by itself.
 
     Amounts are in the target currency and scaled by the owner's share of the broker. A SELL's ``proceeds`` are
     its amount converted at its date; an outgoing ADJUSTMENT's are 0: it has no value, so its cost is realized as a
     loss. ``proceeds`` is None when they could not be converted (the pair is in the result's
-    ``missing_fx``); ``cost_complete`` is False when the pool already lacked part of its cost.
+    ``missing_fx``); ``cost_complete`` is False when the pool already lacked part of its cost, or a buy-back's is not known.
     """
 
     transaction_id: int | None
@@ -214,6 +215,7 @@ class RealizedSale:
     proceeds: Decimal | None
     cost: Decimal
     cost_complete: bool
+    buy_back: bool = False
 
 
 @dataclass

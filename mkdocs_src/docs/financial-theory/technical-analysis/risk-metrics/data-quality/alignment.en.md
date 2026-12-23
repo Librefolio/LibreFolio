@@ -82,6 +82,8 @@ never to a closed market:
 For a portfolio series it is the portfolio's **observation days**. The analysis reads the portfolio's own
 [time-weighted return](../../performance-metrics/portfolio-engine/twrr.md) only on the days on which at least one
 asset held that day had a quote of its own, and chain-links the return of every other day into the next one.
+What moves the value after the last of those days, such as a sale or an exchange rate, counts on the day of the last such
+move.
 
 The denominator counts those days across the span — or every calendar day spanned, if no asset held had a quote of its
 own. In a stretch in cash, or in assets not quoted yet or not quoted any more for over a week, the days on which an

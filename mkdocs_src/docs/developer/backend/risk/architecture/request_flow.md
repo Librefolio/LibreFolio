@@ -149,6 +149,28 @@ Each analytic declares the series it reads in `series_inputs`: `PRIMARY` (`histo
 own (the TWRR already values every holding). So they do not inherit the scope's exclusions, and
 their data-quality report is the one of the series they actually consumed.
 
+### 🔚 The Closing Day {: #closing-day }
+
+A portfolio's returns are read on its observation days, those on which something it held was quoted. What moves the value on
+another day (a sale, interest, a fee, an exchange rate) is told by the next observation. After the last one there is none, so
+`closing_move()`, in `risk/level_chain.py`, adds a day: **the last one on which the value moved**, up to the end.
+
+- It adds one day at most, and only at the end. When nothing moved, it adds nothing.
+- One function serves the measures of a period, each window of the trajectory and each year of the returns by year. The returns
+  therefore compound to the Dashboard's TWRR.
+- In a comparison, a benchmark not quoted on that day counts at its last price, with the day's exchange rate
+  (`closes_on_days()`, in `risk/scope.py`). A price older than 7 days does not count: the comparison ends before that day.
+
+!!! example "A sale after the last quote"
+
+    A bond is quoted for the last time on 4 November and sold on the 9th, at another price; the cash stays to the end of the
+    year. The last return is dated 9 November. The weeks of still cash after it add no observation.
+
+!!! info "Another move takes the day with it"
+
+    One cent of interest on 15 December makes that the closing day: the return hardly changes, but it now spans the months
+    before it too, and the annualized measures with it.
+
 ### 🏁 The Benchmark of a Portfolio's Real History {: #benchmark-from-the-beginning }
 
 The joint calendar starts on the first day every asset has a price. The TWRR does not wait for it, so
