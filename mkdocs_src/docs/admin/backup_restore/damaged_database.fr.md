@@ -47,12 +47,9 @@ docker compose stop librefolio
 mkdir damaged-database
 mv LibreFolio-data/sqlite/app.db* damaged-database/
 
-# 3. Démarrez sur une base de données vide, puis restaurez la sauvegarde
+# 3. Démarrez sur une base de données vide, puis restaurez la sauvegarde : LibreFolio redémarre pour l'appliquer
 docker compose start librefolio
 docker compose exec librefolio python dev.py backup restore /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip
-
-# 4. Redémarrez : ce démarrage applique la restauration
-docker compose restart librefolio
 ```
 
 - 🖥️ Installation sur l'hôte : les mêmes étapes dans le [répertoire de données](../filesystem.md), avec `pipenv run ./dev.py backup restore <archive>`.

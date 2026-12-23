@@ -22,10 +22,10 @@ flowchart LR
 
 | Code | What it holds |
 |------|---------------|
-| `backend/app/services/platform/instance_backup/` | `apply.py` (the state, the rollback, the commit), `replace.py` (the safety backup, the replacement, the way back), `restart.py`, `outcome.py` (the ticket of the outcome), `restore_jobs.py` (the checks of the API), `paths.py`, `instance_backup/totals.py` |
+| `backend/app/services/platform/instance_backup/` | `apply.py` (the state, the rollback, the commit), `replace.py` (the safety backup, the replacement, the way back), `restart.py`, `restart_request.py` (the restart the command line asks for), `outcome.py` (the ticket of the outcome), `restore_jobs.py` (the checks of the API), `paths.py`, `instance_backup/totals.py` |
 | `backend/app/api/v1/backup/restore.py` | The routes |
 | `backend/app/launcher.py` | The server's process, which starts it again in place |
-| `scripts/backup_cli.py` | The command line |
+| `scripts/backup_cli.py`, `backup_restart.py` | The command line; its restart and the wait for the outcome |
 
 The administrator's side is «Restore an Archive» in [Command-Line Tools](../../../admin/cli_tools/index.md).
 
@@ -181,6 +181,34 @@ A restore is applied at a start, never while the server serves.
   finds no sibling holding the serving lock. uvicorn's `SIGHUP` is not one: it replaces the workers one at a time, each
   new one started before the old one ends, so the restore keeps waiting (`server_running`).
 
+### ⌨️ The Command Line's Request {: #backup-restore-request }
+
+`dev.py backup restore` runs in a process of its own, sometimes in another container, and cannot know the server's root
+process. It signals nothing: it leaves a request that the server takes (`restart_request.py`).
+
+```mermaid
+sequenceDiagram
+    participant C as backup restore
+    participant R as .restore/
+    participant S as A server process
+    C->>R: restart-request.json
+    S->>R: looks every 2 s, removes it
+    S->>R: restart-answer.json
+    S->>S: request_restart()
+    C->>R: reads the answer, then restore.json until it is settled
+```
+
+- **One taker.** Every process looks; the one whose `unlink` succeeds has taken the request.
+- **The answer first.** Without a written answer nothing restarts: the command tells the operator to restart by hand
+  when nobody answers within 10 seconds, or when the request was taken and dropped, and withdraws it.
+- **Refusals** (`apply.restart_refusal()`): `not_applicable`, `other_data_directory`, `instance_blocked`,
+  `copy_missing`. Only a pending restore with `confirmed_via` `cli` is restarted: one the hosting panel or the app
+  confirmed waits for its own restart. `backup pending` never leaves a request.
+- **One minute.** A request older than that is removed and never obeyed, so one left behind restarts nothing.
+- **Is there a server?** `apply.serving_now()` asks for the serving lock under `apply.lock`, without waiting. A start
+  asks the same under the same lock, so the question never makes it find «a server serves».
+- **Not suspended meanwhile**: a waiting request is a busy check of the idle monitor.
+
 ### 🚀 The Launcher {: #backup-restore-launcher }
 
 The Docker image's command is `python -m backend.app.launcher <uvicorn's arguments>` (`backend/app/launcher.py`):
@@ -270,5 +298,8 @@ without the route, a proxy in between), the page falls back on `GET /backup/rest
 - `./dev.py test services backup-outcome` (`backend/test_scripts/test_services/test_backup_outcome.py`): the ticket.
 - `./dev.py test api backup-restore-apply`: the routes, the ticket, the signal recorded and never sent.
 - `./dev.py test utils backup-cli-restore`: the command line.
+- `./dev.py test services backup-restart-request` and `utils backup-cli-restart`: the command line's request, on the
+  server's side and on the command's, without a server.
+- `./dev.py test e2e backup-restore-restarts`: `restore --yes` against a real server, with one worker and with two.
 - `./dev.py test e2e backup-roundtrip`: a populated instance backed up, restored on an empty one, then started in a
   fresh process.

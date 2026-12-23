@@ -1,6 +1,6 @@
 # 🔄 El inicio tras una restauración {: #next-start }
 
-Una restauración confirmada espera al siguiente inicio de LibreFolio, tanto desde la app como desde la línea de comandos. Ese inicio primero hace una copia de seguridad previa de los datos tal como están, luego reemplaza los datos, y solo conserva la restauración si se completa: hasta entonces la copia de seguridad previa guarda los datos anteriores.
+Una restauración confirmada la aplica un inicio de LibreFolio, el que piden **Restaurar y reiniciar** o `backup restore`. Ese inicio primero hace una copia de seguridad previa de los datos tal como están, luego reemplaza los datos, y solo conserva la restauración si se completa: hasta entonces la copia de seguridad previa guarda los datos anteriores.
 
 ```mermaid
 flowchart LR
@@ -45,7 +45,7 @@ flowchart LR
 
 ## 🔌 Quién vuelve a iniciar LibreFolio {: #supervisors }
 
-**Restaurar y reiniciar**, en Configuración › Administración › Copia de seguridad, vuelve a iniciar LibreFolio por sí mismo en la imagen de Docker: el mismo proceso arranca de nuevo, y el contenedor no se reinicia. Tras una restauración confirmada en la línea de comandos, reinicias LibreFolio tú mismo ([Restaurar un archivo](../cli_backup/restore.md#backup-restore)).
+**Restaurar y reiniciar**, en Configuración › Administración › Copia de seguridad, y [`backup restore`](../cli_backup/restore.md#backup-restore) en la línea de comandos vuelven a iniciar LibreFolio por sí mismos, en la imagen de Docker y con `dev.py server`: el mismo proceso arranca de nuevo, y el contenedor no se reinicia.
 
 Un primer inicio que falla termina LibreFolio: lo que lo supervise lo vuelve a iniciar, y ese inicio devuelve los datos anteriores.
 
@@ -57,7 +57,7 @@ Un primer inicio que falla termina LibreFolio: lo que lo supervise lo vuelve a i
 
 !!! warning "🔁 Un servidor iniciado directamente con uvicorn"
 
-    Un servidor que inicias tú mismo con `uvicorn`, sin pasar por la imagen, solo se detiene con **Restaurar y reiniciar**. Su supervisor debe iniciarlo también tras una parada limpia: `on-failure` no lo hace.
+    Un servidor que inicias tú mismo con `uvicorn`, sin pasar por la imagen, solo se detiene con **Restaurar y reiniciar** o `backup restore`. Su supervisor debe iniciarlo también tras una parada limpia: `on-failure` no lo hace.
 
 ---
 
