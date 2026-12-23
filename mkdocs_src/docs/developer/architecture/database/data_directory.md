@@ -158,8 +158,14 @@ so a folder that breaks a rule stops the start ([Startup](../overview/startup.md
   `move_durably()` (`utils/runtime/durable_files.py`) renames on one file system and copies through `.part` across two.
   Across two, the move is refused `BackupNoSpaceError` when the data disk would keep less than
   `storage_limit.disk_reserve_bytes()` free after it.
-- **A backup not kept** (`keep=False`, a hosting panel's origin) leaves its archive in its work folder; `job_archive()`
-  finds it there (`_archive_path()`). `delete_job()` and the expiry remove the work folder with the job.
+- **Room by the clean-up.** Before that refusal `_place_kept()` asks `retention.make_room()`: it plans the clean-up with
+  the new archive counted, and removes the planned backups only if their sizes cover what is missing. The latest backup
+  and the latest sound one there are stay until the new one is placed, since the move may still fail. A restore's safety
+  backup never asks.
+- **A backup not kept** leaves its archive in its work folder; `job_archive()` finds it there (`_archive_path()`).
+  `delete_job()` and the expiry, an hour after its end, remove the work folder with the job. Three kinds: `keep=False`
+  (`backup create -o`), a hosting panel's origin, and one with the warning `database_integrity`. A restore's safety
+  backup is kept with that warning too, or a damaged instance could never be restored.
 
 ### 🔤 PDF Font Cache {: #pdf-font-cache }
 
@@ -187,7 +193,8 @@ reminder counts from while there is no backup.
   `last_backup.recorded()` writes it right before the job's state says `done`, so who reads that state finds the date.
   If that state cannot be written, the date goes back to what it was.
 - **What does not.** A backup with the warning `database_integrity`, whose database is damaged, and a restore's safety
-  backup. Both leave the file as it is.
+  backup. Both leave the file as it is. `last_backup.is_sound()` is the rule, and the clean-up never removes the latest
+  backup it accepts (`retention._always_kept()`).
 - **The start of the count.** The first start that finds no file writes now (the startup step `last-backup`), on a new
   instance as on an upgraded one. The backups already kept are not looked at.
 - **What it outlives.** Neither the clean-up nor the deletion of a backup touches the file. It is not in the archive and
