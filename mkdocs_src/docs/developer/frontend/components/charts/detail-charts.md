@@ -51,6 +51,16 @@ The rolling return is a backend signal. `loadChartData()` sends one `POST /api/v
   `parseFxConvertWithSignalIsolation()` (`lib/features/fx/fxDetailConvertQuery.ts`), so its rates survive a malformed
   signal result too.
 
+### 🧯 A failed load
+
+`assetDetailChartLoad.svelte.ts` remembers the period and currency its prices, events and signals were asked for.
+
+- **The same period and currency**: what is on screen stays.
+- **Another period or currency**: nothing of the old one stays. The chart draws the points the price store holds for the
+  range asked. When they miss some of its days, or there are none, the page also says `assetDetail.pricesLoadFailed`.
+- **All** counts as one period, so a Refresh that fails keeps the chart. While its first day is unknown, no held point can
+  stand for it.
+
 ### 📉 Rolling Return as an overlay
 
 The same plugin is also in the signal catalog (see
