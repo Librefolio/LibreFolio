@@ -14,7 +14,7 @@ The contract pinned here, one prefix per point (``-k p1``):
 * **p3** uploaded files: upload, deletion and scope change move it; a refusal does not.
 * **p4** broker reports: a saved, deleted or moved file moves it; a read, a plugin re-detection and a saved parse result
   do not; a combined report-set file moves it.
-* **p5** a restore: applied, committed, rolled back and recovered move it; a restore that waits does not; the two files
+* **p5** a restore: applied, committed and rolled back move it; a restore that waits does not; the two files
   of the mark are no part of an archive nor of the swap.
 * **p6** a price refresh that writes a provider's asset event does not move it.
 * **p7** the panel's status answers the mark's instant and does not move it, with the static token and with a ticket.
@@ -547,18 +547,6 @@ def test_p5_rolling_a_restore_back_moves_the_mark(tmp_path, databases, checked, 
             state = apply.apply_pending_restore(instance.root, boot=second, now=instance.applied_at)
         assert (state.status, state.reason) == ("rolled_back", reason), state
         assert restores.data_of(instance.root) == instance.data_before, "barrier: the data of before are back"
-
-
-def test_p5_recovering_an_unreadable_restore_moves_the_mark(tmp_path, databases, checked) -> None:
-    """The recovery moves folders back from ``.restore/previous/``, which only a swap of a release before CLD-3c
-    leaves: a restore applied in place keeps the data of before in its safety backup instead."""
-    apply, instance = _restore_world(tmp_path, databases, checked)
-    restores.as_an_earlier_release_left_it(apply, instance, status="applied")
-    restores.state_file(instance.root).write_bytes(b"not json")
-    with _moves_in(instance.root):
-        recovered = apply.recover_unreadable_restore(instance.root)
-        assert recovered.moved_back == restores.SWAPPED, recovered
-        assert _swapped_folders(instance) == instance.live, "barrier: the data of before are back"
 
 
 @pytest.mark.parametrize("waiting", ["instance_blocked", "other_data_directory"])

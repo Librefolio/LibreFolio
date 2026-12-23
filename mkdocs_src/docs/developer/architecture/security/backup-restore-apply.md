@@ -217,13 +217,28 @@ A safety backup that cannot be put back raises `RestoreApplyError` (`restore_app
 data could not be put back from the safety backup, and LibreFolio does not start on it*. The start stops, the state
 stays `rolling_back`, and every later start tries again: mixed data is never served.
 
-??? info "A restore an earlier version left half applied"
+### 🕰️ A Restore an Earlier Version Left Half Way {: #backup-restore-earlier }
 
-    A state without `mode`, or with `mode: "swap"`, comes from an earlier LibreFolio, which renamed the live folders
-    into `.restore/previous/`. Its rollback still runs from the files: whatever stands in the data directory goes to
-    `.restore/failed/`, and the folder in `.restore/previous/` comes back. Its commit reads the session version of
-    before from `.restore/previous/sqlite/app.db`. `backup pending --recover previous`
-    ([`recover_unreadable_restore`](#backup-restore-state-unreadable)) reads only that folder too.
+LibreFolio 1.3 and 1.4 renamed the live folders into `.restore/previous/`. Their state has no `mode`, which reads as
+`swap`. This version does not undo those renames: a start would migrate, or create, a database that is not whole.
+`earlier_restore.find()` (`backend/app/services/platform/instance_backup/earlier_restore.py`) recognises the case and
+writes nothing:
+
+| It finds | The start |
+|----------|-----------|
+| `mode` `swap` with `applying`, `applied` or `rolling_back` | Stops |
+| A state that cannot be read, and a folder of the data in `.restore/previous/` | Stops |
+| Neither the state nor `.restore/previous/` can be read | Stops: data of before cannot be ruled out |
+| A state that cannot be read, and no data in `.restore/previous/` | Goes on, serving no data ([Restore interrupted](instance-block.md#restore-interrupted)) |
+| `mode` `swap` with `pending` | Applies it in place, as one of its own |
+| `committed` or `rolled_back`, whatever `.restore/previous/` holds | Goes on: the folder is a leftover |
+
+- **The launcher asks first**, before uvicorn: it prints the message on the standard error and exits with **78**
+  (`EXIT_STATUS`, `EX_CONFIG`), the port never opened. An exception of a startup step cannot give that code: uvicorn
+  turns it into 3.
+- **Asked again** by `pending-restore`, for a server started without the launcher, and by `recover_unreadable_restore()`:
+  `RestoreOfEarlierVersionError`, a `RestoreApplyError`, before any lock.
+- **A check that fails** never keeps the server from starting: the launcher says so and goes on, and the step decides.
 
 ## ⏱️ How Long, and How Much Room {: #backup-restore-measures }
 
