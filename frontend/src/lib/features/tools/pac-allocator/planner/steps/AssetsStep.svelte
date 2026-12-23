@@ -19,6 +19,7 @@
     import {draftAssetFromInfo, domainAssetKey, isIndexAssetClass, setPriceManual} from '../copies';
     import {compareDecimal} from '$lib/utils/core/exactDecimal';
     import {EXPOSURE_DIMENSIONS, type DraftAsset, type DraftExposure, type ExposureDimension, type PlannerDraft, type RemovalImpact} from '../draft.svelte';
+    import {previewReasonKey} from '../issues';
     import {formatPlannerDate, formatPlannerPercentUnits, formatPlannerPlainDecimal, formatPlannerPricePlain, plannerPlainDecimalCount} from '../format';
     import {DIMENSION_FALLBACKS} from '../labels';
     import {BADGE, HINT, INPUT, NOTICE} from '../ui';
@@ -376,7 +377,7 @@
                 ? $t('tools.pacAllocator.planner.targets.previewIncomplete')
                 : preview.reason === 'unavailable'
                   ? $t('tools.pacAllocator.planner.targets.previewUnavailable')
-                  : $t(`tools.pacAllocator.planner.issues.${preview.reason}`, {default: $t('tools.pacAllocator.planner.targets.previewUnavailable')})}
+                  : $t(previewReasonKey(preview.reason), {default: $t('tools.pacAllocator.planner.targets.previewUnavailable')})}
         </p>
     {/if}
 

@@ -135,6 +135,18 @@ describe('the Targets step and the preview', () => {
         expect(screen.getByTestId('rebalancer-planner-targets-preview-reason').getAttribute('data-reason')).toBe('unavailable');
     });
 
+    it.each([
+        ['PAC', PAC_PLANNER_PROFILE, 'pac-planner'],
+        ['Rebalancer', REBALANCER_PLANNER_PROFILE, 'rebalancer-planner'],
+    ] as const)('%s: a scenario past the size limit is told in the words of the calculation (PN §9.30)', (_tool, profile, prefix) => {
+        const {draft} = scenario(profile);
+        mount(profile, draft, previewWith('error', null, 'input_limit_exceeded'));
+
+        const line = screen.getByTestId(`${prefix}-targets-preview-reason`).textContent?.trim();
+        expect(line).toBe(get(t)('tools.pacAllocator.planner.toolErrors.input_limit_exceeded'));
+        expect(line, '«the calculation is not affected» would be false').not.toBe(get(t)('tools.pacAllocator.planner.targets.previewUnavailable'));
+    });
+
     it('the limits hint shows the preview total, PAC included', () => {
         const {draft} = scenario(PAC_PLANNER_PROFILE);
         mount(null, draft, previewWith('ready', {...ready('none'), items: undefined}));
