@@ -13,11 +13,11 @@ Un backup è un unico archivio che contiene tutto il tuo LibreFolio: il database
 Il backup è uno strumento da **amministratore**: contiene i dati di ogni utente, quindi solo gli amministratori vedono la scheda **Backup**.
 
 1. Apri **Impostazioni** e nel gruppo **Amministrazione** della barra delle schede scegli **Backup**.
-2. In **Esegui il backup dell'istanza** scegli **In chiaro** (un semplice `.zip`) o **Protetto** (un `.lfbk` chiuso con una password a tua scelta, digitata due volte), quindi fai clic su **Crea backup**.
+2. In **Backup dell'istanza** scegli **In chiaro** (un semplice `.zip`) o **Sicuro** (un `.lfbk` chiuso con una password a tua scelta, digitata due volte), quindi fai clic su **Crea backup**.
 3. Quando appare **Backup pronto**, fai clic su **Scarica**: il file va sul tuo computer. LibreFolio tiene anche una copia sul server, in **Backup su questo server**.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="settings" data-name="backup-create" alt="Impostazioni, Amministrazione, scheda Backup: la scheda Esegui il backup dell'istanza con i tipi In chiaro e Protetto e il pulsante Crea backup" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="settings" data-name="backup-create" alt="Impostazioni, Amministrazione, scheda Backup: la scheda Backup dell'istanza con i tipi In chiaro e Sicuro e il pulsante Crea backup" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 Cosa ricordare ora:
@@ -66,6 +66,7 @@ Su un'istanza che qualcuno ospita per te, la riga di comando è sul loro server:
 
 - 📏 Archivi più grandi di quanto l'installazione accetta: [Limiti di dimensione del ripristino](restore_limits.md#restore-upload-limit).
 - 🔄 Cosa fa l'avvio dopo la conferma, e chi riavvia LibreFolio: [L'avvio dopo un ripristino](next_start.md#next-start).
+- 🩺 Il database di questa installazione è danneggiato: [Un database danneggiato](damaged_database.md#damaged-database).
 - 🏠 Spostarsi su un'altra installazione, e cosa significa ogni rifiuto: [Spostamento e risoluzione dei problemi](../backup_moving.md).
 
 ---
