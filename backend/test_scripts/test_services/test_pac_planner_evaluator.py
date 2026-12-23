@@ -27,6 +27,7 @@ from backend.app.schemas.pac_allocator.request import PacPlannerRequest
 from backend.app.services.pac_allocator import models as pac_models
 from backend.app.services.pac_allocator.evaluation import evaluator as EV
 from backend.app.services.pac_allocator.evaluation.bounds import transfer_decision_id
+from backend.app.services.pac_allocator.evaluation.candidates import candidate_contract_conflicts
 from backend.app.services.pac_allocator.evaluation.errors import ExactEvaluatorError, ExactPolicyContractError, ExactScenarioContractError
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_exact_candidate
 from backend.app.services.pac_allocator.evaluation.keys import asset_broker_key, exact_decision_id
@@ -994,14 +995,6 @@ def _with_deposit(scenario: ExactPlannerScenario, quanta: dict[str, int]) -> dic
     return {exact_decision_id("funding_transfer", "route:funding"): _integer_quanta(contribution.amount.amount), **quanta}
 
 
-def _deployment_over(scenario: ExactPlannerScenario, quanta: dict[str, int]) -> ExactPolicyView:
-    """A ``deployment`` view over a base that holds ``quanta`` and the whole contribution: sells and deposits frozen, buys
-    additive."""
-    primary = build_exact_policy_view(scenario, view_id="view:deployment-base")
-    base = _candidate(primary, _with_deposit(scenario, quanta), candidate_id="candidate:deployment-base")
-    return build_exact_policy_view(scenario, purpose="deployment", baseline=base, view_id="view:deployment")
-
-
 def _assert_invalid_candidate_has_no_replay(
     evaluation: Any,
     expected_codes: tuple[str, ...],
@@ -1199,19 +1192,6 @@ def test_policy_view_build_reaches_checkpointed_constraint_refs() -> None:
             ("CANDIDATE_DECISION_OUT_OF_BOUNDS",),
             id="out-of-bound",
         ),
-        pytest.param(
-            "not-frozen",
-            ("CANDIDATE_DECISION_NOT_FROZEN",),
-            id="not-frozen",
-        ),
-        pytest.param(
-            "not-additive",
-            (
-                "CANDIDATE_DECISION_NOT_ADDITIVE",
-                "CANDIDATE_DECISION_OUT_OF_BOUNDS",
-            ),
-            id="not-additive",
-        ),
     ],
 )
 def test_candidate_contract_conflicts_are_deterministic_and_skip_replay(
@@ -1219,15 +1199,12 @@ def test_candidate_contract_conflicts_are_deterministic_and_skip_replay(
     expected_codes: tuple[str, ...],
 ) -> None:
     scenario = _invest_and_sell_scenario()
-    funding_id = exact_decision_id("funding_transfer", "route:funding")
     buy_b_id = exact_decision_id("buy_quantum", "route:buy:b")
-    view = _deployment_over(scenario, {buy_b_id: 2})
-    valid = _candidate(view, candidate_id=f"candidate:{case}")
+    view = build_exact_policy_view(scenario)
+    valid = _candidate(view, _with_deposit(scenario, {buy_b_id: 2}), candidate_id=f"candidate:{case}")
+    assert evaluate_exact_candidate(scenario, view, valid).candidate_valid, "PREMISE: the candidate each case breaks is valid"
     duplicate = _by_id(valid.decisions, "decision_id", buy_b_id)
     buy_access = _decision(view, buy_b_id)
-    funding_access = _decision(view, funding_id)
-    assert buy_access.baseline_quanta > 0
-    assert funding_access.frozen_quanta is not None
     candidates = {
         "view-mismatch": replace(valid, view_id="view:other"),
         "missing": replace(
@@ -1274,16 +1251,6 @@ def test_candidate_contract_conflicts_are_deterministic_and_skip_replay(
             {buy_b_id: buy_access.upper_quanta + 1},
             candidate_id=valid.candidate_id,
         ),
-        "not-frozen": _candidate(
-            view,
-            {funding_id: (funding_access.frozen_quanta or 1) - 1},
-            candidate_id=valid.candidate_id,
-        ),
-        "not-additive": _candidate(
-            view,
-            {buy_b_id: max(buy_access.baseline_quanta - 1, 0)},
-            candidate_id=valid.candidate_id,
-        ),
     }
 
     evaluation = evaluate_exact_candidate(scenario, view, candidates[case])
@@ -1307,6 +1274,33 @@ def test_candidate_contract_conflicts_are_deterministic_and_skip_replay(
             for conflict in evaluation.conflicts
         )
     )
+
+
+@pytest.mark.parametrize(
+    ("mode", "quanta", "expected_codes"),
+    [
+        pytest.param("frozen_exact", 2, (), id="frozen-at-its-point"),
+        pytest.param("frozen_exact", 1, ("CANDIDATE_DECISION_NOT_FROZEN",), id="not-frozen"),
+        pytest.param("additive_only", 3, (), id="additive-above-its-start"),
+        pytest.param("additive_only", 1, ("CANDIDATE_DECISION_NOT_ADDITIVE", "CANDIDATE_DECISION_OUT_OF_BOUNDS"), id="not-additive"),
+    ],
+)
+def test_a_frozen_or_additive_decision_keeps_its_point(mode: str, quanta: int, expected_codes: tuple[str, ...]) -> None:
+    """The two modes no view opens today, on an access built by hand: a frozen decision takes its one value, an additive one
+    never goes below its start. Only the contract check reads such a view: the replay refuses it as not the canonical one."""
+    scenario = _pac_scenario()
+    view = build_exact_policy_view(scenario)
+    buy_id = exact_decision_id("buy_quantum", "route:buy:a")
+    access = _decision(view, buy_id)
+    assert access.upper_quanta > 3, "PREMISE: every quanta below is inside the bounds"
+    frozen = mode == "frozen_exact"
+    changed = replace(access, mode=mode, baseline_quanta=2, lower_quanta=0 if frozen else 2, frozen_quanta=2 if frozen else None)
+    fixed_view = replace(view, decisions=tuple(changed if item.decision_id == buy_id else item for item in view.decisions))
+    candidate = _candidate(fixed_view, {buy_id: quanta})
+
+    assert tuple(conflict.code for conflict in candidate_contract_conflicts(view=fixed_view, candidate=candidate, checkpoint=None)) == expected_codes
+    with pytest.raises(ExactPolicyContractError, match="decision access"):
+        evaluate_exact_candidate(scenario, fixed_view, candidate)
 
 
 @pytest.mark.parametrize(
@@ -1373,149 +1367,17 @@ def test_primary_policy_views_start_from_zero(
     assert all(item.lower_quanta == 0 for item in view.decisions)
 
 
-def test_deployment_freezes_funding_fx_and_sell_but_keeps_buy_additive() -> None:
-    scenario = _invest_and_sell_scenario()
-    contribution = _by_id(scenario.contributions, "contribution_id", "contribution:a")
-    primary = _candidate(
-        build_exact_policy_view(scenario),
-        {
-            exact_decision_id("funding_transfer", "route:funding"): _integer_quanta(contribution.amount.amount),
-            exact_decision_id("buy_quantum", "route:buy:b"): 4,
-            exact_decision_id("sell_quantum", "route:sell:a"): 2,
-        },
-        candidate_id="candidate:primary",
-    )
-
-    deployment = build_exact_policy_view(
-        scenario,
-        purpose="deployment",
-        baseline=primary,
-    )
-
-    for access in deployment.decisions:
-        baseline_value = _by_id(
-            primary.decisions,
-            "decision_id",
-            access.decision_id,
-        ).quanta
-        assert access.baseline_quanta == baseline_value
-        if access.family == "buy_quantum":
-            assert access.mode == "additive_only"
-            assert access.lower_quanta == baseline_value
-            assert access.frozen_quanta is None
-        else:
-            assert access.mode == "frozen_exact"
-            assert access.frozen_quanta == baseline_value
-
-
-@pytest.mark.parametrize(
-    "policy",
-    [
-        pytest.param("proportional", id="pac"),
-        pytest.param("invest_and_sell", id="rebalancer"),
-    ],
-)
-def test_baseline_dependent_default_view_ids_use_full_sha256(
-    policy: str,
-) -> None:
-    """``deployment`` is the one purpose with a baseline: its default view ID ends with the full SHA-256 of that baseline."""
-    purpose = "deployment"
-    scenario = _pac_scenario() if policy == "proportional" else _invest_and_sell_scenario()
-    baseline_view = build_exact_policy_view(scenario, view_id="view:primary")
-    buy_id = exact_decision_id("buy_quantum", "route:buy:a")
-    first = _candidate(baseline_view, {buy_id: 0}, candidate_id="candidate:first")
-    second = _candidate(baseline_view, {buy_id: 1}, candidate_id="candidate:second")
-
-    first_view = build_exact_policy_view(
-        scenario,
-        purpose=purpose,
-        baseline=first,
-    )
-    second_view = build_exact_policy_view(
-        scenario,
-        purpose=purpose,
-        baseline=second,
-    )
-    first_items = tuple(sorted((item.decision_id, item.quanta) for item in first.decisions))
-    second_items = tuple(sorted((item.decision_id, item.quanta) for item in second.decisions))
-    first_hash = sha256(repr(first_items).encode("utf-8")).hexdigest()
-    second_hash = sha256(repr(second_items).encode("utf-8")).hexdigest()
-
-    assert first_view.view_id.endswith(f":{first_hash}")
-    assert second_view.view_id.endswith(f":{second_hash}")
-    assert len(first_hash) == 64
-    assert len(second_hash) == 64
-    assert first_view.view_id != second_view.view_id
-
-
-@pytest.mark.parametrize(
-    "case",
-    [
-        pytest.param("missing", id="missing"),
-        pytest.param("extra", id="extra"),
-        pytest.param("duplicate", id="duplicate"),
-        pytest.param("noninteger", id="noninteger"),
-        pytest.param("negative", id="negative"),
-    ],
-)
-def test_baseline_candidate_contract_fails_closed_without_last_wins(
-    case: str,
-) -> None:
+def test_an_exact_view_has_one_purpose_and_its_name_says_which_draft() -> None:
+    """The one purpose is ``primary``: any other is refused. Without a name of its own a view is named after the snapshot,
+    the draft and the purpose, so another draft has another name."""
     scenario = _pac_scenario()
-    primary = build_exact_policy_view(
-        scenario,
-        view_id="view:primary",
-    )
-    valid = _candidate(
-        primary,
-        candidate_id=f"candidate:baseline:{case}",
-    )
-    decision_id = exact_decision_id("buy_quantum", "route:buy:a")
-    decision = _by_id(valid.decisions, "decision_id", decision_id)
-    if case == "missing":
-        malformed = replace(valid, decisions=())
-    elif case == "extra":
-        malformed = replace(
-            valid,
-            decisions=tuple(
-                sorted(
-                    (
-                        *valid.decisions,
-                        CandidateDecision("zz-extra:decision", 0),
-                    ),
-                    key=lambda item: item.decision_id,
-                )
-            ),
-        )
-    elif case == "duplicate":
-        malformed = _unsafe_candidate_vector(
-            view_id=valid.view_id,
-            candidate_id=valid.candidate_id,
-            decisions=(decision, decision),
-        )
-    elif case in {"noninteger", "negative"}:
-        malformed = _unsafe_candidate_vector(
-            view_id=valid.view_id,
-            candidate_id=valid.candidate_id,
-            decisions=(
-                _unsafe_candidate_decision(
-                    decision_id,
-                    R(1, 2) if case == "noninteger" else -1,
-                ),
-            ),
-        )
-    else:
-        raise AssertionError(f"Unknown malformed baseline {case!r}")
-
-    with pytest.raises(
-        ExactPolicyContractError,
-        match="baseline candidate|baseline decision",
-    ):
-        build_exact_policy_view(
-            scenario,
-            purpose="deployment",
-            baseline=malformed,
-        )
+    snapshot = scenario.snapshot
+    view = build_exact_policy_view(scenario)
+    assert (view.purpose, view.view_id) == ("primary", f"exact:{snapshot.snapshot_id}:{snapshot.draft_revision}:primary")
+    later = build_exact_policy_view(replace(scenario, snapshot=replace(snapshot, draft_revision=snapshot.draft_revision + 1)))
+    assert later.view_id != view.view_id
+    with pytest.raises(ValueError, match="unknown exact policy purpose"):
+        build_exact_policy_view(scenario, purpose="deployment")
 
 
 @pytest.mark.parametrize(
@@ -1524,6 +1386,7 @@ def test_baseline_candidate_contract_fails_closed_without_last_wins(
         pytest.param("fingerprint", id="fingerprint"),
         pytest.param("decision-refs", id="decision-refs"),
         pytest.param("decision-bound", id="decision-bound"),
+        pytest.param("decision-start", id="decision-start"),
         pytest.param("constraint", id="constraint"),
         pytest.param("objective", id="objective"),
         pytest.param("tie-order", id="tie-order"),
@@ -1538,13 +1401,17 @@ def test_tampered_policy_metadata_is_rejected_with_typed_error(
 
     if case == "fingerprint":
         tampered = replace(view, scenario_fingerprint="0" * 64)
-    elif case in {"decision-refs", "decision-bound"}:
+    elif case in {"decision-refs", "decision-bound", "decision-start"}:
         decision_id = exact_decision_id(
             "buy_quantum",
             "route:buy:usd",
         )
         access = _decision(view, decision_id)
-        changed = replace(access, entity_refs=()) if case == "decision-refs" else replace(access, upper_quanta=access.upper_quanta + 1)
+        changed = {
+            "decision-refs": replace(access, entity_refs=()),
+            "decision-bound": replace(access, upper_quanta=access.upper_quanta + 1),
+            "decision-start": replace(access, baseline_quanta=1),
+        }[case]
         tampered = replace(
             view,
             decisions=tuple(changed if item.decision_id == decision_id else item for item in view.decisions),
@@ -3885,7 +3752,6 @@ def _objective_map(
         pytest.param("min-fragmentation", id="min-fragmentation"),
         pytest.param("invest-only", id="invest-only"),
         pytest.param("invest-and-sell", id="invest-and-sell"),
-        pytest.param("deployment", id="deployment"),
     ],
 )
 def test_exact_objective_sequences_and_values(case: str) -> None:
@@ -3979,75 +3845,19 @@ def test_exact_objective_sequences_and_values(case: str) -> None:
         expected_codes = ("plan_score", "operation_count", "route_priority")
         expected_values = {"plan_score": R(20, 3), "operation_count": R(2), "route_priority": ZERO}
     else:
+        assert case == "invest-and-sell", f"Unknown objective witness {case!r}"
         scenario = _invest_and_sell_scenario()
-        contribution_quanta = _integer_quanta(_by_id(scenario.contributions, "contribution_id", "contribution:a").amount.amount)
-        if case == "invest-and-sell":
-            view = build_exact_policy_view(scenario)
-            evaluation = evaluate_exact_candidate(
-                scenario,
-                view,
-                _candidate(view, {exact_decision_id("funding_transfer", "route:funding"): contribution_quanta, exact_decision_id("buy_quantum", "route:buy:b"): 2}),
-            )
-            # The plan of the invest-only case, which sells nothing: J = 800 / 120; the deposit has priority 1 and the route
-            # of B priority 3.
-            expected_codes = ("plan_score", "operation_count", "route_priority")
-            expected_values = {"plan_score": R(20, 3), "operation_count": R(2), "route_priority": R(4)}
-        elif case == "deployment":
-            view = _deployment_over(scenario, {exact_decision_id("buy_quantum", "route:buy:b"): 4, exact_decision_id("sell_quantum", "route:sell:a"): 2})
-            evaluation = evaluate_exact_candidate(
-                scenario,
-                view,
-                _candidate(view),
-            )
-            expected_codes = (
-                "shortfall",
-                "fixed_l2",
-                "incremental_cost",
-                "incremental_order_rows",
-            )
-            expected_values = {
-                "shortfall": ZERO,
-                "fixed_l2": ZERO,
-                "incremental_cost": ZERO,
-                "incremental_order_rows": ZERO,
-            }
-        else:
-            raise AssertionError(f"Unknown objective witness {case!r}")
+        view = build_exact_policy_view(scenario)
+        evaluation = evaluate_exact_candidate(scenario, view, _candidate(view, _with_deposit(scenario, {exact_decision_id("buy_quantum", "route:buy:b"): 2})))
+        # The plan of the invest-only case, which sells nothing: J = 800 / 120; the deposit has priority 1 and the route
+        # of B priority 3.
+        expected_codes = ("plan_score", "operation_count", "route_priority")
+        expected_values = {"plan_score": R(20, 3), "operation_count": R(2), "route_priority": R(4)}
 
     assert tuple(ref.code for ref in view.objectives) == expected_codes
     assert tuple(ref.ordinal for ref in view.objectives) == tuple(range(1, len(expected_codes) + 1))
     assert all(ref.sense == "min" for ref in view.objectives)
     assert _objective_map(view, evaluation) == expected_values
-
-
-def test_deployment_objectives_measure_incremental_cost_and_rows() -> None:
-    scenario = _pac_scenario(fixed_fee=ONE)
-    primary_view = build_exact_policy_view(
-        scenario,
-        view_id="view:primary",
-    )
-    primary = _candidate(
-        primary_view,
-        candidate_id="candidate:primary-zero",
-    )
-    deployment = build_exact_policy_view(
-        scenario,
-        purpose="deployment",
-        baseline=primary,
-    )
-    decision_id = exact_decision_id("buy_quantum", "route:buy:a")
-
-    evaluation = evaluate_exact_candidate(
-        scenario,
-        deployment,
-        _candidate(deployment, {decision_id: 1}),
-    )
-    values = _objective_map(deployment, evaluation)
-
-    assert values["incremental_cost"] == ONE
-    assert values["incremental_order_rows"] == ONE
-    assert evaluation.costs is not None
-    assert evaluation.costs.explicit_cost == ONE
 
 
 def test_the_money_lost_carries_the_ceiling_rounding_cost() -> None:
@@ -5298,7 +5108,7 @@ def test_primary_view_opens_sells_only_for_invest_and_sell() -> None:
 
     row = (exact_decision_id("sell_quantum", "route:sell:a"), "sell_quantum", ())
     for policy, expected in (("invest_and_sell", ("mutable", 8)), ("invest_only", ("disabled", 0))):
-        (access,) = build_decision_accesses(purpose="primary", policy=policy, rows=(row,), upper_bounds={row[0]: 8}, baseline_quanta={row[0]: 0}, checkpoint=None)
+        (access,) = build_decision_accesses(policy=policy, rows=(row,), upper_bounds={row[0]: 8}, checkpoint=None)
         assert (access.mode, access.upper_quanta) == expected
 
 

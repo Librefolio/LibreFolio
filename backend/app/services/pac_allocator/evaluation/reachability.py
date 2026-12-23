@@ -331,8 +331,7 @@ def opposite_lane_pairs(scenario: ExactPlannerScenario) -> tuple[tuple[str, str]
 
     A plan uses at most one route of a pair: if both carried money, taking the smaller amount off both would end every cash
     cell the same with one move less, so the rule loses no plan. The argument needs every route free to go down to zero:
-    so it is, since a funding route's lower bound is 0 in the primary search, and the deployment pass freezes it at the
-    primary candidate the replay has verified, which already keeps the rule. The model reads it as an SOS1 constraint on
+    so it is, since a funding route's lower bound is 0. The model reads it as an SOS1 constraint on
     the two routes' amounts (``constraints.funding``), the exact replay as ``FUNDING_NO_OPPOSITE_LANES``. Today only the
     PAC has such routes: the Rebalancer moves cash on its transfer lanes, under the cash rule (``transfer_relay_groups``).
     """

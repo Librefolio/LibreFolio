@@ -257,7 +257,6 @@
             "coefficient_envelope_unsupported": "Les nombres sont trop grands ou trop précis pour que l’outil les traite de façon exacte.",
             "currency_mismatch": "Les devises ne correspondent pas.",
             "currency_spec_missing": "La devise n’est pas connue de l’application.",
-            "deployment_omitted": "La vue du déploiement n’a pas été calculée.",
             "duplicate_id": "Le même identifiant est utilisé deux fois.",
             "dynamic_fee_unsupported": "Ce barème de frais n’est pas pris en charge.",
             "economic_share_out_of_range": "La part économique doit être comprise entre 0 et 100 %.",
@@ -387,8 +386,6 @@
           "visited": "visitée"
         },
         "objectives": {
-          "incremental_cost": "Coûts incrémentaux",
-          "incremental_order_rows": "Ordres supplémentaires",
           "route_priority": "Priorité des courtiers et des sources",
           "split_asset_count": "Actifs répartis sur plusieurs courtiers",
           "turnover": "Rotation",

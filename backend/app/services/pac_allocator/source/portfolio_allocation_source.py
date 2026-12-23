@@ -26,8 +26,6 @@ from backend.app.services.pac_allocator.source.loaders import load_cash_by_broke
 from backend.app.services.pac_allocator.source.wac import build_planner_wac_contexts
 from backend.app.utils.datetime_utils import utcnow
 
-_PLANNER_SOURCE_REVISION = "1.1.0"
-
 
 class PortfolioPlannerSourceAccessError(PermissionError):
     """The complete selected Broker scope is not available to the caller."""
@@ -336,8 +334,6 @@ async def build_portfolio_planner_source(
             as_of=request.as_of,
             target_currency=request.target_currency,
             generated_at=captured_at,
-            requested_sections=request.requested_sections,
-            source_revision=_PLANNER_SOURCE_REVISION,
         ),
         provenance=provenance,
         assets=assets,

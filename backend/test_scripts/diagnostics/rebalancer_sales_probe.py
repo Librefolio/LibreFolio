@@ -49,7 +49,7 @@ if str(PROJECT_ROOT) not in sys.path:
 os.environ.setdefault("LIBREFOLIO_TEST_MODE", "1")
 
 from backend.app.schemas.pac_allocator.request import RebalancerPlannerRequest  # noqa: E402
-from backend.app.services.pac_allocator import planner  # noqa: E402
+from backend.app.services.pac_allocator import planner, solver  # noqa: E402
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view  # noqa: E402
 from backend.app.services.pac_allocator.normalize import normalize_rebalancer_plan  # noqa: E402
 from backend.app.services.tool_plugins.pac_allocator.plugin import RUN_LIMIT_MS, plan_policy, turns_for  # noqa: E402
@@ -289,8 +289,19 @@ def run_child(run: Run, budget: float | None, record: Path) -> None:
             searches.append({"seconds": item.seconds, "failure": item.failure} | found)
         return merged_outcome(runs, scenario)
 
-    # Two seams of the planner, patched before the searches are forked, so they inherit them.
+    # The tolerance each search ran with, read back from SCIP by the engine: the published result does not carry it, so a search,
+    # which is a process of its own, notes it in a file beside the record.
+    read_tolerances, notes = solver._read_tolerances, record.with_name("tolerances.txt")
+
+    def read_and_note(model):
+        tolerances = read_tolerances(model)
+        with notes.open("a") as sink:
+            sink.write(f"{tolerances.feasibility!r}\n")
+        return tolerances
+
+    # Seams of the engine, patched before the searches are forked, so they inherit them.
     planner._merged_outcome = merge_and_record
+    solver._read_tolerances = read_and_note
     if run.tolerance is not None:
         planner.compile_policy_program = compile_with_tolerance
 
@@ -308,6 +319,7 @@ def run_child(run: Run, budget: float | None, record: Path) -> None:
         row |= {"wall": time.perf_counter() - started, "error": None, "searches": searches} | _facts(result.model_dump(mode="json"))
         row["size"] = _model_size(payload, compile_policy_program)
     searched = sum(item["seconds"] or 0 for item in searches)
+    row["feasibility_tolerances"] = sorted(float(line) for line in notes.read_text().splitlines()) if notes.exists() else []
     row["cpu_share"] = round((cpu - used) / searched, 3) if searched else None
     record.write_text(json.dumps(row))
 
@@ -329,7 +341,7 @@ def _facts(result: dict) -> dict:
         "stop": result.get("stop_reason"),
         "proof": proof.get("kind"),
         "margin": (proof.get("margin") or {}).get("amount"),
-        "stages": [{key: stage.get(key) for key in ("objective_code", "status", "absolute_gap", "relative_gap", "tolerances")} for stage in (result.get("solver_evidence") or {}).get("stages") or []],
+        "stages": [{key: stage.get(key) for key in ("objective_code", "status", "absolute_gap", "relative_gap")} for stage in (result.get("solver_evidence") or {}).get("stages") or []],
         "orders": len(orders),
         "sales": len(sales),
         "taxed_sales": sum(1 for sale in sales if Decimal(sale["tax"]["amount"]) > 0),
@@ -476,8 +488,8 @@ def tiny() -> int:
     checks = {"publishes a plan": _has_plan(row), "sells": row.get("sales", 0) > 0, "pays a tax": row.get("taxed_sales", 0) > 0, "three searches answered": len(row.get("searches") or []) == 3, "memory of the four processes seen": row["processes"] >= 4}
     tight = measure(_TINY[1], budget=2.0)
     print_row(tight)
-    reached = {Decimal(stage["tolerances"]["feasibility"]) for stage in tight.get("stages") or []}
-    checks["and its tolerance reaches the searches"] = reached == {Decimal("1e-9")}
+    # At least one reading a search: the refinement of the plan builds its own model, at the engine's tolerance.
+    checks["and its tolerance reaches the searches"] = (tight.get("feasibility_tolerances") or []).count(1e-9) >= len(tight.get("searches") or []) > 0
     for what, holds in checks.items():
         print(f"{'PASS' if holds else 'FAIL'} the small case {what}")
     if row.get("error"):
