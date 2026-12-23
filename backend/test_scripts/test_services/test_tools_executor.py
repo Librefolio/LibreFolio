@@ -885,6 +885,17 @@ async def test_independent_lanes_run_identical_items_without_coalescing(runtime)
 
 
 @pytest.mark.asyncio
+async def test_parameters_over_the_operation_limit_answer_an_item_error_and_start_nothing(runtime):
+    """The planner's preview words a refused scenario by this code (PN §9.30): the batch answers it, it does not fail."""
+    executor = runtime.executor(max_parameter_bytes=1_024)
+
+    response = await asyncio.wait_for(runtime.compute(executor, _batch(_item("owned-oversize", text="x" * 1_024))), timeout=_WAIT)
+
+    [result] = response.results
+    assert (result.status, result.error.code, result.execution_id) == ("error", "input_limit_exceeded", None)
+
+
+@pytest.mark.asyncio
 async def test_out_of_order_completion_preserves_request_order_and_correlation(runtime):
     executor = runtime.executor()
     task = runtime.compute(
