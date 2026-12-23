@@ -16,7 +16,8 @@
  * sentence is read. One tie-break that only some plans have, «reserve outside sales», is in none of them: it is set by
  * hand on a clone.
  */
-import {flushSync} from 'svelte';
+import {flushSync, tick} from 'svelte';
+import {get} from 'svelte/store';
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
 vi.mock('$lib/api', () => ({
@@ -25,9 +26,12 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {cleanup, render, setupI18n} from '$test/component';
+import {t} from '$lib/i18n';
+import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
+import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import en from '$lib/i18n/en.json';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
-import {catalogCurrencyDigits, exactDisplay, formatExactMoneyPlain, formatPlannerPlainDecimal} from '../format';
+import {catalogCurrencyDigits, exactDisplay, formatExactMoneyPlain, formatPlannerFxRate, formatPlannerPlainDecimal} from '../format';
 import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE, type PlannerProfile} from '../profile';
 import {objectiveNameKey} from '../policies';
 import type {PlannerReadyResult} from '../types';
@@ -53,7 +57,10 @@ beforeAll(async () => {
     await setupI18n();
 });
 
-afterEach(() => cleanup());
+afterEach(() => {
+    cleanup();
+    setPrivacyEnabled(false);
+});
 
 const METRICS = {
     queue_wait_ms: 1,
@@ -89,10 +96,46 @@ describe('the Rebalancer proof (F4a step 6)', () => {
         const stages = result.primary_solution.objectives.stages as Json[];
         const at = stages.findIndex((stage) => stage.objective_code === 'route_priority');
         expect(stages[at - 1]?.objective_code, 'PREMISE: it goes between the two tie-breaks').toBe('operation_count');
-        stages.splice(at, 0, {objective_code: RESERVE, ordinal: 0, sense: 'min', unit: {kind: 'count'}, value: {kind: 'finite_decimal', value: '1'}});
+        stages.splice(at, 0, {objective_code: RESERVE, ordinal: 0, sense: 'min', unit: {kind: 'minor_units'}, value: {kind: 'finite_decimal', value: '1'}});
         stages.forEach((stage, index) => (stage.ordinal = index + 1));
         return result;
     }
+
+    it('the reserve outside the sales is counted in minor units in the stages table, explained, and masked as money (PN §9.37)', async () => {
+        const result = withReserveStage(browser.result);
+        const stages = result.solver_evidence.stages as Json[];
+        const template = stages.find((stage) => stage.objective_code === 'operation_count');
+        stages.push({...structuredClone(template), objective_code: RESERVE, ordinal: stages.length + 1, unit: {kind: 'minor_units'}, primal: '19760', dual: '19759.996', absolute_gap: '1.000001', relative_gap: '0'});
+        mounted(result);
+        const row = () => document.querySelector(`[data-testid="${P}-solver-stage"][data-objective="${RESERVE}"]`)?.closest('tr');
+        const counted = (count: number, value: string) => get(t)('tools.portfolioRebalancer.planner.result.proof.minorUnits', {values: {count, value}});
+
+        const copies = () => [...(row()?.querySelectorAll('[data-copy-text]') ?? [])].map((element) => element.getAttribute('data-copy-text'));
+        const cells = () => [...(row()?.querySelectorAll('td') ?? [])].map((element) => element.textContent?.trim() ?? '');
+        const shown = () => {
+            expect(cells()).toContain(counted(19760, formatPlannerFxRate('19760')));
+            expect(cells()).toContain(counted(1, formatPlannerFxRate('1', {approx: true})));
+            // The rounded bound and gap keep their whole value for the clipboard.
+            expect(copies()).toEqual([formatPlannerFxRate('19759.996'), formatPlannerFxRate('1.000001')]);
+        };
+
+        shown();
+        expect(descriptionOf(row()?.querySelector(`[data-testid="${P}-solver-stage-help"]`))).toBe(get(t)('tools.portfolioRebalancer.planner.result.proof.reserveOutsideSalesHelp'));
+        // The other stages keep their own units and get no help from this one.
+        expect(document.querySelectorAll(`[data-testid="${P}-solver-stage-help"]`)).toHaveLength(1);
+
+        setPrivacyEnabled(true);
+        await tick();
+        // Wealth: the figure, its noun's number and the clipboard's whole value are all masked.
+        expect(row()?.textContent).not.toContain(formatPlannerFxRate('19760'));
+        // Primal, bound and gap alike: the gap of 1 reads in the plural too, or the singular would give it away.
+        expect(cells().filter((cell) => cell.includes(PRIVACY_PLACEHOLDER))).toEqual(Array(3).fill(counted(NaN, PRIVACY_PLACEHOLDER)));
+        expect(copies()).toEqual([]);
+
+        setPrivacyEnabled(false);
+        await tick();
+        shown();
+    });
 
     it('single-objective proof names the score parts and the tie-breaks', () => {
         const result = structuredClone(browser.result) as Json;

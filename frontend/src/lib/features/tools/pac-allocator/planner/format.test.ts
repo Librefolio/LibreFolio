@@ -677,8 +677,8 @@ describe('without a locale, the interface language: dates, timestamps, copy stam
     /** `formatDateTime`'s, through which `formatPlannerTimestamp` writes. */
     const TIMESTAMP = {year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'} as const;
 
-    /** A local noon: its UTC day is its local day in every zone within twelve hours of UTC. */
-    const NOW = new Date(2026, 9, 12, 12, 0);
+    /** Noon UTC: in every zone, UTC+14 included, the earlier of the local and the UTC day (`defaultAsOf`) is this one. */
+    const NOW = new Date(Date.UTC(2026, 9, 12, 12, 0));
     const TODAY = '2026-10-12';
     const EARLIER = '2026-10-09';
     /** When the copy ran: an instant, written in the run's time zone by the helper and the expectation alike. */
