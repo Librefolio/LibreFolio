@@ -910,6 +910,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/layout/HelpMenu.managed.test.ts",
             "src/lib/components/layout/Sidebar.legal.test.ts",
             "src/lib/components/layout/Sidebar.changelog.test.ts",
+            "src/lib/components/layout/Sidebar.attention.test.ts",
             "src/lib/components/layout/Sidebar.names.test.ts",
             "src/lib/components/layout/Sidebar.scroll.test.ts",
             "src/lib/components/layout/ConnectionSecurityIndicator.test.ts",
