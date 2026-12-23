@@ -318,7 +318,10 @@ and `measured_at`. `null` means no job still lacks room (`backend/app/services/p
 - **Recorded after the clean-up.** Each need is written to `backups/.jobs/space-needed.json` with the disk's free space
   once the job's work files are gone. `read()` subtracts the room gained since, so a grown disk reads less, then `null`;
   never more than was recorded.
-- **Not measured.** A disk that fills while a job writes gives no figure: the need is at least the 64 MB reserve.
+- **A backup stopped while it builds** gives the most it can need, `archive.required_space()`, less what was free when it
+  started: one request for room is enough.
+- **Not measured.** A disk full under a job, or filled by something else meanwhile, gives no figure: the need is at least
+  the 64 MB reserve.
 - **Cleared by success.** A job of the same kind that succeeds clears the disks it used. A backup that is not kept never
   clears the volume's need. A check's need also ends with its check, a restore's when it no longer waits `no_space`.
 - **One disk or two.** When the work folder lies on the volume's file system, its needs are the volume's.
