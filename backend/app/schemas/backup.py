@@ -35,8 +35,8 @@ class InstanceBackupOptions(BaseModel):
 
 # The job's fields: done_bytes of total_bytes measure the bytes read so far (while encrypting, of the archive);
 # total_bytes is 0 until the database is copied. warnings are stable codes: database_integrity (the database failed
-# its integrity check), foreign_key_violations, files_skipped (files that changed or vanished during the backup, left
-# out), instance_key_unusable (a secure backup left out the instance key, which cannot be used). encrypted: a secure
+# its integrity check: the instance does not keep the backup, which can be downloaded for an hour),
+# foreign_key_violations, files_skipped (files that changed or vanished during the backup, left out), instance_key_unusable (a secure backup left out the instance key, which cannot be used). encrypted: a secure
 # backup, an .lfbk envelope. file_sha256: the SHA-256 of the archive the download serves, 64 lowercase hex digits, once
 # done (L3: a hosting panel compares it with what it downloaded). instance_key_included: the archive carries the instance
 # key (a secure backup, when LibreFolio generated the key; never a hosting panel's). error_code: backup_no_space,

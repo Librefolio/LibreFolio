@@ -145,9 +145,13 @@ whatever the log level. None of the three is personal data.
 
 - **Up to three copies** (`_COPY_ATTEMPTS`). One that fails `PRAGMA integrity_check` is deleted and made again: a memory
   or disk error may spoil one copy of a sound database. Each failure logs a warning with its `attempt`. After the third,
-  the backup keeps that copy, with the warning `database_integrity`.
+  the archive holds that copy, with the warning `database_integrity`, and the instance
+  [does not keep it](../database/data_directory.md#work-folder).
 - **Not tried again**: broken references, which are the database's own, and a copy SQLite cannot make, which ends the
   backup as `backup_failed`.
+- **The room.** The build starts when the copy fits with 64 MiB to spare, and `BackupNoSpaceError` stops it as soon as
+  less than that is left while it writes the zip: the real size decides. `required_space()`, twice the database plus the
+  files, is only what `space_needed` tells a hosting panel to ask for.
 - **The cost.** On a 463 MB database a copy with its checks takes about 10 s, and three about 31 s. It runs in the
   backup's own thread, and another thread never waited more than 9 ms.
 

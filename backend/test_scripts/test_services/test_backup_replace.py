@@ -396,6 +396,20 @@ def test_a_safety_backup_changed_on_disk_stops_the_start_and_never_serves_mixed_
     print_success("a changed safety backup → RestoreApplyError, rolling_back")
 
 
+def test_a_damaged_live_database_does_not_stop_the_way_back_to_a_sound_backup(tmp_path, databases, checked):
+    """L8: a backup of a damaged database is not kept, but a restore's safety backup is, or the restore that would mend the
+    instance could never start. The live database is really damaged: a NULL where the table forbids one."""
+    instance = build(tmp_path / "instance", databases, checked)
+    with closing(sqlite3.connect(instance.root / "sqlite" / "app.db")) as conn, conn:
+        conn.executescript("CREATE TABLE l8_notes (id INTEGER PRIMARY KEY, body TEXT); INSERT INTO l8_notes (body) VALUES (NULL); PRAGMA writable_schema=ON;")
+        conn.execute("UPDATE sqlite_master SET sql = 'CREATE TABLE l8_notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)' WHERE name = 'l8_notes'")
+    safety = replace.make_safety_backup(instance.root)
+    [kept] = [item for item in retention.list_kept(instance.root) if item.folder.name == safety.folder]
+    assert "database_integrity" in kept.job.warnings, f"precondition: the database is damaged: {kept.job}"
+    assert (kept.folder / safety.file_name).is_file(), "and its safety backup is kept, whole"
+    print_success("damaged database → safety backup kept")
+
+
 # =============================================================================
 # (d) Before anything is removed
 # =============================================================================
