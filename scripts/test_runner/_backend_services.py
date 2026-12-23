@@ -1074,6 +1074,16 @@ def services_login_throttle(verbose: bool = False, test_names: list = None) -> b
     return run_command(cmd, "Login throttle service tests", verbose=verbose)
 
 
+def services_attempt_store(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the limits on attempts that outlive the process: their file, its fallback, one count for every process."""
+    print_section("Services: Attempt Store")
+    print_info("Testing: backend/app/services/platform/attempt_store.py")
+    print_info("Tests: the time asleep or off counts, a restart keeps a wait, a date set back, one count over processes, an unusable or damaged file")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_attempt_store.py", test_names)
+    return run_command(cmd, "Attempt store service tests", verbose=verbose)
+
+
 def services_accounts_checks(verbose: bool = False, test_names: list = None) -> bool:
     """Test the accounts' configuration check and its switch: LIBREFOLIO_LOGIN_LIMIT."""
     print_section("Services: Accounts Configuration Checks")
@@ -4069,6 +4079,15 @@ Note: No backend server required.
         name="Login Throttle",
         desc="F15 (A8a): 10 failed sign-ins per identifier (A–Z folded) from one address and 50 per address (IPv6 by /64) in 15 minutes, no address one count of its own; a refusal is not counted, a success forgets its own pair only, the longer wait wins; LIBREFOLIO_LOGIN_LIMIT=off records and refuses nothing",
         # PURE: module limiters replaced by fresh ones on an injected clock; no DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "attempt-store",
+        services_attempt_store,
+        name="Attempt Store",
+        desc="attempt_limits.sqlite3: the time asleep or off counts, a restart in the middle of a wait keeps it, a date set back refuses for one window at most (on refusals alone, in the file too), one count over spawned processes that create the file together, one_decision leaves no room between a look and a count, a link/folder/read-only folder in its place counts in memory with one warning and a new try after 60 s, a damaged file is replaced, no name/email/address in the file, eviction of the lightest keys, the same answers as the limiter in memory; the app's sign-in and email limiters on it",
+        # PURE: a data directory of its own in tmp_path per test, its own spawned processes; no lane DB, no server, no network.
         isolation="pure",
     )
     add_test(
