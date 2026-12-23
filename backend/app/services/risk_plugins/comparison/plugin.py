@@ -209,7 +209,7 @@ class ComparisonAnalytic(RiskAnalytic):
     # day, on the day the returns start from, on every day an asset held then was quoted, one sold since included, and where the
     # value first or last moved with nothing quoted in hand. The portfolio's return is that of the period; a sale changes nothing
     # before it.
-    algorithm_version = "1.8.0"
+    algorithm_version = "1.9.0"
     name_i18n_key = "risk.analytics.comparison.name"
     description_i18n_key = "risk.analytics.comparison.description"
     output_kind = RiskOutputKind.COMPARISON
