@@ -22,6 +22,10 @@ export const ICON_BUBBLE = 'flex h-7 w-7 shrink-0 items-center justify-center ro
 /** R9.8: the step number of the operational plan, shared by the steps and the orders. */
 export const STEP_NUMBER = 'inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-lf-panel px-1.5 text-xs font-semibold tabular-nums text-lf-secondary';
 
+/** R2 (the developer, 23/12): a held arrow speeds up in the planner's number fields (`ExactDecimalInput`). One switch:
+ *  the quantity and the average cost of a position follow with their own cells (PN-R2B). */
+export const HOLD = {accelerateOnHold: true} as const;
+
 export const SECTION_TITLE = 'text-sm font-semibold uppercase tracking-wide text-lf-secondary';
 
 export const INPUT = 'w-full rounded-lg border border-lf-input bg-lf-field px-3 py-2 text-sm text-lf-primary placeholder:text-lf-placeholder hover:border-lf-input-hover focus:border-lf-focus focus:outline-none focus:ring-1 focus:ring-lf-focus disabled:opacity-60';
