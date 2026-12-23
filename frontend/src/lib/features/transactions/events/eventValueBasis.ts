@@ -6,6 +6,7 @@
  * type is a dividend or an interest, so that the data is there when «+ Nuovo evento» opens; `eventValue.ts` divides.
  */
 import {zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 
 export interface EventValueBasis {
     /** The quantity held at the start of the day, as the exact decimal text the server sends. */
@@ -23,7 +24,7 @@ export async function loadEventValueBasis(brokerId: number, assetId: number, dat
         const item = answer[0];
         return item ? {heldQuantity: String(item.held_quantity), quoteBaseQuantity: item.quote_base_quantity} : null;
     } catch (error) {
-        console.warn('[event-value-basis] not read, the proposed value stays empty', error instanceof Error ? error.message : 'failed');
+        logLocalError('[event-value-basis] not read, the proposed value stays empty', error, 'warn');
         return null;
     }
 }

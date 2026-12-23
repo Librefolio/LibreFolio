@@ -33,7 +33,7 @@ from backend.app.schemas.pac_allocator.results import (
     RebalancerPlannerUnsupportedResult,
 )
 from backend.app.schemas.pac_allocator.solutions import DeploymentUnavailable, PacIncumbentSolution, PacNoOpSolution, RebalancerIncumbentSolution, RebalancerNoOpSolution
-from backend.app.services.pac_allocator import plan_sequence, rebalancer_report
+from backend.app.services.pac_allocator import plan_sequence, rebalancer_report, tax_report
 from backend.app.services.pac_allocator import planner_report as report
 from backend.app.services.pac_allocator.compiler import CompiledProgram
 from backend.app.services.pac_allocator.evaluation.errors import ExactEvaluatorError
@@ -75,6 +75,8 @@ class _Search:
     candidate: CandidateActionVector | None
     solver: SolverRunResult
     program: CompiledProgram | None = None
+    #: ``candidate`` is not the solver's own plan but that one finished, with the score the solver proved (``planner._finished``).
+    same_score: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,7 +109,7 @@ def _conclude(view: ExactPolicyView, search: _Search, *, published: CandidateAct
     ``published`` is the candidate this result publishes — SCIP's, after the
     Decimal replay accepted it — or ``None`` when nothing is published.
     """
-    return conclude_with_solver(search.solver, objective_codes=_objective_codes(view), published=published, outer_model=search.program is not None and search.program.outer)
+    return conclude_with_solver(search.solver, objective_codes=_objective_codes(view), published=published, outer_model=search.program is not None and search.program.outer, same_score=search.same_score)
 
 
 def _ready_result(
@@ -213,16 +215,19 @@ def _solution_parts(scenario: ExactPlannerScenario, view: ExactPolicyView, evalu
     """Assemble a solution of the common form (contract §6; the PAC since SLIP of project 67): the rows of the steps, the
     items on ``R``, the transfers, the plan accounts and the score. One step counter, in an order the balances can follow
     (``_executable_steps``): an exchange before a transfer that spends its proceeds, a transfer before the exchange or
-    purchase that spends what it brings. The tax parts are empty until a plan sells (C1, C2 of project 67). The cash and
+    purchase that spends what it brings. The tax parts are
+    ``tax_report``'s, empty for a plan that sells nothing. The cash and
     exposure rows are the product's: in the Rebalancer the cash items on ``F`` and the whole portfolio with its cash; in the
-    PAC, whose cash never has a target, its limit rows and the invested value (SLIP-0 §5.2.1, §5.2.2)."""
+    PAC the cash items on ``R``, the rows of the cash with limits alone, and the invested value (SLIP-0 §5.2.1, §5.2.2)."""
     sequence = report._SequenceAllocator()
     ledger_rows = report.build_ledger_rows(evaluation)
     top_up_rows = report.build_rounding_top_ups(scenario, top_ups)
     funding_actions = report.build_funding_actions(scenario, evaluation, sequence)
     transfers = rebalancer_report.build_transfers(evaluation, sequence)
     conversions = report.build_conversions(scenario, evaluation, sequence)
-    order_rows = report.build_order_rows(scenario, evaluation, sequence)
+    orders = tax_report.sales_in_publication_order(evaluation)
+    sale_keys = {order.route_id: tax_report.sale_explanation_keys(scenario, evaluation, order) for order in orders if order.side == "sell"}
+    order_rows = report.build_order_rows(scenario, evaluation, sequence, orders=orders, sale_keys=sale_keys)
     funding_actions, transfers, conversions, order_rows = _executable_steps(scenario, ledger_rows, top_up_rows, funding_actions, transfers, conversions, order_rows)
     return {
         "solution_id": _PRIMARY_SOLUTION_ID,
@@ -242,10 +247,7 @@ def _solution_parts(scenario: ExactPlannerScenario, view: ExactPolicyView, evalu
         "costs": report.build_costs(scenario, evaluation),
         "plan_accounts": report.build_plan_accounts(scenario, evaluation),
         "score": rebalancer_report.build_score(scenario, view, evaluation, solver),
-        "tax_basket_rows": [],
-        "tax_scope_rows": [],
-        "tax_reserves": [],
-        "asset_type_tax_rows": [],
+        **tax_report.build_tax_parts(scenario, evaluation),
         "objectives": report.build_objective_results(scenario, view, evaluation),
     }
 
@@ -260,9 +262,9 @@ def _rebalancer_solution_parts(scenario: ExactPlannerScenario, view: ExactPolicy
 
 
 def _pac_solution_parts(scenario: ExactPlannerScenario, view: ExactPolicyView, evaluation: ExactEvaluation, top_ups: tuple[ExactRoundingTopUp, ...], solver: SolverRunResult) -> dict:
-    """A PAC solution: the common form, its own cash rows (value and limits) and its exposures on the invested value (SLIP-0
+    """A PAC solution: the common form, its own cash rows (an item when it has a weight, else value and limits) and its exposures on the invested value (SLIP-0
     §5.2.1, §5.2.2: product rules)."""
-    return _solution_parts(scenario, view, evaluation, top_ups, solver, cash_rows=report.build_cash_rows(scenario, evaluation), exposure_rows=report.build_exposure_rows(scenario, evaluation))
+    return _solution_parts(scenario, view, evaluation, top_ups, solver, cash_rows=rebalancer_report.build_pac_cash_rows(scenario, evaluation), exposure_rows=report.build_exposure_rows(scenario, evaluation))
 
 
 def _is_rebalancer_no_op(evaluation: ExactEvaluation) -> bool:

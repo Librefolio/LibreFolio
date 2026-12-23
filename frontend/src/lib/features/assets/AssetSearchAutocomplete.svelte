@@ -24,6 +24,7 @@
     import {_ as t} from '$lib/i18n';
     import {untrack} from 'svelte';
     import {zodiosApi} from '$lib/api';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {AlertTriangle, ExternalLink, Loader2, Search, SlidersHorizontal} from 'lucide-svelte';
     import {Button} from '$lib/components/ui/button';
     import AssetIcon from './AssetIcon.svelte';
@@ -240,7 +241,7 @@
             selectedProviders = new Set(items.filter((p) => p.supports_search && !needsSetup(p)).map((p) => p.code));
             providersLoaded = true;
         } catch (e: any) {
-            console.error('Failed to load providers:', e);
+            logLocalError('Failed to load providers:', e);
             // Finished, badly. Still mark it: a query held back waiting for
             // providers must not spin forever on a list that will never come.
             providersFailed = true;
@@ -455,7 +456,7 @@
                 outcomes = restOutcomes(response, results, notConfigured);
             } catch (e: any) {
                 if (mySearchId !== searchId) return;
-                console.error('Search failed:', e);
+                logLocalError('Search failed:', e);
                 // X-R31: the technical error stays in the console; the dropdown says it in the user's language
                 error = $t('assets.search.failed');
                 results = [];

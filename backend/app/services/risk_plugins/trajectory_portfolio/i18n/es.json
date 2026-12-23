@@ -1,0 +1,10 @@
+{
+  "risk": {
+    "analytics": {
+      "trajectoryPortfolio": {
+        "name": "Trayectoria: cartera",
+        "description": "Dónde estaba la cartera en cada fecha del periodo, con el peso de cada activo, de la liquidez y de lo vendido desde entonces."
+      }
+    }
+  }
+}

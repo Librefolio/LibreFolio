@@ -7,13 +7,13 @@
  * value and the stamp of their copy, so an explicit re-copy can tell "the
  * source changed" from "the user changed it" (B4) instead of overwriting.
  */
-import {compareDecimal, sumControlPercentages, remainingControlPercentage, canonicalInput} from '$lib/utils/core/exactDecimal';
+import {compareDecimal, sumControlPercentages, remainingControlPercentage, canonicalInput, decimalSign} from '$lib/utils/core/exactDecimal';
 import {DEFAULT_EXECUTION_MARGIN_PERCENT, DEFAULT_FEE, DEFAULT_FUNDING_PRIORITY, DEFAULT_FX_SPREAD_PERCENT, DEFAULT_QUANTITY_STEP, DEFAULT_ROUTE_PRIORITY, defaultAsOf} from './defaults';
 import {canonicalPair, type ExposureDimension, type SourceProvenance} from './source';
 import {PAC_PLANNER_PROFILE, type PlannerProfile} from './profile';
 import type {DraftLimits, LimitSide} from './limits';
 import type {PlannerStep} from './types';
-import {DEFAULT_CONVERSION_MODE} from '$lib/features/brokers/profile/brokerOperatingProfile';
+import {DEFAULT_CONVERSION_MODE, type TaxRegime} from '$lib/features/brokers/profile/brokerOperatingProfile';
 import {isCurrencyCode} from '$lib/utils/currency/currencyCode';
 
 export type {ExposureDimension};
@@ -38,17 +38,24 @@ export interface CopyRecord {
     provenance: SourceProvenance[];
 }
 
-export interface DraftMode {
-    key: string;
-    currency: string;
-    kind: ModeKind;
-    /** Whole quantity: units per step. Monetary amount: amount step in `currency`. */
-    step: string;
+/** The fee of one side of an order mode, in the draft's text fields. */
+export interface DraftFee {
     fixedFee: string;
     ratePercent: string;
     floor: string;
     /** Empty = no variable cap. */
     cap: string;
+}
+
+/** An order mode: order type and increment, the purchase fee and, when it differs, the sale fee. */
+export interface DraftMode extends DraftFee {
+    key: string;
+    currency: string;
+    kind: ModeKind;
+    /** Whole quantity: units per step. Monetary amount: amount step in `currency`. */
+    step: string;
+    /** The sale fee (F3b of project 67); absent or `null` = «same as the purchase». Only the Rebalancer shows and sends it. */
+    sale?: DraftFee | null;
 }
 
 export type FundingSourceRef = {kind: 'cash'; cashKey: string} | {kind: 'contribution'; contributionKey: string};
@@ -90,6 +97,12 @@ export interface DraftBroker {
      */
     copiedModes: DraftMode[] | null;
     copiedConversionMode: ConversionMode | null;
+    /**
+     * Who withholds the tax on a sale here (F3b of project 67): absent or `null` = not chosen, read `declarative` and shown
+     * as the default (M6, M18). `copiedTaxRegime` is what the account's profile said at the last copy.
+     */
+    taxRegime?: TaxRegime | null;
+    copiedTaxRegime?: TaxRegime | null;
     funding: DraftFunding[];
 }
 
@@ -171,6 +184,49 @@ export interface DraftRoute {
     enteredAt: string;
 }
 
+/**
+ * What the user chose on one sale route (F3b of project 67, the Rebalancer). Only what was touched is kept: without an
+ * entry, «Sell» is on where there is a position to sell (pnf-D4) and there is no limit of its own.
+ */
+export interface DraftSale {
+    enabled: boolean;
+    /** Empty = no minimum; the unit follows the Broker mode, as for a purchase. */
+    minimum: string;
+    /** Empty = no maximum of its own. */
+    maximum: string;
+}
+
+/** A basket of gains and losses that offset each other (the «Custom» tax preset). */
+export interface DraftTaxBasket {
+    key: string;
+    name: string;
+    ratePercent: string;
+}
+
+/** What the user chose on one Asset in the Tax step; only what was touched is kept. */
+export interface DraftAssetTax {
+    gainBasket?: string | null;
+    lossBasket?: string | null;
+    ratePercent?: string;
+    withholdingPercent?: string;
+}
+
+/**
+ * The tax facts the user chooses (F3b of project 67, the Rebalancer with «Invest and sell»). Who pays the tax is the
+ * Broker's (`DraftBroker.taxRegime`), the average cost the position's. «No offsetting» keeps the baskets for later.
+ */
+export interface DraftTax {
+    preset: 'none' | 'custom';
+    baskets: DraftTaxBasket[];
+    /** By Asset key. */
+    assets: Record<string, DraftAssetTax>;
+    /** Losses of earlier years, by `scope|basket`: a Broker key for one that withholds, `declared` for the others. */
+    carried: Record<string, string>;
+}
+
+/** The tax rate prefilled on an Asset and on a new basket (U4, M25). */
+export const DEFAULT_TAX_RATE_PERCENT = '26';
+
 export interface DraftFx {
     pair: string;
     /** Units of the second currency for one unit of the first. */
@@ -207,8 +263,19 @@ export interface DraftPosition {
     accessRole: string | null;
     quantity: string;
     copiedQuantity: string;
+    /** LibreFolio's average cost of one unit (WAC), as the last read gave it; `null` when it has none (F3b of project 67). */
+    copiedCostBasis: DraftUnitCost | null;
+    /** The user's own average cost, while «Manual»; `null` = «Auto», the copied one. */
+    typedCostBasis: DraftUnitCost | null;
+    costBasisStamp: CopyRef | null;
     stamp: CopyRef;
     enteredAt: string;
+}
+
+/** An amount for one unit and the currency it was read or typed in: the planner converts nothing. */
+export interface DraftUnitCost {
+    amount: string;
+    currency: string;
 }
 
 /**
@@ -252,6 +319,9 @@ export interface DraftData {
     /** The target fidelity, in both Tools' requests (the PAC's since SLIP-C of project 67). */
     fidelity: DraftFidelity;
     routes: Record<string, DraftRoute>;
+    /** The sale side of the routes the user touched, keyed like `routes` (F3b of project 67). */
+    sales: Record<string, DraftSale>;
+    tax: DraftTax;
     targets: Record<string, string>;
     /** Minimum and maximum of each Asset's final value, as typed (F2 of project 67); an Asset with no limit has no entry. */
     limits: Record<string, DraftLimits>;
@@ -315,26 +385,48 @@ function canonicalText(text: string): string {
     return canonicalInput(text) ?? text.trim();
 }
 
-/** What a mode means, without its key: the same value written another way («0.190», «0.19») is the same mode. */
-function modeSignature(mode: DraftMode): string {
-    return JSON.stringify([mode.currency, mode.kind, canonicalText(mode.step), canonicalText(mode.fixedFee), canonicalText(mode.ratePercent), canonicalText(mode.floor), canonicalText(mode.cap)]);
+function feeSignature(fee: DraftFee): string[] {
+    return [fee.fixedFee, fee.ratePercent, fee.floor, fee.cap].map(canonicalText);
 }
 
-/** Two lists of modes with the same meaning, in any order. */
-export function sameModes(left: readonly DraftMode[], right: readonly DraftMode[]): boolean {
-    const a = left.map(modeSignature).sort();
-    const b = right.map(modeSignature).sort();
+/**
+ * What a mode means, without its key: the same value written another way («0.190», «0.19») is the same mode. With
+ * `sales`, the sale fee counts too, the purchase's when it has none of its own.
+ */
+function modeSignature(mode: DraftMode, sales: boolean): string {
+    return JSON.stringify([mode.currency, mode.kind, canonicalText(mode.step), ...feeSignature(mode), ...(sales ? feeSignature(mode.sale ?? mode) : [])]);
+}
+
+/** Two lists of modes with the same meaning, in any order. `sales`: their sale fees too (a Tool that shows them). */
+export function sameModes(left: readonly DraftMode[], right: readonly DraftMode[], sales = false): boolean {
+    const a = left.map((mode) => modeSignature(mode, sales)).sort();
+    const b = right.map((mode) => modeSignature(mode, sales)).sort();
     return a.length === b.length && a.every((item, index) => item === b[index]);
 }
 
-/** P3 (D12): a Broker copied with a profile whose modes or conversion mode the user changed since. */
-export function brokerModesModified(broker: DraftBroker): boolean {
-    const modes = broker.copiedModes !== null && !sameModes(broker.modes, broker.copiedModes);
+/**
+ * P3 (D12): a Broker copied with a profile whose modes or conversion mode the user changed since. `sales` (the
+ * Rebalancer, F3b of project 67) counts the sale fees and the tax regime too: the PAC shows neither.
+ */
+export function brokerModesModified(broker: DraftBroker, sales = false): boolean {
+    const modes = broker.copiedModes !== null && !sameModes(broker.modes, broker.copiedModes, sales);
     const conversion = broker.copiedConversionMode !== null && broker.conversionMode !== broker.copiedConversionMode;
-    return modes || conversion;
+    const regime = sales && broker.copiedConversionMode !== null && (broker.taxRegime ?? 'declarative') !== (broker.copiedTaxRegime ?? 'declarative');
+    return modes || conversion || regime;
 }
 
 /** A position whose planning quantity is still the one the copy proposed (`0.0` and `0` are the same quantity). */
+export function positionCostBasis(position: DraftPosition, currency: string): string {
+    const cost = position.typedCostBasis ?? position.copiedCostBasis;
+    // A cost kept in another currency than the plan's says nothing here: it is read or typed again.
+    return cost?.currency === currency ? cost.amount : '';
+}
+
+/** «Manual»: the user's own cost, or nothing of LibreFolio's to show in the plan's currency. */
+export function costBasisIsManual(position: DraftPosition, currency: string): boolean {
+    return position.typedCostBasis !== null || position.copiedCostBasis?.currency !== currency;
+}
+
 export function positionIsCopied(position: DraftPosition): boolean {
     return canonicalText(position.quantity) === canonicalText(position.copiedQuantity);
 }
@@ -372,6 +464,8 @@ function emptyData(valuationCurrency: string): DraftData {
         cashEntries: [],
         fidelity: {kind: 'level', level: 'balanced'},
         routes: {},
+        sales: {},
+        tax: {preset: 'none', baskets: [], assets: {}, carried: {}},
         targets: {},
         limits: {},
         fxRates: [],
@@ -510,6 +604,9 @@ export class PlannerDraft {
     fx(pair: string): DraftFx | undefined {
         return this.data.fxRates.find((item) => item.pair === pair);
     }
+
+    /** «Invest and sell» (F3b of project 67), of a Tool that works on positions: the only case in which sales travel. */
+    readonly selling = $derived.by(() => this.profile.positions && this.data.policy === 'invest_and_sell');
 
     readonly operativeBrokers = $derived(this.data.brokers.filter((item) => !item.fundingOnly));
     readonly fundingOnlyBrokers = $derived(this.data.brokers.filter((item) => item.fundingOnly));
@@ -716,6 +813,7 @@ export class PlannerDraft {
         this.data.positions = this.data.positions.filter((item) => item.assetKey !== key);
         delete this.data.targets[key];
         delete this.data.limits[key];
+        delete this.data.tax.assets[key];
         if (this.assetOrder.includes(key)) this.assetOrder = this.assetOrder.filter((item) => item !== key);
         this.syncRoutes();
     }
@@ -772,6 +870,9 @@ export class PlannerDraft {
         for (const key of Object.keys(this.data.routes)) {
             if (!wanted.has(key)) delete this.data.routes[key];
         }
+        for (const key of Object.keys(this.data.sales)) {
+            if (!wanted.has(key)) delete this.data.sales[key];
+        }
         this.syncFunding();
     }
 
@@ -780,23 +881,126 @@ export class PlannerDraft {
         return this.orderedAssets.flatMap((asset) => this.data.routes[routeKey(asset.key, brokerKey)] ?? []);
     }
 
+    // -- sales (F3b of project 67) --------------------------------------------
+
+    /** The position a sale would come from: at an operative Broker of the scenario, with something planned to sell. */
+    sellablePosition(assetKey: string, brokerKey: string): DraftPosition | undefined {
+        const broker = this.broker(brokerKey);
+        if (!this.profile.positions || !broker || broker.fundingOnly) return undefined;
+        return this.data.positions.find((item) => item.assetKey === assetKey && item.brokerKey === brokerKey && decimalSign(canonicalInput(item.quantity) ?? '0') === 1);
+    }
+
+    /** The sale side of a route as the Routing step shows it: the user's choices, or «Sell» on with no limit. */
+    sale(assetKey: string, brokerKey: string): DraftSale {
+        return this.data.sales[routeKey(assetKey, brokerKey)] ?? {enabled: true, minimum: '', maximum: ''};
+    }
+
+    setSale(assetKey: string, brokerKey: string, change: Partial<DraftSale>): void {
+        this.data.sales[routeKey(assetKey, brokerKey)] = {...this.sale(assetKey, brokerKey), ...change};
+    }
+
+    /** «Sell» is on: there is something to sell and the user did not switch it off. */
+    sellChosen(assetKey: string, brokerKey: string): boolean {
+        return this.sellablePosition(assetKey, brokerKey) !== undefined && this.sale(assetKey, brokerKey).enabled;
+    }
+
+    /**
+     * Whether the plan may sell the Asset at the Broker: «Sell» on, under «Invest and sell». The one test of a sale: the
+     * request, the exchange rates, the tax facts and the missing average cost all read it.
+     */
+    sellsOn(assetKey: string, brokerKey: string): boolean {
+        return this.selling && this.sellChosen(assetKey, brokerKey);
+    }
+
+    /** The routes the plan may sell on, in the order of the Assets and the operative Brokers. */
+    readonly saleRoutes = $derived.by(() => this.data.assets.flatMap((asset) => this.operativeBrokers.filter((broker) => this.sellsOn(asset.key, broker.key)).map((broker) => ({asset, broker, position: this.sellablePosition(asset.key, broker.key) as DraftPosition}))));
+
+    // -- tax (F3b of project 67) ----------------------------------------------
+
+    /** The Assets the plan may sell: the rows of the Tax step. */
+    readonly taxAssets = $derived.by(() => [...new Set(this.saleRoutes.map((route) => route.asset))]);
+
+    /** The Brokers the plan may sell on: each needs its tax regime. */
+    readonly taxBrokers = $derived.by(() => this.operativeBrokers.filter((broker) => this.saleRoutes.some((route) => route.broker.key === broker.key)));
+
+    /**
+     * Where a loss of earlier years can be kept: each selling Broker that withholds, and one «declared» scope for all the
+     * others together.
+     */
+    readonly lossScopes = $derived.by(() => {
+        const withholding = this.taxBrokers.filter((broker) => broker.taxRegime === 'administered');
+        return [...withholding.map((broker) => broker.key), ...(withholding.length < this.taxBrokers.length ? ['declared'] : [])];
+    });
+
+    /** An Asset's tax facts as the Tax step shows them: the user's choices, or no basket, the prefilled rate, no withholding. */
+    assetTax(assetKey: string): {gainBasket: string | null; lossBasket: string | null; ratePercent: string; withholdingPercent: string} {
+        const typed = this.data.tax.assets[assetKey] ?? {};
+        const known = (key: string | null | undefined) => (key && this.data.tax.baskets.some((item) => item.key === key) ? key : null);
+        return {gainBasket: known(typed.gainBasket), lossBasket: known(typed.lossBasket), ratePercent: typed.ratePercent ?? DEFAULT_TAX_RATE_PERCENT, withholdingPercent: typed.withholdingPercent ?? '0'};
+    }
+
+    setAssetTax(assetKey: string, change: DraftAssetTax): void {
+        this.data.tax.assets[assetKey] = {...this.data.tax.assets[assetKey], ...change};
+    }
+
+    /** «Custom» starts with one basket, named by the caller, when the draft has none. */
+    setTaxPreset(preset: DraftTax['preset'], defaultBasketName = ''): void {
+        this.data.tax.preset = preset;
+        if (preset === 'custom' && this.data.tax.baskets.length === 0) this.addBasket(defaultBasketName);
+    }
+
+    addBasket(name: string): DraftTaxBasket {
+        this.data.tax.baskets.push({key: this.nextId('basket'), name, ratePercent: DEFAULT_TAX_RATE_PERCENT});
+        return this.data.tax.baskets[this.data.tax.baskets.length - 1];
+    }
+
+    /** Removes a basket with the choices that named it and the losses carried in it. */
+    removeBasket(key: string): void {
+        this.data.tax.baskets = this.data.tax.baskets.filter((item) => item.key !== key);
+        for (const facts of Object.values(this.data.tax.assets)) {
+            if (facts.gainBasket === key) delete facts.gainBasket;
+            if (facts.lossBasket === key) delete facts.lossBasket;
+        }
+        for (const entry of Object.keys(this.data.tax.carried)) {
+            if (entry.endsWith(`|${key}`)) delete this.data.tax.carried[entry];
+        }
+    }
+
+    carriedLoss(scope: string, basketKey: string): string {
+        return this.data.tax.carried[`${scope}|${basketKey}`] ?? '';
+    }
+
+    setCarriedLoss(scope: string, basketKey: string, amount: string): void {
+        this.data.tax.carried[`${scope}|${basketKey}`] = amount;
+    }
+
+    /** «Apply to all»: what writing `ratePercent` on every row would change, and how many of those the user had typed. */
+    rateChanges(ratePercent: string): {changing: number; typed: number} {
+        const wanted = canonicalInput(ratePercent);
+        const changing = this.taxAssets.filter((asset) => canonicalInput(this.assetTax(asset.key).ratePercent) !== wanted);
+        return {changing: changing.length, typed: changing.filter((asset) => this.data.tax.assets[asset.key]?.ratePercent !== undefined).length};
+    }
+
+    applyTaxRate(ratePercent: string): void {
+        for (const asset of this.taxAssets) this.setAssetTax(asset.key, {ratePercent});
+    }
+
     // -- targets (control percentages only, Q-C0-2) --------------------------
 
-    /** The rows of the targets table: the Assets in their order, then the cash entries a Tool with targets on cash has. */
-    readonly targetRows = $derived.by((): TargetRow[] => [...this.orderedAssets.map((asset): TargetRow => ({kind: 'asset', key: asset.key, asset})), ...(this.profile.cashEntries === 'none' ? [] : this.data.cashEntries.map((entry): TargetRow => ({kind: 'cash', key: entry.key, entry})))]);
+    /** The rows of the targets table: the Assets in their order, then the cash entries. */
+    readonly targetRows = $derived.by((): TargetRow[] => [...this.orderedAssets.map((asset): TargetRow => ({kind: 'asset', key: asset.key, asset})), ...this.data.cashEntries.map((entry): TargetRow => ({kind: 'cash', key: entry.key, entry}))]);
 
-    /** The control total: the targets of the Assets and, where a cash entry has a target (`full`), of the cash entries. */
+    /** The control total: the targets of the Assets and of the cash entries. */
     readonly targetTotal = $derived.by(() => {
-        const keys = [...this.data.assets.map((asset) => asset.key), ...(this.profile.cashEntries === 'full' ? this.data.cashEntries.map((entry) => entry.key) : [])];
+        const keys = [...this.data.assets.map((asset) => asset.key), ...this.data.cashEntries.map((entry) => entry.key)];
         return sumControlPercentages(keys.map((key) => canonicalInput(this.data.targets[key] ?? '') ?? '0'));
     });
 
     /**
      * The Broker × currency pairs a cash entry can name, in the Brokers' order: the cash rows of the Liquidity step and the
-     * currencies an operative Broker buys in, without the pairs already an entry. None for a Tool without cash entries.
+     * currencies an operative Broker buys in, without the pairs already an entry.
      */
     readonly cashEntryChoices = $derived.by((): {brokerKey: string; currency: string}[] => {
-        if (this.profile.cashEntries === 'none') return [];
         const taken = new Set(this.data.cashEntries.map((entry) => entry.key));
         return this.data.brokers.flatMap((broker) => {
             const currencies = new Set([...this.data.cash.filter((cash) => cash.brokerKey === broker.key).map((cash) => cash.currency), ...(broker.fundingOnly ? [] : broker.modes.map((mode) => mode.currency))]);
@@ -881,6 +1085,11 @@ export class PlannerDraft {
             }
         }
         for (const asset of this.data.assets) if (asset.price?.currency) referenced.add(asset.price.currency);
+        // A sale leaves its money at that Broker, in the price currency: the backend counts it as cash there (F3b).
+        for (const route of Object.values(this.data.routes)) {
+            const quote = this.asset(route.assetKey)?.price?.currency;
+            if (quote && this.sellsOn(route.assetKey, route.brokerKey)) addPool(route.brokerKey, quote);
+        }
         const valuationPairs = new Set<string>();
         for (const currency of referenced) if (valuation && currency && currency !== valuation) valuationPairs.add(canonicalPair(currency, valuation));
         const conversionPairs = new Set<string>();
@@ -905,8 +1114,8 @@ export class PlannerDraft {
         return valuation && conversion ? 'both' : conversion ? 'conversion' : 'valuation';
     }
 
-    /** The wizard steps on screen: FX only when a rate is needed. */
-    readonly visibleSteps: readonly PlannerStep[] = $derived.by(() => this.profile.steps.filter((step) => step !== 'fx' || this.fxNeeded));
+    /** The wizard steps on screen: FX only when a rate is needed, Tax only when the plan sells. */
+    readonly visibleSteps: readonly PlannerStep[] = $derived.by(() => this.profile.steps.filter((step) => (step !== 'fx' || this.fxNeeded) && (step !== 'tax' || this.selling)));
 
     ensureFx(pair: string): DraftFx {
         const existing = this.fx(pair);
@@ -969,12 +1178,17 @@ export class PlannerDraft {
             } else if (fx.stamp) modified += 1;
             else manual += 1;
         }
-        // The Rebalancer's positions the request carries (the Review lists the same): copied until the quantity changes.
+        // The Rebalancer's positions the request carries (the Review lists the same): copied until the quantity changes,
+        // each with its average cost where one is known.
         if (this.profile.positions) {
             for (const position of this.data.positions) {
                 if (!this.asset(position.assetKey)) continue;
                 if (positionIsCopied(position)) copied += 1;
                 else modified += 1;
+                if (positionCostBasis(position, this.data.valuationCurrency) === '') continue;
+                if (!costBasisIsManual(position, this.data.valuationCurrency)) copied += 1;
+                else if (position.costBasisStamp) modified += 1;
+                else manual += 1;
             }
         }
         return {copied, manual, modified, stale};

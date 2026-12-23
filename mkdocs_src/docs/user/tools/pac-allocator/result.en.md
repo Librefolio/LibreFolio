@@ -33,10 +33,12 @@ adds the code of each problem.
 
 A **Plan available** carries one of two badges:
 
-- **Proven optimal**: no plan has a better score, and the exact check of the plan matches its numbers.
+- **Proven optimal**: no plan has a better score, within the solver's small margin — usually a few cents, up to some tens
+  of cents on large amounts — and the exact check of the plan matches its numbers.
 - **Local optimum**: the best plan found, but not proven the best. The search stopped at a time or node limit, its
   numbers did not match the exact check, or a second search did not confirm it. **Local optimum (within …)** says at most how much better the best plan should be:
-  an estimate, not a proof.
+  an estimate, not a proof. When more searching can improve the plan, the page asks whether to
+  [keep searching](strategy.md#keep-searching).
 
 Every plan shown has been checked again in exact decimal arithmetic, apart from the solver: **Verified in Decimal**.
 The last badge tells how the search ended: **Completed**, **Time limit** or **Node limit**.
@@ -69,8 +71,9 @@ The last badge tells how the search ended: **Completed**, **Time limit** or **No
 
 1. **Key figures**: **Base of the targets**, **Invested after**, **Left in cash**, **Cash chosen**, **Costs and fees**
    and **Orders**, each with a **?** that explains it. Below most of them, the parts they are made of. Beside them,
-   the **Calculation** box: how long the optimiser worked, with its limits.
-2. **Allocation per entry**: for each Asset, its **Target share** next to its **Final share**, its **Ideal value**,
+   the **Calculation** box: how long the optimiser worked, with its limits and, from the second round, the
+   number of **Rounds**.
+2. **Allocation per entry**: for each Asset, and for each cash with a target, its **Target share** next to its **Final share**, its **Ideal value**,
    its **Final value** and its **Gap from ideal**. Two last rows, **Free cash** and **Costs of the base**, close the
    100 % of the base. When an entry has a limit, **Minimum** and **Maximum** columns appear.
 3. **Operational plan**: the steps to follow, in order: the cash (**Available cash**, **Transfer**, **Deposit**),

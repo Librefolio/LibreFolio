@@ -158,11 +158,11 @@
         },
         "risk_evidence": {
           "display": "Portfolio Risk Evidence",
-          "description": "Deterministic risk measures on today's holdings, over a window of up to 12 months that does not depend on the AI period: where risk is concentrated, the loss of a bad month, and the pairs of holdings that move together, with the measured window, coverage and exclusions."
+          "description": "Deterministic risk measures over a window of up to 12 months that does not depend on the AI period: on today's holdings, where risk is concentrated and the pairs that move together; the loss of a bad month both on today's holdings and on the portfolio's own history. With the measured window, coverage and exclusions."
         },
         "volatility_evidence": {
           "display": "Portfolio Volatility Evidence",
-          "description": "The recent volatility of the portfolio and of each of today's holdings beside that of a long window of up to 12 months, both annualized by the Risk engine, with each window's measured range, observations and the holdings' quotes."
+          "description": "The recent volatility beside that of a long window of up to 12 months, both annualized by the Risk engine: for the portfolio, on today's holdings and on its own history; for each of today's holdings, on its own prices. With each window's measured range and observations, and the holdings' quotes."
         }
       },
       "broker": {

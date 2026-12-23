@@ -31,7 +31,7 @@ class ExactLimit:
 @dataclass(frozen=True, slots=True)
 class ExactCashEntry:
     """An entry of the plan for one Broker and currency cell: its target weight and its minimum and maximum final spendable
-    cash (V5 on cash). In the PAC the weight is always zero; a Rebalancer cell with a weight is an entry of the distance
+    cash (V5 on cash). In both Tools a cell with a weight is an entry of the distance
     (specifica §6.1, B1 of project 67). An entry with no weight and no limit says nothing and is refused.
     """
 

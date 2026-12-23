@@ -28,6 +28,7 @@ Every holding left out carries exactly one reason:
 | No recent price when the period began | It was quoted before the window, but not in the seven days before it begins — a gap in an older history, or a sparse rhythm such as a monthly NAV. |
 | No recent price at the end of the period | No price in the last seven days of the window. Quotes are read only up to the window's end, so a gap and a delisting look the same there and share this reason. |
 | No exchange rate to your currency | No exchange rate from its currency into the currency the analysis is stated in. |
+| A price of zero in the period | A quote inside the window, or the one it starts from, is zero: no return can be computed from it. |
 | Left out by you | The reader left it out by hand, where that is possible — see [Proxies](#proxies). |
 
 ---

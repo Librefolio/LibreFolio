@@ -373,9 +373,9 @@ async def test_outside_test_mode_the_family_runtime_configures_no_test_double(mo
         configured = await double.configure(double.code)
     runtime = double.configure.__name__
     assert unknown is None and bound_for_the_unknown_code == [], f"barrier: outside test mode {runtime}({UNKNOWN_CODE!r}) gives {unknown!r}, the binding called as {bound_for_the_unknown_code}: an unknown code does not give None, the comparison would mean nothing"
-    assert configured is None and binding.calls == [], (
-        f"Red today (X-R44): outside test mode {runtime}({double.code!r}) hands out a {type(configured).__name__}, its plugin settings bound ({binding.calls}). {double.faces} The contract: None, as for the unknown code {UNKNOWN_CODE!r}, with no binding."
-    )
+    assert (
+        configured is None and binding.calls == []
+    ), f"Red today (X-R44): outside test mode {runtime}({double.code!r}) hands out a {type(configured).__name__}, its plugin settings bound ({binding.calls}). {double.faces} The contract: None, as for the unknown code {UNKNOWN_CODE!r}, with no binding."
 
 
 @pytest.mark.parametrize("route", ROUTES, ids=_route_id)
@@ -416,9 +416,9 @@ def test_outside_test_mode_a_class_flagged_test_only_does_not_exist_in_a_registr
     with _production(monkeypatch):
         outside = _doors(probe.registry, code)
     expected = _expected(probe.registry, None)
-    assert outside == expected, (
-        f"Red today (X-R44): outside test mode a registry of the base still serves {probe.flag_true.__name__}, flagged test_only = True ({_render(outside)}): the flag hides nothing in the base, and a test double of any family would reach a production instance as the provider doubles do. The contract: it does not exist there ({_render(expected)})."
-    )
+    assert (
+        outside == expected
+    ), f"Red today (X-R44): outside test mode a registry of the base still serves {probe.flag_true.__name__}, flagged test_only = True ({_render(outside)}): the flag hides nothing in the base, and a test double of any family would reach a production instance as the provider doubles do. The contract: it does not exist there ({_render(expected)})."
 
 
 # ─────────────────────────────────────────────────────────────────────────────

@@ -106,9 +106,10 @@ Trois conséquences en découlent, chacune exacte :
 
 Dans l'onglet Risque, la série est la série historique que lisent les cartes « Quel mal cela peut-il faire ? » :
 
-- le rendement pondéré dans le temps d'un portefeuille ou d'un compte courtier ;
-- les rendements de prix sur un actif ;
-- les pondérations du jour rejouées, sur un portefeuille restreint à certains de ses actifs — voir la page [Perte maximale](max-drawdown.md#formula).
+- le rendement pondéré dans le temps d'un portefeuille, d'un compte courtier ou de certains de ses actifs ;
+- les rendements de prix sur un actif.
+
+Voir la page [Perte maximale](max-drawdown.md#formula).
 
 Dans l'onglet Corrélation, chaque actif est mesuré sur ses propres rendements de prix, sur le calendrier commun de la sélection.
 

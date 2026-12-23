@@ -447,6 +447,23 @@ def test_a_proof_is_never_transferred_to_a_candidate_scip_did_not_return(perfect
     assert isinstance(conclusion, UnprovenConclusion)
 
 
+def test_a_finished_plan_with_the_proven_score_keeps_the_proof_and_nothing_more(perfect_run: _Run) -> None:
+    """Plan §9.17 of release 1.5: ``same_score`` lifts one rule alone, «published is SCIP's own candidate». An anomaly, an
+    open score, the wide model or no plan at all stay not proven."""
+    result, codes = perfect_run.result, perfect_run.objective_codes
+    finished = _perturbed(result.candidate, result.candidate.decisions[0].decision_id)
+    score = next(stage.stage for stage in result.stages if not stage.tie_break)
+    assert isinstance(conclude_with_solver(result, objective_codes=codes, published=finished), UnprovenConclusion), "PREMISE"
+    assert isinstance(conclude_with_solver(result, objective_codes=codes, published=finished, same_score=True), OptimalProvenConclusion)
+    refused = {
+        "anomaly": conclude_with_solver(dataclasses.replace(result, anomaly="a contradicted bound"), objective_codes=codes, published=finished, same_score=True),
+        "open score": conclude_with_solver(_with_stage(result, score, status="unfinished", scip_status="timelimit"), objective_codes=codes, published=finished, same_score=True),
+        "wide model": conclude_with_solver(result, objective_codes=codes, published=finished, same_score=True, outer_model=True),
+        "no plan": conclude_with_solver(result, objective_codes=codes, published=None, same_score=True),
+    }
+    assert {name: conclusion.kind for name, conclusion in refused.items()} == dict.fromkeys(refused, "not_proven")
+
+
 def test_infeasible_verdict_alongside_a_candidate_is_not_proven(infeasible_run: _Run) -> None:
     """No fabricated proof: an infeasible verdict that comes back with a
     candidate contradicts itself, so it proves nothing — whether or not that

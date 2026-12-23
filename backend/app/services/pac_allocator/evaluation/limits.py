@@ -103,11 +103,12 @@ def resolve_scenario_limits(scenario: ExactPlannerScenario, reference: ExactRati
     )
 
 
-def buy_value_per_quantum(index: ScenarioIndex, route: ExactOrderRoute) -> ExactRatio:
-    """What one quantum of a buy route adds to its Asset's final value, in the valuation currency, exactly.
+def order_value_per_quantum(index: ScenarioIndex, route: ExactOrderRoute) -> ExactRatio:
+    """What one quantum of an order route moves its Asset's final value by, in the valuation currency, exactly: a purchase adds
+    it, a sale takes it away.
 
     The replay values an order's ``mid_value`` as the economic quantity at the mid price (``economics._evaluate_orders``): a
-    whole-quantity route buys ``step`` units per quantum, an amount route spends ``step`` of cash per quantum, which is
+    whole-quantity route moves ``step`` units per quantum, an amount route ``step`` of cash per quantum, which is
     ``step / execution price`` units. A limit that depends on one decision turns into an integer bound on it with this number.
     """
     capability = index.capabilities[(route.broker_id, route.capability_id)]

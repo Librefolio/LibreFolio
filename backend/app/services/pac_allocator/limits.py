@@ -24,10 +24,10 @@ from typing import Literal
 
 from backend.app.services.financial_math.valuation import price_per_unit
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_exact_candidate
-from backend.app.services.pac_allocator.evaluation.keys import fx_pair_key
 from backend.app.services.pac_allocator.evaluation.limits import LimitEntry, ResolvedBounds, ResolvedLimits, entries_with_limits, limited_entries, plan_reference, resolve_limit, resolve_scenario_limits
+from backend.app.services.pac_allocator.evaluation.reachability import converts_into, source_reachability
 from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, build_scenario_index, to_valuation
-from backend.app.services.pac_allocator.models import CandidateActionVector, CandidateDecision, ExactEvaluation, ExactPlannerScenario
+from backend.app.services.pac_allocator.models import CandidateActionVector, CandidateDecision, ExactCashEntry, ExactEvaluation, ExactPlannerScenario
 from backend.app.services.pac_allocator.numeric import ExactRatio
 
 __all__ = [
@@ -38,6 +38,7 @@ __all__ = [
     "check_maximum_below_current",
     "check_minimum_above_maximum",
     "check_minimums_exceed_reference",
+    "check_weighted_cash",
     "fixed_reference_of",
     "limited_entries",
     "plan_reference_of",
@@ -46,6 +47,7 @@ __all__ = [
     "trapped_cash_by_cell",
 ]
 
+type CashWeightProblemCode = Literal["cash_weight_trapped", "cash_weight_unreachable"]
 type ProblemCode = Literal["bound_min_above_max", "bounds_min_sum_exceeds_reference", "bound_max_below_current"]
 
 
@@ -92,7 +94,8 @@ def fixed_reference_of(scenario: ExactPlannerScenario) -> ExactRatio:
 
 
 def trapped_cash_by_cell(scenario: ExactPlannerScenario) -> dict[tuple[str, str], ExactRatio]:
-    """The cash that reaches no buy, per (Broker, currency) cell, in the valuation currency.
+    """The cash that is not money of the plan (``reachability.can_reach_target``), per (Broker, currency) cell, in the valuation
+    currency.
 
     Trapped cash is outside ``fixed_reference`` (it cannot be spent) but it sits in its cell, so it counts toward that cell's
     final cash and honours a minimum on it (specification §15 n. 4). Contributions are not in any cell.
@@ -105,6 +108,45 @@ def trapped_cash_by_cell(scenario: ExactPlannerScenario) -> dict[tuple[str, str]
             key = (source.source_broker_id, source.currency)
             trapped[key] = trapped.get(key, ExactRatio(0)) + to_valuation(index, source.structurally_trapped_amount, source.currency)
     return trapped
+
+
+def check_weighted_cash(scenario: ExactPlannerScenario) -> tuple[tuple[CashWeightProblemCode, ExactCashEntry], ...]:
+    """The cash weights the PAC refuses before the calculation (decision D1 of the 1.5 planner plan), each with its cell.
+
+    * ``cash_weight_trapped``: beside the cell, in its currency or in one a conversion can bring into it, lies selected cash
+      that no road takes to a purchase. It would fill the cell well over its share, and the plan would buy less to make up.
+      Only where an Asset has a weight: with weights on cash alone there is no purchase to falsify, and the table shows the gap.
+    * ``cash_weight_unreachable``: no selected money can get into the cell. The plan would buy more to make up for it.
+
+    The first reads the purchases alone (``buys_only``): for the base that same cash is money of the plan, because it already
+    is in a cash with a weight. The Rebalancer has neither case: its lanes join every pair of its Brokers. With no money
+    selected at all there is nothing to place, so nothing to refuse.
+    """
+    weighted = [entry for entry in scenario.cash_entries if entry.weight > ExactRatio(0)]
+    if scenario.product != "pac" or not weighted:
+        return ()
+    index = build_scenario_index(scenario)
+    held = [cash for cash in scenario.existing_cash if cash.selected.amount > ExactRatio(0)]
+    selected = {("existing_cash", cash.cash_id) for cash in held}
+    selected |= {("contribution", item.contribution_id) for item in scenario.contributions if item.amount.amount > ExactRatio(0)}
+    if not selected:
+        return ()
+
+    buys = any(entry.weight > ExactRatio(0) for entry in scenario.target_weights)
+
+    def no_road(cash) -> bool:
+        _, trapped = source_reachability(scenario, index, {}, source_kind="existing_cash", source_id=cash.cash_id, source_broker_id=cash.broker_id, source_currency=cash.selected.currency, remaining=cash.selected.amount, checkpoint=None, buys_only=True)
+        return trapped > ExactRatio(0)
+
+    problems: list[tuple[CashWeightProblemCode, ExactCashEntry]] = []
+    for entry in weighted:
+        beside = [cash for cash in held if cash.broker_id == entry.broker_id and converts_into(index, cash.selected.currency, entry.currency)]
+        arrives = any(route.broker_id == entry.broker_id and route.transfer_cap.amount > ExactRatio(0) and (route.source_kind, route.source_id) in selected and converts_into(index, route.currency, entry.currency) for route in scenario.funding_routes)
+        if buys and any(no_road(cash) for cash in beside):
+            problems.append(("cash_weight_trapped", entry))
+        elif not beside and not arrives:
+            problems.append(("cash_weight_unreachable", entry))
+    return tuple(problems)
 
 
 def check_minimum_above_maximum(scenario: ExactPlannerScenario, reference: ExactRatio) -> tuple[LimitProblem, ...]:
@@ -133,7 +175,7 @@ def check_minimums_exceed_reference(scenario: ExactPlannerScenario, reference: E
     def within_reach(broker_id: str, currency: str) -> ExactRatio:
         # The trapped cash of the same Broker in that currency, or in one a conversion can bring into it (SLIP of project 67:
         # the cash is the user's, and the limit too). One cash may be counted for two cells: lenient, never stricter.
-        return sum((value for (held_broker, held), value in trapped.items() if held_broker == broker_id and (held == currency or fx_pair_key(held, currency) in index.fx_rate_by_pair)), ExactRatio(0))
+        return sum((value for (held_broker, held), value in trapped.items() if held_broker == broker_id and converts_into(index, held, currency)), ExactRatio(0))
 
     counted = []
     for entry, minimum, _ in entries_with_limits(scenario):

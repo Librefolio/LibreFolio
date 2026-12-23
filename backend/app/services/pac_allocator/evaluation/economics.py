@@ -5,19 +5,21 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Literal
 
 from backend.app.services.financial_math.fees import calculate_fee
 from backend.app.services.financial_math.valuation import price_per_unit
 from backend.app.services.pac_allocator.evaluation.bounds import current_invested, selected_funding, transfer_decision_id
 from backend.app.services.pac_allocator.evaluation.errors import ExactScenarioContractError
 from backend.app.services.pac_allocator.evaluation.keys import entity_refs, exact_decision_id, source_key
-from backend.app.services.pac_allocator.evaluation.reachability import can_reach_buy_over_lanes, fx_decision_specs, source_reachability
-from backend.app.services.pac_allocator.evaluation.references import ledger_keys
-from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, convert_currency, fx_rate, order_prices, to_valuation, valuation_rate_of
+from backend.app.services.pac_allocator.evaluation.reachability import can_reach_target, fx_decision_specs, source_reachability
+from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, fx_rate, ledger_keys, order_prices, to_valuation, valuation_rate_of
+from backend.app.services.pac_allocator.evaluation.tax_lines import realized_gain_of
+from backend.app.services.pac_allocator.evaluation.taxes import evaluate_taxes
 from backend.app.services.pac_allocator.ledger import (
+    append_rounded_posting,
     exact_flow_posting,
     reconcile_broker_ledgers,
-    rounded_money_posting,
 )
 from backend.app.services.pac_allocator.models import (
     Checkpoint,
@@ -36,6 +38,7 @@ from backend.app.services.pac_allocator.models import (
     ExactOrderEvaluation,
     ExactOrderRoute,
     ExactPlannerScenario,
+    ExactTaxScopeEvaluation,
     LedgerPostingFamily,
     check_budget,
 )
@@ -43,8 +46,6 @@ from backend.app.services.pac_allocator.numeric import (
     ExactRatio,
     calculate_fx_credit,
     calculate_planning_fx_rate,
-    calculate_tax_reserve,
-    calculate_taxable_gain,
 )
 
 _EXACT_ZERO = ExactRatio(0)
@@ -63,6 +64,7 @@ class EconomicState:
     accounting: ExactAccountingEvaluation
     costs: ExactCostEvaluation
     cash_targets: tuple[ExactCashTargetEvaluation, ...] = ()
+    tax_scopes: tuple[ExactTaxScopeEvaluation, ...] = ()
 
 
 def initial_cash_by_cell(index: ScenarioIndex, ledgers: tuple[ExactBrokerLedgerEvaluation, ...]) -> dict[tuple[str, str], ExactRatio]:
@@ -123,32 +125,6 @@ def _append_exact_flow(
             entity_refs=entity_refs,
         )
     )
-
-
-def _append_rounded_posting(
-    postings: list[ExactLedgerPosting],
-    *,
-    posting_id: str,
-    family: LedgerPostingFamily,
-    broker_id: str,
-    currency: str,
-    exact_amount: ExactRatio,
-    quantum: ExactRatio,
-    entity_refs: tuple[EntityRef, ...],
-) -> ExactRatio:
-    if exact_amount == _EXACT_ZERO:
-        return _EXACT_ZERO
-    posting = rounded_money_posting(
-        posting_id=posting_id,
-        family=family,
-        broker_id=broker_id,
-        currency=currency,
-        exact_amount=exact_amount,
-        quantum=quantum,
-        entity_refs=entity_refs,
-    )
-    postings.append(posting)
-    return posting.posted_amount
 
 
 def _evaluate_funding(
@@ -338,7 +314,7 @@ def _evaluate_fx(
             amount=source_debit,
             entity_refs=spec.entity_refs,
         )
-        posted_credit = _append_rounded_posting(
+        posted_credit = append_rounded_posting(
             postings,
             posting_id=f"fx-credit:{spec.key}",
             family="fx_credit",
@@ -393,56 +369,16 @@ def _evaluate_transfers(
         _append_exact_flow(postings, posting_id=f"transfer-in:{key}", family="transfer_in", broker_id=lane.destination_broker_id, currency=lane.currency, amount=amount, entity_refs=refs)
 
 
-def _sell_tax_facts(
-    *,
-    index: ScenarioIndex,
-    route: ExactOrderRoute,
-    quote_currency: str,
-    economic_quantity: ExactRatio,
-    exact_gross: ExactRatio,
-    exact_fee: ExactRatio,
-) -> tuple[
-    ExactRatio,
-    ExactRatio,
-    ExactRatio,
-    ExactRatio,
-    str,
-]:
+def _sale_facts(index: ScenarioIndex, route: ExactOrderRoute, *, quote_currency: str, economic_quantity: ExactRatio, exact_gross: ExactRatio, exact_fee: ExactRatio) -> tuple[ExactRatio, ExactRatio, Literal["broker_withheld", "self_reserved"]]:
+    """The cost of what a sale sells and its gain, both in the valuation currency, and who takes its tax."""
     holding = index.holdings.get((route.asset_id, route.broker_id))
-    if holding is None:
-        raise ExactScenarioContractError(f"SELL route {route.route_id} has no Asset×Broker holding")
-    cost_basis = index.cost_basis.get(holding.holding_id)
-    asset_tax = index.asset_tax.get(route.asset_id)
-    withholding = index.withholding.get(route.broker_id)
-    if cost_basis is None or asset_tax is None or withholding is None:
-        raise ExactScenarioContractError(f"SELL route {route.route_id} lacks WAC, tax, or withholding facts")
-    unit_cost = convert_currency(
-        index,
-        cost_basis.average_unit_cost.amount,
-        cost_basis.average_unit_cost.currency,
-        quote_currency,
-    )
-    sold_cost_basis = economic_quantity * unit_cost
-    taxable_gain = calculate_taxable_gain(
-        gross_sell_proceeds=exact_gross,
-        sell_fee=exact_fee,
-        sold_quantity=economic_quantity,
-        unit_cost=unit_cost,
-    )
-    exact_tax = calculate_tax_reserve(
-        gross_sell_proceeds=exact_gross,
-        sell_fee=exact_fee,
-        sold_quantity=economic_quantity,
-        unit_cost=unit_cost,
-        tax_rate=asset_tax.gain_tax_rate,
-    )
-    return (
-        unit_cost,
-        sold_cost_basis,
-        taxable_gain,
-        exact_tax,
-        withholding.withholding_kind,
-    )
+    cost_basis = None if holding is None else index.cost_basis.get(holding.holding_id)
+    broker_tax = index.broker_tax.get(route.broker_id)
+    if cost_basis is None or broker_tax is None:
+        raise ExactScenarioContractError(f"SELL route {route.route_id} lacks a holding, a cost basis or the Broker's tax regime")
+    unit_cost = cost_basis.average_unit_cost.amount
+    gain = realized_gain_of(index, currency=quote_currency, gross=exact_gross, fee=exact_fee, quantity=economic_quantity, unit_cost=unit_cost)
+    return economic_quantity * unit_cost, gain, "broker_withheld" if broker_tax.tax_regime == "administered" else "self_reserved"
 
 
 def _evaluate_orders(
@@ -504,7 +440,7 @@ def _evaluate_orders(
             ("order_route", route.route_id),
         )
         cash_family = "buy_debit" if route.side == "buy" else "gross_sell_credit"
-        posted_cash = _append_rounded_posting(
+        posted_cash = append_rounded_posting(
             postings,
             posting_id=f"{cash_family.replace('_', '-')}:{route.route_id}",
             family=cash_family,
@@ -515,7 +451,7 @@ def _evaluate_orders(
             entity_refs=route_refs,
         )
         fee_family = "buy_fee" if route.side == "buy" else "sell_fee"
-        posted_fee = _append_rounded_posting(
+        posted_fee = append_rounded_posting(
             postings,
             posting_id=f"{fee_family.replace('_', '-')}:{route.route_id}",
             family=fee_family,
@@ -525,37 +461,9 @@ def _evaluate_orders(
             quantum=index.currency_quantum[quote_currency],
             entity_refs=route_refs,
         )
-        cost_basis = _EXACT_ZERO
-        taxable_gain = _EXACT_ZERO
-        exact_tax = _EXACT_ZERO
-        posted_tax = _EXACT_ZERO
-        withholding_kind = None
+        cost_basis, gain, withholding_kind = _EXACT_ZERO, _EXACT_ZERO, None
         if route.side == "sell":
-            (
-                _unit_cost,
-                cost_basis,
-                taxable_gain,
-                exact_tax,
-                withholding_kind,
-            ) = _sell_tax_facts(
-                index=index,
-                route=route,
-                quote_currency=quote_currency,
-                economic_quantity=economic_quantity,
-                exact_gross=exact_cash,
-                exact_fee=exact_fee,
-            )
-            tax_family = "broker_withheld_tax" if withholding_kind == "broker_withheld" else "self_reserved_tax"
-            posted_tax = _append_rounded_posting(
-                postings,
-                posting_id=f"{tax_family.replace('_', '-')}:{route.route_id}",
-                family=tax_family,
-                broker_id=route.broker_id,
-                currency=quote_currency,
-                exact_amount=exact_tax,
-                quantum=index.currency_quantum[quote_currency],
-                entity_refs=route_refs,
-            )
+            cost_basis, gain, withholding_kind = _sale_facts(index, route, quote_currency=quote_currency, economic_quantity=economic_quantity, exact_gross=exact_cash, exact_fee=exact_fee)
         result.append(
             ExactOrderEvaluation(
                 decision_id=decision_id,
@@ -580,9 +488,12 @@ def _evaluate_orders(
                 mid_value=mid_value,
                 execution_margin_loss=execution_margin_loss,
                 cost_basis=cost_basis,
-                taxable_gain=taxable_gain,
-                exact_tax_reserve=exact_tax,
-                posted_tax_reserve=posted_tax,
+                realized_gain=gain,
+                # The taxes are the plan's, not the order's: ``evaluation.taxes`` fills them once every sale is known.
+                exact_foreign_withholding=_EXACT_ZERO,
+                posted_foreign_withholding=_EXACT_ZERO,
+                exact_tax=_EXACT_ZERO,
+                posted_tax=_EXACT_ZERO,
                 withholding_kind=withholding_kind,
             )
         )
@@ -682,47 +593,31 @@ def _evaluate_costs(
     index: ScenarioIndex,
     fx: tuple[ExactFxEvaluation, ...],
     orders: tuple[ExactOrderEvaluation, ...],
+    postings: list[ExactLedgerPosting],
     checkpoint: Checkpoint | None,
 ) -> ExactCostEvaluation:
-    buy_fees = _EXACT_ZERO
-    sell_fees = _EXACT_ZERO
+    fees = {"buy": _EXACT_ZERO, "sell": _EXACT_ZERO}
     fx_spread_loss = _EXACT_ZERO
     execution_margin_loss = _EXACT_ZERO
-    broker_withheld_tax = _EXACT_ZERO
-    self_reserved_tax = _EXACT_ZERO
+    # The taxes are read from what is posted: a tax shared among several cells is paid in whole minor units of each.
+    taxes: dict[str, ExactRatio] = dict.fromkeys(("foreign_withholding_tax", "broker_withheld_tax", "self_reserved_tax"), _EXACT_ZERO)
     for action in fx:
         check_budget(checkpoint)
         fx_spread_loss += action.spread_loss
     for order in orders:
         check_budget(checkpoint)
-        fee_value = to_valuation(
-            index,
-            order.exact_fee,
-            order.native_currency,
-        )
-        if order.side == "buy":
-            buy_fees += fee_value
-        else:
-            sell_fees += fee_value
-            tax_value = to_valuation(
-                index,
-                order.exact_tax_reserve,
-                order.native_currency,
-            )
-            if order.withholding_kind == "broker_withheld":
-                broker_withheld_tax += tax_value
-            else:
-                self_reserved_tax += tax_value
+        fees[order.side] += to_valuation(index, order.exact_fee, order.native_currency)
         execution_margin_loss += order.execution_margin_loss
-    explicit_cost = buy_fees + sell_fees + fx_spread_loss + execution_margin_loss + broker_withheld_tax + self_reserved_tax
+    for posting in postings:
+        if posting.family in taxes:
+            taxes[posting.family] += to_valuation(index, posting.exact_amount, posting.currency)
     return ExactCostEvaluation(
-        buy_fees=buy_fees,
-        sell_fees=sell_fees,
+        buy_fees=fees["buy"],
+        sell_fees=fees["sell"],
         fx_spread_loss=fx_spread_loss,
         execution_margin_loss=execution_margin_loss,
-        broker_withheld_tax=broker_withheld_tax,
-        self_reserved_tax=self_reserved_tax,
-        explicit_cost=explicit_cost,
+        explicit_cost=fees["buy"] + fees["sell"] + fx_spread_loss + execution_margin_loss + sum(taxes.values(), _EXACT_ZERO),
+        **taxes,
     )
 
 
@@ -733,14 +628,14 @@ def _no_road_final_value(
     funding_sources: tuple[ExactFundingSourceEvaluation, ...],
     checkpoint: Checkpoint | None,
 ) -> ExactRatio:
-    """``V`` of SLIP (project 67): the final value of the cells no buy can be reached from, plus the part of the contributions
-    not deposited that has no road, in the valuation currency. The same predicate splits a source into reachable and
+    """``V`` of SLIP (project 67): the final value of the cells whose money is not the plan's, plus the part of the
+    contributions not deposited that has no road, in the valuation currency. The same predicate splits a source into reachable and
     trapped (``source_reachability``): with no decision every trapped euro sits in such a cell or in such a contribution, so
     ``V`` is at least the trapped cash and its loss is zero. ``V`` can be more: a cell partly reachable is counted whole."""
     value = _EXACT_ZERO
     for (broker_id, currency), cash in final_cash.items():
         check_budget(checkpoint)
-        if not can_reach_buy_over_lanes(scenario, index, broker_id=broker_id, currency=currency, checkpoint=checkpoint):
+        if not can_reach_target(scenario, index, broker_id=broker_id, currency=currency, checkpoint=checkpoint):
             value += cash
     for source in funding_sources:
         if source.source_kind == "contribution":
@@ -778,6 +673,7 @@ def evaluate_economic_state(
         postings,
         checkpoint,
     )
+    orders, tax_scopes = evaluate_taxes(scenario, index, quanta, orders, postings)
     postings_tuple = tuple(sorted(postings, key=lambda item: item.posting_id))
     ledgers = reconcile_broker_ledgers(
         ledger_keys=ledger_keys(scenario, index),
@@ -830,7 +726,7 @@ def evaluate_economic_state(
         (item.final_value for item in assets),
         _EXACT_ZERO,
     )
-    costs = _evaluate_costs(index, fx, orders, checkpoint)
+    costs = _evaluate_costs(index, fx, orders, postings, checkpoint)
     external_contribution_cash = sum(
         (
             to_valuation(
@@ -846,13 +742,14 @@ def evaluate_economic_state(
     final_cash = final_cash_by_cell(index, ledgers)
     broker_spendable_cash = sum(final_cash.values(), _EXACT_ZERO)
     cash_targets = _evaluate_cash_targets(scenario, final_cash, target_reference)
-    # SLIP of project 67 (the developer's decision (b), 02/12/2026): the cash that reaches no buy stays outside the base and is
-    # counted at its final value, so what it lost on the way (its own conversions' spread and rounding) is a cost of the
-    # plan, never the free cash's. In a cell partly reachable (a route with a cap) the base pays first.
+    # SLIP of project 67 (the developer's decision (b), 02/12/2026): the cash that is not money of the plan
+    # (``can_reach_target``) stays outside the base and is counted at its final value, so what it lost on the way (its own
+    # conversions' spread and rounding) is a cost of the plan, never the free cash's. In a cell partly reachable (a route with
+    # a cap) the base pays first.
     trapped_loss = max(_EXACT_ZERO, trapped_funding - _no_road_final_value(scenario, index, final_cash, funding_sources, checkpoint))
     free_cash = broker_spendable_cash + external_contribution_cash - trapped_funding + trapped_loss
     physical_reserves = costs.self_reserved_tax
-    economic_losses = costs.buy_fees + costs.sell_fees + costs.fx_spread_loss + costs.execution_margin_loss + costs.broker_withheld_tax
+    economic_losses = costs.buy_fees + costs.sell_fees + costs.fx_spread_loss + costs.execution_margin_loss + costs.foreign_withholding_tax + costs.broker_withheld_tax
     rounding_adjustment = sum(
         (
             to_valuation(
@@ -917,4 +814,5 @@ def evaluate_economic_state(
         accounting=accounting,
         costs=costs,
         cash_targets=cash_targets,
+        tax_scopes=tax_scopes,
     )

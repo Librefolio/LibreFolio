@@ -228,16 +228,20 @@ describe('riskReturnNotes — one idea per line, in reading order, each only whe
 
 describe('outsideParts — a share is said only when it is a real, strictly positive number', () => {
     it('says each part that is there, and only that part', () => {
-        expect(outsideParts({cash: 0.05, unpriced: 0.004})).toEqual({cash: true, unpriced: true});
-        expect(outsideParts({cash: 0.05, unpriced: null})).toEqual({cash: true, unpriced: false});
-        expect(outsideParts({cash: null, unpriced: 0.004})).toEqual({cash: false, unpriced: true});
+        expect(outsideParts({cash: 0.05, unpriced: 0.004})).toEqual({cash: true, unpriced: true, sold: false});
+        expect(outsideParts({cash: 0.05, unpriced: null})).toEqual({cash: true, unpriced: false, sold: false});
+        expect(outsideParts({cash: null, unpriced: 0.004})).toEqual({cash: false, unpriced: true, sold: false});
     });
 
     it('says nothing of a share that is zero, negative, not a number, or unknown', () => {
         for (const share of [0, -0, -0.01, Number.NaN, Number.POSITIVE_INFINITY, null]) {
-            expect(outsideParts({cash: share, unpriced: share}), `a share of ${String(share)} was said`).toEqual({cash: false, unpriced: false});
+            expect(outsideParts({cash: share, unpriced: share}), `a share of ${String(share)} was said`).toEqual({cash: false, unpriced: false, sold: false});
         }
-        expect(outsideParts(null)).toEqual({cash: false, unpriced: false});
-        expect(outsideParts(undefined)).toEqual({cash: false, unpriced: false});
+        expect(outsideParts(null)).toEqual({cash: false, unpriced: false, sold: false});
+        expect(outsideParts(undefined)).toEqual({cash: false, unpriced: false, sold: false});
+    });
+
+    it('says the assets sold since, which only the moving chart knows', () => {
+        expect(outsideParts({cash: null, unpriced: null, sold: 0.3})).toEqual({cash: false, unpriced: false, sold: true});
     });
 });

@@ -285,8 +285,9 @@ def test_registry_discovers_all_deterministic_analytics():
         "risk_contribution",
         "simulation",
         "stress",
-        # TJ-B3: the three layers of the trajectory, on one calendar and one list of instants.
+        # TJ-B3 and TJ-B4: the four layers of the trajectory, on one list of instants.
         "trajectory_benchmark",
+        "trajectory_portfolio",
         "trajectory_positions",
         "trajectory_ratios",
     ]
@@ -430,20 +431,6 @@ def test_drawdown_summary_broker_filtered_portfolio_reuses_twrr_path():
     # P19, on the portfolio TWRR: the trough is 0.96 * 0.98 of the peak, and the episode is still open.
     assert output.maximum_drawdown_trough_to_peak_ratio == pytest.approx(-output.maximum_drawdown / (1.0 + output.maximum_drawdown))
     assert output.maximum_drawdown_trough_to_peak_ratio == pytest.approx(1.0 / (0.96 * 0.98) - 1.0)
-
-
-def test_drawdown_summary_labels_a_current_composition_backtest_as_one():
-    # A sliced portfolio in historical mode reads today's weights replayed over past returns (Q-C1, `risk/results.py`):
-    # neither a price series nor the portfolio's TWRR. The label names that series, as historical_kpi's method does,
-    # never «price_only_close», which says one asset's closes.
-    returns = [0.01, -0.04, -0.02, 0.03]
-    context = replace(make_context({1: returns, 2: returns}), primary_return_basis=RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST)
-    computation = DrawdownSummaryAnalytic().compute(DrawdownSummaryParams(), context)
-    output = computation.output
-    assert output.return_basis == RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST
-    assert output.calculation_basis == "current_composition_backtest"
-    assert computation.method == "current_composition_backtest"
-    assert computation.return_basis == RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST
 
 
 def test_drawdown_summary_requires_primary_history():
@@ -640,14 +627,14 @@ def test_asset_risk_return_registers_canonical_capabilities():
     assert AssetRiskReturnAnalytic.output_kind.value == "risk_return"
     # RN-17 (consultant, 17/11): the Asset Detail reads the same pair on one asset — its own risk and return.
     assert AssetRiskReturnAnalytic.supported_scopes == (RiskScopeKind.ASSET, RiskScopeKind.PORTFOLIO)
-    # A per-asset point is a statement about the mix held now. `historical` has one
-    # TWRR curve and no composition to decompose, so offering it there would have to
-    # invent weights — and the invented ones would be today's, which is this mode.
-    assert AssetRiskReturnAnalytic.supported_modes == (RiskMode.CURRENT_COMPOSITION,)
+    # Both modes (release 1.5, Trajectory). A point per holding speaks of the mix held now, so a portfolio has them
+    # in `current_composition` only; in `historical` it gets the whole alone, on its real series. No weight is made up
+    # for that answer. On one asset the two modes give the same numbers.
+    assert AssetRiskReturnAnalytic.supported_modes == (RiskMode.CURRENT_COMPOSITION, RiskMode.HISTORICAL)
     assert AssetRiskReturnAnalytic.min_observations == 20
     # 1.2.0 (k6, 06/10/2026): every point also states its own Sharpe and Sortino, charged at the
     # request's risk-free rate and target. 1.3.0 (F-6 of 1.5): the payload adds `held_cash_weight`.
-    assert AssetRiskReturnAnalytic.algorithm_version == "1.5.0"  # F-6 of 1.5: 1.3.0 held cash, 1.4.0 and 1.5.0 the line's slope
+    assert AssetRiskReturnAnalytic.algorithm_version == "1.6.0"  # 1.6.0 the historical mode; before, F-6 of 1.5: held cash and the line's slope
     assert AssetRiskReturnAnalytic.name_i18n_key == "risk.analytics.assetRiskReturn.name"
 
 
@@ -1270,11 +1257,13 @@ def test_comparison_compounds_both_series_across_a_primary_date_the_benchmark_la
     assert output.comparison_volatility == pytest.approx(annualized_volatility(benchmark_pairs, factor), rel=1e-12)
 
 
-def test_comparison_pairing_by_span_is_a_new_algorithm_version():
+def test_each_change_of_the_comparison_is_a_new_algorithm_version():
     # 1.1.0 paired the two series by span. 1.2.0 (k6, 06/10/2026) adds the benchmark's own Sharpe and
     # Sortino and, on a portfolio scope, one beta and correlation per holding. 1.3.0 (CF-6c, 15/12/2026)
     # adds the window of the pairs, both cumulative returns over it and the return of each calendar year.
-    assert ComparisonAnalytic.algorithm_version == "1.4.0"  # F-6 of 1.5: the payload adds the line's slope
+    # 1.4.0 (F-6 of 1.5) adds the slope of the line through the benchmark. 1.5.0 (TJ-B5 of 1.5) reads the benchmark of a
+    # portfolio's real history from the beginning of the period, and gives no holding under the observations of the whole.
+    assert ComparisonAnalytic.algorithm_version == "1.5.0"
 
 
 # CF-6c: a window across New Year, the primary and the benchmark on the same dates (invented figures).
@@ -2177,21 +2166,22 @@ def test_historical_replay_auto_exclusion_omits_the_asset_from_an_asset_set():
 
 def test_historical_replay_audits_manual_and_automatic_exclusions_with_one_warning_per_reason():
     # Asset ids run against the enum on purpose, so the warnings' order can only be the enum's.
-    weights = {1: 0.3, 2: 0.1, 3: 0.1, 4: 0.1, 5: 0.1, 6: 0.1, 7: 0.05, 8: 0.05}
+    weights = {1: 0.3, 2: 0.05, 3: 0.05, 4: 0.1, 5: 0.1, 6: 0.1, 7: 0.1, 8: 0.05, 9: 0.05}
     context = replay_context(
         {1: [0.1] + [0.0] * 19},
         scope_kind=RiskScopeKind.PORTFOLIO,
-        scope_asset_ids=(1, 2, 3, 4, 5, 6, 7, 8),
+        scope_asset_ids=(1, 2, 3, 4, 5, 6, 7, 8, 9),
         weights=weights,
         cash_weight=0.1,
         manual=(2,),
         auto={
+            9: Reason.NO_PRICES_IN_WINDOW,
             8: Reason.NO_PRICES_IN_WINDOW,
-            7: Reason.NO_PRICES_IN_WINDOW,
-            6: Reason.STARTS_AFTER_WINDOW_START,
-            5: Reason.STALE_AT_WINDOW_START,
-            4: Reason.STALE_AT_WINDOW_END,
-            3: Reason.MISSING_FX,
+            7: Reason.STARTS_AFTER_WINDOW_START,
+            6: Reason.STALE_AT_WINDOW_START,
+            5: Reason.STALE_AT_WINDOW_END,
+            4: Reason.MISSING_FX,
+            3: Reason.ZERO_PRICE,
         },
     )
 
@@ -2200,22 +2190,23 @@ def test_historical_replay_audits_manual_and_automatic_exclusions_with_one_warni
     audit = computation.historical_replay_audit
     assert [(item.asset_id, item.reason) for item in audit.excluded_assets] == [
         (2, Reason.MANUAL_EXCLUSION),
-        (3, Reason.MISSING_FX),
-        (4, Reason.STALE_AT_WINDOW_END),
-        (5, Reason.STALE_AT_WINDOW_START),
-        (6, Reason.STARTS_AFTER_WINDOW_START),
-        (7, Reason.NO_PRICES_IN_WINDOW),
+        (3, Reason.ZERO_PRICE),
+        (4, Reason.MISSING_FX),
+        (5, Reason.STALE_AT_WINDOW_END),
+        (6, Reason.STALE_AT_WINDOW_START),
+        (7, Reason.STARTS_AFTER_WINDOW_START),
         (8, Reason.NO_PRICES_IN_WINDOW),
+        (9, Reason.NO_PRICES_IN_WINDOW),
     ]
     assert {item.treatment for item in audit.excluded_assets} == {Treatment.ZERO_RETURN_RESIDUAL}
-    assert [item.weight for item in audit.excluded_assets] == [weights[asset_id] for asset_id in range(2, 9)]
+    assert [item.weight for item in audit.excluded_assets] == [weights[asset_id] for asset_id in range(2, 10)]
     assert audit.excluded_count == len(audit.excluded_assets)
     assert audit.excluded_weight_total == pytest.approx(0.6)
     # The audit re-validates as it is: sorted, counted and weighed consistently.
     assert RiskHistoricalReplayAudit.model_validate(held(audit)) == audit
     # Only asset 1 moves: 0.3 × 10%, everything excluded sits at zero next to the cash.
     assert computation.output.portfolio_return == pytest.approx(0.03)
-    # …and only asset 1 is a row (D376): seven exclusions, one per reason the engine has, manual
+    # …and only asset 1 is a row (D376): eight exclusions, one per reason the engine has, manual
     # included, and not one of them drawn as a bar at zero.
     assert [impact.asset_id for impact in computation.output.impacts] == [1], "an excluded asset is still an impact row at zero return (D376)"
 
@@ -2233,20 +2224,22 @@ def test_historical_replay_audits_manual_and_automatic_exclusions_with_one_warni
     assert [warning.details["reason"] for warning in per_reason] == [reason.value for reason in Reason]
     assert [(warning.message_i18n_key, warning.details["asset_ids"], warning.message_params) for warning in per_reason] == [
         ("risk.warnings.historical_replay_excluded_manual", [2], zero_cash),
-        ("risk.warnings.historical_replay_excluded_no_prices", [7, 8], zero_cash),
-        ("risk.warnings.historical_replay_excluded_starts_late", [6], zero_cash),
-        ("risk.warnings.historical_replay_excluded_stale_at_start", [5], stale),
-        ("risk.warnings.historical_replay_excluded_stale_at_end", [4], stale),
-        ("risk.warnings.historical_replay_excluded_missing_fx", [3], zero_cash),
+        ("risk.warnings.historical_replay_excluded_no_prices", [8, 9], zero_cash),
+        ("risk.warnings.historical_replay_excluded_starts_late", [7], zero_cash),
+        ("risk.warnings.historical_replay_excluded_stale_at_start", [6], stale),
+        ("risk.warnings.historical_replay_excluded_stale_at_end", [5], stale),
+        ("risk.warnings.historical_replay_excluded_missing_fx", [4], zero_cash),
+        ("risk.warnings.historical_replay_excluded_zero_price", [3], zero_cash),
     ]
     assert [(item.asset_id, item.reason) for item in computation.excluded_assets] == [
         (2, "manual_historical_replay_exclusion"),
-        (3, "historical_replay_missing_fx"),
-        (4, "historical_replay_stale_at_window_end"),
-        (5, "historical_replay_stale_at_window_start"),
-        (6, "historical_replay_starts_after_window_start"),
-        (7, "historical_replay_no_prices_in_window"),
+        (3, "historical_replay_zero_price"),
+        (4, "historical_replay_missing_fx"),
+        (5, "historical_replay_stale_at_window_end"),
+        (6, "historical_replay_stale_at_window_start"),
+        (7, "historical_replay_starts_after_window_start"),
         (8, "historical_replay_no_prices_in_window"),
+        (9, "historical_replay_no_prices_in_window"),
     ]
 
 
@@ -2279,10 +2272,11 @@ def test_historical_replay_excludes_an_asset_arriving_without_returns_by_its_unu
         replay_context(
             {1: [0.1] + [0.0] * 19},
             scope_kind=RiskScopeKind.ASSET_SET,
-            scope_asset_ids=(1, 2, 3),
+            scope_asset_ids=(1, 2, 3, 4),
             unusable={
                 2: DataQualityExclusionReason.MISSING_FX,
                 3: DataQualityExclusionReason.MISSING_PRICE,
+                4: DataQualityExclusionReason.ZERO_PRICE,
             },
         )
     )
@@ -2290,10 +2284,12 @@ def test_historical_replay_excludes_an_asset_arriving_without_returns_by_its_unu
     assert [(item.asset_id, item.reason) for item in computation.historical_replay_audit.excluded_assets] == [
         (2, Reason.MISSING_FX),
         (3, Reason.NO_PRICES_IN_WINDOW),
+        (4, Reason.ZERO_PRICE),
     ]
     assert [(warning.message_i18n_key, warning.details["asset_ids"]) for warning in computation.warnings] == [
         ("risk.warnings.historical_replay_excluded_no_prices", [3]),
         ("risk.warnings.historical_replay_excluded_missing_fx", [2]),
+        ("risk.warnings.historical_replay_excluded_zero_price", [4]),
     ]
 
 
@@ -2336,14 +2332,15 @@ def test_historical_replay_with_nothing_left_to_replay_is_unavailable(scope_kind
 # Asset ids run against the enum's order, so an answer ordered by reason cannot pass for one ordered
 # by id; the weights are all different and follow neither, so one ordered by weight cannot either.
 NOTHING_LEFT_REASONS = {
-    1: Reason.MISSING_FX,
-    2: Reason.STALE_AT_WINDOW_END,
-    3: Reason.STALE_AT_WINDOW_START,
-    4: Reason.STARTS_AFTER_WINDOW_START,
-    5: Reason.NO_PRICES_IN_WINDOW,
-    6: Reason.MANUAL_EXCLUSION,
+    1: Reason.ZERO_PRICE,
+    2: Reason.MISSING_FX,
+    3: Reason.STALE_AT_WINDOW_END,
+    4: Reason.STALE_AT_WINDOW_START,
+    5: Reason.STARTS_AFTER_WINDOW_START,
+    6: Reason.NO_PRICES_IN_WINDOW,
+    7: Reason.MANUAL_EXCLUSION,
 }
-NOTHING_LEFT_WEIGHTS = {1: 0.05, 2: 0.25, 3: 0.1, 4: 0.2, 5: 0.15, 6: 0.12}
+NOTHING_LEFT_WEIGHTS = {1: 0.07, 2: 0.05, 3: 0.25, 4: 0.1, 5: 0.2, 6: 0.15, 7: 0.12}
 
 
 @pytest.mark.parametrize(
@@ -2363,19 +2360,19 @@ def test_nothing_left_to_replay_names_each_excluded_asset_with_its_reason_and_we
         scope_asset_ids=tuple(NOTHING_LEFT_REASONS),
         # The same weights reach both scopes: the asset set must withhold them, not merely lack them.
         weights=NOTHING_LEFT_WEIGHTS,
-        cash_weight=0.13,
-        manual=(6,),
+        cash_weight=0.06,
+        manual=(7,),
         auto={asset_id: reason for asset_id, reason in NOTHING_LEFT_REASONS.items() if reason != Reason.MANUAL_EXCLUSION},
     )
 
     with pytest.raises(RiskUnavailableError) as exc_info:
-        replay(context, excluded_assets=[6])
+        replay(context, excluded_assets=[7])
 
     # The refusal itself is today's (24/09/2026), unchanged.
     assert exc_info.value.code == RiskErrorCode.INSUFFICIENT_HISTORY
     assert str(exc_info.value) == "No asset in the replay scope covers the replay window"
     details = exc_info.value.details
-    assert details["excluded_asset_ids"] == [1, 2, 3, 4, 5, 6]
+    assert details["excluded_asset_ids"] == [1, 2, 3, 4, 5, 6, 7]
 
     # Every reason the engine has, each under its enum value — the string the API carries.
     expected = [{"asset_id": asset_id, "reason": NOTHING_LEFT_REASONS[asset_id].value, "weight": NOTHING_LEFT_WEIGHTS[asset_id] if weighted else None} for asset_id in sorted(NOTHING_LEFT_REASONS)]
@@ -2386,10 +2383,11 @@ def test_nothing_left_to_replay_names_each_excluded_asset_with_its_reason_and_we
     assert json.loads(json.dumps(details)) == details
     # F-6 of 1.5: and the weight they held together, the sum of the listed ones; None on a scope without weights.
     total = sum(item["weight"] for item in expected) if weighted else None
-    assert details == {"excluded_asset_ids": [1, 2, 3, 4, 5, 6], "excluded_assets": expected, "excluded_weight_total": total}
+    assert details == {"excluded_asset_ids": [1, 2, 3, 4, 5, 6, 7], "excluded_assets": expected, "excluded_weight_total": total}
 
 
-def test_historical_replay_unusable_proxy_stays_a_parameter_error_beside_automatic_exclusions():
+@pytest.mark.parametrize("reason", [DataQualityExclusionReason.MISSING_FX, DataQualityExclusionReason.ZERO_PRICE])
+def test_historical_replay_unusable_proxy_stays_a_parameter_error_beside_automatic_exclusions(reason):
     context = replay_context(
         {1: [0.1] + [0.0] * 19},
         scope_kind=RiskScopeKind.PORTFOLIO,
@@ -2397,7 +2395,7 @@ def test_historical_replay_unusable_proxy_stays_a_parameter_error_beside_automat
         weights={1: 0.5, 2: 0.25},
         cash_weight=0.25,
         auto={2: Reason.STARTS_AFTER_WINDOW_START},
-        unusable={3: DataQualityExclusionReason.MISSING_FX},
+        unusable={3: reason},
     )
     # Asset 1 replays through proxy 3, whose series is unusable.
     context = replace(context, historical_replay=replace(context.historical_replay, source_asset_ids={1: 3}))
@@ -2407,7 +2405,7 @@ def test_historical_replay_unusable_proxy_stays_a_parameter_error_beside_automat
 
     # A proxy is the user's explicit choice: never swept into the automatic exclusions.
     assert exc_info.value.code == RiskErrorCode.INVALID_PARAMETERS
-    assert exc_info.value.details == {"asset_id": 1, "return_source_asset_id": 3, "reason": "missing_fx"}
+    assert exc_info.value.details == {"asset_id": 1, "return_source_asset_id": 3, "reason": reason.value}
 
 
 # The replay says so when most of the portfolio is excluded (developer's decision of 24/09/2026):

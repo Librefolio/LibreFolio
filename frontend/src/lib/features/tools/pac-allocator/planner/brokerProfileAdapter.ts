@@ -2,31 +2,43 @@
  * The planner's order modes ↔ the broker's operating profile (P3 of project 67).
  *
  * The only place where the planner knows the shape of the shared panel (`features/brokers/profile`): a planner mode is a
- * currency, an order kind, a step and the **purchase** fee, in the draft's own text fields (`DraftMode`); the panel's
- * rule carries the sale fee too, which the planner neither shows nor sends. Pure: no calculation, only fields moved
- * across. The panel writes an empty fee field for zero, the planner `'0'` (`DEFAULT_FEE`); the cap stays empty for «none»
+ * currency, an order kind, a step, the purchase fee and, when it differs, the sale fee, in the draft's own text fields
+ * (`DraftMode`); the Rebalancer alone shows and sends the sale fee (F3b of project 67). Pure: no calculation, only fields
+ * moved across. The panel writes an empty fee field for zero, the planner `'0'` (`DEFAULT_FEE`); the cap stays empty for «none»
  * on both sides.
  */
-import {DEFAULT_CONVERSION_MODE, toDraft, type ConversionMode, type OperatingProfileDocument, type ProfileDraft, type RuleDraft} from '$lib/features/brokers/profile/brokerOperatingProfile';
+import {DEFAULT_CONVERSION_MODE, toDraft, type ConversionMode, type FeeDraft, type OperatingProfileDocument, type ProfileDraft, type RuleDraft, type TaxRegime} from '$lib/features/brokers/profile/brokerOperatingProfile';
 import {DEFAULT_FEE} from './defaults';
-import type {DraftMode} from './draft.svelte';
+import type {DraftFee, DraftMode} from './draft.svelte';
 
 function orZero(text: string, zero: string): string {
     return text.trim() === '' ? zero : text;
 }
 
-/** A panel rule as a planner mode: its purchase fee, with the planner's zero for an empty field. */
+/** One side's fee of a panel rule, with the planner's zero for an empty field. */
+function feeFromRule(fee: FeeDraft): DraftFee {
+    return {
+        fixedFee: orZero(fee.fixed, DEFAULT_FEE.fixed),
+        ratePercent: orZero(fee.ratePercent, DEFAULT_FEE.ratePercent),
+        floor: orZero(fee.minimum, DEFAULT_FEE.floor),
+        cap: fee.maximum,
+    };
+}
+
+/** A panel rule as a planner mode; its sale fee only when it is not «same as the purchase». */
 function modeFromRule(rule: RuleDraft, key: string): DraftMode {
     return {
         key,
         currency: rule.currency,
         kind: rule.orderKind,
         step: rule.step,
-        fixedFee: orZero(rule.buy.fixed, DEFAULT_FEE.fixed),
-        ratePercent: orZero(rule.buy.ratePercent, DEFAULT_FEE.ratePercent),
-        floor: orZero(rule.buy.minimum, DEFAULT_FEE.floor),
-        cap: rule.buy.maximum,
+        ...feeFromRule(rule.buy),
+        ...(rule.sellSameAsBuy ? {} : {sale: feeFromRule(rule.sell)}),
     };
+}
+
+function ruleFee(fee: DraftFee): FeeDraft {
+    return {minimum: fee.floor, ratePercent: fee.ratePercent, maximum: fee.cap, fixed: fee.fixedFee};
 }
 
 /**
@@ -40,10 +52,10 @@ export function modesFromProfile(profile: OperatingProfileDocument | null, nextK
 
 /**
  * The panel's draft of a Broker's modes: one rule per mode, keyed by the mode's own key so the way back keeps it (the
- * request's capability ids and the issues' routing read it). The sale side is empty and «same as the purchase»: the
- * planner neither shows nor sends it; the regime is not chosen.
+ * request's capability ids and the issues' routing read it). A mode with no sale fee of its own is «same as the
+ * purchase», its sale fields empty; `taxRegime` is `null` when not chosen.
  */
-export function profileDraftOf(modes: readonly DraftMode[], conversionMode: ConversionMode): ProfileDraft {
+export function profileDraftOf(modes: readonly DraftMode[], conversionMode: ConversionMode, taxRegime: TaxRegime | null = null): ProfileDraft {
     return {
         rules: modes.map(
             (mode): RuleDraft => ({
@@ -51,13 +63,13 @@ export function profileDraftOf(modes: readonly DraftMode[], conversionMode: Conv
                 currency: mode.currency,
                 orderKind: mode.kind,
                 step: mode.step,
-                buy: {minimum: mode.floor, ratePercent: mode.ratePercent, maximum: mode.cap, fixed: mode.fixedFee},
-                sell: {minimum: '', ratePercent: '', maximum: '', fixed: ''},
-                sellSameAsBuy: true,
+                buy: ruleFee(mode),
+                sell: mode.sale ? ruleFee(mode.sale) : {minimum: '', ratePercent: '', maximum: '', fixed: ''},
+                sellSameAsBuy: !mode.sale,
             }),
         ),
         conversionMode,
-        taxRegime: null,
+        taxRegime,
     };
 }
 

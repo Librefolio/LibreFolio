@@ -24,14 +24,12 @@ That covers:
 - correlation, risk contribution, risk/return and the simulation;
 - the KPIs, the Value at Risk and the comparison replayed on the current composition — today's weights run over those
   series;
-- the analyses of a set of assets picked directly;
-- the analyses of a *slice* of a portfolio, a selection of its holdings. A slice cannot be cut out of the portfolio's
-  own history, so even in the historical mode it is replayed from the series of the holdings selected.
+- the analyses of a set of assets picked directly.
 
-### 📜 The Historical Mode of a Whole Portfolio {: #the-historical-mode-of-a-whole-portfolio }
+### 📜 The Historical Mode of a Portfolio {: #the-historical-mode-of-a-whole-portfolio }
 
-The exception is the historical mode of a portfolio as a whole — all of its brokers or a selection of them, not a slice
-of its holdings. There, four analytics read the portfolio's own
+The exception is the historical mode of a portfolio: all of its brokers, a selection of them, or a *slice*, a selection
+of its assets. There, four analytics read the portfolio's own
 [time-weighted return](../../performance-metrics/portfolio-engine/twrr.md) (TWRR) on its
 [observation days](alignment.md#coverage), instead of the per-asset series:
 
@@ -40,6 +38,9 @@ of its holdings. There, four analytics read the portfolio's own
   [Conditional Value at Risk](../conditional-value-at-risk.md);
 - the drawdown;
 - the comparison against a benchmark, which adds only the benchmark's own series.
+
+For a slice that history holds the selected assets alone, day by day, the ones sold during the period included. When the
+value of the slice is not known on some day, for example because an exchange rate is missing, the four are not computed.
 
 That history already values every holding — one without market quotes at the price of its last purchase or sale, or at
 its cost when it has neither.
@@ -76,6 +77,7 @@ Every excluded asset carries one reason, and each reason has a sentence of its o
 | `missing_price` | It has a price source, or prices on record, but no usable price for the period: the source returned nothing for it, or every recorded price falls after the period. |
 | `missing_fx` | Its prices could not be converted into the target currency. |
 | `invalid_currency` | Its prices carry no valid currency. |
+| `zero_price` | It has a price of zero on a day the calculation reads, or starts from one: no return can be computed from it. The portfolio's own series still counts that day. In the risk/return chart through time only the windows that hold that day have no point. |
 | `insufficient_history` | There is not enough history in the period to give it a usable return series. |
 
 Prices recorded only *before* the period never cause an exclusion: the last of them is carried into the period, as

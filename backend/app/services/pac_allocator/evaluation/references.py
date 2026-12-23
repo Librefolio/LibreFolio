@@ -5,7 +5,8 @@ from __future__ import annotations
 from backend.app.services.pac_allocator.evaluation.keys import asset_broker_key, entity_refs
 from backend.app.services.pac_allocator.evaluation.limits import limited_entries
 from backend.app.services.pac_allocator.evaluation.reachability import fx_decision_specs, fx_relay_groups, opposite_lane_key, opposite_lane_pairs, transfer_relay_groups
-from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex
+from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, ledger_keys
+from backend.app.services.pac_allocator.evaluation.tax_lines import tax_lines
 from backend.app.services.pac_allocator.models import (
     Checkpoint,
     ConstraintRef,
@@ -18,19 +19,6 @@ from backend.app.services.pac_allocator.models import (
     ObjectiveRef,
     check_budget,
 )
-
-
-def ledger_keys(
-    scenario: ExactPlannerScenario,
-    index: ScenarioIndex,
-) -> tuple[tuple[str, str], ...]:
-    keys = {(cash.broker_id, cash.selected.currency) for cash in scenario.existing_cash}
-    keys.update((route.broker_id, route.currency) for route in scenario.funding_routes)
-    keys.update((route.broker_id, index.assets[route.asset_id].quote.price.currency) for route in scenario.order_routes)
-    for lane in scenario.transfer_lanes:
-        keys.update(((lane.source_broker_id, lane.currency), (lane.destination_broker_id, lane.currency)))
-    keys.update((limit.broker_id, limit.currency) for limit in scenario.cash_entries)
-    return tuple(sorted(keys))
 
 
 def _constraint_ref(
@@ -359,34 +347,20 @@ def _order_constraint_refs(
                 public_issue_code="allocation.price_order_invalid",
             )
         )
-        if route.side == "sell":
-            refs.append(
-                _constraint_ref(
-                    code="SELL_NET_POSITIVE",
-                    key=route.route_id,
-                    scope="order_route",
-                    entity_refs=route_refs,
-                    unit=ExactUnit(
-                        kind="native_money",
-                        currency_code=quote_currency,
-                    ),
-                    bound_source="posted gross less posted fee and tax reserve",
-                )
+        buying = route.side == "buy"
+        refs.append(
+            _constraint_ref(
+                code="BUY_DEBIT_POSITIVE" if buying else "SELL_CREDIT_POSITIVE",
+                key=route.route_id,
+                scope="order_route",
+                entity_refs=route_refs,
+                unit=ExactUnit(
+                    kind="native_money",
+                    currency_code=quote_currency,
+                ),
+                bound_source="posted BUY cash debit" if buying else "posted SELL cash credit",
             )
-        else:
-            refs.append(
-                _constraint_ref(
-                    code="BUY_DEBIT_POSITIVE",
-                    key=route.route_id,
-                    scope="order_route",
-                    entity_refs=route_refs,
-                    unit=ExactUnit(
-                        kind="native_money",
-                        currency_code=quote_currency,
-                    ),
-                    bound_source="posted BUY cash debit",
-                )
-            )
+        )
     return refs
 
 
@@ -483,6 +457,31 @@ def _position_constraint_refs(
     return refs
 
 
+def _tax_constraint_refs(scenario: ExactPlannerScenario, index: ScenarioIndex, valuation_unit: ExactUnit, checkpoint: Checkpoint | None) -> list[ConstraintRef]:
+    """The rules of a tax several cells can pay (PN-C2): its shares cover it, and a Broker that withholds takes from a cell no
+    more than the tax of the gains it credited there. A tax with one possible cell needs neither: it is posted there."""
+    refs: list[ConstraintRef] = []
+    for charge in tax_lines(scenario, index).charges:
+        check_budget(checkpoint)
+        if not charge.shares:
+            continue
+        scope_refs = (("broker", charge.scope_id), ("tax_basket", charge.baskets[0].basket_id)) if charge.scope_id is not None else ()
+        refs.append(_constraint_ref(code="TAX_SHARES_COVER", key=charge.key, scope="tax", entity_refs=entity_refs(*scope_refs), unit=valuation_unit, bound_source="the tax of the plan's gains less its losses"))
+        if charge.withheld:
+            refs.extend(
+                _constraint_ref(
+                    code="TAX_SHARE_WITHIN_GAINS",
+                    key=share.decision_id,
+                    scope="tax",
+                    entity_refs=entity_refs(*scope_refs, ("currency", share.currency)),
+                    unit=valuation_unit,
+                    bound_source="the full tax of the gains credited in the cell",
+                )
+                for share in charge.shares
+            )
+    return refs
+
+
 def _global_constraint_refs(
     scenario: ExactPlannerScenario,
     purpose: ExactPolicyPurpose,
@@ -572,6 +571,7 @@ def build_constraint_refs(
             checkpoint,
         )
     )
+    refs.extend(_tax_constraint_refs(scenario, index, valuation_unit, checkpoint))
     refs.extend(
         _global_constraint_refs(
             scenario,
@@ -586,6 +586,7 @@ def build_constraint_refs(
 
 def _objective_codes(
     scenario: ExactPlannerScenario,
+    index: ScenarioIndex,
     purpose: ExactPolicyPurpose,
 ) -> tuple[ExactObjectiveCode, ...]:
     if purpose == "deployment":
@@ -607,7 +608,9 @@ def _objective_codes(
     # Both Tools (specifica §6.3; the PAC's ``proportional`` since SLIP of project 67): a weighted fidelity is one score,
     # «Target first» the distance then the money lost.
     # Then the tie-breaks of specifica §6.4, which choose only among plans equal on what precedes them.
-    tie_breaks: tuple[ExactObjectiveCode, ...] = ("operation_count", "route_priority")
+    # A declared tax with a choice of cells adds its own, before the priorities (plan §9.16 of release 1.5); no other plan has it.
+    placed: tuple[ExactObjectiveCode, ...] = ("reserve_outside_sales",) if any(charge.shares and not charge.withheld for charge in tax_lines(scenario, index).charges) else ()
+    tie_breaks: tuple[ExactObjectiveCode, ...] = ("operation_count", *placed, "route_priority")
     if scenario.target_fidelity is not None and scenario.target_fidelity.kind == "target_first":
         return ("target_distance", "wealth_loss", *tie_breaks)
     return ("plan_score", *tie_breaks)
@@ -638,6 +641,7 @@ def _objective_unit(
         "active_order_rows",
         "incremental_order_rows",
         "operation_count",
+        "reserve_outside_sales",
     }:
         return ExactUnit(kind="count")
     return ExactUnit(kind="ordinal_penalty")
@@ -645,11 +649,12 @@ def _objective_unit(
 
 def build_objective_refs(
     scenario: ExactPlannerScenario,
+    index: ScenarioIndex,
     purpose: ExactPolicyPurpose,
 ) -> tuple[ObjectiveRef, ...]:
     result = []
     for ordinal, code in enumerate(
-        _objective_codes(scenario, purpose),
+        _objective_codes(scenario, index, purpose),
         start=1,
     ):
         result.append(

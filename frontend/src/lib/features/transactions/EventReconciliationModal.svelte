@@ -39,6 +39,7 @@
     import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
     import {formatCompactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
     import {ensureTypesLoaded, getEventTypeEmoji, getTransactionTypeIconUrl, typesVersion} from '$lib/features/transactions/transactionTypeStore';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import EventReconciliationCreateModal from './EventReconciliationCreateModal.svelte';
     import EventReconciliationChooseModal from './EventReconciliationChooseModal.svelte';
     import EventReconciliationRowButton from './EventReconciliationRowButton.svelte';
@@ -111,7 +112,7 @@
             return loaded;
         } catch (error) {
             if (mine !== generation) return null;
-            console.error('[event-reconciliation] could not read the transactions without an event', error);
+            logLocalError('[event-reconciliation] could not read the transactions without an event', error);
             rows = [];
             loadFailed = true;
             return null;

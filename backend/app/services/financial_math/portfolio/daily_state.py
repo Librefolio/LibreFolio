@@ -43,6 +43,7 @@ from backend.app.services.financial_math.portfolio.models import (
     ValuationResult,
     ValuationSource,
 )
+from backend.app.services.financial_math.portfolio.position_money import PositionMoney
 from backend.app.services.financial_math.portfolio.purchase_gain import DayPurchases
 from backend.app.services.financial_math.price_marks import AssetPriceSeries
 from backend.app.services.platform.data_quality_thresholds import QUANTITY_DUST_THRESHOLD
@@ -182,6 +183,8 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
                 self._missing_fx[missing.pair].update(missing.dates)
         realized_sales: list[RealizedSale] = []
         market_value_transfers: list[MarketValueTransfer] = []
+        position_money = PositionMoney(ctxn.tx for ctxn in self.classified_txs)
+        in_transit_assets: dict[date_type, dict[int, Decimal | None]] = {}
 
         # ── 1. Cash ledger: sum amount deltas per day ──
         cash_deltas: dict[date_type, Decimal] = defaultdict(lambda: zero)
@@ -258,7 +261,8 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
         movement_days = set(all_txs_by_date) | set(ecf_by_date) | internal_flow_dates
         self._replay_from = min([self.date_from, *movement_days])
         frame_fx_days = set(self.native_cash.rate_change_days(self._replay_from, self.date_to))
-        dirty_days = self._collect_dirty_days(set(cash_deltas) | set(position_txs_by_date) | set(ecf_by_date) | internal_flow_dates, frame_fx_days)
+        # A movement of cash with no rate changes no state, but its day is one of its position's (``position_days``)
+        dirty_days = self._collect_dirty_days(movement_days, frame_fx_days)
         ordered_dirty_days = sorted(dirty_days)
 
         # #48: each position's closed frames, and the frame still open on the last computed day (start, values)
@@ -345,6 +349,7 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
                     # capital at market value. Not in ecf_today: the daily
                     # external_cash_flow stays cash-only, as for the in-kind ADJUSTMENT.
                     transfer_capital = self._transfer_leg_capital(ctxn, tx_qty, step)
+                    position_money.move(ctxn, key, amount_target, transfer_capital, step, in_kind_capital=self._is_capital_adjustment(tx))
                     if transfer_capital is not None:
                         cumulative_ecf += transfer_capital
                         cumulative_ecf_by_broker[bid] += transfer_capital
@@ -390,9 +395,10 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
                         continue  # skip the generic 3-pool rules below
 
                 # ── 3-pool per-broker for the other movements ──
+                position = position_money.cash(tx, amount_target)
                 if amount_target is None:
                     continue
-                day_purchases.charge(tx, amount_target)
+                day_purchases.charge(tx, amount_target, position)
                 W, buy_from_k, buy_from_r = self._apply_pool_rule(ctxn, amount_target, K, R, W, transfer_splits)
                 if self.compute_acquisition_funding:
                     day_acq_from_r += buy_from_r
@@ -472,7 +478,10 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
             # component, not the cost-basis breakdown), per plan §3.2: value stays
             # with the departure broker for the whole transit window.
             it_by_broker: dict[int, Decimal] = defaultdict(lambda: zero)
-            it_cash, it_asset_mv, it_asset_cb = self._compute_in_transit(current, missing_fx, it_by_broker)
+            it_by_asset: dict[int, Decimal | None] = {}
+            it_cash, it_asset_mv, it_asset_cb = self._compute_in_transit(current, missing_fx, it_by_broker, it_by_asset)
+            if it_by_asset:
+                in_transit_assets[current] = it_by_asset
 
             # 4f. Compose
             broker_nav = market_value + cumulative_cash
@@ -566,6 +575,11 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
             by_type["Liquidity"] = by_type.get("Liquidity", zero) + cumulative_cash + it_cash
             by_sector["Liquidity"] = by_sector.get("Liquidity", zero) + cumulative_cash + it_cash
 
+            def bought_value(position: tuple[int, int], units: Decimal, day: date_type = current) -> Decimal | None:
+                return self._priced_value(position, units, day, cost_pool)
+
+            position_money.close_day(current, day_purchases.gains_by_position(bought_value), cumulative_qty)
+
             previous_state = DailyPortfolioState(
                 date=current,
                 cash_value=cumulative_cash,
@@ -600,7 +614,7 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
                 broker_contributions=broker_contributions,
                 pnl_candle=pnl_candle,
                 acquisition_funding=acquisition_funding,
-                purchase_gain=day_purchases.gain(lambda position, units, day=current: self._priced_value(position, units, day, cost_pool)),
+                purchase_gain=day_purchases.gain(bought_value),
                 unrealized_by_currency={currency: UnrealizedSplit(asset=part[0], fx=part[1], unsplit=part[2]) for currency, part in unrealized_parts.items()},
             )
             if current >= self.date_from:
@@ -624,6 +638,8 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
         return PortfolioCalculationResult(
             daily_states=self._segments(computed),
             position_frames=position_frames,
+            position_days=position_money.days,
+            in_transit_assets=in_transit_assets,
             position_states_start=position_states_start,
             position_states_start_date=self.period_start,
             position_states_end=position_states_end,

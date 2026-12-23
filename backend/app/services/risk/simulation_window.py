@@ -37,19 +37,11 @@ from backend.app.schemas.risk.scope import RiskQueryRequest
 from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskHistoricalReplayExclusionTreatment, RiskScopeKind
 from backend.app.services.platform.data_quality_thresholds import REPLAY_EXCLUDED_WEIGHT_WARNING_SHARE
 from backend.app.services.risk.base import RiskExecutionContext, RiskSimulationHistoryContext, RiskUnavailableError
-from backend.app.services.risk.eligibility import first_fx_rate_dates, load_price_window_facts
+from backend.app.services.risk.eligibility import first_fx_rate_dates, first_useful_day, load_price_window_facts
 from backend.app.services.risk.results import build_execution_context
 from backend.app.services.risk.scope import ScopeInputs, bounded_range, prepare_asset_series
 from backend.app.utils.date_range_limits import MAX_BULK_ITEM_DAYS
 from backend.app.utils.datetime_utils import latest_range_end
-
-
-def first_useful_day(first_quote: date | None, first_rate: date | None) -> date | None:
-    """A holding's first day the simulation can use (RN-16b, point 1): the later of its first price and its first rate
-    into the page's currency, when it needs one. None for a holding never quoted."""
-    if first_quote is None:
-        return None
-    return first_quote if first_rate is None else max(first_quote, first_rate)
 
 
 @dataclass(frozen=True)

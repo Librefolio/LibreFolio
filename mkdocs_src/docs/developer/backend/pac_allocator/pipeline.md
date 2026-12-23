@@ -1,7 +1,7 @@
 # ⚙️ The Planner Pipeline {: #pipeline }
 
-`plan_pac_allocation(request, *, checkpoint, solver_time_budget_seconds, solver_window_seconds, progress, seeds)`, and
-`plan_rebalancing` with the same arguments, in `backend/app/services/pac_allocator/planner.py`. The search and what
+`plan_pac_allocation(request, *, checkpoint, solver_time_budget_seconds, solver_window_seconds, progress, seeds,
+between_rounds)`, and `plan_rebalancing` with the same arguments, in `backend/app/services/pac_allocator/planner.py`. The search and what
 follows it are in [Solving and proof](solving.md).
 
 ```mermaid
@@ -11,7 +11,13 @@ flowchart TD
     V --> S["three seeded runs<br/>seed_runs.run_seeds"]
     S --> M["proof.merge_seeded_runs"]
     M --> R["published run's result"]
+    M -. "not proven,<br/>a search still open" .-> Q["between_rounds:<br/>keep searching?"]
+    Q -. "yes" .-> S
+    Q -. "no" .-> R
 ```
+
+The dotted path exists only when the caller passes `between_rounds`; the runs then work through `seed_runs.SeedRounds`
+(see [Searching in rounds](solving.md#rounds)).
 
 One **run** is the whole path below, with its own seed (`_single_run`):
 
@@ -55,7 +61,7 @@ snapshot and provenance, assets, brokers, holdings (Rebalancer only), cash, cont
 routes, FX rates, targets, current portfolio (Rebalancer only), FX pair closure, FX coherence. In the Rebalancer the
 funding routes it validates are the generated deposits (`_rebalancer_deposits`).
 
-Every finding is a `PlannerIssue` with a code from a closed taxonomy: 79 codes, `PlannerIssueCode` in
+Every finding is a `PlannerIssue` with a code from a closed taxonomy: 80 codes, `PlannerIssueCode` in
 `schemas/pac_allocator/base.py`; a module-level check in `issues.py` fails the import if the count changes. Issues are
 de-duplicated and sorted canonically (`canonicalize_issues`). The **availability** is the strongest error kind present:
 
@@ -119,7 +125,8 @@ All are non-negative integers ("quanta") with finite bounds from `evaluation/bou
 | `fx:<key>` | `fx_debit` | the source currency's minor unit | the resource bound, converted to that currency |
 | `buy:<route_id>` | `buy_quantum` | the capability's `order_step` (units, or an amount) | resource bound over the execution price (whole quantity) or the resource bound (amount), capped by the route `cap` |
 | `transfer:<key>` | `broker_transfer` | the currency's minor unit | the resource bound, converted to that currency (Rebalancer lanes only) |
-| `sell:<route_id>` | `sell_quantum` | the capability's `order_step` | **disabled** in the primary view (`evaluation/policy.py`) |
+| `sell:<route_id>` | `sell_quantum` | the capability's `order_step` | the position held on that Broker, capped by the route `cap`; the decision is open only under `invest_and_sell` |
+| `tax:<key>` | `tax_share` | the currency's minor unit | the most a cell can pay of a tax that several cells may pay ([taxes](#taxes)); left out of the tie-break |
 
 - **Resource bound**: the value already invested plus the selected funding plus a small margin, all in the valuation
   currency (`_total_resource_bound`).
@@ -153,7 +160,13 @@ The rows the model writes (`constraints.compile_hard_constraints`):
 | `FUNDING_NO_OPPOSITE_LANES` | `funding.py` | of two opposite funding routes between two Brokers in one currency, one at most (an SOS1 constraint on their amounts) |
 | `NO_SHORT_OR_LEVERAGE` (with `FX_SOURCE_CASH`) | `cells.py` | each Broker × currency cell stays non-negative |
 | `FX_CREDIT_POSITIVE` | `cells.py` | an active conversion posts a non-zero credit |
-| `ORDER_MIN_IF_ACTIVE` | `orders.py` | the route's measure is zero or at least its active floor (a `buy_active` binary) |
+| `SELL_CREDIT_POSITIVE` | `cells.py` | a sale that happens posts a non-zero credit |
+| `SELL_WITHIN_INVENTORY` | `inventory.py` | the sale routes of one position together sell no more than what is held; one route alone is bounded by its variable |
+| `NO_ASSET_BUY_AND_SELL` | `inventory.py` | an Asset is bought or sold, never both, over all its routes (an `asset_side` binary, only for an Asset with both sides) |
+| `TAX_SHARES_COVER` | `taxes.py` | the shares of a tax add up to it, or to less than one minor unit per cell more |
+| `TAX_SHARE_WITHIN_GAINS` | `taxes.py` | a Broker that withholds takes from a cell no more than the full tax of the gains it credited there |
+| gains, losses and basket taxes | `taxes.py` | see [taxes](#taxes) |
+| `ORDER_MIN_IF_ACTIVE` | `orders.py` | the route's measure is zero or at least its active floor (a `buy_active` or `sell_active` binary) |
 | fee epigraph | `fees.py` | linearizes the fee `fixed + clamp(rate·notional, floor, cap)`; a `fee_capped` binary exists where the cap can bind |
 | `FX_NO_RELAY` | `fx.py` | on a Broker, a currency either receives conversions or gives them, never both |
 | `ENTRY_VALUE_WITHIN_LIMITS` | `limits.py` | the final value of an Asset or of a cash cell between its resolved limits |
@@ -165,12 +178,35 @@ an arbitrary constant.
 ### 💶 Money: continuous, less a reserve per posting
 
 The replay rounds every posting against the plan (see [Rounding](solving.md#rounding)). The model takes each
-`buy_debit`, `buy_fee` and `fx_credit` at its exact amount less one minor unit where it can round
+`buy_debit`, `buy_fee`, `fx_credit`, `gross_sell_credit`, `sell_fee` and tax at its exact amount less one minor unit where it can round
 (`posting_reserve.posting_reserves`, `RESERVE_ENABLED = True` in both Tools). So a plan the model holds never ends a
 cell short after rounding.
 
-Only those three rounded families are modelled (`_MODELLED_ROUNDED_FAMILIES` in `constraints/cells.py`). A scenario
-that would post another one (the SELL and tax families) fails closed with `LedgerPostingScopeError`.
+The modelled families are in `_MODELLED_ROUNDED_FAMILIES` (`constraints/cells.py`): all of them today. A scenario that
+would post one missing from it fails closed with `LedgerPostingScopeError`.
+
+### 🧾 Taxes of a plan {: #taxes }
+
+A tax belongs to the plan, not to a sale. `evaluation/tax_lines.py` reads from the request, before any plan, which sales
+meet and which cells may pay; the replay (`evaluation/taxes.py`) and the model (`constraints/taxes.py`) both use it.
+
+1. **Foreign withholding**, first: a part of each gain, out of the sale's cell, whatever the Broker's regime.
+2. **Offset**, by scope and basket. Each `administered` Broker is a scope of its own; all the `declarative` ones are one, the
+   declared income. In a basket the losses of earlier years are used first, then the plan's.
+3. **Domestic tax** on what is left. A gain that no basket takes is taxed whole.
+
+| Who pays | From which cell | Posting |
+|---|---|---|
+| `administered` Broker | the cell of the gain; with gains in several currencies, the plan splits the tax among those cells | `broker_withheld_tax`: the money leaves |
+| `declarative` Brokers | any of their cells; with more than one, the plan chooses | `self_reserved_tax`: the money stays on the account and cannot be spent |
+
+!!! example "One basket, one loss"
+
+    A sale gains 300 EUR, 100 EUR of losses are carried, the rate is 26 %: 200 EUR are taxable and the tax is 52 EUR.
+
+Every tax has **one** value in the model, from below and from above. A tax above its formula would help a plan that wants less
+cash, and the replay would refuse it. This is why the offset of a basket needs a binary, only where a loss can reach it, and
+a sale whose sign the data do not say needs another, so that it never gains and loses at once.
 
 ### 🧭 The prudent model and the wide one
 
@@ -208,7 +244,8 @@ depends on the fidelity; the tie-breaks follow, and choose only among plans no w
 flowchart LR
     A["plan_score<br/>(a level or a custom λ)"] --> C["operation_count"]
     B["target_distance → wealth_loss<br/>(«Target first»)"] --> C
-    C --> D["route_priority"] --> E["canonical tie-breaks"]
+    C --> R["reserve_outside_sales<br/>(a declared tax with a choice of cells)"] --> D["route_priority"] --> E["canonical tie-breaks"]
+    C --> D
 ```
 
 The terms, in exact arithmetic (`evaluation/facts.rebalancer_score_of`, `evaluation/economics.py`):
@@ -220,7 +257,7 @@ The terms, in exact arithmetic (`evaluation/facts.rebalancer_score_of`, `evaluat
 | `W` | final wealth: the final value of the Assets, plus every cash cell, plus the contributions no route deposited |
 | `C` (`wealth_loss`) | `F − W`: fees, spreads, execution margins and rounding the plan spends |
 | residual of an Asset | its final value `−` `w · R` |
-| residual of a cash entry | its final cash `−` `w · R`, for every cash entry with a weight (Rebalancer only: the PAC's are zero) |
+| residual of a cash entry | its final cash `−` `w · R`, for every cash entry with a weight |
 | `N` (`uninvested`) | `R −` the final value of the Assets `−` the final cash of the weighted cash entries |
 | `D` (`target_distance`) | the sum of the squared residuals, plus `N²` |
 | `J` (`plan_score`) | `λ · D / R + C` |
@@ -246,18 +283,36 @@ removes, at the rate `λ`. «Target first» minimizes `target_distance` first, t
 In SCIP (`objectives._rebalancer_parts`), each residual goes into a variable of its own, `r = residual / √R`. One
 epigraph variable per residual squares it (`squared ≥ r²`), so the distance SCIP sums is already `D/R`.
 
-- The `plan_score` stage is `λ·(D/R) + C` at scale 1; the `target_distance` stage minimizes `D/R`, at scale `1/R`.
+- The `plan_score` stage is `λ·(D/R) + C` at scale 1; the `target_distance` stage minimizes `D/R`, at scale `1/R`; in the
+  Rebalancer, `1000·D/R` at scale `1000/R`.
+    - `D/R` alone is too small a number for SCIP's tolerance on orders of 100 000 steps: a relaxation came back too high and
+      became a false lower bound (`objectives._DISTANCE_UNITS`). Nothing published carries the factor.
 - The first stage declares a `band`: one SCIP feasibility tolerance (`1e-6`) per quadratic row, times `λ` in
   `plan_score`, because SCIP may accept each square that much below the truth. The seeded runs compare their values
   within it.
 - Both Tools set `expr/pow/expandmaxexponent = 1` (`solver._apply_engine_settings`), so SCIP never expands the square
   back into products.
+- `separating/aggregation/freq = -1` switches off a SCIP separator. On large amounts traded in cents, one of its cuts asked a
+  yes/no variable for at least 1.001, and the first stage closed on a plan that was not the best.
+    - The Rebalancer always runs without it.
+    - The PAC runs without it only when its largest order can count 100 000 steps or more (`solver.LARGE_ORDER_STEPS`). A
+      step is a whole unit, or a cent when the order is placed by amount. Deposits and conversions do not count.
+    - The smallest PAC seen to close wrongly has an order of 472 000 steps, while small orders lose time without the
+      separator: five ETFs on two Brokers without fees went from 0.66 to 9.2 s.
+- For the square of a whole-number variable, SCIP's convex handler draws a line through two whole numbers. By rounding it can
+  take the same one twice: the line then loses its variable and becomes a false bound. The PAC has no guard
+  against it, because no PAC was seen closing wrongly for this reason. The Rebalancer avoids it in two ways:
+    - With a fidelity level, each residual is marked `markDoNotAggrVar`, so SCIP never replaces it with the order it depends
+      on.
+    - With «Target first», `nlhdlr/convex/enabled = false`. The mark would give each residual a tolerance of its own, and the
+      exact check would withdraw many good proofs.
 
 The tie-breaks:
 
 | Stage | Value |
 |---|---|
 | `operation_count` | orders, deposits and conversions with a non-zero amount, plus the transfers the cash rule's balances need (per currency, the moving cells less one) |
+| `reserve_outside_sales` | minor units of declared tax set aside in a cell beyond the full tax of the gains credited there, one unit per sale more (`evaluation/taxes.own_gains_limit`). The stage exists only when a declared tax can be set aside in more than one cell |
 | `route_priority` | sum of the `priority` of every active funding route and buy route (lower is preferred) |
 | `tie:<decision id>` | one integer stage per decision of the canonical vector, minimizing its quanta (a Rebalancer lane minimizes what its source cell sends) |
 

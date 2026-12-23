@@ -31,9 +31,10 @@ Para los tres últimos resultados no se calcula nada. Los problemas se listan co
 
 Un **Plan disponible** lleva una de dos insignias:
 
-- **Óptimo demostrado**: ningún plan tiene mejor puntuación, y la comprobación exacta del plan coincide con sus cifras.
+- **Óptimo demostrado**: ningún plan tiene mejor puntuación, salvo el pequeño margen de cálculo del solver —normalmente unos céntimos, hasta algunas decenas de céntimos con importes grandes—, y la comprobación exacta del plan coincide con sus cifras.
 - **Óptimo local**: el mejor plan encontrado, pero no se ha demostrado que sea el mejor. La búsqueda se detuvo en un límite de tiempo o de nodos, sus cifras no coincidieron con la comprobación exacta, o una segunda búsqueda no lo confirmó. **Óptimo local (dentro de …)** indica como máximo cuánto mejor podría ser el mejor plan:
-  una estimación, no una prueba.
+  una estimación, no una prueba. Cuando otra búsqueda puede mejorar el plan, la página pregunta si quieres
+  [seguir buscando](strategy.md#keep-searching).
 
 Todo plan mostrado se ha vuelto a comprobar en aritmética decimal exacta, al margen del solver: **Verificado en Decimal**. La última insignia indica cómo terminó la búsqueda: **Completado**, **Límite de tiempo** o **Límite de nodos**.
 
@@ -65,8 +66,9 @@ Todo plan mostrado se ha vuelto a comprobar en aritmética decimal exacta, al ma
 
 1. **Cifras clave**: **Base de los objetivos**, **Invertido después**, **Queda en liquidez**, **Liquidez elegida**, **Costes y comisiones**
    y **Órdenes**, cada una con un **?** que la explica. Debajo de la mayoría de ellas, las partes que las componen. Junto a ellas,
-   la caja **Cálculo**: cuánto tiempo trabajó el optimizador, con sus límites.
-2. **Asignación por partida**: para cada activo, su **Parte objetivo** junto a su **Parte final**, su **Valor ideal**,
+   la caja **Cálculo**: cuánto tiempo trabajó el optimizador, con sus límites y, desde la segunda
+   ronda, el número de **Rondas**.
+2. **Asignación por partida**: para cada activo, y para cada liquidez con un objetivo, su **Parte objetivo** junto a su **Parte final**, su **Valor ideal**,
    su **Valor final** y su **Diferencia con el ideal**. Las dos últimas filas, **Liquidez libre** y **Costes de la base**, completan el
    100 % de la base. Cuando una entrada tiene un límite, aparecen las columnas **Mínimo** y **Máximo**.
 3. **Plan operativo**: los pasos a seguir, en orden: el efectivo (**Efectivo disponible**, **Transferencia**, **Depósito**),

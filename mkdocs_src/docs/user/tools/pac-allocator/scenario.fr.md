@@ -9,7 +9,7 @@ Définissez la **Devise de valorisation** : la devise dans laquelle les montants
 - L'argent reste dans sa propre devise : chaque change de devises dont le plan a besoin apparaît dans le plan.
 - La date de référence est toujours aujourd'hui. Le planificateur la réinitialise avant chaque copie depuis LibreFolio et avant chaque calcul.
 
-## 💰 Trésorerie
+## 💰 Liquidités
 
 Choisissez l'origine de l'argent. Vous pouvez combiner plusieurs sources :
 
@@ -20,7 +20,7 @@ Choisissez l'origine de l'argent. Vous pouvez combiner plusieurs sources :
 Rien n'est acheté depuis un compte externe ni au moyen d'un nouveau versement : leur argent va à un courtier, que vous choisissez à l'étape **Courtiers**. Chaque montant reste dans sa propre devise.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="L'étape Trésorerie, à côté de la liste des étapes : des liquidités provenant d'un courtier, avec le montant à utiliser parmi celles disponibles ; un nouveau versement, avec son montant et sa devise ; et un compte externe, avec ses liquidités déclarées et le montant à utiliser">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="L'étape Liquidités, à côté de la liste des étapes : des liquidités provenant d'un courtier, avec le montant à utiliser parmi celles disponibles ; un nouveau versement, avec son montant et sa devise ; et un compte externe, avec ses liquidités déclarées et le montant à utiliser">
 </div>
 
 ## 🏦 Courtiers {: #brokers }

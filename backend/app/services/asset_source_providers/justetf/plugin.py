@@ -7,6 +7,8 @@ Uses the justetf-scraping library to fetch ETF data from justetf.com.
 from __future__ import annotations
 
 import asyncio
+import time
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from typing import Dict, List
@@ -73,13 +75,38 @@ _CURRENCY_FLAGS = {"EUR": "🇪🇺", "USD": "🇺🇸", "CHF": "🇨🇭", "GBP
 # background threads that continuously receive quotes and store the latest
 # value in a dict.  get_current_value() reads from this dict (instant, no I/O).
 #
-# - _live_quote_store:  {isin: Quote}  — latest quote per ISIN
+# - _live_quote_store:  {isin: _LiveQuote}  — latest quote per ISIN, with when it came
 # - _live_quote_threads: {isin: threading.Thread}  — one daemon thread per ISIN
 # - _live_quote_stop:    threading.Event  — set at shutdown to stop all threads
+#
+# A quote never expires with age: outside trade hours no update comes, and the last
+# one is still the price. A sleep of the computer is different: the connection may die
+# with it, and the feed notices only later, so a quote from before a sleep is read again.
 # ============================================================================
 import threading
 
-_live_quote_store: dict[str, object] = {}  # isin → latest Quote object
+#: A gap between the two clocks longer than this, in seconds, is a sleep; a shorter one, a corrected clock.
+_SLEEP_GAP_SECONDS = 60.0
+
+
+@dataclass(frozen=True, slots=True)
+class _LiveQuote:
+    """A quote and when it came, on the wall clock and on the monotonic one, which stops while the computer sleeps."""
+
+    quote: object
+    wall: float
+    awake: float
+
+    @classmethod
+    def now(cls, quote: object) -> _LiveQuote:
+        return cls(quote, time.time(), time.monotonic())
+
+    def before_a_sleep(self) -> bool:
+        """Whether the computer has slept since the quote came: the wall clock went further than the monotonic one."""
+        return (time.time() - self.wall) - (time.monotonic() - self.awake) > _SLEEP_GAP_SECONDS
+
+
+_live_quote_store: dict[str, _LiveQuote] = {}  # isin → latest quote
 _live_quote_threads: dict[str, threading.Thread] = {}
 _live_quote_stop = threading.Event()
 _live_quote_lock = threading.Lock()
@@ -97,7 +124,7 @@ def _live_quote_worker(isin: str) -> None:
     while not _live_quote_stop.is_set():
         try:
             for quote in iterate_live_quote(isin):
-                _live_quote_store[isin] = quote
+                _live_quote_store[isin] = _LiveQuote.now(quote)
                 backoff = 1  # reset on success
                 if _live_quote_stop.is_set():
                     return
@@ -288,10 +315,15 @@ class JustETFProvider(AssetSourceProvider):
             # 1. Real-time gettex quote (EUR only), preferring mid over last.
             if currency == "EUR":
                 _ensure_live_feed(identifier)
-                quote = _live_quote_store.get(identifier)
+                stored = _live_quote_store.get(identifier)
+                slept = stored is not None and stored.before_a_sleep()
+                quote = stored.quote if stored is not None and not slept else None
                 if quote is None:
                     try:
                         quote = await asyncio.to_thread(load_live_quote, identifier)
+                        if slept and quote is not None:
+                            # Kept until the feed, whose connection may have died asleep, brings the next one
+                            _live_quote_store[identifier] = _LiveQuote.now(quote)
                     except TimeoutError:
                         # No gettex quote for this ETF: «no live price», fall through.
                         quote = None

@@ -161,8 +161,9 @@
         {#if summary?.cash_balances && summary.cash_balances.length > 0}
             <div class="flex flex-wrap gap-2">
                 {#each [...summary.cash_balances].sort((a, b) => toNumber(b.amount) - toNumber(a.amount)) as balance}
-                    <span class="inline-flex items-center px-3 py-1.5 bg-lf-panel rounded-lg text-sm font-medium text-lf-primary">
-                        <CurrencyAmount amount={toNumber(balance.amount)} code={balance.code} />
+                    <span class="inline-flex items-center px-3 py-1.5 bg-lf-panel rounded-lg text-sm font-medium text-lf-primary" data-testid="broker-card-cash-{broker.id}" data-currency={balance.code}>
+                        <!-- One piece of the flex chip: as pieces of its row, the amount and its currency lose their spaces. -->
+                        <span class="whitespace-nowrap"><CurrencyAmount amount={toNumber(balance.amount)} code={balance.code} /></span>
                     </span>
                 {/each}
             </div>

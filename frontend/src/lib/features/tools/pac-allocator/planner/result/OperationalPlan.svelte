@@ -7,6 +7,8 @@
 
   The Rebalancer (F4a of project 67, contract §6.3): its transfers between Brokers are numbered steps of their own, in the
   backend's counter with the deposits and the currency exchanges; its orders are «Purchases on {broker}», one table each.
+  Its sales (PN-F4b of release 1.5) are numbered in the same counter, before what they pay for: they stand between the
+  steps as «Sales on {broker}», in the order received. Each amount is in the currency the backend published it in.
 -->
 <script lang="ts">
     import {ArrowRight, Eye} from 'lucide-svelte';
@@ -18,11 +20,11 @@
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import PlannerBrokerIcon from '../shared/PlannerBrokerIcon.svelte';
-    import type {PlannerConversion, PlannerFundingAction, PlannerOrderRow, PlannerSolution} from '../types';
+    import type {PlannerConversion, PlannerAnyOrderRow, PlannerFundingAction, PlannerOrderRow, PlannerSolution, RebalancerSellRow} from '../types';
     import {BADGE, HINT, NOTICE, STEP_NUMBER} from '../ui';
     import ResultCell, {type ResultCellContent} from './ResultCell.svelte';
     import AutomaticConversionNote from './AutomaticConversionNote.svelte';
-    import {automaticConversions, conversionsFor, ordersByBroker, planSteps, planTransfers, type PlanLookup, type PlanSource, type PlanStep, type ResultNames} from './model';
+    import {automaticConversions, conversionsFor, gainName, ordersByBroker, planBlocks, planBuys, planSells, TAX_OFFSET_CURRENCIES_KEY, type PlanLookup, type PlanSource, type PlanStep, type ResultNames} from './model';
     import TableColumns from '../shared/TableColumns.svelte';
     import {AMOUNT_MARKER, splitAtAmount} from '../shared/amountSentence';
     import {getPlannerProfile, storageKey, testId} from '../profile';
@@ -36,7 +38,7 @@
         lookup: PlanLookup;
         digits: CurrencyDigits;
         draft: PlannerDraft;
-        onorder: (order: PlannerOrderRow) => void;
+        onorder: (order: PlannerAnyOrderRow) => void;
     }
 
     let {solution, names, lookup, digits, draft, onorder}: Props = $props();
@@ -49,7 +51,8 @@
         deposit: 'Make the deposit “{source}” of {amount} to the Broker “{destination}”',
     };
 
-    const steps = $derived(planSteps(solution.funding_actions, solution.conversions, planTransfers(solution)));
+    const blocks = $derived(planBlocks(solution));
+    const sells = $derived(planSells(solution).length > 0);
     const R = 'tools.portfolioRebalancer.planner.result.plan';
     const rebalancer = profile.text === 'rebalancer';
 
@@ -58,9 +61,11 @@
         if (step.kind === 'transfer') return step.action.transfer_id;
         return step.action.conversion_id;
     }
-    const groups = $derived(ordersByBroker(solution.order_rows));
+    const groups = $derived(ordersByBroker(planBuys(solution.order_rows)));
     let orderTables = $state<Record<string, DataTable<PlannerOrderRow> | undefined>>({});
     const otherTables = (brokerId: string) => groups.filter((group) => group.brokerId !== brokerId).map((group) => orderTables[group.brokerId]);
+    let saleTables = $state<Record<string, DataTable<RebalancerSellRow> | undefined>>({});
+    const otherSaleTables = (blockId: string) => blocks.flatMap((block) => (block.kind === 'sells' && block.id !== blockId ? [saleTables[block.id]] : []));
     const assetLabel = (id: string) => [names.ticker(id), names.asset(id)].filter((part) => part).join(' ');
     const paidByAutomaticConversion = (order: PlannerOrderRow) => conversionsFor(solution.conversions, order).some((action) => action.mode === 'automatic');
     /** An automatic conversion is shown above its Broker's orders; one on a Broker with no order is listed after them, never dropped. */
@@ -146,7 +151,88 @@
         },
     ]);
 
-    const orderActions = $derived.by((): RowAction<PlannerOrderRow>[] => [{id: 'detail', icon: Eye, label: () => $t(`${KEY}.detail`, {default: 'Detail'}), onClick: (order) => onorder(order), testid: testId('plan-order-detail', profile)}]);
+    /** A sale's columns; the foreign withholding, the fee and the net are in its detail. */
+    const saleColumns = $derived.by((): ColumnDef<RebalancerSellRow>[] => [
+        {
+            id: 'asset',
+            header: () => $t('tools.pacAllocator.planner.result.assets.asset', {default: 'Asset'}),
+            type: 'custom',
+            sortable: false,
+            filterable: false,
+            pinned: 'left',
+            minWidth: 180,
+            cell: (order) =>
+                cell({
+                    type: 'asset',
+                    assetId: order.asset_id,
+                    label: assetLabel(order.asset_id),
+                    asset: draft.asset(order.asset_id) ?? null,
+                    sequence: order.sequence,
+                    orderId: order.order_id,
+                    testid: testId('plan-order', profile),
+                    attrs: {'data-kind': 'sell', 'data-gain': gainName(order.realized_gain), 'data-reason': order.reason},
+                }),
+        },
+        {
+            id: 'instruction',
+            header: () => $t(`${KEY}.instruction`, {default: 'Instruction'}),
+            headerTooltip: () => $t(`${KEY}.instructionHelp`, {default: 'What to enter in the order at the Broker.'}),
+            type: 'custom',
+            sortable: false,
+            filterable: false,
+            minWidth: 160,
+            cell: (order) => cell({type: 'instruction', order, digits, offset: order.reason === 'loss_offset'}),
+        },
+        {
+            id: 'midPrice',
+            header: () => $t(`${KEY}.midPrice`, {default: 'Price'}),
+            headerTooltip: () => $t(`${KEY}.midPriceHelp`, {default: 'The Asset price used by the calculation, before the price margin.'}),
+            type: 'number',
+            sortable: false,
+            filterable: false,
+            align: 'right',
+            minWidth: 130,
+            cell: (order) => cell({type: 'price', price: order.mid_price, digits}),
+        },
+        {
+            id: 'proceeds',
+            header: () => $t(`${R}.proceeds`),
+            headerTooltip: () => $t(`${R}.proceedsHelp`),
+            type: 'number',
+            sortable: false,
+            filterable: false,
+            align: 'right',
+            minWidth: 130,
+            cell: (order) => cell({type: 'money', amount: order.gross_credit.amount, currency: order.gross_credit.currency, digits}),
+        },
+        {
+            id: 'gain',
+            header: () => $t(`${R}.gain`),
+            headerTooltip: () => $t(`${R}.gainHelp`),
+            type: 'number',
+            sortable: false,
+            filterable: false,
+            align: 'right',
+            minWidth: 130,
+            cell: (order) => cell({type: 'exactMoney', money: order.realized_gain, digits, signed: true, tone: true, testid: testId('plan-sale-gain', profile)}),
+        },
+        {
+            id: 'tax',
+            header: () => $t(`${R}.tax`),
+            headerTooltip: () => $t(`${R}.taxHelp`),
+            type: 'number',
+            sortable: false,
+            filterable: false,
+            align: 'right',
+            minWidth: 120,
+            cell: (order) => cell({type: 'money', amount: order.tax.amount, currency: order.tax.currency, digits}),
+        },
+    ]);
+
+    /** The one action of an order's row, a sale's or a purchase's. */
+    const detailAction = <T extends PlannerAnyOrderRow>(): RowAction<T>[] => [{id: 'detail', icon: Eye, label: () => $t(`${KEY}.detail`, {default: 'Detail'}), onClick: (order) => onorder(order), testid: testId('plan-order-detail', profile)}];
+    const orderActions = $derived(detailAction<PlannerOrderRow>());
+    const saleActions = $derived(detailAction<RebalancerSellRow>());
 </script>
 
 {#snippet pair(action: PlannerConversion)}
@@ -208,77 +294,115 @@
 
 <div class="space-y-4" data-testid={testId('plan', profile)}>
     <AutomaticConversionNote conversions={solution.conversions} {names} />
-    <p class={HINT}>{rebalancer ? $t(`${R}.sequenceHint`) : $t(`${KEY}.sequenceHint`, {default: 'Follow the numbers: first the cash, then the currency exchanges, then the orders.'})}</p>
+    <p class={HINT}>{sells ? $t(`${R}.sequenceHintSales`) : rebalancer ? $t(`${R}.sequenceHint`) : $t(`${KEY}.sequenceHint`, {default: 'Follow the numbers: first the cash, then the currency exchanges, then the orders.'})}</p>
 
-    {#if steps.length > 0}
-        <ol class="divide-y divide-lf-subtle rounded-lg border border-lf-subtle">
-            {#each steps as step (stepKey(step))}
-                <li class="flex items-start gap-3 p-3 text-sm" data-testid={testId('plan-step', profile)} data-kind={step.kind} data-sequence={step.sequence}>
-                    <span class={STEP_NUMBER}>{step.sequence}</span>
-                    {#if step.kind === 'funding'}
-                        {@const action = step.action}
-                        {@const source = lookup.source(action.source)}
-                        {@const kind = fundingKind(action, source)}
-                        {@const parts = splitAtAmount(fundingSentence(action, source, kind))}
-                        <div class="min-w-0 flex-1 space-y-1" data-funding={kind}>
-                            <!-- P6: one sentence, the amount a badge in the middle of it. data-broker and data-currency say whom and what the step is for. -->
-                            <p class="text-lf-primary" data-testid={testId('plan-sentence', profile)} data-broker={action.destination_broker_id} data-currency={action.amount.currency}>
-                                {parts.before}<span class="{BADGE.neutral} tabular-nums" data-testid={testId('plan-amount', profile)}>{formatPlannerMoneyPlain(action.amount.amount, action.amount.currency, {digits})}</span>{parts.after}
-                            </p>
-                            <p class="{HINT} first-letter:uppercase">{fundingDetail(action)}</p>
-                        </div>
-                    {:else if step.kind === 'transfer'}
-                        {@const action = step.action}
-                        {@const parts = splitAtAmount(
-                            $t(`${KEY}.sentence.transfer`, {
-                                default: SENTENCE_FALLBACKS.transfer,
-                                values: {source: names.broker(action.source_broker_id), destination: names.broker(action.destination_broker_id), amount: AMOUNT_MARKER},
-                            }),
-                        )}
-                        <div class="min-w-0 flex-1 space-y-1" data-transfer={action.transfer_id}>
-                            <p class="text-lf-primary" data-testid={testId('plan-sentence', profile)} data-broker={action.destination_broker_id} data-source-broker={action.source_broker_id} data-currency={action.amount.currency}>
-                                {parts.before}<span class="{BADGE.neutral} tabular-nums" data-testid={testId('plan-amount', profile)}>{formatPlannerMoneyPlain(action.amount.amount, action.amount.currency, {digits})}</span>{parts.after}
-                            </p>
-                        </div>
-                    {:else}
-                        {@const action = step.action}
-                        <div class="min-w-0 flex-1 space-y-1" data-conversion={action.conversion_id}>
-                            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-                                <div class="flex min-w-0 flex-wrap items-center gap-2">
-                                    <!-- The badge carries the help of the estimate (R4, 67 BTN-1), as for the automatic conversion. -->
-                                    <span class={BADGE.info}>
-                                        <ExplainLabel
-                                            text={$t(`${KEY}.fx`, {default: 'Currency exchange'})}
-                                            help={$t(`${KEY}.fxEstimateHelp`, {
-                                                default: 'Enter the {source} amount in the conversion at the Broker. What you receive in {destination} depends on the rate at that moment: the plan uses the rate and spread of the FX step.',
-                                                values: {source: action.source_debit.currency, destination: action.destination_credit.currency},
-                                            })}
-                                            testId={testId('plan-fx-estimate-help', profile)}
-                                        />
-                                    </span>
-                                    <ResultCell cell={brokerCell(action.broker_id, null)} />
-                                    {@render pair(action)}
-                                </div>
-                                <span class="flex items-center gap-1.5">
-                                    <span class="font-medium tabular-nums text-lf-primary" data-testid={testId('plan-fx-amounts', profile)}>
-                                        {$t(`${KEY}.fxAmounts`, {
-                                            default: '{debit} → about {credit}',
-                                            values: {
-                                                debit: formatPlannerMoneyPlain(action.source_debit.amount, action.source_debit.currency, {digits}),
-                                                credit: formatPlannerMoneyPlain(action.destination_credit.amount, action.destination_credit.currency, {digits}),
-                                            },
-                                        })}
-                                    </span>
-                                </span>
-                            </div>
-                            <p class="{HINT} first-letter:uppercase">{$t(`${KEY}.conversionFor`, {default: 'for the orders in {currency}', values: {currency: action.destination_credit.currency}})}</p>
-                            {@render rates(action)}
-                        </div>
-                    {/if}
-                </li>
-            {/each}
-        </ol>
+    {#if sells}
+        <p class={HINT} data-testid={testId('plan-losses-first', profile)}>{$t(`${R}.lossesFirst`)}</p>
     {/if}
+
+    {#each blocks as block (block.id)}
+        {#if block.kind === 'steps'}
+            <ol class="divide-y divide-lf-subtle rounded-lg border border-lf-subtle">
+                {#each block.steps as step (stepKey(step))}
+                    <li class="flex items-start gap-3 p-3 text-sm" data-testid={testId('plan-step', profile)} data-kind={step.kind} data-sequence={step.sequence}>
+                        <span class={STEP_NUMBER}>{step.sequence}</span>
+                        {#if step.kind === 'funding'}
+                            {@const action = step.action}
+                            {@const source = lookup.source(action.source)}
+                            {@const kind = fundingKind(action, source)}
+                            {@const parts = splitAtAmount(fundingSentence(action, source, kind))}
+                            <div class="min-w-0 flex-1 space-y-1" data-funding={kind}>
+                                <!-- P6: one sentence, the amount a badge in the middle of it. data-broker and data-currency say whom and what the step is for. -->
+                                <p class="text-lf-primary" data-testid={testId('plan-sentence', profile)} data-broker={action.destination_broker_id} data-currency={action.amount.currency}>
+                                    {parts.before}<span class="{BADGE.neutral} tabular-nums" data-testid={testId('plan-amount', profile)}>{formatPlannerMoneyPlain(action.amount.amount, action.amount.currency, {digits})}</span>{parts.after}
+                                </p>
+                                <p class="{HINT} first-letter:uppercase">{fundingDetail(action)}</p>
+                            </div>
+                        {:else if step.kind === 'transfer'}
+                            {@const action = step.action}
+                            {@const parts = splitAtAmount(
+                                $t(`${KEY}.sentence.transfer`, {
+                                    default: SENTENCE_FALLBACKS.transfer,
+                                    values: {source: names.broker(action.source_broker_id), destination: names.broker(action.destination_broker_id), amount: AMOUNT_MARKER},
+                                }),
+                            )}
+                            <div class="min-w-0 flex-1 space-y-1" data-transfer={action.transfer_id}>
+                                <p class="text-lf-primary" data-testid={testId('plan-sentence', profile)} data-broker={action.destination_broker_id} data-source-broker={action.source_broker_id} data-currency={action.amount.currency}>
+                                    {parts.before}<span class="{BADGE.neutral} tabular-nums" data-testid={testId('plan-amount', profile)}>{formatPlannerMoneyPlain(action.amount.amount, action.amount.currency, {digits})}</span>{parts.after}
+                                </p>
+                            </div>
+                        {:else}
+                            {@const action = step.action}
+                            <div class="min-w-0 flex-1 space-y-1" data-conversion={action.conversion_id}>
+                                <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+                                    <div class="flex min-w-0 flex-wrap items-center gap-2">
+                                        <!-- The badge carries the help of the estimate (R4, 67 BTN-1), as for the automatic conversion. -->
+                                        <span class={BADGE.info}>
+                                            <ExplainLabel
+                                                text={$t(`${KEY}.fx`, {default: 'Currency exchange'})}
+                                                help={$t(`${KEY}.fxEstimateHelp`, {
+                                                    default: 'Enter the {source} amount in the conversion at the Broker. What you receive in {destination} depends on the rate at that moment: the plan uses the rate and spread of the FX step.',
+                                                    values: {source: action.source_debit.currency, destination: action.destination_credit.currency},
+                                                })}
+                                                testId={testId('plan-fx-estimate-help', profile)}
+                                            />
+                                        </span>
+                                        <ResultCell cell={brokerCell(action.broker_id, null)} />
+                                        {@render pair(action)}
+                                    </div>
+                                    <span class="flex items-center gap-1.5">
+                                        <span class="font-medium tabular-nums text-lf-primary" data-testid={testId('plan-fx-amounts', profile)}>
+                                            {$t(`${KEY}.fxAmounts`, {
+                                                default: '{debit} → about {credit}',
+                                                values: {
+                                                    debit: formatPlannerMoneyPlain(action.source_debit.amount, action.source_debit.currency, {digits}),
+                                                    credit: formatPlannerMoneyPlain(action.destination_credit.amount, action.destination_credit.currency, {digits}),
+                                                },
+                                            })}
+                                        </span>
+                                    </span>
+                                </div>
+                                <p class="{HINT} first-letter:uppercase">{$t(`${KEY}.conversionFor`, {default: 'for the orders in {currency}', values: {currency: action.destination_credit.currency}})}</p>
+                                {@render rates(action)}
+                            </div>
+                        {/if}
+                    </li>
+                {/each}
+            </ol>
+        {:else}
+            <section class="space-y-2" data-testid={testId('plan-sales', profile)} data-broker={block.brokerId}>
+                <div class="flex flex-wrap items-center gap-2">
+                    <h4 class="flex items-center gap-2 text-sm font-semibold text-lf-primary">
+                        <PlannerBrokerIcon broker={draft.broker(block.brokerId)} size={24} />
+                        <span data-testid={testId('plan-sales-title', profile)}>{$t(`${R}.sellsAt`, {values: {broker: names.broker(block.brokerId)}})}</span>
+                    </h4>
+                    <TableColumns table={saleTables[block.id]} others={otherSaleTables(block.id)} testid={testId('plan-sales-columns', profile)} />
+                </div>
+                <DataTable
+                    bind:this={saleTables[block.id]}
+                    data={block.orders}
+                    columns={saleColumns}
+                    getRowId={(order) => order.order_id}
+                    storageKey={storageKey('result-sales', profile)}
+                    onRowClick={(order) => onorder(order)}
+                    enableSorting={false}
+                    enableSelection={false}
+                    selectionMode="none"
+                    enablePagination={false}
+                    enableColumnVisibility
+                    enableColumnFilters={false}
+                    enableColumnResize
+                    enableActions
+                    rowActions={saleActions}
+                    actionsColumnWidth="64px"
+                    tableLayout="auto"
+                />
+                {#if block.orders.some((order) => order.explanation_keys.includes(TAX_OFFSET_CURRENCIES_KEY))}
+                    <p class={NOTICE.info} data-testid={testId('plan-sales-currencies-note', profile)}>{$t(`${R}.taxCurrenciesNote`)}</p>
+                {/if}
+            </section>
+        {/if}
+    {/each}
 
     {#each groups as group (group.brokerId)}
         <section class="space-y-2" data-testid={testId('plan-orders', profile)} data-broker={group.brokerId}>

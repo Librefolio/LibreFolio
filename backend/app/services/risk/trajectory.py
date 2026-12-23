@@ -4,7 +4,9 @@ The bar of the trajectory goes from the first to the last day of the period; on 
 ``window_days`` calendar days put it. So the prices are read from one window before the period, on the union of the days some
 asset is quoted (:func:`backend.app.services.market_series.prepare_union_calendar_series`), and the statistics come from the
 dated windows of :mod:`backend.app.services.risk.rolling`. Who is present on which instant is decided here, once: the three
-layers (positions, ratios, against the benchmark) describe the same points and can be joined by subject and date.
+layers of the assets (positions, ratios, against the benchmark) describe the same points and can be joined by subject and
+date. The fourth layer is the portfolio's own, measured on its own days (:mod:`backend.app.services.risk.portfolio_track`) and
+joined by date.
 """
 
 from __future__ import annotations
@@ -34,10 +36,11 @@ from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskReturnBasis, 
 from backend.app.services.market_series import AssetPriceReading, UnionAssetSeries, prepare_union_calendar_series
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS
 from backend.app.services.risk.base import RiskComputation, RiskExecutionContext, RiskUnavailableError
-from backend.app.services.risk.plan import AnalyticPlan
-from backend.app.services.risk.results import assets_excluded_warnings
-from backend.app.services.risk.rolling import DatedWindows, WindowSamples, dated_windows, window_samples
-from backend.app.services.risk.scope import ScopeInputs, excluded_assets_of, load_never_priced_asset_ids, read_observed_prices
+from backend.app.services.risk.plan import PORTFOLIO_TRACK, AnalyticPlan
+from backend.app.services.risk.portfolio_track import PortfolioTrack, build_portfolio_track, load_portfolio_reading
+from backend.app.services.risk.results import assets_excluded_warnings, never_held_warnings
+from backend.app.services.risk.rolling import DatedWindows, WindowSamples, dated_windows, holding_a_day, window_samples
+from backend.app.services.risk.scope import ScopeInputs, excluded_assets_of, load_never_priced_asset_ids, portfolio_reference, read_observed_prices
 
 MIN_WINDOW_DAYS = 91
 """Three months: below it a volatility says little (decision A8)."""
@@ -89,10 +92,11 @@ class AssetTrack:
 
     ``samples.present`` says where it has a point, for every layer alike. ``sessions`` counts, per window, the days the asset
     itself was quoted: the window's observations also hold the days on which only another asset was. ``absences`` gives the
-    stretches of instants without a point, with their reason.
+    stretches of instants without a point, with their reason. ``series`` holds its closes and its quote days.
     """
 
     asset_id: int
+    series: UnionAssetSeries
     samples: WindowSamples
     sessions: tuple[int, ...]
     absences: tuple[RiskTrajectoryAbsence, ...]
@@ -122,6 +126,8 @@ class Trajectory:
     tracks: Mapping[int, AssetTrack]
     data_quality: DataQualityReport
     labels: Mapping[int, str] = field(default_factory=dict)
+    # The portfolio's own track, for its layer alone
+    portfolio: Optional[PortfolioTrack] = None
 
     @property
     def instants(self) -> tuple[date, ...]:
@@ -149,7 +155,8 @@ def build_trajectory(
         requested_range=trajectory_read_range(period, window_days),
         target_currency=target_currency,
         market_holidays=market_holidays,
-        reference_days=[instant - timedelta(days=window_days) for instant in instants],
+        # The eve of each window, where an asset's opens, and its first day, on whose close the portfolio's does
+        reference_days=[instant - timedelta(days=days) for instant in instants for days in (window_days, window_days - 1)],
     )
     windows = dated_windows(prepared.calendar, instants, window_days)
     return Trajectory(
@@ -177,25 +184,29 @@ def _asset_track(series: UnionAssetSeries, calendar: Sequence[date], windows: Da
     own_quotes = set(series.prepared.quote_dates)
     quoted_before = np.concatenate(([0], np.cumsum([day in own_quotes for day in calendar], dtype="int64")))
     sessions = tuple((quoted_before[windows.first_index + windows.counts] - quoted_before[windows.first_index]).tolist())
-    reasons = [_absence_reason(close is not None, count) for close, count in zip(baseline_closes, sessions, strict=True)]
+    zeros = holding_a_day(windows, series.zero_price_days)
+    reasons = [_absence_reason(close is not None, zero, count) for close, zero, count in zip(baseline_closes, zeros, sessions, strict=True)]
     return AssetTrack(
         asset_id=series.asset_id,
+        series=series,
         samples=replace(samples, present=np.asarray([reason is None for reason in reasons], dtype=bool)),
         sessions=sessions,
-        absences=_absences(windows.instants, reasons),
+        absences=absence_stretches(windows.instants, reasons),
     )
 
 
-def _absence_reason(full_window: bool, sessions: int) -> Optional[RiskTrajectoryAbsenceReason]:
-    """Why an asset has no point: first a price to start from (decision A4), then enough quotes of its own (R5)."""
+def _absence_reason(full_window: bool, holds_zero: bool, sessions: int) -> Optional[RiskTrajectoryAbsenceReason]:
+    """Why an asset has no point: first a price to start from (decision A4), none of them zero, then enough quotes of its own (R5)."""
     if not full_window:
         return RiskTrajectoryAbsenceReason.NO_FULL_WINDOW
+    if holds_zero:
+        return RiskTrajectoryAbsenceReason.ZERO_PRICE
     if sessions < RISK_MIN_OBSERVATIONS:
         return RiskTrajectoryAbsenceReason.TOO_FEW_OBSERVATIONS
     return None
 
 
-def _absences(instants: Sequence[date], reasons: Sequence[Optional[RiskTrajectoryAbsenceReason]]) -> tuple[RiskTrajectoryAbsence, ...]:
+def absence_stretches(instants: Sequence[date], reasons: Sequence[Optional[RiskTrajectoryAbsenceReason]]) -> tuple[RiskTrajectoryAbsence, ...]:
     """The stretches of consecutive instants that have no point for the same reason."""
     absences: list[RiskTrajectoryAbsence] = []
     for reason, stretch in groupby(zip(instants, reasons, strict=True), key=lambda item: item[1]):
@@ -213,18 +224,20 @@ def _absences(instants: Sequence[date], reasons: Sequence[Optional[RiskTrajector
 class TrajectoryContexts:
     """The execution contexts of the trajectory layers of one request.
 
-    The layers that ask for the same window over the same assets share one reading of the prices: the page asks for the three
+    The layers that ask for the same window over the same assets share one reading of the prices: the page asks for them
     together. Each context speaks for the tracks alone — their data quality, their exclusions — since the preparation of the
     period starts where every asset has a price, and its warnings about a late start are not true here.
     """
 
-    def __init__(self, db: AsyncSession, *, request: RiskQueryRequest, scope_inputs: ScopeInputs, context: RiskExecutionContext, market_holidays: AbstractSet[date]) -> None:
+    def __init__(self, db: AsyncSession, *, user_id: int, request: RiskQueryRequest, scope_inputs: ScopeInputs, context: RiskExecutionContext, market_holidays: AbstractSet[date]) -> None:
         self._db = db
+        self._user_id = user_id
         self._request = request
         self._scope_inputs = scope_inputs
         self._context = context
         self._market_holidays = market_holidays
         self._answers: dict[tuple[int, tuple[int, ...]], RiskExecutionContext | RiskUnavailableError] = {}
+        self._portfolios: dict[int, PortfolioTrack] = {}
 
     async def context_for(self, plan: AnalyticPlan) -> RiskExecutionContext:
         """The context of one layer; raises the refusal of its preparation (``RESOURCE_LIMIT`` past the price budget)."""
@@ -239,7 +252,45 @@ class TrajectoryContexts:
         answer = self._answers[key]
         if isinstance(answer, RiskUnavailableError):
             raise answer
+        if plan.request.analytic_code == PORTFOLIO_TRACK:
+            return await self._portfolio_context(answer, plan.params.comparison_asset_id)
         return answer
+
+    async def _portfolio_context(self, answer: RiskExecutionContext, comparison_asset_id: Optional[int]) -> RiskExecutionContext:
+        """The context of the portfolio's own layer: its track beside the assets', and what is true of the portfolio alone.
+
+        Its series values every holding, so an asset without a price is not missing from it; a benchmark without one is. Its
+        cash holds the value in transit, so the scope's note on it is said here.
+        """
+        trajectory = answer.trajectory
+        if trajectory.window_days not in self._portfolios:
+            reading = await load_portfolio_reading(
+                self._db,
+                user_id=self._user_id,
+                request=self._request,
+                scope_inputs=self._scope_inputs,
+                instants=trajectory.instants,
+                window_days=trajectory.window_days,
+                quote_dates={asset_id: track.series.prepared.quote_dates for asset_id, track in trajectory.tracks.items()},
+            )
+            self._portfolios[trajectory.window_days] = await asyncio.to_thread(build_portfolio_track, reading, trajectory.instants, trajectory.window_days)
+        excluded = tuple(item for item in answer.excluded_assets if item.asset_id == comparison_asset_id)
+        portfolio = self._portfolios[trajectory.window_days]
+        picked = self._scope_inputs.slice_asset_ids
+        warnings = self._scope_inputs.warnings
+        if picked:
+            # A slice's series holds the assets sold since too: only one never held in it is worth a note
+            picked = tuple(sorted({*picked, *portfolio.reading.held_asset_ids}))
+            warnings = never_held_warnings(warnings, set(picked))
+        return replace(
+            answer,
+            scope_reference=portfolio_reference(answer.broker_ids, picked),
+            sliced_asset_ids=picked,
+            data_quality=self._scope_inputs.data_quality,
+            excluded_assets=excluded,
+            execution_warnings=(*warnings, *assets_excluded_warnings(excluded)),
+            trajectory=replace(trajectory, portfolio=portfolio),
+        )
 
     async def _prepare(self, window_days: int, asset_ids: tuple[int, ...]) -> RiskExecutionContext:
         period, target_currency = self._request.date_range, self._request.target_currency
@@ -263,6 +314,8 @@ class TrajectoryContexts:
             primary_return_dates=(),
             primary_returns=(),
             primary_return_basis=RiskReturnBasis.PRICE_ONLY,
+            # The period's own series may not exist (a day that lost everything): the tracks do not read it
+            primary_series_error=None,
             annualization_factor=None,
             calendar_days=0,
             coverage=0.0,

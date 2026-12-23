@@ -61,7 +61,8 @@ export function processPriceRequest(request: PriceProcessingRequest): PriceProce
     for (const [requestIndex, rawItem] of request.items.entries()) {
         const parsed = priceQueryResultSchema.safeParse(rawItem);
         if (!parsed.success) {
-            invalidItemErrors.push(parsed.error.message);
+            // Paths and codes only: a schema message can quote the value it refused, and these lines reach the console.
+            invalidItemErrors.push(parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.code}`).join('; '));
             continue;
         }
 

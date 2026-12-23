@@ -59,6 +59,7 @@ Paths are relative to the repository root.
 | `backend/app/services/tools/cpus.py` | `cpu_count_usable()`: the CPUs the API process can use at once (affinity and cgroup CPU quota). |
 | `backend/app/services/tools/wire.py` | Unicode-safe bounded JSON and sanitized validation issues. |
 | `backend/app/services/tools/executor.py` | Per-process admission, item tickets, lane scheduling, absolute deadlines, handshake, cancellation, and cleanup ownership. |
+| `backend/app/services/tools/rounds.py` | What a calculation that may pause between rounds carries: its limits, the pause in progress and the first decision that ends it. |
 | `backend/app/services/tools/worker.py` | Child handshake, version-pin checks, validation, computation, and result frames. |
 | `backend/app/services/tools/process_tree.py` | Owned process identities, descendant tracking, and termination checks. |
 | `backend/app/services/tools/resources.py` | Memory-enforcement capability detection and per-job cgroup-v2 memory containment. |
@@ -73,7 +74,7 @@ Paths are relative to the repository root.
 | `frontend/scripts/generate-tools-client.mjs` | Strict codec generation and the generated code/version-to-codec map. |
 | `frontend/src/lib/api/tool-contract-map.generated.ts` | Generated (build output) service identities, schema fingerprints, UI versions, and codecs. |
 | `frontend/src/lib/features/tools/contracts.ts` | Runtime catalogue validation, compiled-contract compatibility, and typed execution preparation. |
-| `frontend/src/lib/features/tools/client.ts`, `computeStream.ts` | Compute calls: `POST /tools/compute` through Axios, or the streaming route read line by line when the caller wants progress. |
+| `frontend/src/lib/features/tools/client.ts`, `computeStream.ts` | Compute calls: `POST /tools/compute` through Axios, or the streaming route read line by line when the caller wants progress or the pause between rounds. |
 | `frontend/src/lib/features/tools/registry.ts` | Source-owned compiled renderer registrations and renderer resolution. |
 | `frontend/src/lib/features/tools/ToolsHub.svelte` | One catalogue card per returned service descriptor. |
 | `frontend/src/lib/features/tools/presentation.ts` | Stable `/tools/<tool_code>` frontend route construction. |

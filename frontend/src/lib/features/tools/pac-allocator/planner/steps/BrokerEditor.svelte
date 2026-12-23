@@ -6,6 +6,10 @@
   operating profile panel (`BrokerOperatingProfileBox`, groups `orderMode`, `buyFee`, `conversion`), through
   `brokerProfileAdapter.ts`; the liquidity sources stay the planner's. «Restore» goes back to the modes copied from the
   account's profile (D12), or to the default modes when it has none.
+
+  F3b of project 67: the Rebalancer shows the sale fee too, with both strategies (under «Invest only» a line says it is
+  not part of this plan), and the tax regime with «Invest and sell». «Save to the broker profile» writes what the window
+  shows; the PAC shows the purchase side only, as before.
 -->
 <script lang="ts">
     import {tick, untrack} from 'svelte';
@@ -17,7 +21,7 @@
     import BrokerOperatingProfileBox from '$lib/features/brokers/profile/BrokerOperatingProfileBox.svelte';
     import {DEFAULT_CONVERSION_MODE, fromDraft, profileProblems, type OrderKind, type ProfileDraft, type ProfileGroup} from '$lib/features/brokers/profile/brokerOperatingProfile';
     import {modeKeys, modesFromProfile, modesOf, profileDraftOf} from '../brokerProfileAdapter';
-    import {planProfileSave, readStoredProfile, writeStoredProfile, type ProfileSavePhase, type ProfileSavePlan, type ProfileWriteOutcome} from '../brokerProfileSave';
+    import {planProfileSave, readStoredProfile, writeStoredProfile, type ProfileSavePhase, type ProfileSavePlan, type ProfileSaveScope, type ProfileWriteOutcome} from '../brokerProfileSave';
     import {DEFAULT_QUANTITY_STEP} from '../defaults';
     import {brokerModesModified, defaultMode, type DraftBroker, type DraftFunding, type FundingSourceRef, type PlannerDraft} from '../draft.svelte';
     import {cldrCurrencyStep, formatPlannerMoneyPlain} from '../format';
@@ -41,13 +45,17 @@
         addCurrency?: string;
         /** The Asset that needs that block, named in the hint over it. */
         addFor?: string;
+        /** Opened from the Tax step: on the tax regime, the chosen card focused. */
+        focusTax?: boolean;
         onclose: () => void;
     }
 
-    let {draft, brokerKey, addCurrency = '', addFor = '', onclose}: Props = $props();
+    let {draft, brokerKey, addCurrency = '', addFor = '', focusTax = false, onclose}: Props = $props();
 
-    /** The planner shows the purchase side only: the sale fee and the tax regime are not part of a plan yet. */
-    const BOX_GROUPS: readonly ProfileGroup[] = ['orderMode', 'buyFee', 'conversion'];
+    /** The Rebalancer shows the sale fee; the tax regime with «Invest and sell» (read once: the window covers the strategy). */
+    const sales = profile.positions;
+    const selling = untrack(() => draft.selling);
+    const BOX_GROUPS: readonly ProfileGroup[] = ['orderMode', 'buyFee', ...(sales ? (['sellFee'] as const) : []), 'conversion', ...(selling ? (['taxRegime'] as const) : [])];
 
     const ids = $props.id();
     // Mount = open: the editor works on a copy taken once, and writes it back only on apply.
@@ -73,7 +81,7 @@
     const requiredCurrencies = untrack(() => (addedKey ? [addCurrency] : []));
 
     /** The panel's starting draft: a new object only on «Restore», so the panel never restarts while the user types. */
-    let boxDraft = $state.raw<ProfileDraft>(untrack(() => profileDraftOf(working?.modes ?? [], working?.conversionMode ?? DEFAULT_CONVERSION_MODE)));
+    let boxDraft = $state.raw<ProfileDraft>(untrack(() => profileDraftOf(working?.modes ?? [], working?.conversionMode ?? DEFAULT_CONVERSION_MODE, working?.taxRegime ?? null)));
     /** The panel's latest draft, for its local problems. */
     let latest = $state.raw<ProfileDraft>(untrack(() => boxDraft));
     const problems = $derived(profileProblems(latest));
@@ -92,20 +100,23 @@
         const back = modesOf(next, keyFor);
         working.modes = back.modes;
         working.conversionMode = back.conversionMode;
+        // A hidden regime stays as it is.
+        if (selling) working.taxRegime = next.taxRegime;
     }
 
     /** `profile`: as the account's profile gave them; `modified`: changed since; `none`: no profile was copied. */
-    const modesOrigin = $derived(!working || (working.copiedModes === null && working.copiedConversionMode === null) ? 'none' : brokerModesModified(working) ? 'modified' : 'profile');
+    const modesOrigin = $derived(!working || (working.copiedModes === null && working.copiedConversionMode === null) ? 'none' : brokerModesModified(working, sales) ? 'modified' : 'profile');
 
     function restoreProposed(): void {
         if (!working) return;
         working.modes = working.copiedModes ? structuredClone($state.snapshot(working.copiedModes)) : draft.defaultModes(working.observedCurrencies);
         working.conversionMode = working.copiedConversionMode ?? DEFAULT_CONVERSION_MODE;
+        working.taxRegime = working.copiedTaxRegime ?? null;
         keyFor = modeKeys(
             working.modes.map((mode) => mode.key),
             () => draft.nextId('mode'),
         );
-        boxDraft = profileDraftOf(working.modes, working.conversionMode);
+        boxDraft = profileDraftOf(working.modes, working.conversionMode, working.taxRegime);
         latest = boxDraft;
         closeProfileSave();
     }
@@ -115,9 +126,14 @@
     /** Only a Broker copied from LibreFolio has a profile to write; a manual one never (W2). */
     const savable = $derived(working !== null && working.origin === 'copied' && working.sourceBrokerId !== null);
     /** The profile as the last copy (or save) knew it; `null` when it had none. */
-    const knownProfile = $derived(working && (working.copiedModes !== null || working.copiedConversionMode !== null) ? fromDraft(profileDraftOf(working.copiedModes ?? [], working.copiedConversionMode ?? DEFAULT_CONVERSION_MODE)) : null);
+    const knownProfile = $derived(working && (working.copiedModes !== null || working.copiedConversionMode !== null) ? fromDraft(profileDraftOf(working.copiedModes ?? [], working.copiedConversionMode ?? DEFAULT_CONVERSION_MODE, working.copiedTaxRegime ?? null)) : null);
+    /** What «Save» writes beyond the purchase side: what the window shows. */
+    function saveScope(broker: DraftBroker): ProfileSaveScope {
+        return {sale: sales, ...(selling ? {taxRegime: broker.taxRegime ?? null} : {})};
+    }
+
     /** Off when the scenario says nothing the profile does not say already. */
-    const saveHasChanges = $derived(working ? planProfileSave(knownProfile, working.modes, working.conversionMode).changes.length > 0 : false);
+    const saveHasChanges = $derived(working ? planProfileSave(knownProfile, working.modes, working.conversionMode, saveScope(working)).changes.length > 0 : false);
     let savePhase = $state<ProfileSavePhase | null>(null);
     let savePlan = $state.raw<ProfileSavePlan | null>(null);
     let saveRefusal = $state<string | null>(null);
@@ -131,7 +147,7 @@
         try {
             const stored = await readStoredProfile(working.sourceBrokerId);
             if (!working || savePhase !== 'reading') return;
-            savePlan = planProfileSave(stored, working.modes, working.conversionMode);
+            savePlan = planProfileSave(stored, working.modes, working.conversionMode, saveScope(working));
             savePhase = 'confirm';
         } catch {
             if (savePhase === 'reading') savePhase = 'readFailed';
@@ -157,16 +173,32 @@
         }
         const copiedModes = modesFromProfile(plan.document, () => draft.nextId('mode'));
         const copiedConversionMode = plan.document ? (plan.document.conversion_mode ?? DEFAULT_CONVERSION_MODE) : null;
+        const copiedTaxRegime = plan.document?.tax_regime ?? null;
         working.copiedModes = copiedModes;
         working.copiedConversionMode = copiedConversionMode;
+        working.copiedTaxRegime = copiedTaxRegime;
         // The draft's Broker learns the new copy too: the account changed even if this window is cancelled.
         const target = draft.broker(working.key);
         if (target) {
             target.copiedModes = copiedModes ? structuredClone(copiedModes) : null;
             target.copiedConversionMode = copiedConversionMode;
+            target.copiedTaxRegime = copiedTaxRegime;
         }
         savePhase = 'saved';
     }
+
+    /**
+     * Opened on the tax regime (`focusTax`): its chosen card takes the focus, so the window scrolls to it. Two frames: the
+     * dialog gives its first field the focus on the first one (`ModalBase`, `trapFocus`).
+     */
+    let boxRoot = $state<HTMLElement | undefined>(undefined);
+    $effect(() => {
+        if (!focusTax || !selling || !boxRoot) return;
+        let frame = requestAnimationFrame(() => {
+            frame = requestAnimationFrame(() => boxRoot?.querySelector<HTMLInputElement>(`input[name="${profile.testIdPrefix}-tax-regime"]:checked`)?.focus());
+        });
+        return () => cancelAnimationFrame(frame);
+    });
 
     /** «Save to the broker»: the confirmation modal gives the focus back to it when it closes without writing (R1-C). */
     let saveButton = $state<HTMLElement | undefined>(undefined);
@@ -254,7 +286,12 @@
                     {$t('tools.pacAllocator.planner.brokerEditor.fixBeforeApplying', {default: 'Some fields are not valid: fix the ones in red to apply.'})}
                 </p>
             {/if}
-            <BrokerOperatingProfileBox draft={boxDraft} groups={BOX_GROUPS} {requiredCurrencies} testIdPrefix={profile.testIdPrefix} rootTestid={testId('broker-editor-profile', profile)} {stepFor} onchange={profileChanged} />
+            <div class="contents" bind:this={boxRoot}>
+                <BrokerOperatingProfileBox draft={boxDraft} groups={BOX_GROUPS} {requiredCurrencies} testIdPrefix={profile.testIdPrefix} rootTestid={testId('broker-editor-profile', profile)} {stepFor} onchange={profileChanged} />
+            </div>
+            {#if sales && !selling}
+                <p class={HINT} data-testid={testId('broker-editor-sale-not-in-plan', profile)}>{$t('tools.portfolioRebalancer.planner.brokerEditor.saleNotInPlan', {default: 'The sale fee is not part of this plan: it is used by “Invest and sell” and saved to the Broker.'})}</p>
+            {/if}
         </section>
 
         {#if profile.fundingRoutes}
@@ -354,7 +391,9 @@
             <ProfileSaveConfirm phase={savePhase} brokerName={working.name} changes={savePlan?.changes ?? []} refusal={saveRefusal} onconfirm={confirmProfileSave} oncancel={closeProfileSave} />
         {/if}
 
-        <p class={HINT}>{$t('tools.pacAllocator.planner.brokerEditor.notYetSupported', {default: 'Not supported yet: tax regime, losses, sell fees.'})}</p>
+        {#if !sales}
+            <p class={HINT}>{$t('tools.pacAllocator.planner.brokerEditor.notYetSupported', {default: 'Not supported yet: tax regime, losses, sell fees.'})}</p>
+        {/if}
     {/if}
 
     {#snippet footer()}

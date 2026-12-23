@@ -25,6 +25,7 @@
     import FxDataImportModal from './FxDataImportModal.svelte';
     import DataExportModal from '$lib/components/ui/data-editor/DataExportModal.svelte';
     import {downloadFxRatesBackup} from '$lib/api/backupDownload';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {fxPreviewPoints, fxRowsFromPoints, fxUpsertItems, importedFxRows} from './fxEditorRows';
 
     // =========================================================================
@@ -238,7 +239,7 @@
 
             onsave?.(expandedRange);
         } catch (e: any) {
-            console.error('Failed to save rates:', e);
+            logLocalError('Failed to save rates:', e);
             // X-R46: what the server refused, in the interface language when coded; never Axios's «Request failed …»
             const msg = saveErrorText(e, $t);
             error = $t('dataEditor.saveFailed', {values: {error: msg}});

@@ -20,13 +20,15 @@
         apiVersion: string;
         digits: CurrencyDigits;
         disabled: boolean;
+        /** The search waits for an answer: both actions close it, and say so. */
+        paused?: boolean;
         onedit: () => void;
         oncalculate: () => void;
         /** R10.7: opens «Proof and solver», with the backend timings, and scrolls to it. */
         ongotoproof: () => void;
     }
 
-    let {result, revision, apiVersion, digits, disabled, onedit, oncalculate, ongotoproof}: Props = $props();
+    let {result, revision, apiVersion, digits, disabled, paused = false, onedit, oncalculate, ongotoproof}: Props = $props();
 
     const KEY = 'tools.pacAllocator.planner.result.header';
     const basis = $derived(result.scenario_basis);
@@ -98,7 +100,14 @@
         </ul>
     {/if}
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <Button label={$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})} data-testid={testId('edit', profile)} {disabled} onclick={onedit} />
-        <Button variant="primary" label={$t(`${KEY}.calculateNew`, {default: 'Calculate new plan'})} data-testid={testId('recalculate', profile)} {disabled} onclick={oncalculate} />
+        <Button label={$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})} help={paused ? $t(`${PLANNER_KEY}.pause.closesHelp`, {default: 'It closes the paused search. The plan stays.'}) : undefined} data-testid={testId('edit', profile)} {disabled} onclick={onedit} />
+        <Button
+            variant="primary"
+            label={$t(`${KEY}.calculateNew`, {default: 'Calculate new plan'})}
+            help={paused ? $t(`${PLANNER_KEY}.pause.restartsHelp`, {default: 'It closes the paused search and starts again from the beginning.'}) : undefined}
+            data-testid={testId('recalculate', profile)}
+            {disabled}
+            onclick={oncalculate}
+        />
     </div>
 </section>

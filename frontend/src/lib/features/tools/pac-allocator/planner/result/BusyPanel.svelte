@@ -2,9 +2,13 @@
     import {LoaderCircle} from 'lucide-svelte';
     import {t} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
+    import {catalogCurrencyDigits} from '../format';
+    import {searchTurn} from '../policies';
     import type {BuiltRequest} from '../request';
+    import type {PlannerResult} from '../types';
     import {CARD, HINT, SECTION_TITLE} from '../ui';
     import {getPlannerProfile, domId, testId} from '../profile';
+    import {isReady, planMargin} from './model';
     import ProgressBar from '$lib/components/ui/feedback/ProgressBar.svelte';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
@@ -24,10 +28,15 @@
         progressPhases?: readonly string[];
         /** The phase the calculation last reported, as the service names it. */
         progressPhase?: string | null;
+        /** Where the search is, over every turn of the searches, as last reported. */
+        progressSteps?: {step: number; total: number} | null;
+        /** The round being searched (lot PN-P3 of release 1.5); from the second, `kept` is the plan it can only improve. */
+        round?: number;
+        kept?: PlannerResult | null;
         onstop: () => void;
     }
 
-    let {phase = 'compute', built = null, timeoutMs = null, progressPhases = [], progressPhase = null, onstop}: Props = $props();
+    let {phase = 'compute', built = null, timeoutMs = null, progressPhases = [], progressPhase = null, progressSteps = null, round = 1, kept = null, onstop}: Props = $props();
 
     // The phase labels are the Tool's own keys (created by V2 in the plugin's fragment), written whole: a key composed with the
     // phase's name at run time is one the i18n audit cannot prove (plan §3 n. 2).
@@ -62,6 +71,10 @@
     });
     const shownIndex = $derived(shownPhase === null ? -1 : progressPhases.indexOf(shownPhase));
 
+    const further = $derived(kept !== null && round > 1);
+    const margin = $derived(kept !== null && isReady(kept) ? planMargin(kept, catalogCurrencyDigits(kept.catalogs.currencies)) : null);
+    const turn = $derived(built && progressSteps && shownPhase === 'search' ? searchTurn(progressSteps, built.resolved.target_fidelity.kind === 'target_first') : null);
+
     /** The wait starts when the panel does: one panel per request, one per re-read of the copied data. */
     const startedAt = Date.now();
     let elapsedMs = $state(0);
@@ -79,10 +92,11 @@
     const percent = $derived(limited && timeoutMs !== null ? Math.min(100, (elapsedMs / timeoutMs) * 100) : 0);
 </script>
 
-<section class={CARD} aria-labelledby={domId('busy-title', profile)} data-testid={testId('busy', profile)} data-phase={phase} aria-busy="true">
+<section class={CARD} aria-labelledby={domId('busy-title', profile)} data-testid={testId('busy', profile)} data-phase={phase} data-round={round} aria-busy="true">
     <h2 id={domId('busy-title', profile)} tabindex="-1" class="{SECTION_TITLE} focus:outline-none">{$t('tools.pacAllocator.planner.busy.title', {default: 'Calculation in progress'})}</h2>
     <p class="mt-3 flex items-center gap-2 text-sm" role="status">
         <LoaderCircle class="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />
+        {#if further}<span data-testid={testId('busy-round', profile)}>{$t('tools.pacAllocator.planner.busy.round', {default: 'Round {round} ·', values: {round}})}</span>{/if}
         {#if phase === 'refresh'}
             {$t('tools.pacAllocator.planner.busy.refreshing', {default: 'Reading the copied data again from LibreFolio…'})}
         {:else if shownPhase !== null && shownIndex >= 0}
@@ -96,6 +110,13 @@
             {$t('tools.pacAllocator.planner.busy.searching', {default: 'Validating and searching for the operational plan…'})}
         {/if}
     </p>
+    {#if turn}
+        <p class="mt-1 {HINT}" data-testid={testId('busy-turn', profile)} data-turn={turn.turn} data-turns={turn.turns}>
+            {turn.turns === 3
+                ? $t('tools.pacAllocator.planner.busy.turnOfThree', {default: 'Search {turn} of 3 · on this computer the three searches take turns', values: {turn: turn.turn}})
+                : $t('tools.pacAllocator.planner.busy.turnOfTwo', {default: 'Turn {turn} of 2 · on this computer the searches take turns', values: {turn: turn.turn}})}
+        </p>
+    {/if}
     <div class="mt-3" data-testid={testId('busy-wait', profile)}>
         <ProgressBar
             label={$t('tools.pacAllocator.planner.busy.barLabel', {default: 'Time waited'})}
@@ -111,6 +132,13 @@
             </p>
         {/if}
     </div>
+    {#if further}
+        <p class="mt-3 text-sm" data-testid={testId('busy-kept', profile)}>
+            {margin === null
+                ? $t('tools.pacAllocator.planner.busy.kept', {default: 'The plan already found stays. This round can only improve it.'})
+                : $t('tools.pacAllocator.planner.busy.keptWithin', {default: 'The plan already found stays: at most {margin} from the best. This round can only improve it.', values: {margin}})}
+        </p>
+    {/if}
     {#if built}
         <p class="mt-3 text-sm" data-testid={testId('busy-snapshot', profile)}>
             {$t('tools.pacAllocator.planner.busy.snapshot', {
@@ -120,6 +148,8 @@
         </p>
     {/if}
     <p class="mt-1 {HINT}">{$t('tools.pacAllocator.planner.busy.locked', {default: 'The configuration is locked while this request is active.'})}</p>
-    <Button label={$t('tools.pacAllocator.planner.busy.stop', {default: 'Stop waiting'})} class="mt-4" data-testid={testId('busy-stop', profile)} onclick={onstop} />
-    <p class="mt-1 {HINT}">{$t('tools.pacAllocator.planner.busy.stopHint', {default: 'Stopping only stops the wait: the server may finish anyway, and that answer is discarded.'})}</p>
+    <Button label={further ? $t('tools.pacAllocator.planner.pause.accept', {default: 'This is fine'}) : $t('tools.pacAllocator.planner.busy.stop', {default: 'Stop the calculation'})} class="mt-4" data-testid={testId('busy-stop', profile)} onclick={onstop} />
+    <p class="mt-1 {HINT}">
+        {further ? $t('tools.pacAllocator.planner.busy.acceptHint', {default: 'It closes the search and keeps the plan of round {round}.', values: {round: round - 1}}) : $t('tools.pacAllocator.planner.busy.stopHint', {default: 'Stopping ends the calculation; the configuration stays as it is.'})}
+    </p>
 </section>

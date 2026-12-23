@@ -49,6 +49,7 @@ import {markTrajectoryStale} from '$lib/features/risk/trajectoryStore.svelte';
 import {buildBaseAnalytics, normalizeQualityIssue, resultByCode} from '$lib/features/risk/riskAnalysisHelpers';
 import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
 import {finiteNumber as numberOrNull} from '$lib/utils/core/finiteNumber';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 
 /** The four analyses the user launches by hand, as opposed to the base wave. */
 export type OnDemandAnalysis = 'comparison' | 'stress' | 'replay' | 'simulation';
@@ -132,13 +133,11 @@ export interface RiskControllerOptions {
      */
     includeMonthlyVar?: boolean;
     /**
-     * Adds the current-composition KPI wave and the per-asset risk/return points.
+     * Adds L3's risk/return pair to both waves: see `BaseAnalyticsContext`.
      *
-     * Opt-in like the two above: L3 is the only surface that reads either, and the
-     * pair travels together because the scatter's portfolio dot and the card's
-     * Sharpe have to come from the same series or the chart contradicts the cards.
+     * Opt-in like the two above: L3 is the only surface that reads it.
      */
-    includeCurrentCompositionRiskReturn?: boolean;
+    includeRiskReturn?: boolean;
     /** Adds the asset's rates scenario to the current-composition wave (RN-25): see `BaseAnalyticsContext`. */
     includeRateShock?: boolean;
     /**
@@ -460,7 +459,7 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
                 hasCapability: (code: string, mode: RiskMode) => hasRiskCapability(catalog, code, scope.kind, mode),
                 includeDrawdownSummary: options.includeDrawdownSummary === true,
                 includeMonthlyVar: options.includeMonthlyVar === true,
-                includeCurrentCompositionRiskReturn: options.includeCurrentCompositionRiskReturn === true,
+                includeRiskReturn: options.includeRiskReturn === true,
                 includeRateShock: options.includeRateShock === true,
                 includeAssetSetLevels: options.includeAssetSetLevels === true,
                 includeAssetSetLossLevels: options.includeAssetSetLossLevels === true,
@@ -532,7 +531,7 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
             currentResults = current?.items ?? [];
             shownQuestion = question;
         } catch (error) {
-            console.error('[Risk] Failed to load base analytics:', error);
+            logLocalError('[Risk] Failed to load base analytics:', error);
             if (generation === requestGeneration) {
                 // Figures of another question (the period or the currency before the change) must
                 // not stay under the new inputs: only the refresh of the very question on screen
@@ -598,7 +597,7 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
             setResult(analysis, outcome.kind === 'answered' ? outcome.result : null);
             discarded[analysis] = outcome.kind === 'discarded';
         } catch (error) {
-            console.error(`[Risk] ${analysis} failed:`, error);
+            logLocalError(`[Risk] ${analysis} failed:`, error);
             if (generation === generations[analysis]) setResult(analysis, null);
         } finally {
             if (generation === generations[analysis]) setLoading(analysis, false);
@@ -651,7 +650,7 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
         try {
             scenarioCatalog = await fetchRiskScenarioCatalog();
         } catch (error) {
-            console.error('[Risk] Failed to load scenario catalog:', error);
+            logLocalError('[Risk] Failed to load scenario catalog:', error);
         } finally {
             scenarioCatalogLoading = false;
         }

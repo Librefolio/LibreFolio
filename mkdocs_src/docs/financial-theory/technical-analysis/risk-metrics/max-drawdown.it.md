@@ -30,9 +30,9 @@ $$
 
     I rendimenti sono quelli della serie preparata dall'analisi (`wealth_index` e `underwater_drawdown`, letti da `summarize_drawdown` e `drawdown_episodes`):
 
-    - su un **portafoglio** o un **broker**, il [rendimento ponderato per il tempo](../performance-metrics/portfolio-engine/twrr.md) (TWRR) di ogni giorno, che per costruzione è neutrale rispetto a depositi e prelievi;
+    - su un **portafoglio**, un **broker** o alcuni dei suoi asset, il [rendimento ponderato per il tempo](../performance-metrics/portfolio-engine/twrr.md) (TWRR) di ogni giorno, che per costruzione è neutrale rispetto a depositi e prelievi;
     - su un **asset**, i suoi rendimenti di prezzo, convertiti nella valuta dell'analisi;
-    - su un portafoglio ristretto ad alcuni dei suoi asset, o nella modalità che misura la composizione odierna, con i pesi di oggi riapplicati ai rendimenti passati degli asset — un backtest delle posizioni attuali, che il risultato dichiara nel proprio `return_basis` (`current_composition_backtest`).
+    - nella modalità che misura la composizione odierna, i pesi di oggi riapplicati ai rendimenti passati degli asset — un backtest delle posizioni attuali, che il risultato dichiara nel proprio `return_basis` (`current_composition_backtest`).
 
     Il [Drawdown attuale](current-drawdown.md), l'[indice di Ulcer](ulcer-index.md) e i quantili del drawdown percorrono la stessa curva.
 

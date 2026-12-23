@@ -1,0 +1,10 @@
+{
+  "risk": {
+    "analytics": {
+      "trajectoryPortfolio": {
+        "name": "Traiettoria: portafoglio",
+        "description": "Dove stava il portafoglio in ogni data del periodo, con il peso di ogni asset, della liquidità e di ciò che è stato poi venduto."
+      }
+    }
+  }
+}

@@ -14,6 +14,7 @@
  * unmasked again, while points and counts stay public. Figures are compared with the planner's own formatters; no
  * translated sentence is read.
  */
+import {get} from 'svelte/store';
 import {flushSync, tick} from 'svelte';
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
@@ -23,6 +24,7 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {cleanup, render, screen, setupI18n} from '$test/component';
+import {t} from '$lib/i18n';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
@@ -31,6 +33,7 @@ import {resultNames} from './model';
 import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE} from '../profile';
 import type {PlannerReadyResult} from '../types';
 import browser from './__fixtures__/rebalancer-browser.json';
+import sales from './__fixtures__/rebalancer-sales.json';
 import t5 from './__fixtures__/rebalancer-t5.json';
 import targetFirst from './__fixtures__/rebalancer-t4-target-first.json';
 import contribution from './__fixtures__/rebalancer-t4-contribution.json';
@@ -318,5 +321,56 @@ describe('the PAC «Costs and fees» (SLIP-D3b)', () => {
         const lost = Object.entries(solution.plan_accounts.money_lost as Record<string, Json>).filter(([, money]) => !(money.value.kind === 'finite_decimal' && money.value.value === '0'));
         expect(lost.map(([field]) => field)).toEqual(['fx_spread_loss', 'rounding']);
         expect(chips).toEqual(['fx_spread_loss', 'rounding']);
+    });
+});
+
+/**
+ * The rounds of a search that paused (lot PN-P3 of release 1.5), as the engine reports them on its stages: a setting
+ * `rounds`, from the second on. The variant is the engine's answer with the setting added here.
+ */
+describe('the rounds of the search', () => {
+    const rounds = (rows: Json, value: string | null, tool: 'pac' | 'rebalancer') => {
+        const result = structuredClone(rows) as Json;
+        if (value !== null) for (const stage of result.solver_evidence.stages) stage.settings.push({name: 'rounds', value});
+        const profile = tool === 'pac' ? PAC_PLANNER_PROFILE : REBALANCER_PLANNER_PROFILE;
+        render(ProfileHarness, {props: {profile, child: KpiCards, childProps: {solution: result.primary_solution, result: result as unknown as PlannerReadyResult, metrics: METRICS, digits: catalogCurrencyDigits(result.catalogs.currencies)}}});
+        flushSync();
+        const row = (name: string) => document.querySelector(`[data-testid="${profile.testIdPrefix}-kpi-compute-row"][data-row="${name}"]`);
+        expect(row('budget'), 'PREMISE: the box of the calculation is drawn').not.toBeNull();
+        return row('rounds');
+    };
+
+    it.each([
+        ['pac', pacNoroad.result],
+        ['rebalancer', browser.result],
+    ] as const)('%s: a search of three rounds says so', (tool, result) => {
+        expect(rounds(result, '3', tool)?.querySelector('dd')?.textContent?.trim()).toBe('3');
+    });
+
+    it.each([null, '1'])('one round (%s) has no row', (value) => {
+        expect(rounds(pacNoroad.result, value, 'pac')).toBeNull();
+    });
+});
+
+/**
+ * A plan that sells (lot PN-F4b of release 1.5): under «Orders», how many sales and how many purchases. On
+ * `rebalancer-sales.json`, an engine answer to a scenario with invented data, never edited: four sales and a purchase.
+ */
+describe('the orders of a Rebalancer plan that sells', () => {
+    const count = (id: 'sells' | 'buys', value: number) => get(t)(`tools.portfolioRebalancer.planner.result.kpi.${id}`, {values: {count: value}});
+
+    it('counts the sales and the purchases apart, under all the orders', () => {
+        mounted(structuredClone(sales.result) as Json);
+        expect(value('orders')).toBe('5');
+        expect(chip('orders', 'sells')).toBe(count('sells', 4));
+        expect(chip('orders', 'buys')).toBe(count('buys', 1));
+        expect(chip('orders', 'sells')).toContain('4');
+    });
+
+    it('a plan that only buys has neither: its orders are its purchases', () => {
+        mounted(structuredClone(browser.result) as Json);
+        expect(chip('orders', 'transfers')).not.toBeNull();
+        expect(chip('orders', 'sells')).toBeNull();
+        expect(chip('orders', 'buys')).toBeNull();
     });
 });

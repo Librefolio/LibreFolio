@@ -12,6 +12,7 @@
 import {zodiosApi} from '$lib/api';
 import {bulkRefusalMessage} from '$lib/api/bulkRefusal';
 import {MIN_START, sendBulkBatches} from '$lib/api/bulkBatches';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {_} from '$lib/i18n';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import {calendarReturnRangeDays, calendarReturnWindowDays} from '$lib/components/charts/calendarReturnWindow';
@@ -165,13 +166,13 @@ export function createFxListCalendar(deps: FxListCalendarDeps) {
                     (entry) => estimateListAssetDays(entry, today),
                     (batch) => zodiosApi.query_prices_bulk_api_v1_assets_prices_query_post(batch.map((entry) => entry.item)),
                 );
-                if (outcome.failed) console.error('Failed to fetch the compared assets of the cards:', outcome.error);
+                if (outcome.failed) logLocalError('Failed to fetch the compared assets of the cards:', outcome.error);
                 answers.push(...outcome.answers.map(({batch, answer}) => ({entries: batch.items, answer})));
             }
             if (deps.alive() && isClientSessionCurrent(sessionGeneration)) split.keep(answers);
             settle(listAssetComparisonViews([...split.held, ...answers]));
         } catch (requestError) {
-            console.error('Failed to fetch the compared assets of the cards:', requestError);
+            logLocalError('Failed to fetch the compared assets of the cards:', requestError);
             settle(listAssetComparisonViews(split.held));
         } finally {
             calendarAssetsLoading -= 1;
@@ -243,13 +244,13 @@ export function createFxListCalendar(deps: FxListCalendarDeps) {
             split.keep(outcome.answers.map(({batch, answer}) => ({entries: batch.items, answer})));
             settle(askedCards, calendarViewsOf(outcome.answers));
             if (outcome.failed) {
-                console.error('Failed to fetch the FX rolling returns:', outcome.error);
+                logLocalError('Failed to fetch the FX rolling returns:', outcome.error);
                 const refusal = bulkRefusalMessage(outcome.error, deps.t());
                 if (refusal !== null) toasts.error(refusal);
             }
         } catch (requestError) {
             if (!current()) return;
-            console.error('Failed to fetch the FX rolling returns:', requestError);
+            logLocalError('Failed to fetch the FX rolling returns:', requestError);
             settle(askedCards, null);
         }
     }
@@ -333,7 +334,7 @@ export function createFxListCalendar(deps: FxListCalendarDeps) {
             );
             return listAssetComparisonViews(answers).get('preview') ?? new Map();
         } catch (error) {
-            console.error('Failed to fetch the compared assets of the preview:', error);
+            logLocalError('Failed to fetch the compared assets of the preview:', error);
             return new Map();
         }
     }

@@ -247,7 +247,6 @@ async def build_planner_wac_contexts(  # noqa: C901 — sequential WAC/evidence 
                 broker_id=broker_key(broker_id),
                 method="runtime_wac",
                 unit_cost=unit_cost,
-                fiscal_currency=None,
                 target_currency=target_currency,
                 as_of=as_of,
                 fx_evidence=evidence,

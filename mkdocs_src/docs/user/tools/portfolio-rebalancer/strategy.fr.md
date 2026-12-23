@@ -10,10 +10,12 @@ d'arrondi. Voir [Change](../pac-allocator/fx.md) dans l'allocateur PAC.
 
 ## 🧠 Stratégie {: #strategy }
 
-Deux stratégies sont affichées :
+Il y a deux stratégies :
 
-- **Investir seulement** : cette stratégie utilise les liquidités pour acheter ce qui est sous la cible. Elle ne vend rien. C'est la seule stratégie disponible aujourd'hui.
-- **Investir et vendre** : affichée, marquée *bientôt disponible* et non encore sélectionnable.
+- **Investir seulement** : cette stratégie utilise les liquidités pour acheter ce qui est sous la cible. Elle ne vend rien.
+- **Investir et vendre** : cette stratégie peut aussi vendre, sur les routes où **Vendre** est activé, pour se rapprocher davantage des cibles.
+
+Pour estimer les impôts sur les ventes, **Investir et vendre** a besoin du **Prix de revient moyen** des positions qu'elle peut vendre, à l'étape **Actifs**, et de vos règles fiscales, à l'étape **Fiscalité**. Ce sont des estimations prudentes, pas un calcul fiscal.
 
 En dessous, vous choisissez la **Fidélité à la cible**, avec les mêmes cinq choix que dans le PAC : **Attentif aux coûts**, **Équilibré** (par défaut), **Fidèle à la cible**, **La cible avant tout** et **Personnalisée**.
 
@@ -31,9 +33,9 @@ $$
     \qquad N = F - \sum_i V_i - \sum_c K_c
     $$
 
-    où $V_i$ est la valeur de l'actif $i$ après le plan (les unités que vous détenez plus celles achetées, au prix de cotation, hors frais et marge sur le prix), $K_c$ les liquidités laissées dans le poste de liquidités $c$, les deux dans la devise de valorisation, et $N$ ce qui ne se retrouve dans aucune ligne avec une cible : liquidités sans poste, versements non utilisés et l'argent que le plan dépense. Ainsi, dépenser de l'argent ne rapproche jamais le plan des cibles.
+    où $V_i$ est la valeur de l'actif $i$ après le plan (les unités que vous détenez plus celles achetées, moins celles vendues, au prix de cotation, hors frais et marge sur le prix), $K_c$ les liquidités laissées dans le poste de liquidités $c$, les deux dans la devise de valorisation, et $N$ ce qui ne se retrouve dans aucune ligne avec une cible : liquidités sans poste, versements non utilisés et l'argent que le plan dépense. Ainsi, dépenser de l'argent ne rapproche jamais le plan des cibles.
 
-- $C$ correspond aux **Frais et commissions** : ce que le plan vous coûte, c'est-à-dire les frais, les spreads de change, les marges sur le prix et l'arrondi.
+- $C$ correspond aux **Frais et commissions** : ce que le plan vous coûte, c'est-à-dire les frais, les spreads de change, les marges sur le prix, les impôts sur les ventes et l'arrondi.
 - $\lambda$ provient de la fidélité : $1/4$ pour **Attentif aux coûts**, $1$ pour **Équilibré**, $4$ pour **Fidèle à la cible**, et pour **Personnalisée**, la valeur calculée à partir du chiffre que vous saisissez. **La cible avant tout** n'a pas de $\lambda$ : le plan rend d'abord $D$ aussi petit que possible, puis, parmi ces plans, $C$.
 
 Le tableau **Coût maximal acceptable** convertit la fidélité en argent, comme dans le PAC, mais sur $F$ : la ligne au-dessus indique *Les chiffres valent pour votre total de* suivi de $F$. Chaque ligne correspond à une somme d'argent au mauvais endroit $d$ : la ligne **référence** est le montant rond le plus proche de $5\%$ de $F$, choisi comme dans le PAC, et les autres lignes en sont un cinquième, la moitié et le double. Chaque cellule est le maximum que le plan peut dépenser pour remettre cet argent là où les cibles le veulent :
@@ -48,13 +50,15 @@ Parmi les plans ayant le même score, le calcul privilégie le plus petit nombre
 
 ## ✅ Récapitulatif, copies et attente
 
-L'étape **Récapitulatif**, la façon dont les valeurs copiées sont marquées et relues, et le panneau **Calcul en cours** fonctionnent comme dans le PAC : voir [Récapitulatif](../pac-allocator/strategy.md#review), [Valeurs copiées ou saisies](../pac-allocator/index.md#copied-or-typed-values) et [Pendant le calcul](../pac-allocator/strategy.md#while-it-calculates) dans l'allocateur PAC. Avant un calcul, les positions que vous avez copiées et non modifiées sont relues depuis LibreFolio, comme les prix, les taux et les soldes ; une position copiée que LibreFolio n'a plus est lue comme clôturée, à zéro. Une quantité que vous avez modifiée reste telle que vous l'avez saisie.
+L'étape **Récapitulatif**, la façon dont les valeurs copiées sont marquées et relues, et le panneau **Calcul en cours** fonctionnent comme dans le PAC : voir [Récapitulatif](../pac-allocator/strategy.md#review), [Valeurs copiées ou saisies](../pac-allocator/index.md#copied-or-typed-values) et [Pendant le calcul](../pac-allocator/strategy.md#while-it-calculates) dans l'allocateur PAC. Il en va de même pour le choix de [continuer à chercher](../pac-allocator/strategy.md#keep-searching) quand un plan n'est pas prouvé le meilleur.
+
+Avant un calcul, les positions que vous avez copiées et non modifiées sont relues depuis LibreFolio, comme les prix, les taux et les soldes ; une position copiée que LibreFolio n'a plus est lue comme clôturée, à zéro. Une quantité que vous avez modifiée reste telle que vous l'avez saisie.
 
 ## 🧮 Ce que fait le moteur de calcul
 
 Le moteur est celui de l'allocateur PAC, avec vos positions intégrées. Ses trois propriétés valent aussi ici : il achète par incréments de chaque courtier, ses chiffres publiés proviennent d'une arithmétique exacte, et il ne fait jamais passer un plan non prouvé pour optimal.
 
-Chaque calcul lance **trois recherches**, chacune avec son propre point de départ aléatoire. Un plan n'est marqué **Optimum prouvé** que lorsque au moins deux d'entre elles ont terminé leur recherche sur la même meilleure valeur ; sinon, le meilleur plan trouvé est publié comme **Optimum local**. De la même manière, **Impossibilité prouvée** nécessite deux recherches ayant atteint ce verdict. Chaque recherche a une limite de temps, 30 secondes aujourd'hui. Sur un serveur doté de moins de trois processeurs utilisables, les recherches s'exécutent à tour de rôle, ce qui peut allonger l'attente.
+Chaque calcul lance **trois recherches**, chacune avec son propre point de départ aléatoire. Un plan n'est marqué **Optimum prouvé** que lorsque au moins deux d'entre elles ont terminé leur recherche sur la même meilleure valeur ; sinon, le meilleur plan trouvé est publié comme **Optimum local**. De la même manière, **Impossibilité prouvée** nécessite deux recherches ayant atteint ce verdict. Chaque recherche a une limite de temps, 30 secondes aujourd'hui, de nouveau entière à chaque tour de plus. Sur un serveur doté de moins de trois processeurs utilisables, les recherches s'exécutent à tour de rôle, ce qui peut allonger l'attente.
 
 ---
 

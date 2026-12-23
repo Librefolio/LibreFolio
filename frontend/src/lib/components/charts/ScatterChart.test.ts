@@ -101,7 +101,11 @@ const {charts, chartWidth, echartsModule} = vi.hoisted(() => {
             },
             actions: [],
             dispatchAction: (action) => void chart.actions.push(action),
-            convertToPixel: (_finder, [x, y]) => [x * 1000, y * 1000],
+            // As the library does: before the first option there is no grid to convert on, and it throws.
+            convertToPixel: (_finder, [x, y]) => {
+                if (chart.setOptionCalls.length === 0) throw new TypeError("Cannot read properties of undefined (reading 'queryComponents')");
+                return [x * 1000, y * 1000];
+            },
             resize: () => {},
             getDom: () => dom,
             getWidth: () => chartWidth.px,
@@ -694,6 +698,23 @@ describe('ScatterChart, moving', () => {
 
         const quadrants = (chart.setOptionCalls[0].option.series as {id: string; markArea?: {data: {name: string}[][]}}[]).find((entry) => entry.id === 'quadrants');
         expect(quadrants!.markArea!.data[3][0].name).toBe('e');
+    });
+
+    // Train 4: the drawing's size is read before the first option, so the names were asked a pixel from an empty chart —
+    // the throw stopped the page's whole redraw, and the Risk tab stayed busy for good.
+    it('draws its first frame, with the dots in evidence named, on a chart of another width than it assumed', async () => {
+        chartWidth.px = 990;
+        const {host, caller} = moving(view());
+        const chart = await firstDraw();
+
+        const names = (chart.setOptionCalls[0].option.series as {id: string; data: unknown[]}[]).find((entry) => entry.id === 'names');
+        expect(names!.data).toHaveLength(2);
+        expect(host).toHaveAttribute('data-point-count', '3');
+
+        // Once drawn, the names are placed from the chart's own pixels again.
+        const asked = vi.spyOn(chart, 'convertToPixel');
+        await redraw(chart, () => (caller.trajectory = view({position: 0})));
+        expect(asked).toHaveBeenCalled();
     });
 
     it('moves on the same chart as the position moves, without touching the zoom', async () => {

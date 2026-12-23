@@ -7,6 +7,7 @@
   - ▶ crosses the whole list in about 16 seconds, whatever its length; a hand on the bar stops it.
   - With the system's «reduce motion» the head only takes whole instants: what it moves jumps instead of sliding.
   - `marks` are events drawn on their date, each with its help (the system Tooltip).
+  - `moving` is true while ▶ runs or a hand holds the slider: a page may hold its order still until time stops.
 
   A position is a place on screen, not a figure computed from the data: the whole bar is interaction in real time.
 -->
@@ -29,9 +30,11 @@
         onchange?: (position: number) => void;
         marks?: readonly TimeBarMark[];
         testId?: string;
+        /** Time is moving: ▶ runs, or a hand holds the slider. Read it, do not write it. */
+        moving?: boolean;
     }
 
-    let {dates, position = $bindable(), onchange, marks = [], testId = 'time-bar'}: Props = $props();
+    let {dates, position = $bindable(), onchange, marks = [], testId = 'time-bar', moving = $bindable()}: Props = $props();
 
     let count = $derived(dates.length);
     let current = $derived(clampPosition(position, count));
@@ -67,6 +70,8 @@
 
     // ▶ keeps its own head: with whole instants on screen, the small steps of each frame would otherwise be lost.
     let playing = $state(false);
+    /** A pointer holds the slider. */
+    let held = $state(false);
     let frame = 0;
     let lastFrameAt: number | null = null;
     let playHead = 0;
@@ -133,10 +138,18 @@
     });
 
     onDestroy(stop);
+
+    $effect(() => {
+        moving = playing || held;
+    });
+
+    function release(): void {
+        held = false;
+    }
 </script>
 
 {#if count > 0}
-    <div class="@container text-lf-primary" data-testid={testId} data-position={current} data-date={day} data-playing={playing}>
+    <div class="@container text-lf-primary" data-testid={testId} data-position={current} data-date={day} data-playing={playing} data-moving={playing || held}>
         <div class="flex flex-wrap items-start gap-x-2.5 gap-y-1">
             <Button display="icon" icon={playing ? Pause : Play} label={playing ? $t('common.pause') : $t('common.play')} disabled={count < 2} data-testid="{testId}-play" onclick={togglePlay} />
 
@@ -164,6 +177,11 @@
                         aria-valuetext={dateText}
                         data-testid="{testId}-slider"
                         oninput={(event) => hand(drawn(Number(event.currentTarget.value)))}
+                        onpointerdown={() => (held = true)}
+                        onpointerup={release}
+                        onpointercancel={release}
+                        onlostpointercapture={release}
+                        onchange={release}
                         onkeydown={onKeydown}
                     />
                 </div>

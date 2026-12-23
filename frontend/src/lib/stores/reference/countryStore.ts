@@ -13,6 +13,7 @@
  * @module stores/countryStore
  */
 import {zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 
 // ============================================================================
 // TYPES
@@ -77,7 +78,7 @@ export async function ensureCountriesLoaded(language: string = 'en'): Promise<vo
             loaded = true;
             lastLoadedLanguage = language;
         } catch (e) {
-            console.error('Failed to load countries:', e);
+            logLocalError('Failed to load countries:', e);
         } finally {
             loading = false;
             loadPromise = null;

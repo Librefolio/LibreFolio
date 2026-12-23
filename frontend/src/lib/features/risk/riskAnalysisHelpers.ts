@@ -220,20 +220,13 @@ export interface BaseAnalyticsContext {
      */
     includeMonthlyVar?: boolean;
     /**
-     * Adds the risk/return pair for the composition held today: the KPI wave a
-     * second time on the backtest series, plus the per-asset scatter points.
+     * Adds L3's risk/return pair, in both waves (release 1.5, Trajectory): each holding is read from the current
+     * composition, the portfolio's own dot and row from its real series, in the historical wave.
      *
-     * Opt-in for the same reason as the two above, and with a sharper edge. L3
-     * asks "am I being paid for this risk" in the present tense, so it needs a
-     * Sharpe, a Sortino and a beta that share one perimeter. The historical and
-     * current-composition perimeters can disagree on those ratios by more than
-     * half their own value, so mixing them is not untidy — it prints two
-     * incompatible claims on one row.
-     *
-     * Only the level panel renders either, so only the level panel pays. Asset
-     * Detail and the asset-set panel keep the wire they have.
+     * The portfolio's Sortino, Sharpe and beta come with the historical wave's KPI and with the comparison, on that
+     * same series. Only the level panel draws the pair, so only it pays.
      */
-    includeCurrentCompositionRiskReturn?: boolean;
+    includeRiskReturn?: boolean;
     /**
      * Adds the asset's rates scenario (RN-25, `rate_shock`), every step of the page at once (`RATE_SHOCK_STEPS`): its
      * answer says whether the profile holds a duration, so the page knows from it whether to offer the tool, and
@@ -324,6 +317,11 @@ export function buildBaseAnalytics(mode: RiskMode, ctx: BaseAnalyticsContext): R
             analytics.push(buildRiskAnalyticRequest(instanceId ?? `base-${mode}-${code}`, code, parameters));
         }
     };
+    // Each point carries its own Sharpe and Sortino, charged the same rate and target as the historical KPI, so a
+    // holding's row and the portfolio's read one setting.
+    const addRiskReturn = () => {
+        if (ctx.includeRiskReturn) add('asset_risk_return', riskFreeParameters(ctx.appliedRiskFreePercent));
+    };
     if (mode === 'historical') {
         add('historical_kpi', riskFreeParameters(ctx.appliedRiskFreePercent));
         add('correlation');
@@ -332,6 +330,7 @@ export function buildBaseAnalytics(mode: RiskMode, ctx: BaseAnalyticsContext): R
             add('historical_var', {confidence_level: 0.95, horizon_days: MONTHLY_VAR_HORIZON_DAYS}, MONTHLY_VAR_INSTANCE);
         }
         if (ctx.includeDrawdownSummary) add('drawdown_summary');
+        addRiskReturn();
         // L1°'s share and L3°'s share of the per-asset wave. The union is the order the
         // single request has always had — kpi, the two VaRs, drawdown, risk/return,
         // comparison — so a caller asking for both still sends today's request byte for byte.
@@ -391,14 +390,7 @@ export function buildBaseAnalytics(mode: RiskMode, ctx: BaseAnalyticsContext): R
     } else {
         add('risk_contribution');
         if (ctx.includeRateShock) add('rate_shock', {yield_changes: [...RATE_SHOCK_STEPS]});
-        if (ctx.includeCurrentCompositionRiskReturn) {
-            // Same params as the historical wave: the risk-free rate is a property of
-            // the reader's setting, not of the series it is charged against.
-            add('historical_kpi', riskFreeParameters(ctx.appliedRiskFreePercent));
-            // Each point carries its own Sharpe and Sortino, charged the same rate and target as
-            // the KPI above, so a holding's row and the portfolio's cards read one setting.
-            add('asset_risk_return', riskFreeParameters(ctx.appliedRiskFreePercent));
-        }
+        addRiskReturn();
     }
     return analytics;
 }

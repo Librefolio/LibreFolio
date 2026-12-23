@@ -88,6 +88,7 @@ from backend.test_scripts.test_services.test_pac_planner_evaluator import (
     _capability,
     _cash,
     _decision,
+    _deployment_over,
     _fee,
     _funding_fx_scenario,
     _funding_route,
@@ -98,7 +99,6 @@ from backend.test_scripts.test_services.test_pac_planner_evaluator import (
     _order_route,
     _pac_scenario,
     _scenario,
-    _sell_door,
 )
 
 # --------------------------------------------------------------------------
@@ -984,7 +984,7 @@ def test_frozen_exact_decision_contributes_one_value_not_its_theoretical_range()
     prove the one-value-not-a-range contract.
     """
     scenario = _invest_and_sell_scenario()
-    sell_view = _sell_door(scenario, {exact_decision_id("buy_quantum", "route:buy:b"): 2})
+    sell_view = _deployment_over(scenario, {exact_decision_id("buy_quantum", "route:buy:b"): 2})
 
     funding_decision_id = exact_decision_id("funding_transfer", "route:funding")
     frozen_access = _decision(sell_view, funding_decision_id)
