@@ -138,6 +138,9 @@ class BRIMFileInfo(StrictModel):
         processed_at: UTC timestamp when file was processed (if applicable)
         compatible_plugins: List of plugin codes that can parse this file
         error_message: Error description if status is FAILED
+        error_code: Code of the plugin's refusal, when a failed parse gave one;
+            the client translates it (``importWizard.parseRefusal.<code>``)
+        error_context: The values of that refusal, as the failed parse answered them
         uploaded_by_user_id: ID of user who uploaded the file
         target_broker_id: ID of broker this file belongs to
         last_parse_result: Cached result from last successful parse
@@ -162,6 +165,8 @@ class BRIMFileInfo(StrictModel):
     processed_at: Optional[UTCDateTime] = Field(default=None, description="UTC timestamp when processed")
     compatible_plugins: List[str] = Field(default_factory=list, description="Plugin codes that can parse this file")
     error_message: Optional[str] = Field(default=None, description="Error description if processing failed")
+    error_code: Optional[str] = Field(default=None, description="Code of the plugin's refusal when the parse failed; the client translates it")
+    error_context: Optional[Dict[str, Any]] = Field(default=None, description="Values of that refusal, for the translation")
     # Multi-user support fields
     uploaded_by_user_id: Optional[int] = Field(default=None, description="ID of user who uploaded the file")
     target_broker_id: Optional[int] = Field(default=None, description="ID of broker this file belongs to")
