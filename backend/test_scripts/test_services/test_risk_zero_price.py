@@ -10,7 +10,8 @@ THE BOOK. Day 0 is Monday 6 January 2025 and the period is days 0–175, both Mo
 THIRD, all bought on day -150; YARD is the benchmark. Everything is quoted on weekdays and ends the period with a healthy value:
 the cases put zeros in BAD.
 
-Invented numbers. Isolation: PURE — a private SQLite file per test, no lane database, no server.
+Invented numbers. Isolation: PURE — a private SQLite file per test, no lane database, no server; the simulation's worker process ended by the test
+that starts it.
 Runs in ``./dev.py test services risk-zero-price``.
 """
 
@@ -36,11 +37,13 @@ from backend.app.services.assets.price_query import PriceQueryOperations
 from backend.app.services.risk import eligibility
 from backend.app.services.risk import service as service_module
 from backend.app.services.risk.service import RiskService
+from backend.test_scripts.test_services import test_risk_sliced_portfolio as sliced_books
 from backend.test_scripts.test_services import test_risk_trajectory_service as service_books
 from backend.test_scripts.test_services.test_portfolio_twrr_new_money import _Book, _buy, _day, _deposit, _Row, _Stored, _stored
 from backend.test_scripts.test_services.test_risk_trajectory_service import COMPARED, NOT_THE_CLOCK, OK, PARTIAL, RATES, UNAVAILABLE, answered, assert_is_today, assert_same_days
 
 no_market_holidays, own_books = service_books.no_market_holidays, service_books.own_books
+simulator = sliced_books.optimiser  # for the tests that ask for the simulation: its worker process ends with them
 
 FIRST_CLOSE, LAST_DAY, SATURDAY = -200, 175, 82
 ZERO_PRICE = "zero_price"
@@ -190,7 +193,7 @@ async def test_the_others_of_a_set_are_measured_as_without_it(tmp_path, own_book
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("position", "currency"), CASES)
-async def test_the_holdings_of_today_answer_and_so_do_the_replay_and_the_simulation(tmp_path, own_books, position, currency):
+async def test_the_holdings_of_today_answer_and_so_do_the_replay_and_the_simulation(tmp_path, own_books, simulator, position, currency):
     replayed = {"method": "historical_replay", "replay_range": {"start": _day(0).isoformat(), "end": _day(LAST_DAY).isoformat()}, "missing_history_policy": "manual_proxy_or_exclude"}
     analytics = {"historical_kpi": {}, "risk_contribution": {}, "correlation": {}, "asset_risk_return": {}, "simulation": {"horizon_days": 5}}
     async with stored(tmp_path / "book", bad_at("0", ZEROS[position]), currency) as book:
@@ -453,7 +456,7 @@ async def test_a_held_asset_at_zero_leaves_the_comparison_on_the_whole_period(tm
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("currency", CURRENCIES)
-async def test_a_zero_that_only_an_earlier_day_reads_is_nothing_to_the_period(tmp_path, own_books, currency):
+async def test_a_zero_that_only_an_earlier_day_reads_is_nothing_to_the_period(tmp_path, own_books, simulator, currency):
     """Day -80 is read by the layers and by the simulation, which look further back, and by nobody else. The simulation leaves the
     asset out, the layers go on."""
     of_the_period = {"historical_kpi": {}, "historical_var": {}, "drawdown_summary": {}, "correlation": {}}
