@@ -676,8 +676,8 @@
 </script>
 
 <div class="files-page" aria-busy={loading} data-busy={loading ? 'true' : 'false'} data-testid="files-page">
-    <header class="page-header">
-        <h1>{$t('uploads.title')}</h1>
+    <header class="page-header" data-testid="files-page-header">
+        <h1 data-testid="files-page-title">{$t('uploads.title')}</h1>
 
         <div class="header-actions">
             <!-- View mode toggle (only for static tab) -->
