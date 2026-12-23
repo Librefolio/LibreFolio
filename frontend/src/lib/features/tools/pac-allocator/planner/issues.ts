@@ -169,6 +169,15 @@ export function issueMessageKey(code: string, text: 'pac' | 'rebalancer' = 'pac'
     return `tools.pacAllocator.planner.issues.${code}`;
 }
 
+/**
+ * The sentence of a preview that gave no figures, by the code that says why. A scenario past the Tool's size limit is the
+ * platform's refusal and «Calculate» meets it too, so it gets the run's words: «the calculation is not affected» would be
+ * false (PN §9.30).
+ */
+export function previewReasonKey(reason: string): string {
+    return reason === 'input_limit_exceeded' ? `${TOOL_ERROR_KEY_PREFIX}.${reason}` : issueMessageKey(reason);
+}
+
 /** The sentence of a weight no money can reach, when its cash is on an external account. */
 export const EXTERNAL_CASH_KEY = 'tools.pacAllocator.planner.targets.cashExternalUnreachable';
 
