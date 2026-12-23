@@ -30,9 +30,10 @@ from backend.app.config import get_data_dir
 from backend.app.db.models import User
 from backend.app.logging_config import get_logger
 from backend.app.schemas.auth import PasswordRuleRead
-from backend.app.schemas.backup import InstanceBackupJob, InstanceBackupList, InstanceBackupOptions, InstanceBackupRequest, InstanceStorage
+from backend.app.schemas.backup import InstanceBackupJob, InstanceBackupList, InstanceBackupOptions, InstanceBackupReminder, InstanceBackupRequest, InstanceStorage
 from backend.app.services.accounts.password_policy import password_rules_public
 from backend.app.services.platform import storage_usage
+from backend.app.services.platform.backup_reminder import read_reminder
 from backend.app.services.platform.instance_backup import retention
 from backend.app.services.platform.instance_backup.secure import archive_password_problems, archive_password_rules
 
@@ -66,8 +67,13 @@ def get_instance_backup_options(_admin: User = Depends(require_admin)) -> Instan
 @instance_router.get("/instance/jobs", response_model=InstanceBackupList)
 def list_instance_backups(_admin: User = Depends(require_admin)) -> InstanceBackupList:
     """The backups this instance keeps, the newest first, each with its origin (the Backup tab, the command line, a hosting
-    panel), its type, its size and its SHA-256. A backup in progress, or one that failed, is not listed. Administrators only."""
-    return InstanceBackupList(items=[job_views.entry_view(item.job) for item in retention.list_kept(get_data_dir())])
+    panel), its type, its size and its SHA-256. A backup in progress, or one that failed, is not listed.
+
+    ``backup_reminder`` says how old the last sound backup is, one no longer kept included. Administrators only."""
+    data_dir = get_data_dir()
+    due = read_reminder(data_dir)
+    reminder = None if due is None else InstanceBackupReminder(last_backup_at=due.last_backup_at, days_ago=due.days_ago, overdue=due.overdue)
+    return InstanceBackupList(items=[job_views.entry_view(item.job) for item in retention.list_kept(data_dir)], backup_reminder=reminder)
 
 
 @instance_router.get("/instance/storage", response_model=InstanceStorage)
