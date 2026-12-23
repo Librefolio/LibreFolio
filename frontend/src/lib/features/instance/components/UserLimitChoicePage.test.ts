@@ -41,7 +41,7 @@ vi.mock('$lib/components/ui/feedback/ToastContainer.svelte', () => ({default: ()
 import UserLimitChoicePage from './UserLimitChoicePage.svelte';
 
 type Row = {id: number; username: string; email: string; is_superuser: boolean; protected: 'owner' | 'you' | null; owned_brokers_alone: number};
-type Choice = {over_limit: boolean; active: number; max_users: number | null; live_invites: number; waiting_accounts: number; max_keep: number; users: Row[]};
+type Choice = {over_limit: boolean; active: number; max_users: number | null; live_invites: number; max_keep: number; users: Row[]};
 
 const row = (id: number, username: string, extra: Partial<Row> = {}): Row => ({id, username, email: `${username}@example.test`, is_superuser: false, protected: null, owned_brokers_alone: 0, ...extra});
 
@@ -52,7 +52,6 @@ function example(extra: Partial<Choice> = {}): Choice {
         active: 5,
         max_users: 3,
         live_invites: 0,
-        waiting_accounts: 0,
         max_keep: 3,
         users: [row(1, 'anna', {is_superuser: true, protected: 'you'}), row(2, 'bruno', {is_superuser: true}), row(3, 'carla'), row(4, 'dario', {owned_brokers_alone: 2}), row(5, 'elena')],
         ...extra,

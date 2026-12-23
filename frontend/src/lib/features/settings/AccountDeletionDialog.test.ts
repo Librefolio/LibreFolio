@@ -103,7 +103,6 @@ import es from '$lib/i18n/es.json';
 type Account = {id: number; username: string; is_active: boolean};
 
 type Preview = {
-    user_id: number;
     username: string;
     brokers_deleted: {id: number; name: string; transactions: number}[];
     brokers_left: {id: number; name: string; role: string}[];
@@ -150,7 +149,6 @@ const MODES: Mode[] = [SELF, ADMIN];
  */
 function previewOf(account: Account, over: Partial<Preview> = {}): Preview {
     return {
-        user_id: account.id,
         username: account.username,
         brokers_deleted: [
             {id: 31, name: 'Zeta Savings', transactions: 3},
