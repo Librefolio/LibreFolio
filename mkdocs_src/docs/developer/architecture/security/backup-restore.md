@@ -200,6 +200,8 @@ or `--workers` as asked; the tests cover a single uvicorn, two workers and the r
 - **SIGTERM, SIGINT**: uvicorn shuts down, and the launcher exits with `143` or `130`. A stop during a restart's
   shutdown wins; with workers the supervisor keeps the stop signals, so the server starts again and its supervisor
   stops it once more.
+- **Before uvicorn** it stops with `78` on a data directory where
+  [an earlier version left a restore half way](backup-restore-apply.md#backup-restore-earlier).
 - **A start that fails** (uvicorn's exit code not `0`, such as a first start on the restored data that fails) is never
   started again: the launcher exits with that code, and the supervisor decides.
 - **Never SIGUSR1 elsewhere.** `request_restart()` sends it only to the launcher's pid: any other process would end
