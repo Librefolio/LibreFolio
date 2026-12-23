@@ -4,23 +4,11 @@
  */
 import {countValues, differences} from './compare.mjs';
 import {BACKEND, say} from './lane.mjs';
+import {scrub} from './scrub.mjs';
 import {VIEWPORTS, WALKED_PERIODS, openContext, walk, watch} from './walk.mjs';
 
-const ICONS = new Set(['icon_url', 'portal_url', 'avatar_url']);
 /** The project's own fixture account (`frontend/e2e/fixtures/test-users.ts`). */
 const ACCOUNT = {username: 'e2e_test_admin', password: 'E2eAdminPass123!'};
-
-/** No logo, no address, no account: the demo shows generic icons and a neutral visitor. */
-export function scrub(path, value) {
-    const clean = (node) => {
-        if (Array.isArray(node)) return node.map(clean);
-        if (node === null || typeof node !== 'object') return node;
-        return Object.fromEntries(Object.entries(node).map(([name, entry]) => [name, ICONS.has(name) ? null : clean(entry)]));
-    };
-    const answer = clean(value);
-    if (path === '/api/v1/auth/me' && answer?.user) Object.assign(answer.user, {username: 'Demo', email: 'demo@example.com', is_superuser: false});
-    return answer;
-}
 
 export async function signIn(context) {
     const answer = await context.request.post(`${BACKEND}/api/v1/auth/login`, {data: ACCOUNT});
