@@ -227,6 +227,8 @@ class TestFileStorage:
             data = list_response.json()
             assert isinstance(data, list)
             assert len(data) >= 1
+            # CF-1: no view reads the parser's version of a file, so it is not part of the answer.
+            assert not [item["filename"] for item in data if "parsed_plugin_version" in item]
 
     @pytest.mark.asyncio
     async def test_list_files_by_status(self, test_server, sample_csv_content):
@@ -677,6 +679,11 @@ class TestDuplicateCheckEndpoint:
             report = after_edit.json()
             still_flagged = {c["tx_row_index"] for c in report["tx_likely_duplicates"] + report["tx_possible_duplicates"]}
             assert still_flagged == {0}, f"Only the untouched row should stay flagged, got {report}"
+            # CF-1: a match says which transaction it is, how sure it is, and its type and description; the rest of
+            # that transaction, and the parsed row the client already holds, are not part of the answer.
+            candidates = report["tx_likely_duplicates"] + report["tx_possible_duplicates"]
+            assert not [c for c in candidates if "tx_parsed" in c], candidates
+            assert {key for c in candidates for match in c["tx_existing_matches"] for key in match} == {"existing_tx_id", "tx_type", "tx_description", "match_level"}
             assert 1 in report["tx_unique_indices"]
 
     @pytest.mark.asyncio
@@ -838,6 +845,12 @@ class TestPluginsEndpoint:
                 assert "code" in plugin
                 assert "name" in plugin
                 assert "description" in plugin
+                # CF-1: what only the import itself reads is not part of the answer.
+                assert not {"plugin_version", "supported_extensions"} & plugin.keys(), plugin["code"]
+
+            roles = [role for plugin in data for role in plugin["report_roles"]]
+            assert roles, "presence barrier: at least one plugin reads a report set"
+            assert not [role for role in roles if {"multiple", "must_cover"} & role.keys()]
 
             # Should include generic CSV plugin
             codes = [p["code"] for p in data]
@@ -1979,6 +1992,7 @@ class TestReportSetExclusions:
                 shape = no_cash.json()
                 assert [member["file_id"] for member in shape["members"]] == [custody]
                 assert {role["code"]: (role["status"], role["file_ids"]) for role in shape["roles"]} == {"custody": ("present", [custody]), "cash": ("missing", [])}
+                assert not [role for role in shape["roles"] if "multiple" in role], "CF-1: whether a role takes several files is not part of the answer"
                 assert ([item["role"] for item in shape["missing"]], shape["complete"]) == (["cash"], False)
                 print_success("✓ the preview leaves the named files out")
             finally:

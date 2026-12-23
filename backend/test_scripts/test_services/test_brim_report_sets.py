@@ -473,14 +473,18 @@ class TestReportRoleSchema:
         assert role.may_start_late is False
 
     def test_every_field_round_trips(self) -> None:
-        """All eight fields survive ``model_dump`` and JSON unchanged (``may_start_late`` joined the seven of A1 in IP-1)."""
+        """All eight fields are accepted; six travel (``may_start_late`` joined the seven of A1 in IP-1).
+
+        ``multiple`` and ``must_cover`` are read in process only and are not part of the answer (CF-1).
+        """
         report_role = _schema("BRIMReportRole")
         payload = {"code": "cash", "required": False, "multiple": True, "extensions": [".csv"], "description": "Cash export", "max_history": "P5Y", "must_cover": "custody", "may_start_late": True}
 
         role = report_role.model_validate(payload)
 
-        assert role.model_dump() == payload
-        assert report_role.model_validate_json(role.model_dump_json()) == role
+        assert (role.multiple, role.must_cover) == (True, "custody")
+        assert role.model_dump() == {key: value for key, value in payload.items() if key not in ("multiple", "must_cover")}
+        assert report_role.model_validate_json(role.model_dump_json()).model_dump() == role.model_dump()
 
     def test_extensions_cannot_be_empty(self) -> None:
         """A role without an extension could never be matched to an uploaded file."""
@@ -1049,8 +1053,9 @@ class TestFakeTwoRolePlugin:
 
         assert info.report_roles == fake_plugin.report_roles
         assert [(role.code, role.required, role.multiple, role.extensions, role.must_cover) for role in info.report_roles] == [("custody", True, True, [".csv"], None), ("cash", True, True, [".csv"], "custody")]
-        assert BRIMPluginInfo.model_validate(info.model_dump()) == info
-        assert BRIMPluginInfo.model_validate_json(info.model_dump_json()) == info
+        # What is on the wire reads back; the fields off the wire (CF-1) do not travel.
+        assert BRIMPluginInfo.model_validate(info.model_dump()).model_dump() == info.model_dump()
+        assert BRIMPluginInfo.model_validate_json(info.model_dump_json()).model_dump() == info.model_dump()
 
     def test_is_a_report_set_plugin(self, fake_plugin: BRIMProvider) -> None:
         """``is_report_set_plugin`` comes from the base class: the fake only declares roles."""
@@ -1733,7 +1738,7 @@ class TestSetSchemas:
 
         preview = set_preview.model_validate(payload)
 
-        assert set_preview.model_validate_json(preview.model_dump_json()) == preview
+        assert set_preview.model_validate_json(preview.model_dump_json()).model_dump() == preview.model_dump()
         assert preview.segments == [JAN_SEGMENT]
         assert (preview.missing[0].start, preview.history_start) == (date(2025, 1, 1), date(2025, 1, 2))
         assert all(isinstance(notice, BRIMNotice) for notice in preview.warnings)
