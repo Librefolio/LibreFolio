@@ -598,7 +598,8 @@ describe('a plan that sells (lot PN-F4b)', () => {
     it('a plan that only buys is one block of steps, and none when it has no step', () => {
         const solution = browser.result.primary_solution as unknown as RebalancerSolution;
         expect(shape(planBlocks(solution))).toEqual([['steps', [1, 2]]]);
-        expect(planBlocks({...solution, funding_actions: [], conversions: [], transfers: []})).toEqual([]);
+        const emptied: RebalancerSolution = {...solution, funding_actions: [], conversions: [], transfers: []};
+        expect(planBlocks(emptied)).toEqual([]);
     });
 
     it('the count of the plan includes the sales: nine', () => {
