@@ -292,7 +292,7 @@ At minimum, back up:
 
     Save `secrets/` together with the database and keep the copies as private as the database. Never change or delete the instance key in use: what is encrypted with it can no longer be read. When you restore, put `secrets/` back with the data before you start LibreFolio.
 
-    Only the user that runs LibreFolio can open `secrets/`. The same goes for `backups/`, created at the first backup, and `.restore/`, created the first time an archive is checked for a restore: LibreFolio creates both as `0700`, and the archives in `backups/` as `0600`.
+    Only the user that runs LibreFolio can open `secrets/`. The same goes for `backups/`, created at the first start, and `.restore/`, created the first time an archive is checked for a restore: LibreFolio creates both as `0700`, and the archives in `backups/` as `0600`.
 
     If `cp` reports `Permission denied` in one of them, for example with Docker when your host user is not the container's, copy as root and keep the permissions: `sudo cp -a`. Deleting an old archive from `backups/` fails the same way: use `sudo rm`.
 
