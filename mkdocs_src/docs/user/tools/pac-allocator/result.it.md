@@ -32,7 +32,7 @@ aggiunge il codice di ogni problema.
 
 Un **Piano disponibile** porta uno di due badge:
 
-- **Ottimo dimostrato**: nessun piano ha un punteggio migliore e la verifica esatta del piano coincide con i suoi numeri.
+- **Ottimo dimostrato**: nessun piano ha un punteggio migliore, a meno del piccolo margine di calcolo del solver — di solito pochi centesimi, fino a qualche decina di centesimi con importi grandi — e la verifica esatta del piano coincide con i suoi numeri.
 - **Ottimo locale**: il miglior piano trovato, ma non dimostrato come il migliore. La ricerca si è fermata a un limite di tempo o di nodi, i suoi numeri non corrispondevano alla verifica esatta, oppure una seconda ricerca non l'ha confermato. **Ottimo locale (entro …)** indica al massimo di quanto il piano migliore potrebbe superare quello trovato:
   una stima, non una dimostrazione. Quando un'altra ricerca può migliorare il piano, la pagina chiede se
   [continuare a cercare](strategy.md#keep-searching).

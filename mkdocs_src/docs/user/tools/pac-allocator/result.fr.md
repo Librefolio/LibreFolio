@@ -33,7 +33,9 @@ ajoute le code de chaque problème.
 
 Un **Plan disponible** porte l'un des deux badges :
 
-- **Optimum prouvé** : aucun plan n'a un meilleur score, et la vérification exacte du plan correspond à ses nombres.
+- **Optimum prouvé** : aucun plan n'a un meilleur score, à la petite marge de calcul du solveur près — en général quelques
+  centimes, jusqu'à quelques dizaines de centimes sur de gros montants —, et la vérification exacte du plan correspond à
+  ses nombres.
 - **Optimum local** : le meilleur plan trouvé, mais pas prouvé comme le meilleur. La recherche s'est arrêtée sur une
   limite de temps ou de nœuds, ses nombres ne correspondaient pas à la vérification exacte, ou une seconde recherche
   ne l'a pas confirmé. **Optimum local (à … près)** indique l'amélioration maximale qu'un meilleur plan pourrait apporter :

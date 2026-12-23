@@ -33,7 +33,8 @@ adds the code of each problem.
 
 A **Plan available** carries one of two badges:
 
-- **Proven optimal**: no plan has a better score, and the exact check of the plan matches its numbers.
+- **Proven optimal**: no plan has a better score, within the solver's small margin — usually a few cents, up to some tens
+  of cents on large amounts — and the exact check of the plan matches its numbers.
 - **Local optimum**: the best plan found, but not proven the best. The search stopped at a time or node limit, its
   numbers did not match the exact check, or a second search did not confirm it. **Local optimum (within …)** says at most how much better the best plan should be:
   an estimate, not a proof. When more searching can improve the plan, the page asks whether to

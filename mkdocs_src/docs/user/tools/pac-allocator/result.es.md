@@ -31,7 +31,7 @@ Para los tres últimos resultados no se calcula nada. Los problemas se listan co
 
 Un **Plan disponible** lleva una de dos insignias:
 
-- **Óptimo demostrado**: ningún plan tiene mejor puntuación, y la comprobación exacta del plan coincide con sus cifras.
+- **Óptimo demostrado**: ningún plan tiene mejor puntuación, salvo el pequeño margen de cálculo del solver —normalmente unos céntimos, hasta algunas decenas de céntimos con importes grandes—, y la comprobación exacta del plan coincide con sus cifras.
 - **Óptimo local**: el mejor plan encontrado, pero no se ha demostrado que sea el mejor. La búsqueda se detuvo en un límite de tiempo o de nodos, sus cifras no coincidieron con la comprobación exacta, o una segunda búsqueda no lo confirmó. **Óptimo local (dentro de …)** indica como máximo cuánto mejor podría ser el mejor plan:
   una estimación, no una prueba. Cuando otra búsqueda puede mejorar el plan, la página pregunta si quieres
   [seguir buscando](strategy.md#keep-searching).
