@@ -8,8 +8,9 @@
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
 const chart = vi.hoisted(() => {
-    const given: {props?: {trajectory?: {position: number; centre?: string; zoomKey?: string; data: {subjects: {id: string}[]}}}} = {};
-    function ScatterChartStandIn(anchor: ChildNode, props: {testId?: string}): void {
+    type ChartProps = {testId?: string; trajectory?: {position: number; centre?: string; zoomKey?: string; data: {subjects: {id: string}[]}}};
+    const given: {props?: ChartProps} = {};
+    function ScatterChartStandIn(anchor: ChildNode, props: ChartProps): void {
         given.props = props;
         const stand = document.createElement('div');
         stand.setAttribute('data-testid', props.testId ?? 'scatter');

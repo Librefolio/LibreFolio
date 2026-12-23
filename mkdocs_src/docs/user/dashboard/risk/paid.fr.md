@@ -24,8 +24,40 @@ Le risque ne vaut la peine d'être pris que s'il rapporte. Ce bloc compare le re
 - **Le taux sans risque** à côté de **Comparer avec** trace le début de la ligne pointillée et entre dans Sharpe et Sortino → [Le taux sans risque](index.md#risk-free-rate)
 - **Au-dessus de la ligne pointillée**, un point était mieux rémunéré pour son risque que l'indice de référence — ou, sans indice de référence, que votre portefeuille.
 - **Cliquez** sur le titre d'une colonne pour trier le tableau, ou sur une ligne pour trouver son point dans le graphique. Survolez un titre (sur un téléphone, maintenez-le enfoncé) pour savoir ce qu'il mesure.
-- **La ligne Portefeuille** suit le portefeuille tel que vous l'avez réellement détenu, jour après jour, avec vos achats et vos ventes : ses chiffres sont *sur l'historique réel*. Les dividendes et les intérêts y sont compris.
+- **La ligne Portefeuille** suit le portefeuille tel que vous l'avez réellement détenu, jour après jour, avec vos achats et vos ventes. Les dividendes et les intérêts y sont compris.
 - **La ligne d'une position** lit le cours de cet actif sur la période : les dividendes et les coupons ne sont pas encore comptés.
+
+---
+
+## ⏳ Le même graphique dans le temps {: #through-time }
+
+Le tableau et le graphique peuvent se lire à n'importe quel jour de votre période. Chaque point est alors mesuré sur la **fenêtre** : les jours qui se terminent à cette date.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-time" alt="Le graphique risque/rendement avec sa barre de temps en dessous : les points des positions, du portefeuille et de l'indice de référence, chacun avec ses deux barres d'erreur, les quadrants, et la ligne pointillée avec sa copie plus pâle de trois mois plus tôt" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+1. Choisissez la **Fenêtre** : 3 mois, 6 mois, 1 an, toute la **Période** de la page, ou une durée de votre choix, de 3 mois à 3 ans.
+2. Faites glisser la barre de temps, ou appuyez sur ▶ pour voir les points bouger. Tout à droite, c'est le dernier jour.
+3. Avec un indice de référence, sous **Centre des quadrants**, choisissez ce qui divise le graphique en quatre : l'indice de référence, votre portefeuille, ou l'indice d'aujourd'hui maintenu fixe.
+
+**Ce que vous voyez**
+
+- **Mesuré au** indique à quel jour et à quelle fenêtre se rapportent les chiffres. La mention **ce n'est pas aujourd'hui** signale que la barre est dans le passé.
+- **Les deux barres d'erreur** d'un point disent à quel point ses deux chiffres sont incertains. Sur une fenêtre courte, le rendement relève surtout du hasard.
+- **La ligne pointillée plus pâle** est la ligne de trois mois plus tôt.
+- **Les poids** sont ceux d'aujourd'hui le dernier jour, et ceux du jour affiché les autres jours.
+
+!!! example "Un point au 1er mars"
+
+    Avec une fenêtre de 1 an, le point d'un fonds au 1er mars 2025 est mesuré de mars 2024 à mars 2025. Son infobulle ajoute ce que le fonds a rapporté sur ces jours.
+
+??? info "Une position manque sur le graphique"
+
+    - Elle n'a pas encore une fenêtre entière de cours. Une note indique à partir de quel jour elle apparaît.
+    - L'un de ses cours dans la fenêtre est enregistré à zéro : corrigez-le sur la page de l'actif.
+    - Sa ligne reste dans le tableau, estompée. Le Portefeuille la compte toujours pour les jours où vous la déteniez.
+    - Une position que vous ne déteniez pas ce jour-là ne manque pas : son point est creux, mesuré sur son cours, et son nom est en italique.
 
 ??? info "Bêta et corrélation du portefeuille proches de zéro"
 
