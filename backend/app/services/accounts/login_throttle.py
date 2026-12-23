@@ -2,7 +2,10 @@
 The limit on failed sign-ins (F15, decision D-A5 of 14/10; A-63 (f), option 1 of 10/12): 10 failures in 15 minutes per
 identifier from one address, 50 per address.
 
-- A wrong password counts once in each. An attempt over either limit is refused before any password is checked (429
+- An attempt counts before its password is checked (``check_password``): of any number sent together, no more than the
+  limit are checked. A wrong password stays counted, once in each limit; the right one gives its attempt back, and so
+  does an error of the check. For as long as a check takes, a right password holds a place too.
+- An attempt over either limit is refused before any password is checked (429
   ``TOO_MANY_ATTEMPTS``, with ``Retry-After``), and a refusal is not counted: knocking does not push the unlock away.
 - The identifier's limit counts per pair, the identifier and the client's address: ten failures for ``alice`` from
   address A refuse ``alice`` from A only. From address B she still signs in, so whoever knows an owner's email cannot
@@ -27,18 +30,28 @@ identifier from one address, 50 per address.
   address — and the configuration checks say so (``checks.check_login_limit``: the startup log, ``GET /security/checks``).
 
 The functions read the module's two limiters when they run, so a test replaces them with its own. They block (a small
-file): async code calls them with ``asyncio.to_thread``. Each is one decision, whatever it asks and counts.
+file, bcrypt): async code calls them with ``asyncio.to_thread``. What each asks and counts is one decision.
 """
+
+from collections.abc import Callable, Hashable
 
 from backend.app.config.accounts import login_limit_enabled
 from backend.app.services.accounts.user_service import email_fold
 from backend.app.services.platform.attempt_store import StoredWindowLimiter, one_decision
 from backend.app.services.platform.client_address import client_rate_key
-from backend.app.utils.runtime.rate_window import RateDecision
+from backend.app.utils.runtime.rate_window import RateDecision, SlidingWindowLimiter
 
 WINDOW_SECONDS = 15 * 60
 LOGIN_BY_IDENTIFIER = StoredWindowLimiter("login.identifier", 10, WINDOW_SECONDS)
 LOGIN_BY_ADDRESS = StoredWindowLimiter("login.address", 50, WINDOW_SECONDS)
+
+
+class TooManyAttemptsError(Exception):
+    """The attempt is over a limit: its password was not checked and it was not counted."""
+
+    def __init__(self, retry_after: float):
+        super().__init__(f"too many failed attempts: {retry_after:.0f} s to wait")
+        self.retry_after = retry_after
 
 
 def identifier_key(identifier: str) -> str:
@@ -61,31 +74,55 @@ def refusal(identifier: str, address: str | None) -> RateDecision | None:
     """
     if not login_limit_enabled():
         return None
-    pair_key, address_key = failure_key(identifier, address), client_rate_key(address)
-
-    def look() -> list[RateDecision]:
-        decisions = [LOGIN_BY_IDENTIFIER.peek(pair_key)]
-        if address_key is not None:
-            decisions.append(LOGIN_BY_ADDRESS.peek(address_key))
-        return decisions
-
-    refused = [decision for decision in one_decision(look) if not decision.allowed]
-    return max(refused, key=lambda decision: decision.retry_after) if refused else None
+    counts = _counts(identifier, address)
+    return one_decision(lambda: _refused(counts))
 
 
-def record_failure(identifier: str, address: str | None) -> None:
-    """One failure for the identifier from this address, and for the address when there is one; nothing while the
-    limit is off."""
+def check_password(identifier: str, address: str | None, verify: Callable[[], bool]) -> bool:
+    """``verify()``, the check of the password, for an attempt already counted as a failure: whether it is right.
+
+    ``TooManyAttemptsError``, with nothing checked and nothing counted, when either limit is full. Every call counts at
+    most one failure in each limit, and keeps it only when the password is wrong. While the limit is off, only the check.
+    """
     if not login_limit_enabled():
-        return
-    pair_key, address_key = failure_key(identifier, address), client_rate_key(address)
+        return verify()
+    counts = _counts(identifier, address)
 
-    def count() -> None:
-        LOGIN_BY_IDENTIFIER.hit(pair_key)
-        if address_key is not None:
-            LOGIN_BY_ADDRESS.hit(address_key)
+    def reserve() -> tuple[RateDecision | None, list[RateDecision]]:
+        refused = _refused(counts)
+        return refused, [] if refused else [limiter.hit(key) for limiter, key in counts]
 
-    one_decision(count)
+    refused, reserved = one_decision(reserve)
+    if refused is not None:
+        raise TooManyAttemptsError(refused.retry_after)
+    wrong = False
+    try:
+        wrong = not verify()
+    finally:
+        if not wrong:
+            one_decision(lambda: _give_back(counts, reserved))
+    return not wrong
+
+
+def _counts(identifier: str, address: str | None) -> list[tuple[SlidingWindowLimiter, Hashable]]:
+    """The limits an attempt counts in, each with its key: the address's only with an address."""
+    counts: list[tuple[SlidingWindowLimiter, Hashable]] = [(LOGIN_BY_IDENTIFIER, failure_key(identifier, address))]
+    address_key = client_rate_key(address)
+    if address_key is not None:
+        counts.append((LOGIN_BY_ADDRESS, address_key))
+    return counts
+
+
+def _refused(counts: list[tuple[SlidingWindowLimiter, Hashable]]) -> RateDecision | None:
+    """The refusal with the longest wait, None when every limit has room."""
+    refused = [decision for limiter, key in counts if not (decision := limiter.peek(key)).allowed]
+    return max(refused, key=lambda decision: decision.retry_after, default=None)
+
+
+def _give_back(counts: list[tuple[SlidingWindowLimiter, Hashable]], reserved: list[RateDecision]) -> None:
+    for (limiter, key), decision in zip(counts, reserved, strict=True):
+        if decision.counted_at is not None:
+            limiter.take_back(key, decision.counted_at)
 
 
 def record_success(identifier: str, address: str | None) -> None:

@@ -439,10 +439,14 @@ async def resend_verification(session: AsyncSession, *, identifier: str, passwor
     if refused is not None:
         raise EmailRateLimitedError(refused.retry_after)
     user = await user_service.get_user_by_username_or_email(session, identifier)
-    password_ok = await asyncio.to_thread(verify_password_or_dummy, password, user.hashed_password if user else None)
+    hashed_password = user.hashed_password if user else None
+    # Counted before the check, given back if it is right; an unknown identifier counts as a wrong password does: the
+    # count tells nothing of who has an account.
+    try:
+        password_ok = await asyncio.to_thread(login_throttle.check_password, identifier, address, lambda: verify_password_or_dummy(password, hashed_password))
+    except login_throttle.TooManyAttemptsError as exc:
+        raise EmailRateLimitedError(exc.retry_after) from None
     if not password_ok or user is None:
-        # An unknown identifier counts as a wrong password does: the count tells nothing of who has an account.
-        await asyncio.to_thread(login_throttle.record_failure, identifier, address)
         # Logged as the login logs its failures, without the identifier: monitoring that watches them sees these too.
         logger.warning("Verification resend refused: wrong credentials")
         raise VerificationCredentialsError()
