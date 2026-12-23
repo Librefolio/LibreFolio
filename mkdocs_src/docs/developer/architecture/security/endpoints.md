@@ -277,7 +277,8 @@ of the last change a backup would lose (`backend/app/services/platform/data_mark
 - **Every start counts.** A process that opens the database moves the mark (`mark_start()`): what a process killed
   between a commit and the file write left unmarked is covered by the next start.
 - **What does not count.** What the sources give again (prices, rates, provider events and profiles), sign-ins and what
-  they count.
+  they count, and what an account already saw (the «What's new» window, the support popup, the guides, the
+  [administrator's notices](configuration-checks.md#admin-notices-seen)). Interface preferences do count.
 - **A doubt moves it.** A move too many costs one backup, a move missed loses data. A mark that cannot be written is
   removed, so that a new copy is made.
 - **Written on the event loop.** A commit listener cannot `await`. That is safe: a few dozen bytes on the local data

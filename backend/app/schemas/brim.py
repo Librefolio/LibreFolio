@@ -138,6 +138,9 @@ class BRIMFileInfo(StrictModel):
         processed_at: UTC timestamp when file was processed (if applicable)
         compatible_plugins: List of plugin codes that can parse this file
         error_message: Error description if status is FAILED
+        error_code: Code of the plugin's refusal, when a failed parse gave one;
+            the client translates it (``importWizard.parseRefusal.<code>``)
+        error_context: The values of that refusal, as the failed parse answered them
         uploaded_by_user_id: ID of user who uploaded the file
         target_broker_id: ID of broker this file belongs to
         last_parse_result: Cached result from last successful parse
@@ -162,13 +165,15 @@ class BRIMFileInfo(StrictModel):
     processed_at: Optional[UTCDateTime] = Field(default=None, description="UTC timestamp when processed")
     compatible_plugins: List[str] = Field(default_factory=list, description="Plugin codes that can parse this file")
     error_message: Optional[str] = Field(default=None, description="Error description if processing failed")
+    error_code: Optional[str] = Field(default=None, description="Code of the plugin's refusal when the parse failed; the client translates it")
+    error_context: Optional[Dict[str, Any]] = Field(default=None, description="Values of that refusal, for the translation")
     # Multi-user support fields
     uploaded_by_user_id: Optional[int] = Field(default=None, description="ID of user who uploaded the file")
     target_broker_id: Optional[int] = Field(default=None, description="ID of broker this file belongs to")
     last_parse_result: Optional[dict] = Field(default=None, description="Cached result from last successful parse")
     # Plugin versioning (for cache invalidation)
     parsed_plugin_code: Optional[str] = Field(default=None, description="Plugin code used at last successful parse")
-    parsed_plugin_version: Optional[str] = Field(default=None, description="Plugin version at last successful parse")
+    parsed_plugin_version: Optional[str] = Field(default=None, exclude=True, description="Plugin version at last successful parse; read in process, never serialised")
     parsed_settings_fingerprint: Optional[str] = Field(default=None, exclude=True, description="Fingerprint of the plugin settings the last parse received; compared in memory only, never serialised")
     parse_is_stale: bool = Field(default=False, description="True if cached parse was produced by an older plugin version, or over plugin settings that have changed since, and a re-parse is recommended")
     # Report sets: files uploaded together, and the combined file derived from them
@@ -206,14 +211,14 @@ class BRIMAssetNotice(BaseModel):
             the frontend falls back to a generic label for unknown kinds.
         reason: Human-readable, plugin-localized motivation shown as a bullet under the banner.
         transaction_indexes: Positions (in the parse output's transactions list) of the transactions
-            that triggered this notice. Currently unused by the UI; reserved for a future preview.
+            that triggered this notice. Read in process only, never serialised.
         reason_code: Stable code of the motivation (e.g. "maturity_detected"); the wizard shows its own translation
             and falls back to ``reason`` when it has none. ``None`` for a notice without a code.
     """
 
     kind: str = Field(..., description="Notice category key driving banner grouping (e.g. 'maturity_suspected')")
     reason: str = Field(..., description="Plugin-localized motivation shown as a bullet under the banner")
-    transaction_indexes: List[int] = Field(default_factory=list, description="Indexes of triggering transactions in the parse output (reserved for future preview)")
+    transaction_indexes: List[int] = Field(default_factory=list, exclude=True, description="Indexes of triggering transactions in the parse output")
     reason_code: Optional[str] = Field(default=None, description="Stable code of the motivation (the wizard translates it); ``reason`` stays the plugin-language fallback")
 
 
@@ -242,11 +247,11 @@ class BRIMReportRole(StrictModel):
 
     code: str = Field(..., min_length=1, description="Role code, unique within the plugin (e.g. 'custody', 'cash')")
     required: bool = Field(default=True, description="The set cannot be combined without at least one file of this role")
-    multiple: bool = Field(default=False, description="Several files of this role are allowed in one set")
+    multiple: bool = Field(default=False, exclude=True, description="Several files of this role are allowed in one set (the grouping reads it; never serialised)")
     extensions: List[str] = Field(..., min_length=1, description="Accepted file extensions (e.g. ['.csv'])")
     description: str = Field(..., description="English description of the export (UI fallback)")
     max_history: Optional[str] = Field(default=None, description="How far back the bank exports this role, as an ISO 8601 duration (e.g. 'P1Y')")
-    must_cover: Optional[str] = Field(default=None, description="Role whose period this role must cover (e.g. the cash statement must cover the custody period)")
+    must_cover: Optional[str] = Field(default=None, exclude=True, description="Role whose period this role must cover (e.g. the cash statement must cover the custody period); never serialised")
     may_start_late: bool = Field(default=False, description="This role may start after the period it must cover without a warning (the account export of Crédit Agricole: the rows before it are imported with a neutral cash leg)")
 
 
@@ -285,9 +290,9 @@ class BRIMPluginInfo(StrictModel):
         icon_url: URL to the broker's icon/logo (optional)
         docs_url: URL to plugin documentation (optional)
         plugin_version: Semver of the parsing logic. Bumped when the output
-            for the same file would change. The frontend compares this
-            with ``BRIMFileInfo.parsed_plugin_version`` to decide whether a
-            cached parse is stale.
+            for the same file would change. The server compares it with the
+            version that produced a cached parse (``parse_is_stale``); it is
+            never serialised here.
         detection_priority: Priority for auto-detection (higher = checked first).
             100+ for broker-specific, 50-99 for semi-generic, 0-49 for fallbacks.
     """
@@ -295,10 +300,10 @@ class BRIMPluginInfo(StrictModel):
     code: str = Field(..., description="Unique plugin identifier")
     name: str = Field(..., description="Human-readable plugin name")
     description: str = Field(..., description="Plugin description for UI")
-    supported_extensions: List[str] = Field(default_factory=list, description="Supported file extensions (e.g., ['.csv', '.xlsx'])")
+    supported_extensions: List[str] = Field(default_factory=list, exclude=True, description="Supported file extensions (e.g., ['.csv', '.xlsx']); never serialised")
     icon_url: Optional[IconAddress] = Field(None, description="URL to broker icon/logo (absolute URL or relative path)")
     docs_url: Optional[str] = Field(None, description="URL to the plugin documentation page")
-    plugin_version: str = Field(..., description="Semver of the parsing logic; bumped when plugin output would change for the same input")
+    plugin_version: Optional[str] = Field(default=None, exclude=True, description="Semver of the parsing logic; bumped when plugin output would change for the same input")
     detection_priority: int = Field(100, description="Priority for auto-detection (higher = checked first). 100+ broker-specific, 50-99 semi-generic, 0-49 fallbacks")
     report_roles: List[BRIMReportRole] = Field(default_factory=list, description="Export roles of a report-set plugin; empty for single-file plugins")
 
@@ -374,11 +379,7 @@ class BRIMDuplicateMatch(BaseModel):
     """
 
     existing_tx_id: int = Field(..., description="ID of existing transaction in DB")
-    tx_date: date = Field(..., description="Transaction date")
     tx_type: TransactionType = Field(..., description="Transaction type")
-    tx_quantity: SafeDecimal = Field(..., description="Transaction quantity")
-    tx_cash_amount: Optional[SafeDecimal] = Field(None, description="Cash amount if applicable")
-    tx_cash_currency: Optional[str] = Field(None, description="Cash currency if applicable")
     tx_description: Optional[str] = Field(None, description="Transaction description")
     match_level: BRIMDuplicateLevel = Field(..., description="Duplicate confidence level")
 
@@ -389,7 +390,6 @@ class BRIMTXDuplicateCandidate(BaseModel):
     """
 
     tx_row_index: int = Field(..., description="Row index in parsed transactions list")
-    tx_parsed: TXCreateItem = Field(..., description="The parsed transaction")
     tx_existing_matches: List[BRIMDuplicateMatch] = Field(default_factory=list, description="Existing transactions that match")
 
 
@@ -696,7 +696,7 @@ class BRIMSetRoleStatus(StrictModel):
 
     code: str = Field(..., description="Role code")
     required: bool = Field(..., description="The set needs this role")
-    multiple: bool = Field(..., description="Several files of this role are allowed")
+    multiple: Optional[bool] = Field(default=None, exclude=True, description="Several files of this role are allowed; never serialised")
     status: Literal["present", "missing", "excess"] = Field(..., description="present, missing, or too many files for a single-file role")
     file_ids: List[str] = Field(default_factory=list, description="Files recognised with this role")
 

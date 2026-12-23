@@ -66,6 +66,11 @@ def _reset_test_file_store() -> None:
         shutil.rmtree(target)
         print_success(f"Test file store cleared: {name} ({file_count} file(s))")
 
+    # The attempts the lane's server counted (services/platform/attempt_store.py) name accounts of the database being
+    # replaced: left there, one run's limits would refuse the next run's requests.
+    for suffix in ("", "-wal", "-shm"):
+        (test_data_dir / f"attempt_limits.sqlite3{suffix}").unlink(missing_ok=True)
+
 
 def _db_create_body(verbose: bool = False) -> bool:
     print_section("Database Creation")
@@ -202,6 +207,16 @@ def db_populate_reset(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "Populate reset tests", verbose=verbose)
 
 
+def db_demo_year(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the year of operations the populate writes for the user «Demo»."""
+    print_section("DB Test: Demo Year")
+    print_info("This test works on temporary databases only: the test database is not touched")
+    print_info("Testing: the rules of the year for every day, the rows of the others unchanged, what the Dashboard shows")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_db/test_demo_year.py", test_names)
+    return run_command(cmd, "Demo year tests", verbose=verbose)
+
+
 def db_autoincrement_schema(verbose: bool = False, test_names: list = None) -> bool:
     """Test that a fresh schema gives AUTOINCREMENT exactly to the census tables."""
     print_section("DB Test: AUTOINCREMENT Schema")
@@ -334,6 +349,16 @@ def db_migration_007_token_sent_at(verbose: bool = False, test_names: list = Non
     return run_command(cmd, "Migration 007 token sent_at tests", verbose=verbose)
 
 
+def db_migration_007_seen_admin_notices(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the seen_admin_notices step of 007_release_1_5_0_schema, on temporary databases only."""
+    print_section("DB Test: Migration 007 — users.seen_admin_notices")
+    print_info("This test works on temporary databases only: the test database is not touched")
+    print_info("Testing: a 1.4 database gets users.seen_admin_notices TEXT NULL and keeps every account; run again, nothing changes; downgrade drops it; models = migration")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_db/test_migration_007_seen_admin_notices.py", test_names)
+    return run_command(cmd, "Migration 007 seen_admin_notices tests", verbose=verbose)
+
+
 def db_models_match_migrations(verbose: bool = False, test_names: list = None) -> bool:
     """Test that create_all builds every table as alembic upgrade head does, on temporary databases only."""
     print_section("DB Test: Models = migrations, every table")
@@ -403,6 +428,7 @@ def db_all(verbose: bool = False) -> bool:
         "numeric-truncation",
         "populate",
         "populate-reset",
+        "demo-year",  # temporary databases only
         "autoincrement-schema",
         "post-migration",
         "post-migration-orphan-pairs",
@@ -414,6 +440,7 @@ def db_all(verbose: bool = False) -> bool:
         "migration-006-broker-profile",
         "migration-007-adjusted-close",
         "migration-007-token-sent-at",
+        "migration-007-seen-admin-notices",
         "models-match-migrations",
         "referential-integrity",
         "fx-rates",
@@ -474,6 +501,7 @@ Note: No backend server required. Tests operate directly on test DB.
     add_test(cat, "brim", db_brim, name="BRIM DB Tests", desc="Asset candidate search, duplicate detection", prereq="Database populated")
     add_test(cat, "brim-bulk", db_brim_bulk, name="BRIM Bulk Candidates", desc="Bulk candidate search matches the per-asset one", prereq="Database created", tests="4 equivalence tests")
     add_test(cat, "populate-reset", db_populate_reset, name="Populate Resets Broker Reports", desc="populate --force empties broker_reports under the deleted DB's data dir, nothing else", prereq="None (temporary directories)")
+    add_test(cat, "demo-year", db_demo_year, name="Demo Year", desc="The year of operations of the user «Demo»: its rules whatever the day, the other users' rows unchanged, the figures the Dashboard shows", prereq="None (temporary databases)")
     add_test(cat, "autoincrement-schema", db_autoincrement_schema, name="AUTOINCREMENT Schema", desc="A fresh schema, the models and create_all give AUTOINCREMENT exactly to the census tables", prereq="None (temporary databases)")
     add_test(
         cat,
@@ -585,6 +613,16 @@ Note: No backend server required. Tests operate directly on test DB.
         db_migration_007_token_sent_at,
         name="Migration 007 Token sent_at",
         desc="007_release_1_5_0_schema, step account_token_sent_at (OD-C6): a 1.4 database gets account_tokens.sent_at, DATETIME, nullable and empty, with every token row kept; idempotent; downgrade drops it; models = migration",
+        prereq="None (temporary databases)",
+        isolation="pure",
+    )
+    # PURE: as migration-007-adjusted-close, every database is a private file under tmp_path, Alembic in-process on it alone.
+    add_test(
+        cat,
+        "migration-007-seen-admin-notices",
+        db_migration_007_seen_admin_notices,
+        name="Migration 007 Seen admin notices",
+        desc="007_release_1_5_0_schema, step seen_admin_notices (CF-7e): a 1.4 database gets users.seen_admin_notices, TEXT, nullable and empty, with every account kept; idempotent; downgrade drops it; models = migration",
         prereq="None (temporary databases)",
         isolation="pure",
     )

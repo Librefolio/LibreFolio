@@ -22,7 +22,34 @@ class SecurityCheckRead(StrictModel):
     detail: dict[str, str | int] = Field(default_factory=dict, description="The parameters of that message; never a secret value")
 
 
+NoticeIdRead = Literal["scheduler.current_price", "scheduler.history_sync", "scheduler.profile_read", "storage.near_limit", "backup.restore_rolled_back"]
+
+
+class AdminNoticeRead(StrictModel):
+    """One thing to look at beside the checks, shown as a dot or a number only (lot CF-7d): which one, where, how serious."""
+
+    notice_id: NoticeIdRead
+    tab: Literal["admin", "backup"] = Field(..., description="The Settings tab it belongs to: admin is «Global settings»")
+    section: Literal["sync", "memory"] | None = Field(default=None, description="The section of that tab's menu; null for a tab without one")
+    severity: Literal["warning", "error"] = Field(..., description="The colour of its dot")
+    event: str = Field(..., description="Which occurrence this is: send it back to POST /security/notices/seen")
+
+
+class AdminNoticeSeen(StrictModel):
+    """One occurrence the administrator saw, as the checks answered it."""
+
+    notice_id: NoticeIdRead
+    event: str = Field(..., min_length=1, max_length=64)
+
+
+class AdminNoticesSeenRequest(StrictModel):
+    """What the page showed the administrator who opened it."""
+
+    notices: list[AdminNoticeSeen] = Field(..., min_length=1, max_length=16)
+
+
 class SecurityChecksResponse(StrictModel):
-    """Every check, evaluated now, in the order of the platform's list."""
+    """Every check, evaluated now, in the order of the platform's list, and the other things an administrator should look at."""
 
     items: list[SecurityCheckRead]
+    notices: list[AdminNoticeRead] = Field(default_factory=list, description="A scheduler job failing three times in a row, the space above 90 % of its limit, a restore rolled back; only those this administrator has not seen")

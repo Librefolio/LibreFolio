@@ -37,7 +37,7 @@ Dans cet ordre :
 2. **Le travail propre au serveur** : les synchronisations planifiées, les processus worker, les caches… s'arrêtent les
    uns après les autres, chacun dans le temps restant. La dernière étape termine les processus enfants encore en cours
    (imports de courtiers, simulations de risque, Outils) : aucun ne survit au serveur.
-3. **Budget épuisé** : si quelque chose retient encore le serveur, il se termine quand même avec le code de sortie 1, et
+3. **Budget épuisé** : si quelque chose retient encore le serveur, il se termine quand même avec le [code de sortie 75](#exit-status), et
    le journal indique ce qui était encore en cours : `Shutdown budget exhausted: ending the process`.
 
 !!! warning "🐳 Accordez au conteneur plus de temps que le budget"
@@ -58,3 +58,22 @@ Dans cet ordre :
 
 `./dev.py server` conserve cette marge de lui-même : après un Ctrl+C, il attend jusqu'au budget plus 2 secondes, puis
 termine le serveur ([Démarrer le serveur](../cli_tools/server.md#start-the-server)).
+
+## 🚦 Code de sortie {: #exit-status }
+
+Le code avec lequel se termine le processus du serveur, ou son conteneur.
+`docker inspect -f '{{.State.ExitCode}}' librefolio` l'affiche.
+
+| Code de sortie | Ce qui s'est passé |
+| --- | --- |
+| `143` | Arrêté à temps par SIGTERM : `docker stop`, `docker compose down` |
+| `130` | Arrêté à temps par SIGINT : Ctrl+C |
+| `0` | Arrêté avec plusieurs processus serveur (`--workers`) |
+| `75` | Le budget d'arrêt est épuisé, lors d'un arrêt ou du redémarrage qui applique une restauration. Rien n'est cassé : redémarrez-le |
+| `3`, `1` | Le serveur n'a pas pu démarrer : le journal dit pourquoi |
+| `137` | Tué : le conteneur avait moins de temps que le budget, ou la mémoire a manqué |
+
+??? info "Avec plusieurs processus serveur"
+
+    Chaque processus a son propre budget. Celui qui l'épuise est terminé seul : le serveur s'arrête quand même avec `0`,
+    et seul le journal indique `Shutdown budget exhausted: ending the process`.

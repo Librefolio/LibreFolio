@@ -1759,7 +1759,7 @@ Tests for REST API endpoints (server auto-started):
         "login-throttle",
         api_login_throttle,
         name="Login Throttle API",
-        desc="F15 (A8a): 429 TOO_MANY_ATTEMPTS with an exact Retry-After before any password check, the same for an unknown identifier; the identifier locked from its address only (the right password from another signs in); per address; change of password and of address under the account's username from that address; the switch; GET /security/checks admin-only, every check once, no secret in the body",
+        desc="F15 (A8a): 429 TOO_MANY_ATTEMPTS with an exact Retry-After before any password check, the same for an unknown identifier; the identifier locked from its address only (the right password from another signs in); per address; attempts sent together checked up to the limit at the four routes; change of password and of address under the account's username from that address; the switch; GET /security/checks admin-only, every check once, no secret in the body",
         # PURE: in-process apps on private SQLite files under tmp_path, limiters of their own on a fake clock; no lane DB,
         # no server.
         isolation="pure",

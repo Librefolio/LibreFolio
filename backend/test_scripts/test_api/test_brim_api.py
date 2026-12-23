@@ -227,6 +227,8 @@ class TestFileStorage:
             data = list_response.json()
             assert isinstance(data, list)
             assert len(data) >= 1
+            # CF-1: no view reads the parser's version of a file, so it is not part of the answer.
+            assert not [item["filename"] for item in data if "parsed_plugin_version" in item]
 
     @pytest.mark.asyncio
     async def test_list_files_by_status(self, test_server, sample_csv_content):
@@ -677,6 +679,11 @@ class TestDuplicateCheckEndpoint:
             report = after_edit.json()
             still_flagged = {c["tx_row_index"] for c in report["tx_likely_duplicates"] + report["tx_possible_duplicates"]}
             assert still_flagged == {0}, f"Only the untouched row should stay flagged, got {report}"
+            # CF-1: a match says which transaction it is, how sure it is, and its type and description; the rest of
+            # that transaction, and the parsed row the client already holds, are not part of the answer.
+            candidates = report["tx_likely_duplicates"] + report["tx_possible_duplicates"]
+            assert not [c for c in candidates if "tx_parsed" in c], candidates
+            assert {key for c in candidates for match in c["tx_existing_matches"] for key in match} == {"existing_tx_id", "tx_type", "tx_description", "match_level"}
             assert 1 in report["tx_unique_indices"]
 
     @pytest.mark.asyncio
@@ -838,6 +845,12 @@ class TestPluginsEndpoint:
                 assert "code" in plugin
                 assert "name" in plugin
                 assert "description" in plugin
+                # CF-1: what only the import itself reads is not part of the answer.
+                assert not {"plugin_version", "supported_extensions"} & plugin.keys(), plugin["code"]
+
+            roles = [role for plugin in data for role in plugin["report_roles"]]
+            assert roles, "presence barrier: at least one plugin reads a report set"
+            assert not [role for role in roles if {"multiple", "must_cover"} & role.keys()]
 
             # Should include generic CSV plugin
             codes = [p["code"] for p in data]
@@ -1979,6 +1992,7 @@ class TestReportSetExclusions:
                 shape = no_cash.json()
                 assert [member["file_id"] for member in shape["members"]] == [custody]
                 assert {role["code"]: (role["status"], role["file_ids"]) for role in shape["roles"]} == {"custody": ("present", [custody]), "cash": ("missing", [])}
+                assert not [role for role in shape["roles"] if "multiple" in role], "CF-1: whether a role takes several files is not part of the answer"
                 assert ([item["role"] for item in shape["missing"]], shape["complete"]) == (["cash"], False)
                 print_success("✓ the preview leaves the named files out")
             finally:
@@ -2139,10 +2153,12 @@ async def _forced_parse(client: httpx.AsyncClient, broker_id: int, content: byte
     return file_id, response
 
 
-async def _assert_failed_with(client: httpx.AsyncClient, file_id: str, message: str) -> None:
-    """The refused file is ``failed`` and keeps ``message`` (English, diagnostic) as its stored ``error_message``."""
+async def _assert_failed_with(client: httpx.AsyncClient, file_id: str, message: str, reason: dict) -> None:
+    """The refused file is ``failed``, keeps ``message`` (English, diagnostic) as its stored ``error_message``, and the
+    reason's code and context, which the files table translates (CF-1)."""
     info = await _required_file_info(client, file_id)
     assert (info["status"], info["error_message"]) == ("failed", message), f"the failed file keeps the English text as its diagnostic: {info}"
+    assert (info["error_code"], info["error_context"]) == (reason["code"], reason["context"]), f"the failed file keeps the reason's code and context: {info}"
 
 
 class TestParseRefusalReason:
@@ -2180,7 +2196,7 @@ class TestParseRefusalReason:
                 assert detail["message"] == english, f"the English text stays in the object, naming the plugin and the file as the user knows them (K2a, L6): {detail['message']!r}"
                 assert (detail["plugin_code"], detail["plugin_name"]) == (GENERIC_CSV_CODE, "Generic CSV"), detail
                 assert detail["reason"] == {"code": "missing_columns", "message": "required column 'date' not found in the CSV header", "context": {"columns": "date", "count": 1}}, f"the plugin's coded refusal, as cannot_parse_detail gives it: {detail['reason']!r}"
-                await _assert_failed_with(client, file_id, english)
+                await _assert_failed_with(client, file_id, english, detail["reason"])
                 print_success("✓ the forced generic CSV answers the parse_failed object with the coded refusal, and the file is failed with the English text")
             finally:
                 await _delete_files(client, file_ids)
@@ -2211,7 +2227,7 @@ class TestParseRefusalReason:
                 assert detail["reason"]["code"] == "csv_only", detail["reason"]
                 assert detail["reason"]["context"] == {"plugin_code": GENERIC_CSV_CODE}, detail["reason"]
                 assert detail["message"] == f"Plugin 'Generic CSV' cannot parse file '{filename}': {detail['reason']['message']}", f"the English text is the frame plus the plugin's sentence: {detail['message']!r}"
-                await _assert_failed_with(client, file_id, detail["message"])
+                await _assert_failed_with(client, file_id, detail["message"], detail["reason"])
             finally:
                 await _delete_files(client, file_ids)
                 await _delete_created(client, broker_ids=[broker_id])
@@ -2244,7 +2260,7 @@ class TestParseRefusalReason:
                 assert detail["message"] == f"Parse error: {DIRECTA_HEADER_ROW_MISSING}", detail
                 assert (detail["plugin_code"], detail["plugin_name"]) == (DIRECTA_CODE, DIRECTA_NAME), detail
                 assert detail["reason"] == {"code": "header_row_not_found", "message": DIRECTA_HEADER_ROW_MISSING, "context": DIRECTA_HEADER_ROW_CONTEXT}, f"the plugin's code, its sentence and its context, as the wizard translates them: {detail['reason']!r}"
-                await _assert_failed_with(client, file_id, DIRECTA_HEADER_ROW_MISSING)
+                await _assert_failed_with(client, file_id, DIRECTA_HEADER_ROW_MISSING, detail["reason"])
                 print_success("✓ a coded BRIMParseError answers the parse_failed object with the plugin's code and context, and the file keeps the plugin's sentence")
             finally:
                 await _delete_files(client, file_ids)

@@ -75,9 +75,7 @@ export async function record(browser, demo, recordedOn) {
         {name: '3M', start: demo.addMonths(recordedOn, -3)},
         {name: '1Y', start: demo.addMonths(recordedOn, -12)},
     ];
-    // The app still counts a period's start from «today»: SD-3 brings the selector that does not.
-    const startTolerance = demo.PERIOD_DRIFT_DAYS;
-    const frame = {recordedOn, periods, startTolerance, shiftDays: 0};
+    const frame = {recordedOn, periods};
     const captured = [];
     const notes = {external: [], providerCalls: [], problems: [], consoleErrors: []};
     const shown = {};
@@ -155,7 +153,6 @@ export async function record(browser, demo, recordedOn) {
     return {
         recordedOn,
         periods,
-        startTolerance,
         refusals,
         answers,
         asset,
@@ -167,11 +164,8 @@ export async function record(browser, demo, recordedOn) {
         checks: {
             ...notes,
             ...(await compareWithLive(demo, frame, [...reads, ...breakdowns], answers)),
-            ...readDays(demo, frame, reads),
-            numericCalendar: Object.entries(answers).flatMap(([key, answer]) => Object.entries(demo.numericCalendarFields(answer)).map(([path, count]) => ({question: key.split(' ').slice(0, 2).join(' '), path, count}))),
             refusedLive: captured.filter((one) => one.status >= 400).map((one) => `${one.step}: ${one.method} ${one.url} → ${one.status}`),
             writes: captured.filter((one) => one.method !== 'GET' && !demo.READS_BY_POST.has(one.path)).map((one) => `${one.step}: ${one.method} ${one.url}`),
-            datesInsideText: [...new Set(Object.values(answers).flatMap((one) => demo.datesInsideText(one)))],
         },
     };
 }
@@ -204,20 +198,6 @@ async function compareWithLive(demo, frame, asked, answers) {
         }
     }
     return {mismatches, compared};
-}
-
-/** On the day of the recording every start is the recorded one. A drift, or two different days under one key, is the tolerance joining two questions. */
-function readDays(demo, frame, reads) {
-    const drifts = new Set();
-    const daysOf = new Map();
-    for (const one of reads) {
-        const {pieces, drifts: found} = demo.readQuestion(one, frame);
-        for (const drift of found) drifts.add(`${one.step}: ${one.method} ${one.path}, ${drift}`);
-        // With no period known, a day is only itself: two keys here are two questions.
-        const exact = demo.readQuestion(one, {...frame, periods: []}).pieces;
-        pieces.forEach(({key}, index) => daysOf.set(key, new Set([...(daysOf.get(key) ?? []), exact[index].key])));
-    }
-    return {drifts: [...drifts], joined: [...daysOf.values()].filter((exact) => exact.size > 1).map((exact) => [...exact].map((key) => key.slice(0, 300)).join('  ≠  '))};
 }
 
 /** The route takes 50 positions at a time. */

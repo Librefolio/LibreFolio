@@ -7,6 +7,7 @@
 import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {gzipSync} from 'node:zlib';
 import {build} from 'esbuild';
 
 const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -41,7 +42,8 @@ export const bundleBoot = () => bundleDemo({entryPoints: [path.join(FRONTEND, 's
 export const manifestScript = (/** @type {unknown} */ manifest) => `globalThis.__LF_DEMO_MANIFEST__=${JSON.stringify(manifest).replaceAll('<', '\\u003c')};\n`;
 
 /**
- * The recorded answers as the site holds them: a file for each different answer, and each question's file. `rewrite` changes
+ * The recorded answers as the site holds them: a compressed file for each different answer, which the demo opens by itself
+ * (a static host may not compress), and each question's file. `rewrite` changes
  * what is handed out, the refusals too, never a question's name: a question must not carry a value it rewrites.
  * @param {{answers: Record<string, unknown>, refusals?: Record<string, {status: number, body: unknown}>}} recording
  * @param {(answer: any) => unknown} [rewrite]
@@ -51,11 +53,11 @@ export function answerFiles({answers, refusals = {}}, rewrite = (answer) => answ
     const names = new Map();
     const named = Object.entries(answers).map(([key, answer]) => {
         const text = JSON.stringify(rewrite(answer));
-        if (!names.has(text)) names.set(text, `${String(names.size + 1).padStart(4, '0')}.json`);
+        if (!names.has(text)) names.set(text, `${String(names.size + 1).padStart(4, '0')}.json.gz`);
         return [key, names.get(text)];
     });
     return {
-        files: new Map([...names].map(([text, name]) => [name, text])),
+        files: new Map([...names].map(([text, name]) => [name, gzipSync(text, {level: 9})])),
         /** @type {Record<string, string>} */
         answers: Object.fromEntries(named),
         refusals: Object.fromEntries(Object.entries(refusals).map(([key, {status, body}]) => [key, {status, body: rewrite(body)}])),

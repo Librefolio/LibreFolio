@@ -243,13 +243,13 @@ describe('fxRangeDeltas — a pair’s range_change, both ways', () => {
     it('reads the direct change from change_abs and change_ratio, the inverse one from inverse_change_abs and inverse_change_ratio', () => {
         // 0.5 → 0.625 quote per base. The inverse figures are not the inversion of the direct ones (that would be −0.4
         // and −20 %): each orientation is the answer’s own, read and never derived.
-        expect(fxRangeDeltas(fxChange('0.125', '0.25', '-0.0375', '-0.3'))).toEqual({direct: {abs: 0.125, pct: 25}, inverse: {abs: -0.0375, pct: -30}});
+        expect(fxRangeDeltas(fxChange('0.125', '0.25', '-0.0375', '-0.3'))).toEqual({direct: {abs: 0.125, pct: 25, referenceDate: RANGE_START}, inverse: {abs: -0.0375, pct: -30, referenceDate: RANGE_START}});
     });
 
     it('gives an inverted pair the backend’s inverse change, never the negated direct one (bug B1)', () => {
         // Raw 0.8 → 1.0 quote per base reads 1.25 → 1.0 base per quote when inverted: −20 %, where negating the direct
         // +25 % would show −25 %.
-        expect(fxRangeDeltas(fxChange('0.2', '0.25', '-0.25', '-0.2'))).toEqual({direct: {abs: 0.2, pct: 25}, inverse: {abs: -0.25, pct: -20}});
+        expect(fxRangeDeltas(fxChange('0.2', '0.25', '-0.25', '-0.2'))).toEqual({direct: {abs: 0.2, pct: 25, referenceDate: RANGE_START}, inverse: {abs: -0.25, pct: -20, referenceDate: RANGE_START}});
     });
 
     it('reads a range_change with no usable rate — every field null — as no change, both ways', () => {
@@ -257,13 +257,18 @@ describe('fxRangeDeltas — a pair’s range_change, both ways', () => {
     });
 
     it('reads each orientation on its own', () => {
-        expect(fxRangeDeltas(fxChange('-1.25', '-1', null, null)), 'a total loss, whose inverse the backend cannot give').toEqual({direct: {abs: -1.25, pct: -100}, inverse: NONE});
-        expect(fxRangeDeltas(assetChange('0.125', '0.25')), 'no inverse field at all').toEqual({direct: {abs: 0.125, pct: 25}, inverse: NONE});
-        expect(fxRangeDeltas({reference_date: RANGE_START, inverse_change_abs: '-0.0375', inverse_change_ratio: '-0.3'}), 'no direct field at all').toEqual({direct: NONE, inverse: {abs: -0.0375, pct: -30}});
+        const day = {referenceDate: RANGE_START};
+        expect(fxRangeDeltas(fxChange('-1.25', '-1', null, null)), 'a total loss, whose inverse the backend cannot give').toEqual({direct: {abs: -1.25, pct: -100, ...day}, inverse: {...NONE, ...day}});
+        expect(fxRangeDeltas(assetChange('0.125', '0.25')), 'no inverse field at all').toEqual({direct: {abs: 0.125, pct: 25, ...day}, inverse: {...NONE, ...day}});
+        expect(fxRangeDeltas({reference_date: RANGE_START, inverse_change_abs: '-0.0375', inverse_change_ratio: '-0.3'}), 'no direct field at all').toEqual({direct: {...NONE, ...day}, inverse: {abs: -0.0375, pct: -30, ...day}});
+    });
+
+    it('gives neither orientation a day when the answer has none (CF-4)', () => {
+        expect(fxRangeDeltas(fxChange('0.125', '0.25', '-0.0375', '-0.3', null))).toStrictEqual({direct: {abs: 0.125, pct: 25}, inverse: {abs: -0.0375, pct: -30}});
     });
 
     it('reads exponent forms both ways', () => {
-        expect(fxRangeDeltas(fxChange('1E-7', '2.5E-2', '-4E-5', '-1E-3'))).toEqual({direct: {abs: 1e-7, pct: 2.5}, inverse: {abs: -4e-5, pct: -0.1}});
+        expect(fxRangeDeltas(fxChange('1E-7', '2.5E-2', '-4E-5', '-1E-3'))).toEqual({direct: {abs: 1e-7, pct: 2.5, referenceDate: RANGE_START}, inverse: {abs: -4e-5, pct: -0.1, referenceDate: RANGE_START}});
     });
 
     it.each([
@@ -286,7 +291,7 @@ describe('fxRangeDeltas — a pair’s range_change, both ways', () => {
         {case: 'a boolean', value: false},
         {case: 'an object', value: {}},
     ])('reads $case in place of a decimal string as null both ways, never 0', ({value}) => {
-        expect(fxRangeDeltas(fxChange(value, value, value, value))).toEqual({direct: NONE, inverse: NONE});
+        expect(fxRangeDeltas(fxChange(value, value, value, value))).toEqual({direct: {...NONE, referenceDate: RANGE_START}, inverse: {...NONE, referenceDate: RANGE_START}});
     });
 
     it.each([

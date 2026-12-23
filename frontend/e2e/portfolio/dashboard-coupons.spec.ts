@@ -2,14 +2,17 @@ import {expect, test, type Page} from '../fixtures/playwright';
 import {waitForSettled} from '../fixtures/app-events';
 import {login} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
+import {measureTableCells} from '../fixtures/tableCells';
 import {ALPHA_ID, BETA_ID, couponRowKey, dayFromToday, serveDashboardCoupons, type ServeDashboardCouponsOptions} from '../fixtures/portfolioCoupons';
 
 /**
  * The Dashboard's «Calendario delle cedole» card (PF-C6, plan PF), over an invented section served on the real report.
  *
  * - the card opens on «Per mese», remembers the form the user chose, and goes away when the section holds no bond;
- * - a row chosen in the table is the chosen month on the bars (and the chosen tick on the lanes): the test acts from the table and
- *   reads `data-selected`, it never clicks a canvas;
+ * - a click on a table row (or Enter on it) opens the asset on its profile tab; only the URL is read, the section is invented
+ *   and its ids may belong to no asset. The choice made on the charts is a canvas gesture: it is covered by Vitest;
+ * - on a phone no header or body cell of the table cuts its content (but the asset column, whose name scrolls by design) and
+ *   the table scrolls sideways inside its card;
  * - on a phone the card does not widen the page;
  * - with «a» six months ago, the card says so and «next» is the first coupon after it.
  *
@@ -18,6 +21,7 @@ import {ALPHA_ID, BETA_ID, couponRowKey, dayFromToday, serveDashboardCoupons, ty
  */
 
 const NAV = 20_000;
+const COLUMNS = ['date', 'days', 'bond', 'per100', 'nominal', 'expected', 'collected', 'state'];
 
 async function openDashboard(page: Page, options: ServeDashboardCouponsOptions = {}) {
     await serveDashboardCoupons(page, options);
@@ -61,38 +65,25 @@ test.describe('the Dashboard’s coupon calendar card', () => {
         await expect(card(page)).toHaveAttribute('data-form', 'months');
     });
 
-    test('a row chosen in the table is the chosen month on the bars, and nothing after the second click', async ({page}) => {
+    test('a click on a row opens the asset on its profile tab', async ({page}) => {
         await openDashboard(page);
         await expect(card(page)).toBeVisible({timeout: NAV});
-        const target = couponRowKey(ALPHA_ID, dayFromToday(40));
-        const month = dayFromToday(40).slice(0, 7);
 
-        await row(page, target).click();
+        await row(page, couponRowKey(ALPHA_ID, dayFromToday(40))).click();
 
-        await expect(card(page)).toHaveAttribute('data-selected', target);
-        await expect(card(page)).toHaveAttribute('data-month', month);
-        await expect(page.getByTestId('portfolio-coupons-bars')).toHaveAttribute('data-selected', month);
-
-        await row(page, target).click();
-
-        await expect(card(page)).toHaveAttribute('data-selected', '');
-        await expect(page.getByTestId('portfolio-coupons-bars')).toHaveAttribute('data-selected', '');
+        await expect(page).toHaveURL(new RegExp(`/assets/${ALPHA_ID}\\?tab=profile$`), {timeout: NAV});
     });
 
-    test('on the lanes a row chosen in the table is the chosen tick', async ({page}) => {
+    test('Enter on a focused row opens the asset on its profile tab', async ({page}) => {
         await openDashboard(page);
         await expect(card(page)).toBeVisible({timeout: NAV});
-        await page.getByTestId('portfolio-coupons-form-bonds').click();
-        await expect(page.getByTestId('portfolio-coupons-lanes')).toBeVisible();
-        const target = couponRowKey(BETA_ID, dayFromToday(160));
+        const target = row(page, couponRowKey(BETA_ID, dayFromToday(160)));
 
-        await row(page, target).click();
+        await target.focus();
+        await expect(target).toBeFocused();
+        await target.press('Enter');
 
-        await expect(page.getByTestId('portfolio-coupons-lanes')).toHaveAttribute('data-selected', target);
-        await expect(card(page)).toHaveAttribute('data-selected', target);
-
-        await page.getByTestId('portfolio-coupons-form-months').click();
-        await expect(card(page)).toHaveAttribute('data-form', 'months');
+        await expect(page).toHaveURL(new RegExp(`/assets/${BETA_ID}\\?tab=profile$`), {timeout: NAV});
     });
 
     test('shows the bond without a calendar, with a link to its profile', async ({page}) => {
@@ -128,6 +119,24 @@ test.describe('the Dashboard’s coupon calendar card', () => {
 
         await page.getByTestId('portfolio-coupons-form-months').click();
         await expect(card(page)).toHaveAttribute('data-form', 'months');
+    });
+
+    test('on a phone no cell of the table cuts its content, and the table scrolls inside its card', async ({page}) => {
+        // Before anything mounts: the page lays itself out for the phone
+        await page.setViewportSize({width: 375, height: 800});
+        await openDashboard(page);
+        await expect(card(page)).toBeVisible({timeout: NAV});
+        const table = page.getByTestId('portfolio-coupons-table');
+        await expect(row(page, couponRowKey(ALPHA_ID, dayFromToday(40)))).toBeVisible();
+
+        const measured = await measureTableCells(table, ['bond']);
+
+        // Every column was there to be measured: no cell at all would pass for no cell cut
+        expect(measured.headers).toEqual(COLUMNS);
+        expect(Object.keys(measured.cells).sort()).toEqual([...COLUMNS].sort());
+        expect(measured.cut).toEqual([]);
+        expect(measured.scrollerOverflow, 'the table is wider than its card and scrolls').toBeGreaterThan(0);
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     });
 
     test('with «a» six months ago it says so, and «next» is the first coupon after «a»', async ({page}) => {
