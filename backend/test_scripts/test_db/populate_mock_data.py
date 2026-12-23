@@ -79,12 +79,14 @@ from backend.app.services.accounts.onboarding_service import ONBOARDING_FLOW_STE
 from backend.app.services.assets.profile.catalogue import ProfileValueError, normalize_value
 from backend.app.services.brim.storage import save_uploaded_file
 from backend.app.services.files.static_uploads import get_uploads_dir, save_upload, seed_default_avatars
+from backend.app.services.financial_math.returns import annualizes
 from backend.app.services.fx_providers.manual.plugin import MANUAL_PRIORITY
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.transactions.charges import charge_link_issue
 from backend.app.services.transactions.transaction_batch_context import BalanceValidationError
 from backend.app.services.transactions.transaction_service import TransactionService
 from backend.app.utils.datetime_utils import utcnow
+from backend.test_scripts.test_db.demo_year import DEMO_USER, populate_demo_year
 
 # Create engine AFTER setup_test_database() has set DATABASE_URL
 # This ensures we use the test database, not the production one
@@ -3922,13 +3924,13 @@ def populate_scheduler_mock_log() -> None:
     print(f"📋 Mock scheduler state → {state_path}")
 
 
-async def validate_portfolio_math_async() -> int:  # noqa: C901 — flat anomaly checks + reporting
-    """Validate portfolio return sanity for the admin user's portfolio.
+async def validate_portfolio_math_async() -> int:
+    """Validate portfolio return sanity for the admin's portfolio and for Demo's.
 
-    Calls get_summary() and get_history() for e2e_test_admin across all brokers
+    Calls get_summary() and get_history() for each of them across all their brokers
     (no date filter) and checks:
       1. no TWRR/MWRR point exceeds ±1000% annualized
-      2. the global summary TWRR/MWRR stays within a realistic ±20% range
+      2. the global summary TWRR/MWRR stays within a realistic range (``CHECKS``)
 
     Annualized returns > 10× indicate either:
       - Price history gaps (backward-fill from a distant date)
@@ -3940,60 +3942,71 @@ async def validate_portfolio_math_async() -> int:  # noqa: C901 — flat anomaly
     async_url = settings.DATABASE_URL.replace("sqlite:///", "sqlite+aiosqlite:///")
     async_eng = create_async_engine(async_url, echo=False, poolclass=NullPool)
 
-    anomalies: list[str] = []
     MAX_RETURN = Decimal("10.0")  # 1000% annualized
-    REALISM_BOUND = Decimal("0.20")
+    # The admin's cash of one old day dilutes every purchase. Demo's money is invested from its second day and for over a
+    # year, on simulated prices that change with the day of the populate: its bound is wider, and its first month is not
+    # read annualized (``annualizes``, the app's own floor). Otherwise, on an unlucky day, nobody could create the test data.
+    CHECKS = {"e2e_test_admin": (Decimal("0.20"), False), DEMO_USER["username"]: (Decimal("0.35"), True)}
 
+    found = 0
     async with AsyncSession(async_eng, expire_on_commit=False) as session:
-        result = await session.execute(select(User).where(User.username == "e2e_test_admin"))
-        admin = result.scalars().first()
-        if not admin:
-            print("  ⚠️  e2e_test_admin not found — skipping MWRR validation")
-            await async_eng.dispose()
-            return 0
-
-        svc = PortfolioService(session)
-        summary = await svc.get_summary(user_id=admin.id)
-        # The history in steps (D-P4): TWRR in the steps, the MWRR on the line of true points
-        history_steps = await svc.get_history_steps(user_id=admin.id, date_from=None, date_to=None)
-        history = history_steps.history
-
-        if summary.twrr_percent is not None and abs(summary.twrr_percent) > MAX_RETURN:
-            anomalies.append(f"    summary: TWRR = {summary.twrr_percent} (> {MAX_RETURN}× = 1 000 %)")
-        if summary.mwrr_annualized_percent is not None and abs(summary.mwrr_annualized_percent) > MAX_RETURN:
-            anomalies.append(f"    summary: MWRR = {summary.mwrr_annualized_percent} (> {MAX_RETURN}× = 1 000 %)")
-
-        for point in history:
-            if point.twrr is not None and abs(point.twrr) > MAX_RETURN:
-                anomalies.append(f"    {point.date}: TWRR = {point.twrr} (> {MAX_RETURN}× = 1 000 %)")
-        for line_point in history_steps.mwrr_line:
-            if line_point.annualized is not None and abs(line_point.annualized) > MAX_RETURN:
-                anomalies.append(f"    {line_point.date}: MWRR = {line_point.annualized} (> {MAX_RETURN}× = 1 000 %)")
+        for username, (bound, skip_first_month) in CHECKS.items():
+            user = (await session.execute(select(User).where(User.username == username))).scalars().first()
+            if not user:
+                print(f"  ⚠️  {username} not found — skipping its MWRR validation")
+                continue
+            print(f"  👤 {username}")
+            found += await _validate_returns_of(session, user.id, MAX_RETURN, bound, skip_first_month)
 
     await async_eng.dispose()
+    return found
+
+
+async def _validate_returns_of(session: AsyncSession, user_id: int, max_return: Decimal, realism_bound: Decimal, skip_first_month: bool) -> int:  # noqa: C901 — flat anomaly checks + reporting
+    """The anomalies in one user's returns, printed and counted."""
+    anomalies: list[str] = []
+    svc = PortfolioService(session)
+    summary = await svc.get_summary(user_id=user_id)
+    # The history in steps (D-P4): TWRR in the steps, the MWRR on the line of true points
+    history_steps = await svc.get_history_steps(user_id=user_id, date_from=None, date_to=None)
+    history = history_steps.history
+
+    if summary.twrr_percent is not None and abs(summary.twrr_percent) > max_return:
+        anomalies.append(f"    summary: TWRR = {summary.twrr_percent} (> {max_return}× = 1 000 %)")
+    if summary.mwrr_annualized_percent is not None and abs(summary.mwrr_annualized_percent) > max_return:
+        anomalies.append(f"    summary: MWRR = {summary.mwrr_annualized_percent} (> {max_return}× = 1 000 %)")
+
+    for point in history:
+        if point.twrr is not None and abs(point.twrr) > max_return:
+            anomalies.append(f"    {point.date}: TWRR = {point.twrr} (> {max_return}× = 1 000 %)")
+    for line_point in history_steps.mwrr_line:
+        if skip_first_month and not annualizes((line_point.date - history_steps.mwrr_line[0].date).days):
+            continue
+        if line_point.annualized is not None and abs(line_point.annualized) > max_return:
+            anomalies.append(f"    {line_point.date}: MWRR = {line_point.annualized} (> {max_return}× = 1 000 %)")
 
     if anomalies:
-        print(f"\n  ⚠️  {len(anomalies)} return anomalies found (annualized rate > {MAX_RETURN}×):")
+        print(f"\n  ⚠️  {len(anomalies)} return anomalies found (annualized rate > {max_return}×):")
         for a in anomalies:
             print(a)
         print("\n  💡 Likely cause: price_history or fx_rates do not cover all transaction dates.")
         print("     Check market-data coverage and the price/fx seed horizon.")
     else:
-        print(f"  ✅ Portfolio math sanity check passed — 0 anomalies (threshold: {MAX_RETURN}× = 1 000 %)")
+        print(f"  ✅ Portfolio math sanity check passed — 0 anomalies (threshold: {max_return}× = 1 000 %)")
 
     realism_violations: list[str] = []
-    if summary.twrr_percent is not None and abs(summary.twrr_percent) > REALISM_BOUND:
-        realism_violations.append(f"    summary: TWRR = {summary.twrr_percent} (outside ±{REALISM_BOUND} realistic range)")
-    if summary.mwrr_annualized_percent is not None and abs(summary.mwrr_annualized_percent) > REALISM_BOUND:
-        realism_violations.append(f"    summary: MWRR = {summary.mwrr_annualized_percent} (outside ±{REALISM_BOUND} realistic range)")
+    if summary.twrr_percent is not None and abs(summary.twrr_percent) > realism_bound:
+        realism_violations.append(f"    summary: TWRR = {summary.twrr_percent} (outside ±{realism_bound} realistic range)")
+    if summary.mwrr_annualized_percent is not None and abs(summary.mwrr_annualized_percent) > realism_bound:
+        realism_violations.append(f"    summary: MWRR = {summary.mwrr_annualized_percent} (outside ±{realism_bound} realistic range)")
 
     if realism_violations:
-        print(f"\n  ⚠️  {len(realism_violations)} realism violations found (target range: ±{REALISM_BOUND}):")
+        print(f"\n  ⚠️  {len(realism_violations)} realism violations found (target range: ±{realism_bound}):")
         for violation in realism_violations:
             print(violation)
         print("     Failing fast because the seed must stay within the agreed realism range.")
     else:
-        print(f"  ✅ Global TWRR/MWRR stay within the realism range ±{REALISM_BOUND}")
+        print(f"  ✅ Global TWRR/MWRR stay within the realism range ±{realism_bound}")
 
     return len(anomalies) + len(realism_violations)
 
@@ -4097,6 +4110,9 @@ def main():  # noqa: C901 — sequential populate step driver
             # Optional: upload broker report samples
             if args.with_reports:
                 upload_broker_reports(session)
+
+            # Last of all: the ids of the rows above stay as they are, and the simulated prices depend on them
+            populate_demo_year(session, date.today())
 
             print("\n💾 Committing all data to database...")
             session.commit()
