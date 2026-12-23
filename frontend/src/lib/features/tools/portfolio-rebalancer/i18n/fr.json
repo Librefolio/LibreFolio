@@ -78,7 +78,7 @@
         "summary": {
           "positionsOnly": "Positions seulement",
           "entries": "Lignes",
-          "saleRoutes": "Routes de vente"
+          "saleRoutes": "Routes SELL"
         },
         "strategy": {
           "investOnly": "Investir seulement",
@@ -348,6 +348,9 @@
         },
         "liquidity": {
           "noMoney": "Sans argent à investir, le plan ne peut que vendre pour acheter : il faut la stratégie « Investir et vendre » (étape Stratégie)."
+        },
+        "busy": {
+          "snapshotSelling": "Instantané rév. {revision} · {assets, plural, one {# actif} other {# actifs}} · {brokers, plural, one {# courtier opérationnel} other {# courtiers opérationnels}} · {routes, plural, one {# route BUY} other {# routes BUY}} · {sellRoutes, plural, one {# route SELL} other {# routes SELL}} · {pairs, plural, one {# paire de change} other {# paires de change}}"
         }
       }
     }

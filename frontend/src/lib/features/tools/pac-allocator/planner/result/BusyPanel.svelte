@@ -141,10 +141,16 @@
     {/if}
     {#if built}
         <p class="mt-3 text-sm" data-testid={testId('busy-snapshot', profile)}>
-            {$t('tools.pacAllocator.planner.busy.snapshot', {
-                default: 'Snapshot rev. {revision} · {assets, plural, one {# Asset} other {# Assets}} · {brokers, plural, one {# operative Broker} other {# operative Brokers}} · {routes, plural, one {# BUY route} other {# BUY routes}} · {pairs, plural, one {# FX pair} other {# FX pairs}}',
-                values: {revision: built.revision, assets: built.counts.assets, brokers: built.counts.operativeBrokers, routes: built.counts.buyRoutes, pairs: built.counts.fxPairs},
-            })}
+            {#if built.counts.sellRoutes > 0}
+                {$t('tools.portfolioRebalancer.planner.busy.snapshotSelling', {
+                    values: {revision: built.revision, assets: built.counts.assets, brokers: built.counts.operativeBrokers, routes: built.counts.buyRoutes, sellRoutes: built.counts.sellRoutes, pairs: built.counts.fxPairs},
+                })}
+            {:else}
+                {$t('tools.pacAllocator.planner.busy.snapshot', {
+                    default: 'Snapshot rev. {revision} · {assets, plural, one {# Asset} other {# Assets}} · {brokers, plural, one {# operative Broker} other {# operative Brokers}} · {routes, plural, one {# BUY route} other {# BUY routes}} · {pairs, plural, one {# FX pair} other {# FX pairs}}',
+                    values: {revision: built.revision, assets: built.counts.assets, brokers: built.counts.operativeBrokers, routes: built.counts.buyRoutes, pairs: built.counts.fxPairs},
+                })}
+            {/if}
         </p>
     {/if}
     <p class="mt-1 {HINT}">{$t('tools.pacAllocator.planner.busy.locked', {default: 'The configuration is locked while this request is active.'})}</p>
