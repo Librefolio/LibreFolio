@@ -65,7 +65,9 @@ request, in this order.
    (`apply_pending_restore()`, in `backend/app/services/platform/instance_backup/apply.py`, in a thread), before any
    step reads the data. It makes a safety backup of the data, then replaces the folders with the checked copy
    ([The Safety Backup and the Replacement](../security/backup-restore-apply.md#backup-restore-swap)), leaves the
-   restore waiting with its reason, or puts back from the safety backup a restore that a killed start left half done.
+   restore waiting with its reason, or puts back from the safety backup a restore that a killed start left half done. It
+   stops the start on [a restore an earlier version left half way](../security/backup-restore-apply.md#backup-restore-earlier),
+   as the launcher does before it.
 9. `restore-state`: asks whether the state of the restore can be read (`probe_restore_state()`, in
    `backend/app/services/platform/restore_guard.py`, in a thread). It never stops the start; see
    [A process that serves no data](#serving-no-data).
@@ -232,6 +234,9 @@ else uses it: whoever supervises the server tells a slow stop from a crash. The 
 
 - **A restart in place** that outlasts the budget exits with 75 too: the launcher never gets to start again.
 - `./dev.py server` answers 130 or 143 after a signal, but passes a 75 through (`run_server_live()`).
+- **78** comes before any start step: the launcher found
+  [a restore an earlier version left half way](../security/backup-restore-apply.md#backup-restore-earlier).
+  `./dev.py server` ends with 78 too.
 - **With `--workers`** the watchdog is in each worker: it ends that worker alone. A restart in place still starts again.
 
 ---

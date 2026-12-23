@@ -16,6 +16,8 @@ When the last sound backup was completed, and since when it is counted (the sour
     step runs on an instance that serves no data too. The command line writes no start of its own.
 (f) Reading: no file, or one that cannot be read, is ``None``, and nothing is created. The next sound backup writes it again.
 (g) A write that fails changes nothing in the backup's outcome, and is logged.
+(h) The date is there from the moment the job can be read as done: a page that reads it again then never finds the old one.
+    When the job's end cannot be written the backup reads as failed, and the date goes back to what it was.
 
 Pure: every data directory is under ``tmp_path``. No lane database, no server, no network.
 """
@@ -312,7 +314,8 @@ def test_a_backups_folder_that_is_a_link_is_never_followed(data_dir, tmp_path):
     backups_dir(data_dir).symlink_to(outside, target_is_directory=True)
     with capture_logs() as events:
         last_backup.start_counting(data_dir)
-        last_backup.record(data_dir, "cli", T0, ())
+        with last_backup.recorded(data_dir, "cli", T0, ()):
+            pass
     assert len(events) == 2 and list(outside.iterdir()) == [], f"refused, twice: {events}"
     print_success("a link: nothing written through it")
 
@@ -399,3 +402,59 @@ def test_a_write_that_fails_changes_nothing_in_the_backup_and_is_logged(data_dir
     assert not_written(events), f"said in the log, once: {events}"
     assert the_file(data_dir).read_bytes() == content, "the file as it was"
     print_success(f"{origin}: write failed, backup done")
+
+
+# =============================================================================
+# (h) The date and the job's end
+# =============================================================================
+
+
+@pytest.mark.parametrize("origin", ["ui", "panel"])
+def test_the_date_is_there_as_soon_as_the_job_reads_done(data_dir, monkeypatch, origin):
+    write_state, seen = jobs._write_state, []
+
+    def written(folder: Path, job: jobs.BackupJob) -> None:
+        write_state(folder, job)
+        if job.status == "done":
+            seen.append((jobs.get_job(job.job_id, data_dir=data_dir), last_backup.read(data_dir)))
+
+    monkeypatch.setattr(jobs, "_write_state", written)
+    in_background(origin, data_dir)
+    assert len(seen) == 1, f"the end is written once: {seen}"
+    job, known = seen[0]
+    assert known is not None and known.sound_at == job.finished_at, f"who reads «done» reads its date too: {known}, job {job}"
+    print_success(f"{origin}: the date is there when the job reads done")
+
+
+@pytest.mark.parametrize("sound_at", [T0, None], ids=["a-backup-before", "none-before"])
+def test_a_job_whose_end_cannot_be_written_leaves_the_date_as_it_was(data_dir, monkeypatch, sound_at):
+    plant(data_dir, sound_at=sound_at)
+    before = last_backup.read(data_dir)
+    write_state = jobs._write_state
+
+    def full(folder: Path, job: jobs.BackupJob) -> None:
+        if job.status == "done":
+            raise OSError(errno.ENOSPC, "No space left on device")
+        write_state(folder, job)
+
+    monkeypatch.setattr(jobs, "_write_state", full)
+    with pytest.raises(OSError, match="No space left"):
+        jobs.run_backup(origin="cli", data_dir=data_dir)
+    assert last_backup.read(data_dir) == before, "no backup can be read: the date does not speak of one"
+    print_success("the end not written: the date as it was")
+
+
+def test_without_a_date_before_a_job_whose_end_cannot_be_written_gives_none(data_dir, monkeypatch):
+    write_state = jobs._write_state
+
+    def full(folder: Path, job: jobs.BackupJob) -> None:
+        if job.status == "done":
+            raise OSError(errno.ENOSPC, "No space left on device")
+        write_state(folder, job)
+
+    monkeypatch.setattr(jobs, "_write_state", full)
+    with pytest.raises(OSError, match="No space left"):
+        jobs.run_backup(origin="cli", data_dir=data_dir)
+    known = last_backup.read(data_dir)
+    assert known is None or known.sound_at is None, f"no backup can be read: {known}"
+    print_success("no date before, none after")

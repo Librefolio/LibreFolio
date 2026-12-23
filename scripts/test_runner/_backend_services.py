@@ -3120,6 +3120,14 @@ def services_backup_last_backup(verbose: bool = False, test_names: list = None) 
     return run_command(cmd, "Last backup date tests", verbose=verbose)
 
 
+def services_backup_earlier_restore(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a restore an earlier version left half way stops the start before anything is touched."""
+    print_section("Services: a restore an earlier version left half way")
+    print_info("Testing: backend/app/services/platform/instance_backup/earlier_restore.py, launcher.py (exit status 78), apply.py (apply_pending_restore, recover_unreadable_restore)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_earlier_restore.py", test_names)
+    return run_command(cmd, "Earlier version's restore tests", verbose=verbose)
+
+
 def services_backup_confirmation_expiry(verbose: bool = False, test_names: list = None) -> bool:
     """Test that a confirmed restore is valid for 24 hours."""
     print_section("Services: a confirmed restore is valid for 24 hours")
@@ -5888,6 +5896,16 @@ Note: No backend server required.
         desc="Lot CLD-3d: the room the jobs stopped for want of space still need, per disk (panel/status space_needed): the largest need of each disk, never the sum; recomputed against the free space of now (a disk grown needs less, then none); the work folder on the volume's file system counts as the volume; a need not measured is at least the reserve; a check's need lives with its check, a restore's while it waits no_space; an unreadable file reads none; a backup records its disk's need after its work files are gone and clears the disks it used (not kept: never the volume's); a check's no_space gives missing_bytes",
         # PURE: every data directory and work folder under tmp_path, the free space of the disks set by the test. No
         # lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "backup-earlier-restore",
+        services_backup_earlier_restore,
+        name="Instance Backup Earlier Version's Restore",
+        desc="A restore LibreFolio 1.3 or 1.4 left half way (its state applying, applied or rolling_back; an unreadable state with data in .restore/previous/, or with a previous/ that cannot be listed) stops the start before anything of the data directory is touched: the launcher answers 78 and never runs the server, with one process or several, the startup step stops too, backup pending --recover previous refuses; a restore those versions only confirmed is applied, and leftovers of an ended one stop nothing",
+        # PURE: every data directory under tmp_path; child processes only run the launcher, which stops before it opens a
+        # port. No lane DB, no server, no network.
         isolation="pure",
     )
     add_test(
