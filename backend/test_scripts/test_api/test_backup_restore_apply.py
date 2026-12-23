@@ -627,6 +627,24 @@ async def test_a_second_confirmation_is_refused_while_a_restore_is_pending(insta
 
 
 @pytest.mark.asyncio
+async def test_a_second_confirmation_past_the_check_s_expiry_still_says_that_a_restore_waits(instance, head_archive, monkeypatch):
+    """(a) The check expires before its confirmation does: asked again in between, 409 ``restore_already_pending``, never
+    410 ``restore_stage_expired``, which would tell the administrator that the restore is lost."""
+    root = instance.root
+    stage_id = await confirmed(head_archive)
+    before = state_path(root).read_bytes()
+    apply = apply_module()
+    confirmed_at = apply.read_restore(root).confirmed_at
+    between = confirmed_at + timedelta(hours=23)
+    rewrite_report(root, stage_id, expires_at=between - timedelta(hours=1))
+    monkeypatch.setattr(apply, "_now", lambda: between)
+    response = await confirm(stage_id)
+    assert api.code(response) == (409, "restore_already_pending"), f"it still waits: {api.shown(response)}"
+    assert state_path(root).read_bytes() == before, "the pending restore is unchanged"
+    print_success("check expired, confirmation valid: 409 restore_already_pending")
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("phase", ACTIVE[1:])
 async def test_no_confirmation_while_a_restore_is_being_applied(instance, head_archive, phase):
     """(a) A restore being applied (or undone) is ACTIVE too: no other may be confirmed meanwhile."""

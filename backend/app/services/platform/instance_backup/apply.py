@@ -869,11 +869,17 @@ def confirm_restore(
     ``RestoreNotRestorableError``, ``RestoreStageExpiredError``, ``RestoreStageOutdatedError``, in this order; then
     ``RestoreAlreadyPendingError``, or ``RestoreStateUnreadableError`` when the state there cannot be read: a restore
     half applied may be behind it, and its journal is never written over (B-32).
+
+    The copy of the very restore that waits is ``RestoreAlreadyPendingError`` before all the others: its check expires
+    before its confirmation does, and whoever confirms it again must not hear that the restore is lost.
     """
     data_dir = data_dir or get_data_dir()
     now = now or _now()
     if _restore_folder(data_dir) is False:
         raise BackupPathError(restore_dir(data_dir))
+    waiting = _read_state(data_dir, now)
+    if waiting is not None and waiting.status in ACTIVE and waiting.stage_id == stage_id:
+        raise RestoreAlreadyPendingError("This restore already waits for the next start")
     if not is_job_id(stage_id) or not _copy_usable(data_dir, stage_id):
         raise RestoreStageMissingError("No checked copy has this id")
     try:
