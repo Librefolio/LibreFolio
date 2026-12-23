@@ -35,7 +35,7 @@ En este orden:
 2. **El trabajo propio del servidor**: las sincronizaciones programadas, los procesos worker, las cachés… se detienen
    uno tras otro, cada uno dentro del tiempo restante. El último paso termina los procesos hijos que aún se ejecutan
    (importaciones de bróker, simulaciones de riesgo, Herramientas): ninguno sobrevive al servidor.
-3. **Presupuesto agotado**: si algo todavía retiene el servidor, termina de todos modos con estado de salida 1, y el
+3. **Presupuesto agotado**: si algo todavía retiene el servidor, termina de todos modos con [estado de salida 75](#exit-status), y el
    registro dice qué seguía ejecutándose: `Shutdown budget exhausted: ending the process`.
 
 !!! warning "🐳 Da al contenedor más tiempo que el presupuesto"
@@ -56,3 +56,22 @@ En este orden:
 
 `./dev.py server` mantiene ese margen por sí mismo: después de un Ctrl+C espera hasta el presupuesto más 2 segundos y
 luego termina el servidor ([Iniciar el servidor](../cli_tools/server.md#start-the-server)).
+
+## 🚦 Estado de salida {: #exit-status }
+
+El código con el que termina el proceso del servidor, o su contenedor.
+`docker inspect -f '{{.State.ExitCode}}' librefolio` lo muestra.
+
+| Estado de salida | Qué ha pasado |
+| --- | --- |
+| `143` | Detenido a tiempo por SIGTERM: `docker stop`, `docker compose down` |
+| `130` | Detenido a tiempo por SIGINT: Ctrl+C |
+| `0` | Detenido con varios procesos del servidor (`--workers`) |
+| `75` | Se agotó el presupuesto de apagado, en una parada o en el reinicio que aplica una restauración. No hay nada roto: vuelve a iniciarlo |
+| `3`, `1` | El servidor no pudo iniciarse: el registro dice por qué |
+| `137` | Matado: el contenedor tenía menos tiempo que el presupuesto, o se agotó la memoria |
+
+??? info "Con varios procesos del servidor"
+
+    Cada proceso tiene su propio presupuesto. El que lo agota se termina solo: el servidor se detiene igualmente con `0`,
+    y solo el registro dice `Shutdown budget exhausted: ending the process`.

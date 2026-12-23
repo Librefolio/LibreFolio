@@ -220,7 +220,15 @@ forkserver is preloaded with the BRIM module and its plugins, so the first parse
 | `child-processes` | The child processes still alive (parse, risk, Tool workers), so none outlives the server; only where the watchdog is installed |
 
 When the shutdown budget runs out, the watchdog logs `Shutdown budget exhausted: ending the process`, ends the child
-processes and exits with status 1, whatever still holds the server.
+processes and exits with status 75, whatever still holds the server.
+
+**Exit status.** `SHUTDOWN_TIMEOUT_EXIT_STATUS` (`backend/app/config/sleep_wake.py`) is 75, `EX_TEMPFAIL`, and nothing
+else uses it: whoever supervises the server tells a slow stop from a crash. The other codes are in
+[Exit Status](../../../admin/configuration_security/shutdown.md#exit-status).
+
+- **A restart in place** that outlasts the budget exits with 75 too: the launcher never gets to start again.
+- `./dev.py server` answers 130 or 143 after a signal, but passes a 75 through (`run_server_live()`).
+- **With `--workers`** the watchdog is in each worker: it ends that worker alone. A restart in place still starts again.
 
 ---
 
