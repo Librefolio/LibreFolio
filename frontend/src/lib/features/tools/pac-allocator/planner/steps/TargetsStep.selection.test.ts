@@ -92,6 +92,21 @@ const tick = (key: string) => fireEvent.click(screen.getByTestId(`dt-row-checkbo
 /** -1 when `a` comes before `b` in the document. */
 const order = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
 
+// R2 (the developer, 23/12): a held arrow speeds up, on the targets as on the other numbers of the planner.
+describe('the arrows on a target', () => {
+    it('a held arrow speeds up, and stops at 100', async () => {
+        const draft = mount(['1', '0', '0']);
+        const field = screen.getAllByTestId('pac-planner-target-input')[0] as HTMLInputElement;
+        await fireEvent.keyDown(field, {key: 'ArrowUp'});
+        for (let index = 0; index < 40; index += 1) await fireEvent.keyDown(field, {key: 'ArrowUp', repeat: true});
+        await fireEvent.keyUp(field, {key: 'ArrowUp'});
+        flushSync();
+        // 1 + 41 single steps would be 42.
+        expect(Number(draft.data.targets['asset:a'])).toBeGreaterThan(42);
+        expect(Number(draft.data.targets['asset:a'])).toBeLessThanOrEqual(100);
+    });
+});
+
 describe('the targets table on the selection panel (77 SEL-D3)', () => {
     it('ticked rows put the bar in the step head, before «Balance all»; the action takes them with their number', async () => {
         const draft = mount(['50', '30', '0']);

@@ -5,7 +5,7 @@
 <script lang="ts">
     import ExactDecimalInput from '$lib/components/ui/input/ExactDecimalInput.svelte';
     import type {PlannerDraft} from '../draft.svelte';
-    import {INPUT} from '../ui';
+    import {HOLD, INPUT} from '../ui';
     import {getPlannerProfile, testId} from '../profile';
 
     /** Read once, while the component is created: the Tool's profile. */
@@ -26,8 +26,10 @@
 <div class="flex items-center justify-end gap-1">
     <div class="w-24">
         <ExactDecimalInput
+            {...HOLD}
             {value}
             step="1"
+            max="100"
             className="{INPUT} text-right"
             ariaLabel={label}
             testid={testId(field === 'ratePercent' ? 'tax-rate' : 'tax-withholding', profile)}
