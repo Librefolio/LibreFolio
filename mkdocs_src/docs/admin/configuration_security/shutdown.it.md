@@ -69,8 +69,21 @@ lo mostra.
 | `130` | Fermato in tempo da SIGINT: Ctrl+C |
 | `0` | Fermato con più processi del server (`--workers`) |
 | `75` | Il budget di arresto è finito, durante un arresto o durante il riavvio che applica un ripristino. Non c'è nulla di rotto: riavvialo |
+| `78` | Il server non si è avviato, e non ha cambiato nulla: [una versione precedente ha lasciato un ripristino a metà](#exit-78). Avviarlo di nuovo dà la stessa risposta |
 | `3`, `1` | Il server non è riuscito ad avviarsi: il log dice perché |
 | `137` | Ucciso: il container aveva meno tempo del budget, o la memoria è finita |
+
+??? info "78: un ripristino che una versione precedente ha lasciato a metà"
+
+    <span id="exit-78"></span>LibreFolio è stato aggiornato mentre un ripristino veniva applicato. Solo la versione che ha iniziato il ripristino può concluderlo, quindi la nuova si ferma prima di aprire la porta o di toccare i dati. Il log del container dice di quale caso si tratta:
+
+    | Il messaggio dice | Cosa fare |
+    | --- | --- |
+    | *A restore made by an earlier version stopped half way* | 1. Avvia una volta la versione che usavi prima: rimette in ordine i dati.<br>2. Aggiorna di nuovo |
+    | *The state of a restore cannot be read …, and … holds data that an earlier version set aside* | 1. Torna alla versione che usavi prima, e tieni LibreFolio fermo.<br>2. Esegui il suo [`backup pending --recover previous`](../cli_backup/pending.md#backup-pending-unreadable).<br>3. Avvialo una volta, poi aggiorna di nuovo |
+    | *… nor can …, which may hold data that an earlier version set aside* | Restituisci la cartella `.restore/` dei dati all'utente che esegue LibreFolio, poi avvia di nuovo |
+
+    Con `restart: unless-stopped` Docker continua ad avviare di nuovo il container: fermalo con `docker compose stop` mentre lavori.
 
 ??? info "Con più processi del server"
 
