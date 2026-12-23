@@ -63,6 +63,12 @@ Une dernière vérification avant le calcul :
     <img class="gallery-img" data-category="tools" data-name="pac-step-review" alt="L’étape Récapitulatif : le résumé de chaque étape, avec l’étape Cibles signalée ; le champ qu’il reste à compléter avant le calcul, avec un lien vers son étape ; Données de calcul repliées ; et Calculer le plan, désactivé jusqu’à ce que ce champ soit rempli">
 </div>
 
+??? info "Un scénario très grand est refusé"
+
+    Un scénario qui dépasse la taille acceptée par l’outil n’est pas calculé, et les étapes qui affichent des chiffres
+    le disent avant que vous cliquiez sur **Calculer le plan**. Retirez quelques actifs ou courtiers, ou désactivez les
+    routes inutiles. Un actif avec beaucoup de pays et de secteurs est celui qui pèse le plus.
+
 ## ⏳ Pendant le calcul {: #while-it-calculates }
 Le planificateur affiche **Calcul en cours** et verrouille la configuration. **Arrêter le calcul** y met fin ; la configuration reste telle quelle.
 

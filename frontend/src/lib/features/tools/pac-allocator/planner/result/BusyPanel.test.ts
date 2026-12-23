@@ -7,12 +7,16 @@
  * copied data is read again, the bar only moves. The clock is faked: the bar is read through its ARIA values and its `data-mode`.
  */
 import {flushSync} from 'svelte';
+import {get} from 'svelte/store';
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {cleanup, render, screen, setupI18n} from '$test/component';
+import {t} from '$lib/i18n';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
+import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
 import {catalogCurrencyDigits} from '../format';
 import {searchTurn} from '../policies';
+import {REBALANCER_PLANNER_PROFILE} from '../profile';
 import type {BuiltRequest} from '../request';
 import type {PlannerReadyResult} from '../types';
 import topUp from './__fixtures__/pac-top-up-noroad.json';
@@ -235,5 +239,25 @@ describe('BusyPanel turns', () => {
         render(BusyPanel, {...BASE, built: built(kind), progressPhases: PHASES, progressPhase, progressSteps});
         expect(phase()?.dataset.progressPhase, 'the panel is drawn').toBe(progressPhase);
         expect(turn()).toBeNull();
+    });
+});
+
+// PN §9.36 (release 1.5): a plan that sells says how many routes it may sell on, after those it may buy on.
+describe('BusyPanel snapshot line', () => {
+    const counts = {assets: 3, operativeBrokers: 2, buyRoutes: 5, fxPairs: 1};
+    const values = {revision: 7, assets: 3, brokers: 2, routes: 5, pairs: 1};
+
+    function lineFor(sellRoutes: number): string | undefined {
+        const built = {revision: 7, counts: {...counts, sellRoutes}, resolved: {target_fidelity: {kind: 'level', level: 'balanced'}}} as unknown as BuiltRequest;
+        render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: BusyPanel, childProps: {built, timeoutMs: null, onstop: () => {}}}});
+        return screen.getByTestId('rebalancer-planner-busy-snapshot').textContent?.trim();
+    }
+
+    it('counts the SELL routes of a plan that sells', () => {
+        expect(lineFor(2)).toBe(get(t)('tools.portfolioRebalancer.planner.busy.snapshotSelling', {values: {...values, sellRoutes: 2}}));
+    });
+
+    it('is the line it was when the plan sells nothing', () => {
+        expect(lineFor(0)).toBe(get(t)('tools.pacAllocator.planner.busy.snapshot', {values}));
     });
 });

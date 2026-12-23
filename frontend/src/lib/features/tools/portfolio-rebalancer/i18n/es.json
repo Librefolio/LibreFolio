@@ -78,7 +78,7 @@
         "summary": {
           "positionsOnly": "Solo posiciones",
           "entries": "Partidas",
-          "saleRoutes": "Rutas de venta"
+          "saleRoutes": "Rutas SELL"
         },
         "strategy": {
           "investOnly": "Solo invertir",
@@ -348,6 +348,9 @@
         },
         "liquidity": {
           "noMoney": "Sin dinero para invertir, el plan solo puede vender para comprar: necesita la estrategia «Invertir y vender» (paso Estrategia)."
+        },
+        "busy": {
+          "snapshotSelling": "Instantánea rev. {revision} · {assets, plural, one {# activo} other {# activos}} · {brokers, plural, one {# bróker operativo} other {# brókeres operativos}} · {routes, plural, one {# ruta BUY} other {# rutas BUY}} · {sellRoutes, plural, one {# ruta SELL} other {# rutas SELL}} · {pairs, plural, one {# par de cambio} other {# pares de cambio}}"
         }
       }
     }
