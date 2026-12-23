@@ -56,7 +56,7 @@ and `accounts` is optional in the schema, with the default shown.
 |---|---|
 | `mode` | `awaiting_restore` while the hosting panel restores the instance: every API route but a few answers `423 instance_awaiting_restore`, and the app shows a waiting page |
 | `restore_interrupted` | `true` while the state of the instance's restore cannot be read: the instance serves no data, every API route but a few answers `423 instance_restore_interrupted`, and the app shows a page that asks for the administrator |
-| `restore_interrupted_reason` | Why `restore_interrupted` is true: `restore_state` (recovered with `backup pending --recover previous`) or `owner_assignment` (recovered with `backup pending --recover owner`); `null` otherwise |
+| `restore_interrupted_reason` | Why `restore_interrupted` is true: `restore_state` (`backup pending` says what to do) or `owner_assignment` (recovered with `backup pending --recover owner`); `null` otherwise |
 
 The sources are `awaiting_restore()` (`config/platform.py`), and `restore_interrupted()` and
 `restore_interrupted_reason()` (`services/platform/restore_guard.py`).
