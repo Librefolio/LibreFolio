@@ -335,6 +335,7 @@
     let rangeDeltasKey: string | null = null;
 
     let deltaPercent = $derived((inverted ? rangeDeltas?.inverse : rangeDeltas?.direct)?.pct ?? null);
+    let rangeReferenceDate = $derived((inverted ? rangeDeltas?.inverse : rangeDeltas?.direct)?.referenceDate ?? null);
 
     async function loadRangeDeltas(base: string, quote: string, start: string, end: string): Promise<void> {
         const version = ++rangeDeltaVersion;
@@ -1033,7 +1034,7 @@
 
         {#snippet summary({layoutMode, filtersStacked})}
             <!-- Pair Summary (rate + delta) -->
-            <FxPriceSummary {lastRate} {deltaPercent} {layoutMode} {filtersStacked} maxWidth={pickerMaxWidth} />
+            <FxPriceSummary {lastRate} {deltaPercent} {rangeReferenceDate} {layoutMode} {filtersStacked} maxWidth={pickerMaxWidth} />
         {/snippet}
 
         {#snippet actions({showActionLabels})}
