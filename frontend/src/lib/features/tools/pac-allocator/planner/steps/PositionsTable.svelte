@@ -15,7 +15,7 @@
     import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import type {ColumnDef} from '$lib/components/table/types';
-    import {compareDecimal, fractionToPercent} from '$lib/utils/core/exactDecimal';
+    import {compareDecimal, decimalScale, fractionToPercent, roundDecimal} from '$lib/utils/core/exactDecimal';
     import {positionCostBasis, type DraftPosition, type PlannerDraft} from '../draft.svelte';
     import {formatPlannerPercentUnits, formatPlannerQuantity} from '../format';
     import PositionBrokerCell from '../shared/PositionBrokerCell.svelte';
@@ -48,10 +48,12 @@
     /** Positions the plan may sell whose average cost is unknown: the tax on their sale cannot be estimated. */
     const withoutCost = $derived(positions.filter((position) => draft.sellsOn(position.assetKey, position.brokerKey) && positionCostBasis(position, draft.data.valuationCurrency) === ''));
 
-    /** The user's share of a shared account, as shown; null for a whole account (its badge is not drawn). */
+    /** The user's share of a shared account, as shown; null for a whole account (its badge is not drawn). R2: only the
+     *  decimals it needs, two at most («30%», «33,33%»). */
     function shareText(position: DraftPosition): string | null {
         if (compareDecimal(position.ownershipShare, '1') !== -1) return null;
-        return formatPlannerPercentUnits(fractionToPercent(position.ownershipShare));
+        const percent = fractionToPercent(position.ownershipShare);
+        return formatPlannerPercentUnits(percent, decimalScale(roundDecimal(percent ?? '', 2) ?? ''));
     }
 
     const columns = $derived.by((): ColumnDef<DraftPosition>[] => [
@@ -61,11 +63,17 @@
             type: 'custom',
             sortable: false,
             filterable: false,
-            minWidth: phone.current ? 90 : 160,
+            // R2: room for the icon, the share and a few letters of the name, which scrolls past it.
+            width: 230,
+            minWidth: phone.current ? 180 : 210,
             getValue: (position) => position.brokerName,
             cell: (position) => {
                 const share = shareText(position);
-                return {type: 'custom', component: PositionBrokerCell, props: {name: position.brokerName, positionKey: position.key, role: position.accessRole, share, shareTitle: share === null ? '' : $t(`${KEY}.share`, {values: {share}})}};
+                return {
+                    type: 'custom',
+                    component: PositionBrokerCell,
+                    props: {name: position.brokerName, broker: {sourceBrokerId: position.sourceBrokerId, iconUrl: position.brokerIconUrl, fundingOnly: false}, positionKey: position.key, role: position.accessRole, share, shareTitle: share === null ? '' : $t(`${KEY}.share`, {values: {share}})},
+                };
             },
         },
         {
