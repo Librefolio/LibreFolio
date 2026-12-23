@@ -157,6 +157,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Export IA : les analyses de courtier, d'actif et de devises répondent d'abord et proposent des questions pour continuer, comme celles du portefeuille.
 - Export IA : les tableaux de lots montrent FIFO et LIFO côte à côte ; l'IA demande lequel vos règles fiscales utilisent.
 - AI Export : **Stratégies de protection** et **Régime de marché** donnent deux fois le mauvais mois et la volatilité du portefeuille, sur les positions actuelles et sur l'historique du portefeuille. Auparavant, seules les positions actuelles étaient mesurées. L'IA décide d'après les positions actuelles ; après un achat, une vente ou un dépôt important, les deux chiffres peuvent être très différents.
+- AI Export : **Rééquilibrage du portefeuille** et **Régime de marché** savent que l'outil de rééquilibrage peut aussi vendre. L'IA indique « Investir et vendre » seulement si vous autorisez les ventes, et laisse à l'outil le nombre de parts et l'estimation des impôts ; les étapes qu'elle vous donne comprennent l'étape Fiscalité.
 
 #### 🖥️ Interface et accessibilité
 
