@@ -14,6 +14,8 @@ export default defineConfig({
     // `lucideIcons` (Vitest only): an `import {X} from 'lucide-svelte'` would compile every icon of the package, once per
     // test file (about 8 s of the 10 s a hook has). The plugin loads just the icons each file names.
     plugins: [lucideIcons({root: __dirname}), svelte(), svelteTesting()],
+    // The static demo switch (vite.config.ts), off as in every normal build: the (app) layout reads it as it loads.
+    define: {__LF_DEMO__: 'false'},
     test: {
         include: ['src/**/*.test.ts'],
         // The `@embedpdf/*` packages are direct dependencies (package.json), so Vitest externalizes them and Node would load
