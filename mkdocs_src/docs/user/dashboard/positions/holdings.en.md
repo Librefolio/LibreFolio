@@ -39,6 +39,10 @@ yield, but you can tick them to draw their line in the [chart](return-chart.md),
 - **In the Map**, tiles are grouped by broker and asset type (by asset type only in [Global](index.md#global-or-broker)); size is the value, colour the P&L %. Scroll to zoom,
   drag to move, and **Reset zoom** (↺) shows everything again.
 
+!!! note "Canadian taxable accounts"
+
+    Holdings shows cost per broker position. For the same investment held at two brokers, see this [pooled Canadian cost-base example](https://mycostbase.ca/blog/pooled-adjusted-cost-base-multiple-brokerages/).
+
 !!! example "Δ1 of a fund quoted in dollars"
 
     A fund quoted in USD did not move today, but the dollar gained 1 % on the euro. In a euro portfolio its Δ1% is
