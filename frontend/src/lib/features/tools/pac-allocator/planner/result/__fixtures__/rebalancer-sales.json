@@ -34,17 +34,9 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "bond",
-            "label": "bond",
-            "weight": "0.6",
-            "provenance_id": "prov-reb-sales"
-          },
-          {
-            "dimension": "asset_type",
-            "category_id": "stock",
-            "label": "stock",
-            "weight": "0.4",
-            "provenance_id": "prov-reb-sales"
+            "provenance_id": "prov-reb-sales",
+            "category_ids": ["bond", "stock"],
+            "weights": ["0.6", "0.4"]
           }
         ]
       },
@@ -65,10 +57,9 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "stock",
-            "label": "stock",
-            "weight": "1",
-            "provenance_id": "prov-reb-sales"
+            "provenance_id": "prov-reb-sales",
+            "category_ids": ["stock"],
+            "weights": ["1"]
           }
         ]
       },
@@ -89,10 +80,9 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "stock",
-            "label": "stock",
-            "weight": "1",
-            "provenance_id": "prov-reb-sales"
+            "provenance_id": "prov-reb-sales",
+            "category_ids": ["stock"],
+            "weights": ["1"]
           }
         ]
       },
@@ -129,10 +119,9 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "bond",
-            "label": "bond",
-            "weight": "1",
-            "provenance_id": "prov-reb-sales"
+            "provenance_id": "prov-reb-sales",
+            "category_ids": ["bond"],
+            "weights": ["1"]
           }
         ]
       }
@@ -529,7 +518,19 @@
     },
     "fx_rates": {
       "EUR/USD": "1.25"
-    }
+    },
+    "exposure_labels": [
+      {
+        "dimension": "asset_type",
+        "category_id": "bond",
+        "label": "bond"
+      },
+      {
+        "dimension": "asset_type",
+        "category_id": "stock",
+        "label": "stock"
+      }
+    ]
   },
   "result": {
     "operation": "plan",

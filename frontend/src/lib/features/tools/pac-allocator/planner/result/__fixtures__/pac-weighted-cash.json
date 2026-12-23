@@ -34,24 +34,21 @@
         "exposures": [
           {
             "dimension": "geography",
-            "category_id": "USA",
-            "label": "USA",
-            "weight": "1",
-            "provenance_id": "prov-manual"
+            "provenance_id": "prov-manual",
+            "category_ids": ["USA"],
+            "weights": ["1"]
           },
           {
             "dimension": "asset_type",
-            "category_id": "ETF",
-            "label": "ETF",
-            "weight": "1",
-            "provenance_id": "prov-manual"
+            "provenance_id": "prov-manual",
+            "category_ids": ["ETF"],
+            "weights": ["1"]
           },
           {
             "dimension": "sector",
-            "category_id": "Technology",
-            "label": "Technology",
-            "weight": "1",
-            "provenance_id": "prov-manual"
+            "provenance_id": "prov-manual",
+            "category_ids": ["Technology"],
+            "weights": ["1"]
           }
         ]
       },
@@ -72,24 +69,21 @@
         "exposures": [
           {
             "dimension": "geography",
-            "category_id": "DEU",
-            "label": "DEU",
-            "weight": "1",
-            "provenance_id": "prov-manual"
+            "provenance_id": "prov-manual",
+            "category_ids": ["DEU"],
+            "weights": ["1"]
           },
           {
             "dimension": "asset_type",
-            "category_id": "ETF",
-            "label": "ETF",
-            "weight": "1",
-            "provenance_id": "prov-manual"
+            "provenance_id": "prov-manual",
+            "category_ids": ["ETF"],
+            "weights": ["1"]
           },
           {
             "dimension": "sector",
-            "category_id": "Other",
-            "label": "Other",
-            "weight": "1",
-            "provenance_id": "prov-manual"
+            "provenance_id": "prov-manual",
+            "category_ids": ["Other"],
+            "weights": ["1"]
           }
         ]
       }
@@ -222,7 +216,34 @@
       }
     ],
     "fx_rates": {},
-    "fx_spread_rate": "0"
+    "fx_spread_rate": "0",
+    "exposure_labels": [
+      {
+        "dimension": "geography",
+        "category_id": "USA",
+        "label": "USA"
+      },
+      {
+        "dimension": "asset_type",
+        "category_id": "ETF",
+        "label": "ETF"
+      },
+      {
+        "dimension": "sector",
+        "category_id": "Technology",
+        "label": "Technology"
+      },
+      {
+        "dimension": "geography",
+        "category_id": "DEU",
+        "label": "DEU"
+      },
+      {
+        "dimension": "sector",
+        "category_id": "Other",
+        "label": "Other"
+      }
+    ]
   },
   "result": {
     "operation": "plan",

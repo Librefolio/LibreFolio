@@ -34,10 +34,9 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "equity",
-            "label": "Equity",
-            "weight": "1",
-            "provenance_id": "prov-reb-small"
+            "provenance_id": "prov-reb-small",
+            "category_ids": ["equity"],
+            "weights": ["1"]
           }
         ]
       },
@@ -58,10 +57,9 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "equity",
-            "label": "Equity",
-            "weight": "1",
-            "provenance_id": "prov-reb-small"
+            "provenance_id": "prov-reb-small",
+            "category_ids": ["equity"],
+            "weights": ["1"]
           }
         ]
       }
@@ -175,7 +173,14 @@
     "policy": "invest_only",
     "target_fidelity": {
       "kind": "target_first"
-    }
+    },
+    "exposure_labels": [
+      {
+        "dimension": "asset_type",
+        "category_id": "equity",
+        "label": "Equity"
+      }
+    ]
   },
   "result": {
     "operation": "plan",
