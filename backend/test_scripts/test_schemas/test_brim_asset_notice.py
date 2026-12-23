@@ -43,9 +43,10 @@ class TestReasonCodeOfAnAssetNotice:
 
     def test_it_round_trips_through_dump_and_json(self) -> None:
         coded = _notice(reason_code="maturity_detected")
-        assert coded.model_dump() == {"kind": KIND, "reason": REASON, "transaction_indexes": [3], "reason_code": "maturity_detected"}
-        assert BRIMAssetNotice.model_validate(coded.model_dump()) == coded
-        assert BRIMAssetNotice.model_validate_json(coded.model_dump_json()) == coded
+        # CF-1: transaction_indexes stays in process, off the wire; everything on the wire reads back.
+        assert coded.model_dump() == {"kind": KIND, "reason": REASON, "reason_code": "maturity_detected"}
+        assert BRIMAssetNotice.model_validate(coded.model_dump()).model_dump() == coded.model_dump()
+        assert BRIMAssetNotice.model_validate_json(coded.model_dump_json()).model_dump() == coded.model_dump()
         uncoded = _notice()
         assert json.loads(uncoded.model_dump_json())["reason_code"] is None
         assert BRIMAssetNotice.model_validate_json(uncoded.model_dump_json()).reason_code is None
