@@ -96,11 +96,12 @@ one's data count in the memory of each process.
 |--------|----------|
 | `SlidingWindowLimiter(limit, window_seconds, *, max_keys=10_000, clock=time.time)` | `ValueError` when `limit < 1`, `window_seconds <= 0` or `max_keys < 1`; `limit` and `window_seconds` are properties |
 | `peek(key=None, *, limit=None)` | The `RateDecision` a hit would get now; counts nothing and never creates a key |
-| `hit(key=None, *, limit=None)` | The same decision; records the hit only when it is allowed |
+| `hit(key=None, *, limit=None)` | The same decision; records the hit only when it is allowed, its moment in `counted_at` |
+| `take_back(key, counted_at)` | Removes the one hit counted at that moment; nothing when it already left |
 | `count(key=None)` | How many hits of `key` are in the window now |
 | `reset(key=None)`, `clear()` | Forget one key, or every key |
 | `len(limiter)` | The number of keys holding a hit still in the window |
-| `RateDecision(allowed, remaining, retry_after)` | Frozen |
+| `RateDecision(allowed, remaining, retry_after, counted_at=None)` | Frozen; `counted_at` is no part of its equality |
 
 ### 📏 How It Counts
 

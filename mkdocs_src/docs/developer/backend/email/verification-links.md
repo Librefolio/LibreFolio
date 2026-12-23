@@ -96,10 +96,11 @@ order:
    `login_throttle.refusal(identifier, address)` refuses, on the sign-in's own two counts, the request gets
    `EmailRateLimitedError` with that wait, before the password is checked.
 3. **The account and its password**: the account looked up as the sign-in does (`get_user_by_username_or_email()`),
-   the password checked with `verify_password_or_dummy()` in a worker thread. An unknown account costs a dummy hash;
-   both a wrong password and an unknown account count a failure (`record_failure()`), log
+   the password checked with `verify_password_or_dummy()` in a worker thread, the attempt counted before it
+   (`login_throttle.check_password()`): attempts sent together that find the limit full get step 2's answer. An unknown
+   account costs a dummy hash; both a wrong password and an unknown account stay counted, log
    `Verification resend refused: wrong credentials`, and raise `VerificationCredentialsError`. The right password
-   forgets the identifier's failures from that address (`record_success()`).
+   is given back, and forgets the identifier's failures from that address (`record_success()`).
 4. **Does it wait?** An active account raises `EmailVerificationNotNeededError`; an inactive one that does not wait,
    `VerificationAccountDisabledError`.
 5. **Email usable** (`require_email()`) and links ready (`require_links()`).
