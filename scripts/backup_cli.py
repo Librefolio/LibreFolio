@@ -761,6 +761,7 @@ _ROLLBACK_REASONS = {
     "swap_interrupted": "the start that applied it was interrupted",
     "swap_failed": "its safety backup could not be made, or its folders could not be put in place",
     "stage_missing": "its checked copy was gone",
+    "stage_expired": "it expired 24 hours after its confirmation, before any start applied it, and the data was not touched",
 }
 
 
@@ -815,7 +816,7 @@ def _confirm(args, stage_id: str, data_dir: Path) -> bool:
     except BackupPathError as exc:
         print(f"❌ {exc.path} is not a plain folder (a link, or a file): the restore waits in a folder of the data directory")
         return False
-    print("✅ The restore waits for the next start of the server: restart LibreFolio to apply it.")
+    print("✅ The restore waits for the next start of the server: restart LibreFolio within 24 hours to apply it.")
     print("   That start replaces the database and the files, and ends every session: sign in with an administrator of the backup.")
     _print_owner_of_confirmed(stage_id, data_dir)
     print("   ./dev.py backup pending shows it; ./dev.py backup pending --cancel drops it.")

@@ -271,6 +271,13 @@ def no_restart(monkeypatch) -> Iterator[list]:
 
 
 @pytest.fixture(autouse=True)
+def within_the_24_hours(monkeypatch) -> None:
+    """The hand-written states are confirmed on a fixed date: the clock of the restore stays just after it, within the 24
+    hours a confirmation is valid (``test_backup_confirmation_expiry.py`` tests its end)."""
+    monkeypatch.setattr(apply_module(), "_now", lambda: CONFIRMED_AT + timedelta(hours=1))
+
+
+@pytest.fixture(autouse=True)
 def no_inherited_block(monkeypatch) -> None:
     """§11: a confirmation on a blocked instance says that the restore waits for the unblock, and the block is read from
     this process's environment at each call. The ``LIBREFOLIO_BLOCKED`` a developer's shell may carry is removed for
@@ -717,7 +724,7 @@ def test_pending_prints_no_control_character_from_a_state(tmp_path, monkeypatch,
     print_success("pending: control characters shown as ?")
 
 
-@pytest.mark.parametrize("reason", ["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing"])
+@pytest.mark.parametrize("reason", ["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired"])
 def test_pending_ends_the_reason_line_of_a_rolled_back_restore_with_its_code(tmp_path, monkeypatch, capsys, reason):
     root = instance(tmp_path, monkeypatch)
     write_state(root, "rolled_back", reason=reason)
