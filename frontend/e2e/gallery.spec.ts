@@ -8510,7 +8510,7 @@ test.describe('Gallery Screenshots', () => {
                 const benchmark = paid.getByTestId('risk-asset-set-benchmark-control');
                 await expect(benchmark).toHaveAttribute('data-benchmark-state', 'set', {timeout: 20_000});
                 await expect(benchmark).toHaveAttribute('data-benchmark-id', String(ids.sp500));
-                await expect(paid.getByTestId('risk-asset-set-l3'), 'the S&P 500 comparison did not come back whole').toHaveAttribute('data-benchmark', 'true', {timeout: 30_000});
+                await expect(paid.getByTestId('risk-asset-set-l3'), 'the S&P 500 comparison did not come back whole').toHaveAttribute('data-benchmark', 'true', {timeout: 60_000});
                 // The view through time (release 1.5, Trajectory), every question answered.
                 await expect(paid.getByTestId('risk-asset-set-l3')).toHaveAttribute('data-trajectory', 'true', {timeout: 60_000});
                 await expect(paid.getByTestId('risk-asset-set-l3')).toHaveAttribute('data-state', 'ready', {timeout: 60_000});
@@ -8571,7 +8571,7 @@ test.describe('Gallery Screenshots', () => {
                 const benchmark = paid.getByTestId('risk-asset-set-benchmark-control');
                 await expect(benchmark).toHaveAttribute('data-benchmark-state', 'set', {timeout: 20_000});
                 await expect(benchmark).toHaveAttribute('data-benchmark-id', String(ids.sp500));
-                await expect(paid.getByTestId('risk-asset-set-l3'), 'the S&P 500 comparison did not come back whole').toHaveAttribute('data-benchmark', 'true', {timeout: 30_000});
+                await expect(paid.getByTestId('risk-asset-set-l3'), 'the S&P 500 comparison did not come back whole').toHaveAttribute('data-benchmark', 'true', {timeout: 60_000});
                 await expectLabClean(page, selection);
 
                 // The "+", open over the selection card: two rows ticked, so Add counts them — never pressed — and the

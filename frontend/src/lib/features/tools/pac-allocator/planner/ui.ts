@@ -57,8 +57,6 @@ export const TH = 'px-3 py-2 text-left text-xs font-semibold uppercase tracking-
 
 export const TD = 'px-3 py-2 align-top text-lf-primary';
 
-export const TD_NUM = 'px-3 py-2 text-right align-top tabular-nums text-lf-primary';
-
 export const BADGE_BASE = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium';
 
 /** Status badges: the layout here, the colours with every other status pattern in `$lib/theme/toneClasses`. */

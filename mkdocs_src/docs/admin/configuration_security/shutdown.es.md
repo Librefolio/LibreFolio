@@ -32,6 +32,8 @@ En este orden:
    presupuesto, 3 segundos por defecto. Luego cancela las que siguen ejecutándose, como una importación larga de
    bróker: lo que no habían guardado aún vuelve al estado anterior (rollback), y se repiten cuando LibreFolio
    vuelve.
+   Un plan de las Herramientas que se está calculando no espera: termina enseguida, con la señal. La página conserva
+   el plan que ya muestra, o dice que el servicio no está disponible y propone reintentar.
 2. **El trabajo propio del servidor**: las sincronizaciones programadas, los procesos worker, las cachés… se detienen
    uno tras otro, cada uno dentro del tiempo restante. El último paso termina los procesos hijos que aún se ejecutan
    (importaciones de bróker, simulaciones de riesgo, Herramientas): ninguno sobrevive al servidor.

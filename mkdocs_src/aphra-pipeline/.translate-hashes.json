@@ -4901,7 +4901,7 @@
     }
   },
   "user/transactions/import/revolut.en.md": {
-    "md5": "64ba5becab694679a38e5f5a66ec51f7",
+    "md5": "a1f8b318847c8452c1e751fde1c0d53d",
     "langs_done": [
       "es",
       "fr",
@@ -4921,7 +4921,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 604.6,
-        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
+        "stamped_at": "2026-12-23T09:40:14.772948+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -4934,7 +4934,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 591.8,
-        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
+        "stamped_at": "2026-12-23T09:40:14.772948+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -4947,7 +4947,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 387.5,
-        "stamped_at": "2026-12-15T12:16:08.692266+00:00",
+        "stamped_at": "2026-12-23T09:40:14.772948+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -5005,7 +5005,7 @@
     }
   },
   "user/transactions/import/trading212.en.md": {
-    "md5": "306d24e6f04dcca6e643ff771b292503",
+    "md5": "5f9b5d45e60dd858e066ac5861bc911c",
     "langs_done": [
       "es",
       "fr",
@@ -5025,7 +5025,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1099.0,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-23T09:40:16.831501+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5038,7 +5038,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 970.8,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-23T09:40:16.831501+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5051,7 +5051,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1046.1,
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-23T09:40:16.831501+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -18565,7 +18565,7 @@
     }
   },
   "admin/configuration_security/shutdown.en.md": {
-    "md5": "fc49886b2bd974c621a8ce3aead859d5",
+    "md5": "ed7261e4d1b173f240b1b6371516f905",
     "langs_done": [
       "es",
       "fr",
@@ -18574,15 +18574,15 @@
     "last_translated": "2026-12-11T12:00:37.512629+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-23T08:56:02.398206+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-23T08:56:02.398206+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-23T08:56:02.398206+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -20250,7 +20250,7 @@
     }
   },
   "user/tools/pac-allocator/strategy.en.md": {
-    "md5": "306e0aa58518c1bafc956f74f9fef908",
+    "md5": "8436e3549fc6eb6139ae61579c72ffa5",
     "langs_done": [
       "es",
       "fr",
@@ -20270,7 +20270,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 453.2,
-        "stamped_at": "2026-12-22T17:46:58.889303+00:00",
+        "stamped_at": "2026-12-23T09:21:13.657635+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -20283,7 +20283,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 549.6,
-        "stamped_at": "2026-12-22T17:46:58.889303+00:00",
+        "stamped_at": "2026-12-23T09:21:13.657635+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -20296,7 +20296,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 333.4,
-        "stamped_at": "2026-12-22T17:46:58.889303+00:00",
+        "stamped_at": "2026-12-23T09:21:13.657635+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -21002,11 +21002,11 @@
     }
   },
   "user/transactions/bulk-workspace.en.md": {
-    "md5": "ddcdb9d0845a2d8990ff36016fdb8425",
+    "md5": "ab9c62829c7567d1baff9e8402f91513",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:10:24.157694+00:00",
     "analysis": "[{\"name\": \"bulk workspace\", \"keywords\": [\"bulk edit UI\", \"staging area\", \"unsaved changes buffer\", \"LibreFolio bulk workspace\", \"mass transaction editing\"]}, {\"name\": \"workspace\", \"keywords\": [\"UI workspace vs working directory\", \"staging area meaning\", \"application workspace term translation\"]}, {\"name\": \"draft rows\", \"keywords\": [\"draft record\", \"unsaved draft\", \"accounting draft vs bank draft\", \"draft transaction meaning\"]}, {\"name\": \"grid\", \"keywords\": [\"data grid UI component\", \"table grid\", \"spreadsheet-like grid\", \"grid vs table translation\"]}, {\"name\": \"new / edit / del\", \"keywords\": [\"row status markers\", \"CRUD badges\", \"abbreviated del\", \"UI status labels localization\"]}, {\"name\": \"Save All\", \"keywords\": [\"bulk save button\", \"commit all changes\", \"save all UI label\"]}, {\"name\": \"Asset Transfer\", \"keywords\": [\"asset transfer transaction type\", \"securities transfer between accounts\", \"portfolio transfer\", \"in-kind transfer\"]}, {\"name\": \"From and To halves\", \"keywords\": [\"double-entry transaction pair\", \"transfer legs\", \"debit credit sides\", \"two halves of a transfer\"]}, {\"name\": \"Add Row\", \"keywords\": [\"add row button UI\", \"insert record\", \"new row action label\"]}, {\"name\": \"Import\", \"keywords\": [\"import transactions\", \"CSV import\", \"data import vs import duty\", \"import wizard\"]}, {\"name\": \"Search &amp; add\", \"keywords\": [\"search and add picker\", \"ampersand in UI labels\", \"add existing records\"]}, {\"name\": \"Validation errors were found / ⚡ Validate now / valid\", \"keywords\": [\"form validation\", \"validation error message\", \"validate now button\", \"valid vs valid date\", \"data validation UI\"]}, {\"name\": \"Reset All\", \"keywords\": [\"reset all changes\", \"revert all\", \"reset vs restore vs undo UI\"]}, {\"name\": \"Reset row\", \"keywords\": [\"revert single row\", \"undo row changes\", \"reset record\"]}, {\"name\": \"Cancel\", \"keywords\": [\"cancel button\", \"close vs cancel dialog\", \"discard changes\"]}, {\"name\": \"batch / Remove from batch\", \"keywords\": [\"batch of changes\", \"remove from batch\", \"batch vs workspace terminology\", \"bulk operation\"]}, {\"name\": \"Mark for deletion / Restore / Delete selected\", \"keywords\": [\"soft delete\", \"mark for deletion\", \"restore record\", \"delete selected rows\", \"pending deletion\"]}, {\"name\": \"Clone row / Edit row\", \"keywords\": [\"duplicate record\", \"clone row action\", \"copy transaction\", \"edit row UI\"]}, {\"name\": \"Split pair\", \"keywords\": [\"unlink pair\", \"split linked transaction\", \"break pair link\", \"split vs stock split ambiguity\"]}, {\"name\": \"stock splits / Split event\", \"keywords\": [\"stock split corporate action\", \"share split\", \"split event transaction type\", \"Revolut Trading212 stock split import\"]}, {\"name\": \"linked row / pair / partner\", \"keywords\": [\"linked transactions\", \"paired entries\", \"counterpart row\", \"transaction pairing\"]}, {\"name\": \"1 split queued\", \"keywords\": [\"queued action\", \"pending operation\", \"queued counter\", \"deferred change\"]}, {\"name\": \"Undo ... drops it\", \"keywords\": [\"undo action\", \"discard queued change\", \"drop operation\", \"revert pending\"]}, {\"name\": \"ticked rows / tick one half\", \"keywords\": [\"checkbox selection\", \"tick vs check British English\", \"selected rows\", \"mark checkbox\"]}, {\"name\": \"selection bar\", \"keywords\": [\"bulk action bar\", \"contextual toolbar\", \"selection toolbar\", \"sticky action bar\"]}, {\"name\": \"charges / linked charges / Link the charges / Unlink the charges\", \"keywords\": [\"transaction fees\", \"commissions\", \"charges finance meaning\", \"linked fee transactions\", \"charge vs fee vs cost translation\"]}, {\"name\": \"🔗 Promote pair\", \"keywords\": [\"promote pair\", \"link two rows into a pair\", \"pair promotion\", \"transaction linking UI\"]}, {\"name\": \"shown off / blocked / does not apply\", \"keywords\": [\"disabled button state\", \"greyed out UI\", \"blocked action\", \"unavailable action\", \"UI state translation\"]}, {\"name\": \"Merge / Merge all (N) / Combine\", \"keywords\": [\"merge duplicate transactions\", \"merge all\", \"combine fields\", \"merge vs combine translation\"]}, {\"name\": \"banner / green banner / amber banner / red banner\", \"keywords\": [\"notification banner UI\", \"alert banner\", \"banner vs advertising banner\", \"severity colour coding\"]}, {\"name\": \"Max Δ days\", \"keywords\": [\"delta days\", \"date tolerance\", \"Δ symbol in UI\", \"maximum day difference matching\"]}, {\"name\": \"slider\", \"keywords\": [\"range slider UI component\", \"slider control translation\", \"drag slider\"]}, {\"name\": \"description / tags\", \"keywords\": [\"transaction description field\", \"memo\", \"tags labels\", \"transaction categorization\"]}, {\"name\": \"All left / All right / Combine\", \"keywords\": [\"merge conflict resolution options\", \"keep left keep right\", \"combine both\", \"field resolution UI\"]}, {\"name\": \"withdrawal / deposit\", \"keywords\": [\"bank withdrawal\", \"cash deposit\", \"transfer out transfer in\", \"withdrawal vs retreat translation\"]}, {\"name\": \"typo / dates before 1 January 1900\", \"keywords\": [\"data entry typo\", \"year 1900 default date\", \"placeholder date\", \"date sanity check\"]}, {\"name\": \"Fields derived automatically\", \"keywords\": [\"auto-derived fields\", \"computed values\", \"inferred fields\", \"verify derived data\"]}, {\"name\": \"Review / Save anyway\", \"keywords\": [\"review button\", \"save anyway\", \"bypass warning dialog\", \"proceed without review\"]}, {\"name\": \"Revolut and Trading212\", \"keywords\": [\"Revolut broker\", \"Trading212 broker\", \"brand names do not translate\"]}, {\"name\": \"broker\", \"keywords\": [\"broker vs intermediary\", \"brokerage account\", \"broker translation finance\"]}, {\"name\": \"asset\", \"keywords\": [\"financial asset\", \"instrument\", \"security\", \"asset vs property translation\"]}, {\"name\": \"column filters\", \"keywords\": [\"table column filter\", \"hiding rows via filters\", \"filter UI\"]}, {\"name\": \"the grid turns to that row's page\", \"keywords\": [\"pagination\", \"table page navigation\", \"jump to page containing row\"]}, {\"name\": \"unfold its list / unfold the banner\", \"keywords\": [\"expand collapse\", \"accordion\", \"unfold list UI\", \"expand banner\"]}, {\"name\": \"import wizard\", \"keywords\": [\"import wizard\", \"step-by-step importer\", \"wizard UI term\"]}, {\"name\": \"toolbar\", \"keywords\": [\"toolbar UI component\", \"top toolbar\", \"application toolbar translation\"]}, {\"name\": \"confirmation stays open\", \"keywords\": [\"confirmation dialog modal\", \"dialog remains open\", \"confirm prompt\"]}, {\"name\": \"transaction\", \"keywords\": [\"financial transaction\", \"booking\", \"entry\", \"transaction vs operation translation\"]}, {\"name\": \"A pair comes in whole\", \"keywords\": [\"atomic selection of pair\", \"both legs selected together\", \"pair comes as a unit\"]}, {\"name\": \"in one go\", \"keywords\": [\"at once\", \"single operation\", \"batch operation idiom\"]}, {\"name\": \"clears its selection\", \"keywords\": [\"deselect all\", \"clear selection state\", \"selection reset after save\"]}, {\"name\": \"charges sit under it\", \"keywords\": [\"nested child records\", \"child transactions under parent\", \"sub-rows\"]}, {\"name\": \"would break a link\", \"keywords\": [\"break link\", \"invalidate association\", \"referential integrity warning\"]}, {\"name\": \"goes past it (500 characters)\", \"keywords\": [\"exceed character limit\", \"over maximum length\", \"description length cap\"]}, {\"name\": \"how many pairs were left\", \"keywords\": [\"remaining items\", \"unmerged pairs count\", \"leftover\"]}, {\"name\": \"Bring them into view / brings them into view\", \"keywords\": [\"scroll into view\", \"reveal list\", \"display hidden items\"]}, {\"name\": \"Save anyway goes on\", \"keywords\": [\"proceed with save\", \"continue anyway\", \"override warning\"]}, {\"name\": \"at most ... apart\", \"keywords\": [\"date proximity\", \"within N days of each other\", \"date distance matching\"]}, {\"name\": \"a click takes you to the row\", \"keywords\": [\"navigate to row on click\", \"jump to error row\", \"error navigation\"]}, {\"name\": \"If a Promote pair or a Split pair is refused\", \"keywords\": [\"operation rejected\", \"refused action\", \"error refusal\", \"server rejection\"]}]",
@@ -21021,7 +21021,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Glossary violation: “bulk workspace” → “workspace bulk”.**  \n   The title and the final alt text use “area di lavoro in blocco”, which is not the mandatory glossary term. Correct as follows:\n   - `# 🧰 L'area di lavoro in blocco` → `# 🧰 Il workspace bulk`\n   - `Area di lavoro in blocco con il banner ambra...` → `Workspace bulk con il banner ambra...`\n\n   For consistency, it is also advisable to use “workspace” for the product area throughout instead of “area di lavoro”, e.g. `L'area di lavoro è una griglia...` → `Il workspace è una griglia...`; `esce semplicemente dall'area di lavoro` → `esce semplicemente dal workspace`; `chiudi l'area di lavoro` → `chiudi il workspace`.\n\n2. **Glossary violation: “asset transfer” → “trasferimento asset”.**  \n   Both alt texts use “Trasferimento di asset”, which deviates from the mandatory mapping. Correct:\n   - `un Trasferimento di asset con le sue metà Da e A` → `un trasferimento asset con le sue metà Da e A`\n   - `una coppia di Trasferimento di asset come un'unica riga` → `una coppia di trasferimento asset come un'unica riga`\n\n3. **Glossary violation: “split (corporate action)” → “split”.**  \n   The table translates “stock splits” as “frazionamenti azionari” and the row label as “frazionamenti”. Correct:\n   - `| **Ambra, frazionamenti** |` → `| **Ambra, split** |`\n   - `Righe che potrebbero essere frazionamenti azionari (Revolut e Trading212)` → `Righe che potrebbero essere split azionari (Revolut e Trading212)`\n   - `Collega un evento Split a ciascuna` → `Collega un evento split a ciascuna`  \n     Keeping `split` as the glossary term is required; `evento di split` is also acceptable, but `frazionamento` is not.\n\n4. **Semantic precision in the dates banner row.**  \n   `Chiede una volta per tutte` is ambiguous in Italian and reads more like “once and for all” than “once for all of them”. Better:\n   - `Chiede una volta sola per tutte le righe (*Sì, le date sono corrette*)`\n\n5. **Consistency with “workspace”.**  \n   If the title is corrected to “workspace bulk”, remaining generic occurrences should not mix “area di lavoro” and “workspace”. Examples:\n   - `Nell'elenco e nell'area di lavoro` → `Nell'elenco e nel workspace`\n   - `riempie l'area di lavoro` → `riempie il workspace`\n\nMarkdown structure, anchors, links, admonitions, tables, code spans, and HTML attributes are otherwise preserved correctly.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 576.2
+        "elapsed_s": 576.2,
+        "stamped_at": "2026-12-23T09:40:12.672768+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:10:24.157665+00:00",
@@ -21032,7 +21034,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Terminologie obligatoire — `bulk workspace`** : le titre utilise `L'espace de travail en masse`, alors que le glossaire impose `espace de travail groupé`. Corriger le H1 en `# 🧰 L'espace de travail groupé` et l’alt correspondant en `Espace de travail groupé ...`.\n\n- **Terminologie obligatoire — `split` (action sur titres)** : la ligne du tableau utilise `Ambre, splits`, `fractionnements d'actions` et `événement Split`. Le glossaire impose `split (corporate action) → division` et `event → événement`. Corriger en :\n  `| **Ambre, divisions** | Lignes pouvant être des divisions d'actions (Revolut et Trading212) | Lier un événement de division à chacune, ou le créer depuis la bannière ... |`\n  Ne pas confondre avec `Split pair`, qui est un libellé d’interface et peut rester tel quel.\n\n- **Terminologie obligatoire — `import wizard`** : `l'assistant d'import qui remplit l'espace de travail` doit devenir `l'assistant d'importation qui remplit l'espace de travail`, conformément au glossaire.\n\n- **Textes `alt` laissés en anglais** : les attributs `alt` sont du texte lisible et doivent être traduits. Les fragments `un Asset Transfer avec ses moitiés From et To`, `Search & add`, `Validate now`, `Select transactions to add`, `Add 0`, `paire Asset Transfer ... marquée del`, `To delete only one side...` doivent être francisés. Exemples de corrections :\n  - `alt1` : `L'espace de travail contenant une nouvelle ligne, un transfert d'actif avec ses moitiés De et Vers, sous la barre d'outils avec Rechercher et ajouter, Max Δ jours, Importer et Ajouter une ligne, et Valider maintenant, valide et Tout enregistrer en bas`\n  - `alt2` : `La fenêtre Sélectionner les transactions à ajouter par-dessus l'espace de travail : les transactions enregistrées avec leurs cases à cocher et leurs filtres, et Ajouter 0 en bas`\n  - `alt3` : `L'espace de travail avec une paire de transferts d'actif en une seule ligne marquée pour suppression, ses moitiés De et Vers empilées dans chaque cellule, et l'avertissement « Pour ne supprimer qu'un seul côté, utilisez d'abord Diviser pour dissocier la paire »`\n  - `alt4` : `Espace de travail groupé avec la bannière ambre des champs à vérifier dépliée, une entrée par ligne avec sa raison, au-dessus des lignes importées`\n\n- **Erreur de sens — bannière des dates** : `Demande une fois pour toutes (*Yes, the dates are right*)` signifie en français « demande définitivement », alors que la source veut dire « demande une seule fois pour toutes ces lignes ». Corriger en `Demande une seule fois pour toutes ces lignes (*Yes, the dates are right*)`.\n\n- **Phrasé littéral — séparation en attente** : `la séparation attend **Save All** ... et **Undo** sur la ligne l'abandonne` est peu naturel et ambigu. Corriger en `la séparation est différée jusqu'à **Save All** ... et **Undo** sur la ligne l'annule`. De même, `une ligne enregistrée est supprimée à **Save All**` serait plus correct en `lors de **Save All**`.\n\n- **Précision — barre de sélection** : `chacune avec le nombre de lignes qu'elle prend` est trop littéral. Préférer `chacune avec le nombre de lignes concernées`.\n\n- **Naturel — verbe `amener`** : `Une paire est amenée en entier` et `amenez des lignes déjà enregistrées` sont peu idiomatiques pour des données. Préférer `Une paire est ajoutée en entier` et `ajoutez des lignes déjà enregistrées`.\n\n- **Corrections de style/grammaire ponctuelles** :\n  - `une bannière verte propose de les **Merge**` → `une bannière verte propose de les fusionner avec **Merge**`.\n  - `**Reset All** ramène chaque ligne modifiée à ce qui est enregistré` → `**Reset All** rétablit chaque ligne modifiée dans son état enregistré`.\n  - Dans le tableau, `Vous demande de les **Review**` gagnerait en cohérence avec `Demande de les **Review**`.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 637.0
+        "elapsed_s": 637.0,
+        "stamped_at": "2026-12-23T09:40:12.672768+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:10:24.157694+00:00",
@@ -21043,7 +21047,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Terminology: “bulk workspace”** — The translation uses **“espacio de trabajo por lotes”**, but the glossary mandates **“espacio de trabajo masivo”**. Change the title to **“# 🧰 El espacio de trabajo masivo {: #bulk-workspace }”** and update the alt text **“Espacio de trabajo por lotes con…”** to **“Espacio de trabajo masivo con…”**.\n- **Terminology: “split” as a corporate action** — The table currently says **“splits de acciones”** and **“evento Split”**, but the glossary requires **“desdoblamiento”**. Correct the row to: **“Ámbar, desdoblamientos”**, **“Filas que pueden ser desdoblamientos de acciones”**, and **“Vincula un evento de desdoblamiento a cada una…”**.\n- **Terminology: “deposit”** — In the Combine example, **“el ingreso dice *Desde el banco*”** should use the mandatory glossary term **“depósito”**: **“el depósito dice *Desde el banco*”**.\n- **Grammar: “All left / All right”** — **“Todas izquierda”** and **“Todas derecha”** are ungrammatical and mix plural feminine with singular forms. Use clear, agreeing labels such as **“Todo desde la izquierda”** and **“Todo desde la derecha”**.\n- **Grammar/clarity: “two halves at most Max Δ days apart”** — **“propone dos mitades separadas como máximo **Máx. Δ días**”** is awkward and redundant. Use: **“propone dos mitades separadas como mucho por **Máx. Δ días**”** or **“con una separación máxima de **Máx. Δ días**”**.\n- **UI label: “Review”** — **“Te pide **Revisarlos** o **Guardar igualmente**”** changes the bold UI label into a verb with an object pronoun. Preserve the action label: **“Te pide **Revisar** o **Guardar igualmente**”**.\n- **Clarity: “Once it is in”** — **“Una vez dentro, el banner ofrece la pareja”** is ambiguous because “dentro” could refer to the workspace rather than the other half. Use **“Una vez añadida, el banner ofrece la pareja”**.\n- **Style/parallelism: Related link description** — **“promueve o divide una pareja desde la lista”** uses imperatives, while the other descriptions use nouns/infinitives. For consistency, use **“promover o dividir una pareja desde la lista”**.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 521.6
+        "elapsed_s": 521.6,
+        "stamped_at": "2026-12-23T09:40:12.672768+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },

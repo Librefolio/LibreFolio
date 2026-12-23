@@ -33,6 +33,8 @@
  *     The native price when no conversion is needed (the asset's own currency, no display currency, no asset currency,
  *     the FX pair missing); otherwise the price converted for today, or the native price with `conversionFailed` when
  *     the conversion answers no amount or throws. A conversion landing after the effect re-ran writes nothing.
+ *     `priceCurrency` is the currency of the price written with it: after a currency switch it stays the old one, as the
+ *     price does, until the next quote lands.
  *   - **The chart head.** Nothing while the chart loads, while the calendar view loads in calendar mode, for an answer
  *     with an error or no date, or for a close the chart already has on that date — and without a provider code there
  *     is no poll at all (Stopped), so no answer reaches the chart head: it has no provider check of its own. The
@@ -861,6 +863,98 @@ describe('the price summary', () => {
         // The converted chart reloads on every landing poll: here, none.
         expect(invalidateAssetPriceStore).not.toHaveBeenCalled();
         expect(loadChartData).not.toHaveBeenCalled();
+    });
+});
+
+// --- The currency of the price --------------------------------------------------------------------------------------
+
+describe('the currency of the price shown', () => {
+    /** The price and its currency, as the summary writes them side by side. */
+    const shown = (live: AssetDetailLive) => [live.currentPrice, live.priceCurrency];
+
+    it.each<{when: string; overrides: Partial<PageState>; currency: string}>([
+        {when: "the page shows the asset's currency", overrides: {}, currency: 'USD'},
+        {when: 'the page has no display currency yet', overrides: {displayCurrency: ''}, currency: 'USD'},
+        {when: 'the FX pair is missing', overrides: {displayCurrency: 'EUR', fxConversionMissing: true}, currency: 'USD'},
+        {when: 'the asset has no currency', overrides: {assetInfo: {id: ASSET_ID, currency: ''}, displayCurrency: 'EUR'}, currency: ''},
+    ])("is the asset's own when the price is not converted: $when", async ({overrides, currency}) => {
+        const {live} = mount(overrides);
+        quoteNext('100');
+        await poll();
+
+        expect(shown(live)).toEqual([100, currency]);
+    });
+
+    it('is the display one when the price is converted', async () => {
+        const {live} = mount({displayCurrency: 'EUR'});
+        quoteNext('100');
+        convertEndpoint.mockResolvedValueOnce(conversion('92.15'));
+        await poll();
+
+        expect(shown(live)).toEqual([92.15, 'EUR']);
+    });
+
+    it.each(NO_AMOUNT)("goes back to the asset's own with the price when the conversion answers $answer", async ({response}) => {
+        const {live} = mount({displayCurrency: 'EUR'});
+        quoteNext('100');
+        convertEndpoint.mockResolvedValueOnce(conversion('92.15'));
+        await poll();
+        quoteNext('101');
+        convertEndpoint.mockResolvedValueOnce(response);
+        await poll();
+
+        expect(shown(live)).toEqual([101, 'USD']);
+    });
+
+    it("goes back to the asset's own with the price when the conversion throws", async () => {
+        const {live} = mount({displayCurrency: 'EUR'});
+        quoteNext('100');
+        convertEndpoint.mockResolvedValueOnce(conversion('92.15'));
+        await poll();
+        quoteNext('101');
+        convertEndpoint.mockRejectedValueOnce(new Error('rate unavailable'));
+        await poll();
+
+        expect(shown(live)).toEqual([101, 'USD']);
+    });
+
+    it('stays that of the price on screen after a currency switch, until the next quote lands', async () => {
+        const {live, page} = mount();
+        quoteNext('100');
+        await poll();
+
+        page.displayCurrency = 'EUR';
+        flushSync();
+        expect(shown(live)).toEqual([100, 'USD']);
+
+        const conversionInFlight = holdNextConversion();
+        quoteNext('100');
+        const landing = poll();
+        await conversionInFlight.sent;
+        expect(shown(live)).toEqual([100, 'USD']);
+
+        conversionInFlight.answer.resolve(conversion('92.15'));
+        await landing;
+        expect(shown(live)).toEqual([92.15, 'EUR']);
+    });
+
+    it.each(CONVERSION_SETTLES)('is left alone by a conversion that lands after a second switch: $settles', async ({settle}) => {
+        const {live, page} = mount();
+        quoteNext('100');
+        await poll();
+        page.displayCurrency = 'EUR';
+        flushSync();
+
+        const conversionInFlight = holdNextConversion();
+        quoteNext('101');
+        const landing = poll();
+        await conversionInFlight.sent;
+        page.displayCurrency = 'CHF';
+        flushSync();
+        settle(conversionInFlight.answer);
+        await landing;
+
+        expect(shown(live)).toEqual([100, 'USD']);
     });
 });
 

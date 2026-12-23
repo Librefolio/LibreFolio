@@ -61,6 +61,7 @@
      */
     import type {Snippet} from 'svelte';
     import {_ as t} from '$lib/i18n';
+    import {toasts} from '$lib/stores/app/toastStore.svelte';
     import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
     import type DataTable from '$lib/components/table/DataTable.svelte';
     import {ANSWER_DISCARDED_CODE, createRiskPanelController, type RiskControllerInputs, type RiskPanelController} from '$lib/features/risk/riskPanelController.svelte';
@@ -77,6 +78,7 @@
     import {riskFreeRate} from './riskFreeRateStore.svelte';
     import L3Trajectory from './levels/L3Trajectory.svelte';
     import {createL3TrajectoryState} from './levels/l3TrajectoryState.svelte';
+    import L3WindowControls from './levels/L3WindowControls.svelte';
     import type {RiskReturnRow} from './riskReturnLevel';
 
     interface Props {
@@ -145,16 +147,19 @@
 
     // L3° over time (release 1.5, Trajectory), as the portfolio's L3: the moving view when the backend publishes the
     // selection's tracks, else the whole period's figures above. It waits for the benchmark as L3° does.
-    const trajectory = createL3TrajectoryState(() => ({
-        scope: {kind: 'asset_set', asset_ids: assetIds},
-        dateStart,
-        dateEnd,
-        targetCurrency,
-        riskFreePercent: appliedRiskFreePercent,
-        benchmarkId: benchmarkPending ? undefined : benchmarkId,
-        catalog: paidController?.catalog,
-        reloadMark: paidController?.historicalResults,
-    }));
+    const trajectory = createL3TrajectoryState(
+        () => ({
+            scope: {kind: 'asset_set', asset_ids: assetIds},
+            dateStart,
+            dateEnd,
+            targetCurrency,
+            riskFreePercent: appliedRiskFreePercent,
+            benchmarkId: benchmarkPending ? undefined : benchmarkId,
+            catalog: paidController?.catalog,
+            reloadMark: paidController?.historicalResults,
+        }),
+        {onrefreshfailed: () => toasts.error($t('risk.states.loadFailed'))},
+    );
     let assetNames = $derived(Object.fromEntries(assetLabels));
 
     let lossHistorical = $derived(lossController.historicalResults);
@@ -302,39 +307,32 @@
     {#if trajectory.drawn}
         <div class="space-y-4">
             <p class="text-xs text-lf-muted">{$t('risk.assetSet.levels.l3.description')}</p>
-            <L3Trajectory
-                {trajectory}
-                {benchmarkId}
-                {assetNames}
-                {assetIcons}
-                order={assetIds}
-                relative
-                testIdPrefix="risk-asset-set-l3"
-                cellTestIdPrefix="risk-asset-set-l3"
-                returnAxis={$t('risk.assetSet.levels.l3.axisReturn')}
-                note={$t('risk.assetSet.levels.l3.period.annualized')}
-                bind:tableRef={movingTable}
-            />
+            <L3Trajectory {trajectory} {assetNames} {assetIcons} order={assetIds} relative testIdPrefix="risk-asset-set-l3" cellTestIdPrefix="risk-asset-set-l3" returnAxis={$t('risk.assetSet.levels.l3.axisReturn')} note={$t('risk.assetSet.levels.l3.period.annualized')} bind:tableRef={movingTable} />
         </div>
     {:else}
-        {#if trajectory.available}
-            <p class="text-xs text-lf-warning" data-testid="risk-asset-set-l3-trajectory-unavailable">{$t('risk.levels.l3.trajectory.unavailable')}</p>
-        {/if}
-        <AssetSetRiskReturnSection
-            bind:tableRef={riskTable}
-            {assetIds}
-            {assetLabels}
-            {assetIcons}
-            {riskReturn}
-            {kpi}
-            {comparison}
-            {benchmarkApplies}
-            {dateStart}
-            {dateEnd}
-            loading={paidController?.initialLoading ?? true}
-            failed={paidController?.loadError ?? false}
-            discarded={paidController?.loadDiscarded ?? false}
-            onretry={() => void paidController?.loadBase(true)}
-        />
+        <!-- The rows of the still view stand as far apart as the moving view’s. -->
+        <div class="space-y-4">
+            {#if trajectory.available}
+                <!-- Another window is another question: the way out of a window whose tracks did not come. -->
+                <L3WindowControls window={trajectory.window} onchoose={trajectory.choose} />
+                <p class="text-xs text-lf-warning" data-testid="risk-asset-set-l3-trajectory-unavailable">{$t('risk.levels.l3.trajectory.unavailable')}</p>
+            {/if}
+            <AssetSetRiskReturnSection
+                bind:tableRef={riskTable}
+                {assetIds}
+                {assetLabels}
+                {assetIcons}
+                {riskReturn}
+                {kpi}
+                {comparison}
+                {benchmarkApplies}
+                {dateStart}
+                {dateEnd}
+                loading={paidController?.initialLoading ?? true}
+                failed={paidController?.loadError ?? false}
+                discarded={paidController?.loadDiscarded ?? false}
+                onretry={() => void paidController?.loadBase(true)}
+            />
+        </div>
     {/if}
 </RiskLevelSection>

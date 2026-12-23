@@ -78,7 +78,7 @@
         "summary": {
           "positionsOnly": "Solo posiciones",
           "entries": "Partidas",
-          "saleRoutes": "Rutas de venta"
+          "saleRoutes": "Rutas SELL"
         },
         "strategy": {
           "investOnly": "Solo invertir",
@@ -217,7 +217,9 @@
             "help": {
               "status": "Si el solver cerró esta etapa. «Terminada»: demostró el mejor valor. «Sin terminar»: se detuvo en el límite de tiempo o, en un desempate, su plan se descartó porque no era mejor, en aritmética exacta, en los objetivos de arriba. Después de una etapa que se detuvo, las siguientes solo buscaron entre los planes tan buenos como el ya encontrado, así que allí incluso una brecha de 0 no demuestra nada."
             },
-            "fixedOrderNotApplied": "El orden fijo no se pudo aplicar a este plan: puede existir un plan igual de bueno, y los mismos datos pueden dar otro distinto."
+            "fixedOrderNotApplied": "El orden fijo no se pudo aplicar a este plan: puede existir un plan igual de bueno, y los mismos datos pueden dar otro distinto.",
+            "minorUnits": "{value} {count, plural, one {unidad mínima} other {unidades mínimas}}",
+            "reserveOutsideSalesHelp": "El impuesto reservado por encima de lo que pueden deber las ventas del mismo bróker y de la misma divisa, contado en la unidad más pequeña de cada divisa (los céntimos para el euro y el dólar)."
           },
           "badges": {
             "help": {
@@ -348,6 +350,9 @@
         },
         "liquidity": {
           "noMoney": "Sin dinero para invertir, el plan solo puede vender para comprar: necesita la estrategia «Invertir y vender» (paso Estrategia)."
+        },
+        "busy": {
+          "snapshotSelling": "Instantánea rev. {revision} · {assets, plural, one {# activo} other {# activos}} · {brokers, plural, one {# bróker operativo} other {# brókeres operativos}} · {routes, plural, one {# ruta BUY} other {# rutas BUY}} · {sellRoutes, plural, one {# ruta SELL} other {# rutas SELL}} · {pairs, plural, one {# par de cambio} other {# pares de cambio}}"
         }
       }
     }

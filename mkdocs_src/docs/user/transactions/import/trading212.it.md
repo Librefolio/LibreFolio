@@ -42,7 +42,7 @@ Due pulsanti ti permettono di risolvere la questione:
 - **Crea l'evento SPLIT e collega** apre il piccolo modulo dell'evento con il tipo già impostato su **Split** e il rapporto compilato con quello suggerito. Puoi modificarlo: digita `3` per uno split 3 a 1, `0.25` per un raggruppamento (reverse split) 1 a 4.
 - **Collega a un evento esistente** ti permette di scegliere uno degli eventi dell'asset, se hai già creato lo split.
 
-Una volta collegata la riga, la voce scompare dal banner. Se l'asset della riga non è ancora stato scelto, il banner ti chiede di sceglierlo prima. Per maggiori informazioni sugli eventi, vedi [Eventi degli asset](../../assets/detail/events.md).
+Una volta collegata la riga, la voce scompare dal banner. Ricompare se la riga perde quell'evento, per esempio quando ne cambi l'asset. Se l'asset della riga non è ancora stato scelto, il banner ti chiede di sceglierlo prima. Per maggiori informazioni sugli eventi, vedi [Eventi degli asset](../../assets/detail/events.md).
 
 !!! note "🔢 Quando il broker arrotonda la quantità"
 

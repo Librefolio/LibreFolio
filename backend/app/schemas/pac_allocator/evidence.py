@@ -28,12 +28,19 @@ class OrdinalPenaltyUnit(AllocationStrictModel):
     kind: Literal["ordinal_penalty"]
 
 
+class MinorUnitsUnit(AllocationStrictModel):
+    """Money counted in the smallest unit of each cell's own currency and added up without conversion: the reserve kept
+    outside the sales (PN §9.37). A figure in it is wealth, not a number of things."""
+
+    kind: Literal["minor_units"]
+
+
 class CanonicalKeyUnit(AllocationStrictModel):
     kind: Literal["canonical_key"]
 
 
 type NumericObjectiveUnit = Annotated[
-    Union[CountUnit, ValuationMoneyUnit, ValuationMoneySquaredUnit, OrdinalPenaltyUnit],
+    Union[CountUnit, ValuationMoneyUnit, ValuationMoneySquaredUnit, OrdinalPenaltyUnit, MinorUnitsUnit],
     Field(discriminator="kind"),
 ]
 
@@ -80,8 +87,10 @@ def objective_unit_kind(code: ObjectiveCode) -> str:
         return "valuation_money_squared"
     if code in {"shortfall", "explicit_cost", "incremental_cost", "plan_score", "wealth_loss"}:
         return "valuation_money"
-    if code in {"split_asset_count", "active_order_rows", "incremental_order_rows", "operation_count", "reserve_outside_sales"}:
+    if code in {"split_asset_count", "active_order_rows", "incremental_order_rows", "operation_count"}:
         return "count"
+    if code == "reserve_outside_sales":
+        return "minor_units"
     return "ordinal_penalty"
 
 

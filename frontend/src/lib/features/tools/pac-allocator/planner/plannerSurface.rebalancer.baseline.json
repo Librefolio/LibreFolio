@@ -412,6 +412,7 @@
     "rebalancer-planner-show-result": 1,
     "rebalancer-planner-solver": 1,
     "rebalancer-planner-solver-stage": 1,
+    "rebalancer-planner-solver-stage-help": 1,
     "rebalancer-planner-solver-stages": 1,
     "rebalancer-planner-solver-stages-columns": 1,
     "rebalancer-planner-stale": 1,

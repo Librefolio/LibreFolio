@@ -13,15 +13,20 @@ the budget, counted from the signal:
    at exit (after a SIGINT, ``asyncio.run`` waits up to 300 s for the threads of its executor). It logs what it found,
    terminates the children, saves the coverage data when a test run measures it, and calls ``os._exit(1)``.
 
+Before the first layer, ``on_signal``: a call the event loop makes as soon as the signal arrives, for work whose request
+would otherwise be cut by the drain (an open Tool calculation). It is made with no limit too (budget 0), and it never
+delays the exit: nobody waits for it.
+
 The watchdog exists only in a process uvicorn serves from its main thread: it wraps uvicorn's own exit handler
-(``Server.handle_exit``), which still runs, and only a signal arms it, never a shutdown without one. Elsewhere nothing is
-installed, so nothing ends the process and no child is terminated: the API tests run uvicorn in a thread of the pytest
-process, and some tests run the lifespan itself in pytest's main thread. The shutdown steps still get a deadline there,
-counted from the start of the shutdown.
+(``Server.handle_exit``), which still runs, and only a signal arms it, never a shutdown without one; ``on_signal`` is called
+in the same processes and by the same signals. Elsewhere nothing is installed, so nothing ends the process and no child is
+terminated: the API tests run uvicorn in a thread of the pytest process, and some tests run the lifespan itself in
+pytest's main thread. The shutdown steps still get a deadline there, counted from the start of the shutdown.
 """
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import logging
 import os
@@ -200,12 +205,26 @@ class ShutdownWatchdog:
         self._exit(1)
 
 
-def _arming_handler(watchdog: ShutdownWatchdog, previous: Callable[[int, FrameType | None], object]) -> Callable[[int, FrameType | None], None]:
+def _exit_handler(previous: Callable[[int, FrameType | None], object], watchdog: ShutdownWatchdog | None, notify: Callable[[], object] | None) -> Callable[[int, FrameType | None], None]:
     def handler(signum: int, frame: FrameType | None) -> None:
-        watchdog.arm()
+        if watchdog is not None:
+            watchdog.arm()
         previous(signum, frame)
+        if notify is not None:
+            notify()
 
     return handler
+
+
+def _handed_to_the_loop(call: Callable[[], object]) -> Callable[[], None]:
+    """``call`` for a signal handler: the handler only queues it, the running event loop makes it, at every signal."""
+    loop = asyncio.get_running_loop()
+
+    def notify() -> None:
+        with contextlib.suppress(RuntimeError):  # the loop is closed: nothing is left to end
+            loop.call_soon_threadsafe(call)
+
+    return notify
 
 
 def _is_uvicorn_exit_handler(handler: object) -> bool:
@@ -213,25 +232,31 @@ def _is_uvicorn_exit_handler(handler: object) -> bool:
     return isinstance(getattr(handler, "__self__", None), UvicornServer) and getattr(handler, "__name__", "") == "handle_exit"
 
 
-def install_shutdown_watchdog(*, budget_seconds: int | None = None) -> ShutdownWatchdog | None:
+def install_shutdown_watchdog(*, budget_seconds: int | None = None, on_signal: Callable[[], object] | None = None) -> ShutdownWatchdog | None:
     """Arm a watchdog at the first SIGTERM or SIGINT of a uvicorn server, wrapping uvicorn's exit handler, which still runs.
 
     Only in a process uvicorn serves from its main thread: SIGTERM must be handled by uvicorn's ``Server.handle_exit``,
-    and SIGINT is wrapped too when uvicorn handles it. Nothing with no limit (budget 0), off the main thread (a server in
+    and SIGINT is wrapped too when uvicorn handles it. No watchdog with no limit (budget 0); nothing off the main thread (a server in
     a thread of another process, as in the API tests) or under any other handler (a test running the lifespan in pytest's
     main thread). Returns the watchdog installed, or None.
+
+    ``on_signal`` is called in the running event loop at every one of those signals, so it must be quick and repeatable. With
+    no limit the handlers are wrapped for it alone.
     """
     global _watchdog
     budget = shutdown_budget_seconds() if budget_seconds is None else budget_seconds
-    if budget <= 0 or threading.current_thread() is not threading.main_thread():
+    if (budget <= 0 and on_signal is None) or threading.current_thread() is not threading.main_thread():
         return None
     if not _is_uvicorn_exit_handler(signal.getsignal(signal.SIGTERM)):
         return None
-    watchdog = ShutdownWatchdog(budget)
+    watchdog = ShutdownWatchdog(budget) if budget > 0 else None
+    notify = None if on_signal is None else _handed_to_the_loop(on_signal)
     for signum in (signal.SIGTERM, signal.SIGINT):
         previous = signal.getsignal(signum)
         if _is_uvicorn_exit_handler(previous):
-            signal.signal(signum, _arming_handler(watchdog, previous))
+            signal.signal(signum, _exit_handler(previous, watchdog, notify))
+    if watchdog is None:
+        return None
     with _state_lock:
         _watchdog = watchdog
     logger.debug("Shutdown watchdog installed", budget_seconds=budget)
