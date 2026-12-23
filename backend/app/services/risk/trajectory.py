@@ -269,8 +269,8 @@ class TrajectoryContexts:
                 user_id=self._user_id,
                 request=self._request,
                 scope_inputs=self._scope_inputs,
+                read_from=trajectory.instants[0] - timedelta(days=trajectory.window_days - 1),
                 instants=trajectory.instants,
-                window_days=trajectory.window_days,
                 quote_dates={asset_id: track.series.prepared.quote_dates for asset_id, track in trajectory.tracks.items()},
             )
             self._portfolios[trajectory.window_days] = await asyncio.to_thread(build_portfolio_track, reading, trajectory.instants, trajectory.window_days)
