@@ -600,7 +600,8 @@ async def test_the_list_says_how_old_the_last_sound_backup_is(instance):
     assert abs(datetime.now(UTC) - datetime.fromisoformat(fresh["last_backup_at"])) < timedelta(seconds=JOB_DEADLINE_S), fresh
 
     long_ago = datetime.now(UTC) - timedelta(days=43, hours=1)
-    last_backup.record(instance.data, "ui", long_ago, [])
+    with last_backup.recorded(instance.data, "ui", long_ago, []):
+        pass
     old = await reminder()
     assert (old["days_ago"], old["overdue"], datetime.fromisoformat(old["last_backup_at"])) == (43, True, long_ago), old
 
