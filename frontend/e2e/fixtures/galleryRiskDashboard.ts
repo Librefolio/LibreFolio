@@ -1,8 +1,8 @@
 /**
  * Gallery, the Dashboard's Risk tab — the four blocks of user/dashboard/risk.md, one shot each.
  *
- * The tab measures the gallery database's own portfolio — the admin's, every broker it owns — over the Dashboard's period
- * and currency: live answers, never the frozen report the other Dashboard shots are served (its broker ids are not the
+ * The tab measures the gallery database's own portfolio — Demo's, its three brokers — over the Dashboard's period and
+ * currency: live answers, never the frozen report a few other Dashboard shots are served (its broker ids are not the
  * database's). This module holds what those shots stand on beyond group 4's (galleryRiskLab.ts): the benchmark, the
  * waits for what no attribute publishes — a figure that counts up, a chart redrawn by a later answer — the record of what
  * each frame holds, and the one question answered over another window than it asked.
