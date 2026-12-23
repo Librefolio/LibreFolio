@@ -12682,7 +12682,7 @@
     }
   },
   "admin/backup_sealed.en.md": {
-    "md5": "7aeeb35e6c020ba7d68d06f560e340f0",
+    "md5": "223871e58b886dcfbde223192d4aad69",
     "langs_done": [
       "es",
       "fr",
@@ -12702,7 +12702,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 766.4,
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -12715,7 +12715,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 832.0,
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -12728,13 +12728,13 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 665.9,
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/backup_moving.en.md": {
-    "md5": "8ffa71c10462eefc4627f8bca9e7f70d",
+    "md5": "e77e52d96a7dee20b6f318dc777c4ca8",
     "langs_done": [
       "es",
       "fr",
@@ -12754,7 +12754,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1405.9,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T22:02:13.133097+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -12767,7 +12767,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1129.9,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T22:02:13.133097+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -12780,7 +12780,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1337.9,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T22:02:13.133097+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17415,7 +17415,7 @@
     }
   },
   "admin/cli_backup/docker.en.md": {
-    "md5": "5e48f82df8f3814474d6b6db7809a076",
+    "md5": "870e282172854cd6f1eb403a3a3ada1f",
     "langs_done": [
       "es",
       "fr",
@@ -17424,15 +17424,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17484,7 +17484,7 @@
     }
   },
   "admin/cli_backup/pending.en.md": {
-    "md5": "e9574368458ad22a80158abe52122f6d",
+    "md5": "61832cc86614fbd77e9f7edab10dfc46",
     "langs_done": [
       "es",
       "fr",
@@ -17493,15 +17493,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19508,7 +19508,7 @@
     }
   },
   "admin/cli_backup/index.en.md": {
-    "md5": "f6390be0596f0f1a6f3b65a8ae3c4324",
+    "md5": "4e7348b75636ce028c9b5af5df80460c",
     "langs_done": [
       "es",
       "fr",
@@ -19517,15 +19517,15 @@
     "last_translated": "2026-12-11T12:05:13.005605+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19554,7 +19554,7 @@
     }
   },
   "admin/cli_backup/restore.en.md": {
-    "md5": "54220c8b60a0abfe425840d485af3ca3",
+    "md5": "c097c4e328e2a71405edb8eb7626e64e",
     "langs_done": [
       "es",
       "fr",
@@ -19563,15 +19563,15 @@
     "last_translated": "2026-12-11T12:05:13.005605+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-23T22:02:13.133097+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-23T22:02:13.133097+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-23T22:02:13.133097+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19830,7 +19830,7 @@
     }
   },
   "admin/backup_restore/next_start.en.md": {
-    "md5": "2e5361fcedefbb8aea9edcdc4e76c744",
+    "md5": "5057c8fcf4b0991915d224f509a8dd0e",
     "langs_done": [
       "es",
       "fr",
@@ -19839,15 +19839,15 @@
     "last_translated": "2026-12-11T12:05:48.795977+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -21164,7 +21164,7 @@
     }
   },
   "admin/backup_restore/restore_cli.en.md": {
-    "md5": "975c692896076708134b003392a992bb",
+    "md5": "d6c28d826344c5e5cd3add1584f24cf6",
     "langs_done": [
       "es",
       "fr",
@@ -21184,7 +21184,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 239.0,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -21197,7 +21197,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 484.6,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -21210,7 +21210,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 360.0,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -25844,7 +25844,7 @@
     }
   },
   "admin/backup_restore/damaged_database.en.md": {
-    "md5": "ca06b9c612489559b5baaae878d8a78e",
+    "md5": "6d4245eb194be282c85fc319c01c0daa",
     "langs_done": [
       "es",
       "fr",
@@ -25853,15 +25853,15 @@
     "last_translated": "2026-12-23T18:52:02.521388+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       }
     }
