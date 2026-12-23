@@ -39,10 +39,6 @@ rendement, mais vous pouvez les cocher pour tracer leur courbe dans le [graphiqu
 - **Dans la Carte**, les tuiles sont regroupées par courtier et par type d'actif (par type d'actif uniquement dans [Global](index.md#global-or-broker)) ; la taille représente la valeur, la couleur le P&L %. Faites défiler pour zoomer,
   glissez pour déplacer, et **Réinitialiser le zoom** (↺) réaffiche l'ensemble.
 
-!!! note "Comptes imposables au Canada"
-
-    Le tableau des positions affiche le coût de chaque position par courtier. Si vous détenez le même placement chez deux courtiers, consultez cet [exemple canadien de prix de base rajusté regroupé](https://mycostbase.ca/blog/pooled-adjusted-cost-base-multiple-brokerages/) (en anglais).
-
 !!! example "Δ1 d'un fonds coté en dollars"
 
     Un fonds coté en USD n'a pas bougé aujourd'hui, mais le dollar a gagné 1 % face à l'euro. Dans un portefeuille en euros, son Δ1% est

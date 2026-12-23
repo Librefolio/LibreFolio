@@ -39,10 +39,6 @@ rendimento, ma puoi spuntarle per tracciarne la linea nel [grafico](return-chart
 - **Nella Mappa**, i riquadri sono raggruppati per broker e tipo di asset (solo per tipo di asset in [Globale](index.md#global-or-broker)); la dimensione è il valore, il colore il P&L %. Scorri per lo zoom,
   trascina per spostarti e **Reimposta zoom** (↺) mostra di nuovo tutto.
 
-!!! note "Conti imponibili in Canada"
-
-    La tabella delle posizioni mostra il costo di ciascuna posizione per broker. Se detieni lo stesso investimento presso due broker, consulta questo [esempio canadese di costo fiscale aggregato](https://mycostbase.ca/blog/pooled-adjusted-cost-base-multiple-brokerages/) (in inglese).
-
 !!! example "Δ1 di un fondo quotato in dollari"
 
     Un fondo quotato in USD non si è mosso oggi, ma il dollaro ha guadagnato l'1% sull'euro. In un portafoglio in euro il suo Δ1% è
