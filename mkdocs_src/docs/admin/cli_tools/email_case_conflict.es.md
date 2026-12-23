@@ -4,10 +4,15 @@ Una dirección de email pertenece a una sola cuenta, sean cuales sean sus mayús
 
 Si la base de datos de una versión anterior tiene dos cuentas con direcciones que solo difieren en mayúsculas (`Anna@example.com` y `anna@example.com`), la actualización se detiene en la migración que comprueba esto y el servidor no arranca.
 
-Las migraciones anteriores quedan aplicadas, no se cambia ninguna cuenta y el siguiente arranque continúa desde ahí. El registro (o la salida de `db upgrade`) nombra las cuentas por id y nombre de usuario, nunca por dirección; un `;` separa un grupo del siguiente:
+Las migraciones anteriores quedan aplicadas, no se cambia ninguna cuenta y el siguiente arranque continúa desde ahí. El registro (o la salida de `db upgrade`) termina con un resumen entre dos líneas de separación: el motivo, qué escribir y esta página. Nombra las cuentas por id y nombre de usuario, nunca por dirección; un `;` separa un grupo del siguiente:
 
 ```text
-Email addresses must be unique regardless of case (release 1.3), and these accounts share one apart from upper and lower case: #3 'anna', #8 'anna_work'. Give all but one account of each group another address with …
+==============================================================================
+LibreFolio did not start: its database could not be upgraded.
+
+Email addresses must be unique regardless of case (release 1.3), and these
+accounts share one apart from upper and lower case: #3 'anna', #8 'anna_work'.
+…
 ```
 
 LibreFolio nunca fusiona dos cuentas: da otra dirección a todas las cuentas de cada grupo menos a una y luego vuelve a iniciar LibreFolio.
