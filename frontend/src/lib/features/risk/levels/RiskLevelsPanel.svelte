@@ -404,12 +404,15 @@
                 {#if trajectory.drawn}
                     <L3Trajectory {trajectory} {assetNames} {assetIcons} bind:tableRef={l3Table} afterTable={l3Bars} />
                 {:else}
-                    {#if trajectory.available}
-                        <!-- Another window is another question: the way out of a window whose tracks did not come. -->
-                        <L3WindowControls window={trajectory.window} onchoose={trajectory.choose} />
-                        <p class="text-xs text-lf-warning" data-testid="risk-l3-trajectory-unavailable">{$t('risk.levels.l3.trajectory.unavailable')}</p>
-                    {/if}
-                    <L3RiskAdjusted bind:tableRef={l3Table} {historicalResults} {currentResults} {assetNames} {assetIcons} comparisonResult={controller.comparisonResult} {benchmarkName} loading={initialLoading} afterTable={l3Bars} />
+                    <!-- The rows of the still view stand as far apart as the moving view’s. -->
+                    <div class="space-y-4">
+                        {#if trajectory.available}
+                            <!-- Another window is another question: the way out of a window whose tracks did not come. -->
+                            <L3WindowControls window={trajectory.window} onchoose={trajectory.choose} />
+                            <p class="text-xs text-lf-warning" data-testid="risk-l3-trajectory-unavailable">{$t('risk.levels.l3.trajectory.unavailable')}</p>
+                        {/if}
+                        <L3RiskAdjusted bind:tableRef={l3Table} {historicalResults} {currentResults} {assetNames} {assetIcons} comparisonResult={controller.comparisonResult} {benchmarkName} loading={initialLoading} afterTable={l3Bars} />
+                    </div>
                 {/if}
             </RiskLevelSection>
         {/if}
