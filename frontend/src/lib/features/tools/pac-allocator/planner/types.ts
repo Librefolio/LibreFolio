@@ -93,7 +93,6 @@ export type PlannerScenarioBasis = PlannerReadyResult['scenario_basis'];
 export type PlannerProof = PlannerReadyResult['proof'];
 export type PlannerSolverEvidence = PlannerReadyResult['solver_evidence'];
 export type PlannerSolverStage = PlannerSolverEvidence['stages'][number];
-export type PlannerDeployment = PlannerPlanResult['deployment'];
 
 export type PlannerRequestAsset = PlannerRequest['assets'][number];
 export type PlannerRequestBroker = PlannerRequest['brokers'][number];

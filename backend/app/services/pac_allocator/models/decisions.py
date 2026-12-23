@@ -203,7 +203,7 @@ class ExactPolicyView:
     def __post_init__(self) -> None:
         _require_text(self.view_id, "view_id")
         _require_text(self.scenario_fingerprint, "scenario_fingerprint")
-        if self.purpose not in {"primary", "deployment"}:
+        if self.purpose != "primary":
             raise ValueError("unknown exact policy purpose")
         if self.phase != "exact":
             raise ValueError("ExactPolicyView must use the exact phase")

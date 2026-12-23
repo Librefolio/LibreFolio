@@ -727,7 +727,6 @@
           "ordinal": 1,
           "status": "finished",
           "scope": "global",
-          "sense": "min",
           "unit": {
             "kind": "valuation_money",
             "currency_code": "EUR"
@@ -736,12 +735,6 @@
           "dual": "47.20385528820293",
           "absolute_gap": "0",
           "relative_gap": "0",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -766,7 +759,6 @@
           "ordinal": 2,
           "status": "finished",
           "scope": "incumbent_face",
-          "sense": "min",
           "unit": {
             "kind": "count"
           },
@@ -774,12 +766,6 @@
           "dual": "3",
           "absolute_gap": "0",
           "relative_gap": "0",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -804,7 +790,6 @@
           "ordinal": 3,
           "status": "finished",
           "scope": "incumbent_face",
-          "sense": "min",
           "unit": {
             "kind": "ordinal_penalty"
           },
@@ -812,12 +797,6 @@
           "dual": "1",
           "absolute_gap": "0",
           "relative_gap": "0",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -849,8 +828,6 @@
       }
     },
     "primary_solution": {
-      "solution_id": "solution:primary",
-      "solution_kind": "primary",
       "validation": "decimal_verified",
       "asset_rows": [
         {
@@ -1277,10 +1254,6 @@
             "amount": "0",
             "currency": "EUR"
           },
-          "buffer": {
-            "amount": "0",
-            "currency": "EUR"
-          },
           "explanation_keys": [],
           "provenance_ids": ["manual:manual-asset:38/quote", "manual:route:40"]
         }
@@ -1548,31 +1521,10 @@
           },
           "currency": "EUR"
         },
-        "shortfall": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "47.6"
-          },
-          "currency": "EUR"
-        },
         "free_cash": {
           "value": {
             "kind": "finite_decimal",
             "value": "47.6"
-          },
-          "currency": "EUR"
-        },
-        "physical_reserves": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
-        "economic_losses": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "5"
           },
           "currency": "EUR"
         },
@@ -1582,35 +1534,6 @@
             "numerator": "29743935",
             "denominator": "5776813813",
             "display_decimal": "0.005148847784061342",
-            "display_scale": 18,
-            "display_authority": "non_authoritative"
-          },
-          "currency": "EUR"
-        },
-        "rounding_bound": {
-          "value": {
-            "kind": "exact_ratio",
-            "numerator": "10776813813",
-            "denominator": "577681381300",
-            "display_decimal": "0.01865529020296296",
-            "display_scale": 17,
-            "display_authority": "non_authoritative"
-          },
-          "currency": "EUR"
-        },
-        "identity_delta": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
-        "trapped_loss": {
-          "value": {
-            "kind": "exact_ratio",
-            "numerator": "28913813000",
-            "denominator": "5776813813",
-            "display_decimal": "5.005148847784061342",
             "display_scale": 18,
             "display_authority": "non_authoritative"
           },
@@ -1749,13 +1672,6 @@
             "currency": "EUR"
           }
         },
-        "uninvested": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "47.6"
-          },
-          "currency": "EUR"
-        },
         "final_cash": {
           "value": {
             "kind": "exact_ratio",
@@ -1822,10 +1738,6 @@
         "distance_weight": {
           "kind": "finite_decimal",
           "value": "1"
-        },
-        "target_distance": {
-          "kind": "finite_decimal",
-          "value": "4219.52"
         },
         "distance_per_wealth": {
           "value": {
@@ -1896,7 +1808,6 @@
           {
             "objective_code": "plan_score",
             "ordinal": 1,
-            "sense": "min",
             "unit": {
               "kind": "valuation_money",
               "currency_code": "EUR"
@@ -1913,7 +1824,6 @@
           {
             "objective_code": "operation_count",
             "ordinal": 2,
-            "sense": "min",
             "unit": {
               "kind": "count"
             },
@@ -1925,7 +1835,6 @@
           {
             "objective_code": "route_priority",
             "ordinal": 3,
-            "sense": "min",
             "unit": {
               "kind": "ordinal_penalty"
             },
@@ -1939,14 +1848,9 @@
           "code": "canonical_key",
           "unit": {
             "kind": "canonical_key"
-          },
-          "ordered_keys": ["funding:funding:broker:1/funding:14", "fx:8:broker:1:EUR:USD", "fx:8:broker:2:EUR:USD", "buy:route:16", "buy:route:18", "buy:route:40"]
+          }
         }
       }
-    },
-    "deployment": {
-      "kind": "unavailable",
-      "reason_code": "allocation.deployment_omitted"
     }
   }
 }

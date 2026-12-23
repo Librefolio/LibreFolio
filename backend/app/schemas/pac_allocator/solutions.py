@@ -1,4 +1,4 @@
-"""Plan solutions (PAC and Rebalancer: no-op, incumbent and deployment) and the deployment comparison, with the validators of a solution's own rows."""
+"""Plan solutions (PAC and Rebalancer: no-op and incumbent), with the validators of a solution's own rows."""
 
 from __future__ import annotations
 
@@ -8,9 +8,8 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import Field, model_validator
 
-from backend.app.schemas.pac_allocator.base import AllocationStrictModel, DeploymentReasonCode, PlannerId, PlannerPositiveInteger, PlannerSafeInteger, require_unique
-from backend.app.schemas.pac_allocator.evidence import NumericObjectiveUnit, ObjectiveCode, ObjectiveSense, objective_unit_kind
-from backend.app.schemas.pac_allocator.exact import ExactNumber, exact_fraction, fixed_fraction, money_fraction
+from backend.app.schemas.pac_allocator.base import AllocationStrictModel, require_unique
+from backend.app.schemas.pac_allocator.exact import exact_fraction, fixed_fraction, money_fraction
 from backend.app.schemas.pac_allocator.rows import (
     PacCashEntryRow,
     PacExposurePlanRow,
@@ -88,26 +87,26 @@ def _order_currency(row: PlannerBuyOrderRow | PlannerSellOrderRow) -> str:
     return row.cash_debit.currency if isinstance(row, PlannerBuyOrderRow) else row.gross_credit.currency
 
 
+def rounded_postings_cap(solution: PacPlanSolution | RebalancerPlanSolution, broker_id: str, currency: str) -> int:
+    """The most rounded postings a ledger pool's own rows can carry: per order paying from the pool its postings
+    (``_ROUNDED_POSTINGS_PER_ORDER``), a credit per conversion into it. Only a cap: a fee that rounds to zero is not posted,
+    and still counts in the order row."""
+    scope = (broker_id, currency)
+    postings = sum(_ROUNDED_POSTINGS_PER_ORDER[row.kind] for row in solution.order_rows if (row.broker_id, _order_currency(row)) == scope)
+    return postings + sum(1 for row in solution.conversions if (row.broker_id, row.destination_credit.currency) == scope)
+
+
 def _validate_rounding_top_ups(solution: PacPlanSolution | RebalancerPlanSolution, label: str) -> None:
     """Bind the top-ups to the ledger pools they excuse (both Tools, contract §6.5).
 
-    One top-up per negative pool, for exactly the missing amount; its rounded
-    postings can be no more than the pool's own rows carry: per order paying
-    from the pool its postings (``_ROUNDED_POSTINGS_PER_ORDER``), a credit per
-    conversion into it. It is only a cap: a fee that rounds to zero is not
-    posted, and still counts in the order row. The minor-unit bound needs the
-    catalogue, so it lives in ``_validate_ready_solution``.
+    One top-up per negative pool, for exactly the missing amount. Its bound,
+    one minor unit per rounded posting (``rounded_postings_cap``), needs the
+    catalogue, so it lives in ``results._validate_top_up_minor_units``.
     """
     require_unique([(row.broker_id, row.currency) for row in solution.rounding_top_ups], f"{label} rounding top-up scopes")
     deficits = {(row.broker_id, row.currency): -fixed_fraction(row.final_spendable) for row in solution.ledger_rows if fixed_fraction(row.final_spendable) < 0}
     if {(row.broker_id, row.currency): fixed_fraction(row.amount) for row in solution.rounding_top_ups} != deficits:
         raise ValueError(f"{label} rounding top-ups must cover exactly the negative ledger balances")
-    for top_up in solution.rounding_top_ups:
-        scope = (top_up.broker_id, top_up.currency)
-        postings = sum(_ROUNDED_POSTINGS_PER_ORDER[row.kind] for row in solution.order_rows if (row.broker_id, _order_currency(row)) == scope)
-        fx_credits = sum(1 for row in solution.conversions if (row.broker_id, row.destination_credit.currency) == scope)
-        if top_up.rounded_postings > postings + fx_credits:
-            raise ValueError(f"A {label} rounding top-up cannot count more rounded postings than its ledger scope carries")
 
 
 def _validate_cash_by_currency(solution: PacPlanSolution | RebalancerPlanSolution, label: str) -> None:
@@ -134,8 +133,6 @@ class PlannerPlanSolution(AllocationStrictModel):
     # The label of the messages: the product's name.
     _LABEL: ClassVar[str] = "Planner"
 
-    solution_id: PlannerId
-    solution_kind: Literal["primary"]
     validation: Literal["decimal_verified"]
     asset_rows: list[RebalancerAssetPlanRow]
     cash_rows: list[RebalancerCashItemRow] = Field(description="One row per cash item of the request (a weight or a limit on a Broker's cash in one currency).")
@@ -233,9 +230,8 @@ class PacPlanSolution(PlannerPlanSolution):
 def _validate_no_op_common(solution: PacPlanSolution | RebalancerPlanSolution) -> None:
     if any(money_fraction(getattr(solution.costs, name)) != 0 for name in type(solution.costs).model_fields):
         raise ValueError("No-op solutions cannot publish costs")
-    accounting = solution.accounting
-    if any(money_fraction(value) != 0 for value in (accounting.physical_reserves, accounting.economic_losses, accounting.rounding_delta)):
-        raise ValueError("No-op solutions cannot publish new reserves, losses, or rounding")
+    if money_fraction(solution.accounting.rounding_delta) != 0:
+        raise ValueError("No-op solutions cannot publish rounding")
     flow_fields = (
         "funding_in",
         "funding_out",
@@ -320,64 +316,3 @@ class RebalancerIncumbentSolution(RebalancerPlanSolution):
         if not (self.order_rows or self.funding_actions or self.conversions or self.transfers):
             raise ValueError("A Rebalancer plan with no step is a no-op solution")
         return self
-
-
-class PacDeploymentSolution(PacPlanSolution):
-    solution_kind: Literal["deployment"]
-
-
-class RebalancerDeploymentSolution(RebalancerPlanSolution):
-    solution_kind: Literal["deployment"]
-
-
-class ObjectiveDelta(AllocationStrictModel):
-    objective_code: ObjectiveCode
-    ordinal: PlannerPositiveInteger
-    sense: ObjectiveSense
-    unit: NumericObjectiveUnit
-    primary_value: ExactNumber
-    deployment_value: ExactNumber
-    delta: ExactNumber
-
-    @model_validator(mode="after")
-    def validate_objective_unit(self) -> ObjectiveDelta:
-        if self.unit.kind != objective_unit_kind(self.objective_code):
-            raise ValueError("Objective delta unit does not match objective code")
-        return self
-
-
-class DeploymentComparison(AllocationStrictModel):
-    primary_solution_id: PlannerId
-    deployment_solution_id: PlannerId
-    changed_order_rows: PlannerSafeInteger
-    objective_deltas: list[ObjectiveDelta]
-
-    @model_validator(mode="after")
-    def validate_objective_order(self) -> DeploymentComparison:
-        ordinals = [delta.ordinal for delta in self.objective_deltas]
-        codes = [delta.objective_code for delta in self.objective_deltas]
-        if ordinals != sorted(ordinals) or len(ordinals) != len(set(ordinals)) or len(codes) != len(set(codes)):
-            raise ValueError("Objective deltas must have unique codes and ascending ordinals")
-        return self
-
-
-class DeploymentUnavailable(AllocationStrictModel):
-    kind: Literal["unavailable"]
-    reason_code: DeploymentReasonCode
-
-
-class DeploymentCoincident(AllocationStrictModel):
-    kind: Literal["coincident"]
-    reason_code: DeploymentReasonCode
-
-
-class PacDistinctDeployment(AllocationStrictModel):
-    kind: Literal["distinct"]
-    solution: PacDeploymentSolution
-    comparison: DeploymentComparison
-
-
-class RebalancerDistinctDeployment(AllocationStrictModel):
-    kind: Literal["distinct"]
-    solution: RebalancerDeploymentSolution
-    comparison: DeploymentComparison

@@ -538,7 +538,7 @@ async def test_rebalancer_leaves_small_cash_idle(test_server):
     assert (plan["result_state"], plan["proof"]["kind"]) == ("ready_no_op", "optimal_proven"), plan.get("issues")
     assert plan["primary_solution"]["order_rows"] == []
     score = plan["primary_solution"]["score"]
-    assert (_exact(score["distance_weight"]), _exact(score["target_distance"]), _money(score["wealth_loss"]), _money(score["plan_score"])) == (1, 20_000, 0, 2)
+    assert (_exact(score["distance_weight"]), _money(score["distance_per_wealth"]), _money(score["wealth_loss"]), _money(score["plan_score"])) == (1, Fraction(20_000, 10_000), 0, 2)
     assert without_time_limits(plan) == without_time_limits(_in_process(REBALANCER, request, budget))
 
 

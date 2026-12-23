@@ -96,7 +96,7 @@ describe('the Rebalancer proof (F4a step 6)', () => {
         const stages = result.primary_solution.objectives.stages as Json[];
         const at = stages.findIndex((stage) => stage.objective_code === 'route_priority');
         expect(stages[at - 1]?.objective_code, 'PREMISE: it goes between the two tie-breaks').toBe('operation_count');
-        stages.splice(at, 0, {objective_code: RESERVE, ordinal: 0, sense: 'min', unit: {kind: 'minor_units'}, value: {kind: 'finite_decimal', value: '1'}});
+        stages.splice(at, 0, {objective_code: RESERVE, ordinal: 0, unit: {kind: 'minor_units'}, value: {kind: 'finite_decimal', value: '1'}});
         stages.forEach((stage, index) => (stage.ordinal = index + 1));
         return result;
     }

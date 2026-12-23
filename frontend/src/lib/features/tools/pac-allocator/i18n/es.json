@@ -257,7 +257,6 @@
             "coefficient_envelope_unsupported": "Los números son demasiado grandes o demasiado precisos para que la herramienta los maneje de forma exacta.",
             "currency_mismatch": "Las divisas no coinciden.",
             "currency_spec_missing": "La aplicación no conoce la divisa.",
-            "deployment_omitted": "La vista del despliegue no se ha calculado.",
             "duplicate_id": "El mismo identificador se usa dos veces.",
             "dynamic_fee_unsupported": "Este esquema de comisiones no es compatible.",
             "economic_share_out_of_range": "La participación económica debe estar entre 0 y 100 %.",
@@ -387,8 +386,6 @@
           "visited": "visitado"
         },
         "objectives": {
-          "incremental_cost": "Costes incrementales",
-          "incremental_order_rows": "Órdenes adicionales",
           "route_priority": "Prioridad de brókeres y fuentes",
           "split_asset_count": "Activos repartidos entre brókeres",
           "turnover": "Rotación",

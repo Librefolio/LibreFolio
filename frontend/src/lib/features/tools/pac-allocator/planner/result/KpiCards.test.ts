@@ -74,7 +74,6 @@ function unrelated(): Json {
     const solution = result.primary_solution;
     solution.plan_accounts.initial_wealth = money('1000');
     solution.plan_accounts.final_wealth = money('900');
-    solution.plan_accounts.uninvested = money('42');
     solution.plan_accounts.final_cash = money('58');
     for (const key of Object.keys(solution.plan_accounts.money_lost)) solution.plan_accounts.money_lost[key] = money('0');
     solution.plan_accounts.money_lost.buy_fees = money('7');

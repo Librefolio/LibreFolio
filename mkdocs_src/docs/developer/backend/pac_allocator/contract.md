@@ -72,8 +72,8 @@ A sale's row carries its own `foreign_withholding_tax` and `tax`. Its `explanati
 `portfolio_rebalancer.tax_offset_across_currencies` where a Broker that withholds offset a loss against gains in several
 currencies: which gain paid less is the plan's choice, and the Broker may make another.
 
-`deployment` is always `unavailable` (`allocation.deployment_omitted`): no second "deploy the remainder" optimization
-runs.
+What the engine keeps to itself is not in the result: the shortfall, the reserves, the losses, the rounding bound and the
+remainder of the accounting identity stay in `ExactAccountingEvaluation` (`models/outcome.py`), which checks them.
 
 `stop_reason` is `completed` when no stage stopped on a limit, otherwise `time_limit` or `node_limit`
 (`planner_report.build_stop_reason`).
