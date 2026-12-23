@@ -142,15 +142,17 @@ class PortfolioPositionsMixin:
                 position_info[(broker_id, asset_id)] = {"asset": asset, "broker_name": broker_name}
 
         # ── Realized gain/loss from SELLs and outgoing ADJUSTMENTs (proceeds 0, N78-1) in period: proceeds minus the
-        # historical cost the engine's average-cost pool gave up (base currency, owner share applied) ──
+        # historical cost the engine's average-cost pool gave up (base currency, owner share applied); a short bought
+        # back realizes here too ──
         for sale in period_math.period_realized_sales(engine_result.realized_sales, date_from, date_to):
             gain = realized_gain(sale.proceeds, sale.cost)
             if gain is None:
                 continue
             pos_key = (sale.broker_id, sale.asset_id)
             per_realized[pos_key] += gain
-            per_cost_sold[pos_key] += sale.cost
-            per_sales[pos_key] += 1
+            if not sale.buy_back:  # the base of a closed row's return is the cost of the units that left it
+                per_cost_sold[pos_key] += sale.cost
+                per_sales[pos_key] += 1
 
         # ── Unrealized change per position, from the engine's values at the period's boundaries ──
         # The positions held at the end of the period's start day and at its end, valued as the portfolio values them
