@@ -59,7 +59,7 @@ interface SecurityCheck {
 }
 
 interface SecurityChecksApi {
-    fetchSecurityChecks(): Promise<SecurityCheck[]>;
+    fetchSecurityChecks(): Promise<{checks: SecurityCheck[]; notices: unknown[]}>;
 }
 
 async function loadApi(): Promise<SecurityChecksApi> {
@@ -99,11 +99,13 @@ beforeEach(() => {
 
 describe('fetchSecurityChecks — GET /api/v1/security/checks', () => {
     // red until A8b
-    it('asks the generated client’s list_security_checks_api_v1_security_checks_get once, and resolves to the items of its answer as they came', async () => {
+    it('asks the generated client’s list_security_checks_api_v1_security_checks_get once, and resolves to the items and the notices of its answer as they came', async () => {
         const {fetchSecurityChecks} = await loadApi();
-        mocks.listSecurityChecks.mockResolvedValueOnce({items: structuredClone(ANSWERED)});
+        const notice = {notice_id: 'storage.near_limit', tab: 'admin', section: 'memory', severity: 'warning'};
+        mocks.listSecurityChecks.mockResolvedValueOnce({items: structuredClone(ANSWERED), notices: [{...notice}]});
 
-        const checks = await fetchSecurityChecks();
+        const {checks, notices} = await fetchSecurityChecks();
+        expect(notices, 'the notices beside the checks (CF-7d)').toEqual([notice]);
 
         expect(mocks.listSecurityChecks).toHaveBeenCalledTimes(1);
         expect(checks, 'the platform’s order, every field, the numbers of detail still numbers').toEqual(ANSWERED);
@@ -117,11 +119,11 @@ describe('fetchSecurityChecks — GET /api/v1/security/checks', () => {
     });
 
     // red until A8b
-    it('an answer without a check is an empty list', async () => {
+    it('an answer without a check or a notice is two empty lists', async () => {
         const {fetchSecurityChecks} = await loadApi();
         mocks.listSecurityChecks.mockResolvedValueOnce({items: []});
 
-        await expect(fetchSecurityChecks()).resolves.toEqual([]);
+        await expect(fetchSecurityChecks()).resolves.toEqual({checks: [], notices: []});
         expect(mocks.listSecurityChecks).toHaveBeenCalledTimes(1);
     });
 
