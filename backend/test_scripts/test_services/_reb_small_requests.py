@@ -52,10 +52,11 @@ def request(
                 "asset_id": asset_id,
                 "identity": {"kind": "manual_asset", "name": f"Asset {asset_id}", "ticker": None, "asset_class": "etf"},
                 "quote": {"amount": price_by_asset[asset_id], "currency": "EUR", "quote_base_quantity": "1", "provenance_id": PROVENANCE},
-                "exposures": [{"dimension": "asset_type", "category_id": "equity", "label": "Equity", "weight": "1", "provenance_id": PROVENANCE}],
+                "exposures": [{"dimension": "asset_type", "provenance_id": PROVENANCE, "category_ids": ["equity"], "weights": ["1"]}],
             }
             for asset_id in weights
         ],
+        "exposure_labels": [{"dimension": "asset_type", "category_id": "equity", "label": "Equity"}],
         "brokers": [{"broker_id": BROKER, "identity": {"kind": "manual_broker", "name": "Broker X"}, "provenance_id": PROVENANCE, "capabilities": capabilities, "fee_schedules": fees, "conversion_mode": "manual"}],
         "holdings": [
             {"holding_id": f"holding-{asset_id}", "asset_id": asset_id, "broker_id": BROKER, "custody_quantity": quantity, "economic_share": "1", "planning_quantity": quantity, "quantity_unit": "asset_unit", "provenance_id": PROVENANCE} for asset_id, quantity in holdings.items() if quantity != "0"

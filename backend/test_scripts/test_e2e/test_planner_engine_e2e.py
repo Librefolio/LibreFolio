@@ -42,6 +42,7 @@ from backend.app.services.accounts import user_service
 from backend.app.services.pac_allocator.planner import plan_pac_allocation, plan_rebalancing
 from backend.test_scripts.test_db_config import verify_test_database
 from backend.test_scripts.test_server_helper import TEST_SERVER_PLANNER_SEEDS, _TestingServerManager, without_time_limits
+from backend.test_scripts.test_services._pac_synthetic_requests import set_exposures
 
 settings = get_settings()
 API_BASE = f"http://localhost:{settings.TEST_PORT}/api/v1"
@@ -276,11 +277,11 @@ def _compose(source: dict, hand: _HandWritten, *, product: str) -> dict:
     provenance.append({"kind": "manual", "provenance_id": HAND_PROVENANCE_ID, "label": "Written by hand (no endpoint until P1-P3)", "entered_at": captured_at})
 
     prices = {row["asset_id"]: row for row in source["prices"]}
-    assets = []
+    assets, classified = [], {}
     for row in source["assets"]:
         price = prices[row["asset_id"]]
         assert None not in (price["amount"], price["currency"], price["quote_base_quantity"]), f"no saved price for {row['asset_id']}: {price}"
-        exposures = [
+        classified[row["asset_id"]] = [
             {"dimension": c["dimension"], "category_id": _planner_id(c["category_id"]), "label": c["label"], "weight": c["weight"], "provenance_id": c["provenance_id"]} for c in source["classifications"] if c["asset_id"] == row["asset_id"] and None not in (c["category_id"], c["label"], c["weight"])
         ]
         assets.append(
@@ -288,7 +289,6 @@ def _compose(source: dict, hand: _HandWritten, *, product: str) -> dict:
                 "asset_id": row["asset_id"],
                 "identity": {"kind": "domain_asset", "source_asset_id": str(row["source_asset_id"]), "name": row["name"], "ticker": row["ticker"], "asset_class": row["asset_class"].lower()},
                 "quote": {"amount": price["amount"], "currency": price["currency"], "quote_base_quantity": price["quote_base_quantity"], "provenance_id": price["provenance_id"]},
-                "exposures": exposures,
             }
         )
 
@@ -331,6 +331,8 @@ def _compose(source: dict, hand: _HandWritten, *, product: str) -> dict:
         "order_routes": routes,
         "target_weights": [{"kind": "asset", "asset_id": _asset_key(source, asset_id), "weight": weight} for asset_id, weight in hand.targets.items()],  # HAND (P3)
     }
+    for asset_id, rows in sorted(classified.items()):
+        set_exposures(request, asset_id, rows)
     if product == PAC:
         return request | {"funding_routes": [], "policy": "proportional", "target_fidelity": {"kind": "level", "level": "balanced"}}  # HAND (P3): strategy.
     holdings = [

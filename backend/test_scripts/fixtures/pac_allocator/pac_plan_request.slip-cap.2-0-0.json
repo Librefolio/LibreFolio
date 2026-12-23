@@ -156,31 +156,35 @@
       "exposures": [
         {
           "dimension": "asset_type",
-          "category_id": "STOCK",
-          "label": "STOCK",
-          "weight": "1",
-          "provenance_id": "copy:20/source:market-data"
+          "provenance_id": "copy:20/source:market-data",
+          "category_ids": [
+            "STOCK"
+          ],
+          "weights": [
+            "1"
+          ]
         },
         {
           "dimension": "sector",
-          "category_id": "Other",
-          "label": "Other",
-          "weight": "0.15",
-          "provenance_id": "copy:20/source:market-data"
-        },
-        {
-          "dimension": "sector",
-          "category_id": "Technology",
-          "label": "Technology",
-          "weight": "0.85",
-          "provenance_id": "copy:20/source:market-data"
+          "provenance_id": "copy:20/source:market-data",
+          "category_ids": [
+            "Other",
+            "Technology"
+          ],
+          "weights": [
+            "0.15",
+            "0.85"
+          ]
         },
         {
           "dimension": "geography",
-          "category_id": "USA",
-          "label": "USA",
-          "weight": "1",
-          "provenance_id": "copy:20/source:market-data"
+          "provenance_id": "copy:20/source:market-data",
+          "category_ids": [
+            "USA"
+          ],
+          "weights": [
+            "1"
+          ]
         }
       ]
     },
@@ -202,31 +206,35 @@
       "exposures": [
         {
           "dimension": "asset_type",
-          "category_id": "STOCK",
-          "label": "STOCK",
-          "weight": "1",
-          "provenance_id": "copy:20/source:market-data"
+          "provenance_id": "copy:20/source:market-data",
+          "category_ids": [
+            "STOCK"
+          ],
+          "weights": [
+            "1"
+          ]
         },
         {
           "dimension": "sector",
-          "category_id": "Other",
-          "label": "Other",
-          "weight": "0.3",
-          "provenance_id": "copy:20/source:market-data"
-        },
-        {
-          "dimension": "sector",
-          "category_id": "Technology",
-          "label": "Technology",
-          "weight": "0.7",
-          "provenance_id": "copy:20/source:market-data"
+          "provenance_id": "copy:20/source:market-data",
+          "category_ids": [
+            "Other",
+            "Technology"
+          ],
+          "weights": [
+            "0.3",
+            "0.7"
+          ]
         },
         {
           "dimension": "geography",
-          "category_id": "USA",
-          "label": "USA",
-          "weight": "1",
-          "provenance_id": "copy:20/source:market-data"
+          "provenance_id": "copy:20/source:market-data",
+          "category_ids": [
+            "USA"
+          ],
+          "weights": [
+            "1"
+          ]
         }
       ]
     },
@@ -247,12 +255,42 @@
       "exposures": [
         {
           "dimension": "asset_type",
-          "category_id": "ETF",
-          "label": "ETF",
-          "weight": "1",
-          "provenance_id": "manual:manual-asset:38/exposures"
+          "provenance_id": "manual:manual-asset:38/exposures",
+          "category_ids": [
+            "ETF"
+          ],
+          "weights": [
+            "1"
+          ]
         }
       ]
+    }
+  ],
+  "exposure_labels": [
+    {
+      "dimension": "asset_type",
+      "category_id": "STOCK",
+      "label": "STOCK"
+    },
+    {
+      "dimension": "sector",
+      "category_id": "Other",
+      "label": "Other"
+    },
+    {
+      "dimension": "sector",
+      "category_id": "Technology",
+      "label": "Technology"
+    },
+    {
+      "dimension": "geography",
+      "category_id": "USA",
+      "label": "USA"
+    },
+    {
+      "dimension": "asset_type",
+      "category_id": "ETF",
+      "label": "ETF"
     }
   ],
   "brokers": [

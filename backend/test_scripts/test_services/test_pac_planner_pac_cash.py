@@ -20,7 +20,7 @@ from backend.app.services.pac_allocator.normalize import normalize_pac_plan
 from backend.app.services.pac_allocator.numeric import ExactRatio
 from backend.app.services.pac_allocator.planner import plan_pac_allocation
 from backend.app.services.pac_allocator.preview import preview_pac_allocation
-from backend.test_scripts.test_services._pac_synthetic_requests import amount_limit, asset_entry, cash_entry, fx_conversion_request
+from backend.test_scripts.test_services._pac_synthetic_requests import amount_limit, asset_entry, cash_entry, fx_conversion_request, set_exposures
 
 ETF_A, ETF_B = "asset-1", "asset-2"
 TRAPPED, UNREACHABLE = "pac_allocator.cash_weight_trapped", "pac_allocator.cash_weight_unreachable"
@@ -233,7 +233,7 @@ def test_exposure_targets_are_shares_of_the_assets_alone() -> None:
     """60 % and 30 % beside 10 % of cash: two thirds and one third of what is invested, the base of the final weights."""
     payload = _request(asset_entry(ETF_A, "0.6"), asset_entry(ETF_B, "0.3"), cash_entry("directa", "EUR", weight="0.1"), deposits={"salary": {"directa": "1000"}})
     for asset, category in zip(payload["assets"], ("north", "south"), strict=True):
-        asset["exposures"] = [{"dimension": "geography", "category_id": category, "label": category, "weight": "1", "provenance_id": "prov-manual"}]
+        set_exposures(payload, asset["asset_id"], [{"dimension": "geography", "category_id": category, "label": category, "weight": "1", "provenance_id": "prov-manual"}])
     rows = {row.category_id: row for row in _solution(payload).exposure_rows if row.dimension == "geography"}
 
     assert {category: exact_fraction(row.target_weight) for category, row in rows.items()} == {"north": Fraction(2, 3), "south": Fraction(1, 3)}
