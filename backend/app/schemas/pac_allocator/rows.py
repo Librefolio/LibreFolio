@@ -812,9 +812,10 @@ class RebalancerTaxReserveRow(AllocationStrictModel):
 
 class RebalancerAssetTypeTaxRow(AllocationStrictModel):
     """Gains, losses and tax of the sales, by asset type (the card «gains and losses by type»); ``asset_class`` is the
-    catalog's, null for Assets without one."""
+    composition's ``category_id`` as the request carries it (the catalogue's types are upper case, ``ETF``), so it is a
+    planner id like it; null for Assets, or parts of them, without a type."""
 
-    asset_class: PlannerCode | None
+    asset_class: PlannerId | None
     realized_gain: ExactMoney
     realized_loss: ExactMoney
     tax: ExactMoney

@@ -4053,17 +4053,18 @@ def test_distinct_deployment_rejects_identity_count_coverage_and_arithmetic_erro
 # ``cash_rows``, whose rows with a weight are items.
 # PN §9.11 (release 1.5) moves both: ``basket_id`` of a tax row may be null. The PAC's list of these rows stays always empty.
 # PN §9.16 (release 1.5) moves both: one more objective code, ``reserve_outside_sales``, in the shared ObjectiveCode. No PAC plan has it.
+# PN §9.36 (release 1.5) moves both: ``asset_class`` of a tax row is a planner id, as the composition's ``category_id``. The PAC's list stays always empty.
 PLANNER_FULL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param(
         PAC_PLAN_INPUT_ADAPTER,
         PAC_PLAN_OUTPUT_ADAPTER,
-        "39eee85e5f249f5d01bcc25bb73faced48a434ab692fb57f6876c98f9c16761c",
+        "385bfcb885d534e3b86703d450257ab3ffba411ea92e61d58d83dda1fee1b5c0",
         id="pac",
     ),
     pytest.param(
         REBALANCER_PLAN_INPUT_ADAPTER,
         REBALANCER_PLAN_OUTPUT_ADAPTER,
-        "9e0aada52489b7c7e5fb700ee2b099ec90858c049ba09be48fb4055659919eae",
+        "5e39cde674b54a2aa62dde3e44bc026bbfa1b21f8fceba2679ba61bab8f8a4c0",
         id="rebalancer",
     ),
 )
@@ -4460,6 +4461,16 @@ def test_tax_summary_shapes_round_trip(section: str) -> None:
     _reject(TypeAdapter(RebalancerTaxReserveRow), {"broker_id": "broker-beta", "amount": {"amount": "0", "currency": "USD"}})
 
 
+@pytest.mark.parametrize("category", ["ETF", "REAL_ESTATE", "enc:My_20type", "x", None])
+def test_a_type_row_takes_every_id_a_composition_takes(category: str | None) -> None:
+    """``asset_class`` of a tax row is the composition's ``category_id``, a planner id: the catalogue's upper-case types, a
+    name the page encoded, or null for the part without a type."""
+    adapter = TAX_PART_ADAPTERS["asset_type_tax_rows"]
+    row = deepcopy(_rebalancer_incumbent_result()["primary_solution"]["asset_type_tax_rows"][0]) | {"asset_class": category}
+    _strict_roundtrip(adapter, row)
+    _reject(adapter, row | {"asset_class": "two words"})
+
+
 def _medium_mutated(mutate: Callable[[JsonObject], None]) -> Callable[[], JsonObject]:
     def build() -> JsonObject:
         payload = _rebalancer_incumbent_result()
@@ -4775,9 +4786,10 @@ def test_a_fixed_order_may_be_not_applied_after_a_rejected_named_tie_break() -> 
 # ``cash_rows``, whose rows with a weight are items.
 # PN §9.11 (release 1.5) moves both: ``basket_id`` of a tax row may be null. The PAC's list of these rows stays always empty.
 # PN §9.16 (release 1.5) moves both: one more objective code, ``reserve_outside_sales``, in the shared ObjectiveCode. No PAC plan has it.
+# PN §9.36 (release 1.5) moves both: ``asset_class`` of a tax row is a planner id, as the composition's ``category_id``. The PAC's list stays always empty.
 TOOL_SCHEMA_FINGERPRINT_CASES = (
-    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "b59789634533808956aa030c8fd5692b039f751a114d5c7d726e2cd0dc25aa3e", id="pac"),
-    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "21c80f2badc8ed54717c795d1d0219355450b639c6d6c709260b14d417d5407f", id="rebalancer"),
+    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "1c797f1a3ebedf268e39dcffd6316cee3e856ece0662a06b1dfe06a875cc6f07", id="pac"),
+    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "2b5e0aeef0009eff30cbc52bf701db9c3387d891e1ba588a1214a74f0ced6029", id="rebalancer"),
 )
 
 
