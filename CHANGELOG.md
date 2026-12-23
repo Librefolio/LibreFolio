@@ -86,6 +86,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A check without room says how much to free.** When the work folder lacks space to check an archive, the restore card names how much space to free there before you check it again.
 - **Hosting panels see which disk lacks room.** `GET /api/v1/panel/status` gives `space_needed`: how much the data volume and the work folder must still gain for the jobs stopped for want of space, or `null`. The check of a restore sent by the panel also says whether the space limit or the disk stops it, and how much room is missing.
 - **Reminder to back up.** After 30 days without a backup, administrators see a dot on the Backup tab, again every 30 days; the tab says how old the last backup is.
+- The guide explains what to do with a damaged database.
 
 ### 🔄 Changed
 
@@ -208,7 +209,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **An update that comes while a restore is being applied no longer touches the data.** LibreFolio does not start and says what to do: start once the version you used before, then update again.
 - A backup whose copy of the database is damaged makes the copy again, up to three times, before it warns you.
 - **A backup of a damaged database is no longer kept on the server**: you can download it for an hour, or until LibreFolio restarts. `backup create` without `--output` ends with exit code 1.
-- **On an almost full disk a new backup makes its own room**: it first deletes the old ones your clean-up limits would delete anyway, when that is enough.
+- A new backup that does not fit on the disk of your data first deletes the old ones your clean-up limits would delete anyway, when that makes enough room.
 
 ### 🐛 Fixed
 

@@ -86,6 +86,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Un controllo senza spazio dice quanto liberare.** Quando nella cartella di lavoro manca lo spazio per controllare un archivio, la scheda del ripristino dice quanto spazio liberare lì prima di controllarlo di nuovo.
 - **I pannelli di hosting vedono quale disco è a corto di spazio.** `GET /api/v1/panel/status` dà `space_needed`: quanto devono ancora guadagnare il volume dei dati e la cartella di lavoro per i lavori fermati per mancanza di spazio, oppure `null`. Il controllo di un ripristino inviato dal pannello dice anche se lo ferma il limite di spazio o il disco, e quanto spazio manca.
 - **Promemoria del backup.** Dopo 30 giorni senza un backup gli amministratori vedono un puntino sulla scheda Backup, e di nuovo ogni 30 giorni; la scheda dice quanto è vecchio l'ultimo backup.
+- La guida spiega cosa fare con un database danneggiato.
 
 ### 🔄 Modifiche
 
@@ -208,7 +209,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Un aggiornamento arrivato mentre si applica un ripristino non tocca più i dati.** LibreFolio non parte e dice cosa fare: avvia una volta la versione che usavi prima, poi aggiorna di nuovo.
 - Un backup la cui copia del database risulta danneggiata rifà la copia, fino a tre volte, prima di avvisarti.
 - **Il backup di un database danneggiato non resta più sul server**: puoi scaricarlo per un'ora, o finché LibreFolio non si riavvia. `backup create` senza `--output` termina con codice di uscita 1.
-- **Su un disco quasi pieno un backup nuovo si fa posto da solo**: prima cancella i vecchi che i limiti della tua pulizia cancellerebbero comunque, quando basta.
+- Un backup nuovo che non ci sta sul disco dei tuoi dati prima cancella i vecchi che i limiti della tua pulizia cancellerebbero comunque, quando questo fa abbastanza posto.
 
 ### 🐛 Corretto
 
