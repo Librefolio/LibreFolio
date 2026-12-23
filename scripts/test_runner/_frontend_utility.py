@@ -1054,6 +1054,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/live-updates/LiveUpdatesStatus.test.ts",
             "src/lib/features/backup/BackupDownloadCard.test.ts",
             "src/lib/features/backup/BackupTab.test.ts",
+            "src/lib/features/backup/BackupReminderLine.test.ts",
             "src/lib/features/backup/backupListSignal.test.ts",
             "src/lib/features/backup/BackupList.test.ts",
             "src/lib/features/backup/BackupCleanupPanel.test.ts",

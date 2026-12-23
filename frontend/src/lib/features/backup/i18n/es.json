@@ -371,6 +371,12 @@
       "hintDays": "Escribe 0 para conservar las copias hasta que las elimines.",
       "timing": "Las reglas se aplican en una hora como máximo: tras cada copia de seguridad y en cada arranque, como mucho una vez por hora."
     },
-    "docsHelp": "Copias de toda la instancia — base de datos, archivos y ajustes — para descargar, restaurar o mover a otro servidor."
+    "docsHelp": "Copias de toda la instancia — base de datos, archivos y ajustes — para descargar, restaurar o mover a otro servidor.",
+    "reminder": {
+      "last": "La última copia de seguridad es de hace {days, plural, =0 {menos de un día} one {# día} other {# días}} ({date}).",
+      "makeNew": "Haz una nueva.",
+      "never": "Todavía no hay ninguna copia de seguridad.",
+      "make": "Haz una."
+    }
   }
 }
