@@ -837,6 +837,7 @@ TIMELINES: dict[str, tuple[CostMovement, ...]] = {
         _buy(D4, "2", "50", "GBP", 4),
     ),
     "sales-after-each-kind-of-step": (
+        _acquisition(D1, "2", 9),
         _sell(D1, "-2", 1),
         _buy(D2, "10", "1000", "EUR", 2),
         _split(D3, "10", 3),
@@ -848,6 +849,7 @@ TIMELINES: dict[str, tuple[CostMovement, ...]] = {
     ),
     # Every effect in one timeline, with divisions that do not end (900.0 / 7, 1000 / 7, 810.18 / 17).
     "mixed": (
+        _acquisition(D1, "2", 10),
         _sell(D1, "-2", 1),
         _buy(D2, "7", "1000", "USD", 2),
         _buy(D3, "3", "450.30", "EUR", 3),
@@ -927,17 +929,17 @@ class TestMovementUnitCosts:
 
     @pytest.mark.asyncio
     async def test_a_sale_costs_the_average_left_by_the_step_before_it(self, usd_at_0_9):
-        """Whatever that step was. A sale before any acquisition: 0. A sale that empties the pool right
+        """Whatever that step was. A sale of units of unknown cost only: 0. A sale that empties the pool right
         after a split: the split's 50. Right after an acquisition of unknown cost: the 50 that
         acquisition left (1000 known for 20 units), not the 100 of the last purchase. A sale on the
-        emptied pool: 0."""
+        emptied pool, all short: 0."""
         steps = await _steps(TIMELINES["sales-after-each-kind-of-step"])
-        assert [step.effect for step in steps] == [CostEffect.REDUCE, CostEffect.ADD, CostEffect.SPLIT_RESCALE, CostEffect.REDUCE, CostEffect.ADD, CostEffect.ADD_UNKNOWN_COST, CostEffect.REDUCE, CostEffect.REDUCE]
-        assert [step.unit_cost_report for step in steps] == [Decimal(value) for value in ("0", "100", "50", "0", "100", "50", "0", "0")]
+        assert [step.effect for step in steps] == [CostEffect.ADD_UNKNOWN_COST, CostEffect.REDUCE, CostEffect.ADD, CostEffect.SPLIT_RESCALE, CostEffect.REDUCE, CostEffect.ADD, CostEffect.ADD_UNKNOWN_COST, CostEffect.REDUCE, CostEffect.REDUCE]
+        assert [step.unit_cost_report for step in steps] == [Decimal(value) for value in ("0", "0", "100", "50", "0", "100", "50", "0", "0")]
 
         costs = average_cost.movement_unit_costs(steps)
 
-        assert [cost.report for cost in costs] == [Decimal(value) for value in ("0", "100", "50", "50", "100", "0", "50", "0")]
+        assert [cost.report for cost in costs] == [Decimal(value) for value in ("0", "0", "100", "50", "50", "100", "0", "50", "0")]
 
     @pytest.mark.asyncio
     async def test_matches_today_preview_arithmetic(self, usd_at_0_9):

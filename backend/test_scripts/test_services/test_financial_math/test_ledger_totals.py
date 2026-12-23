@@ -501,7 +501,7 @@ def _average_cost_quantities(book: list[SimpleNamespace]) -> dict[tuple[int, int
     """The quantity of every (broker, asset) by the average-cost fold at share 1, fed as ``build_cost_positions`` feeds it.
 
     Nothing is resolved (``resolved={}``): an acquisition without its rate still adds its units, so the quantity is the
-    fold's whole. The fold clamps a sale beyond the pool, so a parity book must never sell more than it holds.
+    fold's whole. A sale of dust beyond the pool closes it, so a parity book must never sell more than it holds.
     """
     movements: dict[tuple[int, int], list[Any]] = defaultdict(list)
     for row in book:
@@ -510,8 +510,8 @@ def _average_cost_quantities(book: list[SimpleNamespace]) -> dict[tuple[int, int
             movements[(row.broker_id, row.asset_id)].append(movement)
     positions = [CostPosition(key=key, asset_currency=ASSET_CURRENCIES[key[1]], movements=tuple(items)) for key, items in movements.items()]
     folded = _fold_average_costs(positions, report_currency="EUR", asset_leg=False, resolved={})
-    oversold = {key: result.oversold_movement_ids for key, result in folded.items() if result.oversold_movement_ids}
-    assert oversold == {}, f"the parity book sells more than it holds, so the fold clamps: {oversold}"
+    oversold = {key: ids for key, result in folded.items() if (ids := [step.movement.movement_id for step in result.steps if step.quantity < 0 or step.short_opened])}
+    assert oversold == {}, f"the parity book sells more than it holds: {oversold}"
     return {key: result.quantity for key, result in folded.items()}
 
 
