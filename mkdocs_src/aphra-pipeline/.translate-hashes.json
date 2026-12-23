@@ -10095,7 +10095,7 @@
     }
   },
   "financial-theory/technical-analysis/risk-metrics/benchmark-selection.en.md": {
-    "md5": "9eb986e5f6652aa6e4430d447be0cfc5",
+    "md5": "22821237fdf3b7a9fda19dc76abb2e61",
     "langs_done": [
       "es",
       "fr",
@@ -10115,7 +10115,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 221.6,
-        "stamped_at": "2026-12-23T14:53:53.869789+00:00",
+        "stamped_at": "2026-12-23T19:40:17.107248+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -10128,7 +10128,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 292.2,
-        "stamped_at": "2026-12-23T14:53:53.869789+00:00",
+        "stamped_at": "2026-12-23T19:40:17.107248+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -10141,7 +10141,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 171.9,
-        "stamped_at": "2026-12-23T14:53:53.869789+00:00",
+        "stamped_at": "2026-12-23T19:40:17.107248+00:00",
         "stamped_by": "translate-stamp"
       }
     }
