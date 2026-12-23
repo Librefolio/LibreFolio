@@ -2612,6 +2612,9 @@ test.describe('Gallery Screenshots', () => {
             // Neither the download nor the delete is ever pressed.
             const viewport = getViewport(testInfo);
             await serveGalleryBackupJob(page);
+            // The line above the card and the kept backups below it are the fixture's too (galleryFilesBackups.ts): the job
+            // is its newest entry.
+            await serveGalleryBackupList(page);
             await login(page, TEST_ADMIN);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
@@ -2669,6 +2672,8 @@ test.describe('Gallery Screenshots', () => {
             // last result. Nothing is uploaded, restored or restarted; the success is never photographed (P8).
             const viewport = getViewport(testInfo);
             await serveGalleryRestore(page);
+            // What the tab shows of the kept backups, behind the overlay and under the card, is the fixture's.
+            await serveGalleryBackupList(page);
             await login(page, TEST_ADMIN);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
