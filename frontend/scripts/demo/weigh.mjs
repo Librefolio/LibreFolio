@@ -136,7 +136,7 @@ export async function weighDemo(demo, recording) {
         return chosen.map((item) => ({instance_id: item.signal_code.toLowerCase(), signal_code: item.signal_code, params: item.default_params ?? {}}));
     };
     // As the demo records them: the series once, each indicator alone in each period.
-    const frame = {recordedOn: today, periods: [], shiftDays: 0};
+    const frame = {recordedOn: today, periods: []};
     const ranges = PERIODS.map((period) => ({start: startOf(demo, today, period), end: today}));
     const histories = async (names, url, entry) => {
         const pieces = new Map(ranges.flatMap((date_range) => demo.readQuestion({method: 'POST', url, body: [{...entry, date_range}]}, frame).pieces.map((piece) => [piece.key, piece])));
