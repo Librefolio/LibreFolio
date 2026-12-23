@@ -207,6 +207,16 @@ def db_populate_reset(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "Populate reset tests", verbose=verbose)
 
 
+def db_demo_year(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the year of operations the populate writes for the user «Demo»."""
+    print_section("DB Test: Demo Year")
+    print_info("This test works on temporary databases only: the test database is not touched")
+    print_info("Testing: the rules of the year for every day, the rows of the others unchanged, what the Dashboard shows")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_db/test_demo_year.py", test_names)
+    return run_command(cmd, "Demo year tests", verbose=verbose)
+
+
 def db_autoincrement_schema(verbose: bool = False, test_names: list = None) -> bool:
     """Test that a fresh schema gives AUTOINCREMENT exactly to the census tables."""
     print_section("DB Test: AUTOINCREMENT Schema")
@@ -418,6 +428,7 @@ def db_all(verbose: bool = False) -> bool:
         "numeric-truncation",
         "populate",
         "populate-reset",
+        "demo-year",  # temporary databases only
         "autoincrement-schema",
         "post-migration",
         "post-migration-orphan-pairs",
@@ -490,6 +501,7 @@ Note: No backend server required. Tests operate directly on test DB.
     add_test(cat, "brim", db_brim, name="BRIM DB Tests", desc="Asset candidate search, duplicate detection", prereq="Database populated")
     add_test(cat, "brim-bulk", db_brim_bulk, name="BRIM Bulk Candidates", desc="Bulk candidate search matches the per-asset one", prereq="Database created", tests="4 equivalence tests")
     add_test(cat, "populate-reset", db_populate_reset, name="Populate Resets Broker Reports", desc="populate --force empties broker_reports under the deleted DB's data dir, nothing else", prereq="None (temporary directories)")
+    add_test(cat, "demo-year", db_demo_year, name="Demo Year", desc="The year of operations of the user «Demo»: its rules whatever the day, the other users' rows unchanged, the figures the Dashboard shows", prereq="None (temporary databases)")
     add_test(cat, "autoincrement-schema", db_autoincrement_schema, name="AUTOINCREMENT Schema", desc="A fresh schema, the models and create_all give AUTOINCREMENT exactly to the census tables", prereq="None (temporary databases)")
     add_test(
         cat,
