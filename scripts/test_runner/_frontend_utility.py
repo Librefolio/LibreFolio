@@ -1074,6 +1074,7 @@ STATIC_DEMO_UNIT_TEST_PATHS = (
     "src/lib/features/demo/demoClock.test.ts",
     "src/lib/features/demo/demoCompare.test.ts",
     "src/lib/features/demo/demoQuestion.test.ts",
+    "src/lib/features/demo/demoScrub.test.ts",
 )
 
 
