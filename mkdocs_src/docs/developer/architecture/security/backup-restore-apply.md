@@ -45,6 +45,8 @@ stateDiagram-v2
   (`restore_jobs.remove_check`, `prune`, `sweep_work_folder`), and its safety backup is never taken by the clean-up of
   the kept backups (`protected_backup`, read by `retention.apply_cleanup`). When the state cannot be read, or
   there is none, `protected_backup` answers `EVERY_SAFETY_BACKUP`, and no `pre-restore` backup is removed.
+- **The same stage confirmed again** is `restore_already_pending` before anything else is looked at, since a check
+  expires before its confirmation does. The hosting panel gets `202` with the status.
 - **A safety backup nobody names goes at the start.** A start killed between its safety backup and the journal, or a
   restore settled without removing its own, leaves a `pre-restore` backup no state names. The start's sweep removes it
   (`retention.remove_stray_safety_backups`), but only once the state says a restore was settled (`committed` or

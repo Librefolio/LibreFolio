@@ -28,7 +28,7 @@ from backend.app.config import get_version
 from backend.app.logging_config import get_logger
 from backend.app.services.platform.instance_backup.manifest import MANIFEST_MAX_BYTES, BackupManifest, BackupOrigin, ManifestDatabase, ManifestError, ManifestFile, ManifestInstanceKey
 from backend.app.services.platform.instance_backup.paths import ARCHIVED_FOLDERS, DATABASE_ENTRY, INSTANCE_KEY_ENTRY, MANIFEST_ENTRY, database_path
-from backend.app.services.platform.instance_backup.snapshot import file_digest, snapshot_database
+from backend.app.services.platform.instance_backup.snapshot import DatabaseDescription, file_digest, snapshot_database
 from backend.app.services.platform.instance_backup.totals import ledger_totals_of
 from backend.app.utils.runtime.durable_files import fsync_dir
 from backend.app.utils.runtime.upload_files import is_provisional_upload
@@ -46,10 +46,14 @@ _ENTRY_READ_ERRORS = (zipfile.BadZipFile, zlib.error, EOFError, OSError)
 #: An instance key entry larger than this is not one LibreFolio wrote.
 INSTANCE_KEY_MAX_BYTES = 4096
 
+#: How many times the database is copied, at most, while the copy fails its integrity check (L5).
+_COPY_ATTEMPTS = 3
+
 Phase = Literal["preparing", "database", "files", "finalizing"]
 Progress = Callable[[Phase, int, int], None]
 
-#: The warnings of a build, as stable codes: the database failed its integrity check, has foreign-key violations, or
+#: The warnings of a build, as stable codes: the copy of the database failed its integrity check
+#: every time it was made, has foreign-key violations, or
 #: some files were left out (links, special files, files or folders that could not be read, files removed meanwhile).
 BuildWarning = Literal["database_integrity", "foreign_key_violations", "files_skipped"]
 
@@ -179,9 +183,8 @@ def build_archive(data_dir: Path, work_dir: Path, target: Path, *, origin: Backu
     if free < needed:
         raise BackupNoSpaceError(needed, free)
 
-    report("database", 0, 0)
     snapshot_path = work_dir / "app.db"
-    database = snapshot_database(database_path(data_dir), snapshot_path)
+    database = _copy_of_database(database_path(data_dir), snapshot_path, report)
     # J's totals of the ledger, read on the snapshot before it is zipped and removed; None leaves them out.
     control_totals = ledger_totals_of(snapshot_path)
     total = database.size + sum(file.size for file in files)
@@ -237,6 +240,22 @@ def build_archive(data_dir: Path, work_dir: Path, target: Path, *, origin: Backu
     os.replace(partial, target)
     fsync_dir(target.parent)
     return BuiltArchive(path=target, size=size, sha256=sha256, manifest=manifest, warnings=tuple(warnings), skipped=tuple(skipped))
+
+
+def _copy_of_database(source: Path, target: Path, report: Progress) -> DatabaseDescription:
+    """Copy the database, again from the start while the copy fails its integrity check, ``_COPY_ATTEMPTS`` times at most
+    (L5): a memory or disk error may spoil one copy of a sound database. The last copy stays, sound or not, and the caller
+    warns. The damaged one is removed first, so that no try needs more room than the first. Broken references are the
+    database's own, and a copy that cannot be made raises: neither is tried again."""
+    for attempt in range(1, _COPY_ATTEMPTS + 1):
+        report("database", 0, 0)
+        database = snapshot_database(source, target)
+        if database.integrity_check == "ok":
+            break
+        logger.warning("The copy of the database for a backup failed its integrity check", attempt=attempt, attempts=_COPY_ATTEMPTS, integrity_check=database.integrity_check)
+        if attempt < _COPY_ATTEMPTS:
+            target.unlink()
+    return database
 
 
 def _add_file(archive: zipfile.ZipFile, path: Path, entry: str, on_bytes: Callable[[int], None]) -> ManifestFile:
