@@ -2823,7 +2823,7 @@ class TestPayingAdministratorOtherPaths:
         private = private_head
         scene = await _a51_scene(private, monkeypatch, "managed")
         failures: list[tuple[Any, ...]] = []
-        monkeypatch.setattr(auth_api.login_throttle, "record_failure", lambda *arguments: failures.append(arguments))
+        monkeypatch.setattr(auth_api.login_throttle, "check_password", lambda *arguments: failures.append(arguments) or False)
         before = await _profile_of(private, scene.owner.user_id)
         new_email = "a51_owner_moved@example.com"
         bodies = {

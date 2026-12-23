@@ -34,6 +34,9 @@ PROVIDER_COOLDOWN_MAX_LIMIT_SECONDS = 86_400
 DEFAULT_SHUTDOWN_TIMEOUT_SECONDS = 8
 SHUTDOWN_TIMEOUT_MIN_SECONDS = 2
 SHUTDOWN_TIMEOUT_MAX_SECONDS = 600
+#: The exit status of a server ended because its shutdown budget ran out: ``EX_TEMPFAIL`` of ``sysexits.h``, «try again
+#: later». Used for nothing else, so whoever supervises the server tells a slow stop from a crash or a failed start.
+SHUTDOWN_TIMEOUT_EXIT_STATUS = 75
 #: The variable uvicorn reads for how long it waits for the requests in flight before cancelling them.
 UVICORN_DRAIN_VARIABLE = "UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN"
 

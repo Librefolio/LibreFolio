@@ -158,9 +158,10 @@ The work, in this order:
 | `FORGOT_BY_MAILBOX`: 3 emails an hour | The account's address through [`mailbox_budget_key()`](limits.md#mailbox-key), the aliases of one mailbox together, whatever account gives it | Nothing sent, in silence: the answer was already 202 |
 | One email every 5 minutes, 3 an hour (`RESET_EMAIL_MIN_INTERVAL`, `RESET_EMAILS_PER_HOUR`) | The account's reset links created in the last hour, whoever created them, counted again inside the write transaction | Nothing sent, in silence |
 
-- **In memory.** The three limiters are `SlidingWindowLimiter`s in the memory of the process, like the budget: with N
-  worker processes they are N times as large, and a restart forgets them. The per-account limits read the database,
-  so they hold across processes.
+- **One count for the instance.** The limiters are [`StoredWindowLimiter`s](limits.md#attempt-store), like the budget:
+  every process shares them and a restart keeps them. The per-account limits read the database.
+- **One decision.** The admission asks its counters and counts the request inside one `one_decision()`, in a worker
+  thread: no other request counts in between.
 - **No client address.** A request without one (a unix socket), or behind a reverse proxy LibreFolio does not trust on
   a local address, skips the per-address limit: one shared count would let a single client block the feature for
   everyone. The other limits still apply ([The Client's Address](limits.md#client-address-key)).

@@ -42,6 +42,7 @@ Paths are relative to the data directory; the writers are under `backend/app/`.
 | `scenario_catalog/{historical,hypothetical}/` | the administrator | Optional host scenarios ([Scenario Catalogue](../../backend/risk/architecture/data_quality.md#scenario-catalog)); carried whole by an instance backup |
 | `backups/` | `services/platform/instance_backup/paths.py` (`BACKUPS_FOLDER`) | The instance-backup archives, never archived themselves; the background jobs keep their state in `backups/.jobs/<job id>/`, their work files in the [work folder](#work-folder) |
 | `.restore/` | `services/platform/instance_backup/paths.py` (`RESTORE_FOLDER`) | The restore's own folder, never archived ([below](#restore-folder)) |
+| `attempt_limits.sqlite3` (+ `-wal`, `-shm`) + `.attempt_limits.lock` | `services/platform/attempt_store.py` (`ATTEMPTS_FILE`) | The attempts the sign-in and email limits count, and the lock of its opening ([The Stored Limiter](../../backend/email/limits.md#attempt-store)); permissions `600`; not in a backup, and a restore does not touch it |
 | `panel_tickets.sqlite3` | `services/platform/hosting_panel/ticket_registry.py` (`REGISTRY_FILE`) | The hosting panel's registry of used tickets: a small SQLite file of its own, created on first use with permissions `600`; not in a backup, and a restore does not touch it |
 
 ## 🖼️ Uploads {: #uploads }
