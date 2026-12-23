@@ -36,7 +36,7 @@ from backend.app.utils.runtime.upload_files import is_provisional_upload
 logger = get_logger(__name__)
 
 _CHUNK = 1024 * 1024
-#: Free space kept beyond the estimate: the file system needs some room for itself.
+#: Free space a build always leaves where it writes: the file system needs some room for itself.
 _SPACE_MARGIN = 64 * 1024 * 1024
 #: The oldest and the latest times a zip entry can carry (the format counts seconds in twos).
 _ZIP_EPOCH = (1980, 1, 1, 0, 0, 0)
@@ -59,8 +59,10 @@ BuildWarning = Literal["database_integrity", "foreign_key_violations", "files_sk
 
 
 class BackupNoSpaceError(RuntimeError):
-    """The free space where the archive is written is less than the backup needs. ``disk``: where it is short, the work
-    folder (the archive is built there) or the volume (a kept archive moved into the data directory), CLD-3d."""
+    """The free space where the archive is written is less than the backup needs. ``needed``: for a build, the estimate of
+    ``required_space``, an upper bound; ``free``: what was free before it wrote anything (at least ``needed`` when something
+    else filled the disk meanwhile). ``disk``: where it is short, the work folder (the archive is built there) or the
+    volume (a kept archive moved into the data directory), CLD-3d."""
 
     def __init__(self, needed: int, free: int, *, disk: Literal["volume", "work_dir"] = "work_dir"):
         super().__init__(f"A backup needs about {needed} bytes free, {free} are")
@@ -153,10 +155,15 @@ def collect_files(data_dir: Path) -> tuple[list[SourceFile], list[str]]:
 
 
 def required_space(data_dir: Path, files: list[SourceFile]) -> int:
-    """What a build needs free where it writes: the database twice (its copy, then inside the archive), the files, a margin."""
+    """The most a build can need free where it writes: the database twice (its copy, then inside the archive), the files, a
+    margin. An upper bound, since the archive is compressed: never a reason to refuse a build, it is the room to ask for once
+    one stopped."""
+    return 2 * _database_bytes(data_dir) + sum(file.size for file in files) + _SPACE_MARGIN
+
+
+def _database_bytes(data_dir: Path) -> int:
     database = database_path(data_dir)
-    database_bytes = sum(_size_or_none(path) for path in (database, database.with_name(database.name + "-wal")))
-    return 2 * database_bytes + sum(file.size for file in files) + _SPACE_MARGIN
+    return sum(_size_or_none(path) for path in (database, database.with_name(database.name + "-wal")))
 
 
 def _size_or_none(path: Path) -> int:
@@ -172,15 +179,16 @@ def build_archive(data_dir: Path, work_dir: Path, target: Path, *, origin: Backu
     """Build the archive of ``data_dir`` at ``target``, working in ``work_dir`` (same file system as ``target``).
 
     ``instance_key``: the key a secure backup carries (decision 39), as the entry ``secrets/instance.key``; the caller
-    encrypts the archive. Raises ``BackupNoSpaceError`` before writing anything when the space is short. The work files
-    left in ``work_dir`` on an error are the caller's to remove.
+    encrypts the archive. Raises ``BackupNoSpaceError`` before writing anything when not even the copy of the database fits,
+    and while it writes the archive, as soon as less than the margin is left: the real size decides, and the disk never
+    runs full. The work files left in ``work_dir`` on an error are the caller's to remove.
     """
     report = progress or (lambda phase, done, total: None)
     report("preparing", 0, 0)
     files, skipped = collect_files(data_dir)
     needed = required_space(data_dir, files)
     free = shutil.disk_usage(work_dir).free
-    if free < needed:
+    if free < _database_bytes(data_dir) + _SPACE_MARGIN:
         raise BackupNoSpaceError(needed, free)
 
     snapshot_path = work_dir / "app.db"
@@ -204,6 +212,9 @@ def build_archive(data_dir: Path, work_dir: Path, target: Path, *, origin: Backu
         def on_bytes(count: int) -> None:
             nonlocal done
             done += count
+            # Never an OSError: an entry's would leave its file out of the archive, and the build would go on.
+            if shutil.disk_usage(work_dir).free < _SPACE_MARGIN:
+                raise BackupNoSpaceError(needed, free)
             report("files" if entries else "database", done, total)
 
         entries.append(_add_file(archive, snapshot_path, DATABASE_ENTRY, on_bytes))
