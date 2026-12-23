@@ -226,3 +226,46 @@ describe('the window it opens with', () => {
         expect(windows()).toEqual([365]);
     });
 });
+
+describe('whose benchmark the answer on screen was asked with (B29)', () => {
+    /** The next question is answered when the case says so. */
+    function holdNext(): () => void {
+        let land: () => void = () => {};
+        memory.query.mockImplementationOnce((question: TrajectoryQuestion) => new Promise((resolve) => (land = () => resolve(answering(null)(question)))));
+        return () => land();
+    }
+
+    it.each<[string, number | null, number | null]>([
+        ['none → one', null, 9],
+        ['one → none', 9, null],
+        ['one → another', 9, 11],
+    ])('%s: the old one until the new answer lands', async (_move, from, to) => {
+        const {state, change} = page({benchmarkId: from});
+        await settle();
+        expect(state.benchmarkId).toBe(from);
+        const land = holdNext();
+
+        // The picker confirms first, then the new question leaves
+        for (const picked of [undefined, to]) {
+            change({benchmarkId: picked});
+            await settle();
+            expect(state.benchmarkId, `picked ${picked}, not answered yet`).toBe(from);
+        }
+
+        land();
+        await settle();
+        expect(state.benchmarkId).toBe(to);
+    });
+
+    it('takes the one of an answer the memory holds whole, at once', async () => {
+        const {state, change} = page({benchmarkId: null});
+        await settle();
+        memory.snapshot.mockReturnValue(snapshot(tracks(365, null)));
+        holdNext();
+
+        change({benchmarkId: 9});
+        await settle();
+
+        expect(state.benchmarkId).toBe(9);
+    });
+});

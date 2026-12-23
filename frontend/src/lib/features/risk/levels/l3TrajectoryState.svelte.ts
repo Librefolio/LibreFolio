@@ -3,8 +3,9 @@
  * and the tracks on screen. Created by the panel, like its controller, so `data-busy` and L3's disclosures can read it.
  *
  * The question never holds the time bar, so moving it asks nothing. The tracks on screen stay while a new question is
- * answered. A write only marks the memory old: the question is asked again when the page reloads (`reloadMark`), and the
- * memory then asks the server for what is old alone — in silence, as the rest of the page reloads (Y5-1).
+ * answered, and with them the benchmark they were asked with: the view draws that one, not the picker's (B29). A write only
+ * marks the memory old: the question is asked again when the page reloads (`reloadMark`), and the memory then asks the
+ * server for what is old alone — in silence, as the rest of the page reloads (Y5-1).
  */
 import {untrack} from 'svelte';
 
@@ -37,7 +38,8 @@ export function createL3TrajectoryState(inputs: () => L3TrajectoryInputs) {
     /** The period B2 has already looked at: it applies once. The reader's choice wins over it (see `window`). */
     let looked: string | null = null;
 
-    let shown = $state.raw<TrajectorySnapshot | null>(null);
+    /** What is on screen, with the benchmark its question asked: the tracks do not carry it, and a held one has no role. */
+    let shown = $state.raw<(TrajectorySnapshot & {benchmarkId: number | null}) | null>(null);
     let pending = $state(false);
     let failed = $state(false);
     let sequence = 0;
@@ -55,7 +57,7 @@ export function createL3TrajectoryState(inputs: () => L3TrajectoryInputs) {
     });
 
     function show(asked: TrajectoryQuestion, snapshot: TrajectorySnapshot): void {
-        shown = snapshot;
+        shown = {...snapshot, benchmarkId: asked.benchmarkId};
         const portfolio = snapshot.tracks?.portfolio;
         const askedPeriod = `${asked.dateStart}|${asked.dateEnd}`;
         if (!portfolio || !snapshot.tracks || looked === askedPeriod) return;
@@ -108,6 +110,10 @@ export function createL3TrajectoryState(inputs: () => L3TrajectoryInputs) {
         },
         get tracks(): TrajectoryTracks | null {
             return tracks;
+        },
+        /** The benchmark of the answer on screen; null when it was asked without one, or nothing is on screen yet. */
+        get benchmarkId(): number | null {
+            return shown?.benchmarkId ?? null;
         },
         /** Each layer's own answer: its warnings, what it left out, the rate it was charged, why it refused. */
         get results(): TrajectoryResults {

@@ -302,19 +302,7 @@
     {#if trajectory.drawn}
         <div class="space-y-4">
             <p class="text-xs text-lf-muted">{$t('risk.assetSet.levels.l3.description')}</p>
-            <L3Trajectory
-                {trajectory}
-                {benchmarkId}
-                {assetNames}
-                {assetIcons}
-                order={assetIds}
-                relative
-                testIdPrefix="risk-asset-set-l3"
-                cellTestIdPrefix="risk-asset-set-l3"
-                returnAxis={$t('risk.assetSet.levels.l3.axisReturn')}
-                note={$t('risk.assetSet.levels.l3.period.annualized')}
-                bind:tableRef={movingTable}
-            />
+            <L3Trajectory {trajectory} {assetNames} {assetIcons} order={assetIds} relative testIdPrefix="risk-asset-set-l3" cellTestIdPrefix="risk-asset-set-l3" returnAxis={$t('risk.assetSet.levels.l3.axisReturn')} note={$t('risk.assetSet.levels.l3.period.annualized')} bind:tableRef={movingTable} />
         </div>
     {:else}
         {#if trajectory.available}
