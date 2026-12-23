@@ -10,7 +10,7 @@
  * and parser; the Broker scope answers one owned Broker.
  */
 import {flushSync} from 'svelte';
-import {writable} from 'svelte/store';
+import {get, writable} from 'svelte/store';
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
 const allocationSource = vi.hoisted(() => vi.fn());
@@ -40,6 +40,7 @@ import {formatExactMoneyPlain} from '../format';
 import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE, type PlannerProfile} from '../profile';
 import {PlannerPreview} from '../preview.svelte';
 import {loadCopyScope} from '../scope';
+import {t} from '$lib/i18n';
 import AssetsStep from './AssetsStep.svelte';
 
 beforeAll(async () => {
@@ -133,6 +134,18 @@ describe('the Assets step and a preview that could not be asked (PN-PL)', () => 
         preview.positions = [];
         flushSync();
         expect(line()).toBeNull();
+    });
+
+    it('a scenario past the size limit is told in the words of the calculation (PN §9.30)', () => {
+        const preview = new PlannerPreview({call: vi.fn(), blocked: () => false});
+        preview.state = 'error';
+        preview.reason = 'input_limit_exceeded';
+        render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: AssetsStep, childProps: {draft: draftWithAPosition(REBALANCER_PLANNER_PROFILE), accountGeneration: 0, preview}}});
+        flushSync();
+
+        const line = screen.getByTestId('rebalancer-planner-assets-preview-reason').textContent?.trim();
+        expect(line).toBe(get(t)('tools.pacAllocator.planner.toolErrors.input_limit_exceeded'));
+        expect(line).not.toBe(get(t)('tools.pacAllocator.planner.targets.previewUnavailable'));
     });
 });
 

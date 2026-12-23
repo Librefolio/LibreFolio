@@ -18,6 +18,7 @@
  * when the figures do.
  */
 import {flushSync, tick} from 'svelte';
+import {get} from 'svelte/store';
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
 vi.mock('$lib/api', () => ({
@@ -28,6 +29,7 @@ vi.mock('$lib/api', () => ({
 import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
+import {t} from '$lib/i18n';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
 import type {DraftFidelity} from '../draft.svelte';
 import {formatExactMoneyCompact, formatExactMoneyPlain, formatPlannerMoneyPlain} from '../format';
@@ -75,8 +77,8 @@ function previewWith(state: PlannerPreview['state'], numbers: PreviewReady | nul
 
 const BALANCED: DraftFidelity = {kind: 'level', level: 'balanced'};
 
-function mount(preview: PlannerPreview | null, fidelity: DraftFidelity = BALANCED, rememberedLambda = ''): void {
-    render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: FidelityTable, childProps: {preview, fidelity, rememberedLambda}}});
+function mount(preview: PlannerPreview | null, fidelity: DraftFidelity = BALANCED, rememberedLambda = '', profile = REBALANCER_PLANNER_PROFILE): void {
+    render(ProfileHarness, {props: {profile, child: FidelityTable, childProps: {preview, fidelity, rememberedLambda}}});
     flushSync();
 }
 
@@ -151,6 +153,17 @@ describe('the table «Maximum acceptable cost»', () => {
         mount(previewWith('error', null, 'allocation.price_missing'));
         expect(screen.queryAllByTestId('rebalancer-planner-fidelity-cell')).toHaveLength(0);
         expect(screen.getByTestId('rebalancer-planner-fidelity-reason').getAttribute('data-reason')).toBe('allocation.price_missing');
+    });
+
+    it.each([
+        ['PAC', PAC_PLANNER_PROFILE, 'pac-planner'],
+        ['Rebalancer', REBALANCER_PLANNER_PROFILE, 'rebalancer-planner'],
+    ] as const)('%s: a scenario past the size limit is told in the words of the calculation (PN §9.30)', (_tool, profile, prefix) => {
+        mount(previewWith('error', null, 'input_limit_exceeded'), BALANCED, '', profile);
+
+        const line = screen.getByTestId(`${prefix}-fidelity-reason`).textContent?.trim();
+        expect(line).toBe(get(t)('tools.pacAllocator.planner.toolErrors.input_limit_exceeded'));
+        expect(line).not.toBe(get(t)('tools.portfolioRebalancer.planner.strategy.fidelityTable.unavailable'));
     });
 
     it('every figure is masked in privacy mode, both ways', async () => {
