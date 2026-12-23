@@ -17,22 +17,23 @@
         | {type: 'exactMoney'; money: PlannerExactMoney; digits: CurrencyDigits; signed?: boolean; /** A gain or a loss: its sign colours it. */ tone?: boolean; testid?: string}
         | {type: 'price'; price: PlannerExactPrice; digits: CurrencyDigits}
         | {type: 'instruction'; order: PlannerAnyOrderRow; digits: CurrencyDigits; autoConversion?: boolean; offset?: boolean}
-        | {type: 'label'; text: string; sequence?: number; testid?: string; attrs?: Record<string, string>}
+        | {type: 'label'; text: string; sequence?: number; /** A name that explains itself (R1): its sentence, and the test id of that trigger. */ help?: string; helpTestid?: string; testid?: string; attrs?: Record<string, string>}
         | {type: 'solver'; value: string | null; unit: PlannerObjectiveUnit; digits?: CurrencyDigits; testid?: string};
 </script>
 
 <script lang="ts">
     import {t} from '$lib/i18n';
+    import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import {PiggyBank} from 'lucide-svelte';
     import AssetNameCell from '../shared/AssetNameCell.svelte';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import MarqueeName from '../shared/MarqueeName.svelte';
     import PlannerBrokerIcon from '../shared/PlannerBrokerIcon.svelte';
-    import {exactMoneyCopyText, formatExactMoneyPlain, formatExactPercent, formatPlannerMoneyPlain, formatSolverNumber, solverNumberCopyText} from '../format';
+    import {exactMoneyCopyText, formatExactMoneyPlain, formatExactPercent, formatPlannerMoneyPlain, solverNumberCopyText} from '../format';
     import {BADGE, ICON_BUBBLE, STEP_NUMBER} from '../ui';
     import {signTone} from '$lib/theme/toneClasses';
     import {exactSign, UNAVAILABLE_FALLBACKS, weightWidth} from './model';
-    import {instructionText, priceText} from './text';
+    import {instructionText, priceText, solverText} from './text';
     import {getPlannerProfile, testId} from '../profile';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
@@ -101,8 +102,8 @@
 {:else if cell.type === 'label'}
     <span class="flex min-w-0 items-center gap-2" data-testid={cell.testid} {...cell.attrs ?? {}}>
         {#if cell.sequence != null}<span class={STEP_NUMBER}>{cell.sequence}</span>{/if}
-        <MarqueeName text={cell.text} />
+        {#if cell.help}<ExplainLabel text={cell.text} help={cell.help} truncate testId={cell.helpTestid} />{:else}<MarqueeName text={cell.text} />{/if}
     </span>
 {:else}
-    <span class="tabular-nums" data-testid={cell.testid} data-copy-text={solverNumberCopyText(cell.value, cell.unit, cell.digits) ?? undefined}>{formatSolverNumber(cell.value, cell.unit, cell.digits)}</span>
+    <span class="tabular-nums" data-testid={cell.testid} data-copy-text={solverNumberCopyText(cell.value, cell.unit, cell.digits) ?? undefined}>{solverText(cell.value, cell.unit, $t, cell.digits)}</span>
 {/if}

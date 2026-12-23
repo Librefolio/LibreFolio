@@ -27,6 +27,7 @@ import pytest
 import backend.app.services.ai_export.components.recent_volatility as recent_volatility_module
 import backend.app.services.ai_export.components.risk_evidence as risk_evidence_module
 import backend.app.services.risk.scope as risk_scope_module
+from backend.app.db.models import Broker, BrokerUserAccess, UserRole
 from backend.app.schemas.common import DateRangeModel
 from backend.app.schemas.risk.results import RiskAnalyticResult
 from backend.app.schemas.risk.scope import RiskAnalyticRequest, RiskQueryRequest
@@ -309,3 +310,28 @@ async def test_fifty_days_of_history_are_too_few_for_the_bad_month(tmp_path):
     assert figures["portfolio_history", "long"][0] is not None
     assert figures["portfolio_history", "long"][1][:3] == ("ok", date(2026, 1, 12), PERIOD_END)
     assert {row.measured_on.value: (row.windows_comparable, row.comparability_reason_code) for row in volatility.portfolio_rows} == {"portfolio_history": (False, "long_window_too_short"), "todays_holdings": (True, None)}
+
+
+# =============================================================================
+# A BROKER WITHOUT MOVEMENTS
+# =============================================================================
+
+
+@pytest.mark.asyncio
+async def test_a_broker_without_movements_has_no_measure_and_every_section_gives_the_same_reason(tmp_path):
+    """Nothing held and no history is a property of the data: no section calls it a failure."""
+    async with _stored(tmp_path, BOUGHT_LATE) as stored:
+        broker = Broker(name="empty")
+        stored.db.add(broker)
+        await stored.db.flush()
+        stored.db.add(BrokerUserAccess(broker_id=broker.id, user_id=stored.user_id, role=UserRole.OWNER, share_percentage=1))
+        await stored.db.commit()
+        stored.brokers["empty"] = broker.id
+        context, _scope = _export(stored, ("empty",))
+        concentration = await _build_risk_concentration(context, {})
+        tail = await _build_tail_risk(context, {})
+        pairs = await _build_correlated_pairs(context, {})
+
+    reasons = {"concentration": concentration, **{row.measured_on.value: row for row in tail.rows}, "pairs": pairs}
+    assert {name: (said.status.value, said.reason_code) for name, said in reasons.items()} == dict.fromkeys(["concentration", "portfolio_history", "todays_holdings", "pairs"], ("unavailable", "insufficient_history"))
+    assert (concentration.rows, pairs.high_pairs, pairs.low_pairs) == ((), (), ())

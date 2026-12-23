@@ -756,6 +756,60 @@ async def test_portfolio_optimization_supports_all_scopes_and_strategies():
     assert invalid_item["error"]["code"] == "invalid_parameters"
 
 
+async def store_empty_broker(marker: str) -> dict[str, int]:
+    """A user of its own, owning one broker without a single transaction; the ids."""
+    async with AsyncSession(get_async_engine(), expire_on_commit=False) as session:
+        user = User(username=f"risk_empty_{marker}", email=f"risk_empty_{marker}@test.com", hashed_password="fakehash", is_active=True)
+        broker = Broker(name=f"Risk empty {marker}")
+        session.add_all([user, broker])
+        await session.flush()
+        session.add(BrokerUserAccess(broker_id=broker.id, user_id=user.id, role=UserRole.OWNER, share_percentage=Decimal("1")))
+        await session.commit()
+        return {"user": user.id, "broker": broker.id}
+
+
+async def delete_empty_broker(book: dict[str, int]) -> None:
+    async with AsyncSession(get_async_engine(), expire_on_commit=False) as session:
+        await session.execute(delete(BrokerUserAccess).where(BrokerUserAccess.broker_id == book["broker"]))
+        await session.execute(delete(Broker).where(Broker.id == book["broker"]))
+        await session.execute(delete(UserSettings).where(UserSettings.user_id == book["user"]))
+        await session.execute(delete(User).where(User.id == book["user"]))
+        await session.commit()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", [{"mode": "current_composition", "composition_policy": "current_buy_and_hold"}, {"mode": "historical"}], ids=["todays-holdings", "history"])
+async def test_correlation_of_a_broker_without_movements_is_unavailable_not_failed(mode):
+    set_test_mode(True)
+    book = await store_empty_broker(uuid4().hex[:10])
+
+    app = FastAPI()
+    app.include_router(router, prefix="/api/v1")
+
+    async def current_user():
+        return SimpleNamespace(id=book["user"])
+
+    app.dependency_overrides[get_current_user] = current_user
+    payload = {
+        "scope": {"kind": "portfolio", "broker_ids": [book["broker"]]},
+        "date_range": {"start": OPTIMIZATION_START.isoformat(), "end": OPTIMIZATION_END.isoformat()},
+        "target_currency": "EUR",
+        "analytics": [{"instance_id": "matrix", "analytic_code": "correlation"}],
+        **mode,
+    }
+    try:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(f"{API_BASE}/query", json=payload)
+    finally:
+        await delete_empty_broker(book)
+
+    assert response.status_code == 200, response.text
+    (item,) = response.json()["items"]
+    assert item["error"] is not None, item["status"]
+    assert (item["status"], item["error"]["code"]) == ("unavailable", "insufficient_history"), item["error"]
+    assert item["output"] is None
+
+
 @pytest.mark.asyncio
 async def test_comparison_accepts_the_two_rates_and_still_refuses_a_parameter_it_does_not_know():
     """k6 (06/10/2026): `comparison` takes the KPI's risk-free rate and target, and is still closed.

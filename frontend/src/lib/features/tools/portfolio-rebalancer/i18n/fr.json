@@ -78,7 +78,7 @@
         "summary": {
           "positionsOnly": "Positions seulement",
           "entries": "Lignes",
-          "saleRoutes": "Routes de vente"
+          "saleRoutes": "Routes SELL"
         },
         "strategy": {
           "investOnly": "Investir seulement",
@@ -217,7 +217,9 @@
             "help": {
               "status": "Indique si le solveur a clos cette étape. « Terminée » : il a prouvé la meilleure valeur. « Non terminée » : il s’est arrêté à la limite de temps ou, pour un départage, son plan a été écarté parce qu’il n’était pas meilleur, en arithmétique exacte, sur les objectifs ci-dessus. Après une étape arrêtée, les suivantes n’ont cherché que parmi les plans aussi bons que celui déjà trouvé : là, même un écart de 0 ne prouve rien."
             },
-            "fixedOrderNotApplied": "L’ordre fixe n’a pas pu être appliqué à ce plan : un plan tout aussi bon peut exister, et les mêmes données peuvent en donner un autre."
+            "fixedOrderNotApplied": "L’ordre fixe n’a pas pu être appliqué à ce plan : un plan tout aussi bon peut exister, et les mêmes données peuvent en donner un autre.",
+            "minorUnits": "{value} {count, plural, one {unité minimale} other {unités minimales}}",
+            "reserveOutsideSalesHelp": "L’impôt mis de côté au-delà de ce que les ventes du même courtier et de la même devise peuvent devoir, compté dans la plus petite unité de chaque devise (les centimes pour l’euro et le dollar)."
           },
           "badges": {
             "help": {
@@ -348,6 +350,9 @@
         },
         "liquidity": {
           "noMoney": "Sans argent à investir, le plan ne peut que vendre pour acheter : il faut la stratégie « Investir et vendre » (étape Stratégie)."
+        },
+        "busy": {
+          "snapshotSelling": "Instantané rév. {revision} · {assets, plural, one {# actif} other {# actifs}} · {brokers, plural, one {# courtier opérationnel} other {# courtiers opérationnels}} · {routes, plural, one {# route BUY} other {# routes BUY}} · {sellRoutes, plural, one {# route SELL} other {# routes SELL}} · {pairs, plural, one {# paire de change} other {# paires de change}}"
         }
       }
     }

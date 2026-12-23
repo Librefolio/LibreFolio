@@ -286,6 +286,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Un actif que vous détenez encore avec un prix à zéro** ne fait plus échouer toute la page des risques, ni les indicateurs de risque sur le graphique d'un actif. Cet actif est écarté des mesures par actif, avec la raison, et tout le reste répond ; les mesures sur l'historique du portefeuille comptent encore ce jour-là. Un prix à zéro ne peut venir que de la version 1.2 ou antérieure : s'il s'agit d'une erreur, corrigez-le sur la page de l'actif et celui-ci revient.
 - **Les mesures de risque sur l'historique du portefeuille** ne perdent plus les jours d'un actif que vous détenez encore lorsqu'il est écarté des mesures par actif, par exemple parce que ses derniers prix n'ont pas de taux de change vers votre devise.
 - API des risques : l'optimisation du portefeuille donnait un rendement et une volatilité annuels faux lorsque les actifs détenus avaient changé pendant la période et sont cotés à des jours différents.
+- Onglet Risque d'un courtier sans mouvements, ou avec seulement des actifs sans prix : « Suis-je aussi diversifié que je le crois ? » indique désormais que l'historique est insuffisant, au lieu d'annoncer que le calcul a échoué.
 
 #### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
 
@@ -293,6 +294,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Arrêter un calcul :** le bouton indique « Arrêter le calcul », et la page dit que l'arrêter met fin au calcul, au lieu de dire que le serveur pourrait le terminer quand même.
 - **Rééquilibreur de portefeuille : un faux « Optimum prouvé ».** Le plan pouvait s'arrêter avant le plus proche et afficher quand même « Optimum prouvé », surtout avec « La cible avant tout » sur les gros montants, mais aussi sur des portefeuilles ordinaires. Il se rapproche maintenant davantage de l'objectif ; quelques plans sont prouvés moins souvent.
 - **Allocateur PAC : un faux « Optimum prouvé » avec des ordres très importants.** Le plan pouvait s'arrêter avant le meilleur et afficher quand même « Optimum prouvé ». Il se rapproche maintenant davantage de l'objectif ; pour ces ordres, un plan peut demander plus de temps et est prouvé moins souvent.
+- **Scénarios très grands :** lorsqu'un scénario est trop grand pour être calculé, les étapes l'indiquent désormais, au lieu de dire que le calcul n'est pas affecté.
+- **Si le serveur s'arrête ou redémarre pendant un calcul,** le plan déjà affiché reste, et un premier calcul indique que le service n'est pas disponible et propose de réessayer. Le serveur s'arrête aussi plus vite.
 
 #### 🤖 Export IA
 
@@ -313,6 +316,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 📈 Graphiques
 
 - Vue en pourcentage : un graphique dont la première valeur est 0 n'affiche plus de valeurs brutes sur l'axe % ; bougies et signaux laissent un trou, comme le faisait déjà la ligne des prix.
+- Page de l'actif : quand les prix d'une autre période ou d'une autre devise ne peuvent pas être chargés, le graphique précédent ne reste plus à l'écran comme s'il était le nouveau. La page indique que les prix n'ont pas pu être chargés et n'affiche que ce qu'elle a déjà de la période choisie.
+- Page de l'actif : la devise à côté du prix est désormais toujours celle du prix, même pendant le chargement d'une autre devise ou quand le taux de change manque.
 
 #### 🗂️ Fichiers et stockage
 

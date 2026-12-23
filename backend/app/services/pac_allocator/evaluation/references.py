@@ -641,9 +641,10 @@ def _objective_unit(
         "active_order_rows",
         "incremental_order_rows",
         "operation_count",
-        "reserve_outside_sales",
     }:
         return ExactUnit(kind="count")
+    if code == "reserve_outside_sales":
+        return ExactUnit(kind="minor_units")
     return ExactUnit(kind="ordinal_penalty")
 
 

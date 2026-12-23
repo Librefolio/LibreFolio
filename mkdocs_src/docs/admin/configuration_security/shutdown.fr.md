@@ -32,6 +32,8 @@ Dans cet ordre :
    budget, 3 secondes par défaut. Il annule ensuite celles qui sont encore en cours, comme un long import de courtier :
    ce qu'elles n'avaient pas encore enregistré revient à l'état précédent (rollback), et elles sont répétées une fois
    LibreFolio revenu.
+   Un plan des Outils en cours de calcul n'attend pas : il se termine tout de suite, au signal. La page garde le plan
+   qu'elle affiche déjà, ou indique que le service n'est pas disponible et propose de réessayer.
 2. **Le travail propre au serveur** : les synchronisations planifiées, les processus worker, les caches… s'arrêtent les
    uns après les autres, chacun dans le temps restant. La dernière étape termine les processus enfants encore en cours
    (imports de courtiers, simulations de risque, Outils) : aucun ne survit au serveur.

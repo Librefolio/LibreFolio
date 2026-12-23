@@ -91,8 +91,8 @@ const PLURAL_KEYS: Record<string, string[]> = {
 
 const SELL_KEY = 'tools.portfolioRebalancer.planner.result.text';
 
-/** The keys whose messages are checked: the six, and the Rebalancer's sale of units. */
-const MESSAGE_KEYS: Record<string, string[]> = {...PLURAL_KEYS, [`${SELL_KEY}.sellUnits`]: ['count', 'quantity']};
+/** The keys whose messages are checked: the six, the Rebalancer's sale of units and its minor units (PN §9.37). */
+const MESSAGE_KEYS: Record<string, string[]> = {...PLURAL_KEYS, [`${SELL_KEY}.sellUnits`]: ['count', 'quantity'], 'tools.portfolioRebalancer.planner.result.proof.minorUnits': ['count', 'value']};
 
 /** Typed on the app's locale list, so a fifth locale without a catalogue here fails `front check`. */
 const CATALOGUES: Record<SupportedLocale, unknown> = {en, it: itCatalogue, fr, es};
@@ -558,7 +558,7 @@ function selector(message: string, locale: SupportedLocale): RuntimeFormatter {
 
 /** What a formatter renders for a count, every other argument fixed: only the selection can change it. */
 function render(formatter: RuntimeFormatter, count: number): string {
-    const text = formatter.format({quantity: 'Q', step: 'S', price: 'P', count});
+    const text = formatter.format({quantity: 'Q', step: 'S', price: 'P', value: 'V', count});
     if (typeof text !== 'string') throw new Error(`the message rendered ${JSON.stringify(text)}, not a string`);
     return text;
 }

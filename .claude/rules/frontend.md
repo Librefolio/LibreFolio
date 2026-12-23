@@ -134,8 +134,8 @@ Every container that reloads publishes `data-busy` (`'true'`/`'false'`) plus
 `aria-busy` on its root. It is the one signal for "all load waves are in" — the
 assets and fx pages load rows first and prices second, and only `data-busy`
 knows about both. A console line cannot do this job: it is an edge, so a reader
-that arrives late has already missed it, and `debug` is compiled out of the
-production build the E2E suite runs against.
+that arrives late has already missed it, and `debug` is compiled out of a
+production build.
 
 Naming: `area.thing.past-tense` — `asset.saved`, `fx.rates.synced`,
 `tx.import.committed`.
@@ -150,6 +150,8 @@ schema (with the issues' paths). How much follows the instance, `client_log_leve
 `LOG_LEVEL`): `error` writes server errors, network failures and schema mismatches; `debug` writes every 4xx too. A
 canceled request is not a failure.
 
+- **In a `catch`**, write through `logLocalError(message, error, level?)` (`lib/api/apiErrorConsole.ts`): silent for an API
+  error, one line for a local one. Gate: `src/consoleErrors.gate.test.ts`.
 - **Do not add a `console.*` of your own for an API error**, and never print an error object whole: an Axios error
   holds the request's body and configuration, a `ZodiosError` message embeds the whole answer it refused.
 - **Never print** a request body, a header (the `X-Request-Id` aside), a token, a password, a query string, the text of

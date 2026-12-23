@@ -78,7 +78,7 @@
         "summary": {
           "positionsOnly": "Positions only",
           "entries": "Entries",
-          "saleRoutes": "Sale routes"
+          "saleRoutes": "SELL routes"
         },
         "strategy": {
           "investOnly": "Invest only",
@@ -217,7 +217,9 @@
             "help": {
               "status": "Whether the solver closed this stage. Finished: it proved the best value. Unfinished: it stopped at the time limit, or, for a tie-break, its plan was set aside because it was no better, in exact arithmetic, on the objectives above. After a stage that stopped, the later ones only searched among plans as good as the one already found, so a gap of 0 there proves nothing."
             },
-            "fixedOrderNotApplied": "The fixed order could not be applied to this plan: an equally good plan may exist, and the same data may give a different one."
+            "fixedOrderNotApplied": "The fixed order could not be applied to this plan: an equally good plan may exist, and the same data may give a different one.",
+            "minorUnits": "{value} {count, plural, one {smallest unit} other {smallest units}}",
+            "reserveOutsideSalesHelp": "The tax set aside beyond what the sales of the same Broker and currency can owe, counted in the smallest unit of each currency (cents for the euro and the dollar)."
           },
           "badges": {
             "help": {
@@ -348,6 +350,9 @@
         },
         "liquidity": {
           "noMoney": "With no money to invest, the plan can only sell in order to buy: it needs the «Invest and sell» strategy (Strategy step)."
+        },
+        "busy": {
+          "snapshotSelling": "Snapshot rev. {revision} · {assets, plural, one {# Asset} other {# Assets}} · {brokers, plural, one {# operative Broker} other {# operative Brokers}} · {routes, plural, one {# BUY route} other {# BUY routes}} · {sellRoutes, plural, one {# SELL route} other {# SELL routes}} · {pairs, plural, one {# FX pair} other {# FX pairs}}"
         }
       }
     }

@@ -82,6 +82,32 @@ export function createAssetDetailChartLoad(page: AssetDetailChartLoadPage) {
     let calendarSnapshotFingerprint: string | null = $state(null);
     let chartRequestGeneration = 0;
     /**
+     * The period and currency (`askedFor`) each layer on screen was asked for: a failed load keeps what still answers the
+     * question and drops the rest, so nothing of the period or currency before stays beside the new one. `null`: nothing yet.
+     */
+    const shownFor: {prices: string | null; events: string | null; signals: string | null} = $state({prices: null, events: null, signals: null});
+    /** The points on screen are the held ones and miss days of the period asked: until an answer fills them, a failure says so. */
+    let pricesPartial = $state(false);
+
+    /** What is asked now: the period and the currency. «All» is one period whatever its first day: a reload finds it again. */
+    function askedNow(): string {
+        return `${page.allPeriod().selected ? 'all' : page.dateStart()}|${page.dateEnd()}|${chartCurrencies(page.displayCurrency(), page.assetInfo()?.currency ?? '').effectiveCurrency}`;
+    }
+
+    /** `points` go on screen as the prices of `askedFor`; `partial`: they miss some of its days. */
+    function showPrices(points: any[], askedFor: string, partial = false) {
+        chartData = points;
+        shownFor.prices = askedFor;
+        pricesPartial = partial;
+    }
+
+    /** What the price store holds of a period, and whether days of it are missing (a stale store forgets what it fetched: its days without a point count). */
+    function heldPrices(assetId: number, currency: string, start: string, end: string) {
+        const store = getAssetPriceStore(assetId, currency);
+        const {data, gaps} = store.getRange(start, end);
+        return {points: heldPointsToChartPoints(data), partial: (store.isStale ? gaps : store.getMissingIntervals(start, end)).length > 0};
+    }
+    /**
      * N64 (Q1): whether the last call of `loadChartData` asked the server (`comparisons.lastLoadAskedServer` is the same of
      * `maybeLoadComparison`). Set before their first await, so the trigger reads it right after the call: the busy token goes
      * with a request, never with a load the caches answered whole (`trackChartLoad`, `trackComparisonLoad`,
@@ -135,6 +161,13 @@ export function createAssetDetailChartLoad(page: AssetDetailChartLoadPage) {
                 }
             }
         }
+    }
+
+    /** The signals on screen of another period or currency go: these ones have no result. */
+    function dropSignalsOfAnother(askedFor: string, configs: SignalConfig[], requestVersion: number) {
+        if (shownFor.signals === null || shownFor.signals === askedFor) return;
+        applyBackendSignalResults(configs, requestVersion, []);
+        shownFor.signals = null;
     }
 
     /**
@@ -206,18 +239,20 @@ export function createAssetDetailChartLoad(page: AssetDetailChartLoadPage) {
         // FB-7b: «All» still pending, its first day unknown: the series is asked from the sentinel `min` (the server answers the asset's
         // first stored day, whatever its year) and never from a made-up start; the store cannot answer a start it does not know
         const askedFromMin = page.isMaxPending();
+        const askedFor = askedNow();
 
         // Cache-first: check if the price store already covers this range
         if (!force && effectiveCurrency && !askedFromMin) {
             const store = getAssetPriceStore(page.assetId(), effectiveCurrency);
             const gaps = store.getMissingIntervals(page.dateStart(), page.dateEnd());
             if (gaps.length > 0 && store.isStale) {
-                const held = store.getRange(page.dateStart(), page.dateEnd()).data;
-                if (held.length > 0) {
+                const held = heldPrices(page.assetId(), effectiveCurrency, page.dateStart(), page.dateEnd());
+                if (held.points.length > 0) {
                     staleShown = true;
                     // A silent reload of the range already on screen leaves the chart alone; a return to the page, or another range, shows them.
                     if (!silent || chartData.length === 0) {
-                        chartData = heldPointsToChartPoints(held);
+                        // The chart already on screen stays as complete as it was
+                        showPrices(held.points, askedFor, shownFor.prices === askedFor ? pricesPartial : held.partial);
                         error = null;
                     }
                 }
@@ -225,7 +260,7 @@ export function createAssetDetailChartLoad(page: AssetDetailChartLoadPage) {
             if (gaps.length === 0) {
                 // Cache hit — update chart data without loading spinner
                 const cached = store.getRange(page.dateStart(), page.dateEnd()).data;
-                chartData = heldPointsToChartPoints(cached);
+                showPrices(heldPointsToChartPoints(cached), askedFor);
                 if (chartData.length === 0 && !error) {
                     error = catalogueError('assetDetail.noData');
                 } else {
@@ -291,10 +326,9 @@ export function createAssetDetailChartLoad(page: AssetDetailChartLoadPage) {
             const responseItems: any[] = Array.isArray((response as any)?.items) ? (response as any).items : [];
             const result = responseItems.find((item) => item?.asset_id === requestedAssetId);
             if (result) {
-                if (!pricesFromCache) {
-                    chartData = result.prices ?? [];
-                }
+                if (!pricesFromCache) showPrices(result.prices ?? [], askedFor);
                 events = result.events ?? [];
+                shownFor.events = askedFor;
                 const rawSignalResults: unknown[] = Array.isArray(result.signals) ? result.signals : [];
                 const answeredCalendarView = wantsCalendarReturn ? extractCalendarReturnView(rawSignalResults, CALENDAR_RETURN_INSTANCE_ID) : null;
                 // N64: only an answer the page can apply is kept — valid signal results, a calendar return that is not an error.
@@ -326,8 +360,13 @@ export function createAssetDetailChartLoad(page: AssetDetailChartLoadPage) {
                         logLocalError('Invalid signal results:', signalError);
                         signalRequestFailed = requestPlan.requests.length > 0;
                     }
-                    if (backendSignalResults !== null) applyBackendSignalResults(backendSignalConfigs, requestVersion, backendSignalResults);
-                    else answerIsValid = false;
+                    if (backendSignalResults !== null) {
+                        applyBackendSignalResults(backendSignalConfigs, requestVersion, backendSignalResults);
+                        shownFor.signals = askedFor;
+                    } else {
+                        dropSignalsOfAnother(askedFor, backendSignalConfigs, requestVersion);
+                        answerIsValid = false;
+                    }
                 }
                 if (cachedAnswer === null && answerKey !== null && answerIsValid) assetChartAnswers.set(answerKey, answerGenerations, assetChartAnswerForCache(response));
                 // Populate the price cache (derive currency from response if not known yet)
@@ -341,10 +380,12 @@ export function createAssetDetailChartLoad(page: AssetDetailChartLoadPage) {
                     if (askedFromMin) rememberFirstDate('asset', requestedAssetId, chartData[0].date);
                 }
             } else {
-                if (!pricesFromCache) chartData = [];
+                if (!pricesFromCache) showPrices([], askedFor);
                 events = [];
+                shownFor.events = askedFor;
                 if (!wantsCalendarReturn) {
                     applyBackendSignalResults(backendSignalConfigs, requestVersion, []);
+                    shownFor.signals = askedFor;
                 }
                 if (wantsCalendarReturn && calendarRequestIsCurrent()) {
                     calendarReturnView = emptyCalendarReturnView('error');
@@ -371,7 +412,19 @@ export function createAssetDetailChartLoad(page: AssetDetailChartLoadPage) {
                     calendarComparisonFxFailures = new Set();
                 }
             }
-            if (chartData.length === 0) error = e?.message || catalogueError('assetDetail.pricesLoadFailed');
+            if (!wantsCalendarReturn) dropSignalsOfAnother(askedFor, backendSignalConfigs, requestVersion);
+            if (shownFor.events !== null && shownFor.events !== askedFor) {
+                events = [];
+                shownFor.events = null;
+            }
+            if (shownFor.prices !== null && shownFor.prices !== askedFor) {
+                // The chart still shows another period or currency: what the store holds of this one takes its place. A
+                // pending «All» has no first day yet, so no held point can stand for it.
+                const held = effectiveCurrency && !askedFromMin ? heldPrices(requestedAssetId, effectiveCurrency, requestedStart, requestedEnd) : {points: [], partial: true};
+                showPrices(held.points, askedFor, held.partial);
+            }
+            if (pricesPartial) error = catalogueError('assetDetail.pricesLoadFailed');
+            else if (chartData.length === 0) error = e?.message || catalogueError('assetDetail.pricesLoadFailed');
             if (propagateError) throw e;
         } finally {
             if (requestIsCurrent()) {
@@ -388,6 +441,10 @@ export function createAssetDetailChartLoad(page: AssetDetailChartLoadPage) {
         },
         set chartData(points: any[]) {
             chartData = points;
+        },
+        /** The points on screen are those of the period and currency asked now, all of them: not the ones before, still there while the new ones load. */
+        get pricesAreOfThePeriod() {
+            return !pricesPartial && shownFor.prices === askedNow();
         },
         get events() {
             return events;
@@ -459,6 +516,8 @@ export function createAssetDetailChartLoad(page: AssetDetailChartLoadPage) {
             chartData = [];
             events = [];
             signalInstanceResults = [];
+            shownFor.prices = shownFor.events = shownFor.signals = null;
+            pricesPartial = false;
             signalRequestFailed = false;
             chartRequestGeneration += 1;
             calendarReturnView = emptyCalendarReturnView();

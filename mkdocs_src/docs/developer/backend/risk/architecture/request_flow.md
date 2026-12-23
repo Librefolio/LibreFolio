@@ -167,14 +167,16 @@ measured from 1 January; `items`, one row per holding, from 1 March.
 
 `available_observations()`, in `risk/results.py`, decides what is counted against `min_observations`:
 
-- `correlation` is not gated here: the plugin applies its own floor (`min_observations`, which
-  marks the cells `insufficient`) and judges the common calendar's coverage against `min_coverage`
-  (the `low_pair_coverage` warning: every pair lives on that one calendar);
+- `correlation` is gated only on a scope with no usable series, which counts zero observations.
+  With a series, the plugin applies its own floor (`min_observations`, which marks the cells
+  `insufficient`) and judges the common calendar's coverage against `min_coverage` (the
+  `low_pair_coverage` warning: every pair lives on that one calendar);
 - `rate_shock` is not gated: it reads no return series;
 - the `trajectory_*` analytics are not gated here: the floor holds for each window
   ([The Trajectory](plugin_contract.md#trajectory));
 - `risk_contribution`, `portfolio_optimization` and the five `asset_set_*` analytics count the
-  prepared set's observations;
+  prepared set's observations. On a scope with no usable series, `risk_contribution` counts zero:
+  the set may still hold the series of a benchmark in the same request;
 - `stress` is not gated for a hypothetical shock, and counts the replay window's observations for
   a historical replay;
 - every other analytic counts the primary series.

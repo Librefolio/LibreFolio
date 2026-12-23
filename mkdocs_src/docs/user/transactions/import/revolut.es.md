@@ -40,7 +40,7 @@ Dos botones te permiten resolverlo:
 - **Crear el evento de DESDOBLAMIENTO y vincularlo** abre el pequeño formulario de evento con el tipo ya establecido en **Desdoblamiento** y el ratio rellenado con el sugerido. Puedes cambiarlo: escribe `3` para un desdoblamiento 3 por 1, `0.25` para un desdoblamiento inverso 1 por 4.
 - **Vincular a un evento existente** te permite elegir uno de los eventos del activo, si ya has creado el desdoblamiento.
 
-Una vez que la fila está vinculada, la entrada del banner desaparece. Si aún no se ha elegido el activo de la fila, el banner te pide que lo elijas primero. Para obtener más información sobre los eventos, consulta [Eventos de activos](../../assets/detail/events.md).
+Una vez que la fila está vinculada, la entrada del banner desaparece. Vuelve a aparecer si la fila pierde ese evento, por ejemplo cuando cambias su activo. Si aún no se ha elegido el activo de la fila, el banner te pide que lo elijas primero. Para obtener más información sobre los eventos, consulta [Eventos de activos](../../assets/detail/events.md).
 
 !!! note "🔢 Cuando el bróker redondea la cantidad"
 

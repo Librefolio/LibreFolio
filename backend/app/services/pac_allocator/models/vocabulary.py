@@ -19,7 +19,7 @@ type ObjectiveSense = Literal["min"]
 type DecisionFamily = Literal["funding_transfer", "fx_debit", "buy_quantum", "sell_quantum", "broker_transfer", "tax_share"]
 type DecisionMode = Literal["disabled", "mutable", "frozen_exact", "additive_only"]
 type ExactPolicyPurpose = Literal["primary", "deployment"]
-type ExactUnitKind = Literal["boolean", "count", "ratio", "asset_quantity", "native_money", "valuation_money", "valuation_money_squared", "ordinal_penalty", "canonical_key"]
+type ExactUnitKind = Literal["boolean", "count", "ratio", "asset_quantity", "native_money", "valuation_money", "valuation_money_squared", "ordinal_penalty", "minor_units", "canonical_key"]
 type ExactObjectiveCode = Literal[
     "fixed_l2",
     "shortfall",

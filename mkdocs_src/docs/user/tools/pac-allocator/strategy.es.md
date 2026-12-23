@@ -78,6 +78,12 @@ Una última comprobación antes del cálculo:
     <img class="gallery-img" data-category="tools" data-name="pac-step-review" alt="El paso Revisión: el resumen de cada paso, con el paso Objetivos marcado; el campo que aún falta por completar antes de calcular, con un enlace a su paso; Datos del cálculo plegados; y Calcular plan, deshabilitado hasta que se complete ese campo">
 </div>
 
+??? info "Un escenario muy grande se rechaza"
+
+    Un escenario que supera el tamaño que acepta la herramienta no se calcula, y los pasos que muestran cifras lo dicen
+    antes de que hagas clic en **Calcular plan**. Quita algunos activos o brókeres, o desactiva las rutas que no
+    necesites. Un activo con muchos países y sectores es el que más pesa.
+
 ## ⏳ Mientras se calcula {: #while-it-calculates }
 El planificador muestra **Cálculo en curso** y bloquea la configuración. **Detener el cálculo** lo
 termina; la configuración se queda como está.

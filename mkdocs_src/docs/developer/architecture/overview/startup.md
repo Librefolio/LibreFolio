@@ -39,9 +39,10 @@ request, in this order.
 
 **Early checks and restore**
 
-1. `shutdown-watchdog`: installs the shutdown watchdog (`install_shutdown_watchdog()`, in `shutdown_budget.py`), only
-   where uvicorn serves from the main thread with its own signal handlers and the budget is not 0. The first SIGTERM or
-   SIGINT arms it.
+1. `shutdown-watchdog`: wraps uvicorn's handlers of SIGTERM and SIGINT (`install_shutdown_watchdog()`, in
+   `shutdown_budget.py`), only where uvicorn serves from the main thread with its own signal handlers. The first signal
+   arms the shutdown watchdog, unless the budget is 0, and ends the open Tool calculations at once
+   ([Shutdown](../patterns/tool_plugins/isolated_execution.md#shutdown) of the Tool executor).
 2. `announce`: logs `Starting LibreFolio` with the version, the database path and the test mode.
 3. `configuration-checks`: runs the [configuration checks](../security/configuration-checks.md#configuration-checks)
    (`log_configuration_audit()`, in a thread). A configured secret that cannot be used stops the server; every other

@@ -86,6 +86,8 @@ const SELECTED_MIN_PX = 12;
 const BENCHMARK_PX = MIN_SYMBOL_PX * 1.6;
 /** The half-width of the small end of an uncertainty bar, in pixels. */
 const CAP_PX = 5;
+/** A name's letter, at most, as a share of its size: the builder cannot measure the text. */
+const NAME_CHAR_SHARE = 0.6;
 
 /** Everything a builder of one series needs about the view. */
 interface View {
@@ -296,17 +298,28 @@ function barSeries(view: View, dots: Dot[]): Series {
 function nameSeries(view: View, dots: Dot[]): Series {
     const {input, axes, compact, colours, fontSize} = view;
     const estimate = ([x, y]: Coordinates): Coordinates => [(x / axes.x1) * input.size.width, ((axes.y1 - y) / (axes.y1 - axes.y0)) * input.size.height];
-    const sides = placeNames(dots.map((dot) => (input.toPixel ?? estimate)(dot.value)));
+    const toPixel = input.toPixel ?? estimate;
+    const spots = dots.map((dot) => toPixel(dot.value));
+    const sides = placeNames(spots);
+    const edge = toPixel([axes.x0, 0])[0];
+    // A function: a string would be read as an ECharts template (`{a}`), and a name is someone's text.
+    const written = dots.map((dot) => (compact && dot.subject.shortName) || dot.subject.name);
+    /** Beside its dot; under it, from the plot's edge on, where the side it asked for would write across the axis. */
+    const place = ({size}: Dot, index: number) => {
+        const [x] = spots[index];
+        const width = written[index].length * (fontSize + 1) * NAME_CHAR_SHARE;
+        const reach = {right: 0, left: size / 2 + 5 + width, bottom: width / 2}[sides[index]];
+        if (x - reach >= edge) return {position: sides[index], distance: size / 2 + 5};
+        return {position: [Math.max(-size / 2, edge - x + 2), size / 2 + 3], align: 'left', verticalAlign: 'top'};
+    };
     return {
         id: 'names',
         type: 'scatter',
         data: dots.map((dot, index) => ({
             value: dot.value,
             label: {
-                // A function: a string would be read as an ECharts template (`{a}`), and a name is someone's text.
-                formatter: () => (compact && dot.subject.shortName) || dot.subject.name,
-                position: sides[index],
-                distance: dot.size / 2 + 5,
+                formatter: () => written[index],
+                ...place(dot, index),
                 fontStyle: dot.held ? 'normal' : 'italic',
             },
         })),
@@ -349,7 +362,9 @@ export function buildTrajectoryOption(input: TrajectoryOptionInput): TrajectoryO
             animation: false,
             grid: frame.grid,
             xAxis: {...frame.xAxis, min: axes.x0, max: axes.x1},
-            yAxis: {...frame.yAxis, min: axes.y0, max: axes.y1},
+            // The axis ends where the data do, which may be a few points past its last round tick: ECharts then leaves that
+            // end unwritten rather than write two ticks on each other.
+            yAxis: {...frame.yAxis, min: axes.y0, max: axes.y1, axisLabel: {...frame.yAxis.axisLabel, hideOverlap: true, textMargin: [3, 0]}},
             series: [
                 quadrantSeries(view),
                 ...lineSeries(view),

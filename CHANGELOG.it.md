@@ -286,6 +286,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Un asset che possiedi ancora con un prezzo a zero** non fa più fallire l'intera pagina del rischio, né gli indicatori di rischio sul grafico di un asset. Quell'asset resta fuori dalle misure sui singoli asset, con il motivo, e tutto il resto risponde; le misure sulla storia del portafoglio contano ancora quel giorno. Un prezzo a zero può venire solo dalla versione 1.2 o precedenti: se è un errore, correggilo nella pagina dell'asset e l'asset rientra.
 - **Le misure di rischio sulla storia del portafoglio** non perdono più i giorni di un asset che possiedi ancora quando resta fuori dalle misure sui singoli asset, per esempio perché i suoi ultimi prezzi non hanno un cambio verso la tua valuta.
 - API del rischio: l'ottimizzazione del portafoglio dava un rendimento e una volatilità annui sbagliati quando gli asset posseduti erano cambiati durante il periodo e sono quotati in giorni diversi.
+- Scheda Rischio di un broker senza movimenti, o con soli asset senza prezzo: «Sono diversificato come credo?» ora dice che lo storico è insufficiente, invece di dire che il calcolo non è riuscito.
 
 #### 🎯 Ribilanciatore e Allocatore PAC
 
@@ -293,6 +294,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Fermare un calcolo:** il pulsante dice «Interrompi il calcolo», e la pagina dice che fermarlo chiude il calcolo, invece di dire che il server potrebbe finirlo comunque.
 - **Ribilanciatore: un «Ottimo dimostrato» falso.** Il piano poteva fermarsi prima di quello più vicino e scrivere comunque «Ottimo dimostrato», soprattutto con «Target prima di tutto» sugli importi grandi, ma anche su portafogli normali. Ora si avvicina di più all'obiettivo; alcuni piani sono dimostrati meno spesso.
 - **Allocatore PAC: un «Ottimo dimostrato» falso con ordini molto grandi.** Il piano poteva fermarsi prima del migliore e scrivere comunque «Ottimo dimostrato». Ora si avvicina di più all'obiettivo; con questi ordini un piano può richiedere più tempo ed è dimostrato meno spesso.
+- **Scenari molto grandi:** quando uno scenario è troppo grande per essere calcolato, ora i passaggi lo dicono, invece di dire che il calcolo non ne risente.
+- **Se il server si ferma o si riavvia durante un calcolo,** il piano già mostrato resta, e un primo calcolo dice che il servizio non è disponibile e propone di riprovare. Anche il server si ferma prima.
 
 #### 🤖 AI Export
 
@@ -313,6 +316,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 📈 Grafici
 
 - Vista in percentuale: un grafico il cui primo valore è 0 non mostra più i valori grezzi sull'asse %; candele e segnali lasciano un buco, come già faceva la linea dei prezzi.
+- Pagina dell'asset: quando i prezzi di un altro periodo o di un'altra valuta non si possono caricare, il grafico precedente non resta più a schermo come se fosse quello nuovo. La pagina dice che i prezzi non si sono caricati e mostra solo quello che ha già del periodo scelto.
+- Pagina dell'asset: la valuta accanto al prezzo è ora sempre quella del prezzo, anche mentre si carica un'altra valuta o quando manca il tasso di cambio.
 
 #### 🗂️ File e spazio di archiviazione
 

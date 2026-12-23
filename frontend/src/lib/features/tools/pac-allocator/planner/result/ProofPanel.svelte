@@ -105,6 +105,9 @@
         return $t(`${KEY}.scopes.${scope}`, {default: scope === 'global' ? 'all plans' : 'only plans as good as the one found'});
     }
 
+    /** The one stage whose figure needs a sentence: the tax kept outside the sales, counted in minor units (PN §9.37). */
+    const stageHelp = (code: string) => (code === 'reserve_outside_sales' ? $t('tools.portfolioRebalancer.planner.result.proof.reserveOutsideSalesHelp') : undefined);
+
     /** The help of an objective card's name. The money lost carries the help of its Tool's costs tile, which says it holds taxes and
      * rounding too (D-5, TL-5c; SLIP-D3b of project 67); the score names its parts below its value. */
     function objectiveHelp(code: string): string {
@@ -120,7 +123,16 @@
             filterable: false,
             pinned: 'left',
             minWidth: phone.current ? 110 : 200,
-            cell: (stage) => cell({type: 'label', text: objectiveName(stage.objective_code), sequence: stage.ordinal, testid: testId('solver-stage', profile), attrs: {'data-objective': stage.objective_code, 'data-status': stage.status}}),
+            cell: (stage) =>
+                cell({
+                    type: 'label',
+                    text: objectiveName(stage.objective_code),
+                    sequence: stage.ordinal,
+                    help: stageHelp(stage.objective_code),
+                    helpTestid: testId('solver-stage-help', profile),
+                    testid: testId('solver-stage', profile),
+                    attrs: {'data-objective': stage.objective_code, 'data-status': stage.status},
+                }),
         },
         {
             id: 'status',
