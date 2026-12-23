@@ -43,6 +43,7 @@ from backend.app.services.icons.service import shutdown_icons
 from backend.app.services.platform.config_audit import log_configuration_audit
 from backend.app.services.platform.database_bootstrap import ensure_database_exists, run_post_migration_fixes_at_startup
 from backend.app.services.platform.instance_backup.apply import apply_pending_restore, finish_pending_restore, hold_serving_lock
+from backend.app.services.platform.instance_backup.last_backup import start_counting
 from backend.app.services.platform.instance_backup.leftovers import sweep_backup_leftovers, sweep_work_folder
 from backend.app.services.platform.instance_backup.owner import assign_restored_owner
 from backend.app.services.platform.instance_key_check import run_instance_key_check_at_start
@@ -311,6 +312,8 @@ STARTUP_STEPS: tuple[Step, ...] = (
     # What runs killed outright left in clear: a check's decrypted archive, an inspect's folder, a backup's work files
     # (B-23, N66). Once the restore is settled; it never raises: after restore-commit, a step that raises stops every start
     Step("backup-leftovers", lambda: asyncio.to_thread(sweep_backup_leftovers)),
+    # The first start that finds no date of the last backup writes now: the reminder counts from there. It never raises
+    Step("last-backup", lambda: asyncio.to_thread(start_counting, get_data_dir())),
     # The uploads a run killed outright left half written (UP-1); it never raises, for the same reason
     Step("upload-leftovers", lambda: asyncio.to_thread(sweep_upload_leftovers)),
     # The check value of the instance key: written on the first start, a mismatch said in the log, a deliberate change

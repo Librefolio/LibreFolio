@@ -7,6 +7,7 @@ Owner: workstream B (plan ``Release_2/phases/Phase_1.3/07_backupDocker``). The m
 - ``manifest``: the description of an archive, written as its last entry and read back to check it;
 - ``archive``: builds the archive and checks one;
 - ``jobs``: runs a backup in the background for the API, one at a time across workers, with its state on disk;
+- ``last_backup``: when the last sound backup was completed, kept after the backup is gone;
 - ``staging``: checks an archive for a restore, on a copy brought to this LibreFolio's revision (lot B2);
 - ``restore_jobs``: the upload of an archive and its check in the background, for the API (lot B2b);
 - ``apply``: a checked restore confirmed, then applied at the next start, or undone when that start fails (lot B3);
