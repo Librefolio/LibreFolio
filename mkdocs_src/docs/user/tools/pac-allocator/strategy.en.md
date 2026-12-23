@@ -78,6 +78,12 @@ A last check before the calculation:
     <img class="gallery-img" data-category="tools" data-name="pac-step-review" alt="The Review step: the summary of each step, with the Targets step flagged; the field still to complete before calculating, with a link to its step; Calculation data folded; and Calculate plan, disabled until that field is completed">
 </div>
 
+??? info "A very large scenario is refused"
+
+    A scenario past the size the tool accepts is not calculated, and the steps that show figures say so before you
+    click **Calculate plan**. Leave out some Assets or Brokers, or switch off routes you do not need. An Asset with many
+    countries and sectors weighs the most.
+
 ## ⏳ While it calculates {: #while-it-calculates }
 The planner shows **Calculation in progress** and locks the configuration. **Stop the calculation**
 ends it; the configuration stays as it is.
