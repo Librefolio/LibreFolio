@@ -4,7 +4,7 @@
     import {currentLanguage} from '$lib/stores/app/language';
     import {zodiosApi} from '$lib/api';
     import {isAxiosError} from 'axios';
-    import {onMount, tick} from 'svelte';
+    import {onMount, tick, untrack} from 'svelte';
     import {page} from '$app/stores';
     import {debug} from '$lib/debug';
     import {BarChart3, CircleEllipsis, Clock, Database, Lock, RefreshCw, Settings, Shield, ShieldOff, Unlock, Users} from 'lucide-svelte';
@@ -27,6 +27,7 @@
     import SettingActions from '$lib/features/settings/SettingActions.svelte';
     import SettingBulkActions from '$lib/features/settings/SettingBulkActions.svelte';
     import SettingsCategoryNav from '$lib/features/settings/SettingsCategoryNav.svelte';
+    import {securityChecks} from '$lib/features/settings/security/securityChecks.svelte';
     import SchedulerConfigModal from '$lib/features/settings/SchedulerConfigModal.svelte';
     import SchedulerLogModal from '$lib/features/settings/SchedulerLogModal.svelte';
     import CachePanel from '$lib/features/settings/CachePanel.svelte';
@@ -84,6 +85,12 @@
         {id: 'defaults', icon: Users, keys: ['default_currency', 'default_language', 'default_theme', 'default_chart_line_shape']},
     ];
     const otherCategory: Category = {id: 'other', icon: CircleEllipsis, keys: []};
+
+    /** The settings that can switch a thing to look at on or off (CF-7d): saving one reads them again. */
+    const ATTENTION_KEYS = new Set([STORAGE_LIMIT_KEY, 'scheduler_enabled']);
+    function refreshAttention(keys: string[]): void {
+        if (keys.some((key) => ATTENTION_KEYS.has(key))) void securityChecks.reload();
+    }
 
     // Keys managed exclusively via SchedulerConfigModal — never shown as raw fields
     // Same for the clean-up of the kept backups (FB-24), which the Backup section edits.
@@ -157,6 +164,8 @@
     let showLogModal = $state(false);
     let schedulerState: any = $state(null);
     const schedulerRetry = $derived(pendingSchedulerRetry(schedulerState?.current_price, Date.now()));
+    // The runs in a row that raised, of the job failing the most (CF-7d): the line on the status row is for any of the three.
+    const failingRuns = $derived(Math.max(0, ...['current_price', 'history_sync', 'profile_read'].map((job) => Number(schedulerState?.[job]?.consecutive_failures ?? 0))));
     let serverTz = $state('');
 
     // Language options for dropdown
@@ -190,6 +199,13 @@
         selectedCategory = getClaimedCategoryForSetting(key)?.id ?? 'all';
         highlightedKey = key;
         void tick().then(() => document.querySelector(`[data-testid="global-setting-${key}"]`)?.scrollIntoView?.({block: 'center'}));
+    });
+
+    // Choosing Sync or Memory is seeing their notices (CF-7e): the dots and numbers that led there go off, the rows
+    // keep saying how things are. «All», the view the tab opens on, turns none off: its dots have to say where to look.
+    $effect(() => {
+        const section = selectedCategory;
+        if ((section === 'sync' || section === 'memory') && securityChecks.noticeCount('admin', section) > 0) untrack(() => void securityChecks.see('admin', section));
     });
 
     async function loadSchedulerState() {
@@ -248,6 +264,7 @@
             // The administrator's defaults travel inside the user settings the pages read.
             void userSettings.refresh();
             refreshInstanceConfig([key]);
+            refreshAttention([key]);
 
             const label = getSettingLabel(key);
             notify({
@@ -308,6 +325,7 @@
             syncGlobalSettingsStore();
             void userSettings.refresh();
             refreshInstanceConfig(keysToSave);
+            refreshAttention(keysToSave);
 
             // A saved global setting is invisible: the control already showed the new value
             // before Save, so the page looks identical whether the write landed or not.
@@ -512,13 +530,13 @@
     let SelectedCategoryIcon = $derived(selectedCategory === 'all' ? null : visibleCategories.find((c) => c.id === selectedCategory)?.icon || null);
 
     // «All» and every visible category, as the shared menu draws them (project 76, S1a); the labels follow the language
-    let navEntries = $derived([{id: 'all', label: categoryLabels['all'] ?? ''}, ...visibleCategories.map((cat) => ({id: cat.id, icon: cat.icon, label: categoryLabels[cat.id] ?? cat.id}))]);
+    let navEntries = $derived([{id: 'all', label: categoryLabels['all'] ?? ''}, ...visibleCategories.map((cat) => ({id: cat.id, icon: cat.icon, label: categoryLabels[cat.id] ?? cat.id, dot: securityChecks.noticeCount('admin', cat.id) > 0}))]);
 </script>
 
-<SettingsCategoryNav entries={navEntries} mode="phone" onselect={(id) => (selectedCategory = id)} selected={selectedCategory} testIdPrefix="global-settings" triggerIcon={SelectedCategoryIcon} triggerLabel={selectedCategoryLabel} />
+<SettingsCategoryNav entries={navEntries} mode="phone" onselect={(id) => (selectedCategory = id)} selected={selectedCategory} testIdPrefix="global-settings" dotLabel={$_('settings.attention.dot')} triggerIcon={SelectedCategoryIcon} triggerLabel={selectedCategoryLabel} />
 
 <div class="flex flex-col sm:flex-row gap-4 sm:gap-6 min-h-[300px] sm:min-h-[400px] text-lf-primary" data-testid="global-settings-tab" data-busy={isLoading || isSaving ? 'true' : 'false'} aria-busy={isLoading || isSaving}>
-    <SettingsCategoryNav entries={navEntries} mode="sidebar" onselect={(id) => (selectedCategory = id)} selected={selectedCategory} testIdPrefix="global-settings" />
+    <SettingsCategoryNav entries={navEntries} mode="sidebar" onselect={(id) => (selectedCategory = id)} selected={selectedCategory} testIdPrefix="global-settings" dotLabel={$_('settings.attention.dot')} />
 
     <!-- Right side: Settings content -->
     <div class="flex-1 space-y-4">
@@ -613,6 +631,7 @@
                                 label={getSettingLabel(setting.key)}
                                 hint={getSettingHint(setting.key)}
                                 icon={category?.icon ?? null}
+                                attention={setting.key === STORAGE_LIMIT_KEY && securityChecks.hasNotice('storage.near_limit') ? $_('settings.attention.dot') : ''}
                                 type={setting.value_type === 'float' ? 'float' : 'int'}
                                 unit={getSettingUnit(setting.key)}
                                 isModified={changedKeys.includes(setting.key)}
@@ -797,6 +816,12 @@
                                     <span class="text-sm font-medium text-lf-secondary">
                                         {$_('settings.global.scheduler.status.title')}
                                     </span>
+                                    {#if securityChecks.noticeCount('admin', 'sync') > 0}
+                                        <span class="ml-1.5 text-[10px] px-1.5 py-0.5 bg-lf-warning-soft text-lf-warning-on-soft rounded-full" data-testid="scheduler-status-notices" data-count={securityChecks.noticeCount('admin', 'sync')}>
+                                            <span aria-hidden="true">{securityChecks.noticeCount('admin', 'sync')}</span>
+                                            <span class="sr-only">{$_('settings.attention.count', {values: {count: securityChecks.noticeCount('admin', 'sync')}})}</span>
+                                        </span>
+                                    {/if}
                                     <p class="text-xs text-lf-muted mt-0.5">
                                         {#if schedulerState?.current_price?.last_run_at}
                                             {$_('settings.global.scheduler.status.lastRun')}: {new Date(schedulerState.current_price.last_run_at).toLocaleString(uiLocale())}
@@ -805,10 +830,10 @@
                                             {$_('settings.global.scheduler.status.neverRun')}
                                         {/if}
                                     </p>
-                                    {#if (schedulerState?.current_price?.consecutive_failures ?? 0) > 0}
+                                    {#if failingRuns > 0}
                                         <!-- CF-7b: how many runs in a row raised, as the backend counts them (`consecutive_failures`). -->
-                                        <p class="text-xs text-lf-danger mt-0.5" data-testid="scheduler-status-failures" data-count={schedulerState.current_price.consecutive_failures}>
-                                            {$_('settings.global.scheduler.status.consecutiveFailures', {values: {count: schedulerState.current_price.consecutive_failures}})}
+                                        <p class="text-xs text-lf-danger mt-0.5" data-testid="scheduler-status-failures" data-count={failingRuns}>
+                                            {$_('settings.global.scheduler.status.consecutiveFailures', {values: {count: failingRuns}})}
                                         </p>
                                     {/if}
                                     {#if schedulerRetry}

@@ -1838,7 +1838,7 @@ class TestDeleteBulkOneSavepointPerBroker:
             "differences": differences,
             "the receiving half's updated_at": "moved forward" if stamp and stamp[1] > stamp[0] else stamp,
         } == {
-            "results": [{"id": sender, "success": True, "deleted_count": 1, "transactions_deleted": 5, "transaction_count": 0, "message": None}],
+            "results": [{"id": sender, "success": True, "transactions_deleted": 5, "transaction_count": 0, "message": None}],
             "counts": (1, 1, []),
             "differences": expected,
             "the receiving half's updated_at": "moved forward",
@@ -1868,8 +1868,8 @@ class TestDeleteBulkOneSavepointPerBroker:
             "differences": _differences(before, after, labels),
         } == {
             "results": [
-                {"id": refused, "success": False, "deleted_count": 0, "transactions_deleted": 0, "transaction_count": 2, "message": "Broker has 2 transactions. Use force=True to delete all."},
-                {"id": empty, "success": True, "deleted_count": 1, "transactions_deleted": 0, "transaction_count": 0, "message": None},
+                {"id": refused, "success": False, "transactions_deleted": 0, "transaction_count": 2, "message": "Broker has 2 transactions. Use force=True to delete all."},
+                {"id": empty, "success": True, "transactions_deleted": 0, "transaction_count": 0, "message": None},
             ],
             "counts": (1, 1, []),
             "differences": _all_gone(before, labels, [empty]),
@@ -1911,10 +1911,10 @@ class TestDeleteBulkOneSavepointPerBroker:
             "differences": _differences(before, after, labels),
         } == {
             "results": [
-                {"id": gone, "success": False, "deleted_count": 0, "transactions_deleted": 0, "transaction_count": 0, "message": f"Broker {gone} not found"},
-                {"id": edited, "success": False, "deleted_count": 0, "transactions_deleted": 0, "transaction_count": 0, "message": "Access denied"},
-                {"id": unseen, "success": False, "deleted_count": 0, "transactions_deleted": 0, "transaction_count": 0, "message": "Access denied"},
-                {"id": own, "success": True, "deleted_count": 1, "transactions_deleted": 1, "transaction_count": 0, "message": None},
+                {"id": gone, "success": False, "transactions_deleted": 0, "transaction_count": 0, "message": f"Broker {gone} not found"},
+                {"id": edited, "success": False, "transactions_deleted": 0, "transaction_count": 0, "message": "Access denied"},
+                {"id": unseen, "success": False, "transactions_deleted": 0, "transaction_count": 0, "message": "Access denied"},
+                {"id": own, "success": True, "transactions_deleted": 1, "transaction_count": 0, "message": None},
             ],
             "counts": (1, 1, []),
             "differences": _all_gone(before, labels, [own]),

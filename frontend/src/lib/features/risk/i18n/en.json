@@ -534,9 +534,18 @@
           "title": "Return by year: the portfolio and the benchmarks",
           "legend": "Series of the chart",
           "portfolio": "Portfolio",
-          "note": "Each group is a calendar year; a year marked * is not whole (it starts later, or runs to today). The portfolio's bars follow the portfolio as you really held it, and compounded they give the difference above. Benchmarks are the assets marked «benchmark»; the one chosen above comes first.",
+          "note": "Each group is a calendar year, since the portfolio exists: this chart does not follow the period chosen above. A year marked * is not whole (it starts later, or runs to today). The portfolio's bars follow the portfolio as you really held it. A benchmark has no bar in the years it had no prices. Benchmarks are the assets marked «benchmark»; the one chosen above comes first.",
           "partial": "from {start} to {end}",
-          "unavailable": "Cannot be measured over this period"
+          "unavailable": "Cannot be measured",
+          "hidden": "Showing the last {count} of {total} years: drag the chart to see the earlier ones.",
+          "reason": {
+            "missing_price": "No price in the portfolio's years",
+            "no_price_source": "No price has ever been recorded",
+            "missing_fx": "The exchange rate to your currency is missing",
+            "invalid_currency": "The currency of its prices is not valid",
+            "zero_price": "A price is saved as zero: correct it on the asset's page",
+            "insufficient_history": "Too few prices to work out a return"
+          }
         },
         "trajectory": {
           "weightsToday": "today's weights",

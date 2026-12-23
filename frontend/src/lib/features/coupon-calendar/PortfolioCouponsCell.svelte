@@ -4,15 +4,20 @@
   the collected (the net under it when taxes are linked) and the state. Every cell publishes what it shows on a stable handle
   (`data-days`, `data-state`, `data-parts`, `data-known`, `data-net`), so a test never reads the translated text.
 
+  - The bond is the asset as our tables draw it (`AssetNameLabel`, its icon from the catalogue); the state is a table badge.
   - The amounts «per te» and the nominal are personal: `CurrencyAmount` (`personal`) and `maskableQuantity`; per 100 is public.
 
   Pattern: Svelte 5 Runes, Tailwind CSS 4, colour roles only.
 -->
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
+    import DataTableCellContent from '$lib/components/table/DataTableCellContent.svelte';
+    import type {BadgeCell} from '$lib/components/table/types';
     import CurrencyAmount from '$lib/components/ui/display/CurrencyAmount.svelte';
+    import AssetNameLabel from '$lib/features/assets/AssetNameLabel.svelte';
     import {isPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
     import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {assetStoreVersion, getAssetInfo} from '$lib/stores/reference/assetStore';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {maskableQuantity} from '$lib/utils/privacy/maskable';
     import {daysWords} from './couponCalendar';
@@ -36,12 +41,17 @@
         if (row.nominal === null) return '—';
         return maskableQuantity(Number(row.nominal).toLocaleString(uiLocale(), {maximumFractionDigits: 2}));
     });
-    const STATE_TONE: Record<MineRow['state'], string> = {
-        collected: 'text-lf-primary',
-        notRecorded: 'text-lf-warning',
-        expected: 'text-lf-secondary',
-        dateOnly: 'text-lf-muted',
+    const STATE_BADGE: Record<MineRow['state'], BadgeCell['variant']> = {
+        collected: 'success',
+        notRecorded: 'warning',
+        expected: 'info',
+        dateOnly: 'default',
     };
+    /** The catalogue's row, for the icon; every row of this calendar is a bond. */
+    const asset = $derived.by(() => {
+        void $assetStoreVersion;
+        return getAssetInfo(row.assetId);
+    });
 </script>
 
 {#if column === 'date'}
@@ -54,7 +64,9 @@
 {:else if column === 'days'}
     <span class="whitespace-nowrap text-lf-secondary" data-testid="portfolio-coupons-days-{row.id}" data-days={row.daysFromReference}>{$t(days.key, {values: {count: days.count}})}</span>
 {:else if column === 'bond'}
-    <span class="whitespace-nowrap">{row.bondName}</span>
+    <span class="flex min-w-0" data-testid="portfolio-coupons-asset-{row.id}">
+        <AssetNameLabel label={row.bondName} iconUrl={asset?.icon_url} assetType={asset?.asset_type ?? 'BOND'} />
+    </span>
 {:else if column === 'per100'}
     <span class="inline-flex flex-col tabular-nums" data-testid="portfolio-coupons-per100-{row.id}" data-known={row.per100Known ? 'true' : 'false'} data-parts={row.parts.map((part) => part.kind).join(',')}>
         {#each row.parts as part (part.kind)}
@@ -86,5 +98,7 @@
         {/if}
     </span>
 {:else}
-    <span class="whitespace-nowrap {STATE_TONE[row.state]}" data-testid="portfolio-coupons-state-{row.id}" data-state={row.state}>{$t(`couponCalendar.mine.state.${row.state}`)}</span>
+    <span class="whitespace-nowrap" data-testid="portfolio-coupons-state-{row.id}" data-state={row.state}>
+        <DataTableCellContent cellContent={{type: 'badge', text: $t(`couponCalendar.mine.state.${row.state}`), variant: STATE_BADGE[row.state]}} />
+    </span>
 {/if}

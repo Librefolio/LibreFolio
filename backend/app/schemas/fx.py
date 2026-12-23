@@ -372,7 +372,8 @@ class FXDeleteResult(BaseDeleteResult):
     base: str = Field(..., description="Base currency (normalized)")
     quote: str = Field(..., description="Quote currency (normalized)")
     date_range: DateRangeModel = Field(..., description="Date range deleted")
-    existing_count: int = Field(..., description="Number of rates present before deletion")
+    # In process only: what was deleted is what the answer says (deleted_count).
+    existing_count: Optional[int] = Field(default=None, exclude=True, description="Number of rates present before deletion")
     # Inherits from BaseDeleteResult:
     # - success: bool
     # - deleted_count: int (number of FX rates actually deleted)
@@ -560,7 +561,8 @@ class FXConversionRouteResult(BaseModel):
 class FXCreateRoutesResponse(BaseBulkResponse[FXConversionRouteResult]):
     """Response model for bulk route creation."""
 
-    error_count: int = Field(default=0, description="Number of failed operations")
+    # In process only: a request with a failed route answers 400 with its results, so a 201 has none to count.
+    error_count: Optional[int] = Field(default=None, exclude=True, description="Number of failed operations")
 
 
 class FXDeleteRouteItem(BaseModel):

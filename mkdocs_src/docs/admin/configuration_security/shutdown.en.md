@@ -36,7 +36,7 @@ In this order:
 2. **The server's own work**: scheduled syncs, worker processes, caches… stop one after the other, each within the
    time left. The last step ends the child processes still running (broker imports, risk simulations, Tools): none
    outlives the server.
-3. **Budget exhausted**: if anything still holds the server, it ends anyway with exit status 1, and the log says what
+3. **Budget exhausted**: if anything still holds the server, it ends anyway with [exit status 75](#exit-status), and the log says what
    was still running: `Shutdown budget exhausted: ending the process`.
 
 !!! warning "🐳 Give the container more time than the budget"
@@ -57,3 +57,21 @@ In this order:
 
 `./dev.py server` keeps that margin by itself: after a Ctrl+C it waits up to the budget plus 2 seconds, then ends the
 server ([Start the Server](../cli_tools/server.md#start-the-server)).
+
+## 🚦 Exit Status {: #exit-status }
+
+What the server's process, or its container, ends with. `docker inspect -f '{{.State.ExitCode}}' librefolio` shows it.
+
+| Exit status | What happened |
+| --- | --- |
+| `143` | Stopped in time by SIGTERM: `docker stop`, `docker compose down` |
+| `130` | Stopped in time by SIGINT: Ctrl+C |
+| `0` | Stopped with several server processes (`--workers`) |
+| `75` | The shutdown budget ran out, on a stop or on the restart that applies a restore. Nothing is broken: start it again |
+| `3`, `1` | The server could not start: the log says why |
+| `137` | Killed: the container had less time than the budget, or the memory ran out |
+
+??? info "With several server processes"
+
+    Each process has its own budget. One that runs out of it is ended alone: the server still stops with `0`, and only
+    the log says `Shutdown budget exhausted: ending the process`.

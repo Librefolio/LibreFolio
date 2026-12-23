@@ -321,7 +321,7 @@ async def test_the_choice_has_exactly_these_keys(app: FastAPI, engine: AsyncEngi
 
     assert reply.status_code == 200
     body = reply.json()
-    assert set(body) == {"over_limit", "active", "max_users", "live_invites", "waiting_accounts", "max_keep", "users"}
+    assert set(body) == {"over_limit", "active", "max_users", "live_invites", "max_keep", "users"}
     assert (body["over_limit"], body["active"], body["max_users"], body["max_keep"]) == (True, 5, 3, 3)
     assert [row["id"] for row in body["users"]] == list(ids.values())
     assert all(set(row) == {"id", "username", "email", "is_superuser", "protected", "owned_brokers_alone"} for row in body["users"])

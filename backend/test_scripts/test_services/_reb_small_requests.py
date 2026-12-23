@@ -9,6 +9,7 @@ fidelity «Balanced» unless a case says otherwise. Lot B3 of project 67 brings 
 from __future__ import annotations
 
 from copy import deepcopy
+from decimal import Decimal
 from typing import Any
 
 JsonObject = dict[str, Any]
@@ -52,10 +53,11 @@ def request(
                 "asset_id": asset_id,
                 "identity": {"kind": "manual_asset", "name": f"Asset {asset_id}", "ticker": None, "asset_class": "etf"},
                 "quote": {"amount": price_by_asset[asset_id], "currency": "EUR", "quote_base_quantity": "1", "provenance_id": PROVENANCE},
-                "exposures": [{"dimension": "asset_type", "category_id": "equity", "label": "Equity", "weight": "1", "provenance_id": PROVENANCE}],
+                "exposures": [{"dimension": "asset_type", "provenance_id": PROVENANCE, "category_ids": ["equity"], "weights": ["1"]}],
             }
             for asset_id in weights
         ],
+        "exposure_labels": [{"dimension": "asset_type", "category_id": "equity", "label": "Equity"}],
         "brokers": [{"broker_id": BROKER, "identity": {"kind": "manual_broker", "name": "Broker X"}, "provenance_id": PROVENANCE, "capabilities": capabilities, "fee_schedules": fees, "conversion_mode": "manual"}],
         "holdings": [
             {"holding_id": f"holding-{asset_id}", "asset_id": asset_id, "broker_id": BROKER, "custody_quantity": quantity, "economic_share": "1", "planning_quantity": quantity, "quantity_unit": "asset_unit", "provenance_id": PROVENANCE} for asset_id, quantity in holdings.items() if quantity != "0"
@@ -148,6 +150,40 @@ def y_top_up(*, two_cells: bool = False) -> JsonObject:
         payload["existing_cash"].append({"cash_id": "cash-two-eur", "broker_id": "broker-two", "available": _money("50"), "selected": _money("50"), "provenance_id": PROVENANCE})
         fifty = {"kind": "amount", "amount": _money("50")}
         payload["target_weights"].append({"kind": "cash", "broker_id": "broker-two", "currency": "EUR", "weight": "0", "minimum": fifty, "maximum": fifty})
+    return payload
+
+
+def grid(n_assets: int, n_brokers: int, *, sells: bool = False) -> JsonObject:
+    """A Rebalancer request of any size, for what depends on the size alone: ``n_assets`` Assets of equal weight, every second
+    one quoted and bought in USD, each bought at every one of ``n_brokers`` Brokers and held at one (Asset ``i`` at Broker
+    ``i mod n_brokers``); 1 000 EUR of cash at each Broker. ``sells`` makes it «Invest and sell», each Asset sold where it is held."""
+    assets = [f"asset-{index:03d}" for index in range(n_assets)]
+    weights = dict.fromkeys(assets, round(Decimal(1) / n_assets, 6))
+    weights[assets[0]] += 1 - sum(weights.values())  # the first absorbs the rounding, so they total one
+    payload = request(f"grid-{n_assets}x{n_brokers}", holdings={asset: str(20 + index) for index, asset in enumerate(assets)}, cash="1000", weights={asset: str(weight) for asset, weight in weights.items()})
+    payload["fx_rates"] = {"EUR/USD": "1.085"}
+    (broker,) = payload["brokers"]
+    broker["capabilities"].append({"kind": "monetary_amount", "capability_id": "cap-usd-amount", "order_amount_step": {"amount": "1", "currency": "USD"}})
+    broker["fee_schedules"].append({"fee_schedule_id": "fee-cap-usd-amount", "capability_id": "cap-usd-amount", "side": "buy", "fixed_fee": {"amount": "5", "currency": "USD"}, "rate": "0"})
+    for asset, route in list(zip(payload["assets"], payload["order_routes"], strict=True))[1::2]:
+        asset["quote"]["currency"] = "USD"
+        route.update(capability_id="cap-usd-amount", fee_schedule_id="fee-cap-usd-amount")
+    if sells:
+        payload = selling(payload, assets=tuple(assets))
+
+    broker_ids = [f"broker-{index}" for index in range(n_brokers)]
+    held_at = {asset: broker_ids[index % n_brokers] for index, asset in enumerate(assets)}
+
+    def at_every_broker(rows: list[JsonObject]) -> list[JsonObject]:
+        return [{**deepcopy(row), "broker_id": broker_id} for broker_id in broker_ids for row in rows]
+
+    payload["brokers"] = at_every_broker(payload["brokers"])
+    payload["existing_cash"] = [{**row, "cash_id": f"cash-{row['broker_id']}"} for row in at_every_broker(payload["existing_cash"])]
+    payload["order_routes"] = [{**row, "route_id": f"{row['route_id']}-{row['broker_id']}"} for row in at_every_broker(payload["order_routes"]) if row["side"] == "buy" or row["broker_id"] == held_at[row["asset_id"]]]
+    for holding in payload["holdings"]:
+        holding["broker_id"] = held_at[holding["asset_id"]]
+    if sells:
+        payload["tax"]["brokers"] = at_every_broker(payload["tax"]["brokers"])
     return payload
 
 

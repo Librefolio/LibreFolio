@@ -174,6 +174,8 @@
 
     {#if !tracks}
         <div class="h-40 animate-pulse rounded-lg bg-lf-panel" data-testid="{testIdPrefix}-loading"></div>
+        <!-- The yearly bars ask on their own: they do not wait for the tracks (TJ-F7). -->
+        {@render bars?.()}
     {:else}
         <div class={trajectory.busy ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
             <RiskReturnLevel

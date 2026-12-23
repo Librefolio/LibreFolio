@@ -220,7 +220,7 @@
         "steps": {
           "scenario": "the {currency}, in which amounts are compared and summarized.",
           "liquidity": "where the money comes from: {contribution} with the instalment amount, {fromBrokers} for the cash already on the Brokers, or {external}. The sources can be combined.",
-          "brokers": "the Brokers where the plan may buy, with their fees and order modes. LibreFolio does not record them: the user enters them.",
+          "brokers": "the Brokers where the plan may buy, with their fees and order modes. {copyBroker} brings in what LibreFolio has recorded for a Broker: the user checks it and fills in what is missing.",
           "assets": "the Assets the plan may buy. The {auto} price is the latest price stored in LibreFolio.",
           "routing": "which Broker may buy which Asset (usually {allowAll}).",
           "targets": "the percentage of this contribution for each Asset. The total must be 100%.",
@@ -231,19 +231,20 @@
         "returns": "the orders to enter, Broker by Broker (in units or as an amount), the costs, the money left not invested and, for each Asset, the weight reached next to its target. It is a simulation: no order is sent."
       },
       "portfolioRebalancer": {
-        "when": "to bring an already invested portfolio closer to its targets. It starts from what the user holds today, plus the cash the user selects. Today it only buys: it sells nothing.",
+        "when": "to bring an already invested portfolio closer to its targets. It starts from what the user holds today, plus the cash the user selects. It can only buy or, if the user chooses so, also sell, with an estimate of fees and taxes.",
         "steps": {
           "scenario": "the {currency}, in which amounts are compared and summarized.",
-          "liquidity": "the cash the plan may use: {fromBrokers} for the cash already on the Brokers, {contribution} for new money, or {external}. The sources can be combined.",
-          "brokers": "the Brokers where the plan may buy, with their fees and the way each one takes orders. LibreFolio does not record them: the user enters them.",
-          "assets": "the Assets of the plan. Under each Asset, the {positions} table shows what the user holds of it, Broker by Broker, as LibreFolio records it today: the plan starts from those quantities. The {auto} price is the latest price stored in LibreFolio.",
-          "routing": "which Broker may buy which Asset (usually {allowAll}).",
+          "liquidity": "the cash the plan may use: {fromBrokers} for the cash already on the Brokers, {contribution} for new money, or {external}. The sources can be combined. It can stay empty only with {investAndSell}.",
+          "brokers": "the Brokers where the plan may buy or sell, with their fees and the way each one takes orders. {copyBroker} brings in what LibreFolio has recorded for a Broker: the user checks it and fills in what is missing. A Broker left out keeps its positions as they are.",
+          "assets": "the Assets of the plan. Under each Asset, the {positions} table shows what the user holds of it, Broker by Broker, as LibreFolio records it today: the plan starts from those quantities, and their {costBasis} gives the gain or loss of a sale. The {auto} price is the latest price stored in LibreFolio.",
+          "routing": "which Broker may buy and sell which Asset (usually {allowAll}). For a holding the user does not want to sell, {sell} is turned off.",
           "targets": "the target weight of each Asset and of the cash, as a percentage of the total that enters the plan: today's holdings plus the cash selected.",
           "fx": "it appears only when exchange rates are needed. Each rate usually stays on {auto}, the latest one stored in LibreFolio. When a Broker can pay for an Asset with cash in another currency, there is also the conversion spread: a percentage of every converted amount, which starts at 0.",
-          "strategy": "{investOnly}: it buys what is below target with the cash and sells nothing. Then the {fidelity}, that is how much getting closer to the target is worth compared with what it costs: {costAware} spends little to get closer, {balanced} sits in between, {faithful} gets close even when it costs more, {targetFirst} reaches the closest possible portfolio first and only then cuts the costs. A custom value is also available.",
-          "review": "a last check, then {calculate}."
+          "strategy": "{investOnly}: it buys what is below target with the cash and sells nothing, so it does not reduce what is above target. {investAndSell}: it can also sell to get closer to the target, and counts fees and taxes. Then the {fidelity}, that is how much getting closer to the target is worth compared with what it costs: {costAware} spends little to get closer, {balanced} sits in between, {faithful} gets close even when it costs more, {targetFirst} reaches the closest possible portfolio first and only then cuts the costs. A custom value is also available.",
+          "review": "a last check, then {calculate}.",
+          "tax": "it appears only with {investAndSell}. The user enters the rules of their own country: for each Broker, who pays the tax; for each Asset, the rate and any foreign withholding; how gains and losses offset, with the losses they already have. The rate already filled in is only a starting value: the user checks it."
         },
-        "returns": "every Asset and cash item before the plan, at its target and after, as an amount and as a percentage; the steps in the order to execute them; the money the plan loses, item by item. It is a simulation: no order is sent."
+        "returns": "every Asset and cash item before the plan, at its target and after, as an amount and as a percentage; the steps in the order to execute them; the money the plan loses, item by item, with the estimated taxes on sales. It is a simulation: no order is sent."
       },
       "shortIntro": "To go from the chosen course to the numbers, LibreFolio has these tools and this analysis. Point the user, by the name written here, only to the one the chosen course needs; if it needs none, point to none.",
       "analysisPointer": {

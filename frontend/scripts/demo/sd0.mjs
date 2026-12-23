@@ -1,7 +1,7 @@
 /**
  * SD-0, the proof of the static demo, in one command: records the Dashboard from the test backend in two periods, weighs
- * what the whole demo would hold, stops the backend, opens the static copy on three different days, and takes the photos
- * of the two Dashboards.
+ * what the whole demo would hold, stops the backend, opens the static copy on three different days, and takes the
+ * photos of its Dashboard.
  *
  *     ~/.cache/librefolio-test-tmp/heavy.sh node frontend/scripts/demo/sd0.mjs
  *
@@ -12,7 +12,7 @@ import {execFileSync} from 'node:child_process';
 import {existsSync, mkdirSync, rmSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {chromium} from '@playwright/test';
-import {DATA_DIR, FRONTEND, LANE, OUT, PORT, ROOT, assertPortFree, devpy, loadDemoModules, readJson, say, startBackend, writeJson} from './lane.mjs';
+import {DATA_DIR, LANE, OUT, PORT, ROOT, assertPortFree, devpy, loadDemoModules, readJson, say, startBackend, writeJson} from './lane.mjs';
 import {record} from './record.mjs';
 import {replay, takePhotos} from './replay.mjs';
 import {verdict, writeReport} from './report.mjs';
@@ -63,22 +63,6 @@ async function recordAndWeigh(browser, demo) {
     return recording;
 }
 
-/** Site A of S6: the gallery's snapshot answers every report, moved so that its last day is the recording's. */
-function withSnapshot(demo, recording) {
-    const snapshot = readJson(path.join(FRONTEND, 'e2e/dashboard-report.json'));
-    const days = [];
-    const look = (node) => {
-        if (typeof node === 'string') {
-            const day = demo.dayOf(node);
-            if (day) days.push(day);
-        } else if (node !== null && typeof node === 'object') Object.values(node).forEach(look);
-    };
-    look(snapshot);
-    const last = days.reduce((latest, day) => (day > latest ? day : latest));
-    const moved = demo.shiftDates(snapshot, demo.daysBetween(last, recording.recordedOn));
-    return {...recording, answers: Object.fromEntries(Object.entries(recording.answers).map(([key, answer]) => [key, key.startsWith(`POST ${demo.REPORT} `) ? moved : answer]))};
-}
-
 async function siteOf(name, recording) {
     const folder = path.join(OUT, name);
     await writeSite(folder, recording);
@@ -96,24 +80,14 @@ async function main() {
     open.push(() => browser.close());
 
     const recording = replayOnly ? readJson(RECORDING) : await recordAndWeigh(browser, demo);
-    say('writing the two static sites');
+    say('writing the static site');
     const testSite = await siteOf('site-test-database', recording);
-    const snapshotSite = await siteOf('site-gallery-snapshot', withSnapshot(demo, recording));
 
     say('opening the demo with no backend');
     const visits = await replay(browser, demo, testSite, recording);
     const apiCalls = [...testSite.apiCalls];
-    say('taking the photos of the two Dashboards');
-    const photos = await takePhotos(
-        browser,
-        demo,
-        [
-            {name: 'a-galleria', title: 'A. Istantanea della galleria', site: snapshotSite},
-            {name: 'b-database-di-prova', title: 'B. Database di prova', site: testSite},
-        ],
-        recording.recordedOn,
-        path.join(OUT, 'photos'),
-    );
+    say('taking the photos of the Dashboard');
+    const photos = await takePhotos(browser, demo, [{name: 'database-di-prova', title: 'Database di prova', site: testSite}], recording.recordedOn, path.join(OUT, 'photos'));
 
     const head = execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], {encoding: 'utf8'}).trim();
     const proof = {recording, weights: recording.weights, visits, apiCalls, photos, took: (Date.now() - began) / 1000, head};
@@ -121,9 +95,9 @@ async function main() {
     const {answers, ...light} = recording;
     writeJson(path.join(OUT, 'report.json'), {...proof, recording: {...light, questions: Object.keys(answers)}});
     const checks = verdict(proof);
-    for (const [name, ok] of checks) say(`${{true: 'yes', false: 'NO', known: 'known'}[ok].padEnd(5)}  ${name}`);
+    for (const [name, ok] of checks) say(`${(ok ? 'yes' : 'NO').padEnd(3)}  ${name}`);
     say(`report: ${path.join(OUT, 'report.md')} (logs in ${LANE})`);
-    return checks.every(([, ok]) => ok !== false) ? 0 : 1;
+    return checks.every(([, ok]) => ok) ? 0 : 1;
 }
 
 let code = 1;

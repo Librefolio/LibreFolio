@@ -67,9 +67,13 @@ rivela quali account esistono.
 - **il nome utente e l'indirizzo email contano separatamente**, anche per un solo account: chi tenta di indovinare la sua password
   ottiene, da ciascun indirizzo, 10 tentativi con il nome utente e 10 con l'indirizzo email ogni 15 minuti, sempre entro i 50 di
   quell'indirizzo. Le maiuscole da A a Z non contano: `Alice` e `alice` condividono un solo conteggio;
-- **conservati in memoria**, da ciascun processo del server: un riavvio dimentica ogni conteggio, il che consente anche a un utente che
-  non può aspettare di rientrare subito. Con più processi del server (`./dev.py server --workers N`), ciascuno mantiene i
-  propri conteggi, quindi i limiti sono N volte questi; l'immagine Docker ne esegue uno.
+- **l'attesa è in tempo reale**: continua mentre il server è spento o la macchina è in sospensione, e un riavvio non la interrompe;
+- **un solo conteggio per l'intera istanza**, anche con più processi del server (`./dev.py server --workers N`).
+
+??? info "Se la data del server cambia"
+
+    L'attesa segue la data del server. Quando la data torna indietro, un'attesa in corso ricomincia da quel momento:
+    15 minuti al massimo. Quando va avanti, l'attesa finisce prima.
 
 **Dietro un reverse proxy**, l'indirizzo che conta è quello del visitatore, come lo legge LibreFolio.
 

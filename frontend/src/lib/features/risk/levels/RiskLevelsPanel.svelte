@@ -6,7 +6,8 @@
     import {createRiskPanelController, discardedErrorCodes, LEVEL_ON_DEMAND_ANALYSES, type RiskSyncCompletion} from '$lib/features/risk/riskPanelController.svelte';
     import {setTweenHydration} from '$lib/components/ui/TweenedValue.svelte';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
-    import {assetStoreVersion, getAssetInfo} from '$lib/stores/reference/assetStore';
+    import {assetStoreVersion, getAllAssets, getAssetInfo} from '$lib/stores/reference/assetStore';
+    import {assetSelectOrder} from '$lib/components/ui/select/assetPicker';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
     import type DataTable from '$lib/components/table/DataTable.svelte';
@@ -22,6 +23,7 @@
     import L3Trajectory from './L3Trajectory.svelte';
     import L3WindowControls from './L3WindowControls.svelte';
     import {createL3TrajectoryState} from './l3TrajectoryState.svelte';
+    import {createYearlyBarsState} from './l3YearlyBarsState.svelte';
     import L4WhatIf from './L4WhatIf.svelte';
     import L4Replay from './l4/L4Replay.svelte';
     import {replaySectionView} from './l4/scenarioHelpers';
@@ -126,6 +128,27 @@
             benchmarkId: confirmedBenchmark,
             catalog: controller.catalog,
             // A reload of the page's figures replaces them: what a write made old is asked again with them.
+            reloadMark: controller.historicalResults,
+        }),
+        {onrefreshfailed: () => toasts.error($t('risk.states.loadFailed'))},
+    );
+    /** The assets marked «benchmark», for L3's yearly bars; null until the asset list is in. */
+    let flaggedBenchmarks = $derived.by(() => {
+        void $assetStoreVersion;
+        const assets = getAllAssets();
+        if (assets.length === 0) return null;
+        return assetSelectOrder(assets.filter((asset) => asset.is_benchmark === true)).map((asset) => ({id: asset.id, name: asset.display_name}));
+    });
+    // L3's yearly bars (TJ-F7) cover the whole life of the portfolio: asked with the first wave, not on the period.
+    const yearlyBars = createYearlyBarsState(
+        () => ({
+            scope: withWholeBroker(scope, wholeBroker),
+            dateStart,
+            currency: targetCurrency,
+            catalog: controller.catalog,
+            chosenId: confirmedBenchmark,
+            chosenName: typeof confirmedBenchmark === 'number' ? (getAssetInfo(confirmedBenchmark)?.display_name ?? null) : null,
+            flagged: flaggedBenchmarks,
             reloadMark: controller.historicalResults,
         }),
         {onrefreshfailed: () => toasts.error($t('risk.states.loadFailed'))},
@@ -360,7 +383,7 @@
     });
 </script>
 
-<div class="space-y-4 text-lf-primary" data-testid="risk-levels-panel" data-scope={scope.kind} data-catalog={controller.catalogState} data-busy={initialLoading || (!loadError && trajectory.busy) ? 'true' : 'false'}>
+<div class="space-y-4 text-lf-primary" data-testid="risk-levels-panel" data-scope={scope.kind} data-catalog={controller.catalogState} data-busy={initialLoading || (!loadError && (trajectory.busy || yearlyBars.busy)) ? 'true' : 'false'}>
     <!-- One asset: the Asset Detail toolbar holds the page's one Refresh (Y11, decision 48), so the header draws no sync of its own;
          its docs icon opens the Asset Detail's own page, in the asset's words (RN-17 c). -->
     <RiskPanelHeader {controller} {title} {subtitle} {internalSubset} {assetIds} {dateStart} {dateEnd} {targetCurrency} showActions={!oneAsset} {oneAsset} riskFreeRate={oneAsset} />
@@ -396,7 +419,7 @@
             <!-- CF-6c: the yearly bars, between the table and the scatter; they ask the engine, so the panel owns them.
                  Declared outside the section: a snippet among a component's children becomes one of its props. -->
             {#snippet l3Bars()}
-                <L3BenchmarkBars {controller} />
+                <L3BenchmarkBars bars={yearlyBars} />
             {/snippet}
 
             <RiskLevelSection level={3} title={$t('risk.levels.l3.title')} testId="risk-level-3" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l3Health)} errorCodes={l3Errors} metadata={l3Metadata} actions={l3Table ? l3Actions : undefined}>

@@ -137,7 +137,6 @@ PlannerIssueCode = Literal[
     "allocation.classification_sector_missing",
     "allocation.coefficient_envelope_unsupported",
     "allocation.currency_mismatch",
-    "allocation.deployment_omitted",
     "allocation.duplicate_id",
     "allocation.dynamic_fee_unsupported",
     "allocation.economic_share_out_of_range",
@@ -203,12 +202,6 @@ PlannerIssueCode = Literal[
     "portfolio_rebalancer.withholding_missing",
 ]
 FundingActionReasonCode = Literal["allocation.fund_declared_orders"]
-DeploymentReasonCode = Literal[
-    "allocation.deployment_omitted",
-    "allocation.no_actions_selected",
-    "allocation.no_additional_buy_feasible",
-    "allocation.primary_is_deployment",
-]
 # Lot SEEDS of project 67: a wide model's plan (lot ZB) and a run's own proof no second run confirmed have their own reasons.
 NotProvenReasonCode = Literal["allocation.exact_proof_not_established", "allocation.limits_leave_no_rounding_room", "allocation.proof_not_confirmed"]
 PlannerMessageKey = Annotated[str, StringConstraints(strict=True, min_length=3, max_length=160, pattern=_PLANNER_MESSAGE_KEY)]

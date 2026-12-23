@@ -97,7 +97,7 @@ Un indicateur de risque ne vaut que ce que valent les prix qui le sous-tendent. 
 
 ## 📐 Taux sans risque {: #risk-free-rate }
 
-**Le taux sans risque** est ce que vous pourriez gagner sans prendre de risque : 0 % tant que vous ne l'avez pas défini, une valeur unique pour toutes les pages Risque. Définissez-le à côté de **Comparer avec** dans [Suis-je rémunéré pour ce risque ?](paid.md) (sur l'onglet d'un actif unique, sous la ligne avec la période et la devise) ; il est appliqué lorsque vous appuyez sur Entrée ou quittez le champ.
+**Le taux sans risque** est ce que vous pourriez gagner sans prendre de risque : 0 % tant que vous ne l'avez pas défini, une valeur unique pour toutes les pages Risque. Définissez-le à côté de **Comparé à** dans [Suis-je rémunéré pour ce risque ?](paid.md) (sur l'onglet d'un actif unique, sous la ligne avec la période et la devise) ; il est appliqué lorsque vous appuyez sur Entrée ou quittez le champ.
 
 Sharpe et Sortino comptent le rendement au-dessus de ce taux ; **Gains / pertes** et la semi-déviation comptent à partir de celui-ci, et leurs phrases nomment le taux utilisé. Le ⓘ à côté suggère où en lire un : le dernier rendement d'un bon du Trésor à court terme → [Ratio de Sharpe](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
 

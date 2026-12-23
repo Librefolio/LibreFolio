@@ -22,6 +22,9 @@ that rebuilds the machine's disk at every restart, a restart of the machine woul
   socket with ``--workers``, which would hold the port. A descriptor it was started with (``--fd``) stays.
 - A start that fails (uvicorn's ``SystemExit`` with a code that is not 0) is never started again: the launcher exits
   with that code, and whatever supervises the server decides.
+- A shutdown that outlasts its budget, a stop's or a restart's, ends this process from uvicorn's side with status 75
+  (``shutdown_budget.ShutdownWatchdog``): nothing starts again. With ``--workers`` it ends the worker alone, and the
+  launcher goes on as above.
 
 uvicorn restores the signal handlers it found once it served, then raises again each signal it caught, so the
 launcher's handlers are installed before uvicorn runs, and see those signals. ``LIBREFOLIO_LAUNCHER_PID`` tells the

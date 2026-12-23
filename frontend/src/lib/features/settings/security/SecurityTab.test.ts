@@ -132,8 +132,14 @@ interface SecurityChecksStore {
     reload(): Promise<void>;
 }
 
+/** One read of the server: the checks, and the notices beside them (none here: this file is about the checks). */
+interface SecurityAnswer {
+    checks: SecurityCheck[];
+    notices: never[];
+}
+
 interface StoreDependencies {
-    fetch?: () => Promise<SecurityCheck[]>;
+    fetch?: () => Promise<SecurityAnswer>;
     browser?: () => BrowserState;
 }
 
@@ -188,7 +194,7 @@ interface Answer {
 
 interface Mounted {
     store: SecurityChecksStore;
-    fetch: Mock<() => Promise<SecurityCheck[]>>;
+    fetch: Mock<() => Promise<SecurityAnswer>>;
     answers: Answer[];
     container: HTMLElement;
 }
@@ -200,10 +206,10 @@ interface Mounted {
 async function mountTab(browser: BrowserState, before?: (store: SecurityChecksStore, answers: Answer[]) => Promise<void>): Promise<Mounted> {
     const {SecurityTab, createSecurityChecks} = subjects();
     const answers: Answer[] = [];
-    const fetch: Mock<() => Promise<SecurityCheck[]>> = vi.fn(
+    const fetch: Mock<() => Promise<SecurityAnswer>> = vi.fn(
         () =>
-            new Promise<SecurityCheck[]>((resolve, reject) => {
-                answers.push({resolve: (checks) => resolve(structuredClone(checks)), reject});
+            new Promise<SecurityAnswer>((resolve, reject) => {
+                answers.push({resolve: (checks) => resolve({checks: structuredClone(checks), notices: []}), reject});
             }),
     );
     const store = createSecurityChecks({fetch, browser: () => browser});

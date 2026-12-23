@@ -6,6 +6,7 @@ import {existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {gunzipSync} from 'node:zlib';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {answerFiles, bundleBoot, demoPage, DEMO_SCRIPTS, manifestScript, prepareDemoSite} from '../../../../scripts/demo/build.mjs';
 import {INDICATORS, RATE_INDICATORS} from '../../../../scripts/demo/indicators.mjs';
@@ -93,11 +94,13 @@ describe('the pages of the demo', () => {
 
 describe('the recorded answers', () => {
     const recording = {answers: {a: {name: 'Test'}, b: {name: 'Test'}, c: [1]}, refusals: {d: {status: 422, body: {name: 'Test'}}}};
+    const opened = (bytes: Uint8Array | undefined) => gunzipSync(bytes!).toString('utf8');
 
-    it('share a file when they are equal', () => {
+    it('are compressed, and share a file when they are equal', () => {
         const {files, answers, refusals} = answerFiles(recording);
         expect(answers.a).toBe(answers.b);
-        expect([...files.values()]).toEqual(['{"name":"Test"}', '[1]']);
+        expect([...files.keys()]).toEqual(['0001.json.gz', '0002.json.gz']);
+        expect([...files.values()].map(opened)).toEqual(['{"name":"Test"}', '[1]']);
         expect(refusals).toEqual(recording.refusals);
     });
 
@@ -105,7 +108,7 @@ describe('the recorded answers', () => {
         const before = structuredClone(recording);
         const {files, answers, refusals} = answerFiles(recording, (answer) => (Array.isArray(answer) ? answer : {name: 'Demo'}));
         expect(Object.keys(answers)).toEqual(['a', 'b', 'c']);
-        expect(files.get(answers.a)).toBe('{"name":"Demo"}');
+        expect(opened(files.get(answers.a))).toBe('{"name":"Demo"}');
         expect(refusals.d).toEqual({status: 422, body: {name: 'Demo'}});
         expect(recording).toEqual(before);
     });

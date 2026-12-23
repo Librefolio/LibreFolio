@@ -20,6 +20,7 @@ paths:
   the results, and `risk/data_quality.py` builds their data quality; `risk/plan.py` holds the plan and its predicates.
   `risk/trajectory.py` prepares the trajectory layers, on their own calendar from one window before the period, and
   `risk/portfolio_track.py` the portfolio's own one, from its daily returns (`perimeter_returns`).
+  `risk/yearly.py` prepares the returns by calendar year, over the portfolio's whole life.
   `risk/eligibility.py` reads each asset's quotes; `risk/analytic_helpers.py` reads the prepared context; `risk/metrics.py`
   holds the series statistics; `risk/quant/` holds the simulation and optimization workers.
 - **API**: `api/v1/risk.py` (`GET /catalog` and the bulk query). The frontend asks for analytics through

@@ -2,7 +2,8 @@
 
 The one implementation of each (D0-bis H2-1): the instance backup's state files and outcome ticket, its archives and
 envelopes, and the instance key all call these; a finished archive moves from the work folder to the data directory with
-``move_durably`` (CLD-3b), which copies when the two are on different disks. A leaf module: it imports nothing of the app.
+``move_durably`` (CLD-3b), which copies when the two are on different disks. ``ensure_private_file`` prepares the small
+SQLite files kept beside the database (the panel's used tickets, the counted attempts). A leaf module: it imports nothing of the app.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ import contextlib
 import errno
 import os
 import shutil
+import stat
 from pathlib import Path
 
 #: The suffix of a file being written, renamed over its target once whole.
@@ -45,6 +47,18 @@ def write_private_atomic(target: Path, text: str) -> None:
         os.fsync(handle.fileno())
     os.replace(partial, target)
     fsync_dir(target.parent)
+
+
+def ensure_private_file(path: Path) -> None:
+    """A regular file at ``path``, for a program that opens it by name (SQLite): created empty, readable by its owner only,
+    when nothing is there. An ``OSError`` for anything else in its place, a symbolic link above all, dangling or not: it
+    would be followed. What stands there is left as it was."""
+    if not os.path.lexists(path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with contextlib.suppress(FileExistsError):  # another process created it first
+            os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0), 0o600))
+    if not stat.S_ISREG(os.lstat(path).st_mode):
+        raise OSError(errno.EINVAL, "not a regular file", path.name)
 
 
 #: The size of each read and write of a copy between two disks.

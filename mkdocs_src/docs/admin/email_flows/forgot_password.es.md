@@ -87,7 +87,7 @@ Un administrador crea ese enlace en **Configuración › Administración › Usu
 Dónde viven los recuentos:
 
 - el límite por cuenta cuenta los enlaces de restablecimiento de la cuenta en la base de datos;
-- los demás se guardan en la memoria de cada proceso del servidor: con varios procesos, cada uno tiene su propio recuento, y un reinicio los olvida;
+- los demás están en [un pequeño archivo propio](../filesystem.md#attempt-limits): un solo recuento para toda la instancia, que un reinicio no borra;
 - un correo de restablecimiento que no salió sigue contando, para la cuenta y para la bandeja de entrada.
 
 **Una bandeja de entrada, se escriba como se escriba su dirección.** El límite por bandeja de entrada cuenta los alias de una dirección como una sola bandeja:

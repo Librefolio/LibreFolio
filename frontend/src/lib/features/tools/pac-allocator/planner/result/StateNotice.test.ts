@@ -68,17 +68,11 @@ interface TopUp {
     broker_id: string;
     currency: string;
     amount: string;
-    rounded_postings: number;
-    valuation_amount: {value: {kind: 'finite_decimal'; value: string}; currency: string};
 }
 
-function topUp(broker_id: string, currency: string, amount: string, valuation: string, rounded_postings = 1): TopUp {
-    return {broker_id, currency, amount, rounded_postings, valuation_amount: {value: {kind: 'finite_decimal', value: valuation}, currency: 'EUR'}};
-}
-
-const ONE_CENT = topUp('broker-one', 'EUR', '0.01', '0.01');
+const ONE_CENT: TopUp = {broker_id: 'broker-one', currency: 'EUR', amount: '0.01'};
 /** Listed first on the wire although its broker sorts second: the rows must keep the wire order. */
-const ONE_YEN = topUp('broker-two', 'JPY', '1', '0.006');
+const ONE_YEN: TopUp = {broker_id: 'broker-two', currency: 'JPY', amount: '1'};
 
 function money(value: string) {
     return {value: {kind: 'finite_decimal', value}, currency: 'EUR'};

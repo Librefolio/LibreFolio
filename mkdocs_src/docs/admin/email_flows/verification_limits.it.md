@@ -38,4 +38,4 @@ Inoltre:
 
 - un link la cui email non è partita non conta né per l'account né per la casella;
 - se l'account smette di attendere nel frattempo (indirizzo confermato, o un amministratore lo ha attivato o disattivato), nessun nuovo link viene inviato;
-- i limiti per indirizzo e per casella sono tenuti nella memoria di ciascun processo del server (ognuno ha il proprio conteggio; un riavvio li dimentica), e dietro un reverse proxy l'indirizzo che conta segue le regole di [Password dimenticate](forgot_password.md#forgot-password).
+- i limiti per indirizzo e per casella valgono per l'intera istanza e anche dopo un riavvio, e dietro un reverse proxy l'indirizzo che conta segue le regole di [Password dimenticate](forgot_password.md#forgot-password).

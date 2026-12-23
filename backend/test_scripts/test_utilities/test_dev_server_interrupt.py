@@ -121,7 +121,7 @@ FAKE_SERVER = r'''"""Z-10's fake server: a server's answer to SIGINT and SIGTERM
 
 Every SIGINT or SIGTERM is appended to ``signals``, one name per line: the first starts the shutdown, which takes
 argv[2] seconds, the later ones are only recorded. ``pid`` then ``ready`` are written once the handlers are installed,
-``done`` once the shutdown is over; then the process exits 0. A SIGKILL leaves no ``done``. Prints nothing.
+``done`` once the shutdown is over; then the process exits with the code in ``exit-code``, 0 without that file. A SIGKILL leaves no ``done``. Prints nothing.
 """
 import os
 import signal
@@ -160,6 +160,8 @@ end = time.monotonic() + SHUTDOWN_SECONDS
 while time.monotonic() < end:
     time.sleep(min(0.05, max(0.0, end - time.monotonic())))
 publish("done", "done")
+if (STATE / "exit-code").exists():
+    raise SystemExit(int((STATE / "exit-code").read_text(encoding="utf-8")))
 '''
 
 #: The wrapper standing in for ``dev.py server``. argv: the project root, the fake server's script, the state folder,
@@ -542,6 +544,23 @@ def test_sigterm_to_dev_py_alone_is_forwarded_and_the_server_waited_for(tmp_path
         assert_server_gone(run)
         assert_signal_handlers_restored(run)
     print_success("143 once the server had finished; the SIGTERM forwarded once")
+
+
+@needs_posix_signals
+@pytest.mark.parametrize(("server_code", "expected"), [(75, 75), (1, SIGTERM_CODE), (0, SIGTERM_CODE)])
+def test_a_server_past_its_shutdown_budget_gives_its_own_code(tmp_path, server_code, expected):
+    """(d') SIGTERM, and the server says with status 75 that its shutdown budget ran out: ``dev.py`` exits 75 too, so the
+    status means the same whoever started the server. Any other code of the server gives 143, as before."""
+    print_section(f"EXIT-CODE: the server ends with {server_code} after a SIGTERM")
+    with server_run(tmp_path, shutdown_seconds=0, grace=WAIT_GRACE) as run:
+        run.wait_ready()
+        (run.state / "exit-code").write_text(str(server_code), encoding="utf-8")
+        sent = run.signal_wrapper(signal.SIGTERM)
+        code = run.wait_exit("a SIGTERM to the wrapper alone", sent)
+        assert_exited_with(run, code, expected, f"a server that ended with {server_code}")
+        assert run.done(), f"the fake server never finished{run.report()}"
+        assert_server_gone(run)
+    print_success(f"{server_code} → {expected}")
 
 
 @needs_posix_signals

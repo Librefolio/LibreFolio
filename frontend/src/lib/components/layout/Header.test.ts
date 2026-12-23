@@ -45,7 +45,7 @@ interface FakeFinding {
  */
 const securityStore = await vi.hoisted(async () => {
     const {reactiveBox} = await import('$test/runes.svelte');
-    const state = reactiveBox<{status: 'idle' | 'loading' | 'ready' | 'error'; answered: boolean; attention: FakeFinding[]}>({status: 'idle', answered: false, attention: []});
+    const state = reactiveBox<{status: 'idle' | 'loading' | 'ready' | 'error'; answered: boolean; attention: FakeFinding[]; notices: number}>({status: 'idle', answered: false, attention: [], notices: 0});
     const ensureLoaded = vi
         .fn((): Promise<void> => {
             if (state.status === 'idle' || state.status === 'error') state.status = 'loading';
@@ -79,6 +79,14 @@ const securityStore = await vi.hoisted(async () => {
             const found = counted();
             if (found.some((finding) => finding.severity === 'error')) return 'error';
             return found.length > 0 ? 'warning' : null;
+        },
+        noticeCount: (): number => (state.answered ? state.notices : 0),
+        get totalCount(): number {
+            return counted().length + (state.answered ? state.notices : 0);
+        },
+        get totalSeverity(): 'error' | 'warning' | null {
+            if (counted().some((finding) => finding.severity === 'error')) return 'error';
+            return counted().length + (state.answered ? state.notices : 0) > 0 ? 'warning' : null;
         },
         ensureLoaded,
         reload,
@@ -855,8 +863,9 @@ describe('Header menu dot: an administrator’s security attention (N69b)', () =
     }
 
     /** The checks' answer lands in the store, as the sidebar's `ensureLoaded()` lands it. */
-    async function storeAnswers(attention: FakeFinding[]): Promise<void> {
+    async function storeAnswers(attention: FakeFinding[], notices = 0): Promise<void> {
         securityStore.state.attention = attention;
+        securityStore.state.notices = notices;
         securityStore.state.answered = true;
         securityStore.state.status = 'ready';
         flushSync();
@@ -867,6 +876,7 @@ describe('Header menu dot: an administrator’s security attention (N69b)', () =
         securityStore.state.status = 'idle';
         securityStore.state.answered = false;
         securityStore.state.attention = [];
+        securityStore.state.notices = 0;
         securityStore.ensureLoaded.mockClear();
         securityStore.reload.mockClear();
     }
@@ -989,6 +999,26 @@ describe('Header menu dot: an administrator’s security attention (N69b)', () =
         expect(dots[0]).toHaveAttribute('data-severity', 'warning');
         expect(burgerLabel(), 'control: and names the count').toBe(`${membersLabel}${SEPARATOR}${attentionText(2)}`);
         expectNeverAsked('member then administrator');
+    });
+
+    it('CF-7d: with notices beside the checks the dot shows, and the name counts everything to look at', async () => {
+        const COUNT_KEY = 'settings.attention.count';
+        addMessages('en', {[COUNT_KEY]: `{count, plural, one {⟦${COUNT_KEY}·one·#⟧} other {⟦${COUNT_KEY}·other·#⟧}}`});
+        await signInAs(true);
+        await primeConnection(SECURE_LOCATION, SECURE_ANSWER, 'secure');
+        await mount();
+        const todaysLabel = burgerLabel();
+
+        await storeAnswers([], 1);
+        expect(burgerDots(), 'a notice alone marks the burger').toHaveLength(1);
+        expect(burgerDots()[0]).toHaveAttribute('data-severity', 'warning');
+        expect(burgerLabel()).toBe(`${todaysLabel}${SEPARATOR}⟦${COUNT_KEY}·one·1⟧`);
+
+        await storeAnswers(WITH_ERROR, 1);
+        expect(burgerDots(), 'still one dot').toHaveLength(1);
+        expect(burgerDots()[0], 'the worst wins').toHaveAttribute('data-severity', 'error');
+        expect(burgerLabel(), 'two security findings and one notice: three things').toBe(`${todaysLabel}${SEPARATOR}⟦${COUNT_KEY}·other·3⟧`);
+        expectNeverAsked('after the answers');
     });
 
     /**

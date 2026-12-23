@@ -33,7 +33,7 @@ from backend.app.services.risk.metrics import (
     current_buy_and_hold_returns,
     period_returns_from_cumulative,
 )
-from backend.app.services.risk.plan import AnalyticPlan, is_trajectory_plan, reads_no_price_series, reads_the_twrr_alone
+from backend.app.services.risk.plan import AnalyticPlan, reads_days_of_its_own, reads_no_price_series, reads_the_twrr_alone
 from backend.app.services.risk.scope import ScopeInputs, portfolio_reference, scope_exclusions, scope_reference
 from backend.app.utils.datetime_utils import days_through
 
@@ -440,8 +440,9 @@ def available_observations(
     if plan.request.analytic_code == "risk_contribution" and not context.scope_asset_ids:
         # Nothing of the scope to contribute: the prepared set below may still hold the benchmark's series.
         return 0
-    if is_trajectory_plan(plan):
-        # Each window has its own count, held to the floor where the tracks are prepared (risk/trajectory.py).
+    if reads_days_of_its_own(plan):
+        # Each trajectory window has its own count, held to the floor where the tracks are prepared (risk/trajectory.py);
+        # each yearly series has its own bars, and the plugin refuses only when none has a return.
         return None
     if plan.request.analytic_code in {
         "risk_contribution",

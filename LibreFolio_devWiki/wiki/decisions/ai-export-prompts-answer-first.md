@@ -96,8 +96,9 @@ The AI computes units only if the user asks, saying it is not advised.
 
 - Market Regime uses the **short form** (`AI_EXPORT_SHORT_TOOL_POINTER_ANALYSES`): tool name and the way to it, no
   steps, plus a pointer to the Protection Strategies analysis (`suggested_analyses`, 78 R2b).
-- Two sentences say «today it only buys» (rebalancing rules and Market Regime); they change when «Invest and sell»
-  ships (project 67, C1).
+- Since release 1.5 (EX-T7) the rebalancing rules and Market Regime say that the Portfolio rebalancer can also sell
+  («Invest and sell»): they no longer say «today it only buys». The AI builds on the buy-only plan unless the user
+  allows sales, and leaves units and the tax estimate to the tool.
 
 ## Consequences
 
