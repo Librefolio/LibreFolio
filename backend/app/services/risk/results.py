@@ -434,7 +434,9 @@ def available_observations(
     context: RiskExecutionContext,
 ) -> Optional[int]:
     if plan.request.analytic_code == "correlation":
-        return None
+        # The plugin holds each cell to its own floor. Without a series in the scope there is no cell to mark, and the
+        # prepared set does not say so: it may hold the benchmark's series.
+        return None if context.scope_asset_ids else 0
     if is_trajectory_plan(plan):
         # Each window has its own count, held to the floor where the tracks are prepared (risk/trajectory.py).
         return None
