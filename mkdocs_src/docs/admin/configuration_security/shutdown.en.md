@@ -31,6 +31,8 @@ In this order:
 1. **Requests in flight**: the web server accepts no new ones and gives those already running 3/8 of the budget, 3
    seconds by default. Then it cancels those still running, such as a long broker import: what they had not saved
    yet goes back to the previous state (rollback), and they are repeated once LibreFolio is back.
+   A Tool plan being calculated does not wait: it ends at once, at the signal. The page keeps the plan it already
+   shows, or says that the service is unavailable and offers to retry.
 2. **The server's own work**: scheduled syncs, worker processes, caches… stop one after the other, each within the
    time left. The last step ends the child processes still running (broker imports, risk simulations, Tools): none
    outlives the server.

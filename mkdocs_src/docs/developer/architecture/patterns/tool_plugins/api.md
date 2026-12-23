@@ -187,7 +187,7 @@ sequenceDiagram
 | `yielded` | Another calculation needed its lane. |
 | `replaced` | The same user started a new plan. |
 | `memory` | Its memory was near or over the limit. At the end of a round, this `closed` line comes without a `round` line, and `result` shows the plan. |
-| `failed` | The round after the shown one failed, or the paused worker ended. |
+| `failed` | The round after the shown one failed, the paused worker ended, or the server is stopping. |
 
 When each one applies is in [The paused state](isolated_execution.md#paused-state).
 

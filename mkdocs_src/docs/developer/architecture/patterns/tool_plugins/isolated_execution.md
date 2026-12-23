@@ -108,7 +108,12 @@ Each item task has an `_ItemTicket` and a registered done callback:
 - Once a job is attached to the ticket, physical cleanup owns that release, preventing a premature or double refund.
 - Queue bookkeeping also returns an acquired lane when no job was started.
 
-**Shutdown** closes admission, cancels tracked item tasks, signals owned jobs, and waits within the cleanup budget. Jobs with unconfirmed termination remain quarantined. The process-local executor reference is cleared only when its pending count reaches zero.
+### ⏹️ Shutdown {: #shutdown }
+
+A stop has two moments:
+
+1. **At the signal**, before uvicorn's drain ends, `begin_shutdown()` refuses new jobs with `service_unavailable`, closes a paused calculation with the reason `failed`, and cancels every other running job. It never cancels an item's task, so an open request, streamed or not, still answers: the last result shown, or a retryable `service_unavailable` when none was. It needs no shutdown budget (`0` included), and a further signal changes nothing.
+2. **After the drain**, `shutdown()` (the lifespan's `tool-executor` step) finishes the cleanup: it cancels the item tasks still tracked, signals the owned jobs, and waits within the cleanup budget. Jobs with unconfirmed termination remain quarantined. The process-local executor reference is cleared only when its pending count reaches zero.
 
 ### 📋 Platform defaults
 
@@ -178,7 +183,7 @@ stateDiagram-v2
     [*] --> Searching
     Searching --> Paused: a round is shown
     Paused --> Searching: continue
-    Paused --> Closed: enough, 120 s,<br/>lane, new plan,<br/>memory, failure
+    Paused --> Closed: enough, 120 s,<br/>lane, new plan,<br/>memory, failure,<br/>server stop
     Searching --> Closed: near the memory limit,<br/>or a later round fails
     Searching --> Ended: the answer is final
     Closed --> [*]
@@ -197,6 +202,7 @@ stateDiagram-v2
 | The same user | They start another resumable calculation, in either planner Tool, on either compute route. | `replaced` |
 | Memory | The job goes over its limit while it waits. | `memory` |
 | The worker | It exits while it waits. | `failed` |
+| The server | It is asked to stop ([Shutdown](#shutdown)). | `failed` |
 
 - **No pause near the limit.** A round that ends with the job at `round_memory_percent` (80 %) of its memory limit or more offers no pause: the calculation closes with `memory`.
 - **Other calculations of a paused user.** A paused calculation keeps nobody busy: it is left out of the user's and the process's admission counts. So the user can still run a `preview`, which closes the pause only when no lane is free; a new plan always closes it.

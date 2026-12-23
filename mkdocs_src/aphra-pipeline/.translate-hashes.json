@@ -18565,7 +18565,7 @@
     }
   },
   "admin/configuration_security/shutdown.en.md": {
-    "md5": "fc49886b2bd974c621a8ce3aead859d5",
+    "md5": "ed7261e4d1b173f240b1b6371516f905",
     "langs_done": [
       "es",
       "fr",
@@ -18574,15 +18574,15 @@
     "last_translated": "2026-12-11T12:00:37.512629+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-23T08:56:02.398206+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-23T08:56:02.398206+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-23T08:56:02.398206+00:00",
         "stamped_by": "translate-stamp"
       }
     }
