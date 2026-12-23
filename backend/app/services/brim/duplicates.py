@@ -221,11 +221,7 @@ async def detect_tx_duplicates(  # noqa: C901 — TODO(P2-refactor): extract per
             matches.append(
                 BRIMDuplicateMatch(
                     existing_tx_id=existing.id,
-                    tx_date=existing.date,
                     tx_type=existing.type,
-                    tx_quantity=existing.quantity,
-                    tx_cash_amount=existing.amount,
-                    tx_cash_currency=existing.currency,
                     tx_description=existing.description,
                     match_level=match_level,
                 )
@@ -239,7 +235,7 @@ async def detect_tx_duplicates(  # noqa: C901 — TODO(P2-refactor): extract per
             likely_with_asset = [m for m in matches if m.match_level == BRIMDuplicateLevel.LIKELY_WITH_ASSET]
             likely = [m for m in matches if m.match_level == BRIMDuplicateLevel.LIKELY]
 
-            candidate = BRIMTXDuplicateCandidate(tx_row_index=idx, tx_parsed=tx, tx_existing_matches=matches)
+            candidate = BRIMTXDuplicateCandidate(tx_row_index=idx, tx_existing_matches=matches)
 
             # If any LIKELY level match, put in likely_duplicates
             if likely_with_asset or likely:

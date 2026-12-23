@@ -120,13 +120,13 @@ const PLUGIN: SetPluginInfo = {
     name: 'Probe Set Bank',
     docs_url: null,
     report_roles: [
-        {code: 'custody', required: true, multiple: true, extensions: ['.xlsx'], description: 'Probe custody export', max_history: 'P1Y'},
-        {code: 'cash', required: true, multiple: true, extensions: ['.csv'], description: 'Probe cash statement', max_history: 'P5Y', must_cover: 'custody'},
+        {code: 'custody', required: true, extensions: ['.xlsx'], description: 'Probe custody export', max_history: 'P1Y'},
+        {code: 'cash', required: true, extensions: ['.csv'], description: 'Probe cash statement', max_history: 'P5Y'},
     ],
 };
 /** A single-file plugin, and a second report-set plugin that reads one custody export. */
 const SINGLE_PLUGIN: SetPluginInfo = {code: SINGLE_CODE, name: 'Probe Single CSV', docs_url: null, report_roles: []};
-const SECOND_SET_PLUGIN: SetPluginInfo = {code: SECOND_SET_CODE, name: 'Probe Second Bank', docs_url: null, report_roles: [{code: 'statement', required: true, multiple: false, extensions: ['.xlsx'], description: 'Probe second-bank statement'}]};
+const SECOND_SET_PLUGIN: SetPluginInfo = {code: SECOND_SET_CODE, name: 'Probe Second Bank', docs_url: null, report_roles: [{code: 'statement', required: true, extensions: ['.xlsx'], description: 'Probe second-bank statement'}]};
 const CATALOGUE = [PLUGIN, SINGLE_PLUGIN, SECOND_SET_PLUGIN];
 
 /** The set's one file: a custody export that both report-set plugins read. */
@@ -150,8 +150,8 @@ const PREVIEW: BrimSetPreview = {
     batch_id: BATCH,
     members: [{file_id: CU_EARLY.file_id, filename: CU_EARLY.filename, role: 'custody', rows: 58, coverage: [{axis: 'trade', start: '2020-01-02', end: '2020-03-31'}]}],
     roles: [
-        {code: 'custody', required: true, multiple: true, status: 'present', file_ids: [CU_EARLY.file_id]},
-        {code: 'cash', required: true, multiple: true, status: 'missing', file_ids: []},
+        {code: 'custody', required: true, status: 'present', file_ids: [CU_EARLY.file_id]},
+        {code: 'cash', required: true, status: 'missing', file_ids: []},
     ],
     missing: [{role: 'cash', start: '2020-01-01', end: '2020-03-31'}],
     segments: [],
