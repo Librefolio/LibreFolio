@@ -662,7 +662,6 @@ def objective_value_map(
     view: ExactPolicyView,
     quanta: Mapping[str, int],
     state: EconomicState,
-    baseline_state: EconomicState | None,
     checkpoint: Checkpoint | None,
 ) -> dict[ExactObjectiveCode, ExactRatio]:
     fixed_l2 = sum(
@@ -685,25 +684,16 @@ def objective_value_map(
         check_budget(checkpoint)
         route_priority += index.order_routes[order.route_id].priority
 
-    incremental_cost = state.costs.explicit_cost
-    incremental_order_rows = active_order_rows
-    if baseline_state is not None:
-        incremental_cost -= baseline_state.costs.explicit_cost
-        baseline_active_order_ids = {order.decision_id for order in baseline_state.orders}
-        incremental_order_rows = sum(order.decision_id not in baseline_active_order_ids for order in state.orders)
-
     values: dict[ExactObjectiveCode, ExactRatio] = {
         "fixed_l2": fixed_l2,
         "shortfall": state.accounting.shortfall,
         "explicit_cost": state.costs.explicit_cost,
-        "incremental_cost": incremental_cost,
         "split_asset_count": ExactRatio(split_asset_count),
         "active_order_rows": ExactRatio(active_order_rows),
-        "incremental_order_rows": ExactRatio(incremental_order_rows),
         "route_priority": ExactRatio(route_priority),
     }
-    # The common score (both Tools since SLIP of project 67); a PAC view kept only by the tests (``min_fragmentation``, the
-    # deployment) has no fidelity and reads none of it.
+    # The common score (both Tools since SLIP of project 67); a PAC view kept only by the tests
+    # (``min_fragmentation``) has no fidelity and reads none of it.
     if scenario.target_fidelity is not None:
         values |= rebalancer_score(scenario.target_fidelity, state.assets, state.cash_targets, state.accounting, reference=plan_reference(scenario, state.accounting))
         values["operation_count"] = _operation_count(view, quanta, state)

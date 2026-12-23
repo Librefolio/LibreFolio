@@ -207,7 +207,7 @@ def _long_operation_policy(operation: str = "inspect", *, deterministic: bool = 
         operation=operation,
         deterministic=deterministic,
         max_parameter_bytes=262_144,
-        max_result_bytes=524_288,
+        max_result_bytes=1_048_576,
         queue_timeout_ms=10_000,
         # Above every platform ceiling (three turns of the Rebalancer, TURNI step 3), so the platform lowers each one.
         engine_timeout_ms=120_000,
@@ -1228,7 +1228,7 @@ def test_effective_policy_only_lowers_limits_and_reserves_output_time():
         "operation": "inspect",
         "deterministic": False,
         "max_parameter_bytes": 131_072,
-        "max_result_bytes": 262_144,
+        "max_result_bytes": 524_288,
         "queue_timeout_ms": 5_000,
         "engine_timeout_ms": 100_000,
         "job_timeout_ms": 115_000,
@@ -1296,7 +1296,7 @@ def test_a_job_reads_the_same_cpu_row_as_the_catalog(plugin_factory, cpus):
 
 
 _TODAY_S_PLAN_LIMITS = {"queue_timeout_ms": 5_000, "engine_timeout_ms": 30_000, "job_timeout_ms": 45_000, "soft_timeout_ms": 44_000, "cleanup_timeout_ms": 5_000, "request_timeout_ms": 59_000, "client_timeout_ms": 65_000}
-_TODAY_S_PREVIEW_LIMITS = {"queue_timeout_ms": 5_000, "engine_timeout_ms": 4_000, "job_timeout_ms": 5_000, "soft_timeout_ms": 4_000, "cleanup_timeout_ms": 2_000, "request_timeout_ms": 20_000, "client_timeout_ms": 25_000}
+_TODAY_S_PREVIEW_LIMITS = {"queue_timeout_ms": 5_000, "engine_timeout_ms": 4_000, "job_timeout_ms": 15_000, "soft_timeout_ms": 4_000, "cleanup_timeout_ms": 2_000, "request_timeout_ms": 26_000, "client_timeout_ms": 32_000}
 
 
 @pytest.mark.parametrize("tool_code", ["pac_allocator", "portfolio_rebalancer"])
@@ -1337,6 +1337,23 @@ def test_both_plan_limits_follow_the_turns(cpus):
         assert rows[tool_code]["plan"].model_dump(include=set(times)) == expected, tool_code
     for tool_code in rows:
         assert rows[tool_code]["preview"].model_dump(include=set(_TODAY_S_PREVIEW_LIMITS)) == _TODAY_S_PREVIEW_LIMITS
+
+
+@pytest.mark.parametrize("tool_code", ["pac_allocator", "portfolio_rebalancer"])
+@pytest.mark.parametrize("cpus", [None, 1, 2, 3])
+def test_only_the_preview_gives_the_worker_s_start_a_time_of_its_own(tool_code, cpus):
+    """The soft time counts from the start of the calculation, and the start has what the job leaves past it and the output's
+    reserve. A preview is short and a busy machine starts a worker in seconds, so its start has more than twice the
+    calculation's time, and the request and the page wait for the whole of it. A «plan» leaves its start nothing: its
+    deadlines stay the ones counted from the grant."""
+    platform = ToolPlatformPolicy()
+    chosen = {operation.operation: effective_operation(operation, platform) for operation in operations_for(ToolPluginRegistry.get_definition(tool_code), cpus)}
+    start_ms = {name: policy.job_timeout_ms - policy.soft_timeout_ms - platform.output_reserve_ms for name, policy in chosen.items()}
+    assert start_ms["plan"] == 0
+    preview = chosen["preview"]
+    assert start_ms["preview"] > 2 * preview.soft_timeout_ms
+    assert preview.request_timeout_ms == platform.ingress_timeout_ms + preview.queue_timeout_ms + preview.job_timeout_ms + preview.cleanup_timeout_ms + platform.response_reserve_ms
+    assert preview.client_timeout_ms > preview.request_timeout_ms
 
 
 def test_the_turn_rule_is_tied_to_the_grace_and_the_run_count():
@@ -1464,7 +1481,7 @@ def test_registered_pac_allocator_service_is_the_v2_planner_card():
 
 def test_both_services_declare_plan_and_preview():
     """B4 test 13 (contract §11): each planner service answers ``plan`` and ``preview``; the preview claims no engine window
-    of its own (the platform's short defaults) and returns a small result; both services declare the same two policies,
+    of its own (its limits are shorter than the plan's) and returns a small result; both services declare the same two policies,
     the plan's one-turn row, and the same rows by usable CPUs (TURNI of project 67; the PAC since SLIP, three searches)."""
     pac = ToolPluginRegistry.get_definition("pac_allocator").descriptor
     rebalancer = ToolPluginRegistry.get_definition("portfolio_rebalancer").descriptor

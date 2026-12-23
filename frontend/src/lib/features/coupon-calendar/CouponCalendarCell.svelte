@@ -1,7 +1,7 @@
 <!--
   CouponCalendarCell — one cell of the coupon calendar's table (plan PF, PF-C4): the date with the «next» pill, the days
   from «a», the period, the amount per 100 (each part of the day with its own amount, never a sum: the frontend counts
-  nothing) and the state. Each publishes what it shows on a stable handle (`data-days`, `data-state`, `data-parts`,
+  nothing). Each publishes what it shows on a stable handle (`data-days`, `data-parts`,
   `data-known`), so a test never reads the translated text.
 
   Pattern: Svelte 5 Runes, Tailwind CSS 4, colour roles only.
@@ -14,7 +14,7 @@
 
     interface Props {
         row: CouponRow;
-        column: 'date' | 'days' | 'period' | 'per100' | 'state';
+        column: 'date' | 'days' | 'period' | 'per100';
         referenceIsToday: boolean;
     }
 
@@ -35,7 +35,7 @@
     <span class="whitespace-nowrap text-lf-secondary" data-testid="coupon-calendar-days-{row.id}" data-days={row.daysFromReference}>{$t(days.key, {values: {count: days.count}})}</span>
 {:else if column === 'period'}
     <span class="whitespace-nowrap text-lf-secondary">{row.periodStart && row.periodEnd ? formatDayRange(row.periodStart, row.periodEnd) : '—'}</span>
-{:else if column === 'per100'}
+{:else}
     <span class="inline-flex flex-col tabular-nums" data-testid="coupon-calendar-per100-{row.id}" data-known={row.known ? 'true' : 'false'} data-parts={row.parts.map((part) => part.kind).join(',')}>
         {#each row.parts as part (part.kind)}
             <span class="whitespace-nowrap">
@@ -48,6 +48,4 @@
             </span>
         {/each}
     </span>
-{:else}
-    <span class="whitespace-nowrap {row.state === 'paid' ? 'text-lf-muted' : 'text-lf-primary'}" data-testid="coupon-calendar-state-{row.id}" data-state={row.state}>{$t(`couponCalendar.state.${row.state}`)}</span>
 {/if}

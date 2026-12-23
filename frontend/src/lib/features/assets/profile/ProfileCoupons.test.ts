@@ -228,7 +228,7 @@ describe('ProfileCoupons — a calendar whose amounts lack a voice', () => {
 });
 
 describe('ProfileCoupons — «a» is not today', () => {
-    it('says the days are counted from «a»; «next» is the first coupon after «a», already paid, with positive days', async () => {
+    it('says the days are counted from «a»; «next» is the first coupon after «a», with positive days', async () => {
         stand.query.mockResolvedValue(answer(FROM_SIX_MONTHS_AGO, '2026-06-15'));
         render(ProfileCoupons, {assetId: ASSET, period: OLD_PERIOD});
 
@@ -239,7 +239,6 @@ describe('ProfileCoupons — «a» is not today', () => {
         expect(screen.getByTestId('coupon-calendar-next')).toHaveAttribute('data-day', '2026-06-30');
         expect(screen.getByTestId('coupon-calendar-next-days')).toHaveAttribute('data-days', '15');
         expect(screen.getByTestId(`coupon-calendar-next-pill-${next}`)).toBeInTheDocument();
-        expect(screen.getByTestId(`coupon-calendar-state-${next}`)).toHaveAttribute('data-state', 'paid');
         expect(screen.getByTestId(`coupon-calendar-days-${next}`)).toHaveAttribute('data-days', '15');
     });
 

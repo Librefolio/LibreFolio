@@ -306,11 +306,48 @@ key), then `check_plugin_secrets(session)` and `check_instance_key(session)`
 
 | Model (`backend/app/schemas/security.py`) | Fields |
 |-------------------------------------------|--------|
-| `SecurityChecksResponse` | `items`: a list of `SecurityCheckRead` |
+| `SecurityChecksResponse` | `items`: a list of `SecurityCheckRead`; `notices`: a list of `AdminNoticeRead` |
 | `SecurityCheckRead` | `check_id`; `severity`, `ok`, `info`, `warning` or `error`; `i18n_key`; `detail`, the parameters of the message |
+| `AdminNoticeRead` | `notice_id`; `tab`, `admin` or `backup`; `section`, `sync`, `memory` or none; `severity`, `warning` |
 
 An item never carries the English `summary`, which may name a host or a path (nor does
 [`GET /email/status`](../../backend/email/api.md#api-status)), and never a secret value.
+
+### 🔔 The Notices Beside the Checks {: #admin-notices }
+
+The same answer carries the other things an administrator should look at. The app shows them as dots and numbers only,
+so a notice says which one it is and where it lives, and carries no text
+(`services/platform/admin_notices.py`, run in a worker thread):
+
+| `notice_id` | When | Where |
+|---|---|---|
+| `scheduler.current_price`, `scheduler.history_sync`, `scheduler.profile_read` | That job raised at least 3 runs in a row (`consecutive_failures`); none while the scheduler is switched off | `admin`, `sync` |
+| `storage.near_limit` | A space limit is set and the data folder holds more than 90 % of it | `admin`, `memory` |
+| `backup.restore_rolled_back` | The last restore was rolled back | `backup` |
+
+A source that cannot be read gives no notice and a `warning` in the log: the checks are answered all the same.
+
+#### 👁️ Seen notices {: #admin-notices-seen }
+
+A notice goes off for an administrator once they opened the place that shows it. The security checks have no such
+thing: they stay until solved.
+
+Each notice names its occurrence, `event`:
+
+| Notice | `event` | A new one is |
+|---|---|---|
+| A scheduler job | The last run that ended (`last_run_at`), `never` when none | A streak after a run that ended: a run that raises leaves `last_run_at` alone |
+| `storage.near_limit` | `over` | The space above the share again, after a reading found it at or below |
+| `backup.restore_rolled_back` | The end of the restore | Another restore that ends rolled back |
+
+- **Stored** on the account, in [`users.seen_admin_notices`](../database/users_access.md#seen-admin-notices), so it
+  holds on every device. A value that cannot be read leaves every notice on.
+- **Told** by `POST /security/notices/seen` (administrators only, `204`): `{notices: [{notice_id, event}]}`, the pairs
+  the page received. An occurrence born in the meantime stays on.
+- **Answered.** `GET /security/checks` lists only what the asking administrator has not seen.
+- **The space has no date.** A reading that finds it at or below the share, or without a limit, forgets it for every
+  account. A dip that no reading sees does not count: the notice stays off.
+- **No data change.** The column is one the [data-changed mark](endpoints.md#data-changed-mark) ignores.
 
 **Who asks.** The web app reads it through one store, once per page load, for the «Security» tab of
 Settings › Administration ([SecurityTab](../../frontend/components/features/settings/security.md#securitytab)).

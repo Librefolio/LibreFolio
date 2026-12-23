@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Trade Republic: crypto staking rewards in the Transaction export are imported as rewards, valued at the price in the file.
 - **Crédit Agricole**: the securities history before your account export is now imported (purchases, coupons, redemptions), with matching deposits and withdrawals so the cash never goes below zero; a securities export alone is accepted too. The starting balance is computed also over days no account export covers. A later import does not offer again the rows already imported with the account, and the legs of a row without account are selected together with it.
 - Import wizard: when every row is dated before the broker's opening, or before the start of its history, the reason is shown beside the Import button.
+- **The files list says why an import failed**: click the «Failed» badge of a broker report to read the reason, in your language. A report that failed before the update shows the plugin's message in English.
 
 #### 🪙 Rewards in kind (staking, airdrops)
 
@@ -27,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### 📊 Dashboard and Allocation
 
-- **Coupon calendar** on the «Overview» tab of the Dashboard and of a broker's page: your bonds' coupons «By month» (collected and expected) or «By bond», with «Collected in the period», «Expected in the next 12 months, gross», the next coupon and a table of the payment days with your nominal, the expected gross and what was collected. Bonds without a calendar are listed with a link to their profile.
+- **Coupon calendar** on the «Overview» tab of the Dashboard and of a broker's page: your bonds' coupons «By month» (collected and expected) or «By bond», with «Collected in the period», «Expected in the next 12 months, gross», the next coupon and a table of the payment days with your nominal, the expected gross and what was collected. Bonds without a calendar are listed with a link to their profile. A click on a row opens the bond's profile. On a phone the table keeps its columns and scrolls sideways, and the monthly chart opens on the months that stay readable, from last month.
 
 #### 📦 Assets: list, search and editing
 
@@ -43,7 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 📉 Risk Analysis
 
 - With a benchmark chosen, the Risk tab shows how the portfolio did against it — the difference over the period, the tracking error and the information ratio — under «Compared with», and the asset lab shows the same three as columns, one value per asset. The worst fall now says the day it was recovered, and the stress scenarios say what they are about.
-- **Return by year on the Risk tab**: under the «Am I being paid for this risk?» table, bars set your portfolio's return in each calendar year beside the benchmarks', the first three lit and each toggled by its badge. The difference, tracking error and information ratio now sit in three boxes, each with a sentence that reads it and the period it covers. A year is starred when the quotes miss its first or last week, and the current year is shown as partial.
+- **Return by year on the Risk tab**: under the «Am I being paid for this risk?» table, bars set your portfolio's return in each calendar year since it exists beside the benchmarks'; they do not follow the period chosen above. The first three benchmarks are lit and each is toggled by its badge; when the years do not all fit, drag the chart to see the earlier ones. The difference, tracking error and information ratio now sit in three boxes, each with a sentence that reads it and the period it covers. A year that is not whole is starred.
 - **The risk/return chart through time**: the chart of «Am I being paid for this risk?» on the Risk tab, portfolio and brokers, can now be read on any day of your period: drag the time bar or press ▶ to watch the dots move.
   - Each dot is measured on the days that end on that date: 3 months, 6 months, 1 year, the whole period, or a length of your own from 3 months to 3 years.
   - The two error bars of a dot say how uncertain its figures are, four quadrants split the chart, and a fainter dashed line is the one of three months earlier.
@@ -73,6 +74,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The invitation, password reset and first setup pages say when their link expires.
 - **Download my data**, in the profile: a ZIP with the transactions of every broker, the reports, the prices, the exchange rates and the files you uploaded, all of which can be imported again.
 - **Turn off the check for new versions** with **Check for a new version** in Settings › Administration › Global Settings. An administrator can still check by hand from the changelog.
+- Administrators see a dot on **Settings**, and in Settings › Administration, when something needs a look: a scheduled job that failed 3 times in a row, the space above 90 % of its limit, or a restore that was rolled back. The status of the scheduler now counts the failures of whichever job fails the most. A dot goes off once you open the place it points to, for you only, and comes back only for something new.
 
 #### 🐳 Docker, backups and documentation
 
@@ -157,6 +159,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI Export: the broker, asset and currency analyses answer first and offer follow-up questions, like the portfolio ones.
 - AI Export: lot tables show FIFO and LIFO side by side; the AI asks which one your tax rules use.
 - AI Export: **Protection Strategies** and **Market Regime** give the portfolio's bad month and volatility twice, on today's holdings and on the portfolio's own history. Before, only today's holdings were measured. The AI decides on today's holdings; after a large purchase, sale or deposit the two can be far apart.
+- AI Export: **Portfolio Rebalancing** and **Market Regime** know that the Portfolio rebalancer can also sell. The AI points to «Invest and sell» only if you allow sales, and leaves the units and the tax estimate to the tool; the steps it gives you include the Tax step.
 
 #### 🖥️ Interface and accessibility
 
@@ -188,6 +191,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ⚙️ Settings, plugins and accounts
 
 - **Your server now checks for new versions**: the app in your browser no longer contacts GitHub.
+- **Limits on attempts follow real time.** After too many failed sign-ins the wait goes on while the server is off or asleep, and a restart no longer ends it. The hourly limits on emails work the same way. With several server processes, all of them share one count.
 
 #### 🐳 Docker, backups and documentation
 
@@ -198,6 +202,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Docker image starts LibreFolio again in place after a restore**, without stopping the container, also with several workers.
 - **Managed instances: the owner's confirmation and password links are never written to the log.** If the email does not go, `./dev.py user owner-link` sends a new link without a restart. `GET /api/v1/panel/status` gives `owner_link`: whether the link was sent and whether it expired, or `null`.
 - The guide now shows the logos of banks, brokers and price services from its own copies, so opening a page no longer contacts their sites (except for a few that do not allow a copy).
+- **A slow stop is no longer mistaken for a crash.** When the server does not stop within its shutdown budget, also on the restart that applies a restore, it now ends with exit status 75 instead of 1. If a script or a supervisor reads that status, update it; the guide lists them all.
 
 ### 🐛 Fixed
 
@@ -287,6 +292,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Risk measures of the portfolio's history** no longer lose the days of an asset you still hold when it is left out of the measures on single assets, for example because its latest prices have no exchange rate to your currency.
 - Risk API: the portfolio optimisation gave a wrong yearly return and volatility when the assets held had changed during the period and are quoted on different days.
 - Risk tab of a broker without movements, or with only assets that have no price: «Am I as diversified as I think?» now says the history is insufficient, instead of saying that the calculation failed.
+- Assets page's Correlation tab on a phone: the list that adds assets no longer opens partly off the screen, with its search box and names cut.
+- Risk on a phone, «What if…?»: the button that replays the period where every asset has a price now stays inside its box, on two lines when needed.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
@@ -296,6 +303,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **PAC allocator: a false «Proven optimal» on very large orders.** The plan could stop short of the best one and still read «Proven optimal». It now gets closer to the target; on these orders a plan may take longer and is proven less often.
 - **Very large scenarios:** when a scenario is too large to calculate, the steps now say so, instead of saying that the calculation is not affected.
 - **When the server stops or restarts during a calculation,** the plan already shown stays, and a first calculation says that the service is not available and offers to retry. The server also stops sooner.
+- **Today's figures on large portfolios:** with many assets and brokers the steps could lose today's values, weights and gains, because their calculation ran out of time. It is now much faster. A busy server no longer makes them disappear either.
+- **Plans with many assets:** a calculation could run to the end and then show no plan, because the result was too large. The limit is now twice as high.
 
 #### 🤖 AI Export
 
@@ -335,6 +344,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A failed sign-out no longer looks like it worked**: if the server cannot be reached or refuses, you stay signed in and a message asks you to try again, instead of landing on the login and being let back in.
 - When a password change failed, the app wrote the current and the new password in the browser's developer console, since 1.2.0. It no longer does. If you shared a copy of that console, change your password.
 - A broker's share chart is drawn also when an owner has an avatar taken from another site.
+- **The limit on wrong passwords holds for attempts sent at the same moment.** Many wrong passwords sent together could all be checked, past the limit of 10. Now each one counts before it is checked, at the sign-in, the password and email changes and «send the link again».
 
 #### 🐳 Docker, backups and documentation
 
@@ -377,12 +387,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `POST /api/v1/portfolio/lots/analysis` refuses `CUSTODY_HISTORY`, `PRICE_HISTORY` and `PERFORMANCE_HISTORY` with a 422, and its answer no longer has `custody_history`, `price_history` or `performance_history`. `EVENT_HISTORY` gives every custody row in `lot_events`; `MARKET_PRICE_HISTORY` gives the asset's price line.
 - Assets API: fields no screen reads are gone: `FAEnricherInfo.terms`; in `FAProfileChange`, `previous_user_id` and `user_id`; `FAProfileForgetResult.deleted_count`; in `FAProviderInfo`, `supports_meaningful_volume` and `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (the SSE `done` event keeps it); in `FAPricePoint`, `original_open`, `original_high` and `original_low`; in `FAAssetMergeResponse`, `source_asset_id` and `target_asset_id`.
 - Admin, settings and system answers no longer carry 27 fields no screen reads: `required` of the owner choice; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` and `foreign_key_violations_after` of a restore check; `confirmed_via` of the admin's restore status (the hosting panel still shows these); `completed_at` and `skipped_at` of onboarding; `updated_by` of the global settings; `last_duration_s`, `last_items_ok`, `last_items_err` and `last_items_deferred` of a scheduler job's state, and `asset_id` of its log items; `available` of `email` in `GET /api/v1/system/instance` (`links` stays); `reason`, `job`, `since` and `last_finished_at` of `GET /api/v1/system/price-refresh` (`state` and `last_refreshed` stay); `csv_delimiter` of a file preview; `language` of the currency list.
-- The PAC allocator and Portfolio rebalancer Tools now serve contract `2.1.0`: a request that names `2.0.0` is refused; its parameters stay valid.
+- The PAC allocator and Portfolio rebalancer Tools now serve contract `2.1.0`: a request that names `2.0.0` is refused; its parameters stay valid, except `exposures`: they are now grouped by dimension and source, and category names go in `exposure_labels`. Their results no longer carry fields no screen reads: `deployment`, with the code `allocation.deployment_omitted`; `solution_id` and `solution_kind`; `message_key` of an issue; `buffer` of a buy; `rounded_postings` and `valuation_amount` of a rounding top-up; `shortfall`, `physical_reserves`, `economic_losses`, `rounding_bound`, `identity_delta` and `trapped_loss` of `accounting`; `uninvested` of `plan_accounts`; `target_distance` of the Portfolio rebalancer's `score`; `sense`, `tolerances` and `ordered_keys` of the stages. In `POST /api/v1/portfolio/allocation-source`, `requested_sections` and `source_revision` of the answer's `snapshot`, `allow_cash_overdraft` and `allow_asset_shorting` of a broker, `wac_id` and `fx_evidence` of an average cost, and `message_key` of an issue are gone too.
 - `POST /transactions/commit` and `/validate`: in `updates`, a `description` or `tags` sent as `null` or empty now clears the saved value; before, it was ignored. To keep a value, leave the field out. On a linked pair, clear both rows in the same request.
 - Tools API: the issue code `pac_allocator.cash_weight_unsupported` is gone; `pac_allocator.cash_weight_trapped` and `pac_allocator.cash_weight_unreachable` say which cash target the PAC refuses. In a PAC result, a `cash_rows` entry with a weight has the Portfolio rebalancer's form.
 - Risk API: with `asset_ids` on a portfolio in `historical` mode, the KPIs, VaR, drawdown and comparison are now measured on what those assets were really worth day by day, the ones sold since included, instead of on today's weights (`return_basis` is `twrr`). When the value of those assets is not known on some day, these four answer `undefined_metric` with `first_unknown_day`. `slice_assets_not_held` and `sliced_asset_ids` can differ from one measure to another.
 - Risk API: `asset_risk_return` also answers in `historical` mode; for a portfolio it returns only the portfolio's point, with no asset points.
 - `POST /api/v1/ai-export/snapshot`: the components `portfolio.risk_concentration`, `portfolio.tail_risk` and `portfolio.recent_volatility` go to version 2. `portfolio.tail_risk` now has `rows`, one per `measured_on` (`portfolio_history`, `todays_holdings`), which hold the figures, the status and the measured window; `mode` is gone. In `portfolio.risk_concentration`, `portfolio_volatility_ratio` is now `todays_holdings_volatility_ratio`. In `portfolio.recent_volatility`, the four `portfolio_*` figures moved into `portfolio_rows`, `windows` has six entries, not four, and `measure` (`portfolio`, `holdings`) is now `measured_on` (`portfolio_history`, `todays_holdings`, `each_holding`), and `status` and `mode` are gone.
+- `GET /api/v1/users/account-links` no longer returns `user_id`, `created_by_user_id` and `used_by_user_id` (the usernames stay); the account deletion preview no longer returns `user_id`; `GET /api/v1/users/over-limit` no longer returns `waiting_accounts`; the results of `DELETE /api/v1/brokers` no longer return `deleted_count`.
+- FX API: the answers of `DELETE /api/v1/fx/currencies/rate` no longer carry `existing_count`, and those of `POST /api/v1/fx/providers/routes` no longer carry `error_count`.
+- Broker import API: file answers no longer carry `parsed_plugin_version`; `GET /api/v1/brokers/import/plugins` no longer returns a plugin's `plugin_version` and `supported_extensions`, nor a report role's `multiple` and `must_cover`; the role status of a set preview loses `multiple`; an asset notice of a parse loses `transaction_indexes`; a duplicate match loses `tx_date`, `tx_quantity`, `tx_cash_amount` and `tx_cash_currency`, and its candidate `tx_parsed`.
 
 ## [1.4.0] - 2026-12-14
 

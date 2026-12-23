@@ -126,6 +126,7 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_risk_trajectory.py",
     "backend/test_scripts/test_services/test_risk_trajectory_portfolio.py",
     "backend/test_scripts/test_services/test_risk_trajectory_service.py",
+    "backend/test_scripts/test_services/test_risk_yearly_returns.py",
     "backend/test_scripts/test_services/test_risk_registry.py",
     "backend/test_scripts/test_services/test_risk_signal_plugins.py",
     "backend/test_scripts/test_services/test_risk_service.py",
@@ -539,11 +540,11 @@ def services_risk_rolling_windows(verbose: bool = False, test_names: list = None
 
 
 def services_risk_trajectory(verbose: bool = False, test_names: list = None) -> bool:
-    """Test the trajectory: its instants and tracks, its four layers, and what they read through the risk service."""
+    """Test the trajectory, its instants, tracks and four layers, and the returns by calendar year, through the risk service."""
     print_section("Services: Risk Trajectory")
-    print_info("Testing: risk/trajectory.py and risk/portfolio_track.py, the four layers, and their one preparation per window")
+    print_info("Testing: risk/trajectory.py and risk/portfolio_track.py, the four layers, and their one preparation per window; risk/yearly.py")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_trajectory.py", test_names)
-    for name in ("test_risk_trajectory_portfolio.py", "test_risk_trajectory_service.py"):
+    for name in ("test_risk_trajectory_portfolio.py", "test_risk_trajectory_service.py", "test_risk_yearly_returns.py"):
         cmd.insert(cmd.index("-v"), f"backend/test_scripts/test_services/{name}")
     return run_command(cmd, "Risk trajectory tests", verbose=verbose)
 
@@ -1068,10 +1069,20 @@ def services_login_throttle(verbose: bool = False, test_names: list = None) -> b
     """Test the limit on failed sign-ins (F15): per identifier and per address, its switch."""
     print_section("Services: Login Throttle")
     print_info("Testing: backend/app/services/accounts/login_throttle.py")
-    print_info("Tests: 10 failures per identifier and 50 per address in 15 minutes, a refusal not counted, a success forgets the identifier, LIBREFOLIO_LOGIN_LIMIT=off")
+    print_info("Tests: 10 failures per identifier and 50 per address in 15 minutes, a refusal not counted, an attempt counted before its check and given back unless wrong, a success forgets the identifier, LIBREFOLIO_LOGIN_LIMIT=off")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_login_throttle.py", test_names)
     return run_command(cmd, "Login throttle service tests", verbose=verbose)
+
+
+def services_attempt_store(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the limits on attempts that outlive the process: their file, its fallback, one count for every process."""
+    print_section("Services: Attempt Store")
+    print_info("Testing: backend/app/services/platform/attempt_store.py")
+    print_info("Tests: the time asleep or off counts, a restart keeps a wait, a date set back, one count over processes, an unusable or damaged file")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_attempt_store.py", test_names)
+    return run_command(cmd, "Attempt store service tests", verbose=verbose)
 
 
 def services_accounts_checks(verbose: bool = False, test_names: list = None) -> bool:
@@ -1395,7 +1406,7 @@ def services_shutdown_budget(verbose: bool = False, test_names: list = None) -> 
     print_section("Services: Shutdown Budget")
     print_info("Testing: backend/app/services/platform/shutdown_budget.py, backend/app/config/sleep_wake.py, entrypoint.sh, the shutdown grace of the runner and of Playwright")
     print_info(
-        "Tests: LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS, its 3/8 drain, entrypoint.sh, graces >= budget + 2 s, the watchdog (once, exit 1 on fakes) only under uvicorn's handle_exit, its wrappers, the call a signal queues on the event loop (budget 0 too), deadlines that never arm it, the child step idle without it, children terminated then killed"
+        "Tests: LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS, its 3/8 drain, entrypoint.sh, graces >= budget + 2 s, the watchdog (once, exit 75 on fakes) only under uvicorn's handle_exit, its wrappers, the call a signal queues on the event loop (budget 0 too), deadlines that never arm it, the child step idle without it, children terminated then killed"
     )
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_shutdown_budget.py", test_names)
@@ -3053,6 +3064,14 @@ def services_storage_usage(verbose: bool = False, test_names: list = None) -> bo
     return run_command(cmd, "Storage usage tests", verbose=verbose)
 
 
+def services_admin_notices(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the administrator's notices beside the security checks (lot CF-7d)."""
+    print_section("Services: the administrator's notices")
+    print_info("Testing: backend/app/services/platform/admin_notices.py and the notices of GET /security/checks")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_admin_notices.py", test_names)
+    return run_command(cmd, "Admin notices tests", verbose=verbose)
+
+
 def services_storage_limit(verbose: bool = False, test_names: list = None) -> bool:
     """Test the space limit applied: judge, the problems over a data directory, the estimate of a backup, the manual backup (lot C8)."""
     print_section("Services: the storage limit applied")
@@ -3734,7 +3753,13 @@ Note: No backend server required.
     add_test(cat, "risk-workers", services_risk_workers, name="Risk Workers", desc="Spawn lifecycle, queue bounds, timeout, recycle and cancellation")
     add_test(cat, "risk-oracle", services_risk_oracle, name="Risk Metrics Oracle", desc="riskfolio/NumPy/SciPy reference pins, name traps, undefined windows and matrix consistency", isolation="pure")
     add_test(cat, "risk-rolling-windows", services_risk_rolling_windows, name="Risk Rolling Windows", desc="Windows counted in calendar days against the scalar metrics on each slice: positions, ratios, comparisons, flat stretches, young series and the same period prepared alone", isolation="pure")
-    add_test(cat, "risk-trajectory", services_risk_trajectory, name="Risk Trajectory", desc="Instants, windows and absences of the tracks, the four layers against today's analytics, the portfolio's own series on real books, one price reading per window and the day budget, on a private database")
+    add_test(
+        cat,
+        "risk-trajectory",
+        services_risk_trajectory,
+        name="Risk Trajectory",
+        desc="Instants, windows and absences of the tracks, the four layers against today's analytics, the portfolio's own series on real books, one price reading per window and the day budget; the returns by calendar year over the whole life, beside benchmarks; on a private database",
+    )
     add_test(
         cat,
         "risk-sliced-portfolio",
@@ -4070,8 +4095,17 @@ Note: No backend server required.
         "login-throttle",
         services_login_throttle,
         name="Login Throttle",
-        desc="F15 (A8a): 10 failed sign-ins per identifier (A–Z folded) from one address and 50 per address (IPv6 by /64) in 15 minutes, no address one count of its own; a refusal is not counted, a success forgets its own pair only, the longer wait wins; LIBREFOLIO_LOGIN_LIMIT=off records and refuses nothing",
+        desc="F15 (A8a): 10 failed sign-ins per identifier (A–Z folded) from one address and 50 per address (IPv6 by /64) in 15 minutes, no address one count of its own; a refusal is not counted, an attempt counts before its password is checked and only a wrong one keeps it, a success forgets its own pair only, the longer wait wins; LIBREFOLIO_LOGIN_LIMIT=off records and refuses nothing",
         # PURE: module limiters replaced by fresh ones on an injected clock; no DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "attempt-store",
+        services_attempt_store,
+        name="Attempt Store",
+        desc="attempt_limits.sqlite3: the time asleep or off counts, a restart in the middle of a wait keeps it, a date set back refuses for one window at most (on refusals alone, in the file too), one count over spawned processes that create the file together, one_decision leaves no room between a look and a count, a link/folder/read-only folder in its place counts in memory with one warning and a new try after 60 s, a damaged file is replaced, no name/email/address in the file, eviction of the lightest keys, the same answers as the limiter in memory; the app's sign-in and email limiters on it",
+        # PURE: a data directory of its own in tmp_path per test, its own spawned processes; no lane DB, no server, no network.
         isolation="pure",
     )
     add_test(
@@ -4389,7 +4423,7 @@ Note: No backend server required.
         "shutdown-budget",
         services_shutdown_budget,
         name="Shutdown Budget",
-        desc="config.sleep_wake: LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS (0 = no limit, ASCII digits 2–600, default 8) read at call time, the drain max(1, budget*3//8), uvicorn_drain_env (a value set by hand wins, never raises); entrypoint.sh exports UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN under sh and dash; the runner's and Playwright's plain grace >= budget + 2 s; shutdown_budget: shutdown_budget_seconds never raises and logs once per process, ShutdownWatchdog arms once (re-entrant, one daemon thread) and fires once (ERROR log of step, threads and children, terminate_children(0.5), coverage saved only if measuring, flush, exit 1 even after a failing step), install_shutdown_watchdog only under uvicorn's Server.handle_exit on SIGTERM (a subclass's too; SIGINT wrapped only when uvicorn's; budget 0, another thread or any other SIGTERM handler, pytest's main thread included: nothing), the wrappers arm, call uvicorn's handler with (signum, frame), then only queue on_signal on the event loop (with a budget of 0 too, without a watchdog; a closed loop is no error), shutdown_deadline (an armed watchdog's less 0.75 s; otherwise clock + budget - drain at each call, never arming), the child-processes step terminates nothing without a watchdog, terminate_child_processes (terminate, timeout, kill, recursive, keep)",
+        desc="config.sleep_wake: LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS (0 = no limit, ASCII digits 2–600, default 8) read at call time, the drain max(1, budget*3//8), uvicorn_drain_env (a value set by hand wins, never raises); entrypoint.sh exports UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN under sh and dash; the runner's and Playwright's plain grace >= budget + 2 s; shutdown_budget: shutdown_budget_seconds never raises and logs once per process, ShutdownWatchdog arms once (re-entrant, one daemon thread) and fires once (ERROR log of step, threads and children, terminate_children(0.5), coverage saved only if measuring, flush, exit 75 even after a failing step), install_shutdown_watchdog only under uvicorn's Server.handle_exit on SIGTERM (a subclass's too; SIGINT wrapped only when uvicorn's; budget 0, another thread or any other SIGTERM handler, pytest's main thread included: nothing), the wrappers arm, call uvicorn's handler with (signum, frame), then only queue on_signal on the event loop (with a budget of 0 too, without a watchdog; a closed loop is no error), shutdown_deadline (an armed watchdog's less 0.75 s; otherwise clock + budget - drain at each call, never arming), the child-processes step terminates nothing without a watchdog, terminate_child_processes (terminate, timeout, kill, recursive, keep)",
         # PURE: no DB, no server, no lane port; environment only through monkeypatch; SIGTERM/SIGINT handlers saved and
         # restored around each test, never delivered (the wrappers are called directly); os._exit and the default
         # terminate_children replaced by recorders. Its subprocesses are `sh entrypoint.sh` runs and short-lived python
@@ -4401,7 +4435,7 @@ Note: No backend server required.
         "shutdown-process",
         services_shutdown_process,
         name="Shutdown Budget in a Server Process",
-        desc="A fixture app with the real lifecycle and shutdown_budget under the uvicorn CLI, LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS=2 and UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN=1: SIGTERM cancels a request in flight after the drain, cuts a shutdown step that never ends, kills a child that ignores SIGTERM, each within 6 s; SIGINT with a blocked non-daemon thread ends by the watchdog (status 1, 'Shutdown budget exhausted'); budget 0 runs a 4 s step to its end (status -SIGTERM, no watchdog); nothing pending exits within 3 s; app_lifespan: shutdown-watchdog first, child-processes last, shutdown_deadline from shutdown_budget; with the Tools on their real wiring, a budget of 8 s and of 0: a stream open at SIGTERM or SIGINT, or at two SIGTERM, ends whole with its result line last (the plan shown last, else service_unavailable) and a plain compute answers that error, whether the calculation is paused, inside a native call or has child processes; nothing cut by the drain, no traceback, no process left; two SIGINT exit with status 0",
+        desc="A fixture app with the real lifecycle and shutdown_budget under the uvicorn CLI, LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS=2 and UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN=1: SIGTERM cancels a request in flight after the drain, cuts a shutdown step that never ends, kills a child that ignores SIGTERM, each within 6 s; SIGINT with a blocked non-daemon thread ends by the watchdog (status 75, 'Shutdown budget exhausted'), and so do a stop and a restart in place under the launcher with a step that holds the event loop; budget 0 runs a 4 s step to its end (status -SIGTERM, no watchdog); nothing pending exits within 3 s; app_lifespan: shutdown-watchdog first, child-processes last, shutdown_deadline from shutdown_budget; with the Tools on their real wiring, a budget of 8 s and of 0: a stream open at SIGTERM or SIGINT, or at two SIGTERM, ends whole with its result line last (the plan shown last, else service_unavailable) and a plain compute answers that error, whether the calculation is paused, inside a native call or has child processes; nothing cut by the drain, no traceback, no process left; two SIGINT exit with status 0",
         # PURE: its own server processes on a Unix socket of their own (in a short directory under /tmp: an AF_UNIX path
         # holds 104 bytes on macOS), data and logs in tmp_path; no lane port, no DB. Every process it starts — each server,
         # in a session of its own, with its process group — is killed if still running and reaped; the Tool workers of its
@@ -5970,6 +6004,15 @@ Note: No backend server required.
         desc="FB-29 (contract B6r-fb29-interface §3): folder_bytes sums the files of a tree (lstat), a link counts for itself and is never followed (file, folder, dangling, the folder asked being a link), a missing folder 0, an entry that vanishes or a folder that cannot be read 0 while the rest counts; measure_storage: a frozen StorageUsage whose five parts (sqlite/, custom-uploads/, broker_reports/, backups/ whole, the rest) add up to data_bytes, the volume from shutil.disk_usage(data_dir) or three None when it raises, a missing data directory zero, limit_mb and limit_locked handed through; read_limit: LIBREFOLIO_STORAGE_LIMIT_MB set and valid decides without the database ((value, True), 0 is (None, True)), invalid or blank ignored and the row read unlocked, otherwise the row through the synchronous engine, 0, garbage, no row, no table or a failing engine mean (None, False), never raised",
         # PURE: data directories under tmp_path, shutil.disk_usage replaced; read_limit reads a private SQLite file under tmp_path
         # through a synchronous engine put in place of the process's. No lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "admin-notices",
+        services_admin_notices,
+        name="Admin Notices",
+        desc="CF-7d: a scheduler job with three failures in a row or more is one notice per job (two are not), none with the scheduler off; the space is a notice above 90 % of the limit, the data directory not measured without a limit; a rolled back restore is a notice; a source that fails leaves the others; GET /security/checks answers them beside the checks",
+        # PURE: the state of every source replaced in the module; no lane DB, no server, no network.
         isolation="pure",
     )
     add_test(

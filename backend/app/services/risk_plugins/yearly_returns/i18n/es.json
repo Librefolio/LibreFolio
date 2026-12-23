@@ -1,0 +1,10 @@
+{
+  "risk": {
+    "analytics": {
+      "yearlyReturns": {
+        "name": "Rentabilidades por año",
+        "description": "Lo que ha rentado la cartera en cada año natural de toda su vida, con los benchmarks al lado."
+      }
+    }
+  }
+}

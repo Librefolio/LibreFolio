@@ -11,7 +11,8 @@ the budget, counted from the signal:
 3. a watchdog, armed by the first SIGTERM or SIGINT, ends the process when the budget runs out, whatever still holds
    it: a request uvicorn could not drain, a step that ignores cancellation, a thread the interpreter would wait for
    at exit (after a SIGINT, ``asyncio.run`` waits up to 300 s for the threads of its executor). It logs what it found,
-   terminates the children, saves the coverage data when a test run measures it, and calls ``os._exit(1)``.
+   terminates the children, saves the coverage data when a test run measures it, and calls ``os._exit`` with ``SHUTDOWN_TIMEOUT_EXIT_STATUS`` (75),
+   also when the stop is the first half of a restart: whoever supervises the server tells it from a crash.
 
 Before the first layer, ``on_signal``: a call the event loop makes as soon as the signal arrives, for work whose request
 would otherwise be cut by the drain (an open Tool calculation). It is made with no limit too (budget 0), and it never
@@ -40,7 +41,7 @@ from types import FrameType
 import psutil
 from uvicorn.server import Server as UvicornServer
 
-from backend.app.config.sleep_wake import DEFAULT_SHUTDOWN_TIMEOUT_SECONDS, SleepWakeConfigError, shutdown_drain_seconds, shutdown_timeout_seconds
+from backend.app.config.sleep_wake import DEFAULT_SHUTDOWN_TIMEOUT_SECONDS, SHUTDOWN_TIMEOUT_EXIT_STATUS, SleepWakeConfigError, shutdown_drain_seconds, shutdown_timeout_seconds
 from backend.app.logging_config import get_logger
 from backend.app.services.platform import lifecycle
 
@@ -190,7 +191,7 @@ class ShutdownWatchdog:
         self.fire()
 
     def fire(self) -> None:
-        """Report, terminate the children, save the coverage, flush, and end the process with status 1. Once."""
+        """Report, terminate the children, save the coverage, flush, and end the process with ``SHUTDOWN_TIMEOUT_EXIT_STATUS``. Once."""
         with self._fire_lock:
             if self._fired:
                 return
@@ -202,7 +203,7 @@ class ShutdownWatchdog:
             self._terminate_children(CHILD_TERMINATE_SECONDS)
         _save_coverage()
         _flush_output()
-        self._exit(1)
+        self._exit(SHUTDOWN_TIMEOUT_EXIT_STATUS)
 
 
 def _exit_handler(previous: Callable[[int, FrameType | None], object], watchdog: ShutdownWatchdog | None, notify: Callable[[], object] | None) -> Callable[[int, FrameType | None], None]:

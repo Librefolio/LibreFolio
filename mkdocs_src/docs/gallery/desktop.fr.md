@@ -1175,6 +1175,12 @@ Le même bloc, sur le graphique et la barre de temps qui le déplace.
     <img class="gallery-img" data-category="dashboard" data-name="risk-paid-time" alt="⚖️ Suis-je rémunéré pour ce risque ? — dans le temps">
 </div>
 
+Les années du portefeuille à côté de ses références, sous le tableau : un groupe de barres pour chaque année civile depuis que le portefeuille existe.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-bars" alt="⚖️ Suis-je rémunéré pour ce risque ? — rendement par année">
+</div>
+
 ### 🔮 Et si… ?
 
 Une période passée réelle appliquée au portefeuille que vous détenez aujourd'hui : le rejeu historique avec un préréglage de crise, la position exclue, le total et ce que chaque position a apporté.

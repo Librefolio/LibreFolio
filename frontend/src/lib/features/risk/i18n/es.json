@@ -534,9 +534,18 @@
           "title": "Rentabilidad por año: la cartera y las referencias",
           "legend": "Series del gráfico",
           "portfolio": "Cartera",
-          "note": "Cada grupo es un año natural; un año marcado con * no está completo (empieza más tarde o llega hasta hoy). Las barras de la cartera siguen la cartera tal como la tuviste de verdad, y compuestas dan la diferencia de arriba. Las referencias son los activos marcados como «Referencia»; la elegida arriba va primero.",
+          "note": "Cada grupo es un año natural, desde que existe la cartera: este gráfico no sigue el periodo elegido arriba. Un año marcado con * no está completo (empieza más tarde o llega hasta hoy). Las barras de la cartera siguen la cartera tal como la tuviste de verdad. Una referencia no tiene barra en los años en que no tenía precios. Las referencias son los activos marcados como «Referencia»; la elegida arriba va primero.",
           "partial": "del {start} al {end}",
-          "unavailable": "No medible en este periodo"
+          "unavailable": "No medible",
+          "hidden": "Se muestran los últimos {count} de {total} años: arrastra el gráfico para ver los anteriores.",
+          "reason": {
+            "missing_price": "Ningún precio en los años de la cartera",
+            "no_price_source": "Nunca se ha registrado ningún precio",
+            "missing_fx": "Falta el tipo de cambio a tu divisa",
+            "invalid_currency": "La divisa de sus precios no es válida",
+            "zero_price": "Hay un precio guardado en cero: corrígelo en la página del activo",
+            "insufficient_history": "Muy pocos precios para calcular una rentabilidad"
+          }
         },
         "trajectory": {
           "weightsToday": "pesos de hoy",

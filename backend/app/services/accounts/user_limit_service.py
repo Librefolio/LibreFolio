@@ -80,7 +80,6 @@ class Choice:
     active: int
     max_users: Optional[int]
     live_invites: int
-    waiting_accounts: int
     max_keep: int
     users: list[ChoiceUser]
 
@@ -140,12 +139,12 @@ async def list_for_choice(session: AsyncSession, admin: User) -> Choice:
     """What the administrator chooses from. Not over the limit: ``over_limit`` False and no users."""
     state = await over_limit_state(session)
     if state is None:
-        return Choice(over_limit=False, active=await _active_count(session), max_users=_limit(), live_invites=0, waiting_accounts=0, max_keep=0, users=[])
+        return Choice(over_limit=False, active=await _active_count(session), max_users=_limit(), live_invites=0, max_keep=0, users=[])
     users = await _active_users(session)
     protection = _protection(users, admin)
     alone = await _brokers_owned_alone(session)
     rows = [ChoiceUser(id=user.id, username=user.username, email=user.email, is_superuser=user.is_superuser, protected=protection.get(user.id), owned_brokers_alone=alone.get(user.id, 0)) for user in users]
-    return Choice(over_limit=True, active=state.active, max_users=state.max_users, live_invites=state.live_invites, waiting_accounts=state.waiting_accounts, max_keep=state.max_keep, users=rows)
+    return Choice(over_limit=True, active=state.active, max_users=state.max_users, live_invites=state.live_invites, max_keep=state.max_keep, users=rows)
 
 
 async def resolve(session: AsyncSession, admin: User, keep_user_ids: list[int]) -> Resolution:

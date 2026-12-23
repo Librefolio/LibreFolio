@@ -71,6 +71,14 @@ class User(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
 
 
+# Which administrator's notices an account already saw, as JSON {notice id: event}: read and written only by
+# services/platform/admin_notices.py, which tolerates a value it cannot read. Added by migration 007.
+# A column of the table that is NOT mapped on ``User``, on purpose: ``./dev.py user set-email``, the remedy the 1.3
+# upgrade names when two accounts share an address, reads accounts with ``select(User)`` on a database still at 1.3,
+# where a later column does not exist. A column added to ``users`` after 1.3 stays out of the mapper the same way
+# (guard: test_migration_005_release_1_3.py).
+User.__table__.append_column(Column("seen_admin_notices", Text, nullable=True))  # type: ignore[attr-defined]
+
 # Email addresses are unique regardless of case (P18, migration 005, step 6). SQLite's lower() folds A–Z only, so letters outside
 # ASCII compare as written; user_service.email_fold() is the same rule in Python.
 Index("ux_users_email_lower", func.lower(User.__table__.c.email), unique=True)  # type: ignore[attr-defined]

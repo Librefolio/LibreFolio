@@ -34,17 +34,9 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "bond",
-            "label": "bond",
-            "weight": "0.6",
-            "provenance_id": "prov-reb-sales"
-          },
-          {
-            "dimension": "asset_type",
-            "category_id": "stock",
-            "label": "stock",
-            "weight": "0.4",
-            "provenance_id": "prov-reb-sales"
+            "provenance_id": "prov-reb-sales",
+            "category_ids": ["bond", "stock"],
+            "weights": ["0.6", "0.4"]
           }
         ]
       },
@@ -65,10 +57,9 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "stock",
-            "label": "stock",
-            "weight": "1",
-            "provenance_id": "prov-reb-sales"
+            "provenance_id": "prov-reb-sales",
+            "category_ids": ["stock"],
+            "weights": ["1"]
           }
         ]
       },
@@ -89,10 +80,9 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "stock",
-            "label": "stock",
-            "weight": "1",
-            "provenance_id": "prov-reb-sales"
+            "provenance_id": "prov-reb-sales",
+            "category_ids": ["stock"],
+            "weights": ["1"]
           }
         ]
       },
@@ -129,10 +119,9 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "bond",
-            "label": "bond",
-            "weight": "1",
-            "provenance_id": "prov-reb-sales"
+            "provenance_id": "prov-reb-sales",
+            "category_ids": ["bond"],
+            "weights": ["1"]
           }
         ]
       }
@@ -529,7 +518,19 @@
     },
     "fx_rates": {
       "EUR/USD": "1.25"
-    }
+    },
+    "exposure_labels": [
+      {
+        "dimension": "asset_type",
+        "category_id": "bond",
+        "label": "bond"
+      },
+      {
+        "dimension": "asset_type",
+        "category_id": "stock",
+        "label": "stock"
+      }
+    ]
   },
   "result": {
     "operation": "plan",
@@ -675,7 +676,6 @@
           "ordinal": 1,
           "status": "unfinished",
           "scope": "global",
-          "sense": "min",
           "unit": {
             "kind": "valuation_money",
             "currency_code": "EUR"
@@ -684,12 +684,6 @@
           "dual": "916.0018227752458",
           "absolute_gap": "0.0440860088093",
           "relative_gap": "0.00004812873480499841",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -714,7 +708,6 @@
           "ordinal": 2,
           "status": "unfinished",
           "scope": "incumbent_face",
-          "sense": "min",
           "unit": {
             "kind": "count"
           },
@@ -722,12 +715,6 @@
           "dual": "6.98908228779752",
           "absolute_gap": "3.01091771220248",
           "relative_gap": "0.4308030136459182",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -752,7 +739,6 @@
           "ordinal": 3,
           "status": "unfinished",
           "scope": "incumbent_face",
-          "sense": "min",
           "unit": {
             "kind": "ordinal_penalty"
           },
@@ -760,12 +746,6 @@
           "dual": "0",
           "absolute_gap": "0",
           "relative_gap": "0",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -797,8 +777,6 @@
       }
     },
     "primary_solution": {
-      "solution_id": "solution:primary",
-      "solution_kind": "primary",
       "validation": "decimal_verified",
       "asset_rows": [
         {
@@ -1844,10 +1822,6 @@
             "amount": "5",
             "currency": "EUR"
           },
-          "buffer": {
-            "amount": "0",
-            "currency": "EUR"
-          },
           "explanation_keys": [],
           "provenance_ids": ["prov-reb-sales"]
         }
@@ -2258,17 +2232,6 @@
           },
           "currency": "EUR"
         },
-        "shortfall": {
-          "value": {
-            "kind": "exact_ratio",
-            "numerator": "329353",
-            "denominator": "555",
-            "display_decimal": "593.428828828828828829",
-            "display_scale": 18,
-            "display_authority": "non_authoritative"
-          },
-          "currency": "EUR"
-        },
         "free_cash": {
           "value": {
             "kind": "finite_decimal",
@@ -2276,49 +2239,10 @@
           },
           "currency": "EUR"
         },
-        "physical_reserves": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "293.02"
-          },
-          "currency": "EUR"
-        },
-        "economic_losses": {
-          "value": {
-            "kind": "exact_ratio",
-            "numerator": "8333681",
-            "denominator": "27750",
-            "display_decimal": "300.312828828828828829",
-            "display_scale": 18,
-            "display_authority": "non_authoritative"
-          },
-          "currency": "EUR"
-        },
         "rounding_delta": {
           "value": {
             "kind": "finite_decimal",
             "value": "0.008"
-          },
-          "currency": "EUR"
-        },
-        "rounding_bound": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0.142"
-          },
-          "currency": "EUR"
-        },
-        "identity_delta": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
-        "trapped_loss": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
           },
           "currency": "EUR"
         }
@@ -2459,17 +2383,6 @@
             "currency": "EUR"
           }
         },
-        "uninvested": {
-          "value": {
-            "kind": "exact_ratio",
-            "numerator": "329353",
-            "denominator": "555",
-            "display_decimal": "593.428828828828828829",
-            "display_scale": 18,
-            "display_authority": "non_authoritative"
-          },
-          "currency": "EUR"
-        },
         "final_cash": {
           "value": {
             "kind": "finite_decimal",
@@ -2532,14 +2445,6 @@
         "distance_weight": {
           "kind": "finite_decimal",
           "value": "4"
-        },
-        "target_distance": {
-          "kind": "exact_ratio",
-          "numerator": "273344918198",
-          "denominator": "308025",
-          "display_decimal": "887411.470491031572112653",
-          "display_scale": 18,
-          "display_authority": "non_authoritative"
         },
         "distance_per_wealth": {
           "value": {
@@ -2839,7 +2744,6 @@
           {
             "objective_code": "plan_score",
             "ordinal": 1,
-            "sense": "min",
             "unit": {
               "kind": "valuation_money",
               "currency_code": "EUR"
@@ -2856,7 +2760,6 @@
           {
             "objective_code": "operation_count",
             "ordinal": 2,
-            "sense": "min",
             "unit": {
               "kind": "count"
             },
@@ -2868,7 +2771,6 @@
           {
             "objective_code": "route_priority",
             "ordinal": 3,
-            "sense": "min",
             "unit": {
               "kind": "ordinal_penalty"
             },
@@ -2882,29 +2784,9 @@
           "code": "canonical_key",
           "unit": {
             "kind": "canonical_key"
-          },
-          "ordered_keys": [
-            "funding:deposit:14:contribution-18:broker-x",
-            "transfer:8:broker-x8:broker-y:EUR",
-            "fx:8:broker-x:USD:EUR",
-            "transfer:8:broker-x8:broker-y:USD",
-            "funding:deposit:14:contribution-18:broker-y",
-            "transfer:8:broker-y8:broker-x:EUR",
-            "fx:8:broker-y:USD:EUR",
-            "transfer:8:broker-y8:broker-x:USD",
-            "buy:buy-bond-broker-x",
-            "buy:buy-bond-broker-y",
-            "sell:sell-etf-y-broker-y",
-            "sell:sell-fund-broker-x",
-            "sell:sell-stock-loss-broker-x",
-            "sell:sell-stock-us-broker-x"
-          ]
+          }
         }
       }
-    },
-    "deployment": {
-      "kind": "unavailable",
-      "reason_code": "allocation.deployment_omitted"
     }
   }
 }

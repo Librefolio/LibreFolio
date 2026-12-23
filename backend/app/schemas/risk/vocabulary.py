@@ -72,6 +72,8 @@ class RiskOutputKind(StrEnum):
     TRAJECTORY_RATIOS = "trajectory_ratios"
     TRAJECTORY_BENCHMARK = "trajectory_benchmark"
     TRAJECTORY_PORTFOLIO = "trajectory_portfolio"
+    # The returns by calendar year over the portfolio's whole life, with the benchmarks beside it (1.5).
+    YEARLY_RETURNS = "yearly_returns"
 
 
 class RiskTrajectoryRole(StrEnum):

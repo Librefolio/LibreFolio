@@ -257,7 +257,6 @@
             "coefficient_envelope_unsupported": "I numeri sono troppo grandi o troppo precisi perché lo strumento li gestisca in modo esatto.",
             "currency_mismatch": "Le valute non coincidono.",
             "currency_spec_missing": "La valuta non è nota all’applicazione.",
-            "deployment_omitted": "La vista del deployment non è stata calcolata.",
             "duplicate_id": "Lo stesso identificativo è usato due volte.",
             "dynamic_fee_unsupported": "Questo schema di commissioni non è supportato.",
             "economic_share_out_of_range": "La quota economica deve essere tra 0 e 100%.",
@@ -387,8 +386,6 @@
           "visited": "visitato"
         },
         "objectives": {
-          "incremental_cost": "Costi incrementali",
-          "incremental_order_rows": "Ordini aggiuntivi",
           "route_priority": "Priorità di Broker e fonti",
           "split_asset_count": "Asset divisi fra più Broker",
           "turnover": "Turnover",

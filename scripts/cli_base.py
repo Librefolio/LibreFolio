@@ -608,7 +608,8 @@ def run_server_live(cmd: list, env: Optional[dict] = None, grace_seconds: Option
         grace_seconds: How long to wait for the server once it is asked to stop; None for no limit
 
     Returns:
-        The server's exit code; 130 after a Ctrl+C, 143 after a SIGTERM; 1 when it cannot start
+        The server's exit code; 130 after a Ctrl+C, 143 after a SIGTERM, but the server's own when it says that its
+        shutdown budget ran out (75); 1 when it cannot start
     """
     full_env = os.environ.copy()
     if env:
@@ -676,7 +677,15 @@ def _supervise_server(process: subprocess.Popen, grace_seconds: Optional[float],
         time.sleep(0.05)
     if exit_code is None and received:
         exit_code = 130 if received[0] == "interrupt" else 143
-    return process.returncode if exit_code is None else exit_code
+    if exit_code is None or _ended_by_its_shutdown_budget(process.returncode):
+        return process.returncode
+    return exit_code
+
+
+def _ended_by_its_shutdown_budget(returncode: int) -> bool:
+    from backend.app.config.sleep_wake import SHUTDOWN_TIMEOUT_EXIT_STATUS  # noqa: PLC0415 — the CLI starts without the app
+
+    return returncode == SHUTDOWN_TIMEOUT_EXIT_STATUS
 
 
 def _is_docker() -> bool:

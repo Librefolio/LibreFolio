@@ -559,7 +559,7 @@ def populate_registry(registry: dict) -> None:
         "asset-profile-coupons",
         front_asset_profile_coupons,
         name="Asset Profile Coupons",
-        desc="Plan PF PF-C4: the «Cedole» card of a bond's profile: rows, «next» pill, one selection for table and chart, loyalty bonus written by hand, missing frequency opens «Modifica i dati», zero coupon",
+        desc="Plan PF PF-C4: the «Cedole» card of a bond's profile: rows, «next» pill, one selection for table and chart, loyalty bonus written by hand, missing frequency opens «Modifica i dati», zero coupon, no table cell cut on a phone and the table scrolls inside its card",
         tests="assets/asset-profile-coupons.spec.ts",
     )
     add_test(cat, "asset-enrichers", front_asset_enrichers, name="Asset Enrichers", desc="Plan 68 E8a: the «Arricchitori» button of the asset window opens the enrichers' window; mockenrich added there is saved with the asset (the lane serves only mockenrich)", tests="assets/asset-enrichers.spec.ts")

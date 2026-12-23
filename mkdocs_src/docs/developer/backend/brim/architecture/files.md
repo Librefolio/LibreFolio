@@ -36,6 +36,7 @@ waiting on the first.
 | Field | Written by | Meaning |
 |-------|------------|---------|
 | `status`, `uploaded_at`, `processed_at`, `error_message` | Upload, moves | Where the file is in its lifecycle |
+| `error_code`, `error_context` | Move to `failed` | The code of the plugin's refusal and its values, written only when the plugin gave a code |
 | `uploaded_by_user_id`, `target_broker_id` | Upload, combine | Who uploaded the file (for a combined file, who combined it) and its broker: they decide [who reaches the file](#file-access) |
 | `compatible_plugins`, `plugins_signature` | Upload; re-detection on read | The plugins whose `can_parse` accepted the file, and the app version that detected them (`detection_signature()`). A combined file lists only the plugin that built it and is never detected again |
 | `batch_id` | Upload | The upload batch: the files of one wizard session, which a report-set plugin reads as one set |

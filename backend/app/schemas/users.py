@@ -106,16 +106,13 @@ class AccountLinkRead(StrictModel):
     purpose: Literal["invite", "password_reset", "email_verification", "admin_setup", "email_change"] = Field(..., description="What the link is for")
     state: Literal["open", "used", "expired", "revoked"] = Field(..., description="Revoked, used, expired or open, read in that order (a retired link reads as revoked)")
     revocable: bool = Field(..., description="Open, and of a kind an administrator revokes from the Users tab: an invitation, a password reset, an email verification, or a change of address asked from Profile")
-    user_id: Optional[int] = Field(None, description="The account the link acts on; null for an invitation")
     username: Optional[str] = Field(None, description="That account's username")
     email: Optional[str] = Field(None, description="The address the link carries, if any: an invitation's, the new address of an email change or of a verification")
     grants_admin: bool = Field(..., description="An invitation that creates an administrator")
-    created_by_user_id: Optional[int] = Field(None, description="Who issued it: an administrator, or the account itself for a change of address asked from Profile; null when the instance did, or for a deleted account")
     created_by_username: Optional[str] = None
     created_at: UTCDateTime
     expires_at: UTCDateTime
     used_at: Optional[UTCDateTime] = Field(None, description="When it was used; null unless the state is used")
-    used_by_user_id: Optional[int] = Field(None, description="Who used it: the account an invitation created, or the link's own account")
     used_by_username: Optional[str] = None
     revoked_at: Optional[UTCDateTime] = Field(None, description="When it was revoked; null unless the state is revoked")
 
@@ -168,7 +165,7 @@ class BrokerAccessItemRead(StrictModel):
 class AccountDeletionPreviewRead(StrictModel):
     """What deleting the account would take with it, before anything is deleted."""
 
-    user_id: int
+    user_id: int | None = Field(default=None, exclude=True, description="The account previewed: the request names it")
     username: str
     brokers_deleted: list[BrokerDeletionItemRead] = Field(..., description="The brokers the account is the last owner of: deleted with their transactions and report files")
     brokers_left: list[BrokerAccessItemRead] = Field(..., description="The other brokers: only the account's access goes")
@@ -206,7 +203,6 @@ class OverLimitRead(StrictModel):
     active: int = Field(..., ge=0, description="Active accounts")
     max_users: Optional[int] = None  # LIBREFOLIO_MAX_USERS. No description: with one the client generator types a nullable number as a number or an array
     live_invites: int = Field(..., ge=0, description="Live invitations: they take places and are revoked, newest first, only as far as the kept accounts need theirs")
-    waiting_accounts: int = Field(..., ge=0, description="Inactive accounts waiting for their verification or their setup: their places cannot be freed here")
     max_keep: int = Field(..., ge=0, description="Most accounts that may be kept: the limit less the accounts that wait")
     users: list[OverLimitUserRead]
 

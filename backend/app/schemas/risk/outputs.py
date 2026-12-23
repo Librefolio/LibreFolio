@@ -360,24 +360,6 @@ class RiskComparisonHoldingItem(StrictModel):
     correlation: Optional[FiniteFloat] = Field(None, ge=-1, le=1)
 
 
-class RiskComparisonYear(StrictModel):
-    """One calendar year of the comparison, both sides compounded on the pairs of that year (CF-6c)."""
-
-    year: int = Field(..., ge=1)
-    start_date: date
-    end_date: date
-    primary_return: FiniteFloat = Field(..., ge=-1)
-    comparison_return: FiniteFloat = Field(..., ge=-1)
-    # Measured from 1 January to 31 December: false for a year entered late or not yet over.
-    complete: bool
-
-    @model_validator(mode="after")
-    def validate_span(self) -> RiskComparisonYear:
-        if not self.start_date < self.end_date or self.end_date.year != self.year:
-            raise ValueError("a calendar year ends in its own year, after the date it runs from")
-        return self
-
-
 class RiskComparisonOutput(StrictModel):
     kind: Literal[RiskOutputKind.COMPARISON] = Field(default=RiskOutputKind.COMPARISON, json_schema_extra={"enum": ["comparison"]})
     comparison_asset_id: PositiveInt
@@ -413,7 +395,6 @@ class RiskComparisonOutput(StrictModel):
     period_end: Optional[date] = None
     primary_cumulative_return: Optional[FiniteFloat] = Field(None, ge=-1)
     comparison_cumulative_return: Optional[FiniteFloat] = Field(None, ge=-1)
-    calendar_years: List[RiskComparisonYear] = Field(default_factory=list)
     # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
     series: List[RiskComparisonPoint] = Field(default_factory=list, exclude=True)
     # On a portfolio scope, each holding against the same reference, measured in this request on
@@ -1309,6 +1290,47 @@ class RiskTrajectoryPortfolioOutput(RiskTrajectoryHead):
     sold_weights: Dict[date, Optional[FiniteFloat]] = Field(..., description="Assets held that day and not at the end of the period")
 
 
+class RiskYearlyReturn(StrictModel):
+    """One calendar year of one series, on that series' own days."""
+
+    year: int = Field(..., ge=1)
+    start_date: date = Field(..., description="The close the year is measured from: the last one of the year before, or where the series starts")
+    end_date: date = Field(..., description="The last day of the year the series was measured on")
+    period_return: FiniteFloat = Field(..., ge=-1)
+    complete: bool = Field(..., description="Measured from its first week to its last: false for a year entered late, left early or not yet over")
+
+    @model_validator(mode="after")
+    def validate_span(self) -> RiskYearlyReturn:
+        if not self.start_date < self.end_date or self.end_date.year != self.year:
+            raise ValueError("a calendar year ends in its own year, after the date it runs from")
+        return self
+
+
+class RiskYearlyBenchmark(StrictModel):
+    """A benchmark's years inside the portfolio's life: none only with the reason."""
+
+    asset_id: PositiveInt
+    years: List[RiskYearlyReturn]
+    unavailable_reason: Optional[str] = Field(None, min_length=1, description="The word a risk result uses for an excluded asset")
+
+    @model_validator(mode="after")
+    def validate_reason(self) -> RiskYearlyBenchmark:
+        if bool(self.years) == (self.unavailable_reason is not None):
+            raise ValueError("a benchmark has either its years or the reason it has none")
+        return self
+
+
+class RiskYearlyReturnsOutput(StrictModel):
+    """The returns by calendar year over the portfolio's whole life, whatever the period of the request.
+
+    A year a series has no return in is absent, never a zero. ``portfolio_years`` is empty when the request leaves the portfolio out.
+    """
+
+    kind: Literal[RiskOutputKind.YEARLY_RETURNS] = Field(default=RiskOutputKind.YEARLY_RETURNS, json_schema_extra={"enum": ["yearly_returns"]})
+    portfolio_years: List[RiskYearlyReturn]
+    benchmarks: List[RiskYearlyBenchmark]
+
+
 RiskAnalyticOutput = Annotated[
     Union[
         RiskKpiOutput,
@@ -1331,6 +1353,7 @@ RiskAnalyticOutput = Annotated[
         RiskTrajectoryRatiosOutput,
         RiskTrajectoryBenchmarkOutput,
         RiskTrajectoryPortfolioOutput,
+        RiskYearlyReturnsOutput,
     ],
     Field(discriminator="kind"),
 ]

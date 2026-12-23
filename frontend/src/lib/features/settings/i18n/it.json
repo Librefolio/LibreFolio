@@ -506,6 +506,10 @@
       "running": "Uno scaricamento dei tuoi dati è già in corso.",
       "recent": "Hai appena scaricato i tuoi dati. Puoi rifarlo tra {minutes} min.",
       "failed": "Non è stato possibile avviare lo scaricamento. Riprova."
+    },
+    "attention": {
+      "count": "{count, plural, one {# cosa da guardare} other {# cose da guardare}}",
+      "dot": "Qualcosa da guardare"
     }
   }
 }
