@@ -1,6 +1,5 @@
 <script lang="ts">
-    import AssetIcon from '$lib/features/assets/AssetIcon.svelte';
-    import MarqueeName from './MarqueeName.svelte';
+    import AssetNameLabel from '$lib/features/assets/AssetNameLabel.svelte';
     import NowLine, {type NowLineContent} from './NowLine.svelte';
 
     interface Props {
@@ -14,14 +13,8 @@
     let {label, iconUrl = null, assetType = null, now = null}: Props = $props();
 </script>
 
-<span class="flex min-w-0 items-center gap-2">
-    <AssetIcon {iconUrl} {assetType} altText="" size="sm" />
-    {#if now}
-        <span class="flex min-w-0 flex-col">
-            <MarqueeName text={label} />
-            <NowLine {now} />
-        </span>
-    {:else}
-        <MarqueeName text={label} />
-    {/if}
-</span>
+{#snippet nowLine()}
+    {#if now}<NowLine {now} />{/if}
+{/snippet}
+
+<AssetNameLabel {label} {iconUrl} {assetType} below={now ? nowLine : undefined} />
