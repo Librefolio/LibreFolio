@@ -58,6 +58,7 @@ from backend.test_scripts.test_services._pac_synthetic_requests import (
     fx_two_brokers_request,
     fx_two_sources_request,
     fx_two_way_request,
+    set_exposures,
     share_limit,
 )
 
@@ -390,12 +391,12 @@ def _mutate_quote_basis(payload: JsonObject, value: str) -> None:
 
 def _mutate_exposure_weight(payload: JsonObject, value: str) -> None:
     asset = _find_row(payload["assets"], "asset_id", "asset-one")
-    exposure = _find_row(
+    group = _find_row(
         asset["exposures"],
         "dimension",
         "asset_type",
     )
-    exposure["weight"] = value
+    group["weights"] = [value]
 
 
 def _mutate_target_weight(payload: JsonObject, value: str) -> None:
@@ -1323,15 +1324,17 @@ def test_matching_asset_aliases_and_broker_names_do_not_define_identity() -> Non
 def test_duplicate_exposure_key_is_canonical_and_typed() -> None:
     payload = _fixture(PAC_FIXTURE)
     asset = _find_row(payload["assets"], "asset_id", "asset-one")
-    exposure = next(item for item in asset["exposures"] if item["dimension"] == "asset_type")
-    duplicate_exposure = deepcopy(exposure)
-    duplicate_exposure["label"] = "Duplicate equity label"
-    asset["exposures"].append(duplicate_exposure)
+    group = _find_row(asset["exposures"], "dimension", "asset_type")
+    group["category_ids"].append("equity")
+    group["weights"].append("0")
 
     result = _normalize_payload("pac", payload)
     reversed_payload = deepcopy(payload)
     reversed_asset = _find_row(reversed_payload["assets"], "asset_id", "asset-one")
     reversed_asset["exposures"] = list(reversed(reversed_asset["exposures"]))
+    reversed_group = _find_row(reversed_asset["exposures"], "dimension", "asset_type")
+    reversed_group["category_ids"].reverse()
+    reversed_group["weights"].reverse()
     reversed_result = _normalize_payload("pac", reversed_payload)
 
     duplicate = _assert_duplicate_issue(
@@ -1355,18 +1358,46 @@ def test_duplicate_exposure_key_is_canonical_and_typed() -> None:
     assert result.issues == reversed_result.issues
 
 
+def test_one_category_in_two_sources_of_one_dimension_is_the_same_typed_duplicate() -> None:
+    payload = _fixture("pac_plan_request.slip-cap.2-0-0.json")
+    set_exposures(payload, "asset:1", [_exposure("sector", "tech", "0.5", provenance_id=source) for source in ("copy:42/source:market-data", "manual:asset:2/quote")])
+
+    result = _normalize_payload("pac", payload)
+
+    _assert_duplicate_issue(
+        result,
+        expected_path=_field_wire_path("assets", "asset", "asset:1", "exposures.dimension_category"),
+        expected_params=[{"kind": "id", "name": "category_id", "value": "tech"}, {"kind": "text", "name": "dimension", "value": "sector"}],
+    )
+
+
 def test_same_exposure_category_in_different_dimensions_remains_ready() -> None:
     payload = _fixture(PAC_FIXTURE)
-    asset = _find_row(payload["assets"], "asset_id", "asset-one")
-    sector = next(item for item in asset["exposures"] if item["dimension"] == "sector")
-    sector["category_id"] = "equity"
-    sector["label"] = "Equity category reused in another dimension"
+    set_exposures(payload, "asset-one", [_exposure("asset_type", "equity", "1"), _exposure("sector", "equity", "1"), _exposure("geography", "unknown", "1")])
 
     result = _normalize_payload("pac", payload)
 
     assert result.availability == "ready"
     assert result.issues == ()
     assert result.normalized is not None
+
+
+def test_exposures_reach_the_exact_scenario_with_their_names_and_provenance() -> None:
+    """Two Assets × three dimensions, one of them with two provenances in one dimension: every row keeps its own."""
+    payload = _fixture("pac_plan_request.slip-cap.2-0-0.json")
+    copied, manual = "copy:42/source:market-data", "manual:asset:2/quote"
+    rows = {
+        "asset:1": [("sector", "tech", "Technology", "0.25", copied), ("asset_type", "STOCK", "Stock", "1", copied), ("geography", "USA", "United States", "1", copied), ("sector", "health", "Health Care", "0.75", manual)],
+        "asset:2": [("geography", "DEU", "Germany", "0.4", manual), ("sector", "tech", "Technology", "0.5", copied), ("asset_type", "ETF", "ETF", "1", manual)],
+    }
+    for asset_id, exposures in rows.items():
+        set_exposures(payload, asset_id, [{"dimension": dimension, "category_id": category, "label": label, "weight": weight, "provenance_id": provenance} for dimension, category, label, weight, provenance in exposures])
+
+    result = _normalize_payload("pac", payload)
+
+    assert result.normalized is not None, result.issues
+    normalized = {asset.asset_id: [(item.dimension, item.category, item.label, item.weight, item.provenance_id) for item in asset.exposures] for asset in result.normalized.assets}
+    assert {asset_id: normalized[asset_id] for asset_id in rows} == {asset_id: [(dimension, category, label, ExactRatio.from_decimal(Decimal(weight)), provenance) for dimension, category, label, weight, provenance in sorted(exposures)] for asset_id, exposures in rows.items()}
 
 
 def test_duplicate_holding_pair_is_canonical_typed_and_suppresses_wac_lookup() -> None:
@@ -1588,20 +1619,19 @@ FIXTURE_EXPOSURE_CATEGORIES = (
 )
 
 
-def _exposure(dimension: str, category_id: str, weight: str) -> JsonObject:
+def _exposure(dimension: str, category_id: str, weight: str, *, provenance_id: str = "prov-manual") -> JsonObject:
     return {
         "dimension": dimension,
         "category_id": category_id,
         "label": f"{dimension} {category_id}",
         "weight": weight,
-        "provenance_id": "prov-manual",
+        "provenance_id": provenance_id,
     }
 
 
 def _pac_payload_with_exposures(*exposures: JsonObject) -> JsonObject:
     payload = _fixture(PAC_FIXTURE)
-    asset = _find_row(payload["assets"], "asset_id", "asset-one")
-    asset["exposures"] = [deepcopy(exposure) for exposure in exposures]
+    set_exposures(payload, "asset-one", list(exposures))
     return payload
 
 

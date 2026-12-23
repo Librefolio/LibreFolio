@@ -25,6 +25,7 @@ import type {
     PlannerRequestCapability,
     PlannerRequestCash,
     PlannerRequestExposure,
+    PlannerRequestExposureLabel,
     PlannerRequestFeeSchedule,
     PlannerRequestFundingRoute,
     PlannerRequestOrderRoute,
@@ -443,6 +444,23 @@ export interface BuildOptions {
 }
 
 /**
+ * The name of every category the Assets use, once each. Two Assets may name one category differently (one typed by hand):
+ * the first in asset id order wins, the order the backend reads the Assets in, so a result shows the same name whichever
+ * way the draft lists them. Code unit order, never `localeCompare`: the ids are ASCII and the backend sorts them so.
+ */
+function exposureLabels(assets: readonly DraftAsset[]): PlannerRequestExposureLabel[] {
+    const labels = new Map<string, PlannerRequestExposureLabel>();
+    for (const asset of [...assets].sort((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0))) {
+        for (const exposure of asset.exposures) {
+            const categoryId = toPlannerId(exposure.categoryId.trim()) as string;
+            const key = `${exposure.dimension} ${categoryId}`;
+            if (!labels.has(key)) labels.set(key, {dimension: exposure.dimension, category_id: categoryId, label: exposure.label.trim().slice(0, 128)});
+        }
+    }
+    return [...labels.values()];
+}
+
+/**
  * Builds the exact wire request. Returns local problems instead when any
  * shape is wrong, including a structural rejection by the compiled codec.
  */
@@ -503,21 +521,22 @@ export function buildRequest(draft: PlannerDraft, now: Date = new Date(), option
         const exposureProvenance = (provenanceId: string | null): string =>
             exposuresUnchanged(asset) && provenanceId && asset.exposureStamp ? copied({copyId: asset.exposureStamp.copyId, provenanceId}, 'assets', asset.key) : manual(asset.key, '/exposures', 'manual exposures', asset.enteredAt, 'assets');
         const ticker = asset.ticker.trim() === '' ? null : asset.ticker.trim().slice(0, 128);
-        const exposures = asset.exposures.map(
-            (exposure): PlannerRequestExposure => ({
-                dimension: exposure.dimension,
-                category_id: toPlannerId(exposure.categoryId.trim()) as string,
-                label: exposure.label.trim().slice(0, 128),
-                weight: wireFraction(exposure.weightPercent) as string,
-                provenance_id: exposureProvenance(exposure.provenanceId),
-            }),
-        );
+        // One group per dimension and source; the names of the categories travel once, in `exposure_labels`.
+        const groups = new Map<string, PlannerRequestExposure>();
+        for (const exposure of asset.exposures) {
+            const provenanceId = exposureProvenance(exposure.provenanceId);
+            const key = `${exposure.dimension} ${provenanceId}`;
+            const group = groups.get(key) ?? {dimension: exposure.dimension, provenance_id: provenanceId, category_ids: [], weights: []};
+            group.category_ids.push(toPlannerId(exposure.categoryId.trim()) as string);
+            group.weights.push(wireFraction(exposure.weightPercent) as string);
+            groups.set(key, group);
+        }
         return {
             asset_id: asset.key,
             identity:
                 asset.sourceAssetId !== null ? {kind: 'domain_asset', source_asset_id: String(asset.sourceAssetId), name: asset.name.trim().slice(0, 128), ticker, asset_class: asset.assetClass} : {kind: 'manual_asset', name: asset.name.trim().slice(0, 128), ticker, asset_class: asset.assetClass},
             quote,
-            ...field('exposures', nonEmpty(exposures)),
+            ...field('exposures', nonEmpty([...groups.values()])),
         };
     });
 
@@ -658,6 +677,7 @@ export function buildRequest(draft: PlannerDraft, now: Date = new Date(), option
         ...field('fx_rates', Object.keys(fxRates).length > 0 ? fxRates : null),
         ...field('fx_spread_rate', nonZero(fxSpread)),
         assets,
+        ...field('exposure_labels', nonEmpty(exposureLabels(data.assets))),
         brokers: [...brokers, ...heldOnly],
         ...field('existing_cash', nonEmpty(existingCash)),
         ...field('contributions', nonEmpty(contributions)),
@@ -713,6 +733,7 @@ function pacCashEntries(draft: PlannerDraft) {
 export function stepOfWirePath(path: readonly (string | number)[]): PlannerStep {
     switch (path[0]) {
         case 'assets':
+        case 'exposure_labels':
             return 'assets';
         case 'brokers':
         case 'funding_routes':

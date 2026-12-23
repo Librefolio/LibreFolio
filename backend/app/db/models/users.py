@@ -62,6 +62,9 @@ class User(SQLModel, table=True):
     email_verified_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=UtcDateTime)
     # The release whose changelog this user last saw.
     last_seen_version: Optional[str] = Field(default=None, max_length=40, nullable=True)
+    # Which administrator's notices this account already saw, as JSON {notice id: event} (services/platform/admin_notices.py,
+    # the only reader and writer; it tolerates a value it cannot read). Added by migration 007.
+    seen_admin_notices: Optional[str] = Field(default=None, sa_column=Column(Text, nullable=True))
     # The account that owns this (managed) instance: the paying administrator (A5-1b, migration 005, step 1). At most one account
     # holds it (``ux_users_instance_owner``, partial). Never in an API schema: only ``user_service.account_protection`` and
     # ``instance_owner`` read it. Set by the managed bootstrap and the startup sync, never in another profile.

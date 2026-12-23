@@ -1,28 +1,30 @@
 /**
- * CF-6c: the yearly bars of risk level 3 — the portfolio's return in each calendar year beside the benchmarks'.
+ * TJ-F7: the yearly bars of risk level 3 — the portfolio's return in each calendar year beside the benchmarks', over the
+ * whole life of the portfolio.
  *
- * Every number is the engine's: each `comparison` answer carries its pairs year by year (`calendar_years`), the
- * portfolio and the benchmark compounded on the same days. This module only arranges them for the chart.
- *
- * The portfolio's bars come from the comparison of the benchmark chosen above the table, the very pairs of the
- * «Difference»: compounded, they give it back, and they do not move when a badge is toggled. Each other benchmark
- * comes from a request of its own, so a short history narrows only its own bars (the joint calendar of one request
- * would narrow everyone's).
+ * Every number is the engine's (`yearly_returns`): each series is measured on its own days, the portfolio on what was
+ * really held, a benchmark on its own prices inside the portfolio's life. This module only arranges them for the chart:
+ * one axis from the portfolio's first year to its last, a year a series has no answer for left without a bar (never a
+ * zero), a star on the axis where the portfolio's year is not whole (B34), and the window of years the chart opens on.
  */
-import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
-import {comparedAssetId, finite, isoDay, okOutput, record} from './levelHelpers';
+import {itemsThatFit} from '$lib/components/charts/itemsThatFit';
+import {finite, isoDay, record} from './levelHelpers';
 
 export const PORTFOLIO_BARS_ID = 'portfolio';
 
 /** How many benchmarks are lit when the chart first opens (the plan: «accesi i primi tre»). */
 export const INITIAL_LIT = 3;
 
-export interface ComparisonYear {
+/** The room one bar takes, and the room between two years, when counting the years that fit. */
+const BAR_WIDTH = 12;
+const GROUP_GAP = 16;
+const MIN_YEARS = 3;
+
+export interface YearReturn {
     year: number;
     startDate: string;
     endDate: string;
-    primaryReturn: number;
-    comparisonReturn: number;
+    periodReturn: number;
     /** Measured from 1 January to 31 December; false for a year entered late or not over yet. */
     complete: boolean;
 }
@@ -39,31 +41,34 @@ export interface YearBarSeries {
     /** One value per year of the model, null where this series has no bar. */
     values: (number | null)[];
     /** The year each value covers, for the tooltip of an incomplete one. */
-    spans: (ComparisonYear | null)[];
+    spans: (YearReturn | null)[];
 }
 
 export interface YearBarsModel {
     years: number[];
-    /** Per year: some bar drawn in it does not cover the whole year (the axis label takes «*»). */
+    /** Per year: the portfolio's bar does not cover the whole year (the axis label takes «*»). */
     incomplete: boolean[];
     series: YearBarSeries[];
 }
 
-/** The calendar years of a comparison that answered; none for one that did not, or answered without them. */
-export function comparisonYears(result: RiskAnalyticResult | null | undefined): ComparisonYear[] {
-    const output = okOutput(result ?? null);
-    const raw = output?.calendar_years;
+/** The window of years on screen, by their first and last year. */
+export interface YearSpan {
+    from: number;
+    to: number;
+}
+
+/** A list of the server's years; a malformed entry is left out. */
+export function parseYears(raw: unknown): YearReturn[] {
     if (!Array.isArray(raw)) return [];
-    const years: ComparisonYear[] = [];
+    const years: YearReturn[] = [];
     for (const entry of raw) {
         const item = record(entry);
         const year = finite(item.year);
         const startDate = isoDay(item.start_date);
         const endDate = isoDay(item.end_date);
-        const primaryReturn = finite(item.primary_return);
-        const comparisonReturn = finite(item.comparison_return);
-        if (year === null || startDate === null || endDate === null || primaryReturn === null || comparisonReturn === null || typeof item.complete !== 'boolean') continue;
-        years.push({year, startDate, endDate, primaryReturn, comparisonReturn, complete: item.complete});
+        const periodReturn = finite(item.period_return);
+        if (year === null || startDate === null || endDate === null || periodReturn === null || typeof item.complete !== 'boolean') continue;
+        years.push({year, startDate, endDate, periodReturn, complete: item.complete});
     }
     return years;
 }
@@ -86,28 +91,42 @@ export function benchmarkBarsId(assetId: number): string {
 }
 
 /**
- * The chart's model, or null when the chosen comparison has no years to draw.
- *
- * `others` holds the answers of the other benchmarks' requests; a benchmark still being asked, or one the engine
- * could not measure over the period, has no bars and is left out. A year is starred when any bar drawn in it is not
- * a whole calendar year: the hidden series do not count.
+ * The chart's model, or null without the portfolio's years: they make the axis. `benchmarks` holds each benchmark
+ * answered; one still being asked has no series yet.
  */
-export function buildYearBars(chosen: RiskAnalyticResult | null, others: ReadonlyMap<number, RiskAnalyticResult | null | undefined>, shown: {portfolio: boolean; benchmarkIds: readonly number[]}): YearBarsModel | null {
-    const chosenYears = comparisonYears(chosen);
-    if (chosenYears.length === 0) return null;
-    const chosenId = comparedAssetId(chosen);
-    const drawn: {id: string; assetId: number | null; byYear: Map<number, ComparisonYear>; pick: (year: ComparisonYear) => number}[] = [];
-    if (shown.portfolio) drawn.push({id: PORTFOLIO_BARS_ID, assetId: null, byYear: new Map(chosenYears.map((item) => [item.year, item])), pick: (item) => item.primaryReturn});
+export function buildYearBars(portfolio: readonly YearReturn[], benchmarks: ReadonlyMap<number, readonly YearReturn[]>, shown: {portfolio: boolean; benchmarkIds: readonly number[]}): YearBarsModel | null {
+    if (portfolio.length === 0) return null;
+    const first = Math.min(...portfolio.map((item) => item.year));
+    const last = Math.max(...portfolio.map((item) => item.year));
+    const years = Array.from({length: last - first + 1}, (_, index) => first + index);
+    const own = new Map(portfolio.map((item) => [item.year, item]));
+
+    const drawn: {id: string; assetId: number | null; byYear: Map<number, YearReturn>}[] = [];
+    if (shown.portfolio) drawn.push({id: PORTFOLIO_BARS_ID, assetId: null, byYear: own});
     for (const assetId of shown.benchmarkIds) {
-        const years = assetId === chosenId ? chosenYears : comparisonYears(others.get(assetId));
-        if (years.length === 0) continue;
-        drawn.push({id: benchmarkBarsId(assetId), assetId, byYear: new Map(years.map((item) => [item.year, item])), pick: (item) => item.comparisonReturn});
+        const answered = benchmarks.get(assetId);
+        if (!answered || answered.length === 0) continue;
+        drawn.push({id: benchmarkBarsId(assetId), assetId, byYear: new Map(answered.map((item) => [item.year, item]))});
     }
-    const years = [...new Set([...chosenYears.map((item) => item.year), ...drawn.flatMap((series) => [...series.byYear.keys()])])].sort((left, right) => left - right);
     const series = drawn.map((entry) => {
         const spans = years.map((year) => entry.byYear.get(year) ?? null);
-        return {id: entry.id, assetId: entry.assetId, values: spans.map((span) => (span ? entry.pick(span) : null)), spans};
+        return {id: entry.id, assetId: entry.assetId, values: spans.map((span) => span?.periodReturn ?? null), spans};
     });
-    const incomplete = years.map((_, index) => series.some((entry) => entry.spans[index] !== null && entry.spans[index]?.complete === false));
-    return {years, incomplete, series};
+    return {years, incomplete: years.map((year) => own.get(year)?.complete === false), series};
+}
+
+/** The years the chart opens on: a group per year, one bar per series drawn. */
+export function openingYears(width: number, seriesCount: number): number {
+    return itemsThatFit(width, Math.max(seriesCount, 1) * BAR_WIDTH + GROUP_GAP, MIN_YEARS);
+}
+
+/** The window of the axis, as indexes: the reader's while its years exist, else the last `count` years. */
+export function yearWindow(years: readonly number[], chosen: YearSpan | null, count: number): {first: number; last: number} {
+    if (chosen) {
+        const first = years.indexOf(chosen.from);
+        const last = years.indexOf(chosen.to);
+        if (first >= 0 && last >= first) return {first, last};
+    }
+    const last = years.length - 1;
+    return {first: Math.max(0, last - count + 1), last};
 }

@@ -798,7 +798,8 @@ class ToolExecutor:
                 raise ToolExecutionError("service_unavailable", retryable=True)
         granted_at = time.monotonic()
         hard_deadline = min(granted_at + operation.job_timeout_ms / 1000, request_deadline - (operation.cleanup_timeout_ms + self.policy.response_reserve_ms) / 1000)
-        soft_deadline = min(granted_at + operation.soft_timeout_ms / 1000, hard_deadline - self.policy.output_reserve_ms / 1000)
+        # The operation's soft time counts from the start of the calculation, in the worker; until then this moment holds.
+        soft_deadline = hard_deadline - self.policy.output_reserve_ms / 1000
         if soft_deadline <= granted_at:
             raise ToolExecutionError("queue_timeout", retryable=True)
         spec = ToolWorkerJob(
@@ -818,6 +819,7 @@ class ToolExecutor:
             settings=bound,
             log_level=logging.getLogger().getEffectiveLevel(),
             pausable=rounds is not None and operation.resumable,
+            soft_timeout_ms=operation.soft_timeout_ms,
         )
         job = _OwnedJob(
             spec,

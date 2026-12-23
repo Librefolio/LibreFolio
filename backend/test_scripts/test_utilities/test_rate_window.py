@@ -5,7 +5,7 @@ primitive: hits of a key inside a sliding window, in memory, with a bounded numb
 contract pinned here:
 
 1. ``RateDecision(allowed, remaining, retry_after)``, frozen.
-2. ``SlidingWindowLimiter(limit, window_seconds, *, max_keys=10_000, clock=time.monotonic)``: ``limit < 1``,
+2. ``SlidingWindowLimiter(limit, window_seconds, *, max_keys=10_000, clock=time.time)``: ``limit < 1``,
    ``window_seconds <= 0`` or ``max_keys < 1`` is a ``ValueError``; ``limit`` and ``window_seconds`` are properties.
    There is no ``eviction_scan`` any more: passing one is a ``TypeError``.
 3. The window: a hit at ``t`` counts while ``clock() - t < window_seconds``; at exactly ``window_seconds`` later it no
@@ -35,6 +35,11 @@ contract pinned here:
    free both: a key that stops a hit short is never full, and 31 full keys right after a locked one hide it from the
    scan until it is the least recently used.)
 9. Thread-safe: threads hitting one key with a limit of N get exactly N hits allowed, each ``remaining`` value once.
+10. The clock is the date (developer, 23/12/2026: the wait is real time, not the time the machine was awake), and a date
+   set back never keeps a key refused for more than one window from then: a hit dated in the future takes the date of
+   the first call that finds it, and keeps it, whatever that call is (a refusal too).
+11. ``hit`` says when it counted (``counted_at``, not part of an answer's equality; None in every other answer), and
+   ``take_back(key, counted_at)`` removes that hit: one, when several have the same moment; none, when it left already.
 
 Every test drives an injected fake clock: nothing waits for time to pass. Pure: no database, no server, no network.
 
@@ -96,12 +101,12 @@ def clock() -> FakeClock:
 
 
 def test_rate_decision_is_a_frozen_dataclass() -> None:
-    """RWL-001 — contract 1: three fields in order, compared by value, never edited."""
+    """RWL-001 — contracts 1 and 11: three fields in order and ``counted_at``, None unless given; compared by the value of the three, never edited."""
     print_section("RWL-001: RateDecision")
 
-    assert [field.name for field in dataclasses.fields(RateDecision)] == ["allowed", "remaining", "retry_after"]
+    assert [field.name for field in dataclasses.fields(RateDecision)] == ["allowed", "remaining", "retry_after", "counted_at"]
     decision = RateDecision(allowed=False, remaining=0, retry_after=12.5)
-    assert decision == RateDecision(False, 0, 12.5)
+    assert decision == RateDecision(False, 0, 12.5) == RateDecision(False, 0, 12.5, counted_at=7.0) and decision.counted_at is None
     with pytest.raises(dataclasses.FrozenInstanceError):
         decision.allowed = True  # type: ignore[misc]
     print_success("frozen (allowed, remaining, retry_after)")
@@ -128,7 +133,7 @@ def test_the_limiter_refuses_a_meaningless_configuration(arguments: tuple, keywo
 
 # red until E-14: SlidingWindowLimiter still takes eviction_scan
 def test_the_limiter_exposes_its_limit_and_window_and_its_defaults() -> None:
-    """RWL-003 — contract 2: ``limit`` and ``window_seconds`` as given, and the whole signature pinned: ``limit`` and ``window_seconds``, then ``max_keys`` (10 000) and ``clock`` (``time.monotonic``), keyword-only, and nothing else — ``eviction_scan`` is gone, and passing it is a ``TypeError``. The real clock works without anybody moving it: two hits in an hour, the second refused for at most the hour."""
+    """RWL-003 — contract 2: ``limit`` and ``window_seconds`` as given, and the whole signature pinned: ``limit`` and ``window_seconds``, then ``max_keys`` (10 000) and ``clock`` (``time.time``, contract 10), keyword-only, and nothing else — ``eviction_scan`` is gone, and passing it is a ``TypeError``. The real clock works without anybody moving it: two hits in an hour, the second refused for at most the hour."""
     print_section("RWL-003: properties and signature")
 
     limiter = SlidingWindowLimiter(3, 3600.0)
@@ -138,9 +143,9 @@ def test_the_limiter_exposes_its_limit_and_window_and_its_defaults() -> None:
         ("limit", inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.empty),
         ("window_seconds", inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.empty),
         ("max_keys", inspect.Parameter.KEYWORD_ONLY, 10_000),
-        ("clock", inspect.Parameter.KEYWORD_ONLY, time.monotonic),
+        ("clock", inspect.Parameter.KEYWORD_ONLY, time.time),
     ]
-    assert signature == expected, f"the signature is not (limit, window_seconds, *, max_keys=10_000, clock=time.monotonic): {[name for name, _, _ in signature]}"
+    assert signature == expected, f"the signature is not (limit, window_seconds, *, max_keys=10_000, clock=time.time): {[name for name, _, _ in signature]}"
     with pytest.raises(TypeError):
         SlidingWindowLimiter(3, 3600.0, eviction_scan=32)
 
@@ -148,7 +153,7 @@ def test_the_limiter_exposes_its_limit_and_window_and_its_defaults() -> None:
     assert real.hit("k").allowed
     refused = real.hit("k")
     assert not refused.allowed and 0.0 < refused.retry_after <= 3600.0
-    print_success("limit 3, window 3600; (limit, window_seconds, *, max_keys=10 000, clock=time.monotonic), no eviction_scan")
+    print_success("limit 3, window 3600; (limit, window_seconds, *, max_keys=10 000, clock=time.time), no eviction_scan")
 
 
 # =============================================================================
@@ -641,6 +646,104 @@ def test_the_expiry_heap_stays_bounded(clock: FakeClock) -> None:
 
     assert len(limiter) == 10
     print_success("never more than 2 * len + 64 entries in the expiry heap; 10 keys at the end")
+
+
+# =============================================================================
+# 10. THE DATE
+# =============================================================================
+
+DAY = 86_400.0
+
+
+@pytest.mark.parametrize("operation", ["peek", "hit"])
+def test_a_date_set_back_refuses_for_one_window_at_most(clock: FakeClock, operation: str) -> None:
+    """RWL-030 — contract 10: a key at its limit, then the date goes back a day. From there it only gets refusals, one every ten seconds (``peek`` or ``hit``): the wait is never more than the window, and one window after the change the key is free.
+
+    A correction worked out at each call and not kept would slide with the clock: refused for a day and a window."""
+    print_section(f"RWL-030: a day back, only refused {operation}s")
+    clock.now = 10 * DAY
+    limiter = SlidingWindowLimiter(3, WINDOW, clock=clock)
+    for _ in range(3):
+        assert limiter.hit("k").allowed
+    clock.now -= DAY
+    changed = clock.now
+    ask = getattr(limiter, operation)
+    while clock.now < changed + WINDOW:
+        decision = ask("k")
+        assert not decision.allowed, "still inside the window"
+        assert decision.retry_after == pytest.approx(changed + WINDOW - clock.now), "the wait left, from the moment the date changed"
+        clock.now += 10
+    assert limiter.peek("k") == RateDecision(True, 3, 0.0)
+    print_success("refused for one window, then free")
+
+
+def test_a_date_set_back_keeps_the_hits_that_are_not_in_the_future(clock: FakeClock) -> None:
+    """RWL-031 — contract 10: hits at 1000, 1020 and 1040; the date goes from 1045 back to 1030: the first two keep their dates and leave at 1060 and 1080, the third takes 1030 and leaves at 1090. The other keys are corrected in the same moment, asked or not."""
+    print_section("RWL-031: only the future hits move")
+    limiter = SlidingWindowLimiter(3, WINDOW, clock=clock)
+    for moment in (1_000.0, 1_020.0, 1_040.0):
+        clock.now = moment
+        limiter.hit("k")
+    limiter.hit("other")
+    clock.now = 1_045.0
+    limiter.peek("k")
+    clock.now = 1_030.0
+    counts = []
+    for moment in (1_030.0, 1_059.0, 1_060.0, 1_080.0, 1_089.0, 1_090.0):
+        clock.now = moment
+        counts.append((limiter.count("k"), limiter.count("other")))
+    assert counts == [(3, 1), (3, 1), (2, 1), (1, 1), (1, 1), (0, 0)], counts
+    assert len(limiter) == 0
+    print_success("60 s after their own date, or after the change for the one in the future")
+
+
+def test_the_eviction_and_the_heap_hold_after_a_date_set_back(clock: FakeClock) -> None:
+    """RWL-032 — contracts 8 and 10: after the date goes back, a locked key still outlives a spray of fresh ones and the expiry heap keeps its bound."""
+    print_section("RWL-032: a spray after the date goes back")
+    clock.now = 10 * DAY
+    limiter = SlidingWindowLimiter(3, WINDOW, max_keys=20, clock=clock)
+    for _ in range(3):
+        limiter.hit("locked")
+    clock.now -= DAY
+    for index in range(200):
+        clock.now += 0.01
+        assert limiter.hit(f"fresh-{index}").allowed
+        assert len(limiter._expiry) <= 2 * len(limiter) + 64
+    assert not limiter.peek("locked").allowed and len(limiter) == 20
+    print_success("the locked key stays, 20 keys, the heap bounded")
+
+
+def test_a_hit_is_taken_back_alone(clock: FakeClock) -> None:
+    """RWL-033 — contract 11: two hits at 1000 and one at 1020; one of 1000 is taken back: two left, and the window still ends on their dates. A moment nobody counted, another key or a hit out of the window change nothing; the last hit taken back forgets the key."""
+    print_section("RWL-033: take_back")
+    limiter = SlidingWindowLimiter(3, WINDOW, clock=clock)
+    start = clock.now
+    first, second = limiter.hit("k"), limiter.hit("k")
+    clock.now = start + 20
+    third = limiter.hit("k")
+    refused = limiter.hit("k")
+    assert (first.counted_at, second.counted_at, third.counted_at, refused.counted_at, limiter.peek("k").counted_at) == (start, start, start + 20, None, None)
+
+    limiter.take_back("k", start + 1)
+    limiter.take_back("other", start)
+    assert limiter.count("k") == 3 and len(limiter) == 1
+    limiter.take_back("k", start)
+    assert limiter.count("k") == 2 and limiter.hit("k").allowed
+    assert limiter.peek("k").retry_after == WINDOW - 20, "the other hit of the same moment is still the oldest"
+    limiter.take_back("k", start)
+    assert limiter.hit("k").allowed
+    assert limiter.peek("k").retry_after == WINDOW, "the oldest is now the one 20 s later"
+    clock.now = start + 20 + WINDOW
+    limiter.take_back("k", start + 20)
+    assert len(limiter) == 0
+
+    last = limiter.hit("k")
+    limiter.take_back("k", last.counted_at)
+    assert len(limiter) == 0 and limiter.count("k") == 0
+    for _ in range(500):
+        limiter.take_back("k", limiter.hit("k").counted_at)
+    assert len(limiter._expiry) <= 64
+    print_success("one hit, the one named")
 
 
 # =============================================================================

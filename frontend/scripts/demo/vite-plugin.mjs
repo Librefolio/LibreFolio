@@ -10,7 +10,7 @@ import {filesWithMarker} from '../designer-lab/vite-plugin.mjs';
 const DEMO_MODULES = '/src/lib/features/demo/';
 
 /** Words of the demo's code. Never a translation key: the catalogue of the four languages is one for every build. */
-export const DEMO_MARKERS = ['__lfDemo', '__LF_DEMO_MANIFEST__', 'demo_read_only', 'demo_not_recorded'];
+export const DEMO_MARKERS = ['__lfDemo', 'lf-demo-notice', '__LF_DEMO_MANIFEST__', 'demo_read_only', 'demo_not_recorded'];
 
 /** @param {Record<string, string | undefined>} [env] */
 export const demoEnabled = (env = process.env) => env.LF_DEMO === '1';

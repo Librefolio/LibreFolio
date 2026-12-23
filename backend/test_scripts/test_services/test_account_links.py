@@ -8,7 +8,7 @@ An account link is one row of ``account_tokens``. The contract pinned here:
 2. ``list_links(session, now=)`` lists every link, newest first (``created_at``, then ``id``, descending), each with its
    state at ``now`` and the usernames it refers to: ``username`` of the account it acts on (none for an invitation),
    ``created_by_username`` of whoever issued it (none once that account is deleted: the foreign key sets it null), and,
-   for a used link only, ``used_by_user_id``/``used_by_username``: the account recorded as its consumer, or, for a
+   for a used link only, ``used_by_username``: the account recorded as its consumer, or, for a
    link that acts on an existing account and recorded nobody, that account; an invitation that recorded nobody names
    nobody. ``revocable`` is true for an open link of ``REVOCABLE_PURPOSES`` only — invite, password_reset,
    email_verification.
@@ -230,22 +230,22 @@ async def test_list_links_lists_every_link_newest_first_with_its_state_and_usern
     async with AsyncSession(engine) as session:
         views = await account_links.list_links(session, now=NOW)
 
-    found = {view.record.id: (view.state.value, view.username, view.created_by_username, view.used_by_user_id, view.used_by_username, view.revocable) for view in views}
+    found = {view.record.id: (view.state.value, view.username, view.created_by_username, view.used_by_username, view.revocable) for view in views}
     expected = {
-        invite_used.record.id: ("used", None, "ann", cara, "cara", False),
-        invite_spent_by_nobody.record.id: ("used", None, "ann", None, None, False),
-        reset_used_unrecorded.record.id: ("used", "bob", "ann", bob, "bob", False),
-        reset_used_recorded.record.id: ("used", "bob", "ann", bob, "bob", False),
-        invite_revoked.record.id: ("revoked", None, "ann", None, None, False),
-        invite_expired.record.id: ("expired", None, "ann", None, None, False),
-        invite_by_dan.record.id: ("open", None, None, None, None, True),
-        verification_open.record.id: ("open", "bob", None, None, None, True),
-        setup_open.record.id: ("open", "cara", None, None, None, False),
-        change_open.record.id: ("open", "ann", None, None, None, False),
+        invite_used.record.id: ("used", None, "ann", "cara", False),
+        invite_spent_by_nobody.record.id: ("used", None, "ann", None, False),
+        reset_used_unrecorded.record.id: ("used", "bob", "ann", "bob", False),
+        reset_used_recorded.record.id: ("used", "bob", "ann", "bob", False),
+        invite_revoked.record.id: ("revoked", None, "ann", None, False),
+        invite_expired.record.id: ("expired", None, "ann", None, False),
+        invite_by_dan.record.id: ("open", None, None, None, True),
+        verification_open.record.id: ("open", "bob", None, None, True),
+        setup_open.record.id: ("open", "cara", None, None, False),
+        change_open.record.id: ("open", "ann", None, None, False),
     }
     violations: list[str] = []
     if found != expected:
-        violations += [f"link {link_id}: expected (state, username, created_by, used_by_id, used_by, revocable) {expected.get(link_id)}, got {found.get(link_id)}" for link_id in sorted(set(found) | set(expected)) if found.get(link_id) != expected.get(link_id)]
+        violations += [f"link {link_id}: expected (state, username, created_by, used_by, revocable) {expected.get(link_id)}, got {found.get(link_id)}" for link_id in sorted(set(found) | set(expected)) if found.get(link_id) != expected.get(link_id)]
     if len(views) != len(found):
         violations.append(f"a link is listed more than once: {[view.record.id for view in views]}")
     order = [view.record.id for view in views]

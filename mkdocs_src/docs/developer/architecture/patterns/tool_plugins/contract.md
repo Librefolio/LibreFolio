@@ -97,6 +97,8 @@ The class must be constructible with no arguments. Discovery checks this with si
 
 `ToolExecutionContext` contains an execution identifier, monotonic soft and hard deadlines, a cancellation callback, the effective `engine_timeout_ms`, an optional progress channel behind `report_progress` ([Progress phases](api.md#progress-phases)), and an optional round channel behind `can_pause` and `deliver_round` ([Pausing between two rounds](#rounds)).
 
+The soft deadline gives `compute` its own time: it counts from right before the call, not from the worker's start ([From when the budgets count](isolated_execution.md#budget-start)).
+
 Call **`context.checkpoint()` without arguments** at bounded intervals. It raises `ToolExecutionError("execution_limit", retryable=True)` when cancellation is observed or the soft deadline has elapsed. It is cooperative: it does not itself terminate a process at the hard deadline.
 
 ### 🔧 Claiming an engine window

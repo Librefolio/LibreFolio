@@ -151,17 +151,15 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "STOCK",
-            "label": "STOCK",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["STOCK"],
+            "weights": ["1"]
           },
           {
             "dimension": "geography",
-            "category_id": "USA",
-            "label": "USA",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["USA"],
+            "weights": ["1"]
           }
         ]
       },
@@ -183,17 +181,15 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "CRYPTO",
-            "label": "CRYPTO",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["CRYPTO"],
+            "weights": ["1"]
           },
           {
             "dimension": "sector",
-            "category_id": "Other",
-            "label": "Other",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["Other"],
+            "weights": ["1"]
           }
         ]
       },
@@ -215,17 +211,15 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "CRYPTO",
-            "label": "CRYPTO",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["CRYPTO"],
+            "weights": ["1"]
           },
           {
             "dimension": "sector",
-            "category_id": "Other",
-            "label": "Other",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["Other"],
+            "weights": ["1"]
           }
         ]
       },
@@ -247,17 +241,15 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "STOCK",
-            "label": "STOCK",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["STOCK"],
+            "weights": ["1"]
           },
           {
             "dimension": "geography",
-            "category_id": "USA",
-            "label": "USA",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["USA"],
+            "weights": ["1"]
           }
         ]
       },
@@ -279,24 +271,21 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "CROWDFUND",
-            "label": "CROWDFUND",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["CROWDFUND"],
+            "weights": ["1"]
           },
           {
             "dimension": "sector",
-            "category_id": "enc:Real_20Estate",
-            "label": "Real Estate",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["enc:Real_20Estate"],
+            "weights": ["1"]
           },
           {
             "dimension": "geography",
-            "category_id": "ITA",
-            "label": "ITA",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["ITA"],
+            "weights": ["1"]
           }
         ]
       },
@@ -318,24 +307,21 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "CROWDFUND",
-            "label": "CROWDFUND",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["CROWDFUND"],
+            "weights": ["1"]
           },
           {
             "dimension": "sector",
-            "category_id": "enc:Real_20Estate",
-            "label": "Real Estate",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["enc:Real_20Estate"],
+            "weights": ["1"]
           },
           {
             "dimension": "geography",
-            "category_id": "ITA",
-            "label": "ITA",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["ITA"],
+            "weights": ["1"]
           }
         ]
       },
@@ -357,45 +343,21 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "STOCK",
-            "label": "STOCK",
-            "weight": "1",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["STOCK"],
+            "weights": ["1"]
           },
           {
             "dimension": "sector",
-            "category_id": "enc:Consumer_20Discretionary",
-            "label": "Consumer Discretionary",
-            "weight": "0.7",
-            "provenance_id": "copy:24/source:market-data"
-          },
-          {
-            "dimension": "sector",
-            "category_id": "Energy",
-            "label": "Energy",
-            "weight": "0.3",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["enc:Consumer_20Discretionary", "Energy"],
+            "weights": ["0.7", "0.3"]
           },
           {
             "dimension": "geography",
-            "category_id": "CHN",
-            "label": "CHN",
-            "weight": "0.25",
-            "provenance_id": "copy:24/source:market-data"
-          },
-          {
-            "dimension": "geography",
-            "category_id": "DEU",
-            "label": "DEU",
-            "weight": "0.25",
-            "provenance_id": "copy:24/source:market-data"
-          },
-          {
-            "dimension": "geography",
-            "category_id": "USA",
-            "label": "USA",
-            "weight": "0.5",
-            "provenance_id": "copy:24/source:market-data"
+            "provenance_id": "copy:24/source:market-data",
+            "category_ids": ["CHN", "DEU", "USA"],
+            "weights": ["0.25", "0.25", "0.5"]
           }
         ]
       }
@@ -880,7 +842,64 @@
     "target_fidelity": {
       "kind": "level",
       "level": "balanced"
-    }
+    },
+    "exposure_labels": [
+      {
+        "dimension": "asset_type",
+        "category_id": "STOCK",
+        "label": "STOCK"
+      },
+      {
+        "dimension": "geography",
+        "category_id": "USA",
+        "label": "USA"
+      },
+      {
+        "dimension": "asset_type",
+        "category_id": "CRYPTO",
+        "label": "CRYPTO"
+      },
+      {
+        "dimension": "sector",
+        "category_id": "Other",
+        "label": "Other"
+      },
+      {
+        "dimension": "asset_type",
+        "category_id": "CROWDFUND",
+        "label": "CROWDFUND"
+      },
+      {
+        "dimension": "sector",
+        "category_id": "enc:Real_20Estate",
+        "label": "Real Estate"
+      },
+      {
+        "dimension": "geography",
+        "category_id": "ITA",
+        "label": "ITA"
+      },
+      {
+        "dimension": "sector",
+        "category_id": "enc:Consumer_20Discretionary",
+        "label": "Consumer Discretionary"
+      },
+      {
+        "dimension": "sector",
+        "category_id": "Energy",
+        "label": "Energy"
+      },
+      {
+        "dimension": "geography",
+        "category_id": "CHN",
+        "label": "CHN"
+      },
+      {
+        "dimension": "geography",
+        "category_id": "DEU",
+        "label": "DEU"
+      }
+    ]
   },
   "result": {
     "operation": "plan",

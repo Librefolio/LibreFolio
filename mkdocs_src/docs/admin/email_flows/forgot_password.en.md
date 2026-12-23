@@ -87,7 +87,7 @@ An administrator creates that link in **Settings › Administration › Users**,
 Where the counts live:
 
 - the limit per account counts the account's reset links in the database;
-- the others are kept in the memory of each server process: with several processes, each has its own count, and a restart forgets them;
+- the others are in [a small file of their own](../filesystem.md#attempt-limits): one count for the whole instance, which a restart does not clear;
 - a reset email that did not go out still counts, for the account and for the mailbox.
 
 **One mailbox, however its address is written.** The limit per mailbox counts the aliases of an address as one mailbox:

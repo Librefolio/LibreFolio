@@ -910,6 +910,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/layout/HelpMenu.managed.test.ts",
             "src/lib/components/layout/Sidebar.legal.test.ts",
             "src/lib/components/layout/Sidebar.changelog.test.ts",
+            "src/lib/components/layout/Sidebar.attention.test.ts",
             "src/lib/components/layout/Sidebar.names.test.ts",
             "src/lib/components/layout/Sidebar.scroll.test.ts",
             "src/lib/components/layout/ConnectionSecurityIndicator.test.ts",
@@ -1033,7 +1034,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/shared/HelpTip.test.ts",
             "src/lib/features/tools/pac-allocator/planner/shared/LimitInputCell.test.ts",
             "src/lib/features/tools/pac-allocator/planner/shared/LimitProblems.test.ts",
-            "src/lib/features/tools/pac-allocator/planner/shared/MarqueeName.test.ts",
+            "src/lib/components/ui/display/MarqueeName.test.ts",
             "src/lib/features/brokers/profile/ChoiceCards.test.ts",
             "src/lib/features/brokers/profile/BrokerOperatingProfileBox.test.ts",
             "src/lib/features/tools/pac-allocator/planner/fxRead.test.ts",
@@ -1052,6 +1053,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/instance/components/CheckHelp.test.ts",
             "src/lib/features/live-updates/LiveUpdatesStatus.test.ts",
             "src/lib/features/backup/BackupDownloadCard.test.ts",
+            "src/lib/features/backup/BackupTab.test.ts",
             "src/lib/features/backup/backupListSignal.test.ts",
             "src/lib/features/backup/BackupList.test.ts",
             "src/lib/features/backup/BackupCleanupPanel.test.ts",
@@ -1091,21 +1093,28 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
 
 
 STATIC_DEMO_UNIT_TEST_PATHS = (
+    "src/lib/features/demo/DemoBar.test.ts",
+    "src/lib/features/demo/demoBarText.test.ts",
     "src/lib/features/demo/demoBackend.test.ts",
     "src/lib/features/demo/demoBatch.test.ts",
     "src/lib/features/demo/demoBoot.test.ts",
     "src/lib/features/demo/demoBuild.test.ts",
-    "src/lib/features/demo/demoCalendar.test.ts",
     "src/lib/features/demo/demoChoices.test.ts",
     "src/lib/features/demo/demoClock.test.ts",
     "src/lib/features/demo/demoCompare.test.ts",
+    "src/lib/features/demo/demoLab.test.ts",
+    "src/lib/features/demo/demoLinks.test.ts",
+    "src/lib/features/demo/demoNearest.test.ts",
+    "src/lib/features/demo/demoNotice.test.ts",
+    "src/lib/features/demo/demoParts.test.ts",
     "src/lib/features/demo/demoQuestion.test.ts",
     "src/lib/features/demo/demoScrub.test.ts",
+    "src/lib/features/demo/demoTools.test.ts",
 )
 
 
 def front_static_demo_unit(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
-    """Run the static demo's Vitest files: its clock, its stand-in backend, its build and the recorder's comparison."""
+    """Run the static demo's Vitest files: its clock, its stand-in backend, the pages that read it, its build and the recorder's comparison."""
     print(f"\n{Colors.BLUE}Running: Static demo unit tests{Colors.NC}")
     if test_names:
         print(f"{Colors.YELLOW}Filter: {' | '.join(test_names)}{Colors.NC}")

@@ -101,7 +101,7 @@ test.describe('FX Add Pair Modal', () => {
                     createdBodies.push(body);
                     expect(body).toEqual([routeItem]);
                     configured = true;
-                    await route.fulfill({json: {results: [{...readItem, success: true, action: 'created'}], success_count: 1, error_count: 0}});
+                    await route.fulfill({json: {results: [{...readItem, success: true, action: 'created'}], success_count: 1}});
                 });
                 await page.route('**/api/v1/fx/currencies/sync', async (route) => {
                     const body = route.request().postDataJSON();

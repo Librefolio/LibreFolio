@@ -44,7 +44,7 @@ const PAC_ALLOCATOR_GUIDE: AiExportToolGuide = {
     steps: [
         {labelKey: `${PAC}.steps.scenario`, explanationKey: 'aiExport.tool.pacAllocator.steps.scenario', values: {currency: `${PAC}.scenario.currency`}},
         {labelKey: `${PAC}.steps.liquidity`, explanationKey: 'aiExport.tool.pacAllocator.steps.liquidity', values: LIQUIDITY_SOURCES},
-        {labelKey: `${PAC}.steps.brokers`, explanationKey: 'aiExport.tool.pacAllocator.steps.brokers'},
+        {labelKey: `${PAC}.steps.brokers`, explanationKey: 'aiExport.tool.pacAllocator.steps.brokers', values: {copyBroker: `${PAC}.brokers.copy`}},
         {labelKey: `${PAC}.steps.assets`, explanationKey: 'aiExport.tool.pacAllocator.steps.assets', values: {auto: `${PAC}.mode.auto`}},
         {labelKey: `${PAC}.steps.routing`, explanationKey: 'aiExport.tool.pacAllocator.steps.routing', values: {allowAll: `${PAC}.routing.allowAll`}},
         {labelKey: `${PAC}.steps.targets`, explanationKey: 'aiExport.tool.pacAllocator.steps.targets'},
@@ -56,8 +56,8 @@ const PAC_ALLOCATOR_GUIDE: AiExportToolGuide = {
 
 /**
  * The Portfolio rebalancer (78 L4b, `bozze-AIX.md` §4 bis): the PAC's planner with its own profile, so the same nine steps
- * and their shared names. Its labels are placeholders only where lane 67 no longer changes them; the Targets and Brokers
- * steps and the custom fidelity value are described by their role.
+ * and their shared names, plus «Tax», which the planner shows only with «Invest and sell». Its labels are placeholders only
+ * where lane 67 no longer changes them; the Targets step and the custom fidelity value are described by their role.
  */
 const PORTFOLIO_REBALANCER_GUIDE: AiExportToolGuide = {
     toolCode: 'portfolio_rebalancer',
@@ -66,10 +66,10 @@ const PORTFOLIO_REBALANCER_GUIDE: AiExportToolGuide = {
     returnsKey: 'aiExport.tool.portfolioRebalancer.returns',
     steps: [
         {labelKey: `${PAC}.steps.scenario`, explanationKey: 'aiExport.tool.portfolioRebalancer.steps.scenario', values: {currency: `${PAC}.scenario.currency`}},
-        {labelKey: `${PAC}.steps.liquidity`, explanationKey: 'aiExport.tool.portfolioRebalancer.steps.liquidity', values: LIQUIDITY_SOURCES},
-        {labelKey: `${PAC}.steps.brokers`, explanationKey: 'aiExport.tool.portfolioRebalancer.steps.brokers'},
-        {labelKey: `${PAC}.steps.assets`, explanationKey: 'aiExport.tool.portfolioRebalancer.steps.assets', values: {positions: `${REB}.positions.title`, auto: `${PAC}.mode.auto`}},
-        {labelKey: `${PAC}.steps.routing`, explanationKey: 'aiExport.tool.portfolioRebalancer.steps.routing', values: {allowAll: `${PAC}.routing.allowAll`}},
+        {labelKey: `${PAC}.steps.liquidity`, explanationKey: 'aiExport.tool.portfolioRebalancer.steps.liquidity', values: {...LIQUIDITY_SOURCES, investAndSell: `${REB}.strategy.investAndSell`}},
+        {labelKey: `${PAC}.steps.brokers`, explanationKey: 'aiExport.tool.portfolioRebalancer.steps.brokers', values: {copyBroker: `${PAC}.brokers.copy`}},
+        {labelKey: `${PAC}.steps.assets`, explanationKey: 'aiExport.tool.portfolioRebalancer.steps.assets', values: {positions: `${REB}.positions.title`, costBasis: `${REB}.positions.costBasis`, auto: `${PAC}.mode.auto`}},
+        {labelKey: `${PAC}.steps.routing`, explanationKey: 'aiExport.tool.portfolioRebalancer.steps.routing', values: {allowAll: `${PAC}.routing.allowAll`, sell: `${REB}.routing.sell`}},
         {labelKey: `${PAC}.steps.targets`, explanationKey: 'aiExport.tool.portfolioRebalancer.steps.targets'},
         {labelKey: `${PAC}.steps.fx`, explanationKey: 'aiExport.tool.portfolioRebalancer.steps.fx', values: {auto: `${PAC}.mode.auto`}},
         {
@@ -77,6 +77,7 @@ const PORTFOLIO_REBALANCER_GUIDE: AiExportToolGuide = {
             explanationKey: 'aiExport.tool.portfolioRebalancer.steps.strategy',
             values: {
                 investOnly: `${REB}.strategy.investOnly`,
+                investAndSell: `${REB}.strategy.investAndSell`,
                 fidelity: `${REB}.strategy.fidelityTitle`,
                 costAware: `${REB}.strategy.fidelity.costAware`,
                 balanced: `${REB}.strategy.fidelity.balanced`,
@@ -84,6 +85,7 @@ const PORTFOLIO_REBALANCER_GUIDE: AiExportToolGuide = {
                 targetFirst: `${REB}.strategy.fidelity.targetFirst`,
             },
         },
+        {labelKey: `${PAC}.steps.tax`, explanationKey: 'aiExport.tool.portfolioRebalancer.steps.tax', values: {investAndSell: `${REB}.strategy.investAndSell`}},
         {labelKey: `${PAC}.steps.review`, explanationKey: 'aiExport.tool.portfolioRebalancer.steps.review', values: {calculate: `${PAC}.review.calculate`}},
     ],
 };

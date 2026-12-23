@@ -30,6 +30,7 @@ erDiagram
         int session_version
         datetime email_verified_at "nullable"
         string last_seen_version "nullable"
+        string seen_admin_notices "nullable"
         bool is_instance_owner
         int login_count
     }
@@ -106,8 +107,10 @@ SQLite does not enforce the column's `VARCHAR(50)`. See
 | `is_instance_owner` | `BOOLEAN NOT NULL DEFAULT 0` | The account that owns a managed instance ([below](#instance-owner)) |
 | `login_count` | `INTEGER NOT NULL` | Successful sign-ins, counted on every one |
 | `donation_popup_last_shown_at`, `donation_popup_logins_since_shown` | nullable `DATETIME`, `INTEGER NOT NULL` | When the support popup was last offered, and the sign-ins since (`services/accounts/donation_popup_service.py`) |
+| `seen_admin_notices` | `TEXT`, nullable | The administrator's notices the account saw ([below](#seen-admin-notices)) |
 
-The first four come from step 1 of [`005_release_1_3_0_schema`](migrations.md#migration-005).
+The first four come from step 1 of [`005_release_1_3_0_schema`](migrations.md#migration-005), `seen_admin_notices` from
+[`007_release_1_5_0_schema`](migrations.md#migration-007).
 
 ### 🔄 `session_version` {: #session-version }
 
@@ -152,6 +155,14 @@ A base release `X.Y.Z` (`whats_new_service.release_of()`). See [What's new](../.
 
     The accounts that existed before migration `005` hold `email_verified_at` and `last_seen_version` `NULL`, with no
     backfill. `last_seen_version` stays `NULL` until the user closes the «What's new» window once.
+
+### 🟠 `seen_admin_notices` {: #seen-admin-notices }
+
+JSON, `{notice id: event}`: which occurrence of each
+[administrator's notice](../security/configuration-checks.md#admin-notices-seen) this account already saw.
+
+- Read and written by `services/platform/admin_notices.py` alone, which treats a value it cannot read as nothing seen.
+- `NULL` until the first notice is seen. It is not part of the «my data» export: it is the state of the interface.
 
 ### 👑 `is_instance_owner` {: #instance-owner }
 

@@ -225,6 +225,7 @@ export const CATALOG = {
         // catalogue wider than the backend's would let the panel ask what the engine refuses.
         definition('drawdown_summary', ['asset', 'portfolio'], ['historical']),
         definition('asset_risk_return', ['asset', 'portfolio'], ['current_composition', 'historical']),
+        definition('yearly_returns', ['portfolio'], ['historical']),
     ],
 };
 
@@ -810,17 +811,31 @@ export function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, o
                     correlation: 0.62,
                     beta: 0.91,
                     observations: 60,
-                    // CF-6c, invented: the window of the pairs, each side's return over it (0.129 − 0.095 = the 0.034
-                    // above), and the same pairs year by year — 2026 is the year in course, not whole.
+                    // CF-6c, invented: the window of the pairs and each side's return over it (0.129 − 0.095 = the 0.034
+                    // above).
                     period_start: '2024-12-31',
                     period_end: '2026-06-30',
                     primary_cumulative_return: 0.129,
                     comparison_cumulative_return: 0.095,
-                    calendar_years: [
-                        {year: 2025, start_date: '2024-12-31', end_date: '2025-12-31', primary_return: 0.05, comparison_return: 0.03, complete: true},
-                        {year: 2026, start_date: '2025-12-31', end_date: '2026-06-30', primary_return: 0.0752, comparison_return: 0.0631, complete: false},
-                    ],
                     ...holdingRelativesField(comparisonAssetId, options),
+                },
+            };
+        }
+        case 'yearly_returns': {
+            // TJ-F7, invented: the whole life of the portfolio, whatever the period asked. 2025 is whole, 2026 is the
+            // year in course; every benchmark asked has both years.
+            const years = (first: number, second: number) => [
+                {year: 2025, start_date: '2025-01-01', end_date: '2025-12-31', period_return: first, complete: true},
+                {year: 2026, start_date: '2026-01-01', end_date: '2026-06-30', period_return: second, complete: false},
+            ];
+            const asked = (analytic.parameters?.benchmark_asset_ids ?? []) as number[];
+            return {
+                ...base,
+                status: 'ok',
+                output: {
+                    kind: 'yearly_returns',
+                    portfolio_years: analytic.parameters?.include_portfolio === false ? [] : years(0.05, 0.0752),
+                    benchmarks: asked.map((assetId) => ({asset_id: assetId, years: years(0.03, 0.0631), unavailable_reason: null})),
                 },
             };
         }

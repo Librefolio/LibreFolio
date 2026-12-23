@@ -1,70 +1,174 @@
 /**
- * CF-6c: the comparison of each lit benchmark of the yearly bars, one request each, asked in parallel.
+ * TJ-F7: the session's memory of the yearly bars (`yearly_returns`), by perimeter and currency (B38).
  *
- * A request per benchmark, not one request with all of them: the engine reads every asset of a request on one joint
- * calendar, so a benchmark with a short history would narrow the portfolio and every other benchmark with it.
+ * The bars are the whole life of the portfolio, so the period is not part of what they answer: it travels in the request
+ * only so that the engine finds the calculation the page has just made. One request asks what is missing: the portfolio
+ * once, and each benchmark once, alone when the portfolio is held.
  *
- * Each benchmark has its own generation. Turning a badge off bumps it, so its answer still in flight is ignored when
- * it lands; asking again bumps it, so only the newest answer counts; `clear` (a new period or scope, the panel's base
- * epoch) bumps them all. The chosen benchmark is not asked here: its comparison is the one L3 already holds.
+ * The requests go through `riskStore`, whose marks (a write, a sync, a price catch-up) say which answers are old: they
+ * are kept and shown until the page reloads and they are asked again. A session change forgets everything.
+ *
+ * The output is read untyped: the client's types get `yearly_returns` with the next `api sync`.
  */
-import {SvelteMap} from 'svelte/reactivity';
-import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
-import {logLocalError} from '$lib/api/apiErrorConsole';
+import {buildRiskAnalyticRequest, buildRiskQueryRequest, canonicalizeScope, type RiskQueryRequest, type RiskScope} from '$lib/features/risk/riskRequest';
+import {getRiskQuerySnapshot, queryRisk, releaseWhenSettled, type RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
+import {getClientSessionGeneration, getClientSessionUserId, isClientSessionCurrent, registerClientSessionReset} from '$lib/stores/app/clientSession';
+import {parseYears, type YearReturn} from './benchmarkBars';
+import {finite, record} from './levelHelpers';
 
-/** What one run came back with: the controller's `runSingle`, whose answer may be discarded by a session change. */
-export type BarsOutcome = {kind: 'answered'; result: RiskAnalyticResult | null} | {kind: 'unsupported'} | {kind: 'discarded'};
+export const YEARLY_RETURNS_CODE = 'yearly_returns';
+const INSTANCE_ID = 'bars';
+/** The most benchmarks one request may carry. */
+const MAX_BENCHMARKS = 20;
 
-export function createBenchmarkBarsRequests(run: (assetId: number) => Promise<BarsOutcome>) {
-    /** The answer of each benchmark asked: a result, or null for one that did not answer. Absent: not asked. */
-    const results = new SvelteMap<number, RiskAnalyticResult | null>();
-    const inFlight = new SvelteMap<number, true>();
-    const generations = new Map<number, number>();
+export interface BarsQuestion {
+    scope: RiskScope;
+    currency: string;
+    /** The start of the period on screen; the answer does not depend on it. */
+    start: string;
+    /** Today: the bars always reach today. */
+    end: string;
+}
 
-    function bump(assetId: number): number {
-        const next = (generations.get(assetId) ?? 0) + 1;
-        generations.set(assetId, next);
-        return next;
+/** One benchmark's answer: its years, or why it has none. */
+export interface BenchmarkYears {
+    years: YearReturn[];
+    reason: string | null;
+}
+
+export interface BarsSnapshot {
+    /** Null until the portfolio has been answered; empty when the engine could not measure it. */
+    portfolio: YearReturn[] | null;
+    benchmarks: ReadonlyMap<number, BenchmarkYears>;
+    /** Something shown is older than the last write that concerns it. */
+    stale: boolean;
+}
+
+/** An answer, and the request that got it: its cache entry says whether it is old. */
+interface Held<T> {
+    value: T;
+    request: RiskQueryRequest;
+}
+
+interface Group {
+    portfolio: Held<YearReturn[]> | null;
+    benchmarks: ReadonlyMap<number, Held<BenchmarkYears>>;
+}
+
+const EMPTY_GROUP: Group = {portfolio: null, benchmarks: new Map()};
+
+let groups = $state(new Map<string, Group>());
+/** By group and slot (`portfolio`, or the asset id). Not reactive: the callers await them. */
+const flights = new Map<string, Promise<boolean>>();
+let generation = 0;
+
+function groupKey(question: BarsQuestion): string {
+    const scope = canonicalizeScope(question.scope) as unknown as Record<string, unknown>;
+    const ordered = Object.keys(scope)
+        .sort()
+        .map((key) => [key, scope[key]]);
+    return `${getClientSessionUserId() ?? 'anonymous'}|${JSON.stringify(ordered)}|${question.currency}`;
+}
+
+function buildRequest(question: BarsQuestion, benchmarkIds: readonly number[], includePortfolio: boolean): RiskQueryRequest {
+    return buildRiskQueryRequest({
+        scope: question.scope,
+        dateStart: question.start,
+        dateEnd: question.end,
+        targetCurrency: question.currency,
+        mode: 'historical',
+        analytics: [buildRiskAnalyticRequest(INSTANCE_ID, YEARLY_RETURNS_CODE, {benchmark_asset_ids: [...benchmarkIds], include_portfolio: includePortfolio})],
+    });
+}
+
+function fresh(held: Held<unknown> | null | undefined): boolean {
+    if (!held) return false;
+    const cached = getRiskQuerySnapshot(held.request);
+    return cached.response !== null && !cached.stale;
+}
+
+/** What the memory holds for a question and these benchmarks; it asks nothing. */
+export function getBarsSnapshot(question: BarsQuestion, benchmarkIds: readonly number[]): BarsSnapshot {
+    const group = groups.get(groupKey(question)) ?? EMPTY_GROUP;
+    let stale = group.portfolio !== null && !fresh(group.portfolio);
+    const benchmarks = new Map<number, BenchmarkYears>();
+    for (const assetId of benchmarkIds) {
+        const held = group.benchmarks.get(assetId);
+        if (!held) continue;
+        benchmarks.set(assetId, held.value);
+        if (!fresh(held)) stale = true;
     }
+    return {portfolio: group.portfolio?.value ?? null, benchmarks, stale};
+}
 
-    async function ask(assetId: number): Promise<void> {
-        const generation = bump(assetId);
-        inFlight.set(assetId, true);
-        try {
-            const outcome = await run(assetId);
-            if (generation !== generations.get(assetId)) return;
-            results.set(assetId, outcome.kind === 'answered' ? outcome.result : null);
-        } catch (error) {
-            logLocalError(`[Risk] benchmark bars ${assetId} failed:`, error);
-            if (generation === generations.get(assetId)) results.set(assetId, null);
-        } finally {
-            if (generation === generations.get(assetId)) inFlight.delete(assetId);
+/** Keep what one answer says: the portfolio when it was asked, and each benchmark asked. */
+function keep(key: string, result: RiskAnalyticResult | null, request: RiskQueryRequest, benchmarkIds: readonly number[], includePortfolio: boolean): void {
+    const output = result && (result.status === 'ok' || result.status === 'partial') ? record(result.output) : {};
+    const before = groups.get(key) ?? EMPTY_GROUP;
+    const benchmarks = new Map(before.benchmarks);
+    const answers = Array.isArray(output.benchmarks) ? output.benchmarks : [];
+    for (const assetId of benchmarkIds) {
+        const answer = record(answers.find((item) => finite(record(item).asset_id) === assetId));
+        const reason = typeof answer.unavailable_reason === 'string' ? answer.unavailable_reason : null;
+        benchmarks.set(assetId, {value: {years: parseYears(answer.years), reason}, request});
+    }
+    const portfolio = includePortfolio ? {value: parseYears(output.portfolio_years), request} : before.portfolio;
+    groups = new Map(groups).set(key, {portfolio, benchmarks});
+}
+
+/** One request for what is missing, shared by whoever asks one of its slots meanwhile. */
+function ask(key: string, question: BarsQuestion, benchmarkIds: readonly number[], includePortfolio: boolean): Promise<boolean> {
+    const session = getClientSessionGeneration();
+    const asked = generation;
+    const promise = (async () => {
+        const request = buildRequest(question, benchmarkIds, includePortfolio);
+        const response = await queryRisk(request);
+        if (response === null || !isClientSessionCurrent(session) || asked !== generation) return false;
+        const result = response.items?.find((item) => item.instance_id === INSTANCE_ID) ?? null;
+        // A refusal of a question asked over bars already on screen is a failed refresh: they stay (B30).
+        if (result?.status !== 'ok' && result?.status !== 'partial' && (groups.get(key)?.portfolio?.value.length ?? 0) > 0) throw new Error(`yearly returns refused: ${result?.status ?? 'no answer'}`);
+        keep(key, result, request, benchmarkIds, includePortfolio);
+        return true;
+    })();
+
+    const slots = [...benchmarkIds.map(String), ...(includePortfolio ? ['portfolio'] : [])].map((slot) => `${key}|${slot}`);
+    for (const slot of slots) flights.set(slot, promise);
+    releaseWhenSettled(promise, () => {
+        for (const slot of slots) if (flights.get(slot) === promise) flights.delete(slot);
+    });
+    return promise;
+}
+
+/**
+ * Ask what the memory lacks, or holds old, for the portfolio and these benchmarks; what is already on its way is awaited.
+ * Resolves false when a session change discarded the answer. A failure rejects, and nothing is kept of it.
+ */
+export async function queryBars(question: BarsQuestion, benchmarkIds: readonly number[]): Promise<boolean> {
+    const key = groupKey(question);
+    const group = groups.get(key) ?? EMPTY_GROUP;
+    const waits = new Set<Promise<boolean>>();
+    const due = (slot: string, held: Held<unknown> | null | undefined): boolean => {
+        if (fresh(held)) return false;
+        const flight = flights.get(`${key}|${slot}`);
+        if (flight) waits.add(flight);
+        return !flight;
+    };
+    const includePortfolio = due('portfolio', group.portfolio);
+    const toAsk = [...new Set(benchmarkIds)].sort((left, right) => left - right).filter((assetId) => due(String(assetId), group.benchmarks.get(assetId)));
+    if (includePortfolio || toAsk.length > 0) {
+        for (let from = 0; from === 0 || from < toAsk.length; from += MAX_BENCHMARKS) {
+            waits.add(ask(key, question, toAsk.slice(from, from + MAX_BENCHMARKS), includePortfolio && from === 0));
         }
     }
-
-    /** Forget one benchmark: its answer, its spinner, and whatever of it is still in flight. */
-    function drop(assetId: number): void {
-        bump(assetId);
-        results.delete(assetId);
-        inFlight.delete(assetId);
-    }
-
-    /** Forget them all: a new period or scope makes every answer the answer to another question. */
-    function clear(): void {
-        for (const assetId of new Set([...generations.keys()])) drop(assetId);
-    }
-
-    return {
-        ask,
-        drop,
-        clear,
-        result: (assetId: number): RiskAnalyticResult | null | undefined => results.get(assetId),
-        loading: (assetId: number): boolean => inFlight.has(assetId),
-        /** Asked and answered, or still being asked: a benchmark the effect must not ask again. */
-        asked: (assetId: number): boolean => results.has(assetId) || inFlight.has(assetId),
-        /** Every answer held, for the chart's model. */
-        get answers(): ReadonlyMap<number, RiskAnalyticResult | null> {
-            return results;
-        },
-    };
+    const outcomes = await Promise.all(waits);
+    return outcomes.every(Boolean);
 }
+
+/** Forget everything and discard every answer still on its way: a session change. */
+export function invalidateBars(): void {
+    generation += 1;
+    groups = new Map();
+    flights.clear();
+}
+
+registerClientSessionReset('yearlyBars', invalidateBars);

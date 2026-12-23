@@ -105,7 +105,7 @@ def grid_request(n_assets: int, n_brokers: int, n_currencies: int, mode: str) ->
                 "asset_id": asset_id,
                 "identity": {"kind": "manual_asset", "name": f"Probe asset {i:02d}", "ticker": None, "asset_class": "etf"},
                 "quote": {**_money(price, currency), "quote_base_quantity": "1", "provenance_id": _PROVENANCE},
-                "exposures": [{"dimension": "asset_type", "category_id": "equity", "label": "Equity", "weight": "1", "provenance_id": _PROVENANCE}],
+                "exposures": [{"dimension": "asset_type", "provenance_id": _PROVENANCE, "category_ids": ["equity"], "weights": ["1"]}],
             }
         )
         skew = Decimal("1.45") if i % 2 == 0 else Decimal("0.35")
@@ -143,7 +143,15 @@ def grid_request(n_assets: int, n_brokers: int, n_currencies: int, mode: str) ->
         cash.append({"cash_id": f"cash-{j}", "broker_id": f"broker-{j}", "available": _money(CASH[j]), "selected": _money(CASH[j]), "provenance_id": _PROVENANCE})
 
     payload = _frame(f"b-{n_assets}x{n_brokers}-{n_currencies}c-{mode}", "invest_and_sell" if sells else "invest_only", {"kind": "level", "level": "balanced"})
-    payload |= {"assets": assets, "brokers": brokers, "holdings": holdings, "existing_cash": cash, "order_routes": routes, "target_weights": [{"kind": "asset", "asset_id": f"asset-{i:02d}", "weight": str(weight)} for i, weight in enumerate(weights)]}
+    payload |= {
+        "assets": assets,
+        "exposure_labels": [{"dimension": "asset_type", "category_id": "equity", "label": "Equity"}],
+        "brokers": brokers,
+        "holdings": holdings,
+        "existing_cash": cash,
+        "order_routes": routes,
+        "target_weights": [{"kind": "asset", "asset_id": f"asset-{i:02d}", "weight": str(weight)} for i, weight in enumerate(weights)],
+    }
     if len(used) > 1:
         payload |= {"fx_rates": {pair: rate for currency in used for pair, rate in _FX_RATES[currency].items()}, "fx_spread_rate": "0.002"}
     if sells:

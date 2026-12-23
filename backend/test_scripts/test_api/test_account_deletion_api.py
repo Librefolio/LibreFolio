@@ -41,7 +41,7 @@ nothing of it reaches the lane.
 
 Lot A6a (plan phase01Accounts §A6.1) adds what the account itself can ask before deleting:
 ``GET /auth/users/me/deletion-preview``, for any signed-in account, 401 without a session, answers
-``{user_id, username, brokers_deleted: [{id, name, transactions}], brokers_left: [{id, name, role}],
+``{username, brokers_deleted: [{id, name, transactions}], brokers_left: [{id, name, role}],
 transfers_unpaired}`` for the caller — the shape of the administrator's ``GET /users/{id}/deletion-preview``
 —, both lists by broker id, by the rule above; it writes nothing. ACCDEL-006 and ACCDEL-007 run it on
 the lane, on accounts and brokers of their own; red until A6a, the route does not exist. The handler
@@ -1224,11 +1224,10 @@ async def _broker_facts(engine: AsyncEngine, broker_ids: list[int]) -> tuple[dic
     return dict(named), {broker_id: counts.get(broker_id, 0) for broker_id in broker_ids}
 
 
-def _preview_body(user_id: int, username: str, deleted: list[int], left: dict[int, str], facts: tuple[dict[int, str], dict[int, int]], *, unpaired: int) -> dict:
+def _preview_body(username: str, deleted: list[int], left: dict[int, str], facts: tuple[dict[int, str], dict[int, int]], *, unpaired: int) -> dict:
     """The exact answer of GET /auth/users/me/deletion-preview: both lists by broker id, the role as its value."""
     names, counts = facts
     return {
-        "user_id": user_id,
         "username": username,
         "brokers_deleted": [{"id": broker_id, "name": names[broker_id], "transactions": counts[broker_id]} for broker_id in sorted(deleted)],
         "brokers_left": [{"id": broker_id, "name": names[broker_id], "role": role} for broker_id, role in sorted(left.items())],
@@ -1273,8 +1272,8 @@ class TestDeletionPreview:
                 a_preview = await _self_preview(client_a)
                 b_preview = await _self_preview(client_b)
 
-                expected_a = _preview_body(s.a_id, s.a_username, [s.x, s.z], {s.y: "OWNER", s.w: "VIEWER"}, facts, unpaired=1)
-                expected_b = _preview_body(s.b_id, owned.users[s.b_id][1], [s.w], {s.y: "OWNER", s.z: "EDITOR"}, facts, unpaired=0)
+                expected_a = _preview_body(s.a_username, [s.x, s.z], {s.y: "OWNER", s.w: "VIEWER"}, facts, unpaired=1)
+                expected_b = _preview_body(owned.users[s.b_id][1], [s.w], {s.y: "OWNER", s.z: "EDITOR"}, facts, unpaired=0)
                 violations: list[str] = []
                 _expect(violations, a_preview == (200, expected_a), f"A: expected 200 with {expected_a}, got {a_preview}")
                 _expect(violations, b_preview == (200, expected_b), f"B: expected 200 with {expected_b}, got {b_preview}")

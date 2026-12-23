@@ -178,8 +178,10 @@ The release being prepared: every schema change of 1.5 edits this file, built as
 |------|--------|
 | `drop_adjusted_close` | `price_history.adjusted_close` is dropped: no provider wrote it and nothing read it |
 | `account_token_sent_at` | `account_tokens.sent_at` is added, nullable and empty: when the link of a managed instance's owner was emailed |
+| `seen_admin_notices` | `users.seen_admin_notices` is added, nullable and empty: the [administrator's notices](../security/configuration-checks.md#admin-notices-seen) the account saw |
 
-The downgrade adds `adjusted_close` back, empty and last among the columns of `price_history`, and drops `sent_at`.
+The downgrade adds `adjusted_close` back, empty and last among the columns of `price_history`, and drops `sent_at` and
+`seen_admin_notices`.
 
 !!! warning "A development database does not get a step added later"
 

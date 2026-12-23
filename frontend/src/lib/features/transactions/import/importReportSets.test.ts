@@ -77,11 +77,9 @@ import {currentLanguage} from '$lib/stores/app/language';
 interface SetRoleInfo {
     code: string;
     required: boolean;
-    multiple: boolean;
     extensions: string[];
     description: string;
     max_history?: string | null;
-    must_cover?: string | null;
 }
 interface SetPluginInfo {
     code: string;
@@ -204,13 +202,13 @@ const OTHER_SET = 'broker_other_bank';
 const BATCH_NEW = '6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d5e';
 const BATCH_OLD = '0a1b2c3d-4e5f-4a6b-8c7d-8e9f0a1b2c3d';
 
-const CUSTODY_ROLE: SetRoleInfo = {code: 'custody', required: true, multiple: true, extensions: ['.xlsx'], description: 'Custody transactions', max_history: 'P1Y'};
-const CASH_ROLE: SetRoleInfo = {code: 'cash', required: true, multiple: true, extensions: ['.csv'], description: 'Cash statement', max_history: 'P5Y', must_cover: 'custody'};
+const CUSTODY_ROLE: SetRoleInfo = {code: 'custody', required: true, extensions: ['.xlsx'], description: 'Custody transactions', max_history: 'P1Y'};
+const CASH_ROLE: SetRoleInfo = {code: 'cash', required: true, extensions: ['.csv'], description: 'Cash statement', max_history: 'P5Y'};
 
 const PLUGINS: SetPluginInfo[] = [
     {code: GENERIC, name: 'Generic CSV', report_roles: []},
     {code: DANSKE, name: 'Danske Bank', docs_url: '/mkdocs/user/transactions/import/danske-bank/', report_roles: [CUSTODY_ROLE, CASH_ROLE]},
-    {code: OTHER_SET, name: 'Other Bank', report_roles: [{code: 'statement', required: true, multiple: false, extensions: ['.csv'], description: 'Statement'}]},
+    {code: OTHER_SET, name: 'Other Bank', report_roles: [{code: 'statement', required: true, extensions: ['.csv'], description: 'Statement'}]},
     {code: 'broker_legacy', name: 'Legacy', report_roles: null},
     {code: 'broker_bare', name: 'Bare'},
 ];

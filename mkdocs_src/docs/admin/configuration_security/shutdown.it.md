@@ -36,7 +36,7 @@ In quest'ordine:
 2. **Il lavoro del server stesso**: sincronizzazioni pianificate, processi worker, cache… si fermano uno dopo l'altro,
    ciascuno entro il tempo rimasto. L'ultimo passo termina i processi figli ancora in esecuzione (import da broker,
    simulazioni di rischio, Strumenti): nessuno sopravvive al server.
-3. **Budget esaurito**: se qualcosa trattiene ancora il server, termina comunque con stato di uscita 1, e il log dice
+3. **Budget esaurito**: se qualcosa trattiene ancora il server, termina comunque con [stato di uscita 75](#exit-status), e il log dice
    cosa era ancora in esecuzione: `Shutdown budget exhausted: ending the process`.
 
 !!! warning "🐳 Dai al container più tempo del budget"
@@ -57,3 +57,22 @@ In quest'ordine:
 
 `./dev.py server` mantiene quel margine da solo: dopo un Ctrl+C attende fino al budget più 2 secondi, poi termina il
 server ([Avvia il server](../cli_tools/server.md#start-the-server)).
+
+## 🚦 Stato di uscita {: #exit-status }
+
+Il codice con cui termina il processo del server, o il suo container. `docker inspect -f '{{.State.ExitCode}}' librefolio`
+lo mostra.
+
+| Stato di uscita | Che cosa è successo |
+| --- | --- |
+| `143` | Fermato in tempo da SIGTERM: `docker stop`, `docker compose down` |
+| `130` | Fermato in tempo da SIGINT: Ctrl+C |
+| `0` | Fermato con più processi del server (`--workers`) |
+| `75` | Il budget di arresto è finito, durante un arresto o durante il riavvio che applica un ripristino. Non c'è nulla di rotto: riavvialo |
+| `3`, `1` | Il server non è riuscito ad avviarsi: il log dice perché |
+| `137` | Ucciso: il container aveva meno tempo del budget, o la memoria è finita |
+
+??? info "Con più processi del server"
+
+    Ogni processo ha il suo budget. Quello che lo esaurisce viene terminato da solo: il server si ferma comunque con `0`,
+    e solo il log dice `Shutdown budget exhausted: ending the process`.
