@@ -11,6 +11,8 @@ Pinned here, through the whole app of ``main.py``:
    with the severity the lane's server must have — ``warning``, the limit off, under the runner: this pins the
    runner's line —; ``platform.jwt_secret`` and ``platform.plugin_secrets`` listed too.
 2. ``e2e_test_user``, a member → 403; no session → 401.
+3. ``POST /api/v1/security/notices/seen`` (lot CF-7e): the administrator → 204, the member → 403. What goes off is pinned
+   server-less (``test_admin_notices.py``).
 
 Which severity: ``_expected_login_limit()`` reads ``LIBREFOLIO_LOGIN_LIMIT`` in this process when the case runs, and
 ``backend/test_scripts/conftest.py`` always provides it: ``off`` in every pytest process that started without a value,
@@ -19,9 +21,10 @@ put back before each test (lot E-15). So the case pins ``warning`` under the run
 very process, which reads the same ``off``. A value set by hand before a run alone wins in both places: ``on`` pins
 ``ok``. The function's branches for an unset variable remain for a process without that conftest.
 
-Read-only and parallel-safe: GET requests, and the sign-ins of the two fixture users of ``populate_mock_data.py`` (the
-api setup runs ``db populate``), whose roles are checked, never changed; the only write is a login's own counters
-(``record_login_and_maybe_show_popup``), which no unit asserts on. Nothing to clean up.
+Parallel-safe: GET requests, and the sign-ins of the two fixture users of ``populate_mock_data.py`` (the api setup runs
+``db populate``), whose roles are checked, never changed. The writes are a login's own counters
+(``record_login_and_maybe_show_popup``) and, for the administrator, a seen occurrence that no source can produce; no unit
+asserts on either. Nothing to clean up.
 """
 
 import os
@@ -157,8 +160,23 @@ class TestSecurityChecksOnTheLane:
         assert response.status_code == 200, f"the lane's GET /api/v1/security/checks as e2e_test_admin: expected 200, got {response.status_code} {response.text}"
         notices = response.json().get("notices")
         assert isinstance(notices, list), f"the answer has a list of notices: {response.json()}"
-        assert all(item["notice_id"] and item["tab"] in {"admin", "backup"} and item["severity"] in {"warning", "error"} for item in notices), f"every notice is well formed: {notices}"
+        assert all(item["notice_id"] and item["tab"] in {"admin", "backup"} and item["severity"] in {"warning", "error"} and item["event"] for item in notices), f"every notice is well formed: {notices}"
         print_success(f"{len(notices)} notices")
+
+    @pytest.mark.asyncio
+    async def test_only_an_administrator_says_which_notices_were_seen(self, lane_sessions: _LaneSessions) -> None:
+        """CF-7e: ``POST /security/notices/seen`` — the administrator 204, the member 403. The event is one no source
+        produces, so no notice of the lane's instance goes off."""
+        print_section("CF-7e: seen notices are the administrator's")
+        body = {"notices": [{"notice_id": "backup.restore_rolled_back", "event": "test-no-such-restore"}]}
+
+        async with httpx.AsyncClient(base_url=API_BASE, timeout=TIMEOUT) as client:
+            refused = await client.post("/security/notices/seen", json=body, headers=lane_sessions.member)
+            accepted = await client.post("/security/notices/seen", json=body, headers=lane_sessions.admin)
+
+        assert refused.status_code == 403, f"a member: {refused.status_code} {refused.text}"
+        assert accepted.status_code == 204, f"an administrator: {accepted.status_code} {accepted.text}"
+        print_success("403 for a member, 204 for the administrator")
 
     # red until H5-4
     @pytest.mark.asyncio
