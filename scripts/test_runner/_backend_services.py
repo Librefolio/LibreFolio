@@ -126,6 +126,7 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_risk_trajectory.py",
     "backend/test_scripts/test_services/test_risk_trajectory_portfolio.py",
     "backend/test_scripts/test_services/test_risk_trajectory_service.py",
+    "backend/test_scripts/test_services/test_risk_yearly_returns.py",
     "backend/test_scripts/test_services/test_risk_registry.py",
     "backend/test_scripts/test_services/test_risk_signal_plugins.py",
     "backend/test_scripts/test_services/test_risk_service.py",
@@ -539,11 +540,11 @@ def services_risk_rolling_windows(verbose: bool = False, test_names: list = None
 
 
 def services_risk_trajectory(verbose: bool = False, test_names: list = None) -> bool:
-    """Test the trajectory: its instants and tracks, its four layers, and what they read through the risk service."""
+    """Test the trajectory, its instants, tracks and four layers, and the returns by calendar year, through the risk service."""
     print_section("Services: Risk Trajectory")
-    print_info("Testing: risk/trajectory.py and risk/portfolio_track.py, the four layers, and their one preparation per window")
+    print_info("Testing: risk/trajectory.py and risk/portfolio_track.py, the four layers, and their one preparation per window; risk/yearly.py")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_trajectory.py", test_names)
-    for name in ("test_risk_trajectory_portfolio.py", "test_risk_trajectory_service.py"):
+    for name in ("test_risk_trajectory_portfolio.py", "test_risk_trajectory_service.py", "test_risk_yearly_returns.py"):
         cmd.insert(cmd.index("-v"), f"backend/test_scripts/test_services/{name}")
     return run_command(cmd, "Risk trajectory tests", verbose=verbose)
 
@@ -3734,7 +3735,13 @@ Note: No backend server required.
     add_test(cat, "risk-workers", services_risk_workers, name="Risk Workers", desc="Spawn lifecycle, queue bounds, timeout, recycle and cancellation")
     add_test(cat, "risk-oracle", services_risk_oracle, name="Risk Metrics Oracle", desc="riskfolio/NumPy/SciPy reference pins, name traps, undefined windows and matrix consistency", isolation="pure")
     add_test(cat, "risk-rolling-windows", services_risk_rolling_windows, name="Risk Rolling Windows", desc="Windows counted in calendar days against the scalar metrics on each slice: positions, ratios, comparisons, flat stretches, young series and the same period prepared alone", isolation="pure")
-    add_test(cat, "risk-trajectory", services_risk_trajectory, name="Risk Trajectory", desc="Instants, windows and absences of the tracks, the four layers against today's analytics, the portfolio's own series on real books, one price reading per window and the day budget, on a private database")
+    add_test(
+        cat,
+        "risk-trajectory",
+        services_risk_trajectory,
+        name="Risk Trajectory",
+        desc="Instants, windows and absences of the tracks, the four layers against today's analytics, the portfolio's own series on real books, one price reading per window and the day budget; the returns by calendar year over the whole life, beside benchmarks; on a private database",
+    )
     add_test(
         cat,
         "risk-sliced-portfolio",

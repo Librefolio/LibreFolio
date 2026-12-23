@@ -1,0 +1,10 @@
+{
+  "risk": {
+    "analytics": {
+      "yearlyReturns": {
+        "name": "Returns by year",
+        "description": "What the portfolio returned in each calendar year of its whole life, with the benchmarks beside it."
+      }
+    }
+  }
+}

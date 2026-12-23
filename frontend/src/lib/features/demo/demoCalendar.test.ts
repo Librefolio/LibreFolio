@@ -222,7 +222,7 @@ describe('numericCalendarFields', () => {
             },
         };
         expect(numericCalendarFields(report)).toEqual({'coupon_calendar.months[].year': 2, 'coupon_calendar.months[].month': 2});
-        expect(numericCalendarFields({items: [{output: {calendar_years: [{year: 2026, start_date: '2026-01-01'}]}}]})).toEqual({'items[].output.calendar_years[].year': 1});
+        expect(numericCalendarFields({items: [{output: {portfolio_years: [{year: 2026, start_date: '2026-01-01'}]}}]})).toEqual({'items[].output.portfolio_years[].year': 1});
     });
 
     it('lists a month written without its day, which is not a date to move', () => {
