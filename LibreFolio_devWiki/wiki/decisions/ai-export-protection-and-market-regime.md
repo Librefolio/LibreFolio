@@ -13,13 +13,15 @@ related:
   - concepts/ai-export-prompt-trials-with-agents
   - entities/ai-export-snapshot-service
   - sources/project78-71-ai-export-prompts-and-open-decisions
+  - sources/release-1-5-ai-export
 ---
 
 # Decision: two risk analyses that read LibreFolio's measures and decide only what they must
 
 ## Context
 
-1.4 added two Dashboard analyses, bringing the catalogue to 13 (72 components, 42 datasets, 8 public). Both ask an AI
+1.4 added two Dashboard analyses, bringing the catalogue to 13 (counts of today:
+[[entities/ai-export-snapshot-service]]). Both ask an AI
 for a judgement on risk, so both raise the same three questions: **what may it decide**, **what facts does it read**
 instead of guessing which holdings fall together, and **who answers for the suggestion**.
 
@@ -31,7 +33,7 @@ instead of guessing which holdings fall together, and **who answers for the sugg
   the market; **only if yes**, which protection. D11 (02/12, (a)): even a user who has already decided to hedge gets
   the opinion first and the instruments only with a yes.
 - **What it reads**: `portfolio.overview_and_history` plus the internal dataset `portfolio.risk_evidence`, three
-  components that compute nothing — one `RiskService.execute` per request runs `risk_contribution`,
+  components that compute nothing — one `RiskService.execute` on today's holdings runs `risk_contribution`,
   `historical_var` (95 %, 30 days) and `correlation` on one joint calendar, and the payloads copy the results:
   - `portfolio.risk_concentration` — each holding's share of portfolio risk next to its weight;
   - `portfolio.tail_risk` — the loss of a bad month;
@@ -45,6 +47,12 @@ instead of guessing which holdings fall together, and **who answers for the sugg
   period whatever the period chosen, **percentages only** with their base written beside (`WEIGHT_BASIS`), and
   **never a failure**: a Risk refusal becomes a status with a `reason_code`, because a required component that raises
   fails the whole snapshot (503).
+- **Since 1.5 the bad month and the volatility come twice** (`554e2efa8`, `94b174fa0`, `806182ae9`): on **today's
+  holdings**, as if they had been held all along, and on the **portfolio's own history**, with what it really held each
+  day. After a large purchase, sale or deposit the two are far apart, and the second is the figure the Dashboard shows,
+  so an export with only the first seemed to contradict the app. The prompt says which one decides: today's holdings,
+  for a decision about now and for reading the market's phase (a rise on the history can mean only that more money was
+  invested). The history says what the user has lived through. Risk shares and pairs stay on today's holdings only.
 - **L8c, the cash share is the true cash.** It was Risk's residual `cash_weight` (1 − Σ weights with a series), which
   also held excluded holdings and value in transit; now it is `share_of(cash_total, net_worth)` from the same report
   the summary prints. Component version stayed 1 (never released).

@@ -127,6 +127,12 @@ asset currency, P the currency actually paid, d the acquisition's date.
   significant digit (realistic data: largest relative difference 1.3e-22 on the final WAC), the new one closer to the
   exact value in 569 cases against 163 (1 228 ties); the PAC suite passed with its expected values unchanged.
 
+*2026-12-23 (release 1.5, `18de69d9d`) — the pool carries a short position.* The units sold beyond those held are no longer
+clamped: they **open a short**, with its own basis (what their sale brought in), and quantity and cost go negative. The next
+arrivals buy it back first, and the gain is realized then. A step keeps the two apart (`ShortOpened`, `ShortCovered`), so a
+buy-back is never read as a purchase. Invented example: sell 10 at 5 with none held, then buy 10 at 4 → the short's basis is
+50, the buy-back costs 40, the gain is 10. Only a broker that allows short selling can hold one.
+
 ### Never a silent zero
 
 - **Missing rate:** the quantity is added, the cost is not, the pool is marked incomplete and the pair is reported as
@@ -181,7 +187,7 @@ average cost comes from this one function.
   `UnrealizedBreakdownRow(kind asset|fx|unsplit, asset_currency, period_delta)`, deltas between the same boundary
   states as `period_unrealized_gain_loss_delta`, shown in the tooltip of the first bar ("Unrealized change") of the
   first Dashboard KPI card.
-- **An oversell realizes the whole pool cost**, no longer WAC × the quantity sold. Observed in an engine test that
+- *(Until 1.4)* **An oversell realizes the whole pool cost**, no longer WAC × the quantity sold. Observed in an engine test that
   sells 15 units out of 10 (the test does not assert it): realized moved from 0 to 500 and the K/R split from 1500/0
   to 1000/500 (see [[concepts/3-pool-cash-model]]).
 - **Unknown-cost transfers and adjustments are flagged** (`MISSING_COST_BASIS`) and count at zero cost.
@@ -219,7 +225,9 @@ average cost comes from this one function.
   `_build_value_history` and `_build_return_history`.~~ *Resolved 2026-10-11* by workstream T (B3a, `f8eb42aff`, "no
   native fallback on missing FX"): a lot amount without a rate is unavailable, never the native amount. Since T-1 the two
   functions are `build_value_history()` and `build_return_history()` in `financial_math/lots/histories.py`.
-- `oversold_movement_ids` is computed, but no caller surfaces it yet (still true at `4bc7be91b`).
+- ~~`oversold_movement_ids` is computed, but no caller surfaces it yet (still true at `4bc7be91b`).~~ *Gone in 1.5:* the units
+  sold beyond those held are a short position, see the note under «The function».
+- *Decided, not built yet (1.5):* the debt of an open short position in the portfolio's value.
 - ~~`roi_utils.py` and `valuation_utils.py` still live in `backend/app/utils/financial/` until the separate migration
   into the layer.~~ *Resolved 2026-10-12* by T-1: `financial_math/returns.py` and `financial_math/valuation.py`
   ([[decisions/financial-math-one-home]]).

@@ -70,6 +70,8 @@ All SQLModel ORM models for LibreFolio live in `backend/app/db/models/`. They de
   [[decisions/utc-datetime-column-refuses-naive]].
 
 ## History
+- 1.5: the models follow the migrations, and a test compares the two schemas —
+  [[problems/tests-on-create-all-prove-a-schema-no-install-has]].
 - `AssetEvent` table added in Phase 6 Step 3 Round 12 (April 2026) — part of [[decisions/scheduled-investment-redesign]]
 - `AssetProviderAssignment.identifier` made nullable in same phase
 - `Asset.identifier_*` columns added for search optimization (Phase 6)

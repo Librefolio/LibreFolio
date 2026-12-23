@@ -147,7 +147,7 @@ Backlog M-13, batch 19 of workstream M (2026-10-12, test-author; commit `23a9427
 | M-16 plan (workstream I) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/44_importWizardBrokerGate/plan-phase00ImportWizardBrokerGate.prompt.md` |
 | Amount formatting by the browser's locale (M-14) | `frontend/src/lib/utils/currency/currencyFormat.ts` |
 | Same `isEnabled` defect outside the gallery (M-15) | `frontend/e2e/transactions/tx-picker-pagination.spec.ts` |
-| The rule for test authors | `.github/agents/test-author.agent.md` |
-| The gallery locale rule | `.github/skills/devpy-tools/testing-frontend/SKILL.md` |
+| The rule for test authors | `.claude/agents/test-author.md` |
+| The gallery locale rule | `.claude/skills/testing-frontend/SKILL.md` |
 | Journal (§9.3, §10, §11) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
 | Backlog rows M-13 … M-18 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.1-1.2/BACKLOG_POST_1.2.md` |

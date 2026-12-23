@@ -32,7 +32,7 @@ ledger ([[decisions/native-cash-daily-revaluation]]).
 | [[F-057]] | Currency Conversion (triangulation via FX graph) | backend | core — multi-hop cross-currency conversion | implemented |
 | [[F-058]] | ROI Calculations (TWRR + MWRR) | backend | core — portfolio return percentage computation | documented |
 | [[F-107]] | PAC allocator (a Tool: SCIP search, exact Decimal replay) | fullstack | plans purchases toward target weights; the frontend only builds the scenario and shows the result | documented |
-| [[F-108]] | Portfolio Rebalancer (a Tool on the same planner engine, with held positions) | fullstack | plans the buys that bring a held portfolio back towards its targets; buy-only in 1.4 | documented |
+| [[F-108]] | Portfolio Rebalancer (a Tool on the same planner engine, with held positions) | fullstack | plans the buys, and since 1.5 the sales with their taxes, that bring a held portfolio back towards its targets | documented |
 | [[F-110]] | Risk engine (analytic plugins over prepared series; QuantLib and riskfolio-lib in spawned processes) | backend | computes every risk figure the Risk tabs and the Lab show | documented |
 
 ## Architecture at a glance
@@ -74,6 +74,8 @@ graph TD
   fixed-reference L2 before anything else; it keeps its own exact engine in `services/pac_allocator/`. *Since 1.4
   (project 67) the objective is [[decisions/planner-one-score-objective]], shared with the Portfolio Rebalancer
   ([[F-108]]); the lexicographic decision is superseded. 2026-12-04.*
+- [[decisions/rebalancer-invest-and-sell-taxes-in-the-plan]] — the tax on sales belongs to the plan: foreign withholding,
+  offset by scope and basket, domestic rate, in `financial_math/taxes.py` (release 1.5).
 
 ## Known problems / limitations
 

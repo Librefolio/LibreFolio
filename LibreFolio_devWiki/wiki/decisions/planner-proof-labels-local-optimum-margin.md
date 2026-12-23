@@ -77,6 +77,10 @@ With no plan held yet it raises `SolverStageError`, an `execution_failed` the lo
   there (not measured).
 - The merge's log line «Rebalancer seeded runs» names each run's origin, closed state, seconds and failure, never a value,
   a bound or the margin (lot LOGS): they are money of the user's portfolio.
+- *Release 1.5*: two agreeing searches do not protect from an error all of them share. Three false bounds of SCIP reached
+  the «Proven optimal» badge until each got its cure ([[problems/scip-false-proof-three-causes]]).
+- *Release 1.5*: on a plan not proven the page also offers to keep searching
+  ([[decisions/planner-pause-between-search-rounds]]).
 - «Optimality not proven» survives only for a result with **no** plan (`noPlanNotProven`).
 - The proof's «same data» sentence is separate — [[problems/planner-same-request-different-plans]].
 

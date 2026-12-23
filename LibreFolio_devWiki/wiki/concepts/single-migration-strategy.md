@@ -19,6 +19,9 @@ related_features: [F-064]
 > release**: between two releases there is exactly one file, `00N_release_<x_y_z>_schema.py`, and a schema change edits
 > it instead of adding a revision (1.3: `005_release_1_3_0_schema.py`); a file inside a released tag is frozen.
 > Same rule file, section «Alembic Migrations».
+>
+> 2026-12-24: the rule file is now `.claude/rules/backend-db.md`; 1.5 is `007_release_1_5_0_schema.py`. The migrations are the
+> truth and the models follow them, compared by a test: [[problems/tests-on-create-all-prove-a-schema-no-install-has]].
 
 ## Definition
 During LibreFolio's development phase, **all database schema changes are made directly in `alembic/versions/001_initial.py`** — the single migration file. No incremental migration files are created. The DB is recreated from scratch after every schema change.
@@ -53,7 +56,7 @@ During LibreFolio's development phase, **all database schema changes are made di
 | Role | Path |
 |------|------|
 | Single migration file (historical) | `backend/alembic/versions/001_initial.py` |
-| Current rule (incremental migrations) | `.github/instructions/backend-db.instructions.md` |
+| Current rule (incremental migrations) | `.claude/rules/backend-db.md` |
 | Post-migration fixes | `backend/app/db/post_migration/__init__.py` |
 | DB models | `backend/app/db/models/` |
 | CLI db commands | `dev.py` |

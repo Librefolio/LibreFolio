@@ -15,6 +15,8 @@ related:
   - entities/lots-analysis-service
   - entities/portfolio-service
   - sources/phase00-financial-math-home-2026-10
+  - sources/release15-duplicates-2026-12
+  - sources/release15-portfolio-backend-2026-12
 ---
 
 # Decision: one home for financial math
@@ -84,6 +86,12 @@ D-1 … D-11 were approved by the developer as recommended on 2026-10-11 (plan 4
 `trade_amount.py`, `weights.py`; `lots/` gained `change_days`, `scope_boundary`, `summary`, and `portfolio/` gained
 `contributions`, `period`, `position_series`. The live map is the layer's `__init__.py` docstring and the «Financial
 Math — One Home» table of `backend.instructions.md`.
+
+*2026-12-24 (release 1.5):* the two rule files are now `.claude/rules/financial-math.md` and `.claude/rules/backend.md`. New
+since the note above: `fees.py`, `taxes.py`, `income.py`, `bond_duration.py`, `coupon_calendar.py`; in `portfolio/` the
+perimeter's own series (`perimeter_returns`, `position_money`, `purchase_gain`, `held_spans`, `weights_on_dates`), `marks`,
+`cash_pools` and the allocation views; in `lots/` `cost_basis`, `reward_groups`, `ownership`; in `fifo/` `events` and
+`economics`, cut out of the engine. Which calculations may stay in the browser: [[concepts/backend-only-calculations]].
 
 `utils/financial/` is gone. `lots_analysis_service.py` stays as orchestration (loading, DTOs, data quality),
 `fx.py` stays as FX infrastructure (`convert_bulk` is the primitive). Risk, signals and PAC ([[features/F-107]]) stay where they are and
@@ -173,8 +181,8 @@ take the common math from the layer.
 | Returns, valuation, price marks | `backend/app/services/financial_math/returns.py`, `backend/app/services/financial_math/valuation.py`, `backend/app/services/financial_math/price_marks.py` |
 | Day count and simple interest (U10) | `backend/app/services/financial_math/interest.py` |
 | The guard | `backend/test_scripts/test_services/test_financial_math/test_layer_boundaries.py` |
-| Rules of the layer (D-11) | `.github/instructions/financial-math.instructions.md` |
-| Map of where each calculation lives | `.github/instructions/backend.instructions.md` |
+| Rules of the layer (D-11) | `.claude/rules/financial-math.md` |
+| Map of where each calculation lives | `.claude/rules/backend.md` |
 | Developer guide | `mkdocs_src/docs/developer/backend/financial_math/index.md` |
 | Runner entry `services financial-math` | `scripts/test_runner/_backend_services.py` |
 | Plan (§1, §3, §4, §8, §10 T-1) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |

@@ -176,7 +176,7 @@
 | [[F-068]] | Backend API Tests (276+ pytest tests) | infra | `implemented` | [`dev/tests/index.md`](developer/test-walkthrough/index.md) |
 | [[F-069]] | MkDocs Multi-Language Documentation | infra | `documented` | `developer/` |
 | [[F-070]] | Aphra LLM Translation Pipeline | infra | `implemented` | [`dev/docs/translation-pipeline/index.md`](developer/docs/translation-pipeline/index.md) |
-| [[F-071]] | EditBuffer Pattern (bidirectional inline editor) | frontend | `implemented` | [`developer/frontend/components/core-ui/data-editor.md`](developer/frontend/components/core-ui/data-editor.md) |
+| [[F-071]] | EditBuffer Pattern (pending edits of the data editor, saved together) | frontend | `implemented` | [`developer/frontend/components/core-ui/data-editor.md`](developer/frontend/components/core-ui/data-editor.md) |
 | [[F-072]] | TimeSeriesStore Pattern (delta-fetching client cache) | frontend | `implemented` | [`dev/fe/state/index.md`](developer/frontend/state/index.md) |
 | [[F-073]] | Backup & Restore | fullstack | `documented` | [`admin/backup_restore/index.en.md`](admin/backup_restore/index.en.md) |
 | [[F-074]] | E2E Test Gallery (auto-screenshots for docs) | infra | `implemented` | — |
@@ -213,7 +213,7 @@
 | [[F-097]] | WAC — Weighted Average Cost (cross-currency, auto-calc on TRANSFER) | fullstack | `documented` | [`dev/be/transactions/wac.md`](developer/backend/transactions/wac/index.md) |
 | [[F-098]] | Progressive Web App (PWA) | frontend | `documented` | `user/pwa.en.md` |
 | [[F-099]] | Borsa Italiana Asset Provider | fullstack | `documented` | `user/assets/providers/borsa-italiana.en.md` |
-| [[F-108]] | Portfolio Rebalancer (the planner engine with held positions; «Invest only», buy-only in 1.4) | fullstack | `documented` | `user/tools/portfolio-rebalancer/index.en.md` |
+| [[F-108]] | Portfolio Rebalancer (the planner engine with held positions; «Invest only» in 1.4, «Invest and sell» with its taxes in 1.5) | fullstack | `documented` | `user/tools/portfolio-rebalancer/index.en.md` |
 
 ---
 

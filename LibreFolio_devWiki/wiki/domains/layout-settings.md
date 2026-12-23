@@ -71,6 +71,8 @@ graph TD
   names no tab, so a workstream adds its tab with one entry (`id`, `order`, `visible(ctx)`, `props(ctx)`,
   `alignEnd`), and an admin-only tab is hidden from everyone else. How-to in the developer page
   `frontend/components/features/settings/tab-registry.md#tab-registry`.
+- Since 1.5 each user downloads their own data from the settings ([[decisions/download-my-data-reimportable-files]]), and
+  a global setting switches the automatic update check off ([[decisions/update-check-asked-by-the-server]]).
 
 ## Known problems / limitations
 

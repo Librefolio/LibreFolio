@@ -78,6 +78,14 @@ dictionary: the first that gives a voice wins it, and a source down hands the vo
 - **The asset window.** The «Arricchitori» button opens `AssetEnrichersModal`. At creation «Riconosci» runs and the
   automatic «Chiedi» fills the form; everything is saved with the asset (`enrichersOnOpen` opens it for «Configura»).
 
+### Release 1.5 (12/2026)
+
+- **«True from» and «Correct»**: a value by hand says since when it is true; a hand-written row can be corrected —
+  [[decisions/profile-row-rules-one-datum-per-day]].
+- **Versions over time**: the Classification card opens a panel with one lane per voice on a time axis. The «data as of» list
+  above became a previous/next switcher. The chart is generic (`TimelineLanesChart.svelte`): lanes and spans in, no profile inside.
+- **Coupons**: a bond's profile now feeds a calendar of its payments — [[entities/coupon-calendar]].
+
 ## Source files
 
 | Role | Path |
@@ -101,3 +109,4 @@ dictionary: the first that gives a voice wins it, and a source down hands the vo
 | «Search online» | `frontend/src/lib/features/assets/enrichers/EnricherOnlineSearch.svelte` |
 | Tables, legacy copy, column drop | `backend/alembic/versions/006_release_1_4_0_schema.py` |
 | User guide | the user guide's asset Profile page (index: `mkdocs_src/docs/user/index.en.md`) |
+| Versions over time (1.5) | `frontend/src/lib/components/charts/TimelineLanesChart.svelte`, `frontend/src/lib/features/assets/profile/ProfileClassification.svelte` |

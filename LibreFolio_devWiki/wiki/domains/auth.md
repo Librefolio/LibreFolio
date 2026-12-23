@@ -80,6 +80,14 @@ graph LR
   password», verification at sign-up and the notice to the old address all spend these tokens; every emailed link
   comes from `LIBREFOLIO_PUBLIC_URL` alone: [[domains/email]].
 
+- The limit on failed sign-ins (lot A8; reworked in 1.5, 23/12/2026) — 10 failures in 15 minutes per identifier from one
+  address, 50 per address. An attempt counts before its password is checked, so many sent together do not pass; the wait is
+  real time, survives a restart and is shared by every server process:
+  [[decisions/attempt-limits-by-the-date-in-one-file]].
+- The owner's link of a managed instance is only ever emailed (release 1.5): [[decisions/owner-link-never-in-a-log]].
+- Only the app's own pages may show it in a frame, in every profile (release 1.5):
+  [[decisions/frame-protection-on-by-default]].
+
 ## Known problems / limitations
 
 - K-5, until lot A7: on a new instance whose registration is `invite` or `disabled` the login page offers no
@@ -107,6 +115,7 @@ Release 1.3, workstream A:
 |------|------|
 | Primary mkdocs | `mkdocs_src/docs/developer/architecture/access_control/index.md` |
 | Auth API endpoints | `backend/app/api/v1/auth.py` |
+| Limit on failed sign-ins | `backend/app/services/accounts/login_throttle.py` |
 | Auth service | `backend/app/services/accounts/auth_service.py` |
 | User service | `backend/app/services/accounts/user_service.py` |
 | Auth store (frontend) | `frontend/src/lib/stores/app/auth.ts` |
