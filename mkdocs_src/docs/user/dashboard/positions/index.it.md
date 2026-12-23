@@ -56,8 +56,9 @@ le proprie vendite.
     vendita usa il costo del proprio broker. Dopo la vendita qui sopra, a **Globale** restano 2.000 € per 15 unità; con la
     regola canadese sarebbero 2.250 €.
 
-    LibreFolio non calcola le tue tasse. Vedi la [guida ufficiale alle plusvalenze](https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/t4037/capital-gains.html)
-    e un [esempio svolto con due broker](https://mycostbase.ca/blog/pooled-adjusted-cost-base-multiple-brokerages/) (entrambi in inglese).
+    LibreFolio non calcola le tue tasse. Vedi la guida ufficiale alle plusvalenze ([inglese](https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/t4037/capital-gains.html),
+    [francese](https://www.canada.ca/fr/agence-revenu/services/formulaires-publications/publications/t4037/gains-capital.html))
+    e un [esempio svolto con due broker](https://mycostbase.ca/blog/pooled-adjusted-cost-base-multiple-brokerages/) (in inglese).
 
 Un trasferimento tra due broker che vedi non sposta nulla fuori dall'asset.
 

@@ -52,8 +52,9 @@ Una fila **Global** es la **suma de sus brókeres**: cada bróker conserva su pr
     de ahí, cada venta usa el coste de su propio bróker. Tras la venta de arriba, en **Global** quedan 2.000 € por 15
     unidades; con la regla canadiense serían 2.250 €.
 
-    LibreFolio no calcula tus impuestos. Consulta la [guía oficial de ganancias de capital](https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/t4037/capital-gains.html)
-    y un [ejemplo resuelto con dos brókeres](https://mycostbase.ca/blog/pooled-adjusted-cost-base-multiple-brokerages/) (ambos en inglés).
+    LibreFolio no calcula tus impuestos. Consulta la guía oficial de ganancias de capital ([inglés](https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/t4037/capital-gains.html),
+    [francés](https://www.canada.ca/fr/agence-revenu/services/formulaires-publications/publications/t4037/gains-capital.html))
+    y un [ejemplo resuelto con dos brókeres](https://mycostbase.ca/blog/pooled-adjusted-cost-base-multiple-brokerages/) (en inglés).
 
 Una transferencia entre dos brókeres visibles no saca nada del activo.
 

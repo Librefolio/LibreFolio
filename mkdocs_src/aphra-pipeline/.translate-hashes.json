@@ -22804,7 +22804,7 @@
     }
   },
   "user/dashboard/positions/index.en.md": {
-    "md5": "2cec399ae993fcca8d89d8bd3df0d51a",
+    "md5": "7764e47ae10b9f984ed28a259b8a3cce",
     "langs_done": [
       "es",
       "fr",
@@ -22824,7 +22824,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 531.8,
-        "stamped_at": "2026-12-23T23:40:59.050599+00:00",
+        "stamped_at": "2026-12-23T23:43:10.026193+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -22837,7 +22837,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 576.1,
-        "stamped_at": "2026-12-23T23:40:59.050599+00:00",
+        "stamped_at": "2026-12-23T23:43:10.026193+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -22850,7 +22850,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 515.9,
-        "stamped_at": "2026-12-23T23:40:59.050599+00:00",
+        "stamped_at": "2026-12-23T23:43:10.026193+00:00",
         "stamped_by": "translate-stamp"
       }
     }
