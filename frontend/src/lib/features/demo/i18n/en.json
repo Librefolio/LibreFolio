@@ -1,0 +1,32 @@
+{
+  "demoBar": {
+    "region": "Demo",
+    "headline": "Real app, pretend money.",
+    "data": "Simulated prices, data of {day}.",
+    "install": "How to install it",
+    "cloud": "Cloud",
+    "notice": {
+      "period": {
+        "title": "This period is not in the demo.",
+        "range": "You see the closest one: {start} to {end}.",
+        "day": "You see the closest one: {day}."
+      },
+      "filter": {
+        "title": "This filter is not in the demo.",
+        "body": "The items you excluded are still counted."
+      },
+      "example": {
+        "title": "Sample figures.",
+        "body": "The demo does not recalculate: this result is recorded and does not follow the values you type."
+      },
+      "download": {
+        "title": "No downloads in the demo.",
+        "body": "In the installed app the file goes to your computer."
+      },
+      "signedIn": {
+        "title": "There is no sign-in in the demo.",
+        "body": "The sample portfolio is open to everyone."
+      }
+    }
+  }
+}

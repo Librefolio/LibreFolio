@@ -1,0 +1,50 @@
+/**
+ * What the demo's bar writes (SD-3): which message, with which days, for the notice the stand-in backend gives.
+ *
+ * The messages are in `./i18n`. Italian says «dell'11», «dall'8», «l'11»: the article joins the day before 8 and 11, so
+ * each day comes with an `article` value the Italian messages choose on; the other languages ignore it.
+ *
+ * @module features/demo/demoBarText
+ */
+import {formatDay} from '$lib/utils/core/formatAxisDate';
+import type {DemoNotice} from './demoNotice';
+
+export interface BarMessage {
+    key: string;
+    values?: Record<string, string>;
+}
+
+/** The bold sentence and the one after it; `body` is null when there is no day to say. */
+export interface BarText {
+    title: BarMessage;
+    body: BarMessage | null;
+}
+
+const ELIDED_DAYS = new Set([8, 11]);
+
+const article = (day: string): string => (ELIDED_DAYS.has(Number(day.slice(8, 10))) ? 'elided' : 'plain');
+
+/** A day without its year, `11 Jan`: the first end of a period inside one year. */
+const shortDay = (day: string, locale: string): string => new Intl.DateTimeFormat(locale, {day: 'numeric', month: 'short', timeZone: 'UTC'}).format(new Date(`${day}T00:00:00Z`));
+
+const KINDS = {
+    filter: {title: {key: 'demoBar.notice.filter.title'}, body: {key: 'demoBar.notice.filter.body'}},
+    example: {title: {key: 'demoBar.notice.example.title'}, body: {key: 'demoBar.notice.example.body'}},
+    download: {title: {key: 'demoBar.notice.download.title'}, body: {key: 'demoBar.notice.download.body'}},
+    signed_in: {title: {key: 'demoBar.notice.signedIn.title'}, body: {key: 'demoBar.notice.signedIn.body'}},
+} as const satisfies Record<Exclude<DemoNotice['kind'], 'period'>, BarText>;
+
+function periodBody(start: string, end: string, locale: string): BarMessage {
+    if (start === end) return {key: 'demoBar.notice.period.day', values: {day: formatDay(end, locale), article: article(end)}};
+    const from = start.slice(0, 4) === end.slice(0, 4) ? shortDay(start, locale) : formatDay(start, locale);
+    return {key: 'demoBar.notice.period.range', values: {start: from, startArticle: article(start), end: formatDay(end, locale), endArticle: article(end)}};
+}
+
+/** `recordedOn` is the day of the recording, «today» in the demo; `locale` is the one days are written in. */
+export function demoBarText(notice: DemoNotice | null, recordedOn: string | undefined, locale: string): BarText {
+    if (notice === null) {
+        return {title: {key: 'demoBar.headline'}, body: recordedOn ? {key: 'demoBar.data', values: {day: formatDay(recordedOn, locale), article: article(recordedOn)}} : null};
+    }
+    if (notice.kind === 'period') return {title: {key: 'demoBar.notice.period.title'}, body: periodBody(notice.start, notice.end, locale)};
+    return KINDS[notice.kind];
+}
