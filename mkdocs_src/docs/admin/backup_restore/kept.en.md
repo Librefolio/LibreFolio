@@ -17,6 +17,7 @@ A backup made from the app or the command line stays on the server until you del
 Each row is one backup, with **Download** and **Delete**; **Delete** removes it from the server at once. What needs a word:
 
 - 🧭 **Made from**: **App**, **Command line**, or **Before a restore**: the safety backup the start of a restore makes of the data it replaces, deleted once the restore is settled ([The Start After a Restore](next_start.md#what-changes)). For **Hosting panel**, see «Data from an earlier version» in [On the Disk](#on-disk).
+- 🩺 A backup whose database failed its integrity check is not added to the list, unless it is the safety backup of a restore: it can only be [downloaded for an hour](create_app.md#warnings).
 - 🔐 The type: plain, with password ([secure](secure.md#secure)) or [sealed](../backup_sealed.md#sealed).
 - 📏 Click the SHA-256 to copy the whole checksum, and compare it with the one of the downloaded file.
 - 📦 **Once restored**: the space the contents take unpacked, which is what a restore will need; point at it for the database, the uploaded files, the broker reports and the other files. A backup without this figure shows «—».
@@ -40,6 +41,8 @@ A hosting panel's backup never shows in this list, and the automatic clean-up ne
 
     On an instance run by a hosting provider, a hosting panel backup kept by an earlier version shows **Hosting panel** in **Made from**, and its folder has the origin `panel`.
 
+    A backup of a damaged database kept by an earlier version is in the list like any other. The clean-up never counts it as the sound one.
+
     Loose `librefolio-backup-*.zip` files in `backups/`, left by an earlier version, are not in the list and LibreFolio never removes them: delete them yourself when you no longer need them.
 
 ---
@@ -53,7 +56,8 @@ A hosting panel's backup never shows in this list, and the automatic clean-up ne
 | **Total size limit (MB)** | When the kept backups weigh more, the oldest are deleted until the rest fits | `0` |
 | **Keep backups for (days)** | An older backup is deleted | `0` |
 
-- 🛡️ **The latest backup is always kept**, whatever the limits say, and so is the safety backup of a restore not settled yet.
+- 🛡️ **The latest backup is always kept**, whatever the limits say. So are the latest one with a sound database, when the latest is damaged or was made before a restore, and the safety backup of a restore not settled yet.
+- 📥 On a disk almost full, a new backup may find no room. LibreFolio then deletes first what the limits would delete anyway, if that is enough; if it is not, nothing is deleted and the backup fails ([The Space a Backup Needs](space.md#backup-space)).
 - ⏰ The clean-up runs after each backup and when LibreFolio starts, at most once an hour: a saved change applies within an hour.
 - 🏠 **Self-hosted:** both limits are off until you set them.
 - 🔍 Only the backups of the list are cleaned: never the loose archives in `backups/`, a backup in progress, a failed one or a hosting panel's backup, which goes by itself about an hour after it ended. The backups of the command line follow the same limits.
