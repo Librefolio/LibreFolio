@@ -184,7 +184,8 @@ def test_a_clock_behind_the_last_backup_is_no_reminder_and_no_negative_age() -> 
 def _backed_up(data_dir: Path, days_ago: float) -> datetime:
     """A sound backup completed ``days_ago`` days before now, written as a finished backup writes it."""
     finished = datetime.now(UTC) - timedelta(days=days_ago)
-    last_backup.record(data_dir, "ui", finished, [])
+    with last_backup.recorded(data_dir, "ui", finished, []):
+        pass
     return finished
 
 
