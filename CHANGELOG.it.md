@@ -20,6 +20,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Trade Republic: i premi di staking in cripto dell'export delle transazioni si importano come premi, valutati al prezzo del file.
 - **Crédit Agricole**: ora si importa lo storico dei titoli precedente al tuo export del conto (acquisti, cedole, rimborsi), con depositi e prelievi corrispondenti perché la liquidità non scenda mai sotto zero; si accetta anche un export dei soli titoli. Il saldo iniziale si calcola anche sui giorni che nessun export del conto copre. Un'importazione successiva non ripropone le righe già importate con il conto, e le gambe di una riga senza conto si selezionano insieme a essa.
 - Procedura guidata di importazione: quando tutte le righe sono precedenti all'apertura del broker, o all'inizio della sua storia, il motivo compare accanto al pulsante «Importa».
+- **L'elenco dei file dice perché un'importazione è fallita**: un clic sul badge «Fallito» di un report del broker mostra il motivo, nella tua lingua. Un report fallito prima dell'aggiornamento mostra il messaggio del plugin in inglese.
 
 #### 🪙 Premi in natura (staking, airdrop)
 
@@ -73,6 +74,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Le pagine di invito, di reimpostazione della password e di primo accesso dicono quando scade il loro link.
 - **Scarica i miei dati**, nel profilo: uno ZIP con le transazioni di ogni broker, i report, i prezzi, i cambi e i file caricati, tutti reimportabili.
 - **Spegni il controllo delle nuove versioni** con **Controlla se c'è una nuova versione** in Impostazioni › Amministrazione › Impostazioni Globali. Un amministratore può ancora controllare a mano dalle Note di rilascio.
+- Gli amministratori vedono un pallino su **Impostazioni**, e in Impostazioni › Amministrazione, quando c'è qualcosa da guardare: un lavoro programmato fallito 3 volte di fila, lo spazio oltre il 90 % del limite, oppure un ripristino annullato. Lo stato dello scheduler ora conta i fallimenti del lavoro che ne ha di più. Un pallino si spegne quando apri il punto che indica, solo per te, e torna solo per qualcosa di nuovo.
 
 #### 🐳 Docker, backup e documentazione
 
@@ -189,6 +191,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### ⚙️ Impostazioni, plugin e account
 
 - **È il tuo server a cercare le nuove versioni**: l'app nel browser non contatta più GitHub.
+- **I limiti sui tentativi seguono il tempo reale.** Dopo troppi accessi sbagliati l'attesa continua anche a server spento o sospeso, e un riavvio non la interrompe più. I limiti orari sulle email funzionano allo stesso modo. Con più processi del server, il conteggio è uno solo per tutti.
 
 #### 🐳 Docker, backup e documentazione
 
@@ -199,6 +202,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **L'immagine Docker fa ripartire LibreFolio sul posto dopo un ripristino**, senza fermare il container, anche con più worker.
 - **Istanze gestite: i link del proprietario, per la conferma dell'indirizzo e per la password, non finiscono mai nel log.** Se l'email non parte, `./dev.py user owner-link` manda un nuovo link senza riavvio. `GET /api/v1/panel/status` dà `owner_link`: se il link è stato inviato e se è scaduto, oppure `null`.
 - La guida ora mostra i loghi di banche, broker e fonti dei prezzi da copie sue, quindi aprire una pagina non contatta più i loro siti (tranne pochi che non permettono la copia).
+- **Un arresto lento non viene più scambiato per un guasto.** Quando il server non si ferma entro il budget di arresto, anche nel riavvio che applica un ripristino, ora termina con stato di uscita 75 invece di 1. Se uno script o un supervisore legge quello stato, aggiornalo; la guida li elenca tutti.
 
 ### 🐛 Corretto
 
@@ -297,6 +301,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Allocatore PAC: un «Ottimo dimostrato» falso con ordini molto grandi.** Il piano poteva fermarsi prima del migliore e scrivere comunque «Ottimo dimostrato». Ora si avvicina di più all'obiettivo; con questi ordini un piano può richiedere più tempo ed è dimostrato meno spesso.
 - **Scenari molto grandi:** quando uno scenario è troppo grande per essere calcolato, ora i passaggi lo dicono, invece di dire che il calcolo non ne risente.
 - **Se il server si ferma o si riavvia durante un calcolo,** il piano già mostrato resta, e un primo calcolo dice che il servizio non è disponibile e propone di riprovare. Anche il server si ferma prima.
+- **Le cifre di oggi sui portafogli grandi:** con molti asset e broker i passaggi potevano perdere i valori, i pesi e i guadagni di oggi, perché il loro calcolo esauriva il tempo. Ora è molto più veloce. Non spariscono più nemmeno quando il server è occupato.
+- **Piani con molti asset:** un calcolo poteva arrivare alla fine e poi non mostrare nessun piano, perché il risultato era troppo grande. Ora il limite è il doppio.
 
 #### 🤖 AI Export
 
@@ -336,6 +342,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Un'uscita non riuscita non sembra più riuscita**: se il server non risponde o rifiuta, resti connesso e un messaggio ti chiede di riprovare, invece di arrivare alla pagina di accesso e rientrare da solo.
 - Quando un cambio password falliva, l'app scriveva la password attuale e quella nuova nella console per sviluppatori del browser, dalla 1.2.0. Ora non lo fa più. Se hai condiviso una copia di quella console, cambia la password.
 - Il grafico delle quote di un broker si disegna anche quando un proprietario ha un avatar preso da un altro sito.
+- **Il limite sulle password errate vale anche per i tentativi inviati nello stesso momento.** Molte password errate inviate insieme potevano essere controllate tutte, oltre il limite di 10. Ora ognuna conta prima del controllo, all'accesso, nel cambio di password e di email e in «invia di nuovo il link».
 
 #### 🐳 Docker, backup e documentazione
 
@@ -378,12 +385,15 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - `POST /api/v1/portfolio/lots/analysis` rifiuta `CUSTODY_HISTORY`, `PRICE_HISTORY` e `PERFORMANCE_HISTORY` con un 422, e la risposta non ha più `custody_history`, `price_history` né `performance_history`. `EVENT_HISTORY` dà ogni riga di custodia in `lot_events`; `MARKET_PRICE_HISTORY` dà la linea del prezzo dell'asset.
 - API degli asset: i campi che nessuna schermata legge non ci sono più: `FAEnricherInfo.terms`; in `FAProfileChange`, `previous_user_id` e `user_id`; `FAProfileForgetResult.deleted_count`; in `FAProviderInfo`, `supports_meaningful_volume` e `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (l'evento SSE `done` lo mantiene); in `FAPricePoint`, `original_open`, `original_high` e `original_low`; in `FAAssetMergeResponse`, `source_asset_id` e `target_asset_id`.
 - Le risposte di amministrazione, impostazioni e sistema non portano più 27 campi che nessuna schermata legge: `required` della scelta del titolare; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` e `foreign_key_violations_after` del controllo di un ripristino; `confirmed_via` dello stato del ripristino dell'admin (il pannello di hosting li mostra ancora); `completed_at` e `skipped_at` dell'onboarding; `updated_by` delle impostazioni globali; `last_duration_s`, `last_items_ok`, `last_items_err` e `last_items_deferred` dello stato di un lavoro dello scheduler, e `asset_id` delle voci del suo log; `available` di `email` in `GET /api/v1/system/instance` (resta `links`); `reason`, `job`, `since` e `last_finished_at` di `GET /api/v1/system/price-refresh` (restano `state` e `last_refreshed`); `csv_delimiter` dell'anteprima di un file; `language` dell'elenco delle valute.
-- Gli strumenti Allocatore PAC e Ribilanciatore ora servono il contratto `2.1.0`: una richiesta che nomina `2.0.0` è rifiutata; i suoi parametri restano validi.
+- Gli strumenti Allocatore PAC e Ribilanciatore ora servono il contratto `2.1.0`: una richiesta che nomina `2.0.0` è rifiutata; i suoi parametri restano validi, tranne `exposures`: ora sono raggruppate per dimensione e fonte, e i nomi delle categorie vanno in `exposure_labels`. I loro risultati non portano più campi che nessuna schermata legge: `deployment`, con il codice `allocation.deployment_omitted`; `solution_id` e `solution_kind`; `message_key` di un avviso; `buffer` di un acquisto; `rounded_postings` e `valuation_amount` di un'integrazione per arrotondamento; `shortfall`, `physical_reserves`, `economic_losses`, `rounding_bound`, `identity_delta` e `trapped_loss` di `accounting`; `uninvested` di `plan_accounts`; `target_distance` dello `score` del Ribilanciatore; `sense`, `tolerances` e `ordered_keys` degli stadi. In `POST /api/v1/portfolio/allocation-source` non ci sono più nemmeno `requested_sections` e `source_revision` dello `snapshot` della risposta, `allow_cash_overdraft` e `allow_asset_shorting` di un broker, `wac_id` e `fx_evidence` di un costo medio, e `message_key` di un avviso.
 - `POST /transactions/commit` e `/validate`: in `updates`, un campo `description` o `tags` mandato `null` o vuoto ora cancella il valore salvato; prima era ignorato. Per tenere un valore, ometti il campo. In una coppia collegata, svuota le due righe nella stessa richiesta.
 - API degli strumenti: il codice di problema `pac_allocator.cash_weight_unsupported` non esiste più; `pac_allocator.cash_weight_trapped` e `pac_allocator.cash_weight_unreachable` dicono quale obiettivo di cassa il PAC rifiuta. In un risultato del PAC, una voce di `cash_rows` con un peso ha la forma di quella del Ribilanciatore.
 - API del rischio: con `asset_ids` su un portafoglio in modalità `historical`, KPI, VaR, drawdown e confronto sono ora misurati su quanto valevano davvero quegli asset giorno per giorno, compresi quelli venduti nel frattempo, e non più sui pesi di oggi (`return_basis` è `twrr`). Quando in qualche giorno il valore di quegli asset non è noto, queste quattro misure rispondono `undefined_metric` con `first_unknown_day`. `slice_assets_not_held` e `sliced_asset_ids` possono essere diversi da una misura all'altra.
 - API del rischio: `asset_risk_return` risponde anche in modalità `historical`; per un portafoglio restituisce solo il punto del portafoglio, senza punti degli asset.
 - `POST /api/v1/ai-export/snapshot`: i componenti `portfolio.risk_concentration`, `portfolio.tail_risk` e `portfolio.recent_volatility` passano alla versione 2. `portfolio.tail_risk` ora ha `rows`, una per `measured_on` (`portfolio_history`, `todays_holdings`), con le cifre, lo stato e la finestra misurata; `mode` non c'è più. In `portfolio.risk_concentration`, `portfolio_volatility_ratio` ora è `todays_holdings_volatility_ratio`. In `portfolio.recent_volatility`, le quattro cifre `portfolio_*` sono in `portfolio_rows`, `windows` ha sei voci e non più quattro, e `measure` (`portfolio`, `holdings`) ora è `measured_on` (`portfolio_history`, `todays_holdings`, `each_holding`), e `status` e `mode` non ci sono più.
+- `GET /api/v1/users/account-links` non restituisce più `user_id`, `created_by_user_id` e `used_by_user_id` (i nomi utente restano); l'anteprima di cancellazione di un account non restituisce più `user_id`; `GET /api/v1/users/over-limit` non restituisce più `waiting_accounts`; i risultati di `DELETE /api/v1/brokers` non restituiscono più `deleted_count`.
+- API dei cambi: le risposte di `DELETE /api/v1/fx/currencies/rate` non contengono più `existing_count`, e quelle di `POST /api/v1/fx/providers/routes` non contengono più `error_count`.
+- API di importazione dai broker: le risposte sui file non contengono più `parsed_plugin_version`; `GET /api/v1/brokers/import/plugins` non restituisce più `plugin_version` e `supported_extensions` di un plugin, né `multiple` e `must_cover` di un ruolo di report; lo stato dei ruoli nell'anteprima di un set perde `multiple`; un avviso sugli asset di una lettura perde `transaction_indexes`; una corrispondenza di duplicato perde `tx_date`, `tx_quantity`, `tx_cash_amount` e `tx_cash_currency`, e il suo candidato `tx_parsed`.
 
 ## [1.4.0] - 2026-12-14
 
