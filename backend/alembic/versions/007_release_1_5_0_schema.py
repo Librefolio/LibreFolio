@@ -39,6 +39,15 @@ emailed, so that the hosting panel tells a link that was sent from one that was 
 - Upgrade: ``ALTER TABLE account_tokens ADD COLUMN sent_at DATETIME``, when the column is missing. Nullable and empty: how
   the links of before were handed over is not known.
 - Downgrade: the column is dropped in place, when it is there. It has no index, no foreign key and no CHECK.
+
+seen_admin_notices
+──────────────────
+``users.seen_admin_notices`` comes (lot CF-7e, plan 11_contractFields of 1.5): which administrator's notices the account
+already saw, so that they stay off, on every device, until the next event.
+
+- Upgrade: ``ALTER TABLE users ADD COLUMN seen_admin_notices TEXT``, when the column is missing. Nullable and empty:
+  nothing seen yet, so every notice is on.
+- Downgrade: the column is dropped in place, when it is there. It has no index, no foreign key and no CHECK.
 """
 
 from typing import Sequence, Union
@@ -93,15 +102,34 @@ def _downgrade_account_token_sent_at(conn: sa.engine.Connection) -> None:
         conn.execute(sa.text(f"ALTER TABLE {_TOKENS} DROP COLUMN {_SENT_AT}"))
 
 
+# ─── step seen_admin_notices (lot CF-7e, plan 11_contractFields of 1.5) ──────────────────────────────────────────────
+_USERS = "users"
+_SEEN = "seen_admin_notices"
+
+
+def _upgrade_seen_admin_notices(conn: sa.engine.Connection) -> None:
+    """Step ``seen_admin_notices``: add ``users.seen_admin_notices``, empty, when missing."""
+    if _SEEN not in _columns(conn, _USERS):
+        conn.execute(sa.text(f"ALTER TABLE {_USERS} ADD COLUMN {_SEEN} TEXT"))
+
+
+def _downgrade_seen_admin_notices(conn: sa.engine.Connection) -> None:
+    """Step ``seen_admin_notices`` undone: drop the column, when there."""
+    if _SEEN in _columns(conn, _USERS):
+        conn.execute(sa.text(f"ALTER TABLE {_USERS} DROP COLUMN {_SEEN}"))
+
+
 def upgrade() -> None:
     """The steps of the docstring, one line each."""
     conn = op.get_bind()
     _upgrade_drop_adjusted_close(conn)
     _upgrade_account_token_sent_at(conn)
+    _upgrade_seen_admin_notices(conn)
 
 
 def downgrade() -> None:
     """Back to 1.4, step by step, in the reverse order of ``upgrade``."""
     conn = op.get_bind()
+    _downgrade_seen_admin_notices(conn)
     _downgrade_account_token_sent_at(conn)
     _downgrade_drop_adjusted_close(conn)

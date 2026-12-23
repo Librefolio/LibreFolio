@@ -92,6 +92,20 @@ Click **Administration**: it opens **Global Settings** and a second row of tabs 
 - 🔢 A number on **Security**, repeated on **Administration**, counts the errors and warnings of the [security checks](security_tab.md#security-tab).
 - 📱 On a phone, the tabs show their icons only; the title of the page names the open tab.
 
+### 🟠 Dots and Numbers: What to Look At {: #attention }
+
+Without a message, LibreFolio marks a few things an administrator should look at: a dot or a number on **Settings** in the sidebar, then on the tab and on the section to open.
+
+| What happened | Where to look |
+|---|---|
+| A market data job failed three runs in a row or more | **Global Settings** › **Update Job** |
+| The space used is above 90 % of its limit | **Global Settings** › **Memory** |
+| A restore was rolled back | **Backup** |
+
+- 👁️ Open that place and its dots go off, for you, on every device. The other administrators keep theirs.
+- 🔁 They come back for something new: another rolled-back restore, failures that start again after a run that ended well, or the space back above the line after it was below.
+- 🛡️ The number of the security checks is different: it stays until they are solved.
+
 ---
 
 ## 🔗 Related {: #related }

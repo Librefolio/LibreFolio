@@ -187,7 +187,9 @@ const attention = await vi.hoisted(async () => {
         hasNotice: (id: string): boolean => state.notices.some((notice) => notice.notice_id === id),
         reload,
     };
-    return {state, reload, store};
+    // CF-7e: opening a section says so. The fake keeps the notices on, so the dots stay to be asserted.
+    const see = vi.fn(async (_tab: string, _section?: string) => undefined);
+    return {state, reload, see, store: {...store, see}};
 });
 vi.mock('$lib/features/settings/security/securityChecks.svelte', () => ({securityChecks: attention.store}));
 
@@ -2227,5 +2229,66 @@ describe('GlobalSettingsTab — the dots of the things to look at (CF-7d)', () =
 
         await waitFor(() => expect(lastPatchBody()).toEqual({items: [{key: 'scheduler_enabled', value: 'false'}]}));
         await waitFor(() => expect(attention.reload).toHaveBeenCalledTimes(1));
+    });
+});
+
+// =========================================================================
+describe('GlobalSettingsTab — opening a section turns its notices off (CF-7e)', () => {
+    const LIST = [setting('session_ttl_hours', '24', 'int'), setting('storage_limit_mb', '2048', 'int'), setting('scheduler_enabled', 'true', 'bool')];
+    const NOTICES = [
+        {notice_id: 'scheduler.current_price', section: 'sync'},
+        {notice_id: 'storage.near_limit', section: 'memory'},
+    ];
+    const open = (id: string) => fireEvent.click(screen.getAllByTestId(`global-settings-category-${id}`)[0]);
+
+    beforeEach(() => {
+        attention.state.notices = [...NOTICES];
+        attention.see.mockClear();
+        pageStore.set({url: new URL('http://librefolio.test/settings/admin/global')});
+        vi.mocked((zodiosApi as unknown as Record<string, unknown>).get_instance_storage_api_v1_backup_instance_storage_get as never as ReturnType<typeof vi.fn>).mockResolvedValue({limit_locked: false, limit_mb: 2048} as never);
+    });
+
+    it('«All», the view the tab opens on, turns none off: the dots have to say where to look', async () => {
+        await mount(LIST);
+        await tick();
+
+        expect(attention.see).not.toHaveBeenCalled();
+    });
+
+    it.each(['sync', 'memory'])('choosing %s turns off that section’s notices', async (section) => {
+        await mount(LIST);
+
+        await open(section);
+
+        await waitFor(() => expect(attention.see).toHaveBeenCalledWith('admin', section));
+        expect(attention.see).toHaveBeenCalledTimes(1);
+    });
+
+    it('a section with nothing on says nothing', async () => {
+        attention.state.notices = [NOTICES[0]];
+        await mount(LIST);
+
+        await open('memory');
+        await tick();
+
+        expect(attention.see).not.toHaveBeenCalled();
+    });
+
+    it('a notice that arrives while the section is open goes off too', async () => {
+        attention.state.notices = [];
+        await mount(LIST);
+        await open('memory');
+
+        attention.state.notices = [NOTICES[1]];
+
+        await waitFor(() => expect(attention.see).toHaveBeenCalledWith('admin', 'memory'));
+    });
+
+    it('a link to a setting of Memory opens its section, and turns it off', async () => {
+        pageStore.set({url: new URL('http://librefolio.test/settings/admin/global?setting=storage_limit_mb')});
+
+        await mount(LIST);
+
+        await waitFor(() => expect(attention.see).toHaveBeenCalledWith('admin', 'memory'));
     });
 });
