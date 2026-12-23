@@ -57,7 +57,7 @@ La differenza tra MWRR e TWRR è l'[effetto timing](../../../financial-theory/te
 ??? info "📉 Giorni senza linea"
 
     - **MWRR** presenta un'interruzione nei giorni senza MWRR — un valore pari a zero o inferiore, oppure prelievi netti che non lasciano capitale investito — secondo la stessa regola delle schede MWRR ([MWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)). Quando l'ultimo giorno del periodo non ne ha, il [banner di qualità dei dati](../index.md#data-quality-banner) dice *Impossibile calcolare l'MWRR per questo periodo*.
-    - **TWRR** presenta un'interruzione nei giorni in cui il tuo portafoglio vale zero o meno, per esempio dopo che hai venduto tutto e prelevato la liquidità, secondo la stessa regola della scheda TWRR; dopo nuovi depositi riparte da dove si trovava. Un periodo senza depositi né prelievi non ha TWRR in nessun giorno, quindi la linea è vuota ([Quando non viene mostrato alcun TWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
+    - **TWRR** presenta un'interruzione nei giorni in cui i tuoi debiti superano ciò che possiedi, secondo la stessa regola della scheda TWRR. Dopo che hai venduto tutto e prelevato la liquidità resta piatto, e i nuovi depositi ripartono da lì. Un periodo senza depositi né prelievi non ha TWRR in nessun giorno, quindi la linea è vuota ([Quando non viene mostrato alcun TWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
     - **ROI** non presenta interruzioni.
 
 ---

@@ -104,8 +104,8 @@ Un actif sans aucun prix est valorisé à ce qu'il vous a coûté : ce jour-là,
 - **Le TWRR juge la stratégie, le MWRR votre résultat personnel** — comme pour un gérant de fonds et un investisseur.
 - **Les quatre lignes couvrent toute la période**.
 - **`—` indique l'absence de valeur** : un rendement que LibreFolio ne peut pas calculer pour la période.
-    - **Le TWRR et le MWRR** affichent `—` lorsque votre portefeuille vaut zéro ou moins à la fin de la période, par exemple après avoir tout vendu et retiré les liquidités ([MWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)).
-    - **Le TWRR** affiche aussi `—` lorsque la période ne contient aucun dépôt ni retrait ([Quand aucun TWRR n'est affiché](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
+    - **Le MWRR** affiche `—` lorsque votre portefeuille vaut zéro ou moins à la fin de la période, par exemple après avoir tout vendu et retiré les liquidités ([MWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)). Le TWRR reste alors au rendement que vous aviez atteint ([Un portefeuille que vous avez vidé](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#emptied)).
+    - **Le TWRR** affiche `—` lorsque vos dettes dépassent ce que vous détenez, ou lorsque la période ne contient aucun dépôt ni retrait ([Quand aucun TWRR n'est affiché](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
     - **L'effet timing** a besoin des deux : quand l'un manque, il affiche un `—` gris, sans libellé de timing.
     - **Le ROI n'est jamais `—`** : sans capital investi sur la période, il affiche `0,00 %`.
 

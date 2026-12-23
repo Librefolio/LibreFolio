@@ -58,11 +58,21 @@ guess. The series gives each point that rate bit for bit, and is faster on long 
 
 ### ⏱️ TWRR {: #twrr-rule }
 
-`period_twrr_series()` is `calculate_twrr_series()` with `None` (`PeriodTWRRPoint.twrr`) wherever the snapshot's NAV is
-zero or less: an emptied portfolio has no time-weighted return, as it has no MWRR.
+`period_twrr_series()` rounds the points of `calculate_twrr_period_series()`, with `None` (`PeriodTWRRPoint.twrr`) where there
+is no return to show.
+What a value of exactly zero shows depends on how it got there:
 
-- The chain keeps compounding through those points (from 0 without new money it returns 0), so after a refill the
-  line shows its TWRR again.
+| The value goes to zero | The Dashboard | `perimeter_returns()` |
+|---|---|---|
+| Everything taken out (`emptied_with_a_return()`) | the return up to that day, still until money comes back | `MEASURED` that day, `EMPTY` after it |
+| Everything lost, that day or before | `None` | `EMPTY` |
+| A debt paid back, or a period that opens on nothing | `None` | `EMPTY` |
+
+- `emptied_with_a_return()` is the one test both read. It is on the unrounded returns, and on exactly 0: below zero there
+  is never a return.
+- The MWRR has none at zero either way ([its rule](#mwrr-rule)).
+- The chain keeps compounding through every point (from 0 without new money it returns 0), so after a refill the line
+  goes on from where it stood.
 - `period_twrr()` is the series' last point, the card.
 - The series is empty without two snapshots or without flows.
 
@@ -124,7 +134,7 @@ So a slice of every asset is not the portfolio, unless that one holds no cash an
 
 | `PerimeterState` | When | Return |
 |---|---|---|
-| `MEASURED` | worth more than zero, every part with a value | yes |
+| `MEASURED` | worth more than zero, every part with a value; or the day everything was taken out, a step of its own with `emptied` | yes |
 | `EMPTY` | worth zero or less | none |
 | `UNKNOWN` | a slice only: an asset held without a value at one broker at least, or a short position open (the replay gives it no value) | none |
 
