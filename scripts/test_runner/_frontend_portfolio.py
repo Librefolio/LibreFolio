@@ -830,7 +830,7 @@ def populate_registry(registry: dict) -> None:
         "dashboard-coupons",
         front_portfolio_dashboard_coupons,
         name="Dashboard Coupon Calendar Card",
-        desc="PF-C6: the report's coupon_calendar section is served with an invented one (two bonds, a month with two coupons, a coupon not recorded, a date-only coupon, a bond without a calendar); the card opens on the bars, remembers the lanes form across a reload, a table row chooses its month on the bars and its tick on the lanes, no card for a section with no bond or none, no horizontal overflow at 375 px, and with «a» six months ago the card says so and «next» is the first coupon after it. Read-only: only the response is replaced",
+        desc="PF-C6: the report's coupon_calendar section is served with an invented one (two bonds, a month with two coupons, a coupon not recorded, a date-only coupon, a bond without a calendar); the card opens on the bars, remembers the lanes form across a reload, a click or Enter on a table row opens the asset's profile tab, no card for a section with no bond or none, no horizontal overflow at 375 px, where no table cell but the asset's cuts its content and the table scrolls inside its card, and with «a» six months ago the card says so and «next» is the first coupon after it. Read-only: only the response is replaced",
         prereq="Login working; TEST_USER's seeded Dashboard loads (populate_mock_data.py)",
         tests="portfolio/dashboard-coupons.spec.ts",
     )

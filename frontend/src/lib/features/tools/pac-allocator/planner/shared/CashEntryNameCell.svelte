@@ -6,7 +6,7 @@
     import {t} from '$lib/i18n';
     import type {DraftBroker} from '../draft.svelte';
     import CashEntryIcon from './CashEntryIcon.svelte';
-    import MarqueeName from './MarqueeName.svelte';
+    import MarqueeName from '$lib/components/ui/display/MarqueeName.svelte';
     import NowLine, {type NowLineContent} from './NowLine.svelte';
 
     interface Props {
