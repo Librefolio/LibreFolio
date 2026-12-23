@@ -107,7 +107,7 @@ export async function startBackend() {
 
 /** The demo's own modules, for Node: the recorder names a question with the code the demo reads it with. */
 export async function loadDemoModules() {
-    const entry = `export * from '$lib/features/demo/demoCalendar'; export * from '$lib/features/demo/demoQuestion'; export {READS_BY_POST} from '$lib/features/demo/demoBackend'; export {calendarReturnRangeDays, calendarReturnWindowDays, DEFAULT_CALENDAR_RETURN_WINDOW, largestCalendarReturnPresetFor} from '$lib/components/charts/calendarReturnWindow'; export {addDays, addMonths, daysBetween, localIso} from '$lib/utils/dateOnly';`;
+    const entry = `export * from '$lib/features/demo/demoQuestion'; export {isSourceCut, wholeSourceBody} from '$lib/features/demo/demoParts'; export {READS_BY_POST} from '$lib/features/demo/demoBackend'; export {calendarReturnRangeDays, calendarReturnWindowDays, DEFAULT_CALENDAR_RETURN_WINDOW, largestCalendarReturnPresetFor} from '$lib/components/charts/calendarReturnWindow'; export {addDays, addMonths, daysBetween, localIso} from '$lib/utils/dateOnly';`;
     const text = await bundleDemo({stdin: {contents: entry, resolveDir: FRONTEND, loader: 'ts'}, format: 'esm', platform: 'node'});
     const file = path.join(OUT, 'work/demo-modules.mjs');
     mkdirSync(path.dirname(file), {recursive: true});

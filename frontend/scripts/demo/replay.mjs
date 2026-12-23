@@ -1,10 +1,10 @@
-/** The static demo opened as a visitor would, on another day, with the backend off; and the photos of the two Dashboards. */
+/** The static demo opened as a visitor would, on another day, with the backend off; and the photos of its Dashboard. */
 import {mkdirSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {say, sleep} from './lane.mjs';
 import {VIEWPORTS, WALKED_PERIODS, openContext, openDashboard, settle, walk, watch} from './walk.mjs';
 
-/** The visits: days after the recording, width, period. On the day itself everything is compared with the live app. */
+/** The visits: days after the recording, width, period. Every one is compared with the live app of the recording day. */
 const VISITS = [...Object.keys(VIEWPORTS).flatMap((viewport) => WALKED_PERIODS.map((period) => ({days: 0, viewport, period}))), ...[50, 400].flatMap((days) => WALKED_PERIODS.map((period) => ({days, viewport: 'desktop', period})))];
 
 /** A visitor's browser `ahead` days from now. The demo's own script then runs its late clock on top, as it will for real. */
@@ -33,7 +33,7 @@ async function visit(browser, site, viewport, ahead, notes) {
     return {context, page, seen: watch(page)};
 }
 
-const readLog = (page) => page.evaluate(() => ({shift: globalThis.__lfDemo.shift, log: globalThis.__lfDemo.log}));
+const readLog = (page) => page.evaluate(() => ({clockLagDays: globalThis.__lfDemo.clockLagDays, log: globalThis.__lfDemo.log}));
 
 /** The first lines two texts do not share. */
 function lineDifferences(live, demo) {
@@ -55,7 +55,7 @@ export async function replay(browser, demo, site, recording) {
         // Each page load starts a new log: the one before is kept as its page goes.
         await page.addInitScript(() => addEventListener('pagehide', () => sessionStorage.setItem('demo-proof-log', JSON.stringify([...JSON.parse(sessionStorage.getItem('demo-proof-log') ?? '[]'), ...(globalThis.__lfDemo?.log ?? [])]))));
         const shown = await walk(page, seen, {viewport, period, chooseAsset: () => recording.asset});
-        const {shift, log} = await readLog(page);
+        const {clockLagDays, log} = await readLog(page);
         logs.push(...JSON.parse(await page.evaluate(() => sessionStorage.getItem('demo-proof-log') ?? '[]')), ...log);
         await context.close();
 
@@ -67,7 +67,8 @@ export async function replay(browser, demo, site, recording) {
             if (!before !== !after) textDifferences[step] = [before ? 'missing in the demo' : 'only in the demo'];
             if (!before || !after) continue;
             for (const name of ['netWorth', 'periodPnl']) if (before[name] !== after[name]) figureDifferences.push(`${step}, ${name}: ${before[name]} live, ${after[name]} in the demo`);
-            const lines = days === 0 ? lineDifferences(before.text, after.text) : [];
+            // «Today» is the recording day whatever the visitor's calendar says: the text is the same on every visit.
+            const lines = lineDifferences(before.text, after.text);
             if (lines.length > 0) textDifferences[step] = lines;
         }
         const count = (outcome) => logs.filter((line) => line.outcome === outcome);
@@ -75,9 +76,9 @@ export async function replay(browser, demo, site, recording) {
             days,
             viewport,
             period,
-            shift,
+            clockLagDays,
             answered: count('recorded').length,
-            drifts: [...new Set(count('recorded').flatMap((line) => (line.drifts ?? []).map((drift) => `${line.method} ${line.url.split('?')[0]}, ${drift}`)))],
+            nearest: [...new Set(count('nearest').map((line) => `${line.method} ${line.url.split('?')[0]}, ${line.notices.map(({kind}) => kind).join(' ')}`))],
             unknown: [...new Set(count('unknown').map((line) => line.key))],
             refused: [...new Set(count('refused').map((line) => `${line.method} ${line.url}`))],
             external: [...new Set([...notes.external, ...count('external').map((line) => line.url)])],
@@ -108,7 +109,7 @@ async function photograph(page, seen, viewport, file) {
     await page.screenshot({path: file});
 }
 
-/** `sites`: the two Dashboards of S6, each a static site. One year, light theme, the recording's own day. */
+/** `sites`: the static sites to photograph side by side. One year, light theme, the recording's own day. */
 export async function takePhotos(browser, demo, sites, recordedOn, folder) {
     mkdirSync(folder, {recursive: true});
     const ahead = demo.daysBetween(demo.localIso(new Date()), recordedOn);
@@ -149,7 +150,7 @@ function photoPage(sites, taken) {
     const rows = ['panoramica', 'posizioni'].flatMap((tab) =>
         Object.keys(VIEWPORTS).map((viewport) => `<h2>${tab === 'panoramica' ? 'Panoramica' : 'Posizioni'}, ${viewport === 'desktop' ? 'computer' : 'telefono'}</h2><div class="${viewport}">${sites.map((site) => cell(site, viewport, tab)).join('')}</div>`),
     );
-    return `<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>S6: le due Dashboard</title>
+    return `<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>La Dashboard della demo</title>
 <style>body{font:16px system-ui;margin:24px;background:#eee;color:#222}div{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}.phone{grid-template-columns:repeat(2,minmax(0,430px))}figure{margin:0}figcaption{font-weight:600;margin-bottom:8px}img{width:100%;border:1px solid #bbb;background:#fff}</style>
-<h1>S6: quale Dashboard mostra la demo?</h1><p>Le stesse pagine, periodo di un anno, tema chiaro. Un clic apre la foto intera.</p>${rows.join('\n')}</html>`;
+<h1>La Dashboard della demo</h1><p>Periodo di un anno, tema chiaro. Un clic apre la foto intera.</p>${rows.join('\n')}</html>`;
 }

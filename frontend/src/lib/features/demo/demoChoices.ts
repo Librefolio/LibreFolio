@@ -37,7 +37,7 @@ function changed(before: Json, updates: Json): Json {
     return Object.fromEntries(fields.map(([name, value]) => [name, name === 'ui_preferences' ? joined(value) : value]));
 }
 
-/** `recorded` gives the recorded answer of an address, moved to today; undefined when there is none. */
+/** `recorded` gives the recorded answer of an address; undefined when there is none. */
 export function createKeptChoices(recorded: (path: string) => Promise<unknown>): KeptChoices {
     const preferences: Json = {};
     const guides = new Map<string, Guide>();
