@@ -878,8 +878,11 @@
         overflow-x: clip;
     }
 
+    /* On a narrow screen the actions go under the title instead of past the page's edge, where they were cut off. */
     .page-header {
         display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
         justify-content: space-between;
         align-items: center;
         margin-bottom: 1.5rem;
