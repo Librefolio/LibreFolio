@@ -12,7 +12,7 @@ data directory (``config/work_dir.py``, CLD-3b): ``<work>/jobs/backup-<job id>/`
 wait in ``<work>/jobs/upload/``, a secure one decrypted for its check in ``<work>/jobs/check-<stage id>/``, and
 ``dev.py backup inspect`` reads one in ``<work>/jobs/inspect-<random>/``. A restore unpacks and checks an archive in
 ``.restore/stage/<stage id>/``, never archived either. A confirmed restore waits there too
-(``.restore/restore.json``) for the next start, which swaps the folders of ``SWAPPED_FOLDERS`` with the copy's. The page
+(``.restore/restore.json``) for the next start, which replaces the folders of ``SWAPPED_FOLDERS`` with the copy's. The page
 that asked the restart reads the outcome with a one-time ticket, whose hash waits in ``.restore/outcome-ticket.json``
 (lot B5c).
 """
@@ -67,8 +67,8 @@ INSPECT_WORK_PREFIX = "inspect-"
 STAGE_WORK_PREFIX = "stage-"
 CHECKS_FOLDER = "checks"
 #: Inside ``.restore`` (lot B3): the state of the restore confirmed for the next start, the lock its startup steps take
-#: turns on, the live folders it replaced (kept until its first start completes) and the restored ones a rollback sets
-#: aside.
+#: turns on, the live folders a restore of LibreFolio 1.3 or 1.4 replaced and the restored ones its rollback set aside
+#: (``earlier_restore.py``: this version writes neither).
 RESTORE_STATE_FILE = "restore.json"
 APPLY_LOCK_FILE = "apply.lock"
 #: Inside ``.restore`` (lot B5c): the hash of the one-time ticket with which the page that asked a restart reads the
@@ -285,12 +285,12 @@ def outcome_ticket_path(data_dir: Path) -> Path:
 
 
 def previous_dir(data_dir: Path) -> Path:
-    """Where a restore keeps the live folders it replaced, until its first start completes: ``.restore/previous``."""
+    """Where a restore of an earlier version kept the live folders it replaced: ``.restore/previous``."""
     return restore_dir(data_dir) / PREVIOUS_FOLDER
 
 
 def failed_dir(data_dir: Path) -> Path:
-    """Where a rollback sets the restored folders aside, until the start removes them: ``.restore/failed``."""
+    """Where a rollback of an earlier version set the restored folders aside: ``.restore/failed``."""
     return restore_dir(data_dir) / FAILED_FOLDER
 
 
