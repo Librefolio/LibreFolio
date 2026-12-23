@@ -146,8 +146,7 @@ zero in the days it is measured on refuses it.
 
 The bars compounded give the portfolio's TWRR since its first day. A year's bar is the return of a period that starts on
 31 December of the year before: a period that starts on 1 January opens on that day's close, and leaves its return out.
-Both close the same way ([The Closing Day](request_flow.md#closing-day)). They differ in one case: a portfolio emptied on the
-day of a sale, after the last quote, and funded again the year after. The bar knows the return of that day, the period does not.
+Both close the same way ([The Closing Day](request_flow.md#closing-day)), the day everything was taken out included.
 
 ### 🛤️ The Trajectory {: #trajectory }
 
@@ -222,7 +221,7 @@ Beyond the two reasons of an asset, a point may be missing (`absent`) for three 
 
 | Reason | What happened |
 |---|---|
-| `no_value` | the portfolio is worth nothing on that date |
+| `no_value` | the portfolio is worth nothing on that date; the day everything was taken out still has its point, with `null` weights |
 | `unknown_value` | a day of the window has a value nobody knows: only in a slice |
 | `total_loss` | a day of the window lost everything, and nothing compounds on zero |
 
