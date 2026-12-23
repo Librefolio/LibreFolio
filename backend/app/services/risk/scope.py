@@ -36,6 +36,7 @@ from backend.app.services.market_series import days_before_the_joint_calendar, p
 from backend.app.services.platform.data_quality_thresholds import is_stale
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.risk.base import RiskAssetClassification, resource_limit_error
+from backend.app.services.risk.benchmark_days import LastPrice
 from backend.app.services.risk.eligibility import first_useful_day, load_price_window_facts, quote_days
 from backend.app.services.risk.plan import OWN_DAYS_ANALYTICS
 from backend.app.services.risk.scenario_catalog import get_loaded_risk_scenario_catalog
@@ -501,23 +502,22 @@ async def read_observed_prices(db: AsyncSession, *, asset_ids: tuple[int, ...], 
     return readings
 
 
-async def closes_on_days(db: AsyncSession, *, asset_id: int, days: Collection[date], target_currency: str) -> dict[date, Decimal]:
+async def last_prices_on(db: AsyncSession, *, asset_id: int, days: Collection[date], target_currency: str) -> dict[date, LastPrice]:
     """What an asset was worth on ``days`` it may not be quoted on: its last price, at the exchange rate of the day.
 
-    No value on a day on which that price is stale: an asset that stopped being quoted is not stretched.
+    The caller decides what to make of a stale one. No entry before its first price, or without a rate.
     """
     if not days:
         return {}
     (reading,) = await read_observed_prices(db, asset_ids=(asset_id,), date_range=DateRangeModel(start=min(days), end=max(days)), target_currency=target_currency)
-    closes: dict[date, Decimal] = {}
+    prices: dict[date, LastPrice] = {}
     for day in days:
         point = reading.point_on(day)
         if point is None or point.currency != target_currency or point.close <= 0:
             continue
         quoted_on = point.backward_fill_info.actual_rate_date if point.backward_fill_info is not None else day
-        if not is_stale(quoted_on, day):
-            closes[day] = point.close
-    return closes
+        prices[day] = LastPrice(point.close, stale=is_stale(quoted_on, day))
+    return prices
 
 
 async def load_held_history(db: AsyncSession, *, user_id: int, broker_ids: Optional[list[int]], apply_ownership_share: bool, request: RiskQueryRequest, held_at_end: tuple[int, ...], slice_asset_ids: tuple[int, ...] = (), read_from: Optional[date] = None) -> HeldHistory:

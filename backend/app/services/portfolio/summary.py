@@ -435,8 +435,8 @@ class PortfolioSummaryMixin:
         period_net_invested = net_invested_capital(sum((cf.amount for cf in views.build_roi_cash_flows(date_from, nav_snapshots, cash_flows_perf)), Decimal("0")))
         simple_roi = calculate_simple_roi(engine_nav, period_net_invested)
         mwrr_result: Decimal | None = None
-        # The Dashboard's TWRR rule lives in the house: the card is the last point of the line (MF-K3), «—» at a value at
-        # or below zero
+        # The Dashboard's TWRR rule lives in the house: the card is the last point of the line (MF-K3), the return
+        # up to the day an emptied portfolio was emptied, «—» in debt or after a total loss
         twrr_result = period_twrr(period_navs, period_cfs, opens_from_zero=views.opens_from_zero(date_from))
         # The Dashboard's MWRR rule lives in the house: the card is the last point of the line by construction
         # (D-MF5): no rate without net invested capital or with a value at or below zero.

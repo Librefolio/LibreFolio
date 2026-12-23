@@ -21,6 +21,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from itertools import pairwise
 from typing import NamedTuple
 
 
@@ -752,9 +753,19 @@ def calculate_twrr_series(
     ]
 
 
+def emptied_with_a_return(previous_nav: Decimal, nav: Decimal, point: TWRRPeriodPoint) -> bool:
+    """Whether ``point`` is the day a value went to exactly 0 because everything was taken out, not lost.
+
+    What was taken out says what that day made, so its return is known although nothing is left (developer decision of
+    23/12/2026, which reverses D-MF5 for the TWRR at exactly 0). Exactly 0, from a value above it: a debt is no such day,
+    nor is one paid back to 0. A loss of everything, on that day or before it, leaves nothing to compound on.
+    """
+    return nav == 0 and previous_nav > 0 and point.period_return > -1 and point.wealth_index > 0
+
+
 @dataclass(frozen=True)
 class PeriodTWRRPoint:
-    """The Dashboard's TWRR at a date; None where the card of the period ending there would show «—»."""
+    """The Dashboard's TWRR at a date; None where the card of the period ending there shows «—»."""
 
     date: date
     twrr: Decimal | None
@@ -763,17 +774,23 @@ class PeriodTWRRPoint:
 def period_twrr_series(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput], *, opens_from_zero: bool = False) -> list[PeriodTWRRPoint]:
     """The Dashboard's TWRR line (MF-K3): at every snapshot after the first, the cumulative TWRR from the first.
 
-    A point is None where the value is at or below zero: a portfolio emptied (or in debt) has no time-weighted return
-    to show, as the MWRR has none (D-MF5). The sub-periods after it keep compounding, so a portfolio
-    filled again shows its TWRR again, the day it was filled counted from the price paid. A period that
-    ``opens_from_zero`` (:func:`calculate_twrr_period_series`) has a point at its first snapshot too.
+    A portfolio emptied (:func:`emptied_with_a_return`) stands still at the return of that day until money comes back;
+    the day it is filled again counts from the price paid. A point is None below zero, where everything was lost, and at a
+    zero that follows no value: a debt paid back, or a period that opens on nothing. The sub-periods keep compounding through
+    those points. A period that ``opens_from_zero`` (:func:`calculate_twrr_period_series`) has a point at its first snapshot too.
     :func:`period_twrr` is the last point, the card of the whole period. Empty without two snapshots (one, opening from
     zero) or without flows.
     """
     if not cash_flows:
         return []
-    navs = {snapshot.date: snapshot.nav for snapshot in nav_snapshots}
-    return [PeriodTWRRPoint(date=point.date, twrr=point.twrr if navs[point.date] > 0 else None) for point in calculate_twrr_series(list(nav_snapshots), list(cash_flows), opens_from_zero=opens_from_zero)]
+    navs = [snapshot.nav for snapshot in sorted(nav_snapshots, key=lambda snapshot: snapshot.date)]
+    points = calculate_twrr_period_series(list(nav_snapshots), list(cash_flows), opens_from_zero=opens_from_zero)
+    series: list[PeriodTWRRPoint] = []
+    emptied = False
+    for point, (previous_nav, nav) in zip(points, pairwise([Decimal("0"), *navs] if opens_from_zero else navs), strict=True):
+        emptied = nav == 0 and (emptied or emptied_with_a_return(previous_nav, nav, point))
+        series.append(PeriodTWRRPoint(date=point.date, twrr=point.cumulative_twrr.quantize(_PREC_PCT, rounding=ROUND_HALF_UP) if nav > 0 or emptied else None))
+    return series
 
 
 def period_twrr(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput], *, opens_from_zero: bool = False) -> Decimal | None:

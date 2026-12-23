@@ -37,7 +37,7 @@ class DrawdownSummaryAnalytic(RiskAnalytic):
     # 1.3.0 (RN-14) — the twins of the episode: the largest rally, dated, and «below the peak, on average» (ADD).
     # 1.4.0 (release 1.5, Trajectory) — a portfolio's real history counts what moved its value after the last observation of the
     # period: the day it last moved is one too. Nothing changes where nothing moved.
-    algorithm_version = "1.4.0"
+    algorithm_version = "1.5.0"
     name_i18n_key = "risk.analytics.drawdownSummary.name"
     description_i18n_key = "risk.analytics.drawdownSummary.description"
     output_kind = RiskOutputKind.DRAWDOWN
