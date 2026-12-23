@@ -15,6 +15,8 @@ The steps the test chooses, through the environment (``Z6B_APP_*``):
 - ``Z6B_APP_DIR`` (required): an existing absolute directory, the only one this app writes to;
 - ``Z6B_APP_HANGING_STEP=1``: a shutdown step that never ends, ``z6b-hanging-step``: its ``run`` returns
   ``asyncio.sleep(3600)``;
+- ``Z6B_APP_DEAF_STEP=1``: a shutdown step that holds the event loop forever, ``z6b-deaf-step``: no deadline can cut it,
+  only the watchdog ends the process;
 - ``Z6B_APP_SLEEP_STEP_SECONDS=<n>``: a shutdown step, ``z6b-sleep-step``, that sleeps n seconds, then writes
   ``sleep-step-finished``;
 - ``Z6B_APP_BLOCKED_THREAD=1``: a startup step that starts a non-daemon thread, ``z6b-blocked-thread``, blocked forever:
@@ -56,6 +58,7 @@ from backend.app.services.platform.shutdown_budget import (
 PREFIX = "Z6B_APP_"
 FINALLY_STEP = "z6b-finally"
 HANGING_STEP = "z6b-hanging-step"
+DEAF_STEP = "z6b-deaf-step"
 SLEEP_STEP = "z6b-sleep-step"
 BLOCKED_THREAD = "z6b-blocked-thread"
 STUBBORN_CHILD_STEP = "z6b-stubborn-child"
@@ -124,6 +127,10 @@ async def _sleep_then_mark(seconds: float) -> None:
     _mark("sleep-step-finished")
 
 
+def _hold_the_loop() -> None:
+    _NEVER.wait()
+
+
 def _nothing() -> None:
     return None
 
@@ -141,6 +148,8 @@ def _shutdown_steps() -> tuple[lifecycle.Step, ...]:
     steps = []
     if _switched_on("HANGING_STEP"):
         steps.append(lifecycle.Step(HANGING_STEP, lambda: asyncio.sleep(HANGING_SECONDS)))
+    if _switched_on("DEAF_STEP"):
+        steps.append(lifecycle.Step(DEAF_STEP, lambda: _hold_the_loop()))
     sleep_seconds = os.environ.get(f"{PREFIX}SLEEP_STEP_SECONDS", "").strip()
     if sleep_seconds:
         seconds = float(sleep_seconds)

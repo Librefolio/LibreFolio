@@ -2,7 +2,7 @@
 
 One variable sizes the budget. uvicorn drains the requests in flight for 3/8 of it, the lifespan's steps share what is
 left, and in a process uvicorn serves from its main thread a watchdog armed by the first SIGTERM or SIGINT ends the
-process with exit code 1 once the whole budget is spent, whatever still holds it. The contract pinned here:
+process with exit status 75 (``SHUTDOWN_TIMEOUT_EXIT_STATUS``) once the whole budget is spent, whatever still holds it. The contract pinned here:
 
 1. ``config.sleep_wake``: ``DEFAULT_SHUTDOWN_TIMEOUT_SECONDS`` 8, ``SHUTDOWN_TIMEOUT_MIN_SECONDS`` 2,
    ``SHUTDOWN_TIMEOUT_MAX_SECONDS`` 600.
@@ -32,7 +32,7 @@ process with exit code 1 once the whole budget is spent, whatever still holds it
 9. ``fire()`` runs at most once, whoever calls it: an ERROR log naming the step in progress, the live threads and the
    child processes, written before they are terminated; ``terminate_children(0.5)``; the coverage data saved only when
    ``coverage`` is already imported and ``coverage.Coverage.current()`` exists; stdout, stderr and the logging handlers
-   flushed; then ``exit(1)``, even when a step before it fails.
+   flushed; then ``exit(75)``, even when a step before it fails.
 10. ``install_shutdown_watchdog(*, budget_seconds=None)``: a budget of None is ``shutdown_budget_seconds()``. A budget of
     0, or a thread other than the main one: None, no handler changed. Otherwise SIGTERM decides: unless its handler is
     uvicorn's exit handler — ``handle_exit`` bound to a ``uvicorn.Server``, of a subclass too —, None and no handler
@@ -104,6 +104,7 @@ import uvicorn
 
 from backend.app.config.sleep_wake import (
     DEFAULT_SHUTDOWN_TIMEOUT_SECONDS,
+    SHUTDOWN_TIMEOUT_EXIT_STATUS,
     SHUTDOWN_TIMEOUT_MAX_SECONDS,
     SHUTDOWN_TIMEOUT_MIN_SECONDS,
     SleepWakeConfigError,
@@ -973,7 +974,7 @@ def test_arm_fixes_the_deadline_once_on_the_watchdog_clock(effects: Effects, sta
     clock.now = 1_001.0
     effects.wait_for_exit(5.0)
     _join(threads)
-    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", 1)]
+    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     print_success("deadline 1000.25, fixed once; one daemon thread")
 
 
@@ -990,7 +991,7 @@ def test_an_armed_watchdog_fires_at_its_deadline(effects: Effects, started_threa
 
     effects.wait_for_exit(deadline - time.monotonic() + 2.0)
     _join(_watchdog_threads(started_threads))
-    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", 1)]
+    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     assert effects.exit_times[0] >= deadline - 0.01, f"fired {deadline - effects.exit_times[0]:.3f} s before its deadline"
     print_success(f"fired {effects.exit_times[0] - deadline:.3f} s after its deadline")
 
@@ -1018,7 +1019,7 @@ def test_arm_survives_a_signal_handler_arming_it_while_it_runs(effects: Effects,
     clock.now = 1_001.0
     effects.wait_for_exit(5.0)
     _join(_watchdog_threads(started_threads))
-    assert effects.of("exit") == [("exit", 1)]
+    assert effects.of("exit") == [("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     print_success("returned; one thread, one deadline")
 
 
@@ -1034,7 +1035,7 @@ def test_fire_runs_once_however_often_it_is_called(effects: Effects) -> None:
 
     watchdog.fire()
     watchdog.fire()
-    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", 1)]
+    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     print_success("once")
 
 
@@ -1045,9 +1046,9 @@ def test_a_watchdog_fired_early_does_not_fire_again_at_its_deadline(effects: Eff
 
     watchdog.arm()
     watchdog.fire()
-    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", 1)]
+    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     _join(_watchdog_threads(started_threads))
-    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", 1)]
+    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     print_success("one exit; the thread ended")
 
 
@@ -1071,7 +1072,7 @@ def test_fire_terminates_then_saves_coverage_then_flushes_then_exits(monkeypatch
     kinds = [call[0] for call in effects.calls]
     assert effects.of("terminate_children") == [("terminate_children", CHILDREN_GRACE)]
     assert effects.of("coverage.save") == [("coverage.save",)], kinds
-    assert effects.of("exit") == [("exit", 1)] and kinds[-1] == "exit", f"exit(1) is not the last thing fire() does: {kinds}"
+    assert effects.of("exit") == [("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)] and kinds[-1] == "exit", f"the exit is not the last thing fire() does: {kinds}"
     saved = kinds.index("coverage.save")
     assert kinds.index("terminate_children") < saved, f"the coverage data was saved before the children were terminated: {kinds}"
     for flush in ("stdout.flush", "stderr.flush", "handler.flush"):
@@ -1089,7 +1090,7 @@ def test_fire_saves_no_coverage_unless_a_measurement_runs(monkeypatch: pytest.Mo
     watchdog = _watchdog(effects, 8)
 
     watchdog.fire()
-    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", 1)]
+    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     if not imported:
         assert "coverage" not in sys.modules, "fire() imported coverage: it may only save a measurement that already runs"
     print_success("nothing saved; exit 1")
@@ -1105,7 +1106,7 @@ def _fail_terminate(timeout: float) -> list[int]:
 
 @pytest.mark.parametrize("failing", ["current_step", "terminate_children", "coverage.save"])
 def test_fire_exits_even_when_a_step_before_the_exit_fails(monkeypatch: pytest.MonkeyPatch, effects: Effects, failing: str) -> None:
-    """SDB-024 — contract 9: the exit is what the watchdog is for. Whether the step in progress cannot be read, a child cannot be terminated or the coverage data cannot be written, ``exit(1)`` still comes, once.
+    """SDB-024 — contract 9: the exit is what the watchdog is for. Whether the step in progress cannot be read, a child cannot be terminated or the coverage data cannot be written, ``exit(75)`` still comes, once.
 
     The test says nothing of what ``fire()`` does with the error besides: it may log it, or let it go after the exit.
     """
@@ -1121,7 +1122,7 @@ def test_fire_exits_even_when_a_step_before_the_exit_fails(monkeypatch: pytest.M
 
     with contextlib.suppress(Exception):
         watchdog.fire()
-    assert effects.of("exit") == [("exit", 1)], f"no exit after {failing} failed: {effects.calls}"
+    assert effects.of("exit") == [("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)], f"no exit after {failing} failed: {effects.calls}"
     print_success("exit 1")
 
 
@@ -1170,7 +1171,7 @@ def test_fire_logs_the_step_the_threads_and_the_children_before_terminating_them
     print_section("SDB-025: the ERROR log of fire()")
 
     result = _probe(FIRE_LOG_PROBE, tmp_path, json.dumps({"step": PROBE_STEP, "thread": PROBE_THREAD, "child": COOPERATIVE_CHILD}))
-    assert [call[:2] for call in result["calls"]] == [["terminate_children", CHILDREN_GRACE], ["exit", 1]], result["calls"]
+    assert [call[:2] for call in result["calls"]] == [["terminate_children", CHILDREN_GRACE], ["exit", SHUTDOWN_TIMEOUT_EXIT_STATUS]], result["calls"]
     errors = result["errors"]
     assert errors, "fire() logged nothing at ERROR"
     assert result["calls"][0][2] >= 1, f"the children were terminated before the ERROR log named them: {errors}"
@@ -1218,7 +1219,7 @@ def test_the_wrapper_arms_the_watchdog_then_calls_uvicorns_handler(
 
     effects.wait_for_exit(watchdog.deadline - time.monotonic() + 3.0)
     _join(_watchdog_threads(started_threads))
-    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", 1)]
+    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     print_success("armed, then uvicorn's handle_exit(signum, None); fired at the deadline")
 
 
@@ -1378,7 +1379,7 @@ def test_a_subclass_of_uvicorns_server_counts_and_is_given_the_frame(signal_hand
     clock.now = START + 2
     effects.wait_for_exit(5.0)
     _join(_watchdog_threads(started_threads))
-    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", 1)]
+    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     print_success("wrapped; each handler given its signal and frame; one thread, fired")
 
 
@@ -1469,7 +1470,7 @@ def test_with_an_armed_watchdog_the_deadline_is_its_own_less_the_cleanup_margin(
 
     effects.wait_for_exit(watchdog.deadline - time.monotonic() + 3.0)
     _join(_watchdog_threads(started_threads))
-    assert effects.of("exit") == [("exit", 1)]
+    assert effects.of("exit") == [("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     print_success("the watchdog's deadline less 0.75 s")
 
 
