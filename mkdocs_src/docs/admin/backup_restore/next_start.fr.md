@@ -11,6 +11,13 @@ flowchart LR
     C -- non --> E[Le démarrage suivant la remet en place]
 ```
 
+??? info "⏰ Une restauration confirmée qui a expiré, ou perdu sa copie"
+
+    Dans les deux cas, les données restent telles quelles, et l'archive doit être à nouveau vérifiée et confirmée :
+
+    - **Expirée** (`stage_expired`) : 24 heures ont passé depuis la confirmation sans qu'un démarrage ne l'applique. Appliquée plus tard, la restauration remplacerait ce qui a été saisi depuis.
+    - **Copie disparue** (`stage_missing`) : le conteneur a été recréé avant le redémarrage, par `docker compose down`, une nouvelle image ou un `up -d` qui le modifie. La copie vérifiée attend à l'intérieur du conteneur : redémarrez-le, ne le recréez jamais.
+
 ---
 
 ## 🔀 Ce qui change {: #what-changes }

@@ -70,8 +70,21 @@ Le code avec lequel se termine le processus du serveur, ou son conteneur.
 | `130` | Arrêté à temps par SIGINT : Ctrl+C |
 | `0` | Arrêté avec plusieurs processus serveur (`--workers`) |
 | `75` | Le budget d'arrêt est épuisé, lors d'un arrêt ou du redémarrage qui applique une restauration. Rien n'est cassé : redémarrez-le |
+| `78` | Le serveur n'a pas démarré, et n'a rien changé : [une version antérieure a laissé une restauration à mi-chemin](#exit-78). Le redémarrer donne la même réponse |
 | `3`, `1` | Le serveur n'a pas pu démarrer : le journal dit pourquoi |
 | `137` | Tué : le conteneur avait moins de temps que le budget, ou la mémoire a manqué |
+
+??? info "78 : une restauration qu'une version antérieure a laissée à mi-chemin"
+
+    <span id="exit-78"></span>LibreFolio a été mis à jour pendant qu'une restauration était appliquée. Seule la version qui a commencé la restauration peut la terminer, la nouvelle s'arrête donc avant d'ouvrir le port ou de toucher aux données. Le journal du conteneur indique de quel cas il s'agit :
+
+    | Le message dit | Que faire |
+    | --- | --- |
+    | *A restore made by an earlier version stopped half way* | 1. Démarrez une fois la version que vous utilisiez avant : elle remet les données en ordre.<br>2. Mettez à jour à nouveau |
+    | *The state of a restore cannot be read …, and … holds data that an earlier version set aside* | 1. Revenez à la version que vous utilisiez avant, et laissez LibreFolio arrêté.<br>2. Exécutez sa commande [`backup pending --recover previous`](../cli_backup/pending.md#backup-pending-unreadable).<br>3. Démarrez-la une fois, puis mettez à jour à nouveau |
+    | *… nor can …, which may hold data that an earlier version set aside* | Redonnez le dossier `.restore/` des données à l'utilisateur qui exécute LibreFolio, puis redémarrez |
+
+    Avec `restart: unless-stopped`, Docker continue de relancer le conteneur : arrêtez-le avec `docker compose stop` pendant que vous travaillez.
 
 ??? info "Avec plusieurs processus serveur"
 

@@ -9,7 +9,7 @@ pipenv run ./dev.py backup pending
 # Drop the restore waiting, and its checked copy (the same as --recover cancel)
 pipenv run ./dev.py backup pending --cancel
 
-# When the state of the restore cannot be read: put the data of before back (LibreFolio stopped)
+# When the state of the restore cannot be read: set it aside (LibreFolio stopped)
 pipenv run ./dev.py backup pending --recover previous
 
 # For a script: the state as one JSON line, and the same actions with fixed exit codes
@@ -24,11 +24,12 @@ Résultat : `backup pending` ne change rien et sort avec `0`, sauf lorsqu’elle
 | `ℹ️ No restore waits for the next start` | Aucune restauration confirmée, ou la dernière annulée |
 | `⏳ A restore waits for the next start of the server`, puis `backup made by LibreFolio <version> on <date> UTC; confirmed by <who> on <date> UTC` | Confirmée, pas encore appliquée. `<who>` vaut `cli` pour cette commande, sinon le nom d’utilisateur de l’administrateur qui l’a confirmée |
 | `⏳ A restore is being applied by the server` | Un démarrage l’a appliquée et ne l’a pas encore terminée. Si ce processus s’est terminé anormalement, le suivant remet les données en place |
+| `⛔ A restore made by an earlier version stopped half way, and this version does not start on it` | Démarrez une fois la version que vous utilisiez avant, puis mettez à jour à nouveau ([code de sortie 78](../configuration_security/shutdown.md#exit-78)) |
 | `✅ The last restore was applied on <date> UTC: backup made by LibreFolio <version> on <date> UTC` | Terminée |
 | `⚠️ The last restore was rolled back on <date> UTC, the data is as it was before: <reason> (<code>)` | Annulée, pour la raison indiquée dans le tableau ci-dessous |
 | `   The data of before was put back from the safety backup the start made before the restore` | Sous la ligne ci-dessus, lorsque les données sont revenues de la sauvegarde de sécurité |
 
-Lorsqu’un démarrage a trouvé une restauration en attente sans l’appliquer, une ligne de plus en explique la raison, et la restauration continue d’attendre :
+Lorsqu’un démarrage a trouvé une restauration en attente sans l’appliquer, une ligne de plus en explique la raison, et la restauration continue d’attendre, au plus 24 heures à partir de sa confirmation :
 
 - `⚠️ At the last start a backup was running: the next start applies it (backup_running)` : une sauvegarde était en cours au démarrage, par exemple un `backup create` depuis la ligne de commande.
 - `⚠️ It was confirmed for another data directory (<path>): this one does not apply it (other_data_directory)` : le serveur a trouvé son répertoire de données sous un autre chemin que celui de la confirmation, par exemple une copie du répertoire de données. Annulez-la avec `--cancel`, puis lancez `backup restore` là où s’exécute le serveur.
@@ -46,6 +47,7 @@ Lorsqu’un démarrage a trouvé une restauration en attente sans l’appliquer,
 | `swap_interrupted` | `the start that applied it was interrupted` | Rien : un démarrage s’est arrêté pendant qu’il remplaçait les données, et le suivant les a remises en place depuis la sauvegarde de sécurité |
 | `swap_failed` | `its safety backup could not be made, or its folders could not be put in place` | La sauvegarde de sécurité n’a pas pu être faite, ou un dossier n’a pas été mis en place. Faites des quatre dossiers de vrais dossiers du répertoire de données, ni liens ni montages séparés, avec uniquement des fichiers de LibreFolio ; le journal de ce démarrage en donne la cause |
 | `stage_missing` | `its checked copy was gone` | La copie dans le [dossier de travail](../filesystem.md#work-folder) a été supprimée ou modifiée, par exemple par un conteneur recréé : vérifiez de nouveau l’archive |
+| `stage_expired` | `it expired 24 hours after its confirmation, before any start applied it, and the data was not touched` | Relancez `backup restore`, puis redémarrez LibreFolio dans les 24 heures |
 
 Un retour arrière supprime aussi les données restaurées, la copie et la sauvegarde de sécurité : pour réessayer, relancez `backup restore`. Si même le retour aux anciennes données échoue (disque, permissions, une sauvegarde de sécurité modifiée sur le disque), LibreFolio ne démarre pas : le journal contient `The data could not be put back from the safety backup, and LibreFolio does not start on it`, et chaque démarrage réessaie.
 
@@ -85,30 +87,43 @@ flowchart LR
     R --> N["Démarrer LibreFolio,<br/>ou restaurer à nouveau"]
 ```
 
-Un problème de permissions se corrige souvent sur place ; tout le reste signifie que LibreFolio ne peut pas se fier à ce qu’il a écrit, et revient donc aux données qu’il a conservées.
+Un problème de permissions se corrige sur place : la restauration est peut-être encore bonne. Tout le reste signifie que LibreFolio ne peut pas se fier à l’état : vous le mettez alors de côté.
 
-L’état de la restauration, `.restore/restore.json`, peut devenir illisible : propriétaire ou permissions modifiés, une erreur de disque, un lien ou un dossier à sa place, un contenu que LibreFolio n’a pas écrit. Une restauration peut s’être arrêtée à mi-chemin, et LibreFolio ne sait pas quelles données il détient. `backup pending` le signale et sort avec `1` :
+L’état de la restauration, `.restore/restore.json`, peut devenir illisible : propriétaire ou permissions modifiés, une erreur de disque, un lien ou un dossier à sa place, un contenu que LibreFolio n’a pas écrit. Une restauration peut s’être arrêtée à mi-chemin, et LibreFolio ne sait pas quelles données il détient. `backup pending` le signale, avec ce qu’il faut faire, et sort avec `1`.
+
+**`io` : le système de fichiers le refuse.** La commande nomme le fichier, son propriétaire et celui qu’il doit avoir, et affiche la commande qui redonne `.restore/` :
 
 ```text
-❌ The state of the restore cannot be read: <why>: a restore may have stopped half way. LibreFolio serves no data until you choose (restore_state_unreadable: <reason>)
-   The data of before is kept in .restore/previous/: sqlite, custom-uploads, broker_reports, scenario_catalog
-   Checked copies kept: 1 (none is removed while the state cannot be read)
-👉 Stop LibreFolio, then run ./dev.py backup pending --recover previous: it puts the data of before back.
+❌ The state of the restore cannot be read: Permission denied: a restore may have stopped half way. LibreFolio serves no data until you choose (restore_state_unreadable: io)
+   The file: /app/backend/data/prod-docker/.restore/restore.json, of root; it must belong to librefolio
+👉 Give .restore/ back to the user that runs LibreFolio, as root, then run ./dev.py backup pending again:
+   chown -R librefolio /app/backend/data/prod-docker/.restore && chmod -R u+rwX /app/backend/data/prod-docker/.restore
+   If nothing changes, the disk may be failing: look at the system's log.
 ```
 
-`<reason>` vaut `io` (le système de fichiers le refuse : rendez `.restore/` et ses fichiers à l’utilisateur qui exécute LibreFolio, puis relancez `backup pending`, ce qui peut suffire), `not_a_file` ou `invalid`.
+Redémarrez ensuite LibreFolio : une restauration qui attendait est appliquée.
+
+**`not_a_file`, `invalid` : l’état est endommagé.** Mettez-le de côté :
+
+```text
+❌ The state of the restore cannot be read: it holds no state this LibreFolio reads: a restore may have stopped half way. LibreFolio serves no data until you choose (restore_state_unreadable: invalid)
+   Checked copies kept: 1 (none is removed while the state cannot be read)
+👉 Stop LibreFolio, then run ./dev.py backup pending --recover previous: it sets the state aside and moves no data.
+   Then start LibreFolio as it was, or restore a backup with ./dev.py backup restore ARCHIVE.
+```
 
 Tant que l’état ne peut pas être lu, aucune copie vérifiée n’est supprimée, ni par le nettoyage du serveur ni par Paramètres › Administration › Sauvegarde, et aucune restauration ne peut être confirmée.
 
-**`--recover previous`**, avec LibreFolio arrêté, remet les données d’avant en place à partir des dossiers : chaque dossier conservé dans `.restore/previous/` retourne à sa place, et celui qu’il remplace va dans `.restore/failed/`. Une restauration terminée n’a conservé aucune ancienne donnée : ses données restent.
+**`--recover previous`**, avec LibreFolio arrêté, ne fait que mettre l’état de côté : aucune donnée n’est déplacée. LibreFolio sert alors à nouveau les données, et une autre restauration peut être confirmée.
 
-!!! warning "Une restauration appliquée derrière une sauvegarde de sécurité ne garde rien dans `.restore/previous/`"
+!!! warning "Une restauration arrêtée pendant qu’elle remplaçait les données"
 
-    Ses données d’avant sont dans la sauvegarde de sécurité, **Avant une restauration** dans les [sauvegardes sur le serveur](../backup_restore/kept.md#kept-backups) (`pre-restore` dans le nom de son dossier). `backup pending` nomme son dossier. `--recover previous` ne déplace aucun dossier : il se contente de mettre l’état de côté, puisqu’une nouvelle restauration est refusée tant que l’état ne peut pas être lu. Restaurez ensuite la sauvegarde de sécurité avec `backup restore` avant de démarrer LibreFolio. La sauvegarde de sécurité n’est jamais supprimée entre-temps.
+    Les dossiers peuvent alors venir en partie de la sauvegarde et en partie d’avant. Les données d’avant sont dans la sauvegarde de sécurité, **Avant une restauration** dans les [sauvegardes sur le serveur](../backup_restore/kept.md#kept-backups) (`pre-restore` dans le nom de son dossier), et `backup pending` nomme son dossier. Après `--recover previous`, restaurez-la avec `backup restore` avant de démarrer LibreFolio. Elle n’est jamais supprimée entre-temps.
 
 - 🔍 L’état illisible est conservé sous `.restore/restore.json.unreadable-<date>` pour inspection, et n’est plus jamais lu.
-- ▶️ Démarrez ensuite LibreFolio sur les données d’avant, ou restaurez de nouveau une sauvegarde avec `backup restore`.
+- ▶️ Démarrez ensuite LibreFolio sur les données telles qu’elles sont, ou restaurez de nouveau une sauvegarde avec `backup restore`.
 - ⛔ Avec LibreFolio en cours d’exécution, elle s’arrête avec `(restore_in_use)`, code de sortie `5` ; sans état de restauration, avec `(restore_nothing_to_recover)`, code de sortie `3` ; avec un état lisible, avec `(choice_not_valid)`, code de sortie `4` ([Pour les scripts](pending_scripts.md#backup-pending-json)).
+- 🕰️ Avec des données qu’une version antérieure a laissées dans `.restore/previous/`, elle ne touche à rien et s’arrête avec `(restore_apply_failed)`, code de sortie `5` : lancez-la avec [la version que vous utilisiez avant](../configuration_security/shutdown.md#exit-78).
 - 🔁 Lancée deux fois, la seconde exécution ne change rien.
 
 **`--cancel`**, identique à `--recover cancel` mais avec les codes de sortie ci-dessous, annule la restauration en attente avec sa copie vérifiée, quel que soit celui qui l’a confirmée :

@@ -31,14 +31,14 @@ Impostazioni › Amministrazione › Backup mostra il limite sulla scheda del ri
     | `413` | `backup_too_large`, con il limite in `limit_mb` | Archivio oltre il limite: prima di scrivere qualsiasi cosa se la richiesta ne annuncia la dimensione, altrimenti non appena il caricamento supera il limite. Nulla viene conservato |
     | `413` senza `backup_too_large` | — | Proviene dal proxy, non da LibreFolio |
     | `503` | `backup_upload_unavailable` | Valore che non è un numero intero (`500MB`, `-1`): il server non si arresta, ma il log di avvio contiene già `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB cannot be used: …` (`check` è `backup.upload_limit`), e ogni caricamento scrive nel log `The upload limit of a restore cannot be read` |
-    | `507` | `backup_no_space` | Il disco della directory dei dati non ha spazio per l'archivio e, durante la verifica, per la sua copia estratta (quanto: [Verificare un backup](check.md#compare)); anche quando il disco si dichiara pieno solo alla fine del file, come può fare un file system di rete o una quota. La verifica ha un codice proprio, `no_space`: `507` se non può nemmeno iniziare, rifiuto dell'archivio una volta avviata |
+    | `507` | `backup_no_space` | Il disco della [cartella di lavoro](../filesystem.md#work-folder) non ha spazio per l'archivio, oppure, durante la verifica, per la sua copia estratta (quanto: [Verificare un backup](check.md#compare)); anche quando il disco si dichiara pieno solo alla fine del file, come può fare un file system di rete o una quota. La verifica ha un codice proprio, `no_space`: `507` se non può nemmeno iniziare, rifiuto dell'archivio una volta avviata |
     | `500` | `backup_upload_failed` | Il caricamento non può essere scritto per un altro motivo; il log contiene la causa |
 
 ---
 
 ## 📦 Limitare la dimensione estratta {: #restore-size-limit }
 
-Uno zip può estrarre molto più della sua dimensione, sul disco della directory dei dati. `LIBREFOLIO_BACKUP_MAX_RESTORE_MB` fissa il massimo a cui può estrarsi, controllato in base alle dimensioni dichiarate dal manifest prima che qualsiasi cosa venga estratta:
+Uno zip può estrarre molto più della sua dimensione, sul disco della cartella di lavoro. `LIBREFOLIO_BACKUP_MAX_RESTORE_MB` fissa il massimo a cui può estrarsi, controllato in base alle dimensioni dichiarate dal manifest prima che qualsiasi cosa venga estratta:
 
 ```bash
 LIBREFOLIO_BACKUP_MAX_RESTORE_MB=16384

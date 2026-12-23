@@ -39,6 +39,7 @@ Risultato: come sull'host; l'archivio di `backup create` si trova in una cartell
 
 - 🔏 [Archivio sigillato](sealed.md#backup-sealed), senza terminale: `docker compose exec -T librefolio python dev.py backup create --sealed` legge `LIBREFOLIO_BACKUP_RECIPIENTS` dall'ambiente del container, che `env_file: .env` popola; dopo una modifica di `.env`, `docker compose up -d` ricrea il container.
 - 🗝️ Per aprirne uno nel container, fornisci a `--identity-file` un percorso al suo interno; meglio, aprilo sul tuo computer, dove si trova la chiave privata ([Aprire un backup sigillato](../backup_sealed.md#sealed-open)).
-- 🔁 Dopo un primo avvio che fallisce sui dati ripristinati, il container si riavvia da solo (`restart: unless-stopped`, in entrambi i file compose forniti da LibreFolio), e quell'avvio riporta i dati com'erano.
+- 🔁 Dopo un primo avvio che fallisce sui dati ripristinati, il container si riavvia da solo (`restart: unless-stopped`, in entrambi i file compose forniti da LibreFolio), e quell'avvio riporta i dati com'erano, dal backup di sicurezza.
+- ♻️ Un ripristino in attesa del prossimo avvio conserva la sua copia controllata dentro il container: applicalo con `docker compose restart librefolio`, mai con `docker compose down` o un `up -d` che ricrea il container.
 - 🔒 Sull'host, gli archivi appartengono all'utente del container, e solo quell'utente li legge: con un altro utente host, copiali con `sudo cp -a`.
 - 💻 Da un checkout dei sorgenti, `./dev.py docker exec backup create` fa lo stesso.

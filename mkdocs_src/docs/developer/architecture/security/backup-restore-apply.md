@@ -39,7 +39,8 @@ stateDiagram-v2
 - **Checked strictly.** A state is used only in the shape this LibreFolio writes: the journal may name only the four
   replaced folders, the stage id must be 32 lowercase hexadecimal digits, and the safety backup must be a kept folder
   name of `backups/` with a plain `.zip` name and a SHA-256 (`SafetyBackupRef`). So nothing read from a file of the data
-  directory becomes a path outside the restore. Any other state is ignored, with an error logged.
+  directory becomes a path outside the restore. Any other state is `invalid`
+  ([below](#backup-restore-state-unreadable)).
 - **One at a time.** While a restore is not finished (`pending`, `applying`, `applied`, `rolling_back`), another one is
   refused (`restore_already_pending`). Its checked copy is never dropped nor pruned, however old
   (`restore_jobs.remove_check`, `prune`, `sweep_work_folder`), and its safety backup is never taken by the clean-up of
@@ -72,16 +73,22 @@ A restore still `pending` 24 hours after its confirmation (`CONFIRMATION_LIFETIM
 
 ### 🚫 What Cannot Be Read Is Not None {: #backup-restore-state-unreadable }
 
-A state the file system cannot read is reported, never read as none: `EACCES` or `EPERM` on the file or on the search
-of `.restore/`, `EIO`, a link swapped in as it is opened.
+Only a missing file means that there is no restore. A state that is there and cannot be used is reported, with its
+`reason`:
+
+- `io`: the file system refuses it (`EACCES` or `EPERM` on the file or on the search of `.restore/`, `EIO`);
+- `not_a_file`: a link, a folder or a FIFO stands in its place, never followed nor opened;
+- `invalid`: its content does not validate.
+
+How the callers take it:
 
 - **Who raises.** `_read_state` logs the error and raises `RestoreStateUnreadableError`, `restore_state_unreadable`,
-  whose `reason` is the system's words, never a path. It goes through `read_restore`, `cancel_restore`,
+  whose `detail` is the system's words, never a path. It goes through `read_restore`, `cancel_restore`,
   `prepare_restart` and `confirm_restore`: a `500` on the routes, exit `1` in `backup pending` and `backup restore`.
 - **Read before the lock.** `cancel_restore` reads the state strictly before its lock, as `prepare_restart` does.
-- **Still none.** A link or a folder in the file's place, or a content that does not validate, reads as none, as above.
 - **Callers that read it as none**, the error logged: the startup steps (`apply_pending_restore`,
-  `finish_pending_restore`), so a start applies nothing and goes on with the data as it is; the pruning
+  `finish_pending_restore`), so a start applies nothing and goes on, serving no data
+  ([Restore interrupted](instance-block.md#restore-interrupted)); the pruning
   (`protected_stage`); and the outcome route, which reads the state only for the ticket of a restart not expired, so
   no other caller makes LibreFolio read it nor log the error.
 
@@ -130,13 +137,16 @@ An `OSError` during the run rolls back at once (`swap_failed`), and the start go
   restore never changes the instance key). It is made before anything serves, so no write falls between it and the run.
 - **Everything carried, or nothing done.** Before it is made, `_unprotected()` lists what a backup would not carry: a
   folder that is a link or a file, a file of `sqlite/` that is not the database's own (`app.db*`), what `collect_files`
-  skips; files without a database count too. Any of them → `rolled_back`, `swap_failed`, nothing moved.
+  skips. Any of them → `rolled_back`, `swap_failed`, nothing moved.
 - **Read back before the first removal.** The archive's SHA-256 must be the one its job recorded, every entry must
   match its manifest (`archive.check_archive(verify=True)`), and the manifest must hold exactly the files of now. A
   backup that does not hold is removed, and the restore is rolled back (`swap_failed`) with the data untouched.
-- **Nothing to protect, no backup** (`replace.nothing_to_protect()`): a data directory with no database and no file in
-  the four folders, or an instance awaiting its first restore (`LIBREFOLIO_AWAIT_RESTORE`) whose database holds no
+- **Nothing to protect, no backup** (`replace.nothing_to_protect()`): a data directory with no database, whatever files
+  it holds (they are replaced without a backup, and a warning in the log says so), or an instance awaiting its first restore (`LIBREFOLIO_AWAIT_RESTORE`) whose database holds no
   account, or none at all. A value of the variable or a database that cannot be read protects.
+- **A damaged database.** One that SQLite still copies gives a safety backup with the warning `database_integrity`, kept
+  all the same. One it cannot copy gives none: `rolled_back`, `swap_failed`, and the administrator sets it aside
+  ([A Damaged Database](../../../admin/backup_restore/damaged_database.md#damaged-aside)).
 - **Deleted once settled** (`remove_safety_backup`, from `_remove_leftovers`): after the commit, and after a rollback
   once the data is back. A removal that fails is a warning, and the backup stays in the list.
 

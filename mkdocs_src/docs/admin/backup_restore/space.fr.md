@@ -57,7 +57,7 @@ LibreFolio refuse ce qui ajouterait des données : un fichier téléversé, un r
 
 ## 💽 La réserve du disque {: #disk-reserve }
 
-LibreFolio garde toujours 64 Mo libres sur le disque de ses données, avec une limite ou sans. Il refuse les mêmes ajouts que ci-dessus lorsqu'ils laisseraient moins, même en dessous de la limite.
+LibreFolio garde toujours 64 Mo libres sur le disque de ses données, avec une limite ou sans. Il refuse les mêmes ajouts que ci-dessus, sauf une sauvegarde, lorsqu'ils laisseraient moins, même en dessous de la limite. Une sauvegarde est jugée sur sa taille réelle, une fois construite : [L'espace nécessaire à une sauvegarde](#backup-space).
 
 - 💬 Le message dit combien libérer sur le disque. Il n'a pas de **Ouvrir les paramètres** : une limite plus haute n'aiderait pas.
 - 🧹 Libérez de la place en supprimant des sauvegardes ou des fichiers dans LibreFolio, ou d'autres fichiers du même disque.
@@ -73,13 +73,19 @@ LibreFolio garde toujours 64 Mo libres sur le disque de ses données, avec une l
 
 Une sauvegarde est construite dans le [dossier de travail](../filesystem.md#work-folder), en dehors du répertoire de données. Seule une sauvegarde conservée sur le serveur prend alors de la place sur le disque de vos données.
 
-1. **Sur le disque du dossier de travail**, avant toute écriture : environ deux fois la base de données, plus les fichiers téléversés et les relevés des courtiers, plus 64 Mo. Une sauvegarde sécurisée a besoin à nouveau de la taille du zip pour son `.lfbk` ; une sauvegarde scellée, à nouveau de la taille du `.lfbk` pour son `.tar`.
-2. **Sur le disque des données**, pour une sauvegarde conservée sur un autre disque : la taille de l'archive, et la réserve de 64 Mo encore libre après elle. Sinon la sauvegarde échoue avec *pas assez d'espace libre* et rien n'y est écrit.
+1. **Sur le disque du dossier de travail** : une copie de la base de données, puis le zip à côté d'elle ; la copie disparaît une fois dans le zip. La sauvegarde démarre quand la copie y tient avec 64 Mo de marge, et s'arrête s'il reste moins de 64 Mo pendant qu'elle écrit le zip. Une sauvegarde sécurisée a besoin à nouveau de la taille du zip pour son `.lfbk` ; une sauvegarde scellée, à nouveau de la taille du `.lfbk` pour son `.tar`.
+2. **Sur le disque des données**, pour une sauvegarde conservée sur un autre disque : la taille de l'archive, et la réserve de 64 Mo encore libre après elle. Si elle n'y tient pas, LibreFolio consulte le [nettoyage automatique](kept.md#backup-cleanup) : quand supprimer ce que ses limites supprimeraient de toute façon libère assez de place, il le fait et conserve la nouvelle sauvegarde.
+
+Sinon la sauvegarde échoue avec *Espace libre insuffisant*, et l'étape 2 ne supprime rien.
+
+Avec une [limite](#past-the-limit) sur l'espace total, une sauvegarde lancée depuis l'application doit aussi y tenir : c'est vérifié avant qu'elle démarre, sur la taille de vos données telles qu'elles sont, sans compression.
 
 Une sauvegarde qui n'est pas conservée, comme `backup create -o` ou celle d'un panneau d'hébergement, ne prend aucune place sur le disque des données ; seul un `-o` qui ne peut pas recevoir l'archive la laisse dans `backups/` ([Créer une archive](../cli_backup/create.md#create-output)).
 
 !!! example "Une base de données de 300 Mo"
 
-    Avec 300 Mo de base de données et 100 Mo de fichiers, le dossier de travail a besoin d'environ 764 Mo libres : 600 + 100 + 64. Le zip terminé, disons 250 Mo, passe ensuite dans `backups/` : le disque des données a besoin de 314 Mo libres, le zip plus la réserve.
+    Avec 300 Mo de base de données et 100 Mo de fichiers, la sauvegarde démarre avec 364 Mo libres dans le dossier de travail : 300 + 64. Elle continue tant que 64 Mo restent libres. Le zip terminé, disons 250 Mo, passe ensuite dans `backups/` : le disque des données a besoin de 314 Mo libres, le zip plus la réserve.
 
-Quand le dossier de travail est sur le même disque que les données, l'archive est déplacée sans copie : l'étape 2 ne demande aucune place en plus.
+    Avec 200 Mo libres sur le disque des données, la limite **Conserver les sauvegardes (jours)** supprimerait deux anciennes sauvegardes de 80 Mo chacune. Sans elles, 360 Mo sont libres : elles sont supprimées et la nouvelle est conservée.
+
+Quand le dossier de travail est sur le même disque que les données, l'archive est déplacée sans copie : l'étape 2 ne demande aucune place en plus et ne supprime rien. Si l'étape 1 n'y trouve pas de place, supprimez vous-même une sauvegarde.

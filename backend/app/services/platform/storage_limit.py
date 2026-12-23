@@ -16,9 +16,10 @@ transactions, prices, the database                     never: the app would stop
 
 The real disk counts too, below the limit and without one (CLD-3a, release 1.5): an action that makes the data grow is
 refused when, after the write, the volume would keep less free than a fixed reserve of 64 MiB (``disk_reserve_bytes``;
-the hosting service's request, developer decision 21/12/2026: a share of the disk would refuse below the plan's limit
-on a small volume, and far too early on a large one). A disk that runs full under a server stops it halfway through a
-write; the reserve keeps room for the database and the logs.
+developer decision 21/12/2026: a share of the disk would refuse below a limit that fits a small volume, and far too
+early on a large one). A disk that runs full under a server stops it halfway through a write; the reserve keeps room for
+the database and the logs. A backup started by hand is the exception: only the limit judges its estimate, the disk is
+asked for its real size once it is built (``jobs._place_on_volume``).
 
 Every refusal is a ``StorageLimitExceededError`` carrying the numbers a message needs: why (``reason``: the limit, or
 only the disk), the limit (``None`` when there is none), the space used, what the data would need to hold

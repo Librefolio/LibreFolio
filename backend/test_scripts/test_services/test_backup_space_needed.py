@@ -29,6 +29,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from backend.app.services.platform import storage_usage
 from backend.app.services.platform.instance_backup import apply, jobs, restore_jobs, space_needed
 from backend.app.services.platform.instance_backup.archive import BackupNoSpaceError
 from backend.app.services.platform.instance_backup.paths import check_state_path, ensure_private_dir, jobs_dir, upload_path
@@ -40,6 +41,7 @@ from backend.test_scripts.test_utils import print_success
 
 # The data directory of the backup jobs' cases, and their autouse guards.
 data_dir = jobs_cases.data_dir
+across_disks = jobs_cases.across_disks
 app_version = jobs_cases.app_version
 no_lane_data_dir = jobs_cases.no_lane_data_dir
 no_lane_cleanup_policy = jobs_cases.no_lane_cleanup_policy
@@ -205,6 +207,24 @@ def test_a_backup_stopped_by_a_disk_others_filled_records_the_reserve(data_dir, 
     need = space_needed.read(data_dir)
     assert need is not None and (need.volume_bytes, need.work_dir_bytes) == (0, disk_reserve_bytes()), f"the reserve on the work folder: {need}"
     print_success("filled by others: the reserve")
+
+
+@pytest.mark.parametrize("origin", ["ui", "cli"])
+def test_a_weighed_archive_the_volume_cannot_take_records_its_real_size_and_never_reaches_it(data_dir, disks, across_disks, monkeypatch, origin):
+    """(h) What whoever grows the disk leans on: the archive is built and weighed in the work folder and reaches the data
+    directory only once it fits, so a refusal adds nothing to it; and the need is its real size plus the reserve, less what
+    is free, never the estimate."""
+    answered = jobs_cases.volume_free(monkeypatch, data_dir, past_the_reserve=-1500)
+    placed: list[Path] = []
+    monkeypatch.setattr(jobs, "move_durably", lambda source, target: placed.append(target))
+    before = storage_usage.measure_storage(data_dir).data_bytes
+    job, _folder = jobs.run_backup(origin=origin, data_dir=data_dir)
+    assert (job.error_code, len(answered), placed) == ("backup_no_space", 1, []), f"weighed once, then refused, never moved: {job}"
+    need = space_needed.read(data_dir)
+    assert need is not None and (need.volume_bytes, need.work_dir_bytes) == (1500, 0), f"the real size + 64 MiB − free: {need}"
+    assert not [path for path in data_dir.rglob("*") if ".zip" in path.name], "no archive, whole or in part, in the data directory"
+    assert storage_usage.measure_storage(data_dir).data_bytes - before < 16 * 1024, "the record of the job and nothing else"
+    print_success(f"{origin}: 1500 bytes short, recorded as measured; the data directory took nothing")
 
 
 def test_a_backup_whose_disk_fills_while_writing_records_the_reserve_and_clears_nothing(data_dir, disks, monkeypatch):
