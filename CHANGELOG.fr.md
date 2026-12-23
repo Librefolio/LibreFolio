@@ -291,7 +291,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Rééquilibreur de portefeuille : copier vos positions n'affiche plus un avertissement fiscal sans explication pour chacune.
 - **Arrêter un calcul :** le bouton indique « Arrêter le calcul », et la page dit que l'arrêter met fin au calcul, au lieu de dire que le serveur pourrait le terminer quand même.
-- **Rééquilibreur de portefeuille : un faux « Optimum prouvé » sur les gros montants.** Surtout avec « La cible avant tout », le plan pouvait s'arrêter avant le plus proche et afficher quand même « Optimum prouvé ». Il se rapproche maintenant davantage de l'objectif ; quelques plans sont prouvés moins souvent.
+- **Rééquilibreur de portefeuille : un faux « Optimum prouvé ».** Le plan pouvait s'arrêter avant le plus proche et afficher quand même « Optimum prouvé », surtout avec « La cible avant tout » sur les gros montants, mais aussi sur des portefeuilles ordinaires. Il se rapproche maintenant davantage de l'objectif ; quelques plans sont prouvés moins souvent.
 - **Allocateur PAC : un faux « Optimum prouvé » avec des ordres très importants.** Le plan pouvait s'arrêter avant le meilleur et afficher quand même « Optimum prouvé ». Il se rapproche maintenant davantage de l'objectif ; pour ces ordres, un plan peut demander plus de temps et est prouvé moins souvent.
 
 #### 🤖 Export IA
