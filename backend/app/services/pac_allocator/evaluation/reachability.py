@@ -141,41 +141,44 @@ def source_reachability(
     return reachable, trapped
 
 
-def buy_pool_currencies(
+def broker_cash_currencies(
     scenario: ExactPlannerScenario,
     index: ScenarioIndex,
+    checkpoint: Checkpoint | None,
+) -> dict[str, set[str]]:
+    """Return, per Broker, the currencies that hold (or can hold) cash there.
+
+    They are existing cash, funding-route destinations, transfer lanes into the Broker (B3, project 67) and the proceeds of its
+    SELL routes. One pass over the scenario serves every buy: a caller builds the map once and reads it per route with
+    ``buy_pool_currencies``. The budget is checked once per pass, because in the Tool worker each check polls a pipe.
+    """
+    check_budget(checkpoint)
+    currencies: dict[str, set[str]] = {}
+    for cash in scenario.existing_cash:
+        currencies.setdefault(cash.broker_id, set()).add(cash.selected.currency)
+    for route in scenario.funding_routes:
+        currencies.setdefault(route.broker_id, set()).add(route.currency)
+    for lane in scenario.transfer_lanes:
+        currencies.setdefault(lane.destination_broker_id, set()).add(lane.currency)
+    for order in scenario.order_routes:
+        if order.side == "sell":
+            currencies.setdefault(order.broker_id, set()).add(index.assets[order.asset_id].quote.price.currency)
+    return currencies
+
+
+def buy_pool_currencies(
+    index: ScenarioIndex,
+    cash_currencies: Mapping[str, set[str]],
     *,
     broker_id: str,
     quote_currency: str,
-    checkpoint: Checkpoint | None,
 ) -> tuple[str, ...]:
-    """Return the other currencies whose cash can fund a BUY at ``broker_id``.
+    """Return the other currencies whose cash can fund a BUY at ``broker_id``, sorted.
 
-    Candidates are currencies that actually hold (or can hold) cash at this
-    Broker: existing cash, funding-route destinations, transfer lanes into
-    it (B3, project 67), and other SELL routes' proceeds at the same Broker. Only currencies with a known direct
-    FX pair to ``quote_currency`` qualify (anti-cascade: a pool currency must
-    convert in one direct hop, never through a chain).
+    ``cash_currencies`` is ``broker_cash_currencies`` of the same scenario. Only currencies with a known direct FX pair to
+    ``quote_currency`` qualify (anti-cascade: a pool currency must convert in one direct hop, never through a chain).
     """
-    candidates: set[str] = set()
-    for cash in scenario.existing_cash:
-        check_budget(checkpoint)
-        if cash.broker_id == broker_id:
-            candidates.add(cash.selected.currency)
-    for route in scenario.funding_routes:
-        check_budget(checkpoint)
-        if route.broker_id == broker_id:
-            candidates.add(route.currency)
-    for lane in scenario.transfer_lanes:
-        check_budget(checkpoint)
-        if lane.destination_broker_id == broker_id:
-            candidates.add(lane.currency)
-    for other in scenario.order_routes:
-        check_budget(checkpoint)
-        if other.broker_id == broker_id and other.side == "sell":
-            candidates.add(index.assets[other.asset_id].quote.price.currency)
-    candidates.discard(quote_currency)
-    return tuple(sorted(currency for currency in candidates if fx_pair_key(currency, quote_currency) in index.fx_rate_by_pair))
+    return tuple(sorted(currency for currency in cash_currencies.get(broker_id, ()) if currency != quote_currency and fx_pair_key(currency, quote_currency) in index.fx_rate_by_pair))
 
 
 @dataclass(frozen=True, slots=True)
@@ -220,15 +223,10 @@ def fx_decision_specs(
         destinations.append((route.broker_id, index.assets[route.asset_id].quote.price.currency))
     # Both Tools (the PAC since SLIP of project 67, specification §17.3): a cash item with a weight or a minimum.
     destinations += [(entry.broker_id, entry.currency) for entry in scenario.cash_entries if entry.weight > _EXACT_ZERO or entry.minimum is not None]
+    cash_currencies = broker_cash_currencies(scenario, index, checkpoint)
     for broker_id, quote_currency in destinations:
         check_budget(checkpoint)
-        for currency in buy_pool_currencies(
-            scenario,
-            index,
-            broker_id=broker_id,
-            quote_currency=quote_currency,
-            checkpoint=checkpoint,
-        ):
+        for currency in buy_pool_currencies(index, cash_currencies, broker_id=broker_id, quote_currency=quote_currency):
             pairs.add((broker_id, currency, quote_currency))
     specs: list[FxDecisionSpec] = []
     for broker_id, source_currency, destination_currency in sorted(pairs):
