@@ -230,10 +230,6 @@ export function getBrokerIconHtml(broker: BrokerIconRecord | null | undefined, o
     return imgHtml + buildBriefcaseFallbackHtml(options);
 }
 
-export function getBrokerIconImgHtmlById(brokerId: number, brokers: Map<number, BrokerIconRecord> | ReadonlyArray<BrokerLike>, options: BrokerIconHtmlOptions = {}): string {
-    return getBrokerIconImgHtml(getBrokerSourceById(brokerId, brokers), options);
-}
-
 export function getBrokerIconHtmlById(brokerId: number, brokers: Map<number, BrokerIconRecord> | ReadonlyArray<BrokerLike>, options: BrokerIconHtmlOptions = {}): string {
     return getBrokerIconHtml(getBrokerSourceById(brokerId, brokers), options);
 }
