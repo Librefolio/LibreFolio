@@ -73,7 +73,7 @@ from backend.app.api.v1.panel import panel_router
 from backend.app.db import session as db_session
 from backend.app.db.models import Broker
 from backend.app.services.platform.hosting_panel import access as panel_access_module
-from backend.app.services.platform.instance_backup import jobs, paths
+from backend.app.services.platform.instance_backup import jobs, last_backup, paths
 from backend.app.services.platform.instance_backup.jobs import _RunLock
 from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
 from backend.app.utils.runtime.version import get_git_version
@@ -578,6 +578,31 @@ def test_the_list_answers_entries_that_are_a_job_plus_its_origin():
     values = set(origin.get("enum") or [c.get("const") for c in origin.get("anyOf", []) + origin.get("oneOf", [])])
     assert values == ORIGINS, f"origin is one of {sorted(ORIGINS)}: {origin}"
     assert operation.get("security") is None or "BackupPanelToken" not in repr(operation["security"]), "the list asks for a session, not the panel's token"
+
+
+@pytest.mark.asyncio
+async def test_the_list_says_how_old_the_last_sound_backup_is(instance):
+    """LIST-009 (L7): the list carries ``backup_reminder``. Null while the date cannot be read; with no backup yet, no
+    date and no age; after a backup, its date and zero days; overdue past thirty days."""
+
+    async def reminder() -> dict | None:
+        response = await call("GET", JOBS)
+        assert response.status_code == 200 and "backup_reminder" in response.json(), f"the list says the reminder: {shown(response)}"
+        return response.json()["backup_reminder"]
+
+    assert await reminder() is None
+    last_backup.start_counting(instance.data)
+    assert await reminder() == {"last_backup_at": None, "days_ago": None, "overdue": False}
+
+    await start(instance, "ui")
+    fresh = await reminder()
+    assert (fresh["days_ago"], fresh["overdue"]) == (0, False), fresh
+    assert abs(datetime.now(UTC) - datetime.fromisoformat(fresh["last_backup_at"])) < timedelta(seconds=JOB_DEADLINE_S), fresh
+
+    long_ago = datetime.now(UTC) - timedelta(days=43, hours=1)
+    last_backup.record(instance.data, "ui", long_ago, [])
+    old = await reminder()
+    assert (old["days_ago"], old["overdue"], datetime.fromisoformat(old["last_backup_at"])) == (43, True, long_ago), old
 
 
 # =============================================================================
