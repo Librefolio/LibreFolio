@@ -62,9 +62,8 @@ class MyAnalytic(RiskAnalytic):
 6. **Output.** Reuse an output model when its shape fits. A new one needs a `RiskOutputKind`
    member, a model whose `kind` is a `Literal` carrying `json_schema_extra={"enum": [...]}`, and a
    place in the `RiskAnalyticOutput` union.
-7. **The client types.** A new output model's name also goes in `discriminatedSchemas`, and with its
-   kind in `requiredLiteralDiscriminators`, of `frontend/scripts/fix-openapi-discriminators.mjs`, then run `./dev.py api sync`; see
-   [API & Frontend Communication](../../../api/overview.md).
+7. **The client types.** Run `./dev.py api sync`: the client takes the new kind from the union, with no list to edit;
+   see [API & Frontend Communication](../../../api/overview.md).
 8. **Heavy work.** Anything that needs QuantLib, Riskfolio-Lib or long CPU time overrides
    `execute()` and goes through a spawn worker pool, like `simulation` and
    `portfolio_optimization` ([Workers](quant_workers.md#quant)). Never import those libraries in
