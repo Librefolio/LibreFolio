@@ -84,8 +84,8 @@ class ToolPlatformPolicy(ToolTransportModel):
     max_batches_per_principal: Annotated[int, Field(strict=True, ge=1, le=1)] = 1
     max_request_bytes: ToolPositiveInt = 1_048_576
     max_parameter_bytes: ToolPositiveInt = 131_072
-    max_result_bytes: ToolPositiveInt = 262_144
-    max_response_bytes: ToolPositiveInt = 1_114_112
+    max_result_bytes: ToolPositiveInt = 524_288
+    max_response_bytes: ToolPositiveInt = 2_162_688
     envelope_reserve_bytes: ToolPositiveInt = 65_536
     max_json_depth: Annotated[int, Field(strict=True, ge=1, le=64)] = 32
     queue_timeout_ms: ToolPositiveInt = 5_000

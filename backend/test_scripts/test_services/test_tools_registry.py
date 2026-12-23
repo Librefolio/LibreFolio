@@ -207,7 +207,7 @@ def _long_operation_policy(operation: str = "inspect", *, deterministic: bool = 
         operation=operation,
         deterministic=deterministic,
         max_parameter_bytes=262_144,
-        max_result_bytes=524_288,
+        max_result_bytes=1_048_576,
         queue_timeout_ms=10_000,
         # Above every platform ceiling (three turns of the Rebalancer, TURNI step 3), so the platform lowers each one.
         engine_timeout_ms=120_000,
@@ -1228,7 +1228,7 @@ def test_effective_policy_only_lowers_limits_and_reserves_output_time():
         "operation": "inspect",
         "deterministic": False,
         "max_parameter_bytes": 131_072,
-        "max_result_bytes": 262_144,
+        "max_result_bytes": 524_288,
         "queue_timeout_ms": 5_000,
         "engine_timeout_ms": 100_000,
         "job_timeout_ms": 115_000,
