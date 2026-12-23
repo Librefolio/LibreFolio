@@ -247,6 +247,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - La tabla de Asignación ahora se puede usar con el teclado: Tab llega a una fila, Intro o Espacio abre una porción.
 - **TWRR el día de un depósito**: lo que compras con dinero nuevo ya no distorsiona la rentabilidad del dinero que ya tenías. Un depósito de 5.000 € invertido enseguida, en una cuenta de 50 €, podía mostrar una gran ganancia o pérdida por un movimiento de pocos euros. El TWRR de algunas carteras cambia, en el Panel, en el análisis de riesgo, en los lotes y en la exportación para IA.
 - **El primer día cuenta**: el TWRR y el MWRR incluyen ahora el día en que empieza una cartera, o el día en que llenas una que estaba vacía, a partir del precio que pagaste. Si depositas 5.000 €, compras enseguida y cierras el día en 4.900 €, los dos marcan −2 %, mientras que antes ese día quedaba fuera. En el día de un depósito, una comisión o un impuesto sin enlace y el coste de un cambio de divisa se reparten ahora entre todo el dinero que tienes ese día. Un día que empieza con la cartera endeudada cuenta como 0.
+- **Saldos de efectivo:** el importe y su divisa vuelven a estar separados por un espacio en el Resumen, la página de un bróker y las tarjetas de los brókeres.
 
 #### 📦 Activos: lista, búsqueda y edición
 
