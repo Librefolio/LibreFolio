@@ -59,7 +59,7 @@ const {chartInstances, echartsModule} = vi.hoisted(() => {
 
 vi.mock('echarts', () => echartsModule);
 
-const queryApi = vi.hoisted(() => vi.fn());
+const queryApi = vi.hoisted(() => vi.fn<(request: RiskQueryRequest) => Promise<unknown>>());
 
 vi.mock('$lib/api', async (importOriginal) => {
     const actual = await importOriginal<typeof import('$lib/api')>();
@@ -119,7 +119,7 @@ function answerTo(request: RiskQueryRequest) {
 const CATALOG = {items: [{analytic_code: 'yearly_returns', supported_scopes: ['portfolio'], supported_modes: ['historical']}]} as unknown as RiskCatalogResponse;
 
 function asked() {
-    return queryApi.mock.calls.map(([request]: [RiskQueryRequest]) => {
+    return queryApi.mock.calls.map(([request]) => {
         const sent = request.analytics[0].parameters as {benchmark_asset_ids: number[]; include_portfolio: boolean};
         return {portfolio: sent.include_portfolio, ids: sent.benchmark_asset_ids, start: request.date_range.start, end: request.date_range.end};
     });

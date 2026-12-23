@@ -10,7 +10,7 @@
  */
 import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
-const queryApi = vi.hoisted(() => vi.fn());
+const queryApi = vi.hoisted(() => vi.fn<(request: RiskQueryRequest) => Promise<unknown>>());
 
 vi.mock('$lib/api', async (importOriginal) => {
     const actual = await importOriginal<typeof import('$lib/api')>();
@@ -39,7 +39,7 @@ const ask = (changes: Partial<BarsQuestion> = {}): BarsQuestion => ({...QUESTION
 
 /** What the server was asked, request by request. */
 function asked() {
-    return queryApi.mock.calls.map(([request]: [RiskQueryRequest]) => {
+    return queryApi.mock.calls.map(([request]) => {
         const sent = request.analytics[0].parameters as {benchmark_asset_ids: number[]; include_portfolio: boolean};
         return {portfolio: sent.include_portfolio, ids: sent.benchmark_asset_ids, start: request.date_range.start, end: request.date_range.end, code: request.analytics[0].analytic_code, mode: request.mode};
     });

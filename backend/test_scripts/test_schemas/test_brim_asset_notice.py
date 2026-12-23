@@ -64,7 +64,9 @@ class TestReasonCodeOfAnAssetNotice:
     def test_the_json_schema_lists_it_as_an_optional_text_and_the_old_fields_stay_required(self) -> None:
         """What the OpenAPI document (and the generated client) is built from."""
         schema = BRIMAssetNotice.model_json_schema()
-        assert list(schema["properties"]) == ["kind", "reason", "transaction_indexes", "reason_code"]
+        # One shape both ways: a field off the wire is off the schema too, or the client gets an «_Input» and an «_Output».
+        assert list(schema["properties"]) == ["kind", "reason", "reason_code"]
+        assert BRIMAssetNotice.model_json_schema(mode="serialization")["properties"].keys() == schema["properties"].keys()
         assert sorted(schema["required"]) == ["kind", "reason"]
         field = schema["properties"]["reason_code"]
         assert sorted(item["type"] for item in field["anyOf"]) == ["null", "string"]
