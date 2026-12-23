@@ -51,7 +51,8 @@ A **Global** row is the **sum of its brokers**: each broker keeps its own purcha
     whatever the broker. **Global** shows that average only until your first sale: from then on, each sale uses its own
     broker's cost. After the sale above, **Global** is left with 2,000 € for 15 units; the Canadian rule gives 2,250 €.
 
-    LibreFolio does not work out your taxes. See the [official guide to capital gains](https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/t4037/capital-gains.html)
+    LibreFolio does not work out your taxes. See the official guide to capital gains ([English](https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/t4037/capital-gains.html),
+    [French](https://www.canada.ca/fr/agence-revenu/services/formulaires-publications/publications/t4037/gains-capital.html))
     and a [worked example with two brokers](https://mycostbase.ca/blog/pooled-adjusted-cost-base-multiple-brokerages/).
 
 A transfer between two brokers you see moves nothing out of the asset.

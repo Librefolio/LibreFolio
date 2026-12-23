@@ -56,7 +56,8 @@ ventes.
     chaque vente utilise le coût de son propre courtier. Après la vente ci-dessus, il reste 2 000 € pour 15 unités dans
     **Global** ; la règle canadienne donne 2 250 €.
 
-    LibreFolio ne calcule pas vos impôts. Consultez le [guide officiel sur les gains en capital](https://www.canada.ca/fr/agence-revenu/services/formulaires-publications/publications/t4037/gains-capital.html)
+    LibreFolio ne calcule pas vos impôts. Consultez le guide officiel sur les gains en capital ([anglais](https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/t4037/capital-gains.html),
+    [français](https://www.canada.ca/fr/agence-revenu/services/formulaires-publications/publications/t4037/gains-capital.html))
     et un [exemple détaillé avec deux courtiers](https://mycostbase.ca/blog/pooled-adjusted-cost-base-multiple-brokerages/) (en anglais).
 
 Un transfert entre deux courtiers, lorsque vous le voyez, ne fait rien sortir de l'actif.
