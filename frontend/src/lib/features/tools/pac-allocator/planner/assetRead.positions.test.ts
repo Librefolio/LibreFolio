@@ -49,8 +49,6 @@ function response() {
                 ownership_share: '1',
                 observed_currencies: ['EUR'],
                 active: true,
-                allow_cash_overdraft: false,
-                allow_asset_shorting: false,
                 operating_profile_status: 'not_available',
                 operating_profile: null,
                 provenance_id: 'source:broker-domain',

@@ -1,4 +1,4 @@
-"""Average purchase cost (WAC) contexts for the planner source, with the saved FX evidence the runtime cost used."""
+"""Average purchase cost (WAC) contexts for the planner source, checked against the saved FX rates the runtime cost used."""
 
 from __future__ import annotations
 
@@ -9,8 +9,7 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.db.models import Asset, FxRate
-from backend.app.schemas.common import Currency
-from backend.app.schemas.portfolio.planner_source import PortfolioPlannerSourceIssue, PortfolioPlannerSourceWacFxEvidence, PortfolioPlannerWacContext
+from backend.app.schemas.portfolio.planner_source import PortfolioPlannerSourceIssue, PortfolioPlannerWacContext
 from backend.app.services.financial_math.fx_rates import oriented_rate
 from backend.app.services.pac_allocator.source.keys import WAC_PROVENANCE_ID, asset_key, broker_key, field_issue, holding_key, normalized_fx_pair, usable_rate, validated_currency, wac_key
 from backend.app.utils.sql_chunks import chunks
@@ -31,7 +30,7 @@ async def _load_wac_fx_rows(
     """The saved rows at exactly the (base, quote, date) the cost conversions used, in one read per chunk.
 
     The average cost already chose each rate (``convert_bulk``, with its backward fill): this only reads that row back,
-    for its source and to fail closed when it has changed or gone since. No window, no backward fill of its own. One OR
+    to fail closed when it has changed or gone since. No window, no backward fill of its own. One OR
     term per key, read ``OR_TERMS_PER_QUERY`` at a time (MF-SEC9a): SQLite refuses an OR of a thousand terms, and weekly
     foreign buys over twenty years are as many keys.
     """
@@ -116,11 +115,7 @@ async def build_planner_wac_contexts(  # noqa: C901 — sequential WAC/evidence 
         holding_id = holding_key(asset_id, broker_id)
         wac_id = wac_key(asset_id, broker_id, as_of, target_currency)
 
-        evidence_by_key: dict[
-            tuple[str, str, date_type | None, Decimal | None, str | None],
-            PortfolioPlannerSourceWacFxEvidence,
-        ] = {}
-        evidence_incomplete = False
+        evidence_incomplete = result is not None and bool(result.wac_missing_pairs)
         if result is not None:
             for qualifying_tx in result.wac_qualifying_txs:
                 if qualifying_tx.original_currency is None:
@@ -133,88 +128,17 @@ async def build_planner_wac_contexts(  # noqa: C901 — sequential WAC/evidence 
                 if source_currency is None or fx_info is None or fx_info.fx_rate_date is None or rate is None:
                     evidence_incomplete = True
                     continue
-                base, quote, inverted = normalized_fx_pair(source_currency, target_currency)
+                base, quote, _inverted = normalized_fx_pair(source_currency, target_currency)
                 saved_row = saved_fx_rows.get((base, quote, fx_info.fx_rate_date))
-                saved_directed_rate: Decimal | None = None
                 # A saved 0 or infinity is no evidence, as for the quotes: never an infinite rate in it (X-R45b, MF)
-                if saved_row is not None and usable_rate(saved_row.rate):
-                    saved_directed_rate = oriented_rate(saved_row.rate, source_currency, target_currency)
-                if saved_row is None or saved_directed_rate is None or not _rates_match(saved_directed_rate, rate):
+                if saved_row is None or not usable_rate(saved_row.rate) or not _rates_match(oriented_rate(saved_row.rate, source_currency, target_currency), rate):
                     evidence_incomplete = True
-                    evidence = PortfolioPlannerSourceWacFxEvidence(
-                        source_currency=source_currency,
-                        destination_currency=target_currency,
-                        rate=None,
-                        reference_date=None,
-                        source=None,
-                        inverted=inverted,
-                        status="missing",
-                    )
-                else:
-                    evidence = PortfolioPlannerSourceWacFxEvidence(
-                        source_currency=source_currency,
-                        destination_currency=target_currency,
-                        rate=saved_directed_rate,
-                        reference_date=fx_info.fx_rate_date,
-                        source=saved_row.source,
-                        inverted=inverted,
-                        status="available",
-                    )
-                evidence_key = (
-                    evidence.source_currency,
-                    evidence.destination_currency,
-                    evidence.reference_date,
-                    evidence.rate,
-                    evidence.source,
-                )
-                evidence_by_key[evidence_key] = evidence
 
-            for missing_pair in result.wac_missing_pairs:
-                try:
-                    source_currency, destination_currency = missing_pair.pair.split("/", maxsplit=1)
-                    source_currency = Currency.validate_code(source_currency)
-                    destination_currency = Currency.validate_code(destination_currency)
-                except (TypeError, ValueError):
-                    evidence_incomplete = True
-                    continue
-                _base, _quote, inverted = normalized_fx_pair(
-                    source_currency,
-                    destination_currency,
-                )
-                evidence = PortfolioPlannerSourceWacFxEvidence(
-                    source_currency=source_currency,
-                    destination_currency=destination_currency,
-                    rate=None,
-                    reference_date=None,
-                    source=None,
-                    inverted=inverted,
-                    status="missing",
-                )
-                evidence_key = (
-                    evidence.source_currency,
-                    evidence.destination_currency,
-                    evidence.reference_date,
-                    evidence.rate,
-                    evidence.source,
-                )
-                evidence_by_key[evidence_key] = evidence
-                evidence_incomplete = True
-
-        evidence = sorted(
-            evidence_by_key.values(),
-            key=lambda item: (
-                item.source_currency,
-                item.destination_currency,
-                item.reference_date or date_type.min,
-                str(item.rate) if item.rate is not None else "",
-                item.source or "",
-            ),
-        )
         unit_cost = None
         if result is not None and result.wac is not None and result.wac.code == target_currency and not evidence_incomplete:
             unit_cost = result.wac.amount
 
-        if evidence_incomplete or (result is not None and result.wac_missing_pairs):
+        if evidence_incomplete:
             issues.append(
                 field_issue(
                     code="allocation.wac_fx_missing",
@@ -223,7 +147,7 @@ async def build_planner_wac_contexts(  # noqa: C901 — sequential WAC/evidence 
                     section="wac_contexts",
                     entity_kind="wac_context",
                     entity_id=wac_id,
-                    field="fx_evidence",
+                    field="unit_cost",
                 )
             )
         elif unit_cost is None:
@@ -241,7 +165,6 @@ async def build_planner_wac_contexts(  # noqa: C901 — sequential WAC/evidence 
 
         rows.append(
             PortfolioPlannerWacContext(
-                wac_id=wac_id,
                 holding_id=holding_id,
                 asset_id=asset_key(asset_id),
                 broker_id=broker_key(broker_id),
@@ -249,7 +172,6 @@ async def build_planner_wac_contexts(  # noqa: C901 — sequential WAC/evidence 
                 unit_cost=unit_cost,
                 target_currency=target_currency,
                 as_of=as_of,
-                fx_evidence=evidence,
                 provenance_id=WAC_PROVENANCE_ID,
             )
         )

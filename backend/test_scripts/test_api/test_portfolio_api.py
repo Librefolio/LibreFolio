@@ -1596,8 +1596,6 @@ def _empty_planner_source_response() -> PortfolioPlannerSourceResponse:
             as_of=date(2026, 9, 15),
             target_currency="EUR",
             generated_at=datetime(2026, 9, 15, 12, 30, tzinfo=UTC),
-            requested_sections=["assets"],
-            source_revision="1.1.0",
         ),
         provenance=[
             PortfolioPlannerSourceProvenance(
