@@ -175,7 +175,7 @@ describe('buildRiskReturnPoints', () => {
     });
 
     it('draws nothing at all when the analytic did not run', () => {
-        expect(buildRiskReturnPoints({...base, riskReturnResult: null, comparisonResult: null})).toEqual([]);
+        expect(buildRiskReturnPoints({...base, ...both(null), comparisonResult: null})).toEqual([]);
     });
 
     /**
@@ -317,14 +317,14 @@ describe('buildRiskReturnRows', () => {
     });
 
     it('without the current-composition answer, keeps the KPI’s own volatility and no return', () => {
-        const rows = buildRiskReturnRows({...base, riskReturnResult: null, comparisonResult: null, portfolioKpi: KPI});
+        const rows = buildRiskReturnRows({...base, ...both(null), comparisonResult: null, portfolioKpi: KPI});
 
         expect(rows, 'the portfolio alone: no holding was measured').toHaveLength(1);
         expect(rows[0]).toMatchObject({role: 'portfolio', volatility: 0.142, expectedReturn: null, sortino: 1.68, sharpe: 1.21});
     });
 
     it('has no portfolio row when nothing measured the portfolio', () => {
-        expect(buildRiskReturnRows({...base, riskReturnResult: null, comparisonResult: null, portfolioKpi: {sortino: null, sharpe: null, volatility: null}})).toEqual([]);
+        expect(buildRiskReturnRows({...base, ...both(null), comparisonResult: null, portfolioKpi: {sortino: null, sharpe: null, volatility: null}})).toEqual([]);
     });
 
     it('leaves the portfolio’s beta and correlation not calculated without a comparison, and unmeasured when the comparison has none', () => {
