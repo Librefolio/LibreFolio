@@ -29,7 +29,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from backend.app.schemas.pac_allocator.base import PlannerMoneyInput, PlannerNonNegativeMoneyInput, PlannerPositiveMoneyInput
-from backend.app.schemas.pac_allocator.evidence import CanonicalKeyUnit, CountUnit, OrdinalPenaltyUnit, ReportedFloatingSolverEvidence, SolverSettingEvidence, SolverStageEvidence, SolverToleranceEvidence, ValuationMoneySquaredUnit, ValuationMoneyUnit
+from backend.app.schemas.pac_allocator.evidence import CanonicalKeyUnit, CountUnit, MinorUnitsUnit, OrdinalPenaltyUnit, ReportedFloatingSolverEvidence, SolverSettingEvidence, SolverStageEvidence, SolverToleranceEvidence, ValuationMoneySquaredUnit, ValuationMoneyUnit
 from backend.app.schemas.pac_allocator.exact import AvailableExactNumber, ExactFxRate, ExactMoney, UnavailableExactNumber
 from backend.app.schemas.pac_allocator.request import ContributionFundingSourceRef, CurrencySpec, DomainCopyProvenance, ExistingCashFundingSourceRef, ManualProvenance, PlannerProvenance
 from backend.app.schemas.pac_allocator.results import PlannerResultSnapshot
@@ -866,6 +866,8 @@ def _objective_unit(unit, valuation_currency: str):
         return ValuationMoneySquaredUnit(kind="valuation_money_squared", currency_code=unit.currency_code or valuation_currency)
     if unit.kind == "ordinal_penalty":
         return OrdinalPenaltyUnit(kind="ordinal_penalty")
+    if unit.kind == "minor_units":
+        return MinorUnitsUnit(kind="minor_units")
     raise ValueError(f"objective unit kind {unit.kind!r} has no wire numeric-unit projection")
 
 

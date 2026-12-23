@@ -29,7 +29,7 @@
     import TableColumns from '../shared/TableColumns.svelte';
     import DistributionDialog from './DistributionDialog.svelte';
     import {STATUS_TONES} from '$lib/theme/toneClasses';
-    import {domId, getPlannerProfile, storageKey, testId} from '../profile';
+    import {getPlannerProfile, storageKey, testId} from '../profile';
     import {stepTitleSlot} from '../shell/stepTitle.svelte';
     import {isCurrencyCode} from '$lib/utils/currency/currencyCode';
 
