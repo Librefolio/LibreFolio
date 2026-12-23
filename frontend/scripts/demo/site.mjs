@@ -6,22 +6,22 @@ import {answerFiles, manifestScript, prepareDemoSite} from './build.mjs';
 import {FRONTEND} from './lane.mjs';
 
 const BUILD = path.join(FRONTEND, 'build');
-const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain'};
+const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain', '.gz': 'application/gzip'};
 
 /**
  * The build and the recording, as one site. `rewrite` is what a public demo shows in place of each answer (SD-1's
  * `showcase`), here and not while recording: a page that received rewritten codes would send them to the live app. The SD-0
  * proof passes none, as it compares the demo's text with the live one. Returns the manifest.
  */
-export async function writeSite(folder, {recordedOn, periods, startTolerance, refusals = {}, answers}, rewrite = undefined) {
+export async function writeSite(folder, {recordedOn, periods, refusals = {}, answers}, rewrite = undefined) {
     rmSync(folder, {recursive: true, force: true});
     mkdirSync(folder, {recursive: true});
     cpSync(BUILD, folder, {recursive: true, filter: (file) => !file.endsWith('.map')});
 
     const recorded = answerFiles({answers, refusals}, rewrite);
     mkdirSync(path.join(folder, 'demo/answers'), {recursive: true});
-    for (const [name, text] of recorded.files) writeFileSync(path.join(folder, 'demo/answers', name), text);
-    const manifest = {recordedOn, periods, startTolerance, refusals: recorded.refusals, answers: recorded.answers};
+    for (const [name, bytes] of recorded.files) writeFileSync(path.join(folder, 'demo/answers', name), bytes);
+    const manifest = {recordedOn, periods, refusals: recorded.refusals, answers: recorded.answers};
     await prepareDemoSite(folder);
     writeFileSync(path.join(folder, 'demo/manifest.js'), manifestScript(manifest));
     return manifest;
