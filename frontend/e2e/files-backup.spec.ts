@@ -19,7 +19,10 @@
  *     `backup.deleted` names the job and the server no longer has it;
  *   - FBKF-004: the row's download hands the browser the archive of that job (`backup.download.started`);
  *   - FBKF-005: the clean-up settings: the fields hold what the server holds; a change is saved by one request, the panel
- *     says `saved`, `backup.cleanup.saved` carries the values, and the server holds them; restored in a `finally`.
+ *     says `saved`, `backup.cleanup.saved` carries the values, and the server holds them; restored in a `finally`;
+ *   - FBKF-006: on a 375 px phone, in French (the longest of the four), the header of the kept backups (the Backup tab of
+ *     Settings, where it has all its buttons) and the header of the Files page (with its static tab's buttons) keep their
+ *     title and hold every button inside them. A geometry check: jsdom has no layout, so no component test can see it.
  *
  * Serial, and here is what is shared. The instance builds ONE backup at a time (a second start is refused, 409
  * `backup_busy`) — a start that meets another spec's backup waits for it with a bounded retry, never a pause —, and the
@@ -36,7 +39,7 @@
  * Registered in scripts/test_runner/_frontend_utility.py, action `files-backup` of front-utility.
  */
 import {expect, test, type APIRequestContext, type Locator, type Page} from './fixtures/playwright';
-import {login, navigateTo} from './fixtures/auth-helpers';
+import {login, navigateTo, setLanguage} from './fixtures/auth-helpers';
 import {eventSeq, waitForEvent, waitForSettled} from './fixtures/app-events';
 import {TEST_ADMIN, TEST_USER} from './fixtures/test-users';
 
@@ -55,6 +58,8 @@ const PAGE_MS = 15_000;
 // A backup of the populated lane takes seconds; another spec's backup may come first, and it takes seconds too.
 const BACKUP_MS = 90_000;
 const BACKUP_TEST_MS = 150_000;
+/** The narrowest phone the app is drawn for (`layout/phone-no-hscroll.spec.ts`). */
+const PHONE = {width: 375, height: 812};
 
 // Serial: one backup at a time on the instance, and two global settings written by one test (see «Serial» above).
 test.describe.configure({mode: 'serial'});
@@ -377,5 +382,64 @@ test.describe('Files › Backups — the clean-up settings', () => {
             await writeCleanup(page.request, original);
         }
         expect(await readCleanup(page.request), 'the originals are back').toEqual(original);
+    });
+});
+
+/** The page speaks French, with its dictionary in: what a header is measured in. */
+async function expectFrench(page: Page): Promise<void> {
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+    await expect(page.locator('html')).toHaveAttribute('data-i18n-ready', 'true');
+}
+
+/**
+ * Every button and link of a header lies inside the header's own box, and its title keeps at least `minTitleShare` of the
+ * header's width. The names in `controls` must be on screen first, so an empty header cannot pass. One pixel of rounding.
+ */
+async function expectHeaderFits(header: Locator, title: Locator, controls: string[], minTitleShare: number): Promise<void> {
+    for (const testId of controls) await expect(header.getByTestId(testId), `${testId} is in the header`).toBeVisible({timeout: PAGE_MS});
+    const outside = () =>
+        header.evaluate((element) => {
+            const box = element.getBoundingClientRect();
+            return [...element.querySelectorAll('button, a')]
+                .map((control) => ({name: control.getAttribute('data-testid') ?? control.getAttribute('aria-label') ?? control.tagName, rect: control.getBoundingClientRect()}))
+                .filter(({rect}) => rect.left < box.left - 1 || rect.right > box.right + 1)
+                .map(({name, rect}) => `${name} (${Math.round(rect.right - box.right)}px past the right edge)`);
+        });
+    await expect.poll(outside, {message: 'every header button lies inside the header', timeout: PAGE_MS}).toEqual([]);
+    const headerWidth = (await header.boundingBox())?.width ?? 0;
+    const titleWidth = (await title.boundingBox())?.width ?? 0;
+    expect(headerWidth, 'premise: the header is on a phone').toBeLessThanOrEqual(PHONE.width);
+    expect(titleWidth, `the title is not squeezed out: ${Math.round(titleWidth)}px of a ${Math.round(headerWidth)}px header`).toBeGreaterThan(headerWidth * minTitleShare);
+}
+
+test.describe('Files › Backups — the headers on a phone', () => {
+    test('FBKF-006: at 375 px in French the kept backups’ header and the Files page header keep their title and their buttons', async ({page}) => {
+        await login(page, TEST_ADMIN);
+        // A file of this test's own: the static tab offers its grid/list toggle only over files, and that is its widest header.
+        const upload = await page.request.post(`${API}/uploads`, {multipart: {file: {name: `fbkf-006-${Date.now()}.txt`, mimeType: 'text/plain', buffer: Buffer.from('a file for the header check\n')}}});
+        expect(upload.ok(), `POST ${API}/uploads: HTTP ${upload.status()}`).toBe(true);
+        const fileId = ((await upload.json()) as {file: {id: string}}).file.id;
+        try {
+            await navigateTo(page, '/settings?tab=backup');
+            await expect(page.getByTestId('settings-tab-backup')).toHaveAttribute('aria-selected', 'true', {timeout: PAGE_MS});
+            await setLanguage(page, 'fr');
+            await page.setViewportSize(PHONE);
+
+            const section = page.getByTestId('backups-section');
+            await expect(section, 'the section is open: it then has all its buttons').toHaveAttribute('data-open', 'true', {timeout: PAGE_MS});
+            await expectFrench(page);
+            // Half the header at least: beside the buttons the title was squeezed to nothing; under it, it has the whole line.
+            await expectHeaderFits(section.getByTestId('backups-section-header'), section.getByTestId('backups-section-title'), ['backups-section-refresh', 'backups-section-toggle', 'backups-docs'], 0.5);
+
+            await navigateTo(page, '/files?tab=static');
+            await waitForSettled(page.getByTestId('files-page'));
+            // The choice is this browser's own (no request): it holds across the navigation, and ends with the test.
+            await expectFrench(page);
+            // The page's title is one short word, never wrapped: it only has to be there.
+            await expectHeaderFits(page.getByTestId('files-page-header'), page.getByTestId('files-page-title'), ['view-mode-toggle', 'upload-button', 'files-refresh-button', 'files-docs'], 0);
+        } finally {
+            const deleted = await page.request.delete(`${API}/uploads/${fileId}`);
+            expect.soft(deleted.ok(), `delete the uploaded file ${fileId}: HTTP ${deleted.status()}`).toBe(true);
+        }
     });
 });
