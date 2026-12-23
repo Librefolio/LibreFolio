@@ -99,6 +99,7 @@
         "swap_interrupted": "l'avvio che lo applicava è stato interrotto",
         "swap_failed": "il backup di sicurezza non è stato possibile, oppure le sue cartelle non hanno potuto essere messe al loro posto",
         "stage_missing": "il suo archivio caricato non c'era più",
+        "stage_expired": "è scaduto 24 ore dopo la conferma, prima che un avvio lo applicasse, e i dati non sono stati toccati",
         "unknown": "il motivo è nel log del server"
       },
       "waiting": {

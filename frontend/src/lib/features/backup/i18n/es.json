@@ -99,6 +99,7 @@
         "swap_interrupted": "el inicio que la aplicaba se interrumpió",
         "swap_failed": "no se pudo hacer la copia de seguridad previa, o sus carpetas no se pudieron colocar en su sitio",
         "stage_missing": "su archivo subido ya no estaba",
+        "stage_expired": "caducó 24 horas después de su confirmación, antes de que un inicio la aplicara, y los datos no se han tocado",
         "unknown": "el motivo está en el registro del servidor"
       },
       "waiting": {

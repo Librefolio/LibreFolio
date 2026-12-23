@@ -18,7 +18,7 @@ commit.
 stateDiagram-v2
     [*] --> pending
     pending --> pending: waiting
-    pending --> rolled_back: stage_missing, swap_failed
+    pending --> rolled_back: stage_missing, swap_failed, stage_expired
     pending --> applying: safety backup checked
     applying --> applied
     applied --> committed
@@ -55,6 +55,19 @@ stateDiagram-v2
   after the other. An ordinary start, with no restore, only finds that the state file does not exist: it creates no
   folder and no lock file.
 
+### ⏰ Valid 24 Hours {: #backup-restore-expiry }
+
+A restore still `pending` 24 hours after its confirmation (`CONFIRMATION_LIFETIME`) reads as `rolled_back`,
+`stage_expired`: applied days later, it would replace data written since.
+
+- **One reader decides.** `_read_state` gives that answer, so the routes, the command line and the start agree, and
+  another restore can be confirmed at once. Only the next start writes it, whatever the restore waited for, a block
+  included.
+- **One date.** The restore finished 24 hours after its confirmation, not when somebody looked: the notice about it is
+  one event.
+- **An hour of grace for its files.** `protected_stage` and `protected_backup` keep the copy and the safety backups one
+  hour more (`_EXPIRY_GRACE`), for a start that began just before the end.
+
 ### 🚫 What Cannot Be Read Is Not None {: #backup-restore-state-unreadable }
 
 A state the file system cannot read is reported, never read as none: `EACCES` or `EPERM` on the file or on the search
@@ -75,23 +88,25 @@ of `.restore/`, `EIO`, a link swapped in as it is opened.
 The startup step `pending-restore` (`app_lifespan.STARTUP_STEPS`, after `tool-catalog`, `sqlite-tmp` and `work-folders`,
 before `data-directories` and `database`) applies a `pending` restore:
 
-1. **It leaves it waiting**, with `waiting` recorded, in this order when:
+1. **It records it `rolled_back`, `stage_expired`**, before anything else, when it was confirmed 24 hours ago or more
+   ([above](#backup-restore-expiry)).
+2. **It leaves it waiting**, with `waiting` recorded, in this order when:
     - the data directory's real path is not the one the restore was confirmed for (`other_data_directory`: a copy of
       the data directory);
     - the hosting provider blocks the instance (`instance_blocked`: `LIBREFOLIO_BLOCKED`, read at each start; a value
       that cannot be read counts as blocked);
     - another server process serves the data directory (`server_running`, see below);
     - a backup holds its lock (`backup_running`).
-2. **It records it `rolled_back` without touching anything** when the checked copy is gone or changed (`stage_missing`),
+3. **It records it `rolled_back` without touching anything** when the checked copy is gone or changed (`stage_missing`),
    or when one of the four folders of the data directory is a link or a file (`swap_failed`).
-3. **It makes the safety backup** of the data as it is ([below](#backup-restore-safety-backup)). Without room for it the
+4. **It makes the safety backup** of the data as it is ([below](#backup-restore-safety-backup)). Without room for it the
    restore waits (`no_space`); when a backup holds the lock, `backup_running`.
-4. **It writes the journal**, fsynced, before the first removal: `applying`, `mode: "replace"`, the boot, the safety
+5. **It writes the journal**, fsynced, before the first removal: `applying`, `mode: "replace"`, the boot, the safety
    backup, the largest session version of the live database (`session_version_before`), and for each folder of
    `SWAPPED_FOLDERS` (`sqlite`, `custom-uploads`, `broker_reports`, `scenario_catalog`) whether the live one and the
    copy's exist, and the live one's mode. A journal that cannot be written removes the safety backup; the restore
    still waits.
-5. **It replaces each folder**, in that order (`replace.replace_folder`): the live one removed, then the copy's put in
+6. **It replaces each folder**, in that order (`replace.replace_folder`): the live one removed, then the copy's put in
    its place with the mode the live one had. Each folder done is added to `replaced`, for the log. Then `applied`.
 
 `secrets/`, `logs/`, `scheduler_state.json`, `backups/` and anything else in the data directory are never touched.

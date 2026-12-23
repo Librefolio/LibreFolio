@@ -2,7 +2,8 @@
 
 A restore confirmed from Settings › Administration › Backup or from ``dev.py backup restore`` waits in
 ``.restore/restore.json``, the state of the one restore of a data directory, until a start applies it: the startup
-step ``pending-restore`` (``app_lifespan.py``) runs before any step reads the data.
+step ``pending-restore`` (``app_lifespan.py``) runs before any step reads the data. The confirmation is valid 24 hours
+(``CONFIRMATION_LIFETIME``): later the restore reads as rolled back (``stage_expired``) and no start applies it.
 
 - **The safety backup, then the replacement** (CLD-3c, ``replace.py``). The start first makes a safety backup of the
   data as it is (origin ``pre-restore``, kept in ``backups/``, read back entry by entry); none is made when there is
@@ -61,7 +62,7 @@ import time
 from collections.abc import Iterator
 from contextlib import closing
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
 
@@ -111,8 +112,8 @@ logger = get_logger(__name__)
 
 RestorePhase = Literal["pending", "applying", "applied", "rolling_back", "committed", "rolled_back"]
 #: Why a restore was rolled back: the first start on the restored data did not complete; a start died during the swap;
-#: a folder could not be moved; the checked copy was gone or changed.
-RollbackReason = Literal["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing"]
+#: a folder could not be moved; the checked copy was gone or changed; no start applied it within ``CONFIRMATION_LIFETIME``.
+RollbackReason = Literal["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired"]
 #: Why a pending restore was not applied at a start, and still waits: a backup was running; the data directory is not
 #: the one the restore was confirmed for (a copy of it); another server process was serving it (a worker started again
 #: under its running siblings, or a second server); the hosting provider blocked the instance (developer decision P7).
@@ -122,6 +123,12 @@ WaitReason = Literal["backup_running", "other_data_directory", "server_running",
 #: restore an earlier LibreFolio left half applied; ``replace`` (CLD-3c, ``replace.py``): a safety backup, then each live
 #: folder removed and the restored one put in its place.
 ApplyMode = Literal["swap", "replace"]
+#: How long a confirmed restore waits for a start: later, it would replace data written since on a decision nobody
+#: remembers (a container recreated days after, an instance unblocked weeks after).
+CONFIRMATION_LIFETIME = timedelta(hours=24)
+#: How much longer its copy and the safety backups stay protected: a start that began just before the end may still be
+#: applying it, and its journal is not written yet.
+_EXPIRY_GRACE = timedelta(hours=1)
 #: The phases of a restore not finished yet: its copy is kept, and no other restore can be confirmed.
 ACTIVE: frozenset[str] = frozenset({"pending", "applying", "applied", "rolling_back"})
 
@@ -434,7 +441,26 @@ def _apply_lock(data_dir: Path) -> Iterator[None]:
         os.close(fd)
 
 
-def _read_state(data_dir: Path) -> RestoreState | None:
+def _read_state(data_dir: Path, now: datetime | None = None) -> RestoreState | None:
+    """The state of the restore at ``now``: the state file (``_stored_state``), a confirmation older than
+    ``CONFIRMATION_LIFETIME`` read as ended (``_unless_expired``). Every reader goes through here, so that they agree
+    before a start writes that end."""
+    return _unless_expired(_stored_state(data_dir), now or _now())
+
+
+def _unless_expired(state: RestoreState | None, now: datetime) -> RestoreState | None:
+    """``state``, or, when it still waits ``CONFIRMATION_LIFETIME`` after its confirmation, the restore as rolled back
+    (``stage_expired``): nothing was replaced. It ended when its time was over, not when somebody looked: the same at
+    every read, so a notice about it is one event."""
+    if state is None or state.status != "pending":
+        return state
+    confirmed_at = state.confirmed_at if state.confirmed_at.tzinfo is not None else state.confirmed_at.replace(tzinfo=UTC)
+    if now - confirmed_at < CONFIRMATION_LIFETIME:
+        return state
+    return state.model_copy(update={"status": "rolled_back", "reason": "stage_expired", "finished_at": confirmed_at + CONFIRMATION_LIFETIME, "waiting": None})
+
+
+def _stored_state(data_dir: Path) -> RestoreState | None:
     """The state file, read without following a link; ``None`` only when there is none. ``RestoreStateUnreadableError``
     (logged) when it is there but cannot be used: the file system refuses it (``io``, B-32), it is no file (``not_a_file``:
     a link, a folder, a FIFO, never followed nor opened) or no state this LibreFolio reads (``invalid``). Whether a restore
@@ -460,13 +486,19 @@ def _read_state(data_dir: Path) -> RestoreState | None:
         raise RestoreStateUnreadableError("invalid") from None
 
 
-def _state_at_start(data_dir: Path) -> RestoreState | None:
-    """The state, for a startup step: one the file system does not let be read is logged by the reader and left as it
-    is, and the start goes on with the data as it is, as for a state no restore can hold (§10, B-32)."""
+def _state_at_start(data_dir: Path, now: datetime | None = None) -> RestoreState | None:
+    """The state, for a startup step, a confirmation whose time is over written as ended: one the file system does not
+    let be read is logged by the reader and left as it is, and the start goes on with the data as it is, as for a state
+    no restore can hold (§10, B-32)."""
     try:
-        return _read_state(data_dir)
+        stored = _stored_state(data_dir)
     except RestoreStateUnreadableError:
         return None
+    state = _unless_expired(stored, now or _now())
+    if state is not None and state is not stored:
+        logger.warning("The confirmation of a restore is older than 24 hours: it is not applied, the data was not touched", stage_id=state.stage_id)
+        return _record(data_dir, state)
+    return state
 
 
 def _write_state(data_dir: Path, state: RestoreState) -> None:
@@ -503,11 +535,13 @@ def _move(source: Path, target: Path) -> None:
 def read_restore(data_dir: Path | None = None) -> RestoreState | None:
     """The restore of the data directory: waiting, being applied, or the last one that ended. ``None`` when there is
     none, when ``.restore`` or the state file is a link (never followed), or when the state is not one this LibreFolio
-    can read. ``RestoreStateUnreadableError`` when the file system does not let the state be read (B-32)."""
-    data_dir = data_dir or get_data_dir()
-    if not _restore_folder(data_dir):
-        return None
-    return _read_state(data_dir)
+    can read. A confirmation older than ``CONFIRMATION_LIFETIME`` no longer waits: rolled back, ``stage_expired``.
+    ``RestoreStateUnreadableError`` when the file system does not let the state be read (B-32)."""
+    return _restore_at(data_dir or get_data_dir(), _now())
+
+
+def _restore_at(data_dir: Path, now: datetime) -> RestoreState | None:
+    return _read_state(data_dir, now) if _restore_folder(data_dir) else None
 
 
 #: Every checked copy is protected: the state of the restore cannot be read, so which copy a restore needs is not
@@ -517,9 +551,10 @@ EVERY_STAGE = "*"
 
 def protected_stage(data_dir: Path) -> str | None:
     """The stage of a restore not finished yet: its copy must be neither pruned nor dropped. ``EVERY_STAGE`` when the
-    state cannot be read (logged by the reader): no copy is touched until the administrator recovers (B-33)."""
+    state cannot be read (logged by the reader): no copy is touched until the administrator recovers (B-33). One whose
+    confirmation expired keeps its copy ``_EXPIRY_GRACE`` more."""
     try:
-        state = read_restore(data_dir)
+        state = _restore_at(data_dir, _now() - _EXPIRY_GRACE)
     except RestoreStateUnreadableError:
         return EVERY_STAGE
     return state.stage_id if state is not None and state.status in ACTIVE else None
@@ -534,9 +569,10 @@ def protected_backup(data_dir: Path) -> str | None:
     never removes it, it is the way back. ``None`` when there is none. ``EVERY_SAFETY_BACKUP`` when the state cannot be
     read (logged by the reader), or when there is no state at all (a cancel, or an unreadable state set aside by
     ``--recover previous``): then a safety backup may be the only copy of the data of before, and none is removed. Also
-    for a restore not finished whose journal names none yet: a start may be making it."""
+    for a restore not finished whose journal names none yet: a start may be making it, ``_EXPIRY_GRACE`` after its
+    confirmation expired too."""
     try:
-        state = read_restore(data_dir)
+        state = _restore_at(data_dir, _now() - _EXPIRY_GRACE)
     except RestoreStateUnreadableError:
         return EVERY_SAFETY_BACKUP
     if state is None:
@@ -892,7 +928,7 @@ def confirm_restore(
     owner_user_id, owner_outcome = _check_owner_choice(report, confirmed_via, owner_user_id)
     ensure_private_dir(restore_dir(data_dir), data_dir)
     with _apply_lock(data_dir):
-        current = _read_state(data_dir)
+        current = _read_state(data_dir, now)
         if current is not None and current.status in ACTIVE:
             raise RestoreAlreadyPendingError("A restore already waits for the next start")
         # A finished restore's safety backup a start did not get to remove: its data is settled, it protects nothing.
@@ -1044,7 +1080,8 @@ def hold_serving_lock(data_dir: Path | None = None) -> bool:
 
 
 def apply_pending_restore(data_dir: Path | None = None, *, boot: Boot | None = None, now: datetime | None = None) -> RestoreState | None:
-    """The startup step ``pending-restore``: apply the restore waiting, or undo the one a dead start left half done.
+    """The startup step ``pending-restore``: apply the restore waiting, or undo the one a dead start left half done. One
+    confirmed more than ``CONFIRMATION_LIFETIME`` ago is not applied, whatever it waited for.
 
     Returns the state after the step, ``None`` when there is no restore. ``RestoreApplyError`` when an undo fails: the
     data directory is half restored, and the start must stop.
@@ -1054,7 +1091,7 @@ def apply_pending_restore(data_dir: Path | None = None, *, boot: Boot | None = N
         return None
     boot = boot or current_boot()
     with _apply_lock(data_dir):
-        state = _state_at_start(data_dir)
+        state = _state_at_start(data_dir, now)
         if state is None:
             return None
         if state.status == "pending":
@@ -1259,7 +1296,7 @@ def finish_pending_restore(data_dir: Path | None = None, *, boot: Boot | None = 
         return None
     boot = boot or current_boot()
     with _apply_lock(data_dir):
-        state = _state_at_start(data_dir)
+        state = _state_at_start(data_dir, now)
         if state is None:
             return None
         if state.status == "applied" and state.boot != boot:
