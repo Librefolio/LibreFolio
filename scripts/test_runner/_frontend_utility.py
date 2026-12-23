@@ -1094,17 +1094,22 @@ STATIC_DEMO_UNIT_TEST_PATHS = (
     "src/lib/features/demo/demoBatch.test.ts",
     "src/lib/features/demo/demoBoot.test.ts",
     "src/lib/features/demo/demoBuild.test.ts",
-    "src/lib/features/demo/demoCalendar.test.ts",
     "src/lib/features/demo/demoChoices.test.ts",
     "src/lib/features/demo/demoClock.test.ts",
     "src/lib/features/demo/demoCompare.test.ts",
+    "src/lib/features/demo/demoLab.test.ts",
+    "src/lib/features/demo/demoLinks.test.ts",
+    "src/lib/features/demo/demoNearest.test.ts",
+    "src/lib/features/demo/demoNotice.test.ts",
+    "src/lib/features/demo/demoParts.test.ts",
     "src/lib/features/demo/demoQuestion.test.ts",
     "src/lib/features/demo/demoScrub.test.ts",
+    "src/lib/features/demo/demoTools.test.ts",
 )
 
 
 def front_static_demo_unit(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
-    """Run the static demo's Vitest files: its clock, its stand-in backend, its build and the recorder's comparison."""
+    """Run the static demo's Vitest files: its clock, its stand-in backend, the pages that read it, its build and the recorder's comparison."""
     print(f"\n{Colors.BLUE}Running: Static demo unit tests{Colors.NC}")
     if test_names:
         print(f"{Colors.YELLOW}Filter: {' | '.join(test_names)}{Colors.NC}")
