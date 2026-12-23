@@ -16,7 +16,7 @@ from itertools import pairwise
 
 from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder
 from backend.app.services.financial_math.portfolio.models import DailyStates, PortfolioCalculationResult, StateSegment
-from backend.app.services.financial_math.returns import NAVSnapshot, TWRRPeriodPoint, calculate_twrr_period_series
+from backend.app.services.financial_math.returns import NAVSnapshot, TWRRPeriodPoint, calculate_twrr_period_series, emptied_with_a_return
 
 _ZERO = Decimal("0")
 _ONE_DAY = timedelta(days=1)
@@ -25,7 +25,7 @@ _ONE_DAY = timedelta(days=1)
 class PerimeterState(StrEnum):
     """What the perimeter is worth over a step."""
 
-    MEASURED = "measured"  # above zero, every part of it with a value
+    MEASURED = "measured"  # above zero, every part of it with a value; or the day everything was taken out (``emptied``)
     EMPTY = "empty"  # nothing held, or worth zero or less: no return to show
     UNKNOWN = "unknown"  # a part of a slice has no value, or money of it no rate: never an invented return
 
@@ -38,7 +38,8 @@ class PerimeterStep:
     ``cumulative`` is the return since the series' first day. Both are None unless the step is measured, but for the
     first step with a value, where the series starts: its level is 0, or its own return when it starts from zero with money
     put in. ``opens_from_zero`` says so, on that step alone, even when the day ends in debt and has no return: the level 0 is
-    then that of the day before.
+    then that of the day before. ``emptied`` marks a step of one day, the one a value went to exactly 0 because everything was
+    taken out (``returns.emptied_with_a_return``): it has its return, and the days after it are an empty step.
     """
 
     date: date_type
@@ -47,6 +48,7 @@ class PerimeterStep:
     period_return: Decimal | None
     cumulative: Decimal | None
     opens_from_zero: bool = False
+    emptied: bool = False
 
 
 def perimeter_returns(result: PortfolioCalculationResult, *, slice_asset_ids: Collection[int] | None = None, date_from: date_type | None = None, date_to: date_type | None = None) -> tuple[PerimeterStep, ...]:
@@ -76,14 +78,13 @@ def perimeter_returns(result: PortfolioCalculationResult, *, slice_asset_ids: Co
     points = {point.date: point for point in calculate_twrr_period_series(_after_unknown_days(snapshots, states, unknown), flows, opens_from_zero=opens_from_zero)}
 
     steps: list[PerimeterStep] = []
-    for segment in segments:
-        point = points.get(segment.start)
+    for before, segment in zip([None, *segments], segments, strict=False):
         if segment.start in unknown:
             steps.append(_step(segment, PerimeterState.UNKNOWN))
         elif segment.state.nav_value > 0:
-            steps.append(_step(segment, PerimeterState.MEASURED, point))
+            steps.append(_step(segment, PerimeterState.MEASURED, points.get(segment.start)))
         else:
-            steps.append(_step(segment, PerimeterState.EMPTY))
+            steps += _steps_without_value(segment, None if before is None or before.start in unknown else before, points.get(segment.start))
         if segment.start != start:
             continue
         steps[-1] = replace(steps[-1], opens_from_zero=opens_from_zero)
@@ -99,6 +100,17 @@ def perimeter_returns(result: PortfolioCalculationResult, *, slice_asset_ids: Co
 def _step(segment: StateSegment, state: PerimeterState, point: TWRRPeriodPoint | None = None) -> PerimeterStep:
     period_return, cumulative = (point.period_return, point.cumulative_twrr) if point is not None else (None, None)
     return PerimeterStep(date=segment.start, through=segment.end, state=state, period_return=period_return, cumulative=cumulative)
+
+
+def _steps_without_value(segment: StateSegment, before: StateSegment | None, point: TWRRPeriodPoint | None) -> list[PerimeterStep]:
+    """A segment worth zero or less: empty, but for its first day when that is the one everything was taken out on.
+
+    ``before`` is the segment before it, None when its value is not known.
+    """
+    if before is None or point is None or not emptied_with_a_return(before.state.nav_value, segment.state.nav_value, point):
+        return [_step(segment, PerimeterState.EMPTY)]
+    emptying = replace(_step(segment, PerimeterState.MEASURED, point), through=segment.start, emptied=True)
+    return [emptying] if segment.end == segment.start else [emptying, replace(_step(segment, PerimeterState.EMPTY), date=segment.start + _ONE_DAY)]
 
 
 class _Days:

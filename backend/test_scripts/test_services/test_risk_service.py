@@ -2287,7 +2287,7 @@ async def test_contribution_and_risk_return_name_the_excluded_weight_inside_cash
     # `asset_risk_return` is at 1.6.0 since it also answers in historical mode (1.5, Trajectory),
     # and at 1.7.0 since a period's last move is an observation there.
     assert results["contribution"].metadata.algorithm_version == "1.5.0"
-    assert results["risk_return"].metadata.algorithm_version == "1.7.0"
+    assert results["risk_return"].metadata.algorithm_version == "1.8.0"
 
 
 # Captured on `8e8e282c9`, before `excluded_weight` existed, from exactly the current-composition

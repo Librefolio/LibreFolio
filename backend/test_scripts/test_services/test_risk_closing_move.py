@@ -6,7 +6,7 @@ period's end, is then an observation too. One day at most, at the end only, and 
 
 THE JUDGE is the Dashboard: the TWRR ``PortfolioService.get_report`` gives for the same days. The return of a period, the bar of
 its year and the portfolio's side of a comparison must be that number. Where the Dashboard has no word (the pair of a benchmark,
-an emptied broker) the figure is counted here, from the rows and the closes of the book.
+a total loss) the figure is counted here, from the rows and the closes of the book.
 
 THE BOOKS are those of ``test_risk_yearly_returns.py``: invented quotes, one every Friday unless said otherwise.
 
@@ -510,24 +510,18 @@ async def test_a_portfolio_quoted_every_day_is_compared_to_the_sunday_its_period
 EMPTIED = (_deposit(on("2020-01-03"), "5000"), _buy(on("2020-01-03"), "BOND", "40", "4100"), SOLD, _Row(T.WITHDRAWAL, on(SALE_DAY), amount="-5221"))
 REFUNDED = (*EMPTIED, _deposit(on("2023-02-01"), "1000"))
 EMPTIED_ROWS = {
-    # rows, end of the period, whether the period counts the day of the sale, whether the bar of 2022 does, whether the Dashboard answers
-    "never-refunded": (EMPTIED, YEAR_END, False, False, False),
-    "refunded-after-the-period": (REFUNDED, YEAR_END, False, True, False),
-    "refunded-inside-the-period": (REFUNDED, "2023-06-30", True, True, True),
+    "never-refunded": (EMPTIED, YEAR_END),
+    "refunded-after-the-period": (REFUNDED, YEAR_END),
+    "refunded-inside-the-period": (REFUNDED, "2023-06-30"),
+    "a-period-that-ends-on-that-day": (EMPTIED, SALE_DAY),
 }
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("name", EMPTIED_ROWS)
 async def test_what_a_broker_emptied_after_its_last_quote_made_on_its_last_day(tmp_path, own_books, contexts, name):
-    """KNOWN LIMIT, pinned: three answers for the same sale. A day that ends with nothing in hand has no value of its own, so what
-    it made is known only once there is money again.
-
-    - Never refunded: neither the period nor the bar of 2022 counts the sale, and the Dashboard gives no number.
-    - Refunded in February 2023, the period being 2022: the bar, which reads the whole life, counts the sale; the period does not.
-    - Refunded, the period going on to June 2023: the period and the Dashboard count it, and agree.
-    """
-    rows, last, in_the_period, in_the_bar, told = EMPTIED_ROWS[name]
+    """One answer for one sale, whatever comes after it: the period, the comparison, the bar of 2022 and the Dashboard count what it made."""
+    rows, last = EMPTIED_ROWS[name]
     book_case = Tail(rows, None).book_case
     start = 40 * BOND[day(NEW_YEAR)] + 900
     without_the_sale, with_the_sale = (40 * BOND[day("2022-11-04")] + 900) / start - 1, 5221 / start - 1
@@ -535,11 +529,30 @@ async def test_what_a_broker_emptied_after_its_last_quote_made_on_its_last_day(t
     async with stored(tmp_path, book_case) as book:
         twrr = await dashboard(book, NEW_YEAR, last)
         context = await period(book, contexts, NEW_YEAR, last)
+        beside = await compared(book, NEW_YEAR, last)
         (bar,) = [bar for bar in (await years(book, first="2020-01-03", last=day("2023-06-30"))).output.portfolio_years if bar.year == 2022]
 
-    assert grown(context) == pytest.approx(with_the_sale if in_the_period else without_the_sale, abs=1e-9)
-    assert bar.period_return == pytest.approx(with_the_sale if in_the_bar else without_the_sale, abs=1e-9)
-    assert twrr == (pytest.approx(with_the_sale, abs=SAME) if told else None)
+    assert closing_day(context) == day(SALE_DAY)
+    assert grown(context) == pytest.approx(with_the_sale, abs=1e-9)
+    assert (beside.period_end, beside.primary_cumulative_return) == (day(SALE_DAY), pytest.approx(with_the_sale, abs=1e-9))
+    assert bar.period_return == pytest.approx(with_the_sale, abs=1e-9)
+    assert twrr == pytest.approx(with_the_sale, abs=SAME)
+
+
+@pytest.mark.asyncio
+async def test_the_point_of_the_day_it_was_emptied_is_the_period_that_ends_there(tmp_path, own_books):
+    """The bar stopped on the day of the sale says what the period says, return included; past it there is no value, and no point."""
+    window = (day(SALE_DAY) - day(NEW_YEAR)).days + 1
+    async with stored(tmp_path, Tail(EMPTIED, None).book_case) as book:
+        against = {"comparison_asset_id": book.assets["YARD"]}
+        results = await ask_book(book, {"kpi": (HISTORICAL_KPI, RATES), "comparison": ("comparison", against)}, on(NEW_YEAR), on(SALE_DAY))
+        asked = {"track": (PORTFOLIO, against | RATES | {"window_days": window})}
+        track = answered((await ask_book(book, asked, on("2022-10-28"), on(SALE_DAY)))["track"])
+        after = answered((await ask_book(book, asked, on("2022-10-28"), on("2022-11-18")))["track"]).output.portfolio
+
+    assert_is_today(track, results["kpi"], results["comparison"], on(SALE_DAY))
+    assert track.output.portfolio.points[day(SALE_DAY)].window_return == pytest.approx(5221 / (40 * BOND[day(NEW_YEAR)] + 900) - 1, abs=service_books.PUBLISHED)
+    assert max(after.points) == day("2022-11-04") and {gone.reason.value for gone in after.absent} == {"no_value"}
 
 
 # =============================================================================

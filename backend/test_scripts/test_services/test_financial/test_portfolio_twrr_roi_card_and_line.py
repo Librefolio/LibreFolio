@@ -3,20 +3,18 @@
 What changed (``backend/app/services/portfolio/portfolio_service.py``, HEAD ``33b66ba1c`` → the working tree):
 
 * the summary card's ``twrr_percent`` is ``returns.period_twrr(period_navs, period_cfs)``, the last point of
-  ``period_twrr_series``: None where the period's last NAV is at or below zero. HEAD computed ``calculate_twrr`` under
-  its own guard ``engine_nav > 0``;
-* the history's ``twrr`` points (``get_history_steps``) come from ``period_twrr_series``: None on a day whose NAV is at or
-  below zero. HEAD's ``calculate_twrr_series`` drew a flat number on an emptied portfolio;
+  ``period_twrr_series``: a portfolio emptied to exactly 0 keeps the return up to that day (developer, 23/12/2026),
+  one in debt or that lost everything has none;
+* the history's ``twrr`` points (``get_history_steps``) come from ``period_twrr_series`` too;
 * the card's ``simple_roi_percent`` and the history's ``roi`` points count their capital from
   ``returns.period_roi_cash_flows``: the rebased flows, except when ``date_from`` precedes every snapshot — then every
   flow, so the first day's deposit counts as capital. HEAD's rebase left it out: ROI 0.
 
 Tests:
 
-- ``test_an_emptied_portfolio_has_no_twrr_card_nor_point`` (red on HEAD): DEPOSIT 1 000 and BUY 10 × 100 on 03-03,
-  close 110 on 03-04, SELL all for 1 100 and WITHDRAWAL 1 100 on 03-05: NAV 0 on 03-05. The card is None (HEAD: None
-  too, by its ``engine_nav > 0`` guard), and the history's point dated 03-05 has ``twrr`` None — HEAD drew 0.1. The
-  card is the last point;
+- ``test_an_emptied_portfolio_keeps_its_twrr_on_card_and_line``: DEPOSIT 1 000 and BUY 10 × 100 on 03-03, close 110 on
+  03-04, SELL all for 1 100 and WITHDRAWAL 1 100 on 03-05: NAV 0 on 03-05. The card and the history's point dated 03-05
+  are 0.1; the MWRR is None;
 - ``test_a_range_before_the_portfolio_counts_the_first_deposit`` (red on HEAD): DEPOSIT 1 000 and BUY 10 × 100 on
   03-03, closes 100 / 105 / 112 on 03-03 / 03-04 / 03-05, read with ``date_from`` 03-01 (before the portfolio): the
   card's ``simple_roi_percent`` is the one without ``date_from``, 0.12; the history's ``roi`` points are the ones of
@@ -28,8 +26,6 @@ Tests:
 Red on HEAD ``33b66ba1c`` (the backend of that commit extracted with ``git archive``, this file copied into it), the
 exact messages:
 
-- ``test_an_emptied_portfolio_has_no_twrr_card_nor_point``: «the history's point on 03-05 (NAV 0) has twrr 0.100000:
-  an emptied portfolio has no TWRR»;
 - ``test_a_range_before_the_portfolio_counts_the_first_deposit``: «simple_roi_percent 0 with date_from 2025-03-01
   before the portfolio: without date_from it is 0.120000».
 
@@ -108,6 +104,12 @@ EMPTIED = _Scenario(
         (TransactionType.SELL, MAR_05, "-10", "1100"),
         (TransactionType.WITHDRAWAL, MAR_05, "0", "-1100"),
     ),
+    closes=((MAR_03, "100"), (MAR_04, "110"), (MAR_05, "110")),
+)
+#: Bought on 03-03, and on 03-05 the units go for nothing: NAV 0, with no money out.
+ALL_LOST = _Scenario(
+    label="all-lost",
+    movements=((TransactionType.DEPOSIT, MAR_03, "0", "1000"), (TransactionType.BUY, MAR_03, "10", "-1000"), (TransactionType.ADJUSTMENT, MAR_05, "-10", "0")),
     closes=((MAR_03, "100"), (MAR_04, "110"), (MAR_05, "110")),
 )
 #: One deposit and one buy on 03-03, the price rising to 112 on 03-05: 1 000 → 1 120.
@@ -208,8 +210,8 @@ def _point_on(history: list[PortfolioHistoryPoint], day: date) -> PortfolioHisto
 
 class TestTheCardAndTheLineAgree:
     @pytest.mark.asyncio
-    async def test_an_emptied_portfolio_has_no_twrr_card_nor_point(self, tmp_path):
-        """NAV 0 on 03-05: no TWRR on the card, none on the line's 03-05 point; the card is the last point."""
+    async def test_an_emptied_portfolio_keeps_its_twrr_on_card_and_line(self, tmp_path):
+        """NAV 0 on 03-05: the card and the line's 03-05 point say the return up to that day; the MWRR has none."""
         async with _private_book(tmp_path, EMPTIED) as book:
             summary = await _summary(book, None)
             history = await _history(book, None)
@@ -217,9 +219,8 @@ class TestTheCardAndTheLineAgree:
         last = _point_on(history, MAR_05)
         assert last.nav_value.amount == 0, f"precondition: the portfolio emptied on 03-05, NAV {last.nav_value.amount}"
         assert _point_on(history, MAR_04).twrr == D("0.1"), f"precondition: +10 % on 03-04, got {_point_on(history, MAR_04).twrr}"
-        assert summary.twrr_percent is None, f"card twrr_percent {summary.twrr_percent} on an emptied portfolio"
-        assert last.twrr is None, f"the history's point on 03-05 (NAV 0) has twrr {last.twrr}: an emptied portfolio has no TWRR"
-        assert summary.twrr_percent == last.twrr, "the card is the line's last point"
+        assert summary.twrr_percent == last.twrr == D("0.1"), "the card is the line's last point"
+        assert summary.mwrr_cumulative_percent is None and summary.timing_effect_percent is None, "no MWRR at zero, so no timing effect"
 
     @pytest.mark.asyncio
     async def test_a_range_before_the_portfolio_counts_the_first_deposit(self, tmp_path):
@@ -296,11 +297,19 @@ class TestTheLineFieldsOfTheChart:
 
     @pytest.mark.asyncio
     async def test_no_base_100_where_there_is_no_twrr_but_the_pnl_is_still_there(self, tmp_path):
-        """An emptied portfolio has no TWRR on 03-05 (NAV 0): no index point; its P&L from the start is 100 (1 100 − 1 000)."""
-        async with _private_book(tmp_path, EMPTIED) as book:
+        """All lost on 03-05 (the units taken out for nothing): no TWRR, no index point; the P&L from the start is −1 000."""
+        async with _private_book(tmp_path, ALL_LOST) as book:
             history = await _history(book, None)
 
         point = _point_on(history, MAR_05)
+        assert point.nav_value.amount == 0, "precondition: nothing left on 03-05"
         assert point.twrr is None
         assert point.twrr_base100 is None, "no TWRR, no index: never 100 × (1 + 0)"
-        assert point.pnl_from_start.amount == point.total_pnl.amount - _point_on(history, MAR_03).total_pnl.amount
+        assert point.pnl_from_start.amount == point.total_pnl.amount - _point_on(history, MAR_03).total_pnl.amount == D("-1000")
+
+    @pytest.mark.asyncio
+    async def test_the_base_100_of_an_emptied_portfolio_stands_still(self, tmp_path):
+        async with _private_book(tmp_path, EMPTIED) as book:
+            history = await _history(book, None)
+
+        assert _point_on(history, MAR_04).twrr_base100 == _point_on(history, MAR_05).twrr_base100 == D("110")

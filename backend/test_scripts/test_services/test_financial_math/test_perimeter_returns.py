@@ -7,7 +7,7 @@ The contract (``financial_math/portfolio/perimeter_returns.py``):
    brings to it; money out what a sale, an income or a departure takes. A cost belongs to the asset it names, else to its
    parent's: money in always, and part of the day's gain when nothing but the day's purchase, or the cost itself,
    explains it. A reward, a split and an ADJUSTMENT-out move no money. What names no asset stays outside every slice;
-3. a day is MEASURED, EMPTY (worth zero or less) or UNKNOWN (a value or a rate is missing, or a short is open). The first
+3. a day is MEASURED (the one it was emptied on included), EMPTY (worth zero or less) or UNKNOWN (a value or a rate is missing, or a short is open). The first
    known day after an UNKNOWN stretch counts all of it, on the money put in during those days too. The series starts at 0 on its first day, or on its first known
    day when it starts UNKNOWN.
 
@@ -221,8 +221,82 @@ async def test_the_whole_scope_reads_the_twrr_of_the_report_every_day(tmp_path, 
         state, _period, cumulative = _on(steps, day)
         if twrr is None:
             assert (state, cumulative) == (EMPTY, None), day
+        elif state is EMPTY and day > first:  # emptied: the report stands still at the return of the last day with one
+            assert _step_on(report, day).nav_value.amount == 0 and cumulative is None and twrr == shown[day - 1], day
         else:
             assert cumulative is not None and abs(cumulative - twrr) <= REPORT_ROUNDING, (day, twrr, cumulative)
+
+
+#: 10 A bought for 1 000, all there is, and worth 1 010 on the eve of day 3.
+ALL_IN = (_deposit(0, "1000"), _buy(0, "A", "10", "1000"))
+TO_101 = {0: 100, 1: 101}
+SOLD_OUT = (*ALL_IN, _Row(T.SELL, 3, "-10", "980", "A"), _Row(T.WITHDRAWAL, 3, amount="-980"))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("rows", "broker", "shown", "measured"),
+    [
+        # What the report shows on days 2 to 7, and the days on which the perimeter has a return
+        pytest.param(SOLD_OUT, None, ("0.01", *["-0.02"] * 5), range(4), id="sold-and-withdrawn"),
+        pytest.param((*ALL_IN, _Row(T.SELL, 3, "-10", "980", "A"), _Row(T.WITHDRAWAL, 5, amount="-980")), None, ("0.01", *["-0.02"] * 5), range(6), id="sold-and-withdrawn-later"),
+        pytest.param((*ALL_IN, *_transfer("A", "10", 3, 3)), "main", ("0.01", *["0.01"] * 5), range(4), id="moved-to-another-broker"),
+        pytest.param((*SOLD_OUT, _deposit(6, "500")), None, ("0.01", *["-0.02"] * 5), (0, 1, 2, 3, 6, 7), id="refilled"),
+        pytest.param((*SOLD_OUT, _deposit(4, "500")), None, ("0.01", *["-0.02"] * 5), range(8), id="refilled-the-day-after"),
+        # 500 of the 1 000 out, and the units that cost the other 500 gone for nothing
+        pytest.param((_deposit(0, "1000"), _buy(0, "A", "5", "500"), _Row(T.WITHDRAWAL, 3, amount="-500"), _Row(T.ADJUSTMENT, 3, "-5", asset="A")), None, ("0.005", *["-0.5"] * 5), range(4), id="lost-in-part"),
+        pytest.param((*ALL_IN, _Row(T.ADJUSTMENT, 3, "-10", asset="A")), None, ("0.01", *[None] * 5), range(3), id="all-lost"),
+        pytest.param((*ALL_IN, _Row(T.ADJUSTMENT, 3, "-10", asset="A"), _fee(4, "-20"), _deposit(6, "20")), None, ("0.01", *[None] * 5), range(3), id="all-lost-then-a-debt-paid-back"),
+        pytest.param((*SOLD_OUT, _fee(5, "-20"), _deposit(6, "20")), None, ("0.01", "-0.02", "-0.02", None, None, None), range(4), id="emptied-then-a-debt-paid-back"),
+        pytest.param((*ALL_IN, _Row(T.SELL, 3, "-10", "980", "A"), _Row(T.WITHDRAWAL, 3, amount="-1000"), _deposit(5, "20")), None, ("0.01", *[None] * 5), range(3), id="more-out-than-there-was"),
+    ],
+)
+async def test_a_perimeter_emptied_to_zero_has_the_return_of_its_last_day(tmp_path, rows, broker, shown, measured):
+    """The report and the perimeter say the same of the day the value went to exactly nothing. After it the report stands
+    still until money returns, and the perimeter has no more days. A debt, or a total loss, is no such day."""
+    async with _stored(tmp_path, _Book(list(rows), {"A": TO_101})) as stored:
+        report = await _report(stored, None, 7, broker)
+        steps = _series(stored, await _run(stored, 7, broker))
+    twrr = [_step_on(report, day).twrr for day in range(2, 8)]
+    expected = [None if value is None else D(value) for value in shown]
+    assert [value is None for value in twrr] == [value is None for value in expected]
+    assert all(value is None or abs(value - wanted) <= D("0.000005") for value, wanted in zip(twrr, expected, strict=True)), twrr
+    assert report.summary.twrr_percent == twrr[-1], "the card is the line's last point"
+    assert [day for day in range(8) if _on(steps, day)[0] is MEASURED] == list(measured)
+    for day in measured:
+        assert abs(_on(steps, day)[2] - (_step_on(report, day).twrr)) <= REPORT_ROUNDING, day
+
+
+@pytest.mark.asyncio
+async def test_units_moved_to_another_broker_leave_the_whole_as_it_was(tmp_path):
+    """One broker is emptied and the other filled at the market's price: for the two together that day is a day like any other."""
+    twrr = []
+    for rows in (ALL_IN, (*ALL_IN, *_transfer("A", "10", 3, 3))):
+        async with _stored(tmp_path, _Book(list(rows), {"A": TO_101 | {5: 103}})) as stored:
+            report = await _report(stored, None, 7)
+            assert not any(step.emptied for step in _series(stored, await _run(stored, 7)))
+            twrr.append([_step_on(report, day).twrr for day in range(2, 8)])
+    assert twrr[0] == twrr[1] and twrr[0][-1] == D("0.03")
+
+
+@pytest.mark.asyncio
+async def test_a_period_that_opens_on_nothing_and_is_filled_later_starts_there(tmp_path):
+    """Emptied on day 3, opened on day 4, 500 put in on day 6: no return before the money, and none of the old one after it."""
+    async with _stored(tmp_path, _Book([*SOLD_OUT, _deposit(6, "500")], {"A": TO_101})) as stored:
+        report = await _report(stored, 4, 7)
+    assert [_step_on(report, day).twrr for day in (5, 6, 7)] == [None, 0, 0]
+    assert report.summary.twrr_percent == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("start", "card"), [(2, "-0.029703"), (3, None), (5, None)], ids=["the-eve", "the-day-it-was-emptied", "after-it"])
+async def test_a_period_that_opens_on_nothing_has_no_return(tmp_path, start, card):
+    """From the eve, 980 of 1 010. A period that opens at the close of the day itself opens on an empty portfolio."""
+    async with _stored(tmp_path, _Book(list(SOLD_OUT), {"A": TO_101})) as stored:
+        report = await _report(stored, start, 7)
+        steps = _series(stored, await _run(stored, 7), start=start)
+    assert report.summary.twrr_percent == (None if card is None else D(card))
+    assert [step.state for step in steps if step.date > _day(start)] == ([MEASURED, EMPTY] if card else [EMPTY])
 
 
 @pytest.mark.asyncio
@@ -324,17 +398,20 @@ async def test_only_the_first_step_opens_from_zero(tmp_path, close, opening):
 
 
 @pytest.mark.asyncio
-async def test_a_slice_emptied_and_filled_again_compounds_across_the_hole(tmp_path):
-    """Sold whole at 110 (+10 %), bought again three days later at 100 with a close at 98 (-2 %): 1.1 * 0.98 - 1."""
-    book = _Book([_deposit(0, "5000"), _buy(0, "A", "10", "1000"), _Row(T.SELL, 2, "-10", "1100", "A"), _buy(5, "A", "5", "500", name="again")], {"A": {0: 100, 1: 100, 2: 108, 5: 98}})
+@pytest.mark.parametrize(("sold_for", "that_day", "after"), [("1100", "0.1", "0.078"), ("900", "-0.1", "-0.118")], ids=["above-the-close", "below-it"])
+async def test_a_slice_emptied_and_filled_again_compounds_across_the_hole(tmp_path, sold_for, that_day, after):
+    """Sold whole at 110, or at 90 (+10 % or -10 %, on that very day), bought again three days later at 100 with a close at 98 (-2 %)."""
+    book = _Book([_deposit(0, "5000"), _buy(0, "A", "10", "1000"), _Row(T.SELL, 2, "-10", sold_for, "A"), _buy(5, "A", "5", "500", name="again")], {"A": {0: 100, 1: 100, 2: 108, 5: 98}})
     async with _stored(tmp_path, book) as stored:
         run = await _run(stored, 6)
         assert [_value(stored, run, day, "A") for day in (1, 2, 4, 5)] == [1000, 0, 0, 490]
         steps = _series(stored, run, "A")
-    assert [_on(steps, day) for day in (2, 3, 4)] == [(EMPTY, None, None)] * 3
+    state, period, cumulative = _on(steps, 2)
+    assert state is MEASURED and _is(period, that_day) and _is(cumulative, that_day)
+    assert [_on(steps, day) for day in (3, 4)] == [(EMPTY, None, None)] * 2
     state, period, cumulative = _on(steps, 5)
-    assert state is MEASURED and _is(period, "-0.02") and _is(cumulative, "0.078")
-    assert _on(steps, 6)[1] == 0 and _is(_on(steps, 6)[2], "0.078")
+    assert state is MEASURED and _is(period, "-0.02") and _is(cumulative, after)
+    assert _on(steps, 6)[1] == 0 and _is(_on(steps, 6)[2], after)
 
 
 # =============================================================================
