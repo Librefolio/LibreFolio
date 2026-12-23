@@ -85,6 +85,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Un disco casi lleno rechaza lo que lo llenaría**: con un límite de espacio o sin él, una subida de archivo, un informe del bróker, una copia de seguridad iniciada a mano o una restauración se rechazan cuando dejarían menos de 64 MB libres en el disco; el mensaje indica cuánto liberar.
 - **Una comprobación sin espacio dice cuánto liberar.** Cuando a la carpeta de trabajo le falta espacio para comprobar un archivo, la tarjeta de restauración indica cuánto espacio liberar allí antes de comprobarlo de nuevo.
 - **Los paneles de hosting ven qué disco se queda sin espacio.** `GET /api/v1/panel/status` da `space_needed`: lo que el volumen de datos y la carpeta de trabajo aún deben ganar para los trabajos detenidos por falta de espacio, o `null`. La comprobación de una restauración enviada por el panel dice también si la detiene el límite de espacio o el disco, y cuánto espacio falta.
+- **Recordatorio de copia de seguridad.** Tras 30 días sin una copia, los administradores ven un punto en la pestaña Copia de seguridad, y de nuevo cada 30 días; la pestaña dice cuánto tiempo tiene la última copia.
 
 ### 🔄 Cambios
 
@@ -203,6 +204,11 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Instancias gestionadas: los enlaces del propietario, para confirmar su dirección y para su contraseña, nunca se escriben en el registro.** Si el correo no sale, `./dev.py user owner-link` envía un enlace nuevo sin reiniciar. `GET /api/v1/panel/status` da `owner_link`: si el enlace se envió y si ha caducado, o `null`.
 - La guía ahora muestra los logotipos de bancos, brókeres y fuentes de precios desde sus propias copias, así que abrir una página ya no contacta con sus sitios (salvo unos pocos que no permiten la copia).
 - **Una parada lenta ya no se confunde con un fallo.** Cuando el servidor no se detiene dentro de su presupuesto de apagado, también en el reinicio que aplica una restauración, ahora termina con estado de salida 75 en lugar de 1. Si un script o un supervisor lee ese estado, actualízalo; la guía los enumera todos.
+- **Una restauración confirmada vale 24 horas**: si LibreFolio no se reinicia antes, no se aplica y los datos quedan como están.
+- **Una actualización que llega mientras se aplica una restauración ya no toca los datos.** LibreFolio no arranca y dice qué hacer: inicia una vez la versión que usabas antes y luego vuelve a actualizar.
+- Una copia de seguridad cuya copia de la base de datos sale dañada la repite, hasta tres veces, antes de avisarte.
+- **La copia de una base de datos dañada ya no se conserva en el servidor**: puedes descargarla durante una hora, o hasta que LibreFolio se reinicie. `backup create` sin `--output` termina con código de salida 1.
+- **En un disco casi lleno, una copia nueva se hace sitio sola**: primero borra las antiguas que tus límites de limpieza borrarían de todos modos, cuando con eso basta.
 
 ### 🐛 Corregido
 
@@ -294,6 +300,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Pestaña Riesgo de un bróker sin movimientos, o solo con activos sin precio: «¿Estoy tan diversificado como creo?» indica ahora que el historial es insuficiente, en lugar de decir que el cálculo falló.
 - Pestaña Correlación de la página Activos en el teléfono: la lista para añadir activos ya no se abre en parte fuera de la pantalla, con el buscador y los nombres cortados.
 - Riesgo en el teléfono, «¿Qué pasa si…?»: el botón que repite el periodo en que todos los activos tienen precio ahora queda dentro de su recuadro, en dos líneas cuando hace falta.
+- **El final del periodo en las medidas de riesgo**: cuando el valor de la cartera se movía después del último precio de lo que tenías (una venta, intereses, una comisión, un nuevo tipo de cambio), las medidas dejaban fuera ese movimiento y podían mostrar una rentabilidad distinta de la del Panel. Ahora lo cuentan. Si ese movimiento es la pérdida de todo el capital, muestran «—», como en cualquier pérdida de ese tipo.
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
@@ -353,6 +360,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Un comando `dev.py` ejecutado como root dentro del contenedor (`docker exec`, `fly ssh console`) ahora se ejecuta como propietario de la carpeta de datos, así los archivos que crea siguen siendo escribibles por la aplicación. `LIBREFOLIO_ALLOW_ROOT=1` mantiene root a propósito; `dev.py backup` sigue cambiando de usuario por sí solo después de leer sus archivos secretos.
 - **La suspensión por inactividad en Fly.io funciona.** Con `LIBREFOLIO_IDLE_SUSPEND_MODE=fly` la máquina nunca se suspendía: el servidor no tenía permiso para usar el socket con el que se lo pide a Fly, y el registro solo decía `connection`. Ahora la imagen da ese permiso al servidor en cada arranque. Si ya usas esta opción, actualiza la imagen y reinicia: no hay nada más que cambiar, siempre que el contenedor arranque como root, que es lo predeterminado. Donde falta el permiso, el registro ahora dice `permission_denied`. Mantén una sola instancia por cada aplicación de Fly.
 - La limpieza automática de las copias de seguridad antiguas también cuenta las horas en que el ordenador está suspendido: una instancia despierta solo unos minutos al día ya no la aplaza durante semanas.
+- La limpieza automática nunca borra la última copia con la base de datos íntegra.
+- Confirmar de nuevo una restauración que ya está en espera ya no dice que su comprobación ha caducado.
+- `backup pending` dice qué archivo tiene el propietario equivocado, y el comando que lo corrige.
+- **Copias de seguridad en el teléfono.** El título de las copias conservadas sigue siendo legible y sus botones quedan dentro del recuadro; los botones de la página Archivos ya no se cortan.
 
 ### ⚠️ Cambios incompatibles
 
@@ -396,6 +407,9 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - `GET /api/v1/users/account-links` ya no devuelve `user_id`, `created_by_user_id` ni `used_by_user_id` (los nombres de usuario se mantienen); la vista previa de eliminación de una cuenta ya no devuelve `user_id`; `GET /api/v1/users/over-limit` ya no devuelve `waiting_accounts`; los resultados de `DELETE /api/v1/brokers` ya no devuelven `deleted_count`.
 - API de tipos de cambio: las respuestas de `DELETE /api/v1/fx/currencies/rate` ya no incluyen `existing_count`, ni las de `POST /api/v1/fx/providers/routes` `error_count`.
 - API de importación de bróker: las respuestas sobre archivos ya no incluyen `parsed_plugin_version`; `GET /api/v1/brokers/import/plugins` ya no devuelve `plugin_version` ni `supported_extensions` de un plugin, ni `multiple` y `must_cover` de un rol de informe; el estado de los roles en la vista previa de un conjunto pierde `multiple`; un aviso sobre un activo de una lectura pierde `transaction_indexes`; una coincidencia de duplicado pierde `tx_date`, `tx_quantity`, `tx_cash_amount` y `tx_cash_currency`, y su candidato `tx_parsed`.
+- El servidor termina con estado de salida 78 cuando una restauración de la 1.3 o la 1.4 quedó a medias, y no toca nada: inicia una vez la versión que usabas antes.
+- `./dev.py backup pending --recover previous` aparta el estado ilegible y no mueve ningún dato.
+- En `./dev.py backup pending --json`, `safety_copy` se refiere a la copia de seguridad previa de esa restauración, ya no a `.restore/previous/`.
 
 ## [1.4.0] - 2026-12-14
 

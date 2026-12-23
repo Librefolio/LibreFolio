@@ -85,6 +85,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Un disque presque plein refuse ce qui le remplirait** : avec ou sans limite d'espace, un envoi de fichier, un relevé de courtier, une sauvegarde lancée à la main ou une restauration sont refusés s'ils laissaient moins de 64 Mo libres sur le disque ; le message indique combien libérer.
 - **Une vérification sans place dit combien libérer.** Quand le dossier de travail manque de place pour vérifier une archive, la carte de restauration indique combien d'espace y libérer avant de la vérifier à nouveau.
 - **Les panneaux d'hébergement voient quel disque manque de place.** `GET /api/v1/panel/status` donne `space_needed` : ce que le volume des données et le dossier de travail doivent encore gagner pour les tâches arrêtées faute de place, ou `null`. Le contrôle d'une restauration envoyée par le panneau dit aussi si c'est la limite d'espace ou le disque qui l'arrête, et combien de place il manque.
+- **Rappel de sauvegarde.** Après 30 jours sans sauvegarde, les administrateurs voient un point sur l'onglet Sauvegarde, puis de nouveau tous les 30 jours ; l'onglet indique l'âge de la dernière sauvegarde.
 
 ### 🔄 Modifié
 
@@ -203,6 +204,11 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Instances gérées : les liens du propriétaire, pour confirmer son adresse et pour son mot de passe, ne sont jamais écrits dans le journal.** Si l'e-mail ne part pas, `./dev.py user owner-link` envoie un nouveau lien sans redémarrage. `GET /api/v1/panel/status` donne `owner_link` : si le lien a été envoyé et s'il a expiré, ou `null`.
 - Le guide affiche désormais les logos des banques, des courtiers et des sources de prix à partir de ses propres copies : ouvrir une page ne contacte donc plus leurs sites (sauf quelques-uns qui n'autorisent pas la copie).
 - **Un arrêt lent n'est plus pris pour une panne.** Quand le serveur ne s'arrête pas dans son budget d'arrêt, y compris lors du redémarrage qui applique une restauration, il se termine désormais avec le code de sortie 75 au lieu de 1. Si un script ou un superviseur lit ce code, mettez-le à jour ; le guide les liste tous.
+- **Une restauration confirmée est valable 24 heures** : si LibreFolio n'est pas redémarré d'ici là, elle n'est pas appliquée et les données restent telles quelles.
+- **Une mise à jour arrivée pendant l'application d'une restauration ne touche plus aux données.** LibreFolio ne démarre pas et dit quoi faire : démarrez une fois la version que vous utilisiez avant, puis mettez de nouveau à jour.
+- Une sauvegarde dont la copie de la base de données est endommagée refait la copie, jusqu'à trois fois, avant de vous avertir.
+- **La sauvegarde d'une base de données endommagée n'est plus conservée sur le serveur** : vous pouvez la télécharger pendant une heure, ou jusqu'au redémarrage de LibreFolio. `backup create` sans `--output` se termine avec le code de sortie 1.
+- **Sur un disque presque plein, une nouvelle sauvegarde se fait de la place** : elle supprime d'abord les anciennes que vos limites de nettoyage supprimeraient de toute façon, quand cela suffit.
 
 ### 🐛 Corrections
 
@@ -294,6 +300,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Onglet Risque d'un courtier sans mouvements, ou avec seulement des actifs sans prix : « Suis-je aussi diversifié que je le crois ? » indique désormais que l'historique est insuffisant, au lieu d'annoncer que le calcul a échoué.
 - Onglet Corrélation de la page Actifs sur téléphone : la liste qui ajoute des actifs ne s'ouvre plus en partie hors de l'écran, avec la recherche et les noms coupés.
 - Risques sur téléphone, « Que se passe-t-il si… ? » : le bouton qui rejoue la période où tous les actifs ont un prix reste désormais dans son encadré, sur deux lignes si besoin.
+- **La fin de la période dans les mesures de risque** : quand la valeur du portefeuille bougeait après le dernier prix de ce que vous déteniez (une vente, des intérêts, des frais, un nouveau taux de change), les mesures laissaient ce mouvement de côté et pouvaient afficher un rendement différent de celui du tableau de bord. Elles le comptent désormais. Si ce mouvement est la perte de tout le capital, elles affichent « — », comme pour toute perte de ce type.
 
 #### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
 
@@ -353,6 +360,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Une commande `dev.py` lancée en root dans le conteneur (`docker exec`, `fly ssh console`) s'exécute désormais en tant que propriétaire du dossier de données, de sorte que les fichiers qu'elle crée restent modifiables par l'application. `LIBREFOLIO_ALLOW_ROOT=1` garde root volontairement ; `dev.py backup` continue de changer d'utilisateur de lui-même après avoir lu ses fichiers secrets.
 - **La suspension en cas d'inactivité sur Fly.io fonctionne.** Avec `LIBREFOLIO_IDLE_SUSPEND_MODE=fly`, la machine ne se suspendait jamais : le serveur n'avait pas le droit d'utiliser le socket par lequel il le demande à Fly, et le journal indiquait seulement `connection`. L'image donne désormais ce droit au serveur à chaque démarrage. Si vous utilisez déjà cette option, mettez l'image à jour et redémarrez : rien d'autre à changer, tant que le conteneur démarre en root, comme c'est le cas par défaut. Là où le droit manque, le journal indique maintenant `permission_denied`. Gardez une seule instance par application Fly.
 - Le nettoyage automatique des anciennes sauvegardes compte aussi les heures de veille de l'ordinateur : une instance éveillée quelques minutes par jour ne le repousse plus pendant des semaines.
+- Le nettoyage automatique ne supprime jamais la dernière sauvegarde dont la base de données est intègre.
+- Confirmer de nouveau une restauration déjà en attente ne dit plus que sa vérification a expiré.
+- `backup pending` dit quel fichier a le mauvais propriétaire, et la commande qui le corrige.
+- **Sauvegardes sur téléphone.** Le titre des sauvegardes conservées reste lisible et ses boutons restent dans le cadre ; les boutons de la page Fichiers ne sont plus coupés.
 
 ### ⚠️ Changements incompatibles
 
@@ -396,6 +407,9 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - `GET /api/v1/users/account-links` ne renvoie plus `user_id`, `created_by_user_id` ni `used_by_user_id` (les noms d'utilisateur restent) ; l'aperçu de suppression d'un compte ne renvoie plus `user_id` ; `GET /api/v1/users/over-limit` ne renvoie plus `waiting_accounts` ; les résultats de `DELETE /api/v1/brokers` ne renvoient plus `deleted_count`.
 - API des taux de change : les réponses de `DELETE /api/v1/fx/currencies/rate` ne contiennent plus `existing_count`, et celles de `POST /api/v1/fx/providers/routes` ne contiennent plus `error_count`.
 - API d'import des courtiers : les réponses sur les fichiers ne contiennent plus `parsed_plugin_version` ; `GET /api/v1/brokers/import/plugins` ne renvoie plus `plugin_version` ni `supported_extensions` d'un plugin, ni `multiple` et `must_cover` d'un rôle de rapport ; le statut des rôles dans l'aperçu d'un ensemble perd `multiple` ; une remarque sur un actif issue d'une lecture perd `transaction_indexes` ; une correspondance de doublon perd `tx_date`, `tx_quantity`, `tx_cash_amount` et `tx_cash_currency`, et son candidat `tx_parsed`.
+- Le serveur se termine avec le code de sortie 78 quand une restauration de la 1.3 ou de la 1.4 est restée à moitié, et ne touche à rien : démarrez une fois la version que vous utilisiez avant.
+- `./dev.py backup pending --recover previous` met de côté l'état illisible et ne déplace aucune donnée.
+- Dans `./dev.py backup pending --json`, `safety_copy` concerne la sauvegarde de sécurité de cette restauration, et non plus `.restore/previous/`.
 
 ## [1.4.0] - 2026-12-14
 
