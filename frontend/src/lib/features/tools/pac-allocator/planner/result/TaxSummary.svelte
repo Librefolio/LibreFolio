@@ -21,6 +21,7 @@
     import {BADGE, HINT, TILE, TILE_LABEL} from '../ui';
     import ResultCell, {type ResultCellContent} from './ResultCell.svelte';
     import {decimalSign} from '$lib/utils/core/exactDecimal';
+    import {fromPlannerId} from '../source';
     import {planSells, type PlanLookup, type ResultNames} from './model';
     import {getPlannerProfile, storageKey, testId} from '../profile';
 
@@ -53,7 +54,8 @@
     const scopeId = (row: RebalancerTaxBasketRow) => (row.scope.kind === 'broker' ? row.scope.broker_id : 'declared');
     const basketName = (row: RebalancerTaxBasketRow) => (row.basket_id === null ? $t(`${R}.noBasket`) : (lookup.basket(row.basket_id) ?? row.basket_id));
     const scopeName = (row: RebalancerTaxBasketRow) => (row.scope.kind === 'broker' ? names.broker(row.scope.broker_id) : $t('tools.portfolioRebalancer.planner.tax.carriedDeclared'));
-    const typeName = (assetClass: string | null) => (assetClass === null ? $t(`${R}.noType`) : exposureCategoryLabel($t, 'asset_type', assetClass));
+    /** A type is the composition's category id: a name the page encoded is read back before it is named. */
+    const typeName = (assetClass: string | null) => (assetClass === null ? $t(`${R}.noType`) : exposureCategoryLabel($t, 'asset_type', fromPlannerId(assetClass)));
 
     type Amount = 'weighted_gains' | 'weighted_losses' | 'carried_losses_used' | 'taxable' | 'tax' | 'loss_left';
     /** The columns that mean something only where gains meet losses: in a basket. */
