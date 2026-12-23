@@ -283,7 +283,10 @@ removes, at the rate `λ`. «Target first» minimizes `target_distance` first, t
 In SCIP (`objectives._rebalancer_parts`), each residual goes into a variable of its own, `r = residual / √R`. One
 epigraph variable per residual squares it (`squared ≥ r²`), so the distance SCIP sums is already `D/R`.
 
-- The `plan_score` stage is `λ·(D/R) + C` at scale 1; the `target_distance` stage minimizes `D/R`, at scale `1/R`.
+- The `plan_score` stage is `λ·(D/R) + C` at scale 1; the `target_distance` stage minimizes `D/R`, at scale `1/R`; in the
+  Rebalancer, `1000·D/R` at scale `1000/R`.
+    - `D/R` alone is too small a number for SCIP's tolerance on orders of 100 000 steps: a relaxation came back too high and
+      became a false lower bound (`objectives._DISTANCE_UNITS`). Nothing published carries the factor.
 - The first stage declares a `band`: one SCIP feasibility tolerance (`1e-6`) per quadratic row, times `λ` in
   `plan_score`, because SCIP may accept each square that much below the truth. The seeded runs compare their values
   within it.
@@ -296,6 +299,13 @@ epigraph variable per residual squares it (`squared ≥ r²`), so the distance S
       step is a whole unit, or a cent when the order is placed by amount. Deposits and conversions do not count.
     - The smallest PAC seen to close wrongly has an order of 472 000 steps, while small orders lose time without the
       separator: five ETFs on two Brokers without fees went from 0.66 to 9.2 s.
+- For the square of a whole-number variable, SCIP's convex handler draws a line through two whole numbers. By rounding it can
+  take the same one twice: the line then loses its variable and becomes a false bound. The PAC has no guard
+  against it, because no PAC was seen closing wrongly for this reason. The Rebalancer avoids it in two ways:
+    - With a fidelity level, each residual is marked `markDoNotAggrVar`, so SCIP never replaces it with the order it depends
+      on.
+    - With «Target first», `nlhdlr/convex/enabled = false`. The mark would give each residual a tolerance of its own, and the
+      exact check would withdraw many good proofs.
 
 The tie-breaks:
 
