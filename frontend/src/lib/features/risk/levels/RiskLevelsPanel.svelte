@@ -20,6 +20,7 @@
     import L3BenchmarkBars from './L3BenchmarkBars.svelte';
     import L3RiskAdjusted from './L3RiskAdjusted.svelte';
     import L3Trajectory from './L3Trajectory.svelte';
+    import L3WindowControls from './L3WindowControls.svelte';
     import {createL3TrajectoryState} from './l3TrajectoryState.svelte';
     import L4WhatIf from './L4WhatIf.svelte';
     import L4Replay from './l4/L4Replay.svelte';
@@ -115,17 +116,20 @@
     /** The benchmark L3's picker confirmed: the trajectory asks its layers with it. Undefined while it confirms. */
     let confirmedBenchmark = $state<number | null | undefined>(undefined);
     // L3 over time (release 1.5, Trajectory): asked when the backend publishes its layers, else L3 stays the still view.
-    const trajectory = createL3TrajectoryState(() => ({
-        scope: withWholeBroker(scope, wholeBroker),
-        dateStart,
-        dateEnd,
-        targetCurrency,
-        riskFreePercent: appliedRiskFreePercent,
-        benchmarkId: confirmedBenchmark,
-        catalog: controller.catalog,
-        // A reload of the page's figures replaces them: what a write made old is asked again with them.
-        reloadMark: controller.historicalResults,
-    }));
+    const trajectory = createL3TrajectoryState(
+        () => ({
+            scope: withWholeBroker(scope, wholeBroker),
+            dateStart,
+            dateEnd,
+            targetCurrency,
+            riskFreePercent: appliedRiskFreePercent,
+            benchmarkId: confirmedBenchmark,
+            catalog: controller.catalog,
+            // A reload of the page's figures replaces them: what a write made old is asked again with them.
+            reloadMark: controller.historicalResults,
+        }),
+        {onrefreshfailed: () => toasts.error($t('risk.states.loadFailed'))},
+    );
     // Cards served from the risk cache appear at their value instead of counting up from 0.
     setTweenHydration(() => controller.hydratedFromCache);
 
@@ -356,7 +360,7 @@
     });
 </script>
 
-<div class="space-y-4 text-lf-primary" data-testid="risk-levels-panel" data-scope={scope.kind} data-catalog={controller.catalogState} data-busy={initialLoading || (!loadError && trajectory.loading) ? 'true' : 'false'}>
+<div class="space-y-4 text-lf-primary" data-testid="risk-levels-panel" data-scope={scope.kind} data-catalog={controller.catalogState} data-busy={initialLoading || (!loadError && trajectory.busy) ? 'true' : 'false'}>
     <!-- One asset: the Asset Detail toolbar holds the page's one Refresh (Y11, decision 48), so the header draws no sync of its own;
          its docs icon opens the Asset Detail's own page, in the asset's words (RN-17 c). -->
     <RiskPanelHeader {controller} {title} {subtitle} {internalSubset} {assetIds} {dateStart} {dateEnd} {targetCurrency} showActions={!oneAsset} {oneAsset} riskFreeRate={oneAsset} />
@@ -398,9 +402,11 @@
             <RiskLevelSection level={3} title={$t('risk.levels.l3.title')} testId="risk-level-3" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l3Health)} errorCodes={l3Errors} metadata={l3Metadata} actions={l3Table ? l3Actions : undefined}>
                 <L3Benchmark {controller} riskFreePercent={appliedRiskFreePercent} period={{start: dateStart, end: dateEnd}} currency={targetCurrency} bind:confirmed={confirmedBenchmark} />
                 {#if trajectory.drawn}
-                    <L3Trajectory {trajectory} benchmarkId={confirmedBenchmark ?? null} {assetNames} {assetIcons} bind:tableRef={l3Table} afterTable={l3Bars} />
+                    <L3Trajectory {trajectory} {assetNames} {assetIcons} bind:tableRef={l3Table} afterTable={l3Bars} />
                 {:else}
                     {#if trajectory.available}
+                        <!-- Another window is another question: the way out of a window whose tracks did not come. -->
+                        <L3WindowControls window={trajectory.window} onchoose={trajectory.choose} />
                         <p class="text-xs text-lf-warning" data-testid="risk-l3-trajectory-unavailable">{$t('risk.levels.l3.trajectory.unavailable')}</p>
                     {/if}
                     <L3RiskAdjusted bind:tableRef={l3Table} {historicalResults} {currentResults} {assetNames} {assetIcons} comparisonResult={controller.comparisonResult} {benchmarkName} loading={initialLoading} afterTable={l3Bars} />
