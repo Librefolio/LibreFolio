@@ -854,7 +854,7 @@ def test_the_published_time_budget_is_the_time_the_run_was_given(monkeypatch, wi
 
 
 def test_a_run_carries_its_first_stage_band_in_the_unit_of_its_value() -> None:
-    """«Target first»: SCIP minimizes D/F, the run's value is D, so the stage's band is divided by its scale (1/F) before
+    """«Target first»: SCIP minimizes D/F in thousandths, the run's value is D, so the stage's band is divided by its scale (1000/F) before
     the merge compares it with the value."""
     from backend.app.services.pac_allocator import models as pac_models  # noqa: PLC0415
     from backend.app.services.pac_allocator.compiler import compile_policy_program  # noqa: PLC0415
@@ -866,6 +866,34 @@ def test_a_run_carries_its_first_stage_band_in_the_unit_of_its_value() -> None:
     assert (stage.code, stage.scale < 1, stage.band > 0) == ("target_distance", True, True)
     outcome = planner._single_run(scenario, view, (), None, 5, planner._rebalancer_product(None), None, seed=1)
     assert (outcome.origin, outcome.band) == ("prudent", Fraction(stage.band) / stage.scale)
+
+
+def test_the_units_of_the_distance_change_nothing_the_user_reads(monkeypatch) -> None:
+    """«Target first» counts its distance in thousandths for SCIP's tolerances alone (release 1.5): the same plan, value, proof,
+    published evidence and band with and without them, and the same money for a margin."""
+    from backend.app.services.pac_allocator import models as pac_models  # noqa: PLC0415
+    from backend.app.services.pac_allocator import objectives  # noqa: PLC0415
+    from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view  # noqa: PLC0415
+
+    scenario = cases.t4(target_fidelity=pac_models.ExactTargetFidelity(kind="target_first", distance_weight=None))
+    view = build_exact_policy_view(scenario, purpose="primary")
+
+    def outcome():
+        return planner._single_run(scenario, view, (), None, 5, planner._rebalancer_product(None), None, seed=1)
+
+    assert objectives._DISTANCE_UNITS == 1000
+    now = outcome()
+    monkeypatch.setattr(objectives, "_DISTANCE_UNITS", 1)
+    plain = outcome()
+    assert now.closed and plain.closed, "PREMISE"
+    published = [run.report.result.model_dump(mode="json", exclude={"solver_evidence"}) for run in (now, plain)]
+    assert published[0] == published[1]
+    assert (now.value, now.scale) == (plain.value, plain.scale)
+    assert float(now.band) == pytest.approx(float(plain.band))
+    wealth = float(1 / plain.scale)
+    assert float(now.bound) == pytest.approx(float(plain.bound), abs=1e-5 * wealth)
+    distance, before = (next(stage for stage in run.report.result.solver_evidence.stages if stage.objective_code == "target_distance") for run in (now, plain))
+    assert float(distance.primal) == pytest.approx(float(before.primal), abs=1e-5 * wealth)
 
 
 def test_a_proof_no_second_run_confirms_is_downgraded_with_its_reason(monkeypatch) -> None:

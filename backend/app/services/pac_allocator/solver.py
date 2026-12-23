@@ -434,6 +434,16 @@ def _apply_engine_settings(program: CompiledProgram, time_budget_seconds: float,
     On large amounts traded in cents the cMIR cuts of SCIP's aggregation separator asked a yes/no variable for at least 1.001:
     the root closed on whatever plan was held, «optimal» (release 1.5). The Rebalancer always runs without it, the PAC from
     ``LARGE_ORDER_STEPS`` up.
+
+    A second error of SCIP 10.0, seen in the Rebalancer on an ordinary taxed sale in cents (release 1.5): for the square of a
+    whole-number variable, its convex handler draws a line through the two whole numbers around the relaxation's value. About
+    1e-9 above a whole number, rounding takes the same one twice: the line loses its variable and says, everywhere, «the square
+    is at least what it is here». Each fidelity has the cure that keeps its proofs (measured on 23/12/2026):
+
+    * a level («Balanced»…): the residual is marked so that it never becomes the order (``objectives._rebalancer_parts``).
+      Without the handler, five Assets on two Brokers with taxes lost the proof of one search in two;
+    * «Target first»: ``nlhdlr/convex/enabled`` is off. With the mark, each residual has a tolerance of its own, its square
+      sits further below the truth than the band, and the exact check withdrew three times as many proofs.
     """
     model = program.model
     settings = [SolverSetting(name="time_budget", value=f"{time_budget_seconds:g}")]
@@ -445,6 +455,10 @@ def _apply_engine_settings(program: CompiledProgram, time_budget_seconds: float,
     if program.scenario.product == "rebalancer" or max((access.upper_quanta for access in program.view.decisions if access.family == "buy_quantum"), default=0) >= LARGE_ORDER_STEPS:
         model.setParam("separating/aggregation/freq", -1)
         settings.append(SolverSetting(name="separating/aggregation/freq", value="-1"))
+    fidelity = program.scenario.target_fidelity
+    if program.scenario.product == "rebalancer" and fidelity is not None and fidelity.kind == "target_first":
+        model.setParam("nlhdlr/convex/enabled", False)
+        settings.append(SolverSetting(name="nlhdlr/convex/enabled", value="false"))
     if seed is not None:
         # Lot SEEDS of project 67: one of the Rebalancer's runs, its seed on record so the run can be replayed.
         model.setParam("randomization/randomseedshift", seed)
@@ -881,8 +895,8 @@ def _outside_reported_bounds(report: SolverStageReport, value: Fraction, stage: 
         return below or above
     # The band the stage declares from its quadratic rows (D3): today's `fixed_l2` declares one tolerance per target weight.
     extra = stage.band
-    below = report.dual is not None and value < Fraction(report.dual) - Fraction(_BOUND_CHECK_TOLERANCE * max(1.0, abs(report.dual)) + extra)
-    above = report.primal is not None and value > Fraction(report.primal) + Fraction(_BOUND_CHECK_TOLERANCE * max(1.0, abs(report.primal)) + extra)
+    below = report.dual is not None and value < Fraction(report.dual) - Fraction(_BOUND_CHECK_TOLERANCE * max(stage.units, abs(report.dual)) + extra)
+    above = report.primal is not None and value > Fraction(report.primal) + Fraction(_BOUND_CHECK_TOLERANCE * max(stage.units, abs(report.primal)) + extra)
     return below or above
 
 
