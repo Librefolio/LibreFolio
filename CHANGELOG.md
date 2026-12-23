@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### 📊 Dashboard and Allocation
 
-- **Coupon calendar** on the «Overview» tab of the Dashboard and of a broker's page: your bonds' coupons «By month» (collected and expected) or «By bond», with «Collected in the period», «Expected in the next 12 months, gross», the next coupon and a table of the payment days with your nominal, the expected gross and what was collected. Bonds without a calendar are listed with a link to their profile.
+- **Coupon calendar** on the «Overview» tab of the Dashboard and of a broker's page: your bonds' coupons «By month» (collected and expected) or «By bond», with «Collected in the period», «Expected in the next 12 months, gross», the next coupon and a table of the payment days with your nominal, the expected gross and what was collected. Bonds without a calendar are listed with a link to their profile. A click on a row opens the bond's profile. On a phone the table keeps its columns and scrolls sideways, and the monthly chart opens on the months that stay readable, from last month.
 
 #### 📦 Assets: list, search and editing
 

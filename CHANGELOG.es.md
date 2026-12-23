@@ -28,7 +28,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 #### 📊 Panel y Asignación
 
-- **Calendario de cupones** en la pestaña «Resumen» del Panel y de la página de un bróker: los cupones de tus bonos «Por mes» (cobrados y esperados) o «Por bono», con «Cobrado en el periodo», «Esperados en los próximos 12 meses, bruto», el próximo cupón y una tabla de los días de pago con tu nominal, el esperado bruto y lo cobrado. Los bonos sin calendario aparecen con un enlace a su perfil.
+- **Calendario de cupones** en la pestaña «Resumen» del Panel y de la página de un bróker: los cupones de tus bonos «Por mes» (cobrados y esperados) o «Por bono», con «Cobrado en el periodo», «Esperados en los próximos 12 meses, bruto», el próximo cupón y una tabla de los días de pago con tu nominal, el esperado bruto y lo cobrado. Los bonos sin calendario aparecen con un enlace a su perfil. Un clic en una fila abre el perfil del bono. En el teléfono la tabla conserva sus columnas y se desplaza de lado, y el gráfico por mes se abre en los meses que siguen siendo legibles, desde el mes pasado.
 
 #### 📦 Activos: lista, búsqueda y edición
 
