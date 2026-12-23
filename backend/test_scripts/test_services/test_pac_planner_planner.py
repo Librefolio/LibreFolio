@@ -194,6 +194,7 @@ def _forced_min_payload() -> dict:
 def _empty_assets_payload() -> dict:
     payload = _pac_request()
     payload["assets"] = []
+    del payload["exposure_labels"]
     return payload
 
 
@@ -1798,9 +1799,10 @@ def _exposure_total_above_one_payload() -> dict:
     """The fixture Asset with its sector exposure split 0.7 + 0.5 = 1.2."""
     payload = _pac_request()
     asset = next(row for row in payload["assets"] if row["asset_id"] == "asset-one")
-    sector = next(row for row in asset["exposures"] if row["dimension"] == "sector")
-    sector["weight"] = "0.7"
-    asset["exposures"].append({**copy.deepcopy(sector), "category_id": "tech", "label": "Tech", "weight": "0.5"})
+    sector = next(group for group in asset["exposures"] if group["dimension"] == "sector")
+    sector["category_ids"].append("tech")
+    sector["weights"] = ["0.7", "0.5"]
+    payload["exposure_labels"].append({"dimension": "sector", "category_id": "tech", "label": "Tech"})
     return payload
 
 
@@ -2605,6 +2607,22 @@ def test_progress_messages_carry_only_a_phase_and_two_counts(plan) -> None:
 # --------------------------------------------------------------------------
 # The Rebalancer's exposure covers the whole portfolio, with a cash row (developer's decision 4 of 13/11, project 67)
 # --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("build", "adapter", "run"),
+    [(_pac_request, PAC_PLAN_INPUT_ADAPTER, plan_pac_allocation), (reb.t4, REBALANCER_PLAN_INPUT_ADAPTER, plan_rebalancing)],
+    ids=["pac", "rebalancer"],
+)
+def test_exposure_rows_take_their_names_from_exposure_labels(build, adapter, run) -> None:
+    """The request names a category once: the plan's exposure rows carry that name."""
+    payload = build()
+    (equity,) = [item for item in payload["exposure_labels"] if (item["dimension"], item["category_id"]) == ("asset_type", "equity")]
+    equity["label"] = "Named once for every Asset"
+
+    rows = run(adapter.validate_python(payload)).primary_solution.exposure_rows
+
+    assert {row.label for row in rows if row.dimension == "asset_type" and getattr(row, "category_id", None) == "equity"} == {"Named once for every Asset"}
 
 
 def test_rebalancer_exposure_is_on_the_whole_portfolio_with_a_cash_row() -> None:

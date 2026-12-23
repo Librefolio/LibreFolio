@@ -728,6 +728,7 @@ FIXTURE_CASES = (
 ROOT_DEFAULTED_FIELDS: dict[str, Any] = {
     "fx_rates": {},
     "fx_spread_rate": "0",
+    "exposure_labels": [],
     "existing_cash": [],
     "contributions": [],
     "funding_routes": [],
@@ -779,6 +780,10 @@ def test_all_three_request_roots_strict_roundtrip_and_reject_impossible_shapes(
         if field_name not in defaulted:
             _reject(adapter, missing)
             continue
+        if field_name == "exposure_labels":
+            # The names travel with the categories that use them: both are absent together.
+            for asset in missing["assets"]:
+                asset.pop("exposures", None)
         filled = adapter.validate_json(_wire(missing), strict=True)
         assert type(filled) is model_type
         assert getattr(filled, field_name) == defaulted[field_name], field_name
@@ -1078,7 +1083,7 @@ def test_option_b_shape_layer_accepts_economically_invalid_but_lexically_valid_s
     assert "currency_specs" not in wire
     assert asset["quote"]["amount"] == "-10"
     assert asset["quote"]["quote_base_quantity"] == "0"
-    assert _find(asset["exposures"], "dimension", "asset_type")["weight"] == "1.25"
+    assert _find(asset["exposures"], "dimension", "asset_type")["weights"] == ["1.25"]
     assert _find(broker["capabilities"], "capability_id", "cap-eur-whole")["quantity_step"] == "0"
     assert _find(broker["fee_schedules"], "fee_schedule_id", "fee-eur-buy")["rate"] == "1.5"
     assert cash["available"]["amount"] == "-1"
@@ -1930,6 +1935,7 @@ def test_compact_pac_request_fills_every_omitted_default_as_a_model_instance() -
     sparse.pop("existing_cash")
     asset = _find(sparse["assets"], "asset_id", "asset-one")
     asset.pop("exposures")
+    sparse.pop("exposure_labels")
     broker = _find(sparse["brokers"], "broker_id", "broker-one")
     broker.pop("capabilities")
     broker["fee_schedules"] = [{"fee_schedule_id": "fee-broker-one-buy", "capability_id": "cap-broker-one-eur-whole", "side": "buy"}]
@@ -1941,6 +1947,7 @@ def test_compact_pac_request_fills_every_omitted_default_as_a_model_instance() -
 
     assert model.existing_cash == []
     assert _select(model, ("assets", ("asset_id", "asset-one"))).exposures == []
+    assert model.exposure_labels == []
     filled_broker = _select(model, ("brokers", ("broker_id", "broker-one")))
     assert filled_broker.capabilities == []
     schedule = _select(filled_broker.fee_schedules, (("fee_schedule_id", "fee-broker-one-buy"),))
@@ -4055,17 +4062,18 @@ def test_distinct_deployment_rejects_identity_count_coverage_and_arithmetic_erro
 # PN §9.16 (release 1.5) moves both: one more objective code, ``reserve_outside_sales``, in the shared ObjectiveCode. No PAC plan has it.
 # PN §9.36 (release 1.5) moves both: ``asset_class`` of a tax row is a planner id, as the composition's ``category_id``. The PAC's list stays always empty.
 # PN §9.37 (release 1.5) moves both: one more numeric unit, ``minor_units``, for ``reserve_outside_sales``. The PAC has no such stage.
+# PN §9.42 (release 1.5) moves both: the request's exposures travel as groups, each category named once in ``exposure_labels``.
 PLANNER_FULL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param(
         PAC_PLAN_INPUT_ADAPTER,
         PAC_PLAN_OUTPUT_ADAPTER,
-        "dbe405e8addd3fb4a3e61017ad49357546c004ea5aac8ce4dd2e7e45f5e35e7a",
+        "d0a35411484379092c21941d3f824ffa2ec82826967a869c44a0f86f2f9021ff",
         id="pac",
     ),
     pytest.param(
         REBALANCER_PLAN_INPUT_ADAPTER,
         REBALANCER_PLAN_OUTPUT_ADAPTER,
-        "8d2a07c62bd2a4c714b9886d345d5794de73a1c25e130e5e88d78bec70051889",
+        "e9dcfa277ae8b422abaf6f44465d3543d647becbb857e8cacc87edc90558f08c",
         id="rebalancer",
     ),
 )
@@ -4789,9 +4797,10 @@ def test_a_fixed_order_may_be_not_applied_after_a_rejected_named_tie_break() -> 
 # PN §9.16 (release 1.5) moves both: one more objective code, ``reserve_outside_sales``, in the shared ObjectiveCode. No PAC plan has it.
 # PN §9.36 (release 1.5) moves both: ``asset_class`` of a tax row is a planner id, as the composition's ``category_id``. The PAC's list stays always empty.
 # PN §9.37 (release 1.5) moves both: one more numeric unit, ``minor_units``, for ``reserve_outside_sales``. The PAC has no such stage.
+# PN §9.42 (release 1.5) moves both: the request's exposures travel as groups, each category named once in ``exposure_labels``.
 TOOL_SCHEMA_FINGERPRINT_CASES = (
-    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "8ac4438a5e4e7b6763d58fdcaf60ed5d815bb1288aa35c49442e9d7c090e5417", id="pac"),
-    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "055cd48c492e84a104e12dab5ca6dd56320a0843e5b74e6fca63ae920a9833fd", id="rebalancer"),
+    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "7511afbc09babcf3e2d5cd71d458c25434c11458ab6ff5fe61a79d27bbaa5db7", id="pac"),
+    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "665b911e0d1a9afa9e1487270fb81d6bf5a56f6aefc822783ec48e45f119e3fd", id="rebalancer"),
 )
 
 
@@ -5004,3 +5013,60 @@ def test_the_pac_carries_a_margin_as_the_rebalancer() -> None:
     result["proof"]["margin"] = {"amount": "0.01", "currency": "USD"}
     with pytest.raises(ValidationError, match="valuation currency"):
         PAC_PLAN_OUTPUT_ADAPTER.validate_python(result)
+
+
+# --------------------------------------------------------------------------
+# Exposures on the wire: one group per dimension and source, one name per category.
+# --------------------------------------------------------------------------
+
+
+def _groups(payload: JsonObject) -> list[JsonObject]:
+    return payload["assets"][0]["exposures"]
+
+
+def _one_weight_short(payload: JsonObject) -> None:
+    _groups(payload)[0]["weights"] = _groups(payload)[0]["weights"][:-1] + ["0.5", "0.5"]
+
+
+def _no_category(payload: JsonObject) -> None:
+    _groups(payload)[0]["category_ids"] = []
+
+
+def _two_groups_of_one_source(payload: JsonObject) -> None:
+    _groups(payload).append(deepcopy(_groups(payload)[0]))
+
+
+def _a_name_missing(payload: JsonObject) -> None:
+    payload["exposure_labels"].pop(0)
+
+
+def _a_name_nobody_uses(payload: JsonObject) -> None:
+    payload["exposure_labels"].append({"dimension": "sector", "category_id": "nobody", "label": "Nobody"})
+
+
+def _a_name_twice(payload: JsonObject) -> None:
+    payload["exposure_labels"].append({**payload["exposure_labels"][0], "label": "Another name"})
+
+
+@pytest.mark.parametrize(
+    ("mutate", "location", "message"),
+    [
+        pytest.param(_one_weight_short, ("assets", 0, "exposures", 0), "give one weight per category", id="weights-and-categories-differ"),
+        pytest.param(_no_category, ("assets", 0, "exposures", 0, "category_ids"), "at least 1 item", id="empty-group"),
+        pytest.param(_two_groups_of_one_source, ("assets", 0, "exposures"), "go in one group", id="two-groups-of-one-source"),
+        pytest.param(_a_name_missing, (), "has no entry in exposure_labels", id="category-without-a-name"),
+        pytest.param(_a_name_nobody_uses, (), "which no Asset uses", id="name-without-a-category"),
+        pytest.param(_a_name_twice, ("exposure_labels",), "twice", id="category-named-twice"),
+    ],
+)
+def test_compact_exposures_have_one_accepted_form(mutate: Callable[[JsonObject], None], location: tuple, message: str) -> None:
+    payload = _pac_request()
+    PAC_PLAN_INPUT_ADAPTER.validate_json(_wire(payload), strict=True)
+    mutate(payload)
+
+    with pytest.raises(ValidationError) as exc_info:
+        PAC_PLAN_INPUT_ADAPTER.validate_json(_wire(payload), strict=True)
+
+    (error,) = exc_info.value.errors()
+    assert error["loc"] == location
+    assert message in error["msg"]
