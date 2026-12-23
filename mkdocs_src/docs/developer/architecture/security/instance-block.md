@@ -153,7 +153,8 @@ The list is short on purpose; any addition goes through the developer first.
   panel. The routes of a restore (`/backup/restore/…`: upload, check, confirmation, status, cancellation, restart) stay
   out, and nobody stops the server through the API.
 - **A restore confirmed before the block waits.** The startup step reads `LIBREFOLIO_BLOCKED` and leaves it waiting
-  (`instance_blocked`) until the first start after the unblock ([Restoring a Backup](backup-restore.md#backup-restore)).
+  (`instance_blocked`) until the first start after the unblock, at most 24 hours from its confirmation
+  ([The State of a Restore](backup-restore-apply.md#backup-restore-expiry)).
 - **The outcome stays readable.** When the block takes effect at the restart a page asked, that page's session may be
   gone (without `JWT_SECRET` every start ends them) and the status route answers `401` or `423`. So the page reads
   `instance_blocked` from `GET /backup/restore/outcome`, with its ticket.
