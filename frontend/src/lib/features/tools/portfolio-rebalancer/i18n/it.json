@@ -217,7 +217,9 @@
             "help": {
               "status": "Se il solver ha chiuso questo stadio. «Terminato»: ha dimostrato il valore migliore. «Non terminato»: si è fermato al limite di tempo oppure, per uno spareggio, il suo piano è stato scartato perché non era migliore, in aritmetica esatta, sugli obiettivi sopra. Dopo uno stadio che si è fermato, i successivi hanno cercato solo fra i piani buoni quanto quello già trovato, quindi lì anche un gap 0 non dimostra niente."
             },
-            "fixedOrderNotApplied": "L’ordine fisso non si è potuto applicare a questo piano: può esistere un piano altrettanto buono, e gli stessi dati possono darne uno diverso."
+            "fixedOrderNotApplied": "L’ordine fisso non si è potuto applicare a questo piano: può esistere un piano altrettanto buono, e gli stessi dati possono darne uno diverso.",
+            "minorUnits": "{value} {count, plural, one {unità minima} other {unità minime}}",
+            "reserveOutsideSalesHelp": "La tassa messa da parte oltre quella che le vendite dello stesso Broker e della stessa valuta possono dovere, contata nell’unità più piccola di ogni valuta (i centesimi per l’euro e il dollaro)."
           },
           "badges": {
             "help": {
