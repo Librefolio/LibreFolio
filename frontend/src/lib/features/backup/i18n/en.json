@@ -99,6 +99,7 @@
         "swap_interrupted": "the start that applied it was interrupted",
         "swap_failed": "its safety backup could not be made, or its folders could not be put in place",
         "stage_missing": "its uploaded archive was gone",
+        "stage_expired": "it expired 24 hours after its confirmation, before any start applied it, and the data was not touched",
         "unknown": "the reason is in the server's log"
       },
       "waiting": {
