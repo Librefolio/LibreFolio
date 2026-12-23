@@ -31,6 +31,8 @@ In quest'ordine:
    secondi per impostazione predefinita. Poi interrompe quelle ancora in corso, come un lungo import da un broker: ciò
    che non avevano ancora salvato torna allo stato precedente (rollback), e si ripetono quando LibreFolio è di nuovo
    attivo.
+   Un piano degli Strumenti in corso di calcolo non aspetta: finisce subito, al segnale. La pagina tiene il piano che
+   già mostra, oppure dice che il servizio non è disponibile e propone di riprovare.
 2. **Il lavoro del server stesso**: sincronizzazioni pianificate, processi worker, cache… si fermano uno dopo l'altro,
    ciascuno entro il tempo rimasto. L'ultimo passo termina i processi figli ancora in esecuzione (import da broker,
    simulazioni di rischio, Strumenti): nessuno sopravvive al server.
