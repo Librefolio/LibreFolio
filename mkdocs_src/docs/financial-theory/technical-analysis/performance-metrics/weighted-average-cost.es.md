@@ -9,7 +9,7 @@ Responde a la pregunta: _«En promedio, ¿cuánto pagué por unidad de este acti
 !!! info "Otros nombres"
 
     - **PMC** — Prezzo Medio di Carico (Italia)
-    - **ACB** — Average Cost Basis (Canadá, EE. UU.)
+    - **ACB** — Adjusted Cost Base (Canadá), Average Cost Basis (EE. UU.)
     - **CMP** — Coût Moyen Pondéré (Francia)
 
 ## 🧮 Fórmula
