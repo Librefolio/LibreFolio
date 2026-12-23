@@ -10095,7 +10095,7 @@
     }
   },
   "financial-theory/technical-analysis/risk-metrics/benchmark-selection.en.md": {
-    "md5": "2a502d3e496a066c9b43420d73ce8774",
+    "md5": "9eb986e5f6652aa6e4430d447be0cfc5",
     "langs_done": [
       "es",
       "fr",
@@ -10115,7 +10115,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 221.6,
-        "stamped_at": "2026-12-11T12:06:22.912646+00:00",
+        "stamped_at": "2026-12-23T14:53:53.869789+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -10128,7 +10128,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 292.2,
-        "stamped_at": "2026-12-11T12:06:22.912646+00:00",
+        "stamped_at": "2026-12-23T14:53:53.869789+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -10141,7 +10141,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 171.9,
-        "stamped_at": "2026-12-11T12:06:22.912646+00:00",
+        "stamped_at": "2026-12-23T14:53:53.869789+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -22378,7 +22378,7 @@
     }
   },
   "financial-theory/technical-analysis/risk-metrics/data-quality/alignment.en.md": {
-    "md5": "463ffab8193a61ff8f647ad6ab91c974",
+    "md5": "4535b878f3db1f1af36b2fad653577a4",
     "langs_done": [
       "es",
       "fr",
@@ -22398,7 +22398,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 511.1,
-        "stamped_at": "2026-12-22T16:01:48.919579+00:00",
+        "stamped_at": "2026-12-23T14:37:09.834896+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -22411,7 +22411,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 415.1,
-        "stamped_at": "2026-12-22T16:01:48.919579+00:00",
+        "stamped_at": "2026-12-23T14:37:09.834896+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -22424,7 +22424,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 450.3,
-        "stamped_at": "2026-12-22T16:01:48.919579+00:00",
+        "stamped_at": "2026-12-23T14:37:09.834896+00:00",
         "stamped_by": "translate-stamp"
       }
     }

@@ -74,6 +74,8 @@ Deux séries couvrent rarement exactement les mêmes dates ; la comparaison est 
 
 Un indice de référence coté les jours que la série principale saute — un crypto-actif le week-end, à côté d’un portefeuille évalué à ses [jours d’observation](data-quality/alignment.md#coverage) — conserve ces mouvements.
 
+Un jour peut s'ajouter à la fin : celui du [dernier mouvement](data-quality/alignment.md#coverage) de la valeur du portefeuille après son dernier jour d'observation. Un indice de référence non coté ce jour-là compte à son dernier prix, s'il a 7 jours au plus.
+
 Trois conséquences sont publiées avec le résultat.
 
 **Un minimum s’applique.** En dessous de 20 observations partagées, la comparaison n’est pas calculée du tout : le résultat revient indisponible avec un motif d’historique insuffisant indiquant à la fois le nombre d’observations partagées trouvées et le nombre requis.
