@@ -163,12 +163,13 @@ An emailed link whose email does not go loses its address and stays as a hold
   usable).
 
 Both are peeked first; the address's hit is recorded only when both admit, so a refused registration spends nothing.
+The peeks and the hit are one decision (`one_decision()`): no other request takes the last unit in between.
 When either refuses, `retry_after` is the longest wait of the counters that refuse.
 
 The limit is read from the
 environment at every call (`address_budget_limit()`) and passed to `hit(key, limit=…)`, as `send_email()` does: a
 value that cannot be used does not raise, the default applies, since `email_config_state()` has turned email off and
-reported it. So there is one thread-safe limiter per process, nothing is read at import, and a test sets the variable
+reported it. So there is one limiter, nothing is read at import, and a test sets the variable
 instead of reloading a module.
 
 **`hold_for_verification()`** returns `False` for the instance's first account or with the option off. Otherwise,
