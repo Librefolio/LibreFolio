@@ -3751,7 +3751,11 @@ test.describe('Risk analysis — the reader’s risk-free rate (RN-21)', () => {
         try {
             await chooseBenchmark(page, panel);
             const table = panel.getByTestId('risk-l3-table');
-            await expect(table.locator('thead th[data-testid="dt-header-beta"]'), 'the benchmark was never measured').toHaveCount(1, {timeout: 30_000});
+            // The precondition is a beta on screen, and nothing else says it: the column appears as soon as the picker confirms,
+            // over the tracks asked without a benchmark, and the panel's `data-busy` covers only L3's first wait
+            const measuredBeta = table.locator('tbody [data-testid$="-beta"][data-measured="true"]').first();
+            await expect(measuredBeta, 'the benchmark was never measured').toBeVisible({timeout: 30_000});
+            await expect(panel.getByTestId('risk-l3')).toHaveAttribute('data-state', 'ready', {timeout: 30_000});
             await expect(panel).toHaveAttribute('data-busy', 'false', {timeout: 30_000});
 
             // The benchmark's row is an added reference row when nobody holds it: the count before the change is the one to keep
@@ -3784,7 +3788,7 @@ test.describe('Risk analysis — the reader’s risk-free rate (RN-21)', () => {
             await expect(table.locator('thead th[data-testid="dt-header-beta"]'), 'beta vanished while the new answer was awaited').toHaveCount(1);
             await expect(table.locator('thead th[data-testid="dt-header-correlation"]')).toHaveCount(1);
             await expect(table, 'the benchmark row vanished while the new answer was awaited').toHaveAttribute('data-reference-count', referenceRows ?? '');
-            await expect(table.locator('tbody [data-testid$="-beta"][data-measured="true"]').first(), 'no measured beta while the new answer was awaited').toBeVisible();
+            await expect(measuredBeta, 'no measured beta while the new answer was awaited').toBeVisible();
 
             release();
             await expect(panel.getByTestId('risk-l3')).toHaveAttribute('data-risk-free-rate', '0.025', {timeout: 30_000});
