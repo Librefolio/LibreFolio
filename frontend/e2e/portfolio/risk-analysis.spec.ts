@@ -3758,23 +3758,29 @@ test.describe('Risk analysis — the reader’s risk-free rate (RN-21)', () => {
             const referenceRows = await table.getAttribute('data-reference-count');
             let release: () => void = () => {};
             const held = new Promise<void>((resolve) => (release = resolve));
-            const isComparisonAt = (rate: number) => (request: import('@playwright/test').Request) => {
+            const asksAt = (code: string, rate: number) => (request: import('@playwright/test').Request) => {
                 if (request.method() !== 'POST' || !request.url().includes('/api/v1/risk/query')) return false;
                 const body = request.postDataJSON() as {analytics?: Array<{analytic_code?: string; parameters?: Record<string, unknown>}>};
-                return (body.analytics ?? []).some((analytic) => analytic.analytic_code === 'comparison' && analytic.parameters?.risk_free_annual_rate === rate);
+                return (body.analytics ?? []).some((analytic) => analytic.analytic_code === code && analytic.parameters?.risk_free_annual_rate === rate);
             };
+            // Both answers a new rate waits for are held: the comparison, and the layers of the table over time that read the rate
+            // (`trajectory_ratios`, `trajectory_portfolio`). Its beta and correlation come from `trajectory_benchmark`, which reads
+            // no rate and is not asked again: they must stay from what is held.
+            const comparisonAt = asksAt('comparison', 0.025);
+            const overTimeAt = asksAt('trajectory_ratios', 0.025);
             await page.route('**/api/v1/risk/query', async (route) => {
-                if (isComparisonAt(0.025)(route.request())) await held;
+                if (comparisonAt(route.request()) || overTimeAt(route.request())) await held;
                 await route.continue();
             });
-            const asked = page.waitForRequest(isComparisonAt(0.025), {timeout: 20_000});
+            const asked = Promise.all([page.waitForRequest(comparisonAt, {timeout: 20_000}), page.waitForRequest(overTimeAt, {timeout: 20_000})]);
 
             const field = panel.getByTestId('risk-free-rate');
             await field.fill('2.5');
             await field.press('Enter');
             await asked;
 
-            // While the new comparison is held: the eight columns and the benchmark's row are still there
+            // While the new answers are held: the eight columns and the benchmark's row are still there
+            await expect(panel.getByTestId('risk-l3'), 'the table over time is not waiting: the hold holds nothing it reads').toHaveAttribute('data-state', 'refreshing');
             await expect(table.locator('thead th[data-testid="dt-header-beta"]'), 'beta vanished while the new answer was awaited').toHaveCount(1);
             await expect(table.locator('thead th[data-testid="dt-header-correlation"]')).toHaveCount(1);
             await expect(table, 'the benchmark row vanished while the new answer was awaited').toHaveAttribute('data-reference-count', referenceRows ?? '');
