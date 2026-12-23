@@ -24,7 +24,7 @@ Result: `backup pending` changes nothing and exits with `0`, except when it cann
 | `ℹ️ No restore waits for the next start` | No restore confirmed, or the last one dropped |
 | `⏳ A restore waits for the next start of the server`, then `backup made by LibreFolio <version> on <date> UTC; confirmed by <who> on <date> UTC` | Confirmed, not applied yet. `<who>` is `cli` for this command, otherwise the username of the administrator who confirmed it |
 | `⏳ A restore is being applied by the server` | A start applied it and has not completed yet. If that process ended abnormally, the next one puts the data back |
-| `⛔ A restore made by an earlier version stopped half way, and this version does not start on it` | Start once the version you used before, then update again ([exit status 78](../configuration_security/shutdown.md#exit-78)) |
+| `⛔ A restore made by an earlier version stopped half way, and this version does not start on it` | Start the version you used before, once, then update again ([exit status 78](../configuration_security/shutdown.md#exit-78)) |
 | `✅ The last restore was applied on <date> UTC: backup made by LibreFolio <version> on <date> UTC` | Completed |
 | `⚠️ The last restore was rolled back on <date> UTC, the data is as it was before: <reason> (<code>)` | Undone, for the reason in the table below |
 | `   The data of before was put back from the safety backup the start made before the restore` | Under the line above, when the data came back from the safety backup |
