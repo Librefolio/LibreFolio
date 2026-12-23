@@ -257,6 +257,16 @@ def db_bootstrap_race(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "Bootstrap race tests", verbose=verbose)
 
 
+def db_migration_refusal_report(verbose: bool = False, test_names: list = None) -> bool:
+    """Test what an operator reads last when the upgrade refuses or fails: at the server's start and at alembic upgrade."""
+    print_section("DB Test: Upgrade Refusal Report")
+    print_info("This test works on temporary data directories only: the test database is not touched")
+    print_info("Testing: a refused start and a refused upgrade end on why, what to type and the guide; a newer database and a locked file say their reason, no command; no e-mail address")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_db/test_migration_refusal_report.py", test_names)
+    return run_command(cmd, "Upgrade refusal report tests", verbose=verbose)
+
+
 def db_integrity_check(verbose: bool = False, test_names: list = None) -> bool:
     """Test dev.py db check --integrity on temporary databases (B6-1, B-56)."""
     print_section("DB Test: Database Integrity Check")
@@ -423,6 +433,7 @@ def db_all(verbose: bool = False) -> bool:
         "post-migration-event-types",  # temporary databases only: needs none of the steps below
         "session-pragmas",  # temporary databases only too
         "bootstrap-race",  # a temporary data directory only
+        "migration-refusal-report",  # temporary data directories only
         "create",
         "validate",
         "numeric-truncation",
@@ -526,6 +537,15 @@ Note: No backend server required. Tests operate directly on test DB.
         name="Bootstrap Race",
         desc="Two processes call ensure_database_exists on one empty data dir together (two workers at startup): both end without an error, alembic upgrade head runs once, one revision (the head), <db>.migrate.lock beside the database, 0o600",
         prereq="None (temporary data directory)",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "migration-refusal-report",
+        db_migration_refusal_report,
+        name="Upgrade Refusal Report",
+        desc="A start and an alembic upgrade that fail end on plain lines: did not start, why, what to type, the guide; other failures give their short reason and no command; no e-mail address",
+        prereq="None (temporary data directories)",
         isolation="pure",
     )
     add_test(
