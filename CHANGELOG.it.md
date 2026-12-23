@@ -157,6 +157,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - AI Export: le analisi di broker, asset e valute rispondono subito e propongono domande di seguito, come quelle di portafoglio.
 - AI Export: le tabelle dei lotti mostrano FIFO e LIFO affiancati; l'IA chiede quale dei due usano le tue regole fiscali.
 - AI Export: **Strategie di protezione** e **Regime di mercato** danno due volte il mese negativo e la volatilità del portafoglio, sulle posizioni di oggi e sulla storia del portafoglio. Prima erano misurate solo le posizioni di oggi. L'IA decide sulle posizioni di oggi; dopo un acquisto, una vendita o un versamento importante le due cifre possono essere molto diverse.
+- AI Export: **Ribilanciamento portafoglio** e **Regime di mercato** sanno che il Ribilanciatore può anche vendere. L'IA indica «Investi e vendi» solo se consenti le vendite, e lascia allo strumento il numero di quote e la stima delle tasse; i passi che ti dà comprendono il passo Fisco.
 
 #### 🖥️ Interfaccia e accessibilità
 
