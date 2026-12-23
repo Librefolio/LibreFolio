@@ -37,7 +37,7 @@ def state_as_of(daily_states: Sequence[DailyPortfolioState], as_of: date_type) -
 
 
 def period_realized_sales(sales: Sequence[RealizedSale], date_from: date_type | None, date_to: date_type | None) -> list[RealizedSale]:
-    """The engine's realized SELLs in ``(date_from, date_to]`` whose proceeds and cost are both known.
+    """The engine's realized results (SELLs, and buy-backs of a short) in ``(date_from, date_to]`` whose proceeds and cost are both known.
 
     A sale whose proceeds could not be converted, or taken from a pool that already lacked part of its cost, is left out:
     its pair, or the cost it lacks, is reported in the data quality. The one reader of the period's sales: the Performance

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Set as AbstractSet
 from dataclasses import replace
 from datetime import date
+from decimal import Decimal
 
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,7 +19,7 @@ from backend.app.schemas.risk.vocabulary import RiskEligibilityLevel, RiskEligib
 from backend.app.services.assets.market_calendar import ensure_market_holidays
 from backend.app.services.market_series import starts_inside_the_range
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS, STALE_PRICE_THRESHOLD_DAYS
-from backend.app.services.risk.base import RiskUnavailableError
+from backend.app.services.risk.base import RiskExecutionContext, RiskUnavailableError
 from backend.app.services.risk.data_quality import merge_data_quality, plan_data_quality, with_asset_set_quality_issues
 from backend.app.services.risk.eligibility import (
     analysis_eligibility,
@@ -32,7 +33,7 @@ from backend.app.services.risk.plan import AnalyticPlan, is_geography_hypothetic
 from backend.app.services.risk.registry import RiskAnalyticRegistry
 from backend.app.services.risk.replay import prepare_historical_replay_context
 from backend.app.services.risk.results import available_observations, build_execution_context, requires_valid_composition, result_metadata, success_result, unavailable_result, with_warning_asset_names
-from backend.app.services.risk.scope import RiskScopeNotFoundError, bounded_range, geography_group_members, load_asset_classifications, load_existing_asset_ids, load_never_priced_asset_ids, load_scope_inputs, prepare_asset_series, prepare_from_the_beginning, scope_exclusions
+from backend.app.services.risk.scope import RiskScopeNotFoundError, bounded_range, closes_on_days, geography_group_members, load_asset_classifications, load_existing_asset_ids, load_never_priced_asset_ids, load_scope_inputs, prepare_asset_series, prepare_from_the_beginning, scope_exclusions
 from backend.app.services.risk.simulation_window import prepare_simulation_context
 from backend.app.services.risk.trajectory import TrajectoryContexts
 from backend.app.services.risk.yearly import yearly_context
@@ -157,6 +158,8 @@ class RiskService:
             benchmark_ids = {item.returns.asset_id for item in prepared.series} & comparison_dependency_asset_ids
             benchmark_series, earlier_quality = await prepare_from_the_beginning(self.db, prepared, asset_ids=tuple(sorted(benchmark_ids)), market_holidays=market_holidays)
             context = replace(context, benchmark_series=benchmark_series, prepared_data_quality=merge_data_quality(prepared.data_quality, earlier_quality))
+        if context.primary_closing_day is not None:
+            context = replace(context, benchmark_closings=await self._benchmark_closings(context, comparison_dependency_asset_ids))
         if any(reads_asset_profile(plan) for plan in plans.values()):
             context = replace(
                 context,
@@ -339,6 +342,18 @@ class RiskService:
             )
 
         return await self._response(request, results)
+
+    async def _benchmark_closings(self, context: RiskExecutionContext, asset_ids: AbstractSet[int]) -> dict[int, Decimal]:
+        """What each benchmark was worth on the day that closes the portfolio's returns, for the ones without a return on it."""
+        closing_day = context.primary_closing_day
+        closings: dict[int, Decimal] = {}
+        for series in context.prepared_series.series:
+            asset_id = series.returns.asset_id
+            if asset_id in asset_ids and not any(point.valuation_date == closing_day for point in series.valuations.points):
+                closes = await closes_on_days(self.db, asset_id=asset_id, days=(closing_day,), target_currency=context.target_currency)
+                if closing_day in closes:
+                    closings[asset_id] = closes[closing_day]
+        return closings
 
     async def _response(self, request: RiskQueryRequest, results: dict[int, RiskAnalyticResult]) -> RiskQueryResponse:
         """The response: one result per requested analytic, in request order, with its warnings' asset names."""

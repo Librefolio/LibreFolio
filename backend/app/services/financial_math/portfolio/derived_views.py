@@ -50,6 +50,7 @@ def build_cost_positions(
             asset_currency=asset_currencies.get(tx.asset_id, target_currency),
             split_linked=tx.id in split_linked_tx_ids,
             share=ctxn.share,
+            paired_tx=ctxn.paired_tx,
         )
         if movement is not None:
             movements[(tx.asset_id, tx.broker_id)].append(movement)
