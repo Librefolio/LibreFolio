@@ -14,18 +14,36 @@ Solo merece la pena asumir riesgo si compensa. Este bloque contrasta la rentabil
 - **Sharpe** — la rentabilidad obtenida por cada unidad de oscilación, al alza o a la baja → [ratio de Sharpe](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
 - **Beta** — cuánto se mueve una posición cuando se mueve el índice de referencia → [Beta y rendimiento activo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md)
 - **Correlación** — cuán estrechamente se mueve una posición con el índice de referencia → [Correlación](../../../financial-theory/technical-analysis/risk-metrics/correlation.md)
-- **Diferencia**, **Tracking error** y **Ratio de información** — con un índice de referencia, en los tres recuadros bajo **En comparación con**, cada uno con una frase que lo lee y el periodo que cubre: cuánto terminó tu cartera por encima o por debajo de él en el periodo, en puntos porcentuales; cuánto se alejaron los dos, en un año; y cuán regular fue esa brecha. Si una posición tiene su primer precio dentro del periodo, los recuadros lo cubren igualmente entero, mientras que la **Beta** y la **Correlación** de cada posición empiezan el día en que todas tienen un precio. → [Beta y rendimiento activo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
-- **Rentabilidad por año** — con un índice de referencia, las barras bajo la tabla: la rentabilidad de tu cartera en cada año natural junto a la del índice de referencia y la de los otros activos marcados como «Referencia». Los tres primeros están encendidos, una insignia sobre el gráfico muestra u oculta una serie, y un año marcado con \* no está completo → [Beta y rendimiento activo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
-- **En comparación con** y la línea discontinua — tu índice de referencia y la línea entre una mejor y una peor retribución → [Selección del índice de referencia](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
+- **Diferencia**, **Tracking error** y **Ratio de información** — con un índice de referencia, en los tres recuadros bajo **Comparado con**, cada uno con una frase que lo lee y el periodo que cubre: cuánto terminó tu cartera por encima o por debajo de él en el periodo, en puntos porcentuales; cuánto se alejaron los dos, en un año; y cuán regular fue esa brecha. Si una posición tiene su primer precio dentro del periodo, los recuadros lo cubren igualmente entero, mientras que la **Beta** y la **Correlación** de cada posición empiezan el día en que todas tienen un precio. → [Beta y rendimiento activo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
+- **Rentabilidad por año** — las barras bajo la tabla: la rentabilidad de tu cartera en cada año natural junto a la de los índices de referencia → [Rentabilidad por año](#by-year)
+- **Comparado con** y la línea discontinua — tu índice de referencia y la línea entre una mejor y una peor retribución → [Selección del índice de referencia](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
 
 **Cómo leerlo**
 
-- **Elige un índice de referencia** en **En comparación con**: un fondo de seguimiento de un índice mundial amplio es lo más significativo. Se aplica a todas las páginas de Riesgo y añade las columnas **Beta** y **Correlación**.
-- **La tasa libre de riesgo** junto a **En comparación con** dibuja el inicio de la línea discontinua y entra en Sharpe y Sortino → [La tasa libre de riesgo](index.md#risk-free-rate)
+- **Elige un índice de referencia** en **Comparado con**: un fondo de seguimiento de un índice mundial amplio es lo más significativo. Se aplica a todas las páginas de Riesgo y añade las columnas **Beta** y **Correlación**.
+- **La tasa libre de riesgo** junto a **Comparado con** dibuja el inicio de la línea discontinua y entra en Sharpe y Sortino → [La tasa libre de riesgo](index.md#risk-free-rate)
 - **Por encima de la línea discontinua**, un punto estaba mejor remunerado por su riesgo que el índice de referencia o, si no hay ninguno, que tu cartera.
 - **Haz clic** en el título de una columna para ordenar la tabla, o en una fila para encontrar su punto en el gráfico. Pasa el cursor por un título (en un teléfono, mantén pulsado) para ver qué mide.
 - **La fila Cartera** sigue la cartera tal como la tuviste de verdad, día a día, con tus compras y ventas. Los dividendos y los intereses cuentan en ella.
 - **La fila de una posición** lee el precio de ese activo durante el periodo: los dividendos y los cupones aún no se cuentan.
+
+---
+
+## 📊 Rentabilidad por año {: #by-year }
+
+Las barras responden a «¿cómo fue cada año?», desde que existe tu cartera. **No siguen el periodo** elegido en la parte superior de la página.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-bars" alt="Las barras de la Rentabilidad por año: un grupo por año natural, la cartera junto a los índices de referencia, una insignia sobre el gráfico para cada serie y un asterisco en el año que no está completo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+1. Muestra u oculta una serie con su insignia. Los índices de referencia son los activos marcados como «Referencia»; el de **Comparado con** va primero, y los tres primeros empiezan encendidos.
+2. Cuando no caben todos los años, el gráfico se abre en los más recientes: arrástralo, o usa dos dedos en un teléfono, para ver los anteriores.
+3. Pasa el cursor por un año para leer las cifras. Un año marcado con \* no está completo: la información emergente dice desde cuándo hasta cuándo.
+
+!!! example "Una cartera abierta en mayo de 2022"
+
+    Su grupo de 2022 está marcado con \*, porque empieza en mayo. Un índice de referencia no tiene barra en un año en el que no tenía precios: no es un cero.
 
 ---
 

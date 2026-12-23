@@ -33,6 +33,7 @@ backend/data/
 │   │   └── 🔑 instance.key           # The instance key: back it up, never change it
 │   ├── 📋 scheduler_state.json       # Scheduled syncs: last run, pending retry
 │   ├── 🕒 data_changed.json          # When your data last changed, not part of any backup
+│   ├── 🚦 attempt_limits.sqlite3     # Recent attempts the limits count, not part of any backup
 │   └── 🎫 panel_tickets.sqlite3      # Only with a hosting panel: tickets already used
 │
 └── 🧪 test/                          # Test data (completely isolated)
@@ -55,6 +56,7 @@ backend/data/
 | ♻️ `.restore/` | Les rapports des archives vérifiées pour une restauration, la restauration en attente du prochain démarrage | Restauration |
 | 📋 `scheduler_state.json` | Dernière exécution et nouvelle tentative en attente des synchronisations planifiées | Les synchronisations planifiées |
 | 🕒 `data_changed.json` | Le moment du dernier changement de vos données, pour qu'un service d'hébergement sache s'il doit les copier à nouveau (avec son fichier de verrou vide `.data_changed.lock`) | Le serveur et la ligne de commande |
+| 🚦 `attempt_limits.sqlite3` | Les connexions échouées et les e-mails récents que les limites comptent (petit fichier SQLite, `0600`) | Le serveur, à la première connexion ou au premier e-mail |
 | 🎫 `panel_tickets.sqlite3` | Le registre des tickets qu'un panneau d'hébergement a déjà acceptés (petit fichier SQLite, `0600`) | Le serveur, à la première utilisation d'un ticket de panneau |
 
 ---
@@ -133,6 +135,12 @@ Une ligne écrite pendant une requête porte son `request_id` ; quand quelque ch
 Créé la première fois qu'une archive est vérifiée pour une restauration, avec les droits `0700`. Il contient les rapports des archives vérifiées et la restauration confirmée pour le prochain démarrage ; les copies ouvertes sont dans le [dossier de travail](#work-folder). Il ne fait jamais partie d'une [sauvegarde](backup_restore/index.md) : n'y touchez pas.
 
 La sauvegarde de sécurité que le démarrage d'une restauration fait avant de remplacer les données est une sauvegarde ordinaire dans `backups/`, `pre-restore` dans le nom de son dossier, supprimée une fois la restauration réglée ([Le démarrage après une restauration](backup_restore/next_start.md#what-changes)).
+
+### 🚦 `attempt_limits.sqlite3` {: #attempt-limits }
+
+Les tentatives sur lesquelles reposent les limites des [connexions échouées](configuration_accounts/login_limit.md#login-limit) et des [e-mails](configuration/email.md#librefolio-smtp-max-per-hour), conservées tant qu'elles comptent. Il ne contient aucun nom d'utilisateur, e-mail ou adresse sous forme lisible. Il n'est pas inclus dans une [sauvegarde](backup_restore/index.md) et une restauration n'y touche pas ; il peut être omis d'une copie manuelle.
+
+Si LibreFolio ne peut pas utiliser le fichier, les limites s'appliquent quand même, comptées en mémoire jusqu'à ce qu'il le puisse, et le journal contient un avertissement : *The file of the counted attempts cannot be used*.
 
 ### 🎫 `panel_tickets.sqlite3`
 
@@ -222,7 +230,7 @@ flowchart LR
         C[".sqlite-tmp/"]
         B["backups/"]
         R[".restore/"]
-        T["scheduler_state.json<br/>panel_tickets.sqlite3"]
+        T["scheduler_state.json<br/>attempt_limits.sqlite3<br/>panel_tickets.sqlite3"]
     end
 ```
 
