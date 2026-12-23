@@ -267,7 +267,8 @@ describe('the answers still parse', () => {
         ['FAProviderAssignmentReadItem', 'provider_url', null],
         ['FAPricePoint', 'source_plugin_key', 'Simulated'],
     ] as const)('%s.%s accepts %j', (schema, field, value) => {
-        const shape = schemas[schema].shape as Record<string, {safeParse: (input: unknown) => {success: boolean}}>;
+        // Every schema listed is an object schema; some are declared as a plain `ZodType`, which hides `shape`.
+        const {shape} = schemas[schema] as unknown as {shape: Record<string, {safeParse: (input: unknown) => {success: boolean}}>};
         expect(shape[field]?.safeParse(value).success).toBe(true);
     });
 });
