@@ -45,3 +45,5 @@ Laissez-la non définie sur votre propre installation : la limite se définit da
 - **Pas un nombre entier** : ignorée, le paramètre s'applique.
 
 Au-delà de la limite, LibreFolio refuse un fichier téléversé, un rapport de courtier, une sauvegarde lancée à la main et une restauration qui porterait les données au-delà ; il ne supprime rien. L'administrateur ne peut pas la relever d'ici : le message demande de le faire à qui héberge l'instance.
+
+Sous la limite, ou sans limite, les mêmes ajouts, sauf une sauvegarde, sont refusés lorsque le disque garderait moins de 64 Mo libres : [La réserve du disque](../backup_restore/space.md#disk-reserve).

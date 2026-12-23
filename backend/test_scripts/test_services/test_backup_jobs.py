@@ -3055,6 +3055,24 @@ def test_a_safety_backup_and_one_not_kept_never_make_room(data_dir, monkeypatch,
     print_success(f"{run}: nothing removed")
 
 
+@pytest.mark.parametrize("origin", ["ui", "cli"])
+def test_a_build_without_room_removes_no_kept_backup(data_dir, monkeypatch, origin):
+    """(q) The work folder's disk lacks room while the archive is built, as it does first when that disk is also the data's:
+    its weight is not known yet, so no old backup goes for it, from the app as from the command line."""
+    planted = three_kept(data_dir)
+    rules(monkeypatch, max_days=30)
+    before = kept_folders(data_dir)
+
+    def short(*args, **kwargs):
+        raise jobs.BackupNoSpaceError(3000, 1500)
+
+    monkeypatch.setattr(jobs, "build_archive", short)
+    job, _folder = run_backup(data_dir=data_dir, origin=origin)
+    assert (job.status, job.error_code) == ("failed", "backup_no_space"), f"{job}"
+    assert kept_folders(data_dir) == before and len(before) == len(planted), "the two the rules would take are still there"
+    print_success(f"{origin}: refused while built, nothing removed")
+
+
 # =============================================================================
 # (r) L8: a backup of a damaged database is not kept
 # =============================================================================

@@ -113,7 +113,8 @@ Esta línea solo informa: `backup restore --yes` confirma y `--dry-run` sale con
 Los bloqueos detienen la restauración:
 
 - `❌ The backup has no active administrator: after a restore nobody could manage the instance`;
-- `❌ The data after the restore would take <size>, past the space limit of <n> MB: set LIBREFOLIO_STORAGE_LIMIT_MB to at least <m> for this command (0 for no limit), or raise the limit in Files › Advanced, and check again`, con `; the disk also needs at least <size> more free` cuando también falta espacio en el disco.
+- `❌ The data after the restore would take <size>, past the space limit of <n> MB: set LIBREFOLIO_STORAGE_LIMIT_MB to at least <m> for this command (0 for no limit), or raise the limit in Files › Advanced, and check again`, con `; the disk also needs at least <size> more free` cuando también falta espacio en el disco;
+- `❌ The restore would leave the disk with less free than the 64.0 MB LibreFolio always keeps: free at least <size> on it, and check again`, cuando solo falta espacio en el disco.
 
 ---
 

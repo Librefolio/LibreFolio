@@ -86,6 +86,8 @@ When three copies out of three fail the integrity check, something in the databa
 - **Without `-o`** the backup is not kept in `backups/`, so it never takes the place of a sound one. The command prints `❌ The database failed its integrity check, three copies out of three: …`, then the path of the archive in the [work folder](../filesystem.md#work-folder), and ends with exit code `1`. Move the archive now if you want it: the next start of the server removes it, and so does the next backup after an hour.
 - **With `-o`** the archive goes where you asked, with a warning and exit code `0`.
 
+How to go back to a sound database: [A Damaged Database](../backup_restore/damaged_database.md#damaged-database).
+
 ??? note "⚠️ Warnings and errors — what the messages mean"
 
     **Warnings**: the archive is written all the same.

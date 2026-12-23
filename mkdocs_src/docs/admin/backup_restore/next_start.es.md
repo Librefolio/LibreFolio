@@ -11,6 +11,13 @@ flowchart LR
     C -- no --> E[El siguiente inicio la devuelve]
 ```
 
+??? info "⏰ Una restauración confirmada que caducó o perdió su copia"
+
+    En ambos casos los datos se quedan como están, y hay que comprobar y confirmar de nuevo el archivo:
+
+    - **Caducada** (`stage_expired`): pasaron 24 horas desde la confirmación sin ningún inicio que la aplicara. Aplicada más tarde, la restauración reemplazaría lo que se ha introducido desde entonces.
+    - **Copia desaparecida** (`stage_missing`): el contenedor se recreó antes del reinicio, por `docker compose down`, una imagen nueva o un `up -d` que lo cambia. La copia comprobada espera dentro del contenedor: reinícialo, nunca lo recrees.
+
 ---
 
 ## 🔀 Qué cambia {: #what-changes }

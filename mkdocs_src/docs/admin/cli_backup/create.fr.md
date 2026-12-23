@@ -64,26 +64,35 @@ Une [archive scellée](sealed.md#backup-sealed) `.tar`, sans mot de passe à don
 
 ## 💡 Bon à savoir {: #create-good-to-know }
 
-- ✅ Elle se termine par `✅ Backup written: <path>`, la taille, la durée et `SHA-256: <checksum>` : comparez cette somme de contrôle avec celle du fichier une fois qu’il est sur un autre disque. Code de sortie `0` lorsque l’archive est à l’endroit demandé, avertissements compris ; `1` sinon.
-- 🟢 Le serveur continue de fonctionner et d’écrire : la base de données est copiée avec `VACUUM INTO` de SQLite, un instantané cohérent, puis la copie passe le contrôle d’intégrité et le contrôle des clés étrangères.
+- ✅ Elle se termine par `✅ Backup written: <path>`, la taille, la durée et `SHA-256: <checksum>` : comparez cette somme de contrôle avec celle du fichier une fois qu’il est sur un autre disque. Code de sortie `0` lorsque l’archive est à l’endroit demandé, avertissements compris ; `1` sinon, et pour une [base de données endommagée](#create-damaged) sans `-o`.
+- 🟢 Le serveur continue de fonctionner et d’écrire : la base de données est copiée avec `VACUUM INTO` de SQLite, un instantané cohérent, puis la copie passe le contrôle d’intégrité et le contrôle des clés étrangères. Une copie qui échoue au contrôle d’intégrité est refaite, jusqu’à trois copies.
 - 🏷️ Le nom est l’horodatage de début de la sauvegarde, en UTC : `librefolio-backup-20261015-121500.zip` (`.lfbk` pour une archive sécurisée). Un nom déjà présent dans un dossier `--output` devient `…-2.zip`, puis `-3` : une archive ne remplace jamais un fichier.
 - 🚦 Une sauvegarde à la fois : si une autre est en cours, la commande s’arrête et vous demande de réessayer plus tard.
 - 🔒 Sans mot de passe, l’archive n’est pas chiffrée : elle est écrite en `0600`, pour son propriétaire uniquement. Conservez-la, ainsi que chaque copie, aussi privée que le répertoire de données. La commande vous le rappelle : `🔒 The archive holds every user's data: keep it private.`
 
 ??? info "💽 Espace, et un `-o` qui échoue"
 
-    - **Espace** : vérifié avant l’écriture, dans le dossier de travail, et à nouveau avant qu’une archive conservée soit déplacée dans `backups/` : [L’espace nécessaire à une sauvegarde](../backup_restore/space.md#backup-space). Insuffisant, ou un disque ou un quota qui se remplit pendant la sauvegarde → `❌ Backup failed (backup_no_space): not enough free space`.
+    - **Espace** : vérifié avant l’écriture, dans le dossier de travail, et à nouveau avant qu’une archive conservée soit déplacée dans `backups/` : [L’espace nécessaire à une sauvegarde](../backup_restore/space.md#backup-space). Pour une sauvegarde conservée, le [nettoyage automatique](../backup_restore/kept.md#backup-cleanup) peut d’abord libérer de la place. Insuffisant, ou un disque ou un quota qui se remplit pendant la sauvegarde → `❌ Backup failed (backup_no_space): not enough free space`.
     - Avec `-o` sur un autre disque que le dossier de travail, l’espace disponible y est vérifié une fois l’archive construite et sa taille connue. Les dossiers manquants de `-o` ne sont créés qu’au déplacement, ainsi une sauvegarde échouée ne laisse aucun dossier vide derrière elle.
     - **Un `-o` qui ne peut pas recevoir l’archive terminée** : un fichier portant ce nom est apparu entre-temps, des dossiers qui ne peuvent pas être créés, l’autre disque plein, une erreur d’écriture. L’archive reste dans `backups/` comme fichier isolé, hors de la liste des sauvegardes conservées et jamais supprimée par le nettoyage automatique. Code de sortie `1`.
     - Un déplacement qui échoue à mi-chemin ne laisse aucun fichier partiel derrière lui.
     - **`backups/` doit être un vrai dossier**, jamais un lien vers un NAS ou un autre disque : chaque sauvegarde y enregistre son état, même avec `-o`. Un lien, ou un fichier, à sa place → `❌ <data dir>/backups is not a plain folder (a link, or a file): …`.
     - Une archive sécurisée se termine par `🔐 Encrypted with your password: only that password opens it, and LibreFolio cannot recover a lost one.`
 
+### 🩺 Une base de données endommagée {: #create-damaged }
+
+Quand trois copies sur trois échouent au contrôle d’intégrité, quelque chose dans la base de données est endommagé :
+
+- **Sans `-o`**, la sauvegarde n’est pas conservée dans `backups/`, elle ne prend donc jamais la place d’une sauvegarde saine. La commande affiche `❌ The database failed its integrity check, three copies out of three: …`, puis le chemin de l’archive dans le [dossier de travail](../filesystem.md#work-folder), et se termine avec le code de sortie `1`. Déplacez l’archive maintenant si vous la voulez : le prochain démarrage du serveur la supprime, et la prochaine sauvegarde après une heure aussi.
+- **Avec `-o`**, l’archive va à l’endroit demandé, avec un avertissement et le code de sortie `0`.
+
+Comment revenir à une base de données saine : [Une base de données endommagée](../backup_restore/damaged_database.md#damaged-database).
+
 ??? note "⚠️ Avertissements et erreurs — ce que signifient les messages"
 
     **Avertissements** : l’archive est écrite malgré tout.
 
-    - `The database failed its integrity check` ou `The database has foreign-key violations` : la base de données est dans l’archive telle quelle ; `backup inspect` montre le résultat du contrôle.
+    - `The database failed its integrity check` (avec `-o` ; sans lui, voir [Une base de données endommagée](#create-damaged)) ou `The database has foreign-key violations` : la base de données est dans l’archive telle quelle ; `backup inspect` montre le résultat du contrôle.
     - `Left out (<n>): links, special files, files or folders that could not be read, or files removed during the backup`, puis les entrées, au maximum 50 : elles ne sont pas dans l’archive. Les liens ne sont jamais suivis, même lorsqu’un dossier entier comme `custom-uploads/` est un lien vers un autre disque.
     - `The instance key cannot be used: the secure backup was made without it, so saved provider keys must be entered again after a restore` : une [archive sécurisée](secure.md#backup-secure) sans la clé.
 
@@ -111,7 +120,7 @@ La commande et l’application laissent les sauvegardes terminées dans `backups
 | Que faire avec elles | Où |
 | --- | --- |
 | Les lister, les télécharger, les supprimer | **Paramètres › Administration › Sauvegarde**, ou **Fichiers › Sauvegardes** (administrateurs uniquement) : [Sauvegardes conservées sur le serveur](../backup_restore/kept.md#kept-backups) |
-| Supprimer les plus anciennes d’elles-mêmes, jamais la plus récente : taille totale et âge maximal, tous deux facultatifs | [Nettoyage automatique](../backup_restore/kept.md#backup-cleanup). La commande les applique après chaque sauvegarde, comme le fait l’application |
+| Supprimer les plus anciennes d’elles-mêmes, jamais la plus récente ni la plus récente saine : taille totale et âge maximal, tous deux facultatifs | [Nettoyage automatique](../backup_restore/kept.md#backup-cleanup). La commande les applique après chaque sauvegarde, comme le fait l’application |
 | Vérifier ou restaurer une archive conservée depuis la ligne de commande | `backup inspect` ou `backup restore`, avec le chemin affiché par `backup create` |
 
 💽 Une copie sur le disque de vos données n’est pas une vraie sauvegarde : copiez l’archive sur un autre disque, ou utilisez `--output`.

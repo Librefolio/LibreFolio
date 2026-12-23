@@ -11,6 +11,13 @@ flowchart LR
     C -- no --> E[L'avvio successivo lo rimette a posto]
 ```
 
+??? info "⏰ Un ripristino confermato che è scaduto, o ha perso la sua copia"
+
+    In entrambi i casi i dati restano come sono, e l'archivio va controllato e confermato di nuovo:
+
+    - **Scaduto** (`stage_expired`): sono passate 24 ore dalla conferma senza che un avvio lo applicasse. Applicato più tardi, il ripristino sostituirebbe ciò che è stato inserito nel frattempo.
+    - **Copia sparita** (`stage_missing`): il container è stato ricreato prima del riavvio, con `docker compose down`, una nuova immagine o un `up -d` che lo cambia. La copia controllata attende dentro il container: riavvialo, non ricrearlo mai.
+
 ---
 
 ## 🔀 Cosa cambia {: #what-changes }

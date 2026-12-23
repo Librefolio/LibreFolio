@@ -73,7 +73,9 @@ When LibreFolio answers again, the page shows the outcome.
 
 ## ⏳ A Restore Waiting
 
-A restore confirmed and not applied yet takes the place of **Choose an archive…**: one confirmed from the command line, or here when LibreFolio did not stop or a start left it waiting. The card says **A restore waits for the next start of LibreFolio**, with the backup, who confirmed it (`cli` from the command line), when, and the reason if a start left it waiting. It waits at most 24 hours from its confirmation: after that no start applies it, and the data stays as it is.
+A restore confirmed and not applied yet takes the place of **Choose an archive…**: one confirmed from the command line, or here when LibreFolio did not stop or a start left it waiting. The card says **A restore waits for the next start of LibreFolio**, with the backup, who confirmed it (`cli` from the command line), when, and the reason if a start left it waiting.
+
+It waits at most 24 hours from its confirmation, and only in the same container: after that, or in a container recreated meanwhile, no start applies it and the data stays as it is ([The Start After a Restore](next_start.md#next-start)).
 
 | Button | What it does |
 | --- | --- |

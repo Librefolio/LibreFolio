@@ -31,7 +31,7 @@ The browser saves `librefolio-backup-20261015-121500.zip` (date and time of star
 ## ⚠️ Warnings and a Backup Already Running {: #warnings }
 
 - ⚠️ **The backup is complete, with warnings**: the database has broken references and was archived as it is; or some files were left out; or, for a secure backup, the instance key could not be used ([Making a Secure Backup](../backup_moving.md#secure-problems)). The archive is written all the same: read the warnings before you rely on it.
-- 🩺 **The database failed its integrity check**, three copies out of three: something in the database is damaged. This backup is not kept on the server, so it never takes the place of a sound one. Download it within an hour, before LibreFolio restarts: it may hold your latest data.
+- 🩺 **The database failed its integrity check**, three copies out of three: something in the database is damaged. This backup is not kept on the server, so it never takes the place of a sound one. Download it within an hour, before LibreFolio restarts: it may hold your latest data. What to do then: [A Damaged Database](damaged_database.md#damaged-database).
 - 🚦 **Another backup is running**, from the app or the command line: the card says so; try again when it ends.
 
 ??? info "🔄 What the card does with a backup already in progress"
