@@ -33,7 +33,7 @@ from backend.app.services.accounts.auth_service import hash_password
 from backend.app.services.financial_math.fees import calculate_fee
 from backend.app.services.transactions.charges import charge_link_issue
 
-#: As ``TEST_DEMO`` of ``frontend/e2e/fixtures/test-users.ts``.
+#: No E2E test signs in as this user yet; one that does takes these from here.
 DEMO_USER = {"username": "Demo", "email": "demo@test.example.com", "password": "E2eDemoPass123!"}
 
 
