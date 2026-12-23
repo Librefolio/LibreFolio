@@ -34,8 +34,10 @@ Each of these sites can see your IP address, your browser and the address of the
 |---|---|---|
 | GitHub (`api.github.com`) | On any page | Stars, forks and latest version at the top |
 | GitHub (`raw.githubusercontent.com`, `api.github.com`) | On the home page, near the download figures | Download statistics |
-| Central banks, brokers and price services | On the pages about [rate providers](../user/fx/providers/index.md), [price providers](../user/assets/providers/index.md) and [broker imports](../user/transactions/import/index.md), and on the developer list of broker plugins | Their logos, from their own sites or from image services, such as Google's |
-| jsDelivr (`cdn.jsdelivr.net`) | On [Support the Project](contribute.md) | Emoji images |
+| A central bank, broker or price service | When the guide holds no copy of its logo (a few sites), or when both the guide's and the public guide's copy fail to load | That logo |
+
+The guide shows its own copies of the logos of banks, brokers and price services, so reading about one does not
+contact its site. The exception is the few sites that do not let the guide keep a copy.
 
 A site that sends your browser a file may also set its own cookies.
 
@@ -46,7 +48,8 @@ A link to another site contacts that site only when you click it.
 Your own server sends these pages, and whoever runs it decides what it logs. The browser also contacts:
 
 - **The public guide** (`librefolio.github.io`), on every page, for the list of pages in each language.
-- **The public guide** again for the screenshots, when the copy does not hold them, as in the light Docker image.
+- **The public guide** again for the screenshots and logos that the copy does not hold, such as the screenshots in the
+  light Docker image.
 - **jsDelivr** for formulas and diagrams, only if the guide's own files for them do not load.
 
 ---

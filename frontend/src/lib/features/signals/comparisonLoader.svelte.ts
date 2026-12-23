@@ -14,6 +14,7 @@ import {ensureSignalFxPairs, fxPairSlugsOf} from '$lib/features/signals/comparis
 import {applyComparisonAssetsData, clearComparisonAssetsData, comparisonAnswerGenerations, comparisonAnswerIsCacheable, comparisonAnswerKey, loadComparisonAssetsData, type ComparisonAssetsLoadResult} from '$lib/features/signals/loadComparisonData';
 import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
 import {comparisonSeriesAnswers} from '$lib/stores/signalResultCache';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 
 type ComparisonAssets = Parameters<typeof loadComparisonAssetsData>[2];
 
@@ -144,7 +145,7 @@ export function createComparisonLoader(deps: ComparisonLoaderDeps) {
                 apply(loaded, requestedFingerprint);
             } catch (error) {
                 if (!current()) return;
-                console.error('Failed to load comparison asset data:', error);
+                logLocalError('Failed to load comparison asset data:', error);
                 if (propagateError) throw error;
             }
         })();

@@ -160,7 +160,11 @@
     "clipboardSizeK": "({count}K caractères)",
     "tryAgain": "Réessayer",
     "copyEmail": "Copier l'email",
-    "emailCopied": "Email copiée dans le presse-papiers"
+    "emailCopied": "Email copiée dans le presse-papiers",
+    "play": "Lecture",
+    "pause": "Pause",
+    "lastDate": "Dernière date",
+    "today": "Aujourd'hui"
   },
   "csvImport": {
     "title": "Importer des données CSV",
@@ -417,10 +421,6 @@
     "selectAllOnPage": "Tout sélectionner sur cette page",
     "selectRow": "Sélectionner la ligne",
     "toggle": "Activer ou désactiver"
-  },
-  "date": {
-    "today": "Aujourd'hui",
-    "yesterday": "Hier"
   },
   "header": {
     "privacy": {

@@ -89,12 +89,18 @@ function charged(instanceId: string, analyticCode: string, output: Record<string
     return {...result(instanceId, analyticCode, output), metadata: {mode, risk_free: {annual_rate: 0, source: 'analytic_param', currency: 'EUR'}}} as unknown as RiskAnalyticResult;
 }
 
+/** An `asset_risk_return` answer of the historical wave, charged 0 % unless said. */
+function historicalPair(output: Record<string, unknown>, rate = 0): RiskAnalyticResult {
+    return {...result('base-historical-asset_risk_return', 'asset_risk_return', {kind: 'risk_return', items: [], ...output}), metadata: {mode: 'historical', risk_free: {annual_rate: rate, source: 'analytic_param', currency: 'EUR'}}} as unknown as RiskAnalyticResult;
+}
+
 const ASSET_NAMES: Record<number, string> = {1: 'Invented holding A', 2: 'Invented holding B', 3: 'Invented holding C'};
 const BENCHMARK_ID = 90;
 const BENCHMARK_NAME = 'Invented index';
 
 /**
- * The current-composition pair. The items are listed lightest first, so the table's heaviest-first
+ * The current-composition answer: today's holdings. Its own Portfolio figures are decoys — the row, the dot and the line
+ * are the historical answer's (`REAL_PAIR`). The items are listed lightest first, so the table's heaviest-first
  * order is a decision and not the payload's. Holding 3 was measured on neither axis — `null`, not
  * absent — so it has a row and no dot. `excluded_weight` splits the 5% left out into cash and unpriced
  * holdings, so the "not plotted" note has both parts.
@@ -104,9 +110,9 @@ const RISK_RETURN = charged(
     'asset_risk_return',
     {
         kind: 'risk_return',
-        portfolio_volatility: 0.118,
-        portfolio_expected_annual_return: 0.071,
-        capital_market_line_slope: 0.3,
+        portfolio_volatility: 0.201,
+        portfolio_expected_annual_return: 0.019,
+        capital_market_line_slope: 0.9,
         cash_weight: 0.05,
         excluded_weight: 0.004,
         held_cash_weight: 0.046,
@@ -118,10 +124,10 @@ const RISK_RETURN = charged(
     },
     'current_composition',
 );
-/** The KPI the level draws: its volatility deliberately not the pair's, so a row that read it shows it. */
-const CURRENT_KPI = result('base-current_composition-historical_kpi', 'historical_kpi', {kind: 'kpi', volatility: 0.142, sharpe: 1.21, sortino: 1.68}, 'current_composition');
-/** The other wave's KPI, which the level must not draw while the current one answered. */
-const HISTORICAL_KPI = result('base-historical-historical_kpi', 'historical_kpi', {kind: 'kpi', volatility: 0.2, sharpe: 0.5, sortino: 0.7}, 'historical');
+/** The same analytic on the portfolio's own series: the Portfolio's pair and the line through it. Its items are not read. */
+const REAL_PAIR = historicalPair({portfolio_volatility: 0.118, portfolio_expected_annual_return: 0.071, capital_market_line_slope: 0.3});
+/** The KPI the level draws, on the portfolio's own series: its volatility deliberately not the pair's, so a row that read it shows it. */
+const KPI = result('base-historical-historical_kpi', 'historical_kpi', {kind: 'kpi', volatility: 0.142, sharpe: 1.21, sortino: 1.68}, 'historical');
 /** A benchmark nobody holds: its own figures, and the portfolio's beta and correlation against it. */
 const COMPARISON_UNHELD = charged('single-comparison', 'comparison', {kind: 'comparison', comparison_asset_id: BENCHMARK_ID, beta: 0.91, correlation: 0.62, comparison_volatility: 0.15, comparison_expected_annual_return: 0.058, capital_market_line_slope: 0.39}, 'current_composition');
 /** The lighter holding as the benchmark: held, so no row is added for it. */
@@ -147,8 +153,8 @@ const PORTFOLIO_DRAWN = {weight: '100.0%', volatility: '11.8%', expectedReturn: 
 type Props = ComponentProps<typeof L3RiskAdjusted>;
 
 const BASE: Props = {
-    historicalResults: [HISTORICAL_KPI],
-    currentResults: [RISK_RETURN, CURRENT_KPI],
+    historicalResults: [KPI, REAL_PAIR],
+    currentResults: [RISK_RETURN],
     comparisonResult: null,
     benchmarkName: null,
     assetNames: ASSET_NAMES,
@@ -276,12 +282,12 @@ afterEach(() => {
 // RN-21: the line starts at the rate the answer was charged (`metadata.risk_free`), not at a value read beside it — so a
 // page whose rate just changed never draws the old answer's dots under the new rate's line.
 describe('L3RiskAdjusted — the line starts at the rate of the answer', () => {
-    const answeredAt = (rate: number): RiskAnalyticResult =>
-        ({...RISK_RETURN, output: {...(RISK_RETURN.output as object), capital_market_line_slope: 0.3}, metadata: {mode: 'current_composition', risk_free: {annual_rate: rate, source: 'analytic_param', currency: 'EUR'}}}) as unknown as RiskAnalyticResult;
+    const answeredAt = (rate: number): RiskAnalyticResult => ({...RISK_RETURN, metadata: {mode: 'current_composition', risk_free: {annual_rate: rate, source: 'analytic_param', currency: 'EUR'}}}) as unknown as RiskAnalyticResult;
+    const realAt = (rate: number, slope: number | null = 0.3): RiskAnalyticResult => historicalPair({portfolio_volatility: 0.118, portfolio_expected_annual_return: 0.071, capital_market_line_slope: slope}, rate);
     const portfolioLine = () => handedToScatter().points.find((point) => point.id === 'portfolio')?.line;
 
     it('hands the chart the portfolio’s published slope with the rate of the same answer', () => {
-        mount({...BASE, currentResults: [answeredAt(0.03), CURRENT_KPI]});
+        mount({...BASE, historicalResults: [KPI, realAt(0.03)]});
         expect(portfolioLine()).toEqual({riskFreeRate: 0.03, slope: 0.3});
     });
 
@@ -289,20 +295,20 @@ describe('L3RiskAdjusted — the line starts at the rate of the answer', () => {
         const answer = answeredAt(0.03);
         const output = answer.output as {items: {asset_id: number}[]};
         const items = output.items.map((item) => (item.asset_id === 2 ? {...item, capital_market_line_slope: 0.2} : item));
-        mount({...WITH_HELD, currentResults: [{...answer, output: {...output, items}} as unknown as RiskAnalyticResult, CURRENT_KPI]});
+        mount({...WITH_HELD, currentResults: [{...answer, output: {...output, items}} as unknown as RiskAnalyticResult]});
 
         expect(handedToScatter().points.find((point) => point.role === 'benchmark')).toMatchObject({id: 'asset-2', line: {riskFreeRate: 0.03, slope: 0.2}});
         expect(screen.getByTestId('risk-l3-scatter-line')).toHaveAttribute('data-anchor', 'benchmark');
     });
 
-    it('on the fallback to the history, reads the rate of the KPI the cards show', () => {
-        const charged = {...HISTORICAL_KPI, metadata: {...((HISTORICAL_KPI as {metadata?: object}).metadata ?? {}), risk_free: {annual_rate: 0.025, source: 'analytic_param', currency: 'EUR'}}} as unknown as RiskAnalyticResult;
+    it('without a risk/return answer, reads the rate of the KPI the row shows', () => {
+        const charged = {...KPI, metadata: {...((KPI as {metadata?: object}).metadata ?? {}), risk_free: {annual_rate: 0.025, source: 'analytic_param', currency: 'EUR'}}} as unknown as RiskAnalyticResult;
         mount({...BASE, historicalResults: [charged], currentResults: []});
         expect(screen.getByTestId('risk-l3')).toHaveAttribute('data-risk-free-rate', '0.025');
     });
 
     it('hands no line when the answer publishes none', () => {
-        mount({...BASE, currentResults: [{...answeredAt(0.03), output: {...(RISK_RETURN.output as object), capital_market_line_slope: null}} as unknown as RiskAnalyticResult, CURRENT_KPI]});
+        mount({...BASE, historicalResults: [KPI, realAt(0.03, null)]});
         expect(portfolioLine()).toBeUndefined();
     });
 });
@@ -325,16 +331,31 @@ describe('L3RiskAdjusted — the title names the question and the perimeter', ()
         mount(BASE);
 
         const heading = within(screen.getByTestId('risk-l3')).getByRole('heading', {level: 4});
-        expect(normalize(heading.textContent)).toBe(normalize(`${t('risk.levels.l3.scatter.title')} · ${t('risk.levels.l3.perimeter.current_composition')}`));
+        expect(normalize(heading.textContent)).toBe(normalize(`${t('risk.levels.l3.scatter.title')} · ${t('risk.levels.l3.perimeter.historical')}`));
     });
 
     it('asks the question alone when no measurement declared its perimeter', () => {
-        const undeclared = result('base-current_composition-historical_kpi', 'historical_kpi', {kind: 'kpi', volatility: 0.142, sharpe: 1.21, sortino: 1.68});
-        mount({...BASE, currentResults: [RISK_RETURN, undeclared]});
+        const undeclared = result('base-historical-historical_kpi', 'historical_kpi', {kind: 'kpi', volatility: 0.142, sharpe: 1.21, sortino: 1.68});
+        mount({...BASE, historicalResults: [undeclared, REAL_PAIR]});
 
         expect(screen.getByTestId('risk-l3'), 'premise: no perimeter declared').toHaveAttribute('data-perimeter', '');
         const heading = within(screen.getByTestId('risk-l3')).getByRole('heading', {level: 4});
         expect(normalize(heading.textContent)).toBe(normalize(t('risk.levels.l3.scatter.title')));
+    });
+});
+
+// The portfolio's KPI has no second series to fall back to (release 1.5, Trajectory): when it does not come back, the
+// ratios are dashes and the row keeps what the risk/return answer says; the panel names the failure under the level.
+describe('L3RiskAdjusted — a KPI that did not come back', () => {
+    it('leaves the ratios «—», keeps the row, and asks the question alone', () => {
+        const unavailable = {...KPI, status: 'unavailable', output: null} as unknown as RiskAnalyticResult;
+        mount({...BASE, historicalResults: [unavailable, REAL_PAIR]});
+
+        expect(normalize(cellOf('ref-portfolio', 'sortino').textContent)).toBe('—');
+        expect(normalize(cellOf('ref-portfolio', 'sharpe').textContent)).toBe('—');
+        expect(normalize(cellOf('ref-portfolio', 'volatility').textContent)).toBe(PORTFOLIO_DRAWN.volatility);
+        expect(screen.getByTestId('risk-l3')).toHaveAttribute('data-perimeter', '');
+        expect(normalize(screen.getByTestId('risk-l3-title').textContent)).toBe(normalize(t('risk.levels.l3.scatter.title')));
     });
 });
 
@@ -349,7 +370,7 @@ describe('L3RiskAdjusted — the references open the table', () => {
         const portfolioName = within(rowById('ref-portfolio')).getByTestId('risk-l3-row-ref-name');
         expect(portfolioName).toHaveAttribute('data-reference', 'portfolio');
         expect(portfolioName.firstElementChild, 'the round mark comes before the portfolio’s name').toHaveAttribute('data-role-mark', 'portfolio');
-        expect(normalize(portfolioName.textContent), 'the mark has no text: the cell reads as the name alone').toBe(normalize(t('risk.levels.l3.scatter.portfolio')));
+        expect(normalize(portfolioName.textContent), 'the mark has no text: the cell reads as the name alone').toBe(normalize(t('risk.levels.l3.scatter.portfolioName')));
 
         const benchmarkName = within(rowById(`ref-${BENCHMARK_ID}`)).getByTestId('risk-l3-row-ref-name');
         expect(benchmarkName).toHaveAttribute('data-reference', 'benchmark');
@@ -462,6 +483,24 @@ describe('L3RiskAdjusted — each figure from the part of the payload it belongs
             expect(cell, `holding 2: ${column} is a measured blank, not a figure left uncalculated`).not.toHaveAttribute('data-calculated');
             expect(await explanationOf(cell), `holding 2: ${column} explains its dash`).toBe(normalize(t('risk.assetSet.levels.blankNote')));
         }
+    });
+});
+
+// D-24 (developer, 25/11/2026): a figure of the same row moves from its old value to the new one — the shared animated cell.
+describe('L3RiskAdjusted — a new answer moves a figure of the same row', () => {
+    it('travels to the new value instead of jumping, and ends on it', async () => {
+        const {rerender} = render(L3RiskAdjusted, {props: BASE});
+        expect(normalize(cellOf('ref-portfolio', 'volatility').textContent)).toBe('11.8%');
+
+        // The portfolio's row is the historical answer's: a change there is the one that must move it.
+        const answer = historicalPair({portfolio_volatility: 0.318, portfolio_expected_annual_return: 0.071, capital_market_line_slope: 0.3});
+        await rerender({...BASE, historicalResults: [KPI, answer]});
+        await tick();
+
+        const cell = cellOf('ref-portfolio', 'volatility');
+        expect(normalize(cell.textContent), 'right after the change the figure is still on its way').not.toBe('31.8%');
+        await waitFor(() => expect(normalize(cell.textContent)).toBe('31.8%'), {timeout: 3000});
+        expect(cell).toHaveAttribute('data-measured', 'true');
     });
 });
 
@@ -599,34 +638,26 @@ const ASSET_RISK_RETURN = charged(
     'current_composition',
 );
 
+const ASSET_REAL_PAIR = historicalPair({portfolio_volatility: 0.139, portfolio_expected_annual_return: 0.128, capital_market_line_slope: 0.3});
+
 // The portfolio's words: the title with its perimeter, the line through the portfolio. (The single asset draws no L3 any
 // more: 81 U29.)
 describe('L3RiskAdjusted — the portfolio’s words', () => {
     it('titles the table with its perimeter, and runs the line through the portfolio', () => {
-        mount({historicalResults: [HISTORICAL_KPI], currentResults: [ASSET_RISK_RETURN, CURRENT_KPI], comparisonResult: null} as Props);
+        mount({historicalResults: [KPI, ASSET_REAL_PAIR], currentResults: [ASSET_RISK_RETURN], comparisonResult: null} as Props);
 
-        expect(normalize(screen.getByTestId('risk-l3-title').textContent)).toBe(normalize(`${t('risk.levels.l3.scatter.title')} · ${t('risk.levels.l3.perimeter.current_composition')}`));
+        expect(normalize(screen.getByTestId('risk-l3-title').textContent)).toBe(normalize(`${t('risk.levels.l3.scatter.title')} · ${t('risk.levels.l3.perimeter.historical')}`));
         expect(normalize(screen.getByTestId('risk-l3-scatter-line').textContent)).toBe(normalize(t('risk.levels.l3.scatter.notes.line')));
     });
 });
 
-// RN-18b (the consultant's texts, 17/11/2026): L3's Portfolio row says its perimeter — today's holdings — beside the
-// block «How does it move?», which reads the period as lived. Pinned on the shipped English catalogue.
-describe('L3RiskAdjusted — the Portfolio row says its perimeter', () => {
-    it('names the row «Portfolio, today’s holdings» in English, through its own key', () => {
-        mount({historicalResults: [HISTORICAL_KPI], currentResults: [ASSET_RISK_RETURN, CURRENT_KPI], comparisonResult: null} as Props);
-
-        expect(t('risk.levels.l3.scatter.portfolio')).toBe("Portfolio, today's holdings");
-        expect(normalize(within(rowById('ref-portfolio')).getByTestId('risk-l3-row-ref-name').textContent)).toBe(normalize(t('risk.levels.l3.scatter.portfolio')));
-    });
-});
-
+// Release 1.5 (Trajectory): the portfolio's figures are read on the portfolio as it was really held, so its row is the
+// plain «Portfolio», as the title says «on the real history».
 describe('L3RiskAdjusted — the Portfolio row names the perimeter its figures have', () => {
-    it('on the fallback to the historical KPI, the row is the plain «Portfolio», as the title says «on the real history»', () => {
-        mount({historicalResults: [HISTORICAL_KPI], currentResults: [], comparisonResult: null} as Props);
+    it('is the plain «Portfolio»', () => {
+        mount({historicalResults: [KPI, ASSET_REAL_PAIR], currentResults: [ASSET_RISK_RETURN], comparisonResult: null} as Props);
 
         expect(normalize(within(rowById('ref-portfolio')).getByTestId('risk-l3-row-ref-name').textContent)).toBe(normalize(t('risk.levels.l3.scatter.portfolioName')));
-        expect(t('risk.levels.l3.scatter.portfolioName')).not.toBe(t('risk.levels.l3.scatter.portfolio'));
     });
 });
 
@@ -637,7 +668,7 @@ describe('L3RiskAdjusted — the Portfolio row names the perimeter its figures h
  */
 describe('L3RiskAdjusted — the figures move to their new value (D-24)', () => {
     /** The same question at a new rate: the KPI and the benchmark's Sharpe change, nothing else. */
-    const NEW_RATE_KPI = result('base-current_composition-historical_kpi', 'historical_kpi', {kind: 'kpi', volatility: 0.142, sharpe: 0.95, sortino: 1.4}, 'current_composition');
+    const NEW_RATE_KPI = result('base-historical-historical_kpi', 'historical_kpi', {kind: 'kpi', volatility: 0.142, sharpe: 0.95, sortino: 1.4}, 'historical');
 
     function mountLive(initial: Props): {set: (next: Partial<Props>) => Promise<void>} {
         let current = {...initial};
@@ -663,7 +694,7 @@ describe('L3RiskAdjusted — the figures move to their new value (D-24)', () => 
         const observer = new MutationObserver(() => seen.add(normalize(volatility.textContent)));
         observer.observe(volatility, {subtree: true, characterData: true, childList: true});
 
-        await set({currentResults: [RISK_RETURN, NEW_RATE_KPI]});
+        await set({historicalResults: [NEW_RATE_KPI, REAL_PAIR]});
         expect(normalize(cellOf('ref-portfolio', 'sharpe').textContent), 'the new figure replaced the old one at once').not.toBe('0.95');
         await waitFor(() => expect(normalize(cellOf('ref-portfolio', 'sharpe').textContent)).toBe('0.95'), {timeout: 3000});
         // Each figure runs its own tween: under load the Sortino may land a few frames after the Sharpe
@@ -690,8 +721,25 @@ describe('L3RiskAdjusted — the figures move to their new value (D-24)', () => 
     it('jumps to the new number when the reader asked for less motion', async () => {
         vi.stubGlobal('matchMedia', (query: string) => ({matches: query.includes('reduce'), media: query, addEventListener: () => {}, removeEventListener: () => {}}));
         const {set} = mountLive(WITH_UNHELD);
-        await set({currentResults: [RISK_RETURN, NEW_RATE_KPI]});
+        await set({historicalResults: [NEW_RATE_KPI, REAL_PAIR]});
         await tick();
         expect(normalize(cellOf('ref-portfolio', 'sharpe').textContent)).toBe('0.95');
+    });
+});
+
+// Release 1.5 (Trajectory): a portfolio with fewer observations than the analytic needs has no series of its own to measure.
+// Today's holdings are measured on their own prices, so their rows stay; the Portfolio has a row of dashes, no dot, no line.
+describe('L3RiskAdjusted — a portfolio too young for the historical answer', () => {
+    const refused = (instanceId: string, code: string): RiskAnalyticResult => ({instance_id: instanceId, analytic_code: code, status: 'unavailable', output: null, error: {code: 'insufficient_history'}}) as unknown as RiskAnalyticResult;
+    const YOUNG: Props = {...BASE, historicalResults: [refused('base-historical-historical_kpi', 'historical_kpi'), refused('base-historical-asset_risk_return', 'asset_risk_return')]};
+
+    it('keeps the holdings’ rows and dots, writes the Portfolio row as dashes, and draws neither its dot nor a line', () => {
+        mount(YOUNG);
+
+        for (const column of ['volatility', 'expectedReturn', 'sortino', 'sharpe']) expect(normalize(cellOf('ref-portfolio', column).textContent), column).toBe('—');
+        expect(drawnOrder()).toEqual(expect.arrayContaining(['ref-portfolio', '1', '2', '3']));
+        const points = handedToScatter().points;
+        expect(points.map((point) => point.id).sort()).toEqual(['asset-1', 'asset-2']);
+        expect(points.filter((point) => point.line)).toEqual([]);
     });
 });

@@ -52,7 +52,7 @@ export interface ParsedFileResult {
     brokerId: number;
     brokerName: string;
     brokerIconUrl: string | null;
-    brokerPortalUrl: string | null;
+    brokerPortalIconUrl: string | null;
     pluginUsed: string;
     pluginName: string;
     status: 'pending' | 'parsing' | 'done' | 'error';

@@ -19,6 +19,7 @@
  */
 
 import {zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import type {AssetEvent, TXReadItem} from './types';
 
 /**
@@ -31,7 +32,7 @@ export async function loadPartnerRows(main: TXReadItem[]): Promise<TXReadItem[]>
     try {
         return await fetchPartnerRows(main);
     } catch (e) {
-        console.warn('Failed to load partner rows:', e);
+        logLocalError('Failed to load partner rows:', e, 'warn');
         return [];
     }
 }
@@ -54,7 +55,7 @@ export async function loadEventTooltipMap(rows: TXReadItem[]): Promise<Map<numbe
     try {
         return await fetchEventTooltipMap(rows);
     } catch (e) {
-        console.warn('Failed to load event tooltips:', e);
+        logLocalError('Failed to load event tooltips:', e, 'warn');
         return new Map();
     }
 }

@@ -9,13 +9,12 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {get} from 'svelte/store';
 
-const api = vi.hoisted(() => ({list: vi.fn(), bulk: vi.fn()}));
+const api = vi.hoisted(() => ({list: vi.fn()}));
 
 vi.mock('$app/environment', () => ({browser: true}));
 vi.mock('$lib/api', () => ({
     zodiosApi: {
         list_global_settings_api_v1_settings_global_get: api.list,
-        bulk_update_global_settings_api_v1_settings_global_bulk_patch: api.bulk,
     },
 }));
 
@@ -56,7 +55,6 @@ beforeEach(() => {
         removeItem: (key: string) => void backing.delete(key),
     });
     api.list.mockReset();
-    api.bulk.mockReset();
 });
 
 afterEach(() => {
@@ -125,15 +123,6 @@ describe('globalSettings — written as JSON under global_settings', () => {
         await store.load();
 
         expect([...backing]).toEqual([]);
-    });
-
-    it('after updateSetting()', async () => {
-        api.bulk.mockResolvedValue({});
-        const store = await loadModule();
-
-        await expect(store.updateSetting('max_file_upload_mb', '25')).resolves.toBe(true);
-
-        expect(written()).toEqual({...DEFAULTS, max_file_upload_mb: 25});
     });
 
     it('after setDirect()', async () => {

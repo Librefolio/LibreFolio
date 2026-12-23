@@ -46,6 +46,16 @@ const discriminatedSchemas = [
     'RiskAssetSetReturnOutput',
     'RiskAssetSetComparisonOutput',
     'RiskRateShockOutput',
+    'RiskTrajectoryPositionsOutput',
+    'RiskTrajectoryRatiosOutput',
+    'RiskTrajectoryBenchmarkOutput',
+    'RiskTrajectoryPortfolioOutput',
+    // Not discriminated: the exported type writes their points by date as `{}`, the inferred one keeps the fields.
+    'RiskTrajectorySubject',
+    'RiskTrajectoryRatios',
+    'RiskTrajectoryComparisons',
+    'RiskTrajectoryPortfolioTrack',
+    'RiskTrajectoryHolding',
     'RiskHistoricalReplayScenario',
     'RiskHypotheticalShockScenario',
     'SchedulerLogCurrentPriceEntry',
@@ -98,6 +108,10 @@ const requiredLiteralDiscriminators = [
     ['RiskAssetSetReturnOutput', 'kind', 'risk_return_set'],
     ['RiskAssetSetComparisonOutput', 'kind', 'comparison_set'],
     ['RiskRateShockOutput', 'kind', 'rate_shock'],
+    ['RiskTrajectoryPositionsOutput', 'kind', 'trajectory_positions'],
+    ['RiskTrajectoryRatiosOutput', 'kind', 'trajectory_ratios'],
+    ['RiskTrajectoryBenchmarkOutput', 'kind', 'trajectory_benchmark'],
+    ['RiskTrajectoryPortfolioOutput', 'kind', 'trajectory_portfolio'],
 ];
 
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

@@ -3,7 +3,7 @@
  * The targets table on the selection panel (plan 77, SEL-D3). The step's head holds the intro, then the table's selection
  * bar, then the step's own buttons («Balance all», «Copy current distribution», …): the table draws the head and hands
  * it the bar, as the sections of SEL-D2 do. «Balance the selected rows to 100%» acts on the ticked rows that have a
- * target, with their number (a PAC cash row is not counted); every row ticked balances as «Balance all». With the total
+ * target, with their number; every row ticked balances as «Balance all». With the total
  * already at 100 % there is nothing to balance, so it is not offered (Q-SEL-17). It is off, and says why, with a target
  * that is not a number, or when the rows not ticked add up to 100 % or more. Mounted below a Tool wrapper in miniature
  * (`../../__tests__/ProfileHarness.svelte`); driven through test ids, never through translated text.
@@ -126,20 +126,23 @@ describe('the targets table on the selection panel (77 SEL-D3)', () => {
         expect(['a', 'b', 'c'].map((id) => draft.data.targets[`asset:${id}`])).toEqual(['62.5', '37.5', '0']);
     });
 
-    it('a row with no target of its own (a PAC cash row) is not counted, and alone gets no action', async () => {
+    it('a PAC cash row is counted and balanced with the Assets (PN-CASSA of release 1.5)', async () => {
         const draft = new PlannerDraft('EUR', 'proportional', PAC_PLANNER_PROFILE);
         const broker = draft.addManualBroker('Broker probe');
         draft.addAsset(asset('asset:a', 'ETF a'));
-        draft.data.targets['asset:a'] = '50';
+        draft.data.targets['asset:a'] = '30';
         const entry = draft.addCashEntry(broker.key, 'EUR');
+        draft.data.targets[entry.key] = '10';
         render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: TargetsStep, childProps: {draft, accountGeneration: 0}}});
         flushSync();
 
         await tick(entry.key);
-        expect(within(screen.getByTestId('selection-toolbar')).queryByTestId('toolbar-action-balance-selected')).toBeNull();
         await tick('asset:a');
         const bar = screen.getByTestId('selection-toolbar');
-        expect(within(bar).getByTestId('toolbar-action-balance-selected-count').textContent?.trim()).toBe('1');
+        expect(within(bar).getByTestId('toolbar-action-balance-selected-count').textContent?.trim()).toBe('2');
+        await fireEvent.click(within(bar).getByTestId('toolbar-action-balance-selected'));
+
+        expect([draft.data.targets['asset:a'], draft.data.targets[entry.key]]).toEqual(['75', '25']);
     });
 
     it('the Rebalancer has no row to tick for the cash without an entry, whatever it is worth today (TL-2)', () => {

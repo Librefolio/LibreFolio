@@ -52,7 +52,7 @@ form (to create a broker inline) all mount it.
 | `isOpen` | `boolean` | Modal visibility |
 | `mode` | `'create' \| 'edit'` | Defaults to `'create'` |
 | `brokerId` | `number \| null` | Broker updated in edit mode |
-| `initialData` | object | Values pre-filled in the form (`name`, `description`, `portal_url`, `icon_url`, `default_import_plugin`, `allow_cash_overdraft`, `allow_asset_shorting`, `is_active`, `opened_at`) |
+| `initialData` | object | Values pre-filled in the form (`name`, `description`, `portal_url`, `portal_icon_url`, `icon_url`, `default_import_plugin`, `allow_cash_overdraft`, `allow_asset_shorting`, `is_active`, `opened_at`) |
 | `zIndex` | `number` | Defaults to `50`; raised when the modal is stacked over another one |
 | `tourPreview` | `boolean` | Non-writing preview: the form is inert, has no submit button, and the dialog closes without the discard prompt |
 | `onclose`, `oncreated`, `onupdated` | callbacks | `oncreated` and `onupdated` receive `{id}` |

@@ -490,7 +490,7 @@ def test_a_managed_restore_is_never_refused_for_the_accounts_and_keeps_everythin
     assert_warning_before_credentials(report)
     assert managed_flow.confirmed.json()["state"] == "pending", f"confirmed: {owner_e2e.shown(managed_flow.confirmed)}"
     state = managed_flow.state
-    assert state is not None and (state["status"], state["owner_user_id"], state["owner_outcome"]) == ("committed", source.user_ids["anna"], "link_only"), f"committed, Anna is the owner, the link only in the log: {state}"
+    assert state is not None and (state["status"], state["owner_user_id"], state["owner_outcome"]) == ("committed", source.user_ids["anna"], "link_only"), f"committed, Anna is the owner, her link not sent: {state}"
     restored = managed_flow.restored
     assert_nothing_deleted_but_the_owner(source, restored)
     assert active_names(restored) == set(ACTIVE), f"the five accounts are still active: {sorted(active_names(restored))}"

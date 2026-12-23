@@ -106,6 +106,7 @@
     import RiskFreeRateField from './RiskFreeRateField.svelte';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
 
     interface AssetOption {
         id: number;
@@ -328,7 +329,7 @@
             eligibilityFailed = false;
         } catch (error) {
             if (generation !== eligibilityGeneration) return;
-            console.error('[Risk] Eligibility engine unavailable:', error);
+            logLocalError('[Risk] Eligibility engine unavailable:', error);
             verdicts = EMPTY_VERDICTS;
             eligibilityFailed = true;
         }
@@ -372,7 +373,7 @@
                 if (next !== null && generation === selectionEligibilityGeneration) selectionVerdicts = next;
             } catch (error) {
                 if (generation !== selectionEligibilityGeneration) return;
-                console.error('[Risk] Eligibility of the selection unavailable:', error);
+                logLocalError('[Risk] Eligibility of the selection unavailable:', error);
                 selectionVerdicts = EMPTY_VERDICTS;
             }
         }, ELIGIBILITY_DEBOUNCE_MS);
@@ -593,7 +594,7 @@
             }
             selectedAssetIds = held.slice(0, MAX_SELECTED_ASSETS);
         } catch (error) {
-            console.error('[Risk] Failed to resolve broker asset set:', error);
+            logLocalError('[Risk] Failed to resolve broker asset set:', error);
             if (generation === brokerRequestGeneration) brokerLoadFailed = true;
         } finally {
             if (generation === brokerRequestGeneration) brokerAssetsLoading = false;
@@ -828,7 +829,7 @@
                                 {#each brokers as broker (broker.id)}
                                     <Button label={broker.name} variant="ghost-strong" size="sm" spread truncate class="w-full" onclick={() => choosePreset(broker.id)} data-testid="risk-broker-option-{broker.id}">
                                         {#snippet leading()}
-                                            <BrokerIcon brokerId={broker.id} iconUrl={broker.icon_url ?? null} portalUrl={broker.portal_url ?? null} pluginCode={broker.default_import_plugin ?? null} altText={broker.name} size="sm" />
+                                            <BrokerIcon brokerId={broker.id} iconUrl={broker.icon_url ?? null} portalIconUrl={broker.portal_icon_url ?? null} pluginCode={broker.default_import_plugin ?? null} altText={broker.name} size="sm" />
                                         {/snippet}
                                     </Button>
                                 {/each}

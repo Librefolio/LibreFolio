@@ -12,6 +12,7 @@
 import {bulkRefusalMessage} from '$lib/api/bulkRefusal';
 import {MIN_START} from '$lib/api/bulkBatches';
 import {withRequestId} from '$lib/api/requestIdMessage';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {_} from '$lib/i18n';
 import {isCardInverted} from '$lib/features/fx/fxCardInversionStore';
 import {type FxDataPoint, type FxPairConfig, getFxStore, loadFxRatesAndSignalsBulk} from '$lib/features/fx/fxStoreRegistry';
@@ -177,7 +178,7 @@ export function createFxListRates(deps: FxListRatesDeps) {
             deps.resolveMaxStart();
         } catch (requestError) {
             if (!current()) return;
-            console.error('Failed to fetch FX rates/signals bulk:', requestError);
+            logLocalError('Failed to fetch FX rates/signals bulk:', requestError);
             // FB-7b: asked from `min`, the list goes in more batches than from a made-up start, and a batch whose pairs all have no
             // rate is answered 404, `All conversions failed`: the pairs of the batches that answered are already in their stores. A 404
             // is «no rates here», not a failure: those pairs stay without data, and «All» settles on the others'.
@@ -276,7 +277,7 @@ export function createFxListRates(deps: FxListRatesDeps) {
             signalRequestFailed = plan.requests.length > 0;
             deps.pairs()[index] = {...pair, data: ratesAfterFailure(pair.config.slug, pair.data, e), loading: false};
             if (!isNoRatesAnswer(e)) {
-                console.error(`Failed to fetch data for ${pair.config.slug}:`, e);
+                logLocalError(`Failed to fetch data for ${pair.config.slug}:`, e);
             }
             const refusal = bulkRefusalMessage(e, deps.t());
             if (refusal !== null) toasts.error(refusal);

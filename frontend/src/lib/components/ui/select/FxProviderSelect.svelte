@@ -40,6 +40,7 @@
     import {pressable} from '$lib/components/ui/button/pressable.svelte';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {joinPairCodes} from '$lib/utils/fx/pairSlug';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
 
     /** A provider note's level (`warning_level`): a data limit that can mislead, or a fact worth knowing. */
     type NoteLevel = 'info' | 'warning';
@@ -121,6 +122,8 @@
     // =========================================================================
 
     let loading = $state(false);
+    // Icons that could not load: the provider's initials take their place.
+    let failedIcons = $state<string[]>([]);
     let error = $state<string | null>(null);
     // Raw, not deep: the routes are only ever replaced whole, and a deep proxy over tens of thousands of routes (a pair
     // once the wave-1 banks are in) cost seconds at the picker's first read (lane 75, L2b).
@@ -366,7 +369,7 @@
             }
         } catch (e) {
             if (request !== routeRequest) return;
-            console.error('Failed to compute conversion routes:', e);
+            logLocalError('Failed to compute conversion routes:', e);
             error = 'Failed to load conversion routes';
         } finally {
             if (request === routeRequest) loading = false;
@@ -622,8 +625,8 @@
 {#snippet providerMark(code: string, size: 'sm' | 'md')}
     {@const iconUrl = getFxProviderIconUrl(code)}
     {@const box = size === 'md' ? 'w-5 h-5' : 'w-4 h-4'}
-    {#if iconUrl}
-        <img src={iconUrl} alt={code} class="{box} rounded object-contain p-0.5 flex-shrink-0" />
+    {#if iconUrl && !failedIcons.includes(iconUrl)}
+        <img src={iconUrl} alt={code} class="{box} rounded object-contain p-0.5 flex-shrink-0" onerror={() => (failedIcons = [...failedIcons, iconUrl])} />
     {:else}
         <span class="{box} flex items-center justify-center rounded {size === 'md' ? 'text-[8px]' : 'text-[7px]'} font-bold flex-shrink-0">{getProviderInitials(code)}</span>
     {/if}

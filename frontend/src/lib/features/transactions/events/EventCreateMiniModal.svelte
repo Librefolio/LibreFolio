@@ -26,6 +26,7 @@
     import EventExistsPanel from './EventExistsPanel.svelte';
     import {eventSaveErrorMessage, existingAmountText, existingEvents, type ExistingEvent} from './eventSaveError';
     import {formatExactDecimal} from '$lib/utils/core/formatFixed';
+    import {cldrCurrencyDigits} from '$lib/utils/currency/currencyDigits';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
 
     interface Props {
@@ -85,10 +86,11 @@
         return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw) ? raw : null;
     }
 
-    /** Two decimals at least, the typed ones kept as they are: ``1`` → ``1.00``, ``0.2345`` stays. */
-    function withTwoDecimals(plain: string): string {
+    /** The currency's decimals at least, the typed ones kept as they are: ``1`` → ``1.00`` (``1`` in JPY), ``0.2345`` stays. */
+    function withCurrencyDecimals(plain: string): string {
         const [integer, fraction = ''] = plain.split('.');
-        return `${integer || '0'}.${fraction.padEnd(2, '0')}`;
+        const shown = fraction.padEnd(cldrCurrencyDigits(assetCurrency), '0');
+        return shown ? `${integer || '0'}.${shown}` : integer || '0';
     }
 
     // C-97b: past the digits an event value keeps the field says why, and the event is not sent; the value stays as
@@ -103,12 +105,12 @@
         return null;
     });
 
-    // Format amount on blur: two decimals at least, the typed ones kept — never rounded nor cut (C-97b), so an event
+    // Format amount on blur: the currency's decimals at least, the typed ones kept — never rounded nor cut (C-97b), so an event
     // edited here keeps a per-share amount with more (decision 20, «Edit this»), and one past its digits is said, not changed.
     function formatAmount() {
         if (isRatio) return;
         const plain = plainAmount(eventAmount);
-        if (plain !== null) eventAmount = withTwoDecimals(plain);
+        if (plain !== null) eventAmount = withCurrencyDecimals(plain);
     }
 
     // Reset form when modal opens
@@ -116,9 +118,9 @@
         if (open) {
             eventType = resolveDefaultEventType(defaultEventType);
             eventDate = defaultDate;
-            // The suggestion whole, two decimals at least (C-97b): 0.2345 stays 0.2345.
+            // The suggestion whole, the currency's decimals at least (C-97b): 0.2345 stays 0.2345.
             const suggested = plainAmount(suggestedAmount || '');
-            const formatted = suggested !== null && /[1-9]/.test(suggested) ? (eventType === 'SPLIT' ? suggested : withTwoDecimals(suggested)) : '';
+            const formatted = suggested !== null && /[1-9]/.test(suggested) ? (eventType === 'SPLIT' ? suggested : withCurrencyDecimals(suggested)) : '';
             eventAmount = formatted;
             initialAmount = formatted;
             eventNotes = '';
@@ -195,9 +197,11 @@
             const typeLabel = $t(`assetDetail.eventType.${eventType}`) || eventType;
             const emoji = typeOptions.find((o) => o.value === eventType)?.icon || '📋';
             const fmtDate = formatDay(eventDate);
-            // C-97c: the value as saved, exact, every decimal (DF-8), at least 2, never through a float.
+            // C-97c: the value as saved, exact, every decimal (DF-8), at least the currency's, never through a float.
+            // The digits are read on their own line: inside the template the privacy gate would take this amount for a code.
+            const digits = cldrCurrencyDigits(assetCurrency);
             const amountText = normalizeDecimalInput(eventAmount);
-            const fmtAmt = !isNaN(parseFloat(amountText)) ? `${formatExactDecimal(amountText, {minFrac: 2, maxFrac: NO_DECIMAL_CAP})} ${assetCurrency}` : '';
+            const fmtAmt = !isNaN(parseFloat(amountText)) ? `${formatExactDecimal(amountText, {minFrac: digits, maxFrac: NO_DECIMAL_CAP})} ${assetCurrency}` : '';
             const toastMsg = `${emoji} ${typeLabel} · ${fmtDate}${fmtAmt ? ` · ${fmtAmt}` : ''}${eventNotes ? ` · 📝 ${eventNotes}` : ''}`;
             toasts.success(toastMsg);
             if (savedId) {
@@ -228,7 +232,7 @@
         editingId = event.id;
         eventType = event.type;
         eventDate = event.date;
-        eventAmount = existingAmountText(event.value.amount);
+        eventAmount = existingAmountText(event.value.amount, event.value.code);
         eventNotes = event.notes ?? '';
         existing = null;
         error = '';
@@ -326,7 +330,7 @@
                                 userTouched = true;
                             }}
                             onblur={formatAmount}
-                            placeholder={isRatio ? '2' : '0.00'}
+                            placeholder={isRatio ? '2' : (0).toFixed(cldrCurrencyDigits(assetCurrency))}
                             data-testid="event-create-amount"
                         />
                         {#if !isRatio}

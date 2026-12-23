@@ -5,7 +5,7 @@
 output on DEVNULL and started ``STARTUP_TIMEOUT`` right after the ``Popen``, so a rebuild after a merge (minutes)
 counted against the startup timeout, invisibly; the gallery's Playwright ``webServer`` had the same problem. And
 without ``frontend/node_modules`` the frontend build went on to ``npx svelte-check`` and to ``npm run generate-api``,
-which calls ``npx openapi-zod-client``: npx then fetches from the registry instead of running the locked version.
+which then called ``npx openapi-zod-client``: npx fetches from the registry instead of running the locked version.
 The backend's own output stayed on DEVNULL once the builds had moved out: a start that failed said only ``Shared
 backend exited during startup (code N)`` or ``Shared backend did not answer within Ns``, and nobody could tell why
 (H-12).
@@ -77,7 +77,7 @@ from scripts.test_runner import _server as test_runner_server
 
 # ── Shared fixtures, fakes and probes ──────────────────────────────────────
 
-#: What the frontend build calls (``vite`` through npm, ``npx svelte-check``, ``npx openapi-zod-client`` through
+#: What the frontend build calls (``vite`` through npm, ``npx svelte-check``, ``openapi-zod-client`` through
 #: ``generate-api``) and what the API client generator needs. Literals: dev.py's own tuples are asserted against them.
 BUILD_TOOLS = ("openapi-zod-client", "svelte-check", "vite")
 API_CLIENT_TOOLS = ("openapi-zod-client",)
@@ -255,7 +255,7 @@ class TestBuildOnlyServer:
 # ── Contract 2 — `frontend/node_modules/.bin` is checked before any npm or npx call ──
 #
 # Without it, a tree with no node_modules reached `npx svelte-check` (cmd_fe_build) and `npm run generate-api`
-# (cmd_api_client), whose `npx openapi-zod-client` then fetched from the registry instead of the locked version.
+# (cmd_api_client), whose `openapi-zod-client`, then run through npx, came from the registry, not the locked version.
 
 #: What ``cmd_fe_build`` does after its check, in its order: none of it may run while a tool is missing.
 FE_BUILD_STEPS = ((dev, "update_js_cache"), (dev, "cmd_api_sync"), (dev, "run_command_live"), (dev.i18n_catalog, "build"), (dev, "generate_favicon"), (dev, "stamp_service_worker"))
@@ -371,7 +371,7 @@ class TestFrontendToolsCheck:
         ],
     )
     def test_api_client_stops_before_npm_when_its_generator_is_missing(self, monkeypatch, tmp_path, capsys, tools_only, installed_tools, installed):
-        # generate-api runs `npx openapi-zod-client`; generate-tools imports it as a library.
+        # generate-api runs `openapi-zod-client`; generate-tools imports it as a library.
         frontend_node_bin(monkeypatch, tmp_path, *installed_tools, installed=installed)
         forbid(monkeypatch, dev, "run_command_live", "cmd_api_client ran npm without openapi-zod-client installed")
         errors = record_errors(monkeypatch, dev)

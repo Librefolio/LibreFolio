@@ -258,7 +258,8 @@
       "enrichersReview": "Revisar o cambiar",
       "enrichersReading": "Sus datos se están leyendo ahora.",
       "enrichersReadingWaiting": "Demasiadas solicitudes: sus datos se leerán solos en un momento.",
-      "enrichersTickerOnly": "Encontrado solo por su ticker, por comprobar: {names}. Añádelo desde «Enriquecedores» con «+»."
+      "enrichersTickerOnly": "Encontrado solo por su ticker, por comprobar: {names}. Añádelo desde «Enriquecedores» con «+».",
+      "savedPricesNotUpdated": "Activo guardado, pero no se han podido actualizar sus precios: sincronízalos desde la página del activo."
     },
     "provider": {
       "assignment": "Asignación de Proveedor",

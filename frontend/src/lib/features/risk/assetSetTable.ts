@@ -16,6 +16,8 @@ import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
 
 import {nameComparator} from './correlationHelpers';
+import {assetIconFallbackAttributes} from '$lib/utils/icons/genericIcon';
+import {getAssetInfo} from '$lib/stores/reference/assetStore';
 
 /**
  * A figure's cell, in either table. A figure nobody could measure is an em dash, and the
@@ -42,7 +44,7 @@ export interface AssetSetTableRow {
  * longest name set the column's width.)
  */
 export function assetNameCellHtml(testIdPrefix: string, row: AssetSetTableRow, iconUrl: string | undefined): string {
-    const iconHtml = iconUrl ? `<img src="${escapeHtml(iconUrl)}" alt="" class="h-5 w-5 shrink-0 object-contain" data-testid="${testIdPrefix}-icon" />` : '';
+    const iconHtml = iconUrl ? `<img src="${escapeHtml(iconUrl)}" alt="" class="h-5 w-5 shrink-0 object-contain" data-testid="${testIdPrefix}-icon"${assetIconFallbackAttributes(!!iconUrl, getAssetInfo(row.assetId)?.asset_type)} />` : '';
     return `<div class="flex min-w-0 items-center gap-2" data-testid="${testIdPrefix}-name" data-asset-id="${row.assetId}">${iconHtml}<span class="min-w-0 flex-1 text-lf-secondary ${overflowScrollTextClass}">${escapeHtml(row.name)}</span></div>`;
 }
 

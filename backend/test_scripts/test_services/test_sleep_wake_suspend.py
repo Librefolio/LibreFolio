@@ -18,8 +18,8 @@ that a machine its hosting panel woke goes back to sleep. The contract pinned he
     ``suspend()`` sends through. ``suspend()`` reads ``FLY_APP_NAME`` and ``FLY_MACHINE_ID`` from ``environ`` —
     ``os.environ`` when None — at each call, and sends one ``POST http://flaps/v1/apps/<app>/machines/<id>/suspend``: no
     body, no ``Authorization``, ``timeout`` on every phase of the request. A 2xx returns None; another status raises
-    ``SuspendError`` "http_<status>"; an ``httpx.HTTPError`` "connection"; a variable missing or blank "not_on_fly", before
-    any request.
+    ``SuspendError`` "http_<status>"; an ``httpx.HTTPError`` "permission_denied" when this user may not open the socket,
+    its message naming the socket, else "connection"; a variable missing or blank "not_on_fly", before any request.
 (c) ``idle_monitor.py``: ``IDLE_CHECK_SECONDS`` 30.0, ``RESUME_GRACE_SECONDS`` 60.0, ``FAILURE_BACKOFF_FIRST_SECONDS``
     30.0, ``FAILURE_BACKOFF_MAX_SECONDS`` 600.0, ``WAKE_CHECK_DELAY_SECONDS`` 2.0, read at call time.
     ``IdleMonitor(*, activity, suspender, minutes, sleep=asyncio.sleep, monotonic=time.monotonic)``.
@@ -29,9 +29,9 @@ that a machine its hosting panel woke goes back to sleep. The contract pinned he
     Else ``suspender.suspend()``: once it returns, "suspended", logged — INFO, "Idle suspend requested", ``idle_s`` and
     ``minutes`` —, and the streak of failures is over.
 (e) A ``SuspendError`` is "failed": no attempt before ``monotonic() + backoff``, the backoff 30 s at the first failure of
-    a streak, then doubled up to 600 s — 30, 60, 120, 240, 480, 600, 600 —, both bounds read at the call; one WARNING per
-    streak, at its first failure — "Idle suspend failed", ``reason`` and ``retry_in_s`` —; after a success the next
-    failure starts a new streak at 30 s. Any other ``Exception`` of the suspender is a failure of reason "error"; nothing
+    a streak, then doubled up to 600 s — 30, 60, 120, 240, 480, 600, 600 —, both bounds read at the call; in a streak, one
+    WARNING per reason, at the first failure that has it — "Idle suspend failed", ``reason``, ``detail`` (the message of the
+    error) and ``retry_in_s`` —, the others at DEBUG; after a success the next failure starts a new streak at 30 s. Any other ``Exception`` of the suspender is a failure of reason "error"; nothing
     propagates out of ``check()``.
 (f) ``run(stop)`` checks at once, then waits through the injected ``sleep``: ``IDLE_CHECK_SECONDS`` after "busy",
     "active" and "waiting", at least ``RESUME_GRACE_SECONDS`` after "suspended" and "failed" — the request that woke a
@@ -69,7 +69,7 @@ that a machine its hosting panel woke goes back to sleep. The contract pinned he
     returns. The startup step, run by ``lifecycle.run_startup_steps``, completes while the monitor keeps running.
 
 Pure: no database, no server, no lane port, no network. The Machines API is an ``httpx.MockTransport``, and the class of
-the socket's transport a recorder. Every ``Activity`` is the test's own, on a fake clock, in place of the process's
+the socket's transport a recorder; SWS-048 alone opens a real Unix socket, in ``tmp_path``. Every ``Activity`` is the test's own, on a fake clock, in place of the process's
 ``ACTIVITY``. A monitor under test has a fake monotonic clock and a recording ``sleep``: a wait of up to a second is
 real, a longer one lasts until the test ends, so each test sets the constants short or long as it needs. A monitor that
 ``start_idle_monitor()`` starts gets its collaborators replaced on its module. The wake-up runs in an app of the test,
@@ -92,6 +92,7 @@ import inspect
 import json
 import os
 import secrets
+import socket
 import subprocess
 import sys
 import threading
@@ -114,6 +115,7 @@ from backend.app.api.v1.system import wake
 from backend.app.config import API_V1_PREFIX
 from backend.app.config import sleep_wake as sleep_wake_config
 from backend.app.config.sleep_wake import SleepWakeConfigError
+from backend.app.schemas.tools import ToolComputeBatchRequest
 from backend.app.services.platform import app_lifespan, lifecycle
 from backend.app.services.platform.lifecycle import Step
 from backend.app.services.platform.scheduler.scheduler import RunReport
@@ -121,6 +123,9 @@ from backend.app.services.platform.sleep_wake import activity as activity_module
 from backend.app.services.platform.sleep_wake import idle_monitor
 from backend.app.services.platform.sleep_wake import suspend as suspend_module
 from backend.app.services.platform.sleep_wake.activity import Activity
+from backend.app.services.tools import executor as tools_executor
+from backend.app.services.tools.rounds import ToolRoundsChannel
+from backend.test_scripts.test_services._tools_executor_fixtures import FIXTURE_TOOL_CODE, FixtureRegistry
 from backend.test_scripts.test_utils import print_section, print_success
 
 #: The classes under test, read from their modules: imported through the package, which exists, so that the order of the
@@ -1142,6 +1147,28 @@ async def test_the_variables_are_read_at_each_call(monkeypatch: pytest.MonkeyPat
 
 
 @pytest.mark.asyncio
+@pytest.mark.skipif(os.geteuid() == 0, reason="root may open any socket: no refusal to provoke")
+@pytest.mark.parametrize(("found", "reason"), [("not-writable", "permission_denied"), ("missing", "connection"), ("nobody-listens", "connection")])
+async def test_a_real_socket_this_user_may_not_open_is_told_apart_from_the_other_failures(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, found: str, reason: str) -> None:
+    """SWS-048 — contract (b): a real Unix socket, listening, without write permission for this user, as ``/.fly/api`` is for the app's user when nobody gave it: "permission_denied", its message naming the socket. A socket that is missing, or that nobody listens on, stays "connection"."""
+    print_section(f"SWS-048: a real socket, {found}")
+    monkeypatch.chdir(tmp_path)  # a relative path: that of a Unix socket has a length limit
+    monkeypatch.setattr(suspend_module, "FLY_API_SOCKET", "api")
+    with socket.socket(socket.AF_UNIX) as listener:
+        if found != "missing":
+            listener.bind("api")
+        if found == "not-writable":
+            listener.listen()
+            os.chmod("api", 0o555)
+        with pytest.raises(SuspendError) as caught:
+            await _within(FlySuspender(environ=dict(ON_FLY)).suspend(), "suspend()")
+
+    assert caught.value.reason == reason
+    assert ("no permission to open api" in str(caught.value)) == (reason == "permission_denied")
+    print_success(reason)
+
+
+@pytest.mark.asyncio
 async def test_without_a_transport_the_suspender_sends_through_the_unix_socket_of_the_machines_api(monkeypatch: pytest.MonkeyPatch) -> None:
     """SWS-015 — contract (b): ``transport_factory()`` returns a transport given as it is. Without one, it builds ``httpx.AsyncHTTPTransport(uds="/.fly/api")`` — the class replaced on ``httpx`` by a recorder —, and ``suspend()`` sends its request through a transport built that way."""
     print_section("SWS-015: the transport of the Machines API")
@@ -1387,6 +1414,26 @@ async def test_one_warning_per_streak_of_failures_and_a_success_starts_a_new_str
     assert warnings == [("http_503", 30.0), ("connection", 30.0)], f"one warning per streak, at its first failure: {_logged(events, SUSPEND_FAILED)}"
     assert [entry.get("log_level") for entry in _logged(events, SUSPEND_REQUESTED)] == ["info"]
     print_success("two streaks, two warnings; the backoff restarted at 30 s")
+
+
+@pytest.mark.asyncio
+async def test_each_reason_of_a_streak_is_a_warning_once(rig: Rig) -> None:
+    """SWS-049 — contract (e): a streak that begins with "connection" and goes on with "permission_denied" warns of both, each at its first failure, with the message of its error and the wait then in force; what comes back is at DEBUG. After a success, "connection" warns again."""
+    print_section("SWS-049: a new reason in a streak is a warning")
+    rig.activity.clock.now = rig.activity.started_at + LONG_IDLE
+
+    def refused() -> SuspendError:
+        return SuspendError("permission_denied", "no permission")
+
+    with _monitor_log() as events:
+        for fail_with in (_connection_lost, refused, _connection_lost, refused, None, _connection_lost):
+            rig.suspender.fail_with = fail_with
+            if await _check(rig.monitor) == "failed":
+                rig.monotonic.now = rig.monitor.retry_not_before
+
+    warnings = [(entry.get("reason"), entry.get("detail"), entry.get("retry_in_s")) for entry in _logged(events, SUSPEND_FAILED) if entry.get("log_level") == "warning"]
+    assert warnings == [("connection", "connection", 30.0), ("permission_denied", "no permission", 60.0), ("connection", "connection", 30.0)]
+    print_success("two reasons, two warnings; the success forgets them")
 
 
 @pytest.mark.asyncio
@@ -1728,6 +1775,41 @@ async def test_started_in_fly_mode_the_monitor_lists_tools_and_backup_while_they
     assert {"tools", "backup"} <= set(activity.registered), f"registered on current_activity(): {activity.registered}"
     assert listed == [reasons for _, reasons in BUSY_SCRIPT]
     print_success("tools while pending, backup while in progress")
+
+
+@pytest.mark.asyncio
+async def test_a_paused_calculation_keeps_the_instance_awake_until_it_ends(monkeypatch: pytest.MonkeyPatch, activity: RecordingActivity, timeline: Timeline) -> None:
+    """SWS-048 — contract (i), lot PN-P2 of release 1.5: the real tool executor, its one calculation paused between two rounds, waiting for an answer: "tools" is listed. The user keeps the plan, the calculation ends, and it is listed no more. The job's owner is played here, without a process: it shows a round and waits as the real one does."""
+    print_section("SWS-048: a paused calculation is work in progress")
+    _fly_environment(monkeypatch, timeline)
+    monkeypatch.setattr(idle_monitor, "IDLE_CHECK_SECONDS", LONG_CHECK_SECONDS)
+
+    def owner(job: Any, *_arguments: Any) -> Any:
+        rounds = job.rounds
+        rounds.show({"private": True})
+        rounds.on_round(rounds.shown, job.metrics, rounds.open_pause(time.monotonic()))
+        assert rounds.decided.wait(WAIT_SECONDS), "nobody answered the pause"
+        return tools_executor._Outcome(rounds.shown, None, job.metrics, True)
+
+    monkeypatch.setattr(tools_executor, "_run_owned_job", owner)
+    executor = tools_executor.ToolExecutor(registry_class=FixtureRegistry)
+    monkeypatch.setattr(idle_monitor, "get_tool_executor", lambda: executor)
+    descriptor = FixtureRegistry.get_definition(FIXTURE_TOOL_CODE).descriptor
+    item = {name: getattr(descriptor, name) for name in ("tool_code", "contract_version", "implementation_version", "schema_fingerprint")}
+    batch = ToolComputeBatchRequest.model_validate({"request_id": "sws-048", "items": [{**item, "correlation_id": "paused", "parameters": {"operation": "search", "scenario": "rounds"}}]})
+    lines: asyncio.Queue[Any] = asyncio.Queue()
+
+    async with _started():
+        await timeline.until(lambda: timeline.count("reading") >= 1, "the monitor's first check")
+        work = asyncio.create_task(executor.compute(batch, principal_key="1", rounds=ToolRoundsChannel(lines.put_nowait, time.monotonic() + WAIT_SECONDS)))
+        shown = await _within(lines.get(), "the round")
+        while_paused = (executor.snapshot().paused, "tools" in activity.busy_reasons())
+        assert executor.answer_round("1", shown.result.execution_id, "enough")
+        await _within(work, "the calculation's answer")
+        once_ended = (executor.snapshot().paused, "tools" in activity.busy_reasons())
+
+    assert (while_paused, once_ended) == ((1, True), (0, False))
+    print_success("listed while paused, not once it ended")
 
 
 @pytest.mark.asyncio

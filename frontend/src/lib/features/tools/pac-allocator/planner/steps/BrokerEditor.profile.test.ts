@@ -45,6 +45,8 @@ import {applyBrokerCopy, domainBrokerKey, newCopyRecord} from '../copies';
 import {PlannerDraft, brokerModesModified, type DraftBroker} from '../draft.svelte';
 import type {PlannerSource} from '../source';
 import BrokerEditor from './BrokerEditor.svelte';
+import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
+import {REBALANCER_PLANNER_PROFILE} from '../profile';
 
 beforeAll(async () => {
     await setupI18n();
@@ -73,8 +75,7 @@ const PROFILE: OperatingProfileDocument = {
     conversion_mode: 'automatic',
 };
 
-function copiedDraft(profile: OperatingProfileDocument | null = PROFILE): PlannerDraft {
-    const draft = new PlannerDraft('EUR', 'proportional');
+function copiedDraft(profile: OperatingProfileDocument | null = PROFILE, draft = new PlannerDraft('EUR', 'proportional')): PlannerDraft {
     const generatedAt = '2026-11-13T09:30:00Z';
     const source: PlannerSource = {
         asOf: '2026-11-13',
@@ -176,7 +177,8 @@ describe('BrokerEditor and the shared operating profile panel', () => {
         await fireEvent.click(screen.getByTestId('pac-planner-broker-editor-apply'));
 
         expect(onclose).toHaveBeenCalledOnce();
-        expect(broker(draft).modes).toEqual([{key: keys[0], currency: 'EUR', kind: 'monetary_amount', step: '0.01', fixedFee: '0', ratePercent: '0.25', floor: '1.5', cap: '18'}]);
+        // The profile stores no sale fee: the mode keeps a sale of zero, which the PAC neither shows nor sends.
+        expect(broker(draft).modes).toEqual([{key: keys[0], currency: 'EUR', kind: 'monetary_amount', step: '0.01', fixedFee: '0', ratePercent: '0.25', floor: '1.5', cap: '18', sale: {fixedFee: '0', ratePercent: '0', floor: '0', cap: ''}}]);
         expect(broker(draft).conversionMode).toBe('manual');
         // The copy is untouched: the review now says «modified».
         expect(broker(draft).copiedModes?.[0].ratePercent).toBe('0.19');
@@ -394,6 +396,73 @@ describe('BrokerEditor and the shared operating profile panel', () => {
         await fireEvent.input(within(block('EUR')).getByTestId('pac-planner-mode-fee-rate'), {target: {value: '0.25'}});
         await fireEvent.click(screen.getByTestId('pac-planner-broker-editor-profile-save'));
         await vi.waitFor(() => expect(screen.getByTestId('pac-planner-profile-save').getAttribute('data-phase')).toBe('readFailed'));
+        expect(api.patchBroker).not.toHaveBeenCalled();
+    });
+});
+
+/** A sale fee of its own and a regime, as the account's profile gives them. */
+const SELLING_PROFILE: OperatingProfileDocument = {
+    ...PROFILE,
+    order_modes: [{...PROFILE.order_modes![0], fees: [...PROFILE.order_modes![0].fees!, {fee_schedule_id: 'fee:EUR:sell', capability_id: 'mode:EUR', side: 'sell', fixed_fee: {amount: '5', currency: 'EUR'}, variable_cap: {kind: 'none'}}]}],
+    tax_regime: 'administered',
+};
+
+/** The Rebalancer's draft with the Broker copied, under `policy`, mounted under the Rebalancer's profile. */
+function mountRebalancer(policy: 'invest_only' | 'invest_and_sell') {
+    const draft = copiedDraft(SELLING_PROFILE, new PlannerDraft('EUR', policy, REBALANCER_PLANNER_PROFILE));
+    render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: BrokerEditor, childProps: {draft, brokerKey: KEY, onclose: vi.fn()}}});
+    flushSync();
+    return draft;
+}
+
+const groups = () =>
+    within(screen.getByTestId('rebalancer-planner-broker-editor-profile'))
+        .getAllByTestId('rebalancer-planner-group')
+        .map((group) => group.getAttribute('data-group'));
+
+describe('BrokerEditor in the Rebalancer: sale fee and tax regime (F3b of project 67)', () => {
+    it('a copy brings the sale fee and the regime of the profile', () => {
+        const draft = copiedDraft(SELLING_PROFILE);
+
+        expect(broker(draft).modes[0].sale).toEqual({fixedFee: '5', ratePercent: '0', floor: '0', cap: ''});
+        expect(broker(draft).taxRegime).toBe('administered');
+        expect(broker(draft).copiedTaxRegime).toBe('administered');
+        expect(brokerModesModified(broker(draft), true)).toBe(false);
+    });
+
+    it('«Invest only»: the sale fee is shown with the line «not part of this plan», the regime is not', () => {
+        mountRebalancer('invest_only');
+
+        expect(groups()).toEqual(['orderMode', 'buyFee', 'sellFee', 'conversion']);
+        expect(screen.getByTestId('rebalancer-planner-broker-editor-sale-not-in-plan')).toBeTruthy();
+        expect(screen.queryByTestId('rebalancer-planner-tax-regime')).toBeNull();
+    });
+
+    it('«Invest and sell»: the regime is shown, and the line is gone; «Apply» keeps what the window shows', async () => {
+        const draft = mountRebalancer('invest_and_sell');
+
+        expect(groups()).toEqual(['orderMode', 'buyFee', 'sellFee', 'conversion', 'taxRegime']);
+        expect(screen.queryByTestId('rebalancer-planner-broker-editor-sale-not-in-plan')).toBeNull();
+        await fireEvent.click(screen.getByTestId('rebalancer-planner-mode-sell-same'));
+        await fireEvent.click(screen.getByTestId('rebalancer-planner-broker-editor-apply'));
+
+        expect(broker(draft).modes[0].sale).toBeFalsy();
+        expect(broker(draft).taxRegime).toBe('administered');
+        expect(brokerModesModified(broker(draft), true)).toBe(true);
+        // The PAC, which shows no sale fee, does not call the change its own.
+        expect(brokerModesModified(broker(draft))).toBe(false);
+    });
+
+    it('«Save to the broker profile» lists the regime chosen in the window', async () => {
+        mountRebalancer('invest_and_sell');
+        api.getBroker.mockResolvedValue({operating_profile: SELLING_PROFILE});
+
+        // The second card of the regime is «Declarative».
+        await fireEvent.click(screen.getAllByTestId('rebalancer-planner-tax-regime-radio')[1]);
+        await fireEvent.click(screen.getByTestId('rebalancer-planner-broker-editor-profile-save'));
+        await vi.waitFor(() => expect(screen.getByTestId('rebalancer-planner-profile-save-changes')).toBeTruthy());
+
+        expect(screen.getAllByTestId('rebalancer-planner-profile-save-change').map((item) => item.getAttribute('data-change'))).toEqual(['taxRegime']);
         expect(api.patchBroker).not.toHaveBeenCalled();
     });
 });

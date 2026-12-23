@@ -10,7 +10,7 @@ from typing import Literal, Optional
 from pydantic import EmailStr, Field, model_validator
 
 from backend.app.db.models import OnboardingFlow
-from backend.app.schemas.common import BaseListResponse, StrictModel
+from backend.app.schemas.common import BaseListResponse, IconAddress, StrictModel
 from backend.app.utils.datetime_utils import UTCDateTime
 
 
@@ -19,7 +19,7 @@ class UserSearchItem(StrictModel):
 
     id: int = Field(..., description="User ID")
     username: str = Field(..., description="Username")
-    avatar_url: Optional[str] = Field(None, description="User avatar URL")
+    avatar_url: Optional[IconAddress] = Field(None, description="User avatar URL")
     is_admin: Optional[bool] = Field(None, description="Present only when the request asks for it (admins=True) — for the update-check hint that points non-admins to an administrator")
     email: Optional[str] = Field(None, description="Admin email, present only with admins=True (the ask-admin banner links/copies it). Endpoint is auth-gated, so emails reach logged-in users only.")
 
@@ -61,7 +61,7 @@ class AdminUserRead(StrictModel):
         description="Inactive and waiting for its email verification (E-7): a verification link neither used nor revoked, live or expired; holds_place says whether it still holds a place",
     )
     pending_email_change: bool = Field(default=False, description="A change of address asked from Profile waits for its link: the address is not the account's yet, and the link can be revoked in the account links")
-    avatar_url: Optional[str] = Field(default=None, description="The account's avatar from its user settings (an uploaded image or an address); null without one (N69-4)")
+    avatar_url: Optional[IconAddress] = Field(default=None, description="The account's avatar from its user settings (an uploaded image or an address); null without one (N69-4)")
 
 
 class AdminUserListResponse(BaseListResponse[AdminUserRead]):

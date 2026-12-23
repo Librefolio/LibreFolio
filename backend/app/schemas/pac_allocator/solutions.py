@@ -151,7 +151,7 @@ class PlannerPlanSolution(AllocationStrictModel):
     costs: PlannerCostTotals
     plan_accounts: PlannerPlanAccounts
     score: RebalancerScoreSummary
-    tax_basket_rows: list[RebalancerTaxBasketRow] = Field(description="Per tax scope and basket; empty when the plan sells nothing.")
+    tax_basket_rows: list[RebalancerTaxBasketRow] = Field(description="Per tax scope and basket, and per tax scope with gains outside every basket; empty when the plan sells nothing.")
     tax_scope_rows: list[RebalancerTaxScopeRow] = Field(description="Per tax scope with a sale; empty when the plan sells nothing.")
     tax_reserves: list[RebalancerTaxReserveRow] = Field(description="Per Broker and currency where the plan sets tax aside; empty when nothing is set aside.")
     asset_type_tax_rows: list[RebalancerAssetTypeTaxRow] = Field(description="Per asset type with a sale; empty when the plan sells nothing.")
@@ -200,14 +200,16 @@ class RebalancerPlanSolution(PlannerPlanSolution):
 class PacPlanSolution(PlannerPlanSolution):
     """A PAC plan (contract §6, SLIP of project 67): the common engine's form, with the PAC's product rules. Nothing is held
     before the plan and nothing is sold; money moves only on the routes the user declared (``funding_actions``), so there is
-    no transfer; there is no tax part. The cash rows and the exposure rows are the PAC's own: a cash with its limits, never
-    a target, and the exposures on the invested value (SLIP-0 §5.2.1, §5.2.2). The
-    weights, the targets, the uninvested row and ``D`` stand on ``R = fixed_reference``, the cash the declared routes can
-    bring to a purchase; the money lost and the initial wealth on ``F``."""
+    no transfer; there is no tax part. The cash rows and the exposure rows are the PAC's own: a cash with a weight is an
+    item like an Asset, one with limits alone shows its value and its limits; the exposures stand on the invested value
+    (SLIP-0 §5.2.1, §5.2.2). The weights, the targets, the uninvested row and ``D`` stand on ``R = fixed_reference``, the cash
+    the declared routes can bring to a purchase or to a cash with a weight; the money lost and the initial wealth on ``F``."""
 
     _LABEL: ClassVar[str] = "PAC"
 
-    cash_rows: list[PacCashEntryRow] = Field(description="One row per cash entry that carries a limit; empty when the request set none. A PAC cash never has a target, so the row holds its final value and its limits only (SLIP-0 §5.2.2).")
+    cash_rows: list[RebalancerCashItemRow | PacCashEntryRow] = Field(
+        description="One row per cash entry with a weight or a limit; empty when the request set none. A cash with a weight is an item of the 100 %, before, at its target and after the plan on R; a cash with limits alone holds its final value and its limits only."
+    )
     order_rows: list[PlannerBuyOrderRow]
     transfers: Annotated[list[PlannerTransfer], Field(max_length=0, description="Always empty: the PAC moves money only on its declared routes, which are funding_actions.")]
     exposure_rows: list[PacExposurePlanRow]

@@ -3,7 +3,7 @@
     "analytics": {
       "assetRiskReturn": {
         "name": "Riesgo y rentabilidad por activo",
-        "description": "Volatilidad y rentabilidad anualizada esperada de cada activo y de la cartera, sobre la composición actual."
+        "description": "Volatilidad y rentabilidad anualizada esperada de cada activo que posees y de la cartera."
       }
     }
   }

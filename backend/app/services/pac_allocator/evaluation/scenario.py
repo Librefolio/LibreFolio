@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from hashlib import sha256
 
 from backend.app.services.financial_math.fx_rates import oriented_rate
@@ -14,6 +14,7 @@ from backend.app.services.pac_allocator.models import (
     ExactAsset,
     ExactAssetTax,
     ExactBroker,
+    ExactBrokerTax,
     ExactContribution,
     ExactCostBasis,
     ExactExistingCash,
@@ -23,7 +24,7 @@ from backend.app.services.pac_allocator.models import (
     ExactOrderCapability,
     ExactOrderRoute,
     ExactPlannerScenario,
-    ExactWithholding,
+    ExactSellContext,
 )
 from backend.app.services.pac_allocator.numeric import (
     ExactRatio,
@@ -58,7 +59,9 @@ class ScenarioIndex:
     target_weights: dict[str, ExactRatio]
     cost_basis: dict[str, ExactCostBasis]
     asset_tax: dict[str, ExactAssetTax]
-    withholding: dict[str, ExactWithholding]
+    broker_tax: dict[str, ExactBrokerTax]
+    # What is derived once from the scenario and read many times in one evaluation (``tax_lines``), by name.
+    derived: dict[str, object] = field(default_factory=dict, compare=False, repr=False)
 
 
 def exact_scenario_fingerprint(scenario: ExactPlannerScenario) -> str:
@@ -114,14 +117,14 @@ def _sell_context_maps(
 ) -> tuple[
     dict[str, ExactCostBasis],
     dict[str, ExactAssetTax],
-    dict[str, ExactWithholding],
+    dict[str, ExactBrokerTax],
 ]:
     if scenario.sell_context is None:
         return {}, {}, {}
     return (
         {item.holding_id: item for item in scenario.sell_context.cost_basis},
         {item.asset_id: item for item in scenario.sell_context.asset_tax},
-        {item.broker_id: item for item in scenario.sell_context.withholding},
+        {item.broker_id: item for item in scenario.sell_context.broker_tax},
     )
 
 
@@ -141,8 +144,7 @@ def _referenced_currencies(
     }
     if scenario.sell_context is not None:
         result.update(item.average_unit_cost.currency for item in scenario.sell_context.cost_basis)
-        result.update(item.fiscal_currency for item in scenario.sell_context.asset_tax)
-        result.update(item.fiscal_currency for item in scenario.sell_context.withholding)
+        result.update(item.amount.currency for item in scenario.sell_context.carried_losses)
     return result
 
 
@@ -256,11 +258,9 @@ def _validate_sell_route_context(
         raise ExactScenarioContractError(f"SELL route {route.route_id} has no Asset×Broker holding")
     cost_basis = index.cost_basis.get(holding.holding_id)
     asset_tax = index.asset_tax.get(route.asset_id)
-    withholding = index.withholding.get(route.broker_id)
-    if cost_basis is None or asset_tax is None or withholding is None:
-        raise ExactScenarioContractError(f"SELL route {route.route_id} lacks WAC, tax, or withholding facts")
-    if asset_tax.fiscal_currency != quote_currency or withholding.fiscal_currency != quote_currency:
-        raise ExactScenarioContractError(f"SELL route {route.route_id} requires one native fiscal currency")
+    broker_tax = index.broker_tax.get(route.broker_id)
+    if cost_basis is None or asset_tax is None or broker_tax is None:
+        raise ExactScenarioContractError(f"SELL route {route.route_id} lacks a cost basis, the Asset's tax or the Broker's tax regime")
     convert_currency(
         index,
         cost_basis.average_unit_cost.amount,
@@ -292,6 +292,19 @@ def _validate_order_route_refs(
         order_prices(index, route)
 
 
+def _validate_tax_baskets(scenario: ExactPlannerScenario, context: ExactSellContext) -> None:
+    """Every basket a tax fact names is declared, and every fiscal amount is in the valuation currency (specification §8)."""
+    named = {basket_id for row in context.asset_tax for basket_id in (row.gain_basket_id, row.loss_basket_id) if basket_id is not None}
+    named.update(row.basket_id for row in context.carried_losses)
+    if not named.issubset({item.basket_id for item in context.baskets}):
+        raise ExactScenarioContractError("SELL tax facts reference an unknown basket")
+    if not {row.broker_id for row in context.carried_losses if row.broker_id is not None}.issubset({item.broker_id for item in scenario.brokers}):
+        raise ExactScenarioContractError("a carried loss references an unknown Broker")
+    amounts = (*(row.average_unit_cost for row in context.cost_basis), *(row.amount for row in context.carried_losses))
+    if any(amount.currency != scenario.valuation_currency for amount in amounts):
+        raise ExactScenarioContractError("SELL cost basis and carried losses must be in the valuation currency")
+
+
 def _validate_static_entity_refs(
     scenario: ExactPlannerScenario,
     index: ScenarioIndex,
@@ -309,8 +322,10 @@ def _validate_static_entity_refs(
         raise ExactScenarioContractError("SELL cost basis references an unknown holding")
     if not set(index.asset_tax).issubset(index.assets):
         raise ExactScenarioContractError("SELL tax facts reference an unknown Asset")
-    if not set(index.withholding).issubset(index.brokers):
-        raise ExactScenarioContractError("SELL withholding references an unknown Broker")
+    if not set(index.broker_tax).issubset(index.brokers):
+        raise ExactScenarioContractError("SELL tax regime references an unknown Broker")
+    if scenario.sell_context is not None:
+        _validate_tax_baskets(scenario, scenario.sell_context)
 
 
 def build_scenario_index(scenario: ExactPlannerScenario) -> ScenarioIndex:
@@ -326,7 +341,7 @@ def build_scenario_index(scenario: ExactPlannerScenario) -> ScenarioIndex:
     funding_routes = {item.route_id: item for item in scenario.funding_routes}
     order_routes = {item.route_id: item for item in scenario.order_routes}
     target_weights = {item.asset_id: item.weight for item in scenario.target_weights}
-    cost_basis, asset_tax, withholding = _sell_context_maps(scenario)
+    cost_basis, asset_tax, broker_tax = _sell_context_maps(scenario)
     referenced_currencies = _referenced_currencies(scenario, fees)
     valuation_rate = _valuation_rate_map(
         scenario,
@@ -350,7 +365,7 @@ def build_scenario_index(scenario: ExactPlannerScenario) -> ScenarioIndex:
         target_weights=target_weights,
         cost_basis=cost_basis,
         asset_tax=asset_tax,
-        withholding=withholding,
+        broker_tax=broker_tax,
     )
     _validate_currency_coverage(
         referenced_currencies=referenced_currencies,
@@ -442,3 +457,27 @@ def source_broker(
     if kind == "contribution":
         return None
     raise ExactScenarioContractError(f"unknown funding source kind: {kind}")
+
+
+def ledger_keys(
+    scenario: ExactPlannerScenario,
+    index: ScenarioIndex,
+) -> tuple[tuple[str, str], ...]:
+    """Every Broker and currency cell of the scenario's ledger, whether a plan moves it or not."""
+    keys = {(cash.broker_id, cash.selected.currency) for cash in scenario.existing_cash}
+    keys.update((route.broker_id, route.currency) for route in scenario.funding_routes)
+    keys.update((route.broker_id, index.assets[route.asset_id].quote.price.currency) for route in scenario.order_routes)
+    for lane in scenario.transfer_lanes:
+        keys.update(((lane.source_broker_id, lane.currency), (lane.destination_broker_id, lane.currency)))
+    keys.update((limit.broker_id, limit.currency) for limit in scenario.cash_entries)
+    return tuple(sorted(keys))
+
+
+def sell_quantity_bound(index: ScenarioIndex, route: ExactOrderRoute) -> ExactRatio:
+    """The most a sale route can order, in its own measure (units or amount): the whole holding, or the route's cap below it."""
+    holding = index.holdings.get((route.asset_id, route.broker_id))
+    if holding is None:
+        return _EXACT_ZERO
+    whole = index.capabilities[(route.broker_id, route.capability_id)].kind == "whole_quantity"
+    maximum = holding.planning_quantity if whole else holding.planning_quantity * order_prices(index, route).execution_native
+    return maximum if route.cap is None else min(maximum, route.cap.value)

@@ -425,7 +425,7 @@ function normalizeMainName(name) {
 
 // Transport roles the main Zodios client never declares: the streaming route's lines are read by the Tool client
 // itself (lot V1 of project 67), and the main generator emits no schema for a non-JSON response.
-const STREAM_ONLY_TRANSPORT_ROLES = new Set(['computeProgress']);
+const STREAM_ONLY_TRANSPORT_ROLES = new Set(['computeProgress', 'computeRound', 'computeClosed']);
 
 function mainToolSchemas(mainDocument, manifest) {
     const schemas = mainDocument.components?.schemas;

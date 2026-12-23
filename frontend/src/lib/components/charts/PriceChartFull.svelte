@@ -23,9 +23,11 @@
     import {buildMainSeries, COLORS, noteArrowMarkers, updateArrowRotations} from './lineChartHelpers';
     import {assignOverlaySignalAxes, buildPriceYAxis, buildSecondaryYAxes, buildOverlaySignalSeries, buildDataZoom, computeRightMargin, getChartColors} from './chartCoreHelpers';
     import {tooltipPositionSide} from './echartsTooltipHelpers';
+    import {isTooltipPinned} from './echartsTooltipPin';
     import {attachDataZoomTouchPan} from './echartsDataZoomTouchPan';
     import type {SignalLabelInfo} from '$lib/components/charts/signalLabel';
     import {clearTimer} from '$lib/utils/core/clearTimer';
+    import {debounce} from '$lib/utils/core/debounce';
     import type {AxisScaleSettings} from '$lib/stores/chartSettingsStore.svelte';
     import {ChartLine, ChartCandlestick} from 'lucide-svelte';
     import {aggregateLineSeries, aggregateOHLCV, cascadeResolution, chooseInitialResolution, downsampleRenderedSignal, type ChartResolution} from './timeSeriesAggregation';
@@ -243,7 +245,6 @@
     let chartOptionSet = false;
     let resolution: ChartResolution = $state('daily');
     let logicalRange: LogicalVisibleRange | null = $state(null);
-    let zoomDebounceTimer: ReturnType<typeof setTimeout> | null = null;
     let resolvedDataCache = new Map<ChartResolution, ResolvedDataCacheEntry>();
     let lastRawDataRef: LineDataPoint[] | null = null;
     let lastDisplayDataRef: LineDataPoint[] | null = null;
@@ -275,6 +276,8 @@
 
     const host = createEChartHost({
         name: 'price-full',
+        // J-5: never pinned in measure mode, where a pinned box would cover where the mouse is going.
+        tooltipPin: () => !measureMode,
         setup: (chart, element) => {
             const touchPan = attachDataZoomTouchPan(chart, element);
 
@@ -455,25 +458,26 @@
                     }
                 }
                 clearLongPress();
-                // Hide ECharts tooltip after finger lift (fade out)
+                // Hide ECharts tooltip after finger lift (fade out), unless a tap pinned it (J-5)
                 setTimeout(() => {
-                    if (!chart.isDisposed()) chart.dispatchAction({type: 'hideTip'});
+                    if (!chart.isDisposed() && !isTooltipPinned(element)) chart.dispatchAction({type: 'hideTip'});
                 }, 3000);
             }
 
-            element.addEventListener('touchstart', onTouchStart, {passive: true});
-            element.addEventListener('touchmove', onTouchMove, {passive: true});
-            element.addEventListener('touchend', onTouchEnd);
-            element.addEventListener('touchcancel', onTouchEnd);
+            // In the capture phase, so a finger is heard (the long press) while a pinned box holds it back from ECharts (J-5).
+            element.addEventListener('touchstart', onTouchStart, {capture: true, passive: true});
+            element.addEventListener('touchmove', onTouchMove, {capture: true, passive: true});
+            element.addEventListener('touchend', onTouchEnd, {capture: true});
+            element.addEventListener('touchcancel', onTouchEnd, {capture: true});
 
             return () => {
                 clearLongPress();
-                element.removeEventListener('touchstart', onTouchStart);
-                element.removeEventListener('touchmove', onTouchMove);
-                element.removeEventListener('touchend', onTouchEnd);
-                element.removeEventListener('touchcancel', onTouchEnd);
+                element.removeEventListener('touchstart', onTouchStart, true);
+                element.removeEventListener('touchmove', onTouchMove, true);
+                element.removeEventListener('touchend', onTouchEnd, true);
+                element.removeEventListener('touchcancel', onTouchEnd, true);
                 touchPan.dispose();
-                clearZoomDebounce();
+                scheduleResolutionRecompute.cancel();
                 chartOptionSet = false;
             };
         },
@@ -557,13 +561,6 @@
         }
     }
 
-    function clearZoomDebounce() {
-        if (zoomDebounceTimer) {
-            clearTimeout(zoomDebounceTimer);
-            zoomDebounceTimer = null;
-        }
-    }
-
     /** The translator the tooltips read at each hover: the store's value at that moment, as the inline `$t` calls did. */
     function translateTooltip(key: string, options?: {values?: Record<string, string | number>}): string {
         return $t(key, options);
@@ -621,35 +618,32 @@
         }
     }
 
-    function scheduleResolutionRecompute() {
-        clearZoomDebounce();
-        zoomDebounceTimer = setTimeout(() => {
-            const chartInstance = host.chart;
-            if (!chartInstance || displayData.length === 0) return;
+    const scheduleResolutionRecompute = debounce(() => {
+        const chartInstance = host.chart;
+        if (!chartInstance || displayData.length === 0) return;
 
-            // Read the settled zoom range ONCE here (not on every dataZoom tick) — this is
-            // the only place getLogicalRangeFromChart()/getOption() runs for interactive
-            // zoom, now that the gesture has paused for 200ms.
-            const activeLineData = getResolvedSeries(resolution).lineData;
-            const nextRange = getLogicalRangeFromChart(activeLineData, resolution);
-            if (nextRange) {
-                logicalRange = nextRange;
-            }
+        // Read the settled zoom range ONCE here (not on every dataZoom tick) — this is
+        // the only place getLogicalRangeFromChart()/getOption() runs for interactive
+        // zoom, now that the gesture has paused for 200ms.
+        const activeLineData = getResolvedSeries(resolution).lineData;
+        const nextRange = getLogicalRangeFromChart(activeLineData, resolution);
+        if (nextRange) {
+            logicalRange = nextRange;
+        }
 
-            const visiblePoints = getVisibleDailyPoints(displayData, logicalRange);
-            const counts = countBuckets(visiblePoints.length > 0 ? visiblePoints : displayData);
-            const nextResolution = cascadeResolution(resolution, counts, chartInstance.getWidth());
+        const visiblePoints = getVisibleDailyPoints(displayData, logicalRange);
+        const counts = countBuckets(visiblePoints.length > 0 ? visiblePoints : displayData);
+        const nextResolution = cascadeResolution(resolution, counts, chartInstance.getWidth());
 
-            if (nextResolution !== resolution) {
-                resolution = nextResolution;
-            } else {
-                // No new resolution means no redraw: the labels are re-spaced, and the arrow markers re-aimed, on the settled
-                // window here (47-1, Y-8). A new resolution redraws, and renderChart() re-aims them itself.
-                applyZoomedAxisLabels();
-                updateArrowRotations(chartInstance);
-            }
-        }, 200);
-    }
+        if (nextResolution !== resolution) {
+            resolution = nextResolution;
+        } else {
+            // No new resolution means no redraw: the labels are re-spaced, and the arrow markers re-aimed, on the settled
+            // window here (47-1, Y-8). A new resolution redraws, and renderChart() re-aims them itself.
+            applyZoomedAxisLabels();
+            updateArrowRotations(chartInstance);
+        }
+    }, 200);
 
     /** How many of the drawn categories the current zoom leaves visible, from the logical range (47-1). */
     function visibleCategoryCount(): number | undefined {

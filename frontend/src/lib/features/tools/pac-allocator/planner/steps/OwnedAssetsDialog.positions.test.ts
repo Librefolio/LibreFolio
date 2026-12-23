@@ -17,7 +17,7 @@ vi.mock('$lib/api', () => ({
     axiosInstance: {get: vi.fn(), post: vi.fn()},
 }));
 vi.mock('../scope', () => ({
-    loadCopyScope: vi.fn(async () => [{id: 7, name: 'Broker probe', role: 'OWNER', share: null, active: true, selectable: true, iconUrl: null, portalUrl: null, pluginCode: null}]),
+    loadCopyScope: vi.fn(async () => [{id: 7, name: 'Broker probe', role: 'OWNER', share: null, active: true, selectable: true, iconUrl: null, portalIconUrl: null, pluginCode: null}]),
     selectableIds: (scope: {id: number; selectable: boolean}[]) => scope.filter((broker) => broker.selectable).map((broker) => broker.id),
 }));
 
@@ -96,6 +96,8 @@ async function addAll(profile: PlannerProfile | null, prepare: (draft: PlannerDr
     await fireEvent.click(apply);
     expect(onclose).toHaveBeenCalledOnce();
     expect(allocationSource.mock.calls[0][0].requested_sections).toContain('holdings');
+    // The average cost is the Rebalancer's alone (F3b of project 67).
+    expect(allocationSource.mock.calls[0][0].requested_sections.includes('wac_contexts')).toBe(profile !== null);
     return draft;
 }
 

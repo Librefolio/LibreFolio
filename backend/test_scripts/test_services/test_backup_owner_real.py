@@ -12,9 +12,9 @@ calls the real ``instance_owner.assign_owner_and_send_reset`` on the restored da
     future, is gone); the outbox got one email to the owner's address; ``owner_outcome`` is ``sent``; the link is in no
     place the restore writes or prints (``restore.json``, ``read_restore``, ``backup pending`` with and without ``--json``,
     the log).
-(b) The email cannot go (the outbox raises, or SMTP is off): ``link_only``. The link is in the instance log, on A's own
-    line, and nowhere else: not in the state file, ``read_restore``, the ``backup pending`` outputs, nor in any other log line
-    (so none of this module's ``instance_backup.owner``).
+(b) The email cannot go (the outbox raises, or SMTP is off): ``link_only``. The link is nowhere (OD-C6): not in the state
+    file, ``read_restore``, the ``backup pending`` outputs, nor in any log line, A's included; A's one warning names
+    ``user owner-link``, which sends a new link.
 (c) The fail-closed round: another account holds the owner's address and the chosen one is a different account: the real
     function raises ``EMAIL_TAKEN``, recorded as ``error:EMAIL_TAKEN``; the guard's hook says so; the database is not changed
     by the refusal. Once the administrator frees the address, ``backup pending --recover owner`` (nobody serving) runs the
@@ -46,7 +46,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.testing import capture_logs
 
-from backend.app.services.accounts import auth_service, user_service
+from backend.app.services.accounts import auth_service, token_service, user_service
 from backend.app.services.email import delivery, smtp
 from backend.app.services.email.messages import EmailContent
 from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY
@@ -301,9 +301,23 @@ def assert_no_secret_where_we_write(restored: Restored, capsys: pytest.CaptureFi
     assert shown == [], f"a secret in what the restore writes or prints: {shown}"
 
 
-def link_events(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The events A writes with the link: the instance log's own line, for ``link_only``."""
-    return [event for event in events if "link" in event]
+def not_sent_events(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A's line about an email that did not go, for ``link_only``."""
+    return [event for event in events if event.get("log_level") == "warning" and "user owner-link" in str(event.get("event"))]
+
+
+def spied_tokens(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """The plaintext of every token issued from here on: with the email off, only a spy can know it."""
+    tokens: list[str] = []
+    real = token_service.issue_token
+
+    async def spied(*args: Any, **keywords: Any) -> Any:
+        issued = await real(*args, **keywords)
+        tokens.append(issued.token)
+        return issued
+
+    monkeypatch.setattr(token_service, "issue_token", spied)
+    return tokens
 
 
 def secret_in(events: list[dict[str, Any]], token: str) -> list[dict[str, Any]]:
@@ -342,27 +356,27 @@ def test_the_real_round_makes_the_chosen_account_the_owner_and_emails_one_link(t
 
 
 @pytest.mark.parametrize("why", ["the-outbox-raises", "smtp-is-off"])
-def test_the_real_round_without_email_records_link_only_and_keeps_the_link_in_the_instance_log(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, why):
+def test_the_real_round_without_email_records_link_only_and_writes_the_link_nowhere(tmp_path, databases, checked, monkeypatch, capsys, outbox, owner, why):
     """(b) B5-1e: the email cannot go (the transport raises, or SMTP is not configured): ``link_only`` is recorded. The link
-    is in the instance log, on A's own line — that is A's design — and in no other: not in any other log line (so none of
-    ``instance_backup.owner``'s), not in ``restore.json``, ``read_restore``, nor the outputs of ``backup pending``."""
+    is in no log line, not in ``restore.json``, ``read_restore``, nor the outputs of ``backup pending``; A's one warning says
+    how to send a new one."""
     print_section(f"(b) B5-1e the real round: link_only ({why})")
     if why == "the-outbox-raises":
         email_ready(monkeypatch)
         outbox.failure = RuntimeError("b51e smtp down")
     restored = restored_instance(tmp_path, databases, checked, monkeypatch)
+    tokens = spied_tokens(monkeypatch)
     returned, events = step(owner, restored)
     assert returned is not None and returned.owner_outcome == "link_only", f"the step recorded link_only: {returned}"
     assert_the_owner(restored)
     assert_one_live_link(restored)
-    shown = link_events(events)
-    assert len(shown) == 1 and "reset-password" in str(shown[0]["link"]), f"the instance log holds the link once, on A's line: {[event.get('event') for event in events]}"
-    token = str(shown[0]["link"]).split("token=", 1)[1]
-    elsewhere = [event for event in secret_in(events, token) if event is not shown[0]]
-    assert elsewhere == [], f"the link is in no other log line: {[event.get('event') for event in elsewhere]}"
+    assert len(not_sent_events(events)) == 1, f"one warning names the way out: {[event.get('event') for event in events]}"
+    assert len(tokens) == 1, "barrier: one link issued"
+    shown = secret_in(events, tokens[0]) + secret_in(events, "reset-password")
+    assert shown == [], f"the link is in no log line: {[event.get('event') for event in shown]}"
     assert base.apply_module().read_restore(restored.root).owner_outcome == "link_only"
-    assert_no_secret_where_we_write(restored, capsys, monkeypatch, token, str(shown[0]["link"]))
-    print_success(f"link_only ({why}): the link in the instance log only")
+    assert_no_secret_where_we_write(restored, capsys, monkeypatch, tokens[0])
+    print_success(f"link_only ({why}): the link nowhere")
 
 
 # =============================================================================

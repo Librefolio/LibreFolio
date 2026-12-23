@@ -19,13 +19,14 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {applyOwnedPositions, domainAssetKey, domainBrokerKey, newCopyRecord, ownedAssets, refreshCopiedFacts, refreshPlan, refreshQuery} from './copies';
-import {PlannerDraft, positionIsCopied} from './draft.svelte';
+import {PlannerDraft, costBasisIsManual, positionCostBasis, positionIsCopied} from './draft.svelte';
 import {REBALANCER_PLANNER_PROFILE} from './profile';
 import type {PlannerSource, SourceHoldingQuantity} from './source';
 
 const AS_OF = '2026-11-14';
 
-function source(quantities: Record<number, SourceHoldingQuantity | null>): PlannerSource {
+/** `costs`: the average cost of each Broker's position, `null` when LibreFolio has none; absent: the read did not ask. */
+function source(quantities: Record<number, SourceHoldingQuantity | null>, costs?: Record<number, string | null>): PlannerSource {
     const generatedAt = `${AS_OF}T09:30:00Z`;
     return {
         asOf: AS_OF,
@@ -52,6 +53,7 @@ function source(quantities: Record<number, SourceHoldingQuantity | null>): Plann
         classifications: [],
         fxQuotes: [],
         currentDistribution: null,
+        wacContexts: Object.entries(costs ?? {}).map(([id, unitCost]) => ({holding_id: `holding:asset:11:broker:${id}`, unit_cost: unitCost, currency: 'EUR', provenance_id: 'source:portfolio-ledger'})),
         issues: [],
     };
 }
@@ -178,5 +180,67 @@ describe('the user positions in the draft', () => {
             [8, '12', '4', '6'],
         ]);
         expect(draft.asset(ASSET)).toBeDefined();
+    });
+
+    const HELD = {custody: '20', ownershipShare: '1', economic: '20'};
+    const OTHER = {custody: '12', ownershipShare: '0.5', economic: '6'};
+    const at = (draft: PlannerDraft, broker: number) => draft.positionsOf(ASSET).find((item) => item.sourceBrokerId === broker)!;
+
+    // F3b of project 67: the average cost comes with the position; the user may replace it («Manual»).
+    it('a copy takes the average cost of each position, and none where LibreFolio has none', () => {
+        const draft = new PlannerDraft('EUR', 'invest_only', REBALANCER_PLANNER_PROFILE);
+
+        copy(draft, source({7: HELD, 8: OTHER}, {7: '52.1', 8: null}));
+
+        expect([7, 8].map((broker) => [positionCostBasis(at(draft, broker), 'EUR'), costBasisIsManual(at(draft, broker), 'EUR')])).toEqual([
+            ['52.1', false],
+            ['', true],
+        ]);
+        // A cost in another currency than the plan's is not read: the planner converts nothing.
+        expect(positionCostBasis(at(draft, 7), 'USD')).toBe('');
+    });
+
+    it('a second copy updates the copied cost and keeps the typed one', () => {
+        const draft = new PlannerDraft('EUR', 'invest_only', REBALANCER_PLANNER_PROFILE);
+        copy(draft, source({7: HELD, 8: OTHER}, {7: '52.1', 8: '10'}));
+        at(draft, 8).typedCostBasis = {amount: '11', currency: 'EUR'};
+
+        copy(draft, source({7: HELD, 8: OTHER}, {7: '53', 8: '12'}));
+
+        expect([7, 8].map((broker) => positionCostBasis(at(draft, broker), 'EUR'))).toEqual(['53', '11']);
+        at(draft, 8).typedCostBasis = null;
+        expect(positionCostBasis(at(draft, 8), 'EUR')).toBe('12');
+    });
+
+    it('a read that did not ask for costs keeps the copied one', () => {
+        const draft = new PlannerDraft('EUR', 'invest_only', REBALANCER_PLANNER_PROFILE);
+        copy(draft, source({7: HELD}, {7: '52.1'}));
+
+        copy(draft, source({7: HELD}));
+
+        expect(positionCostBasis(at(draft, 7), 'EUR')).toBe('52.1');
+    });
+
+    // The cost enters the request only with «Invest and sell»: only then is it read again before «Calculate».
+    it('the re-read asks for the average cost only when the plan may sell', () => {
+        const draft = new PlannerDraft('EUR', 'invest_only', REBALANCER_PLANNER_PROFILE);
+        copy(draft, source({7: HELD, 8: OTHER}, {7: '52.1', 8: '10'}));
+        at(draft, 8).quantity = '4';
+
+        expect(refreshPlan(draft)?.positionKeys).toEqual(['holding:asset:11:broker:7']);
+        expect(refreshQuery(draft, refreshPlan(draft)!, [7, 8]).sections).not.toContain('wac_contexts');
+
+        draft.data.policy = 'invest_and_sell';
+        const plan = refreshPlan(draft)!;
+        expect(plan.positionKeys).toEqual(['holding:asset:11:broker:7', 'holding:asset:11:broker:8']);
+        expect(refreshQuery(draft, plan, [7, 8]).sections).toEqual(expect.arrayContaining(['holdings', 'wac_contexts']));
+
+        const summary = refreshCopiedFacts(draft, source({7: HELD, 8: {custody: '14', ownershipShare: '0.5', economic: '7'}}, {7: '54', 8: '13'}), plan);
+
+        expect([7, 8].map((broker) => [at(draft, broker).quantity, positionCostBasis(at(draft, broker), 'EUR')])).toEqual([
+            ['20', '54'],
+            ['4', '13'],
+        ]);
+        expect(summary.positions).toBe(0);
     });
 });

@@ -44,9 +44,10 @@ Así que la tabla no es un presupuesto que el plan gasta: es el precio por encim
     J = \lambda\,\frac{D}{R} + C
     $$
 
-    - $R$ es la **Base de los objetivos**: el efectivo que elegiste, que puede llegar a un bróker en el que pueda comprar.
-    - $D$ es la distancia a los objetivos, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, donde $V_i$ es el valor del activo $i$
-      después del plan, $w_i$ su objetivo y $N$ la parte de la base que no acaba en ningún activo. Los valores están a precio
+    - $R$ es la **Base de los objetivos**: el efectivo que elegiste, que puede llegar a un bróker en el que pueda comprar, o a una
+      [liquidez con un objetivo](routing-targets.md#cash-as-a-target).
+    - $D$ es la distancia a los objetivos, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, donde $V_i$ es el valor del activo (o de la liquidez con un objetivo) $i$
+      después del plan, $w_i$ su objetivo y $N$ la parte de la base que no acaba en ninguno de ellos. Los valores están a precio
       de cotización, sin comisiones ni margen. $D/R$ es la **Distancia en dinero** del resultado.
     - $C$ son los **Costes y comisiones**: comisiones, diferenciales de cambio, márgenes sobre el precio y redondeo.
     - $\lambda$ es $1/4$ para **Atento a los costes**, $1$ para **Equilibrado**, $4$ para **Fiel al objetivo**; para
@@ -78,14 +79,50 @@ Una última comprobación antes del cálculo:
 </div>
 
 ## ⏳ Mientras se calcula {: #while-it-calculates }
-El planificador muestra **Cálculo en curso** y bloquea la configuración. **Dejar de esperar** detiene solo la espera: el
-servidor puede terminar de todos modos, y esa respuesta se descarta.
+El planificador muestra **Cálculo en curso** y bloquea la configuración. **Detener el cálculo** lo
+termina; la configuración se queda como está.
+
+El cálculo ejecuta tres búsquedas. En un servidor con menos de tres procesadores utilizables se turnan, y el panel indica
+en qué turno está.
 
 Si cambias el borrador después de obtener un resultado, aparece un banner de **Resultado no actualizado**: las cifras anteriores siguen siendo legibles,
 pero ya no describen el borrador.
 
 - **Volver a Revisión** vuelve al último paso.
 - **Descartar el resultado anterior** elimina el resultado antiguo y también te lleva allí.
+
+### 🔁 Seguir buscando, o quedarse con el plan {: #keep-searching }
+
+Cuando la búsqueda se detiene en su límite de tiempo con un plan que no ha podido demostrar que sea el mejor, la página
+muestra ese plan y pregunta qué hacer. Cuando lo sabe, indica también a qué distancia está, como máximo, del mejor posible.
+
+- **Seguir buscando** ejecuta una ronda más, desde donde se detuvo la anterior y otra vez con todo el tiempo.
+- **Está bien así** conserva el plan. Durante una ronda más, este botón ocupa el lugar de **Detener el cálculo** y conserva
+  el plan ya encontrado.
+
+Sin respuesta en 2 minutos, la búsqueda se cierra y el plan se queda. Una ronda más solo puede mejorar el plan: nunca
+pierdes el que ves.
+
+<!-- [Screenshot Placeholder: pac-search-paused — la franja sobre un plan no demostrado óptimo, con Seguir buscando y Está bien así] -->
+
+!!! example "Una ronda más"
+
+    La primera ronda se detiene con un plan que está, como máximo, a 4,20 € del mejor posible. Haces clic en **Seguir
+    buscando**, y la segunda ronda reduce esa distancia a 0,90 €. Haces clic en **Está bien así**: otra espera podría
+    mejorar el plan en 0,90 € como máximo.
+
+La página solo lo pregunta por un plan que otra búsqueda puede mejorar: nunca por un **Óptimo demostrado**, ni cuando no
+hay plan.
+
+??? info "Por qué una búsqueda se cierra antes"
+
+    El plan se queda, y una línea indica por qué se cerró la búsqueda:
+
+    - otro cálculo necesitaba su lugar en el servidor;
+    - has pedido un plan nuevo en otra pestaña;
+    - el servidor no tenía memoria para otra ronda;
+    - la búsqueda siguiente se detuvo por un error;
+    - has vuelto a la configuración, o la has cambiado.
 
 ---
 

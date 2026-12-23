@@ -23,7 +23,9 @@ la pestaña [Acerca de](index.md).
 ## 🔄 Comprobación de actualizaciones {: #checking-for-updates }
 
 El encabezado del modal tiene un botón **Buscar actualizaciones**: compara la versión que se ejecuta aquí con la última
-versión **estable** de GitHub, que se vuelve a leer al instante en lugar de tomarse de la memoria horaria de la comprobación automática.
+versión **estable** de GitHub, que se vuelve a leer en lugar de tomarse de la memoria horaria de la comprobación automática. Quien pregunta a GitHub es tu instancia, no tu navegador.
+
+Cuando un administrador ha desactivado la [comprobación automática](../../../admin/settings/what_each_setting.md#setting-check-for-a-new-version), solo los administradores ven el botón.
 
 Una versión
 solo cuenta cuando su imagen de Docker está en el registro, así que una que todavía se está compilando aún no se ofrece

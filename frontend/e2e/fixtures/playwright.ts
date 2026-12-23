@@ -22,6 +22,7 @@ import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {TEST_USER} from './test-users';
 import {cspCollectorEnabled, isKnown, loadBaseline, type CspViolation} from './csp';
+import {collectPageErrors} from './pageErrors';
 import {WorkerCoverageSink, TimingLog, collectBeforeLeaving, payloadBytes, readCoverageInPage, timingEnabled, timingRecord, type CoveragePayload, type PageRead} from './js-coverage-sink';
 
 const COVERAGE_ON = process.env.COVERAGE_JS === '1';
@@ -283,7 +284,24 @@ function describeCspViolation(v: CspViolation): string {
     return `${v.directive} blocked ${v.blockedURI || '(nothing)'} at ${v.sourceFile || v.documentURI}:${v.lineNumber} (page ${v.page ?? v.documentURI}, ${v.disposition})`;
 }
 
-const test = testBase.extend<{jsCoverage: void; txHygiene: void; cspFailOnUnknown: boolean; cspViolations: CspRecorder; updateCheckBlocked: boolean; updateCheckGuard: void}, {hygieneApi: HygieneState; jsCoverageSink: WorkerCoverageSink | null; jsCoverageFullSink: WorkerCoverageSink | null}>({
+const test = testBase.extend<
+    {pageErrorReport: void; jsCoverage: void; txHygiene: void; cspFailOnUnknown: boolean; cspViolations: CspRecorder; updateCheckBlocked: boolean; updateCheckGuard: void},
+    {hygieneApi: HygieneState; jsCoverageSink: WorkerCoverageSink | null; jsCoverageFullSink: WorkerCoverageSink | null}
+>({
+    /**
+     * What the pages threw, in the output of a test that does not end as expected (`pageErrors.ts`). Print only. The first
+     * fixture, so that it is torn down after the others and reads the verdict they leave.
+     */
+    pageErrorReport: [
+        async ({context}, use, testInfo) => {
+            const collected = collectPageErrors(context);
+            await use(undefined);
+            const lines = collected();
+            if (lines.length > 0 && testInfo.status !== testInfo.expectedStatus) console.log(lines.join('\n'));
+        },
+        {scope: 'test', auto: true},
+    ],
+
     hygieneApi: [
         async ({}, use) => {
             if (HYGIENE_REQUESTED && !HYGIENE_ON) {
@@ -519,13 +537,11 @@ const test = testBase.extend<{jsCoverage: void; txHygiene: void; cspFailOnUnknow
     ],
 
     /**
-     * Whether the context keeps the update check out of the test. After login an administrator's browser asks GitHub for
-     * the latest release (`updateCheck.ts`) and, when it is newer than the build under test, opens `update-available-modal`
-     * over the page: every click of an admin spec is then intercepted, on the day a release is published and not before.
-     * The answer is a third party's, so the test blocks the request (the probe fails closed and says nothing) and the
-     * modal depends only on the spec that wants it, which turns this off for itself (`test.use({updateCheckBlocked: false})`)
-     * and answers the request with its own release. The image probe goes through the backend and is reached only after
-     * GitHub answers, so blocking GitHub is enough.
+     * Whether the context keeps GitHub out of the test. The update check goes through the server
+     * (`GET /system/latest-release`), which in test mode answers `none` without asking anyone, so no release published by a
+     * third party can open `update-available-modal` over an admin spec; a spec that wants the modal mocks that route or
+     * seeds the check's cache. The user guide's pages still ask `api.github.com` from the browser: those requests are
+     * aborted.
      */
     updateCheckBlocked: [true, {option: true}],
 

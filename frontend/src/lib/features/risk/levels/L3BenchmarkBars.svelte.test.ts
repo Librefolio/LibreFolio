@@ -96,7 +96,7 @@ const CHOSEN = comparison(7, [
 /** The controller's surface the chart reads, reactive, with `runSingle` answered by hand. */
 function fakeController() {
     const state = $state({comparisonResult: CHOSEN as RiskAnalyticResult | null, baseEpoch: 1, catalogState: 'ready'});
-    const calls: {assetId: number; resolve: (outcome: BarsOutcome) => void}[] = [];
+    const calls: {assetId: number; mode: string; resolve: (outcome: BarsOutcome) => void}[] = [];
     const controller = {
         get comparisonResult() {
             return state.comparisonResult;
@@ -107,7 +107,7 @@ function fakeController() {
         get catalogState() {
             return state.catalogState;
         },
-        runSingle: (_code: string, _mode: string, parameters: {comparison_asset_id: number}) => new Promise<BarsOutcome>((resolve) => calls.push({assetId: parameters.comparison_asset_id, resolve})),
+        runSingle: (_code: string, mode: string, parameters: {comparison_asset_id: number}) => new Promise<BarsOutcome>((resolve) => calls.push({assetId: parameters.comparison_asset_id, mode, resolve})),
     } as unknown as RiskPanelController;
     return {controller, state, calls};
 }
@@ -163,6 +163,14 @@ describe('L3BenchmarkBars', () => {
         await waitFor(() => expect(screen.getByTestId('risk-l3-bars').dataset.series).toBe('portfolio,benchmark-7,benchmark-9,benchmark-12'));
         expect(screen.getByTestId('risk-l3-bars').dataset.years).toBe('2024,2025,2026');
         expect(screen.getByTestId('risk-l3-bars').dataset.incomplete, '2025 is starred by the benchmark quoted from March').toBe('2025,2026');
+    });
+
+    it("asks each benchmark against the portfolio's own series, not today's composition", async () => {
+        const {controller, calls} = fakeController();
+        render(L3BenchmarkBars, {props: {controller}});
+        await settle();
+
+        expect(calls.map((call) => call.mode)).toEqual(['historical', 'historical']);
     });
 
     it('draws nothing of a benchmark turned off while its answer was in flight', async () => {

@@ -6,6 +6,7 @@ import type {TXReadItem} from '../types';
 import type {DraftFields, PendingOp} from './txBulkTypes';
 import {exactDecimalEqual} from '../txPayloadHelpers';
 import {remainingTodos} from './bulkTodos';
+import {eventAfterAssetChange} from '../assetEventLink';
 import {isPairLeg, isUnderParent, linkedChargesOf, ownerOf} from './bulkChargeLinks';
 
 // ---------------------------------------------------------------------------
@@ -67,7 +68,8 @@ export function newGroupOf(ops: readonly PendingOp[], tempId: string): PendingOp
  * a changed field moves: a group already divergent is not straightened. The asset moves only when it is not empty and
  * the parent's type takes one, and only onto the rows whose type takes one. One exception (66 TL-16): when the row is the
  * group's parent and its new type has no asset (a deposit, a withdrawal) while it had one before, its new charges lose
- * the asset with it. An asset cleared by hand on a type that takes one does not move. The date never moves. Rows that do not
+ * the asset with it. An asset cleared by hand on a type that takes one does not move. A row that leaves its asset leaves the
+ * event linked to it (`assetEventLink.ts`). The date never moves. Rows that do not
  * change keep their reference; outside an all-new group nothing changes. A row it writes loses the import todos on the fields it
  * wrote that its new values answer (`remainingTodos`); every other todo stays. `effective` reads a row as it is shown (a charge that follows its parent shows the
  * parent's values).
@@ -89,7 +91,8 @@ export function syncNewGroup(ops: readonly PendingOp[], tempId: string, before: 
         const nextBroker = broker ?? op.fields.broker_id;
         const nextAsset = asset === null ? null : asset !== undefined && opts.assetAllowed(op.fields.type) ? asset : op.fields.asset_id;
         if (nextBroker === op.fields.broker_id && nextAsset === op.fields.asset_id) return op;
-        const next: PendingOp = {...op, fields: {...op.fields, broker_id: nextBroker, asset_id: nextAsset}};
+        const asset_event_id = eventAfterAssetChange(op.fields.asset_event_id, op.fields.asset_id, nextAsset);
+        const next: PendingOp = {...op, fields: {...op.fields, broker_id: nextBroker, asset_id: nextAsset, asset_event_id}};
         // An imported row's todo on a field the sync wrote is answered, as `patchRowFromForm` does for the row of the form;
         // a todo on any other field stays — the user never opened this row.
         const written = new Set<string>();

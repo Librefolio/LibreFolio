@@ -52,7 +52,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 const allocationSource = vi.hoisted(() => vi.fn());
 /** The Broker scope's answer: one Broker the user owns. */
-const OWNED = vi.hoisted(() => ({id: 7, name: 'Broker Seven probe', role: 'OWNER', share: null, active: true, selectable: true, iconUrl: null, portalUrl: null, pluginCode: null}));
+const OWNED = vi.hoisted(() => ({id: 7, name: 'Broker Seven probe', role: 'OWNER', share: null, active: true, selectable: true, iconUrl: null, portalIconUrl: null, pluginCode: null}));
 
 // source.ts and the tool client import the API client. Nothing here talks to a server: the allocation-source endpoint
 // answers the snapshot each read queues.

@@ -18,6 +18,7 @@ from backend.app.services.pac_allocator.normalize.holdings import _HoldingRules
 from backend.app.services.pac_allocator.normalize.orders import _OrderRules
 from backend.app.services.pac_allocator.normalize.rebalancer import _deposit_id as _deposit_id
 from backend.app.services.pac_allocator.normalize.targets import _TargetRules, exact_fidelity
+from backend.app.services.pac_allocator.normalize.taxes import _TaxRules
 
 # The issues that keep a plan from running but not the preview from counting (F3a step 8 of project 67): the weights the
 # user is still typing. A ready preview leaves them out of its issues: the screen shows the control total itself.
@@ -54,6 +55,7 @@ class _PlannerV2Normalizer(
     _FxRules,
     _FundingRules,
     _TargetRules,
+    _TaxRules,
 ):
     """One normalization: every rule group of the package, run in one fixed order."""
 
@@ -64,6 +66,7 @@ class _PlannerV2Normalizer(
         self.validate_holdings()
         self.validate_cash_and_contributions()
         self.validate_order_routes()
+        self.validate_tax()
         self.validate_fx_rates()
         self.validate_targets()
         self.validate_current_portfolio()
@@ -77,10 +80,14 @@ class _PlannerV2Normalizer(
         # depend on the weights the user is still typing. As with the limits' cross checks, the scenario travels as `counted`.
         if normalized is None and self.request.operation == "preview" and availability == "invalid" and normalization_availability([issue for issue in issues if issue.code not in COUNTED_ANYWAY]) == "ready":
             counted = self._counted_with_neutral_weights()
-            if counted is not None:
+            if counted is not None and not self.refuses_cash_weights(counted):
                 limit_issues = self.check_limits(counted)
                 self.issues.extend(limit_issues)
                 return PlannerV2NormalizationResult(availability=availability, issues=canonicalize_issues(self.issues), normalized=None, limit_problems=canonicalize_issues(limit_issues), counted=counted)
+        if normalized is not None and self.refuses_cash_weights(normalized):
+            normalized = None
+        issues = canonicalize_issues(self.issues)
+        availability = normalization_availability(issues)
         if normalized is not None:
             limit_issues = self.check_limits(normalized)
             if limit_issues:
@@ -94,6 +101,13 @@ class _PlannerV2Normalizer(
                     counted=normalized,
                 )
         return PlannerV2NormalizationResult(availability=availability, issues=issues, normalized=normalized)
+
+    def refuses_cash_weights(self, scenario: ExactPlannerScenario) -> bool:
+        """Whether the PAC refuses a cash weight of ``scenario`` (``check_cash_weights``), its issues added. Unlike a limit's
+        problem it stops the preview too: the total would count money the plan cannot place."""
+        found = self.check_cash_weights(scenario)
+        self.issues.extend(found)
+        return bool(found)
 
 
 def normalize_planner_request(request: _PlannerV2Request, *, source_issues: tuple[PlannerIssue, ...] = ()) -> PlannerV2NormalizationResult:

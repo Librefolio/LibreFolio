@@ -115,9 +115,9 @@ describe('cash entries in the targets', () => {
         expect(draft.data.targets).not.toHaveProperty(second.key);
     });
 
-    it('the PAC offers cash rows too, with limits only: their figure never counts in the total (step 14, U8)', () => {
+    it('the PAC offers cash rows too, and their figure counts in the total (PN-CASSA of release 1.5)', () => {
         const {draft, brokerKey, asset} = scenario(PAC_PLANNER_PROFILE);
-        draft.data.targets[asset.key] = '100';
+        draft.data.targets[asset.key] = '95';
 
         expect(draft.cashEntryChoices.map((choice) => choice.currency)).toContain('EUR');
         const entry = draft.addCashEntry(brokerKey, 'EUR');

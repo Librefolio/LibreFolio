@@ -82,7 +82,7 @@ const formatDay = (isoDay: string): string => `day:${isoDay}`;
 const VERDICTS = verdictsOf([], 60, 7);
 
 /** An asset whose every number and date differs from the others, so no value can stand in for another. */
-const SUBJECT = verdict(4, {level: 'warning', quotes_in_period: 12, first_quote: '2023-03-15', last_quote: '2024-11-29'});
+const SUBJECT = verdict(4, {level: 'warning', quotes_in_period: 12, first_quote: '2023-03-15', last_quote: '2024-11-29', zero_price_date: '2024-05-08'});
 
 /** Every reason the engine can give, read off the generated enum rather than written down here. */
 const GENERATED_REASONS: readonly EligibilityReason[] = schemas.RiskEligibilityReason.options;
@@ -99,6 +99,7 @@ const REASON_VALUES: Record<EligibilityReason, TranslateOptions | undefined> = {
     no_prices: undefined,
     too_few_quotes: {values: {minQuotes: 60, count: 12}},
     missing_fx: {values: {currency: 'CHF'}},
+    zero_price: {values: {date: 'day:2024-05-08'}},
     starts_late: {values: {date: 'day:2023-03-15'}},
     stale_at_end: {values: {date: 'day:2024-11-29', days: 7}},
 };
@@ -428,13 +429,16 @@ describe('reasonText', () => {
     it('quotes a dash for a date the engine does not have, without asking the formatter', () => {
         for (const missing of [null, undefined]) {
             const format = vi.fn(formatDay);
-            const undated = verdict(4, {first_quote: missing, last_quote: missing});
+            const undated = verdict(4, {first_quote: missing, last_quote: missing, zero_price_date: missing});
             const late = recordingT();
             const stale = recordingT();
+            const zero = recordingT();
+            reasonText('zero_price', undated, VERDICTS, 'CHF', zero.t, format);
             reasonText('starts_late', undated, VERDICTS, 'CHF', late.t, format);
             reasonText('stale_at_end', undated, VERDICTS, 'CHF', stale.t, format);
             expect(late.calls, String(missing)).toEqual([['risk.eligibility.reasons.starts_late', {values: {date: '—'}}]]);
             expect(stale.calls, String(missing)).toEqual([['risk.eligibility.reasons.stale_at_end', {values: {date: '—', days: 7}}]]);
+            expect(zero.calls, String(missing)).toEqual([['risk.eligibility.reasons.zero_price', {values: {date: '—'}}]]);
             expect(format).not.toHaveBeenCalled();
         }
     });

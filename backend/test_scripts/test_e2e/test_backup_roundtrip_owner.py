@@ -6,16 +6,18 @@ On an instance a hosting provider runs (``LIBREFOLIO_PROFILE=managed``) the owne
 ``LIBREFOLIO_ADMIN_EMAIL``. A backup an administrator uploads may come from anywhere, so the restore names the account of
 the backup that becomes the owner's, and the first start on the restored data (``pending-restore`` … ``admin-bootstrap``,
 ``restore-commit``, ``restore-owner``, ``owner-sync``) gives that account the owner's address, makes its password unusable
-and sends the owner a link to choose a new one. With no SMTP the link goes to the instance's log only (``link_only``).
+and sends the owner a link to choose a new one. With no SMTP the link goes nowhere (``link_only``, OD-C6): the log says that it
+was not sent, and once the email works ``user owner-link`` sends a new one. The tests run that command, the real one in a
+child process, with ``FakeSmtpServer`` as the email server: the owner's link is read from the email it gets.
 
 1. Happy path, ``link_only``: the target's administrator uploads the backup; the check offers ``owner_choice``; a
    confirmation without an owner is 409 ``owner_choice_required``, one with the backup's administrator is 202; the restart
    makes the process exit; a new process with the same environment applies and commits it. The chosen account has the
    owner's address, is an active administrator and the only owner, its old password (the backup's author knew it) is
-   refused, a session of before the restore is refused, the link is in the child's log and in no other place (the status,
-   the state file, the restore's folder, the data directory but its logs), it lets the owner choose a password once and
-   sign in; the state records ``link_only`` and the chosen id, never the link.
-2. At most once: one more start of the same instance calls nothing again: no new link in the log, the state file
+   refused, a session of before the restore is refused, no log holds a link of the owner; the link ``user owner-link`` emails
+   is in no other place (the status, the state file, the restore's folder, the data directory, the logs, the command's
+   output), it lets the owner choose a password once and sign in; the state records ``link_only`` and the chosen id, never the link.
+2. At most once: one more start of the same instance calls nothing again: no line about a new link in the log, the state file
    unchanged, the owner's password still works.
 3. Fail closed: the owner's address is changed, between the confirmation and the start, to one another account of the
    backup holds. The assignment is refused (``error:EMAIL_TAKEN``), the instance serves no data (423 on a user route,
@@ -25,8 +27,9 @@ and sends the owner a link to choose a new one. With no SMTP the link goes to th
    itself. "Anna": the backup's only active administrator, flagged by its author as the instance's owner, holds
    ``old@example.com``; the instance's owner is ``new@example.com``. The CLI names her by username and prints no address; the
    restore is confirmed; the server restarts; Anna holds the owner's address, is the only flagged account, an active
-   administrator; her old password and a session of before are refused; a password-reset link exists ONLY in the child's log
-   (``link_only``: no SMTP), spends once, and is never in the state, the data directory's files, the API or the CLI's output.
+   administrator; her old password and a session of before are refused; no link is in the child's log
+   (``link_only``: no SMTP); the one ``user owner-link`` emails spends once, and is never in the state, the data directory's
+   files, the logs, the API or the CLI's output.
 5. B5-1j, nobody can be picked: two flagged administrators (the unique index of a crafted copy dropped), or a flag on an
    ordinary account only. The restore is confirmed all the same, the state records no owner and the outcome ``none``, the
    CLI says there is no owner and gives ``./dev.py user reassign-owner <username>``, the instance serves, nobody is flagged,
@@ -72,9 +75,11 @@ from typing import Any
 import httpx
 import pytest
 
+from backend.app.services.accounts.token_service import hash_token
 from backend.app.services.platform.instance_backup import jobs
 from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, restore_dir
 from backend.app.utils.runtime.version import get_git_version
+from backend.test_scripts.fixtures.email.fake_smtp import FakeSmtpServer
 from backend.test_scripts.test_e2e import test_backup_roundtrip as b3
 from backend.test_scripts.test_services import test_backup_staging as cases
 from backend.test_scripts.test_utils import print_section, print_success
@@ -130,9 +135,11 @@ OTHER_USER = "e2e_user_alice"
 OTHER_USER_PASSWORD = "AlicePass123!"
 OTHER_USER_EMAIL = "alice@test.example.com"
 
-#: The log lines that hold a link, whose token the test reads (never prints).
+#: The log line that holds the setup link, whose token the test reads (never prints).
 SETUP_LINK_LINE = "Setup link of the initial administrator"
-RESET_LINK_LINE = "Password-reset link for the instance owner"
+#: The log line of an owner's link that did not go, and what no log may hold: the page of that link with its token (OD-C6).
+NOT_SENT_LINE = "The instance owner's link was not sent"
+RESET_LINK = "/reset-password#token="
 OWNER_ASSIGNED_LINE = "The owner of the restored data is set"
 _TOKEN = re.compile(r"token=([A-Za-z0-9_\-]+)")
 #: What a log tail quoted by a message hides: the token of a link.
@@ -285,7 +292,7 @@ class Server:
         text = self.log_path.read_text(encoding="utf-8", errors="replace") if self.log_path is not None and self.log_path.exists() else ""
         return f"--- {self.log_path}\n{redacted(text)[-TAIL:]}"
 
-    # -- the instance's log: the one place a link may be -------------------------------------------------------------
+    # -- the instance's log: the setup link is there, never the owner's ----------------------------------------------
 
     def logs(self) -> list[Path]:
         """The log of every process of this server, in the order they ran."""
@@ -397,7 +404,7 @@ def source_backup(tmp_path_factory) -> SourceBackup:
 
 
 def managed_variables(source: SourceBackup, *, owner_email: str = OWNER_EMAIL) -> dict[str, str]:
-    """The variables of a managed instance whose owner is ``owner_email``: no SMTP (so the owner's link is only in the log),
+    """The variables of a managed instance whose owner is ``owner_email``: no SMTP (so the owner's link does not go),
     the source's instance key (every secret of the backup readable)."""
     return {
         "LIBREFOLIO_PROFILE": "managed",
@@ -472,7 +479,7 @@ class Flow:
     #: The state file of the restore as the first start left it, and the restore's status read from the API.
     state: dict[str, Any]
     status: httpx.Response
-    #: The token of the owner's link, read from the log (a secret).
+    #: The token of the owner's link, read from the email of ``user owner-link`` (a secret).
     reset_token: str
     #: The owner's use of the link, a second use, the first sign-in with the password chosen, and its session.
     reset: httpx.Response
@@ -496,14 +503,39 @@ def walk_json_keys(found: Any) -> set[str]:
     return set()
 
 
-def holders_of(root: Path, secret: str, *, in_logs: bool = False) -> list[str]:
-    """The files of the data directory whose bytes hold ``secret``: all but the instance's logs, the one place the link is
-    meant to be (``in_logs``: the files of the logs only)."""
+def owner_link_emailed(target: Server, root: Path, variables: Mapping[str, str]) -> str:
+    """``user owner-link`` on the instance at ``root``, the email repaired (``FakeSmtpServer``): exit 0 and its one JSON line;
+    the token of the link the owner's address got. A secret: never printed, and in neither stream of the command."""
+    env = b3.child_env(root)
+    with FakeSmtpServer() as mail:
+        env.update(LIBREFOLIO_TEST_LANE_ID=target.lane_id, LIBREFOLIO_PUBLIC_URL=PUBLIC_URL, **variables)
+        env.update(LIBREFOLIO_SMTP_HOST=mail.host, LIBREFOLIO_SMTP_PORT=str(mail.port), LIBREFOLIO_SMTP_TLS="none", LIBREFOLIO_SMTP_FROM="noreply@example.com")
+        command = [sys.executable, str(b3.PROJECT_ROOT / "scripts" / "user_cli.py"), "--test-db", "owner-link"]
+        ran = subprocess.run(command, cwd=root.parent, env=env, stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace", timeout=b3.CHILD_TIMEOUT_S, check=False)
+        received = list(mail.messages)
+    assert (ran.returncode, ran.stdout) == (0, '{"owner_link":"sent"}\n'), f"user owner-link: {redacted(b3.shown(ran))}"
+    assert [message.rcpt_tos for message in received] == [[variables["LIBREFOLIO_ADMIN_EMAIL"]]], "one email, to the owner's address"
+    found = re.search(re.escape(PUBLIC_URL + RESET_LINK) + r"(\S+)", received[0].message.get_body(("plain",)).get_content())
+    assert found, "the email carries the link that lets the owner choose a password"
+    assert found.group(1) not in ran.stdout + ran.stderr, "the command writes no link"
+    return found.group(1)
+
+
+def assert_the_link_is_in_no_file(target: Server, root: Path, token: str) -> None:
+    """No file of the data directory, its logs included, and no output of the server's processes holds ``token``, nor any
+    other link of the owner (the one that did not go)."""
+    assert holders_of(root, hash_token(token)), "barrier: the database holds the hash of the link, so the search below can find one"
+    assert holders_of(root, token) == [], f"no file of the data directory holds the link: {holders_of(root, token)}"
+    assert holders_of(root / "logs", RESET_LINK) == [], "no log of the instance holds a link of the owner"
+    assert target.lines_with(token) == [] and target.lines_with(RESET_LINK) == [], "no output of the server holds a link of the owner"
+
+
+def holders_of(root: Path, secret: str) -> list[str]:
+    """The files under ``root`` whose bytes hold ``secret``."""
     needle = secret.encode()
-    logs = root / "logs"
     found = []
     for path in sorted(root.rglob("*")):
-        if path.is_file() and not path.is_symlink() and ((logs in path.parents) == in_logs):
+        if path.is_file() and not path.is_symlink():
             try:
                 if needle in path.read_bytes():
                     found.append(path.relative_to(root).as_posix())
@@ -534,7 +566,7 @@ def flow(source_backup, tmp_path_factory, socket_dir) -> Iterator[Flow]:
         target.start(variables)
         state = b3.restore_state(root)
         assert state is not None, "precondition: the restore left its state"
-        token = target.wait_for_token(RESET_LINK_LINE)
+        token = owner_link_emailed(target, root, variables)
         reset = target.call("POST", PASSWORD_RESET, json={"token": token, "new_password": OWNER_NEW_PASSWORD})
         reset_again = target.call("POST", PASSWORD_RESET, json={"token": token, "new_password": OWNER_NEW_PASSWORD + "x"})
         owner_login = signed_in(target, SOURCE_ADMIN, OWNER_NEW_PASSWORD)
@@ -570,12 +602,12 @@ def test_the_check_offers_the_owner_s_choice_and_a_confirmation_without_one_is_r
     print_success("owner_choice offered, 409 owner_choice_required without an account, 202 with the administrator's")
 
 
-def test_a_restore_from_the_app_gives_the_owner_the_chosen_account_and_the_link_only_in_the_log(flow, source_backup):
+def test_a_restore_from_the_app_gives_the_owner_the_chosen_account_and_a_link_in_no_log(flow, source_backup):
     """B5-1, the first start on the restored data: committed; the chosen account holds the owner's address, is an active
     administrator and the only owner (the author's flag on an ordinary account is gone); its old password is refused, as is
-    a session of before the restore; the others' passwords work. The link is in the child's log and nowhere else: not in the
-    status, not in the state file, not in the restore's folder, not in any file of the data directory but the logs; the state
-    records ``link_only`` and the chosen id and no link key; the owner spends the link once, chooses a password and signs in."""
+    a session of before the restore; the others' passwords work. The link did not go (no SMTP) and one log line says so
+    without it; the one ``user owner-link`` emails is nowhere else: not in the status, not in the state file, not in the
+    restore's folder, not in any file of the data directory, the logs included; the state records ``link_only`` and the chosen id and no link key; the owner spends the link once, chooses a password and signs in."""
     print_section("B5-1f 1b The owner's account, the link, the password")
     instance, root = flow.instance, flow.root
     instance.ensure_started()
@@ -601,16 +633,15 @@ def test_a_restore_from_the_app_gives_the_owner_the_chosen_account_and_the_link_
     other = signed_in(instance, OTHER_USER, OTHER_USER_PASSWORD)
     assert other.status_code == 200, f"another account of the backup signs in with its password: {shown(other)}"
 
-    # The link: in the log, and in no other place.
-    assert len(instance.lines_with(RESET_LINK_LINE)) == 1, f"one link written for the owner: {len(instance.lines_with(RESET_LINK_LINE))}"
+    # The link: in the email, and in no other place.
+    assert len(instance.lines_with(NOT_SENT_LINE)) == 1, f"one line says that the owner's link did not go: {len(instance.lines_with(NOT_SENT_LINE))}"
     assert len(instance.lines_with(OWNER_ASSIGNED_LINE)) == 1, "one start said the owner was set"
     secret = flow.reset_token
     status_now = instance.call("GET", RESTORE_STATUS, cookie=flow.owner_cookie)
     assert secret not in flow.status.text and secret not in status_now.text, "the restore's status holds no link"
     assert secret not in json.dumps(flow.check), "the check's report holds no link"
     assert secret not in (restore_dir(root) / "restore.json").read_text(encoding="utf-8"), "the state file holds no link"
-    assert holders_of(root, secret, in_logs=True), "barrier: the instance's own log folder holds the link (so the search below can find one)"
-    assert holders_of(root, secret) == [], f"no file of the data directory but the logs holds the link: {holders_of(root, secret)}"
+    assert_the_link_is_in_no_file(instance, root, secret)
 
     # The link works, once, and the owner signs in with the password it chose.
     assert flow.reset.status_code == 200, f"the link lets the owner choose a password: {shown(flow.reset)}"
@@ -619,7 +650,7 @@ def test_a_restore_from_the_app_gives_the_owner_the_chosen_account_and_the_link_
     assert flow.owner_login.json()["user"]["is_superuser"] is True, "as an administrator"
     still_old = signed_in(instance, SOURCE_ADMIN, SOURCE_ADMIN_PASSWORD)
     assert still_old.status_code in (400, 401, 403), f"the author's password is still refused: {shown(still_old)}"
-    print_success("owner assigned, link only in the log, spent once, the owner signed in; old password and old session refused")
+    print_success("owner assigned, link in no log, sent by the command, spent once, the owner signed in; old password and old session refused")
 
 
 # =============================================================================
@@ -629,20 +660,20 @@ def test_a_restore_from_the_app_gives_the_owner_the_chosen_account_and_the_link_
 
 def test_another_start_of_the_restored_instance_calls_the_owner_assignment_no_more(flow):
     """A start of the same instance after the owner was given the account: the restore-owner step has nothing to do, so no
-    new link is written (the count of lines with a link, over every process, is the same), the state file is unchanged
+    new link is issued (the count of lines about one, over every process, is the same), the state file is unchanged
     (compared as JSON), and the owner's password still opens the instance."""
     print_section("B5-1f 2 At most once")
     instance, root = flow.instance, flow.root
     instance.ensure_started()
     state_before = json.loads((restore_dir(root) / "restore.json").read_text(encoding="utf-8"))
-    links_before, assigned_before = len(instance.lines_with(RESET_LINK_LINE)), len(instance.lines_with(OWNER_ASSIGNED_LINE))
-    assert (links_before, assigned_before) == (1, 1), f"precondition: the first start wrote the owner's link: {links_before}, {assigned_before}"
+    links_before, assigned_before = len(instance.lines_with(NOT_SENT_LINE)), len(instance.lines_with(OWNER_ASSIGNED_LINE))
+    assert (links_before, assigned_before) == (1, 1), f"precondition: the first start issued the owner's link: {links_before}, {assigned_before}"
     owner_before = users_of(root)[SOURCE_ADMIN]
     instance.stop()
     instance.start(flow.variables)
     state_after = json.loads((restore_dir(root) / "restore.json").read_text(encoding="utf-8"))
     assert state_after == state_before, "the state file is unchanged by another start"
-    assert len(instance.lines_with(RESET_LINK_LINE)) == links_before, "no new link written"
+    assert len(instance.lines_with(NOT_SENT_LINE)) == links_before, "no new link issued"
     assert len(instance.lines_with(OWNER_ASSIGNED_LINE)) == assigned_before, "the assignment is not called again"
     assert users_of(root)[SOURCE_ADMIN] == owner_before, "the owner's account is unchanged"
     signed = signed_in(instance, SOURCE_ADMIN, OWNER_NEW_PASSWORD)
@@ -659,7 +690,7 @@ def test_an_owner_assignment_that_is_refused_serves_no_data_until_it_is_recovere
     """The owner's address changes (the hosting panel updates ``LIBREFOLIO_ADMIN_EMAIL``) between the confirmation and the
     start, to one another account of the backup holds: A's assignment answers ``EMAIL_TAKEN``. The start records
     ``error:EMAIL_TAKEN``; the instance serves no restored data (423 on a user route, ``restore_interrupted_reason`` is
-    ``owner_assignment``) and writes no link. With the cause gone, ``backup pending --recover owner`` clears the error and
+    ``owner_assignment``) and issues no link. With the cause gone, ``backup pending --recover owner`` clears the error and
     the next start gives the owner the account and its link: the instance serves again."""
     print_section("B5-1f 3 Fail closed, then recovered")
     root = tmp_path / "target"
@@ -677,7 +708,7 @@ def test_an_owner_assignment_that_is_refused_serves_no_data_until_it_is_recovere
         target.start(taken)
         state = b3.restore_state(root)
         assert state is not None and (state["status"], state["owner_outcome"]) == ("committed", "error:EMAIL_TAKEN"), f"the refusal is recorded: {state}"
-        assert target.lines_with(RESET_LINK_LINE) == [], "no link was written"
+        assert target.lines_with(NOT_SENT_LINE) == [], "no link was issued"
         instance = target.call("GET", INSTANCE)
         assert instance.status_code == 200, f"the public configuration answers: {shown(instance)}"
         assert instance.json().get("restore_interrupted_reason") == "owner_assignment", f"the instance says why it serves no data: {instance.json().get('restore_interrupted_reason')}"
@@ -685,7 +716,7 @@ def test_an_owner_assignment_that_is_refused_serves_no_data_until_it_is_recovere
         assert refused.status_code == 423, f"a user route serves no restored data: {shown(refused)}"
 
         # The cause removed (the owner's address is the one the check offered): the way out is the command, run while the server
-        # that refuses to serve is still up (it clears the error; the next start gives the account, and its link goes to that log).
+        # that refuses to serve is still up (it clears the error; the next start gives the account and issues its link).
         env = b3.child_env(root)
         env.update(LIBREFOLIO_PROFILE="managed", LIBREFOLIO_TEST_LANE_ID=target.lane_id, **{key: value for key, value in variables.items() if key != "LIBREFOLIO_PROFILE"})
         recovered = subprocess.run([sys.executable, str(b3.SCRIPT), "--test-db", "pending", "--recover", "owner"], cwd=root.parent, env=env, stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace", timeout=b3.CHILD_TIMEOUT_S, check=False)
@@ -697,7 +728,8 @@ def test_an_owner_assignment_that_is_refused_serves_no_data_until_it_is_recovere
         target.start(variables)
         final = b3.restore_state(root)
         assert final is not None and final["owner_outcome"] in ("link_only", "sent"), f"the owner's account is given: {final}"
-        assert final["owner_outcome"] == "link_only" and target.token_in_log(RESET_LINK_LINE) is not None, "the owner's link is in the log of the start that gave the account"
+        assert final["owner_outcome"] == "link_only" and len(target.lines_with(NOT_SENT_LINE, only_last=True)) == 1, "the start that gave the account says that the owner's link did not go"
+        assert target.lines_with(RESET_LINK) == [], "without the link"
         instance = target.call("GET", INSTANCE)
         assert instance.json().get("restore_interrupted_reason") is None, "the instance serves its data again"
         users = users_of(root)
@@ -763,12 +795,12 @@ def owner_lines_of(text: str) -> list[str]:
     return [line for line in text.splitlines() if "owner" in line.lower()]
 
 
-def test_a_command_line_restore_picks_the_flagged_administrator_and_gives_the_owner_the_account_and_a_link_only_in_the_log(source_backup, tmp_path, socket_dir):
+def test_a_command_line_restore_picks_the_flagged_administrator_and_gives_the_owner_the_account_and_a_link_in_no_log(source_backup, tmp_path, socket_dir):
     """B5-1j §8 (Anna): the backup's only active administrator is flagged as the owner and holds ``old@example.com``; the
     instance's owner is ``new@example.com``. The real CLI restore (``--yes``) names her by username and prints no address; the
     state records her id; after the restart she holds the owner's address, is an active administrator and the only flagged
-    account; her old password and a session of before the restore are refused; one password-reset link exists, in the child's
-    log only (``link_only``), spends once, and the owner signs in with the password chosen. Red before B5-1j: nobody was
+    account; her old password and a session of before the restore are refused; the password-reset link did not
+    go (``link_only``) and is in no log; the one ``user owner-link`` emails spends once, and the owner signs in with the password chosen. Red before B5-1j: nobody was
     picked, the flag was cleared and no link was written."""
     print_section("B5-1j 4 Anna: the command line picks the owner")
     root = tmp_path / "target"
@@ -796,7 +828,7 @@ def test_a_command_line_restore_picks_the_flagged_administrator_and_gives_the_ow
 
         target.start(variables)
         state = b3.restore_state(root)
-        assert state is not None and (state["status"], state["owner_user_id"], state["owner_outcome"]) == ("committed", source_backup.admin_id, "link_only"), f"committed, the link only in the log: {state}"
+        assert state is not None and (state["status"], state["owner_user_id"], state["owner_outcome"]) == ("committed", source_backup.admin_id, "link_only"), f"committed, the link not sent: {state}"
         assert not {"reset_path", "link", "token", "reset_link"} & walk_json_keys(state), f"the state keeps no link: {sorted(walk_json_keys(state))}"
         users = users_of(root)
         anna = users[SOURCE_ADMIN]
@@ -806,10 +838,9 @@ def test_a_command_line_restore_picks_the_flagged_administrator_and_gives_the_ow
         assert target.call("GET", ME, cookie=old_cookie).status_code == 401, "a session of before the restore is refused"
         assert signed_in(target, OTHER_USER, OTHER_USER_PASSWORD).status_code == 200, "another account of the backup signs in with its password"
 
-        token = target.wait_for_token(RESET_LINK_LINE)
-        assert len(target.lines_with(RESET_LINK_LINE)) == 1, "one link written for the owner"
-        assert holders_of(root, token, in_logs=True), "barrier: the child's log holds the link"
-        assert holders_of(root, token) == [], f"no file of the data directory but the logs holds the link: {holders_of(root, token)}"
+        assert len(target.lines_with(NOT_SENT_LINE)) == 1, "one line says that the owner's link did not go"
+        token = owner_link_emailed(target, root, variables)
+        assert_the_link_is_in_no_file(target, root, token)
         assert token not in said and token not in target.call("GET", INSTANCE).text, "the link is in neither the CLI's output nor the public configuration"
         reset = target.call("POST", PASSWORD_RESET, json={"token": token, "new_password": OWNER_NEW_PASSWORD})
         again = target.call("POST", PASSWORD_RESET, json={"token": token, "new_password": OWNER_NEW_PASSWORD + "x"})
@@ -818,7 +849,7 @@ def test_a_command_line_restore_picks_the_flagged_administrator_and_gives_the_ow
         assert signed.status_code == 200 and signed.json()["user"]["email"].lower() == ANNA_NEW_EMAIL, f"Anna signs in with the password she chose: {shown(signed)}"
         target.stop()
     assert not b3.production_of(root).exists(), "a child wrote in its production data directory"
-    print_success("Anna picked, closed, the owner's address, link only in the log, spent once")
+    print_success("Anna picked, closed, the owner's address, link in no log, sent by the command, spent once")
 
 
 def assert_nobody_was_picked(root: Path, target: Server, variables: Mapping[str, str], archive: Path, flagged: list[str]) -> None:
@@ -839,7 +870,7 @@ def assert_nobody_was_picked(root: Path, target: Server, variables: Mapping[str,
     users = users_of(root)
     assert [name for name, row in users.items() if row["is_instance_owner"]] == [], f"nobody is the owner: the author's flags are gone: {users}"
     assert not [name for name, row in users.items() if (row["email"] or "").lower() == OWNER_EMAIL], "no account took the owner's address"
-    assert target.lines_with(RESET_LINK_LINE) == [], "no owner's link written"
+    assert target.lines_with(NOT_SENT_LINE) == [] and target.lines_with(RESET_LINK) == [], "no owner's link issued"
     assert signed_in(target, SOURCE_ADMIN, SOURCE_ADMIN_PASSWORD).status_code == 200, "no account was closed: the backup's password works"
     assert signed_in(target, OTHER_USER, OTHER_USER_PASSWORD).status_code == 200, "the instance serves"
     # The lines about the owner (the CLI's output, the logs of the instance and of the command) name nobody.

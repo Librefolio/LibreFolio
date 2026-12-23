@@ -44,6 +44,7 @@
     import {resolveRiskBenchmark, riskBenchmark, type RiskBenchmarkState} from '$lib/features/risk/riskBenchmarkStore.svelte';
     import {EMPTY_VERDICTS, dayFormatter, describeEligibility, type EligibilityVerdicts} from './eligibility';
     import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
 
     interface Props {
         /** What this page measures: left out of the list, except the current choice. */
@@ -120,7 +121,7 @@
                 },
                 (error) => {
                     if (question?.key !== asked.key) return;
-                    console.error('[Risk] Benchmark eligibility unavailable:', error);
+                    logLocalError('[Risk] Benchmark eligibility unavailable:', error);
                     answer = {key: asked.key, verdicts: EMPTY_VERDICTS, failed: true};
                 },
             );

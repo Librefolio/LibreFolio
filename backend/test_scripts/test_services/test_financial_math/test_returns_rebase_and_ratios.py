@@ -680,6 +680,38 @@ class TestRealizedGain:
 
 
 # =============================================================================
+# unrealized_gain (PN-PL, release 1.5)
+# =============================================================================
+
+
+class TestUnrealizedGain:
+    """``unrealized_gain(value, cost)``: what selling at the value would gain, before fees and taxes; ``None`` when either is
+    unknown. Red by absence, like ``realized_gain``."""
+
+    @pytest.mark.parametrize(
+        ("value", "cost", "expected"),
+        [
+            pytest.param("120", "100", "20", id="gain"),
+            pytest.param("80", "100", "-20", id="loss"),
+            pytest.param("59.375", "0", "59.375", id="a-free-reward"),
+            pytest.param("0", "80", "-80", id="worth-nothing"),
+        ],
+    )
+    def test_the_gain_is_value_minus_cost(self, value, cost, expected):
+        assert returns.unrealized_gain(Decimal(value), Decimal(cost)) == Decimal(expected)
+
+    @pytest.mark.parametrize(("value", "cost"), [(None, "100"), ("99", None), (None, None), (None, "0")])
+    def test_an_unknown_term_has_no_gain(self, value, cost):
+        assert returns.unrealized_gain(_dec(value), _dec(cost)) is None
+
+    def test_the_caller_s_number_type_is_kept(self):
+        """The planner counts with exact fractions: the example of PN-PL, 6,323.20 USD at 1.0850 against 4,400 EUR."""
+        gain = returns.unrealized_gain(Fraction("6323.20") / Fraction("1.0850"), Fraction(4400))
+        assert isinstance(gain, Fraction)
+        assert gain == Fraction(309840, 217)
+
+
+# =============================================================================
 # A Dashboard holding's one-day columns (MF-A12, N92)
 # =============================================================================
 

@@ -67,6 +67,7 @@ Chaque lien de réinitialisation laisse aussi une ligne `Password reset link cre
 
 | Le journal indique | Niveau | Quand |
 | --- | --- | --- |
+| `The instance owner's link was not sent: repair the email and run user owner-link` | `warning` | Sur une instance gérée, le lien pour la nouvelle adresse du propriétaire, ou pour son mot de passe après une restauration, n'est pas parti : `reason` dit pourquoi ([Renvoyer le lien du propriétaire](../users/command_line/owner_link.md#owner-link)). Le lien n'est pas dans la ligne. |
 | `Email change notice sent to the previous address` | `info` | L'avis est parti à l'ancienne adresse. La ligne contient `user_id` et `language`, aucune des deux adresses. |
 | `Email change notice sent to the new address` | `info` | La confirmation est partie à la nouvelle adresse. La ligne contient `user_id` et `language`, aucune des deux adresses. |
 | `Email change notice: email is off, nothing sent` | `info` | L'e-mail est désactivé : rien à envoyer, rien d'anormal. |

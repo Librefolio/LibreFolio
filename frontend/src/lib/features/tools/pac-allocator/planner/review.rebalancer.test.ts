@@ -11,6 +11,7 @@
  * reads translated text.
  */
 import {flushSync, tick} from 'svelte';
+import {get} from 'svelte/store';
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
 vi.mock('$lib/api', () => ({
@@ -18,14 +19,17 @@ vi.mock('$lib/api', () => ({
     axiosInstance: {get: vi.fn(), post: vi.fn()},
 }));
 
-import {cleanup, fireEvent, render, screen, setupI18n} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
+import {t} from '$lib/i18n';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import ProfileHarness from '../__tests__/ProfileHarness.svelte';
 import {applyOwnedPositions, newCopyRecord, ownedAssets} from './copies';
 import {PlannerDraft, type DraftAsset} from './draft.svelte';
 import {defaultPolicy} from './policies';
 import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE, type PlannerProfile} from './profile';
+import {listLocalProblem} from './labels';
+import {localProblems} from './request';
 import {sectionCounts, snapshotFacts} from './review';
 import SummaryPanel from './shell/SummaryPanel.svelte';
 import type {PlannerSource} from './source';
@@ -165,7 +169,7 @@ describe('the Review of the Rebalancer', () => {
 /** The side panel's rows at `step`: each row's id, and its value where `withValues` names it. */
 function summaryRows(profile: PlannerProfile, step: PlannerStep, withValues: readonly string[] = []): string[] {
     const draft = scenario(profile);
-    render(ProfileHarness, {props: {profile: profile === PAC_PLANNER_PROFILE ? null : profile, child: SummaryPanel, childProps: {draft, step, apiVersion: '2.0.0', uiVersion: '1.0.0'}}});
+    render(ProfileHarness, {props: {profile: profile === PAC_PLANNER_PROFILE ? null : profile, child: SummaryPanel, childProps: {draft, step, apiVersion: '2.1.0', uiVersion: '1.0.0'}}});
     flushSync();
     const rows = screen.getAllByTestId(`${profile.testIdPrefix}-summary-row`).map((row) => {
         const id = row.getAttribute('data-row') ?? '';
@@ -198,7 +202,7 @@ describe('the Review and the side panel on screen', () => {
 
     it('the strategy is named, never shown as its wire code; the Review and the panel say the same', () => {
         const draft = scenario(REBALANCER_PLANNER_PROFILE);
-        render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: SummaryPanel, childProps: {draft, step: 'strategy', apiVersion: '2.0.0', uiVersion: '1.0.0'}}});
+        render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: SummaryPanel, childProps: {draft, step: 'strategy', apiVersion: '2.1.0', uiVersion: '1.0.0'}}});
         flushSync();
         const panel = screen.getByTestId('rebalancer-planner-summary');
         expect(panel.textContent).not.toMatch(/invest_only|balanced|cost_aware/);
@@ -218,7 +222,7 @@ describe('the Review and the side panel on screen', () => {
 
     it("the PAC's strategy and fidelity are named too, the same in the Review and the panel (SLIP-C of project 67)", () => {
         const draft = scenario(PAC_PLANNER_PROFILE);
-        render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: SummaryPanel, childProps: {draft, step: 'strategy', apiVersion: '2.0.0', uiVersion: '1.0.0'}}});
+        render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: SummaryPanel, childProps: {draft, step: 'strategy', apiVersion: '2.1.0', uiVersion: '1.0.0'}}});
         flushSync();
         const panel = screen.getByTestId('pac-planner-summary');
         expect(panel.textContent).not.toMatch(/proportional|balanced|cost_aware/);
@@ -271,5 +275,115 @@ describe('the Review and the side panel on screen', () => {
         await tick();
         expect(row().textContent).not.toContain(PRIVACY_PLACEHOLDER);
         expect(row().textContent).toContain('6');
+    });
+});
+
+/** The scenario selling: «Invest and sell», the First Asset held at the operative Broker with a cost the user typed. */
+function sellingScenario() {
+    const draft = scenario(REBALANCER_PLANNER_PROFILE);
+    draft.data.policy = 'invest_and_sell';
+    const broker = draft.operativeBrokers[0].key;
+    const held = draft.data.positions[0];
+    draft.data.positions.push({...held, key: `holding:asset:first:${broker}`, assetKey: 'asset:first', brokerKey: broker, copiedCostBasis: null, typedCostBasis: {amount: '7', currency: 'EUR'}, costBasisStamp: null});
+    return draft;
+}
+
+describe('the Review of a plan that sells (F3b of project 67)', () => {
+    it('lists the average cost the request carries, counts it, and names the tax choice', () => {
+        const draft = sellingScenario();
+
+        const fact = snapshotFacts(draft).find((item) => item.kind === 'costBasis');
+        expect(fact).toMatchObject({step: 'assets', origin: 'manual', modified: false, value: {kind: 'money', amount: '7', currency: 'EUR'}});
+        expect(sectionCounts(draft).tax).toEqual({preset: 'none', brokers: 1, saleRoutes: 1});
+        // «Invest only» sells nothing: the cost still travels (the gains of the Assets step, PN-PL).
+        const selling = draft.factCounts.manual;
+        draft.data.policy = 'invest_only';
+        expect(draft.factCounts.manual).toBe(selling);
+        expect(snapshotFacts(draft).some((item) => item.kind === 'costBasis')).toBe(true);
+        expect(sectionCounts(draft).tax.saleRoutes).toBe(0);
+    });
+
+    it('the Review and the side panel show the sales; the cost is masked in privacy mode', async () => {
+        const draft = sellingScenario();
+        setPrivacyEnabled(true);
+        mountReview(REBALANCER_PLANNER_PROFILE, draft);
+        await fireEvent.click(screen.getByTestId('rebalancer-planner-review-facts-toggle'));
+        flushSync();
+        const facts = screen.getByTestId('rebalancer-planner-review-facts').textContent;
+        expect(facts).toContain(PRIVACY_PLACEHOLDER);
+        expect(facts).not.toContain('7.00');
+        // Positive control: the same row shows the figure once privacy is off.
+        setPrivacyEnabled(false);
+        flushSync();
+        expect(screen.getByTestId('rebalancer-planner-review-facts').textContent).toContain('7.00');
+        cleanup();
+
+        render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: SummaryPanel, childProps: {draft: sellingScenario(), step: 'tax', apiVersion: '2.1.0', uiVersion: '1.0.0'}}});
+        flushSync();
+        expect(screen.getAllByTestId('rebalancer-planner-summary-row').map((row) => row.getAttribute('data-row'))).toEqual(['preset', 'brokers', 'sale-routes']);
+    });
+});
+
+describe('the Review with no money to invest (PN §9.8)', () => {
+    it('with «Invest only» it stops «Calculate», with one «Go to» per remedy', async () => {
+        const draft = scenario(REBALANCER_PLANNER_PROFILE);
+        draft.data.cash = [];
+        draft.data.contributions = [];
+        const ongoto = vi.fn();
+        render(ProfileHarness, {
+            props: {profile: REBALANCER_PLANNER_PROFILE, child: ReviewStep, childProps: {draft, problems: localProblems(draft).map(listLocalProblem), busy: false, hasResult: false, ongoto, oncalculate: vi.fn(), onshowresult: vi.fn()}},
+        });
+        flushSync();
+        const item = screen.getAllByTestId('rebalancer-planner-review-problem-item').find((row) => row.getAttribute('data-step') === 'strategy') as HTMLElement;
+        const gotos = within(item).getAllByTestId('rebalancer-planner-review-problem-goto');
+
+        expect(gotos.map((button) => button.getAttribute('data-goto'))).toEqual(['liquidity', 'strategy']);
+        for (const button of gotos) await fireEvent.click(button);
+        expect(ongoto.mock.calls).toEqual([['liquidity'], ['strategy']]);
+        expect(screen.getByTestId('rebalancer-planner-calculate')).toBeDisabled();
+    });
+});
+
+describe('the Review and the average costs (PN-PL)', () => {
+    it('lists a known cost under «Invest only» too: the request carries it', () => {
+        const draft = scenario(REBALANCER_PLANNER_PROFILE);
+        draft.data.positions[0].typedCostBasis = {amount: '7', currency: 'EUR'};
+
+        expect(snapshotFacts(draft).filter((item) => item.kind === 'costBasis')).toHaveLength(1);
+    });
+});
+
+describe('the PAC’s counts of targets with a cash (PN-CASSA of release 1.5)', () => {
+    function pacWithCash(): {draft: PlannerDraft; key: string} {
+        const draft = new PlannerDraft('EUR', 'proportional', PAC_PLANNER_PROFILE);
+        const broker = draft.addManualBroker('Broker probe');
+        const item = asset(draft, 'asset:probe', 'ETF probe');
+        const key = draft.addCashEntry(broker.key, 'EUR').key;
+        draft.data.targets[item.key] = '90';
+        return {draft, key};
+    }
+
+    function targetsRow(draft: PlannerDraft): string {
+        render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: ReviewStep, childProps: {draft, problems: [], busy: false, hasResult: false, ongoto: vi.fn(), oncalculate: vi.fn(), onshowresult: vi.fn()}}});
+        flushSync();
+        return screen.getByTestId('pac-planner-review').textContent ?? '';
+    }
+
+    it('a cash with a weight is an entry with a target', () => {
+        const {draft, key} = pacWithCash();
+        draft.data.targets[key] = '10';
+
+        expect(sectionCounts(draft).targets).toEqual({entries: 2, count: 2, limited: 0});
+        expect(targetsRow(draft)).toContain(get(t)('tools.portfolioRebalancer.planner.review.targets', {values: {count: 2, total: 2}}));
+    });
+
+    it('a cash with no weight is not: the line stays the Assets’', () => {
+        const {draft, key} = pacWithCash();
+        draft.setLimit(key, 'minimum', '10');
+        for (const value of ['', '0']) {
+            draft.data.targets[key] = value;
+            expect(sectionCounts(draft).targets, value).toEqual({entries: 1, count: 1, limited: 1});
+        }
+        expect(targetsRow(draft)).toContain(get(t)('tools.pacAllocator.planner.review.targets', {values: {count: 1, total: 1}}));
     });
 });

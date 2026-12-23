@@ -24,7 +24,14 @@
           "quantityLabel": "Quantité de {asset} chez {broker}",
           "custody": "En dépôt",
           "custodyHelp": "Les unités que le courtier détient sur le compte, et votre part du compte lorsqu’il est partagé.",
-          "share": "votre part {share}"
+          "share": "votre part {share}",
+          "costBasis": "Prix de revient moyen",
+          "costBasisHelp": "Ce que chaque unité vous a coûté en moyenne, dans la devise de valorisation. « Auto » : le chiffre de LibreFolio ; « Manuel » : le vôtre. Il donne la plus-value latente ; « Investir et vendre » s'en sert aussi pour estimer l'impôt d'une vente.",
+          "costBasisLabel": "Prix de revient moyen de {asset} chez {broker}",
+          "costBasisMissing": "LibreFolio n'a pas le prix de revient moyen chez {broker} : saisissez-le, sinon le plan ne peut pas estimer l'impôt d'une vente.",
+          "valueHelp": "Quantité × prix, dans la devise du prix.",
+          "gain": "Plus-value latente",
+          "gainHelp": "Ce que rapporterait une vente aujourd’hui, avant frais et impôts : valeur moins prix de revient, dans la devise de valorisation."
         },
         "brokers": {
           "cashOnly": "liquidités seulement",
@@ -32,7 +39,8 @@
           "positionsOnly": "positions seulement",
           "positionsOnlyHint": "Ses positions comptent dans le portefeuille, mais le plan n’achète ni ne vend ici et n’utilise pas ses liquidités. Ajoutez-le au plan pour opérer ici aussi.",
           "addToPlan": "Ajouter au plan",
-          "addToPlanFailed": "Le courtier n’a pas pu être lu : rien n’a été ajouté."
+          "addToPlanFailed": "Le courtier n’a pas pu être lu : rien n’a été ajouté.",
+          "saleFeeHelp": "Ce que le courtier prélève sur chaque vente. Pas de vente, pas de frais. Sert à « Investir et vendre »."
         },
         "targets": {
           "cashEntry": "Liquidités · {broker} · {currency}",
@@ -63,11 +71,14 @@
           "assets": "{count, plural, one {# actif} other {# actifs}}{positions, plural, =0 {} one { · # position} other { · # positions}}{missing, plural, =0 {} other { · # sans prix}}{stale, plural, =0 {} other { · # prix pas du jour}}",
           "targets": "{count} sur {total, plural, one {# ligne} other {# lignes}} avec un objectif",
           "strategy": "{strategy} · {fidelity}",
-          "kindPosition": "Position"
+          "kindPosition": "Position",
+          "tax": "{preset} · {brokers, plural, one {# courtier} other {# courtiers}}",
+          "costBasis": "Prix de revient moyen"
         },
         "summary": {
           "positionsOnly": "Positions seulement",
-          "entries": "Lignes"
+          "entries": "Lignes",
+          "saleRoutes": "Routes de vente"
         },
         "strategy": {
           "investOnly": "Investir seulement",
@@ -81,7 +92,6 @@
           "investOnlyHelp": "Utilise les liquidités pour acheter ce qui est sous l’objectif. Ne vend rien.",
           "investAndSell": "Investir et vendre",
           "investAndSellHelp": "Peut aussi vendre, pour se rapprocher davantage de l’objectif. Estime frais et impôts : il faut l’étape Fiscalité.",
-          "comingSoon": "bientôt",
           "fidelityTitle": "Fidélité à la cible",
           "fidelityLead": "Ce que vaut, pour vous, la remise en place de ce qui s’écarte de l’objectif.",
           "fidelityHelp": "Pour remettre en place l’argent hors objectif, le plan dépense en frais au plus ce que le tableau ci-dessous accepte pour ce montant. Plus la fidélité est haute, plus il accepte de dépenser.",
@@ -114,7 +124,18 @@
         "result": {
           "plan": {
             "buysAt": "Achats sur {broker}",
-            "sequenceHint": "Suivez les numéros : d’abord les dépôts, les virements et les changes, dans l’ordre indiqué, puis les achats."
+            "sequenceHint": "Suivez les numéros : d’abord les dépôts, les virements et les changes, dans l’ordre indiqué, puis les achats.",
+            "sellsAt": "Ventes sur {broker}",
+            "sequenceHintSales": "Suivez les numéros, dans l’ordre indiqué : les ventes passent avant ce qu’elles financent.",
+            "lossesFirst": "Sur chaque courtier, les ventes à perte passent en premier.",
+            "proceeds": "Produit",
+            "proceedsHelp": "Ce que la vente apporte aux liquidités du courtier, avant les frais et les impôts.",
+            "gain": "Plus ou moins-value",
+            "gainHelp": "Ce que vous gagnez ou perdez avec la vente : le produit moins les frais et le coût d’achat des titres vendus, dans la devise de valorisation. Calculé sur les montants exacts, avant l’arrondi au centime.",
+            "tax": "Impôt",
+            "taxHelp": "L’impôt estimé sur cette vente, après compensation entre plus et moins-values. La retenue étrangère est à part, dans le détail.",
+            "offset": "compensation",
+            "taxCurrenciesNote": "Sur ce courtier, une moins-value compense des plus-values en plusieurs devises. Le courtier suit son propre ordre : il peut retenir le même total sur d’autres ventes que celles indiquées ici."
           },
           "allocation": {
             "beforeShare": "Part aujourd’hui",
@@ -124,7 +145,7 @@
             "targetShareHelp": "La part choisie pour cette ligne à l’étape Objectifs, sur tout le portefeuille.",
             "targetValueHelp": "Ce que vaudrait la ligne avec exactement sa part cible de tout le portefeuille d’aujourd’hui.",
             "finalShareHelp": "Sa valeur après le plan, en part de tout le portefeuille d’aujourd’hui, liquidités comprises. Ce que le plan dépense en frais et en impôts est dans la ligne « Frais et commissions ».",
-            "finalValueHelp": "Ce que vaut la ligne après le plan : les parts détenues plus celles achetées, ou les liquidités restantes.",
+            "finalValueHelp": "Ce que vaut la ligne après le plan : les parts détenues plus celles achetées et moins celles vendues, ou les liquidités restantes.",
             "boughtHelp": "La valeur de ce que le plan achète de cet Actif, au cours de cotation : sans frais ni marge sur le prix.",
             "residualHelp": "Valeur après le plan moins valeur idéale : positive si la ligne finit au-dessus de sa part, négative si en dessous.",
             "minimum": "Minimum",
@@ -135,7 +156,9 @@
             "untargetedCash": "Liquidités sans objectif",
             "untargetedCashHelp": "Les liquidités sans objectif propre et les versements que le plan n’utilise pas. Avant le plan, c’est tout ce qui n’est ni dans un Actif ni dans une liquidité avec objectif ; après, la même chose sans l’argent que le plan dépense en frais.",
             "costs": "Frais et commissions",
-            "costsHelp": "Ce que le plan dépense : commissions, écarts de change, marges de prix, impôts et arrondis. Rien avant le plan. Avec les liquidités sans objectif, il forme ce qui n’est pas investi."
+            "costsHelp": "Ce que le plan dépense : commissions, écarts de change, marges de prix, impôts et arrondis. Rien avant le plan. Avec les liquidités sans objectif, il forme ce qui n’est pas investi.",
+            "sold": "Valeur vendue",
+            "soldHelp": "La valeur de ce que le plan vend de cet actif, au prix de marché : avant frais, marge de prix et impôts."
           },
           "kpi": {
             "valueToday": "Vaut aujourd’hui",
@@ -158,7 +181,9 @@
             "beforePointsItem": "avant : {value} points, {item} à {weight} contre {target}",
             "cashItem": "Liquidités {broker} {currency}",
             "finalCash": "Resté en liquidités",
-            "finalCashHelp": "Toutes les liquidités à la fin du plan, dans la devise d’évaluation : les liquidités avec et sans objectif et les versements non utilisés. En dessous, devise par devise et chacune dans la sienne : combien il y en avait au début et combien il en reste."
+            "finalCashHelp": "Toutes les liquidités à la fin du plan, dans la devise d’évaluation : les liquidités avec et sans objectif et les versements non utilisés. En dessous, devise par devise et chacune dans la sienne : combien il y en avait au début et combien il en reste.",
+            "sells": "{count, plural, one {# vente} many {# ventes} other {# ventes}}",
+            "buys": "{count, plural, one {# achat} many {# achats} other {# achats}}"
           },
           "header": {
             "score": "Score {value}",
@@ -177,7 +202,11 @@
               "transfer_out": "Ce qui quitte ces liquidités vers un autre courtier du plan.",
               "funding_in": "Les dépôts de vos versements dans ces liquidités.",
               "funding_out": "Toujours 0 dans le Rééquilibreur : l’argent passe d’un courtier à l’autre par des transferts, dans leurs propres colonnes.",
-              "alwaysZeroInvestOnly": "Toujours 0 avec «Investir seulement» : le plan ne fait qu’acheter."
+              "gross_sell_credit": "Ce que les ventes du plan ajoutent à ces liquidités, avant frais et impôts.",
+              "sell_fees": "Les frais du courtier sur ces ventes.",
+              "broker_withheld_tax": "L’impôt estimé sur les ventes que le courtier prélève sur ces liquidités (régime administré).",
+              "foreign_withholding_tax": "Ce qui est retenu à l’étranger sur les plus-values, avant que l’argent n’arrive ici.",
+              "self_reserved_tax": "L’impôt estimé qui reste dans ces liquidités, mis de côté : vous le déclarez vous-même (régime déclaratif)."
             }
           },
           "proof": {
@@ -220,6 +249,47 @@
             "mapAbove": "Au-dessus de l’objectif",
             "mapBelow": "En dessous de l’objectif",
             "mapEqual": "Conforme à l’objectif"
+          },
+          "text": {
+            "sellUnits": "vendre {quantity} {count, plural, one {titre} other {titres}}",
+            "sellAmount": "vendre pour {amount}"
+          },
+          "detail": {
+            "sellPrice": "Prix de vente",
+            "grossCredit": "Produit brut",
+            "costBasis": "Coût d’achat des titres vendus",
+            "taxWithheld": "{amount} · retenu par le courtier",
+            "taxReserved": "{amount} · à mettre de côté",
+            "netCredit": "Net à dépenser",
+            "reason": "Motif",
+            "reasonRebalancing": "rééquilibrage",
+            "reasonOffset": "compensation : une vente à perte d’un actif qui n’était pas au-dessus de son objectif"
+          },
+          "taxes": {
+            "title": "Impôts du plan",
+            "estimates": "estimations prudentes",
+            "disclaimer": "Ce sont des estimations prudentes, pas un calcul fiscal.",
+            "where": "Où · panier",
+            "gains": "Plus-values",
+            "gainsHelp": "Les plus-values affectées à ce panier, moins la retenue étrangère, chacune pondérée par le taux de son actif par rapport à celui du panier. Sans panier, elles ne sont pas pondérées.",
+            "losses": "Moins-values",
+            "lossesHelp": "Les moins-values du plan affectées à ce panier, pondérées de la même façon.",
+            "carried": "Moins-values antérieures utilisées",
+            "carriedHelp": "La part des moins-values que vous aviez déjà et que le plan utilise. Elles passent en premier.",
+            "taxable": "Imposable",
+            "taxableHelp": "Ce qui reste à imposer après les moins-values.",
+            "tax": "Impôt",
+            "taxHelp": "Le montant imposable au taux du panier. Sans panier, chaque plus-value paie le taux de son actif.",
+            "left": "Moins-values restantes",
+            "leftHelp": "Les moins-values que le plan vous laisse à compenser plus tard.",
+            "noBasket": "aucun panier",
+            "byType": "Plus et moins-values par type d’actif",
+            "byTypeHelp": "Chaque vente est répartie selon la composition de son actif. La retenue étrangère n’est pas comprise.",
+            "noType": "Sans type",
+            "reserves": "À mettre de côté",
+            "reservesHelp": "L’impôt qui reste sur le compte d’un courtier qui ne retient rien : vous le payez en le déclarant.",
+            "noReserves": "Rien à mettre de côté.",
+            "withholdingInSales": "La retenue étrangère est dans le détail de chaque vente."
           }
         },
         "objectives": {
@@ -232,6 +302,52 @@
         },
         "problems": {
           "limitMinimumAboveTotal": "Le minimum dépasse à lui seul le total qui entre dans le plan, {reference}."
+        },
+        "brokerEditor": {
+          "saleNotInPlan": "Les frais de vente n'entrent pas dans ce plan : ils servent à « Investir et vendre » et s'enregistrent chez le courtier."
+        },
+        "routing": {
+          "buy": "Acheter",
+          "sell": "Vendre",
+          "minimumSale": "Vente minimale",
+          "maximumSale": "Vente maximale",
+          "saleLimitHelp": "Ne vaut que si le plan vend sur cette route. Vide = aucune limite propre.",
+          "sellNote": "« Vendre » ne compte qu'avec la stratégie « Investir et vendre »."
+        },
+        "tax": {
+          "lead": "Comment estimer l'impôt sur les ventes. Ce sont des estimations prudentes, pas un calcul fiscal.",
+          "brokersTitle": "Qui paie l'impôt, courtier par courtier",
+          "presetTitle": "Compensation des plus et moins-values",
+          "presetNone": "Aucune compensation",
+          "presetNoneHelp": "Chaque plus-value est imposée en entier : l'estimation la plus prudente.",
+          "presetCustom": "Personnalisée",
+          "presetCustomHelp": "Vous choisissez le panier des plus et moins-values de chaque actif.",
+          "baskets": "Paniers",
+          "addBasket": "Ajouter un panier",
+          "removeBasket": "Retirer le panier {name}",
+          "basketName": "Nom",
+          "basketRate": "Taux",
+          "defaultBasketName": "Revenus divers",
+          "columns": {
+            "asset": "Actif",
+            "gain": "Plus-values vers",
+            "loss": "Moins-values vers",
+            "rate": "Taux",
+            "withholding": "Retenue étrangère"
+          },
+          "noBasket": "aucun",
+          "noBasketHelp": "« aucun » pour les plus-values : elles sont toujours imposées en entier.",
+          "applyAll": "Appliquer à tous…",
+          "applyAllTitle": "Appliquer à tous les actifs",
+          "applyAllConfirm": "Appliquer",
+          "applyAllCount": "{changing, plural, =0 {Aucune ligne ne change.} one {# ligne change} other {# lignes changent}}{typed, plural, =0 {} one {, dont # saisie à la main} other {, dont # saisies à la main}}",
+          "carriedTitle": "Moins-values que vous avez déjà",
+          "carriedHelp": "Moins-values passées encore imputables.",
+          "carriedDeclared": "Courtiers déclarés par vous (ensemble)",
+          "noSaleRoutes": "Aucune route de vente : le plan ne vendra pas."
+        },
+        "liquidity": {
+          "noMoney": "Sans argent à investir, le plan ne peut que vendre pour acheter : il faut la stratégie « Investir et vendre » (étape Stratégie)."
         }
       }
     }

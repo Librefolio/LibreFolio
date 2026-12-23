@@ -129,7 +129,7 @@ export function createParseEngine({t, brokers, brokerName, brokerFilesMap, selec
                 brokerId,
                 brokerName: brokerName(brokerId),
                 brokerIconUrl: broker?.icon_url ?? null,
-                brokerPortalUrl: broker?.portal_url ?? null,
+                brokerPortalIconUrl: broker?.portal_icon_url ?? null,
                 pluginUsed: pluginCode,
                 pluginName: getPluginName(pluginCode),
                 status: 'pending' as const,

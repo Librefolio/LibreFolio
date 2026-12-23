@@ -45,11 +45,6 @@ export interface PlannerProfile {
      * (F3a of project 67, contract §5.4).
      */
     readonly fundingRoutes: boolean;
-    /**
-     * The Broker × currency cash entries of the targets (contract §5.2): `full` (the Rebalancer: a target and limits, M12),
-     * `limits` (the PAC from step 14 of F3a: limits only, U8), `none` (the PAC until then).
-     */
-    readonly cashEntries: 'none' | 'limits' | 'full';
 }
 
 export const PAC_PLANNER_PROFILE: PlannerProfile = Object.freeze({
@@ -58,20 +53,19 @@ export const PAC_PLANNER_PROFILE: PlannerProfile = Object.freeze({
     testIdPrefix: 'pac-planner',
     correlationPrefix: 'pac-rev',
     events: Object.freeze({completed: 'tool.pac-plan.completed', failed: 'tool.pac-plan.failed'}),
-    steps: Object.freeze([...PLANNER_STEPS]),
+    steps: Object.freeze(PLANNER_STEPS.filter((step) => step !== 'tax')),
     text: 'pac',
     positions: false,
     fundingRoutes: true,
-    cashEntries: 'limits',
 });
 
 /**
  * The Rebalancer's profile (F3a of project 67): its own Tool, test id prefix (plan §3 n. 3: `rebalancer-planner`), run names
- * and text variant. Its steps are the mockup's order; in F3a they are the PAC's nine (the «Tax» step comes with F3b, §3 n. 5).
+ * and text variant. Its steps are the mockup's order: the PAC's nine and «Tax», shown only with «Invest and sell» (F3b).
  */
 export const REBALANCER_PLANNER_PROFILE: PlannerProfile = Object.freeze({
     toolCode: 'portfolio_rebalancer',
-    contractVersion: '2.0.0',
+    contractVersion: '2.1.0',
     testIdPrefix: 'rebalancer-planner',
     correlationPrefix: 'reb-rev',
     events: Object.freeze({completed: 'tool.rebalancer-plan.completed', failed: 'tool.rebalancer-plan.failed'}),
@@ -79,7 +73,6 @@ export const REBALANCER_PLANNER_PROFILE: PlannerProfile = Object.freeze({
     text: 'rebalancer',
     positions: true,
     fundingRoutes: false,
-    cashEntries: 'full',
 });
 
 const PROFILE_KEY = Symbol('planner-profile');

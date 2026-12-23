@@ -1,0 +1,10 @@
+{
+  "risk": {
+    "analytics": {
+      "trajectoryRatios": {
+        "name": "Traiettoria: rapporti",
+        "description": "Sharpe, Sortino e pendenza della retta che parte dal tasso senza rischio, per ogni asset, in ogni data del periodo."
+      }
+    }
+  }
+}

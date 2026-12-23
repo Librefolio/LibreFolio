@@ -11,11 +11,17 @@ runs.
 
 from __future__ import annotations
 
+import dataclasses
+import json
 import multiprocessing
 import os
+import signal
 import time
+from contextlib import nullcontext
+from dataclasses import dataclass
 from fractions import Fraction
 
+import psutil
 import pytest
 
 from backend.app.config import planner as planner_config
@@ -23,7 +29,7 @@ from backend.app.config.planner import planner_fixed_seeds  # the real reader: t
 from backend.app.services.pac_allocator import planner, seed_runs
 from backend.app.services.pac_allocator.proof import PROOF_NOT_CONFIRMED_REASON, SeededRunVote, merge_seeded_runs, seeded_margin, seeded_runs_agree
 from backend.app.services.tool_plugins.pac_allocator import plugin as pac_plugin
-from backend.app.services.tools.base import ToolExecutionContext
+from backend.app.services.tools.base import ToolEngineWindow, ToolExecutionContext, ToolExecutionError
 from backend.test_scripts.test_services import _reb_small_cases as cases
 
 # ---------------------------------------------------------------------------- the runs
@@ -189,6 +195,61 @@ def test_a_run_answering_just_past_the_limit_still_votes(monkeypatch) -> None:
 
     runs = seed_runs.run_seeds(second_just_late, seeds=(1, 2), time_budget_seconds=0.5)
     assert [(run.seed, run.result, run.failure) for run in runs] == [(1, 1, None), (2, 2, None)]
+
+
+@pytest.mark.parametrize(("settle", "answered"), [({}, "RunPastDeadline"), ({"settle_seconds": 6.0}, None)], ids=["default", "asked-for-longer"])
+def test_a_task_that_works_on_after_its_limit_asks_for_a_longer_settle(monkeypatch, settle: dict, answered: str | None) -> None:
+    """Plan §9.16 of release 1.5: a run may finish its plan past its limit. Without the argument nothing changes."""
+    monkeypatch.setattr(seed_runs, "_GRACE_SECONDS", 30.0)
+
+    def second_works_on(seed: int, progress, budget=None) -> int:
+        if seed == 2:
+            time.sleep(0.5 + seed_runs._SETTLE_SECONDS + 1.0)
+        return seed
+
+    runs = seed_runs.run_seeds(second_works_on, seeds=(1, 2), time_budget_seconds=0.5, **settle)
+    assert [run.failure for run in runs] == [None, answered]
+
+
+def _works_on(finish):
+    """A task whose second seed answers 20 and works on."""
+    return lambda seed, progress, budget=None: seed_runs.AnsweredRun(seed * 10, finish) if seed == 2 else seed * 10
+
+
+@pytest.mark.parametrize("mode", ["in_process", "processes"])
+def test_a_run_that_works_on_its_answer_has_the_last_word(mode: str) -> None:
+    runs = seed_runs.run_seeds(_works_on(lambda: 21), seeds=(1, 2, 3), time_budget_seconds=5, mode=mode)
+    assert [(run.seed, run.result, run.failure) for run in runs] == [(1, 10, None), (2, 21, None), (3, 30, None)]
+
+
+@pytest.mark.parametrize("how", ["raises", "dies", "never ends"])
+def test_a_run_lost_while_it_works_on_its_answer_has_answered(monkeypatch, how: str) -> None:
+    monkeypatch.setattr(seed_runs, "_GRACE_SECONDS", 0.5)
+
+    def lost():
+        if how == "raises":
+            raise RuntimeError("a run that fails")
+        if how == "dies":
+            os._exit(1)
+        time.sleep(60)
+
+    runs = seed_runs.run_seeds(_works_on(lost), seeds=(1, 2, 3), time_budget_seconds=1)
+    assert [(run.seed, run.result, run.failure, run.paused) for run in runs] == [(1, 10, None, False), (2, 20, None, False), (3, 30, None, False)]
+    assert [process.name for process in multiprocessing.active_children() if process.name.startswith("planner-seed-")] == []
+
+
+def test_an_answer_sent_in_time_and_not_read_yet_is_read_before_the_run_is_stopped(monkeypatch) -> None:
+    """The caller may be busy when the deadline passes: what the run sent before it still counts."""
+    monkeypatch.setattr(seed_runs, "_GRACE_SECONDS", 0.2)
+    late = iter([1.5])
+
+    def talkative(seed: int, progress, budget=None):
+        for stage in range(1, 4):  # messages in front of the answer
+            progress("search", step=stage, total=3)
+        return seed_runs.AnsweredRun(seed, lambda: time.sleep(60))
+
+    runs = seed_runs.run_seeds(talkative, seeds=(1,), time_budget_seconds=0.5, checkpoint=lambda: time.sleep(next(late, 0)))
+    assert [(run.result, run.failure) for run in runs] == [(1, None)]
 
 
 def test_when_the_first_run_fails_the_others_keep_the_whole_grace(monkeypatch) -> None:
@@ -793,7 +854,7 @@ def test_the_published_time_budget_is_the_time_the_run_was_given(monkeypatch, wi
 
 
 def test_a_run_carries_its_first_stage_band_in_the_unit_of_its_value() -> None:
-    """«Target first»: SCIP minimizes D/F, the run's value is D, so the stage's band is divided by its scale (1/F) before
+    """«Target first»: SCIP minimizes D/F in thousandths, the run's value is D, so the stage's band is divided by its scale (1000/F) before
     the merge compares it with the value."""
     from backend.app.services.pac_allocator import models as pac_models  # noqa: PLC0415
     from backend.app.services.pac_allocator.compiler import compile_policy_program  # noqa: PLC0415
@@ -805,6 +866,34 @@ def test_a_run_carries_its_first_stage_band_in_the_unit_of_its_value() -> None:
     assert (stage.code, stage.scale < 1, stage.band > 0) == ("target_distance", True, True)
     outcome = planner._single_run(scenario, view, (), None, 5, planner._rebalancer_product(None), None, seed=1)
     assert (outcome.origin, outcome.band) == ("prudent", Fraction(stage.band) / stage.scale)
+
+
+def test_the_units_of_the_distance_change_nothing_the_user_reads(monkeypatch) -> None:
+    """«Target first» counts its distance in thousandths for SCIP's tolerances alone (release 1.5): the same plan, value, proof,
+    published evidence and band with and without them, and the same money for a margin."""
+    from backend.app.services.pac_allocator import models as pac_models  # noqa: PLC0415
+    from backend.app.services.pac_allocator import objectives  # noqa: PLC0415
+    from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view  # noqa: PLC0415
+
+    scenario = cases.t4(target_fidelity=pac_models.ExactTargetFidelity(kind="target_first", distance_weight=None))
+    view = build_exact_policy_view(scenario, purpose="primary")
+
+    def outcome():
+        return planner._single_run(scenario, view, (), None, 5, planner._rebalancer_product(None), None, seed=1)
+
+    assert objectives._DISTANCE_UNITS == 1000
+    now = outcome()
+    monkeypatch.setattr(objectives, "_DISTANCE_UNITS", 1)
+    plain = outcome()
+    assert now.closed and plain.closed, "PREMISE"
+    published = [run.report.result.model_dump(mode="json", exclude={"solver_evidence"}) for run in (now, plain)]
+    assert published[0] == published[1]
+    assert (now.value, now.scale) == (plain.value, plain.scale)
+    assert float(now.band) == pytest.approx(float(plain.band))
+    wealth = float(1 / plain.scale)
+    assert float(now.bound) == pytest.approx(float(plain.bound), abs=1e-5 * wealth)
+    distance, before = (next(stage for stage in run.report.result.solver_evidence.stages if stage.objective_code == "target_distance") for run in (now, plain))
+    assert float(distance.primal) == pytest.approx(float(before.primal), abs=1e-5 * wealth)
 
 
 def test_a_proof_no_second_run_confirms_is_downgraded_with_its_reason(monkeypatch) -> None:
@@ -1009,3 +1098,583 @@ def test_the_plan_is_declared_not_deterministic_the_preview_is() -> None:
         by_name = {policy.operation: policy for policy in operations}
         assert by_name["plan"].deterministic is False
         assert by_name["preview"].deterministic is True
+
+
+# ---------------------------------------------------------------------------- PN-P1 of release 1.5: the runs, a round at a time
+#
+# ``SeedRounds`` keeps a run that can go on alive in its process between two rounds. The tasks here are fakes: what they
+# return names the process that worked, so every test speaks of its own processes, never of how many there are.
+
+
+@dataclass(frozen=True)
+class _Worked:
+    """What a fake run answers: the process that worked, the round it was, and the limit it was given."""
+
+    pid: int
+    born: float
+    round: int
+    budget: float
+
+
+def _me() -> tuple[int, float]:
+    return os.getpid(), psutil.Process().create_time()
+
+
+def _alive(pid: int, born: float) -> bool:
+    """Whether that very process is still there, one that ended and was not reaped included."""
+    try:
+        return psutil.Process(pid).create_time() == born
+    except psutil.NoSuchProcess:
+        return False
+
+
+def _pausing(closes: dict[int, int], work=None):
+    """A task that pauses until the round ``closes`` names for its seed. ``work(seed, round, budget)`` runs inside each round."""
+
+    def step(seed: int, number: int, progress, budget: float):
+        for stage in (1, 2):
+            progress("search", step=stage, total=2)
+        if work is not None:
+            work(seed, number, budget)
+        answer = _Worked(*_me(), number, budget)
+        if number >= closes[seed]:
+            return answer
+        return seed_runs.PausedRun(answer, lambda progress, budget: step(seed, number + 1, progress, budget))
+
+    return lambda seed, progress, budget: step(seed, 1, progress, budget)
+
+
+def test_a_paused_run_goes_on_in_its_own_process() -> None:
+    """Three rounds: the same three processes, each round with the limit of that round, the answers in the order of the
+    seeds. The last round leaves nothing to go on with, and no process."""
+    with seed_runs.SeedRounds(_pausing({7: 3, 3: 3, 11: 3}), seeds=(7, 3, 11)) as rounds:
+        answers = [rounds.run_round(time_budget_seconds=limit, window_seconds=30) for limit in (5, 6)]
+        assert rounds.open
+        assert all(_alive(run.result.pid, run.result.born) for run in answers[1]), "a paused run waits in its process"
+        answers.append(rounds.run_round(time_budget_seconds=7, window_seconds=30))
+        assert not rounds.open
+        assert not any(_alive(run.result.pid, run.result.born) for run in answers[2]), "a run that closed leaves"
+    assert [[(run.seed, run.result.round, run.result.budget, run.failure, run.paused) for run in runs] for runs in answers] == [[(seed, number, limit, None, number < 3) for seed in (7, 3, 11)] for number, limit in ((1, 5), (2, 6), (3, 7))]
+    pids = [[run.result.pid for run in runs] for runs in answers]
+    assert pids[0] == pids[1] == pids[2] and len(set(pids[0])) == 3, pids
+
+
+def test_a_closed_run_repeats_its_answer_and_its_process_is_gone() -> None:
+    """A run that closed is not run again: its answer is repeated as it was, and its memory is free while the others go on."""
+    with seed_runs.SeedRounds(_pausing({1: 1, 2: 2, 3: 3}), seeds=(1, 2, 3)) as rounds:
+        first = rounds.run_round(time_budget_seconds=5, window_seconds=30)
+        assert [run.paused for run in first] == [False, True, True]
+        assert [_alive(run.result.pid, run.result.born) for run in first] == [False, True, True]
+        second = rounds.run_round(time_budget_seconds=5, window_seconds=30)
+        assert second[0] == first[0], "the closed run's answer, untouched"
+        assert [(run.result.round, run.paused) for run in second[1:]] == [(2, False), (2, True)]
+        assert rounds.open
+
+
+def test_a_task_that_never_pauses_has_no_second_round() -> None:
+    with seed_runs.SeedRounds(_echo, seeds=(7, 3, 11)) as rounds:
+        runs = rounds.run_round(time_budget_seconds=5)
+        assert [(run.seed, run.result, run.failure, run.paused) for run in runs] == [(7, 70, None, False), (3, 30, None, False), (11, 110, None, False)]
+        assert not rounds.open
+
+
+@pytest.mark.parametrize("cpus", [1, 2])
+def test_a_round_never_works_more_searches_than_the_usable_cpus(monkeypatch, tmp_path, cpus: int) -> None:
+    """The turns hold in every round, and a run that waits takes no turn: on one CPU all three start in the first round, and
+    in the second they go on one at a time, each with its whole limit. A run at work leaves a mark and counts the marks."""
+    monkeypatch.setattr(seed_runs, "usable_cpus", lambda: cpus)
+
+    def count_the_others(seed: int, number: int, budget: float) -> None:
+        mark = tmp_path / f"{seed}.working"
+        mark.touch()
+        time.sleep(0.15)  # the work: long enough for a second run to meet this one, were it let in
+        together = len(list(tmp_path.glob("*.working")))
+        mark.unlink()
+        (tmp_path / f"{seed}.{number}.together").write_text(str(together))
+
+    with seed_runs.SeedRounds(_pausing(dict.fromkeys((1, 2, 3), 2), count_the_others), seeds=(1, 2, 3)) as rounds:
+        answers = [rounds.run_round(time_budget_seconds=5, window_seconds=60) for _round in range(2)]
+    assert [[(run.failure, run.result.round, run.result.budget) for run in runs] for runs in answers] == [[(None, number, 5)] * 3 for number in (1, 2)]
+    for number in (1, 2):
+        together = [int((tmp_path / f"{seed}.{number}.together").read_text()) for seed in (1, 2, 3)]
+        assert max(together) <= cpus, f"round {number}: {together} searches at work on {cpus} usable CPUs"
+
+
+def test_a_run_with_no_time_left_starts_in_the_next_round(monkeypatch) -> None:
+    """One usable CPU and a window the first run spends whole: the others never started, so there is still something to
+    search, even with the first closed. The next round starts them."""
+    monkeypatch.setattr(seed_runs, "usable_cpus", lambda: 1)
+
+    def the_first_takes_it_all(seed: int, _number: int, budget: float) -> None:
+        if seed == 1:
+            time.sleep(budget + 0.1)
+
+    with seed_runs.SeedRounds(_pausing(dict.fromkeys((1, 2, 3), 1), the_first_takes_it_all), seeds=(1, 2, 3)) as rounds:
+        first = rounds.run_round(time_budget_seconds=0.5)
+        assert [run.failure for run in first] == [None, "RunNotStarted", "RunNotStarted"]
+        assert rounds.open
+        second = rounds.run_round(time_budget_seconds=5, window_seconds=30)
+        assert second[0] == first[0]
+        assert [(run.failure, run.result.round) for run in second[1:]] == [(None, 1), (None, 1)]
+        assert not rounds.open
+
+
+@pytest.mark.parametrize(("answers", "stands"), [(True, "2 found"), (False, "1 finished")], ids=["after-its-answer", "before-any-answer"])
+def test_a_later_round_that_is_lost_leaves_the_last_thing_said(monkeypatch, answers: bool, stands: str) -> None:
+    """A round lost while it works on its answer keeps that one; a round with no answer keeps the last word of the round
+    before, never what that round had improved on."""
+    monkeypatch.setattr(seed_runs, "_GRACE_SECONDS", 0.5)
+
+    def second():
+        return seed_runs.AnsweredRun("2 found", lambda: time.sleep(60)) if answers else time.sleep(60)
+
+    def first():
+        return seed_runs.PausedRun("1 finished", lambda progress, budget: second())
+
+    with seed_runs.SeedRounds(lambda seed, progress, budget: seed_runs.AnsweredRun("1 found", first), seeds=(1,)) as rounds:
+        said = [rounds.run_round(time_budget_seconds=1)[0] for _round in range(2)]
+        assert [(run.result, run.failure, run.paused) for run in said] == [("1 finished", None, True), (stands, None, False)]
+        assert not rounds.open
+
+
+@pytest.mark.parametrize("how", ["raises", "dies", "never answers", "died while it waited"])
+def test_a_run_lost_in_a_later_round_keeps_its_last_vote(monkeypatch, how: str) -> None:
+    """A run that does not come back from a second round had answered the first: that answer still votes, as a run that
+    closed. It is not asked again, and the others go on."""
+    monkeypatch.setattr(seed_runs, "_GRACE_SECONDS", 3.0)
+
+    def lose_the_second(seed: int, number: int, _budget: float) -> None:
+        if (seed, number) != (2, 2):
+            return
+        if how == "raises":
+            raise RuntimeError("a run that fails")
+        if how == "dies":
+            os._exit(1)
+        if how == "never answers":
+            time.sleep(60)
+
+    with seed_runs.SeedRounds(_pausing(dict.fromkeys((1, 2, 3), 4), lose_the_second), seeds=(1, 2, 3)) as rounds:
+        first = rounds.run_round(time_budget_seconds=5, window_seconds=30)
+        if how == "died while it waited":
+            os.kill(first[1].result.pid, signal.SIGKILL)
+        later = [rounds.run_round(time_budget_seconds=1, window_seconds=30) for _round in range(2)]
+        assert not _alive(first[1].result.pid, first[1].result.born)
+        assert rounds.open
+    for number, runs in enumerate(later, start=2):
+        assert (runs[1].result, runs[1].failure, runs[1].paused) == (first[1].result, None, False), runs[1]
+        assert [(run.result.round, run.failure, run.paused) for run in (runs[0], runs[2])] == [(number, None, True)] * 2
+
+
+def test_a_slow_run_is_waited_for_so_that_its_search_is_not_lost(monkeypatch) -> None:
+    """In rounds the first run's answer, even its last, does not cut the others short: past the limit and the settle, a run still answers inside
+    the grace and stays able to go on. Stopped there, its search would be lost for every later round."""
+    monkeypatch.setattr(seed_runs, "_GRACE_SECONDS", 30.0)
+
+    def the_second_is_late(seed: int, _number: int, budget: float) -> None:
+        if seed == 2:
+            time.sleep(budget + seed_runs._SETTLE_SECONDS + 0.5)
+
+    with seed_runs.SeedRounds(_pausing({1: 1, 2: 9}, the_second_is_late), seeds=(1, 2)) as rounds:
+        runs = rounds.run_round(time_budget_seconds=0.5)
+    assert [(run.failure, run.paused) for run in runs] == [(None, False), (None, True)]
+
+
+@pytest.mark.parametrize("cpus", [1, 3])
+def test_every_round_reports_its_search_from_the_start(monkeypatch, cpus: int) -> None:
+    """Each round reports its steps anew, as steps of that round's turns: a stream silent for a whole round could be cut."""
+    monkeypatch.setattr(seed_runs, "usable_cpus", lambda: cpus)
+    turns = 3 // cpus
+    with seed_runs.SeedRounds(_pausing(dict.fromkeys((1, 2, 3), 9)), seeds=(1, 2, 3)) as rounds:
+        for _round in range(3):
+            heard: list[tuple] = []
+            rounds.run_round(time_budget_seconds=5, window_seconds=30, progress=lambda phase, step=None, total=None, heard=heard: heard.append((phase, step, total)))
+            assert heard == [("search", step, 2 * turns) for step in range(1, 2 * turns + 1)]
+
+
+class _Stopped(Exception):
+    """What the caller raises to end the rounds: a cancellation, a deadline, a page closed."""
+
+
+@pytest.mark.parametrize("way", ["close", "leave", "the caller raises", "cancelled in the first round", "cancelled in the second round"])
+def test_every_way_out_of_the_rounds_leaves_no_process(tmp_path, way: str) -> None:
+    """A run waiting for an answer, or at work, never outlives its rounds, whichever way they end; an exception of the
+    caller's reaches the caller. Each run writes down its process as it starts."""
+    endless = {"cancelled in the first round": 1, "cancelled in the second round": 2}.get(way)
+
+    def sign_in(seed: int, number: int, _budget: float) -> None:
+        pid, born = _me()
+        (tmp_path / f"{seed}.{number}.part").write_text(json.dumps([pid, born]))
+        (tmp_path / f"{seed}.{number}.part").rename(tmp_path / f"{seed}.{number}")
+        if number == endless:
+            time.sleep(60)
+
+    def signed(number: int) -> list[tuple[int, float]]:
+        return [tuple(json.loads(path.read_text())) for path in sorted(tmp_path.glob(f"?.{number}"))]
+
+    def cancel_once_all_work() -> None:
+        if endless is not None and len(signed(endless)) == 3:
+            raise _Stopped
+
+    with pytest.raises(_Stopped) if way not in ("close", "leave") else nullcontext():
+        with seed_runs.SeedRounds(_pausing(dict.fromkeys((1, 2, 3), 9), sign_in), seeds=(1, 2, 3)) as rounds:
+            rounds.run_round(time_budget_seconds=30, checkpoint=cancel_once_all_work)
+            assert [_alive(*process) for process in signed(1)] == [True] * 3, "PREMISE: three runs wait"
+            if way == "close":
+                rounds.close()
+                assert not any(_alive(*process) for process in signed(1)), "closed at once, not on the way out"
+                assert not rounds.open
+                rounds.close()
+            elif way == "the caller raises":
+                raise _Stopped
+            elif endless == 2:
+                rounds.run_round(time_budget_seconds=30, checkpoint=cancel_once_all_work)
+    processes = signed(1)
+    assert len(processes) == 3, "PREMISE: every run signed in"
+    assert not any(_alive(*process) for process in processes)
+
+
+@pytest.mark.skipif("fork" not in multiprocessing.get_all_start_methods(), reason="the vanished parent is forked")
+def test_waiting_runs_leave_when_their_parent_vanishes(tmp_path) -> None:
+    """The parent can be killed with no time to close anything (the Tool's worker past its hard deadline). The runs that
+    wait for its answer notice, and leave by themselves."""
+    release, vanish = multiprocessing.get_context("fork").Pipe(duplex=False)
+
+    def parent() -> None:
+        rounds = seed_runs.SeedRounds(_pausing(dict.fromkeys((1, 2, 3), 9)), seeds=(1, 2, 3))
+        runs = rounds.run_round(time_budget_seconds=5, window_seconds=30)
+        (tmp_path / "waiting.part").write_text(json.dumps([[run.result.pid, run.result.born] for run in runs if run.paused]))
+        (tmp_path / "waiting.part").rename(tmp_path / "waiting")
+        release.recv()
+        os._exit(0)  # as a kill: no ``close``, no exit handler
+
+    def left(process: psutil.Process) -> bool:
+        # Nobody of ours reaps an orphan: one that ended and waits for the system to collect it has left.
+        try:
+            return not process.is_running() or process.status() == psutil.STATUS_ZOMBIE
+        except psutil.NoSuchProcess:
+            return True
+
+    def until(condition, seconds: float) -> bool:
+        end = time.monotonic() + seconds
+        while not (met := condition()) and time.monotonic() < end:
+            time.sleep(0.02)
+        return met
+
+    middle = multiprocessing.get_context("fork").Process(target=parent)
+    middle.start()
+    waiting: list[psutil.Process] = []
+    try:
+        assert until((tmp_path / "waiting").exists, 30), "PREMISE: the first round ended"
+        listed = json.loads((tmp_path / "waiting").read_text())
+        waiting = [psutil.Process(pid) for pid, born in listed if _alive(pid, born)]
+        assert len(waiting) == 3, "PREMISE: three runs wait for an answer"
+        vanish.send("now")
+        middle.join(timeout=30)
+        assert middle.exitcode == 0, "PREMISE: the parent is gone"
+        assert until(lambda: all(left(process) for process in waiting), 15), "a run still waits for a parent that is gone"
+    finally:
+        for process in waiting:
+            if not left(process):
+                process.kill()
+        if middle.is_alive():
+            middle.kill()
+        middle.join(timeout=5)
+        release.close()
+        vanish.close()
+
+
+# ---------------------------------------------------------------------------- PN-P1: the planner, a round at a time
+
+
+def _grid(name: str):
+    """A PAC of the synthetic grid: ``2x2`` closes in its second round, ``5x2`` stays open for several."""
+    from backend.test_scripts.test_services._pac_synthetic_requests import V, make, scenario_of  # noqa: PLC0415 — beside its only use
+
+    return scenario_of(make(**V[name]))[0]
+
+
+def _pace(monkeypatch, *nodes: int, log=None) -> None:
+    """Make every round stop on its nodes, never on the clock: ``nodes`` round by round, the last for all the later ones.
+    The runs are forked, so they inherit it. With ``log``, a folder, each run writes down its process there."""
+    real = planner.PausableSearch
+
+    class Paced(real):
+        def __init__(self, program, **options) -> None:
+            super().__init__(program, **(options | {"node_limit": nodes[0]}))
+            self.rounds_done = 0
+            if log is not None:
+                pid, born = _me()
+                (log / str(pid)).write_text(json.dumps([pid, born]))
+
+        def run_round(self, *args, **options):
+            self.node_limit = nodes[min(self.rounds_done, len(nodes) - 1)]
+            self.rounds_done += 1
+            return super().run_round(*args, **options)
+
+    monkeypatch.setattr(planner, "PausableSearch", Paced)
+
+
+def _never_asked(result):
+    raise AssertionError(f"asked about a final result: {result.result_state}, {result.proof.kind}")
+
+
+def test_a_second_round_can_prove_what_the_first_did_not(monkeypatch) -> None:
+    """The plan of the first round, not proven, goes to whoever answers; «go on» gives a second round, with its own limit,
+    where the same searches close, and the plan comes back proven. Only then do the settings name the rounds."""
+    _pace(monkeypatch, 1, 10_000)
+    shown = []
+
+    def go_on(result):
+        shown.append(result)
+        return planner.RoundBudget(time_budget_seconds=7, window_seconds=30)
+
+    last = planner.plan_exact_scenario(_grid("2x2"), solver_time_budget_seconds=5, solver_window_seconds=30, seeds=(1, 2, 3), between_rounds=go_on).result
+    assert [(result.result_state, result.proof.kind) for result in shown] == [("ready_incumbent", "not_proven")], "asked once"
+    assert (last.result_state, last.proof.kind) == ("ready_incumbent", "optimal_proven")
+    assert {(settings["time_budget"], settings.get("rounds")) for settings in _settings(shown[0])} == {("5", None)}
+    assert {(settings["time_budget"], settings.get("rounds")) for settings in _settings(last)} == {("7", "2")}
+
+
+def test_a_rebalancer_stopped_and_resumed_proves_the_plan_of_a_search_never_stopped(monkeypatch) -> None:
+    """The Rebalancer with positions, as the PAC: four Assets held and bought in whole units, stopped at one node and then
+    let go on. The answer is the one without rounds, down to the proof."""
+    held = {"asset:a": 20, "asset:b": 27, "asset:c": 22, "asset:d": 31}
+    scenario = cases.scenario(
+        "held-whole-units",
+        holdings={asset: cases.R(units) for asset, units in held.items()},
+        cash=cases.R(2000),
+        weights=dict.fromkeys(held, cases.R(1, 4)),
+        prices={asset: cases.R(37 + 23 * rank) for rank, asset in enumerate(held)},
+        whole_units=frozenset(held),
+    )
+    assert scenario.product == "rebalancer"
+    never_stopped = planner.plan_exact_scenario(scenario, solver_time_budget_seconds=10, solver_window_seconds=30, seeds=(1, 2, 3)).result
+    assert never_stopped.proof.kind == "optimal_proven", "PREMISE: the search closes"
+
+    _pace(monkeypatch, 1, 10_000)
+    shown = []
+
+    def go_on(result):
+        shown.append(result)
+        return planner.RoundBudget(time_budget_seconds=10, window_seconds=30)
+
+    last = planner.plan_exact_scenario(scenario, solver_time_budget_seconds=10, solver_window_seconds=30, seeds=(1, 2, 3), between_rounds=go_on).result
+    assert [result.proof.kind for result in shown] == ["not_proven"], "PREMISE: stopped once"
+    assert last.model_dump(exclude={"solver_evidence"}) == never_stopped.model_dump(exclude={"solver_evidence"})
+
+
+def test_the_margin_never_grows_from_a_round_to_the_next(monkeypatch) -> None:
+    """«Within X euros» only shrinks while the searches go on: the bounds never fall and the plan never gets worse."""
+    _pace(monkeypatch, 1, 20)
+    shown = []
+
+    def three_times(result):
+        shown.append(result)
+        return planner.RoundBudget(time_budget_seconds=20, window_seconds=60) if len(shown) < 4 else None
+
+    last = planner.plan_exact_scenario(_grid("5x2"), solver_time_budget_seconds=20, solver_window_seconds=60, seeds=(1, 2, 3), between_rounds=three_times).result
+    assert len(shown) == 4, "PREMISE: the searches stay open for four rounds"
+    assert last == shown[-1], "«this is fine» keeps the plan shown"
+    margins = [None if result.proof.margin is None else Fraction(result.proof.margin.amount) for result in shown]
+    assert None not in margins, f"PREMISE: every round bounds its plan: {margins}"
+    assert margins == sorted(margins, reverse=True), [float(margin) for margin in margins]
+    assert margins[-1] < margins[0], "and going on did shrink it"
+
+
+@pytest.mark.parametrize("answer", ["fine", "raises"])
+def test_stopping_after_a_round_keeps_its_plan_and_no_process(monkeypatch, tmp_path, answer: str) -> None:
+    """«This is fine» publishes the very result that was shown. While the question is open the three searches wait in memory;
+    once it is answered, or whoever answers fails, none is left."""
+    _pace(monkeypatch, 1, log=tmp_path)
+    shown = []
+
+    def searches() -> list[bool]:
+        return [_alive(*json.loads(path.read_text())) for path in tmp_path.iterdir()]
+
+    def stop(result) -> None:
+        shown.append(result)
+        assert searches() == [True] * 3, "PREMISE: the searches wait for the answer"
+        if answer == "raises":
+            raise _Stopped
+
+    with pytest.raises(_Stopped) if answer == "raises" else nullcontext():
+        result = planner.plan_exact_scenario(_grid("2x2"), solver_time_budget_seconds=5, solver_window_seconds=30, seeds=(1, 2, 3), between_rounds=stop).result
+        assert result == shown[0]
+    assert len(shown) == 1
+    assert searches() == [False] * 3
+
+
+def test_a_plan_proven_at_once_is_never_put_to_the_question(monkeypatch) -> None:
+    """The first round closes: the answer is the one without rounds, seed by seed, and nobody is asked."""
+    scenario = _grid("5x1")
+    # Nodes to spare: the round is ended by the proof.
+    plain, asked = (planner.plan_exact_scenario(scenario, solver_time_budget_seconds=5, solver_window_seconds=30, seeds=(1, 2, 3), between_rounds=between).result for between in (None, _never_asked))
+    assert (asked.result_state, asked.proof.kind) == ("ready_incumbent", "optimal_proven")
+    assert asked.model_dump(exclude={"solver_evidence"}) == plain.model_dump(exclude={"solver_evidence"})
+    assert _settings(asked) == _settings(plain)
+
+
+@pytest.mark.parametrize("case", ["no plan", "impossible"])
+def test_with_no_plan_to_show_nobody_is_asked(monkeypatch, case: str) -> None:
+    """The question is about a plan. With none found, even with the searches still open, or with the request proven
+    impossible, the answer is final, as without rounds."""
+    if case == "no plan":
+        scenario, state = _grid("2x2"), "ready_no_incumbent"
+        _pace(monkeypatch, 1)
+        paced = planner.PausableSearch
+
+        class FindsNothing(paced):
+            def run_round(self, *args, **options):
+                run = super().run_round(*args, **options)
+                assert self.open, "PREMISE: the search could go on"
+                first = dataclasses.replace(run.stages[0], primal=None, absolute_gap=None, relative_gap=None)
+                rest = [dataclasses.replace(stage, scip_status="not_reached", primal=None, dual=None, absolute_gap=None, relative_gap=None, solving_seconds=0.0, nodes=0) for stage in run.stages[1:]]
+                return dataclasses.replace(run, outcome="no_incumbent", candidate=None, stages=(first, *rest))
+
+        monkeypatch.setattr(planner, "PausableSearch", FindsNothing)
+    else:
+        scenario, state = _impossible_y(), "ready_infeasible"
+    result = planner.plan_exact_scenario(scenario, solver_time_budget_seconds=5, solver_window_seconds=30, seeds=(1, 2, 3), between_rounds=_never_asked).result
+    assert result.result_state == state
+
+
+def _refuse_rounds(monkeypatch) -> None:
+    """Fail a plan that builds a search that can go on, or runs that wait."""
+
+    def refuse(*_args, **_options):
+        raise AssertionError("a search that can go on, where one round is all there is")
+
+    monkeypatch.setattr(planner, "PausableSearch", refuse)
+    monkeypatch.setattr(planner, "SeedRounds", refuse)
+
+
+def test_a_plan_of_the_wide_model_is_final_with_searches_still_open(monkeypatch) -> None:
+    """Nothing can prove a plan of the wide model the best, so the question would come back for ever: it is final."""
+    _pace(monkeypatch, 1)
+    real = planner._merged_outcome
+    monkeypatch.setattr(planner, "_merged_outcome", lambda runs, scenario: dataclasses.replace(real(runs, scenario), origin="wide"))
+    result = planner.plan_exact_scenario(_grid("2x2"), solver_time_budget_seconds=5, solver_window_seconds=30, seeds=(1, 2, 3), between_rounds=_never_asked).result
+    assert (result.result_state, result.proof.kind) == ("ready_incumbent", "not_proven"), "PREMISE: a prudent plan like this one would be asked about"
+
+
+def test_without_an_answerer_the_search_is_todays(monkeypatch) -> None:
+    """Nobody to ask between two rounds: no search that can go on is ever built, and the plan is today's."""
+    _refuse_rounds(monkeypatch)
+    result = planner.plan_exact_scenario(cases.t4(), solver_time_budget_seconds=5, seeds=(1, 2, 3)).result
+    assert (result.result_state, result.proof.kind) == ("ready_incumbent", "optimal_proven")
+
+
+@pytest.mark.parametrize("seeds", [(), (3,)], ids=["no seed", "one seed"])
+def test_with_fewer_than_two_seeds_there_is_no_pause(monkeypatch, seeds: tuple) -> None:
+    """One search alone is one round, even when it ends on a plan not proven with somebody to ask."""
+    _refuse_rounds(monkeypatch)
+    real = planner.solve_policy_program
+    monkeypatch.setattr(planner, "solve_policy_program", lambda program, **options: real(program, **(options | {"node_limit": 1})))
+    result = planner.plan_exact_scenario(_grid("2x2"), solver_time_budget_seconds=5, seeds=seeds, between_rounds=_never_asked).result
+    assert (result.result_state, result.proof.kind) == ("ready_incumbent", "not_proven"), "PREMISE: a plan worth asking about"
+
+
+@pytest.mark.parametrize("tool", ["pac", "rebalancer"])
+def test_both_tools_pass_the_question_on(monkeypatch, tool: str) -> None:
+    from types import SimpleNamespace  # noqa: PLC0415 — beside its only use
+
+    from backend.app.schemas.pac_allocator.preview import REBALANCER_TOOL_INPUT_ADAPTER  # noqa: PLC0415
+    from backend.app.schemas.pac_allocator.request import PacPlannerRequest  # noqa: PLC0415
+    from backend.test_scripts.test_services import _reb_small_requests as requests  # noqa: PLC0415
+    from backend.test_scripts.test_services._pac_synthetic_requests import V, make  # noqa: PLC0415
+
+    seen = {}
+    monkeypatch.setattr(planner, "plan_exact_scenario", lambda _scenario, **options: SimpleNamespace(result=seen.update(options)))
+    if tool == "pac":
+        planner.plan_pac_allocation(PacPlannerRequest.model_validate(make(**V["2x2"])), between_rounds=_never_asked)
+    else:
+        planner.plan_rebalancing(REBALANCER_TOOL_INPUT_ADAPTER.validate_python(requests.t4()), between_rounds=_never_asked)
+    assert seen["between_rounds"] is _never_asked
+
+
+# ---------------------------------------------------------------------------- PN-P2 of release 1.5: the plugin between two rounds
+
+
+class _RoundsContext(ToolExecutionContext):
+    """The job's context, with the engine windows it gave on record."""
+
+    __slots__ = ("windows",)
+
+    def claim_engine_window(self, *, post_engine_reserve_ms: int) -> ToolEngineWindow:
+        window = super().claim_engine_window(post_engine_reserve_ms=post_engine_reserve_ms)
+        self.windows.append(window.deadline)
+        return window
+
+
+class _Answerer:
+    """Who answers the rounds: it keeps what it was shown, and gives each next round ``seconds`` until its soft deadline; with
+    none left, the platform's «the calculation ends here»."""
+
+    def __init__(self, *seconds: float) -> None:
+        self.seconds = list(seconds)
+        self.shown: list[object] = []
+
+    def deliver(self, result):
+        self.shown.append(result)
+        if not self.seconds:
+            raise ToolExecutionError("execution_limit", retryable=True)
+        soft = time.monotonic() + self.seconds.pop(0)
+        return soft, soft + 10
+
+
+def _plan_with_rounds(monkeypatch, tool_code: str, rounds: _Answerer | None, engine):
+    """The Tool's own ``compute`` of a plan, with ``engine`` in place of both Tools' planner."""
+    from backend.app.schemas.pac_allocator.preview import REBALANCER_TOOL_INPUT_ADAPTER  # noqa: PLC0415
+    from backend.app.schemas.pac_allocator.request import PacPlannerRequest  # noqa: PLC0415
+    from backend.test_scripts.test_services import _reb_small_requests as requests  # noqa: PLC0415
+    from backend.test_scripts.test_services._pac_synthetic_requests import V, make  # noqa: PLC0415
+
+    monkeypatch.setattr(pac_plugin, "plan_pac_allocation", engine)
+    monkeypatch.setattr(pac_plugin, "plan_rebalancing", engine)
+    parameters = PacPlannerRequest.model_validate(make(**V["2x2"])) if tool_code == "pac_allocator" else REBALANCER_TOOL_INPUT_ADAPTER.validate_python(requests.t4())
+    now = time.monotonic()
+    context = _RoundsContext(execution_id="rounds", soft_deadline=now + 600, hard_deadline=now + 700, cancelled=lambda: False, engine_timeout_ms=65_000, rounds=rounds)
+    context.windows = []
+    return pac_plugin.PacAllocatorTool().compute(tool_code, parameters, context), context
+
+
+@pytest.mark.parametrize("tool_code", ["pac_allocator", "portfolio_rebalancer"])
+def test_the_plugin_asks_between_rounds_only_where_somebody_answers(monkeypatch, tool_code: str) -> None:
+    """Without an answerer the engine gets none, and searches as today; with one, each round goes to the platform and comes
+    back with a window claimed then, on the round's own deadlines."""
+    seen: list[dict] = []
+
+    def engine(_parameters, **options):
+        seen.append(options)
+        ask = options["between_rounds"]
+        return "one round" if ask is None else [ask("the first plan"), ask("the second plan")]
+
+    result, context = _plan_with_rounds(monkeypatch, tool_code, None, engine)
+    assert (result, seen[-1]["between_rounds"], len(context.windows)) == ("one round", None, 1)
+
+    answerer = _Answerer(600, 600)
+    budgets, context = _plan_with_rounds(monkeypatch, tool_code, answerer, engine)
+    assert answerer.shown == ["the first plan", "the second plan"]
+    assert budgets == [planner.RoundBudget(time_budget_seconds=30.0, window_seconds=65.0)] * 2
+    assert (seen[-1]["solver_time_budget_seconds"], seen[-1]["solver_window_seconds"]) == (30.0, 65.0), "the first round has the same limits"
+    assert len(context.windows) == 3 and context.windows == sorted(context.windows), "one window a round, each from its own start"
+
+
+@pytest.mark.parametrize("seconds", [(), (30.0,)], ids=["the platform ends it", "no whole window left"])
+def test_a_pause_that_does_not_go_on_leaves_the_engine_as_a_platform_code(monkeypatch, seconds: tuple) -> None:
+    """The platform closes the pause, or gives the round less than the engine's window: the engine sees the platform's own
+    error, which leaves the Tool as it is, and nobody writes an engine failure in the log."""
+    from structlog.testing import capture_logs  # noqa: PLC0415 — beside its only use
+
+    ended: list[str] = []
+
+    def engine(_parameters, **options):
+        try:
+            return options["between_rounds"]("a plan")
+        finally:
+            ended.append("the searches are freed")
+
+    with capture_logs() as logs, pytest.raises(ToolExecutionError) as caught:
+        _plan_with_rounds(monkeypatch, "pac_allocator", _Answerer(*seconds), engine)
+    assert (caught.value.code, caught.value.retryable, ended) == ("execution_limit", True, ["the searches are freed"])
+    assert [entry["event"] for entry in logs if entry["event"] == "PAC planner engine failure"] == []

@@ -20,6 +20,7 @@ from backend.app.schemas.provider import (
 from backend.app.services.assets import core, provider_policy, web_link_finder
 from backend.app.services.assets.base import AssetRateLimitedError, AssetSourceError, AssetSourceProvider
 from backend.app.services.assets.registry import AssetProviderRegistry
+from backend.app.services.icons.signing import served_icon_url
 
 logger = structlog.get_logger(__name__)
 
@@ -489,7 +490,7 @@ class AssetSearchService:
                         "provider_params": item.get("provider_params"),
                         "quote_base_suggestion": suggestion.model_dump(mode="json") if suggestion else None,
                         "via_web": bool(item.get("_via_web", False)),
-                        "icon_url": _search_icon(item),
+                        "icon_url": served_icon_url(_search_icon(item)),  # no model writes this JSON
                     }
                 )
 

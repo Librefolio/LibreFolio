@@ -50,6 +50,9 @@ What protects their tokens follows.
     - A setup link, in the commit that sets the password, activates the account, raises the session version and
       revokes the other setup links. One presented for an account already active, or one of whose other setup links
       was consumed, is refused, and every setup link of that account retired.
+- **The links of a managed instance's owner are only emailed.** The confirmation of a new address and the password link
+  of a restore are in no log and no output; `./dev.py user owner-link` replaces one that did not go
+  ([The Owner's Link](../access_control/admin_api.md#owner-link)).
 
 ### 🕵️ What a Guesser Learns {: #what-a-guesser-learns }
 

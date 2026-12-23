@@ -8,6 +8,7 @@
     import type {UserSettings} from '$lib/types';
     import {invalidateUserDirectory} from '$lib/stores/reference/userDirectory';
     import {zodiosApi} from '$lib/api';
+    import {isApiError} from '$lib/api/apiErrorConsole';
     import {isAxiosError} from 'axios';
     import {goto} from '$app/navigation';
     import {debug} from '$lib/debug';
@@ -21,6 +22,7 @@
     import {uiLocaleStore} from '$lib/stores/app/uiLocale';
     import {sameEmail} from '$lib/features/auth/emailCase';
     import ProtectedEmailModal from '$lib/features/settings/ProtectedEmailModal.svelte';
+    import PersonalDataExport from '$lib/features/settings/PersonalDataExport.svelte';
     import PendingEmailChangeBox from '$lib/features/settings/PendingEmailChangeBox.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -54,6 +56,8 @@
     // Avatar state
     let originalAvatarUrl = $state<string | null>(null);
     let editedAvatarUrl = $state<string | null>(null);
+    // An avatar that cannot load gives way to the silhouette.
+    let failedAvatar = $state<string | null>(null);
     let showAvatarPicker = $state(false);
 
     // Load avatar URL from settings on mount
@@ -309,7 +313,7 @@
                 toast: {variant: 'success', message: `${$_('settings.savedSuccessfully')}:<ul class="mt-1 list-inside list-disc">${[fieldName].map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul>`},
             });
         } catch (e: unknown) {
-            debug.error('ProfileTab', 'saveField failed', e);
+            if (!isApiError(e)) debug.error('ProfileTab', 'saveField failed', e);
             const refusal = describeRefusal(e);
             if (field === 'email' && refusal.code === 'CURRENT_PASSWORD_REQUIRED') await askPasswordAfterRefusal();
             if (field === 'email' && refusal.code === 'ACCOUNT_PROTECTED') {
@@ -372,7 +376,7 @@
                 if (field === 'username') originalUsername = editedUsername;
                 else originalEmail = editedEmail;
             } catch (e: unknown) {
-                debug.error('ProfileTab', 'saveAll field failed', e);
+                if (!isApiError(e)) debug.error('ProfileTab', 'saveAll field failed', e);
                 const refusal = describeRefusal(e);
                 if (field === 'email' && refusal.code === 'CURRENT_PASSWORD_REQUIRED') await askPasswordAfterRefusal();
                 if (field === 'email' && refusal.code === 'ACCOUNT_PROTECTED') {
@@ -454,16 +458,19 @@
         error = null;
 
         try {
-            await zodiosApi.update_user_settings_endpoint_api_v1_settings_user_put({avatar_url: editedAvatarUrl});
+            const saved = await zodiosApi.update_user_settings_endpoint_api_v1_settings_user_put({avatar_url: editedAvatarUrl});
             invalidateUserDirectory();
             await auth.checkAuth();
-            originalAvatarUrl = editedAvatarUrl;
+            // PV-I4: the answer carries the address the instance serves; the one picked is not kept.
+            const avatarUrl = typeof saved.avatar_url === 'string' ? saved.avatar_url : null;
+            originalAvatarUrl = avatarUrl;
+            editedAvatarUrl = avatarUrl;
             // Update userSettings store so Sidebar and other components get the new avatar
             const currentSettings = userSettings.get();
             if (currentSettings) {
                 userSettings.setDirect({
                     ...currentSettings,
-                    avatar_url: editedAvatarUrl,
+                    avatar_url: avatarUrl,
                 });
             }
             notify({
@@ -472,7 +479,7 @@
                 toast: {variant: 'success', message: `${$_('settings.savedSuccessfully')}:<ul class="mt-1 list-inside list-disc">${[$_('common.avatar')].map((l) => `<li>${l}</li>`).join('')}</ul>`},
             });
         } catch (e: unknown) {
-            debug.error('ProfileTab', 'saveAvatarField failed', e);
+            if (!isApiError(e)) debug.error('ProfileTab', 'saveAvatarField failed', e);
             const detail = isAxiosError(e) ? e.response?.data?.detail : null;
             error = detail || (e instanceof Error ? e.message : $_('settings.updateFailed'));
             editedAvatarUrl = originalAvatarUrl;
@@ -485,7 +492,7 @@
     // The dialog deleted the account: its session is gone, back to the start page
     async function handleAccountDeleted() {
         debug.log('ProfileTab', 'account deleted');
-        await auth.logout();
+        await auth.logout({accountDeleted: true});
         goto('/');
     }
 
@@ -528,8 +535,8 @@
     <div class="flex items-center gap-4 pb-4 border-b border-lf-subtle" data-testid="profile-avatar">
         <!-- Avatar Preview -->
         <div class="relative group">
-            {#if editedAvatarUrl}
-                <img src={editedAvatarUrl} alt="Avatar" class="w-20 h-20 rounded-full object-cover border-2 border-lf-subtle" />
+            {#if editedAvatarUrl && failedAvatar !== editedAvatarUrl}
+                <img src={editedAvatarUrl} alt="Avatar" class="w-20 h-20 rounded-full object-cover border-2 border-lf-subtle" onerror={() => (failedAvatar = editedAvatarUrl)} />
             {:else}
                 <div class="w-20 h-20 rounded-full bg-lf-neutral flex items-center justify-center">
                     <User size={32} class="text-lf-muted" />
@@ -731,6 +738,8 @@
                 </div>
                 <Button label={$_('settings.changePassword')} variant="primary" class="w-full sm:w-auto" onclick={() => (showPasswordModal = true)} data-testid="change-password-button" />
             </div>
+
+            <PersonalDataExport />
 
             <!-- Delete Account -->
             <div class="setting-row flex flex-col sm:flex-row sm:items-start sm:justify-between py-4 gap-3">

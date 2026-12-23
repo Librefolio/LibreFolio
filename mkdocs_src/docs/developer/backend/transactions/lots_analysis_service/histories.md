@@ -17,7 +17,6 @@ turns their rows into steps.
 | `build_return_history()` | The same continuity and at-cost rules, plus `relative_return` against `opening_reference_price()` (see [Reference Price](prices.md#reference-price)) |
 | `build_market_price_history()` | The asset's market price, one point per history day with an entry in `estimated_market_prices` (see below) |
 | `build_broker_wac_history()` / `build_cumulative_wac_history()` | WAC points read from the average-cost lines through `average_cost_points()` (see [WAC Lines](#wac-lines)) |
-| `build_performance_history()` | Asset-wide ROI / TWRR from NAV and external cash flows; no analysis calls it (see [Performance history](#performance-history)) |
 
 **The market price series** gives, each day, the resolver's mark converted at that day's rate, `estimated` when it comes
 from a trade (see [Unified Price Resolver](prices.md)), whatever lots are open. It does not stop at a closure: after
@@ -30,50 +29,6 @@ is reported. It is kept with `FAILED` (see
 **`date_from` only selects the emitted rows**, through `history_steps()`, which clips the steps to
 `[range_start, actual_to]`. The engine still starts from the earliest in-scope transaction so the lots are right, and
 the change days still start from `computed_from`.
-
----
-
-## 📈 Performance history {: #performance-history }
-
-No analysis serves this series: the request refuses `PERFORMANCE_HISTORY` with a 422. The builder stays in
-`financial_math/lots/`, with its unit tests and `collect_performance_fx_needs()` for its rates, as a building block for
-a portfolio's own return series; it goes if that series does not use it.
-
-`build_performance_history()` reads the NAV on a day with a mark and, up to `at_cost_until`, on a day with no
-observation on or before it, at cost (see [Estimated-at-Cost Fallback](estimated-at-cost.md)).
-
-| Flow | Direction |
-|---|---|
-| A `BUY`'s amount, an `ADJUSTMENT`-in's money | Money in |
-| A LONG `SELL` closure's proceeds | Money out |
-| A transfer leg crossing the broker scope, at market value: a pair the replay holds whole when it covers more brokers than the scope, or a leg read at the scope's edge (see [Transfers Across the Scope's Edge](transfers.md#scope-edge-transfers)) | In or out, by the leg |
-| An `ADJUSTMENT`-out | None: a quantity correction with no value, whatever cost basis the row holds |
-
-- **A flow on a day without NAV** stays on its day and counts on the first day after it with one
-  (`returns.flows_by_snapshot_date()`): the units it bought or sold are in that day's value, so the money joins them
-  there.
-- **An `ADJUSTMENT`-out** takes its units out of the NAV with no flow to offset them, so ROI and TWRR read their whole
-  value as a loss.
-
-### 📉 Short positions {: #short-positions }
-
-- An open short is a debt, `−quantity × price`; on a day at cost, `−` its share of the opening sale's proceeds at the
-  opening date's rate (`_signed_nav_on_date()`, `_proceeds_at_opening()`).
-- The sale that opens it is money out, its proceeds at the opening date's rate (`collect_performance_fx_needs()` asks
-  that rate). The purchase that closes it — a `BUY`, or an `ADJUSTMENT`-in at its cost basis — is money in, as any
-  `BUY`.
-- With a short in the scope the returns are read on the gross exposure. The TWRR divides each day's gain by
-  `|long values| + |short values|` of the day before (`calculate_twrr_series(..., exposure_by_date=)`).
-- The ROI divides the gain (NAV plus the net flows) by the capital committed: the long side's net deposit plus the
-  proceeds of every short sale so far (`calculate_simple_roi_series(..., capital_by_date=)`,
-  `_committed_capital_by_date()`).
-- Without a short in the scope the series follow the long-only rule.
-
-!!! example "Ten units sold short"
-
-    Sell 10 short at 100, buy them back at 80: a gain of 200. ROI is +20 % on the 1,000 committed. TWRR is +22.2 %
-    (+10 % on 1,000, then +11.1 % on the 900 still owed): the exposure shrinks as the price falls, the return of a
-    short rebalanced daily.
 
 ---
 

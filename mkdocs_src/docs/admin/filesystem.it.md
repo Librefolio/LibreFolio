@@ -170,9 +170,12 @@ Ogni avvio di LibreFolio svuota `jobs/`, tranne ciò che un backup o una verific
 
 ### 🗄️ La cartella della cache {: #cache }
 
-Predefinita `/tmp/librefolio-cache-<user id>/<instance>/`. `pdf-fonts/` contiene i font cinesi, giapponesi e coreani che l'anteprima PDF scarica al primo uso, vedi [La Content-Security-Policy](configuration_security/csp.md#csp).
+Predefinita `/tmp/librefolio-cache-<user id>/<instance>/`.
 
-LibreFolio non la svuota mai. Eliminarla non fa perdere nulla: i font vengono scaricati di nuovo quando un PDF ne ha bisogno. Non fa parte di un [backup](backup_restore/index.md).
+- 🔤 `pdf-fonts/`: i font cinesi, giapponesi e coreani che l'anteprima PDF scarica al primo uso, vedi [La Content-Security-Policy](configuration_security/csp.md#csp).
+- 🖼️ `icons/`: le copie delle icone che stanno su altri siti (broker, asset, fonti dei dati, avatar), che l'app mostra da qui. LibreFolio la tiene entro 20 MB.
+
+Eliminare la cartella non fa perdere nulla: font e icone vengono scaricati di nuovo quando una pagina ne ha bisogno. Non fa parte di un [backup](backup_restore/index.md).
 
 !!! info "🐳 Con Docker"
 

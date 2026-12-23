@@ -13,12 +13,12 @@ LibreFolio e il browser aggiunge uno script alla pagina ([Uno script che non hai
 | Le pagine della web app | `worker-src 'self' blob:` | I worker del visualizzatore PDF. |
 | Le pagine proprie dell'API a `/api/v1/docs` e `/api/v1/redoc`, solo dove `LIBREFOLIO_API_DOCS` è attivo | `script-src 'self' https://cdn.jsdelivr.net`, `worker-src 'self' blob:`, `connect-src 'self'` | Pagine proprie di LibreFolio, non di FastAPI: Swagger UI e ReDoc da `cdn.jsdelivr.net` a una versione fissa, con checksum verificato dal browser (Subresource Integrity). Script di avvio dalla tua istanza: nessuno script inline, nessun Google Fonts. Il worker è la ricerca di ReDoc. Con le pagine disattivate, nulla di tutto questo esiste. |
 | Gli script della build della web app, i file sotto `/_app/` | `script-src 'self'`, lo stesso `connect-src` delle pagine, `worker-src 'self' blob:`, `object-src 'none'`, `base-uri 'self'` | Vale solo se un browser esegue uno di questi file come **worker**: carica gli script di LibreFolio e nient'altro, si connette solo dove possono le pagine. Oggi l'unico worker avviato da un file è quello che elabora i prezzi; quello del visualizzatore PDF parte da un `blob:` e mantiene la policy della pagina. |
-| Le pagine della web app | `connect-src 'self'`, l'origine di [`LIBREFOLIO_PUBLIC_URL`](../configuration_accounts/sign_ups.md#accounts) quando è impostata, e `https://api.github.com` solo su un'installazione self-hosted | Dove la pagina può inviare richieste. GitHub serve alla verifica di una nuova release, che il tuo browser effettua quando un amministratore accede (mai nel profilo `managed`). |
-| Ogni risposta, con la [Protezione dei frame](frame_protection.md#frame-protection) attiva | `frame-ancestors 'self'` | Solo le pagine di LibreFolio stesso possono mostrarla in un frame. |
+| Le pagine della web app | `connect-src 'self'`, e l'origine di [`LIBREFOLIO_PUBLIC_URL`](../configuration_accounts/sign_ups.md#accounts) quando è impostata | Dove la pagina può inviare richieste: solo alla tua istanza. |
+| Ogni risposta, con la [Protezione dei frame](frame_protection.md#frame-protection) attiva (l'impostazione predefinita) | `frame-ancestors 'self'`, poi gli indirizzi di `LIBREFOLIO_FRAME_ANCESTORS` | Solo le pagine di LibreFolio stesso, e quelle che elenchi, possono mostrarla in un frame. |
 
 **Non** applica `default-src`, `style-src`, `img-src`, `font-src` e `frame-src`: immagini (le icone di asset e broker
 sono un link a qualsiasi indirizzo), stili, font e frame restano liberi. Se un'altra pagina può mostrare LibreFolio in
-un frame lo decide solo [`LIBREFOLIO_FRAME_PROTECTION`](frame_protection.md#frame-protection).
+un frame lo decide solo la [Protezione dei frame](frame_protection.md#frame-protection).
 
 Quando ricostruisci la web app dai sorgenti mentre LibreFolio è in esecuzione, gli hash seguono la nuova build: non
 devi riavviarlo.

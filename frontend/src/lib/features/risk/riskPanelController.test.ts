@@ -22,6 +22,8 @@ const invalidateRisk = vi.hoisted(() => vi.fn());
  *  cache sees the store it was written against. */
 const getRiskQuerySnapshot = vi.hoisted(() => vi.fn());
 const markRiskStale = vi.hoisted(() => vi.fn());
+/** The memory of the trajectory (TJ-F0): the controller only tells it that a sync wrote. */
+const markTrajectoryStale = vi.hoisted(() => vi.fn());
 /** Read at call time by the `hasRiskCapability` stub; `beforeEach` puts it back. `only`, when a
  *  test sets it, narrows "everything" to what one catalogue offers. */
 const capability = vi.hoisted(() => ({supported: true, only: null as ((code: string, scopeKind: string, mode: string) => boolean) | null}));
@@ -44,6 +46,8 @@ vi.mock('$lib/features/risk/riskStore.svelte', async (importOriginal) => {
         hasRiskCapability: (_catalog: unknown, code: string, scopeKind: string, mode: string) => capability.supported && (capability.only?.(code, scopeKind, mode) ?? true),
     };
 });
+
+vi.mock('$lib/features/risk/trajectoryStore.svelte', () => ({markTrajectoryStale}));
 
 import {assertEffectsRun, effectRoot, reactiveBox, recordReads} from '$test/runes.svelte';
 import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
@@ -351,6 +355,7 @@ describe('riskPanelController', () => {
         invalidateRisk.mockReset();
         getRiskQuerySnapshot.mockReset().mockImplementation(nothingCached);
         markRiskStale.mockReset();
+        markTrajectoryStale.mockReset();
         capability.supported = true;
         capability.only = null;
     });
@@ -779,6 +784,23 @@ describe('riskPanelController', () => {
         expect(markRiskStale).toHaveBeenCalledTimes(1);
         expect(invalidateRisk).not.toHaveBeenCalled();
         expect(controller.simulationResult).toBeNull();
+        stop();
+    });
+
+    it('marks every trajectory layer stale after a sync, before the base wave is asked again', async () => {
+        // The write signal does not always fire (a sync whose answer says it changed nothing): the controller tells the tracks itself.
+        const {controller, stop} = mountController();
+        await controller.loadBase(false);
+        queryRisk.mockClear();
+        const asksAtTheMark: number[] = [];
+        markTrajectoryStale.mockImplementation(() => asksAtTheMark.push(queryRisk.mock.calls.length));
+
+        await controller.handleSynced();
+
+        expect(asksAtTheMark, 'a sync does not mark the tracks once, before asking').toEqual([0]);
+        expect(queryRisk).toHaveBeenCalled();
+        // Without a reach the store takes the widest one.
+        expect(['prices', undefined]).toContain(markTrajectoryStale.mock.calls[0][0]);
         stop();
     });
 
@@ -1453,7 +1475,7 @@ describe('riskPanelController', () => {
             stress: ['current_composition'],
             simulation: ['current_composition'],
             // RN-17 (consultant 17/11, «A»): the asset's own risk/return pair, for L3's row and dot.
-            asset_risk_return: ['current_composition'],
+            asset_risk_return: ['current_composition', 'historical'],
         };
 
         function assetCatalogue(code: string, scopeKind: string, mode: string): boolean {
@@ -1499,6 +1521,8 @@ describe('riskPanelController', () => {
                         {instance_id: 'base-historical-historical_var', analytic_code: 'historical_var', parameters: {confidence_level: 0.95, horizon_days: 1}},
                         {instance_id: 'base-historical-historical_var-monthly', analytic_code: 'historical_var', parameters: {confidence_level: 0.95, horizon_days: 30}},
                         {instance_id: 'base-historical-drawdown_summary', analytic_code: 'drawdown_summary', parameters: {}},
+                        // The portfolio's own pair, on its real series (1.5, Trajectory): charged what the KPI is.
+                        {instance_id: 'base-historical-asset_risk_return', analytic_code: 'asset_risk_return', parameters: {risk_free_annual_rate: 0.02, target_annual_return: 0.02}},
                     ],
                 },
                 false,
@@ -1512,8 +1536,7 @@ describe('riskPanelController', () => {
                     composition_policy: 'current_buy_and_hold',
                     analytics: [
                         {instance_id: 'base-current_composition-risk_contribution', analytic_code: 'risk_contribution', parameters: {}},
-                        {instance_id: 'base-current_composition-historical_kpi', analytic_code: 'historical_kpi', parameters: {risk_free_annual_rate: 0.02, target_annual_return: 0.02}},
-                        // k6 (06/10): the points' own Sharpe and Sortino are charged what the KPI beside them is.
+                        // k6 (06/10): the points' own Sharpe and Sortino are charged what the historical KPI is.
                         {instance_id: 'base-current_composition-asset_risk_return', analytic_code: 'asset_risk_return', parameters: {risk_free_annual_rate: 0.02, target_annual_return: 0.02}},
                     ],
                 },
@@ -1571,13 +1594,13 @@ describe('riskPanelController', () => {
         it("pins the Dashboard's levels: the requests they send today, byte for byte", async () => {
             // `RiskLevelsPanel`'s options (the Dashboard and the broker page), callbacks aside: those change no request.
             // Every analytic stays advertised, so a split option that defaulted to on would put the per-asset family on this wire.
-            await settledController(defaultInputs(), {includeDrawdownSummary: true, includeMonthlyVar: true, includeCurrentCompositionRiskReturn: true});
+            await settledController(defaultInputs(), {includeDrawdownSummary: true, includeMonthlyVar: true, includeRiskReturn: true});
             expectIssuedToday(DASHBOARD_TODAY, "the Dashboard's levels");
         });
 
-        it("pins the levels panel on one asset (RN-17), under the asset's real catalogue: L1's wave, the current KPI and the asset's own risk/return pair, nothing of a basket", async () => {
+        it("pins the levels panel on one asset (RN-17), under the asset's real catalogue: L1's wave and the asset's own risk/return pair in both waves, nothing of a basket", async () => {
             capability.only = assetCatalogue;
-            await settledController({...defaultInputs(), scope: {kind: 'asset', asset_id: 12}}, {includeDrawdownSummary: true, includeMonthlyVar: true, includeCurrentCompositionRiskReturn: true});
+            await settledController({...defaultInputs(), scope: {kind: 'asset', asset_id: 12}}, {includeDrawdownSummary: true, includeMonthlyVar: true, includeRiskReturn: true});
             expectIssuedToday(
                 [
                     [
@@ -1591,6 +1614,7 @@ describe('riskPanelController', () => {
                                 {instance_id: 'base-historical-historical_var', analytic_code: 'historical_var', parameters: {confidence_level: 0.95, horizon_days: 1}},
                                 {instance_id: 'base-historical-historical_var-monthly', analytic_code: 'historical_var', parameters: {confidence_level: 0.95, horizon_days: 30}},
                                 {instance_id: 'base-historical-drawdown_summary', analytic_code: 'drawdown_summary', parameters: {}},
+                                {instance_id: 'base-historical-asset_risk_return', analytic_code: 'asset_risk_return', parameters: {risk_free_annual_rate: 0.02, target_annual_return: 0.02}},
                             ],
                         },
                         false,
@@ -1602,10 +1626,7 @@ describe('riskPanelController', () => {
                             target_currency: 'EUR',
                             mode: 'current_composition',
                             composition_policy: 'current_buy_and_hold',
-                            analytics: [
-                                {instance_id: 'base-current_composition-historical_kpi', analytic_code: 'historical_kpi', parameters: {risk_free_annual_rate: 0.02, target_annual_return: 0.02}},
-                                {instance_id: 'base-current_composition-asset_risk_return', analytic_code: 'asset_risk_return', parameters: {risk_free_annual_rate: 0.02, target_annual_return: 0.02}},
-                            ],
+                            analytics: [{instance_id: 'base-current_composition-asset_risk_return', analytic_code: 'asset_risk_return', parameters: {risk_free_annual_rate: 0.02, target_annual_return: 0.02}}],
                         },
                         false,
                     ],

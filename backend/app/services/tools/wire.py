@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import struct
 from collections.abc import Mapping
 
 from pydantic import ValidationError
@@ -93,6 +94,25 @@ def encode_log_frame(execution_id: str, level: int, logger: str, message: str) -
         return encode_json(frame, max_depth=1, max_bytes=LOG_FRAME_MAX_BYTES, limit_code="output_limit_exceeded")
     except ToolExecutionError as exc:
         raise ValueError("A log frame exceeds its byte ceiling") from exc
+
+
+#: The parent's «go on» to a paused child (lot PN-P2 of release 1.5): a tag and the next round's two deadlines, on the pipe
+#: whose every other byte means stop. The clock is ``time.monotonic``, one for the whole machine.
+_CONTINUE_TAG = b"\x02"
+_CONTINUE_DEADLINES = struct.Struct("!dd")
+CONTINUE_COMMAND_BYTES = len(_CONTINUE_TAG) + _CONTINUE_DEADLINES.size
+
+
+def encode_continue(soft_deadline: float, hard_deadline: float) -> bytes:
+    return _CONTINUE_TAG + _CONTINUE_DEADLINES.pack(soft_deadline, hard_deadline)
+
+
+def decode_continue(command: bytes) -> tuple[float, float] | None:
+    """The next round's soft and hard deadlines; None for any other command, which is a stop."""
+    if len(command) != CONTINUE_COMMAND_BYTES or not command.startswith(_CONTINUE_TAG):
+        return None
+    soft, hard = _CONTINUE_DEADLINES.unpack(command[len(_CONTINUE_TAG) :])
+    return soft, hard
 
 
 def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:

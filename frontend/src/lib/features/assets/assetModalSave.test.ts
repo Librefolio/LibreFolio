@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
         sync_prices_bulk_api_v1_assets_prices_sync_post: vi.fn(),
     },
     mergeAssets: vi.fn(),
+    ensureAssetsLoaded: vi.fn(),
     invalidateAssetProfile: vi.fn(),
     ensureAssetProvidersCached: vi.fn(),
     isParametricProvider: vi.fn(),
@@ -32,7 +33,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('$lib/api', () => ({zodiosApi: mocks.api}));
-vi.mock('$lib/stores/reference/assetStore', () => ({mergeAssets: mocks.mergeAssets}));
+vi.mock('$lib/stores/reference/assetStore', () => ({mergeAssets: mocks.mergeAssets, ensureAssetsLoaded: mocks.ensureAssetsLoaded}));
 vi.mock('./profile/profileStore', () => ({invalidateAssetProfile: mocks.invalidateAssetProfile}));
 vi.mock('$lib/utils/providerHelpers', () => ({ensureAssetProvidersCached: mocks.ensureAssetProvidersCached, isParametricProvider: mocks.isParametricProvider}));
 vi.mock('$lib/utils/dateOnly', () => ({todayIso: mocks.todayIso}));
@@ -219,6 +220,29 @@ describe('createAsset', () => {
         const [[merged]] = mocks.mergeAssets.mock.calls[0];
         expect(merged).not.toHaveProperty('enrichers');
         expect(merged).not.toHaveProperty('profile');
+    });
+
+    it('PV-I4: a typed icon address never enters the asset cache, the catalogue is read again for it', async () => {
+        const typed = 'https://typed.example.org/logo.png';
+
+        const {item} = await createAsset(createDraft({fields: formFields({iconUrl: typed})}));
+
+        expect((item as Record<string, unknown>).icon_url, 'the request still carries what was typed').toBe(typed);
+        expect(mocks.mergeAssets).toHaveBeenCalledOnce();
+        expect(JSON.stringify(mocks.mergeAssets.mock.calls)).not.toContain(typed);
+        expect(mocks.ensureAssetsLoaded).toHaveBeenCalledOnce();
+        expect(mocks.ensureAssetsLoaded.mock.invocationCallOrder[0]).toBeGreaterThan(mocks.mergeAssets.mock.invocationCallOrder[0]);
+    });
+
+    it('PV-I4: an edit keeps a typed icon address out of the cache too', async () => {
+        const typed = 'https://typed.example.org/new.png';
+
+        const outcome = await updateAsset(ASSET, editDraft({fields: () => formFields({iconUrl: typed})}));
+
+        expect(outcome.kind).toBe('saved');
+        expect(mocks.mergeAssets).toHaveBeenCalledOnce();
+        expect(JSON.stringify(mocks.mergeAssets.mock.calls)).not.toContain(typed);
+        expect(mocks.ensureAssetsLoaded).toHaveBeenCalledOnce();
     });
 
     it('asks for the provider only once the asset exists', async () => {
@@ -601,18 +625,45 @@ describe('needsPriceResync', () => {
 });
 
 describe('resyncPrices', () => {
+    /** What the server answers for the one asset asked. */
+    const synced = (result: object | null) => answers('sync', {results: result ? [result] : []});
+
     it('syncs from «resume» to today', async () => {
         await resyncPrices(ASSET);
 
         expect(api.sync_prices_bulk_api_v1_assets_prices_sync_post).toHaveBeenCalledExactlyOnceWith([{asset_id: ASSET, date_range: {start: 'resume', end: TODAY}}]);
     });
 
-    it('swallows a failure: the save is not blocked', async () => {
+    it.each(['ok', 'partial', 'skipped', undefined])('answers that the prices were updated when the status is %s', async (status) => {
+        api.sync_prices_bulk_api_v1_assets_prices_sync_post.mockImplementation(synced({asset_id: ASSET, status}));
+
+        await expect(resyncPrices(ASSET)).resolves.toBe(true);
+    });
+
+    it.each([
+        ['the source gave no prices: status «failed»', {asset_id: ASSET, status: 'failed'}],
+        ['no result comes back', null],
+    ])('answers that the prices could not be updated when %s', async (_name, result) => {
+        api.sync_prices_bulk_api_v1_assets_prices_sync_post.mockImplementation(synced(result));
+
+        await expect(resyncPrices(ASSET)).resolves.toBe(false);
+    });
+
+    it('swallows a failed request, and answers that the prices could not be updated', async () => {
         const error = new Error('source down');
         api.sync_prices_bulk_api_v1_assets_prices_sync_post.mockImplementation(fails('sync', error));
 
-        await expect(resyncPrices(ASSET)).resolves.toBeUndefined();
+        await expect(resyncPrices(ASSET)).resolves.toBe(false);
 
         expect(warn).toHaveBeenCalledWith(expect.any(String), error);
+    });
+
+    it('leaves an API error to the client, which writes its own line', async () => {
+        api.sync_prices_bulk_api_v1_assets_prices_sync_post.mockImplementation(fails('sync', Object.assign(new Error('refused'), {isAxiosError: true})));
+
+        await expect(resyncPrices(ASSET)).resolves.toBe(false);
+
+        expect(warn).not.toHaveBeenCalled();
+        expect(consoleError).not.toHaveBeenCalled();
     });
 });

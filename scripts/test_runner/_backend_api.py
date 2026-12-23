@@ -508,6 +508,16 @@ def api_transactions_charges(verbose: bool = False, test_names: list = None) -> 
     return run_command(cmd, "Linked charges API tests", verbose=verbose)
 
 
+def api_transactions_clear_notes(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the tests of a note and tags emptied by an update (1.5, FM-14)."""
+    print_section("Transaction Clear Notes API Tests")
+    print_info("Testing POST /transactions/commit updates with description null and tags [], read back with GET /transactions")
+    print_info("Tests: null and [] clear, a missing key does not; a pair is emptied on both rows or not at all")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_transactions_clear_notes_api.py", test_names)
+    return run_command(cmd, "Transaction clear notes API tests", verbose=verbose)
+
+
 def api_transactions_wac_inline(verbose: bool = False, test_names: list = None) -> bool:
     """Run WAC inline validate/commit tests (P16-P28)."""
     print_section("WAC Inline Validate/Commit Tests")
@@ -669,6 +679,15 @@ def api_backup_export_extras(verbose: bool = False, test_names: list = None) -> 
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_backup_export_extras.py", test_names)
     return run_command(cmd, "Backup export extras tests", verbose=verbose)
+
+
+def api_my_data(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the API tests of «Download my data»: GET /my-data/export and /my-data/export/status, in-process."""
+    print_section("My Data API Tests")
+    print_info("Testing GET /my-data/export and /my-data/export/status on a private SQLite; the lane's backend is never called")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_my_data_api.py", test_names)
+    return run_command(cmd, "My data API tests", verbose=verbose)
 
 
 def api_uploads_serve_file(verbose: bool = False, test_names: list = None) -> bool:
@@ -965,6 +984,16 @@ def api_address_probe(verbose: bool = False, test_names: list[str] | None = None
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_address_probe_api.py", test_names)
     return run_command(cmd, "Address probe API tests", verbose=verbose)
+
+
+def api_icons(verbose: bool = False, test_names: list[str] | None = None) -> bool:
+    """Run the served icons API tests: GET /icons/{token} on the lane's server, in test mode (PV-I2)."""
+    print_section("Icons API Tests")
+    print_info("Testing GET /api/v1/icons/{token}: 401 without a session, a generated PNG for a signed address, 404 for .invalid and for a forged token, never a 302")
+    print_info("Note: Server will be automatically started and stopped by test")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_icons_api.py", test_names)
+    return run_command(cmd, "Icons API tests", verbose=verbose)
 
 
 def api_address_probe_image(verbose: bool = False, test_names: list[str] | None = None) -> bool:
@@ -1348,7 +1377,7 @@ def e2e_backup_roundtrip_owner(verbose: bool = False, test_names: list = None) -
     """Test a backup restored from the app on a managed instance with the owner's choice: real servers on Unix sockets (B5-1f)."""
     print_section("E2E: Backup Restored on a Managed Instance, the Owner's Choice (B5-1f)")
     print_info("Testing: the restore from the app on LIBREFOLIO_PROFILE=managed across pending-restore, restore-commit, restore-owner, owner-sync")
-    print_info("Tests: owner_choice required → restart → owner assigned, link only in the log, spent once; at most once; fail closed and recovered; no owner chosen clears the flag")
+    print_info("Tests: owner_choice required → restart → owner assigned, link in no log, sent by user owner-link, spent once; at most once; fail closed and recovered; no owner chosen clears the flag")
     cmd = _build_pytest_cmd("backend/test_scripts/test_e2e/test_backup_roundtrip_owner.py", test_names)
     return run_command(cmd, "Backup round trip owner E2E tests", verbose=verbose)
 
@@ -1630,6 +1659,13 @@ Tests for REST API endpoints (server auto-started):
         name="Linked Charges",
         desc="Project 66 R3: charges linked to their parent in a batch (ref, parent_ref, parent_transaction_id), read back with parent_transaction_id and charges_count, the parent_ids and without_parent filters, /validate, another user's parent not found, charge_role in /transactions/types",
     )
+    add_test(
+        api,
+        "transactions-clear-notes",
+        api_transactions_clear_notes,
+        name="Transaction Clear Notes",
+        desc="FM-14: an update with description null and tags [] clears them, a missing key does not; one row of a linked pair emptied alone is refused, both rows together go",
+    )
     add_test(api, "transactions-wac", api_transactions_wac_inline, name="WAC Cost Basis", desc="WAC inline validate/commit (P16-P28)")
     add_test(api, "assets-patch-fields", api_assets_patch_fields, name="Assets Patch Fields", desc="PATCH /assets field-level updates, all or nothing batches, assetNameTaken; POST/PATCH write the profile in the authenticated user's name")
     add_test(
@@ -1689,6 +1725,13 @@ Tests for REST API endpoints (server auto-started):
         desc="PF-E1: POST /transactions/event-value-basis and the reconciliation rows give the quantity held at the broker at the start of the day (PF-D50) and the quote base; only brokers the caller can view",
     )
     add_test(api, "backup-export-extras", api_backup_export_extras, name="Backup Export Extras", desc="Events + FX rates export")
+    add_test(
+        api,
+        "my-data",
+        api_my_data,
+        name="My Data API",
+        desc="PV-X1, «Download my data», in-process: 401 signed out, the ZIP and its headers, 429 with the wait after a success and none after a failure, 403 as a script, no parameter names a user, a broker exported and imported back over HTTP, the README in the user's language",
+    )
     add_test(api, "uploads-serve-file", api_uploads_serve_file, name="Uploads Serve File", desc="Preview, download, MIME")
     add_test(api, "uploads-file-disposition", api_uploads_file_disposition, name="Uploads File Disposition", desc="H6-2: inline for safe types, attachment otherwise, nosniff, download flag")
     add_test(api, "brokers", api_brokers, name="Brokers API", desc="CRUD broker endpoints")
@@ -1786,6 +1829,15 @@ Tests for REST API endpoints (server auto-started):
     # global row is written; the one write is the login counters of e2e_test_admin / e2e_test_user, which no unit asserts.
     # The instance key is switched in this process only (monkeypatch), never while the lane's server is asked.
     add_test(api, "address-probe", api_address_probe, name="Address Probe API", desc="Admin nonce 401/403/200, public {match} with ACAO * and no-store, Origin from elsewhere through the CORSMiddleware, forged/expired/foreign nonces false, cookies ignored, another instance in process")
+    # Write-scoped (the category default): its only rows are the user it registers and deletes. The test mode's icons are
+    # drawn in memory: nothing is cached and nothing leaves the lane.
+    add_test(
+        api,
+        "icons",
+        api_icons,
+        name="Icons API",
+        desc="PV-I2: GET /icons/{token}: 401 without a session, a signed address gives a PNG with nosniff and a private day of cache, .invalid and a forged signature 404, never a 302; PV-I3: brokers, assets, settings, accesses and user search carry no icon or avatar address of another site, and keep the original when one is sent back; nor do the catalogues of the plugins (price sources, exchange rates, imports, enrichers, plugin settings)",
+    )
     add_test(
         api,
         "address-probe-image",
@@ -1814,7 +1866,7 @@ Tests for REST API endpoints (server auto-started):
         "panel-status",
         api_panel_status,
         name="Hosting Panel Status API",
-        desc="H-61 R1: GET /panel/status off 404 without a token, panel_status_unauthorized, the four states of the initial administrator's setup with the expiry of a pending one only, no personal data, answered on a blocked instance, its OpenAPI schema; the places taken and the limit, owner_email_change, instance_key (nine keys in all); H5-8 users_over_limit: true only while the ACTIVE accounts outnumber LIBREFOLIO_MAX_USERS (invitations and waiting accounts do not count, a deactivated one neither), recomputed at each request, never who, on a blocked, awaiting-restore or unreadable-restore instance, a required boolean right after instance_key in the OpenAPI; CL-1 an unusable LIBREFOLIO_MAX_USERS answers 200 with users_limit null; CL-6 restore.reason owner_assignment for a committed restore whose owner has no account (and the OpenAPI enum); CL-9 owner_language (the owner's language, null otherwise; ten keys in all)",
+        desc="H-61 R1: GET /panel/status off 404 without a token, panel_status_unauthorized, the four states of the initial administrator's setup with the expiry of a pending one only, no personal data, answered on a blocked instance, its OpenAPI schema; the places taken and the limit, owner_email_change, instance_key (nine keys in all); H5-8 users_over_limit: true only while the ACTIVE accounts outnumber LIBREFOLIO_MAX_USERS (invitations and waiting accounts do not count, a deactivated one neither), recomputed at each request, never who, on a blocked, awaiting-restore or unreadable-restore instance, a required boolean right after instance_key in the OpenAPI; CL-1 an unusable LIBREFOLIO_MAX_USERS answers 200 with users_limit null; CL-6 restore.reason owner_assignment for a committed restore whose owner has no account (and the OpenAPI enum); CL-9 owner_language (the owner's language, null otherwise); CLD-6 owner_link: whether the owner's pending link (new address, or password after a restore) was emailed and expired, null when none waits, never the link nor an address (thirteen keys in all)",
         isolation="pure",
     )
     add_test(
@@ -2045,7 +2097,7 @@ Complete workflow tests via REST API:
         "planner-engine",
         e2e_planner_engine,
         name="Planner Engine E2E",
-        desc="Lot T0 of project 67: a portfolio built through the API (broker, assets, prices, transactions), read back with POST /portfolio/allocation-source, composed into a request with what no endpoint gives yet written by hand (order modes, fees, routes, targets, strategy, fidelity), planned through POST /tools/compute with the identity and engine window of GET /tools/catalog: PAC hand plan and in-process equality; the Broker profile issue until P3; Rebalancer «Invest only» T4 (buy 195 of B, J = 1001/200), T5 (no operation, J = 2), no holdings (needs_input); T4 with a USD Asset valued at a saved EUR/USD rate read, never written",
+        desc="Lot T0 of project 67: a portfolio built through the API (broker, assets, prices, transactions), read back with POST /portfolio/allocation-source, composed into a request with what no endpoint gives yet written by hand (order modes, fees, routes, targets, strategy, fidelity), planned through POST /tools/compute with the identity and engine window of GET /tools/catalog: PAC hand plan and in-process equality; the Broker profile issue until P3; Rebalancer «Invest only» T4 (buy 195 of B, J = 1001/200), T5 (no operation, J = 2), no holdings (needs_input); T4 with a USD Asset valued at a saved EUR/USD rate read, never written; «Invest and sell» of a catalogue ETF, filed under the type the source gives",
         prereq="Database populated (the FX case reads a saved EUR/USD rate)",
         tests="Build → Source → Compose → Compute → Hand numbers and in-process plan",
         # WRITE-SCOPED: every test registers its own user, creates its own Broker and uuid-named Assets, their prices and
@@ -2105,8 +2157,8 @@ Complete workflow tests via REST API:
         "backup-roundtrip-owner",
         e2e_backup_roundtrip_owner,
         name="Backup Round Trip Owner",
-        desc="Lot B5-1f: a backup uploaded and restored from the app on a managed instance (LIBREFOLIO_PROFILE=managed, LIBREFOLIO_ADMIN_EMAIL, no SMTP), real uvicorn children on Unix sockets across pending-restore, admin-bootstrap, restore-commit, restore-owner, owner-sync: the check offers owner_choice, a confirmation without an owner is 409 owner_choice_required, with the backup's administrator 202; the restart exits and a new process commits; the chosen account has the owner's address, is an active administrator and the only owner, its old password and a session of before are refused, the owner's link is only in the child's log (not in the status, the state file or the data directory), is spent once and the owner signs in; another start calls nothing again; an address change that A refuses (EMAIL_TAKEN) serves no data until backup pending --recover owner; B5-1j, the real CLI restore on the same managed instance picks the owner itself: Anna, the only flagged active administrator with an old address, holds LIBREFOLIO_ADMIN_EMAIL after the restart and is the only flagged account, her old password and old session are refused, her password-reset link is only in the child's log and spends once, and the CLI names her by username and prints no address; with a flag on an ordinary account, or two flagged administrators, nobody is picked: outcome none, the CLI gives ./dev.py user reassign-owner <username>, the instance serves, nobody is flagged, no account is closed and the warning names nobody",
-        tests="Managed target → Upload, check, confirm (owner), restart → Committed → Owner link in the log → Spent once; restart: nothing again; fail closed → recover; CLI restore: Anna picked, link only in the log; nobody picked: outcome none",
+        desc="Lot B5-1f: a backup uploaded and restored from the app on a managed instance (LIBREFOLIO_PROFILE=managed, LIBREFOLIO_ADMIN_EMAIL, no SMTP), real uvicorn children on Unix sockets across pending-restore, admin-bootstrap, restore-commit, restore-owner, owner-sync: the check offers owner_choice, a confirmation without an owner is 409 owner_choice_required, with the backup's administrator 202; the restart exits and a new process commits; the chosen account has the owner's address, is an active administrator and the only owner, its old password and a session of before are refused, the owner's link is in no log (link_only), the one user owner-link emails to a fake SMTP server is not in the status, the state file, the data directory or the logs, is spent once and the owner signs in; another start calls nothing again; an address change that A refuses (EMAIL_TAKEN) serves no data until backup pending --recover owner; B5-1j, the real CLI restore on the same managed instance picks the owner itself: Anna, the only flagged active administrator with an old address, holds LIBREFOLIO_ADMIN_EMAIL after the restart and is the only flagged account, her old password and old session are refused, her password-reset link is in no log and the one user owner-link emails spends once, and the CLI names her by username and prints no address; with a flag on an ordinary account, or two flagged administrators, nobody is picked: outcome none, the CLI gives ./dev.py user reassign-owner <username>, the instance serves, nobody is flagged, no account is closed and the warning names nobody",
+        tests="Managed target → Upload, check, confirm (owner), restart → Committed → Owner link in no log, sent by user owner-link → Spent once; restart: nothing again; fail closed → recover; CLI restore: Anna picked, link in no log; nobody picked: outcome none",
         # PURE: every data directory and archive under tmp_path, every server a child uvicorn of the test on a Unix socket
         # under /tmp (never a TCP port), in test mode on its own data directory; the lane's data directory, database and
         # server are never read nor written.

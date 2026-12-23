@@ -18,7 +18,7 @@ After a `--recover`, the line describes the state **after** it and adds `recover
 **`owner_link`.** A `--recover owner` that sets the owner's account also adds this key, with exit code `0`:
 
 - `sent`: the link to choose the password was emailed;
-- `not_sent`: no email could be sent. The link is in the instance log: give it only to the owner.
+- `not_sent`: no email could be sent. Repair the email, then send a new link with [`user owner-link`](../users/command_line/owner_link.md#owner-link).
 
 The key is absent when the account is set at the next start, and when the recovery fails.
 

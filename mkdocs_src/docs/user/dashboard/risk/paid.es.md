@@ -14,7 +14,7 @@ Solo merece la pena asumir riesgo si compensa. Este bloque contrasta la rentabil
 - **Sharpe** — la rentabilidad obtenida por cada unidad de oscilación, al alza o a la baja → [ratio de Sharpe](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
 - **Beta** — cuánto se mueve una posición cuando se mueve el índice de referencia → [Beta y rendimiento activo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md)
 - **Correlación** — cuán estrechamente se mueve una posición con el índice de referencia → [Correlación](../../../financial-theory/technical-analysis/risk-metrics/correlation.md)
-- **Diferencia**, **Tracking error** y **Ratio de información** — con un índice de referencia, en los tres recuadros bajo **En comparación con**, cada uno con una frase que lo lee y el periodo que cubre: cuánto terminó tu cartera por encima o por debajo de él en el periodo, en puntos porcentuales; cuánto se alejaron los dos, en un año; y cuán regular fue esa brecha → [Beta y rendimiento activo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
+- **Diferencia**, **Tracking error** y **Ratio de información** — con un índice de referencia, en los tres recuadros bajo **En comparación con**, cada uno con una frase que lo lee y el periodo que cubre: cuánto terminó tu cartera por encima o por debajo de él en el periodo, en puntos porcentuales; cuánto se alejaron los dos, en un año; y cuán regular fue esa brecha. Si una posición tiene su primer precio dentro del periodo, los recuadros lo cubren igualmente entero, mientras que la **Beta** y la **Correlación** de cada posición empiezan el día en que todas tienen un precio. → [Beta y rendimiento activo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
 - **Rentabilidad por año** — con un índice de referencia, las barras bajo la tabla: la rentabilidad de tu cartera en cada año natural junto a la del índice de referencia y la de los otros activos marcados como «Referencia». Los tres primeros están encendidos, una insignia sobre el gráfico muestra u oculta una serie, y un año marcado con \* no está completo → [Beta y rendimiento activo](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
 - **En comparación con** y la línea discontinua — tu índice de referencia y la línea entre una mejor y una peor retribución → [Selección del índice de referencia](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
 
@@ -24,7 +24,44 @@ Solo merece la pena asumir riesgo si compensa. Este bloque contrasta la rentabil
 - **La tasa libre de riesgo** junto a **En comparación con** dibuja el inicio de la línea discontinua y entra en Sharpe y Sortino → [La tasa libre de riesgo](index.md#risk-free-rate)
 - **Por encima de la línea discontinua**, un punto estaba mejor remunerado por su riesgo que el índice de referencia o, si no hay ninguno, que tu cartera.
 - **Haz clic** en el título de una columna para ordenar la tabla, o en una fila para encontrar su punto en el gráfico. Pasa el cursor por un título (en un teléfono, mantén pulsado) para ver qué mide.
-- **La fila Cartera** (*Cartera, posiciones de hoy*) reproduce las posiciones de hoy, con los pesos de hoy, durante el periodo —el título dice *sobre la composición actual*—, así que no es el historial de tus operaciones. Por ahora, las rentabilidades proceden solo de los precios, sin dividendos ni cupones.
+- **La fila Cartera** sigue la cartera tal como la tuviste de verdad, día a día, con tus compras y ventas. Los dividendos y los intereses cuentan en ella.
+- **La fila de una posición** lee el precio de ese activo durante el periodo: los dividendos y los cupones aún no se cuentan.
+
+---
+
+## ⏳ El mismo gráfico en el tiempo {: #through-time }
+
+La tabla y el gráfico se pueden leer en cualquier día de tu periodo. Cada punto se mide entonces sobre la **ventana**: los días que terminan en esa fecha.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-time" alt="El gráfico riesgo/rentabilidad con su barra de tiempo debajo: los puntos de las posiciones, de la cartera y del índice de referencia, cada uno con sus dos barras de error, los cuadrantes y la línea discontinua con su copia más tenue de tres meses antes" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+1. Elige la **Ventana**: 3 meses, 6 meses, 1 año, todo el **Periodo** de la página, o una duración a tu elección, de 3 meses a 3 años.
+2. Arrastra la barra de tiempo, o pulsa ▶ para ver moverse los puntos. A la derecha del todo está el último día.
+3. Con un índice de referencia, en **Centro de los cuadrantes** elige qué divide el gráfico en cuatro: el índice de referencia, tu cartera, o el índice de hoy mantenido fijo.
+
+**Lo que ves**
+
+- **Medido a** dice a qué día y a qué ventana corresponden las cifras. El aviso **no es hoy** indica que la barra está en el pasado.
+- **Las dos barras de error** de un punto dicen cuán inciertas son sus dos cifras. Con una ventana corta, la rentabilidad es en gran parte azar.
+- **La línea discontinua más tenue** es la línea de tres meses antes.
+- **Los pesos** son los de hoy en el último día, y los de ese día en los demás.
+
+!!! example "Un punto el 1 de marzo"
+
+    Con una ventana de 1 año, el punto de un fondo el 1 de marzo de 2025 se mide de marzo de 2024 a marzo de 2025. Su información emergente añade cuánto rindió el fondo en esos días.
+
+??? info "Falta una posición en el gráfico"
+
+    - Todavía no tiene una ventana entera de precios. Una nota dice a partir de qué día aparece.
+    - Uno de sus precios en la ventana está guardado a cero: corrígelo en la página del activo.
+    - Su fila sigue en la tabla, atenuada. La Cartera la sigue contando para los días en que la tuviste.
+    - Una posición que no tenías ese día no falta: su punto está hueco, medido sobre su precio, y su nombre aparece en cursiva.
+
+??? info "Beta y correlación de la cartera cercanas a cero"
+
+    Una cartera con mucha liquidez se mueve poco con el mercado. Lo mismo ocurre con una con muchos movimientos que no son movimientos de mercado: transferencias entre brókeres que tienes en porcentajes distintos, ajustes, compras alejadas del precio de mercado. Su beta y su correlación quedan entonces cerca de cero, y esa es la cifra correcta.
 
 ---
 

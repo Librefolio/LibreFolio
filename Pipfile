@@ -24,6 +24,8 @@ pandas = "*"
 pandas-ta-classic = "==0.6.52"
 ta-lib = "==0.7.1"
 httpx = "*"
+# the library httpx connects with, used directly by services/icons/fetch.py: it lets the caller choose the address of a connection
+httpcore = "*"
 beautifulsoup4 = "*"
 sqlglot = "*"
 pycountry = "*"

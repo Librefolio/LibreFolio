@@ -49,6 +49,7 @@ AI_EXPORT_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_ai_export_price_day_budget.py",
     "backend/test_scripts/test_services/test_ai_export_quoted_unit_price.py",
     "backend/test_scripts/test_services/test_ai_export_risk_evidence_cash_share.py",
+    "backend/test_scripts/test_services/test_ai_export_risk_evidence_real_history.py",
     "backend/test_scripts/test_services/test_ai_export_runtime_service.py",
     "backend/test_scripts/test_services/test_ai_export_structural_invariants.py",
     "backend/test_scripts/test_services/test_ai_export_telemetry.py",
@@ -118,11 +119,17 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_quantlib_smoke.py",
     "backend/test_scripts/test_services/test_market_calendar.py",
     "backend/test_scripts/test_services/test_series_preparation.py",
+    "backend/test_scripts/test_services/test_market_series_union_calendar.py",
     "backend/test_scripts/test_services/test_risk_metrics.py",
     "backend/test_scripts/test_services/test_risk_metrics_oracle.py",
+    "backend/test_scripts/test_services/test_risk_rolling_windows.py",
+    "backend/test_scripts/test_services/test_risk_trajectory.py",
+    "backend/test_scripts/test_services/test_risk_trajectory_portfolio.py",
+    "backend/test_scripts/test_services/test_risk_trajectory_service.py",
     "backend/test_scripts/test_services/test_risk_registry.py",
     "backend/test_scripts/test_services/test_risk_signal_plugins.py",
     "backend/test_scripts/test_services/test_risk_service.py",
+    "backend/test_scripts/test_services/test_risk_sliced_portfolio.py",
     "backend/test_scripts/test_services/test_risk_scenario_catalog.py",
     "backend/test_scripts/test_services/test_risk_analytics.py",
     "backend/test_scripts/test_services/test_risk_asset_set.py",
@@ -132,11 +139,14 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_data_quality_thresholds.py",
     "backend/test_scripts/test_services/test_risk_warnings_i18n.py",
     "backend/test_scripts/test_services/test_risk_eligibility.py",
+    "backend/test_scripts/test_services/test_risk_quote_days.py",
+    "backend/test_scripts/test_services/test_risk_zero_price.py",
     "backend/test_scripts/test_services/test_risk_exclusion_reasons.py",
     "backend/test_scripts/test_services/test_risk_price_day_budget.py",
     "backend/test_scripts/test_services/test_risk_replay_range_bounds.py",
     "backend/test_scripts/test_services/test_risk_rate_shock.py",
     "backend/test_scripts/test_services/test_risk_derived_figures.py",
+    "backend/test_scripts/test_services/test_risk_return_historical.py",
 )
 
 PAC_PLANNER_CORE_TEST_PATHS = (
@@ -148,6 +158,18 @@ PAC_PLANNER_EVALUATOR_TEST_PATH = "backend/test_scripts/test_services/test_pac_p
 PAC_PLANNER_ORACLE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_oracle.py"
 PAC_PLANNER_POLICIES_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_policies.py"
 PAC_PLANNER_SOLVER_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_solver.py"
+PAC_PLANNER_SALES_TEST_PATHS = (
+    "backend/test_scripts/test_services/test_pac_planner_sales.py",
+    "backend/test_scripts/test_services/test_pac_planner_sales_cash.py",
+    "backend/test_scripts/test_services/test_pac_planner_sales_plan.py",
+)
+PAC_PLANNER_TAXES_TEST_PATHS = (
+    "backend/test_scripts/test_services/test_pac_planner_taxes.py",
+    "backend/test_scripts/test_services/test_pac_planner_taxes_model.py",
+    "backend/test_scripts/test_services/test_pac_planner_tax_rows.py",
+    "backend/test_scripts/test_services/test_pac_planner_refinement.py",
+)
+PAC_PLANNER_PROPERTIES_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_properties.py"
 PAC_PLANNER_PROOF_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_proof.py"
 PAC_PLANNER_WIRE_NUMBERS_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_wire_numbers.py"
 PAC_PLANNER_REPORT_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_report.py"
@@ -160,6 +182,7 @@ PAC_PLANNER_SOUNDNESS_TEST_PATH = "backend/test_scripts/test_services/test_pac_p
 PAC_PLANNER_PREVIEW_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_preview.py"
 PAC_PLANNER_REFERENCE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_reference.py"
 PAC_PLANNER_SLIP_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_slip.py"
+PAC_PLANNER_PAC_CASH_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_pac_cash.py"
 
 
 def services_pac_planner_core(verbose: bool = False, test_names: list = None) -> bool:
@@ -197,6 +220,31 @@ def services_pac_planner_solver(verbose: bool = False, test_names: list = None) 
     print_section("Services: PAC/Rebalancer Lexicographic Solver")
     cmd = _build_pytest_cmd(PAC_PLANNER_SOLVER_TEST_PATH, test_names)
     return run_command(cmd, "PAC/Rebalancer lexicographic solver tests", verbose=verbose)
+
+
+def services_pac_planner_sales(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the sales of «Invest and sell»: every row of the SCIP model against the exact replay, then the published plan."""
+    print_section("Services: Rebalancer Sales")
+    cmd = [*pipenv_prefix(), "python", "-m", "pytest", *PAC_PLANNER_SALES_TEST_PATHS, "-v"]
+    if test_names:
+        cmd.extend(["-k", " or ".join(test_names)])
+    return run_command(cmd, "Rebalancer sales tests", verbose=verbose)
+
+
+def services_pac_planner_taxes(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the taxes of «Invest and sell»: the exact replay, the SCIP model against it, the published tax rows."""
+    print_section("Services: Rebalancer Taxes")
+    cmd = [*pipenv_prefix(), "python", "-m", "pytest", *PAC_PLANNER_TAXES_TEST_PATHS, "-v"]
+    if test_names:
+        cmd.extend(["-k", " or ".join(test_names)])
+    return run_command(cmd, "Rebalancer tax tests", verbose=verbose)
+
+
+def services_pac_planner_properties(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the properties of the Rebalancer's score over every plan of a small scenario."""
+    print_section("Services: Rebalancer Score Properties")
+    cmd = _build_pytest_cmd(PAC_PLANNER_PROPERTIES_TEST_PATH, test_names)
+    return run_command(cmd, "Rebalancer score property tests", verbose=verbose)
 
 
 def services_pac_planner_proof(verbose: bool = False, test_names: list = None) -> bool:
@@ -281,6 +329,13 @@ def services_pac_planner_slip(verbose: bool = False, test_names: list = None) ->
     print_section("Services: PAC on the Common Engine")
     cmd = _build_pytest_cmd(PAC_PLANNER_SLIP_TEST_PATH, test_names)
     return run_command(cmd, "PAC on the common engine tests", verbose=verbose)
+
+
+def services_pac_planner_pac_cash(verbose: bool = False, test_names: list = None) -> bool:
+    """Test a weight on cash in the PAC (PN-CASSA of release 1.5): the refusals, the base, the rows, the preview."""
+    print_section("Services: PAC Cash as a Target")
+    cmd = _build_pytest_cmd(PAC_PLANNER_PAC_CASH_TEST_PATH, test_names)
+    return run_command(cmd, "PAC cash as a target tests", verbose=verbose)
 
 
 def services_fx_conversion(verbose: bool = False, test_names: list = None) -> bool:
@@ -397,6 +452,14 @@ def services_ai_export_performance_steps(verbose: bool = False, test_names: list
     return run_command(cmd, "AI Export performance steps tests", verbose=verbose)
 
 
+def services_release_check(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the update check the server makes: its switch, the GitHub lookup and its two routes (PV-U1)."""
+    print_section("Services: Release Check")
+    print_info("Testing: backend/app/services/platform/release_check.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_release_check.py", test_names)
+    return run_command(cmd, "Release check tests", verbose=verbose)
+
+
 def services_provider_registry(verbose: bool = False, test_names: list = None) -> bool:
     """Test registry dei provider (asset & fx)."""
     print_section("Services: Provider Registry")
@@ -460,11 +523,55 @@ def services_risk_workers(verbose: bool = False, test_names: list = None) -> boo
 def services_risk_oracle(verbose: bool = False, test_names: list = None) -> bool:
     """Pin hand-written risk mathematics against riskfolio, NumPy and SciPy."""
     print_section("Services: Risk Metrics Oracle")
-    print_info("Testing: risk/metrics.py and signals/risk_adapters.py against independent references")
+    print_info("Testing: risk/metrics.py and risk/rolling.py against independent references")
     print_info("Guards: the four name traps, undefined-window semantics, matrix/scalar consistency")
     print_info("Note: riskfolio is imported here and only here — never in the web process")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_metrics_oracle.py", test_names)
     return run_command(cmd, "Risk metrics oracle tests", verbose=verbose)
+
+
+def services_risk_rolling_windows(verbose: bool = False, test_names: list = None) -> bool:
+    """Pin the windows counted in calendar days against the scalar risk functions in a loop."""
+    print_section("Services: Risk Rolling Windows")
+    print_info("Testing: risk/rolling.py dated windows, positions, ratios and comparisons, window by window")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_rolling_windows.py", test_names)
+    return run_command(cmd, "Risk rolling windows tests", verbose=verbose)
+
+
+def services_risk_trajectory(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the trajectory: its instants and tracks, its four layers, and what they read through the risk service."""
+    print_section("Services: Risk Trajectory")
+    print_info("Testing: risk/trajectory.py and risk/portfolio_track.py, the four layers, and their one preparation per window")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_trajectory.py", test_names)
+    for name in ("test_risk_trajectory_portfolio.py", "test_risk_trajectory_service.py"):
+        cmd.insert(cmd.index("-v"), f"backend/test_scripts/test_services/{name}")
+    return run_command(cmd, "Risk trajectory tests", verbose=verbose)
+
+
+def services_risk_quote_days(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the quote days of several assets read together, against the preparation of each one alone."""
+    print_section("Services: Risk Quote Days")
+    print_info("Testing: risk/eligibility.py, quote_days and the facts of a window, and the statements of load_held_history")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_quote_days.py", test_names)
+    return run_command(cmd, "Risk quote days tests", verbose=verbose)
+
+
+def services_risk_zero_price(verbose: bool = False, test_names: list = None) -> bool:
+    """Test a held asset with a price of zero through every surface of the risk page (TJ-B6)."""
+    print_section("Services: Risk Of An Asset With A Price Of Zero (TJ-B6)")
+    print_info("Testing: RiskService.execute and asset_eligibility, and the risk signals of the price query")
+    print_info("Tests: every request answers, the portfolio keeps the days of the asset left out, the tracks lose only the windows that hold the zero, the weight left out (private SQLite files)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_zero_price.py", test_names)
+    return run_command(cmd, "Risk of an asset with a price of zero tests", verbose=verbose)
+
+
+def services_risk_sliced_portfolio(verbose: bool = False, test_names: list = None) -> bool:
+    """Test what a slice of the portfolio reads: its own series in historical mode, today's holdings elsewhere (TJ-P2a)."""
+    print_section("Services: Risk Of A Slice Of The Portfolio (TJ-P2a)")
+    print_info("Testing: RiskService.execute on a portfolio scope with asset_ids (risk/scope.py, risk/results.py)")
+    print_info("Tests: the four readers of the slice's own series, sold assets included, the assets each measure names, a day without a value, another user's asset (private SQLite files)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_sliced_portfolio.py", test_names)
+    return run_command(cmd, "Risk of a slice of the portfolio tests", verbose=verbose)
 
 
 def services_risk_all(verbose: bool = False, test_names: list = None) -> bool:
@@ -483,6 +590,14 @@ def services_series_preparation(verbose: bool = False, test_names: list = None) 
     print_info("Testing: joint calendar, FX/price provenance, annualization and fingerprints")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_series_preparation.py", test_names)
     return run_command(cmd, "Canonical series preparation tests", verbose=verbose)
+
+
+def services_union_calendar(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the preparation on the union calendar, each asset from its own first price."""
+    print_section("Services: Union Calendar Series")
+    print_info("Testing: union calendar and its id, first price days, reference days, parity with today's mode")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_market_series_union_calendar.py", test_names)
+    return run_command(cmd, "Union calendar series tests", verbose=verbose)
 
 
 def services_signal_registry(verbose: bool = False, test_names: list = None) -> bool:
@@ -855,6 +970,16 @@ def services_linked_cash_pair(verbose: bool = False, test_names: list = None) ->
     return run_command(cmd, "Linked cash pair tests", verbose=verbose)
 
 
+def services_transaction_clear_notes(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that an update sending an empty description or empty tags clears them (1.5, FM-14)."""
+    print_section("Services: Transaction Clear Notes")
+    print_info("Testing: backend/app/services/transactions/batch_edits.py (_apply_update_values, validate_updated_pairs)")
+    print_info("Tests: null, [], an empty text and spaces only clear; a field left out stays; one row of a pair emptied alone is refused, both rows go")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_transaction_clear_notes.py", test_names)
+    return run_command(cmd, "Transaction clear notes tests", verbose=verbose)
+
+
 def services_generic_csv_cost_todo(verbose: bool = False, test_names: list = None) -> bool:
     """Test that the generic CSV asks for an inherited cost only where it is missing: a typed 0 is a cost (W6-5)."""
     print_section("Services: Generic CSV Cost Todo")
@@ -1013,7 +1138,7 @@ def services_owner_email_change(verbose: bool = False, test_names: list = None) 
     """Test A5-1b part 2: the instance owner's flag, the startup sync and the confirmation link of its new address."""
     print_section("Services: Instance Owner Email Change (A5-1b)")
     print_info("Testing: services/accounts/instance_owner.py (run_owner_sync, deliver_owner_change_link, startup_owner_sync, owner_change_status), user_service.account_protection, bootstrap_admin_service, email messages, the owner-sync startup step")
-    print_info("Tests: the owner flag and the protection rule, each branch of the sync (heal, same, conflict, live link, new link by email, link in the log), the status, the four-language email, the step order")
+    print_info("Tests: the owner flag and the protection rule, each branch of the sync (heal, same, conflict, live link, new link by email, no link in the log), the status, the four-language email, the step order")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_owner_email_change.py", test_names)
     return run_command(cmd, "Instance owner email change tests", verbose=verbose)
@@ -1034,11 +1159,21 @@ def services_owner_assignment(verbose: bool = False, test_names: list = None) ->
     print_section("Services: Owner Assignment after a Restore (A5-2)")
     print_info("Testing: services/accounts/instance_owner.py assign_owner_and_send_reset, auth_service.unusable_password_hash, user_service.create_password_reset(email=)")
     print_info(
-        "Tests: the four precondition codes, the owner flag moved, an unusable password and ended sessions, the planted tokens of a backup neutralised (the four attacks), one new reset link (sent; link_only with the link in the instance's log, never in the result), a second call starting again, two calls at once"
+        "Tests: the four precondition codes, the owner flag moved, an unusable password and ended sessions, the planted tokens of a backup neutralised (the four attacks), one new reset link (sent; link_only; the link in no log line and never in the result), a second call starting again, two calls at once"
     )
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_owner_assignment.py", test_names)
     return run_command(cmd, "Owner assignment tests", verbose=verbose)
+
+
+def services_owner_link(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-C6: the owner's link in no log, sent again on request, and its state for the hosting panel."""
+    print_section("Services: Instance Owner Link (OD-C6)")
+    print_info("Testing: services/accounts/instance_owner.py (resend_owner_link, owner_link_status, the two deliveries), token_service.mark_sent, email/delivery.py _redacted, the reprs of IssuedToken and EmailContent")
+    print_info("Tests: no token in any log line, sent_at only after the email went, the checks that leave the old link valid, the refusals that lose both links, what counts as pending, sent / unsent / expired / none")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_owner_link.py", test_names)
+    return run_command(cmd, "Instance owner link tests", verbose=verbose)
 
 
 def services_user_limit(verbose: bool = False, test_names: list = None) -> bool:
@@ -1289,7 +1424,9 @@ def services_sleep_wake_suspend(verbose: bool = False, test_names: list = None) 
     """Test the idle suspension of a Fly machine: its configuration, the suspender, the idle monitor and its hooks (lot Z2b)."""
     print_section("Services: Sleep and Wake Suspend")
     print_info("Testing: backend/app/config/sleep_wake.py, backend/app/services/platform/sleep_wake/suspend.py and idle_monitor.py, their hooks in backend/app/api/v1/system/wake.py and backend/app/services/platform/app_lifespan.py")
-    print_info("Tests: IDLE_SUSPEND_MODE/MINUTES, FlySuspender on a MockTransport (request, 2xx, http_<status>, connection, not_on_fly, socket, timeout), IdleMonitor.check (outcomes, backoff, a warning per streak), the loop, requested checks, start/stop, busy checks, wake hook, lifespan steps")
+    print_info(
+        "Tests: IDLE_SUSPEND_MODE/MINUTES, FlySuspender on a MockTransport (request, 2xx, http_<status>, connection, not_on_fly, socket, timeout) and on a real socket (permission_denied), IdleMonitor.check (outcomes, backoff, a warning per reason in a streak), the loop, requested checks, start/stop, busy checks, wake hook, lifespan steps"
+    )
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_sleep_wake_suspend.py", test_names)
     return run_command(cmd, "Sleep and wake suspend tests", verbose=verbose)
@@ -1376,6 +1513,26 @@ def services_static_uploads(verbose: bool = False, test_names: list = None) -> b
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_static_uploads.py", test_names)
     return run_command(cmd, "Static uploads service tests", verbose=verbose)
+
+
+def services_upload_files(verbose: bool = False, test_names: list = None) -> bool:
+    """Test how an uploaded file reaches the disk (UP-1): in blocks, never whole in memory."""
+    print_section("Services: Upload Files")
+    print_info("Testing: utils/runtime/upload_files.py, services/files/upload_leftovers.py, the two savers and the two upload routes")
+    print_info("Tests: provisional file and rename, nothing left by a failure, the clean-up at startup, 400/413/507, the memory of a 50 MB upload")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_upload_files.py", test_names)
+    return run_command(cmd, "Upload files tests", verbose=verbose)
+
+
+def services_brim_detection(verbose: bool = False, test_names: list = None) -> bool:
+    """Test which plugins recognise a report, and how much of the file they read to tell."""
+    print_section("Services: BRIM Detection")
+    print_info("Testing: can_parse of every BRIM plugin, _brim_io.read_head_rows, BRIMProviderRegistry.get_compatible_plugins")
+    print_info("Tests: the exact plugins of every sample report, the head against the whole read, Excel files easy to read wrong, the memory")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_brim_detection.py", test_names)
+    return run_command(cmd, "BRIM detection tests", verbose=verbose)
 
 
 def services_brim_parse_error(verbose: bool = False, test_names: list = None) -> bool:
@@ -1546,9 +1703,11 @@ def services_brim_create_transaction(verbose: bool = False, test_names: list = N
 def services_financial_math(verbose: bool = False, test_names: list = None) -> bool:
     """Test the financial_math layer: average cost, native cash, returns, periods, ledger control totals, and the boundaries of the whole layer."""
     print_section("Services: Financial Math (average cost, native cash, returns, periods, ledger totals, layer boundaries)")
-    print_info("Testing: backend/app/services/financial_math/ (average_cost.py, native_cash.py, returns.py, portfolio/period.py, ledger_totals.py, fees.py; imports and packages of every module)")
-    print_info("Tests: average costs and cost movements, native cash and cash movements, the first negative cash day (first_negative_cash), effective share, exchange results, rebasing and ratios, the verified MWRR root, periods and unit costs, control totals, fees, layer boundaries")
-    print_info("Pure — convert_bulk is stubbed: no server, no shared DB (the ledger totals read private SQLite files under tmp_path)")
+    print_info("Testing: backend/app/services/financial_math/ (average_cost.py, native_cash.py, returns.py, portfolio/period.py, portfolio/perimeter_returns.py, ledger_totals.py, fees.py, taxes.py; imports and packages of every module)")
+    print_info(
+        "Tests: average costs and cost movements, native cash and cash movements, the first negative cash day (first_negative_cash), effective share, exchange results, rebasing and ratios, the verified MWRR root, periods and unit costs, control totals, fees, the tax on sales, the daily returns of a perimeter (the whole scope or a slice of assets), layer boundaries"
+    )
+    print_info("Pure — convert_bulk is stubbed: no server, no shared DB (the ledger totals and the perimeter returns read private SQLite files under tmp_path)")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial_math/", test_names)
     return run_command(cmd, "Financial math tests", verbose=verbose)
@@ -1722,6 +1881,26 @@ def services_ownership_share_option(verbose: bool = False, test_names: list = No
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_ownership_share_option.py", test_names)
     return run_command(cmd, "Ownership share option tests", verbose=verbose)
+
+
+def services_portfolio_twrr_new_money(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the TWRR of a day whose new money is invested, and the days the risk page reads that series on (TJ-P0b)."""
+    print_section("Services: Portfolio TWRR And New Money (TJ-P0b)")
+    print_info("Testing: PortfolioService.get_report (twrr_percent, history), the engine's purchase gain, RiskService.execute (risk/results.py, risk/scope.py)")
+    print_info("Tests: the day split at the purchase (linked fees and taxes, same-day sale, split, FX, share), the days that keep the old rule, the observation days, one replay per request, a TWRR at or below -100 % (private SQLite files)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_portfolio_twrr_new_money.py", test_names)
+    return run_command(cmd, "Portfolio TWRR and new money tests", verbose=verbose)
+
+
+def services_portfolio_twrr_zero_start(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the TWRR of a day that starts from nothing and of the costs without a link, on card, line and risk page (TJ-P0b)."""
+    print_section("Services: Portfolio TWRR From Zero And Free Costs (TJ-P0b)")
+    print_info("Testing: PortfolioService.get_report (twrr_percent, history), the engine's purchase gain, RiskService.execute (risk/results.py, risk/scope.py)")
+    print_info("Tests: the nine measured cases however the period is asked, the FX slip, the ownership share, the risk baseline and its observations (private SQLite files)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_portfolio_twrr_zero_start_and_free_costs.py", test_names)
+    return run_command(cmd, "Portfolio TWRR from zero and free costs tests", verbose=verbose)
 
 
 def services_closed_by(verbose: bool = False, test_names: list = None) -> bool:
@@ -2406,6 +2585,38 @@ def services_pdf_fonts(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "PDF font tests", verbose=verbose)
 
 
+def services_icon_fetch(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the guard and the downloader of the icons the instance serves (PV-I1): refused addresses, pinned connection, limits, types."""
+    print_section("Services: Icon Fetch")
+    print_info("Testing: backend/app/services/icons/guard.py, fetch.py, image_type.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_icon_fetch.py", test_names)
+    return run_command(cmd, "Icon guard and downloader tests", verbose=verbose)
+
+
+def services_icon_signing(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the signed address of an icon the instance serves (PV-I2): what is signed, the round trip, forged tokens, the key."""
+    print_section("Services: Icon Signing")
+    print_info("Testing: backend/app/services/icons/signing.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_icon_signing.py", test_names)
+    return run_command(cmd, "Icon signing tests", verbose=verbose)
+
+
+def services_icon_cache(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the icons the instance keeps and serves (PV-I2): the cache on disk, one fetch per address, renewals, the route and its fallback (D15)."""
+    print_section("Services: Icon Cache")
+    print_info("Testing: backend/app/services/icons/cache.py, service.py, backend/app/api/v1/icons.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_icon_cache.py", test_names)
+    return run_command(cmd, "Icon cache, service and route tests", verbose=verbose)
+
+
+def services_icons_not_stored(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that no served address of an icon is ever stored (PV-I3): brokers, assets, user settings and the welcome, sent back as shown."""
+    print_section("Services: Icons Not Stored")
+    print_info("Testing: assets/crud_patch.py (_prepare_patch_payloads), broker_service.py, assets/crud.py, settings_service.py, onboarding_service.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_icons_not_stored.py", test_names)
+    return run_command(cmd, "Icons not stored tests", verbose=verbose)
+
+
 def services_client_address(verbose: bool = False, test_names: list = None) -> bool:
     """Test the client address behind a trusted proxy: LIBREFOLIO_CLIENT_IP_HEADER, client_address and client_rate_key (P17); no function only for the tests (N58)."""
     print_section("Services: Client Address")
@@ -2927,6 +3138,22 @@ def services_series_export_csv(verbose: bool = False, test_names: list = None) -
     return run_command(cmd, "Series export CSV tests", verbose=verbose)
 
 
+def services_my_data_transactions(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the transactions.csv of «Download my data» (lot PV-X1): written, imported back by the generic CSV and saved, it gives the same transactions."""
+    print_section("Services: My Data, Transactions")
+    print_info("Testing: backend/app/services/my_data/transactions_csv.py, and the generic CSV plugin's leading apostrophe")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_my_data_transactions.py", test_names)
+    return run_command(cmd, "My data transactions tests", verbose=verbose)
+
+
+def services_my_data_export(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the ZIP of «Download my data» (lot PV-X1): its files, whose data, no secret, names, the stream, the README, the limit."""
+    print_section("Services: My Data, ZIP")
+    print_info("Testing: backend/app/services/my_data/, MyDataResponse (api/v1/my_data.py)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_my_data_export.py", test_names)
+    return run_command(cmd, "My data export tests", verbose=verbose)
+
+
 def services_logging_errors(verbose: bool = False, test_names: list = None) -> bool:
     """Test the error helpers and the log of a failure: one traceback per exception, the «reported» mark, uvicorn's duplicate dropped (H-60)."""
     print_section("Services: Errors in the Log")
@@ -3242,6 +3469,15 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "release-check",
+        services_release_check,
+        name="Release Check (PV-U1)",
+        desc="The update check the server makes: the update_check_enabled switch (off and locked in the managed profile), the GitHub lookup (fixed address, nothing about the instance, only stable releases, kept one hour, nothing in test mode), GET /system/latest-release and the 404 of both update routes when managed",
+        # PURE: a private SQLite file per test, a mock transport in place of GitHub, no server.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "fx-rate-steps",
         services_fx_rate_steps,
         name="FX Rate Steps (P3)",
@@ -3287,6 +3523,30 @@ Note: No backend server required.
         services_pac_planner_solver,
         name="PAC/Rebalancer Lexicographic Solver",
         desc="Lexicographic SCIP cascade adapter: exhaustive-oracle agreement, stage scoping, evidence shape, honest limits and the first-stage infeasible verdict",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-sales",
+        services_pac_planner_sales,
+        name="Rebalancer Sales",
+        desc="«Invest and sell»: proceeds, fees, inventory and cash rule of the SCIP model against the exact replay, the hand-computed cases T2 and T7, exhaustive-oracle agreement, the sale rows and steps of the published plan",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-taxes",
+        services_pac_planner_taxes,
+        name="Rebalancer Taxes",
+        desc="Foreign withholding, offset by scope and basket, carried losses, the cells that pay: the replay on the hand-computed cases T3 and T7 to T10, the SCIP model against it and against the exhaustive oracle, the tax rows and the note on currencies of the published plan, where a declared tax is set aside and the finishing pass of a plan stopped on its limit",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-properties",
+        services_pac_planner_properties,
+        name="Rebalancer Score Properties",
+        desc="Plans that end in the same place rank by the money they lose, over every plan of a small scenario; a needless conversion only adds its loss",
         isolation="pure",
     )
     add_test(
@@ -3385,6 +3645,14 @@ Note: No backend server required.
         desc="SLIP of project 67: REB's probes of SLIP-0 §3 planned with three seeded searches — stranded cash outside the reference R, a route cap, a chain of three Brokers, a priority that is only a tie-break, the common result form and the score recounted from the rows",
         isolation="pure",
     )
+    add_test(
+        cat,
+        "pac-planner-pac-cash",
+        services_pac_planner_pac_cash,
+        name="PAC Cash as a Target",
+        desc="PN-CASSA of release 1.5: a Broker's cash with a weight in the PAC — the weights of Assets and cash make 100 %, the two refused cases (cash with no road, a cash no money reaches), the base R with the money of a weighted cash, its result row, the exposures on the invested value, the preview",
+        isolation="pure",
+    )
     add_test(cat, "asset-source", services_asset_source, name="Asset Source", desc="Provider assignment, synthetic yield")
     add_test(cat, "asset-source-refresh", services_asset_source_refresh, name="Asset Source Refresh", desc="Bulk refresh orchestration smoke test")
     add_test(
@@ -3462,8 +3730,38 @@ Note: No backend server required.
     add_test(cat, "risk-optimization", services_risk_optimization, name="Risk Optimization", desc="Riskfolio objectives, estimators, constraints, frontier and cache")
     add_test(cat, "risk-workers", services_risk_workers, name="Risk Workers", desc="Spawn lifecycle, queue bounds, timeout, recycle and cancellation")
     add_test(cat, "risk-oracle", services_risk_oracle, name="Risk Metrics Oracle", desc="riskfolio/NumPy/SciPy reference pins, name traps, undefined windows and matrix consistency", isolation="pure")
+    add_test(cat, "risk-rolling-windows", services_risk_rolling_windows, name="Risk Rolling Windows", desc="Windows counted in calendar days against the scalar metrics on each slice: positions, ratios, comparisons, flat stretches, young series and the same period prepared alone", isolation="pure")
+    add_test(cat, "risk-trajectory", services_risk_trajectory, name="Risk Trajectory", desc="Instants, windows and absences of the tracks, the four layers against today's analytics, the portfolio's own series on real books, one price reading per window and the day budget, on a private database")
+    add_test(
+        cat,
+        "risk-sliced-portfolio",
+        services_risk_sliced_portfolio,
+        name="Risk Of A Slice Of The Portfolio",
+        desc="TJ-P2a: on a portfolio scope with asset_ids the historical KPI, VaR, drawdown and comparison read the slice's own TWRR series, assets sold since included, and name as not held only what was never held in the range; weights, correlation, optimisation and current_composition stay on today's holdings; a day without a value stops only the readers of the series; another user's asset is only ever «not held»",
+        # PURE: the real services on a private SQLite file per test under tmp_path, the optimiser's worker ended by its test; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "risk-quote-days",
+        services_risk_quote_days,
+        name="Risk Quote Days",
+        desc="The quote days of the assets sold since, read together: the days the series preparation gives each one alone (closed-day repeats, rates that start late, unusable rates, mixed currencies), the facts of a window read from the same rows, and a history that costs the same statements however many assets were sold",
+        # PURE: a private SQLite file per test under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "risk-zero-price",
+        services_risk_zero_price,
+        name="Risk Of An Asset With A Price Of Zero",
+        desc="A held asset with a price of zero: every analytic answers and says it left the asset out, the portfolio is still measured on its quote days, a track or a comparison with a benchmark loses only the windows that hold the zero, and the risk signals are unavailable beside the prices",
+        # PURE: a private SQLite file per test under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
     add_test(cat, "risk-all", services_risk_all, name="Risk Analysis", desc="Complete canonical-series, analytic, QuantLib, Riskfolio and worker suite, plus data-quality thresholds, translatable warnings, per-window eligibility/replay coverage and exclusion reasons")
     add_test(cat, "series-preparation", services_series_preparation, name="Canonical Series", desc="Converted valuations, joint calendar, returns, annualization and FX fingerprint")
+    add_test(cat, "union-calendar", services_union_calendar, name="Union Calendar", desc="Series on the days somebody quotes, each asset from its first price, reference days and exact parity with the joint calendar on full histories", isolation="pure")
     add_test(cat, "signal-registry", services_signal_registry, name="Signal Registry", desc="SignalPlugin contract, strict discovery and duplicate rejection")
     add_test(cat, "signal-runtime", services_signal_runtime, name="Signal Runtime", desc="Composite-stack fail-fast and startup integration")
     add_test(cat, "signal-contracts", services_signal_contracts, name="Signal Contracts", desc="Auto-discovered test-only line, band/composite, warm-up, failure and event fixtures")
@@ -3676,7 +3974,7 @@ Note: No backend server required.
         "broker-update-bulk-refusal",
         services_broker_update_bulk_refusal,
         name="Broker update_bulk Refusal",
-        desc="Checkpoint 6: a refused overdraft/shorting turn-off in BrokerService.update_bulk leaves the broker exactly as it was (every field of the item, flag included), in the session before any commit and after the caller commits a partial success; valid turn-off, rename-only, unknown id, access denied, duplicate name keep their results",
+        desc="Checkpoint 6: a refused overdraft/shorting turn-off in BrokerService.update_bulk leaves the broker exactly as it was (every field of the item, flag included), in the session before any commit and after the caller commits a partial success; valid turn-off, rename-only, unknown id, access denied, duplicate name keep their results; PV-I3: a create's and an update's result carries the saved icon and the portal's, a refused one neither",
         # PURE: one private in-memory SQLite per test (create_all), disposed at teardown; no lane DB, server or network.
         isolation="pure",
     )
@@ -3693,6 +3991,13 @@ Note: No backend server required.
         services_linked_cash_pair,
         name="Linked Cash Pair",
         desc="W6-7: a CASH_TRANSFER pair in two currencies or with amounts that are not opposite, and an FX_CONVERSION in one currency, are refused on the first create (pairCurrencyMismatch, pairAmountMismatch, pairCurrencySame; commit and validate); coherent and stored pairs are not touched; the rule follows TX_TYPE_METADATA; the messages exist in EN/IT/FR/ES",
+    )
+    add_test(
+        cat,
+        "transaction-clear-notes",
+        services_transaction_clear_notes,
+        name="Transaction Clear Notes",
+        desc="FM-14: an update sending description or tags empty (null, [], an empty text, spaces only) clears them, stored as NULL; a field left out stays; one row of a linked pair emptied alone is refused (pairDescriptionMismatch, pairTagsMismatch), both rows together go",
     )
     add_test(
         cat,
@@ -3852,7 +4157,7 @@ Note: No backend server required.
         "owner-email-change",
         services_owner_email_change,
         name="Instance Owner Email Change (A5-1b)",
-        desc="users.is_instance_owner and the protection rule (the click not made: the owner stays protected; a stranger holding the new address is not), the startup sync owner-sync (pending administrator untouched, heal, same address, conflict blocked, live link not resent, new link emailed to the NEW address, link in the log only when the email did not go, expired and changed-again links, two workers), owner_change_status, build_email_change_confirmation in four languages, the step after admin-bootstrap",
+        desc="users.is_instance_owner and the protection rule (the click not made: the owner stays protected; a stranger holding the new address is not), the startup sync owner-sync (pending administrator untouched, heal, same address, conflict blocked, live link not resent, new link emailed to the NEW address, no link in the log and the reason when the email did not go, expired and changed-again links, two workers), owner_change_status, build_email_change_confirmation in four languages, the step after admin-bootstrap",
         # PURE: every database is a private file under tmp_path built with create_all; profile and variables set with
         # monkeypatch; the email faked in this process (outbox); no lane DB, no server.
         isolation="pure",
@@ -3872,7 +4177,17 @@ Note: No backend server required.
         "owner-assignment",
         services_owner_assignment,
         name="Owner Assignment after a Restore (A5-2)",
-        desc="assign_owner_and_send_reset: nothing in a restored database is trusted, so every call gives the full treatment: the account the owner chose gets the address of LIBREFOLIO_ADMIN_EMAIL, becomes an active administrator and the one instance owner (the flag of the others cleared), its password becomes an unusable bcrypt hash, its sessions end, its password_reset rows are deleted (planted consumed/revoked/expired/live/future-dated ones included) and its other live tokens revoked, one new reset link is emailed or, if the email cannot go, written in the instance log (link_only; never in the result or its repr); NOT_MANAGED / OWNER_EMAIL_NOT_SET / USER_NOT_FOUND / EMAIL_TAKEN change nothing; a second call kills the first link; two calls at once leave one live link; A5-4: `user reassign-owner <username>` runs the same treatment from the command line (managed only; ✅ and one link emailed, or link_only with the link in the log and never printed; refusals for not managed / no variable / unknown user / address taken change nothing; registered in both parsers and the dispatch) and a new address in update_profile also revokes the account's live email_change links",
+        desc="assign_owner_and_send_reset: nothing in a restored database is trusted, so every call gives the full treatment: the account the owner chose gets the address of LIBREFOLIO_ADMIN_EMAIL, becomes an active administrator and the one instance owner (the flag of the others cleared), its password becomes an unusable bcrypt hash, its sessions end, its password_reset rows are deleted (planted consumed/revoked/expired/live/future-dated ones included) and its other live tokens revoked, one new reset link is emailed; if the email cannot go the outcome is link_only and a warning says why (OD-C6: the link is in no log line, never in the result or its repr); NOT_MANAGED / OWNER_EMAIL_NOT_SET / USER_NOT_FOUND / EMAIL_TAKEN change nothing; a second call kills the first link; two calls at once leave one live link; A5-4: `user reassign-owner <username>` runs the same treatment from the command line (managed only; ✅ and one link emailed, or link_only with the link neither logged nor printed and user owner-link named; refusals for not managed / no variable / unknown user / address taken change nothing; registered in both parsers and the dispatch) and a new address in update_profile also revokes the account's live email_change links",
+        # PURE: every database is a private file under tmp_path built with create_all; profile and variables set with
+        # monkeypatch; the email faked in this process (outbox); no lane DB, no server.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "owner-link",
+        services_owner_link,
+        name="Instance Owner Link (OD-C6)",
+        desc="The confirmation link of the owner's new address and the password link of a restore: in no log line and no repr, whether the email goes or not, the words of an SMTP server that quotes the link masked; account_tokens.sent_at written only after the email went; resend_owner_link: not_managed / no_owner / no_pending_link, then the checks that leave the old link as it was (instance_blocked, email_off, no_public_url, rate_limited), then the old link revoked and a new one of 7 days emailed, smtp_refused / recipient_refused / rate_limited while sending meaning both lost; an error before the commit revokes nothing; an ordinary forgotten-password link, a blocked change and a link for an earlier address do not count; owner_link_status: purpose, sent, expires_at, expired, None exactly when nothing can be sent again",
         # PURE: every database is a private file under tmp_path built with create_all; profile and variables set with
         # monkeypatch; the email faked in this process (outbox); no lane DB, no server.
         isolation="pure",
@@ -4105,9 +4420,9 @@ Note: No backend server required.
         "sleep-wake-suspend",
         services_sleep_wake_suspend,
         name="Sleep and Wake Suspend",
-        desc="config.sleep_wake: LIBREFOLIO_IDLE_SUSPEND_MODE (unset/blank none; none or fly in any case, spaces around; else IDLE_SUSPEND_MODE_INVALID) and LIBREFOLIO_IDLE_SUSPEND_MINUTES (unset/blank 5; ASCII digits 1-1440; else IDLE_SUSPEND_MINUTES_INVALID), read at every call; FlySuspender: transport_factory (the one given, else httpx.AsyncHTTPTransport(uds=/.fly/api)), FLY_APP_NAME/FLY_MACHINE_ID read at each call (environ or os.environ), one POST http://flaps/v1/apps/<app>/machines/<id>/suspend without body or Authorization, the timeout on every phase, 2xx None, else SuspendError http_<status>, an httpx.HTTPError connection, a variable missing or blank not_on_fly before any request; IdleMonitor.check: waiting while the backoff runs (nothing touched), busy_reasons off the loop thread and any reason busy, active under minutes*60, else suspend (INFO Idle suspend requested), a failure backoff 30 doubling to 600 (bounds read at the call), one WARNING Idle suspend failed per streak, a success starts a new streak, any other exception reason error, never raising; exactly N*60 s suspends, N*60-1 does not; run: a check at once, sleep(IDLE_CHECK_SECONDS) after busy/active/waiting, at least RESUME_GRACE_SECONDS after suspended/failed, the stop (during a wait, during a check, before the start), a check that raises logged and the loop goes on; request_check: ends a wait early, from any thread, requests during a check make one check, but a check requested before a suspension (timer armed or fired, 0 s or still armed) never cuts the resume grace short after suspended or failed while one made after it still does (SWS-047); start_idle_monitor returns None (none mode, an invalid one logged once: nothing; fly: FlySuspender(), busy checks tools and backup on current_activity(), a task, Idle monitor started; invalid minutes logged once, 5 used), globals read at the call, stop_idle_monitor returns the task, request_idle_check forwards from any thread, a fresh interpreter has none; never suspended while busy; wake.py calls request_idle_check(2.0) in the run's task after Wake-up run finished; app_lifespan: idle-monitor right after scheduler at startup, first at shutdown, late-bound, the startup step completes while the monitor runs",
+        desc="config.sleep_wake: LIBREFOLIO_IDLE_SUSPEND_MODE (unset/blank none; none or fly in any case, spaces around; else IDLE_SUSPEND_MODE_INVALID) and LIBREFOLIO_IDLE_SUSPEND_MINUTES (unset/blank 5; ASCII digits 1-1440; else IDLE_SUSPEND_MINUTES_INVALID), read at every call; FlySuspender: transport_factory (the one given, else httpx.AsyncHTTPTransport(uds=/.fly/api)), FLY_APP_NAME/FLY_MACHINE_ID read at each call (environ or os.environ), one POST http://flaps/v1/apps/<app>/machines/<id>/suspend without body or Authorization, the timeout on every phase, 2xx None, else SuspendError http_<status>, an httpx.HTTPError permission_denied on a real Unix socket this user may not open and connection otherwise, a variable missing or blank not_on_fly before any request; IdleMonitor.check: waiting while the backoff runs (nothing touched), busy_reasons off the loop thread and any reason busy, active under minutes*60, else suspend (INFO Idle suspend requested), a failure backoff 30 doubling to 600 (bounds read at the call), one WARNING Idle suspend failed per reason in a streak, with its detail, a success starts a new streak, any other exception reason error, never raising; exactly N*60 s suspends, N*60-1 does not; run: a check at once, sleep(IDLE_CHECK_SECONDS) after busy/active/waiting, at least RESUME_GRACE_SECONDS after suspended/failed, the stop (during a wait, during a check, before the start), a check that raises logged and the loop goes on; request_check: ends a wait early, from any thread, requests during a check make one check, but a check requested before a suspension (timer armed or fired, 0 s or still armed) never cuts the resume grace short after suspended or failed while one made after it still does (SWS-047); start_idle_monitor returns None (none mode, an invalid one logged once: nothing; fly: FlySuspender(), busy checks tools and backup on current_activity(), a task, Idle monitor started; invalid minutes logged once, 5 used), globals read at the call, stop_idle_monitor returns the task, request_idle_check forwards from any thread, a fresh interpreter has none; never suspended while busy; wake.py calls request_idle_check(2.0) in the run's task after Wake-up run finished; app_lifespan: idle-monitor right after scheduler at startup, first at shutdown, late-bound, the startup step completes while the monitor runs",
         # PURE: no DB, no server, no lane port, no network. The Fly Machines API is an httpx.MockTransport, the socket's
-        # transport class replaced on httpx by a recorder; every Activity is the test's own on a fake clock, the process's
+        # transport class replaced on httpx by a recorder, but for one real Unix socket in tmp_path; every Activity is the test's own on a fake clock, the process's
         # ACTIVITY replaced through monkeypatch; the monitor runs on fake clocks with an injected sleep, its collaborators
         # replaced on its module; the wake-up is served in this process by httpx.ASGITransport with run_due_jobs replaced.
         # One fresh interpreter of its own, run to its end; checks held at a gate are released before each test ends.
@@ -4173,6 +4488,22 @@ Note: No backend server required.
         isolation="pure",
     )
     add_test(cat, "static-uploads", services_static_uploads, name="Static Uploads", desc="File save/list/get/delete, security")
+    add_test(
+        cat,
+        "upload-files",
+        services_upload_files,
+        name="Upload Files",
+        desc="UP-1: an upload goes to the disk in blocks under a provisional name (a failure leaves nothing, a clean-up at startup spares a file being written, a backup never holds it), the type told from the first block, 400/413/507 through real multipart requests, the memory of a 50 MB upload",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-detection",
+        services_brim_detection,
+        name="BRIM Detection",
+        desc="The exact list of plugins that accept each sample report, the first rows of a file against its whole read, Excel files with a wrong declared size or an empty first sheet, the memory of recognising a large report",
+        isolation="pure",
+    )
     add_test(cat, "brim-parse-error", services_brim_parse_error, name="BRIM Parse Error", desc="Exception class tests")
     add_test(
         cat,
@@ -4269,10 +4600,10 @@ Note: No backend server required.
         "financial-math",
         services_financial_math,
         name="Financial Math",
-        desc="Average cost, native cash and its first negative day, returns and periods, the ledger control totals: movements, conversions through the FX service, diagnostics; boundaries of the whole layer, the day-count primitives' one home, the annual coupon from the period coupon (COUPONS_PER_YEAR, annual_coupon_rate)",
+        desc="Average cost, native cash and its first negative day, returns and periods, the ledger control totals, the tax on sales: movements, conversions through the FX service, diagnostics; boundaries of the whole layer, the day-count primitives' one home, the annual coupon from the period coupon (COUPONS_PER_YEAR, annual_coupon_rate), the daily returns of the whole scope or of a slice of assets (perimeter_returns)",
         # PURE: each module's only I/O is convert_bulk, which every test replaces on its
         # module with a double; the session handed to it is None or a sentinel, or, for the
-        # ledger control totals, one on a private SQLite file under tmp_path that no other
+        # ledger control totals and the perimeter returns, one on a private SQLite file under tmp_path that no other
         # test reads. The layer guard only parses source files.
         isolation="pure",
     )
@@ -4450,6 +4781,24 @@ Note: No backend server required.
         # skips this action so that the file runs once there.
         in_all=False,
         # PURE: PortfolioService on a private SQLite file under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "portfolio-twrr-new-money",
+        services_portfolio_twrr_new_money,
+        name="Portfolio TWRR And New Money",
+        desc="TJ-P0b: on a day with a net inflow the return is split at the purchase, its gain from the price paid to the close less its linked FEE and TAX (same-day sale, split, FX conversion, ownership share); idle deposits, withdrawals, transfers and a first day from zero keep the old rule; the risk page reads the series on the quote days of what was held that day, cash days on those of what was held in the period, with one replay per request; a TWRR at or below -100 % makes only its readers undefined_metric",
+        # PURE: the real services on a private SQLite file per test under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "portfolio-twrr-zero-start",
+        services_portfolio_twrr_zero_start,
+        name="Portfolio TWRR From Zero And Free Costs",
+        desc="TJ-P0b: a day that starts from exactly 0 and brings money in returns V1 / (V1 - G) - 1, the first day of the history and an emptied account filled again, whatever day the period is asked from; a FEE or TAX without a link and the slip of a conversion with both legs that day join G; the card, the line's first point and the risk page agree; the risk baseline is the day before when an asset held on the opening day is quoted, else the opening day, whose cost goes into the first observation",
+        # PURE: the real services on a private SQLite file per test under tmp_path; no lane DB, no server, no network.
         isolation="pure",
     )
     add_test(
@@ -4970,7 +5319,7 @@ Note: No backend server required.
         "profile-defaults",
         services_profile_defaults,
         name="Profile Defaults",
-        desc="D5/F27: PROFILE_DEFAULTS has one entry per profile LIBREFOLIO_PROFILE accepts; selfhosted lists nothing, managed lists RISK_SIMULATION_IDLE_TIMEOUT_SECONDS and RISK_OPTIMIZATION_IDLE_TIMEOUT_SECONDS at 60.0, LIBREFOLIO_FRAME_PROTECTION and LIBREFOLIO_CSP_REPORT_ONLY True (two new booleans, False in the code); managed gives its value to every field nobody set, a value set in the environment or in .env wins (600 the code default, 0, false) and the other fields keep theirs; selfhosted, unset or explicit, keeps the code default of every field any profile lists (parametrised over the union of the tables); every entry a Settings field with a code default and a value valid in strict mode; MANAGED and ' Managed ' read as managed; H-17: ENVIRONMENT_PROFILE_DEFAULTS has one entry per profile, selfhosted empty, managed equal to the decided table with exact types (LIBREFOLIO_BACKUP_MAX_UPLOAD_MB 500), no Settings field among its keys, every key read by a section module and documented in .env.example; profile_default() gives the fallback itself under selfhosted and the table's value under managed, the profile read at each call; H-27: an entry not of the very type of the reader's literal fallback raises ProfileDefaultError (a TypeError naming the variable, the profile, both types and the table), None for the upload limit stops backup_max_upload_mb(), and the sources' profile_default(NAME, literal) calls are checked against every profile's entries; H-37 (E, R13-SEC7): under any profile but selfhosted a variable the profile does not list raises ProfileDefaultError instead of the self-hosted fallback (fail closed), the upload limit's managed entry removed stops its reader while selfhosted keeps 0, every call's variable is listed by every profile but selfhosted (guard and self-test), and an entry equal to its reader's own default is fine",
+        desc="D5/F27: PROFILE_DEFAULTS has one entry per profile LIBREFOLIO_PROFILE accepts; selfhosted lists nothing, managed lists RISK_SIMULATION_IDLE_TIMEOUT_SECONDS and RISK_OPTIMIZATION_IDLE_TIMEOUT_SECONDS at 60.0, LIBREFOLIO_FRAME_PROTECTION and LIBREFOLIO_CSP_REPORT_ONLY True (two booleans; frame protection is on in the code too) and an empty LIBREFOLIO_FRAME_ANCESTORS; managed gives its value to every field nobody set, a value set in the environment or in .env wins (600 the code default, 0, false) and the other fields keep theirs; selfhosted, unset or explicit, keeps the code default of every field any profile lists (parametrised over the union of the tables); every entry a Settings field with a code default and a value valid in strict mode; MANAGED and ' Managed ' read as managed; H-17: ENVIRONMENT_PROFILE_DEFAULTS has one entry per profile, selfhosted empty, managed equal to the decided table with exact types (LIBREFOLIO_BACKUP_MAX_UPLOAD_MB 500), no Settings field among its keys, every key read by a section module and documented in .env.example; profile_default() gives the fallback itself under selfhosted and the table's value under managed, the profile read at each call; H-27: an entry not of the very type of the reader's literal fallback raises ProfileDefaultError (a TypeError naming the variable, the profile, both types and the table), None for the upload limit stops backup_max_upload_mb(), and the sources' profile_default(NAME, literal) calls are checked against every profile's entries; H-37 (E, R13-SEC7): under any profile but selfhosted a variable the profile does not list raises ProfileDefaultError instead of the self-hosted fallback (fail closed), the upload limit's managed entry removed stops its reader while selfhosted keeps 0, every call's variable is listed by every profile but selfhosted (guard and self-test), and an entry equal to its reader's own default is fine",
         # Settings built from the environment alone (_env_file=None), the variables set and removed by monkeypatch; the
         # .env case writes its own file under tmp_path and turns test mode off for that call. No DB, no server, no network.
         isolation="pure",
@@ -5065,6 +5414,42 @@ Note: No backend server required.
         name="PDF Fonts",
         desc="H-55: the CJK fonts of the PDF viewer served by the instance: the list of 26 files with their sha256 (pdf_font_hashes.json), only exact names of it; fetched once from the fixed source, checked before writing, renamed atomically into the cache folder outside the data directory (CLD-3b: <cache>/pdf-fonts, 0700), one fetch per file under concurrency, the copies of DATA_DIR/cache/pdf-fonts an earlier version kept removed once (bytes freed logged, nothing through a link), a wrong size fetched again; a wrong hash thrown away and logged (502 pdf_font_mismatch), the source unreachable (503 pdf_font_unavailable); the route needs a session, answers font/otf private immutable, runs off the event loop, and stays out of the OpenAPI schema",
         # PURE: a data directory of its own under tmp_path, the network replaced by a fake fetch, fresh apps in process.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "icon-fetch",
+        services_icon_fetch,
+        name="Icon Fetch",
+        desc="PV-I1 (security, SSRF): the guard and the downloader of the icons: only https on port 443 without user info, every address of the name public (one refused family per row, IPv4 and IPv6, IPv4 inside IPv6, the clouds' metadata), numeric hosts refused; the connection goes to the address checked, resolved once, with the real name in Host and in the certificate check (real TLS on loopback); redirects by hand, at most 3, each checked again; 512 KB counted while decompressing, 5 seconds in all on a fake clock, 4 at a time; the type read from the bytes, SVG without DOCTYPE or entities; no proxy of the environment; the log holds the reason and the site's name, never the address",
+        # PURE: fake resolver, fake sites in memory, one TLS site of the test itself on 127.0.0.1 at a free port. No lane DB, no server, no outside network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "icon-signing",
+        services_icon_signing,
+        name="Icon Signing",
+        desc="PV-I2: /api/v1/icons/<address>.<signature>: data:, a path of the instance and an address already served pass unchanged, everything else signed (//site/x, a backslash, a control character too); altered, cut, foreign or garbage tokens refused; the way back, absolute form included; the key read once per data directory; an unusable instance key: a random one, one log line",
+        # PURE: a data directory of its own under tmp_path, for the instance key. No server, no DB, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "icon-cache",
+        services_icon_cache,
+        name="Icon Cache",
+        desc="PV-I2: two files per icon, atomic, unreadable or altered ones no copy; 7 days, 24 h, 10 min; 20 MB, least used out; an unusable folder: 10 min without network; one fetch per address, renewals in the background, two at a time, never work in progress; the route behind the real middleware: headers, SVG policy, 401, 404, the 302 of D15; the test mode's icons",
+        # PURE: data directory and cache folder of its own under tmp_path, a fake fetcher, fresh apps in process, a clock moved by hand.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "icons-not-stored",
+        services_icons_not_stored,
+        name="Icons Not Stored",
+        desc="PV-I3 (Privacy): a broker created and updated, an asset created and patched, the user's settings and the welcome, sent with served addresses: no cell of the database and no file of the data directory holds one, each row holds the original; null still clears an asset's icon",
+        # PURE: a data directory and an SQLite file of its own under tmp_path. No lane DB, no server, no network.
         isolation="pure",
     )
     add_test(
@@ -5350,7 +5735,7 @@ Note: No backend server required.
         "managed-headers",
         services_managed_headers,
         name="Managed Profile Headers",
-        desc="F15 (D5, managed): with frame protection on (managed, or LIBREFOLIO_FRAME_PROTECTION=true) every response carries X-Frame-Options: SAMEORIGIN and Content-Security-Policy: frame-ancestors 'self' once each, with it off (selfhosted, or false over managed) neither; with the report-only policy on (managed, or LIBREFOLIO_CSP_REPORT_ONLY=true) Content-Security-Policy-Report-Only is on the web app's HTML only (/, a client-side route, also gzipped, /200.html), never on /mkdocs, the API's JSON or HTML (Swagger UI, the HTML 404 of an unknown API path), /_app JavaScript, a text file, a CORS preflight or a 500; its default-src 'self', object-src 'none', base-uri 'self', frame-ancestors 'self', script-src exactly 'self' 'wasm-unsafe-eval' 'report-sample' and the hashes of the build's inline scripts (H-52: spa_inline_script_hashes() on index.html, 200.html and offline.html, every script without src, newlines normalized, deduplicated and sorted, read once when the middleware is built, the build never read with the policy off), each directive once, no report-uri nor report-to; a route's own X-Frame-Options, CSP or report-only CSP kept alone and the others added; the settings read when the middleware is built, never per request; nosniff, Referrer-Policy and Permissions-Policy still on every response",
+        desc="F15 (D5, managed): with frame protection on (the default of every profile) every response carries X-Frame-Options: SAMEORIGIN and Content-Security-Policy: frame-ancestors 'self' once each, with LIBREFOLIO_FRAME_ANCESTORS the listed origins follow 'self' and X-Frame-Options is not sent, and with the protection off neither; with the report-only policy on (managed, or LIBREFOLIO_CSP_REPORT_ONLY=true) Content-Security-Policy-Report-Only is on the web app's HTML only (/, a client-side route, also gzipped, /200.html), never on /mkdocs, the API's JSON or HTML (Swagger UI, the HTML 404 of an unknown API path), /_app JavaScript, a text file, a CORS preflight or a 500; its default-src 'self', object-src 'none', base-uri 'self', frame-ancestors 'self', script-src exactly 'self' 'wasm-unsafe-eval' 'report-sample' and the hashes of the build's inline scripts (H-52: spa_inline_script_hashes() on index.html, 200.html and offline.html, every script without src, newlines normalized, deduplicated and sorted, read once when the middleware is built, the build never read with the policy off), each directive once, no report-uri nor report-to; a route's own X-Frame-Options, CSP or report-only CSP kept alone and the others added; the settings read when the middleware is built, never per request; nosniff, Referrer-Policy and Permissions-Policy still on every response",
         # Fresh FastAPI() apps holding the stack's security_headers, gzip and cors, a few routes and the static site of a
         # fake build and documentation under tmp_path (FRONTEND_BUILD_DIR and SITE_DIR swapped by monkeypatch); test mode,
         # a data directory under tmp_path and the profile variables set by monkeypatch before an app is built; raw ASGI
@@ -5496,7 +5881,7 @@ Note: No backend server required.
         "backup-owner-real",
         services_backup_owner_real,
         name="Restore Owner, real call",
-        desc="The owner's account after a restore with A's real instance_owner.assign_owner_and_send_reset (lot B5-1e), nothing played but the mail (instance_owner.send_email an outbox, the SMTP transport a tripwire): a real backup at the migration head confirmed from the app in the managed profile, applied and committed, then owner.assign_restored_owner. The chosen account gets the owner's address, administrator, active, is_instance_owner (no other account marked), its password opens nothing; ONE live password-reset link (a planted one dated in the future is gone), one email to the owner, outcome sent; the token is in no restore.json, read_restore, backup pending (with and without --json) or log line; email failing or SMTP off gives link_only with the link in A's instance-log line only; another account holding the address gives error:EMAIL_TAKEN, owner_assignment_problem EMAIL_TAKEN, the database unchanged, and after the administrator frees it backup pending --recover owner (nobody serving) assigns the owner; a crash between the call and the record makes the next start call A again (old link dead, one live link, a second email, outcome recorded); A receives the chosen id only, on a fresh session (no since, no now)",
+        desc="The owner's account after a restore with A's real instance_owner.assign_owner_and_send_reset (lot B5-1e), nothing played but the mail (instance_owner.send_email an outbox, the SMTP transport a tripwire): a real backup at the migration head confirmed from the app in the managed profile, applied and committed, then owner.assign_restored_owner. The chosen account gets the owner's address, administrator, active, is_instance_owner (no other account marked), its password opens nothing; ONE live password-reset link (a planted one dated in the future is gone), one email to the owner, outcome sent; the token is in no restore.json, read_restore, backup pending (with and without --json) or log line; email failing or SMTP off gives link_only with the link nowhere and one warning naming user owner-link; another account holding the address gives error:EMAIL_TAKEN, owner_assignment_problem EMAIL_TAKEN, the database unchanged, and after the administrator frees it backup pending --recover owner (nobody serving) assigns the owner; a crash between the call and the record makes the next start call A again (old link dead, one live link, a second email, outcome recorded); A receives the chosen id only, on a fresh session (no since, no now)",
         # PURE: the data directory under tmp_path, the restore real, a migrated copy of the staging tests' database (alembic in
         # a process of its own); only the mail is fake. No lane DB, no server, no network.
         isolation="pure",
@@ -5645,8 +6030,8 @@ Note: No backend server required.
         "scheduler-backup-cleanup",
         services_scheduler_backup_cleanup,
         name="Scheduler Backup Cleanup",
-        desc="FB-24 (contract §6, decision D3): run_due_jobs applies retention.apply_cleanup on a worker thread inside the busy span, for any reason, at most once an hour by the process's monotonic clock (the first run at once); any error is logged and swallowed; it is no third job: JOB_NAMES, the RunReport fields and the outcomes are unchanged",
-        # PURE: the fakes of test_scheduler_catchup.py (World, Activity, MonotonicClock) set with monkeypatch; apply_cleanup is a
+        desc="FB-24 (contract §6, decision D3): run_due_jobs applies retention.apply_cleanup on a worker thread inside the busy span, for any reason, at most once an hour by the wall clock, so the hours asleep count and a clock set back does not hold it (the first run at once); any error is logged and swallowed; it is no third job: JOB_NAMES, the RunReport fields and the outcomes are unchanged",
+        # PURE: the fakes of test_scheduler_catchup.py (World, Activity, its clock) set with monkeypatch; apply_cleanup is a
         # recorder. No DB, no server, no lane port, no network.
         isolation="pure",
     )
@@ -5678,6 +6063,20 @@ Note: No backend server required.
         desc="Lot B-39, CSV formula injection in the series exports (series_export.stream_rows_as_csv): a cell whose text starts with =, +, -, @, a tab or a CR, behind any apostrophes ('*[=+-@\\t\\r]), written with one leading apostrophe ('=x becomes ''=x, so the round trip is exact; a CR alone too; a value that is no str written as one; in a row of the events' schema, only that cell); a plain number never escaped in any type (Decimal -1.5, text -1.5, +2, -1E+2, -0, int -3); dates, UTC datetimes, None, other text ('hello included), the header rows of the three schemas and the ; delimiter unchanged; the JSON export unchanged; every cell read back with csv.reader",
         # PURE: the two stream functions called directly. No database, no server, no network, no file.
         isolation="pure",
+    )
+    add_test(
+        cat,
+        "my-data-transactions",
+        services_my_data_transactions,
+        name="My Data Transactions",
+        desc="PV-X1, «Download my data»: the transactions.csv of a broker, written from saved rows, parsed by the generic CSV and saved again gives the same transactions (every type, linked charges by ref/parent_ref, FX pairs by link, transfers as single rows, costs with a zero kept and a missing one empty, tags, assets by ISIN, symbol or name); numbers never in exponent form; a formula-like text gets one leading apostrophe and the plugin takes exactly one away",
+    )
+    add_test(
+        cat,
+        "my-data-export",
+        services_my_data_export,
+        name="My Data Export",
+        desc="PV-X1, «Download my data», the ZIP on a private SQLite and data folder: every file at its place, the reports and uploads byte by byte; nothing of a broker the user cannot see, no report of one they do not own, no file of someone else, an administrator included; a plugin secret only «set» or not (text, ciphertext, key id, password hash and session counter looked for in every opened entry); hostile and twin names; the README before any read, no silence over 10 s on a fake clock, MISSING.txt, an error leaves no valid ZIP, files closed when the browser leaves, force_zip64 everywhere; the README in four languages with links to pages that exist; the golden prices, events and rates the frontend's import editors read; one download at a time and one every five minutes, the place given back however it ends",
     )
     add_test(
         cat,

@@ -16,7 +16,7 @@ vi.mock('$lib/features/transactions/transactionTypeStore', () => ({
     getCostBasisRule: getCostBasisRuleMock,
 }));
 
-import {applySign, applySignRules, buildSignedCash, exactDecimalEqual, exactDecimalSign, fieldEq, buildCreatePayload, buildUpdateDiff, diffDualItem, buildDualCreatePayloads, buildBatchPayload, PATCHABLE_FIELDS, signedCashAmount, upgradeAutoToDetail} from './txPayloadHelpers';
+import {applySign, applySignRules, buildSignedCash, exactDecimalEqual, exactDecimalSign, fieldEq, buildCreatePayload, buildUpdateDiff, diffDualItem, buildDualCreatePayloads, buildBatchPayload, PATCHABLE_FIELDS, upgradeAutoToDetail} from './txPayloadHelpers';
 import type {TxFields, TxOriginal, CashValue, ResolvedOp, TxDualSide} from './txPayloadHelpers';
 // W-B65: the module itself too, so that `magnitudeForRule` is read as a property: a named import of an export that does
 // not exist yet would fail every case of this file, not only its own.
@@ -379,22 +379,10 @@ describe('buildSignedCash', () => {
     it('always takes absolute value before negating', () => {
         expect(buildSignedCash(cash('USD', '-50'), true)).toEqual({code: 'USD', amount: '-50'});
     });
-});
 
-// =============================================================================
-//  signedCashAmount legacy number API
-// =============================================================================
-
-describe('signedCashAmount', () => {
-    it('keeps its established number return API for valid cash', () => {
-        expect(signedCashAmount(cash('USD', '12.5'), rule({cashSign: 'negative'}) as any)).toBe(-12.5);
-        expect(signedCashAmount(cash('USD', '-12.5'), rule({cashSign: 'positive'}) as any)).toBe(12.5);
-    });
-
-    it('returns null for absent or non-finite cash', () => {
-        expect(signedCashAmount(null, rule() as any)).toBeNull();
-        expect(signedCashAmount(cash('USD', '1e999'), rule() as any)).toBeNull();
-        expect(signedCashAmount(cash('USD', 'not-cash'), rule() as any)).toBeNull();
+    it('takes the sign of a type rule given by name, on a magnitude as on a signed amount', () => {
+        expect(buildSignedCash(cash('USD', '12.5'), 'negative')).toEqual({code: 'USD', amount: '-12.5'});
+        expect(buildSignedCash(cash('USD', '-12.5'), 'positive')).toEqual({code: 'USD', amount: '12.5'});
     });
 });
 

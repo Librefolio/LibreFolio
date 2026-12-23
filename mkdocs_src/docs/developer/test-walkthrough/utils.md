@@ -143,6 +143,7 @@ The rest of the category, by subject. `./dev.py test utils --help` gives each ac
 | Build and release | `check-frontend-build`, `gallery-webp`, `png-to-webp`, `pwa-assets`, `release-image-contract`, `container-registry`, `version`, `normalize-dashboard-fixture` |
 | Serving and security | `origins`, `served-content-types`, `nosniff-content-types`, `confined-path`, `static-route-confinement`, `jwt-secret-blank`, `pydantic-errors`, `tools-wire` |
 | Backup command line | `backup-cli`, `backup-cli-secure`, `backup-cli-sealed`, `backup-cli-recover`, `backup-cli-restore`, `backup-cli-owner-kept`, `backup-cli-users-limit` |
+| User command line | `user-cli-owner-link` |
 | AI Export probes | `ai-export-probe-helpers` |
 
 ## 🚀 Running

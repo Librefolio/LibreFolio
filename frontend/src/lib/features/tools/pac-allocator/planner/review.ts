@@ -3,8 +3,9 @@
  * backend will receive. Counts and labels only; no amount is added,
  * converted or compared here.
  */
+import {canonicalInput, decimalSign} from '$lib/utils/core/exactDecimal';
 import {hasLimit} from './limits';
-import {brokerModesModified, daysBetween, positionIsCopied, priceIsCopied, rateIsCopied, samePrice, type DraftFidelity, type FactOrigin, type PlannerDraft} from './draft.svelte';
+import {brokerModesModified, costBasisIsManual, daysBetween, positionCostBasis, positionIsCopied, priceIsCopied, rateIsCopied, samePrice, type DraftFidelity, type FactOrigin, type PlannerDraft} from './draft.svelte';
 import {requestPositions} from './request.rebalancer';
 import type {PlannerStep} from './types';
 
@@ -23,6 +24,8 @@ export interface SectionCounts {
     targets: {entries: number; count: number; limited: number};
     /** R9.4: only the pairs the scenario needs; `pairs` of them have a rate (`missing` do not), `conversions` move cash. */
     fx: {needed: number; pairs: number; missing: number; stale: number; conversions: number; spreadPercent: string};
+    /** The sales the plan may make and their tax facts (F3b of project 67); zero sale routes when it sells nothing. */
+    tax: {preset: 'none' | 'custom'; brokers: number; saleRoutes: number};
     /** `fidelity`: the target fidelity of either Tool (the PAC's since SLIP-C of project 67). */
     strategy: {policy: string; fidelity: DraftFidelity};
 }
@@ -30,7 +33,7 @@ export interface SectionCounts {
 export type FactValue = {kind: 'money'; amount: string; currency: string; selected: string | null} | {kind: 'price'; amount: string; currency: string; units: string} | {kind: 'rate'; rate: string} | {kind: 'modes'; currencies: string[]; fundingOnly: boolean} | {kind: 'quantity'; quantity: string};
 
 /** R11.3: the composition for the maps is not a fact of the calculation, so it has no row here. */
-export type FactKind = 'broker' | 'cash' | 'contribution' | 'price' | 'position' | 'fx';
+export type FactKind = 'broker' | 'cash' | 'contribution' | 'price' | 'position' | 'costBasis' | 'fx';
 
 /** R9.7: what the fact is about, so the Review can draw the same icons as the steps. */
 export type FactSubject = {type: 'broker'; brokerKey: string} | {type: 'cash'; brokerKey: string; currency: string} | {type: 'contribution'; currency: string} | {type: 'asset'; assetKey: string} | {type: 'position'; assetKey: string; brokerKey: string} | {type: 'pair'; base: string; quote: string};
@@ -77,8 +80,10 @@ export function sectionCounts(draft: PlannerDraft): SectionCounts {
         return fx && fx.rate.trim() !== '' ? [fx] : [];
     });
     const enabledRoutes = Object.values(data.routes).filter((route) => route.enabled && !draft.broker(route.brokerKey)?.fundingOnly);
-    // The rows that can carry a target: a cash entry can in the Rebalancer, not in the PAC (step 14: limits only).
-    const targetable = draft.targetRows.filter((row) => row.kind === 'asset' || draft.profile.cashEntries === 'full');
+    // The rows counted as entries of the targets: every row in the Rebalancer. In the PAC a cash counts only with a weight,
+    // so a row with limits alone leaves the line about the Assets (PN-CASSA of release 1.5).
+    const weighted = (key: string) => decimalSign(canonicalInput(data.targets[key] ?? '') ?? '0') === 1;
+    const targetable = draft.targetRows.filter((row) => row.kind === 'asset' || draft.profile.text === 'rebalancer' || weighted(row.key));
     return {
         scenario: {currency: data.valuationCurrency},
         liquidity: {sources: selectedCash.length + contributions.length, cash: selectedCash.length, contributions: contributions.length, currencies},
@@ -111,6 +116,7 @@ export function sectionCounts(draft: PlannerDraft): SectionCounts {
             conversions: draft.conversionPairs.length,
             spreadPercent: data.fxSpreadPercent,
         },
+        tax: {preset: data.tax.preset, brokers: draft.taxBrokers.length, saleRoutes: draft.saleRoutes.length},
         strategy: {policy: data.policy, fidelity: data.fidelity},
     };
 }
@@ -127,7 +133,7 @@ export function snapshotFacts(draft: PlannerDraft): SnapshotFact[] {
             entity: broker.name,
             subject: {type: 'broker', brokerKey: broker.key},
             origin: broker.origin,
-            modified: brokerModesModified(broker),
+            modified: brokerModesModified(broker, draft.profile.positions),
             referenceDate: null,
             stale: false,
             value: {kind: 'modes', currencies: [...new Set(broker.modes.map((mode) => mode.currency))], fundingOnly: broker.fundingOnly},
@@ -194,6 +200,26 @@ export function snapshotFacts(draft: PlannerDraft): SnapshotFact[] {
                 referenceDate: null,
                 stale: false,
                 value: {kind: 'quantity', quantity: position.quantity},
+            });
+        }
+        // The average costs the request carries (`cost_bases`), with both strategies, masked like any cash figure.
+        for (const position of requestPositions(draft)) {
+            const amount = positionCostBasis(position, data.valuationCurrency);
+            if (amount === '') continue;
+            const owner = draft.asset(position.assetKey)!;
+            const label = [owner.ticker, owner.name].filter((part) => part.trim() !== '').join(' ');
+            const manual = costBasisIsManual(position, data.valuationCurrency);
+            facts.push({
+                id: `costBasis|${position.key}`,
+                step: 'assets',
+                kind: 'costBasis',
+                entity: `${label} · ${draft.broker(position.brokerKey)?.name ?? position.brokerName}`,
+                subject: {type: 'position', assetKey: position.assetKey, brokerKey: position.brokerKey},
+                origin: manual && !position.costBasisStamp ? 'manual' : 'copied',
+                modified: manual && position.costBasisStamp !== null,
+                referenceDate: null,
+                stale: false,
+                value: {kind: 'money', amount, currency: data.valuationCurrency, selected: null},
             });
         }
     }

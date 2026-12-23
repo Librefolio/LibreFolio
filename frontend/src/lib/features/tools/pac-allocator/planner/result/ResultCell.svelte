@@ -1,7 +1,7 @@
 <script lang="ts" module>
     import type {DraftAsset, DraftBroker} from '../draft.svelte';
     import type {CurrencyDigits} from '../format';
-    import type {PlannerExactMoney, PlannerExactNumber, PlannerExactPrice, PlannerNumberAvailability, PlannerObjectiveUnit, PlannerOrderRow} from '../types';
+    import type {PlannerExactMoney, PlannerExactNumber, PlannerExactPrice, PlannerNumberAvailability, PlannerObjectiveUnit, PlannerAnyOrderRow} from '../types';
 
     /**
      * R9.8: one cell of the result tables. The table picks the column, this component draws it,
@@ -10,13 +10,13 @@
     export type ResultCellContent =
         | {type: 'broker'; brokerId: string; label: string; broker: DraftBroker | null; currency?: string | null; testid?: string}
         | {type: 'contribution'; label: string; currency: string | null}
-        | {type: 'asset'; assetId: string; label: string; asset: DraftAsset | null; sequence?: number; orderId?: string; testid?: string}
+        | {type: 'asset'; assetId: string; label: string; asset: DraftAsset | null; sequence?: number; orderId?: string; testid?: string; attrs?: Record<string, string>}
         | {type: 'weight'; value: PlannerExactNumber | PlannerNumberAvailability}
         | {type: 'bars'; target: PlannerExactNumber; final: PlannerExactNumber | PlannerNumberAvailability; scale: number}
         | {type: 'money'; amount: string | null; currency: string; digits: CurrencyDigits; signed?: boolean; testid?: string}
-        | {type: 'exactMoney'; money: PlannerExactMoney; digits: CurrencyDigits; signed?: boolean; testid?: string}
+        | {type: 'exactMoney'; money: PlannerExactMoney; digits: CurrencyDigits; signed?: boolean; /** A gain or a loss: its sign colours it. */ tone?: boolean; testid?: string}
         | {type: 'price'; price: PlannerExactPrice; digits: CurrencyDigits}
-        | {type: 'instruction'; order: PlannerOrderRow; digits: CurrencyDigits; autoConversion?: boolean}
+        | {type: 'instruction'; order: PlannerAnyOrderRow; digits: CurrencyDigits; autoConversion?: boolean; offset?: boolean}
         | {type: 'label'; text: string; sequence?: number; testid?: string; attrs?: Record<string, string>}
         | {type: 'solver'; value: string | null; unit: PlannerObjectiveUnit; digits?: CurrencyDigits; testid?: string};
 </script>
@@ -30,7 +30,8 @@
     import PlannerBrokerIcon from '../shared/PlannerBrokerIcon.svelte';
     import {exactMoneyCopyText, formatExactMoneyPlain, formatExactPercent, formatPlannerMoneyPlain, formatSolverNumber, solverNumberCopyText} from '../format';
     import {BADGE, ICON_BUBBLE, STEP_NUMBER} from '../ui';
-    import {UNAVAILABLE_FALLBACKS, weightWidth} from './model';
+    import {signTone} from '$lib/theme/toneClasses';
+    import {exactSign, UNAVAILABLE_FALLBACKS, weightWidth} from './model';
     import {instructionText, priceText} from './text';
     import {getPlannerProfile, testId} from '../profile';
 
@@ -60,7 +61,7 @@
         {#if cell.currency}<CurrencyCode code={cell.currency} />{/if}
     </span>
 {:else if cell.type === 'asset'}
-    <span class="flex min-w-0 items-center gap-2" data-testid={cell.testid} data-asset={cell.assetId} data-order={cell.orderId}>
+    <span class="flex min-w-0 items-center gap-2" data-testid={cell.testid} data-asset={cell.assetId} data-order={cell.orderId} {...cell.attrs ?? {}}>
         {#if cell.sequence != null}<span class={STEP_NUMBER}>{cell.sequence}</span>{/if}
         <AssetNameCell label={cell.label} iconUrl={cell.asset?.iconUrl ?? null} assetType={cell.asset?.assetClass ? cell.asset.assetClass.toUpperCase() : null} />
     </span>
@@ -86,13 +87,16 @@
 {:else if cell.type === 'money'}
     <span class="tabular-nums" data-testid={cell.testid}>{formatPlannerMoneyPlain(cell.amount, cell.currency, {digits: cell.digits, signed: cell.signed})}</span>
 {:else if cell.type === 'exactMoney'}
-    <span class="tabular-nums" data-testid={cell.testid} data-copy-text={exactMoneyCopyText(cell.money, {digits: cell.digits, signed: cell.signed}) ?? undefined}>{formatExactMoneyPlain(cell.money, {digits: cell.digits, signed: cell.signed})}</span>
+    <span class="tabular-nums {cell.tone ? signTone(exactSign(cell.money.value) ?? 0, 'portfolio') : ''}" data-testid={cell.testid} data-copy-text={exactMoneyCopyText(cell.money, {digits: cell.digits, signed: cell.signed}) ?? undefined}
+        >{formatExactMoneyPlain(cell.money, {digits: cell.digits, signed: cell.signed})}</span
+    >
 {:else if cell.type === 'price'}
     <span class="tabular-nums">{priceText(cell.price, $t, cell.digits)}</span>
 {:else if cell.type === 'instruction'}
     <span class="flex flex-wrap items-center gap-1.5">
         <span class="font-medium text-lf-primary" data-testid={testId('plan-instruction', profile)}>{instructionText(cell.order, $t, cell.digits)}</span>
         {#if cell.autoConversion}<span class={BADGE.info} data-testid={testId('plan-order-auto-conversion', profile)}>{$t(`${KEY}.plan.autoConversion`, {default: 'Automatic conversion'})}</span>{/if}
+        {#if cell.offset}<span class={BADGE.info} data-testid={testId('plan-order-offset', profile)}>{$t('tools.portfolioRebalancer.planner.result.plan.offset')}</span>{/if}
     </span>
 {:else if cell.type === 'label'}
     <span class="flex min-w-0 items-center gap-2" data-testid={cell.testid} {...cell.attrs ?? {}}>

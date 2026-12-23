@@ -30,6 +30,15 @@ plan 11_contractFields of 1.5). A column nobody uses is removed, with no depreca
 - Upgrade: ``ALTER TABLE price_history DROP COLUMN adjusted_close``, when the column is there. It has no index, no
   foreign key and no CHECK, so SQLite drops it in place. A database without the column (a second run) is left as it is.
 - Downgrade: the column comes back empty and **last**, ``NUMERIC(24, 12)`` as 001 declares it, when it is missing.
+
+account_token_sent_at
+─────────────────────
+``account_tokens.sent_at`` comes (lot OD-C6, plan 06_oidcAccess of 1.5): when the link of a managed instance's owner was
+emailed, so that the hosting panel tells a link that was sent from one that was not.
+
+- Upgrade: ``ALTER TABLE account_tokens ADD COLUMN sent_at DATETIME``, when the column is missing. Nullable and empty: how
+  the links of before were handed over is not known.
+- Downgrade: the column is dropped in place, when it is there. It has no index, no foreign key and no CHECK.
 """
 
 from typing import Sequence, Union
@@ -66,13 +75,33 @@ def _downgrade_drop_adjusted_close(conn: sa.engine.Connection) -> None:
         conn.execute(sa.text(f"ALTER TABLE {_PRICES} ADD COLUMN {_ADJUSTED_CLOSE} NUMERIC(24, 12)"))
 
 
+# ─── step account_token_sent_at (lot OD-C6, plan 06_oidcAccess of 1.5) ───────────────────────────────────────────────
+
+_TOKENS = "account_tokens"
+_SENT_AT = "sent_at"
+
+
+def _upgrade_account_token_sent_at(conn: sa.engine.Connection) -> None:
+    """Step ``account_token_sent_at``: add ``account_tokens.sent_at``, empty, when missing."""
+    if _SENT_AT not in _columns(conn, _TOKENS):
+        conn.execute(sa.text(f"ALTER TABLE {_TOKENS} ADD COLUMN {_SENT_AT} DATETIME"))
+
+
+def _downgrade_account_token_sent_at(conn: sa.engine.Connection) -> None:
+    """Step ``account_token_sent_at`` undone: drop the column, when there."""
+    if _SENT_AT in _columns(conn, _TOKENS):
+        conn.execute(sa.text(f"ALTER TABLE {_TOKENS} DROP COLUMN {_SENT_AT}"))
+
+
 def upgrade() -> None:
     """The steps of the docstring, one line each."""
     conn = op.get_bind()
     _upgrade_drop_adjusted_close(conn)
+    _upgrade_account_token_sent_at(conn)
 
 
 def downgrade() -> None:
     """Back to 1.4, step by step, in the reverse order of ``upgrade``."""
     conn = op.get_bind()
+    _downgrade_account_token_sent_at(conn)
     _downgrade_drop_adjusted_close(conn)

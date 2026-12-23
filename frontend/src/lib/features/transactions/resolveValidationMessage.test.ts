@@ -124,6 +124,8 @@ describe('resolveIssueMessage — broker enrichment', () => {
         const msg = resolveIssueMessage({code: 'E', params: {brokerId: 7}}, t, ctx);
         expect(msg).toContain('<img src="/logos/fineco.png"');
         expect(msg).toContain('Fineco');
+        // PV-I4: a picture that cannot load gives way to the generic briefcase, written hidden after it.
+        expect(msg).toContain('data-hide-on-error="next-sibling"');
     });
 
     it('emits no icon when neither resolver yields one', () => {
@@ -149,6 +151,8 @@ describe('resolveIssueMessage — asset enrichment', () => {
         const msg = resolveIssueMessage({code: 'E', params: {assetId: 3}}, t, ctx);
         expect(msg).toContain('<img src="/apple.png"');
         expect(msg).toContain('Apple');
+        // PV-I4: a picture that cannot load gives way to the type's drawing.
+        expect(msg).toContain('data-fallbacks="[&quot;/icons/asset-types/');
     });
 
     it('derives a type icon when the asset has no explicit icon_url', () => {

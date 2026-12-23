@@ -143,7 +143,9 @@ def _check_cpu_table(service: ToolService) -> None:
         if sorted(policy.operation for policy in operations) != sorted(declared):
             raise ToolDefinitionError("invalid_operation_policy")
         for policy in operations:
-            if policy.model_dump(exclude=_ROW_TIME_FIELDS) != declared[policy.operation].model_dump(exclude=_ROW_TIME_FIELDS):
+            # ``resumable`` stays off the wire, so off the dump: it is compared by itself.
+            same_pause = policy.resumable == declared[policy.operation].resumable
+            if not same_pause or policy.model_dump(exclude=_ROW_TIME_FIELDS) != declared[policy.operation].model_dump(exclude=_ROW_TIME_FIELDS):
                 raise ToolDefinitionError("invalid_operation_policy")
 
 

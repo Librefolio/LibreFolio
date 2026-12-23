@@ -102,6 +102,7 @@ import importlib
 import json
 import os
 import threading
+import time
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from datetime import date, timedelta
@@ -137,6 +138,7 @@ from backend.app.services.assets.price_store import unstorable_quote_reason
 from backend.app.services.assets.registry import AssetProviderRegistry
 from backend.app.services.platform import provider_cooldown
 from backend.app.services.plugin_settings.fields import env_name, env_variables
+from backend.app.utils.runtime import cache as cache_module
 from backend.app.utils.runtime.cache import NamedCache
 from backend.app.utils.runtime.cooldown import Cooldowns
 from backend.test_scripts.test_utils import print_section, print_success
@@ -495,6 +497,41 @@ async def test_c2_an_asset_left_out_of_the_answer_is_served_from_the_db_within_t
     clock.now += STAMP_PASSED
     await _prices(private_db, [b])
     assert _lens() == [3, 3], "after the stamp the group is read again"
+
+
+def test_the_stamps_read_the_wall_clock():
+    """A computer that sleeps stops the monotonic clock: a stamp on it would outlive the night."""
+    assert importlib.import_module("backend.app.services.assets.bulk_current")._clock is time.time
+
+
+@pytest.mark.asyncio
+async def test_after_a_sleep_the_group_is_read_again(private_db: AsyncEngine, groups: _Groups, clock: FakeClock, monkeypatch: pytest.MonkeyPatch):
+    """Both ends of the wall clock, the stamps' and the quotes', past a night: one new call, for a priced and an omitted asset."""
+    monkeypatch.setattr(cache_module, "_wall_clock", clock)
+    priced = await _asset(private_db)
+    omitted = await _asset(private_db, params={BULK_OMIT_PARAM: True})
+    groups.bc  # noqa: B018
+    await _prices(private_db, [priced, omitted])
+    await _prices(private_db, [priced, omitted])
+    assert _lens() == [2], "within the stamp: no new call"
+    clock.now += 8 * 3600
+    await _prices(private_db, [priced, omitted])
+    assert _lens() == [2, 2], "after the night: the group is read again"
+
+
+@pytest.mark.asyncio
+async def test_a_clock_set_back_does_not_lengthen_a_stamp(private_db: AsyncEngine, groups: _Groups, clock: FakeClock):
+    """An asset the read left without a quote is served from the database within the stamp only: with the clock an hour
+    behind the read, the stamp would last an hour more, so it no longer counts."""
+    omitted = await _asset(private_db, params={BULK_OMIT_PARAM: True}, last_price=(date(2026, 1, 2), Decimal("42.5")))
+    groups.bc  # noqa: B018
+    await _prices(private_db, [omitted])
+    assert _lens() == [1]
+    clock.now -= 3600
+    await _prices(private_db, [omitted])
+    assert _lens() == [1, 1], "the stamp of a read still to come is not trusted"
+    await _prices(private_db, [omitted])
+    assert _lens() == [1, 1], "and the new stamp counts from the clock as it is now"
 
 
 @pytest.mark.asyncio

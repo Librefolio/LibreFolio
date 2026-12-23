@@ -45,6 +45,7 @@ from backend.app.services.brim_providers.broker_credit_agricole import _rows as 
 from backend.app.services.brim_providers.broker_danske_bank import _common as danske_common
 from backend.app.services.brim_providers.broker_danske_bank import _rows as danske_rows
 from backend.app.services.brim_providers.broker_danske_bank import _table as danske_table
+from backend.test_scripts.brim_samples import declare_sheet_size
 
 # 2026-03-02 is a Monday: every date below is written as an offset from the Sunday before it, so a weekday is easy to read.
 _SUNDAY = date(2026, 3, 1)
@@ -299,6 +300,19 @@ class TestXlsxRows:
     def test_no_data_anywhere_is_empty(self, tmp_path):
         path = _write_xlsx(tmp_path / "blank.xlsx", [("A", []), ("B", [])])
         assert core.xlsx_rows(path) == []
+
+    @pytest.mark.parametrize("limit", [None, 2])
+    def test_the_declared_size_is_not_believed(self, tmp_path, limit):
+        """A full sheet that declares ``A1``; a column with no header keeps its empty cell in the header row."""
+        path = _write_xlsx(tmp_path / "size.xlsx", [("Data", [["Date", "Amount"], ["2026-03-02", 12.5, "EUR"]])])
+        declare_sheet_size(path, "A1")
+        assert core.xlsx_rows(path, limit) == [["Date", "Amount", None], ["2026-03-02", 12.5, "EUR"]]
+
+    def test_limit_does_not_change_the_sheet(self, tmp_path):
+        """The data of the first sheet start below ``limit``: it is still the sheet with data, not the one after."""
+        path = _write_xlsx(tmp_path / "late.xlsx", [("Late", [[None]] * 9 + [["far down"]]), ("Second", [["two"]])])
+        assert core.xlsx_rows(path)[9] == ["far down"], "premise: the whole read takes the first sheet"
+        assert not any(cell for row in core.xlsx_rows(path, limit=3) for cell in row)
 
 
 class TestCsvRows:

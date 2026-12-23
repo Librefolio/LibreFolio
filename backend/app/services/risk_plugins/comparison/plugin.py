@@ -16,6 +16,7 @@ from backend.app.services.financial_math.returns import observed_annualization
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS
 from backend.app.services.platform.provider_registry import register_plugin
 from backend.app.services.risk.analytic_helpers import (
+    benchmark_return_points,
     prepared_asset_return_points,
     require_annualization_factor,
     require_primary_returns,
@@ -110,7 +111,7 @@ def _pair_over_primary_spans(
 def _holding_items(
     comparison_asset_id: int,
     context: RiskExecutionContext,
-    benchmark_points: Sequence[tuple[date, date, float]],
+    min_observations: int,
 ) -> list[RiskComparisonHoldingItem]:
     """Each holding of a portfolio scope against the reference, on the request's joint calendar.
 
@@ -118,13 +119,16 @@ def _holding_items(
     reference's dates and pair with them date for date, through the same span rule as the primary.
     In current composition the portfolio is read on that calendar too, so the holdings and the
     portfolio pair over the same days; in historical mode the portfolio's TWRR is read on its own
-    observation days, and the holdings keep the joint calendar. A held reference is the yardstick,
+    observation days from the beginning of the period, and the holdings keep the joint calendar, which
+    starts once every asset has a price: under ``min_observations`` pairs a holding has no item, as the
+    primary has no comparison. A held reference is the yardstick,
     not a subject (D371), so it gets no item; nor does a holding without a prepared series. An
     asset scope has no holdings to break down: its only subject is the asset itself.
     """
     if context.scope_kind != RiskScopeKind.PORTFOLIO or context.prepared_series is None:
         return []
     prepared = {item.returns.asset_id: item.returns.points for item in context.prepared_series.series}
+    benchmark_points = prepared_asset_return_points(context, comparison_asset_id)
     items: list[RiskComparisonHoldingItem] = []
     for asset_id in sorted(context.scope_asset_ids):
         points = prepared.get(asset_id)
@@ -136,8 +140,8 @@ def _holding_items(
             points[0].previous_valuation_date,
             benchmark_points,
         )
-        if len(pairs) < 2:
-            # Beta and correlation need two pairs; a missing item says «not measured», a 0 would not.
+        if len(pairs) < min_observations:
+            # A missing item says «not measured», a 0 would not.
             continue
         holding_returns = [pair.primary_return for pair in pairs]
         reference_returns = [pair.comparison_return for pair in pairs]
@@ -195,7 +199,9 @@ class ComparisonAnalytic(RiskAnalytic):
     # return of each calendar year, all on the pairs above. The other numbers are unchanged.
     # 1.4.0 (F-6 of release 1.5) — the numbers are unchanged; the payload adds the reference's
     # `capital_market_line_slope`, the line the page drew through it.
-    algorithm_version = "1.4.0"
+    # 1.5.0 (TJ-B5 of release 1.5) — on a portfolio's real history the benchmark is read from the beginning of the
+    # period, no more from the day every held asset has a price. The numbers move only when one is first quoted inside.
+    algorithm_version = "1.5.0"
     name_i18n_key = "risk.analytics.comparison.name"
     description_i18n_key = "risk.analytics.comparison.description"
     output_kind = RiskOutputKind.COMPARISON
@@ -210,7 +216,7 @@ class ComparisonAnalytic(RiskAnalytic):
 
     def compute(self, params, context):
         primary_dates, primary_returns = require_primary_returns(context)
-        benchmark_points = prepared_asset_return_points(context, params.comparison_asset_id)
+        benchmark_points = benchmark_return_points(context, params.comparison_asset_id)
         pairs = _pair_over_primary_spans(
             primary_dates,
             primary_returns,
@@ -276,7 +282,7 @@ class ComparisonAnalytic(RiskAnalytic):
                     details={"asset_ids": [params.comparison_asset_id]},
                 )
             )
-        items = _holding_items(params.comparison_asset_id, context, benchmark_points)
+        items = _holding_items(params.comparison_asset_id, context, self.min_observations)
         # A flat reference voids every beta and correlation at once, and the two warnings above
         # already say so for all of them. Otherwise each holding whose figure is undefined is named.
         if summary.beta is not None:

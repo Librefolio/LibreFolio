@@ -17,17 +17,18 @@ Esto abarca:
 
 - la correlación, la contribución al riesgo, riesgo/rendimiento y la simulación;
 - los KPI, el valor en riesgo y la comparación reproducida sobre la composición actual —los pesos actuales se aplican a esas series—;
-- los análisis de un conjunto de activos elegidos directamente;
-- los análisis de una *porción* de una cartera, una selección de sus posiciones. Una porción no se puede recortar del historial propio de la cartera, así que incluso en el modo histórico se reproduce a partir de las series de las posiciones seleccionadas.
+- los análisis de un conjunto de activos elegidos directamente.
 
-### 📜 El modo histórico de una cartera completa {: #the-historical-mode-of-a-whole-portfolio }
+### 📜 El modo histórico de una cartera {: #the-historical-mode-of-a-whole-portfolio }
 
-La excepción es el modo histórico de una cartera en su conjunto —todos sus brókeres o una selección de ellos, no una porción de sus posiciones—. Ahí, cuatro análisis leen el [rendimiento ponderado por tiempo](../../performance-metrics/portfolio-engine/twrr.md) (TWRR) propio de la cartera en sus [días de observación](alignment.md#coverage), en lugar de las series por activo:
+La excepción es el modo histórico de una cartera: todos sus brókeres, una selección de ellos o una *porción*, es decir, una selección de sus activos. Ahí, cuatro análisis leen el [rendimiento ponderado por tiempo](../../performance-metrics/portfolio-engine/twrr.md) (TWRR) propio de la cartera en sus [días de observación](alignment.md#coverage), en lugar de las series por activo:
 
 - los KPI (volatilidad, Sharpe, Sortino, …);
 - el [valor en riesgo](../value-at-risk/index.md) histórico y el [VaR condicional](../conditional-value-at-risk.md);
 - la caída;
 - la comparación con un índice de referencia, que solo añade la propia serie del índice de referencia.
+
+Para una porción, ese historial contiene solo los activos seleccionados, día a día, incluidos los vendidos durante el periodo. Cuando algún día no se conoce el valor de la porción, por ejemplo porque falta un tipo de cambio, estos cuatro análisis no se calculan.
 
 Ese historial ya valora cada posición —una sin cotizaciones de mercado, al precio de su última compra o venta, o a su coste cuando no tiene ninguna de las dos—.
 
@@ -56,6 +57,7 @@ Todo activo excluido lleva un motivo, y cada motivo tiene su propia frase en la 
 | `missing_price` | Tiene una fuente de precios, o precios registrados, pero ningún precio utilizable para el periodo: la fuente no devolvió nada para él, o todos los precios registrados son posteriores al periodo. |
 | `missing_fx` | Sus precios no se pudieron convertir a la divisa de destino. |
 | `invalid_currency` | Sus precios no tienen una divisa válida. |
+| `zero_price` | Tiene un precio a cero en un día que el cálculo lee, o parte de un cero: a partir de él no se puede calcular un rendimiento. La serie de la cartera sigue contando ese día. En el gráfico de riesgo/rentabilidad en el tiempo solo quedan sin punto las ventanas que contienen ese día. |
 | `insufficient_history` | No hay suficiente historial en el periodo para darle una serie de rendimientos utilizable. |
 
 Los precios registrados solo *antes* del periodo nunca causan una exclusión: el último de ellos se arrastra al periodo, como se describe en [Alineación](alignment.md#alignment-what-missing-data-actually-costs).

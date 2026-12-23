@@ -12,8 +12,7 @@ dropping as documented behaviour until this lot).
 
 THE RULE (the cure, coordinator). One rule for both functions: every flow counts on the first snapshot dated on or after
 it; a flow after the last snapshot counts nowhere, as today; a flow before the first snapshot lands on the first — ROI
-counts it there (today it does not), TWRR never reads the first snapshot's flow (unchanged). ``exposure_by_date`` and
-``capital_by_date`` read the same moved flows. A caller with a snapshot on every flow date — the Dashboard's summary and
+counts it there (today it does not), TWRR never reads the first snapshot's flow (unchanged). A caller with a snapshot on every flow date — the Dashboard's summary and
 history — gets today's output, bit for bit.
 
 THE ORACLE (``_oracle``): the rule in plain Decimal, reading nothing from returns.py — each flow summed, in the order
@@ -25,7 +24,7 @@ Isolation: PURE — no database, server or network. Each docstring says what tod
 """
 
 import random
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -38,13 +37,12 @@ _PCT = D("0.000001")  # six decimals, half up: returns.py's public rounding, res
 JAN_5, JAN_6, JAN_7, JAN_8, JAN_9 = (date(2025, 1, day) for day in range(5, 10))
 
 
-def _oracle(navs: Sequence[tuple[date, Decimal]], flows: Sequence[tuple[date, Decimal]], *, capital: Mapping[date, Decimal] | None = None, exposure: Mapping[date, Decimal] | None = None) -> tuple[list[tuple[date, Decimal]], list[tuple[date, Decimal, Decimal, Decimal]]]:
+def _oracle(navs: Sequence[tuple[date, Decimal]], flows: Sequence[tuple[date, Decimal]]) -> tuple[list[tuple[date, Decimal]], list[tuple[date, Decimal, Decimal, Decimal]]]:
     """(ROI points, TWRR sub-periods (date, period return, wealth index, cumulative TWRR)) of ``navs`` and ``flows`` by the rule.
 
     Each flow is added, in the order given, to the first snapshot on or after its date (none after the last). ROI walks the
-    snapshots adding their flows: the capital is ``capital`` when given (ROI = (NAV + flows so far) / capital, 0 on 0),
-    otherwise the net deposit, max(0, −flows so far) (ROI = (NAV − it) / it, 0 on 0). TWRR compounds, from the second
-    snapshot, (NAV + its flows − previous NAV) / base, the base the previous NAV or ``exposure`` of the previous date, 0 on 0.
+    snapshots adding their flows: the capital is the net deposit, max(0, −flows so far) (ROI = (NAV − it) / it, 0 on 0). TWRR
+    compounds, from the second snapshot, (NAV + its flows − previous NAV) / previous NAV, 0 on 0.
     """
     days = sorted(day for day, _ in navs)
     nav_of = dict(navs)
@@ -57,17 +55,14 @@ def _oracle(navs: Sequence[tuple[date, Decimal]], flows: Sequence[tuple[date, De
     cumulative = D("0")
     for day in days:
         cumulative += on.get(day, D("0"))
-        if capital is not None:
-            roi = D("0") if capital[day] == D("0") else ((nav_of[day] + cumulative) / capital[day]).quantize(_PCT, rounding=ROUND_HALF_UP)
-        else:
-            invested = -cumulative if cumulative < D("0") else D("0")
-            roi = D("0") if invested == D("0") else ((nav_of[day] - invested) / invested).quantize(_PCT, rounding=ROUND_HALF_UP)
+        invested = -cumulative if cumulative < D("0") else D("0")
+        roi = D("0") if invested == D("0") else ((nav_of[day] - invested) / invested).quantize(_PCT, rounding=ROUND_HALF_UP)
         rois.append((day, roi))
     periods: list[tuple[date, Decimal, Decimal, Decimal]] = []
     compound = D("1")
     for previous, current in zip(days, days[1:], strict=False):
         before_flow = nav_of[current] + on.get(current, D("0"))
-        base = nav_of[previous] if exposure is None else exposure[previous]
+        base = nav_of[previous]
         period_return = D("0") if base == D("0") else (before_flow - nav_of[previous]) / base
         compound *= D("1") + period_return
         periods.append((current, period_return, compound, compound - D("1")))
@@ -78,27 +73,25 @@ def _inputs(navs: Sequence[tuple[date, Decimal]], flows: Sequence[tuple[date, De
     return [NAVSnapshot(date=day, nav=nav) for day, nav in navs], [CashFlowInput(date=day, amount=amount) for day, amount in flows]
 
 
-def _observed(navs, flows, **variant) -> dict[str, list]:
+def _observed(navs, flows) -> dict[str, list]:
     """What the functions under test give: ROI points, TWRR sub-periods, public TWRR points."""
     snapshots, cash_flows = _inputs(navs, flows)
-    roi_kwargs = {"capital_by_date": variant["capital"]} if "capital" in variant else {}
-    twrr_kwargs = {"exposure_by_date": variant["exposure"]} if "exposure" in variant else {}
     return {
-        "roi": [(point.date, point.roi) for point in calculate_simple_roi_series(snapshots, cash_flows, **roi_kwargs)],
-        "periods": [(point.date, point.period_return, point.wealth_index, point.cumulative_twrr) for point in calculate_twrr_period_series(snapshots, cash_flows, **twrr_kwargs)],
-        "twrr": [(point.date, point.twrr) for point in calculate_twrr_series(snapshots, cash_flows, **twrr_kwargs)],
+        "roi": [(point.date, point.roi) for point in calculate_simple_roi_series(snapshots, cash_flows)],
+        "periods": [(point.date, point.period_return, point.wealth_index, point.cumulative_twrr) for point in calculate_twrr_period_series(snapshots, cash_flows)],
+        "twrr": [(point.date, point.twrr) for point in calculate_twrr_series(snapshots, cash_flows)],
     }
 
 
-def _expected(navs, flows, **variant) -> dict[str, list]:
+def _expected(navs, flows) -> dict[str, list]:
     """The same three, from the oracle; public TWRR rounded as returns.py rounds."""
-    rois, periods = _oracle(navs, flows, **variant)
+    rois, periods = _oracle(navs, flows)
     return {"roi": rois, "periods": periods, "twrr": [(day, cumulative.quantize(_PCT, rounding=ROUND_HALF_UP)) for day, _r, _w, cumulative in periods]}
 
 
-def _headline(navs, flows, **variant) -> dict[date, tuple[Decimal, Decimal | None]]:
+def _headline(navs, flows) -> dict[date, tuple[Decimal, Decimal | None]]:
     """(ROI, public TWRR) by date, from the oracle: what each docstring states."""
-    expected = _expected(navs, flows, **variant)
+    expected = _expected(navs, flows)
     twrr = dict(expected["twrr"])
     return {day: (roi, twrr.get(day)) for day, roi in expected["roi"]}
 
@@ -203,8 +196,7 @@ class TestTheShapesOfAGap:
         """10 bought at 100 on 5 Jan (−1 000), before the first snapshot; 2 more on 6 Jan (−200), the first snapshot (NAV
         1 200); NAV 1 320 on 7 Jan. ROI counts the 5 Jan flow on 6 Jan: capital 1 200, ROI 0 then 120 / 1 200 = 10%.
 
-        Today ROI drops it: capital 200, ROI (1 200 − 200) / 200 = 500% on 6 Jan and 560% on 7 Jan. (The lots' performance
-        history already carries such flows onto its first NAV itself: its ROI does not move.)
+        Today ROI drops it: capital 200, ROI (1 200 − 200) / 200 = 500% on 6 Jan and 560% on 7 Jan.
         """
         navs = [(JAN_6, D("1200")), (JAN_7, D("1320"))]
         flows = [(JAN_5, D("-1000")), (JAN_6, D("-200"))]
@@ -221,37 +213,6 @@ class TestTheShapesOfAGap:
 
         observed = _observed(navs, flows)
         assert (observed["periods"], observed["twrr"]) == (_expected(navs, flows)["periods"], _expected(navs, flows)["twrr"])
-
-
-# --------------------------------------------------------------------------- #
-# The variants of MF-E2 (a short in the lots' scope)
-# --------------------------------------------------------------------------- #
-
-
-class TestTheVariantsReadTheMovedFlows:
-    """10 sold short at 100 on 5 Jan (+1 000, NAV −1 000, exposure 1 000); 4 bought back at 100 on 6 Jan (−400), no snapshot;
-    the 6 still short at 90 on 7 Jan (NAV −540, exposure 540). The buy-back counts on 7 Jan."""
-
-    NAVS = [(JAN_5, D("-1000")), (JAN_7, D("-540"))]
-    FLOWS = [(JAN_5, D("1000")), (JAN_6, D("-400"))]
-
-    def test_twrr_on_the_exposure(self):
-        """``exposure_by_date``, read on the previous snapshot's date: 7 Jan (−540 − 400 + 1 000) / 1 000 = 6% — 10 a unit on
-        the 6 still short. Today: the buy-back dropped, (−540 + 1 000) / 1 000 = 46%."""
-        exposure = {JAN_5: D("1000"), JAN_7: D("540")}
-        assert _expected(self.NAVS, self.FLOWS, exposure=exposure)["twrr"] == [(JAN_7, D("0.06"))], "precondition: the oracle gives the stated figures"
-
-        observed = _observed(self.NAVS, self.FLOWS, exposure=exposure)
-        expected = _expected(self.NAVS, self.FLOWS, exposure=exposure)
-        assert (observed["periods"], observed["twrr"]) == (expected["periods"], expected["twrr"])
-
-    def test_roi_on_the_given_capital(self):
-        """``capital_by_date`` (the proceeds, 1 000 both days): the gain reads the moved buy-back. 5 Jan 0; 7 Jan (−540 +
-        1 000 − 400) / 1 000 = 6%. Today: (−540 + 1 000) / 1 000 = 46%."""
-        capital = {JAN_5: D("1000"), JAN_7: D("1000")}
-        assert [roi for _day, roi in _expected(self.NAVS, self.FLOWS, capital=capital)["roi"]] == [D("0"), D("0.06")], "precondition: the oracle gives the stated figures"
-
-        assert _observed(self.NAVS, self.FLOWS, capital=capital)["roi"] == _expected(self.NAVS, self.FLOWS, capital=capital)["roi"]
 
 
 # --------------------------------------------------------------------------- #
@@ -272,8 +233,7 @@ def _dashboard_like_book(seed: int) -> dict:
 
     2–14 snapshots, consecutive or days apart; NAVs that are 0, round, with 2 or 6 decimals, long, or converted; 0–3 flows
     on a snapshot date, in random order, in mixed representations (``1E+3``, ``-1500`` and ``-1500.00``, long fractions,
-    converted amounts of 28 digits), so the cumulative flows also turn positive (no capital). With them, random positive
-    exposures and capitals for the variants, one per snapshot date.
+    converted amounts of 28 digits), so the cumulative flows also turn positive (no capital).
     """
     rng = random.Random(seed)
     day = date(2024, 1, 1)
@@ -288,9 +248,7 @@ def _dashboard_like_book(seed: int) -> dict:
             amount = D(rng.choice(_AMOUNTS)) if kind < 0.3 else _converted(rng, -3000, 1500) if kind < 0.7 else D(f"{rng.uniform(-3000, 1500):.{rng.choice((0, 2, 6, 12))}f}")
             flows.append((day, amount))
     rng.shuffle(flows)
-    exposure = {snapshot: D(f"{rng.uniform(0, 6000):.4f}") for snapshot, _nav in navs}
-    capital = {snapshot: rng.choice((D("0"), D(f"{rng.uniform(1, 6000):.3f}"))) for snapshot, _nav in navs}
-    return {"navs": navs, "flows": flows, "exposure": exposure, "capital": capital}
+    return {"navs": navs, "flows": flows}
 
 
 def _digits(series: dict[str, list]) -> dict[str, list]:
@@ -303,13 +261,12 @@ def test_the_dashboard_with_every_flow_on_a_snapshot_keeps_todays_output_digit_f
     """GUARD (green today and after): on 40 random series per batch whose flows all fall on snapshot dates — what the
     Dashboard's summary and history always hand over —, the ROI series, the TWRR sub-periods (period return, wealth
     index, cumulative TWRR, unrounded) and the public TWRR are the oracle's digit for digit, which with no flow to move
-    performs today's operations in today's order. The same for the ``exposure_by_date`` and ``capital_by_date`` variants.
+    performs today's operations in today's order.
     """
     mismatches = []
     for seed in range(batch * 40, batch * 40 + 40):
         book = _dashboard_like_book(seed)
-        for variant in ({}, {"exposure": book["exposure"]}, {"capital": book["capital"]}):
-            if _digits(_observed(book["navs"], book["flows"], **variant)) != _digits(_expected(book["navs"], book["flows"], **variant)):
-                mismatches.append((seed, sorted(variant)))
+        if _digits(_observed(book["navs"], book["flows"])) != _digits(_expected(book["navs"], book["flows"])):
+            mismatches.append(seed)
 
     assert mismatches == []

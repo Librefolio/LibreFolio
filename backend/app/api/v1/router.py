@@ -14,6 +14,8 @@ from backend.app.api.v1 import (
     brokers,
     email,
     fx,
+    icons,
+    my_data,
     panel,
     pdf_fonts,
     plugin_settings,
@@ -52,6 +54,7 @@ router.include_router(plugin_settings.router)  # Plugin settings (/settings/plug
 router.include_router(system.router)  # System info
 router.include_router(uploads.router)  # File uploads
 router.include_router(pdf_fonts.router)  # The PDF viewer's CJK fonts, fetched once and served by the instance (H-55)
+router.include_router(icons.router)  # The icons of other sites, fetched once and served by the instance (PV-I2)
 router.include_router(users.router)  # User search
 router.include_router(email.router)  # Email: state and test email (admin)
 router.include_router(security.router)  # Security: the checks of the «Security» tab (admin)
@@ -60,6 +63,7 @@ router.include_router(assets.asset_router)
 router.include_router(transactions.tx_router)
 router.include_router(brokers.broker_router)
 router.include_router(backup.backup_router)
+router.include_router(my_data.router)  # «Download my data»: the caller's own ZIP
 router.include_router(panel.panel_router, prefix="/panel", tags=[HOSTING_PANEL_TAG])  # Hosting panel: the setup status of the instance
 router.include_router(portfolio_api.portfolio_router)
 router.include_router(risk.router)

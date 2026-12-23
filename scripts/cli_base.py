@@ -12,12 +12,14 @@ Provides shared utilities for all CLI modules:
 
 import contextlib
 import hashlib
+import logging
 import os
 import re
 import secrets
 import signal
 import socket
 import subprocess
+import sys
 import threading
 import time
 from collections.abc import Iterable
@@ -78,6 +80,30 @@ def get_project_root() -> Path:
 def get_scripts_dir() -> Path:
     """Get the scripts directory."""
     return Path(__file__).parent.resolve()
+
+
+# =============================================================================
+# Output for machines
+# =============================================================================
+
+
+@contextlib.contextmanager
+def text_to_stderr(enabled: bool = True):
+    """With ``enabled``, everything printed meanwhile goes to stderr, the log lines of the modules called too: stdout is
+    left for the one JSON line. Yields the real stdout."""
+    real = sys.stdout
+    if not enabled:
+        yield real
+        return
+    moved = [handler for handler in logging.root.handlers if isinstance(handler, logging.StreamHandler) and getattr(handler, "stream", None) is real]
+    for handler in moved:
+        handler.setStream(sys.stderr)
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            yield real
+    finally:
+        for handler in moved:
+            handler.setStream(real)
 
 
 # =============================================================================
@@ -168,7 +194,7 @@ TEST_LANE_KEPT_PREFIX = "LIBREFOLIO_TEST_"
 #: What a test lane may set of its instance's configuration, with ``--lane-setting NAME=VALUE`` (H-43): the settings a
 #: hosting provider's instance runs with, so the suite can see the managed profile, its frame protection and its
 #: report-only content security policy for real. Never a secret, a port, a data directory or one of the runner's names.
-TEST_LANE_SETTABLE = frozenset({"LIBREFOLIO_PROFILE", "LIBREFOLIO_FRAME_PROTECTION", "LIBREFOLIO_CSP_REPORT_ONLY"})
+TEST_LANE_SETTABLE = frozenset({"LIBREFOLIO_PROFILE", "LIBREFOLIO_FRAME_PROTECTION", "LIBREFOLIO_CSP_REPORT_ONLY", "LIBREFOLIO_FRAME_ANCESTORS"})
 #: The variable that carries a lane's settings down its process tree — the runner, Playwright, ``dev.py server --test``
 #: and uvicorn's workers —, as ``NAME=VALUE`` pairs joined by ``;``. Under the kept prefix, so each nested
 #: ``configure_test_runtime()`` finds it and applies it again after its own drop. Set by the runner, never by .env.

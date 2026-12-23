@@ -26,10 +26,12 @@ import pytest
 from backend.app.schemas.pac_allocator.request import PacPlannerRequest
 from backend.app.services.pac_allocator import models as pac_models
 from backend.app.services.pac_allocator.evaluation import evaluator as EV
+from backend.app.services.pac_allocator.evaluation.bounds import transfer_decision_id
 from backend.app.services.pac_allocator.evaluation.errors import ExactEvaluatorError, ExactPolicyContractError, ExactScenarioContractError
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_exact_candidate
 from backend.app.services.pac_allocator.evaluation.keys import asset_broker_key, exact_decision_id
 from backend.app.services.pac_allocator.evaluation.limits import limited_entries
+from backend.app.services.pac_allocator.evaluation.policy import build_decision_accesses
 from backend.app.services.pac_allocator.evaluation.reachability import fx_decision_specs
 from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index, exact_scenario_fingerprint
 from backend.app.services.pac_allocator.ledger import (
@@ -51,6 +53,7 @@ from backend.app.services.pac_allocator.models import (
     ExactAssetTax,
     ExactBroker,
     ExactBrokerLedgerEvaluation,
+    ExactBrokerTax,
     ExactConflict,
     ExactContribution,
     ExactCostBasis,
@@ -74,7 +77,6 @@ from backend.app.services.pac_allocator.models import (
     ExactSnapshot,
     ExactTargetWeight,
     ExactUnit,
-    ExactWithholding,
     LedgerPostingFamily,
 )
 from backend.app.services.pac_allocator.normalize import normalize_planner_request
@@ -267,49 +269,19 @@ def _sell_context(
     currency: str = "EUR",
     unit_costs: dict[str, ExactRatio] | None = None,
     tax_rate: ExactRatio = ZERO,
-    withholding_kind: str = "broker_withheld",
-    carried_loss: ExactRatio = ZERO,
+    tax_regime: str = "administered",
 ) -> ExactSellContext:
+    """The fiscal facts of a scenario that sells, with no basket: ``currency`` is the valuation currency."""
     costs = unit_costs or {}
-    holding_rows = tuple(holdings)
     return ExactSellContext(
         cost_basis=tuple(
             sorted(
-                (
-                    ExactCostBasis(
-                        holding_id=holding.holding_id,
-                        average_unit_cost=_money(
-                            costs.get(holding.asset_id, R(5)),
-                            currency,
-                        ),
-                        reference_date=AS_OF,
-                        provenance_id=PROVENANCE_ID,
-                    )
-                    for holding in holding_rows
-                ),
+                (ExactCostBasis(holding_id=holding.holding_id, average_unit_cost=_money(costs.get(holding.asset_id, R(5)), currency), provenance_id=PROVENANCE_ID) for holding in holdings),
                 key=lambda item: item.holding_id,
             )
         ),
-        asset_tax=tuple(
-            ExactAssetTax(
-                asset_id=asset_id,
-                fiscal_currency=currency,
-                gain_tax_rate=tax_rate,
-                provenance_id=PROVENANCE_ID,
-            )
-            for asset_id in sorted(asset_ids)
-        ),
-        withholding=tuple(
-            ExactWithholding(
-                broker_id=broker_id,
-                fiscal_currency=currency,
-                carried_loss_available=_money(carried_loss, currency),
-                withholding_kind=withholding_kind,
-                reference_date=AS_OF,
-                provenance_id=PROVENANCE_ID,
-            )
-            for broker_id in sorted(broker_ids)
-        ),
+        asset_tax=tuple(ExactAssetTax(asset_id=asset_id, gain_basket_id=None, loss_basket_id=None, tax_rate=tax_rate, foreign_withholding_rate=ZERO, provenance_id=PROVENANCE_ID) for asset_id in sorted(asset_ids)),
+        broker_tax=tuple(ExactBrokerTax(broker_id=broker_id, tax_regime=tax_regime, provenance_id=PROVENANCE_ID) for broker_id in sorted(broker_ids)),
     )
 
 
@@ -812,8 +784,7 @@ def _invest_and_sell_scenario(
     sell_floor: ExactRatio = ZERO,
     sell_cap: ExactRatio | None = None,
     tax_rate: ExactRatio = ZERO,
-    withholding_kind: str = "broker_withheld",
-    carried_loss: ExactRatio = ZERO,
+    tax_regime: str = "administered",
     monetary_sell: bool = False,
     sell_step: ExactRatio = ONE,
     sell_minimum: ExactRatio = ZERO,
@@ -892,8 +863,7 @@ def _invest_and_sell_scenario(
         broker_ids=(broker.broker_id,),
         unit_costs={"asset:a": R(5), "asset:b": R(8)},
         tax_rate=tax_rate,
-        withholding_kind=withholding_kind,
-        carried_loss=carried_loss,
+        tax_regime=tax_regime,
     )
     return _scenario(
         "scenario:invest-and-sell",
@@ -1016,23 +986,20 @@ def _integer_quanta(value: ExactRatio, quantum: ExactRatio = CENT) -> int:
     return scaled.numerator
 
 
-def _sell_door(
-    scenario: ExactPlannerScenario,
-    quanta: dict[str, int],
-) -> ExactPolicyView:
-    """The way into a replay with an active sell while ``primary`` keeps sells disabled (B1, D6 of project 67).
+def _with_deposit(scenario: ExactPlannerScenario, quanta: dict[str, int]) -> dict[str, int]:
+    """``quanta`` with the whole contribution of ``_invest_and_sell_scenario`` deposited, when the scenario has one."""
+    if not any(item.contribution_id == "contribution:a" for item in scenario.contributions):
+        return quanta
+    contribution = _by_id(scenario.contributions, "contribution_id", "contribution:a")
+    return {exact_decision_id("funding_transfer", "route:funding"): _integer_quanta(contribution.amount.amount), **quanta}
 
-    A ``deployment`` view over a base that already holds ``quanta`` and the whole contribution: its sells are frozen at the
-    base, its buys start from it, and a candidate equal to the base replays the sell with every rule. C1 changes only this
-    body, to a ``primary`` view with the sells open; the expectations on the sale economy do not move.
-    """
-    primary = build_exact_policy_view(scenario, view_id="view:sell-door:decisions")
-    funding = {}
-    if any(item.contribution_id == "contribution:a" for item in scenario.contributions):
-        contribution = _by_id(scenario.contributions, "contribution_id", "contribution:a")
-        funding[exact_decision_id("funding_transfer", "route:funding")] = _integer_quanta(contribution.amount.amount)
-    base = _candidate(primary, {**funding, **quanta}, candidate_id="candidate:sell-door")
-    return build_exact_policy_view(scenario, purpose="deployment", baseline=base, view_id="view:sell-door")
+
+def _deployment_over(scenario: ExactPlannerScenario, quanta: dict[str, int]) -> ExactPolicyView:
+    """A ``deployment`` view over a base that holds ``quanta`` and the whole contribution: sells and deposits frozen, buys
+    additive."""
+    primary = build_exact_policy_view(scenario, view_id="view:deployment-base")
+    base = _candidate(primary, _with_deposit(scenario, quanta), candidate_id="candidate:deployment-base")
+    return build_exact_policy_view(scenario, purpose="deployment", baseline=base, view_id="view:deployment")
 
 
 def _assert_invalid_candidate_has_no_replay(
@@ -1233,14 +1200,6 @@ def test_policy_view_build_reaches_checkpointed_constraint_refs() -> None:
             id="out-of-bound",
         ),
         pytest.param(
-            "disabled",
-            (
-                "CANDIDATE_DECISION_DISABLED",
-                "CANDIDATE_DECISION_OUT_OF_BOUNDS",
-            ),
-            id="disabled",
-        ),
-        pytest.param(
             "not-frozen",
             ("CANDIDATE_DECISION_NOT_FROZEN",),
             id="not-frozen",
@@ -1262,17 +1221,13 @@ def test_candidate_contract_conflicts_are_deterministic_and_skip_replay(
     scenario = _invest_and_sell_scenario()
     funding_id = exact_decision_id("funding_transfer", "route:funding")
     buy_b_id = exact_decision_id("buy_quantum", "route:buy:b")
-    sell_b_id = exact_decision_id("sell_quantum", "route:sell:b")
-    # A disabled decision lives in ``primary`` (its sells, until C1); frozen and additive ones in ``deployment``.
-    view = build_exact_policy_view(scenario) if case == "disabled" else _sell_door(scenario, {buy_b_id: 2})
+    view = _deployment_over(scenario, {buy_b_id: 2})
     valid = _candidate(view, candidate_id=f"candidate:{case}")
     duplicate = _by_id(valid.decisions, "decision_id", buy_b_id)
     buy_access = _decision(view, buy_b_id)
     funding_access = _decision(view, funding_id)
-    if case != "disabled":
-        assert buy_access.baseline_quanta > 0
-        assert funding_access.frozen_quanta is not None
-    # The «disabled» case reads a primary view, where nothing is frozen or additive: its candidate is built apart.
+    assert buy_access.baseline_quanta > 0
+    assert funding_access.frozen_quanta is not None
     candidates = {
         "view-mismatch": replace(valid, view_id="view:other"),
         "missing": replace(
@@ -1330,9 +1285,8 @@ def test_candidate_contract_conflicts_are_deterministic_and_skip_replay(
             candidate_id=valid.candidate_id,
         ),
     }
-    candidate = _candidate(view, {sell_b_id: 1}, candidate_id=valid.candidate_id) if case == "disabled" else candidates[case]
 
-    evaluation = evaluate_exact_candidate(scenario, view, candidate)
+    evaluation = evaluate_exact_candidate(scenario, view, candidates[case])
 
     _assert_invalid_candidate_has_no_replay(
         evaluation,
@@ -1417,8 +1371,6 @@ def test_primary_policy_views_start_from_zero(
 
     assert all(item.baseline_quanta == 0 for item in view.decisions)
     assert all(item.lower_quanta == 0 for item in view.decisions)
-    if view.policy == "invest_and_sell":
-        assert all(item.mode == "disabled" for item in view.decisions if item.family == "sell_quantum")
 
 
 def test_deployment_freezes_funding_fx_and_sell_but_keeps_buy_additive() -> None:
@@ -2978,14 +2930,12 @@ def test_sell_never_converts_and_proceeds_stay_in_quote_currency() -> None:
             holdings=(holding,),
             asset_ids=("asset:sell-only",),
             broker_ids=(broker.broker_id,),
-            currency="USD",
             unit_costs={"asset:sell-only": R(5)},
         ),
     )
-    # The sell, and the USD buy it funds, reach the replay through the sale door (B1 of project 67).
     quanta = {exact_decision_id("sell_quantum", "route:sell-only"): 2, exact_decision_id("buy_quantum", "route:buy-usd"): 1}
-    view = _sell_door(scenario, quanta)
-    evaluation = evaluate_exact_candidate(scenario, view, _candidate(view, quanta))
+    view = build_exact_policy_view(scenario)
+    evaluation = evaluate_exact_candidate(scenario, view, _candidate(view, _with_deposit(scenario, quanta)))
 
     assert evaluation.feasible is True
     assert evaluation.fx == ()
@@ -3129,13 +3079,14 @@ def test_positive_buy_quanta_post_a_nonzero_ceiling_debit() -> None:
 
 
 @pytest.mark.parametrize(
-    "withholding_kind",
+    ("tax_regime", "withholding_kind"),
     [
-        pytest.param("broker_withheld", id="broker-withheld"),
-        pytest.param("self_reserved", id="self-reserved"),
+        pytest.param("administered", "broker_withheld", id="broker-withheld"),
+        pytest.param("declarative", "self_reserved", id="self-reserved"),
     ],
 )
 def test_sell_replay_uses_exact_wac_gain_tax_and_withholding_once(
+    tax_regime: str,
     withholding_kind: str,
 ) -> None:
     scenario = _invest_and_sell_scenario(
@@ -3144,12 +3095,11 @@ def test_sell_replay_uses_exact_wac_gain_tax_and_withholding_once(
         sell_floor=ONE,
         sell_cap=R(2),
         tax_rate=R(1, 4),
-        withholding_kind=withholding_kind,
-        carried_loss=R(999),
+        tax_regime=tax_regime,
     )
     quanta = {exact_decision_id("buy_quantum", "route:buy:b"): 3, exact_decision_id("sell_quantum", "route:sell:a"): 2}
-    view = _sell_door(scenario, quanta)
-    candidate = _candidate(view, quanta)
+    view = build_exact_policy_view(scenario)
+    candidate = _candidate(view, _with_deposit(scenario, quanta))
 
     evaluation = evaluate_exact_candidate(scenario, view, candidate)
     order = _by_id(evaluation.orders, "route_id", "route:sell:a")
@@ -3173,9 +3123,9 @@ def test_sell_replay_uses_exact_wac_gain_tax_and_withholding_once(
     assert order.exact_fee == R(3)
     assert order.posted_fee == R(3)
     assert order.cost_basis == R(10)
-    assert order.taxable_gain == R(7)
-    assert order.exact_tax_reserve == R(7, 4)
-    assert order.posted_tax_reserve == R(7, 4)
+    assert order.realized_gain == R(7)
+    assert order.exact_tax == R(7, 4)
+    assert order.posted_tax == R(7, 4)
     assert order.withholding_kind == withholding_kind
     assert tax_posting.family == tax_family
     assert tax_posting.exact_amount == R(7, 4)
@@ -3205,56 +3155,13 @@ def test_sell_replay_uses_exact_wac_gain_tax_and_withholding_once(
 # than adapted.
 
 
-def test_carried_loss_is_informational_and_does_not_offset_sell_tax() -> None:
-    evaluations = []
-    for carried_loss in (ZERO, R(10_000)):
-        scenario = _invest_and_sell_scenario(
-            sell_fixed=ONE,
-            sell_rate=R(1, 10),
-            sell_floor=ONE,
-            sell_cap=R(2),
-            tax_rate=R(1, 4),
-            carried_loss=carried_loss,
-        )
-        view = _sell_door(scenario, {exact_decision_id("buy_quantum", "route:buy:b"): 3, exact_decision_id("sell_quantum", "route:sell:a"): 2})
-        evaluations.append(
-            evaluate_exact_candidate(
-                scenario,
-                view,
-                _candidate(
-                    view,
-                    {
-                        exact_decision_id(
-                            "buy_quantum",
-                            "route:buy:b",
-                        ): 3,
-                        exact_decision_id(
-                            "sell_quantum",
-                            "route:sell:a",
-                        ): 2,
-                    },
-                ),
-            )
-        )
-
-    reserves = tuple(
-        _by_id(
-            evaluation.orders,
-            "route_id",
-            "route:sell:a",
-        ).exact_tax_reserve
-        for evaluation in evaluations
-    )
-    assert reserves == (R(7, 4), R(7, 4))
-
-
 def test_monetary_sell_uses_integer_quanta_without_hidden_requested_ceiling() -> None:
     scenario = _invest_and_sell_scenario(
         monetary_sell=True,
         sell_step=R(2),
     )
     sell_id = exact_decision_id("sell_quantum", "route:sell:a")
-    view = _sell_door(scenario, {exact_decision_id("buy_quantum", "route:buy:b"): 3, sell_id: 8})
+    view = build_exact_policy_view(scenario)
     access = _decision(view, sell_id)
 
     evaluation = evaluate_exact_candidate(
@@ -3262,10 +3169,13 @@ def test_monetary_sell_uses_integer_quanta_without_hidden_requested_ceiling() ->
         view,
         _candidate(
             view,
-            {
-                exact_decision_id("buy_quantum", "route:buy:b"): 3,
-                sell_id: 8,
-            },
+            _with_deposit(
+                scenario,
+                {
+                    exact_decision_id("buy_quantum", "route:buy:b"): 3,
+                    sell_id: 8,
+                },
+            ),
         ),
     )
     order = _by_id(evaluation.orders, "route_id", "route:sell:a")
@@ -3312,7 +3222,7 @@ def test_monetary_sell_upper_bound_keeps_notional_cap_and_inventory_binding(
             for route in scenario.order_routes
         ),
     )
-    view = _sell_door(scenario, {})
+    view = build_exact_policy_view(scenario)
     sell_id = exact_decision_id("sell_quantum", "route:sell:a")
     access = _decision(view, sell_id)
 
@@ -3326,11 +3236,7 @@ def test_monetary_sell_upper_bound_keeps_notional_cap_and_inventory_binding(
     )
 
     assert access.upper_quanta == expected_upper
-    # The door freezes the sell at the base (zero), so the candidate is also not frozen: both contract codes, no replay.
-    _assert_invalid_candidate_has_no_replay(
-        evaluation,
-        ("CANDIDATE_DECISION_NOT_FROZEN", "CANDIDATE_DECISION_OUT_OF_BOUNDS"),
-    )
+    _assert_invalid_candidate_has_no_replay(evaluation, ("CANDIDATE_DECISION_OUT_OF_BOUNDS",))
 
 
 @pytest.mark.parametrize(
@@ -3367,9 +3273,9 @@ def test_multiple_sell_routes_reconcile_shared_inventory(
         exact_decision_id("sell_quantum", "route:sell:a"): first_quanta,
         exact_decision_id("sell_quantum", "route:sell:a:second"): second_quanta,
     }
-    view = _sell_door(scenario, quanta)
+    view = build_exact_policy_view(scenario)
 
-    evaluation = evaluate_exact_candidate(scenario, view, _candidate(view, quanta))
+    evaluation = evaluate_exact_candidate(scenario, view, _candidate(view, _with_deposit(scenario, quanta)))
     holding_rows = tuple(
         item
         for item in evaluation.holdings
@@ -3392,9 +3298,9 @@ def test_multiple_sell_routes_reconcile_shared_inventory(
 def test_buy_and_sell_same_asset_is_forbidden_even_when_cash_reconciles() -> None:
     scenario = _invest_and_sell_scenario()
     quanta = {exact_decision_id("buy_quantum", "route:buy:a"): 1, exact_decision_id("sell_quantum", "route:sell:a"): 1}
-    view = _sell_door(scenario, quanta)
+    view = build_exact_policy_view(scenario)
 
-    evaluation = evaluate_exact_candidate(scenario, view, _candidate(view, quanta))
+    evaluation = evaluate_exact_candidate(scenario, view, _candidate(view, _with_deposit(scenario, quanta)))
 
     assert evaluation.candidate_valid is True
     assert "NO_ASSET_BUY_AND_SELL" in evaluation.conflict_codes
@@ -3467,8 +3373,8 @@ def test_monetary_sell_enforces_native_minimums(
         sell_minimum=minimum,
     )
     quanta = {exact_decision_id("buy_quantum", "route:buy:b"): 3, exact_decision_id("sell_quantum", "route:sell:a"): 1}
-    view = _sell_door(scenario, quanta)
-    evaluation = evaluate_exact_candidate(scenario, view, _candidate(view, quanta))
+    view = build_exact_policy_view(scenario)
+    evaluation = evaluate_exact_candidate(scenario, view, _candidate(view, _with_deposit(scenario, quanta)))
     constraint = _by_id(
         evaluation.constraints,
         "ref_id",
@@ -3481,21 +3387,75 @@ def test_monetary_sell_enforces_native_minimums(
     assert constraint_code in evaluation.conflict_codes
 
 
-def test_active_sell_requires_strictly_positive_posted_net() -> None:
-    scenario = _invest_and_sell_scenario(
-        sell_fixed=R(10),
-    )
-    quanta = {exact_decision_id("buy_quantum", "route:buy:b"): 3, exact_decision_id("sell_quantum", "route:sell:a"): 1}
-    view = _sell_door(scenario, quanta)
+def test_a_sell_that_loses_money_is_feasible_and_scores_worse() -> None:
+    """C1 (specification §15 n. 19): no rule refuses a sale whose fee exceeds what it brings; it is a debit like another, and the
+    score says it is worse than not selling."""
+    scenario = _invest_and_sell_scenario(sell_fixed=R(11))
+    view = build_exact_policy_view(scenario)
+    without = _with_deposit(scenario, {exact_decision_id("buy_quantum", "route:buy:b"): 1})
+    selling = {**without, exact_decision_id("sell_quantum", "route:sell:a"): 1}
 
+    kept, sold = (evaluate_exact_candidate(scenario, view, _candidate(view, quanta)) for quanta in (without, selling))
+    order = _by_id(sold.orders, "route_id", "route:sell:a")
+
+    assert (order.posted_cash_amount, order.posted_fee) == (R(10), R(11))
+    assert kept.feasible and sold.feasible
+    assert _objective_map(view, sold)["plan_score"] > _objective_map(view, kept)["plan_score"]
+
+
+def test_sell_minimum_and_cap_bind_only_a_sell_that_happens() -> None:
+    """C1 (V3, M19): «Vendita minima» and «Vendita massima» are the two ends of a sale that happens; no sale at all breaks
+    neither. A figure below the minimum is refused by the replay, one above the cap never enters the decision's box."""
+    scenario = _invest_and_sell_scenario(monetary_sell=True, sell_minimum=R(20))
+    routes = tuple(replace(route, cap=replace(route.cap, value=R(30))) if route.route_id == "route:sell:a" else route for route in scenario.order_routes)
+    scenario = replace(scenario, order_routes=routes)
+    view = build_exact_policy_view(scenario)
+    sell_id = exact_decision_id("sell_quantum", "route:sell:a")
+    assert _decision(view, sell_id).upper_quanta == 30
+    codes = {}
+    for sold in (0, 19, 20, 30, 31):
+        evaluation = evaluate_exact_candidate(scenario, view, _candidate(view, _with_deposit(scenario, {sell_id: sold})))
+        codes[sold] = {code for code in evaluation.conflict_codes if code in {"ORDER_MIN_IF_ACTIVE", "ORDER_CAP", "CANDIDATE_DECISION_OUT_OF_BOUNDS"}}
+    assert codes == {0: set(), 19: {"ORDER_MIN_IF_ACTIVE"}, 20: set(), 30: set(), 31: {"CANDIDATE_DECISION_OUT_OF_BOUNDS"}}
+
+
+def test_sell_inventory_is_the_initial_holding_per_asset_and_broker() -> None:
+    """C1 (V2): what a Broker may sell is what it holds before the plan, whatever another Broker holds and whatever the plan
+    buys. T7 with a second sale route on ``broker:x``: 30 shares go, 31 do not."""
+    base = cases.t7()
+    first = _by_id(base.order_routes, "route_id", "route:sell:asset:a")
+    scenario = replace(base, order_routes=tuple(sorted((*base.order_routes, replace(first, route_id="route:sell:asset:a:bis")), key=lambda item: item.route_id)))
+    view = build_exact_policy_view(scenario)
+    for extra, allowed in ((0, True), (1, False)):
+        quanta = {cases.sell_decision("asset:a"): 30, cases.sell_decision("asset:a", ":bis"): extra}
+        evaluation = evaluate_exact_candidate(scenario, view, _candidate(view, quanta))
+        assert ("SELL_WITHIN_INVENTORY" not in evaluation.conflict_codes) is allowed
+        fact = _by_id(evaluation.constraints, "ref_id", f"constraint:sell_within_inventory:{asset_broker_key('asset:a', cases.BROKER)}")
+        assert (fact.value, fact.upper_bound) == (R(30 + extra), R(30))
+
+
+def test_t2_exact_plan_matches_the_hand_value() -> None:
+    """T2 (specification §11): selling 605 of A and buying 595 of B ends at 4 995 and 4 995; the two fees are the 10 EUR lost,
+    ``D`` = 5² + 5² + 10² = 150 and ``J`` = 10 + 150 / 10 000."""
+    scenario = cases.t2()
+    view = build_exact_policy_view(scenario)
+    evaluation = evaluate_exact_candidate(scenario, view, _candidate(view, {cases.sell_decision("asset:a"): 605, cases.buy_decision("asset:b"): 595}))
+    assert evaluation.feasible
+    assert {item.asset_id: item.final_value for item in evaluation.assets} == {"asset:a": R(4995), "asset:b": R(4995)}
+    assert (evaluation.accounting.uninvested, evaluation.accounting.wealth_loss) == (R(10), R(10))
+    assert _objective_map(view, evaluation)["plan_score"] == R(10) + R(15, 1000)
+
+
+@pytest.mark.parametrize(("on_x", "on_y"), [(10, 0), (0, 10), (5, 5)])
+def test_t7_without_tax_any_ten_shares_reach_zero(on_x: int, on_y: int) -> None:
+    """T7 without taxes: ten shares of A from either Broker, or from both, become 1 000 EUR of B at no cost."""
+    scenario = cases.t7()
+    view = build_exact_policy_view(scenario)
+    to_x = next(transfer_decision_id(lane) for lane in scenario.transfer_lanes if lane.destination_broker_id == cases.BROKER)
+    quanta = {cases.sell_decision("asset:a"): on_x, cases.sell_decision("asset:a", cases.T7_ON_Y): on_y, to_x: on_y * 10_000, cases.buy_decision("asset:b"): 1000}
     evaluation = evaluate_exact_candidate(scenario, view, _candidate(view, quanta))
-    order = _by_id(evaluation.orders, "route_id", "route:sell:a")
-
-    assert order.posted_cash_amount == R(10)
-    assert order.posted_fee == R(10)
-    assert order.posted_tax_reserve == ZERO
-    assert "SELL_NET_POSITIVE" in evaluation.conflict_codes
-    assert evaluation.feasible is False
+    assert evaluation.feasible
+    assert _objective_map(view, evaluation)["plan_score"] == ZERO
 
 
 def _multiroute_funding_scenario() -> ExactPlannerScenario:
@@ -3888,11 +3848,11 @@ def test_native_ledgers_and_accounting_identity_reconcile_all_fx_columns() -> No
 def test_a_sell_keeps_fixed_reference_and_reconciles_u_identity() -> None:
     scenario = _invest_and_sell_scenario()
     buy_only = {exact_decision_id("buy_quantum", "route:buy:b"): 2}
-    baseline = _sell_door(scenario, buy_only)
-    baseline_result = evaluate_exact_candidate(scenario, baseline, _candidate(baseline, buy_only))
+    baseline = build_exact_policy_view(scenario)
+    baseline_result = evaluate_exact_candidate(scenario, baseline, _candidate(baseline, _with_deposit(scenario, buy_only)))
     with_sell = {exact_decision_id("buy_quantum", "route:buy:b"): 4, exact_decision_id("sell_quantum", "route:sell:a"): 2}
-    extension = _sell_door(scenario, with_sell)
-    extension_result = evaluate_exact_candidate(scenario, extension, _candidate(extension, with_sell))
+    extension = build_exact_policy_view(scenario)
+    extension_result = evaluate_exact_candidate(scenario, extension, _candidate(extension, _with_deposit(scenario, with_sell)))
 
     assert baseline_result.accounting is not None
     assert extension_result.accounting is not None
@@ -4022,19 +3982,18 @@ def test_exact_objective_sequences_and_values(case: str) -> None:
         scenario = _invest_and_sell_scenario()
         contribution_quanta = _integer_quanta(_by_id(scenario.contributions, "contribution_id", "contribution:a").amount.amount)
         if case == "invest-and-sell":
-            # ``primary`` serves invest_and_sell with its sells disabled (B1-1); the sells reach a replay through the door.
             view = build_exact_policy_view(scenario)
             evaluation = evaluate_exact_candidate(
                 scenario,
                 view,
                 _candidate(view, {exact_decision_id("funding_transfer", "route:funding"): contribution_quanta, exact_decision_id("buy_quantum", "route:buy:b"): 2}),
             )
-            # The same score with the sells disabled: the same plan as invest-only, J = 800 / 120; the deposit has
-            # priority 1 and the route of B priority 3.
+            # The plan of the invest-only case, which sells nothing: J = 800 / 120; the deposit has priority 1 and the route
+            # of B priority 3.
             expected_codes = ("plan_score", "operation_count", "route_priority")
             expected_values = {"plan_score": R(20, 3), "operation_count": R(2), "route_priority": R(4)}
         elif case == "deployment":
-            view = _sell_door(scenario, {exact_decision_id("buy_quantum", "route:buy:b"): 4, exact_decision_id("sell_quantum", "route:sell:a"): 2})
+            view = _deployment_over(scenario, {exact_decision_id("buy_quantum", "route:buy:b"): 4, exact_decision_id("sell_quantum", "route:sell:a"): 2})
             evaluation = evaluate_exact_candidate(
                 scenario,
                 view,
@@ -5326,18 +5285,21 @@ def test_sum_of_minimums_ignores_the_trapped_cash_of_a_cell() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_primary_view_serves_invest_and_sell_with_sells_disabled() -> None:
-    """B1-1: ``primary`` serves every policy. On ``invest_and_sell`` its sells stay ``disabled`` until C1 opens them, it
-    starts from the zero vector, and doing nothing replays."""
+def test_primary_view_opens_sells_only_for_invest_and_sell() -> None:
+    """C1 (V8): on ``invest_and_sell`` a sale is a decision like the others, from zero to what the Broker holds; doing nothing
+    still replays. «Invest only» has no sale route at all, and a decision row of one would be closed at zero."""
     scenario = _invest_and_sell_scenario()
-
     view = build_exact_policy_view(scenario)
-
     assert (view.purpose, view.policy) == ("primary", "invest_and_sell")
     assert all(item.baseline_quanta == 0 and item.lower_quanta == 0 for item in view.decisions)
-    sells = [item for item in view.decisions if item.family == "sell_quantum"]
-    assert sells and all((item.mode, item.upper_quanta) == ("disabled", 0) for item in sells)
+    sells = {item.decision_id: (item.mode, item.upper_quanta) for item in view.decisions if item.family == "sell_quantum"}
+    assert sells[exact_decision_id("sell_quantum", "route:sell:a")] == ("mutable", 8)
     assert evaluate_exact_candidate(scenario, view, _candidate(view)).candidate_valid
+
+    row = (exact_decision_id("sell_quantum", "route:sell:a"), "sell_quantum", ())
+    for policy, expected in (("invest_and_sell", ("mutable", 8)), ("invest_only", ("disabled", 0))):
+        (access,) = build_decision_accesses(purpose="primary", policy=policy, rows=(row,), upper_bounds={row[0]: 8}, baseline_quanta={row[0]: 0}, checkpoint=None)
+        assert (access.mode, access.upper_quanta) == expected
 
 
 def _reb_view_and_candidate(scenario: ExactPlannerScenario, quanta: dict[str, int] | None = None) -> tuple[ExactPolicyView, CandidateActionVector]:
@@ -5552,9 +5514,9 @@ def test_rebalancer_nonempty_needs_only_a_current_portfolio() -> None:
     cash a plan may end with nothing invested: selling every unit is admitted by this rule."""
     scenario = _invest_and_sell_scenario()
     everything = {exact_decision_id("sell_quantum", "route:sell:a"): 8, exact_decision_id("sell_quantum", "route:sell:b"): 2}
-    view = _sell_door(scenario, everything)
+    view = build_exact_policy_view(scenario)
 
-    evaluation = evaluate_exact_candidate(scenario, view, _candidate(view, everything))
+    evaluation = evaluate_exact_candidate(scenario, view, _candidate(view, _with_deposit(scenario, everything)))
 
     assert evaluation.accounting.final_invested == ZERO
     assert "REBALANCER_NONEMPTY" not in evaluation.conflict_codes
@@ -5577,6 +5539,6 @@ def test_operation_count_counts_orders_conversions_transfers_and_deposits() -> N
     view = build_exact_policy_view(scenario)
     (transfer_id,) = [item.decision_id for item in view.decisions if item.family == "broker_transfer"]
     for quanta, expected in (({}, ZERO), ({cases.buy_decision("asset:a"): 1, "fx:8:broker:x:EUR:USD": 10_000, transfer_id: 10_000}, R(3))):
-        evaluation = evaluate_exact_candidate(scenario, view, _candidate(view, quanta))
+        evaluation = evaluate_exact_candidate(scenario, view, _candidate(view, _with_deposit(scenario, quanta)))
         assert evaluation.feasible, evaluation.conflict_codes
         assert _objective_map(view, evaluation)["operation_count"] == expected

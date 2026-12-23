@@ -23,6 +23,7 @@ export const STEP_FALLBACKS: Readonly<Record<PlannerStep, string>> = {
     targets: 'Targets',
     fx: 'FX',
     strategy: 'Strategy',
+    tax: 'Tax',
     review: 'Review',
 };
 
@@ -40,14 +41,15 @@ export interface ListedIssue {
     values: Record<string, string>;
     code: string | null;
     severity: 'info' | 'warning' | 'error';
+    otherSteps?: readonly PlannerStep[];
 }
 
 export function listLocalProblem(problem: LocalProblem): ListedIssue {
-    return {id: problem.id, step: problem.step, entity: problem.entity, key: `tools.pacAllocator.planner.problems.${problem.key}`, fallback: problem.fallback, values: problem.values, code: null, severity: 'error'};
+    return {id: problem.id, step: problem.step, entity: problem.entity, key: `tools.pacAllocator.planner.problems.${problem.key}`, fallback: problem.fallback, values: problem.values, code: null, severity: 'error', otherSteps: problem.otherSteps};
 }
 
 export function listIssue(issue: PresentedIssue): ListedIssue {
-    return {id: issue.id, step: issue.step, entity: issue.entity, key: issue.messageKey, fallback: issue.fallback, values: issue.values, code: issue.code, severity: issue.severity};
+    return {id: issue.id, step: issue.step, entity: issue.entity, key: issue.messageKey, fallback: issue.fallback, values: issue.values, code: issue.code, severity: issue.severity, otherSteps: issue.otherSteps};
 }
 
 export const ORIGIN_FALLBACKS = {copied: 'Copied', manual: 'Manual', modified: 'Modified'} as const;

@@ -1181,6 +1181,12 @@ Le rendement de votre portefeuille et de chaque position contre ses fluctuations
     <img class="gallery-img" data-category="dashboard" data-name="risk-paid" alt="⚖️ Suis-je payé pour ce risque ?">
 </div>
 
+Le même bloc, sur le graphique et la barre de temps qui le déplace.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-time" alt="⚖️ Suis-je payé pour ce risque ? — dans le temps">
+</div>
+
 ### 🔮 Et si… ?
 
 Une période passée réelle appliquée au portefeuille que vous détenez aujourd'hui : le Rejeu historique avec un préréglage de crise, la position exclue, le total et les premières lignes du tableau.

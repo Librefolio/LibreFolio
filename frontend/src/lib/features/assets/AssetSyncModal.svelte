@@ -12,11 +12,13 @@
     import {_ as t} from '$lib/i18n';
     import type {SyncRequestOptions, SyncResult, SyncSection} from '$lib/utils/sync/syncHelpers';
     import {ensureAssetProvidersCached, getAssetProviderIconUrl} from '$lib/utils/providerHelpers';
-    import {loadStoredPriceCounts, type StoredPriceCount} from '$lib/utils/sync/storedPriceCounts';
+    import {createStoredPriceCountsLoader} from '$lib/utils/sync/storedPriceCountsLoader.svelte';
     import {requestAssetSync, storedPriceWarning} from '$lib/utils/sync/syncRequests';
 
     import ProfileBulkRefreshSection from './profile/ProfileBulkRefreshSection.svelte';
     import {createProfileBulkRefresh} from './profile/profileBulkRefresh.svelte';
+    import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
+    import FallbackImage from '$lib/components/ui/media/FallbackImage.svelte';
 
     interface AssetSyncItem {
         id: number;
@@ -72,27 +74,9 @@
 
     let targetIds = $derived(assets.filter((a) => !!a.provider_code).map((a) => a.id.toString()));
 
-    // The prices stored in the range the sync would replace, counted by the server (X-R29) when the dialog opens: the ids that
-    // hold some warn, with how many were entered by hand. A count that cannot be read leaves the dialog without a warning.
-    let stored = $state<ReadonlyMap<number, StoredPriceCount>>(new Map());
-    let countGeneration = 0;
-    $effect(() => {
-        const ids = targetIds.map(Number);
-        const range = {start: dateStart, end: dateEnd};
-        const mine = ++countGeneration;
-        if (!open || ids.length === 0) {
-            stored = new Map();
-            return;
-        }
-        loadStoredPriceCounts(ids, range)
-            .then((counts) => {
-                if (mine === countGeneration) stored = counts;
-            })
-            .catch((error) => {
-                console.error('Stored prices not counted before the sync', error);
-                if (mine === countGeneration) stored = new Map();
-            });
-    });
+    // The prices stored in the range the sync would replace, to warn before Start: the ids that hold some, with how many
+    // were entered by hand
+    const stored = createStoredPriceCountsLoader({open: () => open, targetIds: () => targetIds, range: () => ({start: dateStart, end: dateEnd})});
 
     let sections: SyncSection[] = $derived([
         {
@@ -102,7 +86,7 @@
             targetIds,
             resultRow,
             countLabel: $t('assets.sync.assetsCount') ?? 'assets',
-            ...storedPriceWarning(stored),
+            ...storedPriceWarning(stored.counts),
         },
     ]);
 </script>
@@ -135,7 +119,7 @@
 {#snippet identity(pr: SyncResult)}
     {@const asset = assetMap.get(pr.id)}
     {#if asset?.icon_url}
-        <img src={asset.icon_url} alt="" class="w-4 h-4 rounded-sm object-contain shrink-0" />
+        <FallbackImage sources={[asset.icon_url, getAssetTypeIconUrl(asset.asset_type)]} class="w-4 h-4 rounded-sm object-contain shrink-0" />
     {/if}
     <span class="truncate" title={asset?.display_name ?? pr.id}>{asset?.display_name ?? `Asset #${pr.id}`}</span>
 {/snippet}

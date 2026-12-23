@@ -11,7 +11,7 @@
  * representation `fieldsFromTx` produces for a row read from the database — where a
  * WITHDRAWAL of -11 is stored as "11" because the form shows a magnitude and the type
  * carries the sign. Both halves must give the same answers: that equivalence is the whole
- * point of routing the comparison through `signedCashAmount`, and it is what was broken
+ * point of routing the comparison through `buildSignedCash`, and it is what was broken
  * (edit+edit pairs could never be promoted, because +11 + +11 is never 0).
  */
 import {describe, expect, it} from 'vitest';

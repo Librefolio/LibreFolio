@@ -115,17 +115,6 @@ async def build_planner_wac_contexts(  # noqa: C901 — sequential WAC/evidence 
     for broker_id, asset_id, result in prepared:
         holding_id = holding_key(asset_id, broker_id)
         wac_id = wac_key(asset_id, broker_id, as_of, target_currency)
-        issues.append(
-            field_issue(
-                code="allocation.fiscal_currency_missing",
-                kind="missing",
-                severity="warning",
-                section="wac_contexts",
-                entity_kind="wac_context",
-                entity_id=wac_id,
-                field="fiscal_currency",
-            )
-        )
 
         evidence_by_key: dict[
             tuple[str, str, date_type | None, Decimal | None, str | None],
@@ -258,7 +247,6 @@ async def build_planner_wac_contexts(  # noqa: C901 — sequential WAC/evidence 
                 broker_id=broker_key(broker_id),
                 method="runtime_wac",
                 unit_cost=unit_cost,
-                fiscal_currency=None,
                 target_currency=target_currency,
                 as_of=as_of,
                 fx_evidence=evidence,

@@ -39,7 +39,7 @@ on a Saturday, or a genuinely flat weekday, stays a quote.
 - A build has 120 s; after a failure, weekends alone apply for 10 minutes before the next attempt.
 - `RiskService` awaits the table once per request and passes it to every preparation.
   `market_series.mark_market_closed_carries()` turns stored carries into carried points,
-  `eligibility.load_price_window_facts()` applies the same rule in SQL, and the signal price query
+  `eligibility.load_price_window_facts()` and `quote_days()` apply the same rule in SQL, and the signal price query
   (`backend/app/services/assets/price_query.py`) applies it when signals are requested.
 
 ## ✅ Analysis Eligibility {: #eligibility }
@@ -55,6 +55,7 @@ so the verdict on one asset never depends on what else is selected.
 | | `no_prices` | Quoted, but not in the period: another period can help. |
 | | `too_few_quotes` | Fewer than `RISK_MIN_OBSERVATIONS` quotes in the period. |
 | | `missing_fx` | Its currency does not convert to the target at both ends of the period. |
+| | `zero_price` | A quote of the period, or the one it starts from, is not above zero; `zero_price_date` is its day, the first one. |
 | `warning` | `starts_late` | First quote more than 7 days after the start. |
 | | `stale_at_end` | Last quote more than 7 days before the end. |
 | `eligible` | — | None of the above. |
@@ -82,8 +83,8 @@ which `metadata.analyzed_range` narrows to the observations found.
 **Automatic exclusions.** Before that preparation, every scope asset the user neither proxied nor
 excluded is checked with `replay_coverage()`. An asset not priced at both ends within the
 staleness threshold is excluded automatically (`no_prices_in_window`, `starts_after_window_start`,
-`stale_at_window_start`, `stale_at_window_end`, `missing_fx`). It neither blocks the replay nor
-moves the joint baseline and shortens the replay of every other asset.
+`stale_at_window_start`, `stale_at_window_end`, `missing_fx`, `zero_price`). It neither blocks the
+replay nor moves the joint baseline and shortens the replay of every other asset.
 
 **A shorter window.** When a shorter window would bring back the assets its edges exclude, the
 service proposes it (`suggested_replay_range`, verified by a second reading in
@@ -100,7 +101,9 @@ its reason, and announced by one `assets_excluded` warning per reason:
 
 - `missing_price`;
 - `no_price_source`, for an asset nothing will ever price, with no provider assigned and no stored price;
-- `missing_fx`, `invalid_currency`, `insufficient_history`.
+- `missing_fx`, `invalid_currency`, `insufficient_history`;
+- `zero_price`: a price that is not above zero, in any currency, on a day the calculation reads. No close of zero is
+  written since release 1.3.0; older rows can hold one. The trajectory layers leave out only the windows that hold it.
 
 A degraded data-quality report adds one `data_quality_degraded` warning per cause: stale prices,
 stale or missing FX rates, missing prices, incomplete dates. Which results inherit an exclusion

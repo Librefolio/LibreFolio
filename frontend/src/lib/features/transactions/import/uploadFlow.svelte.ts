@@ -191,7 +191,7 @@ export function createUploadFlow({t, brokers, open, ensureImportPlugins}: Upload
         const pluginView = (code: string): BrokerMismatchPlugin => ({code, name: pluginName(code), iconUrl: (plugins.find((p) => p.code === code)?.icon_url as string | null | undefined) ?? null});
         const brokerView = (id: number): BrokerMismatchBroker => {
             const broker = brokers().find((b) => b.id === id);
-            return {id, name: broker?.name ?? String(id), iconUrl: broker?.icon_url ?? null, portalUrl: broker?.portal_url ?? null, pluginCode: broker?.default_import_plugin ?? null};
+            return {id, name: broker?.name ?? String(id), iconUrl: broker?.icon_url ?? null, portalIconUrl: broker?.portal_icon_url ?? null, pluginCode: broker?.default_import_plugin ?? null};
         };
         const options = {
             reportSetPlugins: new Set(plugins.filter((p) => (p.report_roles ?? []).length > 0).map((p) => p.code)),

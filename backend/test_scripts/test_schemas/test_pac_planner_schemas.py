@@ -300,8 +300,8 @@ def _rebalancer_request() -> JsonObject:
     return _fixture("rebalancer_plan_request.medium.2-0-0.json")
 
 
-# The two SELL routes of the medium fixture before B3. Until C1 a Rebalancer request refuses any sale route (S1), so the
-# tests of the SELL route class read them here, on their own.
+# The two SELL routes that go with the medium fixture, which is «Invest only»: the tests of the SELL route class and of
+# «Invest and sell» read them here.
 _MEDIUM_SELL_ROUTES: dict[str, JsonObject] = {
     "route-a-alpha-sell": {
         "route_id": "route-a-alpha-sell",
@@ -1235,7 +1235,8 @@ EXPECTED_PLANNER_ISSUE_CODES = (
     "allocation.valuation_currency_missing",
     "allocation.wac_missing",
     "allocation.zero_selected_funding",
-    "pac_allocator.cash_weight_unsupported",
+    "pac_allocator.cash_weight_trapped",
+    "pac_allocator.cash_weight_unreachable",
     "pac_allocator.initial_holding_forbidden",
     "pac_allocator.sell_forbidden",
     "portfolio_rebalancer.carried_loss_negative",
@@ -1293,6 +1294,8 @@ SUPERSEDED_PLANNER_ISSUE_CODES = (
     "allocation.price_date_missing",
     "allocation.stale_age_negative",
     "allocation.stale_observation_not_accepted",
+    # PN-CASSA of release 1.5: a PAC cash takes a weight; what it refuses has its own two codes.
+    "pac_allocator.cash_weight_unsupported",
 )
 
 
@@ -1308,7 +1311,7 @@ def _catalogue_issue_specimen(code: str) -> JsonObject:
 
 
 def test_planner_issue_code_catalogue_is_exact_closed_and_sorted() -> None:
-    assert len(EXPECTED_PLANNER_ISSUE_CODES) == 79
+    assert len(EXPECTED_PLANNER_ISSUE_CODES) == 80
     assert EXPECTED_PLANNER_ISSUE_CODES == tuple(sorted(EXPECTED_PLANNER_ISSUE_CODES))
     assert get_args(PlannerIssueCode) == EXPECTED_PLANNER_ISSUE_CODES
     assert PLANNER_ISSUE_CODE_ADAPTER.json_schema()["enum"] == list(EXPECTED_PLANNER_ISSUE_CODES)
@@ -2386,32 +2389,46 @@ def test_rebalancer_request_has_no_funding_routes() -> None:
     _assert_extra_forbidden(REBALANCER_PLAN_INPUT_ADAPTER, {**payload, "funding_routes": []}, "funding_routes")
 
 
-INVEST_AND_SELL_REJECTION_CASES = (
-    pytest.param(lambda payload: {**payload, "policy": "invest_and_sell"}, ("literal_error", "policy"), id="strategy"),
-    pytest.param(lambda payload: {**payload, "order_routes": [*payload["order_routes"], _medium_sell_route("route-a-alpha-sell")]}, ("value_error", ()), id="sell-route"),
-    pytest.param(
-        lambda payload: {**payload, "policy": "invest_and_sell", "order_routes": [*payload["order_routes"], _medium_sell_route("route-b-beta-sell")]},
-        ("literal_error", "policy"),
-        id="strategy-and-sell-route",
-    ),
-)
+def _invest_and_sell_request() -> JsonObject:
+    """The medium request as «Invest and sell», with a sale route by quantity and one by amount."""
+    payload = _rebalancer_request()
+    routes = [*payload["order_routes"], _medium_sell_route("route-a-alpha-sell"), _medium_sell_route("route-b-beta-sell")]
+    return {**payload, "policy": "invest_and_sell", "order_routes": routes}
 
 
-@pytest.mark.parametrize(("mutate", "error"), INVEST_AND_SELL_REJECTION_CASES)
-def test_invest_and_sell_is_rejected_by_the_schema_until_c1(mutate: Callable[[JsonObject], JsonObject], error: tuple[str, Any]) -> None:
-    """B3 test 19, the adapter's half (S1, D10): «Invest and sell» and any sale route are refused by the schema, so a sale
-    never reaches an engine that does not model it yet. C1 widens the strategy field."""
-    payload = mutate(_rebalancer_request())
+def test_rebalancer_strategy_field_accepts_invest_and_sell() -> None:
+    """C1 of project 67 (contract §5.4): the request may sell. The whole request with its sale routes and its ``tax`` section
+    makes a strict roundtrip; the tax section is not the schema's to require, nor are the sale routes."""
+    payload = _invest_and_sell_request()
+    model, emitted = _strict_roundtrip(REBALANCER_PLAN_INPUT_ADAPTER, payload)
+    assert model.policy == "invest_and_sell"
+    assert {route.route_id for route in model.order_routes if route.side == "sell"} == {"route-a-alpha-sell", "route-b-beta-sell"}
+    assert json.loads(emitted)["tax"] == payload["tax"]
+
+    _strict_roundtrip(REBALANCER_PLAN_INPUT_ADAPTER, {**_rebalancer_request(), "policy": "invest_and_sell"})
+    _reject(REBALANCER_PLAN_INPUT_ADAPTER, {**payload, "policy": "sell_only"})
+
+
+def test_invest_only_still_refuses_a_sale_route() -> None:
+    """«Invest only» sells nothing (S1): a sale route is a problem of the request, whichever side of the plan it is on."""
+    payload = {**_invest_and_sell_request(), "policy": "invest_only"}
     with pytest.raises(ValidationError) as exc_info:
         REBALANCER_PLAN_INPUT_ADAPTER.validate_json(_wire(payload), strict=True)
-    errors = exc_info.value.errors(include_url=False)
-    assert [(item["type"], item["loc"][-1] if item["loc"] else ()) for item in errors] == [error]
+    assert [(item["type"], item["loc"]) for item in exc_info.value.errors(include_url=False)] == [("value_error", ())]
+
+
+def test_the_published_strategy_field_names_both_strategies() -> None:
+    """Contract 2.1.0: the Rebalancer's strategy field names both strategies, the PAC's stays its one policy."""
+    rebalancer = generate_tool_schema(REBALANCER_PLAN_INPUT_ADAPTER, "validation")["properties"]["policy"]
+    pac = generate_tool_schema(PAC_PLAN_INPUT_ADAPTER, "validation")["properties"]["policy"]
+    assert rebalancer["enum"] == ["invest_only", "invest_and_sell"]
+    assert pac["const"] == "proportional"
 
 
 def test_rebalancer_request_carries_the_final_tax_section() -> None:
     """B3 test 17 (contract §5.4, M6, M19): the ``tax`` section's classes make a strict roundtrip, each on the medium
     fixture's own rows; ``tax_regime`` admits only ``administered`` and ``declarative``; ``sell_context`` and an unknown
-    field are refused; a route has no ``required_minimum``. C1 adds the whole request that uses them for a sale."""
+    field are refused; a route has no ``required_minimum``."""
     payload = _rebalancer_request()
     tax = payload["tax"]
     assert all(tax[name] for name in ("baskets", "assets", "brokers", "carried_losses", "cost_bases")), "the fixture fills every list"
@@ -4010,7 +4027,7 @@ def test_distinct_deployment_rejects_identity_count_coverage_and_arithmetic_erro
 # B4 (project 67, decisioni-REB §11.6): both move once more, for ``operation`` = ``plan`` | ``preview`` and the preview's euros.
 # B3 (project 67, S1, D11): only the Rebalancer's moves, to its final request (one class, fidelity, ``tax``, no funding routes)
 # and result (items on F, cash items, uninvested, transfers, top-ups, plan accounts, score, tax parts, the final sale row);
-# the PAC's stays where A4 left it. C1 moves the Rebalancer's once more, to widen the strategy field.
+# the PAC's stays where A4 left it.
 # The PAC accounts on the wire (B3, coordinator's instruction against X1): the PAC's moves once, for ``plan_accounts`` on its
 # solution, the shared type both Tools publish (contract §6.1); the PAC's screen does not change (X17).
 # Lot SE (project 67, the coordinator's decision of 16/11) moves both: one more closed issue code,
@@ -4030,17 +4047,24 @@ def test_distinct_deployment_rejects_identity_count_coverage_and_arithmetic_erro
 # tax parts, the common proof, the basis with the fidelity and F), with its own cash and exposure rows.
 # SLIP of project 67 (cash that reaches no buy, the developer's decision (b) of 02/12) moves both: the accounting summary
 # gains ``trapped_loss``, what that cash lost, outside the base.
+# PN-V (release 1.5, contract 2.1.0) moves the Rebalancer's alone: its strategy field names ``invest_and_sell`` too, still refused.
+# PN-PL (release 1.5) moves the Rebalancer's alone: the description of ``tax``, whose average costs travel with both strategies.
+# PN-CASSA (release 1.5) moves both: two issue codes in place of one and the texts of the cash weight; in the PAC also
+# ``cash_rows``, whose rows with a weight are items.
+# PN §9.11 (release 1.5) moves both: ``basket_id`` of a tax row may be null. The PAC's list of these rows stays always empty.
+# PN §9.16 (release 1.5) moves both: one more objective code, ``reserve_outside_sales``, in the shared ObjectiveCode. No PAC plan has it.
+# PN §9.36 (release 1.5) moves both: ``asset_class`` of a tax row is a planner id, as the composition's ``category_id``. The PAC's list stays always empty.
 PLANNER_FULL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param(
         PAC_PLAN_INPUT_ADAPTER,
         PAC_PLAN_OUTPUT_ADAPTER,
-        "d243cd4df3e809cf9973bd51f461069c286e27b49e8ceaa9f70397c5a13c1a44",
+        "385bfcb885d534e3b86703d450257ab3ffba411ea92e61d58d83dda1fee1b5c0",
         id="pac",
     ),
     pytest.param(
         REBALANCER_PLAN_INPUT_ADAPTER,
         REBALANCER_PLAN_OUTPUT_ADAPTER,
-        "cd4b6312ae8d0f0dc33fb238d338686a77254dc2261383cbc13a295800b9dbd1",
+        "5e39cde674b54a2aa62dde3e44bc026bbfa1b21f8fceba2679ba61bab8f8a4c0",
         id="rebalancer",
     ),
 )
@@ -4408,6 +4432,17 @@ TAX_PART_ADAPTERS = {
 }
 
 
+def test_a_tax_row_with_no_basket_offsets_nothing() -> None:
+    """PN §9.11 of release 1.5: gains outside every basket, with their tax; a loss has no place there."""
+    zero = {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}
+    row = deepcopy(_rebalancer_incumbent_result()["primary_solution"]["tax_basket_rows"][0])
+    row |= {"basket_id": None, "taxable": deepcopy(row["weighted_gains"])} | {name: deepcopy(zero) for name in ("weighted_losses", "carried_losses_used", "loss_left")}
+    adapter = TAX_PART_ADAPTERS["tax_basket_rows"]
+    _strict_roundtrip(adapter, row)
+    for name in ("weighted_losses", "carried_losses_used", "loss_left"):
+        _reject_because(adapter, row | {name: {"value": {"kind": "finite_decimal", "value": "1"}, "currency": "EUR"}}, "Gains outside every basket offset nothing")
+
+
 @pytest.mark.parametrize("section", sorted(TAX_PART_ADAPTERS))
 def test_tax_summary_shapes_round_trip(section: str) -> None:
     """B3 test 22 (contract §6.4): each tax part of the hand-written medium plan makes a strict roundtrip on its own; a reserve
@@ -4424,6 +4459,16 @@ def test_tax_summary_shapes_round_trip(section: str) -> None:
         _reject(adapter, negative)
     _strict_roundtrip(TypeAdapter(RebalancerTaxReserveRow), {"broker_id": "broker-beta", "amount": {"amount": "1.43", "currency": "USD"}})
     _reject(TypeAdapter(RebalancerTaxReserveRow), {"broker_id": "broker-beta", "amount": {"amount": "0", "currency": "USD"}})
+
+
+@pytest.mark.parametrize("category", ["ETF", "REAL_ESTATE", "enc:My_20type", "x", None])
+def test_a_type_row_takes_every_id_a_composition_takes(category: str | None) -> None:
+    """``asset_class`` of a tax row is the composition's ``category_id``, a planner id: the catalogue's upper-case types, a
+    name the page encoded, or null for the part without a type."""
+    adapter = TAX_PART_ADAPTERS["asset_type_tax_rows"]
+    row = deepcopy(_rebalancer_incumbent_result()["primary_solution"]["asset_type_tax_rows"][0]) | {"asset_class": category}
+    _strict_roundtrip(adapter, row)
+    _reject(adapter, row | {"asset_class": "two words"})
 
 
 def _medium_mutated(mutate: Callable[[JsonObject], None]) -> Callable[[], JsonObject]:
@@ -4734,9 +4779,17 @@ def test_a_fixed_order_may_be_not_applied_after_a_rejected_named_tie_break() -> 
 # SLIP of project 67 (cash that reaches no buy, the developer's decision (b) of 02/12) moves both: the accounting summary
 # gains ``trapped_loss``, what that cash lost, outside the base.
 # SLIP-C (project 67) moves the PAC's alone: its preview gives the λ of the three fidelity levels, as the Rebalancer's.
+# PN-V (release 1.5, contract 2.1.0) moves the Rebalancer's alone: its strategy field names ``invest_and_sell`` too, still refused.
+# PN-PL (release 1.5) moves the Rebalancer's alone: its preview gives ``positions``, each with its unrealized gain, in every answer,
+# and ``tax`` has a new description. The PAC's failures keep their own classes, so its fingerprint stays.
+# PN-CASSA (release 1.5) moves both: two issue codes in place of one and the texts of the cash weight; in the PAC also
+# ``cash_rows``, whose rows with a weight are items.
+# PN §9.11 (release 1.5) moves both: ``basket_id`` of a tax row may be null. The PAC's list of these rows stays always empty.
+# PN §9.16 (release 1.5) moves both: one more objective code, ``reserve_outside_sales``, in the shared ObjectiveCode. No PAC plan has it.
+# PN §9.36 (release 1.5) moves both: ``asset_class`` of a tax row is a planner id, as the composition's ``category_id``. The PAC's list stays always empty.
 TOOL_SCHEMA_FINGERPRINT_CASES = (
-    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "92ae3495fd196e1cf728d6e0807866a001a4c63d5dcdfa740e8afc523717eec5", id="pac"),
-    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "737b1c7fe47d024d879065d0dd4368f7de4e805a370fbc9e4354496083f3de89", id="rebalancer"),
+    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "1c797f1a3ebedf268e39dcffd6316cee3e856ece0662a06b1dfe06a875cc6f07", id="pac"),
+    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "2b5e0aeef0009eff30cbc52bf701db9c3387d891e1ba588a1214a74f0ced6029", id="rebalancer"),
 )
 
 

@@ -48,9 +48,9 @@ rejection is answered «no plan» instead: the plan the solver held for want of
 another, already refused by its own replay, when the cascade ends on it (R1-A
 of project 67, ``_refused_plan``; logged).
 
-Both functions are exported. The Rebalancer plans «Invest only» until C1:
-its request refuses «Invest and sell» and any sale route at the schema
-(S1), so a sale never reaches an engine that does not model it yet.
+Both functions are exported. What a plan may do is decided by its request:
+the schema refuses every route its Tool does not plan (S1), so an operation
+the engine does not model never reaches it.
 
 Tool registration (``ToolService``/``ToolOperationPolicy``) is **not** done
 here; this module ships service functions only, and
@@ -74,10 +74,12 @@ missing package-level export.
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from fractions import Fraction
-from typing import Literal
+from functools import partial
+from typing import Any, Literal
 
 from backend.app.config import planner as planner_config
 from backend.app.logging_config import get_logger
@@ -91,7 +93,7 @@ from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_
 from backend.app.services.pac_allocator.evaluation.limits import LimitEntry, limited_entries
 from backend.app.services.pac_allocator.evaluation.solver_view import solver_view_objectives
 from backend.app.services.pac_allocator.issues import cash_limit_exceeded_by_rounding_issue, solver_numerical_error_issue
-from backend.app.services.pac_allocator.models import Checkpoint, ExactEvaluation, ExactPlannerScenario, ExactPolicyView, check_budget
+from backend.app.services.pac_allocator.models import CandidateActionVector, Checkpoint, ExactEvaluation, ExactPlannerScenario, ExactPolicyView, check_budget
 from backend.app.services.pac_allocator.normalize import normalize_pac_plan, normalize_rebalancer_plan
 from backend.app.services.pac_allocator.numeric import ExactRatio, post_ceiling
 from backend.app.services.pac_allocator.planner_composition import SolverInfeasibilityContradictedError as SolverInfeasibilityContradictedError
@@ -99,14 +101,21 @@ from backend.app.services.pac_allocator.planner_composition import _conclude, _f
 from backend.app.services.pac_allocator.planner_composition import _executable_steps as _executable_steps
 from backend.app.services.pac_allocator.planner_composition import _pac_solution_parts as _pac_solution_parts
 from backend.app.services.pac_allocator.planner_composition import _rebalancer_solution_parts as _rebalancer_solution_parts
+from backend.app.services.pac_allocator.planner_report import build_stop_reason
 from backend.app.services.pac_allocator.progress import ProgressReporter, report_phase
 from backend.app.services.pac_allocator.proof import PROOF_NOT_CONFIRMED_REASON, OptimalProvenConclusion, SeededRunVote, merge_seeded_runs, seeded_margin
-from backend.app.services.pac_allocator.seed_runs import fresh_seeds, run_seeds
-from backend.app.services.pac_allocator.solver import DEFAULT_SOLVER_TIME_BUDGET_SECONDS, solve_policy_program
+from backend.app.services.pac_allocator.refinement import REFINEMENT_MINIMUM_SECONDS, REFINEMENT_SECONDS, refine_plan
+from backend.app.services.pac_allocator.seed_runs import AnsweredRun, PausedRun, SeedRounds, fresh_seeds, run_seeds
+from backend.app.services.pac_allocator.solver import DEFAULT_SOLVER_TIME_BUDGET_SECONDS, PausableSearch, score_against_bounds, solve_policy_program
+from backend.app.utils.runtime.errors import code_site
 
 __all__ = ["plan_pac_allocation", "plan_rebalancing"]
 
 logger = get_logger(__name__)
+
+#: How far past its limit a run may still be in the finishing pass: three of the five seconds of ``seed_runs``' grace. A run
+#: beside others is waited for half a second more.
+_REFINEMENT_GRACE_SECONDS = 3.0
 
 #: R1-A of project 67: the line of a search that ended holding only a plan the exact replay refuses (``_refused_plan``).
 REFUSED_PLAN_EVENT = "Planner held only a plan the exact replay refuses"
@@ -126,6 +135,18 @@ class PlanReport:
     limited_entries: tuple[LimitEntry, ...] = ()
 
 
+@dataclass(frozen=True, slots=True)
+class RoundBudget:
+    """One more round: each run's limit, and the whole window of its turns (None: the limit itself)."""
+
+    time_budget_seconds: float
+    window_seconds: float | None = None
+
+
+#: Asked between two rounds, with the result to show while the searches wait in memory: the next round, or None to stop.
+type BetweenRounds = Callable[[PacPlannerResult | RebalancerPlannerResult], RoundBudget | None]
+
+
 def plan_pac_allocation(
     request: PacPlannerRequest,
     *,
@@ -134,6 +155,7 @@ def plan_pac_allocation(
     solver_window_seconds: float | None = None,
     progress: ProgressReporter | None = None,
     seeds: tuple[int, ...] | None = None,
+    between_rounds: BetweenRounds | None = None,
 ) -> PacPlannerResult:
     """Plan a PAC allocation and return a wire result.
 
@@ -164,7 +186,7 @@ def plan_pac_allocation(
     caller that has no window to claim — every Tool caller has one.
     """
     product = _pac_product(request.target_fidelity)
-    return _plan(request, normalize_pac_plan, product, checkpoint=checkpoint, solver_time_budget_seconds=solver_time_budget_seconds, solver_window_seconds=solver_window_seconds, progress=progress, seeds=seeds)
+    return _plan(request, normalize_pac_plan, product, checkpoint=checkpoint, solver_time_budget_seconds=solver_time_budget_seconds, solver_window_seconds=solver_window_seconds, progress=progress, seeds=seeds, between_rounds=between_rounds)
 
 
 def plan_rebalancing(
@@ -175,6 +197,7 @@ def plan_rebalancing(
     solver_window_seconds: float | None = None,
     progress: ProgressReporter | None = None,
     seeds: tuple[int, ...] | None = None,
+    between_rounds: BetweenRounds | None = None,
 ) -> RebalancerPlannerResult:
     """Plan a rebalancing and return a wire result: ``plan_pac_allocation``'s body, with the Rebalancer's product.
 
@@ -185,10 +208,10 @@ def plan_rebalancing(
     three runs' seeds (lot SEEDS, ``plan_exact_scenario``); None draws them.
     """
     product = _rebalancer_product(request.target_fidelity)
-    return _plan(request, normalize_rebalancer_plan, product, checkpoint=checkpoint, solver_time_budget_seconds=solver_time_budget_seconds, solver_window_seconds=solver_window_seconds, progress=progress, seeds=seeds)
+    return _plan(request, normalize_rebalancer_plan, product, checkpoint=checkpoint, solver_time_budget_seconds=solver_time_budget_seconds, solver_window_seconds=solver_window_seconds, progress=progress, seeds=seeds, between_rounds=between_rounds)
 
 
-def _plan(request, normalize, product: _Product, *, checkpoint: Checkpoint | None, solver_time_budget_seconds: float | None, solver_window_seconds: float | None = None, progress: ProgressReporter | None = None, seeds: tuple[int, ...] | None = None):
+def _plan(request, normalize, product: _Product, *, checkpoint: Checkpoint | None, solver_time_budget_seconds: float | None, solver_window_seconds: float | None = None, progress: ProgressReporter | None = None, seeds: tuple[int, ...] | None = None, between_rounds: BetweenRounds | None = None):
     """The one body of both service functions: normalize, then a failure result or the plan. ``progress`` hears the phases
     (V2, ``progress.py``); a failure stops at ``validate``, the phase it is born in."""
     check_budget(checkpoint)
@@ -200,7 +223,7 @@ def _plan(request, normalize, product: _Product, *, checkpoint: Checkpoint | Non
     if not normalized.ready or normalized.normalized is None:
         return _failure_result(normalized.availability, snapshot, list(normalized.issues), product)
 
-    return plan_exact_scenario(normalized.normalized, issues=tuple(normalized.issues), checkpoint=checkpoint, solver_time_budget_seconds=solver_time_budget_seconds, solver_window_seconds=solver_window_seconds, product=product, progress=progress, seeds=seeds).result
+    return plan_exact_scenario(normalized.normalized, issues=tuple(normalized.issues), checkpoint=checkpoint, solver_time_budget_seconds=solver_time_budget_seconds, solver_window_seconds=solver_window_seconds, product=product, progress=progress, seeds=seeds, between_rounds=between_rounds).result
 
 
 def plan_exact_scenario(
@@ -213,6 +236,7 @@ def plan_exact_scenario(
     product: _Product | None = None,
     progress: ProgressReporter | None = None,
     seeds: tuple[int, ...] | None = None,
+    between_rounds: BetweenRounds | None = None,
 ) -> PlanReport:
     """Plan an already normalized scenario: search, replay, publish, and say which limits a «no solution» concerns.
 
@@ -237,6 +261,9 @@ def plan_exact_scenario(
     Lot TURNI of project 67 (specification §16.22): ``solver_time_budget_seconds`` is one run's limit and
     ``solver_window_seconds`` the whole window its turns live in; a run that starts later has the smaller of its limit and
     the time left in the window (``seed_runs``). None for the window is the limit itself: a later run has the time left.
+
+    Lot PN-P1 of release 1.5: with ``between_rounds`` the search may go on in rounds (``_plan_in_rounds``). Without it, and
+    with fewer than two seeds, nothing changes.
     """
     product = product or (_rebalancer_product(None) if scenario.product == "rebalancer" else _pac_product(None))
     report_phase(progress, "model")
@@ -244,20 +271,89 @@ def plan_exact_scenario(
     check_budget(checkpoint)
     run_seeds_of = _seeds_for(scenario, seeds)
     if len(run_seeds_of) < 2:
-        return _single_run(scenario, view, issues, checkpoint, solver_time_budget_seconds, product, progress, seed=run_seeds_of[0] if run_seeds_of else None).report
+        answer = _single_run(scenario, view, issues, checkpoint, solver_time_budget_seconds, product, progress, seed=run_seeds_of[0] if run_seeds_of else None)
+        return (answer.finish() if isinstance(answer, AnsweredRun) else answer).report
     budget = DEFAULT_SOLVER_TIME_BUDGET_SECONDS if solver_time_budget_seconds is None else solver_time_budget_seconds
 
-    def one_run(seed: int, forward: ProgressReporter | None, run_budget: float) -> _RunOutcome:
+    if between_rounds is not None:
+        return _plan_in_rounds(scenario, view, issues, checkpoint, RoundBudget(budget, solver_window_seconds), product, progress, run_seeds_of, between_rounds)
+
+    def one_run(seed: int, forward: ProgressReporter | None, run_budget: float) -> _RunOutcome | AnsweredRun:
         # ``run_budget`` is this run's own limit: the whole limit in its turn, or what the window has left (lot TURNI).
         return _single_run(scenario, view, issues, None, run_budget, product, forward, seed=seed)
 
     # «Impossible» needs two runs: after one, the next starts even with no time left (lot SEEDS-c).
-    runs = run_seeds(one_run, seeds=run_seeds_of, time_budget_seconds=budget, window_seconds=solver_window_seconds, checkpoint=checkpoint, progress=progress, start_next_after=_answered_impossible)
+    runs = run_seeds(one_run, seeds=run_seeds_of, time_budget_seconds=budget, window_seconds=solver_window_seconds, checkpoint=checkpoint, progress=progress, start_next_after=_answered_impossible, settle_seconds=_REFINEMENT_GRACE_SECONDS + 0.5)
     report_phase(progress, "verify")
     check_budget(checkpoint)
-    published = _merged_report(runs, scenario)
+    published = _merged_outcome(runs, scenario).report
     report_phase(progress, "report")
     return published
+
+
+def _plan_in_rounds(
+    scenario: ExactPlannerScenario,
+    view: ExactPolicyView,
+    issues: tuple[PlannerIssue, ...],
+    checkpoint: Checkpoint | None,
+    budget: RoundBudget,
+    product: _Product,
+    progress: ProgressReporter | None,
+    seeds: tuple[int, ...],
+    between_rounds: BetweenRounds,
+) -> PlanReport:
+    """The seeded runs, a round at a time (lot PN-P1 of release 1.5, the 1.4 decision on «keep searching» and «this is fine»).
+
+    After a round, ``between_rounds`` is asked only when going on can improve what is shown: the plan published is the
+    prudent model's, it is not proven, and a search is still open. A proven plan, «impossible», «no plan» and a plan of the
+    wide model are final, as without rounds. Every round merges the runs' latest answers (``proof.merge_seeded_runs``).
+    Whichever way this ends, an exception included, no search is left alive.
+    """
+
+    def one_run(seed: int, forward: ProgressReporter | None, run_budget: float) -> _RunOutcome | AnsweredRun | PausedRun:
+        started = time.monotonic()
+        search = PausableSearch(compile_policy_program(scenario, view), seed=seed)
+        return _run_round(scenario, view, issues, product, search, seed, forward, run_budget, started=started)
+
+    with SeedRounds(one_run, seeds=seeds, start_next_after=_answered_impossible) as rounds:
+        while True:
+            runs = rounds.run_round(time_budget_seconds=budget.time_budget_seconds, window_seconds=budget.window_seconds, checkpoint=checkpoint, progress=progress)
+            report_phase(progress, "verify")
+            check_budget(checkpoint)
+            merged = _merged_outcome(runs, scenario)
+            report_phase(progress, "report")
+            if merged.origin != "prudent" or merged.report.result.proof.kind != "not_proven" or not rounds.open:
+                return merged.report
+            following = between_rounds(merged.report.result)
+            if following is None:
+                return merged.report
+            budget = following
+
+
+def _run_round(
+    scenario: ExactPlannerScenario,
+    view: ExactPolicyView,
+    issues: tuple[PlannerIssue, ...],
+    product: _Product,
+    search: PausableSearch,
+    seed: int,
+    progress: ProgressReporter | None,
+    budget: float,
+    *,
+    started: float | None = None,
+) -> _RunOutcome | AnsweredRun | PausedRun:
+    """One round of one run, in its own process: ``_single_run`` on a search that can go on while it is open. ``started``: when
+    the run did, if before this call (the first round builds the model)."""
+    started = time.monotonic() if started is None else started
+    solver = search.run_round(budget, progress=progress)
+    found = _Search(candidate=solver.candidate, solver=solver, program=search.program)
+    publish = partial(_publish_run, scenario, view, issues, None, budget, product, started=started, seed=seed)
+
+    def going_on(outcome: _RunOutcome) -> _RunOutcome | PausedRun:
+        return PausedRun(outcome, partial(_run_round, scenario, view, issues, product, search, seed)) if search.open else outcome
+
+    # The finished plan is the one to show, and the one the next round must beat.
+    return _answered(scenario, view, found, publish, progress, budget=budget, started=started, seed=seed, show=search.show, last_word=going_on)
 
 
 @dataclass(frozen=True, slots=True)
@@ -270,7 +366,7 @@ class _RunOutcome:
     value: Fraction | None = None
     band: Fraction = Fraction(0)
     #: Lot MG: the prudent model's first-stage lower bound (SCIP's dual) in the unit of ``value``, None without one; and the
-    #: stage's scale, SCIP's unit over that one (1 for a score in euros, 1/F for «Target first»).
+    #: scale that makes money of that unit (1 for a score in euros, 1/F for «Target first»).
     bound: Fraction | None = None
     scale: Fraction = Fraction(1)
     #: R1-A: the run's search ended holding only a plan the exact replay refuses, answered «no plan» (``_refused_plan``).
@@ -297,7 +393,7 @@ def _seeds_for(scenario: ExactPlannerScenario, seeds: tuple[int, ...] | None) ->
 
 
 def _margin_money(margin: Fraction, scale: Fraction, quantum: Fraction) -> Fraction:
-    """Lot MG: a margin in the first stage's unit, in the valuation currency (SCIP's unit: euros for a score, D/F for
+    """Lot MG: a margin in the first stage's unit, in the valuation currency (euros for a score, D/F for
     «Target first»), posted up to the currency's minor unit, never zero: a margin at most zero reads one minor unit."""
     money = margin * scale
     if money <= 0:
@@ -306,7 +402,7 @@ def _margin_money(margin: Fraction, scale: Fraction, quantum: Fraction) -> Fract
     return Fraction(posted.numerator, posted.denominator)
 
 
-def _merged_report(runs, scenario: ExactPlannerScenario) -> PlanReport:
+def _merged_outcome(runs, scenario: ExactPlannerScenario) -> _RunOutcome:
     """Publish the run ``proof.merge_seeded_runs`` chooses, its own «proven» downgraded when no second run confirms it, and a
     plan not proven with its margin (lot MG) when two runs bound it."""
     votes = []
@@ -333,13 +429,13 @@ def _merged_report(runs, scenario: ExactPlannerScenario) -> PlanReport:
     outcome = runs[verdict.index].result
     chosen = outcome.report
     if not verdict.downgrade and margin is None:
-        return chosen
+        return outcome
     result = chosen.result
     reason = PROOF_NOT_CONFIRMED_REASON if verdict.downgrade else result.proof.reason_code
     quantum = next(item.minor_unit for item in scenario.currency_specs if item.currency == scenario.valuation_currency)
     money = None if margin is None else _margin_money(margin, outcome.scale, Fraction(quantum.numerator, quantum.denominator))
     proof = NotProvenProof(kind="not_proven", reason_code=reason, margin=None if money is None else ProofMargin(amount=format(Decimal(money.numerator) / Decimal(money.denominator), "f"), currency=scenario.valuation_currency))
-    return PlanReport(result=type(result).model_validate(result.model_dump() | {"proof": proof.model_dump()}), limited_entries=chosen.limited_entries)
+    return replace(outcome, report=PlanReport(result=type(result).model_validate(result.model_dump() | {"proof": proof.model_dump()}), limited_entries=chosen.limited_entries))
 
 
 def _single_run(
@@ -352,11 +448,101 @@ def _single_run(
     progress: ProgressReporter | None,
     *,
     seed: int | None = None,
-) -> _RunOutcome:
+) -> _RunOutcome | AnsweredRun:
     """One run of the path ``plan_exact_scenario`` describes: the prudent model, the wide one if needed, the replay, the
-    result; with ``seed`` set on SCIP and published, or SCIP's own."""
+    result (and the finishing pass still to do, ``_answered``); with ``seed`` set on SCIP and published, or SCIP's own."""
     started = time.monotonic()
     search = _search(scenario, view, checkpoint=checkpoint, solver_time_budget_seconds=solver_time_budget_seconds, progress=progress, seed=seed)
+    budget = DEFAULT_SOLVER_TIME_BUDGET_SECONDS if solver_time_budget_seconds is None else solver_time_budget_seconds
+    publish = partial(_publish_run, scenario, view, issues, checkpoint, solver_time_budget_seconds, product, started=started, seed=seed)
+    return _answered(scenario, view, search, publish, progress, budget=budget, started=started, seed=seed, checkpoint=checkpoint)
+
+
+def _answered(
+    scenario: ExactPlannerScenario,
+    view: ExactPolicyView,
+    search: _Search,
+    publish: Callable[[ProgressReporter | None, _Search], _RunOutcome],
+    progress: ProgressReporter | None,
+    *,
+    budget: float,
+    started: float,
+    seed: int | None,
+    checkpoint: Checkpoint | None = None,
+    show: Callable[[CandidateActionVector], None] | None = None,
+    last_word: Callable[[_RunOutcome], Any] = lambda outcome: outcome,
+) -> Any:
+    """What a run of ``budget`` seconds, begun at ``started``, answers after ``search``: what ``publish`` makes of it and, when a
+    limit cut its plan before the last tie-break, the finishing pass still to do (``AnsweredRun``).
+
+    The pass is optional and the plan is not, so the plan is answered first: a run lost in its pass has already given its plan
+    and its vote. The pass has a deadline: the first part of the grace a run has to come back, less the time ``publish`` takes,
+    measured on the plan found. A run forced after an «impossible», with one second and half a one to answer, gets none.
+    ``last_word`` turns the outcome into what the run returns; ``show`` hears the finished plan.
+    """
+    before = time.monotonic()
+    found = publish(progress, search)
+    deadline = started + budget + _REFINEMENT_GRACE_SECONDS - (time.monotonic() - before)
+    seconds = min(REFINEMENT_SECONDS, budget / 10)
+    # Nothing to finish: no plan, one the replay refused, one whose cascade closed; or no time.
+    if search.candidate is None or found.refused or build_stop_reason(search.solver) == "completed" or seconds < REFINEMENT_MINIMUM_SECONDS:
+        return last_word(found)
+
+    def finish() -> Any:
+        outcome = found
+        try:
+            finished = _finished(scenario, view, search, seconds=seconds, deadline=deadline, seed=seed, checkpoint=checkpoint)
+            if finished is not search:
+                refined = publish(None, finished)  # the phases were already told, for the plan found
+                if show is not None:
+                    show(finished.candidate)
+                outcome = refined
+        except Exception as exc:  # an isolation boundary: whatever happens to the pass, the plan found stands
+            if checkpoint is not None:
+                check_budget(checkpoint)  # a cancellation or the request's own deadline is the caller's, not the pass's
+            # The class and the code site, never ``exc_info``: the message can carry the user's amounts (the LOGS rule).
+            logger.warning("The finishing pass of a plan failed, the plan found is kept", seed=seed, error_type=type(exc).__name__, **code_site(exc))
+        return last_word(outcome)
+
+    return AnsweredRun(found, finish)
+
+
+def _finished(scenario: ExactPlannerScenario, view: ExactPolicyView, search: _Search, *, seconds: float, deadline: float, seed: int | None, checkpoint: Checkpoint | None = None) -> _Search:
+    """``search``, which a limit stopped before its last tie-break, with its plan finished (``refinement.refine_plan``, plan §9.16
+    of release 1.5); itself when the pass keeps the plan. Only the plan changes: the stages, their bounds and the margin stay the
+    search's.
+
+    A score that closed stays proven (§9.17): the proof is about the value, which the finished plan has too. If exact
+    arithmetic puts that plan below the bounds SCIP closed, SCIP's «best» was not: the better plan is published, not proven.
+    """
+    refined = refine_plan(scenario, view, search.candidate, seed=seed, time_budget_seconds=seconds, deadline=deadline, checkpoint=checkpoint)
+    if refined is None:
+        return search
+    if any(stage.status != "finished" for stage in search.solver.stages if not stage.tie_break):
+        return replace(search, candidate=refined)
+    against = score_against_bounds(search.program, search.solver, refined)
+    if against == "above":
+        return search
+    if against == "below":
+        logger.warning("A finished plan is better than the best the search had proven; it is published as not proven", seed=seed)
+    return replace(search, candidate=refined, same_score=against == "inside")
+
+
+def _publish_run(
+    scenario: ExactPlannerScenario,
+    view: ExactPolicyView,
+    issues: tuple[PlannerIssue, ...],
+    checkpoint: Checkpoint | None,
+    solver_time_budget_seconds: float | None,
+    product: _Product,
+    progress: ProgressReporter | None,
+    search: _Search,
+    *,
+    started: float,
+    seed: int | None,
+) -> _RunOutcome:
+    """What a run publishes of its prudent ``search``, begun at ``started``: the wide model when that one is infeasible, the
+    replay, the result."""
     issue_list = list(issues)
     if search.candidate is None and search.solver.outcome == "reported_infeasible":
         # Lot ZB (specification §16.16): the model is prudent, so its «infeasible» says nothing about the request; the wide
@@ -438,12 +624,14 @@ def _first_stage_value(scenario: ExactPlannerScenario, view: ExactPolicyView, ev
 
 def _first_stage_bound(search: _Search) -> tuple[Fraction | None, Fraction]:
     """Lot MG: the first stage's lower bound (SCIP's dual, None when it is not finite) in the unit of
-    ``_first_stage_value``, and the stage's scale."""
+    ``_first_stage_value``, and the scale that turns that unit into the money of the margin: the stage's own, without the
+    ``units`` it has for SCIP's tolerances alone."""
     if not search.solver.stages:
         return None, Fraction(1)
     first = search.solver.stages[0]
     scale = Fraction(first.scale)
-    return (None if first.dual is None else Fraction(first.dual) / scale), scale
+    units = search.program.objective_stages[0].units if search.program is not None and search.program.objective_stages else 1
+    return (None if first.dual is None else Fraction(first.dual) / scale), scale / units
 
 
 def _first_stage_band(search: _Search) -> Fraction:

@@ -13,7 +13,8 @@
  * - **The PAC's path** (the same answer under the PAC's profile): every stage is a card, no tie-break is named.
  *
  * The fixtures are engine answers, untouched. Figures are compared with the planner's own formatters; no translated
- * sentence is read.
+ * sentence is read. One tie-break that only some plans have, «reserve outside sales», is in none of them: it is set by
+ * hand on a clone.
  */
 import {flushSync} from 'svelte';
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
@@ -68,9 +69,9 @@ const METRICS = {
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-function mounted(result: Json, profile: PlannerProfile = REBALANCER_PLANNER_PROFILE): void {
+function mounted(result: Json, profile: PlannerProfile = REBALANCER_PLANNER_PROFILE, batch: {server_processing_ms: number} | null = {server_processing_ms: 925}): void {
     const digits = catalogCurrencyDigits(result.catalogs.currencies);
-    render(ProfileHarness, {props: {profile, child: ProofPanel, childProps: {result: result as unknown as PlannerReadyResult, metrics: METRICS, batch: {server_processing_ms: 925}, digits}}});
+    render(ProfileHarness, {props: {profile, child: ProofPanel, childProps: {result: result as unknown as PlannerReadyResult, metrics: METRICS, batch, digits}}});
     flushSync();
 }
 
@@ -80,6 +81,18 @@ describe('the Rebalancer proof (F4a step 6)', () => {
     const P = 'rebalancer-planner';
     const cards = () => ids(`[data-testid="${P}-objective"]`);
     const tieBreaks = () => ids(`[data-testid="${P}-proof-tie-break"] [data-objective]`);
+    const message = (key: string) => key.split('.').reduce((node: Json | undefined, part) => node?.[part], en as Json);
+    const RESERVE = 'reserve_outside_sales';
+    /** The answer with the tie-break some plans have (declared tax that more than one cell can set aside), in its place. */
+    function withReserveStage(answer: object): Json {
+        const result = structuredClone(answer) as Json;
+        const stages = result.primary_solution.objectives.stages as Json[];
+        const at = stages.findIndex((stage) => stage.objective_code === 'route_priority');
+        expect(stages[at - 1]?.objective_code, 'PREMISE: it goes between the two tie-breaks').toBe('operation_count');
+        stages.splice(at, 0, {objective_code: RESERVE, ordinal: 0, sense: 'min', unit: {kind: 'count'}, value: {kind: 'finite_decimal', value: '1'}});
+        stages.forEach((stage, index) => (stage.ordinal = index + 1));
+        return result;
+    }
 
     it('single-objective proof names the score parts and the tie-breaks', () => {
         const result = structuredClone(browser.result) as Json;
@@ -106,6 +119,23 @@ describe('the Rebalancer proof (F4a step 6)', () => {
         expect(tieBreaks()).toEqual(['operation_count', 'route_priority', 'fixed_order']);
         // Every stage closed: the witness lists four codes, two of them objectives.
         expect(result.proof.witness.objective_codes).toHaveLength(4);
+        expect(document.querySelector(`[data-testid="${P}-proof-witness"]`)?.getAttribute('data-closed')).toBe('2');
+    });
+
+    it('the tie-break only some plans have is named in its place, never an objective card', () => {
+        mounted(withReserveStage(browser.result));
+        expect(cards()).toEqual(['plan_score']);
+        expect(tieBreaks()).toEqual(['operation_count', RESERVE, 'route_priority', 'fixed_order']);
+        const name = message(objectiveNameKey(RESERVE, 'rebalancer').key);
+        expect(typeof name, 'its name is in the catalogue').toBe('string');
+        expect(document.querySelector(`[data-testid="${P}-proof-tie-break"] [data-objective="${RESERVE}"]`)?.textContent).toBe(name);
+    });
+
+    it('and the witness of a proven plan does not count it among the objectives closed', () => {
+        const result = withReserveStage(targetFirst.result);
+        result.proof.witness.objective_codes.splice(3, 0, RESERVE);
+        expect(result.proof.witness.objective_codes, 'PREMISE').toEqual(['target_distance', 'wealth_loss', 'operation_count', RESERVE, 'route_priority']);
+        mounted(result);
         expect(document.querySelector(`[data-testid="${P}-proof-witness"]`)?.getAttribute('data-closed')).toBe('2');
     });
 
@@ -140,8 +170,7 @@ describe('the Rebalancer proof (F4a step 6)', () => {
     });
 
     it("the Rebalancer's objectives and tie-breaks have their names, the route priority its own", () => {
-        const message = (key: string) => key.split('.').reduce((node: Json | undefined, part) => node?.[part], en as Json);
-        for (const code of ['plan_score', 'target_distance', 'wealth_loss', 'operation_count', 'route_priority']) expect(typeof message(objectiveNameKey(code, 'rebalancer').key), code).toBe('string');
+        for (const code of ['plan_score', 'target_distance', 'wealth_loss', 'operation_count', RESERVE, 'route_priority']) expect(typeof message(objectiveNameKey(code, 'rebalancer').key), code).toBe('string');
         // It has no cash sources: its priority is the routes', not the PAC's «Broker and source priority».
         expect(objectiveNameKey('route_priority', 'rebalancer').key).not.toBe(objectiveNameKey('route_priority', 'pac').key);
     });
@@ -210,5 +239,24 @@ describe('the PAC proof: the money lost help (SLIP-D3b)', () => {
         const card = document.querySelector('[data-testid="pac-planner-objective"][data-objective="wealth_loss"]');
         expect(descriptionOf(card?.querySelector('[data-testid="pac-planner-objective-help"]'))).toContain(help);
         expect(descriptionOf(card?.querySelector('[data-testid="pac-planner-objective-help"]'))).not.toContain(rebalancerHelp);
+    });
+});
+
+/**
+ * A plan that came with a pause (lot PN-P3 of release 1.5): the time of the whole request also counts the wait for the
+ * user's answer, so the run gives none. The calculation's own times stay.
+ */
+describe('the timings of a search that paused', () => {
+    const figure = (name: string) => document.querySelector(`[data-testid="tool-metrics-${name}"]`)?.textContent?.trim();
+
+    it('the request’s own time is missing, never a zero; the calculation’s times stay', () => {
+        mounted(structuredClone(pacNoroad.result) as Json, PAC_PLANNER_PROFILE);
+        const [request, compute] = [figure('server_processing_ms'), figure('compute_ms')];
+        expect(request, 'PREMISE: without a pause it is a figure').toMatch(/\d/);
+        cleanup();
+        mounted(structuredClone(pacNoroad.result) as Json, PAC_PLANNER_PROFILE, null);
+        expect(figure('server_processing_ms')).toBeTruthy();
+        expect(figure('server_processing_ms')).not.toMatch(/\d/);
+        expect(figure('compute_ms')).toBe(compute);
     });
 });

@@ -30,8 +30,9 @@ export interface BrokerInfo {
     name: string;
     /** Optional icon URL for display in dropdowns */
     icon_url?: string | null;
-    /** Optional portal URL for favicon fallback */
     portal_url?: string | null;
+    /** The portal site's icon, served by the instance */
+    portal_icon_url?: string | null;
     /** Plugin code for resolving the plugin icon (step 3 of fallback chain) */
     default_import_plugin?: string | null;
 }

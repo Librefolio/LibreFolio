@@ -365,6 +365,8 @@ const CONTRAST_PAIRS: readonly ContrastPair[] = [
     ...pairsOver(['on-overlay'], 'surface-overlay', SURFACES, TEXT),
     ...pairsOver(['link'], 'selected', ['surface-app', 'surface-page', 'surface-header', 'surface-card', 'surface-field'], TEXT),
     ...pairsOver(['text-primary', 'text-secondary'], 'selected', SURFACES, TEXT),
+    // The quadrants of the moving risk/return chart, on their card: the captions and the names beside the dots.
+    ...['efficient', 'volatile', 'defensive', 'stress'].flatMap((quadrant) => pairsOver(['text-primary', 'text-secondary'], `quadrant-${quadrant}`, ['surface-card'], TEXT)),
     ...pairs(['border-input', 'border-input-hover'], SURFACES, NON_TEXT),
     ...pairs(['focus'], ['surface-app', 'surface-header', 'surface-card', 'surface-panel', 'surface-field'], NON_TEXT),
     ...pairs(['checked'], ['surface-card', 'surface-panel', 'surface-field'], NON_TEXT),

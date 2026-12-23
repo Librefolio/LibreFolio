@@ -21,6 +21,7 @@ import struct
 import threading
 import time
 from collections import deque
+from collections.abc import Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -32,9 +33,12 @@ import psutil
 import pytest
 import pytest_asyncio
 import structlog
+from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict, Field
 from structlog.testing import capture_logs
 
+from backend.app.api.v1 import tools as tools_api
+from backend.app.api.v1.auth import get_current_user
 from backend.app.logging_config import get_logger
 from backend.app.schemas.tools import (
     ToolComputeBatchRequest,
@@ -55,7 +59,8 @@ from backend.app.services.tools import worker as worker_module
 from backend.app.services.tools.base import ToolExecutionContext, ToolExecutionError, ToolPlugin
 from backend.app.services.tools.executor import ToolExecutor
 from backend.app.services.tools.registry import build_tool_definition
-from backend.app.services.tools.wire import LOG_FRAME_MAX_BYTES, decode_json, encode_json
+from backend.app.services.tools.rounds import JobRounds, RoundLimits, ToolRoundsChannel
+from backend.app.services.tools.wire import LOG_FRAME_MAX_BYTES, decode_continue, decode_json, encode_continue, encode_json
 from backend.app.services.tools.worker import PipeCancellation, ToolWorkerJob
 from backend.test_scripts.test_services._tools_executor_fixtures import (
     FIXTURE_LOG_FLOOD_LINES,
@@ -3410,3 +3415,865 @@ async def test_worker_does_not_log_again_in_a_child_a_failure_the_plugin_logged(
     (line,) = errors
     assert line.get("worker") == "tool" and line["event"] == "Fixture engine failure", errors
     assert "PRIVATE" not in repr(lines)
+
+
+# ---------------------------------------------------------------------------
+# The pause between two rounds (lot PN-P2 of release 1.5)
+#
+# The fixture's operation «search» is resumable, «exercise» is not; the scenario «rounds» delivers its rounds and then ends
+# by itself. Whatever ends a pause, the tests below ask for the same three things: no process, the lane back, no credit held.
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class _Search:
+    """One calculation somebody may answer: its task, what its channel received in order, and its worker once it runs."""
+
+    executor: ToolExecutor
+    principal: str
+    task: asyncio.Task
+    channel: ToolRoundsChannel
+    lines: list
+    handle: SpawnHandle | None = None
+
+    @property
+    def job(self):
+        return self.executor._jobs[self.handle.execution_id]
+
+    @property
+    def rounds(self) -> list:
+        return [line for line in self.lines if line.kind == "round"]
+
+    @property
+    def closed(self) -> list[str]:
+        return [line.reason for line in self.lines if line.kind == "closed"]
+
+    def answer(self, answer: str) -> bool:
+        return self.executor.answer_round(self.principal, self.handle.execution_id, answer)
+
+    async def shown(self, count: int = 1) -> dict:
+        """Wait for the round ``count`` to be shown, and give its result."""
+        await _until(lambda: len(self.rounds) >= count, f"round {count} is shown")
+        return self.rounds[count - 1].result.result
+
+    async def result(self):
+        response = await asyncio.wait_for(self.task, timeout=_WAIT)
+        (result,) = response.results
+        return result
+
+
+def _rounds_item(correlation: str = "owned-search", *, operation: str = "search", **parameters) -> ToolComputeItem:
+    return _item(correlation, "rounds", operation=operation, **parameters)
+
+
+def _channel(lines: list) -> ToolRoundsChannel:
+    return ToolRoundsChannel(lines.append, time.monotonic() + 120)
+
+
+def _ask(runtime: _Runtime, executor: ToolExecutor, *items: ToolComputeItem, principal: str = "private-principal") -> _Search:
+    """Start a batch whose caller listens to the rounds, as the streaming route does; its worker is not begun."""
+    lines: list = []
+    channel = _channel(lines)
+    task = asyncio.create_task(executor.compute(_batch(*items), principal_key=principal, on_progress=lines.append, rounds=channel))
+    runtime.tasks.append(task)
+    return _Search(executor, principal, task, channel, lines)
+
+
+async def _search(runtime: _Runtime, executor: ToolExecutor, *, principal: str = "private-principal", **parameters) -> _Search:
+    """One search somebody may answer, its worker at work on the first round."""
+    search = _ask(runtime, executor, _rounds_item(**parameters), principal=principal)
+    search.handle = await _begin_worker(runtime.harness, stage="round")
+    return search
+
+
+async def _paused(runtime: _Runtime, executor: ToolExecutor, *, principal: str = "private-principal", **parameters) -> _Search:
+    search = await _search(runtime, executor, principal=principal, **parameters)
+    await search.shown()
+    assert executor.snapshot().paused >= 1
+    return search
+
+
+async def _admits_again(executor: ToolExecutor, principal: str) -> None:
+    """The user has no batch left. An unknown Tool is admitted as any other, and costs no worker."""
+    response = await executor.compute(_batch(_item("again").model_copy(update={"tool_code": "private_unknown"})), principal_key=principal)
+    assert [result.error.code for result in response.results] == ["unknown_tool"]
+
+
+async def _assert_nothing_left(executor: ToolExecutor, *handles: SpawnHandle, principals: tuple[str, ...] = ("private-principal",)) -> None:
+    """What every way out of a pause leaves: no process, every lane free, no credit, no batch, no pause."""
+    for handle in handles:
+        await asyncio.to_thread(_assert_native_termination, handle)
+    await _until(lambda: executor.snapshot().pending == 0, "the calculation gave its credit back")
+    snapshot = executor.snapshot()
+    assert (snapshot.active, snapshot.queued, snapshot.paused, snapshot.degraded_lanes) == (0, 0, 0, 0)
+    assert executor._available.qsize() == executor.policy.workers
+    assert executor._batches == set() and executor._principals == {}
+    if snapshot.available:
+        for principal in principals:
+            await _admits_again(executor, principal)
+
+
+def _texts(search: _Search) -> list[str]:
+    return [line.result.result["text"] for line in search.rounds]
+
+
+@pytest.mark.asyncio
+async def test_a_paused_calculation_goes_on_in_its_own_process(runtime):
+    """Two rounds shown, two «continue», and the calculation ends by itself: one process from the first round to the result,
+    which is the last round's own; nothing says «closed». Each round reports the same progress again, and it arrives."""
+    executor = runtime.executor(workers=1)
+    search = await _search(runtime, executor, rounds=2)
+    first = await search.shown()
+    line = search.rounds[0]
+    assert (line.result.correlation_id, line.result.execution_id, line.result.status) == ("owned-search", search.handle.execution_id, "success")
+    assert line.answer_within_ms == executor.policy.round_answer_timeout_ms == 120_000
+    assert (executor.snapshot().paused, executor.snapshot().active, search.task.done()) == (1, 1, False)
+
+    assert search.answer("continue") is True
+    second = await search.shown(2)
+    assert search.answer("continue") is True
+    result = await search.result()
+
+    assert result.status == "success", result
+    assert [first["text"], second["text"], result.result["text"]] == ["round 1", "round 2", "round 3"]
+    assert {first["pid"], second["pid"], result.result["pid"]} == {search.handle.owned_identities[0].pid}
+    assert result.execution_id == search.handle.execution_id
+    assert [line.kind for line in search.lines] == ["progress", "progress", "round"] * 2 + ["progress", "progress"]
+    assert _phases([line for line in search.lines if line.kind == "progress"]) == [("search", 1, 2), ("search", 2, 2)] * 3
+    await _assert_nothing_left(executor, search.handle)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("way", "reason"),
+    [("enough", "accepted"), ("enough-with-a-tree", "accepted"), ("nobody-answers", "unanswered"), ("memory", "memory"), ("the-child-dies", "failed")],
+)
+async def test_every_end_of_a_pause_gives_the_shown_result_and_frees_the_lane(runtime, monkeypatch, way, reason):
+    """The user keeps the plan (once with live descendants that ignore SIGTERM); nobody answers in time; the memory is near
+    its limit, so the round is never put to the question; the paused process dies. The answer is the last shown result, as a
+    success, and the reason comes before it."""
+    monkeypatch.setattr(executor_module, "_PAUSE_WATCH_SECONDS", 0.05)
+    changes = {"nobody-answers": {"round_answer_timeout_ms": 150}, "memory": {"round_memory_percent": 1}}.get(way, {})
+    executor = runtime.executor(workers=1, **changes)
+    tree = way == "enough-with-a-tree"
+    search = await _search(runtime, executor, rounds=1, tree=tree, ignore_term=tree)
+    if way != "memory":
+        await search.shown()
+    if way.startswith("enough"):
+        assert len(search.handle.owned_identities) == (3 if tree else 1)
+        live = await asyncio.to_thread(lambda: all(identity.current() is not None for identity in search.handle.owned_identities))
+        assert live, "PREMISE: the paused processes are alive until the answer"
+        assert search.answer("enough") is True
+    elif way == "the-child-dies":
+        os.kill(search.handle.owned_identities[0].pid, signal.SIGKILL)
+
+    result = await search.result()
+    assert result.status == "success", result
+    assert (result.result["text"], result.execution_id) == ("round 1", search.handle.execution_id)
+    assert search.closed == [reason] and search.lines[-1].kind == "closed" and search.lines[-1].correlation_id == "owned-search"
+    if way == "memory":
+        assert search.rounds == [], "a final plan is not put to the question"
+    else:
+        assert [line.result.result for line in search.rounds] == [result.result], "the answer is the very result shown"
+    await _assert_nothing_left(executor, search.handle)
+    assert (executor.snapshot().completed, executor.snapshot().failed) == (2, 1), "the search succeeded; only the closing probe's unknown Tool failed"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("way", ["page-closed", "shutdown"])
+async def test_a_pause_nobody_waits_for_leaves_nothing(runtime, way):
+    """The page is closed (the route cancels the compute), or the server stops: the paused process goes, and its lane is back."""
+    executor = runtime.executor(workers=1)
+    search = await _paused(runtime, executor)
+    if way == "page-closed":
+        search.task.cancel()
+    else:
+        await executor.shutdown()
+    with pytest.raises(asyncio.CancelledError):
+        await asyncio.wait_for(search.task, timeout=_WAIT)
+    await _assert_nothing_left(executor, search.handle)
+    if way == "shutdown":
+        with pytest.raises(ToolExecutionError) as caught:
+            await _admits_again(executor, "private-principal")
+        assert caught.value.code == "service_unavailable"
+
+
+@pytest.mark.asyncio
+async def test_a_newcomer_takes_the_lane_of_the_longest_paused_and_only_that(runtime):
+    """Two paused calculations hold both lanes; somebody else asks: the one paused first is closed, the other waits on."""
+    executor = runtime.executor(workers=2)
+    older = await _paused(runtime, executor, principal="older")
+    younger = await _paused(runtime, executor, principal="younger")
+    newcomer = runtime.compute(executor, _batch(_item("newcomer")), principal="newcomer")
+    handle = await _begin_worker(runtime.harness)
+    (served,) = (await asyncio.wait_for(newcomer, timeout=_WAIT)).results
+    assert served.status == "success"
+
+    assert (await older.result()).result["text"] == "round 1"
+    assert (older.closed, younger.closed, executor.snapshot().paused) == (["yielded"], [], 1)
+    assert younger.answer("enough") is True
+    assert (await younger.result()).result["text"] == "round 1"
+    assert younger.closed == ["accepted"]
+    await _assert_nothing_left(executor, older.handle, younger.handle, handle, principals=("older", "younger", "newcomer"))
+
+
+@pytest.mark.asyncio
+async def test_a_search_is_not_stopped_for_a_newcomer_but_its_pause_is(runtime):
+    """Every lane searches: the newcomer waits in the queue, as today. As soon as the search pauses, its lane goes to them,
+    after its round was shown."""
+    executor = runtime.executor(workers=1)
+    search = await _search(runtime, executor, hold_round=1)
+    newcomer = runtime.compute(executor, _batch(_item("newcomer")), principal="newcomer")
+    await _until(lambda: executor.snapshot().queued == 1, "the newcomer waits in the queue")
+    assert (search.closed, search.job.cancel.is_set(), newcomer.done()) == ([], False, False)
+
+    await asyncio.to_thread(search.handle.send, "release")
+    handle = await _begin_worker(runtime.harness)
+    (served,) = (await asyncio.wait_for(newcomer, timeout=_WAIT)).results
+    result = await search.result()
+    assert (served.status, result.status, result.result["text"]) == ("success", "success", "round 1")
+    assert [line.kind for line in search.lines][-2:] == ["round", "closed"] and search.closed == ["yielded"]
+    await _assert_nothing_left(executor, search.handle, handle, principals=("private-principal", "newcomer"))
+
+
+@pytest.mark.asyncio
+async def test_a_new_plan_of_the_same_user_replaces_the_paused_one(runtime):
+    """The user starts another plan while one is paused: never «queue full»; the paused one ends on its shown result."""
+    executor = runtime.executor(workers=1)
+    paused = await _paused(runtime, executor)
+    new = await _search(runtime, executor)
+    assert (await paused.result()).result["text"] == "round 1"
+    assert paused.closed == ["replaced"]
+    await new.shown()
+    assert new.answer("enough") is True
+    assert (await new.result()).status == "success"
+    assert new.closed == ["accepted"]
+    await _assert_nothing_left(executor, paused.handle, new.handle)
+
+
+@pytest.mark.asyncio
+async def test_a_user_s_preview_runs_beside_their_pause_and_a_search_that_went_on_keeps_them_busy(runtime):
+    """While a plan is paused the same user's non-resumable calculation runs, and takes no lane from it: one is free. The plan
+    searches on while that one still runs, and when it ends the user is busy all the same, with the plan: a record of the
+    busy users, and not of their batches, would have let them go."""
+    executor = runtime.executor(workers=2)
+    search = await _paused(runtime, executor, hold_round=2)
+    preview = runtime.compute(executor, _batch(_item("preview", "hold")))
+    handle = await _begin_worker(runtime.harness)
+    assert (search.closed, executor.snapshot().paused, executor.snapshot().active) == ([], 1, 2), "a free lane: the pause goes on while the preview runs"
+
+    assert search.answer("continue") is True
+    await asyncio.to_thread(handle.send, "release")
+    (served,) = (await asyncio.wait_for(preview, timeout=_WAIT)).results
+    assert served.status == "success"
+    for item in (_rounds_item("a-new-plan"), _item("a-new-preview")):
+        with pytest.raises(ToolExecutionError) as caught:
+            await executor.compute(_batch(item), principal_key="private-principal")
+        assert caught.value.code == "queue_full"
+    await asyncio.to_thread(search.handle.send, "release")
+    assert (await search.result()).result["text"] == "round 2"
+    assert search.closed == []
+    await _assert_nothing_left(executor, search.handle, handle)
+
+
+@pytest.mark.asyncio
+async def test_only_the_first_answer_to_one_s_own_pause_counts(runtime):
+    """Another user's id, an unknown id, a second answer, a calculation that searches or that has no rounds: refused, and
+    nothing changes. The round that follows is answered as any other."""
+    executor = runtime.executor(workers=2)
+    plain = runtime.compute(executor, _batch(_item("plain", "hold")), principal="plain")
+    plain_handle = await _begin_worker(runtime.harness)
+    search = await _search(runtime, executor, rounds=2, hold_round=1)
+    assert search.answer("enough") is False, "it searches: there is no pause to answer"
+    await asyncio.to_thread(search.handle.send, "release")
+    await search.shown()
+
+    execution_id = search.handle.execution_id
+    assert executor.answer_round("somebody-else", execution_id, "enough") is False
+    assert executor.answer_round("private-principal", uuid4().hex, "enough") is False
+    assert executor.answer_round("plain", plain_handle.execution_id, "enough") is False
+    assert (executor.snapshot().paused, search.closed) == (1, [])
+
+    # Both answers in one step of the event loop: the child cannot have paused again in between.
+    assert [search.answer("continue"), search.answer("enough"), search.answer("continue")] == [True, False, False]
+    assert (await search.shown(2))["text"] == "round 2"
+    assert search.closed == []
+    assert search.answer("enough") is True
+    assert (await search.result()).result["text"] == "round 2"
+    assert search.closed == ["accepted"]
+
+    await asyncio.to_thread(plain_handle.send, "release")
+    assert (await asyncio.wait_for(plain, timeout=_WAIT)).results[0].status == "success"
+    await _assert_nothing_left(executor, search.handle, plain_handle, principals=("private-principal", "plain"))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("how", "code"),
+    [("fail", "execution_failed"), ("crash", "worker_crashed"), ("timeout", "execution_timeout"), ("refused", "invalid_output"), ("memory", "memory_limit")],
+)
+async def test_a_round_that_fails_leaves_the_shown_result(runtime, monkeypatch, how, code):
+    """The second round raises, dies, passes its own hard deadline, returns what the contract refuses, or grows past the memory
+    limit: the item is a success with the first round's result, and says why the search ended. The log keeps the real cause,
+    and only a crash is logged as one."""
+    executor = runtime.executor(workers=1)
+    with capture_logs() as logs:
+        search = await _paused(runtime, executor, rounds=2, hold_round=0 if how == "refused" else 2, bad_round=2 if how == "refused" else 0, text="PRIVATE_TREE_SENTINEL")
+        job = search.job
+        if how == "timeout":
+            job.rounds.limits = replace(job.rounds.limits, job_timeout_ms=300, soft_timeout_ms=200, output_reserve_ms=100)
+        assert search.answer("continue") is True
+        if how in ("fail", "crash"):
+            await asyncio.to_thread(search.handle.send, how)
+        elif how == "memory":
+
+            def over_the_limit():
+                job.tree.memory_limit_exceeded = True
+                raise ToolExecutionError("memory_limit")
+
+            monkeypatch.setattr(job.tree, "observe_memory_limit", over_the_limit)
+        result = await search.result()
+
+    assert (result.status, result.result["text"]) == ("success", "round 1"), result
+    assert search.closed == ["memory" if how == "memory" else "failed"] and search.lines[-1].kind == "closed"
+    assert _texts(search) == ["round 1"]
+    (failure,) = [entry for entry in logs if entry["event"] == "Tool round failed after a shown result"]
+    assert (failure["code"], failure["round"], failure["execution_id"]) == (code, 1, search.handle.execution_id)
+    assert [event["execution_id"] for event in _crash_events(logs)] == ([search.handle.execution_id] if how == "crash" else [])
+    assert "PRIVATE" not in repr(logs)
+    await _assert_nothing_left(executor, search.handle)
+
+
+@pytest.mark.asyncio
+async def test_a_failed_cleanup_gives_the_plan_and_quarantines_the_lane(runtime, monkeypatch):
+    """The user keeps the plan, and the platform cannot prove its process is gone: the plan is the answer all the same, and
+    the lane does not come back until the process does go."""
+    executor = runtime.executor(workers=1)
+    search = await _paused(runtime, executor)
+    with monkeypatch.context() as patched:
+        patched.setattr(search.job.tree, "cleanup", lambda deadline: False)
+        assert search.answer("enough") is True
+        result = await search.result()
+    assert (result.status, result.result["text"], search.closed) == ("success", "round 1", ["accepted"])
+    snapshot = executor.snapshot()
+    assert (snapshot.degraded_lanes, snapshot.pending, snapshot.paused, snapshot.available) == (1, 1, 0, False)
+    assert executor._available.qsize() == 0
+
+    await executor.shutdown()  # the cleanup works again: the lane's job is reaped
+    await asyncio.to_thread(_assert_native_termination, search.handle)
+    assert executor.snapshot().pending == 0
+
+
+@pytest.mark.asyncio
+async def test_rounds_are_offered_as_long_as_the_memory_allows(runtime):
+    """No count ends the rounds, the memory's share does: eight are offered in a row, and the ninth, read at the share, is the
+    final plan, never put to the question."""
+    executor = runtime.executor(workers=1)
+    search = await _search(runtime, executor, rounds=20)
+    for number in range(1, 9):
+        assert (await search.shown(number))["text"] == f"round {number}"
+        if number == 8:
+            search.job.rounds.limits = replace(search.job.rounds.limits, memory_bytes=1)
+        assert search.answer("continue") is True
+    result = await search.result()
+    assert result.result["text"] == "round 9"
+    assert (_texts(search), search.closed) == ([f"round {number}" for number in range(1, 9)], ["memory"])
+    await _assert_nothing_left(executor, search.handle)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("why", ["nobody-listens", "not-resumable", "two-items"])
+async def test_a_calculation_nobody_can_pause_is_today_s(runtime, why):
+    """A resumable operation whose caller cannot answer (``POST /tools/compute``), an operation that is not resumable, a batch
+    of two: the plugin sees that it cannot pause, and the result is the one round's, with no line about rounds."""
+    executor = runtime.executor(workers=2)
+    if why == "nobody-listens":
+        lines, task, count = [], runtime.compute(executor, _batch(_rounds_item(rounds=3))), 1
+    else:
+        items = [_rounds_item(rounds=3, operation="exercise")] if why == "not-resumable" else [_rounds_item(name, rounds=3) for name in ("one", "two")]
+        search = _ask(runtime, executor, *items)
+        lines, task, count = search.lines, search.task, len(items)
+    handles = [await _begin_worker(runtime.harness, stage=None) for _ in range(count)]
+    results = (await asyncio.wait_for(task, timeout=_WAIT)).results
+    assert [(result.status, result.result["text"]) for result in results] == [("success", "round 1")] * count
+    assert {line.kind for line in lines} <= {"progress"}
+    await _assert_nothing_left(executor, *handles)
+    for handle in handles:
+        assert [(frame["number"], frame["can_pause"]) for frame in handle.frames if frame["kind"] == "round"] == [(1, False)]
+
+
+@pytest.mark.asyncio
+async def test_a_first_round_the_contract_refuses_is_a_plain_failure(runtime):
+    """Nothing was shown yet, so there is no result to fall back on: the item fails as a refused final result does."""
+    executor = runtime.executor(workers=1)
+    search = await _search(runtime, executor, bad_round=1)
+    result = await search.result()
+    assert (result.status, result.error.code) == ("error", "invalid_output")
+    assert (search.rounds, search.closed) == ([], [])
+    await _assert_nothing_left(executor, search.handle)
+
+
+# -- The real executor behind the streaming route. Here and not in test_tools_api.py: it owns native processes, and this file's
+#    unit is the exclusive one.
+
+
+async def _post(app: FastAPI, path: str, body: dict, *, query: bytes = b"", on_body=lambda body: None, disconnect: asyncio.Event) -> tuple[int, bytes]:
+    """POST to the app at the ASGI level, message by message; ``disconnect`` closes the browser."""
+    payload = encode_json(body)
+    requests = deque([{"type": "http.request", "body": payload, "more_body": False}])
+    messages: list[dict] = []
+
+    async def receive() -> dict:
+        if requests:
+            return requests.popleft()
+        await disconnect.wait()
+        return {"type": "http.disconnect"}
+
+    async def send(message: dict) -> None:
+        messages.append(message)
+        if message.get("body"):
+            on_body(message["body"])
+
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0", "spec_version": "2.3"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": path,
+        "raw_path": path.encode(),
+        "query_string": query,
+        "root_path": "",
+        "headers": [(b"host", b"tools.test"), (b"content-type", b"application/json"), (b"content-length", str(len(payload)).encode())],
+        "client": ("127.0.0.1", 50000),
+        "server": ("tools.test", 80),
+    }
+    await asyncio.wait_for(app(scope, receive, send), timeout=_WAIT)
+    return messages[0]["status"], b"".join(message.get("body", b"") for message in messages)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("way", ["page-closed", "enough"])
+async def test_the_route_s_pause_leaves_no_process(runtime, monkeypatch, way):
+    """Through the streaming route: the page closed during a real pause ends its process; «enough», sent on the other route,
+    ends it too, and the stream then says why and gives the shown result. No other user's answer reaches it."""
+    executor = runtime.executor(workers=1)
+    monkeypatch.setattr(tools_api, "get_tool_executor", lambda: executor)
+    app = FastAPI()
+    app.include_router(tools_api.router, prefix="/api/v1")
+    user = SimpleNamespace(id=1)
+    app.dependency_overrides[get_current_user] = lambda: user
+    round_sent, disconnect = asyncio.Event(), asyncio.Event()
+    batch = _batch(_rounds_item()).model_dump(mode="json")
+    stream = asyncio.create_task(_post(app, "/api/v1/tools/compute/stream", batch, query=b"pausable=true", on_body=lambda body: round_sent.set() if b'"round"' in body else None, disconnect=disconnect))
+    runtime.tasks.append(stream)
+    handle = await _begin_worker(runtime.harness, stage="round")
+    await asyncio.wait_for(round_sent.wait(), timeout=_WAIT)
+    assert executor.snapshot().paused == 1
+
+    if way == "page-closed":
+        disconnect.set()
+    else:
+        answer = f"/api/v1/tools/rounds/{handle.execution_id}"
+        user.id = 2
+        assert (await _post(app, answer, {"answer": "enough"}, disconnect=disconnect))[0] == 409
+        user.id = 1
+        assert (await _post(app, answer, {"answer": "enough"}, disconnect=disconnect))[0] == 200
+    status, body = await asyncio.wait_for(stream, timeout=_WAIT)
+    lines = [decode_json(line.encode()) for line in body.decode().splitlines()]
+    assert status == 200
+    kinds = [line["kind"] for line in lines if line["kind"] != "progress"]
+    if way == "page-closed":
+        assert kinds == ["round"]
+    else:
+        assert kinds == ["round", "closed", "result"]
+        assert next(line for line in lines if line["kind"] == "closed")["reason"] == "accepted"
+        (result,) = lines[-1]["response"]["results"]
+        assert result["result"] == next(line for line in lines if line["kind"] == "round")["result"]["result"]
+    await _until(lambda: executor.snapshot().pending == 0, "the route's calculation gave its credit back")
+    await _assert_nothing_left(executor, handle, principals=("1",))
+
+
+# -- Who gives its lane up, and who counts as busy: the same rules, read on jobs with no process.
+
+
+def _limits(**changes) -> RoundLimits:
+    return replace(RoundLimits(soft_timeout_ms=50_000, job_timeout_ms=60_000, output_reserve_ms=5_000, answer_timeout_ms=120_000, memory_bytes=_GIB), **changes)
+
+
+def _job_rounds(*, on_round=lambda *_: None, on_resumed=lambda deadline: None, **limits) -> JobRounds:
+    return JobRounds(limits=_limits(**limits), on_round=on_round, on_resumed=on_resumed)
+
+
+def _standing_jobs(*states: str, free: int = 0, queued: int = 0) -> tuple[ToolExecutor, list]:
+    """An executor whose lanes hold jobs in these states, the paused ones in the order they paused, and ``free`` lanes more."""
+    executor = ToolExecutor(_policy(workers=len(states) + free, max_pending_items=max(8, len(states) + free)), FixtureRegistry)
+    jobs = []
+    for since, state in enumerate(states):
+        job = _owned_job()
+        job.lane = executor._available.get_nowait()
+        job.principal_key = f"user-{since}"
+        if state != "no-rounds":
+            job.rounds = _job_rounds()
+        if state in ("paused", "leaving", "quarantined"):
+            job.rounds.open_pause(100.0 + since)
+        if state in ("leaving", "quarantined"):
+            assert job.rounds.decide("accepted")
+        job.quarantined = state == "quarantined"
+        executor._jobs[job.spec.execution_id] = job
+        executor._pending += 1
+        executor._principals[job.principal_key] = 1
+        jobs.append(job)
+    executor._queued = queued
+    return executor, jobs
+
+
+@pytest.mark.parametrize(
+    ("states", "free", "queued", "yielded"),
+    [
+        pytest.param(("paused", "paused"), 0, 1, [0], id="the-longest-paused"),
+        pytest.param(("paused", "paused"), 0, 2, [0, 1], id="one-each"),
+        pytest.param(("paused", "searching"), 1, 1, [], id="a-lane-is-free"),
+        pytest.param(("paused", "leaving"), 0, 1, [], id="another-is-leaving"),
+        pytest.param(("paused", "leaving"), 0, 2, [0], id="one-leaving-is-not-enough-for-two"),
+        pytest.param(("paused", "quarantined"), 0, 1, [0], id="a-lost-lane-does-not-count"),
+        pytest.param(("searching", "no-rounds"), 0, 1, [], id="every-lane-searches"),
+        pytest.param(("paused", "paused"), 0, 0, [], id="nobody-waits"),
+    ],
+)
+def test_a_pause_gives_its_lane_up_only_to_somebody_who_needs_it(states, free, queued, yielded):
+    executor, jobs = _standing_jobs(*states, free=free, queued=queued)
+    before = [job.rounds.closed if job.rounds is not None else None for job in jobs]
+    executor._yield_lanes()
+    after = [job.rounds.closed if job.rounds is not None else None for job in jobs]
+    assert [index for index, reason in enumerate(after) if reason == "yielded"] == yielded
+    assert [reason for index, reason in enumerate(after) if index not in yielded] == [reason for index, reason in enumerate(before) if index not in yielded]
+
+
+@pytest.mark.asyncio
+async def test_a_lane_that_does_not_come_back_is_asked_of_the_next_pause():
+    """Somebody waits for a lane that was on its way back; its cleanup fails, so a paused calculation gives them its own."""
+    executor, (paused, leaving) = _standing_jobs("paused", "leaving", queued=1)
+    executor._yield_lanes()
+    assert paused.paused
+    task = asyncio.get_running_loop().create_future()
+    task.set_result(executor_module._Outcome(None, ToolError(code="cleanup_failed", retryable=False), ToolItemMetrics(), False))
+    executor._job_finished(leaving, task)
+    assert (leaving.quarantined, paused.rounds.closed) == (True, "yielded")
+
+
+def test_a_calculation_at_rest_counts_for_nobody_s_quota():
+    """Two paused calculations and a searching one: the quotas count the searching one alone; a quarantined one counts too."""
+    executor, jobs = _standing_jobs("paused", "leaving", "searching", free=1)
+    executor.policy = executor.policy.model_copy(update={"max_pending_items": 2, "max_pending_per_principal": 1})
+    for principal, admitted in (("user-0", True), ("user-1", False), ("somebody-else", False)):
+        if admitted:
+            executor._admit(principal, 1)
+        else:  # the one place left is taken now
+            with pytest.raises(ToolExecutionError) as caught:
+                executor._admit(principal, 1)
+            assert caught.value.code == "queue_full"
+    executor._release_credit("user-0")
+    jobs[1].quarantined = True
+    with pytest.raises(ToolExecutionError):
+        executor._admit("user-1", 1)
+
+
+# -- The record of one job's rounds
+
+
+@pytest.mark.parametrize(("first", "closed"), [("continue", None), ("accepted", "accepted"), ("unanswered", "unanswered"), ("yielded", "yielded"), ("replaced", "replaced")])
+def test_the_first_decision_of_a_pause_stands(first, closed):
+    rounds = _job_rounds()
+    assert rounds.decide(first) is False, "no pause yet"
+    assert (rounds.closed, rounds.decided.is_set()) == (None, False)
+    assert rounds.open_pause(100.0) == rounds.answer_deadline == 220.0
+    assert (rounds.paused, rounds.resting) == (True, True)
+    assert rounds.decide(first) is True
+    assert [rounds.decide(other) for other in ("continue", "accepted", "yielded")] == [False] * 3
+    assert (rounds.closed, rounds.decided.is_set(), rounds.paused, rounds.resting) == (closed, True, False, closed is not None)
+
+
+def test_a_new_pause_waits_for_its_own_decision_and_closing_keeps_the_earlier_reason():
+    rounds = _job_rounds()
+    rounds.open_pause(100.0)
+    assert rounds.decide("continue")
+    rounds.open_pause(200.0)
+    assert (rounds.decided.is_set(), rounds.answer_deadline) == (False, 320.0), "the first pause's answer is spent"
+    assert rounds.decide("yielded")
+    rounds.close("failed")
+    assert (rounds.closed, rounds.paused) == ("yielded", False)
+
+    alone = _job_rounds()
+    alone.open_pause(100.0)
+    alone.close("failed")
+    assert (alone.closed, alone.paused, alone.resting) == ("failed", False, True)
+    assert alone.decide("continue") is False
+
+
+def test_of_many_who_decide_at_once_one_is_heard():
+    """An answer, the deadline, a newcomer and a new plan race from their threads: one True each pause, and its reason."""
+    decisions = ("continue", "accepted", "unanswered", "yielded", "replaced")
+    for _ in range(50):
+        rounds = _job_rounds()
+        rounds.open_pause(100.0)
+        together = threading.Barrier(len(decisions))
+        heard: dict[str, bool] = {}
+
+        def decide(decision, rounds=rounds, together=together, heard=heard):
+            together.wait(_WAIT)
+            heard[decision] = rounds.decide(decision)
+
+        threads = [threading.Thread(target=decide, args=(decision,)) for decision in decisions]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(_WAIT)
+        (winner,) = [decision for decision, won in heard.items() if won]
+        assert len(heard) == len(decisions)
+        assert rounds.closed == (None if winner == "continue" else winner)
+
+
+# -- Deadlines, a round at a time
+
+
+def _round_frame(job) -> dict:
+    return {**_result(job), "kind": "round"}
+
+
+@pytest.mark.parametrize(("elapsed", "ends"), [(59.0, "result"), (60.0, "timeout")], ids=["inside-its-own-deadline", "at-its-own-deadline"])
+def test_the_supervisor_gives_every_round_its_own_hard_deadline(monkeypatch, elapsed, ends):
+    """The first round's hard deadline passes during a long pause, and nothing fires, neither then nor while the second round
+    is read; that round has the operation's whole time from the answer on, and no more. The child is told the same two."""
+    clock = _Clock(100.0)
+    monkeypatch.setattr(executor_module, "time", clock)
+    events, resumed, seen = [], [], []
+    job = _owned_job()
+    job.spec = replace(job.spec, soft_deadline=150.0, hard_deadline=160.0)
+    job.tree = _prepared_observed_tree(events)
+    job.tree.current_observed_bytes = 0
+
+    def on_round(shown, metrics, answer_deadline):
+        seen.append((shown, answer_deadline, job.spec.hard_deadline))
+        clock.now += 119.0  # past the first round's hard deadline, inside the pause's own
+        assert job.rounds.decide("continue")
+
+    class _Continued(_Commands):
+        def send_bytes(self, value):
+            super().send_bytes(value)
+            if decode_continue(value) is not None:
+                clock.now += elapsed
+
+    job.rounds = _job_rounds(on_round=on_round, on_resumed=resumed.append)
+    with _Frames([_ready(job), _round_frame(job), _result(job)], events) as response:
+        if ends == "result":
+            assert executor_module._wait_result(response, _Continued(events), job) == ({"private": True}, None)
+        else:
+            with pytest.raises(ToolExecutionError) as caught:
+                executor_module._wait_result(response, _Continued(events), job)
+            assert caught.value.code == "execution_timeout"
+    assert seen == [({"private": True}, 220.0, 220.0)]
+    assert resumed == [279.0] and job.spec.hard_deadline == 279.0
+    commands = [event[1] for event in events if event[0] == "command"]
+    assert (commands[0], decode_continue(commands[1])) == (b"\x00", (269.0, 279.0))
+
+
+def test_the_supervisor_counts_messages_and_log_lines_anew_in_every_round(monkeypatch):
+    """The caps and the memory of what was already forwarded are a round's: the second round's messages arrive although the
+    first round reported the same ones and filled both caps."""
+    monkeypatch.setattr(executor_module, "TOOL_PROGRESS_MESSAGE_CAP", 2)
+    monkeypatch.setattr(executor_module, "TOOL_LOG_LINE_CAP", 2)
+    events, forwarded = [], []
+    job = _owned_job()
+    job.tree = _prepared_observed_tree(events)
+    job.tree.current_observed_bytes = 0
+    job.progress_phases = FIXTURE_PROGRESS_PHASES
+    job.on_progress = lambda *message: forwarded.append(message)
+    job.rounds = _job_rounds(on_round=lambda *_: job.rounds.decide("continue"))
+    common = {"execution_id": job.spec.execution_id}
+    messages = [{"kind": "progress", **common, "phase": "search", "step": step, "total": 9} for step in (1, 1, 2, 3)]
+    lines = [{"kind": "log", **common, "level": logging.INFO, "logger": "tools.fixture", "message": f"round line {number}"} for number in (1, 2, 3)]
+    with capture_logs() as logs, _Frames([_ready(job), *messages, *lines, _round_frame(job), *messages, *lines, _result(job)], events) as response:
+        assert executor_module._wait_result(response, _Commands(events), job) == ({"private": True}, None)
+    assert forwarded == [("search", 1, 9), ("search", 2, 9)] * 2
+    assert [entry["event"] for entry in logs if entry["event"].startswith("round line")] == ["round line 1", "round line 2"] * 2
+
+
+def test_the_child_s_caps_start_again_with_a_round():
+    """The child's own caps of messages and log lines: full in the first round, whole again in the second. The lines dropped in
+    all rounds are counted once, at the end; a round's result is not one of the messages, and a broken pipe is not hidden."""
+    sent: list[dict] = []
+
+    class _Pipe:
+        broken = False
+
+        def send_bytes(self, payload: bytes) -> None:
+            if self.broken:
+                raise BrokenPipeError
+            sent.append(decode_json(payload))
+
+    pipe = _Pipe()
+    reporter = worker_module.PipeProgressReporter(pipe, "e" * 32)
+
+    def flood() -> dict[str, int]:
+        sent.clear()
+        for step in range(1, 300):
+            reporter.report("search", step)
+            reporter.log(logging.INFO, "tools.fixture", f"line {step}")
+        return {kind: sum(frame["kind"] == kind for frame in sent) for kind in ("progress", "log")}
+
+    whole = {"progress": worker_module.CHILD_PROGRESS_FRAME_CAP, "log": worker_module.CHILD_LOG_FRAME_CAP}
+    assert flood() == whole
+    assert flood() == {"progress": 0, "log": 0}
+    reporter.send_round(encode_json({"kind": "round"}))
+    assert sent == [{"kind": "round"}]
+    reporter.open_round()
+    assert flood() == whole
+    sent.clear()
+    reporter.close()
+    (counted,) = sent
+    assert decode_json(counted["message"].encode())["dropped"] == 299 + 2 * (299 - worker_module.CHILD_LOG_FRAME_CAP)
+    pipe.broken = True
+    with pytest.raises(OSError):
+        reporter.send_round(b"{}")
+
+
+class _TickingClock(_Clock):
+    """A second passes at every reading: a wait that nothing else ends reaches its deadline, whatever the machine does."""
+
+    def monotonic(self) -> float:
+        self.now += 1.0
+        return self.now
+
+
+@pytest.mark.parametrize("cancelled", [False, True], ids=["nobody-answers", "cancelled"])
+def test_a_pause_ends_at_its_own_deadline_or_with_a_cancellation(monkeypatch, cancelled):
+    """Nobody answers: at the pause's deadline, not before, the shown result is the answer, and the child is sent no «go on».
+    A cancellation is seen long before that, and leaves no pause open."""
+    clock = _TickingClock(100.0)
+    monkeypatch.setattr(executor_module, "time", clock)
+    monkeypatch.setattr(executor_module, "_PAUSE_POLL_SECONDS", 0.001)
+    events, deadlines = [], []
+    job = _owned_job()
+    job.spec = replace(job.spec, soft_deadline=1_000.0, hard_deadline=1_000.0)
+    job.tree = _prepared_observed_tree(events)
+    job.tree.current_observed_bytes = 0
+
+    def on_round(shown, metrics, answer_deadline):
+        deadlines.append(answer_deadline)
+        if cancelled:
+            job.cancel.set()
+
+    job.rounds = _job_rounds(on_round=on_round)
+    with _Frames([_ready(job), _round_frame(job)], events) as response:
+        if cancelled:
+            with pytest.raises(ToolExecutionError) as caught:
+                executor_module._wait_result(response, _Commands(events), job)
+            assert caught.value.code == "execution_limit"
+        else:
+            assert executor_module._wait_result(response, _Commands(events), job) == ({"private": True}, None)
+    assert (job.rounds.closed, job.rounds.paused) == ("failed" if cancelled else "unanswered", False)
+    assert (clock.now >= deadlines[0]) is not cancelled
+    assert [event for event in events if event[0] == "command"] == [("command", b"\x00")]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("moved", [True, False], ids=["the-round-moved-it", "nothing-moved-it"])
+async def test_the_job_s_waiter_follows_the_deadline_of_the_round(moved):
+    """The event loop waits for the job until its hard deadline and the cleanup's time. A round or a pause that moves the
+    deadline moves the wait; a deadline nobody moved still ends it, and quarantines the lane."""
+    executor = ToolExecutor(_policy(), FixtureRegistry)
+    job = _owned_job()
+    job.cleanup_timeout_ms = 50
+    old = time.monotonic() + 0.05
+    job.spec = replace(job.spec, hard_deadline=old)
+    job.io_task = asyncio.get_running_loop().create_future()
+    waiting = asyncio.create_task(executor._await_job(job))
+    await asyncio.sleep(0)  # the waiter runs once: it holds the old deadline
+    outcome = executor_module._Outcome({"private": True}, None, ToolItemMetrics(), True)
+    if not moved:
+        assert (await asyncio.wait_for(waiting, timeout=_WAIT)).error.code == "cleanup_failed"
+        assert job.quarantined and job.cancel.is_set()
+        job.io_task.set_result(outcome)
+        return
+    job.spec = replace(job.spec, hard_deadline=old + 600)
+    await _until(lambda: time.monotonic() > old + 0.2, "the first round's deadline and its cleanup are past")
+    assert not waiting.done()
+    job.io_task.set_result(outcome)
+    assert await asyncio.wait_for(waiting, timeout=_WAIT) is outcome
+    assert not job.quarantined
+
+
+class _ChildClock(_Clock):
+    def monotonic_ns(self) -> int:
+        return int(self.now * 1_000_000_000)
+
+
+def _child_rounds(monkeypatch, *, answer: Callable[[_ChildClock], bytes | None], **parameters):
+    """The worker's own execution of the rounds scenario, in this process: every round frame is answered with what ``answer``
+    gives. Returns the frames it sent, the final one last, and the clock."""
+    clock = _ChildClock(1_000.0)
+    monkeypatch.setattr(base_module, "time", clock)
+    monkeypatch.setattr(worker_module, "time", clock)
+    commands = _CancellationPipe([])
+    frames: list[dict] = []
+
+    class _Response:
+        def send_bytes(self, payload: bytes) -> None:
+            frames.append(decode_json(payload))
+            if frames[-1]["kind"] == "round":
+                commands.messages.append(answer(clock))
+
+    changes = {name: parameters.pop(name) for name in ("max_result_bytes",) if name in parameters}
+    item = _rounds_item(**parameters)
+    job = _in_process_job("rounds", parameters=item.parameters, pausable=True, soft_deadline=1_050.0, hard_deadline=1_060.0, **changes)
+    reporter = worker_module.PipeProgressReporter(_Response(), job.execution_id)
+    frames.append(worker_module._execute(job, PipeCancellation(commands), FixtureRegistry, reporter))
+    return frames, clock
+
+
+@pytest.mark.parametrize(("time_left", "status"), [(50.0, "success"), (0.0, "error")], ids=["whole-limits", "no-time-left"])
+def test_the_child_goes_on_with_the_round_s_own_deadlines(monkeypatch, time_left, status):
+    """The child paused past every deadline of its first round goes on with those the parent sends, and stops at them. The
+    time it waited is not time it computed."""
+
+    def answer(clock):
+        clock.now += 1_000.0
+        return encode_continue(clock.now + time_left, clock.now + time_left + 10)
+
+    frames, _clock = _child_rounds(monkeypatch, answer=answer)
+    assert [frame["kind"] for frame in frames] == ["progress", "progress", "round"] + (["progress", "progress"] if status == "success" else []) + [frames[-1]["kind"]]
+    final = frames[-1]
+    assert (final["kind"], final["status"]) == ("result", status)
+    if status == "success":
+        assert final["result"]["text"] == "round 2"
+        assert final["metrics"]["compute_ms"] == 0, "the clock moved only during the pause"
+    else:
+        assert final["error"]["code"] == "execution_limit"
+
+
+@pytest.mark.parametrize("command", [b"\x01", EOFError(), OSError()], ids=["stopped", "parent-gone", "broken-pipe"])
+def test_a_paused_child_that_is_not_told_to_go_on_stops(monkeypatch, command):
+    """Stopped by its parent, or left alone by one that vanished: the calculation ends there, as a platform limit, and no line
+    calls it a failure of the plugin."""
+    with capture_logs() as logs:
+        frames, _clock = _child_rounds(monkeypatch, answer=lambda clock: command)
+    assert [frame["kind"] for frame in frames] == ["progress", "progress", "round", "result"]
+    assert (frames[-1]["error"]["code"], frames[-1]["error"]["retryable"]) == ("execution_limit", True)
+    assert [entry for entry in logs if entry["event"] == worker_module.PLUGIN_FAILURE_EVENT] == []
+
+
+@pytest.mark.parametrize(
+    ("bad", "code", "logged"),
+    [("invalid_output", "invalid_output", "ValidationError"), ("not_model", "invalid_output", "PydanticSerializationError"), ("oversize", "output_limit_exceeded", None)],
+)
+def test_a_round_s_result_is_checked_as_a_final_one(monkeypatch, bad, code, logged):
+    """A round the contract refuses, or over the operation's bytes, never reaches the parent: the calculation fails with the
+    code its final result would have. The refused model is logged once, by class, never by value."""
+    with capture_logs() as logs:
+        frames, _clock = _child_rounds(monkeypatch, answer=lambda clock: b"\x01", bad_round=1, bad=bad, max_result_bytes=1_024)
+    assert [frame["kind"] for frame in frames] == ["progress", "progress", "result"]
+    assert (frames[-1]["status"], frames[-1]["error"]["code"]) == ("error", code)
+    failures = [entry for entry in logs if entry["event"] == worker_module.PLUGIN_FAILURE_EVENT]
+    assert [(entry["phase"], entry["error_type"]) for entry in failures] == ([] if logged is None else [("round", logged)])
+    assert "PRIVATE" not in repr(logs) and "PRIVATE" not in repr(frames)

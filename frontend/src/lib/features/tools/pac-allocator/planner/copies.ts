@@ -25,6 +25,7 @@ import {
     type DraftCash,
     type DraftExposure,
     type DraftFx,
+    type DraftPosition,
     type DraftPrice,
     type ExposureDimension,
 } from './draft.svelte';
@@ -78,7 +79,10 @@ export function pruneCopies(draft: PlannerDraft): void {
         mark(asset.exposureStamp);
     }
     for (const fx of draft.data.fxRates) mark(fx.stamp);
-    for (const position of draft.data.positions) mark(position.stamp);
+    for (const position of draft.data.positions) {
+        mark(position.stamp);
+        mark(position.costBasisStamp);
+    }
     for (const id of Object.keys(draft.data.copies)) if (!used.has(id)) delete draft.data.copies[id];
 }
 
@@ -198,6 +202,17 @@ export function applyOwnedAssets(draft: PlannerDraft, picked: readonly SourceAss
 }
 
 /**
+ * The average cost a read gave a position, onto its draft (F3b of project 67): the copy only, never what the user typed.
+ * A read that did not ask for costs says nothing, and the position keeps the one it has.
+ */
+function copyCostBasis(draft: PlannerDraft, source: PlannerSource, copy: CopyRecord, position: DraftPosition): void {
+    const row = source.wacContexts?.find((item) => item.holding_id === position.key);
+    if (!row) return;
+    position.copiedCostBasis = row.unit_cost === null ? null : {amount: row.unit_cost, currency: row.currency};
+    position.costBasisStamp = row.unit_cost === null ? null : stampOf(draft, copy, row.provenance_id);
+}
+
+/**
  * The user's positions in the picked Assets (F3a of project 67, the Rebalancer): the Assets themselves, as
  * `applyOwnedAssets`, and one position per Asset × Broker whose holding came with its quantity. A new position proposes
  * the user's part (`economic`) as its planning quantity; one already in the draft keeps the user's quantity and takes the
@@ -227,6 +242,7 @@ export function applyOwnedPositions(draft: PlannerDraft, source: PlannerSource, 
                 existing.brokerName = broker.name;
                 existing.brokerIconUrl = broker.icon_url;
                 existing.stamp = stamp;
+                copyCostBasis(draft, source, copy, existing);
                 continue;
             }
             draft.data.positions.push({
@@ -241,9 +257,14 @@ export function applyOwnedPositions(draft: PlannerDraft, source: PlannerSource, 
                 accessRole: broker.access_role,
                 quantity: quantity.economic,
                 copiedQuantity: quantity.economic,
+                copiedCostBasis: null,
+                typedCostBasis: null,
+                costBasisStamp: null,
                 stamp,
                 enteredAt: nowTimestamp(),
             });
+            // The row as the draft holds it (reactive), not the object just pushed.
+            copyCostBasis(draft, source, copy, draft.data.positions[draft.data.positions.length - 1]);
             added += 1;
         }
     }
@@ -260,6 +281,7 @@ function upsertBroker(draft: PlannerDraft, row: SourceBroker, copy: CopyRecord):
     // P3 (D11 a): the profile's modes, and only those; none (or no profile) gives the default mode per observed currency.
     const profileModes = modesFromProfile(row.operating_profile, () => draft.nextId('mode'));
     const profileConversion = row.operating_profile ? (row.operating_profile.conversion_mode ?? DEFAULT_CONVERSION_MODE) : null;
+    const profileRegime = row.operating_profile?.tax_regime ?? null;
     if (existing) {
         // Identity facts follow the source; modes and funding are the user's configuration. The copy of the
         // profile follows the source too (D12): «Restore» and the review's «modified» read it.
@@ -271,8 +293,9 @@ function upsertBroker(draft: PlannerDraft, row: SourceBroker, copy: CopyRecord):
         existing.observedCurrencies = [...row.observed_currencies];
         existing.stamp = stamp;
         // An unchanged profile keeps its copy as it is, keys included: a re-copy with nothing new changes no fingerprint.
-        if (!(existing.copiedModes && profileModes && sameModes(existing.copiedModes, profileModes))) existing.copiedModes = profileModes;
+        if (!(existing.copiedModes && profileModes && sameModes(existing.copiedModes, profileModes, true))) existing.copiedModes = profileModes;
         existing.copiedConversionMode = profileConversion;
+        existing.copiedTaxRegime = profileRegime;
         return existing;
     }
     const broker: DraftBroker = {
@@ -288,10 +311,12 @@ function upsertBroker(draft: PlannerDraft, row: SourceBroker, copy: CopyRecord):
         observedCurrencies: [...row.observed_currencies],
         stamp,
         enteredAt: nowTimestamp(),
-        modes: profileModes ? profileModes.map((mode) => ({...mode})) : draft.defaultModes(row.observed_currencies),
+        modes: profileModes ? profileModes.map((mode) => ({...mode, ...(mode.sale ? {sale: {...mode.sale}} : {})})) : draft.defaultModes(row.observed_currencies),
         conversionMode: profileConversion ?? DEFAULT_CONVERSION_MODE,
         copiedModes: profileModes,
         copiedConversionMode: profileConversion,
+        taxRegime: profileRegime,
+        copiedTaxRegime: profileRegime,
         funding: [],
     };
     draft.data.brokers.push(broker);
@@ -566,8 +591,16 @@ export interface RefreshPlan {
     assetIds: number[];
     cashBrokerIds: number[];
     fxPairs: string[];
-    /** The Rebalancer's positions still equal to their copy (Q-F3a-5c): read again by the rule of the prices. */
+    /**
+     * The Rebalancer's positions read again by the rule of the prices: a quantity still equal to its copy (Q-F3a-5c)
+     * and, when the plan may sell, an average cost left on «Auto» (F3b of project 67).
+     */
     positionKeys: string[];
+}
+
+/** The plan reads the average cost with «Invest and sell» only: only then is it worth reading again before a calculation. */
+function readsCostBasis(draft: PlannerDraft): boolean {
+    return draft.profile.positions && draft.data.policy === 'invest_and_sell';
 }
 
 export interface RefreshSummary {
@@ -614,7 +647,7 @@ export function refreshPlan(draft: PlannerDraft): RefreshPlan | null {
         const fx = draft.fx(pair);
         return !fx || rateIsCopied(fx) || rateAwaitsRead(fx);
     });
-    const positionKeys = draft.profile.positions ? draft.data.positions.filter((position) => positionIsCopied(position) && draft.asset(position.assetKey)?.sourceAssetId != null).map((position) => position.key) : [];
+    const positionKeys = draft.profile.positions ? draft.data.positions.filter((position) => (positionIsCopied(position) || (readsCostBasis(draft) && position.typedCostBasis === null)) && draft.asset(position.assetKey)?.sourceAssetId != null).map((position) => position.key) : [];
     if (assetIds.length === 0 && cashBrokerIds.length === 0 && fxPairs.length === 0 && positionKeys.length === 0) return null;
     return {assetIds, cashBrokerIds, fxPairs, positionKeys};
 }
@@ -656,6 +689,7 @@ export function refreshQuery(draft: PlannerDraft, plan: RefreshPlan, owners: rea
     if (plan.cashBrokerIds.length > 0) sections.push('brokers', 'cash_balances');
     if (plan.fxPairs.length > 0) sections.push('fx_quotes');
     if (plan.positionKeys.length > 0) for (const section of ['assets', 'brokers', 'holdings'] as const) if (!sections.includes(section)) sections.push(section);
+    if (plan.positionKeys.length > 0 && readsCostBasis(draft)) sections.push('wac_contexts');
     return {
         asOf: draft.data.asOf,
         targetCurrency: draft.data.valuationCurrency,
@@ -726,7 +760,10 @@ export function refreshCopiedFacts(draft: PlannerDraft, source: PlannerSource, p
     // closed (Q-F3a-11): for a holding absence means zero, so it goes to 0, its copy too; the Asset stays in the plan.
     const holdings = new Map(source.holdings.map((row) => [row.holding_id, row]));
     for (const position of draft.data.positions) {
-        if (!plan.positionKeys.includes(position.key) || !positionIsCopied(position)) continue;
+        if (!plan.positionKeys.includes(position.key)) continue;
+        // The copy only: a typed cost stays the user's.
+        if (holdings.has(position.key)) copyCostBasis(draft, source, record('positions'), position);
+        if (!positionIsCopied(position)) continue;
         const quantity = holdings.get(position.key)?.quantity;
         if (!quantity) {
             if (decimalSign(canonicalInput(position.custody) ?? '0') !== 0 || decimalSign(canonicalInput(position.copiedQuantity) ?? '0') !== 0) summary.closedPositions += 1;

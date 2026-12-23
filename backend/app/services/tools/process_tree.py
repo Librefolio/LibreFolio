@@ -46,6 +46,8 @@ class OwnedProcessTree:
         self.memory_group: CgroupV2MemoryGroup | None = None
         self.memory_mode: ToolMemoryLimitMode = "process_tree_observed"
         self.peak_observed_bytes: int | None = None
+        #: The last reading, which can go down as the peak cannot: what a paused calculation is measured by.
+        self.current_observed_bytes: int | None = None
         self.memory_limit_exceeded = False
         self.root: ProcessIdentity | None = None
         self.group_id: int | None = None
@@ -160,6 +162,7 @@ class OwnedProcessTree:
             if self.memory_group is not None:
                 observation = self.memory_group.observe()
                 self.peak_observed_bytes = observation.peak_observed_bytes
+                self.current_observed_bytes = observation.current_bytes
                 exceeded = observation.limit_exceeded
             else:
                 current = 0
@@ -168,6 +171,7 @@ class OwnedProcessTree:
                         current += process.memory_info().rss
                     except psutil.NoSuchProcess:
                         continue
+                self.current_observed_bytes = current
                 self.peak_observed_bytes = current if self.peak_observed_bytes is None else max(self.peak_observed_bytes, current)
                 exceeded = current > self.memory_limit_bytes
         except (psutil.AccessDenied, PermissionError, OSError, RuntimeError, ValueError) as exc:

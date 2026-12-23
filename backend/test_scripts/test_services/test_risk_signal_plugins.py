@@ -18,6 +18,7 @@ from backend.app.schemas.signals.outputs import SignalAreaSeries
 from backend.app.schemas.signals.result import SignalRequest
 from backend.app.schemas.signals.vocabulary import SignalAvailabilityReason, SignalCalendarReturnPointStatus, SignalDomain, SignalErrorCode, SignalStatus, SignalWarningCode
 from backend.app.services import signal_plugins as signal_plugins_package
+from backend.app.services.risk import rolling as rolling_helpers
 from backend.app.services.risk.metrics import (
     annualized_downside_deviation,
     annualized_sharpe,
@@ -422,6 +423,16 @@ def test_the_semi_deviation_shares_the_volatility_axis_and_the_omega_reads_again
     assert semi.unit == volatility.unit
     assert [level.value for level in omega.default_reference_levels] == [1.0]
     assert omega.axis.key != volatility.axis.key
+
+
+def test_no_signal_that_reads_the_risk_free_rate_is_offered_on_an_fx_pair():
+    """Guard of J-4: the FX pair page does not re-ask its signals when the reader's rate changes (the asset chart does),
+    because no signal that reads the rate is offered there. The day one declares the FX domain, give the pair page that
+    refresh, then change this test."""
+    reading_the_rate = {definition.signal_code: definition.compatible_domains for definition in SignalPluginRegistry.list_definitions() if any(field.get("x-control") == "risk_free_rate" for field in definition.params_schema["properties"].values())}
+
+    assert {"RISK_ROLLING_SHARPE", "RISK_ROLLING_OMEGA", "RISK_ROLLING_DOWNSIDE_DEVIATION"} <= set(reading_the_rate), "barrier: the scan no longer finds the signals that read the rate"
+    assert [code for code, domains in reading_the_rate.items() if SignalDomain.FX in domains] == []
 
 
 @pytest.mark.asyncio
@@ -900,19 +911,22 @@ def test_provenance_names_the_real_price_and_fx_observations():
     closes[10] = 109.0  # carried from 2026-01-10
     closes[15] = 114.0  # carried from 2026-01-15, no FX conversion involved
     backfill = {
-        CALENDAR_START + timedelta(days=3): AssetBackwardFillInfo(
+        CALENDAR_START
+        + timedelta(days=3): AssetBackwardFillInfo(
             actual_rate_date=CALENDAR_START + timedelta(days=1),
             days_back=2,
             fx_rate_date=CALENDAR_START,
             fx_days_back=3,
         ),
-        CALENDAR_START + timedelta(days=10): AssetBackwardFillInfo(
+        CALENDAR_START
+        + timedelta(days=10): AssetBackwardFillInfo(
             actual_rate_date=CALENDAR_START + timedelta(days=9),
             days_back=1,
             fx_rate_date=CALENDAR_START + timedelta(days=8),
             fx_days_back=2,
         ),
-        CALENDAR_START + timedelta(days=15): BackwardFillInfo(
+        CALENDAR_START
+        + timedelta(days=15): BackwardFillInfo(
             actual_rate_date=CALENDAR_START + timedelta(days=14),
             days_back=1,
         ),
@@ -1337,8 +1351,11 @@ def test_the_observation_count_rolling_return_and_its_helper_are_gone():
     assert (folder.parent / "calendar_rolling_return" / "plugin.py").is_file()
 
     assert {name: (folder / name).exists() for name in ("__init__.py", "plugin.py")} == {"__init__.py": False, "plugin.py": False}
-    assert hasattr(signal_helpers, "rolling_compounded_return_values") is False
-    assert "rolling_compounded_return_values" not in signal_helpers.__all__
+    # Premise: the rolling helpers live in risk/rolling.py, so that is where it would come back.
+    assert hasattr(rolling_helpers, "rolling_annualized_volatility_values")
+    for module in (signal_helpers, rolling_helpers):
+        assert hasattr(module, "rolling_compounded_return_values") is False, module.__name__
+        assert "rolling_compounded_return_values" not in module.__all__, module.__name__
 
 
 @pytest.mark.asyncio

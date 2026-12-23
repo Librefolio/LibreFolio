@@ -180,6 +180,11 @@ async def test_risk_catalog_requires_auth_and_lists_plugins():
             "risk_contribution",
             "simulation",
             "stress",
+            # TJ-B3 and TJ-B4: the four layers of the trajectory, on one list of instants.
+            "trajectory_benchmark",
+            "trajectory_portfolio",
+            "trajectory_positions",
+            "trajectory_ratios",
         ]
         historical_kpi = next(item for item in response.json()["items"] if item["analytic_code"] == "historical_kpi")
         assert historical_kpi["supported_scopes"] == ["asset", "portfolio"]

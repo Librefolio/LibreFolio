@@ -5,6 +5,9 @@
   Data keys are ISO 3166-1 Alpha-3 codes (USA, DEU, ITA, etc.)
   mapped to the GeoJSON country names via the ISO_A3 property embedded in world.json.
 
+  New values move from the old ones over the charts' update duration, the colour scale with them
+  (`geographyMapTween.ts`: ECharts cannot animate a map). With «reduce motion» they are drawn at once.
+
   Country names, ISO-2 codes, and flag emoji are resolved via countryStore
   (backed by GET /api/v1/utilities/countries).
 
@@ -33,6 +36,8 @@
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {buildChoroplethData, buildGeoLabel, centroidOf, choroplethMax, computeUnknownPct} from '$lib/components/charts/geographyMapHelpers';
     import {loadWorldMap, registeredWorldMap, WORLD_MAP_NAME, WorldMapHttpError} from '$lib/components/charts/worldMap';
+    import {createMapTween, type MapFrame} from '$lib/components/charts/geographyMapTween';
+    import {prefersReducedMotion} from '$lib/utils/reducedMotion';
     import {createDoublePress} from '$lib/components/charts/doublePress';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {themed} from '$lib/theme/themePair';
@@ -132,6 +137,8 @@
     /** The feature highlighted for the caller (`pointed`). */
     let shownPoint: string | null = null;
     const doublePress = createDoublePress();
+    /** Moves the map from the values it shows to the new ones. */
+    const tween = createMapTween(paintMap, Number(CHART_ANIMATION_CONFIG.animationDurationUpdate));
 
     // =========================================================================
     // Lifecycle
@@ -139,6 +146,8 @@
 
     onMount(() => {
         registerWorldMap();
+        // A frame after the end would make a new chart on a map that is gone.
+        return () => tween.stop();
     });
 
     // Load country data from backend via countryStore when language changes
@@ -261,20 +270,23 @@
     // Chart Rendering
     // =========================================================================
 
+    /** Draws the data: at once the first time and for a theme or a language, over time when the values changed. */
     function renderChart() {
-        const element = chartContainer;
-        if (!element || !mapRegistered) return;
-        host.draw(element, (chart) => drawMap(chart, element));
+        if (!chartContainer || !mapRegistered) return;
+        // Convert ISO A3 → GeoJSON country name + percentage (skip unclassified)
+        const points = buildChoroplethData(data, iso3ToGeoName);
+        tween.show({points, max: choroplethMax(points)}, !prefersReducedMotion());
     }
 
-    function drawMap(chartInstance: ECharts, chartContainer: HTMLDivElement) {
+    function paintMap(frame: MapFrame) {
+        const element = chartContainer;
+        if (!element) return;
+        host.draw(element, (chart) => drawMap(chart, element, frame));
+    }
+
+    function drawMap(chartInstance: ECharts, chartContainer: HTMLDivElement, {points: chartData, max: maxValue}: MapFrame) {
         const isDark = host.dark;
         const neutrals = chartNeutrals(isDark, chartContainer);
-
-        // Convert ISO A3 → GeoJSON country name + percentage (skip unclassified)
-        const chartData = buildChoroplethData(data, iso3ToGeoName);
-
-        const maxValue = choroplethMax(chartData);
 
         // Fixed label — show flag + translated country name + % + absolute amount on hover
         const labelFormatter = (params: any) =>

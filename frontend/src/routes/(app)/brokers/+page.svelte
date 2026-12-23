@@ -3,6 +3,7 @@
     import {goto} from '$app/navigation';
     import {_} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {fetchReport} from '$lib/stores/portfolio/portfolioStore.svelte';
     import {requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
     import {defaultDisplayCurrency} from '$lib/stores/app/settings';
@@ -32,6 +33,7 @@
         name: string;
         description?: string | null;
         portal_url?: string | null;
+        portal_icon_url?: string | null;
         icon_url?: string | null;
         default_import_plugin?: string | null;
         allow_cash_overdraft: boolean;
@@ -71,6 +73,7 @@
         name?: string;
         description?: string | null;
         portal_url?: string | null;
+        portal_icon_url?: string | null;
         icon_url?: string | null;
         default_import_plugin?: string | null;
         allow_cash_overdraft?: boolean;
@@ -138,6 +141,7 @@
             name: raw.name,
             description: safeString(raw.description),
             portal_url: safeString(raw.portal_url),
+            portal_icon_url: safeString(raw.portal_icon_url),
             icon_url: safeString(raw.icon_url),
             default_import_plugin: safeString(raw.default_import_plugin),
             allow_cash_overdraft: firstBoolean(raw.allow_cash_overdraft),
@@ -185,7 +189,7 @@
                 return acc;
             }, {});
         } catch (e) {
-            console.error('Failed to load brokers:', e);
+            logLocalError('Failed to load brokers:', e);
             error = 'Failed to load brokers';
         } finally {
             loading = false;
@@ -231,6 +235,7 @@
             name: broker.name,
             description: broker.description,
             portal_url: broker.portal_url,
+            portal_icon_url: broker.portal_icon_url,
             icon_url: broker.icon_url,
             default_import_plugin: broker.default_import_plugin,
             allow_cash_overdraft: broker.allow_cash_overdraft,

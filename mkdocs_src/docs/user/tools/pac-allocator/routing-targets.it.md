@@ -31,14 +31,15 @@ e commissioni**.
 
 ## ⚖️ Obiettivi
 
-Ripartisci tra gli asset la liquidità che il piano può investire, la **Base degli obiettivi**: un obiettivo $w_i$ per asset nella
-colonna **Obiettivo %**, decimali consentiti. Per il calcolo, gli obiettivi devono sommare esattamente al 100 %.
+Ripartisci i soldi che il piano può investire, la **Base degli obiettivi**, tra gli asset e le eventuali
+[casse con un obiettivo](#cash-as-a-target): un obiettivo $w_i$ per riga nella colonna **Obiettivo %**, decimali consentiti. Per il
+calcolo, gli obiettivi devono sommare esattamente al 100 %.
 
 Tre azioni ti aiutano a raggiungerlo:
 
-- **Bilancia tutto** ridimensiona ogni obiettivo e mantiene le proporzioni. Se sono tutti 0, ogni asset riceve una parte uguale.
+- **Bilancia tutto** ridimensiona ogni obiettivo e mantiene le proporzioni. Se sono tutti 0, ogni riga riceve una parte uguale.
   L'arrotondamento mantiene il totale esattamente al 100 %.
-- **Bilancia al 100%**, su una riga, assegna a quell'asset ciò che manca o rimuove l'eccesso. **Bilancia le
+- **Bilancia al 100%**, su una riga, assegna a quella riga ciò che manca o rimuove l'eccesso. **Bilancia le
   righe selezionate al 100%** ridimensiona solo le righe che spunti.
 - **Copia la distribuzione attuale** assegna a ogni asset il suo peso attuale sui broker che spunti, contando solo questi
   asset e non la liquidità. Un asset inserito manualmente riceve 0.
@@ -49,19 +50,41 @@ Tre azioni ti aiutano a raggiungerlo:
 
 **Copia la distribuzione attuale** fornisce solo dei pesi, una base da modificare e non un consiglio. Un obiettivo che hai modificato non viene
 sovrascritto senza la tua conferma. Un asset privo di prezzo pesa quanto ti è costato.
+Una voce di cassa tiene il proprio obiettivo: se il totale supera il 100 %, bilancia di nuovo.
 
 ### 📏 Limiti
 
 La colonna **Limiti** contiene un **min** e un **max** del valore di ogni asset alla fine del piano:
 
 - un importo nella valuta di valutazione, ad esempio `500`;
-- oppure una percentuale della liquidità che il piano può investire, ad esempio `35%`;
+- oppure una percentuale dei soldi che il piano può investire, ad esempio `35%`;
 - un campo vuoto non imposta alcun limite.
 
 A differenza di un obiettivo, un limite è un vincolo rigido: il piano non termina mai sotto un minimo o sopra un massimo.
 
-**Aggiungi una cassa** trasforma la liquidità di un broker in una valuta in una riga con soli limiti: quanto deve rimanere lì, almeno
-o al massimo. Non ha obiettivo e non conta nel 100 %.
+### 💶 La cassa come obiettivo {: #cash-as-a-target }
+
+**Aggiungi una cassa** trasforma la liquidità di un broker in una valuta in una riga, come un asset. Assegnale un obiettivo per
+tenere lì una quota dei soldi, un min o un max, oppure entrambi. Senza obiettivo, la riga ha solo i suoi limiti e non conta nel
+100 %.
+
+L'obiettivo è una quota dei soldi del piano, non del tuo patrimonio. Per tenere in cassa il 10 % del tuo **patrimonio**, usa il
+[Ribilanciatore di portafoglio](../portfolio-rebalancer/index.md).
+
+!!! example "Tenere una quota in cassa"
+
+    Investi 1.000,00 EUR con obiettivi del 60 % sull'ETF A, del 30 % sull'ETF B e del 10 % sulla cassa in EUR di un broker. Con
+    prezzi che si dividono esattamente e senza costi, il piano acquista 600,00 di A e 300,00 di B, e lascia 100,00 in quella cassa.
+
+Un **Conto esterno** serve solo a pagare i broker: non riceve versamenti. Per tenere parte di un versamento nella cassa di quel
+conto, aggiungilo come **Broker manuale**.
+
+Un obiettivo su una cassa ferma il calcolo in due casi, e il messaggio nomina la cassa:
+
+- i soldi già presenti in quella cassa non hanno una route verso un acquisto: toglili dalla selezione nel passaggio Cassa,
+  aggiungi una route o rimuovi l'obiettivo;
+- nessuno dei soldi che hai scelto può entrare in quella cassa: scegli lì i soldi che ci sono già, aggiungi una route che la
+  raggiunga o rimuovi l'obiettivo.
 
 ### 🔍 Controlla i limiti
 
@@ -70,7 +93,7 @@ i problemi mentre digiti.
 
 - Questi bloccano il calcolo: un limite che non è un importo o una percentuale, una percentuale superiore al 100 %, un minimo
   superiore al suo massimo, minimi in percentuale la cui somma supera il 100 %.
-- Questi producono solo un avviso: un minimo, o la somma di tutti i minimi, supera la liquidità che il piano può investire.
+- Questi producono solo un avviso: un minimo, o la somma di tutti i minimi, supera i soldi che il piano può investire.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="tools" data-name="pac-step-targets" alt="Il passaggio Obiettivi dell'allocatore PAC: la nota su cosa scrivere nella colonna Limiti; per ogni asset la sua barra di distribuzione, la sua percentuale obiettivo e i suoi campi min e max; la riga Totale al 100%; Bilancia tutto, disattivato perché gli obiettivi sono già bilanciati, Copia la distribuzione attuale e Aggiungi una cassa">

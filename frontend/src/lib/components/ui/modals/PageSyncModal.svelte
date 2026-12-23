@@ -10,12 +10,13 @@
     import SyncProviderBadge from '$lib/components/ui/modals/SyncProviderBadge.svelte';
     import {_ as t} from '$lib/i18n';
     import type {SyncRequestOptions, SyncResult, SyncSection} from '$lib/utils/sync/syncHelpers';
-    import {loadStoredPriceCounts, type StoredPriceCount} from '$lib/utils/sync/storedPriceCounts';
+    import {createStoredPriceCountsLoader} from '$lib/utils/sync/storedPriceCountsLoader.svelte';
     import {fxSyncBusyReason, requestAssetSync, requestFxSync, storedPriceWarning} from '$lib/utils/sync/syncRequests';
     import {ensureAssetProvidersCached, getAssetProviderIconUrl} from '$lib/utils/providerHelpers';
     import {getCurrencyGraph} from '$lib/stores/currencyGraphStore';
 
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
+    import FallbackImage from '$lib/components/ui/media/FallbackImage.svelte';
 
     interface AssetSyncItem {
         id: number;
@@ -100,26 +101,8 @@
 
     let assetTargetIds = $derived(assets.filter((a) => !!a.provider_code).map((a) => a.id.toString()));
 
-    // The prices stored in the range the sync would replace, counted by the server (X-R29) when the dialog opens
-    let stored = $state<ReadonlyMap<number, StoredPriceCount>>(new Map());
-    let countGeneration = 0;
-    $effect(() => {
-        const ids = assetTargetIds.map(Number);
-        const range = {start: dateStart, end: dateEnd};
-        const mine = ++countGeneration;
-        if (!open || ids.length === 0) {
-            stored = new Map();
-            return;
-        }
-        loadStoredPriceCounts(ids, range)
-            .then((counts) => {
-                if (mine === countGeneration) stored = counts;
-            })
-            .catch((error) => {
-                console.error('Stored prices not counted before the sync', error);
-                if (mine === countGeneration) stored = new Map();
-            });
-    });
+    // The prices stored in the range the sync would replace, to warn before Start
+    const stored = createStoredPriceCountsLoader({open: () => open, targetIds: () => assetTargetIds, range: () => ({start: dateStart, end: dateEnd})});
 
     /** A pair of this sync is syncing already (81 U35): Start is off, with the reason. */
     let busyReason = $derived(fxSyncBusyReason(fxPairs, $t));
@@ -132,7 +115,7 @@
             targetIds: assetTargetIds,
             resultRow: assetResultRow,
             countLabel: $t('assets.sync.assetsCount') ?? 'assets',
-            ...storedPriceWarning(stored),
+            ...storedPriceWarning(stored.counts),
         },
         {
             id: 'fx',
@@ -167,10 +150,8 @@
 
 {#snippet assetIdentity(pr: SyncResult)}
     {@const asset = assetMap.get(pr.id)}
-    {#if asset?.icon_url}
-        <img src={asset.icon_url} alt="" class="w-4 h-4 rounded-sm object-contain shrink-0" />
-    {:else if asset?.asset_type}
-        <img src={getAssetTypeIconUrl(asset.asset_type)} alt="" class="w-4 h-4 object-contain shrink-0" />
+    {#if asset?.icon_url || asset?.asset_type}
+        <FallbackImage sources={[asset.icon_url, getAssetTypeIconUrl(asset.asset_type)]} class="w-4 h-4 object-contain shrink-0 {asset.icon_url ? 'rounded-sm' : ''}" />
     {/if}
     <span class="truncate" title={asset?.display_name ?? pr.id}>{asset?.display_name ?? `Asset #${pr.id}`}</span>
 {/snippet}

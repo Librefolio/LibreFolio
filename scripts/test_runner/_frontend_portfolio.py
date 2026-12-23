@@ -201,6 +201,18 @@ def front_portfolio_broker_icons(verbose: bool = False, ui: bool = False, headed
     return _run_playwright("portfolio/broker-icons.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_portfolio_instance_icons(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the E2E tests of the icons served by the instance."""
+    print_section("Frontend Instance Icon Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("portfolio/instance-icons.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_portfolio_dashboard_grouping(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the «Globale / Broker» switch E2E tests of Dashboard › Positions (project 74)."""
     print_section("Frontend Portfolio Dashboard Grouping Tests")
@@ -362,6 +374,46 @@ def front_portfolio_risk_unit(verbose: bool = False, ui: bool = False, headed: b
     return False
 
 
+def front_portfolio_trajectory_layers_unit(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run trajectory layers unit tests."""
+    print(f"\n{Colors.BLUE}Running: Trajectory layers Vitest unit tests{Colors.NC}")
+    result = subprocess.run(
+        ["npx", "vitest", "run", "src/lib/features/risk/trajectoryLayers.test.ts"],
+        cwd="frontend",
+        capture_output=not verbose,
+        env=vitest_env("front-portfolio"),
+    )
+    if result.returncode == 0:
+        print_success("Trajectory layers Vitest unit tests - PASSED")
+        return True
+
+    print_error(f"Trajectory layers Vitest unit tests - FAILED (exit code: {result.returncode})")
+    if not verbose:
+        print(result.stdout.decode() if result.stdout else "")
+        print(result.stderr.decode() if result.stderr else "")
+    return False
+
+
+def front_portfolio_trajectory_store_unit(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run trajectory store unit tests."""
+    print(f"\n{Colors.BLUE}Running: Trajectory store Vitest unit tests{Colors.NC}")
+    result = subprocess.run(
+        ["npx", "vitest", "run", "src/lib/features/risk/trajectoryStore.test.ts", "src/lib/features/risk/trajectoryStore.reactive.svelte.test.ts"],
+        cwd="frontend",
+        capture_output=not verbose,
+        env=vitest_env("front-portfolio"),
+    )
+    if result.returncode == 0:
+        print_success("Trajectory store Vitest unit tests - PASSED")
+        return True
+
+    print_error(f"Trajectory store Vitest unit tests - FAILED (exit code: {result.returncode})")
+    if not verbose:
+        print(result.stdout.decode() if result.stdout else "")
+        print(result.stderr.decode() if result.stderr else "")
+    return False
+
+
 def front_portfolio_risk_request_unit(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run Risk request-builder unit tests."""
     print(f"\n{Colors.BLUE}Running: Risk request builder Vitest unit tests{Colors.NC}")
@@ -475,6 +527,8 @@ def front_portfolio_risk_levels_unit(verbose: bool = False, ui: bool = False, he
             "src/lib/features/risk/levels/benchmarkBars.test.ts",
             "src/lib/features/risk/levels/benchmarkBarsRequests.svelte.test.ts",
             "src/lib/features/risk/riskReturnLevel.test.ts",
+            "src/lib/features/risk/levels/l3Trajectory.test.ts",
+            "src/lib/features/risk/levels/l3TrajectoryState.svelte.test.ts",
         ],
         cwd="frontend",
         capture_output=not verbose,
@@ -507,10 +561,13 @@ def front_portfolio_risk_levels_component(verbose: bool = False, ui: bool = Fals
             "src/lib/features/risk/levels/L2Diversification.test.ts",
             "src/lib/features/risk/BenchmarkSelect.test.ts",
             "src/lib/features/risk/levels/L3RiskAdjusted.test.ts",
+            "src/lib/features/risk/levels/L3Trajectory.component.test.ts",
+            "src/lib/features/risk/RiskReturnLevelTrajectory.test.ts",
             "src/lib/features/risk/levels/L4WhatIf.test.ts",
             "src/lib/features/risk/levels/l4/TornadoChart.test.ts",
             "src/lib/features/risk/levels/RiskPanelHeader.test.ts",
             "src/lib/features/risk/levels/L3BenchmarkBars.svelte.test.ts",
+            "src/lib/features/risk/levels/L3Benchmark.svelte.test.ts",
         ],
         cwd="frontend",
         capture_output=not verbose,
@@ -692,6 +749,14 @@ def populate_registry(registry: dict) -> None:
         tests="portfolio/dashboard-live-prices.spec.ts",
     )
     add_test(cat, "broker-icons", front_portfolio_broker_icons, name="Broker Icon Tests", desc="Dashboard positions broker fallback chain", tests="portfolio/broker-icons.spec.ts")
+    add_test(
+        cat,
+        "instance-icons",
+        front_portfolio_instance_icons,
+        name="Instance Icon Tests",
+        desc="A signed icon draws and its form shows the original address, an unreadable one gives way to the briefcase, and pages that only show things ask no other site for an image",
+        tests="portfolio/instance-icons.spec.ts",
+    )
     add_test(cat, "dashboard-cache", front_portfolio_dashboard_cache, name="Dashboard Page Cache", desc="Return to the Dashboard reuses cached data, shows it while refreshing, owned-broker scope, restored filters, Refresh", tests="portfolio/dashboard-cache.spec.ts")
     add_test(
         cat,
@@ -797,6 +862,24 @@ def populate_registry(registry: dict) -> None:
     add_test(cat, "risk-unit", front_portfolio_risk_unit, test_names=False, name="Risk Store Unit Tests", desc="Request-key cache, account isolation, invalidation and capability checks", tests="src/lib/features/risk/riskStore.test.ts")
     add_test(
         cat,
+        "trajectory-layers-unit",
+        front_portfolio_trajectory_layers_unit,
+        test_names=False,
+        name="Trajectory Layers Unit Tests",
+        desc="Layers offered by the catalog, what a write ages, and the join of the answers into one point per asset and day",
+        tests="src/lib/features/risk/trajectoryLayers.test.ts",
+    )
+    add_test(
+        cat,
+        "trajectory-store-unit",
+        front_portfolio_trajectory_store_unit,
+        test_names=False,
+        name="Trajectory Store Unit Tests",
+        desc="Which layers each change asks again, old tracks kept while new ones travel, refusals, failures, shared requests, account isolation, and what a page redraws",
+        tests="src/lib/features/risk/trajectoryStore.test.ts, src/lib/features/risk/trajectoryStore.reactive.svelte.test.ts",
+    )
+    add_test(
+        cat,
         "risk-request-unit",
         front_portfolio_risk_request_unit,
         test_names=False,
@@ -814,8 +897,8 @@ def populate_registry(registry: dict) -> None:
         front_portfolio_risk_levels_component,
         test_names=False,
         name="Risk Levels Component Tests",
-        desc="L4 historical replay mounted in jsdom over a real panel controller: the composition total is withheld rather than degraded to a dash when the scope carries no aggregate return (and is still stated when a weighted replay came out flat at 0.0), and the audit sentence names the treatment the payload actually carries — the omitted-from-replay wording as soon as one exclusion was omitted, the carried-at-zero-return wording when every exclusion was a zero-return residual, when nothing was excluded, and when the payload carries no excluded list at all. Which of the two keys was selected is proved by resolving both from the shipped catalogue instead of pinning a translated sentence; the one partial notice above the levels, mounted in jsdom: nothing when there is nothing to disclose; the causes first, then the measurements they affected; its tone informative only when every cause states a holding with no price source, amber for anything else, a cause nobody stated included; its title naming that cause when the tone is informative and something came back partial, else the partial title, else the notes title when only warnings on whole results are left (the three keys guarded in the four catalogues); each measurement a chip named by its label, else its catalogue name, else its raw code, grouped under the question of the level that renders it, in page order, with the unplaced ones last and never dropped; each reason once with its arity, and never a key on screen; the uncovered card of L2, mounted alone: there with an ok or a partial contribution, and absent, with its residual line and its card grid, when the contribution is missing, unavailable or failed, never a zero standing in for an unknown; and the frame around one level, mounted alone: a measurement that did not come back whole is named in its health line by its label when it has one, else by its catalogue name found through the shared camelCase rule (historical_var as risk.analytics.historicalVar.name, never the raw code a key built without the rule falls back to); and the one benchmark picker every Risk surface mounts: it opens on the shared choice (a stored id it cannot confirm — a deleted asset or a list that did not load — reads as unknown and stays stored), publishes its resolution state (none, pending, set, unknown) with the resolved id and whether the page measures it, leaves out only what the page measures while keeping the current choice listed and flagged by risk.benchmark.measuredHere, lists benchmarks first, writes the shared store before value and onchange, and never lets a late check overwrite a choice made meanwhile; and the portfolio's L3 mounted alone over a payload: the table in place of the four cards, titled with the question and the perimeter it read, the portfolio's row first and marked as itself, a benchmark nobody holds added second, or the held one moved up second keeping its holding's cells with beta and correlation not applicable, each figure from its own part of the payload (the dot's pair, the drawn KPI's ratios, the comparison's beta and correlation), a ratio the payload does not carry a plain dash with no tooltip, the weight column always and beta and correlation only with a measured benchmark, the return's short title with the full name opening its tooltip and listed in the column menu, every figure column as wide as its title, one selection shared by a row and its dot, and the notes under the chart in reading order; the L4 tool selector (D377): nothing open on a first visit, each added tool in the fixed observed, assumed, modelled order and remembered per user in this browser, the close button dropping the tool with its answer, and a single supplied tool shown at once with no selector; the scenario table that replaces the bars (D376): one row per holding in the given order with its key on the asset cell, a column only where some row has a value, and the bars on one shared scale; and the risk panel header's data-quality banner (TC-23, Q-TC23-1), mounted over a stubbed add-pair dialog: an add_fx_pair chip opens the dialog on its own pair and the next chip on its own, the one button of an issue with no pair opens it empty, oncreated and onsynced each reload the answer once, an add chip never navigates while a navigate_fx chip still opens its pair's page",
-        tests="src/lib/features/risk/levels/l4/L4Replay.test.ts, src/lib/features/risk/levels/l4/L4Simulation.test.ts, src/lib/features/risk/levels/RiskPartialNotice.test.ts, src/lib/features/risk/levels/RiskLevelSection.test.ts, src/lib/features/risk/levels/L2Diversification.test.ts, src/lib/features/risk/BenchmarkSelect.test.ts, src/lib/features/risk/levels/L3RiskAdjusted.test.ts, src/lib/features/risk/levels/L4WhatIf.test.ts, src/lib/features/risk/levels/l4/TornadoChart.test.ts, src/lib/features/risk/levels/RiskPanelHeader.test.ts, src/lib/features/risk/levels/L3BenchmarkBars.svelte.test.ts",
+        desc="L4 historical replay mounted in jsdom over a real panel controller: the composition total is withheld rather than degraded to a dash when the scope carries no aggregate return (and is still stated when a weighted replay came out flat at 0.0), and the audit sentence names the treatment the payload actually carries — the omitted-from-replay wording as soon as one exclusion was omitted, the carried-at-zero-return wording when every exclusion was a zero-return residual, when nothing was excluded, and when the payload carries no excluded list at all. Which of the two keys was selected is proved by resolving both from the shipped catalogue instead of pinning a translated sentence; the one partial notice above the levels, mounted in jsdom: nothing when there is nothing to disclose; the causes first, then the measurements they affected; its tone informative only when every cause states a holding with no price source, amber for anything else, a cause nobody stated included; its title naming that cause when the tone is informative and something came back partial, else the partial title, else the notes title when only warnings on whole results are left (the three keys guarded in the four catalogues); each measurement a chip named by its label, else its catalogue name, else its raw code, grouped under the question of the level that renders it, in page order, with the unplaced ones last and never dropped; each reason once with its arity, and never a key on screen; the uncovered card of L2, mounted alone: there with an ok or a partial contribution, and absent, with its residual line and its card grid, when the contribution is missing, unavailable or failed, never a zero standing in for an unknown; and the frame around one level, mounted alone: a measurement that did not come back whole is named in its health line by its label when it has one, else by its catalogue name found through the shared camelCase rule (historical_var as risk.analytics.historicalVar.name, never the raw code a key built without the rule falls back to); and the one benchmark picker every Risk surface mounts: it opens on the shared choice (a stored id it cannot confirm — a deleted asset or a list that did not load — reads as unknown and stays stored), publishes its resolution state (none, pending, set, unknown) with the resolved id and whether the page measures it, leaves out only what the page measures while keeping the current choice listed and flagged by risk.benchmark.measuredHere, lists benchmarks first, writes the shared store before value and onchange, and never lets a late check overwrite a choice made meanwhile; and the portfolio's L3 mounted alone over a payload: the table in place of the four cards, titled with the question and the perimeter it read, the portfolio's row first and marked as itself, a benchmark nobody holds added second, or the held one moved up second keeping its holding's cells with beta and correlation not applicable, each figure from its own part of the payload (the dot's pair, the drawn KPI's ratios, the comparison's beta and correlation), a ratio the payload does not carry a plain dash with no tooltip, the weight column always and beta and correlation only with a measured benchmark, the return's short title with the full name opening its tooltip and listed in the column menu, every figure column as wide as its title, one selection shared by a row and its dot, and the notes under the chart in reading order; the L4 tool selector (D377): nothing open on a first visit, each added tool in the fixed observed, assumed, modelled order and remembered per user in this browser, the close button dropping the tool with its answer, and a single supplied tool shown at once with no selector; the scenario table that replaces the bars (D376): one row per holding in the given order with its key on the asset cell, a column only where some row has a value, and the bars on one shared scale; and the risk panel header's data-quality banner (TC-23, Q-TC23-1), mounted over a stubbed add-pair dialog: an add_fx_pair chip opens the dialog on its own pair and the next chip on its own, the one button of an issue with no pair opens it empty, oncreated and onsynced each reload the answer once, an add chip never navigates while a navigate_fx chip still opens its pair's page; and the benchmark block and the yearly bars of L3 ask the comparison against the portfolio's own series, never against today's composition, and the moving risk/return view mounted over a stand-in state and chart: the time bar, the written date and weights, the absent rows and their notes",
+        tests="src/lib/features/risk/levels/l4/L4Replay.test.ts, src/lib/features/risk/levels/l4/L4Simulation.test.ts, src/lib/features/risk/levels/RiskPartialNotice.test.ts, src/lib/features/risk/levels/RiskLevelSection.test.ts, src/lib/features/risk/levels/L2Diversification.test.ts, src/lib/features/risk/BenchmarkSelect.test.ts, src/lib/features/risk/levels/L3RiskAdjusted.test.ts, src/lib/features/risk/levels/L3Trajectory.component.test.ts, src/lib/features/risk/RiskReturnLevelTrajectory.test.ts, src/lib/features/risk/levels/L4WhatIf.test.ts, src/lib/features/risk/levels/l4/TornadoChart.test.ts, src/lib/features/risk/levels/RiskPanelHeader.test.ts, src/lib/features/risk/levels/L3BenchmarkBars.svelte.test.ts, src/lib/features/risk/levels/L3Benchmark.svelte.test.ts",
     )
     add_test(
         cat,
@@ -823,8 +906,8 @@ def populate_registry(registry: dict) -> None:
         front_portfolio_risk_levels_unit,
         test_names=False,
         name="Risk Levels Unit Tests",
-        desc="Four-level pure logic: L1 scale of harm (CVaR leads, omission never zero-fill, required-recovery asymmetry), L1 tail readings (underwater curve pre-scaled to percent because the chart converts nothing, VaR cut located by half-open inequality and kept when it is exactly zero, worst-realization null honoured as a refusal rather than zero-filled), L2 weight-vs-contribution divergence ordering with negative contributions, L3 figure collection plus the perimeter choice (current composition preferred, historical fallback, perimeter read from the payload even when it contradicts the wave) and the risk/return points (portfolio sized as the whole, assets by un-renormalized weight, cash never plotted), L4 simulation modes with the seed each one carries, L4 drift uncertainty applied to the median and the band it is compared against, L4 simulation history period kept inside the common history and never after today (RSK-SIM1), L4 simulation provenance read from the payload instead of asserted in a translation string, L4 scenario presets and tornado ordering by signed damage, level provenance collapsed by agreement so a disagreement about the window splits instead of being represented by one analytic, and catalogue values degraded to the backend token rather than to a printed i18n key; backend warnings worded through their own i18n key and params (the catalogue sentence when it formats, the backend sentence otherwise — never the key, never raw ICU braces from a missing value, checked for every risk.warnings sentence with arguments read off en.json at test time, with plausible values and without them; a list the backend did not join reads like one it did, any other non-scalar value is left out rather than printed) and reasons deduplicated by the worded sentence, while the one-argument call keeps its verbatim output byte for byte; the one partial notice above L1–L3 (decision of 24/09): one entry per instance with the first one kept, so historical_kpi read by L1 and L3 is counted once and its warning once, only partial results named (per instance, the two VaR horizons told apart by their labels), warnings deduplicated by sentence with their arity, level health reduced to what did not come back at all, and analytic names keyed by the camelCase rule for every name the catalogue ships; and a share of the portfolio worded by its size, so a small one is never printed as zero: from 1% up the caller's own decimals, below it one decimal, below 0.1% two, «< 0.01%» (or «> -0.01%») where two would still read zero, joined by a no-break space, and only a true zero as zero; and the shared L3 table's pure rules: a figure column as wide as its title as DataTable draws it (upper-case, letter-spaced, with its padding and sort icon, rounded up) and no wider, one id per row and per dot (the portfolio and a benchmark nobody holds added as ref-portfolio and ref-<id>, a held benchmark keeping its holding's ids, a dot without a row selecting nothing), the portfolio then the benchmark opening the table with every other row in the page's order, and the notes under the chart in reading order, each only where it applies and never describing a line that is not drawn",
-        tests="src/lib/features/risk/levels/levelHelpers.test.ts, src/lib/features/risk/levels/levelMetadata.test.ts, src/lib/features/risk/levels/l1/l1Helpers.test.ts, src/lib/features/risk/levels/l3Helpers.test.ts, src/lib/features/risk/levels/simulationProvenance.test.ts, src/lib/features/risk/levels/l4/simulationModes.test.ts, src/lib/features/risk/levels/l4/simulationHistory.test.ts, src/lib/features/risk/levels/l4/scenarioHelpers.test.ts, src/lib/features/risk/levels/partialNotice.test.ts, src/lib/features/risk/levels/shareFormat.test.ts, src/lib/features/risk/levels/benchmarkBars.test.ts, src/lib/features/risk/levels/benchmarkBarsRequests.svelte.test.ts, src/lib/features/risk/riskReturnLevel.test.ts",
+        desc="Four-level pure logic: L1 scale of harm (CVaR leads, omission never zero-fill, required-recovery asymmetry), L1 tail readings (underwater curve pre-scaled to percent because the chart converts nothing, VaR cut located by half-open inequality and kept when it is exactly zero, worst-realization null honoured as a refusal rather than zero-filled), L2 weight-vs-contribution divergence ordering with negative contributions, L3 figure collection plus the perimeter choice (current composition preferred, historical fallback, perimeter read from the payload even when it contradicts the wave) and the risk/return points (portfolio sized as the whole, assets by un-renormalized weight, cash never plotted), L4 simulation modes with the seed each one carries, L4 drift uncertainty applied to the median and the band it is compared against, L4 simulation history period kept inside the common history and never after today (RSK-SIM1), L4 simulation provenance read from the payload instead of asserted in a translation string, L4 scenario presets and tornado ordering by signed damage, level provenance collapsed by agreement so a disagreement about the window splits instead of being represented by one analytic, and catalogue values degraded to the backend token rather than to a printed i18n key; backend warnings worded through their own i18n key and params (the catalogue sentence when it formats, the backend sentence otherwise — never the key, never raw ICU braces from a missing value, checked for every risk.warnings sentence with arguments read off en.json at test time, with plausible values and without them; a list the backend did not join reads like one it did, any other non-scalar value is left out rather than printed) and reasons deduplicated by the worded sentence, while the one-argument call keeps its verbatim output byte for byte; the one partial notice above L1–L3 (decision of 24/09): one entry per instance with the first one kept, so historical_kpi read by L1 and L3 is counted once and its warning once, only partial results named (per instance, the two VaR horizons told apart by their labels), warnings deduplicated by sentence with their arity, level health reduced to what did not come back at all, and analytic names keyed by the camelCase rule for every name the catalogue ships; and a share of the portfolio worded by its size, so a small one is never printed as zero: from 1% up the caller's own decimals, below it one decimal, below 0.1% two, «< 0.01%» (or «> -0.01%») where two would still read zero, joined by a no-break space, and only a true zero as zero; and the shared L3 table's pure rules: a figure column as wide as its title as DataTable draws it (upper-case, letter-spaced, with its padding and sort icon, rounded up) and no wider, one id per row and per dot (the portfolio and a benchmark nobody holds added as ref-portfolio and ref-<id>, a held benchmark keeping its holding's ids, a dot without a row selecting nothing), the portfolio then the benchmark opening the table with every other row in the page's order, and the notes under the chart in reading order, each only where it applies and never describing a line that is not drawn, and the moving risk/return view: its pure rows (one instant of the trajectory, absences and their words, the window presets and their limits) and its state (one question per choice, the young portfolio's fallback window once per period, a reload asked in silence)",
+        tests="src/lib/features/risk/levels/levelHelpers.test.ts, src/lib/features/risk/levels/levelMetadata.test.ts, src/lib/features/risk/levels/l1/l1Helpers.test.ts, src/lib/features/risk/levels/l3Helpers.test.ts, src/lib/features/risk/levels/simulationProvenance.test.ts, src/lib/features/risk/levels/l4/simulationModes.test.ts, src/lib/features/risk/levels/l4/simulationHistory.test.ts, src/lib/features/risk/levels/l4/scenarioHelpers.test.ts, src/lib/features/risk/levels/partialNotice.test.ts, src/lib/features/risk/levels/shareFormat.test.ts, src/lib/features/risk/levels/benchmarkBars.test.ts, src/lib/features/risk/levels/benchmarkBarsRequests.svelte.test.ts, src/lib/features/risk/riskReturnLevel.test.ts, src/lib/features/risk/levels/l3Trajectory.test.ts, src/lib/features/risk/levels/l3TrajectoryState.svelte.test.ts",
     )
     add_test(
         cat,
@@ -841,7 +924,7 @@ def populate_registry(registry: dict) -> None:
         front_portfolio_allocation_unit,
         test_names=False,
         name="Allocation Colour Hierarchy Unit Tests",
-        desc="Category colours of the allocation charts (DV, GR1–GR4): each type family and sector keeps its key's colour whatever its rank, in both themes, read through categoryColor; subtypes are OKLab shades of their family (familyShade: ranks 1–3 toward the near pole, 4–6 toward the far one); subtype grouping and ordering with the K2 resolver; two-ring type donut, rings aligned by construction and the fast path refreshing both series; the mounted pie (jsdom, ECharts recorded) draws type and sector slices in their key's colour, sector emoji from the sector store and never from the data, rebuilt whole on the chart-colour signal (C4), no option.color; the mounted history chart draws one area per family in its key's colour with no shade, sectors by key, countries by sequence with Unknown/Other grey and shade rounds past the fourteenth; the palette guard (distinct #rrggbb, slots = keys) over both category tables; hexToHsl/hslToHex round trip on the category colours; negative cash (Y10, decision 49): the history axis reaches the top of the positive stack and the bottom of the cash, every series stacks samesign, the tooltip keeps the negative Liquidity row out of «Remaining», the panel hands the pie only positive shares without emoji and shows a masked «Negative cash» note",
+        desc="Category colours of the allocation charts (DV, GR1–GR4): each type family and sector keeps its key's colour whatever its rank, in both themes, read through categoryColor; subtypes are OKLab shades of their family (familyShade: ranks 1–3 toward the near pole, 4–6 toward the far one); subtype grouping and ordering with the K2 resolver; two-ring type donut, rings aligned by construction and the fast path refreshing both series; the mounted pie (jsdom, ECharts recorded) draws type and sector slices in their key's colour, sector emoji from the sector store and never from the data, rebuilt whole on the chart-colour signal (C4), no option.color; the mounted history chart draws one area per family in its key's colour with no shade, sectors by key, countries by sequence with Unknown/Other grey and shade rounds past the fourteenth; the palette guard (distinct #rrggbb, slots = keys) over both category tables; hslToHex on colours worked out by hand (the measure tool lines); negative cash (Y10, decision 49): the history axis reaches the top of the positive stack and the bottom of the cash, every series stacks samesign, the tooltip keeps the negative Liquidity row out of «Remaining», the panel hands the pie only positive shares without emoji and shows a masked «Negative cash» note",
         tests="src/lib/components/charts/__tests__/allocationHierarchy.test.ts, src/lib/components/charts/__tests__/allocationRings.test.ts, src/lib/components/charts/AllocationPieChart.test.ts, src/__tests__/palettes.test.ts, src/lib/features/dashboard/AllocationHistoryChart.test.ts, src/lib/features/dashboard/AllocationHistoryChart.negativeCash.test.ts, src/lib/features/dashboard/AllocationHistoryChart.steps.test.ts, src/lib/features/dashboard/allocationHistorySteps.test.ts, src/lib/features/dashboard/AllocationPanel.negativeCash.test.ts, src/lib/features/dashboard/AllocationPanel.noShares.test.ts",
     )
     add_test(

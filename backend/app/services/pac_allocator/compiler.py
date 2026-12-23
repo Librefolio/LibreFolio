@@ -10,8 +10,7 @@ solving are deliberately separate responsibilities.
 Scope: PAC ``proportional`` and the Rebalancer (B2 of project 67), ``primary``
 purpose only. ``compile_policy_program`` raises ``PolicyProgramScopeError`` for
 ``min_fragmentation`` and ``deployment`` rather than silently building an
-incomplete or wrong model. A Rebalancer scenario with sell routes fails closed
-in the ledger guard (``LedgerPostingScopeError``) until the sales are modelled.
+incomplete or wrong model.
 
 ``ObjectiveInputs`` (``fixed_reference``/per-Asset ``target_value``) are
 obtained by one probe call to the public ``evaluate_exact_candidate`` rather
@@ -30,7 +29,7 @@ guaranteed-valid probe candidate returns the identical constants.
 
 Fee fidelity, stated here (not only in the plan and the regression tests) so
 a reader meets it where the code is: the fee epigraph
-``constraints.add_fee_epigraph_constraints`` builds is exact. For every BUY
+``constraints.add_fee_epigraph_constraints`` builds is exact. For every order
 route, the minimal fee a compiled model admits is ``financial_math.fees.calculate_fee`` at
 every notional, minimum and cap included. The minimum is in the bound since X2,
 and the cap has one ``fee_capped`` binary wherever it can bind, since QX1-a;
@@ -60,6 +59,7 @@ from backend.app.services.pac_allocator.constraints import (
     build_scenario_facts,
     compile_hard_constraints,
 )
+from backend.app.services.pac_allocator.constraints.inventory import assets_with_both_sides
 from backend.app.services.pac_allocator.constraints.pool import create_pool_variables
 from backend.app.services.pac_allocator.evaluation.evaluator import evaluate_exact_candidate
 from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits
@@ -178,7 +178,13 @@ def _create_variables(model: Model, scenario: ExactPlannerScenario, view: ExactP
     # Both Tools count their operations (B2 of project 67; the PAC since SLIP): one activity binary per conversion. The
     # Rebalancer's transfers are counted off the cash rule's balances (lot CR); the PAC has no lane, so no balance.
     fx_active = {access.decision_id: model.addVar(vtype="B", name=f"active_fx:{access.decision_id}") for access in view.decisions if access.family == "fx_debit"}
-    return CompiledVariables(quanta=quanta, buy_active=buy_active, funding_active=funding_active, buy_fee=buy_fee, fx_active=fx_active, pool=create_pool_variables(model, scenario, view))
+    pool = create_pool_variables(model, scenario, view)
+    # A sale has the two variables of a purchase; an Asset that can go both ways has the binary that picks one (PN-C1).
+    sales = [route for route in scenario.order_routes if route.side == "sell"]
+    sell_active = {route.route_id: model.addVar(vtype="B", name=f"active_sell:{route.route_id}") for route in sales}
+    sell_fee = {route.route_id: model.addVar(vtype="C", lb=0.0, name=f"fee:{route.route_id}") for route in sales}
+    asset_side = {asset_id: model.addVar(vtype="B", name=f"asset_side:{asset_id}") for asset_id in assets_with_both_sides(scenario)}
+    return CompiledVariables(quanta=quanta, buy_active=buy_active, funding_active=funding_active, buy_fee=buy_fee, fx_active=fx_active, pool=pool, sell_active=sell_active, sell_fee=sell_fee, asset_side=asset_side)
 
 
 def compile_policy_program(scenario: ExactPlannerScenario, view: ExactPolicyView, *, outer: bool = False) -> CompiledProgram:

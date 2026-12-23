@@ -9,12 +9,13 @@
  * 3. `fxUpsertItems(rows)`: the edited and appended rows with a rate above 0, each with its own pair, the rate as a
  *    decimal text; `invalid` counts the rest.
  * 4. `fxPreviewPoints(rows, base, quote)`: the pending rows the chart can draw: only those in the direction it shows.
+ * 5. `exportedFxPairs(text)`: the pairs a file of the pair's own export names, from its `base`/`quote` columns.
  */
 import {describe, expect, it} from 'vitest';
 import type {DataRow} from '$lib/components/ui/data-editor/DataEditorTypes';
 import type {ParsedRow} from '$lib/components/ui/data-editor/CsvEditor.svelte';
 import type {FxDataPoint} from './fxStoreRegistry';
-import {fxDirectionLabel, fxPreviewPoints, fxRowsFromPoints, fxUpsertItems, importedFxRows} from './fxEditorRows';
+import {exportedFxPairs, fxDirectionLabel, fxPreviewPoints, fxRowsFromPoints, fxUpsertItems, importedFxRows} from './fxEditorRows';
 
 /** A stored point of EUR-USD: `rate` EUR→USD, `inverseRate` USD→EUR as the backend gives it. 1/0.3 in float is 3.3333333333333335. */
 const POINT: FxDataPoint = {date: '2026-03-02', rate: 0.3, inverseRate: 3.33333333333333, backwardFillInfo: null};
@@ -130,5 +131,29 @@ describe('fxPreviewPoints — the chart draws only the pending rows written its 
             {date: '2026-03-03', value: 1.08},
             {date: '2026-03-04', value: 1.1},
         ]);
+    });
+});
+
+describe('exportedFxPairs — the pairs a file of the export names', () => {
+    it('the export’s text (`;`, CRLF) names its one pair once', () => {
+        const csv = 'date;base;quote;rate;source;fetched_at\r\n2024-06-10;EUR;USD;1.0823;ECB;x\r\n2024-06-12;EUR;USD;1.0845;MANUAL;x\r\n';
+
+        expect(exportedFxPairs(csv)).toEqual(['EUR>USD']);
+    });
+
+    it('saved again by a spreadsheet (BOM, commas, quotes, lower case) it reads the same', () => {
+        expect(exportedFxPairs('\uFEFF"Date","Base","Quote","Rate"\n"2024-06-10","eur","usd","1.0823"\n')).toEqual(['EUR>USD']);
+    });
+
+    it('every pair of the lines is named, and a line without one is named too', () => {
+        expect(exportedFxPairs('date;base;quote;rate\n2024-06-10;EUR;USD;1\n2024-06-11;USD;EUR;1\n2024-06-12;;;1')).toEqual(['EUR>USD', 'USD>EUR', '>']);
+    });
+
+    it('a header with no lines names no pair', () => {
+        expect(exportedFxPairs('date;base;quote;rate\n')).toEqual([]);
+    });
+
+    it.each(['', 'date', 'date;EUR>USD\n2024-06-10;1', 'date;rate\n2024-06-10;1', 'date;base;rate\n2024-06-10;EUR;1'])('%j is not an export', (text) => {
+        expect(exportedFxPairs(text)).toBeNull();
     });
 });

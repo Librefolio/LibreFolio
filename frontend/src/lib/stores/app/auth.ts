@@ -11,6 +11,7 @@ import {derived, get, writable} from 'svelte/store';
 import {browser} from '$app/environment';
 import {goto} from '$app/navigation';
 import {zodiosApi} from '$lib/api';
+import {isApiError} from '$lib/api/apiErrorConsole';
 import {debug} from '$lib/debug';
 import type {AuthError, AuthErrorKey, AuthState, AuthUser} from '$lib/types';
 import {isAxiosError} from 'axios';
@@ -19,9 +20,11 @@ import {userSettings} from '$lib/stores/app/settings';
 import {effectiveUiPreference} from '$lib/stores/app/uiPreferences';
 import {donationPopup} from '$lib/stores/app/donationPopupStore.svelte';
 import {transitionClientSession} from '$lib/stores/app/clientSession';
+import {notify} from '$lib/stores/app/notify.svelte';
+import {_} from '$lib/i18n';
 
 // Re-export types for backward compatibility
-export type {AuthUser, AuthState} from '$lib/types';
+export type {AuthState} from '$lib/types';
 
 /** The answer of `auth.checkAuth()`: only `unauthenticated` (a 401) means signed out. */
 export type AuthCheckResult = 'authenticated' | 'unauthenticated' | 'unreachable' | 'superseded';
@@ -143,14 +146,13 @@ function createAuthStore() {
             } catch (error) {
                 if (!isCurrentAuthOperation(operationGeneration)) return false;
                 transitionClientSession(null);
-                debug.log('AuthStore', 'Login error:', error);
+                if (!isApiError(error)) debug.log('AuthStore', 'Login error:', error);
                 // A failure that is not an axios error (a response that did not match the schema, a bug) has no
                 // sentence for a user.
                 let authError: AuthError = {key: 'auth.loginFailed'};
 
                 if (isAxiosError(error)) {
                     debug.log('AuthStore', 'Axios error status:', error.response?.status);
-                    debug.log('AuthStore', 'Axios error data:', error.response?.data);
                     authError = {key: loginErrorKey(error.response?.status, error.response?.data)};
                 }
 
@@ -167,21 +169,35 @@ function createAuthStore() {
         },
 
         /**
-         * Logout current user
+         * Sign the current user out. `true`: signed out, and on the login. `false`: still signed in.
+         *
+         * Only the server's answer removes the session cookie. So a call that fails leaves the user where they are and
+         * says so; a 401 means there is no session left. `accountDeleted`: the account is gone and the answer that
+         * deleted it removed the cookie, so this signs out whatever the call does. Also `false`, without a word, for a
+         * call that a newer auth operation has overtaken: the state is that operation's.
          */
-        logout: async (): Promise<void> => {
+        logout: async ({accountDeleted = false}: {accountDeleted?: boolean} = {}): Promise<boolean> => {
             setSignOutRequested(true);
             const operationGeneration = beginAuthOperation();
             update((state) => ({...state, isLoading: true, error: null}));
 
+            let signedOut = true;
+            let status: number | undefined;
             try {
                 await zodiosApi.logout_api_v1_auth_logout_post(undefined);
             } catch (error) {
-                // Ignore errors on logout - we'll clear state anyway
-                console.warn('Logout error:', error);
+                // The API client has already written its console line.
+                status = isAxiosError(error) ? error.response?.status : undefined;
+                signedOut = accountDeleted || status === 401;
             }
 
-            if (!isCurrentAuthOperation(operationGeneration)) return;
+            if (!isCurrentAuthOperation(operationGeneration)) return false;
+            if (!signedOut) {
+                setSignOutRequested(false);
+                update((state) => ({...state, isLoading: false}));
+                notify({name: 'auth.logout.failed', detail: {status}, toast: {variant: 'error', message: get(_)('auth.logoutFailed')}});
+                return false;
+            }
             transitionClientSession(null);
             set({
                 user: null,
@@ -194,6 +210,7 @@ function createAuthStore() {
             if (browser) {
                 goto('/');
             }
+            return true;
         },
 
         /**

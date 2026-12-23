@@ -31,6 +31,7 @@
             name?: string;
             description?: string | null;
             portal_url?: string | null;
+            portal_icon_url?: string | null;
             icon_url?: string | null;
             default_import_plugin?: string | null;
             allow_cash_overdraft?: boolean;
@@ -165,9 +166,10 @@
                 if (apiResult?.success && createdId) {
                     // Upsert the new broker into the shared cache so other
                     // pages (transactions, files, selectors) see it without
-                    // a manual reload. The BE response only carries the id;
-                    // we merge the fields the FE just submitted.
-                    mergeBrokers([{id: createdId, ...data}]);
+                    // a manual reload. The answer carries the id and the icons; the other
+                    // fields are the ones just submitted. PV-I4: an address the user typed
+                    // never enters the cache, only the one the instance serves it at.
+                    mergeBrokers([{id: createdId, ...data, icon_url: apiResult.icon_url ?? null, portal_icon_url: apiResult.portal_icon_url ?? null}]);
                     formTouched = false;
                     notify({
                         name: 'broker.created',
@@ -222,7 +224,9 @@
                         name: data.name,
                         description: data.description,
                         portal_url: data.portal_url,
-                        icon_url: data.icon_url,
+                        // PV-I4: the icons come from the answer, never from what was typed.
+                        icon_url: updateResult.icon_url ?? null,
+                        portal_icon_url: updateResult.portal_icon_url ?? null,
                         default_import_plugin: data.default_import_plugin,
                         allow_cash_overdraft: data.allow_cash_overdraft,
                         allow_asset_shorting: data.allow_asset_shorting,

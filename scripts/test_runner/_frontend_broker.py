@@ -11,7 +11,8 @@ from ._frontend_common import _ensure_db_populated, _ensure_frontend_build, _ens
 def front_broker_unit(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run Broker unit tests (Vitest) — brokerHelpers (getBrokerIconUrl fallback chain),
     brokerIconChain (the reactive icon chain, jsdom), BrokerIcon (which <img> it draws and the URL an
-    <img> event belongs to, jsdom), assetPanelUrl (broker panel deep-link parsing),
+    <img> event belongs to, jsdom), BrokerForm's icon preview (a saved icon through the instance, a typed
+    portal asked to its own site, PV-I4, jsdom), assetPanelUrl (broker panel deep-link parsing),
     tabUrl (tab query-param sync, shared with dashboard), LotCustodyModal (the opening value read
     from the backend's original_cost, not computed as quantity × price, jsdom), LotAnalysisFailedNotice
     (a FAILED lots analysis: one row per blocking issue with the broker's name, the date and a link to
@@ -25,6 +26,7 @@ def front_broker_unit(verbose: bool = False, ui: bool = False, headed: bool = Fa
         "src/lib/utils/__tests__/brokerHelpers.test.ts",
         "src/lib/utils/broker/__tests__/brokerIconChain.test.ts",
         "src/lib/components/ui/display/BrokerIcon.test.ts",
+        "src/lib/features/brokers/BrokerForm.icons.test.ts",
         "src/lib/features/portfolio-view/assetPanelUrl.test.ts",
         "src/lib/utils/url/__tests__/tabUrl.test.ts",
         "src/lib/features/brokers/lots/LotCustodyModal.test.ts",
@@ -231,7 +233,7 @@ def populate_registry(registry: dict) -> None:
         front_broker_unit,
         test_names=False,
         name="Broker Unit Tests (Vitest)",
-        desc="Unit tests: getBrokerIconUrl fallback chain, reactive broker icon chain (jsdom), BrokerIcon <img> events (jsdom), assetPanelUrl deep-link parsing, tabUrl tab-state sync, LotCustodyModal's opening value read from the backend's original_cost, not computed as quantity × price (jsdom), LotAnalysisFailedNotice's rows for a FAILED lots analysis (jsdom), UnifiedLotsTable's reward lots group: closed by default, selection and mixed state, sort, totals (jsdom)",
+        desc="Unit tests: getBrokerIconUrl fallback chain, reactive broker icon chain (jsdom), BrokerIcon <img> events (jsdom), BrokerForm's icon preview (jsdom), assetPanelUrl deep-link parsing, tabUrl tab-state sync, LotCustodyModal's opening value read from the backend's original_cost, not computed as quantity × price (jsdom), LotAnalysisFailedNotice's rows for a FAILED lots analysis (jsdom), UnifiedLotsTable's reward lots group: closed by default, selection and mixed state, sort, totals (jsdom)",
         tests="vitest",
     )
     add_test(cat, "list", front_broker_list, name="Broker List & CRUD Tests", desc="Broker list page, create/edit/delete", prereq="Login working", tests="brokers/brokers.spec.ts")

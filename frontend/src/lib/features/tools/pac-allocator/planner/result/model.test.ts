@@ -55,14 +55,39 @@ vi.mock('$lib/api', () => ({
     zodiosApi: new Proxy({}, {get: () => vi.fn(async () => undefined)}),
 }));
 
+import {toolContractMap} from '$lib/api/tool-contract-map.generated';
 import en from '$lib/i18n/en.json';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import {catalogCurrencyDigits, formatPlannerMoneyPlain} from '../format';
 import type {PlannerExactNumber, PlannerLedgerRow, PlannerProof, PlannerReadyResult} from '../types';
-import {allocationRows, hasPlanSteps, LEDGER_FIELDS, planStepCount, ledgerFieldList, ledgerFields, ledgerHelpKey, ledgerLabelKey, limitedEntries, notesBesideLimitsBanner, planSteps, proofStatusHelpKey, resultBadges, type LimitedEntry, type ResultBadge} from './model';
-import type {RebalancerSolution} from '../types';
+import {
+    allocationRows,
+    hasPlanSteps,
+    LEDGER_FIELDS,
+    planBlocks,
+    planBuys,
+    planLookup,
+    planSells,
+    planStepCount,
+    ledgerFieldList,
+    ledgerFields,
+    ledgerHelpKey,
+    ledgerLabelKey,
+    limitedEntries,
+    notesBesideLimitsBanner,
+    planSteps,
+    proofStatusHelpKey,
+    resultBadges,
+    resultNames,
+    TAX_OFFSET_CURRENCIES_KEY,
+    type LimitedEntry,
+    type PlanBlock,
+    type ResultBadge,
+} from './model';
+import type {RebalancerSellRow, RebalancerSolution} from '../types';
 import browser from './__fixtures__/rebalancer-browser.json';
+import sales from './__fixtures__/rebalancer-sales.json';
 import type {PlannerResolvedRequest} from '../types';
 
 interface ProofCase {
@@ -314,15 +339,18 @@ describe('allocationRows — before, target and after (F4a step 3)', () => {
 /**
  * The balances' columns per Tool (F4a of project 67, step 5; contract §6.5). The Rebalancer moves money between Brokers as
  * transfers, published as `transfer_in` and `transfer_out`; the PAC never does, and keeps its fourteen columns, four of them
- * «always 0 in a PAC». The keys are tested, never the texts.
+ * «always 0 in a PAC». Since the Rebalancer sells (lot PN-F4b of release 1.5) its sale and tax columns say what they hold,
+ * and the foreign withholding has a column of its own after the Broker's tax. The keys are tested, never the texts.
  */
 describe('the ledger columns per Tool (F4a step 5)', () => {
     const PAC_SHARED = 'tools.pacAllocator.planner.result.ledger';
     const REBALANCER = 'tools.portfolioRebalancer.planner.result.ledger';
 
-    it('PAC ledger still marks four columns as always zero, and has no transfer column', () => {
+    it('PAC ledger still marks four columns as always zero, and has no transfer nor foreign withholding column', () => {
         expect(ledgerFieldList('pac')).toEqual([...LEDGER_FIELDS]);
-        expect(ledgerFieldList('pac')).not.toEqual(expect.arrayContaining(['transfer_in']));
+        expect(LEDGER_FIELDS).toHaveLength(14);
+        expect(ledgerFieldList('pac')).not.toContain('transfer_in');
+        expect(ledgerFieldList('pac')).not.toContain('foreign_withholding_tax');
         const alwaysZero = ledgerFieldList('pac').filter((field) => ledgerHelpKey(field, 'pac') === `${PAC_SHARED}.help.alwaysZero`);
         expect(alwaysZero).toEqual(['gross_sell_credit', 'sell_fees', 'broker_withheld_tax', 'self_reserved_tax']);
         expect(ledgerHelpKey('funding_in', 'pac')).toBe(`${PAC_SHARED}.help.funding_in`);
@@ -332,19 +360,27 @@ describe('the ledger columns per Tool (F4a step 5)', () => {
     it('the Rebalancer has the transfer columns after the funding ones, in the order of the ledger identity', () => {
         const fields = ledgerFieldList('rebalancer');
         expect(fields.slice(0, 5)).toEqual(['initial_selected', 'funding_in', 'funding_out', 'transfer_in', 'transfer_out']);
-        expect(fields.filter((field) => !field.startsWith('transfer_'))).toEqual([...LEDGER_FIELDS]);
+        expect(fields.filter((field) => !field.startsWith('transfer_') && field !== ('foreign_withholding_tax' as string))).toEqual([...LEDGER_FIELDS]);
         expect(ledgerLabelKey('transfer_in')).toBe(`${REBALANCER}.fields.transfer_in`);
         expect(ledgerLabelKey('transfer_out')).toBe(`${REBALANCER}.fields.transfer_out`);
     });
 
-    it('the Rebalancer help: deposits, no funding out, its transfers, sales at 0 with «Invest only»; never the PAC note', () => {
+    it('the foreign withholding is a column of the Rebalancer, right after the tax the Broker withholds', () => {
+        const fields: string[] = [...ledgerFieldList('rebalancer')];
+        expect(fields).toContain('foreign_withholding_tax');
+        expect(fields.indexOf('foreign_withholding_tax')).toBe(fields.indexOf('broker_withheld_tax') + 1);
+        // The name is the one of the money lost's entry: one word for one figure.
+        expect(ledgerLabelKey('foreign_withholding_tax')).toBe('tools.portfolioRebalancer.planner.result.kpi.foreignWithholding');
+    });
+
+    it('the Rebalancer help: deposits, no funding out, its transfers, its own words for sales and taxes; never the PAC note', () => {
         const help = Object.fromEntries(ledgerFieldList('rebalancer').map((field) => [field, ledgerHelpKey(field, 'rebalancer')]));
         expect(Object.values(help)).not.toContain(`${PAC_SHARED}.help.alwaysZero`);
         expect(help.funding_in).toBe(`${REBALANCER}.help.funding_in`);
         expect(help.funding_out).toBe(`${REBALANCER}.help.funding_out`);
         expect(help.transfer_in).toBe(`${REBALANCER}.help.transfer_in`);
         expect(help.transfer_out).toBe(`${REBALANCER}.help.transfer_out`);
-        for (const field of ['gross_sell_credit', 'sell_fees', 'broker_withheld_tax', 'self_reserved_tax']) expect(help[field]).toBe(`${REBALANCER}.help.alwaysZeroInvestOnly`);
+        for (const field of ['gross_sell_credit', 'sell_fees', 'broker_withheld_tax', 'foreign_withholding_tax', 'self_reserved_tax']) expect(help[field], field).toBe(`${REBALANCER}.help.${field}`);
         expect(help.buy_debit).toBe(`${PAC_SHARED}.help.buy_debit`);
     });
 
@@ -457,5 +493,135 @@ describe('planStepCount — the steps of the plan, in both Tools (TL-8)', () => 
         const solution = browser.result.primary_solution as unknown as RebalancerSolution;
         const manual = solution.conversions.filter((action) => action.mode === 'manual').length;
         expect(planStepCount(solution)).toBe(solution.funding_actions.length + manual + solution.transfers.length + solution.order_rows.length);
+    });
+});
+
+/**
+ * A plan that sells (lot PN-F4b of release 1.5). `rebalancer-sales.json` is an engine answer (`plan_rebalancing`) to a
+ * scenario with invented data, never edited; read through the Rebalancer's own codecs, as the run does. Its counter: a
+ * deposit (1), three sales on Broker X (2–4), one on Broker Y (5), two transfers (6–7), a conversion (8), a purchase (9).
+ *
+ * The plan is a list of blocks in the counter's order: consecutive steps are one block, consecutive sales of one Broker one
+ * block, and the purchases stay apart, per Broker. The frontend has no rule about which kind, or which sale, goes first: the
+ * variants renumber a clone in ways the engine would not, and the blocks must follow the numbers.
+ */
+describe('a plan that sells (lot PN-F4b)', () => {
+    const contract = toolContractMap.portfolio_rebalancer['2.1.0'];
+
+    function answer() {
+        const result = contract.output.parse(sales.result) as unknown as PlannerReadyResult;
+        const request = contract.input.parse(sales.request) as unknown as PlannerResolvedRequest;
+        return {result, request, solution: (result as unknown as {primary_solution: RebalancerSolution}).primary_solution};
+    }
+
+    /** The solution with its counter rewritten: `numbers` maps a published number to the new one. */
+    function renumbered(numbers: Record<number, number>): RebalancerSolution {
+        const solution = structuredClone(answer().solution);
+        const rows: {sequence: number | null}[] = [...solution.funding_actions, ...solution.conversions, ...solution.transfers, ...solution.order_rows];
+        for (const row of rows) if (row.sequence !== null) row.sequence = numbers[row.sequence] ?? row.sequence;
+        return solution;
+    }
+
+    /** A block as the tests read it: its kind, its Broker, and the numbers it holds, in its order. */
+    const shape = (blocks: readonly PlanBlock[]) => blocks.map((block) => (block.kind === 'steps' ? ['steps', block.steps.map((step) => step.sequence)] : ['sells', block.brokerId, block.orders.map((order) => order.sequence)]));
+
+    it('control: the published counter of the fixture, through the codecs', () => {
+        const {solution} = answer();
+        const rows = [
+            ...solution.funding_actions.map((row) => [row.sequence, 'funding', row.destination_broker_id]),
+            ...solution.transfers.map((row) => [row.sequence, 'transfer', row.source_broker_id]),
+            ...solution.conversions.map((row) => [row.sequence, row.mode, row.broker_id]),
+            ...solution.order_rows.map((row) => [row.sequence, row.kind, row.broker_id]),
+        ].sort((a, b) => Number(a[0]) - Number(b[0]));
+        expect(rows).toEqual([
+            [1, 'funding', 'broker-y'],
+            [2, 'sell', 'broker-x'],
+            [3, 'sell', 'broker-x'],
+            [4, 'sell', 'broker-x'],
+            [5, 'sell', 'broker-y'],
+            [6, 'transfer', 'broker-x'],
+            [7, 'transfer', 'broker-x'],
+            [8, 'manual', 'broker-y'],
+            [9, 'buy', 'broker-y'],
+        ]);
+    });
+
+    it('the sales and the purchases are two lists, each by number whatever the order of the rows', () => {
+        const solution = structuredClone(answer().solution);
+        solution.order_rows.reverse();
+        const sells: RebalancerSellRow[] = planSells(solution);
+        expect(sells.map((row) => [row.kind, row.sequence])).toEqual([
+            ['sell', 2],
+            ['sell', 3],
+            ['sell', 4],
+            ['sell', 5],
+        ]);
+        expect(planBuys(solution.order_rows).map((row) => row.sequence)).toEqual([9]);
+    });
+
+    it('a plan that only buys has no sale, and all its orders are purchases', () => {
+        const solution = browser.result.primary_solution as unknown as RebalancerSolution;
+        expect(planSells(solution)).toEqual([]);
+        expect(planBuys(solution.order_rows).map((row) => row.order_id)).toEqual([...solution.order_rows].sort((a, b) => a.sequence - b.sequence).map((row) => row.order_id));
+    });
+
+    it('steps and sales are blocks in the counter’s order, one block of sales per Broker', () => {
+        const blocks = planBlocks(answer().solution);
+        expect(shape(blocks)).toEqual([
+            ['steps', [1]],
+            ['sells', 'broker-x', [2, 3, 4]],
+            ['sells', 'broker-y', [5]],
+            ['steps', [6, 7, 8]],
+        ]);
+        expect(new Set(blocks.map((block) => block.id)).size, 'one id per block').toBe(blocks.length);
+    });
+
+    it('a transfer numbered between two sales of a Broker splits them into two blocks, with their own ids', () => {
+        const blocks = planBlocks(renumbered({6: 3, 3: 4, 4: 5, 5: 6}));
+        expect(shape(blocks)).toEqual([
+            ['steps', [1]],
+            ['sells', 'broker-x', [2]],
+            ['steps', [3]],
+            ['sells', 'broker-x', [4, 5]],
+            ['sells', 'broker-y', [6]],
+            ['steps', [7, 8]],
+        ]);
+        expect(new Set(blocks.map((block) => block.id)).size, 'one id per block').toBe(blocks.length);
+    });
+
+    it('a gain numbered before a loss stays first: no rule about losses here', () => {
+        const [, block] = planBlocks(renumbered({2: 3, 3: 2}));
+        expect(block.kind).toBe('sells');
+        expect(block.kind === 'sells' && block.orders.map((order) => order.asset_id)).toEqual(['fund', 'stock-loss', 'stock-us']);
+    });
+
+    it('a plan that only buys is one block of steps, and none when it has no step', () => {
+        const solution = browser.result.primary_solution as unknown as RebalancerSolution;
+        expect(shape(planBlocks(solution))).toEqual([['steps', [1, 2]]]);
+        const emptied: RebalancerSolution = {...solution, funding_actions: [], conversions: [], transfers: []};
+        expect(planBlocks(emptied)).toEqual([]);
+    });
+
+    it('the count of the plan includes the sales: nine', () => {
+        expect(planStepCount(answer().solution)).toBe(9);
+    });
+
+    it('the key of the offset across currencies is the one two of the four sales carry', () => {
+        expect(TAX_OFFSET_CURRENCIES_KEY).toBe('portfolio_rebalancer.tax_offset_across_currencies');
+        expect(
+            planSells(answer().solution)
+                .filter((row) => row.explanation_keys.includes(TAX_OFFSET_CURRENCIES_KEY))
+                .map((row) => row.sequence),
+        ).toEqual([3, 4]);
+    });
+
+    it('the lookup names a basket of the request, and nothing for one it does not hold or for a request with no tax', () => {
+        const {result, request} = answer();
+        const basket = (sales.request.tax.baskets as {basket_id: string; name: string}[])[0];
+        const lookup = planLookup(result, request, resultNames(result));
+        expect(lookup.basket(basket.basket_id)).toBe(basket.name);
+        expect(lookup.basket('basket:none')).toBeNull();
+        const invest = contract.input.parse(browser.request) as unknown as PlannerResolvedRequest;
+        expect(planLookup(result, invest, resultNames(result)).basket(basket.basket_id)).toBeNull();
     });
 });
