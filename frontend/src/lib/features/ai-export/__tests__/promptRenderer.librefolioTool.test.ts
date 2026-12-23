@@ -5,6 +5,7 @@
  * language, and every label of the tool is the tool's own i18n key, so a label that changes in the tool changes in the
  * prompt too. Pins structure only: where the block goes, that it is there only when a tool is suggested, that the tool's
  * labels come from the tool's keys, and that an unknown tool closes the catalog. Never a wording.
+ * Two cases pin the guide to the Tool itself: the same steps in the same order, and every strategy its contract accepts.
  */
 import {describe, expect, it} from 'vitest';
 
@@ -13,6 +14,9 @@ import en from '$lib/i18n/en.json';
 import es from '$lib/i18n/es.json';
 import fr from '$lib/i18n/fr.json';
 import itCatalogue from '$lib/i18n/it.json';
+import {contractPolicies} from '../../tools/pac-allocator/planner/policies';
+import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE} from '../../tools/pac-allocator/planner/profile';
+import {rebalancerStrategyName} from '../../tools/pac-allocator/planner/strategyText';
 import {reconcileAiExportCatalog} from '../catalog/compatibility';
 import type {AiExportCompatibleSelection} from '../catalog/shared';
 import {renderAiExportPromptDiagnostics, type AiExportPromptTranslate} from '../templates/promptRenderer';
@@ -73,6 +77,25 @@ describe('the PAC prompt', () => {
         const renamed = 'Targets, renamed in the tool';
         const translate: AiExportPromptTranslate = (key, values) => (key === 'tools.pacAllocator.planner.steps.targets' ? renamed : keys(key, values));
         expect(toolSection(PAC, translate)).toContain(`"${renamed}":`);
+    });
+});
+
+describe('the guide of a tool follows the Tool', () => {
+    it.each([
+        ['pac_allocator', AI_EXPORT_TOOL_GUIDES.pac_allocator, PAC_PLANNER_PROFILE],
+        ['portfolio_rebalancer', AI_EXPORT_TOOL_GUIDES.portfolio_rebalancer, REBALANCER_PLANNER_PROFILE],
+    ])("%s: the guide's steps are the Tool's steps", (_code, guide, profile) => {
+        expect(guide.steps.map((step) => step.labelKey)).toEqual(profile.steps.map((step) => `tools.pacAllocator.planner.steps.${step}`));
+    });
+
+    it('the Strategy step names every strategy the Tool accepts', () => {
+        const policies = contractPolicies(REBALANCER_PLANNER_PROFILE);
+        // contractPolicies returns [] on a schema it does not recognise: without this the loop would pass on nothing
+        expect(policies).not.toEqual([]);
+        const strategy = AI_EXPORT_TOOL_GUIDES.portfolio_rebalancer.steps.find((step) => step.labelKey === 'tools.pacAllocator.planner.steps.strategy');
+        const named = Object.values(strategy?.values ?? {});
+        const expected = policies.map((policy) => rebalancerStrategyName((key) => key, policy));
+        expect(named).toEqual(expect.arrayContaining(expected));
     });
 });
 
