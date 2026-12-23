@@ -2284,9 +2284,10 @@ async def test_contribution_and_risk_return_name_the_excluded_weight_inside_cash
     # `asset_risk_return` is at 1.2.0 since k6 (06/10/2026), which adds each point's own Sharpe and Sortino.
     # `risk_contribution` is at 1.3.0 since RN-15 (16/11/2026): N_eff weighs the priced positions on themselves.
     # F-6 of 1.5: both add what the page derived — `risk_contribution` 1.5.0, `asset_risk_return` 1.5.0.
-    # `asset_risk_return` is at 1.6.0 since it also answers in historical mode (1.5, Trajectory).
+    # `asset_risk_return` is at 1.6.0 since it also answers in historical mode (1.5, Trajectory),
+    # and at 1.7.0 since a period's last move is an observation there.
     assert results["contribution"].metadata.algorithm_version == "1.5.0"
-    assert results["risk_return"].metadata.algorithm_version == "1.6.0"
+    assert results["risk_return"].metadata.algorithm_version == "1.7.0"
 
 
 # Captured on `8e8e282c9`, before `excluded_weight` existed, from exactly the current-composition
@@ -2724,7 +2725,8 @@ async def test_a_holding_with_a_short_series_is_held_to_the_minimum_beside_a_com
 # The TWRR has a point every calendar day by construction. It is read only on the days an asset held
 # that day has a genuine quote and, on a day in cash alone, on the days an asset held at some time in the
 # period has one; the return between two consecutive observation days is chain-linked from the cumulative
-# TWRR, so none of it is lost. In these tests every holding is held for the whole period
+# TWRR, so none of it is lost. What moved the value after the last observation day is told on the day it last
+# moved, one more observation (23/12/2026). In these tests every holding is held for the whole period
 # (`install_held_history`), so the days are the union of the holdings' `quote_dates`; purchases, sales and
 # cash days are in `test_portfolio_twrr_new_money.py`. A benchmark's quotes do not count. Without any held
 # quote date (only unpriced holdings, or synthetic series built without quote dates) the TWRR keeps every
@@ -2735,7 +2737,8 @@ OBSERVATION_START = date(2026, 1, 5)  # a Monday: the TWRR baseline, and itself 
 OBSERVATION_SPAN = 34  # to Sunday 8 February: five weeks
 OBSERVATION_END = OBSERVATION_START + timedelta(days=OBSERVATION_SPAN)
 # The TWRR moves every calendar day, weekends included, so a reading that drops a day instead of
-# chain-linking across it loses something measurable.
+# chain-linking across it loses something measurable. It moves on the last Sunday too, after the last weekday:
+# an ordinary book does not (`test_risk_closing_move.py`).
 DAILY_TWRR = [round(0.003 * math.sin(index * 0.9) + 0.0004, 10) for index in range(OBSERVATION_SPAN)]
 EVERY_DAY = [OBSERVATION_START + timedelta(days=offset) for offset in range(OBSERVATION_SPAN + 1)]
 WEEKDAYS = [day for day in EVERY_DAY if day.weekday() < 5]
@@ -2753,9 +2756,11 @@ def with_quote_dates(prepared: PreparedAssetSeriesSet, quote_dates: dict[int, li
 
 
 def twrr_read_on(observation_days: list[date]) -> tuple[list[date], list[float]]:
-    """The TWRR read on `observation_days` after the baseline: dates, and chain-linked period returns."""
+    """The TWRR read on `observation_days` after the baseline, and on the last day it moved after them, if it did: dates, and
+    chain-linked period returns."""
     cumulative = {point_date: float(value) for point_date, value in twrr_history(DAILY_TWRR, start=OBSERVATION_START)}
     days = [OBSERVATION_START, *[day for day in observation_days if day > OBSERVATION_START]]
+    days += [day for day in EVERY_DAY if day > days[-1] and cumulative[day] != cumulative[day - timedelta(days=1)]][-1:]
     return days[1:], [(1 + cumulative[current]) / (1 + cumulative[previous]) - 1 for previous, current in zip(days, days[1:], strict=False)]
 
 
@@ -2789,28 +2794,31 @@ async def test_the_portfolio_twrr_is_read_only_on_the_days_a_held_asset_is_quote
     context, results = await observe_the_portfolio_twrr(monkeypatch, holdings={1: "300", 2: "200"}, prepared=prepared, analytics=(SPY, TWRR_READERS["kpi"]))
 
     dates, returns = twrr_read_on(WEEKDAYS)
-    assert len(dates) == 24  # the weekdays after the baseline Monday
+    # The weekdays after the baseline Monday, and the Sunday that closes the period: the value moved after the last Friday.
+    assert dates == [*WEEKDAYS[1:], OBSERVATION_END] and OBSERVATION_END.weekday() == 6
+    assert len(dates) == 25
+    assert context.primary_closing_day == OBSERVATION_END
     assert context.primary_return_basis == RiskReturnBasis.TWRR
     assert context.primary_baseline_date == OBSERVATION_START
     assert list(context.primary_return_dates) == dates
     # Monday's return spans the weekend: (1 + cumulative on Monday) / (1 + cumulative on Friday) − 1.
     assert dates[dates.index(date(2026, 1, 12)) - 1] == date(2026, 1, 9)
     assert list(context.primary_returns) == pytest.approx(returns, rel=1e-12, abs=1e-15)
-    # Chain-linked, the TWRR stays exact: the returns compound to its growth up to the last observation.
+    # Chain-linked, the TWRR stays exact: the returns compound to its growth over the whole period, to its last day.
     cumulative = dict(twrr_history(DAILY_TWRR, start=OBSERVATION_START))
-    assert math.prod(1 + value for value in context.primary_returns) == pytest.approx((1 + float(cumulative[date(2026, 2, 6)])) / (1 + float(cumulative[OBSERVATION_START])), rel=1e-12)
-    assert context.n_observations == 24
-    assert context.calendar_days == 32  # Monday 5 January to Friday 6 February
-    assert context.annualization_factor == pytest.approx(24 * 365 / 32)
-    # Observations over observation days — not over calendar days, which would read 24/32.
+    assert math.prod(1 + value for value in context.primary_returns) == pytest.approx((1 + float(cumulative[OBSERVATION_END])) / (1 + float(cumulative[OBSERVATION_START])), rel=1e-12)
+    assert context.n_observations == len(dates)
+    assert context.calendar_days == OBSERVATION_SPAN  # Monday 5 January to Sunday 8 February
+    assert context.annualization_factor == pytest.approx(len(dates) * 365 / OBSERVATION_SPAN)
+    # Observations over observation days, the closing one included — not over calendar days, which would read 25/34.
     assert context.coverage == pytest.approx(1.0)
 
     kpi = results["kpi"]
     assert kpi.output is not None, kpi.error
-    assert kpi.metadata.n_observations == 24
-    assert kpi.metadata.annualization_factor == pytest.approx(24 * 365 / 32)
+    assert kpi.metadata.n_observations == len(dates)
+    assert kpi.metadata.annualization_factor == pytest.approx(len(dates) * 365 / OBSERVATION_SPAN)
     assert kpi.metadata.coverage == pytest.approx(1.0)
-    assert kpi.metadata.analyzed_range == DateRangeModel(start=date(2026, 1, 6), end=date(2026, 2, 6))
+    assert kpi.metadata.analyzed_range == DateRangeModel(start=date(2026, 1, 6), end=OBSERVATION_END)
 
 
 @pytest.mark.asyncio
@@ -2824,12 +2832,14 @@ async def test_a_benchmark_quote_does_not_make_an_observation_day(monkeypatch):
 
     context, _results = await observe_the_portfolio_twrr(monkeypatch, holdings={1: "300", 2: "200"}, prepared=prepared, analytics=(SPY, TWRR_READERS["comparison"]))
 
-    # Neither the benchmark's weekends nor its Wednesday are observations: Thursday chain-links from Tuesday.
+    # Neither the benchmark's weekends nor its Wednesday are observations: Thursday chain-links from Tuesday. The last
+    # Sunday is one because the portfolio's own value moved on it: the benchmark is quoted on the Saturday before too.
     dates, returns = twrr_read_on(held_days)
     assert held_holiday not in context.primary_return_dates
+    assert [day for day in context.primary_return_dates if day.weekday() > 4] == [OBSERVATION_END]
     assert list(context.primary_return_dates) == dates
     assert list(context.primary_returns) == pytest.approx(returns, rel=1e-12, abs=1e-15)
-    assert context.annualization_factor == pytest.approx(23 * 365 / 32)
+    assert context.annualization_factor == pytest.approx(len(dates) * 365 / OBSERVATION_SPAN)
 
 
 @pytest.mark.asyncio
@@ -3027,8 +3037,8 @@ async def test_the_first_twrr_point_is_the_baseline_even_on_a_day_nothing_held_i
     assert list(context.primary_return_dates) == dates
     assert dates[0] == date(2026, 1, 6)
     assert list(context.primary_returns) == pytest.approx(returns, rel=1e-12, abs=1e-15)
-    assert context.n_observations == 24
-    assert context.calendar_days == 32  # Monday 5 January to Friday 6 February
+    assert context.n_observations == len(dates) == len(held_days) + 1  # and the Sunday the value last moved on
+    assert context.calendar_days == OBSERVATION_SPAN
 
 
 # --------------------------------------------------------------------------- #
