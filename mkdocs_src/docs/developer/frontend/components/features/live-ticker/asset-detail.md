@@ -66,6 +66,10 @@ An error of `#applyLiveSummary` or `#applyLiveChartHead` is not caught: the poll
 
 `#applyLiveSummary` sets `currentPrice`, which the page shows in `AssetPriceSummary` instead of the last chart close.
 
+The currency beside the price is the price's own: `priceCurrency` of the live quote, or the `currency` of the last chart
+point. While another currency or period is loading, the old price
+keeps its old currency, and the Δ over the range is hidden.
+
 When the display currency differs from the asset's, the price is converted for today through
 `POST /api/v1/fx/currencies/convert`. It asks with the UTC date on purpose: the lookup fills backward, so either
 calendar gives the latest stored rate. If the conversion fails, the native price is shown with the asset's currency and
