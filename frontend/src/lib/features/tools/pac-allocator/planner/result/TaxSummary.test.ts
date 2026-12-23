@@ -32,6 +32,7 @@ import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
 import {catalogCurrencyDigits, formatExactMoneyPlain, formatPlannerMoneyPlain} from '../format';
+import {toPlannerId} from '../source';
 import {REBALANCER_PLANNER_PROFILE} from '../profile';
 import type {PlannerExactMoney, PlannerReadyResult, PlannerResolvedRequest, RebalancerSolution} from '../types';
 import {planLookup, resultNames, type ResultNames} from './model';
@@ -73,8 +74,8 @@ function tr(key: string): string {
 }
 
 /** The engine's answer, with a clone of its solution changed by the case. */
-function mounted(change: (solution: Json) => void = () => {}): {solution: RebalancerSolution; names: ResultNames} {
-    const result = contract.output.parse(sales.result) as unknown as PlannerReadyResult;
+function mounted(change: (solution: Json) => void = () => {}, answer: unknown = sales.result): {solution: RebalancerSolution; names: ResultNames} {
+    const result = contract.output.parse(answer) as unknown as PlannerReadyResult;
     const request = contract.input.parse(sales.request) as unknown as PlannerResolvedRequest;
     const solution = structuredClone((result as unknown as Json).primary_solution) as Json;
     change(solution);
@@ -264,6 +265,17 @@ describe('the taxes of a Rebalancer plan', () => {
             expect(text(tile.getByTestId(`${P}-type-loss`)), 'loss').toContain(shown(row.realized_loss));
             expect(text(tile.getByTestId(`${P}-type-tax`)), 'tax').toContain(shown(row.tax));
         });
+    });
+
+    // A type is the composition's category id as the run carried it: the catalogue's in upper case, a name of the user's encoded.
+    it('reads an answer that files the sales under catalogue types and a name of the user', () => {
+        const answer = structuredClone(sales.result) as unknown as Json;
+        const [first, second, none] = answer.primary_solution.asset_type_tax_rows;
+        answer.primary_solution.asset_type_tax_rows = [{...first, asset_class: 'REAL_ESTATE'}, {...second, asset_class: 'STOCK'}, {...second, asset_class: toPlannerId('My type')}, none];
+        mounted(() => {}, answer);
+        expect(types().map((item) => item.getAttribute('data-asset-class'))).toEqual(['REAL_ESTATE', 'STOCK', 'enc:My_20type', '']);
+        const names = [tr('assets.types.REAL_ESTATE'), tr('assets.types.STOCK'), 'My type', tr(`${S}.noType`)];
+        names.forEach((name, index) => expect(text(types()[index].querySelector('p'))).toBe(name));
     });
 
     it('says under the Asset types that the foreign withholding is in the detail of each sale', () => {
