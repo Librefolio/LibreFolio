@@ -247,6 +247,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - La tabella dell'Allocazione ora si usa da tastiera: Tab raggiunge una riga, Invio o Spazio apre una fetta.
 - **TWRR nel giorno di un deposito**: quello che compri con denaro nuovo non falsa più il rendimento del denaro che avevi già. Un deposito di 5.000 € investito subito, su un conto di 50 €, poteva mostrare un forte guadagno o una forte perdita per un movimento di pochi euro. Il TWRR di alcuni portafogli cambia, nella Dashboard, nell'analisi del rischio, nei lotti e nell'esportazione AI.
 - **Il primo giorno conta**: TWRR e MWRR comprendono ora il giorno in cui un portafoglio comincia, o quello in cui ne riempi uno svuotato, a partire dal prezzo che hai pagato. Se depositi 5.000 €, compri subito e chiudi il giorno a 4.900 €, segnano tutti e due −2%, mentre prima quel giorno restava fuori. Nel giorno di un deposito, una commissione o un'imposta senza collegamento e il costo di un cambio di valuta si dividono ora su tutto il denaro che hai quel giorno. Un giorno che comincia con il portafoglio in debito conta 0.
+- **Saldi di cassa:** l'importo e la sua valuta sono di nuovo separati da uno spazio nella Panoramica, nella pagina di un Broker e nelle schede dei Broker.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
