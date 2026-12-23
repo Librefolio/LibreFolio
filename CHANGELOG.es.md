@@ -86,6 +86,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Una comprobación sin espacio dice cuánto liberar.** Cuando a la carpeta de trabajo le falta espacio para comprobar un archivo, la tarjeta de restauración indica cuánto espacio liberar allí antes de comprobarlo de nuevo.
 - **Los paneles de hosting ven qué disco se queda sin espacio.** `GET /api/v1/panel/status` da `space_needed`: lo que el volumen de datos y la carpeta de trabajo aún deben ganar para los trabajos detenidos por falta de espacio, o `null`. La comprobación de una restauración enviada por el panel dice también si la detiene el límite de espacio o el disco, y cuánto espacio falta.
 - **Recordatorio de copia de seguridad.** Tras 30 días sin una copia, los administradores ven un punto en la pestaña Copia de seguridad, y de nuevo cada 30 días; la pestaña dice cuánto tiempo tiene la última copia.
+- La guía explica qué hacer con una base de datos dañada.
 
 ### 🔄 Cambios
 
@@ -208,7 +209,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Una actualización que llega mientras se aplica una restauración ya no toca los datos.** LibreFolio no arranca y dice qué hacer: inicia una vez la versión que usabas antes y luego vuelve a actualizar.
 - Una copia de seguridad cuya copia de la base de datos sale dañada la repite, hasta tres veces, antes de avisarte.
 - **La copia de una base de datos dañada ya no se conserva en el servidor**: puedes descargarla durante una hora, o hasta que LibreFolio se reinicie. `backup create` sin `--output` termina con código de salida 1.
-- **En un disco casi lleno, una copia nueva se hace sitio sola**: primero borra las antiguas que tus límites de limpieza borrarían de todos modos, cuando con eso basta.
+- Una copia nueva que no cabe en el disco de tus datos borra primero las antiguas que tus límites de limpieza borrarían de todos modos, cuando eso hace sitio suficiente.
 
 ### 🐛 Corregido
 
