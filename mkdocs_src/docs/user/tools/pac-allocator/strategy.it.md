@@ -71,6 +71,12 @@ Un ultimo controllo prima del calcolo:
     <img class="gallery-img" data-category="tools" data-name="pac-step-review" alt="Il passaggio Riepilogo: il riepilogo di ogni passaggio, con il passaggio Obiettivi segnalato; il campo ancora da completare prima del calcolo, con un link al suo passaggio; Dati del calcolo chiusi; e Calcola piano, disabilitato finché quel campo non è completato">
 </div>
 
+??? info "Uno scenario molto grande viene rifiutato"
+
+    Uno scenario oltre la dimensione che lo strumento accetta non viene calcolato, e i passaggi che mostrano cifre lo
+    dicono prima che tu clicchi **Calcola piano**. Togli qualche asset o broker, oppure disattiva le route che non ti
+    servono. Un asset con molti paesi e settori è quello che pesa di più.
+
 ## ⏳ Mentre calcola {: #while-it-calculates }
 Il pianificatore mostra **Calcolo in corso** e blocca la configurazione. **Interrompi il calcolo** lo
 ferma; la configurazione resta com'è.
