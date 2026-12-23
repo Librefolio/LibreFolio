@@ -3414,6 +3414,58 @@ def populate_fx_currency_pair_sources(session: Session):
     print(f"\n  📊 Configured {total} conversion routes ({len(eur_direct_routes)} direct + {len(chain_routes)} chains + 1 manual)")
 
 
+#: The default avatar of each test user. «Demo» takes its own in ``demo_year.py``: it is created later.
+USER_AVATARS = {
+    "e2e_test_admin": "men_01.png",
+    "e2e_test_user": "woman_01.png",
+    "e2e_test_user2": "men_02.png",
+    "e2e_user_alice": "woman_02.png",
+    "e2e_user_bob": "men_03.png",
+    "e2e_user_carol": "woman_03.png",
+    "e2e_user_dave": "men_04.png",
+    "e2e_user_eve": "woman_04.png",
+    "e2e_user_frank": "men_05.png",
+    "e2e_user_grace": "woman_05.png",
+}
+
+
+def _default_avatar_ids() -> dict[str, str]:
+    """The default avatars in custom-uploads, seeded if missing: file name → file id."""
+    # Ensure avatars are seeded (normally happens at server startup)
+    seeded = seed_default_avatars()
+    if seeded > 0:
+        print(f"  📁 Seeded {seeded} default avatar images")
+
+    # Build a map: original_name → file_id
+    avatar_map: dict[str, str] = {}
+    for meta_path in get_uploads_dir().glob("*.json"):
+        try:
+            meta = json.loads(meta_path.read_text())
+            name = meta.get("original_name", "")
+            if name.startswith("men_") or name.startswith("woman_"):
+                avatar_map[name] = meta["id"]
+        except (json.JSONDecodeError, KeyError):
+            continue
+    return avatar_map
+
+
+def _set_avatar(session: Session, user: User, filename: str, avatar_map: dict[str, str]) -> None:
+    """Give ``user`` the default avatar ``filename``, in their settings."""
+    file_id = avatar_map.get(filename)
+    if not file_id:
+        print(f"  ⚠️  {filename} not found in uploads for {user.username}")
+        return
+
+    avatar_url = f"/api/v1/uploads/file/{file_id}"
+    settings = session.exec(select(UserSettings).where(UserSettings.user_id == user.id)).first()
+    if settings:
+        settings.avatar_url = avatar_url
+    else:
+        settings = UserSettings(user_id=user.id, avatar_url=avatar_url)
+    session.add(settings)
+    print(f"  ✅ {user.username} avatar → {filename} ({avatar_url})")
+
+
 def configure_user_avatars(session: Session):
     """
     Set avatars for all test users from the seeded default avatars.
@@ -3434,65 +3486,13 @@ def configure_user_avatars(session: Session):
     print("\n🖼️  Configuring user avatars...")
     print("-" * 60)
 
-    # Ensure avatars are seeded (normally happens at server startup)
-    seeded = seed_default_avatars()
-    if seeded > 0:
-        print(f"  📁 Seeded {seeded} default avatar images")
-
-    # Build a map: original_name → file_id
-    uploads_dir = get_uploads_dir()
-    avatar_map: dict[str, str] = {}  # original_name → file_id
-
-    for meta_path in uploads_dir.glob("*.json"):
-        try:
-            meta = json.loads(meta_path.read_text())
-            name = meta.get("original_name", "")
-            if name.startswith("men_") or name.startswith("woman_"):
-                avatar_map[name] = meta["id"]
-        except (json.JSONDecodeError, KeyError):
-            continue
-
-    # Define avatar assignments: username → avatar filename
-    user_avatar_assignments = {
-        "e2e_test_admin": "men_01.png",
-        "e2e_test_user": "woman_01.png",
-        "e2e_test_user2": "men_02.png",
-        "e2e_user_alice": "woman_02.png",
-        "e2e_user_bob": "men_03.png",
-        "e2e_user_carol": "woman_03.png",
-        "e2e_user_dave": "men_04.png",
-        "e2e_user_eve": "woman_04.png",
-        "e2e_user_frank": "men_05.png",
-        "e2e_user_grace": "woman_05.png",
-    }
-
-    for username, avatar_filename in user_avatar_assignments.items():
+    avatar_map = _default_avatar_ids()
+    for username, avatar_filename in USER_AVATARS.items():
         user = session.exec(select(User).where(User.username == username)).first()
         if not user:
             print(f"  ⚠️  User '{username}' not found, skipping avatar")
             continue
-
-        file_id = avatar_map.get(avatar_filename)
-        if not file_id:
-            print(f"  ⚠️  {avatar_filename} not found in uploads for {username}")
-            continue
-
-        avatar_url = f"/api/v1/uploads/file/{file_id}"
-
-        # Find or create UserSettings
-        settings = session.exec(select(UserSettings).where(UserSettings.user_id == user.id)).first()
-
-        if settings:
-            settings.avatar_url = avatar_url
-            session.add(settings)
-        else:
-            settings = UserSettings(
-                user_id=user.id,
-                avatar_url=avatar_url,
-            )
-            session.add(settings)
-
-        print(f"  ✅ {username} avatar → {avatar_filename} ({avatar_url})")
+        _set_avatar(session, user, avatar_filename, avatar_map)
 
 
 def clean_data_dirs():
