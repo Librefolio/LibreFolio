@@ -159,7 +159,7 @@ import {expectDrawnUnder, setBrowserLocale, stampDocumentLocale} from './fixture
 import {collectPhoneOverflow} from './fixtures/phone-overflow';
 import {completeWelcome, prepareOnboardingAccount} from './fixtures/onboarding-accounts';
 import {openSettingsTab} from './fixtures/settings-tabs';
-import {type Language, SUPPORTED_LANGUAGES, TEST_ADMIN, TEST_EMPTY, TEST_USER} from './fixtures/test-users';
+import {type Language, SUPPORTED_LANGUAGES, TEST_ADMIN, TEST_DEMO, TEST_EMPTY, TEST_USER} from './fixtures/test-users';
 import {goToFxDetailPage, goToFxPage, openAddPairModal} from './fx/fx-helpers';
 import {goToAssetsPage, openProfilePanels} from './assets/assets-helpers';
 import {schemas} from '../src/lib/api/generated';
@@ -182,6 +182,22 @@ async function clickRowAction(page: Page, scope: Page | Locator, actionId: strin
     await actionsButton.click();
     await page.getByTestId(`context-menu-action-${actionId}`).click();
 }
+
+/**
+ * Sign in as «Demo» (demo_year.py) in a page a `beforeEach` signed in as the admin: the shots of a portfolio a person could
+ * have written. The cookie is dropped first — `login()` alone would stay where the admin's session arrived — and who the
+ * page runs as is read back.
+ */
+async function signInAsDemo(page: Page): Promise<void> {
+    await page.context().clearCookies();
+    await login(page, TEST_DEMO);
+    const me = await page.request.get('/api/v1/auth/me');
+    expect(((await me.json()) as {user?: {username?: string}}).user?.username, 'the shots below are Demo’s').toBe(TEST_DEMO.username);
+}
+
+/** The broker of «Demo» with shares, funds and cash, and its fund with several lots and a partial sale (demo_year.py). */
+const DEMO_BROKER = 'Harbourlane Savings';
+const DEMO_LOTS_ASSET = 'Semiconductors';
 
 /**
  * The indicator menu at one instant, read in one pass through the combobox's own contract — the trigger's `aria-expanded` and
@@ -1035,7 +1051,7 @@ test.describe('Gallery Screenshots', () => {
     }
 
     /**
-     * The served snapshot reached the page — asserted before every dashboard shot. From 09-11 the
+     * The report reached the page — asserted before every dashboard shot. From 09-11 the
      * mocked report failed Zod, the dashboard drew nothing, and these shots stayed green. Settled
      * alone proves nothing (a rejected report settles too); the % toggle does: GrowthChart enables
      * it only when the history carries performance data. Overview tab only — it holds the chart.
@@ -1043,7 +1059,7 @@ test.describe('Gallery Screenshots', () => {
     async function expectDashboardReportLoaded(page: Page): Promise<void> {
         await waitForSettled(page.getByTestId('dashboard-page'), 20_000);
         await expect(page.getByTestId('growth-chart')).toBeVisible();
-        await expect(page.getByTestId('growth-toggle-pct'), 'no performance history on the dashboard — was the served dashboard-report.json rejected by Zod?').toBeEnabled({timeout: 10_000});
+        await expect(page.getByTestId('growth-toggle-pct'), 'no performance history on the dashboard — was the report rejected by Zod? (the snapshot, for the shots that serve it)').toBeEnabled({timeout: 10_000});
         await expect(page.getByTestId('kpi-period-pnl').getByTestId('kpi-value')).toBeVisible();
         await expect(page.getByTestId('kpi-net-worth').getByTestId('kpi-value')).toBeVisible();
     }
@@ -1442,13 +1458,14 @@ test.describe('Gallery Screenshots', () => {
 
     test.describe('Dashboard', () => {
         test.beforeEach(async ({page}) => {
-            // Use TEST_ADMIN since db populate assigns brokers to admin
+            // The admin, for what «Demo» does not have (the coupon card, the exchange result on cash, the data-quality banners,
+            // all on the snapshot); the other shots sign in as «Demo» (signInAsDemo) and read the live report.
             await login(page, TEST_ADMIN);
         });
 
         test('main dashboard - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 await page.goto('/dashboard');
@@ -1457,7 +1474,7 @@ test.describe('Gallery Screenshots', () => {
                 await freezeAnimations(page);
                 await expectDashboardReportLoaded(page);
 
-                // Top-of-dashboard screenshot (scroll=0): KPI cards with the snapshot's figures.
+                // Top-of-dashboard screenshot (scroll=0): KPI cards.
                 // The svelte/motion `tweened()` count-up (TweenedValue, 900 ms, JS-driven — not a
                 // CSS animation, so freezeAnimations() cannot stop it) publishes no settled state,
                 // so this wait stays until the component exposes one.
@@ -1516,11 +1533,11 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('dashboard growth P&L submodes - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             // Per combination one full load, the 1 s count-up and three views, each with its render pass and its shot, ~11 s,
             // twice that under parallel load: 8 × 22 s + 60 s.
             test.setTimeout(240_000);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
             const candleOpenings = new Set<string>();
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
@@ -1551,7 +1568,7 @@ test.describe('Gallery Screenshots', () => {
                 // phone the plot is a few pixels from the 3D/1W edge, where the host's scrollbar gutter decides.
                 await switchPnlSubmode(page, 'candles');
                 await expect(pressedWidth, 'one candle width is pressed: the one the opening picked').toHaveCount(1);
-                await expect.poll(() => growthItems(page, 'candlestick'), {message: "the snapshot's pnl_candles reached the chart"}).toBeGreaterThan(0);
+                await expect.poll(() => growthItems(page, 'candlestick'), {message: "the report's pnl_candles reached the chart"}).toBeGreaterThan(0);
                 await expect.poll(() => paintedAxisLabels(page), {message: 'the axis names the periods under the candles'}).toBeGreaterThanOrEqual(2);
                 await parkPointer(page);
                 await expectGrowthChartAt(page, top);
@@ -1567,7 +1584,7 @@ test.describe('Gallery Screenshots', () => {
                 await switchPnlSubmode(page, 'income');
                 await expect(growthChart.getByTestId('growth-candle-width-1m'), 'Income opens on 1M').toHaveAttribute('aria-pressed', 'true');
                 await expect(pressedWidth).toHaveCount(1);
-                await expect.poll(() => growthItems(page, 'bar'), {message: "the snapshot's income, costs, deposits and purchases reached the chart"}).toBeGreaterThan(0);
+                await expect.poll(() => growthItems(page, 'bar'), {message: "the report's income, costs, deposits and purchases reached the chart"}).toBeGreaterThan(0);
                 await expect.poll(() => paintedAxisLabels(page), {message: 'the axis names the months under the bars'}).toBeGreaterThanOrEqual(2);
                 await parkPointer(page);
                 await expectGrowthChartAt(page, top);
@@ -1588,11 +1605,11 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('dashboard privacy mode - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             // Per combination one full load, the 1 s count-up, the eye button both ways with the chart's redraw and one shot,
             // ~7 s, twice that under parallel load: 8 × 14 s + 50 s.
             test.setTimeout(180_000);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 await page.goto('/dashboard');
@@ -1670,7 +1687,7 @@ test.describe('Gallery Screenshots', () => {
                 test.skip();
                 return;
             }
-            await setupDashboardMockReport(page);
+            await signInAsDemo(page);
 
             const menuToggle = page.getByTestId('mobile-menu-toggle');
 
@@ -1702,8 +1719,8 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('dashboard allocation charts - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 await page.goto('/dashboard');
@@ -1736,12 +1753,12 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('dashboard allocation tab - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             // The «Allocazione» tab (lane 80, #89): the top of the tab (the three boxes, the filters, the chart, the table), the filter
             // panel (a column on a wide screen, the popover of the «Filters» button on a phone) and the Class × dimension matrix. The
-            // report is the snapshot's; the tab asks the allocation of the test user's own (populated) portfolio, and nothing is written.
+            // report and the tab's allocation are Demo's own portfolio, and nothing is written.
             test.setTimeout(420_000);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 await page.goto('/dashboard');
@@ -1789,11 +1806,11 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('dashboard positions tab - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             // Four variants a combination; on the desktop each on a screen as tall as the panel (the map and the chart need a
             // few resizes, they grow with the screen) and back: above the 4-minute default.
             test.setTimeout(420_000);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 await page.goto('/dashboard');
@@ -1812,9 +1829,9 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('dashboard positions YoC column - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             test.setTimeout(420_000);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 await page.goto('/dashboard');
@@ -1829,11 +1846,11 @@ test.describe('Gallery Screenshots', () => {
         });
 
         // User guide, Dashboard › Positions › Return chart: two positions ticked in the holdings table, their lines
-        // drawn against the portfolio's own. On the lane's seeded data, not on the mocked report of the shots above: the chart
-        // asks the series of the ticked positions by their ids (POST /portfolio/positions-series), which only the lane's own
-        // positions answer. The rows are Apple's and Microsoft's, found by their asset ids, never by their place; unticked
-        // after the shot.
+        // drawn against the portfolio's own. On the live report: the chart asks the series of the ticked positions by their
+        // ids (POST /portfolio/positions-series), which only the lane's own positions answer. The rows are Apple's and
+        // Microsoft's, found by their asset ids, never by their place; unticked after the shot.
         test('dashboard positions return chart - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             test.setTimeout(300_000);
             const viewport = getViewport(testInfo);
             const assetIds: number[] = [];
@@ -1888,11 +1905,11 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('dashboard AI export dialog with a dataset - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             // The AI Export panel of the Dashboard with a dataset chosen: the category, the selection, the detail level, the period
             // and the notes. Nothing is exported: the panel is opened, filled and closed, no snapshot is asked.
             test.setTimeout(420_000);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 await page.goto('/dashboard');
@@ -1912,11 +1929,11 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('dashboard AI export acceptance notice - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             // 78 R1: «Market Regime and Risk Management» asks the user to accept the developer's notice before anything is
             // requested. The notice is opened over the panel and cancelled: no snapshot is asked.
             test.setTimeout(420_000);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 await page.goto('/dashboard');
@@ -2028,8 +2045,8 @@ test.describe('Gallery Screenshots', () => {
             });
         });
         test('dashboard transactions tab - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             const viewport = getViewport(testInfo);
-            await setupDashboardMockReport(page);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 await page.goto('/dashboard');
@@ -2042,8 +2059,8 @@ test.describe('Gallery Screenshots', () => {
                 await page.getByTestId('dashboard-tab-transazioni').click();
                 const transactionsTab = page.getByTestId('dashboard-transactions-tab');
                 await expect(transactionsTab).toBeVisible({timeout: 5_000});
-                // This tab lists the gallery DB's own transactions (live, not the snapshot)
-                await expect(transactionsTab.getByTestId('tx-table').locator('tbody tr[data-row-id]'), 'TEST_ADMIN has no transaction in the last year — check populate_mock_data.py').not.toHaveCount(0, {timeout: 15_000});
+                // The tab lists Demo's own transactions
+                await expect(transactionsTab.getByTestId('tx-table').locator('tbody tr[data-row-id]'), 'Demo has no transaction in the last year — check demo_year.py').not.toHaveCount(0, {timeout: 15_000});
                 // Linked-pair partners and event tooltips load after the rows and publish no state
                 // of their own (the tab's txLoading is not exposed), so this wait stays for now.
                 await page.waitForTimeout(500);
@@ -4104,6 +4121,7 @@ test.describe('Gallery Screenshots', () => {
         }
 
         test('transaction list - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             const viewport = getViewport(testInfo);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
@@ -4960,11 +4978,12 @@ test.describe('Gallery Screenshots', () => {
 
     test.describe('Brokers', () => {
         test.beforeEach(async ({page}) => {
-            // Use TEST_ADMIN since db populate assigns brokers to admin
+            // The admin, for the sharing, the import wizard and their seeded files; the pages of a broker are Demo's (signInAsDemo).
             await login(page, TEST_ADMIN);
         });
 
         test('broker list - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             const viewport = getViewport(testInfo);
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
@@ -4973,7 +4992,7 @@ test.describe('Gallery Screenshots', () => {
                 await freezeAnimations(page);
                 // The list says when its brokers are in (data-busy); their logos are the shot's settle's to wait for.
                 await waitForSettled(page.getByTestId('brokers-page'), 20_000);
-                await expect(page.locator('[data-testid^="broker-card-"]').filter({hasText: 'Charles Schwab'}).first(), 'the broker list shows its brokers').toBeVisible({timeout: 10_000});
+                await expect(page.locator('[data-testid^="broker-card-"]').filter({hasText: DEMO_BROKER}).first(), 'the broker list shows its brokers').toBeVisible({timeout: 10_000});
                 // DESKTOP — the tall-screen rule (coordinator, C4; galleryTallShots.ts): the whole page, on a screen as tall as it.
                 if (viewport === 'desktop') await extendScreenToBlock(page, page.locator(PAGE_BLOCK), `desktop/${lang}/${theme}/brokers/list`);
                 await screenshot(page, viewport, lang, theme, 'brokers', 'list');
@@ -4982,6 +5001,7 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('broker detail - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             const viewport = getViewport(testInfo);
 
             for (const lang of SUPPORTED_LANGUAGES) {
@@ -4993,10 +5013,8 @@ test.describe('Gallery Screenshots', () => {
                     await setTheme(page, theme);
                     await freezeAnimations(page);
 
-                    // By name, not the first card: the list is alphabetical, and its first broker, Charles Schwab, has no
-                    // transactions, so the overview was empty (M-31). Interactive Brokers holds cash and stocks across the
-                    // default 3-month window (populate_mock_data.py). Its logo and its KPIs are the shot's settle's to wait for.
-                    await openBrokerCardByName(page, 'Interactive Brokers');
+                    // By name, not the first card. Its logo and its KPIs are the shot's settle's to wait for.
+                    await openBrokerCardByName(page, DEMO_BROKER);
                     // DESKTOP — the tall-screen rule (coordinator, C4; galleryTallShots.ts).
                     if (viewport === 'desktop') await extendScreenToBlock(page, page.getByTestId('broker-overview-tab'), `desktop/${lang}/${theme}/brokers/detail`);
                     await screenshot(page, viewport, lang, theme, 'brokers', 'detail');
@@ -5006,6 +5024,7 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('broker edit modal - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             const viewport = getViewport(testInfo);
 
             for (const lang of SUPPORTED_LANGUAGES) {
@@ -5017,8 +5036,8 @@ test.describe('Gallery Screenshots', () => {
                     await setTheme(page, theme);
                     await freezeAnimations(page);
 
-                    // By name: the first card is whatever the list sorts first — Charles Schwab today, named here.
-                    await openBrokerCardByName(page, 'Charles Schwab');
+                    // By name, not the first card: whatever the list sorts first.
+                    await openBrokerCardByName(page, DEMO_BROKER);
 
                     // Click edit button to open BrokerModal
                     const editBtn = page.getByTestId('broker-edit-button');
@@ -5093,6 +5112,7 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('broker positions tab - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             // Four variants a combination, two of them on the desktop on a screen as tall as the panel (the map needs a few
             // resizes, it grows with the screen) and back: more than the 4-minute default leaves.
             test.setTimeout(360_000);
@@ -5106,7 +5126,7 @@ test.describe('Gallery Screenshots', () => {
                     await setTheme(page, theme);
                     await freezeAnimations(page);
 
-                    await openBrokerCardByName(page, 'Coinbase');
+                    await openBrokerCardByName(page, DEMO_BROKER);
                     await selectOneYearDateRange(page);
                     await page.getByTestId('broker-tab-posizioni').click();
                     await expect(page.getByTestId('broker-holdings')).toBeVisible({timeout: 5_000});
@@ -5116,6 +5136,7 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('broker positions YoC column - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             const viewport = getViewport(testInfo);
 
             for (const lang of SUPPORTED_LANGUAGES) {
@@ -5126,7 +5147,7 @@ test.describe('Gallery Screenshots', () => {
                     await setTheme(page, theme);
                     await freezeAnimations(page);
 
-                    await openBrokerCardByName(page, 'Coinbase');
+                    await openBrokerCardByName(page, DEMO_BROKER);
                     await selectOneYearDateRange(page);
                     await page.getByTestId('broker-tab-posizioni').click();
                     await expect(page.getByTestId('broker-holdings')).toBeVisible({timeout: 5_000});
@@ -5136,6 +5157,7 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('broker fifo lots panel - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             const viewport = getViewport(testInfo);
 
             for (const lang of SUPPORTED_LANGUAGES) {
@@ -5146,13 +5168,13 @@ test.describe('Gallery Screenshots', () => {
                     await setTheme(page, theme);
                     await freezeAnimations(page);
 
-                    await openBrokerCardByName(page, 'Coinbase');
+                    await openBrokerCardByName(page, DEMO_BROKER);
                     await selectMaxDateRange(page);
                     await page.getByTestId('broker-tab-posizioni').click();
                     await expect(page.getByTestId('broker-holdings')).toBeVisible({timeout: 5_000});
                     await setPositionsView(page, 'holdings', 'table');
 
-                    await clickRowAction(page, page, 'analyze-lots');
+                    await clickRowAction(page, page.getByTestId('broker-holdings').locator('tr[data-row-id]').filter({hasText: DEMO_LOTS_ASSET}).first(), 'analyze-lots');
 
                     // Loaded and drawn — the skeleton gone, the WAC and Gantt charts drawn — inside the capture, as on the dashboard
                     await captureLotsAnalysisScreenshots(page, viewport, lang, theme, 'brokers');
@@ -8790,8 +8812,9 @@ test.describe('Gallery Screenshots', () => {
         });
 
         test('risk what-if simulation on the dashboard - all languages and themes', async ({page}, testInfo) => {
+            await signInAsDemo(page);
             // The heaviest scenario of the group: eight live dashboard loads, each the risk tab's base wave over a year of
-            // the admin's portfolio, then a 2048-path bootstrap over a 365-day horizon.
+            // Demo's portfolio, then a 2048-path bootstrap over a 365-day horizon.
             test.setTimeout(480_000); // 8 minutes
             const viewport = getViewport(testInfo);
             // The project's own screen: the desktop shot below grows from it, never shrinks under it.
@@ -8881,9 +8904,9 @@ test.describe('Gallery Screenshots', () => {
     /**
      * The Dashboard's Risk tab (user/dashboard/risk.md), `dashboard` category: one shot per block — How much can it hurt?,
      * Am I as diversified as I think?, Am I being paid for this risk? (compared with the MSCI World Index) and What if…?
-     * after a crisis replay. The tab measures the gallery database's own portfolio, the admin's — every broker it owns —
-     * over the Dashboard's 1Y period: live answers, never the frozen report of the other Dashboard shots, whose broker ids
-     * are not the database's. Everything runs as the admin, read-only: the benchmark and the What if…? tools left open live
+     * after a crisis replay. The tab measures the gallery database's own portfolio, Demo's — its three brokers — over the
+     * Dashboard's 1Y period: live answers, never the frozen report of a snapshot, whose broker ids are not the database's.
+     * Everything runs as «Demo», read-only: the benchmark and the What if…? tools left open live
      * in the browser's storage, written there before every load and removed at the end; the live-price poll and every sync
      * are aborted (guardReadOnly). One shot edits what the page receives, where the gallery's year of prices cannot show
      * the state: the crisis replay — fixtures/galleryRiskDashboard.ts says what, and why.
@@ -8897,7 +8920,7 @@ test.describe('Gallery Screenshots', () => {
      */
     test.describe('Dashboard Risk', () => {
         test.beforeEach(async ({page}) => {
-            await login(page, TEST_ADMIN);
+            await login(page, TEST_DEMO);
         });
 
         /** The space the frame leaves above a block — and, on the desktop's fitted screen, below it: the simulation shot's. */
@@ -8960,7 +8983,7 @@ test.describe('Gallery Screenshots', () => {
         }
 
         test('dashboard risk how much can it hurt - all languages and themes', async ({page}, testInfo) => {
-            // Eight combinations, each a fresh Dashboard load with the risk tab's two base waves over a year of the admin's
+            // Eight combinations, each a fresh Dashboard load with the risk tab's two base waves over a year of Demo's
             // portfolio and the benchmark picker's verdicts. About 15 s a combination on a quiet lane; risk answers slow down
             // under load. On the desktop each combination settles twice: to measure the block, then on its fitted screen.
             test.setTimeout(360_000); // 6 minutes
