@@ -120,6 +120,7 @@ interface SecurityChecksStore {
     hasNotice(id: string): boolean;
     readonly totalCount: number;
     readonly totalSeverity: 'error' | 'warning' | null;
+    see(tab: Notice['tab'], section?: Notice['section']): Promise<void>;
 }
 
 interface Notice {
@@ -127,6 +128,7 @@ interface Notice {
     tab: 'admin' | 'backup';
     section?: 'sync' | 'memory' | null;
     severity: 'warning' | 'error';
+    event: string;
 }
 
 interface Answer {
@@ -137,6 +139,7 @@ interface Answer {
 interface StoreDependencies {
     fetch?: () => Promise<Answer>;
     browser?: () => BrowserState;
+    markSeen?: (notices: Notice[]) => Promise<void>;
 }
 
 interface StoreModule {
@@ -764,10 +767,10 @@ describe('the account changes (A6-5, A-61)', () => {
 
 // --- CF-7d: the other things to look at ----------------------------------------------------------------------------------
 
-const SCHEDULER_PRICES: Notice = {notice_id: 'scheduler.current_price', tab: 'admin', section: 'sync', severity: 'warning'};
-const SCHEDULER_HISTORY: Notice = {notice_id: 'scheduler.history_sync', tab: 'admin', section: 'sync', severity: 'warning'};
-const SPACE: Notice = {notice_id: 'storage.near_limit', tab: 'admin', section: 'memory', severity: 'warning'};
-const RESTORE: Notice = {notice_id: 'backup.restore_rolled_back', tab: 'backup', section: null, severity: 'warning'};
+const SCHEDULER_PRICES: Notice = {notice_id: 'scheduler.current_price', tab: 'admin', section: 'sync', severity: 'warning', event: '2026-12-01T08:00:00+00:00'};
+const SCHEDULER_HISTORY: Notice = {notice_id: 'scheduler.history_sync', tab: 'admin', section: 'sync', severity: 'warning', event: 'never'};
+const SPACE: Notice = {notice_id: 'storage.near_limit', tab: 'admin', section: 'memory', severity: 'warning', event: 'over'};
+const RESTORE: Notice = {notice_id: 'backup.restore_rolled_back', tab: 'backup', section: null, severity: 'warning', event: '2026-12-02T09:45:00+00:00'};
 const NOTICES: Notice[] = [SCHEDULER_PRICES, SCHEDULER_HISTORY, SPACE, RESTORE];
 
 describe('createSecurityChecks — the notices beside the checks (CF-7d)', () => {
@@ -827,5 +830,78 @@ describe('createSecurityChecks — the notices beside the checks (CF-7d)', () =>
         (store as unknown as {reset(): void}).reset();
         expect(store.notices).toEqual([]);
         expect(store.totalCount).toBe(0);
+    });
+});
+
+// --- CF-7e: a notice goes off once the place that shows it was opened -----------------------------------------------------
+
+describe('createSecurityChecks — see(): what the administrator opened goes off (CF-7e)', () => {
+    async function answered(notices: Notice[], markSeen: Mock<(seen: Notice[]) => Promise<void>> = vi.fn(async () => undefined)) {
+        const graph = await freshGraph();
+        const {fetch, answers} = scriptedFetch();
+        const store = graph.createSecurityChecks({fetch, browser: () => SILENT, markSeen});
+        const call = store.ensureLoaded();
+        answers[0].resolve(ALL_OK, notices);
+        await settle(call);
+        return {store, markSeen, answers};
+    }
+    /** What was sent, by id and occurrence. */
+    const sent = (markSeen: Mock<(seen: Notice[]) => Promise<void>>) => markSeen.mock.calls.map(([seen]) => seen.map((notice) => [notice.notice_id, notice.event]));
+
+    it('a tab: its notices are off at once, before the server answers, and each is sent with its event', async () => {
+        const {store, markSeen} = await answered(
+            NOTICES,
+            vi.fn(() => new Promise<void>(() => undefined)),
+        );
+
+        void store.see('backup');
+
+        expect(store.noticeCount('backup')).toBe(0);
+        expect([store.noticeCount(), store.totalCount]).toEqual([3, 3]);
+        expect(sent(markSeen)).toEqual([[[RESTORE.notice_id, RESTORE.event]]]);
+    });
+
+    it('a section: only its notices, the other section keeps its own', async () => {
+        const {store, markSeen} = await answered(NOTICES);
+
+        await store.see('admin', 'sync');
+
+        expect([store.noticeCount('admin', 'sync'), store.noticeCount('admin', 'memory'), store.noticeCount('backup')]).toEqual([0, 1, 1]);
+        expect(sent(markSeen)).toEqual([
+            [
+                [SCHEDULER_PRICES.notice_id, SCHEDULER_PRICES.event],
+                [SCHEDULER_HISTORY.notice_id, SCHEDULER_HISTORY.event],
+            ],
+        ]);
+    });
+
+    it('nothing on there, or no answer yet: nothing is sent', async () => {
+        const {store, markSeen} = await answered([SPACE]);
+        await store.see('backup');
+        await store.see('admin', 'sync');
+        expect(markSeen).not.toHaveBeenCalled();
+        expect(store.notices).toEqual([SPACE]);
+
+        const early = vi.fn(async (_seen: Notice[]) => undefined);
+        const graph = await freshGraph();
+        await graph.createSecurityChecks({fetch: scriptedFetch().fetch, browser: () => SILENT, markSeen: early}).see('backup');
+        expect(early).not.toHaveBeenCalled();
+    });
+
+    it('a send that fails: see() still resolves, the notice stays off here, and the next read says what the server kept', async () => {
+        const {store, answers} = await answered(
+            [RESTORE],
+            vi.fn(async () => {
+                throw new Error('POST /security/notices/seen failed');
+            }),
+        );
+
+        await expect(store.see('backup')).resolves.toBeUndefined();
+        expect(store.notices).toEqual([]);
+
+        const again = store.reload();
+        answers[1].resolve(ALL_OK, [RESTORE]);
+        await settle(again);
+        expect(store.notices, 'the server never got it: on again').toEqual([RESTORE]);
     });
 });
