@@ -636,7 +636,7 @@ def cmd_db_upgrade(args):
     if not check_server_running("applying migrations", strict=True, port=get_server_port_for_db(db_path)):
         return 1
 
-    print(Colors.success(f"Upgrading database: {db_path}"))
+    print(Colors.success(f"Upgrading database: {db_path}"), flush=True)  # before what Alembic writes, when piped
     if db_file is not None:
         db_file.parent.mkdir(parents=True, exist_ok=True)
     return run_command_live(_alembic(db_file, "upgrade", "head"))
