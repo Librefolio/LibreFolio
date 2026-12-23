@@ -33,6 +33,7 @@ backend/data/
 │   │   └── 🔑 instance.key           # The instance key: back it up, never change it
 │   ├── 📋 scheduler_state.json       # Scheduled syncs: last run, pending retry
 │   ├── 🕒 data_changed.json          # When your data last changed, not part of any backup
+│   ├── 🚦 attempt_limits.sqlite3     # Recent attempts the limits count, not part of any backup
 │   └── 🎫 panel_tickets.sqlite3      # Only with a hosting panel: tickets already used
 │
 └── 🧪 test/                          # Test data (completely isolated)
@@ -55,6 +56,7 @@ backend/data/
 | ♻️ `.restore/` | The reports of the archives checked for a restore, the restore waiting for the next start | Restore |
 | 📋 `scheduler_state.json` | Last run and pending retry of the scheduled syncs | The scheduled syncs |
 | 🕒 `data_changed.json` | When your data last changed, so that a hosting service knows whether to copy it again (with its empty lock file `.data_changed.lock`) | The server and the command line |
+| 🚦 `attempt_limits.sqlite3` | The recent failed sign-ins and emails that the limits count (small SQLite file, `0600`) | The server, at the first sign-in or email |
 | 🎫 `panel_tickets.sqlite3` | A hosting panel's registry of the tickets it has already accepted (small SQLite file, `0600`) | The server, on first use of a panel ticket |
 
 ---
@@ -133,6 +135,12 @@ A line written during a request carries its `request_id`; when something fails, 
 Created the first time an archive is checked for a restore, as `0700`. It holds the reports of the archives checked and the restore confirmed for the next start; the opened copies are in the [work folder](#work-folder). It is never part of a [backup](backup_restore/index.md): leave it alone.
 
 The safety backup the start of a restore makes before it replaces the data is an ordinary backup in `backups/`, `pre-restore` in its folder name, deleted once the restore is settled ([The Start After a Restore](backup_restore/next_start.md#what-changes)).
+
+### 🚦 `attempt_limits.sqlite3` {: #attempt-limits }
+
+The attempts behind the limits on [failed sign-ins](configuration_accounts/login_limit.md#login-limit) and on [emails](configuration/email.md#librefolio-smtp-max-per-hour), kept until they no longer count. It holds no username, email or address in readable form. It is not in a [backup](backup_restore/index.md) and a restore does not touch it; it can be left out of a manual copy.
+
+If LibreFolio cannot use the file, the limits still hold, counted in memory until it can, and the log has a warning: *The file of the counted attempts cannot be used*.
 
 ### 🎫 `panel_tickets.sqlite3`
 
@@ -222,7 +230,7 @@ flowchart LR
         C[".sqlite-tmp/"]
         B["backups/"]
         R[".restore/"]
-        T["scheduler_state.json<br/>panel_tickets.sqlite3"]
+        T["scheduler_state.json<br/>attempt_limits.sqlite3<br/>panel_tickets.sqlite3"]
     end
 ```
 

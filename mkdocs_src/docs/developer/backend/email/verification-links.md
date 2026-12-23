@@ -127,7 +127,7 @@ order:
 - A registration hits it only when its email may go (`registration_email_verdict()`, the instance's budget peeked too).
 - The refusal of a resend says the longest wait of this count and of the instance's budget, when that one is spent too.
 
-`delivery.ADDRESS_BUDGET` and `VERIFICATION_BY_MAILBOX` are `SlidingWindowLimiter`s in the memory of the process, like
+`delivery.ADDRESS_BUDGET` and `VERIFICATION_BY_MAILBOX` are `StoredWindowLimiter`s, like
 the «forgot password» limiters ([A Forgotten Password](flows.md#flow-forgot-limits)), with the same consequences and
 the same [proxy rules](limits.md#client-address-key). The per-account limits and the place read the database.
 

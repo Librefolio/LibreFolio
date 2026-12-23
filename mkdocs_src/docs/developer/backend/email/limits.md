@@ -87,13 +87,14 @@ set only where every request crosses that proxy.
 ## 🪟 The Sliding-Window Limiter {: #rate-window }
 
 `backend/app/utils/runtime/rate_window.py` is the one primitive for every limit that counts events in a moving window:
-the hourly email budget, the per-address and per-mailbox limits above, and the
-[limit on failed sign-ins](../../architecture/security/passwords.md#login-limit). A new limit of this kind uses it instead of a
-counter of its own.
+a new limit of this kind uses it instead of a counter of its own. The hourly email budget, the per-address and
+per-mailbox limits above and the [limit on failed sign-ins](../../architecture/security/passwords.md#login-limit) use
+its [stored form](#attempt-store); the hosting panel's attempts, the provider probes and the exports of
+one's data count in the memory of each process.
 
 | Member | Contract |
 |--------|----------|
-| `SlidingWindowLimiter(limit, window_seconds, *, max_keys=10_000, clock=time.monotonic)` | `ValueError` when `limit < 1`, `window_seconds <= 0` or `max_keys < 1`; `limit` and `window_seconds` are properties |
+| `SlidingWindowLimiter(limit, window_seconds, *, max_keys=10_000, clock=time.time)` | `ValueError` when `limit < 1`, `window_seconds <= 0` or `max_keys < 1`; `limit` and `window_seconds` are properties |
 | `peek(key=None, *, limit=None)` | The `RateDecision` a hit would get now; counts nothing and never creates a key |
 | `hit(key=None, *, limit=None)` | The same decision; records the hit only when it is allowed |
 | `count(key=None)` | How many hits of `key` are in the window now |
@@ -114,8 +115,11 @@ counter of its own.
 - **Keys** are any hashable value, and `None`, the default, is a key like any other.
 - **Injectable clock**: tests move a fake clock instead of waiting.
 - **Thread-safe**: one lock; threads hitting a key with a limit of N get exactly N hits allowed.
+- **By the date** (`time.time`), so the time a machine sleeps counts: the monotonic clock stops meanwhile.
+- **A date set back** cannot lengthen a wait beyond one window. When the clock reads earlier than at the last call, every
+  hit left in the future takes the date of that moment (`pulled_back()`).
 - **Per process**, in memory: with N worker processes a limit is N times the configured one, and a restart forgets
-  every count.
+  every count. A limit that must outlive the process is a `StoredWindowLimiter`.
 
 !!! example "A wait"
 
@@ -153,3 +157,39 @@ holds more, locked or not. To free a key with n hits, every other key must hold 
   7 ms. The «forgot password» limits are hit at every request, so a walk would make a cheap request a CPU amplifier.
 - **A bounded heap**: it keeps at most two entries per key plus 64, and is rebuilt from the keys past that, so memory
   stays bounded whatever the rate of requests.
+
+---
+
+## 💾 The Stored Limiter {: #attempt-store }
+
+`backend/app/services/platform/attempt_store.py` keeps the hits of a limiter in `attempt_limits.sqlite3`, in the data
+directory. `StoredWindowLimiter(name, limit, window_seconds, …)` is a `SlidingWindowLimiter` with the same calls and the
+same answers; `name` is the limiter's own, never reused.
+
+```mermaid
+flowchart LR
+    R[Route] -->|asyncio.to_thread| D["one_decision(work)"]
+    D --> U{File usable?}
+    U -- yes --> T["One transaction:<br/>ask, count, commit"]
+    U -- no --> M["Counts in memory,<br/>one warning,<br/>a new try after 60 s"]
+```
+
+- **One decision, one transaction.** Each `peek` and `hit` is atomic (`BEGIN IMMEDIATE`). A decision that asks several
+  limiters, or asks and then counts, goes inside `one_decision(work)`. `work` may run twice, so it only asks and counts.
+- **Never on the event loop.** The calls block. Async code runs the whole decision in one `asyncio.to_thread()`.
+- **The rows.** One per limiter and key, with the dates of the hits still in the window. The key is an HMAC under a key
+  derived from the [instance key](../../architecture/security/secrets.md#instance-key): never an email or an address, nor
+  a plain hash, since every IPv4 address can be tried. A row goes when its last hit leaves the window.
+- **The date set back** is corrected in the file too, on a refusal as well: a refused key gets nothing but refusals, and
+  an unwritten correction would move with every call.
+- **The size.** At most `max_keys` rows per limiter, evicted as in memory, except that a read does not make a key recent.
+
+**When the file cannot be used**:
+
+| What happens | What the store does |
+|--------------|---------------------|
+| A full disk, a read-only folder, a link or a folder in its place, a lock held for over 2 s | The counts go on in the memory of the process, with one warning. The file is tried again every 60 s; what was refused in memory stays refused |
+| A damaged file, found when it is opened | An empty file takes its place, with a warning: it held only recent attempts |
+
+WAL with `synchronous=NORMAL` does not wait for the disk at each attempt: a power cut may lose the last hits, never the
+file. The processes open the file in turn, under `.attempt_limits.lock`.
