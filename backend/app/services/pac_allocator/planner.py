@@ -366,7 +366,7 @@ class _RunOutcome:
     value: Fraction | None = None
     band: Fraction = Fraction(0)
     #: Lot MG: the prudent model's first-stage lower bound (SCIP's dual) in the unit of ``value``, None without one; and the
-    #: stage's scale, SCIP's unit over that one (1 for a score in euros, 1/F for «Target first»).
+    #: scale that makes money of that unit (1 for a score in euros, 1/F for «Target first»).
     bound: Fraction | None = None
     scale: Fraction = Fraction(1)
     #: R1-A: the run's search ended holding only a plan the exact replay refuses, answered «no plan» (``_refused_plan``).
@@ -393,7 +393,7 @@ def _seeds_for(scenario: ExactPlannerScenario, seeds: tuple[int, ...] | None) ->
 
 
 def _margin_money(margin: Fraction, scale: Fraction, quantum: Fraction) -> Fraction:
-    """Lot MG: a margin in the first stage's unit, in the valuation currency (SCIP's unit: euros for a score, D/F for
+    """Lot MG: a margin in the first stage's unit, in the valuation currency (euros for a score, D/F for
     «Target first»), posted up to the currency's minor unit, never zero: a margin at most zero reads one minor unit."""
     money = margin * scale
     if money <= 0:
@@ -624,12 +624,14 @@ def _first_stage_value(scenario: ExactPlannerScenario, view: ExactPolicyView, ev
 
 def _first_stage_bound(search: _Search) -> tuple[Fraction | None, Fraction]:
     """Lot MG: the first stage's lower bound (SCIP's dual, None when it is not finite) in the unit of
-    ``_first_stage_value``, and the stage's scale."""
+    ``_first_stage_value``, and the scale that turns that unit into the money of the margin: the stage's own, without the
+    ``units`` it has for SCIP's tolerances alone."""
     if not search.solver.stages:
         return None, Fraction(1)
     first = search.solver.stages[0]
     scale = Fraction(first.scale)
-    return (None if first.dual is None else Fraction(first.dual) / scale), scale
+    units = search.program.objective_stages[0].units if search.program is not None and search.program.objective_stages else 1
+    return (None if first.dual is None else Fraction(first.dual) / scale), scale / units
 
 
 def _first_stage_band(search: _Search) -> Fraction:
