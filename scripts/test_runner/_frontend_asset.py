@@ -53,6 +53,7 @@ def front_asset_unit(verbose: bool = False, ui: bool = False, headed: bool = Fal
         "src/lib/features/assets/assetSimilarity.test.ts",
         "src/lib/features/assets/assetGrouping.test.ts",
         "src/lib/features/assets/identifierQuestions.test.ts",
+        "src/lib/features/assets/detail/assetDetailChartLoad.test.ts",
         "src/lib/features/assets/detail/assetDetailChartRequest.test.ts",
         "src/lib/features/assets/detail/assetDetailOverlays.test.ts",
         "src/lib/features/assets/detail/assetDetailRollingReturn.test.ts",
@@ -450,7 +451,7 @@ def populate_registry(registry: dict) -> None:
         front_asset_unit,
         test_names=False,
         name="Asset Unit Tests (Vitest)",
-        desc="Unit tests: price store, derived-state, the whole-range Δ read from the backend (X-R59), chart aggregation (incl. the pre-refactor golden corpus pinning the four groupPointsByBucket consumers), local signals, worker pool, asset identity engine, an explicit emoji for every asset type in the historical allocation chart, the GrowthChart ladder-axis planner (labels, month separators, sparse anchor) against an independent oracle, and the GrowthChart ladder's calendar periods (Monday weeks, months from the 1st, quarters, halves and years, fixed 3D and 2W blocks that never move), a period that is over and cut by the series marked partial and the one still running left whole, and the chart card of the two detail pages in the asset page's shape (DetailChartSection: its ids, the empty state and the lines under the chart, what reaches the chart, its guide anchors)",
+        desc="Unit tests: price store, derived-state, the whole-range Δ read from the backend (X-R59), chart aggregation (incl. the pre-refactor golden corpus pinning the four groupPointsByBucket consumers), local signals, worker pool, asset identity engine, an explicit emoji for every asset type in the historical allocation chart, the GrowthChart ladder-axis planner (labels, month separators, sparse anchor) against an independent oracle, and the GrowthChart ladder's calendar periods (Monday weeks, months from the 1st, quarters, halves and years, fixed 3D and 2W blocks that never move), a period that is over and cut by the series marked partial and the one still running left whole, and the chart card of the two detail pages in the asset page's shape (DetailChartSection: its ids, the empty state and the lines under the chart, what reaches the chart, its guide anchors), and the asset detail page's chart load (assetDetailChartLoad: prices, events, signals, rolling return and compared FX pairs, on a server error, a late answer, a price catch-up and «All»)",
         tests="vitest",
     )
     add_test(
