@@ -1442,6 +1442,18 @@ def front_rebalancer_phone_layout(verbose: bool = False, ui: bool = False, heade
     return _run_playwright("tools/rebalancer-phone-layout.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_rebalancer_position_gain(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the portfolio Rebalancer's gain of a position in another currency on the first pass (PN §9.10) on the desktop project, the runner default."""
+    print_section("Frontend Rebalancer Position Gain Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/rebalancer-position-gain.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_planner_pause(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the planner's pause, «Keep searching» / «This is fine» (lot PN-P3 of release 1.5), on the Rebalancer, on the desktop project, the runner default: the phone case sets its viewport itself."""
     print_section("Frontend Planner Pause Tests")
@@ -2223,6 +2235,15 @@ def populate_registry(registry: dict) -> None:
         desc="The portfolio Rebalancer on a phone at 375 px (S9 of lot T1a, project 67): a disposable account per test with a wide seed (long Asset names, amounts of six digits, the broker's cash as a target entry, a minimum and a maximum on every entry); on the Targets, Strategy and Review steps and on the «Invest only» plan the page never scrolls sideways, every table lies inside the page, the tables that fit keep fitting their card and the wide ones («Maximum acceptable cost», the allocation, the orders, the balances per broker) scroll inside their card, not the page; on the Assets step of the Rebalancer and of the PAC the search and its help take the row and «Your Assets» and «Manual Asset» sit under it half and half across the row",
         prereq="Populated DB + test users (registration enabled)",
         tests="tools/rebalancer-phone-layout.spec.ts",
+    )
+    add_test(
+        cat,
+        "rebalancer-position-gain",
+        front_rebalancer_position_gain,
+        name="Rebalancer Position Gain Real-Data Tests",
+        desc="The portfolio Rebalancer (PN §9.10 of release 1.5): a disposable account holds a dollar Asset bought at 80 and quoted at 100 plus dollar cash in its own broker, the plan is valued in euros; cash and position are copied from LibreFolio and the test stops on the Assets step, never opening the FX step: the preview carries the EUR/USD rate read on that step and the unrealized gain on screen is the preview's own figure, signed and positive, with no reason left to show",
+        prereq="Populated DB (mock EUR/USD rates) + test users (registration enabled)",
+        tests="tools/rebalancer-position-gain.spec.ts",
     )
     add_test(
         cat,
