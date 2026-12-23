@@ -64,26 +64,35 @@ Un [archivio sigillato](sealed.md#backup-sealed) `.tar`, senza password da forni
 
 ## 💡 Da sapere {: #create-good-to-know }
 
-- ✅ Termina con `✅ Backup written: <path>`, la dimensione, il tempo impiegato e `SHA-256: <checksum>`: confronta quel checksum con quello del file una volta che è su un altro disco. Codice di uscita `0` quando l'archivio si trova dove richiesto, avvisi inclusi; `1` altrimenti.
-- 🟢 Il server continua a funzionare e a scrivere: il database viene copiato con `VACUUM INTO` di SQLite, un'istantanea coerente, poi la copia supera il controllo di integrità e il controllo delle chiavi esterne.
+- ✅ Termina con `✅ Backup written: <path>`, la dimensione, il tempo impiegato e `SHA-256: <checksum>`: confronta quel checksum con quello del file una volta che è su un altro disco. Codice di uscita `0` quando l'archivio si trova dove richiesto, avvisi inclusi; `1` altrimenti, e per un [database danneggiato](#create-damaged) senza `-o`.
+- 🟢 Il server continua a funzionare e a scrivere: il database viene copiato con `VACUUM INTO` di SQLite, un'istantanea coerente, poi la copia passa il controllo di integrità e il controllo delle chiavi esterne. Una copia che non supera il controllo di integrità viene rifatta, fino a tre copie.
 - 🏷️ Il nome è il momento in cui il backup inizia, in UTC: `librefolio-backup-20261015-121500.zip` (`.lfbk` per un archivio sicuro). Un nome già presente in una cartella `--output` diventa `…-2.zip`, poi `-3`: un archivio non sostituisce mai un file.
 - 🚦 Un backup alla volta: se ne è in esecuzione un altro, il comando si ferma e chiede di riprovare più tardi.
 - 🔒 Senza una password l'archivio non è cifrato: viene scritto con `0600`, solo per il suo proprietario. Conservalo, insieme a ogni copia, riservato quanto la directory dei dati. Il comando te lo ricorda: `🔒 The archive holds every user's data: keep it private.`
 
 ??? info "💽 Spazio, e un `-o` che fallisce"
 
-    - **Spazio**: verificato prima della scrittura, nella cartella di lavoro, e di nuovo prima che un archivio conservato passi in `backups/`: [Lo spazio che richiede un backup](../backup_restore/space.md#backup-space). Spazio insufficiente, oppure un disco o una quota che si riempie durante il backup → `❌ Backup failed (backup_no_space): not enough free space`.
+    - **Spazio**: verificato prima della scrittura, nella cartella di lavoro, e di nuovo prima che un archivio conservato passi in `backups/`: [Lo spazio che richiede un backup](../backup_restore/space.md#backup-space). Per un backup conservato la [pulizia automatica](../backup_restore/kept.md#backup-cleanup) può prima fare spazio. Spazio insufficiente, oppure un disco o una quota che si riempie durante il backup → `❌ Backup failed (backup_no_space): not enough free space`.
     - Con `-o` su un disco diverso dalla cartella di lavoro, lo spazio lì viene verificato dopo aver costruito l'archivio e averne conosciuto la dimensione. Le cartelle mancanti di `-o` vengono create solo al momento dello spostamento, quindi un backup non riuscito non lascia dietro di sé una cartella vuota.
     - **Un `-o` che non può ricevere l'archivio finito**: è comparso nel frattempo un file con quel nome, cartelle che non possono essere create, l'altro disco pieno, un errore di scrittura. L'archivio resta in `backups/` come file sciolto, fuori dall'elenco dei backup conservati e mai rimosso dalla pulizia automatica. Codice di uscita `1`.
     - Uno spostamento che fallisce a metà non lascia dietro di sé file parziali.
     - **`backups/` deve essere una cartella reale**, mai un collegamento a un NAS o a un altro disco: ogni backup registra lì il proprio stato, anche con `-o`. Un collegamento, o un file, al suo posto → `❌ <data dir>/backups is not a plain folder (a link, or a file): …`.
     - Un archivio sicuro termina con `🔐 Encrypted with your password: only that password opens it, and LibreFolio cannot recover a lost one.`
 
+### 🩺 Un database danneggiato {: #create-damaged }
+
+Quando tre copie su tre non superano il controllo di integrità, qualcosa nel database è danneggiato:
+
+- **Senza `-o`** il backup non resta in `backups/`, così non prende mai il posto di uno integro. Il comando stampa `❌ The database failed its integrity check, three copies out of three: …`, poi il percorso dell'archivio nella [cartella di lavoro](../filesystem.md#work-folder), e termina con codice di uscita `1`. Sposta ora l'archivio se lo vuoi: il prossimo avvio del server lo rimuove, e così fa anche il prossimo backup dopo un'ora.
+- **Con `-o`** l'archivio va dove hai chiesto, con un avviso e codice di uscita `0`.
+
+Come tornare a un database integro: [Un database danneggiato](../backup_restore/damaged_database.md#damaged-database).
+
 ??? note "⚠️ Avvisi ed errori — cosa significano i messaggi"
 
     **Avvisi**: l'archivio viene comunque scritto.
 
-    - `The database failed its integrity check` o `The database has foreign-key violations`: il database è nell'archivio così com'è; `backup inspect` mostra il risultato del controllo.
+    - `The database failed its integrity check` (con `-o`; senza, vedi [Un database danneggiato](#create-damaged)) o `The database has foreign-key violations`: il database è nell'archivio così com'è; `backup inspect` mostra il risultato del controllo.
     - `Left out (<n>): links, special files, files or folders that could not be read, or files removed during the backup`, poi le voci, al massimo 50: non sono nell'archivio. I collegamenti non vengono mai seguiti, anche quando un'intera cartella come `custom-uploads/` è un collegamento a un altro disco.
     - `The instance key cannot be used: the secure backup was made without it, so saved provider keys must be entered again after a restore`: un [archivio sicuro](secure.md#backup-secure) senza la chiave.
 
@@ -111,7 +120,7 @@ Il comando e l'app lasciano i backup finiti in `backups/`, una cartella ciascuno
 | Cosa farne | Dove |
 | --- | --- |
 | Elencarli, scaricarli, eliminarli | **Impostazioni › Amministrazione › Backup**, oppure **File › Backup** (solo amministratori): [Backup conservati sul server](../backup_restore/kept.md#kept-backups) |
-| La pulizia automatica elimina da sola i più vecchi, mai il più recente: dimensione totale ed età massima, entrambe facoltative | [Pulizia automatica](../backup_restore/kept.md#backup-cleanup). Il comando le applica dopo ogni backup, come fa l'app |
+| La pulizia automatica elimina da sola i più vecchi, mai il più recente né l'ultimo integro: dimensione totale ed età massima, entrambe facoltative | [Pulizia automatica](../backup_restore/kept.md#backup-cleanup). Il comando le applica dopo ogni backup, come fa l'app |
 | Verificare o ripristinare un archivio conservato dalla riga di comando | `backup inspect` o `backup restore`, con il percorso stampato da `backup create` |
 
 💽 Una copia sul disco dei tuoi dati non è un vero backup: copia l'archivio su un altro disco, oppure usa `--output`.
