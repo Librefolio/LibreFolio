@@ -34,10 +34,9 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "equity",
-            "label": "Equity",
-            "weight": "1",
-            "provenance_id": "prov-reb-small"
+            "provenance_id": "prov-reb-small",
+            "category_ids": ["equity"],
+            "weights": ["1"]
           }
         ]
       }
@@ -146,7 +145,14 @@
     "target_fidelity": {
       "kind": "level",
       "level": "balanced"
-    }
+    },
+    "exposure_labels": [
+      {
+        "dimension": "asset_type",
+        "category_id": "equity",
+        "label": "Equity"
+      }
+    ]
   },
   "result": {
     "operation": "plan",
