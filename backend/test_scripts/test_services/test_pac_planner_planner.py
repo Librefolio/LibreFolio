@@ -116,6 +116,7 @@ from pydantic import ValidationError
 
 from backend.app.schemas.pac_allocator.evidence import InfeasibilityProvenProof, ReportedFloatingSolverEvidence
 from backend.app.schemas.pac_allocator.exact import exact_fraction
+from backend.app.schemas.pac_allocator.preview import PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER
 from backend.app.schemas.pac_allocator.results import (
     PAC_PLAN_INPUT_ADAPTER,
     PAC_PLAN_OUTPUT_ADAPTER,
@@ -130,6 +131,7 @@ from backend.app.schemas.pac_allocator.results import (
     PacPlannerUnsupportedResult,
     PlannerResultSnapshot,
 )
+from backend.app.schemas.tools import ToolPlatformPolicy
 from backend.app.services.pac_allocator import planner, rebalancer_report, seed_runs, solver
 from backend.app.services.pac_allocator.evaluation.errors import ExactEvaluatorError, ExactReplayRejectedError
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_do_nothing, evaluate_exact_candidate
@@ -138,7 +140,10 @@ from backend.app.services.pac_allocator.models import ExactCashEntry, ExactLimit
 from backend.app.services.pac_allocator.normalize import normalize_pac_plan
 from backend.app.services.pac_allocator.numeric import ExactRatio as R
 from backend.app.services.pac_allocator.planner import plan_pac_allocation, plan_rebalancing
+from backend.app.services.tools.catalog import effective_operation
 from backend.app.services.tools.executor import TOOL_PROGRESS_MESSAGE_CAP
+from backend.app.services.tools.registry import ToolPluginRegistry
+from backend.app.services.tools.wire import encode_json
 from backend.test_scripts.test_schemas.test_pac_planner_schemas import _compact_pac_request, _fixture, _pac_request
 from backend.test_scripts.test_services import _pac_reference_values as ref
 from backend.test_scripts.test_services import _reb_small_requests as reb
@@ -2690,3 +2695,63 @@ def test_a_stage_error_before_any_plan_is_not_an_execution_failure() -> None:
     request = _validated(_fixture("pac_plan_request.stage-error-fixed-l2.2-0-0.json"))
     result = plan_pac_allocation(request, solver_time_budget_seconds=_TOOL_ENGINE_WINDOW_SECONDS)
     assert result.result_state in ("ready_incumbent", "ready_no_op", "ready_no_incumbent"), result.result_state
+
+
+# --------------------------------------------------------------------------
+# PN-LIMITI (release 1.5) — the answer's byte cap: a request the parameter cap admits gets an answer the result cap admits.
+#
+# The limits of each request leave one plan alone, an order for every Asset, so any plan the search publishes is that plan
+# and its size depends neither on the clock nor on the seeds (only the solver's own gaps change, a few bytes).
+# --------------------------------------------------------------------------
+def _pac_that_buys_every_asset() -> dict:
+    """The PAC on one Broker with 190 Assets and no composition: every Asset's minimum is its route's cap, 7 units, and the
+    cash pays them all. The routes leave out their defaults, which makes room for the minimums under the parameter cap."""
+    payload = make(190, 1, fixed=("1.00",), cash=("1000000.00",))
+    del payload["exposure_labels"]
+    for asset, entry, route in zip(payload["assets"], payload["target_weights"], payload["order_routes"], strict=True):
+        del asset["exposures"], route["minimum_if_active"], route["execution_margin_rate"]
+        route["cap"]["quantity"] = "7"
+        entry["minimum"] = amount_limit(str(7 * Decimal(asset["quote"]["amount"])))
+    return payload
+
+
+def _rebalancer_that_trades_every_asset() -> dict:
+    """The selling Rebalancer on one Broker with 82 Assets: the limits hold each Asset 10 above its value today (the first
+    four) or 10 below it (the others), in its own currency. Every second Asset is in USD, where an order moves 1 USD (0.92
+    EUR): a band of 0.30 EUR either side holds one amount."""
+    payload = reb.grid(82, 1, sells=True)
+    for index, (entry, holding) in enumerate(zip(payload["target_weights"], payload["holdings"], strict=True)):
+        final = Decimal(holding["planning_quantity"]) + (10 if index < 4 else -10)
+        band = Decimal(0)
+        if index % 2:
+            final, band = round(final / Decimal(payload["fx_rates"]["EUR/USD"]), 2), Decimal("0.30")
+        entry["minimum"], entry["maximum"] = amount_limit(str(final - band)), amount_limit(str(final + band))
+    return payload
+
+
+@pytest.mark.parametrize(
+    ("tool_code", "build", "plan", "input_adapter", "output_adapter", "ordered"),
+    [
+        pytest.param("pac_allocator", _pac_that_buys_every_asset, plan_pac_allocation, PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "7", id="pac-190-assets"),
+        pytest.param("portfolio_rebalancer", _rebalancer_that_trades_every_asset, plan_rebalancing, REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "10", id="rebalancer-sells-82-assets"),
+    ],
+)
+def test_a_plan_with_an_order_for_every_asset_fits_the_result_cap(tool_code: str, build, plan, input_adapter, output_adapter, ordered: str) -> None:
+    """A large request the platform admits gets its answer: before PN-LIMITI the user waited for the whole search and read
+    ``output_limit_exceeded``. Both caps are the shipped «plan» operation's own under the platform's, and both sizes are the
+    bytes the worker counts."""
+    declared = next(policy for policy in ToolPluginRegistry.get_definition(tool_code).descriptor.operations if policy.operation == "plan")
+    caps = effective_operation(declared, ToolPlatformPolicy())
+    payload = build()
+    request = encode_json(payload)
+    assert len(request) <= caps.max_parameter_bytes, "PREMISE: the platform admits the request"
+
+    result = plan(input_adapter.validate_json(request, strict=True), solver_time_budget_seconds=3.0)
+
+    assert result.result_state == "ready_incumbent"
+    wire = output_adapter.dump_python(result, mode="json", by_alias=True)
+    orders = {row["asset_id"]: row["instruction"] for row in wire["primary_solution"]["order_rows"]}
+    assert orders.keys() == {asset["asset_id"] for asset in payload["assets"]}, "PREMISE: an order for every Asset"
+    assert {row["quantity"] if row["kind"] == "whole_quantity" else row["amount"]["amount"] for row in orders.values()} == {ordered}, "PREMISE: the one plan the limits leave"
+    size = len(encode_json(wire))
+    assert size <= caps.max_result_bytes, f"{size} bytes of answer against a cap of {caps.max_result_bytes}"

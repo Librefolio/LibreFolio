@@ -238,10 +238,21 @@ class ToolWorkerJob:
     log_level: int = logging.WARNING
     #: Lot PN-P2 of release 1.5: the operation is resumable and somebody can answer, so the job may pause between rounds.
     pausable: bool = False
+    #: The calculation's own time, counted from its start (``_calculation_deadline``); None: ``soft_deadline`` alone holds.
+    soft_timeout_ms: int | None = None
 
 
 def _elapsed_ms(started_ns: int) -> int:
     return (time.monotonic_ns() - started_ns) // 1_000_000
+
+
+def _calculation_deadline(job: ToolWorkerJob, started: float) -> float:
+    """The soft deadline of a calculation that starts at ``started``: its whole soft time, whatever the worker's start took,
+    never past ``job.soft_deadline``, the last moment that leaves the output its reserve (PN-ANTEPRIMA of release 1.5: on a
+    busy server the start alone used up the preview's time)."""
+    if job.soft_timeout_ms is None:
+        return job.soft_deadline
+    return min(job.soft_deadline, started + job.soft_timeout_ms / 1000)
 
 
 def _job_definition(job: ToolWorkerJob, registry_class: type[ToolPluginRegistry]) -> ToolDefinition:
@@ -392,6 +403,7 @@ def _execute_job(job: ToolWorkerJob, cancellation: CancellationSignal, registry_
         context.checkpoint()
         phase = "compute"
         started = time.monotonic_ns()
+        context.soft_deadline = _calculation_deadline(job, time.monotonic())
         rounds = PipeRounds(job, definition, progress, cancellation) if job.pausable and progress is not None and isinstance(cancellation, PipeCancellation) else None
         context.rounds = rounds
         try:
