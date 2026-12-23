@@ -346,7 +346,9 @@
           "carriedTitle": "Minus che hai già",
           "carriedHelp": "Minus degli anni passati che puoi ancora compensare.",
           "carriedDeclared": "Broker in dichiarativo (tutti insieme)",
-          "noSaleRoutes": "Nessuna rotta di vendita: il piano non venderà."
+          "noSaleRoutes": "Nessuna rotta di vendita: il piano non venderà.",
+          "assetsTitle": "Aliquote per asset",
+          "applyAllUnchanged": "Non cambia"
         },
         "liquidity": {
           "noMoney": "Senza denaro da investire il piano può solo vendere per comprare: serve la strategia «Investi e vendi» (passo Strategia)."

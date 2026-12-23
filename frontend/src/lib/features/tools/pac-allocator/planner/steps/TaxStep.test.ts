@@ -94,6 +94,14 @@ function mount(held = true) {
 const rate = (index: number) => screen.getAllByTestId(`${T}-rate`)[index] as HTMLInputElement;
 const count = () => screen.getByTestId(`${T}-apply-count`);
 
+/** The key held down: the first press, then the keyboard's repeats. */
+async function hold(field: HTMLElement, key: string, repeats: number): Promise<void> {
+    await fireEvent.keyDown(field, {key});
+    for (let index = 0; index < repeats; index += 1) await fireEvent.keyDown(field, {key, repeat: true});
+    await fireEvent.keyUp(field, {key});
+    flushSync();
+}
+
 async function chooseCustom(): Promise<void> {
     await fireEvent.click(screen.getAllByTestId(`${T}-preset-radio`)[1]);
     flushSync();
@@ -133,25 +141,114 @@ describe('TaxStep', () => {
         expect(screen.getAllByTestId(`${T}-carried-row`).map((row) => row.getAttribute('data-scope'))).toEqual(['declared']);
     });
 
-    it('«Apply to all» first says how many rows change and how many were written by hand, then writes them', async () => {
-        const {draft} = mount();
-        await fireEvent.input(rate(0), {target: {value: '12.5'}});
-        flushSync();
+    // R2 (the developer, 23/12): «Apply to all» sits top right of the section, one row per item, the foreign withholding
+    // among them. Each row starts empty and an empty row changes nothing (PN's choice, open to his veto).
+    const applyRow = (field: string) => screen.getAllByTestId(`${T}-apply-row`).find((row) => row.getAttribute('data-field') === field) as HTMLElement;
+    const counted = (field: string) => {
+        const line = within(applyRow(field)).getByTestId(`${T}-apply-count`);
+        return [line.dataset.changing, line.dataset.typed];
+    };
+    const confirm = () => screen.getByTestId(`${T}-apply-confirm`) as HTMLButtonElement;
 
+    async function openApply(): Promise<void> {
         await fireEvent.click(screen.getByTestId(`${T}-apply-all`));
         flushSync();
         await tick();
+    }
+
+    it('«Apply to all» is above the table, and its window has one empty row per item', async () => {
+        mount();
+        expect(screen.getByTestId(`${T}-apply-all`).compareDocumentPosition(rate(0)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+        await openApply();
+
+        expect(screen.getAllByTestId(`${T}-apply-row`).map((row) => row.getAttribute('data-field'))).toEqual(['ratePercent', 'withholdingPercent']);
+        expect([(screen.getByTestId(`${T}-apply-rate`) as HTMLInputElement).value, (screen.getByTestId(`${T}-apply-withholding`) as HTMLInputElement).value]).toEqual(['', '']);
+        expect([counted('ratePercent'), counted('withholdingPercent')]).toEqual([
+            ['0', '0'],
+            ['0', '0'],
+        ]);
+        expect(confirm().disabled).toBe(true);
+    });
+
+    it('a row says how many rows it changes and how many of those were written by hand, then writes them', async () => {
+        const {draft} = mount();
+        await fireEvent.input(rate(0), {target: {value: '12.5'}});
+        flushSync();
+        await openApply();
+
         // 26 %: only the row written by hand differs.
-        expect([count().dataset.changing, count().dataset.typed]).toEqual(['1', '1']);
+        await fireEvent.input(screen.getByTestId(`${T}-apply-rate`), {target: {value: '26'}});
+        flushSync();
+        expect(counted('ratePercent')).toEqual(['1', '1']);
         await fireEvent.input(screen.getByTestId(`${T}-apply-rate`), {target: {value: '20'}});
         flushSync();
-        expect([count().dataset.changing, count().dataset.typed]).toEqual(['2', '1']);
+        expect(counted('ratePercent')).toEqual(['2', '1']);
         expect(draft.assetTax('asset:2').ratePercent).toBe('26');
 
-        await fireEvent.click(screen.getByTestId(`${T}-apply-confirm`));
+        await fireEvent.click(confirm());
         flushSync();
 
         expect([draft.assetTax('asset:1').ratePercent, draft.assetTax('asset:2').ratePercent]).toEqual(['20', '20']);
+        // The empty row left its column alone.
+        expect(['asset:1', 'asset:2'].map((key) => draft.data.tax.assets[key]?.withholdingPercent)).toEqual([undefined, undefined]);
+    });
+
+    it('the foreign withholding goes to every row without touching the rates', async () => {
+        const {draft} = mount();
+        await openApply();
+
+        await fireEvent.input(screen.getByTestId(`${T}-apply-withholding`), {target: {value: '15'}});
+        flushSync();
+        expect([counted('withholdingPercent'), counted('ratePercent')]).toEqual([
+            ['2', '0'],
+            ['0', '0'],
+        ]);
+        await fireEvent.click(confirm());
+        flushSync();
+
+        expect(['asset:1', 'asset:2'].map((key) => draft.assetTax(key).withholdingPercent)).toEqual(['15', '15']);
+        expect(['asset:1', 'asset:2'].map((key) => draft.data.tax.assets[key]?.ratePercent)).toEqual([undefined, undefined]);
+    });
+
+    it('a text that is not a number, or one that changes nothing, leaves «Apply» off', async () => {
+        const {draft} = mount();
+        await openApply();
+
+        await fireEvent.input(screen.getByTestId(`${T}-apply-rate`), {target: {value: '26'}});
+        flushSync();
+        expect(confirm().disabled).toBe(true);
+
+        await fireEvent.input(screen.getByTestId(`${T}-apply-withholding`), {target: {value: '15'}});
+        await fireEvent.input(screen.getByTestId(`${T}-apply-rate`), {target: {value: '.'}});
+        flushSync();
+        expect(confirm().disabled).toBe(true);
+        await fireEvent.input(screen.getByTestId(`${T}-apply-rate`), {target: {value: '120'}});
+        flushSync();
+        expect(confirm().disabled).toBe(true);
+        expect(draft.assetTax('asset:1').withholdingPercent).toBe('0');
+    });
+
+    it('a held arrow speeds up on a rate, and stops at 100', async () => {
+        mount();
+        await hold(rate(0), 'ArrowUp', 40);
+        // 26 + 41 single steps would be 67; a rate has no figure above 100.
+        expect(rate(0).value).toBe('100');
+    });
+
+    it('a basket rate and the rows of «Apply to all» stop at 100 too', async () => {
+        mount();
+        await chooseCustom();
+        const basketRate = screen.getByTestId(`${T}-basket-rate`) as HTMLInputElement;
+        await hold(basketRate, 'ArrowUp', 60);
+        expect(basketRate.value).toBe('100');
+
+        await openApply();
+        for (const id of ['apply-rate', 'apply-withholding']) {
+            const field = screen.getByTestId(`${T}-${id}`) as HTMLInputElement;
+            await hold(field, 'ArrowUp', 60);
+            expect(field.value).toBe('100');
+        }
     });
 
     it('a carried loss reaches the draft and is masked in privacy mode', async () => {
