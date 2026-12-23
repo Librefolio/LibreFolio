@@ -911,19 +911,22 @@ def test_provenance_names_the_real_price_and_fx_observations():
     closes[10] = 109.0  # carried from 2026-01-10
     closes[15] = 114.0  # carried from 2026-01-15, no FX conversion involved
     backfill = {
-        CALENDAR_START + timedelta(days=3): AssetBackwardFillInfo(
+        CALENDAR_START
+        + timedelta(days=3): AssetBackwardFillInfo(
             actual_rate_date=CALENDAR_START + timedelta(days=1),
             days_back=2,
             fx_rate_date=CALENDAR_START,
             fx_days_back=3,
         ),
-        CALENDAR_START + timedelta(days=10): AssetBackwardFillInfo(
+        CALENDAR_START
+        + timedelta(days=10): AssetBackwardFillInfo(
             actual_rate_date=CALENDAR_START + timedelta(days=9),
             days_back=1,
             fx_rate_date=CALENDAR_START + timedelta(days=8),
             fx_days_back=2,
         ),
-        CALENDAR_START + timedelta(days=15): BackwardFillInfo(
+        CALENDAR_START
+        + timedelta(days=15): BackwardFillInfo(
             actual_rate_date=CALENDAR_START + timedelta(days=14),
             days_back=1,
         ),
