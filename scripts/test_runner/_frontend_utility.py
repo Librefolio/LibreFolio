@@ -1033,7 +1033,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/shared/HelpTip.test.ts",
             "src/lib/features/tools/pac-allocator/planner/shared/LimitInputCell.test.ts",
             "src/lib/features/tools/pac-allocator/planner/shared/LimitProblems.test.ts",
-            "src/lib/features/tools/pac-allocator/planner/shared/MarqueeName.test.ts",
+            "src/lib/components/ui/display/MarqueeName.test.ts",
             "src/lib/features/brokers/profile/ChoiceCards.test.ts",
             "src/lib/features/brokers/profile/BrokerOperatingProfileBox.test.ts",
             "src/lib/features/tools/pac-allocator/planner/fxRead.test.ts",
