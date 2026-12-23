@@ -1,8 +1,8 @@
 """The things an administrator should look at, beside the security checks (lot CF-7d).
 
 Settings shows them as dots and numbers only: on a tab, on a section of its menu and on the row to look at. So a notice
-carries no text: which one it is, where it belongs and how serious it is. Three sources, each on its own: one that
-cannot be read gives no notice, and the others stay.
+carries no text: which one it is, where it belongs and how serious it is. Each source is on its own: one that cannot
+be read gives no notice, and the others stay.
 
 A notice goes off for an administrator once they opened the place that shows it (lot CF-7e). Each one names its
 occurrence, ``event``; what an account saw is kept on it (``users.seen_admin_notices``), so it holds across devices, and
@@ -21,6 +21,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from backend.app.config import get_data_dir
 from backend.app.db.models import User
 from backend.app.logging_config import get_logger
+from backend.app.services.platform.backup_reminder import read_reminder
 from backend.app.services.platform.instance_backup.apply import read_restore
 from backend.app.services.platform.scheduler.state import JobState, SchedulerState, load_state
 from backend.app.services.platform.storage_limit import BYTES_PER_MB
@@ -36,7 +37,7 @@ SCHEDULER_FAILURES_IN_A_ROW = 3
 #: The space is a notice above this share of the limit.
 STORAGE_NEAR_LIMIT_PERCENT = 90
 
-NoticeId = Literal["scheduler.current_price", "scheduler.history_sync", "scheduler.profile_read", "storage.near_limit", "backup.restore_rolled_back"]
+NoticeId = Literal["scheduler.current_price", "scheduler.history_sync", "scheduler.profile_read", "storage.near_limit", "backup.restore_rolled_back", "backup.stale"]
 
 
 @dataclass(frozen=True)
@@ -87,6 +88,14 @@ def restore_notices(data_dir: Path) -> list[AdminNotice]:
     return [AdminNotice("backup.restore_rolled_back", "backup", event=state.finished_at.isoformat() if state.finished_at else state.stage_id)]
 
 
+def backup_notices(data_dir: Path) -> list[AdminNotice]:
+    """More than a month without a backup (services/platform/backup_reminder.py says when, and names each month)."""
+    due = read_reminder(data_dir)
+    if due is None or not due.overdue:
+        return []
+    return [AdminNotice("backup.stale", "backup", event=due.event)]
+
+
 def read_admin_notices(*, scheduler_enabled: bool) -> NoticeReading:
     """Every notice, in the order of the sources. Reads files, and the limit from the database: run it off the event loop."""
     data_dir = get_data_dir()
@@ -94,6 +103,7 @@ def read_admin_notices(*, scheduler_enabled: bool) -> NoticeReading:
         ("scheduler", lambda: scheduler_notices(load_state(), enabled=scheduler_enabled)),
         ("storage", lambda: storage_notices(data_dir, read_limit()[0])),
         ("restore", lambda: restore_notices(data_dir)),
+        ("backup", lambda: backup_notices(data_dir)),
     )
     notices: list[AdminNotice] = []
     rearmed: tuple[NoticeId, ...] = ()

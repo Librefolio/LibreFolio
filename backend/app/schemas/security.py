@@ -22,7 +22,7 @@ class SecurityCheckRead(StrictModel):
     detail: dict[str, str | int] = Field(default_factory=dict, description="The parameters of that message; never a secret value")
 
 
-NoticeIdRead = Literal["scheduler.current_price", "scheduler.history_sync", "scheduler.profile_read", "storage.near_limit", "backup.restore_rolled_back"]
+NoticeIdRead = Literal["scheduler.current_price", "scheduler.history_sync", "scheduler.profile_read", "storage.near_limit", "backup.restore_rolled_back", "backup.stale"]
 
 
 class AdminNoticeRead(StrictModel):
@@ -52,4 +52,4 @@ class SecurityChecksResponse(StrictModel):
     """Every check, evaluated now, in the order of the platform's list, and the other things an administrator should look at."""
 
     items: list[SecurityCheckRead]
-    notices: list[AdminNoticeRead] = Field(default_factory=list, description="A scheduler job failing three times in a row, the space above 90 % of its limit, a restore rolled back; only those this administrator has not seen")
+    notices: list[AdminNoticeRead] = Field(default_factory=list, description="A scheduler job failing three times in a row, the space above 90 % of its limit, a restore rolled back, more than 30 days without a backup; only those this administrator has not seen")
