@@ -65,9 +65,10 @@ COUNTED_COLUMNS: dict[str, frozenset[str]] = {
     "asset_provider_assignments": frozenset({"id", "asset_id", "provider_code", "identifier", "identifier_type", "provider_params", "created_at"}),
     "asset_enrichers": frozenset({"asset_id", "config"}),
 }
-#: An update of these columns alone does not count: sign-ins and what they count, the sessions, the reads of the sources.
+#: An update of these columns alone does not count: sign-ins and what they count, the sessions, what the account already
+#: saw, the reads of the sources.
 IGNORED_COLUMNS: dict[str, frozenset[str]] = {
-    "users": frozenset({"login_count", "donation_popup_last_shown_at", "donation_popup_logins_since_shown", "last_seen_version", "session_version", "updated_at"}),
+    "users": frozenset({"login_count", "donation_popup_last_shown_at", "donation_popup_logins_since_shown", "last_seen_version", "session_version", "updated_at", "seen_admin_notices"}),
     "asset_provider_assignments": frozenset({"last_fetch_at", "updated_at"}),
     "asset_enrichers": frozenset({"state", "updated_at"}),
 }

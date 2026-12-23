@@ -133,7 +133,7 @@ COUNTED = frozenset({"brokers", "broker_user_access", "transactions", "assets", 
 NOT_COUNTED = frozenset({"price_history", "fx_rates", "user_onboarding_progress", "user_onboarding_step_progress", "plugin_call_counters"})
 PARTLY = frozenset({"users", "asset_provider_assignments", "asset_enrichers", "account_tokens", "asset_events", "asset_profile_updates"})
 IGNORED = {
-    "users": frozenset({"login_count", "donation_popup_last_shown_at", "donation_popup_logins_since_shown", "last_seen_version", "session_version", "updated_at"}),
+    "users": frozenset({"login_count", "donation_popup_last_shown_at", "donation_popup_logins_since_shown", "last_seen_version", "session_version", "updated_at", "seen_admin_notices"}),
     "asset_provider_assignments": frozenset({"last_fetch_at", "updated_at"}),
     "asset_enrichers": frozenset({"state", "updated_at"}),
 }
@@ -1207,7 +1207,7 @@ async def test_this_does_not_move_the_mark(db: Db, monkeypatch: pytest.MonkeyPat
 async def test_an_update_of_ignored_columns_does_not_move_the_mark(db: Db, table: str, column: str, form: str) -> None:
     _module()
     world = await _seed(db)
-    value: Any = {"login_count": 7, "donation_popup_logins_since_shown": 7, "session_version": 7, "last_seen_version": "9.9.9", "state": '{"mockenrich":{}}'}.get(column, datetime.now(UTC))
+    value: Any = {"login_count": 7, "donation_popup_logins_since_shown": 7, "session_version": 7, "last_seen_version": "9.9.9", "seen_admin_notices": '{"storage.near_limit":"over"}', "state": '{"mockenrich":{}}'}.get(column, datetime.now(UTC))
     model = {"users": User, "asset_provider_assignments": AssetProviderAssignment, "asset_enrichers": AssetEnrichers}[table]
     key, identity = _key_of(table, world)
 

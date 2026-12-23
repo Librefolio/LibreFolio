@@ -91,6 +91,20 @@ Haz clic en **Administración**: se abren **Configuración global** y una segund
 - 🔢 Un número en **Seguridad**, repetido en **Administración**, cuenta los errores y advertencias de las [comprobaciones de seguridad](security_tab.md#security-tab).
 - 📱 En un teléfono, las pestañas muestran solo sus iconos; el título de la página nombra la pestaña abierta.
 
+### 🟠 Puntos y números: qué mirar {: #attention }
+
+Sin mensajes, LibreFolio señala algunas cosas que un administrador debería mirar: un punto o un número en **Configuración** en la barra lateral, después en la pestaña y en la sección que hay que abrir.
+
+| Qué ha pasado | Dónde mirar |
+|---|---|
+| Una tarea de datos de mercado ha fallado tres veces seguidas o más | **Configuración Global** › **Tarea de actualización** |
+| El espacio usado supera el 90 % de su límite | **Configuración Global** › **Memoria** |
+| Una restauración se ha deshecho | **Copia de seguridad** |
+
+- 👁️ Al abrir ese lugar, sus puntos se apagan, para usted, en todos los dispositivos. Los demás administradores conservan los suyos.
+- 🔁 Vuelven por algo nuevo: otra restauración deshecha, fallos que empiezan de nuevo después de una ejecución correcta, o el espacio otra vez por encima del umbral después de haber bajado.
+- 🛡️ El número de las comprobaciones de seguridad es distinto: permanece hasta que se resuelvan.
+
 ---
 
 ## 🔗 Relacionado {: #related }
