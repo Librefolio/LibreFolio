@@ -24,8 +24,40 @@ Il rischio vale la pena solo se ripaga. Questo blocco confronta il rendimento de
 - **Il tasso privo di rischio** accanto a **Confronta con** disegna l'inizio della linea tratteggiata ed entra in Sharpe e Sortino → [Il tasso privo di rischio](index.md#risk-free-rate)
 - **Sopra la linea tratteggiata**, un punto è stato pagato meglio per il suo rischio rispetto al benchmark — o, senza benchmark, rispetto al tuo portafoglio.
 - **Fai clic** sul titolo di una colonna per ordinare la tabella, o su una riga per trovare il suo punto nel grafico. Passa il mouse su un titolo (su un telefono, tieni premuto) per sapere cosa misura.
-- **La riga Portafoglio** segue il portafoglio come l'hai avuto davvero, giorno per giorno, con i tuoi acquisti e le tue vendite: i suoi numeri sono *sullo storico reale*. Dividendi e interessi vi sono compresi.
+- **La riga Portafoglio** segue il portafoglio come l'hai avuto davvero, giorno per giorno, con i tuoi acquisti e le tue vendite. Dividendi e interessi vi sono compresi.
 - **La riga di una posizione** legge il prezzo di quell'asset nel periodo: dividendi e cedole non sono ancora contati.
+
+---
+
+## ⏳ Lo stesso grafico nel tempo {: #through-time }
+
+La tabella e il grafico si possono leggere in qualsiasi giorno del tuo periodo. Ogni punto è allora misurato sulla **finestra**: i giorni che terminano in quella data.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-time" alt="Il grafico rischio/rendimento con sotto la barra del tempo: i punti delle posizioni, del portafoglio e del benchmark, ognuno con le sue due barrette di errore, i quadranti e la linea tratteggiata con la sua copia più chiara di tre mesi prima" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
+1. Scegli la **Finestra**: 3 mesi, 6 mesi, 1 anno, tutto il **Periodo** della pagina, oppure una durata a tua scelta, da 3 mesi a 3 anni.
+2. Trascina la barra del tempo, o premi ▶ per vedere i punti muoversi. Tutto a destra c'è l'ultimo giorno.
+3. Con un benchmark, sotto **Centro quadranti** scegli che cosa divide il grafico in quattro: il benchmark, il tuo portafoglio, oppure il benchmark di oggi tenuto fermo.
+
+**Cosa vedi**
+
+- **Misurato al** dice a quale giorno e a quale finestra si riferiscono i valori. La scritta **non è oggi** ti avvisa che la barra è nel passato.
+- **Le due barrette di errore** di un punto dicono quanto sono incerti i suoi due valori. Con una finestra corta il rendimento è in gran parte caso.
+- **La linea tratteggiata più chiara** è la linea di tre mesi prima.
+- **I pesi** sono quelli di oggi nell'ultimo giorno, e quelli di quel giorno negli altri.
+
+!!! example "Un punto al 1° marzo"
+
+    Con una finestra di 1 anno, il punto di un fondo al 1° marzo 2025 è misurato da marzo 2024 a marzo 2025. Il suo tooltip aggiunge quanto ha reso il fondo in quei giorni.
+
+??? info "Una posizione manca dal grafico"
+
+    - Non ha ancora una finestra intera di prezzi. Una nota dice da che giorno compare.
+    - Uno dei suoi prezzi nella finestra è salvato a zero: correggilo nella pagina dell'asset.
+    - La sua riga resta nella tabella, sbiadita. Il Portafoglio la conta comunque per i giorni in cui l'avevi.
+    - Una posizione che quel giorno non avevi non manca: il suo punto è vuoto, misurato sul suo prezzo, e il suo nome è in corsivo.
 
 ??? info "Beta e correlazione del portafoglio vicini a zero"
 

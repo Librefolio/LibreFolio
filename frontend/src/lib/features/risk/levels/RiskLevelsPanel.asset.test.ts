@@ -187,7 +187,7 @@ describe('RiskLevelsPanel — the sync completion source contracts', () => {
 // Release 1.5 (Trajectory): on a portfolio the level reads two risk/return answers — today's holdings, and the Portfolio on
 // its real series. Both are the level's, so what either of them says is said under it.
 describe('RiskLevelsPanel — L3 on a portfolio reads the holdings from today and the Portfolio from its history', () => {
-    const answer = (instanceId: string, analyticCode: string, rest: Record<string, unknown>) => ({instance_id: instanceId, analytic_code: analyticCode, status: 'ok', ...rest});
+    const answer = <Rest extends Record<string, unknown>>(instanceId: string, analyticCode: string, rest: Rest) => ({instance_id: instanceId, analytic_code: analyticCode, status: 'ok', ...rest});
     const holdings = answer('base-current_composition-asset_risk_return', 'asset_risk_return', {output: {kind: 'risk_return', portfolio_volatility: 0.2, portfolio_expected_annual_return: 0.02, cash_weight: 0, items: [{asset_id: 1, weight: 1, volatility: 0.15, expected_annual_return: 0.09}]}});
     const respond = (historical: unknown[]) => queryRisk.mockImplementation(async (request: {mode: string}) => ({items: request.mode === 'historical' ? historical : [holdings]}));
     const l3Rows = () => [...screen.getByTestId('risk-l3').querySelectorAll<HTMLElement>('tbody tr[data-row-id]')].map((row) => row.dataset.rowId);
