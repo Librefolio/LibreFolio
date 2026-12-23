@@ -316,6 +316,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 📈 Grafici
 
 - Vista in percentuale: un grafico il cui primo valore è 0 non mostra più i valori grezzi sull'asse %; candele e segnali lasciano un buco, come già faceva la linea dei prezzi.
+- Pagina dell'asset: quando i prezzi di un altro periodo o di un'altra valuta non si possono caricare, il grafico precedente non resta più a schermo come se fosse quello nuovo. La pagina dice che i prezzi non si sono caricati e mostra solo quello che ha già del periodo scelto.
+- Pagina dell'asset: la valuta accanto al prezzo è ora sempre quella del prezzo, anche mentre si carica un'altra valuta o quando manca il tasso di cambio.
 
 #### 🗂️ File e spazio di archiviazione
 
