@@ -138,6 +138,9 @@ IGNORED = {
     "asset_enrichers": frozenset({"state", "updated_at"}),
 }
 
+#: Columns of ``IGNORED`` that no model maps: the app can only write them with a statement on the table.
+UNMAPPED = frozenset({("users", "seen_admin_notices")})
+
 #: Variables of the shell that started the run that would change what the app writes by itself.
 _INHERITED = (
     "LIBREFOLIO_DATA_DIR",
@@ -1202,8 +1205,10 @@ async def test_this_does_not_move_the_mark(db: Db, monkeypatch: pytest.MonkeyPat
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("form", ["orm-object", "orm-update", "core-update"])
-@pytest.mark.parametrize(("table", "column"), [(table, column) for table, columns in sorted(IGNORED.items()) for column in sorted(columns)])
+@pytest.mark.parametrize(
+    ("table", "column", "form"),
+    [(table, column, form) for table, columns in sorted(IGNORED.items()) for column in sorted(columns) for form in ("orm-object", "orm-update", "core-update") if form == "core-update" or (table, column) not in UNMAPPED],
+)
 async def test_an_update_of_ignored_columns_does_not_move_the_mark(db: Db, table: str, column: str, form: str) -> None:
     _module()
     world = await _seed(db)

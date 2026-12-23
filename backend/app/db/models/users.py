@@ -62,9 +62,6 @@ class User(SQLModel, table=True):
     email_verified_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=UtcDateTime)
     # The release whose changelog this user last saw.
     last_seen_version: Optional[str] = Field(default=None, max_length=40, nullable=True)
-    # Which administrator's notices this account already saw, as JSON {notice id: event} (services/platform/admin_notices.py,
-    # the only reader and writer; it tolerates a value it cannot read). Added by migration 007.
-    seen_admin_notices: Optional[str] = Field(default=None, sa_column=Column(Text, nullable=True))
     # The account that owns this (managed) instance: the paying administrator (A5-1b, migration 005, step 1). At most one account
     # holds it (``ux_users_instance_owner``, partial). Never in an API schema: only ``user_service.account_protection`` and
     # ``instance_owner`` read it. Set by the managed bootstrap and the startup sync, never in another profile.
@@ -73,6 +70,14 @@ class User(SQLModel, table=True):
     created_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
     updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
 
+
+# Which administrator's notices an account already saw, as JSON {notice id: event}: read and written only by
+# services/platform/admin_notices.py, which tolerates a value it cannot read. Added by migration 007.
+# A column of the table that is NOT mapped on ``User``, on purpose: ``./dev.py user set-email``, the remedy the 1.3
+# upgrade names when two accounts share an address, reads accounts with ``select(User)`` on a database still at 1.3,
+# where a later column does not exist. A column added to ``users`` after 1.3 stays out of the mapper the same way
+# (guard: test_migration_005_release_1_3.py).
+User.__table__.append_column(Column("seen_admin_notices", Text, nullable=True))  # type: ignore[attr-defined]
 
 # Email addresses are unique regardless of case (P18, migration 005, step 6). SQLite's lower() folds A–Z only, so letters outside
 # ASCII compare as written; user_service.email_fold() is the same rule in Python.

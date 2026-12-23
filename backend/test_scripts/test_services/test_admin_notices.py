@@ -248,7 +248,7 @@ async def accounts(tmp_path: Path) -> AsyncIterator[AsyncEngine]:
 
 async def _stored(engine: AsyncEngine, user_id: int) -> dict[str, str]:
     async with AsyncSession(engine) as session:
-        value = (await session.execute(select(User.seen_admin_notices).where(User.id == user_id))).scalar_one()
+        value = (await session.execute(select(User.__table__.c.seen_admin_notices).where(User.__table__.c.id == user_id))).scalar_one()
     return json.loads(value) if value else {}
 
 
