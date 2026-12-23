@@ -16,7 +16,8 @@
   outside click either.
 
   It also closes on Escape, and through the `close` the content receives. By default it opens under
-  the trigger, and moves to the trigger's right edge when it would cross the viewport's. With a
+  the trigger, and moves to the trigger's right edge when it would cross the viewport's; where it fits
+  neither side (a phone), it slides to stay inside the screen (`hangingPanelPlace`). With a
   `placement`, it is placed in viewport coordinates instead (`dropdownPlacement`): on the side with
   room, at least `minWidth` wide (and `readableWidth` from 640 px of viewport), inside the screen on a phone, and out
   of any clipping container; a panel of another size gives its own room, margin and height bounds (`AssetEventPicker`).
@@ -25,7 +26,7 @@
     import type {Snippet} from 'svelte';
 
     import {followViewport} from '$lib/utils/layout/anchoredPanel';
-    import {dropdownPlacement, type DropdownPlacementOptions} from './assetPicker';
+    import {dropdownPlacement, hangingPanelPlace, type DropdownPlacementOptions} from './assetPicker';
 
     interface Props {
         open?: boolean;
@@ -43,7 +44,7 @@
 
     let root = $state<HTMLDivElement>();
     let panel = $state<HTMLDivElement>();
-    let alignEnd = $state(false);
+    let hang = $state<'start' | 'end' | number>('start');
     let fixedStyle = $state('');
     /** Where the press that the next click completes began: inside this popover, or not. */
     let pressStartedInside = false;
@@ -57,12 +58,12 @@
     }
 
     $effect(() => {
-        if (!open || !panel || placement) {
-            alignEnd = false;
+        if (!open || !panel || !root || placement) {
+            hang = 'start';
             return;
         }
-        const rect = panel.getBoundingClientRect();
-        alignEnd = rect.right > window.innerWidth - 8;
+        // The layout viewport: on a phone `innerWidth` can grow with a panel that hangs past the edge.
+        hang = hangingPanelPlace(root.getBoundingClientRect(), panel.getBoundingClientRect().width, document.documentElement.clientWidth || window.innerWidth);
     });
 
     function place(): void {
@@ -110,7 +111,12 @@
                 {@render children({close})}
             </div>
         {:else}
-            <div bind:this={panel} class="absolute top-full z-40 mt-1 rounded-lg border border-lf-raised bg-lf-card text-lf-primary shadow-lg shadow-lf-shadow {alignEnd ? 'right-0' : 'left-0'} {panelClass}" data-testid={testId}>
+            <div
+                bind:this={panel}
+                class="absolute top-full z-40 mt-1 max-w-[calc(100vw-1rem)] rounded-lg border border-lf-raised bg-lf-card text-lf-primary shadow-lg shadow-lf-shadow {hang === 'end' ? 'right-0' : 'left-0'} {panelClass}"
+                style={typeof hang === 'number' ? `left:${hang}px` : undefined}
+                data-testid={testId}
+            >
                 {@render children({close})}
             </div>
         {/if}
