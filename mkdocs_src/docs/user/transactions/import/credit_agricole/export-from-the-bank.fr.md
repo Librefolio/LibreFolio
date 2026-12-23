@@ -1,6 +1,6 @@
 # 📤 Exporter depuis la banque {: #export-from-the-bank }
 
-Crédit Agricole affiche vos opérations dans deux listes, et LibreFolio a besoin des deux : les **mouvements du compte** et les **mouvements de titres**, pour la même période. Téléchargez-les comme indiqué ci-dessous, puis [téléversez-les ensemble](index.md#upload-the-set).
+Crédit Agricole affiche vos opérations dans deux listes, et LibreFolio a besoin des deux : les **mouvements du compte**, aussi loin que la banque le permet, et les **mouvements de titres**, depuis le jour de l'ouverture de votre dossier. Téléchargez-les comme indiqué ci-dessous, puis [téléversez-les ensemble](index.md#upload-the-set).
 
 ## 💳 Exporter les mouvements du compte
 
@@ -51,9 +51,9 @@ Ouvrez **Portafoglio** dans le menu principal et choisissez **Lista Movimenti**.
 
 ### 🗓️ Étape 2 — Choisir la période
 
-Réglez **Data Operazione (Dal)** et **Data Operazione (Al)** de sorte que la période couvre celle de votre export de compte — un peu plus large ne pose pas de problème.
+Réglez **Data Operazione (Dal)** sur le **début de votre dossier** et **Data Operazione (Al)** sur aujourd'hui : vos positions et vos coupons sont alors complets.
 
-Les opérations antérieures au début de l'export du compte ne peuvent pas être importées avec leurs liquidités, car les liquidités de cette époque ne figurent pas dans la liste du compte : elles sont signalées dans un avertissement pour que vous puissiez les saisir manuellement.
+Les opérations antérieures au début de l'export du compte sont importées avec [leurs propres liquidités](before-your-account-export.md), car les liquidités de cette époque ne figurent pas dans la liste du compte.
 
 ![Crédit Agricole — liste des opérations sur titres avec sélecteur de période](../../../../static/broker-guides/CreditAgricole/MovimentiSoloTitoli/02_CA_ListaMobimentiPeriodo.png){ style="max-height: 460px; width: auto; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.15);" }
 
@@ -65,5 +65,5 @@ Cliquez sur **CERCA**, puis sur **SCARICA EXCEL** ou **SCARICA CSV**, et importe
 
 <nav class="lf-step-nav" markdown>
 [← Crédit Agricole](index.md){ .lf-step-nav__prev }
-[Téléverser le jeu →](index.md#upload-the-set){ .lf-step-nav__next }
+[Avant l'export du compte →](before-your-account-export.md){ .lf-step-nav__next }
 </nav>

@@ -42,6 +42,8 @@ Pour les espaces réservés `${…}` du fichier Compose, comme `${PORT:-6040}`, 
 **Bind mount** à côté du fichier Compose : base de données SQLite, fichiers téléversés personnalisés, rapports de courtiers, journaux.
 Il survit à l’arrêt, au redémarrage et à la suppression du conteneur ; vous le sauvegardez directement depuis l’hôte.
 
+Le dossier de travail des sauvegardes et le cache restent dans le `/tmp` du conteneur, sur le disque de Docker, et non en RAM : l'espace dont une sauvegarde a besoin est pris là ([Dossiers en dehors du répertoire de données](../filesystem.md#outside-folders)).
+
 ---
 
 ## 🎮 Personnaliser `docker-compose.yml` {: #1-customizing-docker-composeyml }

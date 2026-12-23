@@ -1828,7 +1828,7 @@
     }
   },
   "user/assets/detail/events.en.md": {
-    "md5": "e9b8f16029150ca48499bd8288e6dd0e",
+    "md5": "f17f6f575c5785fef27f6ca10df40610",
     "langs_done": [
       "es",
       "fr",
@@ -1848,7 +1848,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 205.9,
-        "stamped_at": "2026-12-15T19:58:50.936528+00:00",
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1861,7 +1861,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 177.6,
-        "stamped_at": "2026-12-15T19:58:50.936528+00:00",
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1874,7 +1874,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 277.8,
-        "stamped_at": "2026-12-15T19:58:50.936528+00:00",
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -16587,7 +16587,7 @@
     }
   },
   "user/transactions/import/credit_agricole/export-from-the-bank.en.md": {
-    "md5": "791d69c9a82fa324fa8432a7a1f534aa",
+    "md5": "840dd9e97d944198247ca55170621ec3",
     "langs_done": [
       "es",
       "fr",
@@ -16596,15 +16596,15 @@
     "last_translated": "2026-12-11T11:57:08.229091+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:57:08.229091+00:00",
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17967,7 +17967,7 @@
     }
   },
   "admin/docker_advanced/compose.en.md": {
-    "md5": "71a54a67eedab06cb788b592f32e2e60",
+    "md5": "cdabdd6fe6b5dd0a6ad59a379bffe9ae",
     "langs_done": [
       "es",
       "fr",
@@ -17976,15 +17976,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-23T19:16:10.756773+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-23T19:16:10.756773+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-23T19:16:10.756773+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19301,7 +19301,7 @@
     }
   },
   "user/transactions/import/credit_agricole/index.en.md": {
-    "md5": "db1d8aaec0dfe92aef7b1961173c77a6",
+    "md5": "4a695ad24a40ad30d5df106ea112c154",
     "langs_done": [
       "es",
       "fr",
@@ -19310,15 +19310,15 @@
     "last_translated": "2026-12-11T12:04:15.340462+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -25862,6 +25862,52 @@
       },
       "es": {
         "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_by": "translate-stamp"
+      }
+    }
+  },
+  "community/privacy.en.md": {
+    "md5": "e95908894cefc6b49ffd5cced2cb9c9b",
+    "langs_done": [
+      "es",
+      "fr",
+      "it"
+    ],
+    "last_translated": "2026-12-23T19:16:10.756773+00:00",
+    "langs": {
+      "it": {
+        "stamped_at": "2026-12-23T19:16:10.756773+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "fr": {
+        "stamped_at": "2026-12-23T19:16:10.756773+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "es": {
+        "stamped_at": "2026-12-23T19:16:10.756773+00:00",
+        "stamped_by": "translate-stamp"
+      }
+    }
+  },
+  "user/transactions/import/credit_agricole/before-your-account-export.en.md": {
+    "md5": "19b78fa8f1812c9e4dc790441798896b",
+    "langs_done": [
+      "es",
+      "fr",
+      "it"
+    ],
+    "last_translated": "2026-12-23T19:16:10.756773+00:00",
+    "langs": {
+      "it": {
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "fr": {
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "es": {
+        "stamped_at": "2026-12-23T19:28:14.497962+00:00",
         "stamped_by": "translate-stamp"
       }
     }
