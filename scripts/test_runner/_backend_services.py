@@ -3053,6 +3053,14 @@ def services_storage_usage(verbose: bool = False, test_names: list = None) -> bo
     return run_command(cmd, "Storage usage tests", verbose=verbose)
 
 
+def services_admin_notices(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the administrator's notices beside the security checks (lot CF-7d)."""
+    print_section("Services: the administrator's notices")
+    print_info("Testing: backend/app/services/platform/admin_notices.py and the notices of GET /security/checks")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_admin_notices.py", test_names)
+    return run_command(cmd, "Admin notices tests", verbose=verbose)
+
+
 def services_storage_limit(verbose: bool = False, test_names: list = None) -> bool:
     """Test the space limit applied: judge, the problems over a data directory, the estimate of a backup, the manual backup (lot C8)."""
     print_section("Services: the storage limit applied")
@@ -5970,6 +5978,15 @@ Note: No backend server required.
         desc="FB-29 (contract B6r-fb29-interface §3): folder_bytes sums the files of a tree (lstat), a link counts for itself and is never followed (file, folder, dangling, the folder asked being a link), a missing folder 0, an entry that vanishes or a folder that cannot be read 0 while the rest counts; measure_storage: a frozen StorageUsage whose five parts (sqlite/, custom-uploads/, broker_reports/, backups/ whole, the rest) add up to data_bytes, the volume from shutil.disk_usage(data_dir) or three None when it raises, a missing data directory zero, limit_mb and limit_locked handed through; read_limit: LIBREFOLIO_STORAGE_LIMIT_MB set and valid decides without the database ((value, True), 0 is (None, True)), invalid or blank ignored and the row read unlocked, otherwise the row through the synchronous engine, 0, garbage, no row, no table or a failing engine mean (None, False), never raised",
         # PURE: data directories under tmp_path, shutil.disk_usage replaced; read_limit reads a private SQLite file under tmp_path
         # through a synchronous engine put in place of the process's. No lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "admin-notices",
+        services_admin_notices,
+        name="Admin Notices",
+        desc="CF-7d: a scheduler job with three failures in a row or more is one notice per job (two are not), none with the scheduler off; the space is a notice above 90 % of the limit, the data directory not measured without a limit; a rolled back restore is a notice; a source that fails leaves the others; GET /security/checks answers them beside the checks",
+        # PURE: the state of every source replaced in the module; no lane DB, no server, no network.
         isolation="pure",
     )
     add_test(
