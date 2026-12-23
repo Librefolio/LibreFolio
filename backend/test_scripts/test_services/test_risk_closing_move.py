@@ -247,7 +247,7 @@ async def test_the_day_is_an_ordinary_observation_once_its_price_arrives(tmp_pat
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(("moved", "ends"), [("2022-12-05", YEAR_END), ("2022-12-24", YEAR_END), ("2022-12-25", "2022-12-25"), ("2022-12-28", "2022-12-28")])
+@pytest.mark.parametrize(("moved", "ends"), [("2022-12-05", YEAR_END), ("2022-12-23", YEAR_END), ("2022-12-24", YEAR_END), ("2022-12-25", "2022-12-25"), ("2022-12-28", "2022-12-28")])
 async def test_where_the_bar_of_a_year_ends_after_its_last_move(tmp_path, own_books, contexts, moved, ends):
     """In cash, and interest in December: the bar ends on the day of the move, or with the year when a week and more stood still
     after it. It is whole either way, since it ends after 24 December, and it is the return of the period."""
@@ -261,6 +261,50 @@ async def test_where_the_bar_of_a_year_ends_after_its_last_move(tmp_path, own_bo
     assert (bar.start_date, bar.end_date, bar.complete) == (day(NEW_YEAR), day(ends), True)
     assert bar.period_return == pytest.approx(grown(context), abs=1e-9)
     assert bar.period_return == pytest.approx(twrr, abs=SAME)
+
+
+def born_on(friday: str, cost: str, *more: _Row) -> Case:
+    """40 units bought on their first quote, a Friday, and quoted again a week later."""
+    return case(_deposit(on(friday), "5000"), _buy(on(friday), "NEW", "40", cost), *more, quotes={"NEW": weekly(friday, base=95)})
+
+
+def loan_on(when: str) -> Case:
+    """Two purchases on the first day, the second dearer: all of it is worth the last price paid."""
+    return case(_deposit(on(when), "5000"), _buy(on(when), "LOAN", "40", "4000", name="loan"), _buy(on(when), "LOAN", "5", "600", name="more"), quotes={"LOAN": {}})
+
+
+IN_CASH = (*HELD, SOLD_AT_THE_LAST_CLOSE)
+#: The book, the end of its period, and the last bar: its year, where it runs from and to.
+EDGES = {
+    # The first day is an observation, so its return runs from the eve
+    "born-on-a-friday-until-sunday": (born_on("2022-06-10", "3800"), "2022-06-12", (2022, "2022-06-09", "2022-06-10")),
+    "born-on-a-friday-away-from-the-close": (born_on("2022-06-10", "4000"), "2022-06-12", (2022, "2022-06-09", "2022-06-10")),
+    "born-on-a-friday-interest-on-saturday": (born_on("2022-06-10", "3800", _Row(T.INTEREST, on("2022-06-11"), amount="60")), "2022-06-12", (2022, "2022-06-09", "2022-06-11")),
+    "born-on-the-last-day-of-a-year": (born_on(NEW_YEAR, "4000"), "2022-01-02", (2021, "2021-12-30", NEW_YEAR)),
+    # Nobody quotes the loan: its first day made something, and is no observation. The bar runs from it, to the day after
+    "born-with-a-loan-worth-more-at-once": (loan_on("2022-06-10"), "2022-06-12", (2022, "2022-06-10", "2022-06-11")),
+    "born-with-a-loan-on-the-last-day-of-a-year": (loan_on(NEW_YEAR), "2022-01-02", (2022, NEW_YEAR, "2022-01-01")),
+    # A new year of a few days without a move has no bar yet; it has one with a move, or after a week that stood still
+    "still-since-the-last-quote-of-the-year": (Tail(SHARE_HELD, None).book_case, "2022-01-03", (2021, "2021-06-17", NEW_YEAR)),
+    "still-in-cash-since-the-31st": (Tail((*IN_CASH, _Row(T.INTEREST, on(YEAR_END), amount="60")), None).book_case, "2023-01-02", (2022, NEW_YEAR, YEAR_END)),
+    "still-in-cash-for-a-week": (Tail((*IN_CASH, _Row(T.INTEREST, on(YEAR_END), amount="60")), None).book_case, "2023-01-08", (2023, YEAR_END, "2023-01-08")),
+    "interest-on-new-year-s-day": (Tail((*IN_CASH, _Row(T.INTEREST, on("2023-01-01"), amount="60")), None).book_case, "2023-01-02", (2023, YEAR_END, "2023-01-01")),
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", EDGES)
+async def test_the_last_bar_when_the_period_ends_soon_after_a_birth_or_a_new_year(tmp_path, own_books, name):
+    """The day that closes a bar is never the day it runs from, nor one of another year, and no return is lost with a bar that is
+    not there: compounded, the bars are the return of the Dashboard."""
+    book_case, last, (year, start, end) = EDGES[name]
+    async with stored(tmp_path, book_case) as book:
+        twrr = await dashboard(book, "2020-12-31", last)
+        bars = (await years(book, last=day(last))).output.portfolio_years
+
+    assert (bars[-1].year, bars[-1].start_date, bars[-1].end_date) == (year, day(start), day(end))
+    assert bars[-1].complete is (name == "still-in-cash-since-the-31st")
+    assert math.prod(1 + bar.period_return for bar in bars) - 1 == pytest.approx(twrr, abs=SAME)
 
 
 BESIDE_THE_SALE = Tail((*HELD, *OTHER_HELD, SOLD), SALE_DAY)
