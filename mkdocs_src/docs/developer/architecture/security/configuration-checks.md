@@ -306,11 +306,26 @@ key), then `check_plugin_secrets(session)` and `check_instance_key(session)`
 
 | Model (`backend/app/schemas/security.py`) | Fields |
 |-------------------------------------------|--------|
-| `SecurityChecksResponse` | `items`: a list of `SecurityCheckRead` |
+| `SecurityChecksResponse` | `items`: a list of `SecurityCheckRead`; `notices`: a list of `AdminNoticeRead` |
 | `SecurityCheckRead` | `check_id`; `severity`, `ok`, `info`, `warning` or `error`; `i18n_key`; `detail`, the parameters of the message |
+| `AdminNoticeRead` | `notice_id`; `tab`, `admin` or `backup`; `section`, `sync`, `memory` or none; `severity`, `warning` |
 
 An item never carries the English `summary`, which may name a host or a path (nor does
 [`GET /email/status`](../../backend/email/api.md#api-status)), and never a secret value.
+
+### 🔔 The Notices Beside the Checks {: #admin-notices }
+
+The same answer carries the other things an administrator should look at. The app shows them as dots and numbers only,
+so a notice says which one it is and where it lives, and carries no text
+(`services/platform/admin_notices.py`, run in a worker thread):
+
+| `notice_id` | When | Where |
+|---|---|---|
+| `scheduler.current_price`, `scheduler.history_sync`, `scheduler.profile_read` | That job raised at least 3 runs in a row (`consecutive_failures`); none while the scheduler is switched off | `admin`, `sync` |
+| `storage.near_limit` | A space limit is set and the data folder holds more than 90 % of it | `admin`, `memory` |
+| `backup.restore_rolled_back` | The last restore was rolled back | `backup` |
+
+A source that cannot be read gives no notice and a `warning` in the log: the checks are answered all the same.
 
 **Who asks.** The web app reads it through one store, once per page load, for the «Security» tab of
 Settings › Administration ([SecurityTab](../../frontend/components/features/settings/security.md#securitytab)).

@@ -88,20 +88,31 @@ Invisible to the user, it is there for the tests and the gallery to wait on the 
 
 On a phone the sidebar, and the line with it, hide behind `mobile-menu-toggle`.
 
-- Its dot, `mobile-menu-security-dot`, is drawn while the connection is insecure or an administrator's
-  `attentionCount` is above `0`: one dot either way.
-- Its `data-severity` is `error` when the connection is insecure or `attentionSeverity` is `error`, `warning`
+- Its dot, `mobile-menu-security-dot`, is drawn while the connection is insecure or an administrator's `totalCount`
+  (checks and notices) is above `0`: one dot either way.
+- Its `data-severity` is `error` when the connection is insecure or `totalSeverity` is `error`, `warning`
   otherwise; `bg-lf-danger` or `bg-lf-warning`, with `ring-2 ring-lf-header` and `aria-hidden="true"`.
 - The button's `aria-label` starts with `$_('nav.toggleMenu')`, the translated «Toggle menu», a key of the base
   catalogue.
 - It is followed by the insecure level's label when the connection is insecure, and by the attention text with
-  attention, each after « — ».
+  attention, each after « — ». With notices among them the text is `settings.attention.count` with `totalCount`
+  (*3 things to look at*).
+
+### ⚙️ The Settings entry {: #security-dot-settings }
+
+The sidebar's **Settings** entry carries a dot, `sidebar-settings-attention-dot`, while an administrator's
+`totalCount` is above `0`: the start of the path of dots that leads to the row to look at.
+
+- On the corner of the entry's icon, which does not change, with `data-severity` the `totalSeverity`.
+- The entry's name adds `settings.attention.count` for a screen reader.
+- It only reads the store: the connection line, above it, loads it.
 
 ---
 
 ## 🧪 Tests {: #security-dot-tests }
 
-`./dev.py test front-utility component-unit` runs `lib/components/layout/ConnectionSecurityIndicator.test.ts` and
+`./dev.py test front-utility component-unit` runs `lib/components/layout/ConnectionSecurityIndicator.test.ts`,
+`lib/components/layout/Sidebar.attention.test.ts` (the Settings entry's dot) and
 `lib/components/layout/Header.test.ts` (the latter also in `onboarding-component-unit`).
 
 - Each file fakes the checks' store over a reactive box: one list of findings from which `findings`, `attentionCount`
@@ -126,7 +137,7 @@ The line, 6 cases:
 - collapsed: the dot, and the singular in the name and the title;
 - an administrator's line asking the store once from its mount and following the answer when it lands.
 
-The header, 5 cases:
+The header, 6 cases:
 
 - an administrator with warnings, then with an error among them, on a secure connection: the dot and its severity, the
   count appended to the name, nothing for infos only;
@@ -134,7 +145,8 @@ The header, 5 cases:
   in the name;
 - an administrator with warnings on an insecure connection: one dot, `error`; the name carries the level, then the
   count;
-- a member over an administrator's warnings, then an administrator signed in on the same header, the control.
+- a member over an administrator's warnings, then an administrator signed in on the same header, the control;
+- notices beside the checks: a notice alone draws the dot, and the name counts checks and notices together.
 
 The header never calls `ensureLoaded()` nor `reload()`.
 
