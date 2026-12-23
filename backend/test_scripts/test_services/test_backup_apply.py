@@ -399,7 +399,7 @@ LOG_CANARY = "b3 apply test: canary through a logger of apply's name"
 #: What an operator reads (§10): a server found serving a data directory a restore left half swapped, and a start
 #: waiting for a restore to finish moving the folders.
 HALF_SWAPPED_UNDER_A_SERVER = "A server serves a data directory that a restore left half swapped: it is put back all the same, and that server must be restarted"
-WAITING_FOR_THE_MOVES = "A restore is moving the folders of the data directory: this start waits until they have moved"
+WAITING_FOR_THE_MOVES = "The data directory is locked, by a restore that moves its folders or by a command that asks whether a server runs: this start waits until it is free"
 #: (§11, P7) The hosting provider's block, which ``config.platform.instance_blocked()`` reads from this process's
 #: environment at each call; and what an operator reads when a pending restore waits for the block to end.
 BLOCKED_VARIABLE = "LIBREFOLIO_BLOCKED"

@@ -74,6 +74,9 @@ APPLY_LOCK_FILE = "apply.lock"
 #: Inside ``.restore`` (lot B5c): the hash of the one-time ticket with which the page that asked a restart reads the
 #: restore's outcome, without a session.
 OUTCOME_TICKET_FILE = "outcome-ticket.json"
+#: Inside ``.restore``: the restart the command line asks of the running server, and its answer (``restart_request.py``).
+RESTART_REQUEST_FILE = "restart-request.json"
+RESTART_ANSWER_FILE = "restart-answer.json"
 PREVIOUS_FOLDER = "previous"
 FAILED_FOLDER = "failed"
 #: The live folders a restore replaces, in this order: the database's, then those an archive carries.
@@ -282,6 +285,17 @@ def apply_lock_path(data_dir: Path) -> Path:
 def outcome_ticket_path(data_dir: Path) -> Path:
     """The one-time ticket of the outcome of a restore (its hash): ``<data dir>/.restore/outcome-ticket.json``."""
     return restore_dir(data_dir) / OUTCOME_TICKET_FILE
+
+
+def restart_request_file(data_dir: Path) -> Path:
+    """The restart the command line asks for: ``<data dir>/.restore/restart-request.json`` (``restart_request.py``). Not the
+    launcher's own request (``config.platform.restart_request_path``), which a worker leaves in the temporary folder."""
+    return restore_dir(data_dir) / RESTART_REQUEST_FILE
+
+
+def restart_answer_file(data_dir: Path) -> Path:
+    """The server's answer to that request: ``<data dir>/.restore/restart-answer.json``."""
+    return restore_dir(data_dir) / RESTART_ANSWER_FILE
 
 
 def previous_dir(data_dir: Path) -> Path:
