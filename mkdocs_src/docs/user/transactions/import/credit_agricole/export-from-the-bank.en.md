@@ -1,6 +1,6 @@
 # 📤 Export from the bank {: #export-from-the-bank }
 
-Crédit Agricole shows your operations in two lists, and LibreFolio needs both: the **account movements** and the **securities movements**, for the same period. Download them as below, then [upload them together](index.md#upload-the-set).
+Crédit Agricole shows your operations in two lists, and LibreFolio needs both: the **account movements**, as far back as the bank allows, and the **securities movements**, from the day your dossier opened. Download them as below, then [upload them together](index.md#upload-the-set).
 
 ## 💳 Export the account movements
 
@@ -65,5 +65,5 @@ Click **CERCA**, then **SCARICA EXCEL** or **SCARICA CSV**, and import the file 
 
 <nav class="lf-step-nav" markdown>
 [← Crédit Agricole](index.md){ .lf-step-nav__prev }
-[Upload the set →](index.md#upload-the-set){ .lf-step-nav__next }
+[Before your account export →](before-your-account-export.md){ .lf-step-nav__next }
 </nav>
