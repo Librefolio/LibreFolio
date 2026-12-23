@@ -114,11 +114,11 @@ type Account = {id: number | null; username: string; email: string; password: st
 type Registered = Account & {id: number};
 /** `AdminUserRead`, as `GET /users` lists it. */
 type AdminUser = {id: number; username: string; email: string; is_active: boolean; is_superuser: boolean; protected: boolean};
-type DeletionPreview = {user_id: number; username: string; brokers_deleted: Array<{id: number; name: string; transactions: number}>; brokers_left: Array<{id: number; name: string; role: string}>; transfers_unpaired: number};
+type DeletionPreview = {username: string; brokers_deleted: Array<{id: number; name: string; transactions: number}>; brokers_left: Array<{id: number; name: string; role: string}>; transfers_unpaired: number};
 type FlowProgress = {flow: string; status: string; version: number; current_version: number};
 type TokenInspection = {status: string; purpose: string; email?: string | null; grants_admin?: boolean | null; username?: string | null};
 /** `AccountLinkRead`, as `GET /users/account-links` lists it: never a token. */
-type AccountLink = {id: number; purpose: string; state: 'open' | 'used' | 'expired' | 'revoked'; revocable: boolean; user_id?: number | null; username?: string | null; email?: string | null; grants_admin: boolean};
+type AccountLink = {id: number; purpose: string; state: 'open' | 'used' | 'expired' | 'revoked'; revocable: boolean; username?: string | null; email?: string | null; grants_admin: boolean};
 /** What a test created, recorded the moment it exists — or just before: the clean-up never guesses. */
 type Owned = {accounts: Account[]; inviteEmails: string[]};
 
@@ -216,8 +216,8 @@ async function deleteItself(session: APIRequestContext, account: Account): Promi
 /** Remove what the test created. Never throws, so it never masks the test's own failure: it returns what it could not remove. */
 async function cleanUp(admin: APIRequestContext, open: () => Promise<APIRequestContext>, owned: Owned): Promise<string[]> {
     const failures: string[] = [];
-    const myAccountIds = new Set(owned.accounts.flatMap((account) => (account.id === null ? [] : [account.id])));
-    if (owned.inviteEmails.length > 0 || myAccountIds.size > 0) {
+    const myUsernames = new Set(owned.accounts.map((account) => account.username));
+    if (owned.inviteEmails.length > 0 || myUsernames.size > 0) {
         try {
             const response = await admin.get(`${API}/users/account-links`);
             if (response.status() !== 200) {
@@ -227,7 +227,7 @@ async function cleanUp(admin: APIRequestContext, open: () => Promise<APIRequestC
                 const {items} = (await response.json()) as {items: AccountLink[]};
                 for (const link of items) {
                     if (link.state !== 'open' || !link.revocable) continue;
-                    const mine = (typeof link.email === 'string' && myEmails.has(link.email.toLowerCase())) || (typeof link.user_id === 'number' && myAccountIds.has(link.user_id));
+                    const mine = (typeof link.email === 'string' && myEmails.has(link.email.toLowerCase())) || (typeof link.username === 'string' && myUsernames.has(link.username));
                     if (!mine) continue;
                     const revoked = await admin.delete(`${API}/users/account-links/${link.id}`);
                     // 204: it was still open, and is revoked now. 404: it no longer was.
@@ -943,7 +943,7 @@ test.describe('Account links: open and closed (lot UA3)', () => {
 
         // The link's id, from the server: the account is this test's own and a new reset link retires the earlier ones, so
         // exactly one open reset link acts on it.
-        const open = (await accountLinks(users.admin)).filter((item) => item.purpose === 'password_reset' && item.user_id === account.id && item.state === 'open');
+        const open = (await accountLinks(users.admin)).filter((item) => item.purpose === 'password_reset' && item.username === account.username && item.state === 'open');
         expect(open, `One open password-reset link for ${account.username}`).toHaveLength(1);
         const linkId = open[0].id;
         expect(open[0].revocable, 'An open reset link can be revoked from the tab').toBe(true);

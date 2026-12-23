@@ -188,7 +188,7 @@ interface Answer {
 
 interface Mounted {
     store: SecurityChecksStore;
-    fetch: Mock<() => Promise<SecurityCheck[]>>;
+    fetch: Mock<() => Promise<{checks: SecurityCheck[]; notices: never[]}>>;
     answers: Answer[];
     container: HTMLElement;
 }
@@ -200,10 +200,10 @@ interface Mounted {
 async function mountTab(browser: BrowserState, before?: (store: SecurityChecksStore, answers: Answer[]) => Promise<void>): Promise<Mounted> {
     const {SecurityTab, createSecurityChecks} = subjects();
     const answers: Answer[] = [];
-    const fetch: Mock<() => Promise<SecurityCheck[]>> = vi.fn(
+    const fetch: Mock<() => Promise<{checks: SecurityCheck[]; notices: never[]}>> = vi.fn(
         () =>
-            new Promise<SecurityCheck[]>((resolve, reject) => {
-                answers.push({resolve: (checks) => resolve(structuredClone(checks)), reject});
+            new Promise<{checks: SecurityCheck[]; notices: never[]}>((resolve, reject) => {
+                answers.push({resolve: (checks) => resolve({checks: structuredClone(checks), notices: []}), reject});
             }),
     );
     const store = createSecurityChecks({fetch, browser: () => browser});

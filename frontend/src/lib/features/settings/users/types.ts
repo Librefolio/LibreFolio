@@ -30,16 +30,13 @@ export interface AccountLink {
     purpose: AccountLinkPurpose;
     state: AccountLinkState;
     revocable: boolean;
-    user_id?: number | null;
     username?: string | null;
     email?: string | null;
     grants_admin: boolean;
-    created_by_user_id?: number | null;
     created_by_username?: string | null;
     created_at: string;
     expires_at: string;
     used_at?: string | null;
-    used_by_user_id?: number | null;
     used_by_username?: string | null;
     revoked_at?: string | null;
 }

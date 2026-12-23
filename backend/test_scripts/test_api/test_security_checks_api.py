@@ -147,6 +147,19 @@ class TestSecurityChecksOnTheLane:
         assert item["severity"] == severity, f"{LOGIN_LIMIT_CHECK} on the lane's server must be {severity} ({why}): {item}"
         print_success(f"{LOGIN_LIMIT_CHECK}: {severity}")
 
+    @pytest.mark.asyncio
+    async def test_the_answer_carries_the_administrators_notices(self, lane_sessions: _LaneSessions) -> None:
+        """CF-7d: beside ``items`` the answer has ``notices``, a list, possibly empty on the lane: each says which one, its tab and how serious. Which ones are on is pinned server-less (``test_admin_notices.py``)."""
+        print_section("CF-7d: the checks carry the administrator's notices")
+
+        response = await _get_checks(lane_sessions.admin)
+
+        assert response.status_code == 200, f"the lane's GET /api/v1/security/checks as e2e_test_admin: expected 200, got {response.status_code} {response.text}"
+        notices = response.json().get("notices")
+        assert isinstance(notices, list), f"the answer has a list of notices: {response.json()}"
+        assert all(item["notice_id"] and item["tab"] in {"admin", "backup"} and item["severity"] in {"warning", "error"} for item in notices), f"every notice is well formed: {notices}"
+        print_success(f"{len(notices)} notices")
+
     # red until H5-4
     @pytest.mark.asyncio
     async def test_the_lanes_server_lists_the_owner_email_change_check_once_and_ok(self, lane_sessions: _LaneSessions) -> None:

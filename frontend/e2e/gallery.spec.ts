@@ -2920,26 +2920,23 @@ test.describe('Gallery Screenshots', () => {
             ];
             // `AccountLinkRead`: never a token. Newest first, as the backend lists them.
             const link = (fields: Record<string, unknown>) => ({
-                user_id: null,
                 username: null,
                 email: null,
                 grants_admin: false,
-                created_by_user_id: admin.id,
                 created_by_username: admin.username,
                 used_at: null,
-                used_by_user_id: null,
                 used_by_username: null,
                 revoked_at: null,
                 ...fields,
             });
             const openLinkRows = [
-                link({id: 7203, purpose: 'password_reset', state: 'open', revocable: true, user_id: 9102, username: 'marco', created_at: '2026-10-13T10:05:00Z', expires_at: '2026-10-14T10:05:00Z'}),
+                link({id: 7203, purpose: 'password_reset', state: 'open', revocable: true, username: 'marco', created_at: '2026-10-13T10:05:00Z', expires_at: '2026-10-14T10:05:00Z'}),
                 link({id: 7202, purpose: 'invite', state: 'open', revocable: true, grants_admin: true, created_at: '2026-10-12T16:40:00Z', expires_at: '2026-10-19T16:40:00Z'}),
                 link({id: 7201, purpose: 'invite', state: 'open', revocable: true, email: 'luca@example.com', created_at: '2026-10-10T08:15:00Z', expires_at: '2026-10-17T08:15:00Z'}),
             ];
             const closedLinkRows = [
-                link({id: 7104, purpose: 'invite', state: 'used', revocable: false, email: 'marco@example.com', created_at: '2026-03-20T09:00:00Z', expires_at: '2026-03-27T09:00:00Z', used_at: '2026-03-21T07:45:00Z', used_by_user_id: 9102, used_by_username: 'marco'}),
-                link({id: 7103, purpose: 'password_reset', state: 'expired', revocable: false, user_id: 9103, username: 'giulia.b', created_at: '2026-03-02T14:20:00Z', expires_at: '2026-03-03T14:20:00Z'}),
+                link({id: 7104, purpose: 'invite', state: 'used', revocable: false, email: 'marco@example.com', created_at: '2026-03-20T09:00:00Z', expires_at: '2026-03-27T09:00:00Z', used_at: '2026-03-21T07:45:00Z', used_by_username: 'marco'}),
+                link({id: 7103, purpose: 'password_reset', state: 'expired', revocable: false, username: 'giulia.b', created_at: '2026-03-02T14:20:00Z', expires_at: '2026-03-03T14:20:00Z'}),
             ];
             // Checked here against the generated schemas the client validates with: a body Zodios refuses leaves the tab empty,
             // without an error — this fails now, with Zod's message.

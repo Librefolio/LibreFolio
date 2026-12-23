@@ -11,18 +11,21 @@
  * - `reset()` forgets the answer (the account changed): idle, nothing listed; a request still on the way for the
  *   account that left lands nowhere. The app's store resets itself at every change of account.
  * - The sidebar's connection line asks for them on every page an administrator opens, and draws the dot of
- *   `attentionSeverity`; the phone's menu button reads the same (N69-1).
+ *   `attentionSeverity` (N69-1).
+ * - The same read carries the other things to look at (`notices`, lot CF-7d): `noticeCount` per tab and section and
+ *   `hasNotice` for the dots of Settings. `totalCount` and `totalSeverity` are checks and notices together, for the
+ *   dots that lead there (the sidebar's «Settings» entry, the phone's menu button).
  */
 import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
 import {readBlockedScripts} from '$lib/features/security/cspNotice';
 import {getClientSessionGeneration, isClientSessionCurrent, registerClientSessionReset} from '$lib/stores/app/clientSession';
-import {fetchSecurityChecks, type SecurityCheck} from './securityChecksApi';
+import {fetchSecurityChecks, type AdminNotice, type SecurityAnswer, type SecurityCheck} from './securityChecksApi';
 import {attentionCount, attentionSeverity, securityFindings, type BrowserSecurityState, type SecurityFindings} from './securityFindings';
 
 export type SecurityChecksStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export interface SecurityChecksDependencies {
-    fetch?: () => Promise<SecurityCheck[]>;
+    fetch?: () => Promise<SecurityAnswer>;
     browser?: () => BrowserSecurityState;
 }
 
@@ -46,6 +49,7 @@ export function createSecurityChecks(dependencies: SecurityChecksDependencies = 
 
     let status = $state<SecurityChecksStatus>('idle');
     let checks = $state<SecurityCheck[]>([]);
+    let notices = $state<AdminNotice[]>([]);
     let answered = $state(false);
     let pending: Promise<void> | null = null;
 
@@ -55,9 +59,10 @@ export function createSecurityChecks(dependencies: SecurityChecksDependencies = 
         const generation = getClientSessionGeneration();
         const attempt = fetchChecks()
             .then(
-                (items) => {
+                (answer) => {
                     if (!isClientSessionCurrent(generation)) return;
-                    checks = items;
+                    checks = answer.checks;
+                    notices = answer.notices;
                     answered = true;
                     status = 'ready';
                 },
@@ -72,6 +77,10 @@ export function createSecurityChecks(dependencies: SecurityChecksDependencies = 
         pending = attempt;
         return attempt;
     }
+
+    const counted = (): number => (answered ? attentionCount(securityFindings(checks, browser())) : 0);
+    const worstCheck = (): 'error' | 'warning' | null => (answered ? attentionSeverity(securityFindings(checks, browser())) : null);
+    const noticeCount = (tab?: AdminNotice['tab'], section?: string): number => notices.filter((notice) => (!tab || notice.tab === tab) && (!section || notice.section === section)).length;
 
     return {
         get status(): SecurityChecksStatus {
@@ -88,11 +97,27 @@ export function createSecurityChecks(dependencies: SecurityChecksDependencies = 
             return answered ? securityFindings(checks, browser()) : NO_FINDINGS;
         },
         get attentionCount(): number {
-            return answered ? attentionCount(securityFindings(checks, browser())) : 0;
+            return counted();
         },
         /** The dot's state: an error before a warning; null before the first answer, or with nothing to see. */
         get attentionSeverity(): 'error' | 'warning' | null {
-            return answered ? attentionSeverity(securityFindings(checks, browser())) : null;
+            return worstCheck();
+        },
+        get notices(): AdminNotice[] {
+            return notices;
+        },
+        noticeCount,
+        hasNotice(id: string): boolean {
+            return notices.some((notice) => notice.notice_id === id);
+        },
+        /** Checks to look at and notices together. */
+        get totalCount(): number {
+            return counted() + notices.length;
+        },
+        get totalSeverity(): 'error' | 'warning' | null {
+            const check = worstCheck();
+            if (check === 'error' || notices.some((notice) => notice.severity === 'error')) return 'error';
+            return check ?? (notices.length > 0 ? 'warning' : null);
         },
         ensureLoaded(): Promise<void> {
             if (status === 'ready') return Promise.resolve();
@@ -105,6 +130,7 @@ export function createSecurityChecks(dependencies: SecurityChecksDependencies = 
         reset(): void {
             pending = null;
             checks = [];
+            notices = [];
             answered = false;
             status = 'idle';
         },

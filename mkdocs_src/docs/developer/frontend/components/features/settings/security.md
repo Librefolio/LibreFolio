@@ -16,8 +16,8 @@ flowchart LR
 
 ## 🛡️ SecurityTab {: #securitytab }
 
-`lib/features/settings/security/`, the registry's `security` entry: administrators only, no props, the only tab with a
-`badge` and a `prefetch`.
+`lib/features/settings/security/`, the registry's `security` entry: administrators only, no props, with a `badge` and
+a `prefetch`.
 
 - It lists the [configuration checks](../../../../architecture/security/configuration-checks.md#configuration-checks) that
   [`GET /api/v1/security/checks`](../../../../architecture/security/configuration-checks.md#security-checks-endpoint) evaluates, and the
@@ -26,7 +26,7 @@ flowchart LR
 
 | File | Role |
 |---|---|
-| `securityChecksApi.ts` | The seam over the generated client: `fetchSecurityChecks()` calls `list_security_checks_api_v1_security_checks_get` once and resolves to the `items` of the answer as they came, `SecurityCheck[]` (`{check_id, severity, i18n_key, detail}`, `severity` one of `ok`, `info`, `warning`, `error`); a refusal or a network error propagates |
+| `securityChecksApi.ts` | The seam over the generated client: `fetchSecurityChecks()` calls `list_security_checks_api_v1_security_checks_get` once and resolves to `{checks, notices}`: the `items` of the answer as they came, `SecurityCheck[]` (`{check_id, severity, i18n_key, detail}`, `severity` one of `ok`, `info`, `warning`, `error`), and its [notices](../../../../architecture/security/configuration-checks.md#admin-notices), `AdminNotice[]`; a refusal or a network error propagates |
 | `securityFindings.ts` | Pure: what the tab lists, from the server's checks and from what only the browser knows |
 | `securityChecks.svelte.ts` | The state: one read per page load, shared by the tab, the badges and the [sidebar's dot](security-dot.md#security-attention-dot) |
 | `SecurityTab.svelte` | The body |
@@ -94,6 +94,8 @@ nothing until it is told to.
   has succeeded), `findings`, `attentionCount` and `attentionSeverity`.
 - The last three are `securityFindings(checks, browser())`, its count and its severity once `answered`; empty lists,
   `0` and `null` before.
+- The notices are apart from them: `notices`, `noticeCount(tab?, section?)` and `hasNotice(id)`. `totalCount` and
+  `totalSeverity` add them to the checks, for the dots that lead to Settings.
 - `ensureLoaded()` reads once: nothing while a read is under way, whose promise concurrent calls share, nor once
   `ready`; again after a failure. There is no retry of its own.
 - `reload()` always reads, sharing a read under way. The last checks stay listed meanwhile, and after a failure, which
@@ -172,8 +174,8 @@ See [The Checks on Demand](../../../../architecture/security/configuration-check
 | `security/SecurityTab.test.ts` | `./dev.py test front-utility component-unit` |
 | `frontend/e2e/settings/security-tab.spec.ts` | `./dev.py test front-utility security-tab` |
 
-- `securityChecksApi.test.ts`: one call of the generated client, its items as they came, an empty answer, a failure
-  that propagates.
+- `securityChecksApi.test.ts`: one call of the generated client, its items and notices as they came, an empty
+  answer, a failure that propagates.
 - `securityFindings.test.ts`: the order by severity and within one, the passed checks, which findings link where, the
   browser's finding against `openRegistrationNoticeFor()` for every mode, pin and host, the inputs left as they were,
   `attentionCount`.

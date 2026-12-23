@@ -16,7 +16,6 @@ first, which keeps everything and can be undone. The deletion itself needs the u
     import {accountErrorText, describeAccountError, type AccountError} from './users/accountErrors';
 
     interface DeletionPreview {
-        user_id: number;
         username: string;
         brokers_deleted: {id: number; name: string; transactions: number}[];
         brokers_left: {id: number; name: string; role: string}[];
