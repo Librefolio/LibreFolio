@@ -101,7 +101,7 @@ Sin mensajes, LibreFolio señala algunas cosas que un administrador debería mir
 | El espacio usado supera el 90 % de su límite | **Configuración Global** › **Memoria** |
 | Una restauración se ha deshecho | **Copia de seguridad** |
 
-- 👁️ Al abrir ese lugar, sus puntos se apagan, para usted, en todos los dispositivos. Los demás administradores conservan los suyos.
+- 👁️ Al abrir ese lugar, sus puntos se apagan, para ti, en todos los dispositivos. Los demás administradores conservan los suyos.
 - 🔁 Vuelven por algo nuevo: otra restauración deshecha, fallos que empiezan de nuevo después de una ejecución correcta, o el espacio otra vez por encima del umbral después de haber bajado.
 - 🛡️ El número de las comprobaciones de seguridad es distinto: permanece hasta que se resuelvan.
 

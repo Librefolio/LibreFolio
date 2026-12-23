@@ -69,30 +69,27 @@ L'indirizzo a cui vanno le risposte.
 
 ## `LIBREFOLIO_SMTP_MAX_PER_HOUR` {: #librefolio-smtp-max-per-hour }
 
-Quante email LibreFolio può inviare in un'ora, per processo del server.
+Quante email LibreFolio può inviare in un'ora.
 
 **Predefinito**: `50`.
 
 Un numero intero, almeno 1.
 
-**I limiti orari contano per processo del server**, sugli ultimi 60 minuti, in memoria:
-`LIBREFOLIO_SMTP_MAX_PER_HOUR` e `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` allo stesso modo. Un riavvio
-riparte da zero.
-
-`./dev.py server --workers 4` esegue quattro processi, ciascuno con il proprio conteggio:
-l'istanza può inviare fino a quattro volte il limite ([Avviare il server](../cli_tools/server.md#start-the-server)).
-L'immagine Docker esegue un solo processo.
+**I limiti orari contano gli ultimi 60 minuti dell'intera istanza**: `LIBREFOLIO_SMTP_MAX_PER_HOUR` e
+`LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` allo stesso modo. Più processi del server
+([Avviare il server](../cli_tools/server.md#start-the-server)) e i comandi `./dev.py` che inviano email condividono un solo
+conteggio, e un riavvio non lo azzera.
 
 ## `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` {: #librefolio-signup-emails-per-address }
 
-Quante email di registrazione può attivare un indirizzo client in un'ora, per processo del server. Oltre il limite, i nuovi
+Quante email di registrazione può attivare un indirizzo client in un'ora. Oltre il limite, i nuovi
 account vengono creati e restano in attesa, ma le loro email vengono trattenute. Vedi
 [Limiti delle email di verifica](../email_flows/verification_limits.md#verification-limits).
 
 **Predefinito**: `20`.
 
 Un numero intero, almeno 1. Non è una variabile SMTP, ma viene controllata con loro e letta solo quando un server è impostato. Conta
-come [`LIBREFOLIO_SMTP_MAX_PER_HOUR`](#librefolio-smtp-max-per-hour), per processo del server.
+come [`LIBREFOLIO_SMTP_MAX_PER_HOUR`](#librefolio-smtp-max-per-hour).
 
 ## 🔑 Modalità di crittografia {: #encryption-modes }
 

@@ -87,7 +87,7 @@ Un amministratore crea quel link in **Impostazioni › Amministrazione › Utent
 Dove risiedono i conteggi:
 
 - il limite per account conta i link di reimpostazione dell'account nel database;
-- gli altri sono tenuti nella memoria di ciascun processo del server: con più processi, ognuno ha il proprio conteggio, e un riavvio li dimentica;
+- gli altri sono in [un piccolo file a sé](../filesystem.md#attempt-limits): un solo conteggio per l'intera istanza, che un riavvio non azzera;
 - un'email di reimpostazione che non è partita conta comunque, per l'account e per la casella.
 
 **Una casella, comunque sia scritto il suo indirizzo.** Il limite per casella conta gli alias di un indirizzo come una sola casella:

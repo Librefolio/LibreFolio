@@ -46,7 +46,12 @@ Une connexion refusée n’est même pas vérifiée : frapper de nouveau ne prol
 
 - **une connexion réussie** efface les échecs associés au nom d’utilisateur ou à l’adresse e-mail utilisés depuis sa propre adresse : pas ceux du même nom d’utilisateur depuis d’autres adresses, ni ceux de l’adresse ;
 - **le nom d’utilisateur et l’adresse e-mail sont comptés séparément**, même pour un seul compte : une personne qui devine son mot de passe obtient, depuis chaque adresse, 10 essais avec le nom d’utilisateur et 10 avec l’adresse e-mail toutes les 15 minutes, tout en restant dans la limite de 50 de cette adresse. La casse des lettres A à Z n’a pas d’importance : `Alice` et `alice` partagent un même compteur ;
-- **conservées en mémoire**, par chaque processus serveur : un redémarrage oublie tous les compteurs, ce qui permet aussi à un utilisateur qui ne peut pas attendre de se reconnecter immédiatement. Avec plusieurs processus serveur (`./dev.py server --workers N`), chacun conserve ses propres compteurs, de sorte que les limites sont N fois celles-ci ; l’image Docker n’en exécute qu’un seul.
+- **l’attente se mesure en temps réel** : elle continue pendant que le serveur est arrêté ou que la machine est en veille, et un redémarrage n’y met pas fin ;
+- **un seul compteur pour toute l’instance**, même avec plusieurs processus serveur (`./dev.py server --workers N`).
+
+??? info "Si la date du serveur change"
+
+    L’attente suit la date du serveur. Quand la date recule, une attente en cours recommence à partir de ce moment : 15 minutes au maximum. Quand elle avance, l’attente se termine plus tôt.
 
 **Derrière un proxy inverse**, l’adresse comptée est celle du visiteur, telle que LibreFolio la lit.
 
