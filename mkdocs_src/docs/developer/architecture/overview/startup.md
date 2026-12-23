@@ -108,31 +108,34 @@ request, in this order.
 22. `backup-leftovers`: removes what backup runs killed outright left in clear (`sweep_backup_leftovers()`, in
     `backend/app/services/platform/instance_backup/leftovers.py`, in a thread) — see
     [What a run killed outright leaves](#backup-leftovers).
-23. `upload-leftovers`: removes the uploads a run killed outright left half written (`sweep_upload_leftovers()`, in
+23. `last-backup`: without a [date of the last backup](../database/data_directory.md#last-backup), writes now as the
+    start of the count (`start_counting()`, in `backend/app/services/platform/instance_backup/last_backup.py`, in a
+    thread). It never raises.
+24. `upload-leftovers`: removes the uploads a run killed outright left half written (`sweep_upload_leftovers()`, in
     `backend/app/services/files/upload_leftovers.py`, in a thread). A file another worker is receiving is locked, and
     stays. It never raises. See [Data Directory on Disk](../database/data_directory.md#uploads).
 
 **Key checks**
 
-24. `instance-key-check`: checks the instance key against its stored check value (`run_instance_key_check_at_start()`).
+25. `instance-key-check`: checks the instance key against its stored check value (`run_instance_key_check_at_start()`).
     The value is written on the first start; a mismatch is said in the log; a deliberate change is accepted with
     `LIBREFOLIO_INSTANCE_KEY_ACCEPT`. It also runs while the instance awaits a restore, and never raises.
-25. `plugin-secrets-check`: runs the [plugin secrets check](../security/configuration-checks.md#plugin-secrets-check)
+26. `plugin-secrets-check`: runs the [plugin secrets check](../security/configuration-checks.md#plugin-secrets-check)
     (`log_plugin_secrets_check()`). Stored system secrets of the plugin settings that the instance key cannot read are
     one error in the log, with their count. It never stops the startup.
 
 **Background work**
 
-26. `stored-currencies`: starts the audit of the stored currency codes in a worker thread and goes on at once
+27. `stored-currencies`: starts the audit of the stored currency codes in a worker thread and goes on at once
     (`log_stored_currency_audit()` in `backend/app/services/platform/stored_currencies.py`) — see
     [The stored currency audit](#stored-currencies).
-27. `provider-prewarm`: starts the provider cache pre-warm in the background (`_prewarm_provider_caches()`).
-28. `market-holidays`: starts building the market-holiday table in the background, in its own process
+28. `provider-prewarm`: starts the provider cache pre-warm in the background (`_prewarm_provider_caches()`).
+29. `market-holidays`: starts building the market-holiday table in the background, in its own process
     (`start_market_holiday_prewarm()`).
-29. `brim-parse-pool`: starts the BRIM parse pool's forkserver when the warm-up is on — see
+30. `brim-parse-pool`: starts the BRIM parse pool's forkserver when the warm-up is on — see
     [The BRIM parse-pool warm-up](#brim-parse-pool).
-30. `scheduler`: starts the [scheduler](../../backend/scheduler/index.md) task (`scheduler_loop()`).
-31. `idle-monitor`: only with `LIBREFOLIO_IDLE_SUSPEND_MODE=fly`. It registers the busy checks `tools` and `backup`
+31. `scheduler`: starts the [scheduler](../../backend/scheduler/index.md) task (`scheduler_loop()`).
+32. `idle-monitor`: only with `LIBREFOLIO_IDLE_SUSPEND_MODE=fly`. It registers the busy checks `tools` and `backup`
     (a backup or the check of an archive for a restore) on the activity record and starts the idle monitor
     (`start_idle_monitor()`, in `sleep_wake/idle_monitor.py`). The monitor asks Fly.io to suspend the machine when nothing is busy and no user request has come for
     `LIBREFOLIO_IDLE_SUSPEND_MINUTES`, on a socket the [container's entrypoint](docker.md#fly-api-socket) gives it.
