@@ -415,6 +415,8 @@ BILLING_LINK = "https://billing.example.test/plans/family"
 #: An account as GET /users lists it and PATCH /users/{user_id} answers it; ``avatar_url`` is lot N69-4's (point 20), ``pending_verification`` lot E-7's (point 21), ``pending_email_change`` project 71's (point 22).
 USER_ITEM_KEYS = frozenset({"id", "username", "email", "is_active", "is_superuser", "created_at", "protected", "holds_place", "pending_setup", "pending_verification", "pending_email_change", "avatar_url"})
 INVITE_ITEM_KEYS = frozenset({"id", "grants_admin", "email", "created_at", "expires_at", "created_by_user_id"})
+#: What the invitation's listed link repeats of it. The list names the creator (``created_by_username``), never their id.
+LISTED_INVITE_KEYS = INVITE_ITEM_KEYS - {"created_by_user_id"}
 #: An account link as GET /users/account-links lists it (lot UA3): never its token nor its hash.
 ACCOUNT_LINK_KEYS = frozenset({"id", "purpose", "state", "revocable", "username", "email", "grants_admin", "created_by_username", "created_at", "expires_at", "used_at", "used_by_username", "revoked_at"})
 LINKS = "/users/account-links"
@@ -1074,7 +1076,7 @@ class TestInvitationsOnTheLane:
     @pytest.mark.asyncio
     @pytest.mark.parametrize(("grants_admin", "with_email"), [pytest.param(False, False, id="user-invitation"), pytest.param(True, True, id="admin-invitation-with-email")])
     async def test_an_invitation_is_listed_opens_one_account_in_its_role_then_is_used(self, lane: _LaneRows, grants_admin: bool, with_email: bool) -> None:
-        """UADM-004: POST /users/invites → 201 {invite, token, path, url}; GET /users/account-links lists its link, found by id, open and revocable, the six fields of ``invite`` as created, issued by the caller; its token registers one account through POST /auth/register, in the invitation's role; then the link is listed used by that account (no longer open, no longer revocable), its row is consumed by that account, and the same token registers nobody else (400 INVITE_INVALID)."""
+        """UADM-004: POST /users/invites → 201 {invite, token, path, url}; GET /users/account-links lists its link, found by id, open and revocable, the fields of ``invite`` but the creator's id as created, issued by the caller, by name; its token registers one account through POST /auth/register, in the invitation's role; then the link is listed used by that account (no longer open, no longer revocable), its row is consumed by that account, and the same token registers nobody else (400 INVITE_INVALID)."""
         print_section(f"UADM-004: the life of an invitation, grants_admin={grants_admin}")
         admin = await _live_admin(lane)
         email = lane.new_email("uadm_invitee") if with_email else None
@@ -1092,8 +1094,8 @@ class TestInvitationsOnTheLane:
         listed = await _listed(admin.cookie, LINKS, invite["id"])
         opened = {"purpose": "invite", "username": None, "created_by_username": admin.account.username, "used_by_username": None}
         violations += _link_violations(listed, "the new invitation", state="open", revocable=True, **opened)
-        shared = None if listed is None else _comparable({key: listed.get(key) for key in INVITE_ITEM_KEYS})
-        _expect(violations, shared == _comparable(invite), f"GET {LINKS} must list the invitation as it was created: listed {listed}, created {invite}")
+        shared = None if listed is None else _comparable({key: listed.get(key) for key in LISTED_INVITE_KEYS})
+        _expect(violations, shared == _comparable({key: invite[key] for key in LISTED_INVITE_KEYS}), f"GET {LINKS} must list the invitation as it was created: listed {listed}, created {invite}")
         row = await _lane_token_of(token)
         _expect(violations, row is not None and row.id == invite["id"] and row.purpose == INVITE.value and row.consumed_at is None, f"the token must be the stored hash of the live invitation {invite['id']}: {row}")
         assert not violations, f"the new invitation is not what was asked:{_verdict(violations)}"
