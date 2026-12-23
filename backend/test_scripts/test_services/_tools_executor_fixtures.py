@@ -15,6 +15,7 @@ is emergency teardown, never evidence that the production supervisor succeeded.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import multiprocessing
 import os
@@ -235,6 +236,8 @@ class FixtureInput(BaseModel):
     #: The round whose result the contract refuses, and how; 0 for none.
     bad_round: int = Field(default=0, strict=True, ge=0)
     bad: Literal["invalid_output", "oversize", "not_model"] = "invalid_output"
+    #: The round whose work is one long native call, which looks at no cancellation (``_compute_natively``); 0 for none.
+    native_round: int = Field(default=0, strict=True, ge=0)
     #: The calculation owns a live child and grandchild through all its rounds.
     tree: bool = False
 
@@ -380,6 +383,19 @@ def _round_result(parameters: FixtureInput, context: ToolExecutionContext, numbe
     return result
 
 
+#: The worker's log line just before its native call: whoever has no control pipe (a server process) waits for it in the log.
+NATIVE_COMPUTATION_EVENT = "Fixture native computation"
+#: About 50 s of one core on the machine it was written on (7.6 million a second); the hard deadline of a job is 60 s.
+_NATIVE_ITERATIONS = 400_000_000
+
+
+def _compute_natively(number: int) -> None:
+    """A native solver's search, as the platform sees it: one call that returns after tens of seconds, reads no
+    cancellation pipe and runs no Python signal handler before it does. It ends by itself if nobody ends its process."""
+    get_logger("tools.fixture").info(NATIVE_COMPUTATION_EVENT, round=number)
+    hashlib.pbkdf2_hmac("sha256", b"", b"", _NATIVE_ITERATIONS)
+
+
 def _work_a_round(parameters: FixtureInput, context: ToolExecutionContext, number: int) -> None:
     """One round's work, the same every time: the control frame ``round``, the search's two steps, and the scenario's waits."""
     context.checkpoint()
@@ -388,6 +404,8 @@ def _work_a_round(parameters: FixtureInput, context: ToolExecutionContext, numbe
     context.report_progress("search", 2, 2)
     if number == parameters.hold_round:
         _wait_for_release(parameters.text)
+    if number == parameters.native_round:
+        _compute_natively(number)
 
 
 def _compute_rounds(parameters: FixtureInput, context: ToolExecutionContext) -> BaseModel:
