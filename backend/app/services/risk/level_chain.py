@@ -1,17 +1,23 @@
-"""The portfolio's daily returns as levels, over any stretch of its life: what the trajectory and the yearly returns read."""
+"""The portfolio's daily returns as levels, over any stretch of its life: what the trajectory and the yearly returns read.
+
+And the day that closes a chain of returns read on observation days (:func:`closing_move`), for every measure of the portfolio.
+"""
 
 from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from backend.app.schemas.risk.vocabulary import RiskTrajectoryAbsenceReason
 from backend.app.services.financial_math.portfolio.perimeter_returns import PerimeterState, PerimeterStep
 
 _ONE = Decimal("1")
+_ONE_DAY = timedelta(days=1)
+# Two levels closer than this are one: a converted amount leaves its rounding, never a return
+_ROUNDING = Decimal("1e-12")
 
 #: The daily series from a day to the end, as ``perimeter_returns`` gives it.
 type Reader = Callable[[date], tuple[PerimeterStep, ...]]
@@ -45,6 +51,34 @@ class LevelChain:
         """The ascending ``days`` on which the portfolio has a value, and its levels on them."""
         found = [(day, self.stretches[index].level) for day in days if (index := self.index_at(day)) is not None and self.stretches[index].state is PerimeterState.MEASURED]
         return [day for day, _level in found], [level for _day, level in found]
+
+    def moves(self) -> tuple[list[date], list[Decimal]]:
+        """The first day of each stretch with a value and its level: what :func:`closing_move` reads."""
+        known = [stretch for stretch in self.stretches if stretch.state is PerimeterState.MEASURED]
+        return [stretch.start for stretch in known], [stretch.level for stretch in known]
+
+
+def closing_move(days: Sequence[date], levels: Sequence[Decimal], *, after: date, told: Decimal, through: date) -> date | None:
+    """The day that closes a chain of returns read on observation days, None when they tell all of it.
+
+    A move waits for the next observation. After the last one of a period there is none, and what moved the value then (a
+    sale of an asset no longer quoted, interest, an exchange rate) would belong to no return. So the last day the value moved
+    after that observation, up to the period's end ``through``, is an observation too. The last day and not each: inside a
+    period such moves share a return as well. The day of the move and not the period's end: cash that stands still adds nothing.
+
+    ``levels`` hold from their day in ``days`` (ascending) to the next one. ``after`` is the last observation, or the baseline
+    when there is none, and ``told`` the level the returns have reached there: a baseline's own day can have moved it.
+    """
+    last = bisect_right(days, through) - 1
+    if last < 0 or after >= through or _same_level(levels[last], told):
+        return None
+    while last > 0 and days[last] > after and _same_level(levels[last - 1], levels[last]):
+        last -= 1
+    return max(days[last], after + _ONE_DAY)
+
+
+def _same_level(one: Decimal, other: Decimal) -> bool:
+    return abs(one - other) <= _ROUNDING * abs(other)
 
 
 def level_chain(read: Reader, read_from: date) -> LevelChain:

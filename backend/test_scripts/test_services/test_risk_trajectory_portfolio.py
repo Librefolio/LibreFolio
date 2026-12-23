@@ -634,7 +634,7 @@ def test_what_the_layer_declares():
 
     assert plugin.supported_scopes == (RiskScopeKind.PORTFOLIO,)
     assert plugin.supported_modes == (RiskMode.HISTORICAL,)
-    assert (plugin.output_kind, plugin.min_observations, plugin.algorithm_version) == (LAYER, RISK_MIN_OBSERVATIONS, "1.0.0")
+    assert (plugin.output_kind, plugin.min_observations, plugin.algorithm_version) == (LAYER, RISK_MIN_OBSERVATIONS, "1.1.0")
     assert (plugin.name_i18n_key, plugin.description_i18n_key) == ("risk.analytics.trajectoryPortfolio.name", "risk.analytics.trajectoryPortfolio.description")
 
 

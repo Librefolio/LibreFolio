@@ -34,6 +34,7 @@ Les dépenses prélèvent d’abord les rendements et le capital en dernier ; un
     - Un virement ou une conversion dont les deux jambes sont dans le périmètre déplace $R$ et $K$ de la source vers la destination sans toucher $W$. Tout écart entre les deux jambes — une autre devise, le taux d’un autre jour, une autre quote-part de propriété — constitue un résultat.
     - Une jambe de trésorerie dont l’autre jambe est hors du périmètre, ou qui a perdu sa paire, déplace les pools comme un DEPOSIT ou un WITHDRAWAL de son montant ([exemple E](#e-cash-from-outside-the-view)).
     - Un résultat de change sur des liquidités en devise étrangère va dans $R_b$ ; une perte supérieure à $R_b$ est imputée sur $K_b$, comme le fait une FEE. La $\mathrm{CapitalBaseline}$ ne bouge pas ([ci-dessous](#exchange-result-on-foreign-cash)).
+    - Le produit d'une **vente à découvert** va dans $K_b$ : il est dû tant que les unités ne sont pas rachetées. Le rachat le retire de $K_b$, et seul le gain ou la perte va dans $R_b$.
 
 ---
 

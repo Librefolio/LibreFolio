@@ -428,7 +428,7 @@ def test_the_restore_routes_that_read_a_limit_document_each_code_of_their_503(do
 #: D7 (contract L3 §10 option A): the states and the reasons ``PanelRestoreSummary`` must admit, and its five keys.
 SUMMARY_KEYS = frozenset({"state", "reason", "waiting", "backup_created_at", "stage_id"})
 SUMMARY_STATES = frozenset({"pending", "in_progress", "committed", "rolled_back", "unreadable"})
-SUMMARY_REASONS = frozenset({"first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "io", "not_a_file", "invalid"})
+SUMMARY_REASONS = frozenset({"first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired", "io", "not_a_file", "invalid"})
 
 
 def _component(schema: dict[str, Any], document: dict[str, Any]) -> dict[str, Any]:

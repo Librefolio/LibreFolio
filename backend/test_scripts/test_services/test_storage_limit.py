@@ -9,8 +9,8 @@ data (developer decision, 06/11/2026). What this suite pins:
     or 0): a write may never leave less than the fixed reserve free (``DISK_RESERVE_BYTES`` = ``disk_reserve_bytes()`` =
     64 MiB), so ``disk_missing_bytes`` = growth + 64 MiB − free, never negative, 0 when the volume cannot be asked or the
     data does not grow. Within the limit (or with none) a disk that lacks room is a problem with ``reason`` ``"disk"``
-    (``limit_mb`` ``None`` without a limit). The boundaries of the hosting service's two volumes (1 GB: 907 MiB free when
-    empty, plan limit 810 MiB; 2 GB: 1875 MiB free, plan limit 1717 MiB): the limit refuses first; without it the disk
+    (``limit_mb`` ``None`` without a limit). The boundaries of two small volumes as measured (1 GB: 907 MiB free when
+    empty, limit 810 MiB; 2 GB: 1875 MiB free, limit 1717 MiB): the limit refuses first; without it the disk
     refuses past 907 − 64 = 843 MiB and 1875 − 64 = 1811 MiB of data.
 (b) ``problem_for_added``, ``problem_for_total``, ``judge_restore``, ``problem_after_restore`` and
     ``problem_at_confirmation`` over a real data directory: without a limit (or with a limit that cannot be read, which
@@ -21,7 +21,8 @@ data (developer decision, 06/11/2026). What this suite pins:
 (d) ``storage_limit_detail``: the 507 body, a stable ``storage_limit_exceeded`` code, the ``reason`` and the numbers
     (``limit_mb`` ``None`` for a disk without a limit).
 (e) the backup started by hand (``job_views.start_job("ui")``): fits, nothing happens; passes the limit, the clean-up runs
-    first and, if that makes room, the backup starts; if it does not, 507 ``storage_limit_exceeded`` and nothing starts. The
+    first and, if that makes room, the backup starts; if it does not, 507 ``storage_limit_exceeded`` and nothing starts. A
+    disk that lacks room by the estimate never refuses it nor cleans up: it starts, and its real size decides (L6). The
     backups of a hosting panel and of the command line (``panel``, ``cli``) are never asked.
 
 How: data directories under ``tmp_path``; ``read_limit`` and ``shutil.disk_usage`` replaced; ``jobs.start_backup`` and the
@@ -53,7 +54,7 @@ KEY = "storage_limit_mb"
 DiskUsage = namedtuple("DiskUsage", "total used free")
 #: CLD-3a: the free space a write may never take the disk below (developer decision, 21/12/2026).
 RESERVE = 64 * MB
-#: The hosting service's volumes as measured: (name, total, free when empty, plan limit in MiB).
+#: Two small volumes as measured: (name, total, free when empty, limit in MiB).
 VOLUMES = [("1 GB", int(973.7 * MB), 907 * MB, 810), ("2 GB", 1981 * MB, 1875 * MB, 1717)]
 
 
@@ -169,8 +170,8 @@ def test_past_the_limit_is_a_limit_problem_with_the_disk_still_reported():
 
 @pytest.mark.parametrize(("name", "total", "empty_free", "plan_mb"), VOLUMES, ids=[volume[0] for volume in VOLUMES])
 def test_the_volumes_of_the_hosting_service_the_limit_refuses_first_the_disk_without_it(name, total, empty_free, plan_mb):
-    """(a) CLD-3a on the volumes measured on the hosting service: with ``used`` of data the disk has ``free when empty −
-    used`` free. With the plan limit, data up to the limit is fine and one byte past it is ``"limit"`` (the disk would still
+    """(a) CLD-3a on two small volumes as measured: with ``used`` of data the disk has ``free when empty −
+    used`` free. With the limit, data up to the limit is fine and one byte past it is ``"limit"`` (the disk would still
     hold it); without a limit, data up to ``free when empty − 64 MiB`` is fine and one byte more is ``"disk"``, 1 byte
     missing."""
     print_section(f"judge: the {name} volume")
@@ -258,8 +259,8 @@ def test_without_a_limit_only_the_disk_refuses_an_addition(data_dir, monkeypatch
 
 @pytest.mark.parametrize(("name", "total", "empty_free", "plan_mb"), VOLUMES, ids=[volume[0] for volume in VOLUMES])
 def test_an_addition_on_the_volumes_of_the_hosting_service(data_dir, monkeypatch, name, total, empty_free, plan_mb):
-    """(b) CLD-3a, ``problem_for_added`` on the hosting service's volumes, the 10 MB of the data directory on them (free =
-    free when empty − 10 MB): with the plan limit, data up to it is fine and one byte past is ``"limit"``; without a limit,
+    """(b) CLD-3a, ``problem_for_added`` on two small volumes, the 10 MB of the data directory on them (free =
+    free when empty − 10 MB): with the limit, data up to it is fine and one byte past is ``"limit"``; without a limit,
     data up to free when empty − 64 MiB is fine and one byte past is ``"disk"``, 1 byte missing."""
     print_section(f"problem_for_added: the {name} volume")
     used = 10 * MB
@@ -656,6 +657,35 @@ def test_a_manual_backup_still_past_the_limit_after_the_clean_up_is_refused_with
     assert refused.value.detail["required_mb"] == 18
     assert calls == ["cleanup"], "the clean-up was tried and no backup was started"
     print_success("refused: 507 storage_limit_exceeded, nothing started")
+
+
+@pytest.mark.parametrize("limit_mb", [None, 20])
+def test_a_manual_backup_on_a_disk_short_by_the_estimate_starts_and_removes_nothing(backup_world, monkeypatch, limit_mb):
+    """(e) 8 MB estimated, 70 MB free: 62 would be left, under the reserve. Before, the clean-up took the old backups and the
+    answer was a 507 all the same; the archive is compressed, so only its real size tells."""
+    print_section("manual backup: the disk alone")
+    calls, data_dir = backup_world
+    _limit(monkeypatch, limit_mb)
+    _cleanup(monkeypatch, calls, data_dir, frees_mb=0)
+    monkeypatch.setattr(shutil, "disk_usage", lambda _path: DiskUsage(1000 * MB, 930 * MB, 70 * MB))
+    assert storage_limit.problem_for_added(storage_limit.backup_estimate_bytes()).reason == "disk", "precondition: only the disk lacks room"
+    with pytest.raises(_Started):
+        job_views.start_job("ui")
+    assert calls == ["start:ui"], "started at once, no clean-up before it"
+    print_success("the disk alone: started, nothing removed")
+
+
+def test_a_manual_backup_past_the_limit_on_a_short_disk_starts_once_the_clean_up_settles_the_limit(backup_world, monkeypatch):
+    """(e) Past the limit and short on the disk: the clean-up brings it within the limit, and the disk alone does not refuse."""
+    print_section("manual backup: the limit, then the disk")
+    calls, data_dir = backup_world
+    _limit(monkeypatch, 17)
+    _cleanup(monkeypatch, calls, data_dir, frees_mb=2)
+    monkeypatch.setattr(shutil, "disk_usage", lambda _path: DiskUsage(1000 * MB, 930 * MB, 70 * MB))
+    with pytest.raises(_Started):
+        job_views.start_job("ui")
+    assert calls == ["cleanup", "start:ui"]
+    print_success("the limit settled, the disk left to the backup")
 
 
 @pytest.mark.parametrize("origin", ["panel", "cli"])

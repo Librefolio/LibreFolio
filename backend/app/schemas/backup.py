@@ -35,8 +35,8 @@ class InstanceBackupOptions(BaseModel):
 
 # The job's fields: done_bytes of total_bytes measure the bytes read so far (while encrypting, of the archive);
 # total_bytes is 0 until the database is copied. warnings are stable codes: database_integrity (the database failed
-# its integrity check), foreign_key_violations, files_skipped (files that changed or vanished during the backup, left
-# out), instance_key_unusable (a secure backup left out the instance key, which cannot be used). encrypted: a secure
+# its integrity check: the instance does not keep the backup, which can be downloaded for an hour),
+# foreign_key_violations, files_skipped (files that changed or vanished during the backup, left out), instance_key_unusable (a secure backup left out the instance key, which cannot be used). encrypted: a secure
 # backup, an .lfbk envelope. file_sha256: the SHA-256 of the archive the download serves, 64 lowercase hex digits, once
 # done (L3: a hosting panel compares it with what it downloaded). instance_key_included: the archive carries the instance
 # key (a secure backup, when LibreFolio generated the key; never a hosting panel's). error_code: backup_no_space,
@@ -90,12 +90,23 @@ class InstanceBackupEntry(InstanceBackupJob):
     content_parts: InstanceBackupContentParts | None = None
 
 
+class InstanceBackupReminder(BaseModel):
+    """How old the last sound backup is (lot L7)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    last_backup_at: datetime | None = Field(..., description="When the last sound backup was completed, kept or not; null: never since this instance started counting")
+    days_ago: int | None = Field(..., description="Whole days since then; null without a backup")
+    overdue: bool = Field(..., description="More than 30 days since that backup, or since the count started without one")
+
+
 class InstanceBackupList(BaseModel):
     """The backups the instance keeps, the newest first (GET /backup/instance/jobs)."""
 
     model_config = ConfigDict(extra="forbid")
 
     items: list[InstanceBackupEntry]
+    backup_reminder: InstanceBackupReminder | None = Field(default=None, description="Null while the date of the last backup cannot be read")
 
 
 # The space the instance takes, in bytes (FB-29): the five parts of its data directory (they sum to data_bytes), the volume
@@ -423,7 +434,8 @@ class RestoreWaitingList(BaseModel):
 # last one that ended: committed (the restored data is the instance's, every session ended) or rolled_back (the data
 # is as it was before; reason: first_start_failed, the first start after it did not complete; swap_interrupted, the
 # start that applied it was interrupted; swap_failed, its safety backup could not be made or its folders could not be put in place; stage_missing, its
-# checked copy was gone). none: there was none.
+# checked copy was gone; stage_expired, no start applied it within 24 hours of its confirmation, and the data was not
+# touched). none: there was none.
 # waiting, on a pending restore that a start did not apply: backup_running (a backup was running: the next start
 # applies it), other_data_directory (it was confirmed for another data directory, of which this one is a copy),
 # server_running (a server process was serving the data directory: a worker started again under its running siblings,
@@ -448,7 +460,7 @@ class RestoreStatus(BaseModel):
     backup_app_version: str | None = None
     action: Literal["same", "upgrade"] | None = None
     finished_at: datetime | None = None
-    reason: Literal["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing"] | None = None
+    reason: Literal["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired"] | None = None
     waiting: Literal["backup_running", "other_data_directory", "server_running", "instance_blocked", "no_space"] | None = None
     safety_backup_restored: bool = False
     upload_limit_mb: int | None = Field(default=None, ge=0)
@@ -472,6 +484,6 @@ class RestoreOutcome(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     state: Literal["pending", "in_progress", "committed", "rolled_back"]
-    reason: Literal["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing"] | None = None
+    reason: Literal["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired"] | None = None
     waiting: Literal["backup_running", "other_data_directory", "server_running", "instance_blocked", "no_space"] | None = None
     safety_backup_restored: bool = False

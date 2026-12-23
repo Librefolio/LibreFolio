@@ -292,7 +292,7 @@ Como mínimo, haz copia de seguridad de:
 
     Guarda `secrets/` junto con la base de datos y mantén las copias tan privadas como la base de datos. Nunca cambies ni borres la clave de instancia en uso: lo que está cifrado con ella ya no se podrá leer. Cuando restaures, vuelve a poner `secrets/` con los datos antes de iniciar LibreFolio.
 
-    Solo el usuario que ejecuta LibreFolio puede abrir `secrets/`. Lo mismo ocurre con `backups/`, creada en la primera copia de seguridad, y `.restore/`, creada la primera vez que se comprueba un archivo para una restauración: LibreFolio crea ambas como `0700`, y los archivos de `backups/` como `0600`.
+    Solo el usuario que ejecuta LibreFolio puede abrir `secrets/`. Lo mismo ocurre con `backups/`, creada en el primer arranque, y `.restore/`, creada la primera vez que se comprueba un archivo para una restauración: LibreFolio crea ambas como `0700`, y los archivos de `backups/` como `0600`.
 
     Si `cp` informa de `Permission denied` en una de ellas, por ejemplo con Docker cuando tu usuario del host no es el del contenedor, copia como root y conserva los permisos: `sudo cp -a`. Borrar un archivo antiguo de `backups/` falla de la misma forma: usa `sudo rm`.
 

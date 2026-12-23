@@ -11,6 +11,13 @@ flowchart LR
     C -- no --> E[Next start puts it back]
 ```
 
+??? info "⏰ A confirmed restore that expired, or lost its copy"
+
+    Either way the data stays as it is, and the archive must be checked and confirmed again:
+
+    - **Expired** (`stage_expired`): 24 hours passed from the confirmation without a start that applied it. Applied later, the restore would replace what was entered since.
+    - **Copy gone** (`stage_missing`): the container was recreated before the restart, by `docker compose down`, a new image or an `up -d` that changes it. The checked copy waits inside the container: restart it, never recreate it.
+
 ---
 
 ## 🔀 What Changes {: #what-changes }

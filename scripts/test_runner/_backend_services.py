@@ -127,6 +127,7 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_risk_trajectory_portfolio.py",
     "backend/test_scripts/test_services/test_risk_trajectory_service.py",
     "backend/test_scripts/test_services/test_risk_yearly_returns.py",
+    "backend/test_scripts/test_services/test_risk_closing_move.py",
     "backend/test_scripts/test_services/test_risk_registry.py",
     "backend/test_scripts/test_services/test_risk_signal_plugins.py",
     "backend/test_scripts/test_services/test_risk_service.py",
@@ -540,11 +541,11 @@ def services_risk_rolling_windows(verbose: bool = False, test_names: list = None
 
 
 def services_risk_trajectory(verbose: bool = False, test_names: list = None) -> bool:
-    """Test the trajectory, its instants, tracks and four layers, and the returns by calendar year, through the risk service."""
+    """Test the trajectory, its instants, tracks and four layers, the returns by calendar year, and the day that closes a period, through the risk service."""
     print_section("Services: Risk Trajectory")
-    print_info("Testing: risk/trajectory.py and risk/portfolio_track.py, the four layers, and their one preparation per window; risk/yearly.py")
+    print_info("Testing: risk/trajectory.py and risk/portfolio_track.py, the four layers, and their one preparation per window; risk/yearly.py; closing_move of risk/level_chain.py")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_trajectory.py", test_names)
-    for name in ("test_risk_trajectory_portfolio.py", "test_risk_trajectory_service.py", "test_risk_yearly_returns.py"):
+    for name in ("test_risk_trajectory_portfolio.py", "test_risk_trajectory_service.py", "test_risk_yearly_returns.py", "test_risk_closing_move.py"):
         cmd.insert(cmd.index("-v"), f"backend/test_scripts/test_services/{name}")
     return run_command(cmd, "Risk trajectory tests", verbose=verbose)
 
@@ -3110,6 +3111,30 @@ def services_backup_space_needed(verbose: bool = False, test_names: list = None)
     print_info("Testing: backend/app/services/platform/instance_backup/space_needed.py, jobs.py, restore_jobs.py (no_space)")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_space_needed.py", test_names)
     return run_command(cmd, "Backup space needed tests", verbose=verbose)
+
+
+def services_backup_last_backup(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the date of the last sound backup, kept after the backup is gone."""
+    print_section("Services: the date of the last backup")
+    print_info("Testing: backend/app/services/platform/instance_backup/last_backup.py, jobs.py (_run), the startup step last-backup")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_last_backup.py", test_names)
+    return run_command(cmd, "Last backup date tests", verbose=verbose)
+
+
+def services_backup_earlier_restore(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a restore an earlier version left half way stops the start before anything is touched."""
+    print_section("Services: a restore an earlier version left half way")
+    print_info("Testing: backend/app/services/platform/instance_backup/earlier_restore.py, launcher.py (exit status 78), apply.py (apply_pending_restore, recover_unreadable_restore)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_earlier_restore.py", test_names)
+    return run_command(cmd, "Earlier version's restore tests", verbose=verbose)
+
+
+def services_backup_confirmation_expiry(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a confirmed restore is valid for 24 hours."""
+    print_section("Services: a confirmed restore is valid for 24 hours")
+    print_info("Testing: backend/app/services/platform/instance_backup/apply.py (CONFIRMATION_LIFETIME, stage_expired)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_confirmation_expiry.py", test_names)
+    return run_command(cmd, "Restore confirmation expiry tests", verbose=verbose)
 
 
 def services_restore_waiting(verbose: bool = False, test_names: list = None) -> bool:
@@ -5876,6 +5901,36 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "backup-earlier-restore",
+        services_backup_earlier_restore,
+        name="Instance Backup Earlier Version's Restore",
+        desc="A restore LibreFolio 1.3 or 1.4 left half way (its state applying, applied or rolling_back; an unreadable state with data in .restore/previous/, or with a previous/ that cannot be listed) stops the start before anything of the data directory is touched: the launcher answers 78 and never runs the server, with one process or several, the startup step stops too, backup pending --recover previous refuses; a restore those versions only confirmed is applied, and leftovers of an ended one stop nothing",
+        # PURE: every data directory under tmp_path; child processes only run the launcher, which stops before it opens a
+        # port. No lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "backup-last-backup",
+        services_backup_last_backup,
+        name="Instance Backup Last Date",
+        desc="When the last sound backup was completed (backups/last-backup.json): recorded for the app, the hosting panel and the command line (--output too, whose job is deleted at once), never for a failed or interrupted run, a restore's safety backup or a damaged one (database_integrity); it survives the job's deletion and expiry, the clean-up of the kept backups and the start's sweep; not in the archive, and a restore on the same machine does not take it back; the first start without a file writes now as the start of the count, the later ones leave it; a missing or unreadable file is unknown, left by the start and written again by the next sound backup; a failed write is logged and changes nothing in the backup nor in the start",
+        # PURE: every data directory, work folder, database and archive under tmp_path; alembic processes make the
+        # databases of the restore's case. No lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "backup-confirmation-expiry",
+        services_backup_confirmation_expiry,
+        name="Instance Backup Confirmation Expiry",
+        desc="A confirmed restore is valid 24 hours: applied until the last second; from then on a start replaces nothing and writes rolled_back, stage_expired, finished 24 hours after the confirmation, once, before the block of the hosting provider and whatever the restore waited for; read between the starts it is the same state, nothing written, with one event for the administrators' notice; a new confirmation accepted, a cancel and a restart find nothing waiting, no room asked for it any more; a restore a start took is read and undone as before, however old; its copy and the safety backups protected one hour more",
+        # PURE: every data directory, database and archive under tmp_path; alembic processes make the module's databases.
+        # No lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "backup-outcome",
         services_backup_outcome,
         name="Instance Backup Restore Outcome",
@@ -5980,7 +6035,7 @@ Note: No backend server required.
         "backup-retention",
         services_backup_retention,
         name="Backup Retention",
-        desc="FB-24 (contract B6r-fb24-backend-interface §1, §3): kept_folder_name (UTC date, origin, 8 digits of the job id), is_kept_name (the whole name, every origin) and kept_dir (ValueError otherwise); list_kept: the kept backups of backups/ most recent first with their folder and archive size, never what is in .jobs/, the .decrypt-* folders, loose command-line archives, files or links with a kept name, unreadable, failed or running states, a job id the name does not end with, a missing or linked archive, backups/ a link; plan_cleanup: age (older than the days, exactly the days stays), then space (strictly over the MiB, the oldest until it fits), never the most recent, one backup never removed, 0 and 0 nothing, whatever the order; apply_cleanup: rmtree of the planned kept folders only, the job ids answered as a tuple, never raising (policy, listing or one rmtree failing), the policy of the settings when none is given, nothing else touched, one INFO line per removal (job_id, reason, size_bytes, origin) without a file name or a path",
+        desc="FB-24 (contract B6r-fb24-backend-interface §1, §3): kept_folder_name (UTC date, origin, 8 digits of the job id), is_kept_name (the whole name, every origin) and kept_dir (ValueError otherwise); list_kept: the kept backups of backups/ most recent first with their folder and archive size, never what is in .jobs/, the .decrypt-* folders, loose command-line archives, files or links with a kept name, unreadable, failed or running states, a job id the name does not end with, a missing or linked archive, backups/ a link; plan_cleanup: age (older than the days, exactly the days stays), then space (strictly over the MiB, the oldest until it fits), never the most recent nor the most recent sound one, one backup never removed, 0 and 0 nothing, whatever the order; apply_cleanup: rmtree of the planned kept folders only, the job ids answered as a tuple, never raising (policy, listing or one rmtree failing), the policy of the settings when none is given, nothing else touched, one INFO line per removal (job_id, reason, size_bytes, origin) without a file name or a path",
         # PURE: every data directory is under tmp_path, every call is given its data_dir, its policy and its now; the archives
         # are sparse files. No lane DB, no server, no network.
         isolation="pure",

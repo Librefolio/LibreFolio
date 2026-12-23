@@ -31,7 +31,7 @@ from backend.app.services.market_series import UnionAssetSeries
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.risk.eligibility import quote_days
-from backend.app.services.risk.level_chain import LevelChain, Reader, level_chain, opens_from_zero
+from backend.app.services.risk.level_chain import LevelChain, Reader, closing_move, level_chain, opens_from_zero
 from backend.app.services.risk.results import observation_days
 from backend.app.services.risk.rolling import DatedLevels, WindowComparison, WindowPositions, WindowRatios, WindowSamples, common_day_samples, dated_windows, holding_a_day, window_comparison, window_positions, window_ratios, window_samples
 from backend.app.services.risk.scope import ScopeInputs, load_held_history
@@ -59,43 +59,63 @@ class PortfolioReading:
 
 
 @dataclass(frozen=True, slots=True, eq=False)
+class TrackPart:
+    """Some windows read on one list of days. ``closing_day``: the last of them, when it is no observation but the day the
+    value last moved after them (``level_chain.closing_move``)."""
+
+    samples: WindowSamples
+    levels: DatedLevels
+    closing_day: date | None = None
+
+
+@dataclass(frozen=True, slots=True, eq=False)
 class PortfolioTrack:
     """The portfolio on every instant. ``reasons`` says why it has no point, None where it has one.
 
-    ``parts`` are readings of the same windows on different days: the observation days and, for the windows without any
-    (nothing held has a quote), every day. A window is present in one of them at most.
+    ``parts`` are readings of the same windows on different days: the observation days; those up to a closing day, for the
+    windows that end between a move and the next observation; every day, for the windows without an observation (nothing held
+    has a quote). A window is present in one of them at most.
     """
 
     reading: PortfolioReading
     instants: tuple[date, ...]
     window_days: int
     reasons: tuple[RiskTrajectoryAbsenceReason | None, ...]
-    parts: tuple[tuple[WindowSamples, DatedLevels], ...]
+    parts: tuple[TrackPart, ...]
+
+    @property
+    def closing_days(self) -> tuple[date, ...]:
+        return tuple(part.closing_day for part in self.parts if part.closing_day is not None)
 
     def positions(self) -> WindowPositions:
-        return _merged([window_positions(samples) for samples, _levels in self.parts])
+        return _merged([window_positions(part.samples) for part in self.parts])
 
     def ratios(self, *, annual_risk_free_rate: float, annual_target_return: float) -> WindowRatios:
-        return _merged([window_ratios(samples, annual_risk_free_rate=annual_risk_free_rate, annual_target_return=annual_target_return) for samples, _levels in self.parts])
+        return _merged([window_ratios(part.samples, annual_risk_free_rate=annual_risk_free_rate, annual_target_return=annual_target_return) for part in self.parts])
 
-    def against(self, benchmark: UnionAssetSeries) -> WindowComparison:
-        """The comparison on the days both have a value; none where the benchmark has no value to open the window on, or a price of zero in it."""
+    def against(self, benchmark: UnionAssetSeries, closings: Mapping[date, Decimal] | None = None) -> WindowComparison:
+        """The comparison on the days both have a value; none where the benchmark has no value to open the window on, or a price of zero in it.
+
+        ``closings``: its value on the closing days it is not quoted on."""
         closes = {point.valuation_date: point.target_close for point in benchmark.prepared.valuations.points}
         comparisons = []
-        for samples, levels in self.parts:
+        for part in self.parts:
+            samples, own_closes = part.samples, closes
+            if part.closing_day is not None and part.closing_day not in closes and part.closing_day in (closings or {}):
+                own_closes = dict(sorted({**closes, part.closing_day: closings[part.closing_day]}.items()))
             zeros = holding_a_day(samples.windows, benchmark.zero_price_days)
             openings = [None if zero else benchmark.reference_closes.get(baseline) for baseline, zero in zip(samples.windows.baselines, zeros, strict=True)]
-            primary, comparison = common_day_samples(samples.windows, levels, DatedLevels(list(closes), list(closes.values()), openings))
+            primary, comparison = common_day_samples(samples.windows, part.levels, DatedLevels(list(own_closes), list(own_closes.values()), openings))
             enough = primary.present & (primary.windows.counts >= RISK_MIN_OBSERVATIONS)
             comparisons.append(window_comparison(replace(primary, present=enough), replace(comparison, present=enough)))
         return _merged(comparisons)
 
     def last_window(self) -> tuple[date, list[date], float | None]:
         """The last instant's window: the day it opens on, its observations and their annualization factor."""
-        samples, levels = next((part for part in self.parts if part[0].present[-1]), self.parts[0])
-        windows = samples.windows
+        part = next((part for part in self.parts if part.samples.present[-1]), self.parts[0])
+        windows = part.samples.windows
         first, count = int(windows.first_index[-1]), int(windows.counts[-1])
-        return windows.baselines[-1], list(levels.days[first : first + count]), float(windows.annualization[-1]) if count else None
+        return windows.baselines[-1], list(part.levels.days[first : first + count]), float(windows.annualization[-1]) if count else None
 
 
 def _merged[Measures: (WindowPositions, WindowRatios, WindowComparison)](parts: Sequence[Measures]) -> Measures:
@@ -111,7 +131,7 @@ def build_portfolio_track(reading: PortfolioReading, instants: Sequence[date], w
 
     The window covers the days from ``O = instant − (window_days − 1)``, and opens as a period that starts on ``O`` does: on
     its close, without its return. A day that starts from zero counts its own return: as an observation, from the eve, when
-    something held was quoted on it, else inside the first observation.
+    something held was quoted on it, else inside the first observation. It closes as a period that ends on the instant does.
     """
     chain = level_chain(reading.read, reading.read_from)
     reasons: list[RiskTrajectoryAbsenceReason | None] = []
@@ -133,10 +153,22 @@ def build_portfolio_track(reading: PortfolioReading, instants: Sequence[date], w
 
     observed = sorted(day for day in reading.observation_days if day >= reading.read_from)
     unquoted = [bisect_left(observed, instant - timedelta(days=window_days - 1)) == bisect_right(observed, instant) for instant in instants]
-    parts = [_part(chain, observed, instants, lengths, openings, reasons, [not alone for alone in unquoted])]
+    calendar, levels = chain.measured(observed)
+    moves = chain.moves()
+    closings: list[date | None] = []
+    for instant, length, opening, reason, alone in zip(instants, lengths, openings, reasons, unquoted, strict=True):
+        after, told = instant - timedelta(days=length), opening
+        if (index := bisect_right(calendar, instant) - 1) >= 0 and calendar[index] > after:
+            after, told = calendar[index], levels[index]
+        closings.append(None if alone or reason is not None else closing_move(*moves, after=after, told=told, through=instant))
+    parts = [_part(calendar, levels, instants, lengths, openings, reasons, [not alone and closing is None for alone, closing in zip(unquoted, closings, strict=True)])]
+    for closing_day in sorted({day for day in closings if day is not None}):
+        before = bisect_left(calendar, closing_day)
+        days, their_levels = [*calendar[:before], closing_day], [*levels[:before], chain.stretches[chain.index_at(closing_day)].level]
+        parts.append(replace(_part(days, their_levels, instants, lengths, openings, reasons, [day == closing_day for day in closings]), closing_day=closing_day))
     if any(alone and reason is None for alone, reason in zip(unquoted, reasons, strict=True)):
         every_day = [reading.read_from + timedelta(days=offset) for offset in range((instants[-1] - reading.read_from).days + 1)]
-        parts.append(_part(chain, every_day, instants, lengths, openings, reasons, unquoted))
+        parts.append(_part(*chain.measured(every_day), instants, lengths, openings, reasons, unquoted))
     return PortfolioTrack(reading=reading, instants=tuple(instants), window_days=window_days, reasons=tuple(reasons), parts=tuple(parts))
 
 
@@ -154,9 +186,8 @@ def _absence_reason(chain: LevelChain, first_day: date | None, opening_day: date
     return RiskTrajectoryAbsenceReason.TOTAL_LOSS if held else None
 
 
-def _part(chain: LevelChain, days: Sequence[date], instants: Sequence[date], lengths: Sequence[int], openings: Sequence[Decimal | None], reasons: list[RiskTrajectoryAbsenceReason | None], mine: Sequence[bool]) -> tuple[WindowSamples, DatedLevels]:
-    """The windows that are ``mine``, read on ``days``; one with too few observations gets its reason here."""
-    calendar, levels = chain.measured(days)
+def _part(calendar: Sequence[date], levels: Sequence[Decimal], instants: Sequence[date], lengths: Sequence[int], openings: Sequence[Decimal | None], reasons: list[RiskTrajectoryAbsenceReason | None], mine: Sequence[bool]) -> TrackPart:
+    """The windows that are ``mine``, read on the days of ``calendar``; one with too few observations gets its reason here."""
     windows = dated_windows(calendar, instants, lengths)
     opening_levels: list[Decimal | None] = []
     for row, own in enumerate(mine):
@@ -164,7 +195,7 @@ def _part(chain: LevelChain, days: Sequence[date], instants: Sequence[date], len
             reasons[row] = RiskTrajectoryAbsenceReason.TOO_FEW_OBSERVATIONS
         opening_levels.append(openings[row] if own and reasons[row] is None else None)
     returns = [math.nan, *(float_price_return(start, end) for start, end in pairwise(levels))] if levels else []
-    return window_samples(windows, returns, levels, opening_levels), DatedLevels(calendar, levels, opening_levels)
+    return TrackPart(window_samples(windows, returns, levels, opening_levels), DatedLevels(calendar, levels, opening_levels))
 
 
 # ---------------------------------------------------------------------------

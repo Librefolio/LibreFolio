@@ -144,7 +144,7 @@ PHASES = tuple(OUTCOME_OF)
 FINAL = ("committed", "rolled_back")
 NOT_FINAL = ("pending", "applying", "applied", "rolling_back")
 WAIT_REASONS = ("backup_running", "other_data_directory", "server_running", "instance_blocked", "no_space")
-ROLLBACK_REASONS = ("first_start_failed", "swap_interrupted", "swap_failed", "stage_missing")
+ROLLBACK_REASONS = ("first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired")
 #: Not a stage id: a ticket is issued for a stage of ``.restore/stage/`` only, never for a path.
 NOT_STAGE_IDS = ["", "../" + "0" * 29, STAGE.upper(), STAGE[:31], STAGE + "0", STAGE + "\n"]
 LOG_CANARY = "b5c outcome test: canary through a logger of outcome's name"

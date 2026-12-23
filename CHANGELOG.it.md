@@ -85,6 +85,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Un disco quasi pieno rifiuta ciò che lo riempirebbe**: con un limite di spazio o senza, un caricamento, un report del broker, un backup avviato a mano o un ripristino vengono rifiutati quando lascerebbero meno di 64 MB liberi sul disco; il messaggio dice quanto liberare.
 - **Un controllo senza spazio dice quanto liberare.** Quando nella cartella di lavoro manca lo spazio per controllare un archivio, la scheda del ripristino dice quanto spazio liberare lì prima di controllarlo di nuovo.
 - **I pannelli di hosting vedono quale disco è a corto di spazio.** `GET /api/v1/panel/status` dà `space_needed`: quanto devono ancora guadagnare il volume dei dati e la cartella di lavoro per i lavori fermati per mancanza di spazio, oppure `null`. Il controllo di un ripristino inviato dal pannello dice anche se lo ferma il limite di spazio o il disco, e quanto spazio manca.
+- **Promemoria del backup.** Dopo 30 giorni senza un backup gli amministratori vedono un puntino sulla scheda Backup, e di nuovo ogni 30 giorni; la scheda dice quanto è vecchio l'ultimo backup.
+- La guida spiega cosa fare con un database danneggiato.
 
 ### 🔄 Modifiche
 
@@ -203,6 +205,11 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Istanze gestite: i link del proprietario, per la conferma dell'indirizzo e per la password, non finiscono mai nel log.** Se l'email non parte, `./dev.py user owner-link` manda un nuovo link senza riavvio. `GET /api/v1/panel/status` dà `owner_link`: se il link è stato inviato e se è scaduto, oppure `null`.
 - La guida ora mostra i loghi di banche, broker e fonti dei prezzi da copie sue, quindi aprire una pagina non contatta più i loro siti (tranne pochi che non permettono la copia).
 - **Un arresto lento non viene più scambiato per un guasto.** Quando il server non si ferma entro il budget di arresto, anche nel riavvio che applica un ripristino, ora termina con stato di uscita 75 invece di 1. Se uno script o un supervisore legge quello stato, aggiornalo; la guida li elenca tutti.
+- **Un ripristino confermato vale 24 ore**: se LibreFolio non viene riavviato entro quel tempo, non viene applicato e i dati restano come sono.
+- **Un aggiornamento arrivato mentre si applica un ripristino non tocca più i dati.** LibreFolio non parte e dice cosa fare: avvia una volta la versione che usavi prima, poi aggiorna di nuovo.
+- Un backup la cui copia del database risulta danneggiata rifà la copia, fino a tre volte, prima di avvisarti.
+- **Il backup di un database danneggiato non resta più sul server**: puoi scaricarlo per un'ora, o finché LibreFolio non si riavvia. `backup create` senza `--output` termina con codice di uscita 1.
+- Un backup nuovo che non ci sta sul disco dei tuoi dati prima cancella i vecchi che i limiti della tua pulizia cancellerebbero comunque, quando questo fa abbastanza posto.
 
 ### 🐛 Corretto
 
@@ -294,6 +301,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Scheda Rischio di un broker senza movimenti, o con soli asset senza prezzo: «Sono diversificato come credo?» ora dice che lo storico è insufficiente, invece di dire che il calcolo non è riuscito.
 - Scheda Correlazione della pagina Asset sul telefono: l'elenco per aggiungere asset non si apre più in parte fuori dallo schermo, con la ricerca e i nomi tagliati.
 - Rischio sul telefono, «Cosa succede se…?»: il bottone che rigioca il periodo in cui tutti gli asset hanno un prezzo ora resta dentro il suo riquadro, su due righe quando serve.
+- **La fine del periodo nelle misure di rischio**: quando il valore del portafoglio si muoveva dopo l'ultimo prezzo di quello che possedevi (una vendita, un interesse, una commissione, un nuovo tasso di cambio), le misure lasciavano fuori quel movimento e potevano mostrare un rendimento diverso dalla Dashboard. Ora lo contano. Se quel movimento è la perdita di tutto il capitale mostrano «—», come per ogni perdita di questo tipo.
 
 #### 🎯 Ribilanciatore e Allocatore PAC
 
@@ -353,6 +361,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Un comando `dev.py` lanciato come root dentro il container (`docker exec`, `fly ssh console`) ora gira come proprietario della cartella dei dati, così i file che crea restano scrivibili dall'app. `LIBREFOLIO_ALLOW_ROOT=1` mantiene root di proposito; `dev.py backup` continua a cambiare utente da sé dopo aver letto i suoi file segreti.
 - **La sospensione per inattività su Fly.io funziona.** Con `LIBREFOLIO_IDLE_SUSPEND_MODE=fly` la macchina non si sospendeva mai: il server non aveva il permesso di usare il socket con cui lo chiede a Fly, e il log diceva solo `connection`. Ora l'immagine dà quel permesso al server a ogni avvio. Se usi già questa opzione, aggiorna l'immagine e riavvia: non c'è altro da cambiare, purché il container parta come root, che è l'impostazione predefinita. Dove il permesso manca, il log ora dice `permission_denied`. Tieni una sola istanza per ogni app Fly.
 - La pulizia automatica dei vecchi backup conta anche le ore in cui il computer dorme: un'istanza sveglia solo pochi minuti al giorno non la rimanda più per settimane.
+- La pulizia automatica non cancella mai l'ultimo backup con il database integro.
+- Confermare di nuovo un ripristino già in attesa non dice più che la sua verifica è scaduta.
+- `backup pending` dice quale file ha il proprietario sbagliato, e il comando che lo sistema.
+- **Backup sul telefono.** Il titolo dei backup conservati resta leggibile e i suoi pulsanti restano nel riquadro; i pulsanti della pagina File non sono più tagliati.
 
 ### ⚠️ Modifiche incompatibili
 
@@ -396,6 +408,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - `GET /api/v1/users/account-links` non restituisce più `user_id`, `created_by_user_id` e `used_by_user_id` (i nomi utente restano); l'anteprima di cancellazione di un account non restituisce più `user_id`; `GET /api/v1/users/over-limit` non restituisce più `waiting_accounts`; i risultati di `DELETE /api/v1/brokers` non restituiscono più `deleted_count`.
 - API dei cambi: le risposte di `DELETE /api/v1/fx/currencies/rate` non contengono più `existing_count`, e quelle di `POST /api/v1/fx/providers/routes` non contengono più `error_count`.
 - API di importazione dai broker: le risposte sui file non contengono più `parsed_plugin_version`; `GET /api/v1/brokers/import/plugins` non restituisce più `plugin_version` e `supported_extensions` di un plugin, né `multiple` e `must_cover` di un ruolo di report; lo stato dei ruoli nell'anteprima di un set perde `multiple`; un avviso sugli asset di una lettura perde `transaction_indexes`; una corrispondenza di duplicato perde `tx_date`, `tx_quantity`, `tx_cash_amount` e `tx_cash_currency`, e il suo candidato `tx_parsed`.
+- Il server termina con stato di uscita 78 quando un ripristino della 1.3 o della 1.4 è rimasto a metà, e non tocca niente: avvia una volta la versione che usavi prima.
+- `./dev.py backup pending --recover previous` mette da parte lo stato illeggibile e non sposta nessun dato.
+- In `./dev.py backup pending --json`, `safety_copy` riguarda il backup di sicurezza di quel ripristino, non più `.restore/previous/`.
 
 ## [1.4.0] - 2026-12-14
 

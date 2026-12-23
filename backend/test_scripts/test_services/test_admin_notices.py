@@ -9,7 +9,7 @@ notice says where it belongs (``tab``, ``section``) and how serious it is; nothi
 (b) The space: one notice when a limit is set and the data directory takes more than 90 % of it. Without a limit the data
     directory is not measured at all (walking it costs).
 (c) The restore: one notice while the last restore ended rolled back.
-(d) ``read_admin_notices``: the three together, in that order; a source that fails gives no notice and the others stay.
+(d) ``read_admin_notices``: the sources together, in this order; a source that fails gives no notice and the others stay.
 (e) The route ``GET /security/checks`` answers them beside the checks, with the scheduler's switch read from the settings.
 
 Lot CF-7e: a notice goes off for an administrator once they opened the place that shows it.
@@ -21,6 +21,11 @@ Lot CF-7e: a notice goes off for an administrator once they opened the place tha
 (h) The space has no date: when it is read back under its share, what anyone saw of it is forgotten.
 (i) ``POST /security/notices/seen``, administrators only, and the checks answer what the asking administrator has not seen.
 
+The monthly reminder to back up (lot L7): ``services/platform/backup_reminder.py``.
+
+(j) Overdue is more than 30 days since the last sound backup, or since the count started while there is none; each
+    further 30 days is another event, so the dot comes back every month. A date that cannot be read says nothing.
+
 How: the state of each source replaced in the module, or given to the pure functions; accounts in a private database
 under ``tmp_path``. Isolation: pure. No lane database, no server, no network.
 """
@@ -29,9 +34,10 @@ from __future__ import annotations
 
 import json
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
+from typing import get_args
 
 import httpx
 import pytest
@@ -46,7 +52,9 @@ from backend.app.api.v1 import security as security_api
 from backend.app.api.v1.auth import get_current_user
 from backend.app.db.models import User
 from backend.app.db.session import get_session_generator
-from backend.app.services.platform import admin_notices, data_mark
+from backend.app.schemas.security import NoticeIdRead
+from backend.app.services.platform import admin_notices, backup_reminder, data_mark
+from backend.app.services.platform.instance_backup import last_backup
 from backend.app.services.platform.scheduler.state import JobState, SchedulerState
 
 JOBS = ("current_price", "history_sync", "profile_read")
@@ -127,7 +135,7 @@ def _all_three(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setattr(admin_notices, "read_restore", lambda data_dir: _restore("rolled_back"))
 
 
-def test_the_three_sources_answer_together(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_the_sources_answer_together(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     _all_three(monkeypatch, tmp_path)
 
     notices = admin_notices.read_admin_notices(scheduler_enabled=True).notices
@@ -144,6 +152,84 @@ def test_a_source_that_fails_leaves_the_others(monkeypatch: pytest.MonkeyPatch, 
     monkeypatch.setattr(admin_notices, source, broken)
 
     assert _ids(admin_notices.read_admin_notices(scheduler_enabled=True).notices) == left
+
+
+# ------------------------------------------------------------------------------------------- L7, the backup reminder
+
+PERIOD = timedelta(days=30)
+SECOND = timedelta(seconds=1)
+
+
+@pytest.mark.parametrize(("late", "overdue", "periods"), [(timedelta(0), False, None), (PERIOD, False, None), (PERIOD + SECOND, True, 1), (2 * PERIOD, True, 1), (2 * PERIOD + SECOND, True, 2)])
+@pytest.mark.parametrize("backed_up", [True, False])
+def test_overdue_is_more_than_thirty_days_and_each_further_thirty_another_event(late: timedelta, overdue: bool, periods: int | None, backed_up: bool) -> None:
+    # With a backup, the count starts from it, however long ago the instance started counting.
+    last = last_backup.LastBackup(counting_since=ENDED - timedelta(days=400) if backed_up else ENDED, sound_at=ENDED if backed_up else None)
+
+    due = backup_reminder.reminder(last, ENDED + late)
+
+    assert due.overdue is overdue
+    assert due.last_backup_at == (ENDED if backed_up else None)
+    assert due.days_ago == (late.days if backed_up else None)
+    if overdue:
+        assert due.event == f"{ENDED.isoformat()}:{periods}"
+
+
+def test_a_clock_behind_the_last_backup_is_no_reminder_and_no_negative_age() -> None:
+    due = backup_reminder.reminder(last_backup.LastBackup(counting_since=ENDED, sound_at=ENDED), ENDED - timedelta(days=2))
+
+    assert (due.overdue, due.days_ago) == (False, 0)
+
+
+def _backed_up(data_dir: Path, days_ago: float) -> datetime:
+    """A sound backup completed ``days_ago`` days before now, written as a finished backup writes it."""
+    finished = datetime.now(UTC) - timedelta(days=days_ago)
+    with last_backup.recorded(data_dir, "ui", finished, []):
+        pass
+    return finished
+
+
+def test_the_real_clock_reads_the_file_a_backup_writes(tmp_path: Path) -> None:
+    last_backup.start_counting(tmp_path)
+    started = backup_reminder.read_reminder(tmp_path)
+    finished = _backed_up(tmp_path, 40.5)
+    old = backup_reminder.read_reminder(tmp_path)
+
+    assert (started.overdue, started.last_backup_at, started.days_ago) == (False, None, None)
+    assert (old.overdue, old.last_backup_at, old.days_ago) == (True, finished, 40)
+
+
+@pytest.mark.parametrize("content", [None, "not json"])
+def test_a_date_that_cannot_be_read_says_nothing(tmp_path: Path, content: str | None) -> None:
+    if content is not None:
+        last_backup.last_backup_path(tmp_path).parent.mkdir()
+        last_backup.last_backup_path(tmp_path).write_text(content)
+
+    assert backup_reminder.read_reminder(tmp_path) is None
+    assert admin_notices.backup_notices(tmp_path) == []
+
+
+def test_an_overdue_backup_is_a_notice_of_the_backup_tab_until_the_next_one(tmp_path: Path) -> None:
+    finished = _backed_up(tmp_path, 31)
+
+    notices = admin_notices.backup_notices(tmp_path)
+
+    assert _places(notices) == [("backup.stale", "backup", None, "warning")]
+    assert notices[0].event == f"{finished.isoformat()}:1"
+    assert len(notices[0].event) <= 64, "the route that stores what was seen takes 64 characters"
+    _backed_up(tmp_path, 0)
+    assert admin_notices.backup_notices(tmp_path) == []
+
+
+def test_the_reminder_is_the_last_source(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _all_three(monkeypatch, tmp_path)
+    _backed_up(tmp_path, 31)
+
+    assert _ids(admin_notices.read_admin_notices(scheduler_enabled=True).notices) == ["scheduler.history_sync", "storage.near_limit", "backup.restore_rolled_back", "backup.stale"]
+
+
+def test_the_contract_names_every_notice() -> None:
+    assert set(get_args(NoticeIdRead)) == set(get_args(admin_notices.NoticeId))
 
 
 # --------------------------------------------------------------------------------------------------------------- CF-7e

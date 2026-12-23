@@ -93,12 +93,12 @@ it), printed by ``pending`` and by a confirmation on a blocked instance.
     typed on a terminal — records ``confirmed_via`` ``cli`` in ``restore.json``, beside ``confirmed_by`` ``cli``.
 (l) B-33 (red until it lands; interface ``B-b33-interface.md`` §3). ``pending`` with a state that cannot be read —
     refused by the file system (``io``), a folder (``not_a_file``), no state (``invalid``): exit 1, exactly one ❌ line
-    holding ``restore_state_unreadable`` and the reason word; then what is on disk — the swapped folders
-    ``.restore/previous/`` holds, how many checked copies are kept — and the command ``./dev.py backup pending
-    --recover previous``; never the state's content, never a path, no traceback; nothing changed. (g)'s ``pending`` cases
-    now expect this (they pinned one line, the system's words in it); ``pending --cancel`` and ``restore --yes`` keep (g)'s
-    one line. ``pending --recover previous``: with such a state, exit 0, a ✅ line, the folders it moved named, ``./dev.py
-    backup restore`` named; each folder of ``previous/`` back in place, its live one in ``.restore/failed/``, the state
+    holding ``restore_state_unreadable`` and the reason word; then the way out. ``io``: the file, its owner and the owner
+    it must have, the command that gives ``.restore/`` back, never ``--recover``. Otherwise how many checked copies are
+    kept and ``./dev.py backup pending --recover previous``, or, when an earlier version left data in
+    ``.restore/previous/``, the version used before. Never the state's content, no traceback; nothing changed. (g)'s
+    ``pending`` cases expect this; ``pending --cancel`` and ``restore --yes`` keep (g)'s one line. ``pending --recover
+    previous``: exit 0, a ✅ line, ``./dev.py backup restore`` named; no data moved, the state
     renamed ``restore.json.unreadable-<UTC>``; then ``pending`` says no restore. With no state: exit 3, one line
     ``❌ Nothing to recover…``; with a state this LibreFolio reads: exit 4; nothing moved. While a server serves the data
     directory (its serving lock held by this process, as ``hold_serving_lock`` holds it): exit 5, one ❌ line, nothing
@@ -150,6 +150,7 @@ import importlib
 import json
 import os
 import pty
+import pwd
 import re
 import shutil
 import sqlite3
@@ -268,6 +269,13 @@ def no_restart(monkeypatch) -> Iterator[list]:
         monkeypatch.setattr(restart, "os", OsWithoutKill(signals), raising=False)
     yield signals
     assert signals == [], f"the command line sent a signal: {signals}"
+
+
+@pytest.fixture(autouse=True)
+def within_the_24_hours(monkeypatch) -> None:
+    """The hand-written states are confirmed on a fixed date: the clock of the restore stays just after it, within the 24
+    hours a confirmation is valid (``test_backup_confirmation_expiry.py`` tests its end)."""
+    monkeypatch.setattr(apply_module(), "_now", lambda: CONFIRMED_AT + timedelta(hours=1))
 
 
 @pytest.fixture(autouse=True)
@@ -717,7 +725,7 @@ def test_pending_prints_no_control_character_from_a_state(tmp_path, monkeypatch,
     print_success("pending: control characters shown as ?")
 
 
-@pytest.mark.parametrize("reason", ["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing"])
+@pytest.mark.parametrize("reason", ["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired"])
 def test_pending_ends_the_reason_line_of_a_rolled_back_restore_with_its_code(tmp_path, monkeypatch, capsys, reason):
     root = instance(tmp_path, monkeypatch)
     write_state(root, "rolled_back", reason=reason)
@@ -1521,13 +1529,20 @@ REASONS = [pytest.param("io", id="io"), pytest.param("not_a_file", id="not_a_fil
 
 def assert_said_unreadable(code: int, out: str, reason: str, root: Path) -> None:
     """(l) B-33 §3: ``pending`` with a state that cannot be read: exit 1; exactly one ❌ line, holding
-    ``restore_state_unreadable`` and the reason word; the ``--recover`` command; never the state's content nor a path of
-    the data directory; no traceback."""
+    ``restore_state_unreadable`` and the reason word; never the state's content, no traceback. ``io``: the file, the owner
+    it must have and the command that gives it back, never ``--recover``. Otherwise the ``--recover`` command and no path
+    of the data directory."""
     refusals = [line for line in said(out) if line.startswith("❌")]
     assert code == 1 and len(refusals) == 1, f"exit 1 and one ❌ line: exit {code}: {out}"
-    assert "restore_state_unreadable" in refusals[0] and re.search(rf"\b{reason}\b", refusals[0]), f"[new] B-33 §3: the ❌ line holds restore_state_unreadable and the reason {reason!r}: {refusals[0]!r}"
-    assert RECOVER_COMMAND in out, f"[new] B-33 §3: pending names the command to run, {RECOVER_COMMAND!r}: {out}"
-    assert STATE_MARK not in out and os.fspath(root) not in out and "Traceback" not in out, f"never the state's content, a path, a traceback: {out}"
+    assert "restore_state_unreadable" in refusals[0] and re.search(rf"\b{reason}\b", refusals[0]), f"the ❌ line holds restore_state_unreadable and the reason {reason!r}: {refusals[0]!r}"
+    assert STATE_MARK not in out and "Traceback" not in out, f"never the state's content, a traceback: {out}"
+    if reason == "io":
+        owner = pwd.getpwuid(os.getuid()).pw_name
+        assert os.fspath(state_path(root)) in out and f"must belong to {owner}" in out, f"the file and its owner: {out}"
+        assert f"chown -R {owner} {restore_dir(root)} && chmod -R u+rwX {restore_dir(root)}" in out, f"the command to run: {out}"
+        assert "--recover" not in out, f"a permission is no reason to set the state aside: {out}"
+    else:
+        assert RECOVER_COMMAND in out and os.fspath(root) not in out, f"the command {RECOVER_COMMAND!r}, no path: {out}"
 
 
 def unreadable_as(monkeypatch, root: Path, reason: str) -> None:
@@ -1589,54 +1604,73 @@ def everything(root: Path) -> dict[str, tuple]:
 
 @pytest.mark.parametrize("reason", REASONS)
 def test_pending_with_a_state_that_cannot_be_read_says_what_is_on_disk_and_what_to_run(tmp_path, monkeypatch, capsys, reason):
-    """(l) B-33 §3: exit 1, one ❌ line with ``restore_state_unreadable`` and the reason word; the swapped folders
-    ``previous/`` holds, each named; how many checked copies are kept (2); the command ``./dev.py backup pending
-    --recover``; never the state's content or a path; nothing changed on disk. Red before B-33: ``io`` printed the
-    system's words without the command, ``not_a_file`` and ``invalid`` read as no restore (exit 0)."""
+    """(l) B-33 §3: exit 1, one ❌ line with ``restore_state_unreadable`` and the reason word, then the way out of that
+    reason; how many checked copies are kept (2) where the state is damaged; nothing changed on disk."""
     print_section("(l) B-33: pending with a state that cannot be read")
     root = instance(tmp_path, monkeypatch)
     unreadable_as(monkeypatch, root, reason)
-    previous_holding(root, "custom-uploads", "broker_reports")
     checked_copies(root, 2)
     before = everything(root) if reason != "io" else None
     code = run("pending")
     out = capsys.readouterr().out
     assert_said_unreadable(code, out, reason, root)
-    held = [name for name in ("custom-uploads", "broker_reports") if name not in out]
-    assert "previous" in out and held == [], f"[new] B-33 §3: what previous/ holds, each folder named: missing {held}: {out}"
-    assert any(re.search(r"\b2\b", line) and "cop" in line.lower() for line in out.splitlines()), f"[new] B-33 §3: how many checked copies are kept (2): {out}"
+    assert reason == "io" or any(re.search(r"\b2\b", line) and "cop" in line.lower() for line in out.splitlines()), f"[new] B-33 §3: how many checked copies are kept (2): {out}"
     if before is not None:
         assert everything(root) == before, "nothing changed on disk"
-    print_success(f"{reason}: ❌ (restore_state_unreadable), previous/ and the copies said, --recover named")
+    print_success(f"{reason}: ❌ (restore_state_unreadable), the way out said")
 
 
-def test_recover_puts_the_data_of_before_back_and_pending_then_says_no_restore(tmp_path, monkeypatch, capsys):
-    """(l) B-33 §3: ``pending --recover`` with a state that cannot be read (``invalid``), ``previous/`` holding
-    ``custom-uploads`` and ``broker_reports``: exit 0, a ✅ line, the two folders named, ``./dev.py backup restore``
-    named. On disk: the two folders of before back in place, the live ones in ``.restore/failed/``, ``scenario_catalog``
-    and the database as they were; the state renamed ``restore.json.unreadable-<UTC>``, kept as it was. Then ``pending``:
-    exit 0, no restore."""
+@pytest.mark.parametrize("reason", ["not_a_file", "invalid"])
+def test_pending_with_data_an_earlier_version_set_aside_says_to_go_back_to_it(tmp_path, monkeypatch, capsys, reason):
+    """The state cannot be read and ``.restore/previous/`` holds data: this version recovers nothing, so ``pending`` sends
+    to the version used before, whose command does. Nothing changes."""
+    root = instance(tmp_path, monkeypatch)
+    unreadable_as(monkeypatch, root, reason)
+    previous_holding(root, "custom-uploads")
+    before = everything(root)
+    code = run("pending")
+    out = capsys.readouterr().out
+    assert code == 1 and "the version you used before" in out and "it sets the state aside" not in out, f"exit {code}: {out}"
+    assert everything(root) == before, "nothing changed on disk"
+    print_success(f"{reason}: sent to the version of before")
+
+
+@pytest.mark.parametrize("status", ["applying", "applied", "rolling_back"])
+def test_pending_with_a_restore_an_earlier_version_left_half_way_never_says_it_is_being_applied(tmp_path, monkeypatch, capsys, status):
+    """A state without ``mode``, as 1.3 and 1.4 write it: no server applies it any more."""
+    root = instance(tmp_path, monkeypatch)
+    write_state(root, status)
+    code = run("pending")
+    out = capsys.readouterr().out
+    assert code == 0 and "the version you used before" in out and "being applied" not in out, f"exit {code}: {out}"
+    write_state(root, status, mode="replace")
+    run("pending")
+    out = capsys.readouterr().out
+    assert "being applied by the server" in out and "the version you used before" not in out, f"this version's own: {out}"
+    print_success(f"{status}: the version of before")
+
+
+def test_recover_sets_the_state_aside_and_pending_then_says_no_restore(tmp_path, monkeypatch, capsys):
+    """(l) B-33 §3: ``pending --recover previous`` with a state that cannot be read (``invalid``): exit 0, a ✅ line,
+    ``./dev.py backup restore`` named; the live folders as they were; the state renamed
+    ``restore.json.unreadable-<UTC>``, kept as it was. Then ``pending``: exit 0, no restore."""
     root = instance(tmp_path, monkeypatch)
     unreadable_as(monkeypatch, root, "invalid")
     state = state_path(root).read_bytes()
-    previous_holding(root, "custom-uploads", "broker_reports")
     live_before = {name: files_below(root / name) for name in SWAPPED}
     code = run("pending", "--recover", "previous")
     out = capsys.readouterr().out
     lines = said(out)
-    assert code == 0 and any(line.startswith("✅") for line in lines) and not any(line.startswith("❌") for line in lines), f"[new] B-33 §3: --recover with an unreadable state: exit 0, a ✅ line, no ❌: exit {code}: {out}"
-    assert "custom-uploads" in out and "broker_reports" in out and "./dev.py backup restore" in out, f"the folders moved named, and ./dev.py backup restore: {out}"
+    assert code == 0 and any(line.startswith("✅") for line in lines) and not any(line.startswith("❌") for line in lines), f"exit 0, a ✅ line, no ❌: exit {code}: {out}"
+    assert "./dev.py backup restore" in out and "the data of before is back" not in out.lower(), f"what to do next, nothing claimed back: {out}"
     assert STATE_MARK not in out and "Traceback" not in out, f"never the state's content, no traceback: {out}"
-    for name in ("custom-uploads", "broker_reports"):
-        assert files_below(root / name) == {"before.bin": BEFORE[name][f"{name}/before.bin"]}, f"{name}: the data of before back in place"
-        assert files_below(restore_dir(root) / "failed" / name) == live_before[name], f"{name}: the live one in .restore/failed/"
-    assert {name: files_below(root / name) for name in ("sqlite", "scenario_catalog")} == {name: live_before[name] for name in ("sqlite", "scenario_catalog")}, "the folders previous/ did not hold, as they were"
+    assert {name: files_below(root / name) for name in SWAPPED} == live_before, "the data as it was"
     kept = [path.name for path in restore_dir(root).iterdir() if re.fullmatch(r"restore\.json\.unreadable-\d{8}T\d{6}Z", path.name)]
     assert not os.path.lexists(state_path(root)) and len(kept) == 1 and (restore_dir(root) / kept[0]).read_bytes() == state, f"the state renamed, kept as it was: {sorted(path.name for path in restore_dir(root).iterdir())}"
     again = run("pending")
     out = capsys.readouterr().out
     assert again == 0 and "no restore" in out.lower(), f"then pending: exit 0, no restore: exit {again}: {out}"
-    print_success("--recover: exit 0, two folders back, the state kept aside; pending: no restore")
+    print_success("--recover: exit 0, the state kept aside; pending: no restore")
 
 
 def _no_state_at_all(monkeypatch, root: Path) -> None:
@@ -2206,7 +2240,7 @@ def test_pending_says_a_rollback_put_the_data_back_from_the_safety_backup(tmp_pa
 
 
 def test_an_unreadable_state_names_the_safety_backup_kept_and_how_to_restore_it(tmp_path, monkeypatch, capsys):
-    """The state cannot be read and nothing is in ``.restore/previous/``, but a safety backup is kept (a restore in place
+    """The state cannot be read, but a safety backup is kept (a restore in place
     cut short): ``pending`` names its folder, and the way back is ``--recover previous`` (a new restore is refused while
     the state cannot be read), then a restore of it."""
     from backend.app.services.platform.instance_backup import replace  # noqa: PLC0415

@@ -29,7 +29,7 @@ from backend.app.services.portfolio.engine_facts import _engine_missing_fx_pairs
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.risk.base import RiskExecutionContext, RiskUnavailableError
 from backend.app.services.risk.eligibility import quote_days
-from backend.app.services.risk.level_chain import LevelChain, Reader, level_chain, opens_from_zero
+from backend.app.services.risk.level_chain import LevelChain, Reader, closing_move, level_chain, opens_from_zero
 from backend.app.services.risk.metrics import YEAR_EDGE_DAYS, ReturnSpan
 from backend.app.services.risk.portfolio_track import PortfolioRun, load_portfolio_reading, load_portfolio_run
 from backend.app.services.risk.results import never_held_warnings
@@ -93,19 +93,20 @@ def portfolio_spans(chain: LevelChain, *, read: Reader, observation_days: Iterab
     """The returns of the portfolio's life, one span per stretch of days with a known value.
 
     Between two observation days a return is the ratio of the two levels. A day that lost everything is a return of −1, and the
-    next one runs from what was left standing. What moved the value after the last observation of a year, or of a stretch, is
-    told on its last day: it never slips into the next year.
+    next one runs from what was left standing. Each year closes as every period does (``level_chain.closing_move``): what moved
+    the value after its last observation never slips into the next one.
     """
     total_losses = {day for day, reason in chain.lost if reason is RiskTrajectoryAbsenceReason.TOTAL_LOSS}
     runs = _runs(chain, PerimeterState.MEASURED)
     observed = sorted(total_losses.union(observation_days))
+    moves = chain.moves()
     spans: list[ReturnSpan] = []
     for first, last in runs:
         after_unknown = first > 0 and chain.stretches[first - 1].state is PerimeterState.UNKNOWN
         baseline, through = opening_day(chain, first, read, held_quote_days), chain.stretches[last].through
         opening = chain.stretches[first].level if after_unknown else chain.level_before(first)
         days = [day for day in observed if baseline < day <= through]
-        days = sorted({*days, *_untold_year_ends(chain, days, baseline=baseline, opening=opening, through=through)})
+        days = sorted({*days, *_year_closings(chain, moves, days, baseline=baseline, opening=opening, through=through)})
         levels = [opening, *(chain.stretches[chain.index_at(day)].level for day in days)]
         if last + 1 < len(chain.stretches) and chain.stretches[last + 1].state is PerimeterState.EMPTY:
             closing = closing_day(chain, last)
@@ -140,24 +141,26 @@ def _runs(chain: LevelChain, *states: PerimeterState) -> list[tuple[int, int]]:
     return runs
 
 
-def _untold_year_ends(chain: LevelChain, days: Sequence[date], *, baseline: date, opening: Decimal, through: date) -> set[date]:
-    """The last day of each year of a stretch, when its observation ``days`` do not tell the year to its end.
+def _year_closings(chain: LevelChain, moves: tuple[Sequence[date], Sequence[Decimal]], days: Sequence[date], *, baseline: date, opening: Decimal, through: date) -> set[date]:
+    """The days that close each year of a stretch, when its observation ``days`` do not tell the year to its end.
 
-    The value moved after the last of them, or a week and more went by with only cash, or assets nobody quotes, in hand: the
-    rest of the year stood still. Less than a week is only the market closed.
+    The day the value last moved after them. And the year's last one when a week and more went by with only cash, or assets
+    nobody quotes, in hand: that year stood still to its end, it did not stop. Less than a week is only the market closed.
     """
-    ends: set[date] = set()
+    closings: set[date] = set()
     known, level = baseline, opening
     for year in range(baseline.year, through.year + 1):
         end = min(through, date(year, 12, 31))
         if (index := bisect_right(days, end)) and days[index - 1] > known:
             known = days[index - 1]
             level = chain.stretches[chain.index_at(known)].level
-        end_level = chain.stretches[chain.index_at(end)].level if end > baseline else level
-        if end > known and (end_level != level or (end - max(known, date(year, 1, 1))).days >= YEAR_EDGE_DAYS):
-            ends.add(end)
-            known, level = end, end_level
-    return ends
+        if (moved_on := closing_move(*moves, after=known, told=level, through=end)) is not None:
+            closings.add(moved_on)
+            known, level = moved_on, chain.stretches[chain.index_at(moved_on)].level
+        if end > known and (end - max(known, date(year, 1, 1))).days >= YEAR_EDGE_DAYS:
+            closings.add(end)
+            known = end
+    return closings
 
 
 # ---------------------------------------------------------------------------

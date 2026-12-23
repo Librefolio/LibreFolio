@@ -202,7 +202,10 @@ class ComparisonAnalytic(RiskAnalytic):
     # period, no more from the day every held asset has a price. The numbers move only when one is first quoted inside.
     # 1.6.0 (TJ-B7 of release 1.5) — the payload loses the returns of each calendar year: `yearly_returns` gives them, over the
     # portfolio's whole life. The other numbers are unchanged.
-    algorithm_version = "1.6.0"
+    # 1.7.0 (release 1.5, Trajectory) — a portfolio's real history counts what moved its value after the last observation of the
+    # period: the day it last moved is one too; the benchmark has
+    # its value on that day too. Nothing changes where nothing moved.
+    algorithm_version = "1.7.0"
     name_i18n_key = "risk.analytics.comparison.name"
     description_i18n_key = "risk.analytics.comparison.description"
     output_kind = RiskOutputKind.COMPARISON

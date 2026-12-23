@@ -324,6 +324,7 @@ so a notice says which one it is and where it lives, and carries no text
 | `scheduler.current_price`, `scheduler.history_sync`, `scheduler.profile_read` | That job raised at least 3 runs in a row (`consecutive_failures`); none while the scheduler is switched off | `admin`, `sync` |
 | `storage.near_limit` | A space limit is set and the data folder holds more than 90 % of it | `admin`, `memory` |
 | `backup.restore_rolled_back` | The last restore was rolled back | `backup` |
+| `backup.stale` | More than 30 days without a sound backup ([the reminder](#backup-reminder)) | `backup` |
 
 A source that cannot be read gives no notice and a `warning` in the log: the checks are answered all the same.
 
@@ -339,6 +340,7 @@ Each notice names its occurrence, `event`:
 | A scheduler job | The last run that ended (`last_run_at`), `never` when none | A streak after a run that ended: a run that raises leaves `last_run_at` alone |
 | `storage.near_limit` | `over` | The space above the share again, after a reading found it at or below |
 | `backup.restore_rolled_back` | The end of the restore | Another restore that ends rolled back |
+| `backup.stale` | The date the count starts from, and how many 30 days went by | Each further 30 days without a backup, or a count started by a new one |
 
 - **Stored** on the account, in [`users.seen_admin_notices`](../database/users_access.md#seen-admin-notices), so it
   holds on every device. A value that cannot be read leaves every notice on.
@@ -358,6 +360,16 @@ Settings › Administration ([SecurityTab](../../frontend/components/features/se
   «check again».
 - A member's app never asks. On a [blocked instance](instance-block.md#instance-block) the route is not on the
   allow-list: an administrator gets `423`.
+
+#### 🗓️ The backup reminder {: #backup-reminder }
+
+`services/platform/backup_reminder.py` alone says when a backup is overdue, from the
+[date of the last backup](../database/data_directory.md#last-backup):
+
+- **Overdue** is more than 30 days since `sound_at`, or since `counting_since` while there is no backup.
+- **A date that cannot be read** gives no reminder: it is not «never backed up».
+- **Two readers.** The `backup.stale` notice, and `backup_reminder` of `GET /backup/instance/jobs`
+  (`last_backup_at`, `days_ago`, `overdue`), the line of the Backup tab. The dot goes off once seen; the line stays.
 
 ### 🧭 Help for Each Check {: #check-help-map }
 

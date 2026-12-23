@@ -16,7 +16,8 @@ Un backup creato dall'app o dalla riga di comando resta sul server finché non l
 
 Ogni riga è un backup, con **Scarica** ed **Elimina**; **Elimina** lo rimuove subito dal server. Alcuni punti meritano una spiegazione:
 
-- 🧭 **Fatto da**: **App** o **Riga di comando** (per **Pannello di hosting**, vedi «Dati di una versione precedente» in [Sul disco](#on-disk)).
+- 🧭 **Fatto da**: **App**, **Riga di comando** o **Prima di un ripristino**: il backup di sicurezza che l'avvio di un ripristino fa dei dati che sostituisce, eliminato quando il ripristino è concluso ([L'avvio dopo un ripristino](next_start.md#what-changes)). Per **Pannello di hosting**, vedi «Dati di una versione precedente» in [Sul disco](#on-disk).
+- 🩺 Un backup il cui database non ha superato il controllo d'integrità non viene aggiunto all'elenco, a meno che non sia il backup di sicurezza di un ripristino: si può solo [scaricare per un'ora](create_app.md#warnings).
 - 🔐 Il tipo: normale, con password ([protetto](secure.md#secure)) o [sigillato](../backup_sealed.md#sealed).
 - 📏 Fai clic sullo SHA-256 per copiare l'intero checksum e confrontalo con quello del file scaricato.
 - 📦 **Una volta ripristinato**: lo spazio che il contenuto occupa una volta scompattato, cioè quello che servirà per un ripristino; passa il mouse sopra per vedere lo spazio occupato dal database, dai file caricati, dai report del broker e dagli altri file. Un backup senza questo dato mostra «—».
@@ -26,19 +27,21 @@ Ogni riga è un backup, con **Scarica** ed **Elimina**; **Elimina** lo rimuove s
 
 ## 📁 Sul disco {: #on-disk }
 
-Ogni backup ha una propria cartella in `backups/` della directory dei dati: il momento della creazione (UTC), l'origine (`ui` per l'app, `cli` per la riga di comando) e un breve codice che distingue due backup dello stesso secondo. L'archivio all'interno mantiene il suo nome abituale, `.zip`, `.lfbk` o `.tar`:
+Ogni backup ha una propria cartella in `backups/` della directory dei dati: il momento della creazione (UTC), l'origine (`ui` per l'app, `cli` per la riga di comando, `pre-restore` prima di un ripristino) e un breve codice che distingue due backup dello stesso secondo. L'archivio all'interno mantiene il suo nome abituale, `.zip`, `.lfbk` o `.tar`:
 
 ```text
 backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015-121500.zip
 ```
 
-`backups/.jobs/` contiene un backup in corso, uno non riuscito (rimosso dopo un'ora) e un backup richiesto dal pannello di hosting. Il pannello scarica il proprio backup e lo elimina; quello che non ha eliminato viene rimosso circa un'ora dopo che è terminato.
+`backups/.jobs/` contiene lo stato di un backup in corso, di uno non riuscito (rimosso dopo un'ora) e di un backup richiesto dal pannello di hosting; i loro file sono nella [cartella di lavoro](../filesystem.md#work-folder). Il pannello scarica il proprio backup e lo elimina; quello che non ha eliminato viene rimosso circa un'ora dopo che è terminato, e il suo archivio anche prima, se LibreFolio si riavvia.
 
 Il backup di un pannello di hosting non compare mai in questo elenco e la pulizia automatica non lo conteggia mai. I backup della riga di comando restano nello stesso posto: [Dove restano i backup](../cli_backup/create.md#backup-kept).
 
 ??? info "Dati di una versione precedente"
 
     Su un'istanza gestita da un provider di hosting, un backup del pannello di hosting conservato da una versione precedente mostra **Pannello di hosting** in **Fatto da**, e la sua cartella ha l'origine `panel`.
+
+    Un backup di un database danneggiato conservato da una versione precedente è nell'elenco come ogni altro. La pulizia non lo conta mai come quello integro.
 
     I file `librefolio-backup-*.zip` sparsi in `backups/`, lasciati da una versione precedente, non sono nell'elenco e LibreFolio non li rimuove mai: eliminali tu stesso quando non ti servono più.
 
@@ -53,7 +56,8 @@ Il backup di un pannello di hosting non compare mai in questo elenco e la pulizi
 | **Limite di spazio totale (MB)** | Quando i backup conservati pesano di più, i più vecchi vengono eliminati finché il resto non rientra | `0` |
 | **Conserva i backup per (giorni)** | I backup più vecchi di questo numero di giorni vengono eliminati | `0` |
 
-- 🛡️ **L'ultimo backup viene sempre conservato**, qualunque cosa dicano i limiti.
+- 🛡️ **L'ultimo backup viene sempre conservato**, qualunque cosa dicano i limiti. Lo sono anche l'ultimo con un database integro, quando l'ultimo è danneggiato o è stato fatto prima di un ripristino, e il backup di sicurezza di un ripristino non ancora concluso.
+- 📥 Su un disco quasi pieno, un nuovo backup può non trovare spazio. LibreFolio elimina allora prima ciò che i limiti eliminerebbero comunque, se basta; se non basta, non viene eliminato nulla e il backup fallisce ([Lo spazio che richiede un backup](space.md#backup-space)).
 - ⏰ La pulizia viene eseguita dopo ogni backup e all'avvio di LibreFolio, al massimo una volta all'ora: una modifica salvata si applica entro un'ora.
 - 🏠 **Self-hosted:** entrambi i limiti sono disattivati finché non li imposti.
 - 🔍 Vengono puliti solo i backup dell'elenco: mai gli archivi sparsi in `backups/`, un backup in corso, uno non riuscito o il backup di un pannello di hosting, che viene rimosso da solo circa un'ora dopo che è terminato. I backup della riga di comando seguono gli stessi limiti.

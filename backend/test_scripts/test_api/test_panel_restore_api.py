@@ -84,6 +84,7 @@ import importlib
 import io
 import json
 import logging
+import os
 import secrets
 import tarfile
 import time
@@ -112,11 +113,12 @@ from backend.app.services.platform.hosting_panel import access as access_module
 from backend.app.services.platform.hosting_panel import ticket_registry
 from backend.app.services.platform.instance_backup import apply as apply_module
 from backend.app.services.platform.instance_backup import restart as restart_module
-from backend.app.services.platform.instance_backup import restore_jobs
+from backend.app.services.platform.instance_backup import restore_jobs, staging
 from backend.app.services.platform.instance_backup.envelope import encrypt_file
 from backend.app.services.platform.instance_backup.paths import SWAPPED_FOLDERS, restore_dir, restore_state_path, upload_path, uploads_dir
 from backend.app.services.platform.instance_backup.staging import read_report
 from backend.app.services.platform.sleep_wake import activity as activity_module
+from backend.app.services.platform.storage_limit import StorageLimitProblem
 from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
 from backend.app.utils.runtime.version import get_git_version
 from backend.test_scripts.test_api import test_backup_restore as api
@@ -1111,6 +1113,78 @@ async def test_another_stage_while_one_is_pending_is_409_restore_already_pending
 
     assert code(response) == (409, "restore_already_pending"), f"another stage → 409 restore_already_pending: {shown(response)}"
     assert apply_module.read_restore(panel.root).stage_id == pending_stage, "the pending restore is unchanged"
+
+
+@contextmanager
+def hours_ago(hours: int) -> Iterator[None]:
+    """The clocks of the check and of the restore ``hours`` before now; the ticket's and the requests' stay."""
+    ago = timedelta(hours=hours)
+
+    class Earlier(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.now(tz) - ago
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(apply_module, "_now", lambda: datetime.now(UTC) - ago)
+        patch.setattr(restore_jobs, "_now", lambda: datetime.now(UTC) - ago)
+        patch.setattr(staging, "datetime", Earlier)
+        yield
+
+
+def age_files(root: Path, hours: int) -> None:
+    """The files of ``.restore`` as old as ``hours_ago`` says, for the clean-up; what they hold is not touched."""
+    then = time.time() - hours * 3600
+    for path in restore_dir(root).rglob("*"):
+        os.utime(path, (then, then), follow_symlinks=False)
+
+
+@pytest.mark.asyncio
+async def test_an_expired_confirmation_leaves_the_way_to_a_new_restore(panel, archives):
+    """A confirmation is valid 24 hours: then the status says ``rolled_back``, ``stage_expired``, and a new upload, check
+    and confirmation go through, nothing of the old restore put right by hand."""
+    panel.state("awaiting-restore")
+    with hours_ago(25):
+        first = await confirmed(panel, archives.changed_lfbk)
+        waiting = (await restore_status(panel)).json()
+    age_files(panel.root, 25)
+    assert (waiting["state"], waiting["stage_id"]) == ("pending", first), f"precondition: it waited: {waiting}"
+
+    expired = (await restore_status(panel)).json()
+    assert (expired["state"], expired["reason"], expired["stage_id"], expired["confirmed_at"]) == ("rolled_back", "stage_expired", first, waiting["confirmed_at"]), f"expired: {expired}"
+
+    old = await confirm(panel, first)
+    assert code(old) == (410, "restore_stage_expired"), f"the restore ended: its copy is no longer «already waiting»: {shown(old)}"
+
+    second = (await checked(panel, archives.other_lfbk))["stage_id"]
+    accepted = await confirm(panel, second)
+    assert accepted.status_code == 202, f"a new restore is accepted: {shown(accepted)}"
+    now = (await restore_status(panel)).json()
+    assert (now["state"], now["reason"], now["stage_id"]) == ("pending", None, second), f"the new one waits: {now}"
+    print_success("expired, then a new restore")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("check_before", "limit"), [(0, False), (10, False), (0, True)], ids=["confirmed-at-once", "confirmed-10-hours-after-the-check", "space-limit-passed-since"])
+async def test_the_same_stage_again_within_24_hours_is_202_and_keeps_its_date(panel, archives, check_before, limit):
+    """The confirmation counts, not its check, which expires earlier, nor the space of now: the same stage confirmed
+    again 23 hours later → 202 with the same status, ``confirmed_at`` where it was."""
+    panel.state("awaiting-restore")
+    with hours_ago(23 + check_before):
+        stage_id = (await checked(panel, archives.changed_lfbk))["stage_id"]
+    with hours_ago(23):
+        first = await confirm(panel, stage_id)
+        assert first.status_code == 202, f"precondition: confirmed: {shown(first)}"
+    age_files(panel.root, 23 + check_before)
+    restore_jobs.prune(panel.root)
+    if limit:
+        problem = StorageLimitProblem(limit_mb=1, used_bytes=1, required_bytes=5 * 1024 * 1024, disk_missing_bytes=0)
+        panel.monkeypatch.setattr(apply_module, "problem_at_confirmation", lambda *_args, **_kwargs: problem)
+
+    again = await confirm(panel, stage_id)
+    assert again.status_code == 202, f"the restore still waits → 202: {shown(again)}"
+    assert again.json() == first.json() == (await restore_status(panel)).json(), f"the same status: {again.json()} vs {first.json()}"
+    print_success("202, confirmed_at where it was")
 
 
 @pytest.mark.asyncio
