@@ -3120,6 +3120,14 @@ def services_backup_last_backup(verbose: bool = False, test_names: list = None) 
     return run_command(cmd, "Last backup date tests", verbose=verbose)
 
 
+def services_backup_confirmation_expiry(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a confirmed restore is valid for 24 hours."""
+    print_section("Services: a confirmed restore is valid for 24 hours")
+    print_info("Testing: backend/app/services/platform/instance_backup/apply.py (CONFIRMATION_LIFETIME, stage_expired)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_confirmation_expiry.py", test_names)
+    return run_command(cmd, "Restore confirmation expiry tests", verbose=verbose)
+
+
 def services_restore_waiting(verbose: bool = False, test_names: list = None) -> bool:
     """Test the checks of a restore that wait for a decision (lot C9-6)."""
     print_section("Services: the restore checks waiting for a decision")
@@ -5890,6 +5898,16 @@ Note: No backend server required.
         desc="When the last sound backup was completed (backups/last-backup.json): recorded for the app, the hosting panel and the command line (--output too, whose job is deleted at once), never for a failed or interrupted run, a restore's safety backup or a damaged one (database_integrity); it survives the job's deletion and expiry, the clean-up of the kept backups and the start's sweep; not in the archive, and a restore on the same machine does not take it back; the first start without a file writes now as the start of the count, the later ones leave it; a missing or unreadable file is unknown, left by the start and written again by the next sound backup; a failed write is logged and changes nothing in the backup nor in the start",
         # PURE: every data directory, work folder, database and archive under tmp_path; alembic processes make the
         # databases of the restore's case. No lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "backup-confirmation-expiry",
+        services_backup_confirmation_expiry,
+        name="Instance Backup Confirmation Expiry",
+        desc="A confirmed restore is valid 24 hours: applied until the last second; from then on a start replaces nothing and writes rolled_back, stage_expired, finished 24 hours after the confirmation, once, before the block of the hosting provider and whatever the restore waited for; read between the starts it is the same state, nothing written, with one event for the administrators' notice; a new confirmation accepted, a cancel and a restart find nothing waiting, no room asked for it any more; a restore a start took is read and undone as before, however old; its copy and the safety backups protected one hour more",
+        # PURE: every data directory, database and archive under tmp_path; alembic processes make the module's databases.
+        # No lane DB, no server, no network.
         isolation="pure",
     )
     add_test(
