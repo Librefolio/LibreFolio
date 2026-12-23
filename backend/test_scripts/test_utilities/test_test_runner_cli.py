@@ -2895,7 +2895,8 @@ class TestEachInvocationTimesItself:
         monkeypatch.setattr(_run_cache, "_CAMPAIGN_FILE", tmp_path / ".campaign.json")
         monkeypatch.setattr(_run_cache, "DURATIONS_FILE", tmp_path / "durations.json")
         clock = iter([100.0, 200.0, 203.0, 3700.0])
-        monkeypatch.setattr(_run_cache.time, "monotonic", lambda: next(clock))
+        # The module's own clock, not the process's: another thread that reads the time would take one of these four.
+        monkeypatch.setattr(_run_cache, "time", SimpleNamespace(monotonic=lambda: next(clock)))
         notes: dict[str, str] = {}
 
         def short() -> int:
