@@ -38,4 +38,4 @@ En outre :
 
 - un lien dont l'e-mail n'est pas parti ne compte ni pour le compte ni pour la boîte aux lettres ;
 - si le compte cesse d'attendre entre-temps (adresse confirmée, ou un administrateur l'a activé ou désactivé), aucun nouveau lien n'est envoyé ;
-- les limites par adresse et par boîte aux lettres sont conservées dans la mémoire de chaque processus serveur (chacun a son propre compteur ; un redémarrage les oublie), et derrière un proxy inverse l'adresse qui compte suit les règles de [Mots de passe oubliés](forgot_password.md#forgot-password).
+- les limites par adresse et par boîte aux lettres valent pour toute l'instance et après un redémarrage, et derrière un proxy inverse l'adresse qui compte suit les règles de [Mots de passe oubliés](forgot_password.md#forgot-password).
