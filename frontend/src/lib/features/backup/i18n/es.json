@@ -41,7 +41,7 @@
       "recheck": "Comprobar de nuevo",
       "warningsTitle": "Copia completada, con avisos",
       "warnings": {
-        "database_integrity": "La base de datos no superó la comprobación de integridad: se archivó tal cual.",
+        "database_integrity": "La base de datos no superó la comprobación de integridad, tres copias de tres, así que esta copia no se conserva en el servidor. Puedes descargarla durante una hora, o hasta que LibreFolio se reinicie: puede contener tus datos más recientes.",
         "foreign_key_violations": "La base de datos tiene referencias no válidas entre tablas: se archivó tal cual.",
         "files_skipped": "Se omitieron algunos archivos: enlaces, archivos especiales, archivos o carpetas que no se pudieron leer, o archivos eliminados durante la copia.",
         "instance_key_unusable": "La clave de la instancia no se puede usar: la copia se hizo sin ella, así que tras una restauración habrá que volver a introducir las claves de los proveedores de datos."
@@ -362,7 +362,7 @@
       "hintSelfhosted": "Escribe 0 para desactivar esta regla.",
       "hintManaged": "Escribe al menos 1: aquí esta regla no se puede desactivar.",
       "saved": "Guardado.",
-      "latestKept": "La última copia se conserva siempre.",
+      "latestKept": "La última copia se conserva siempre, y también la última con la base de datos íntegra.",
       "errors": {
         "invalid": "Escribe números enteros de 0 o más; en una instancia alojada el límite de espacio debe ser al menos 1.",
         "forbidden": "Solo los administradores pueden cambiarlo.",
