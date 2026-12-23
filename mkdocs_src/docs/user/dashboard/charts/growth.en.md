@@ -73,8 +73,8 @@ what the timing of your deposits added or took away.
       invested capital — by the same rule as the MWRR cards ([MWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)).
       When the last day of the period has none, the [Data Quality banner](../index.md#data-quality-banner) says
       *MWRR cannot be calculated for this period*.
-    - **TWRR** has a gap on the days your portfolio is worth zero or less, for example after you sold everything and
-      withdrew the cash, by the same rule as the TWRR card; after new deposits it picks up again from where it stood.
+    - **TWRR** has a gap on the days your debts exceed what you hold, by the same rule as the TWRR card. After you sold
+      everything and withdrew the cash it stays flat, and new deposits pick up from there.
       A period with no deposit or withdrawal has no TWRR on any day, so the line is empty
       ([When No TWRR Is Shown](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
     - **ROI** has no gap.

@@ -6719,7 +6719,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash"
   },
   "user/dashboard/kpi-cards.en.md": {
-    "md5": "e46ebc11ace6311cc1bc09cc98a118ca",
+    "md5": "c6324370f2cf6e7c6aa9e968ae8bf9a1",
     "langs_done": [
       "es",
       "fr",
@@ -6739,7 +6739,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 305.2,
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -6752,7 +6752,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 312.8,
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -6765,7 +6765,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 370.6,
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7427,7 +7427,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.en.md": {
-    "md5": "494d183db0eefdfe778f9511bbebefd9",
+    "md5": "348012405389e0e98b0f3d12f5e1b186",
     "langs_done": [
       "es",
       "fr",
@@ -7445,7 +7445,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 311.1,
-        "stamped_at": "2026-12-22T16:33:53.811461+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -7458,7 +7458,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 263.6,
-        "stamped_at": "2026-12-22T16:33:53.811461+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -7471,7 +7471,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 386.3,
-        "stamped_at": "2026-12-22T16:33:53.811461+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -10095,7 +10095,7 @@
     }
   },
   "financial-theory/technical-analysis/risk-metrics/benchmark-selection.en.md": {
-    "md5": "9eb986e5f6652aa6e4430d447be0cfc5",
+    "md5": "22821237fdf3b7a9fda19dc76abb2e61",
     "langs_done": [
       "es",
       "fr",
@@ -10115,7 +10115,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 221.6,
-        "stamped_at": "2026-12-23T14:53:53.869789+00:00",
+        "stamped_at": "2026-12-23T19:40:17.107248+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -10128,7 +10128,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 292.2,
-        "stamped_at": "2026-12-23T14:53:53.869789+00:00",
+        "stamped_at": "2026-12-23T19:40:17.107248+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -10141,7 +10141,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 171.9,
-        "stamped_at": "2026-12-23T14:53:53.869789+00:00",
+        "stamped_at": "2026-12-23T19:40:17.107248+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19002,7 +19002,7 @@
     }
   },
   "user/dashboard/charts/growth.en.md": {
-    "md5": "b970b5a81ce0b44b695f26bce83fe2a6",
+    "md5": "fe32377af199e238764304d82519beef",
     "langs_done": [
       "es",
       "fr",
@@ -19011,15 +19011,15 @@
     "last_translated": "2026-12-11T12:03:54.426688+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19899,7 +19899,7 @@
     }
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/daily-replay.en.md": {
-    "md5": "9714b3d6939b0fba3e47f6eeae330891",
+    "md5": "449b7dfa9c43697029632299e158d2c8",
     "langs_done": [
       "es",
       "fr",
@@ -19908,15 +19908,15 @@
     "last_translated": "2026-12-11T12:06:22.912646+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-22T16:33:59.144901+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-22T16:33:59.144901+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-22T16:33:59.144901+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -20106,7 +20106,7 @@
     }
   },
   "user/dashboard/positions/return-chart.en.md": {
-    "md5": "70ad948adc75f2a241195ce1f1114630",
+    "md5": "7e3ac7b114fd09d0aa42c1c529b710ca",
     "langs_done": [
       "es",
       "fr",
@@ -20126,7 +20126,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 276.7,
-        "stamped_at": "2026-12-16T11:57:05.153412+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -20139,7 +20139,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 339.2,
-        "stamped_at": "2026-12-16T11:57:05.153412+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -20152,7 +20152,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 466.3,
-        "stamped_at": "2026-12-16T11:57:05.153412+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       }
     }

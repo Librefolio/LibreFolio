@@ -4,19 +4,15 @@ Module under test: ``backend/app/services/financial_math/returns.py``. New in th
 none of them):
 
 * ``PeriodTWRRPoint`` and ``period_twrr_series(navs, flows)``: at every snapshot after the first the cumulative TWRR
-  (``calculate_twrr_series``), but None where that snapshot's NAV is at or below zero — an emptied portfolio has no
-  time-weighted return to show, as the MWRR has none (D-MF5). The sub-periods after it keep compounding (a sub-period
-  starting from 0 returns 0), so a portfolio filled again shows its TWRR again. Empty without two snapshots or without
-  flows;
+  (``calculate_twrr_series``). A portfolio emptied to exactly 0 keeps the return it had reached, that of its last day
+  included, until money comes back (developer, 23/12/2026; the MWRR has none there, D-MF5). None where the NAV is below
+  zero, where all was lost, and at a zero that follows no value. The sub-periods after it keep compounding (a sub-period
+  starting from 0 returns 0). Empty without two snapshots or without flows;
 * ``period_twrr(navs, flows)``: the last point of that series — the card is the line's last point;
 * ``period_roi_cash_flows(navs, flows, date_from)``: the flows the period's simple ROI counts its capital from: the
   rebased ones (``rebase_to_period``), except when ``date_from`` precedes every snapshot — then every flow, the first
   day's deposit included (the rebase leaves it out, being inside the first NAV);
 * ``annualizes(days)``: the floor of ``cumulative_to_annualized`` as a predicate.
-
-Red on HEAD ``33b66ba1c``: the whole file fails at collection, ``ImportError: cannot import name 'PeriodTWRRPoint' from
-'backend.app.services.financial_math.returns'`` — new API. ``TestHeadSeriesForReference`` states what HEAD's
-``calculate_twrr_series`` gave on the same book (a flat number on the emptied day), the reason for the change.
 
 Isolation: PURE — no database, no server, no network, no clock. Runs in ``./dev.py test services financial-math``;
 alone: ``./dev.py test services financial-math test_period_twrr_and_roi_flows``.
@@ -29,6 +25,8 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+
+import pytest
 
 from backend.app.services.financial_math.returns import (
     CashFlowInput,
@@ -56,11 +54,41 @@ def _by_date(points: list[PeriodTWRRPoint]) -> dict[date, Decimal | None]:
 
 
 class TestPeriodTwrrSeries:
-    def test_none_on_an_emptied_day_and_compounding_after_a_refill(self):
-        """D2 +10 %; D3 the NAV is 0: None; D4 refilled, the TWRR shows again (still 10 %: the emptied sub-periods
-        returned 0); D5 another +10 %: 21 %."""
+    def test_an_emptied_day_keeps_its_return_and_a_refill_compounds_on_it(self):
+        """D2 +10 %; D3 the NAV is 0, at the last close: still 10 %; D4 refilled: 10 %; D5 another +10 %: 21 %."""
         series = _by_date(period_twrr_series(REFILLED_NAVS, REFILLED_FLOWS))
-        assert series == {D2: D("0.1"), D3: None, D4: D("0.1"), D5: D("0.21")}, series
+        assert series == {D2: D("0.1"), D3: D("0.1"), D4: D("0.1"), D5: D("0.21")}, series
+
+    @pytest.mark.parametrize(
+        ("navs", "flows", "expected"),
+        [
+            # 1 000, then 990 withdrawn: that day made -1 %, and the days after it nothing
+            pytest.param(("1000", "0", "0", "0"), {2: "-990"}, ("-0.01", "-0.01", "-0.01"), id="stands-until-the-end"),
+            pytest.param(("1000", "0", "0", "500"), {2: "-990", 4: "500"}, ("-0.01", "-0.01", "-0.01"), id="stands-until-money-returns"),
+            pytest.param(("1000", "500", "0", "0"), {3: "-600"}, ("-0.5", "-0.4", "-0.4"), id="after-a-loss"),
+            pytest.param(("1000", "0", "0", "0"), {}, (None, None, None), id="all-lost"),
+            pytest.param(("1000", "0", "0", "500"), {4: "500"}, (None, None, "-1"), id="all-lost-then-money-in"),
+            pytest.param(("1000", "0", "500", "0"), {3: "500", 4: "-600"}, (None, "-1", None), id="all-lost-then-filled-and-emptied"),
+            pytest.param(("1000", "-5", "0", "0"), {3: "5"}, (None, None, None), id="a-debt-paid-back"),
+            pytest.param(("1000", "0", "-5", "0"), {2: "-990", 4: "5"}, ("-0.01", None, None), id="a-debt-after-it"),
+            pytest.param(("0", "0", "500", "0"), {3: "500", 4: "-510"}, (None, "0", "0.02"), id="opens-on-nothing"),
+            # Within a millionth of everything: a return, not a total loss
+            pytest.param(("1000", "0", "0", "0"), {2: "-0.0001"}, ("-1.000000", "-1.000000", "-1.000000"), id="almost-all-lost"),
+        ],
+    )
+    def test_what_a_value_of_zero_shows(self, navs, flows, expected):
+        """``flows``: the money put in on a day, from 1 000 or nothing on the first. A zero follows a value, or nothing."""
+        days = (D1, D2, D3, D4)
+        snapshots = [NAVSnapshot(day, D(nav)) for day, nav in zip(days, navs, strict=True)]
+        money = [CashFlowInput(D1, D("-1000")), *(CashFlowInput(days[number - 1], -D(amount)) for number, amount in flows.items())]
+        shown = period_twrr_series(snapshots, money)
+        assert [point.twrr for point in shown] == [None if value is None else D(value) for value in expected]
+        assert period_twrr(snapshots, money) == shown[-1].twrr
+
+    def test_a_day_in_and_out_from_nothing_has_no_return(self):
+        """The period opens from zero and closes its first day at zero: no value ever measured what that day made."""
+        snapshots = [NAVSnapshot(D1, D("0"), D("-10")), NAVSnapshot(D2, D("0"))]
+        assert _by_date(period_twrr_series(snapshots, [CashFlowInput(D1, D("-10"))], opens_from_zero=True)) == {D1: None, D2: None}
 
     def test_a_negative_value_has_no_twrr(self):
         navs = [NAVSnapshot(D1, D("1000")), NAVSnapshot(D2, D("-5"))]
@@ -91,23 +119,13 @@ class TestPeriodTwrrIsTheLastPoint:
         assert period_twrr(REFILLED_NAVS, REFILLED_FLOWS) == period_twrr_series(REFILLED_NAVS, REFILLED_FLOWS)[-1].twrr == D("0.21")
 
     def test_card_on_an_emptied_book(self):
-        """Ending on the emptied day: the card is «—», as its last point."""
+        """Ending on the emptied day: the card is the return up to that day, as its last point."""
         navs, flows = REFILLED_NAVS[:3], REFILLED_FLOWS[:2]
-        assert period_twrr_series(navs, flows)[-1].twrr is None
-        assert period_twrr(navs, flows) is None
+        assert period_twrr(navs, flows) == period_twrr_series(navs, flows)[-1].twrr == D("0.1")
 
     def test_no_card_without_a_line(self):
         assert period_twrr(REFILLED_NAVS[:1], REFILLED_FLOWS) is None
         assert period_twrr(REFILLED_NAVS, []) is None
-
-
-class TestHeadSeriesForReference:
-    """Guard: HEAD's line was ``calculate_twrr_series`` — on the emptied day it showed a flat 10 %, the reason for
-    MF-K3."""
-
-    def test_calculate_twrr_series_is_flat_on_the_emptied_day(self):
-        head = {point.date: point.twrr for point in calculate_twrr_series(REFILLED_NAVS, REFILLED_FLOWS)}
-        assert head[D3] == D("0.1"), head
 
 
 class TestPeriodRoiCashFlows:
