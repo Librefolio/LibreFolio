@@ -1,0 +1,180 @@
+// @vitest-environment jsdom
+/**
+ * RiskLevelsPanel and L3 over time (B30): what the portfolio's page does while a question for the tracks is on its way,
+ * and when one fails. The panel, its controller and the trajectory's state are the real ones; the memory of the tracks and
+ * the risk questions are answered by hand, and the chart is a stand-in. Every figure is invented.
+ */
+import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+
+const fetchRiskCatalog = vi.hoisted(() => vi.fn());
+const fetchRiskScenarioCatalog = vi.hoisted(() => vi.fn());
+const queryRisk = vi.hoisted(() => vi.fn());
+const invalidateRisk = vi.hoisted(() => vi.fn());
+vi.mock('$lib/features/risk/riskStore.svelte', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('$lib/features/risk/riskStore.svelte')>();
+    return {...actual, fetchRiskCatalog, fetchRiskScenarioCatalog, queryRisk, invalidateRisk, hasRiskCapability: () => true};
+});
+
+const memory = vi.hoisted(() => ({query: vi.fn(), snapshot: vi.fn()}));
+vi.mock('$lib/features/risk/trajectoryStore.svelte', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('$lib/features/risk/trajectoryStore.svelte')>();
+    return {...actual, queryTrajectory: memory.query, getTrajectorySnapshot: memory.snapshot};
+});
+
+const chart = vi.hoisted(() => ({
+    ScatterChartStandIn(anchor: ChildNode, props: {testId?: string}): void {
+        const stand = document.createElement('div');
+        stand.setAttribute('data-testid', props.testId ?? 'scatter');
+        anchor.before(stand);
+    },
+}));
+vi.mock('$lib/components/charts/ScatterChart.svelte', () => ({default: chart.ScatterChartStandIn}));
+
+// jsdom has no canvas: the yearly bars draw into a stand-in
+vi.mock('$lib/components/charts/echarts', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('$lib/components/charts/echarts')>()),
+    echarts: {init: (dom: unknown) => ({setOption: () => {}, getOption: () => ({}), getDom: () => dom, getZr: () => ({on: () => {}, off: () => {}}), on: () => {}, off: () => {}, dispatchAction: () => {}, clear: () => {}, resize: () => {}, isDisposed: () => false, dispose: () => {}})},
+}));
+
+// The picker confirms the benchmark a test chose, and nothing when it chose none
+const picker = vi.hoisted(() => ({benchmark: null as number | null}));
+vi.mock('$lib/features/risk/BenchmarkSelect.svelte', () => ({
+    default: (_anchor: unknown, props: {value: number | null; state: string}) => {
+        if (picker.benchmark === null) return;
+        props.value = picker.benchmark;
+        props.state = 'set';
+    },
+}));
+
+import {cleanup, render, screen, setupI18n, waitFor, within} from '$test/component';
+import {riskBenchmark} from '$lib/features/risk/riskBenchmarkStore.svelte';
+import type {RiskScope} from '$lib/features/risk/riskRequest';
+import type {TrajectoryTracks} from '$lib/features/risk/trajectoryLayers';
+import {toasts} from '$lib/stores/app/toastStore.svelte';
+import RiskLevelsPanel from './RiskLevelsPanel.svelte';
+
+const DAY = '2025-12-26';
+const LAYERS = ['trajectory_positions', 'trajectory_ratios', 'trajectory_portfolio'];
+const CATALOG = {items: LAYERS.map((analytic_code) => ({analytic_code, supported_scopes: ['portfolio'], supported_modes: ['historical']}))};
+const POINT = {x: 0.1, y: 0.05, x_err: 0.01, y_err: 0.1, window_return: 0.02, sharpe: 0.7, sortino: 0.9};
+const TRACKS: TrajectoryTracks = {
+    windowDays: 365,
+    stepWeeks: 1,
+    calendarId: 'calendar-1',
+    instants: [DAY],
+    subjects: {'asset:7': {assetId: 7, label: 'Invented 7', role: 'asset', absent: [], points: {[DAY]: POINT}}},
+    portfolio: {firstDay: null, appearsOn: null, longestWindowDays: null, points: {[DAY]: POINT}, absent: [], holdings: {}, cash: {}, sold: {}},
+};
+const answered = () => ({tracks: TRACKS, results: {}, stale: false, missing: []});
+const PROPS = {scope: {kind: 'portfolio'} as RiskScope, dateStart: '2025-01-01', dateEnd: '2025-12-31', targetCurrency: 'EUR', refreshVersion: 0};
+
+/** The comparison of benchmark 7 with the portfolio, over the period it was asked for: one calendar year. */
+const comparisonFrom = (start: string) => ({
+    analytic_code: 'comparison',
+    status: 'ok',
+    output: {
+        comparison_asset_id: 7,
+        active_return: 0.01,
+        tracking_error: 0.02,
+        information_ratio: 0.5,
+        primary_cumulative_return: 0.1,
+        comparison_cumulative_return: 0.09,
+        period_start: start,
+        period_end: '2025-12-31',
+        calendar_years: [{year: Number(start.slice(0, 4)), start_date: start, end_date: '2025-12-31', primary_return: 0.1, comparison_return: 0.09, complete: true}],
+    },
+});
+
+const panel = () => screen.getByTestId('risk-levels-panel');
+const refused = () => Promise.reject(new Error('invented: the request was refused'));
+
+async function mountMoving() {
+    const view = render(RiskLevelsPanel, {props: PROPS});
+    await waitFor(() => expect(screen.getByTestId('risk-l3')).toHaveAttribute('data-instant', DAY));
+    await waitFor(() => expect(panel()).toHaveAttribute('data-busy', 'false'));
+    return view;
+}
+
+beforeAll(async () => {
+    await setupI18n('en');
+});
+
+beforeEach(() => {
+    fetchRiskCatalog.mockReset().mockResolvedValue(CATALOG);
+    fetchRiskScenarioCatalog.mockReset().mockResolvedValue({items: []});
+    invalidateRisk.mockReset();
+    // A new list at every answer: the trajectory asks again when the page's figures are replaced
+    queryRisk.mockReset().mockImplementation(async () => ({items: []}));
+    memory.snapshot.mockReset().mockReturnValue({tracks: null, results: {}, stale: false, missing: ['positions']});
+    memory.query.mockReset().mockImplementation(async () => answered());
+});
+
+afterEach(() => {
+    cleanup();
+    picker.benchmark = null;
+    riskBenchmark.set(null);
+    vi.restoreAllMocks();
+});
+
+describe('RiskLevelsPanel — L3 over time, while a question is on its way and when it fails', () => {
+    it('is busy while a new question for the tracks is on its way', async () => {
+        const view = await mountMoving();
+        let land: () => void = () => {};
+        memory.query.mockImplementation(() => new Promise((resolve) => (land = () => resolve(answered()))));
+
+        await view.rerender({dateStart: '2024-01-01'});
+
+        await waitFor(() => expect(screen.getByTestId('risk-l3')).toHaveAttribute('data-state', 'refreshing'));
+        await waitFor(() => expect(queryRisk.mock.calls.length).toBeGreaterThan(2));
+        expect(panel()).toHaveAttribute('data-busy', 'true');
+        land();
+        await waitFor(() => expect(panel()).toHaveAttribute('data-busy', 'false'));
+    });
+
+    it('draws the still view, its line and the window commands when a new question fails, without a toast', async () => {
+        const toast = vi.spyOn(toasts, 'error');
+        const view = await mountMoving();
+        memory.query.mockImplementation(refused);
+
+        await view.rerender({dateStart: '2024-01-01'});
+
+        await waitFor(() => expect(screen.getByTestId('risk-l3-trajectory-unavailable')).toBeInTheDocument());
+        expect(screen.queryByTestId('risk-l3-time-slider')).toBeNull();
+        expect(screen.getByTestId('risk-l3-window')).toBeInTheDocument();
+        expect(panel()).toHaveAttribute('data-busy', 'false');
+        expect(toast).not.toHaveBeenCalled();
+    });
+
+    it('reads one comparison in the still view: the table’s benchmark, the yearly bars and the difference', async () => {
+        picker.benchmark = 7;
+        riskBenchmark.set(7);
+        type Request = {analytics: {analytic_code: string}[]; date_range: {start: string}};
+        queryRisk.mockImplementation(async (request: Request) => ({items: request.analytics.some((analytic) => analytic.analytic_code === 'comparison') ? [comparisonFrom(request.date_range.start)] : []}));
+        const view = await mountMoving();
+        await waitFor(() => expect(screen.getByTestId('risk-l3-active')).toBeInTheDocument());
+        memory.query.mockImplementation(refused);
+
+        await view.rerender({dateStart: '2024-01-01'});
+
+        await waitFor(() => expect(screen.getByTestId('risk-l3-trajectory-unavailable')).toBeInTheDocument());
+        // The answer of the new period, in all three places: the bars open on its year, the difference states it
+        await waitFor(() => expect(screen.getByTestId('risk-l3-bars')).toHaveAttribute('data-years', '2024'));
+        expect(screen.getByTestId('risk-l3-bars')).toHaveAttribute('data-series', 'portfolio,benchmark-7');
+        const still = screen.getByTestId('risk-l3');
+        const mark = still.querySelector('[data-role-mark="benchmark"]');
+        expect(mark?.closest('tr')).toHaveTextContent('#7');
+        expect(within(screen.getByTestId('risk-l3-active')).getByTestId('risk-l3-active-period')).toHaveAttribute('data-start', '2024-01-01');
+    });
+
+    it('keeps the tracks and says so when the same question fails on a reload', async () => {
+        const toast = vi.spyOn(toasts, 'error');
+        const view = await mountMoving();
+        memory.query.mockImplementation(refused);
+
+        await view.rerender({refreshVersion: 1});
+
+        await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
+        expect(screen.getByTestId('risk-l3')).toHaveAttribute('data-trajectory', 'true');
+        expect(screen.queryByTestId('risk-l3-trajectory-unavailable')).toBeNull();
+    });
+});
