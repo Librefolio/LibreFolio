@@ -96,7 +96,7 @@
     "zod": "3.24.1"
   },
   "overrides": {
-    "axios": "~1.20.0",
+    "axios": "~1.21.0",
     "cookie": "^0.7.0",
     "svelte-i18n": {
       "esbuild": "^0.25.0"
