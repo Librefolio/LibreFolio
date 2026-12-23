@@ -7,6 +7,7 @@
  * one axis from the portfolio's first year to its last, a year a series has no answer for left without a bar (never a
  * zero), a star on the axis where the portfolio's year is not whole (B34), and the window of years the chart opens on.
  */
+import {itemsThatFit} from '$lib/components/charts/itemsThatFit';
 import {finite, isoDay, record} from './levelHelpers';
 
 export const PORTFOLIO_BARS_ID = 'portfolio';
@@ -112,11 +113,6 @@ export function buildYearBars(portfolio: readonly YearReturn[], benchmarks: Read
         return {id: entry.id, assetId: entry.assetId, values: spans.map((span) => span?.periodReturn ?? null), spans};
     });
     return {years, incomplete: years.map((year) => own.get(year)?.complete === false), series};
-}
-
-/** How many items of `itemWidth` fit in `width`, never fewer than `minimum`. */
-export function itemsThatFit(width: number, itemWidth: number, minimum: number): number {
-    return Math.max(minimum, Math.floor(width / itemWidth));
 }
 
 /** The years the chart opens on: a group per year, one bar per series drawn. */

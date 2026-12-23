@@ -7,7 +7,8 @@
  * width.
  */
 import {describe, expect, it} from 'vitest';
-import {buildYearBars, itemsThatFit, openingYears, parseYears, yearWindow, type YearReturn} from './benchmarkBars';
+import {itemsThatFit} from '$lib/components/charts/itemsThatFit';
+import {buildYearBars, openingYears, parseYears, yearWindow, type YearReturn} from './benchmarkBars';
 
 const year = (value: number, periodReturn: number, complete = true): YearReturn => ({year: value, startDate: `${value}-01-01`, endDate: `${value}-12-31`, periodReturn, complete});
 

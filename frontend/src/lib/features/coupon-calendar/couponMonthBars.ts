@@ -10,6 +10,7 @@
  *   scrolling and zooming;
  * - a month is chosen by its key (`YYYY-MM`); a second click on it chooses nothing.
  */
+import {itemsThatFit} from '$lib/components/charts/itemsThatFit';
 import {addMonths} from '$lib/utils/dateOnly';
 import {monthKey, type PortfolioCouponCalendar} from './portfolioCoupons';
 import {one} from './widened';
@@ -72,7 +73,7 @@ export const MIN_MONTHS = 3;
 /** How many months fit at a readable width in a chart `width` pixels wide; all of them while the width is not measured. */
 export function monthsThatFit(width: number): number {
     if (!(width > 0)) return Number.POSITIVE_INFINITY;
-    return Math.max(MIN_MONTHS, Math.floor((width - PLOT_MARGIN_PX) / MONTH_SLOT_PX));
+    return itemsThatFit(width - PLOT_MARGIN_PX, MONTH_SLOT_PX, MIN_MONTHS);
 }
 
 /**
