@@ -28,6 +28,7 @@ from enum import StrEnum
 from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic.json_schema import SkipJsonSchema
 
 from backend.app.db.models import TransactionType
 from backend.app.schemas.common import Currency, DateRangeModel, IconAddress, SafeDecimal, StrictModel
@@ -218,7 +219,8 @@ class BRIMAssetNotice(BaseModel):
 
     kind: str = Field(..., description="Notice category key driving banner grouping (e.g. 'maturity_suspected')")
     reason: str = Field(..., description="Plugin-localized motivation shown as a bullet under the banner")
-    transaction_indexes: List[int] = Field(default_factory=list, exclude=True, description="Indexes of triggering transactions in the parse output")
+    # Off the wire both ways: in the schema it would split every model holding a notice into «_Input» and «_Output».
+    transaction_indexes: SkipJsonSchema[List[int]] = Field(default_factory=list, exclude=True, description="Indexes of triggering transactions in the parse output")
     reason_code: Optional[str] = Field(default=None, description="Stable code of the motivation (the wizard translates it); ``reason`` stays the plugin-language fallback")
 
 
