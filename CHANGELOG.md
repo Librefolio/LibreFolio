@@ -286,6 +286,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **An asset you still hold with a price of zero** no longer makes the whole risk page fail, nor the risk indicators on an asset's chart. That asset is left out of the measures on single assets, with the reason, and everything else answers; the measures of the portfolio's history still count that day. A price of zero can only come from version 1.2 or earlier: if it is a mistake, correct it on the asset's page and the asset comes back.
 - **Risk measures of the portfolio's history** no longer lose the days of an asset you still hold when it is left out of the measures on single assets, for example because its latest prices have no exchange rate to your currency.
 - Risk API: the portfolio optimisation gave a wrong yearly return and volatility when the assets held had changed during the period and are quoted on different days.
+- Risk tab of a broker without movements, or with only assets that have no price: «Am I as diversified as I think?» now says the history is insufficient, instead of saying that the calculation failed.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
@@ -293,6 +294,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Stopping a calculation:** the button reads «Stop the calculation», and the page says that stopping ends the calculation, instead of saying that the server may finish anyway.
 - **Portfolio rebalancer: a false «Proven optimal».** The plan could stop short of the closest one and still read «Proven optimal», above all with «Target first» on large amounts, but also on ordinary portfolios. It now gets closer to the target; a few plans are proven less often.
 - **PAC allocator: a false «Proven optimal» on very large orders.** The plan could stop short of the best one and still read «Proven optimal». It now gets closer to the target; on these orders a plan may take longer and is proven less often.
+- **Very large scenarios:** when a scenario is too large to calculate, the steps now say so, instead of saying that the calculation is not affected.
+- **When the server stops or restarts during a calculation,** the plan already shown stays, and a first calculation says that the service is not available and offers to retry. The server also stops sooner.
 
 #### 🤖 AI Export
 

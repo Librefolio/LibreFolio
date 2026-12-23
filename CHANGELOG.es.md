@@ -286,6 +286,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Un activo que aún tienes con un precio a cero** ya no hace fallar toda la página de riesgos, ni los indicadores de riesgo del gráfico de un activo. Ese activo queda fuera de las medidas por activo, con el motivo, y todo lo demás responde; las medidas sobre el historial de la cartera siguen contando ese día. Un precio a cero solo puede venir de la versión 1.2 o anterior: si es un error, corrígelo en la página del activo y este vuelve a entrar.
 - **Las medidas de riesgo sobre el historial de la cartera** ya no pierden los días de un activo que aún tienes cuando queda fuera de las medidas por activo, por ejemplo porque sus últimos precios no tienen tipo de cambio a tu moneda.
 - API de riesgos: la optimización de la cartera daba un rendimiento y una volatilidad anuales incorrectos cuando los activos que tenías habían cambiado durante el periodo y cotizan en días distintos.
+- Pestaña Riesgo de un bróker sin movimientos, o solo con activos sin precio: «¿Estoy tan diversificado como creo?» indica ahora que el historial es insuficiente, en lugar de decir que el cálculo falló.
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
@@ -293,6 +294,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Detener un cálculo:** el botón dice «Detener el cálculo», y la página dice que detenerlo termina el cálculo, en lugar de decir que el servidor podría terminarlo de todos modos.
 - **Reequilibrador de cartera: un «Óptimo demostrado» falso.** El plan podía pararse antes del más cercano y mostrar igualmente «Óptimo demostrado», sobre todo con «El objetivo ante todo» en importes grandes, pero también en carteras corrientes. Ahora se acerca más al objetivo; algunos planes se demuestran con menos frecuencia.
 - **Asignador PAC: un «Óptimo demostrado» falso con órdenes muy grandes.** El plan podía pararse antes del mejor y mostrar igualmente «Óptimo demostrado». Ahora se acerca más al objetivo; con estas órdenes un plan puede tardar más y se demuestra con menos frecuencia.
+- **Escenarios muy grandes:** cuando un escenario es demasiado grande para calcularlo, ahora los pasos lo dicen, en lugar de decir que el cálculo no se ve afectado.
+- **Si el servidor se detiene o se reinicia durante un cálculo,** el plan ya mostrado se conserva, y un primer cálculo dice que el servicio no está disponible y propone reintentar. El servidor también se detiene antes.
 
 #### 🤖 Exportación IA
 
