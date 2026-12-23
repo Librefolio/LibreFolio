@@ -36,7 +36,7 @@ from backend.app.services.market_series import days_before_the_joint_calendar, p
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.risk.base import RiskAssetClassification, resource_limit_error
 from backend.app.services.risk.eligibility import first_useful_day, load_price_window_facts, quote_days
-from backend.app.services.risk.plan import TRAJECTORY_ANALYTICS
+from backend.app.services.risk.plan import OWN_DAYS_ANALYTICS
 from backend.app.services.risk.scenario_catalog import get_loaded_risk_scenario_catalog
 from backend.app.utils.date_range_limits import range_span_floor
 from backend.app.utils.datetime_utils import latest_range_end
@@ -284,9 +284,9 @@ async def load_scope_inputs(  # noqa: C901 — scope-variant dispatch + sequenti
         )
 
     held_history: Optional[HeldHistory] = None
-    # The trajectory's layers read the prices of the assets, never the portfolio's own returns
-    only_trajectory = all(analytic.analytic_code in TRAJECTORY_ANALYTICS for analytic in request.analytics)
-    if request.mode == RiskMode.HISTORICAL and not only_trajectory:
+    # The trajectory's layers and the yearly returns load the history they read themselves
+    only_own_days = all(analytic.analytic_code in OWN_DAYS_ANALYTICS for analytic in request.analytics)
+    if request.mode == RiskMode.HISTORICAL and not only_own_days:
         # Every asset picked for the slice, not only the ones held at the end: one sold since is part of what the slice did
         held_history = await load_held_history(
             db,
