@@ -2647,6 +2647,78 @@ async def test_a_series_too_short_to_correlate_keeps_its_matrix(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
+# The contributions to risk of a portfolio without any series of its own: nothing carries risk, so nothing is measured. A
+# comparison in the same request brings the benchmark's series into the prepared set, which is not the portfolio's.
+# ---------------------------------------------------------------------------
+
+BENCHMARK_ALONE = {BENCHMARK_ASSET_ID: PRICED_RETURNS[BENCHMARK_ASSET_ID]}
+
+
+async def query_contribution(monkeypatch, *, report: PortfolioReportResponse, prepared: PreparedAssetSeriesSet, compared: bool) -> RiskAnalyticResult:
+    """`risk_contribution` over today's holdings, alone or with a comparison before it in the same request."""
+    results = await query_unpriced_holding(monkeypatch, mode="current_composition", analytics=[TWRR_READERS["comparison"], CONTRIBUTION] if compared else [CONTRIBUTION], report=report, prepared=prepared)
+    return results["contribution"]
+
+
+def assert_too_few_observations_to_contribute(contribution: RiskAnalyticResult, observations: int) -> None:
+    """Unavailable, with the observations counted and the minimum the analytic declares, and no output."""
+    assert contribution.error is not None, (contribution.status, contribution.output)
+    assert (contribution.status, contribution.error.code) == (RiskResultStatus.UNAVAILABLE, RiskErrorCode.INSUFFICIENT_HISTORY), contribution.error
+    assert contribution.error.details == {"observations": observations, "required": RiskAnalyticRegistry.get_plugin("risk_contribution").min_observations}
+    assert contribution.output is None
+
+
+@pytest.mark.asyncio
+async def test_an_empty_portfolio_has_no_contributions_whatever_it_is_compared_with(monkeypatch):
+    prepared = make_prepared_set(BENCHMARK_ALONE)
+    assert prepared.n_observations >= RiskAnalyticRegistry.get_plugin("risk_contribution").min_observations, "precondition: the benchmark alone would pass the minimum"
+
+    contribution = await query_contribution(monkeypatch, report=slice_report(holdings={}), prepared=prepared, compared=True)
+
+    assert_too_few_observations_to_contribute(contribution, 0)
+
+
+@pytest.mark.asyncio
+async def test_a_portfolio_of_one_unpriced_holding_has_no_contributions_and_still_names_it(monkeypatch):
+    """The answer beside a comparison is the one without it: the same refusal, the same holding left out."""
+    report = slice_report(holdings={UNPRICED_ASSET_ID: "100"})
+    missing = DataQualityReport(unusable_assets=[DataQualityExcludedAsset(asset_id=UNPRICED_ASSET_ID, reason=DataQualityExclusionReason.MISSING_PRICE)])
+
+    alone = await query_contribution(monkeypatch, report=report, prepared=NO_SERIES.model_copy(update={"data_quality": missing}), compared=False)
+    compared = await query_contribution(monkeypatch, report=report, prepared=make_prepared_set(BENCHMARK_ALONE).model_copy(update={"data_quality": missing}), compared=True)
+
+    assert_too_few_observations_to_contribute(alone, 0)
+    assert exclusion_ids(alone) == [UNPRICED_ASSET_ID], "precondition: without a comparison the refusal names the holding"
+    assert_too_few_observations_to_contribute(compared, 0)
+    assert compared.metadata.excluded_assets == alone.metadata.excluded_assets
+    assert compared.warnings == alone.warnings
+    assert compared.data_quality.unusable_assets == alone.data_quality.unusable_assets
+
+
+@pytest.mark.asyncio
+async def test_a_comparison_leaves_the_contributions_of_the_holdings_as_they_are(monkeypatch):
+    """One holding, on the calendar of its benchmark."""
+    report, held = slice_report(holdings={1: "300"}, cash="100"), {1: PRICED_RETURNS[1]}
+
+    alone = await query_contribution(monkeypatch, report=report, prepared=make_prepared_set(held), compared=False)
+    compared = await query_contribution(monkeypatch, report=report, prepared=make_prepared_set(held | BENCHMARK_ALONE), compared=True)
+
+    assert (compared.status, [item.asset_id for item in compared.output.items]) == (RiskResultStatus.OK, [1]), compared.error
+    assert compared.output.portfolio_volatility > 0
+    said = {"metadata": {"computed_at"}}
+    assert compared.model_dump(exclude=said) == alone.model_dump(exclude=said)
+
+
+@pytest.mark.asyncio
+async def test_a_holding_with_a_short_series_is_held_to_the_minimum_beside_a_comparison(monkeypatch):
+    returns = {asset_id: PRICED_RETURNS[asset_id][:5] for asset_id in (1, BENCHMARK_ASSET_ID)}
+
+    contribution = await query_contribution(monkeypatch, report=slice_report(holdings={1: "300"}, cash="100"), prepared=make_prepared_set(returns), compared=True)
+
+    assert_too_few_observations_to_contribute(contribution, 5)
+
+
+# ---------------------------------------------------------------------------
 # The portfolio TWRR is read on observation days (decisions of 30/09/2026 and 22/12/2026)
 #
 # The TWRR has a point every calendar day by construction. It is read only on the days an asset held
