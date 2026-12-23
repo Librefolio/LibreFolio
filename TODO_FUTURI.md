@@ -1112,7 +1112,8 @@ identico sugli endpoint `SafeDecimal` e un benchmark su dati reali.
 
 ## 🩺 Database vivo danneggiato — accorgersene e non perdere il backup sano (23/12/2026)
 
-Non è mai capitato. Se capita oggi, la strada è il ripristino dall'ultimo backup sano.
+Non è mai capitato. Se capita oggi, la strada è il ripristino dall'ultimo backup sano: i passi sono nella guida,
+«A Damaged Database» (`mkdocs_src/docs/admin/backup_restore/damaged_database.en.md`).
 
 ### Contesto
 
@@ -1132,8 +1133,6 @@ Non è mai capitato. Se capita oggi, la strada è il ripristino dall'ultimo back
 
 1. **Il controllo dell'avvio, quando non passa, lo dice all'amministratore nell'app.** Un campo nell'API e un
    avviso in quattro lingue; mezza giornata o una. Chi ospita l'istanza per altri può volerlo leggere anche da fuori.
-2. **Una pagina della guida** per il caso: ripristino a mano, oppure installazione pulita e ripristino dall'ultimo
-   backup. Questa parte entra già nella 1.5.
 
 ### Cosa non fare
 
