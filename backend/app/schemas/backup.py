@@ -423,7 +423,8 @@ class RestoreWaitingList(BaseModel):
 # last one that ended: committed (the restored data is the instance's, every session ended) or rolled_back (the data
 # is as it was before; reason: first_start_failed, the first start after it did not complete; swap_interrupted, the
 # start that applied it was interrupted; swap_failed, its safety backup could not be made or its folders could not be put in place; stage_missing, its
-# checked copy was gone). none: there was none.
+# checked copy was gone; stage_expired, no start applied it within 24 hours of its confirmation, and the data was not
+# touched). none: there was none.
 # waiting, on a pending restore that a start did not apply: backup_running (a backup was running: the next start
 # applies it), other_data_directory (it was confirmed for another data directory, of which this one is a copy),
 # server_running (a server process was serving the data directory: a worker started again under its running siblings,
@@ -448,7 +449,7 @@ class RestoreStatus(BaseModel):
     backup_app_version: str | None = None
     action: Literal["same", "upgrade"] | None = None
     finished_at: datetime | None = None
-    reason: Literal["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing"] | None = None
+    reason: Literal["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired"] | None = None
     waiting: Literal["backup_running", "other_data_directory", "server_running", "instance_blocked", "no_space"] | None = None
     safety_backup_restored: bool = False
     upload_limit_mb: int | None = Field(default=None, ge=0)
@@ -472,6 +473,6 @@ class RestoreOutcome(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     state: Literal["pending", "in_progress", "committed", "rolled_back"]
-    reason: Literal["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing"] | None = None
+    reason: Literal["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired"] | None = None
     waiting: Literal["backup_running", "other_data_directory", "server_running", "instance_blocked", "no_space"] | None = None
     safety_backup_restored: bool = False

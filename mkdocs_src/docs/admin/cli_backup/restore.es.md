@@ -20,7 +20,7 @@
     Resultado, código de salida `0`:
 
     ```text
-    ✅ The restore waits for the next start of the server: restart LibreFolio to apply it.
+    ✅ The restore waits for the next start of the server: restart LibreFolio within 24 hours to apply it.
        That start replaces the database and the files, and ends every session: sign in with an administrator of the backup.
        ./dev.py backup pending shows it; ./dev.py backup pending --cancel drops it.
     ```

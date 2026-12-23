@@ -22,6 +22,7 @@ docker compose exec librefolio python dev.py backup pending
 - 🧪 Step 1 changes nothing yet: LibreFolio keeps running on its data, and the restore waits for the next start ([The Start After a Restore](next_start.md#next-start)).
 - 🖥️ Host installation: `pipenv run ./dev.py backup restore <archive>`, then stop the whole server and [start it](../cli_tools/server.md#start-the-server) again: never one worker alone.
 - ⚠️ Restart, never recreate the container: the checked copy waits in the [work folder](../filesystem.md#work-folder), inside it. `docker compose down` or an `up -d` that recreates it loses the copy, and the start then records the restore as rolled back (`stage_missing`).
+- ⏰ Restart within 24 hours: a confirmation older than that expires, and the start leaves the data as it is (`stage_expired`).
 - ⏳ With LibreFolio up again, `backup pending` says `✅ The last restore was applied on …`. Before the restart, `backup pending --cancel` drops the restore waiting, with its checked copy.
 
 ---

@@ -244,7 +244,7 @@ TICKET_FIELDS = {"format", "sha256", "stage_id", "issued_at", "expires_at"}
 #: The outcome, and nothing more: no name, no date, no version, no path.
 OUTCOME_FIELDS = {"state", "reason", "waiting", "safety_backup_restored"}
 OUTCOME_STATES = {"pending", "in_progress", "committed", "rolled_back"}
-ROLLBACK_REASONS = ["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing"]
+ROLLBACK_REASONS = ["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired"]
 #: The one answer to every ticket that does not open the outcome, whatever the reason.
 NOT_FOUND = {"detail": {"code": "restore_outcome_not_found", "message": "No restore outcome for this ticket"}}
 #: Another stage than the restore's.
@@ -334,6 +334,13 @@ class Signals:
 
     def send(self, pid: int, sig: int) -> None:
         self.sent.append((pid, sig, self.answered.done if self.answered is not None else None))
+
+
+@pytest.fixture(autouse=True)
+def within_the_24_hours(monkeypatch) -> None:
+    """The hand-written states are confirmed on a fixed date: the clock of the restore stays just after it, within the 24
+    hours a confirmation is valid (``test_backup_confirmation_expiry.py`` tests its end)."""
+    monkeypatch.setattr(apply_module(), "_now", lambda: CONFIRMED_AT + timedelta(hours=1))
 
 
 @pytest.fixture(autouse=True)
@@ -573,7 +580,8 @@ def values_of(schema: dict[str, Any], definitions: dict[str, Any]) -> set[Any]:
 
 
 @pytest.mark.asyncio
-async def test_a_confirmed_restore_waits_for_the_next_start_with_its_state_on_disk(instance, head_archive):
+async def test_a_confirmed_restore_waits_for_the_next_start_with_its_state_on_disk(instance, head_archive, monkeypatch):
+    monkeypatch.setattr(apply_module(), "_now", lambda: datetime.now(UTC))
     print_section("POST /backup/restore/stage/{id}/confirm")
     root = instance.root
     stage_id = await checked(head_archive)
@@ -747,6 +755,7 @@ REFUSALS = [
 @pytest.mark.parametrize(("prepare", "status_code", "error"), REFUSALS)
 async def test_a_confirmation_that_cannot_be_made_is_refused_with_its_code(instance, head_archive, databases, tmp_path, monkeypatch, prepare, status_code, error):
     """(b) Each refusal of §6, with its status and code; no restore written, the copy as it was, no path said."""
+    monkeypatch.setattr(apply_module(), "_now", lambda: datetime.now(UTC))
     root = instance.root
     stage_id = await prepare(Setting(root, instance, head_archive, databases, tmp_path, monkeypatch))
     copy_before = api.tree(stage_dir(root, stage_id)) if stage_dir(root, stage_id).is_dir() else None

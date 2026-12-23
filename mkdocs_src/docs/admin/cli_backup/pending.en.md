@@ -28,7 +28,7 @@ Result: `backup pending` changes nothing and exits with `0`, except when it cann
 | `⚠️ The last restore was rolled back on <date> UTC, the data is as it was before: <reason> (<code>)` | Undone, for the reason in the table below |
 | `   The data of before was put back from the safety backup the start made before the restore` | Under the line above, when the data came back from the safety backup |
 
-When a start found a restore waiting without applying it, one more line says why, and the restore keeps waiting:
+When a start found a restore waiting without applying it, one more line says why, and the restore keeps waiting, up to 24 hours from its confirmation:
 
 - `⚠️ At the last start a backup was running: the next start applies it (backup_running)`: a backup was running at the start, for example a `backup create` from the command line.
 - `⚠️ It was confirmed for another data directory (<path>): this one does not apply it (other_data_directory)`: the server found its data directory under a different path than the one of the confirmation, for example a copy of the data directory. Drop it with `--cancel`, then run `backup restore` where the server runs.
@@ -46,6 +46,7 @@ When a start found a restore waiting without applying it, one more line says why
 | `swap_interrupted` | `the start that applied it was interrupted` | Nothing: a start stopped while it replaced the data, and the next one put the data back from the safety backup |
 | `swap_failed` | `its safety backup could not be made, or its folders could not be put in place` | The safety backup could not be made, or a folder not put in place. Make the four folders real folders of the data directory, neither links nor separate mounts, with only LibreFolio's files; the log of that start has the cause |
 | `stage_missing` | `its checked copy was gone` | The copy in the [work folder](../filesystem.md#work-folder) was removed or changed, for example by a container recreated: check the archive again |
+| `stage_expired` | `it expired 24 hours after its confirmation, before any start applied it, and the data was not touched` | Run `backup restore` again, then restart LibreFolio within 24 hours |
 
 A rollback also removes the restored data, the copy and the safety backup: to try again, run `backup restore` again. If even going back to the former data fails (disk, permissions, a safety backup changed on disk), LibreFolio does not start: the log holds `The data could not be put back from the safety backup, and LibreFolio does not start on it`, and every start tries again.
 

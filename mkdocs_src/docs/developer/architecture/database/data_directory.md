@@ -41,6 +41,7 @@ Paths are relative to the data directory; the writers are under `backend/app/`.
 | `.sqlite-tmp/` | `config/work_dir.py` (`prepare_sqlite_tmp_dir()`) | SQLite's temporary files ([below](#sqlite-tmp)) |
 | `scenario_catalog/{historical,hypothetical}/` | the administrator | Optional host scenarios ([Scenario Catalogue](../../backend/risk/architecture/data_quality.md#scenario-catalog)); carried whole by an instance backup |
 | `backups/` | `services/platform/instance_backup/paths.py` (`BACKUPS_FOLDER`) | The instance-backup archives, never archived themselves; the background jobs keep their state in `backups/.jobs/<job id>/`, their work files in the [work folder](#work-folder) |
+| `backups/last-backup.json` | `services/platform/instance_backup/last_backup.py` | When the last sound backup was completed, and since when it is counted ([below](#last-backup)) |
 | `.restore/` | `services/platform/instance_backup/paths.py` (`RESTORE_FOLDER`) | The restore's own folder, never archived ([below](#restore-folder)) |
 | `attempt_limits.sqlite3` (+ `-wal`, `-shm`) + `.attempt_limits.lock` | `services/platform/attempt_store.py` (`ATTEMPTS_FILE`) | The attempts the sign-in and email limits count, and the lock of its opening ([The Stored Limiter](../../backend/email/limits.md#attempt-store)); permissions `600`; not in a backup, and a restore does not touch it |
 | `panel_tickets.sqlite3` | `services/platform/hosting_panel/ticket_registry.py` (`REGISTRY_FILE`) | The hosting panel's registry of used tickets: a small SQLite file of its own, created on first use with permissions `600`; not in a backup, and a restore does not touch it |
@@ -175,6 +176,24 @@ their sha256 matches `pdf_font_hashes.json` ([The PDF Viewer's CJK Fonts](../sec
 `<cache>/icons/` holds the instance's copies of icons of other sites, two files per icon (`.img`, `.json`) named after the
 sha256 of the address ([The Copies on Disk](../security/icons.md#icon-cache)). LibreFolio keeps it within 20 MB, removing
 the entries used least recently; deleting it only means the icons are fetched again.
+
+## 🗓️ Date of the Last Backup {: #last-backup }
+
+A job's state goes with the job, so it cannot say when the last backup was made. `backups/last-backup.json`
+(`last_backup.py`) can, with two dates: `sound_at`, when the last sound backup was completed, and `counting_since`, where a
+reminder counts from while there is no backup.
+
+- **What counts.** A backup from the app, the command line or the hosting panel, once it is built, kept or not.
+  `last_backup.record()` writes it when the run has ended `done`.
+- **What does not.** A backup with the warning `database_integrity`, whose database is damaged, and a restore's safety
+  backup. Both leave the file as it is.
+- **The start of the count.** The first start that finds no file writes now (the startup step `last-backup`), on a new
+  instance as on an upgraded one. The backups already kept are not looked at.
+- **What it outlives.** Neither the clean-up nor the deletion of a backup touches the file. It is not in the archive and
+  a restore does not swap it, so a restore on the same machine does not take the date back.
+- **Reading.** `last_backup.read()` gives both dates. `None` means nothing is known: the file is missing or cannot be
+  read. A start leaves an unreadable file as it is, with a warning in the log; the next sound backup writes it again.
+- **A write that fails** is logged. It never changes how the backup ended, nor stops the start.
 
 ## ♻️ Restore Folder {: #restore-folder }
 

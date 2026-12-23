@@ -98,6 +98,7 @@ app_version = cli.app_version
 no_restart = base.no_restart
 no_inherited_block = base.no_inherited_block
 no_inherited_restore_limit = base.no_inherited_restore_limit
+within_the_24_hours = base.within_the_24_hours
 
 #: The keys of the line, always present (interface, ``backup pending --json``).
 KEYS = {"state", "reason", "waiting", "backup_created_at", "safety_copy", "choices"}
@@ -266,6 +267,7 @@ STATES = [
     pytest.param(_status("rolled_back", reason="swap_interrupted"), "rolled_back", "swap_interrupted", True, id="rolled_back-swap_interrupted"),
     pytest.param(_status("rolled_back", reason="swap_failed"), "rolled_back", "swap_failed", True, id="rolled_back-swap_failed"),
     pytest.param(_status("rolled_back", reason="stage_missing"), "rolled_back", "stage_missing", True, id="rolled_back-stage_missing"),
+    pytest.param(_status("rolled_back", reason="stage_expired"), "rolled_back", "stage_expired", True, id="rolled_back-stage_expired"),
     pytest.param(_unreadable("io"), "unreadable", "io", False, id="unreadable-io"),
     pytest.param(_unreadable("not_a_file"), "unreadable", "not_a_file", False, id="unreadable-not_a_file"),
     pytest.param(_unreadable("invalid"), "unreadable", "invalid", False, id="unreadable-invalid"),

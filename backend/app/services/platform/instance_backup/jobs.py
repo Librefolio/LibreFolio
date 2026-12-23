@@ -19,7 +19,8 @@ every backup of a hosting panel (lot 90 B2, ``TEMPORARY_ORIGINS``): the panel ta
 job, and one whose answer it lost never stays on the volume, nor counts among the owner's backups and their clean-up.
 Past its hour such a job is removed by the first of: a read of it (which then answers that there is none), the next
 start, the startup sweep, and the scheduler's run (``remove_expired_jobs``, every ``TICK_SECONDS`` while the instance
-is awake). Until then it counts in the space the backups take (``storage_usage.py`` counts ``.jobs/``).
+is awake). Until then it counts in the space the backups take (``storage_usage.py`` counts ``.jobs/``). The date of the
+last sound backup stays, kept or not (``last_backup.py``): written once the run has ended and its lock is free.
 
 A secure backup (lot B4, decisions 38 and 39) is the same archive, with the instance key when LibreFolio generated it,
 then encrypted with the password into an ``.lfbk`` envelope; the clear archive is removed with the job's work files. The
@@ -55,8 +56,8 @@ except ImportError:  # pragma: no cover - not POSIX: runs are serialised per pro
 
 from backend.app.config import get_data_dir
 from backend.app.logging_config import get_logger
+from backend.app.services.platform.instance_backup import last_backup, space_needed
 from backend.app.services.platform.instance_backup import sealed as sealed_backup
-from backend.app.services.platform.instance_backup import space_needed
 from backend.app.services.platform.instance_backup.archive import BackupNoSpaceError, build_archive
 from backend.app.services.platform.instance_backup.envelope import FILE_SUFFIX, EncryptedFile, encrypt_file
 from backend.app.services.platform.instance_backup.manifest import BackupManifest, BackupOrigin
@@ -418,6 +419,8 @@ def _run(
     finally:
         _end_run(data_dir, folder, work, current, keep, lock, clean_up=clean_up)
     _record_need(data_dir, job.origin, need)
+    if current.status == "done" and current.finished_at is not None:
+        last_backup.record(data_dir, job.origin, current.finished_at, current.warnings)
     return current
 
 
