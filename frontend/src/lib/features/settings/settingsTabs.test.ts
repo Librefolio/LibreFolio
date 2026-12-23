@@ -98,7 +98,10 @@ const bodies = vi.hoisted(() => {
 });
 
 /** The security checks' store, as the registry sees it: how many findings need attention, and the load. */
-const checks = vi.hoisted(() => ({attentionCount: 0, ensureLoaded: vi.fn(async () => undefined)}));
+const checks = vi.hoisted(() => {
+    const notices = {admin: 0, backup: 0};
+    return {attentionCount: 0, notices, noticeCount: (tab: 'admin' | 'backup') => notices[tab], ensureLoaded: vi.fn(async () => undefined)};
+});
 
 vi.mock('$lib/features/settings/tabs/ProfileTab.svelte', () => ({default: bodies.profile}));
 vi.mock('$lib/features/settings/tabs/PreferencesTab.svelte', () => ({default: bodies.preferences}));
@@ -455,17 +458,31 @@ describe('SETTINGS_TAB_GROUPS — the administration group, and what its tabs ca
     });
 
     // red until A8b
-    it('STAB-12: security is the only tab with a badge and a prefetch', () => {
+    it('STAB-12: only global settings, backup and security have a badge and a prefetch', () => {
         const tabs: readonly GroupedTab[] = SETTINGS_TABS;
 
         expect(
             tabs.filter((tab) => tab.badge !== undefined).map((tab) => tab.id),
             'no other tab counts anything',
-        ).toEqual(['security']);
+        ).toEqual(['admin', 'backup', 'security']);
         expect(
             tabs.filter((tab) => tab.prefetch !== undefined).map((tab) => tab.id),
             'no other tab loads anything before it is opened',
-        ).toEqual(['security']);
+        ).toEqual(['admin', 'backup', 'security']);
+    });
+
+    it.each(['admin', 'backup'] as const)('STAB-15 (CF-7d): the badge of %s counts its own notices, and its prefetch loads them for an administrator only', (id) => {
+        const tab: GroupedTab = registryTab(id);
+        Object.assign(checks.notices, {admin: 0, backup: 0});
+        expect(tab.badge?.(ADMIN), 'nothing to look at: 0, which the bar does not draw').toBe(0);
+        checks.notices[id] = 2;
+        expect(tab.badge?.(ADMIN)).toBe(2);
+
+        checks.ensureLoaded.mockClear();
+        tab.prefetch?.(USER);
+        expect(checks.ensureLoaded).not.toHaveBeenCalled();
+        tab.prefetch?.(ADMIN);
+        expect(checks.ensureLoaded).toHaveBeenCalledTimes(1);
     });
 
     // red until A8b; red until N69-2: the user's row

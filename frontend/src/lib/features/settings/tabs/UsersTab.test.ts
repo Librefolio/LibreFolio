@@ -210,16 +210,13 @@ type Link = {
     purpose: 'invite' | 'password_reset' | 'email_verification' | 'admin_setup' | 'email_change';
     state: 'open' | 'used' | 'expired' | 'revoked';
     revocable: boolean;
-    user_id: number | null;
     username: string | null;
     email: string | null;
     grants_admin: boolean;
-    created_by_user_id: number | null;
     created_by_username: string | null;
     created_at: string;
     expires_at: string;
     used_at: string | null;
-    used_by_user_id: number | null;
     used_by_username: string | null;
     revoked_at: string | null;
 };
@@ -249,16 +246,13 @@ const makeLink = (id: number, purpose: Link['purpose'], fields: Partial<Link> = 
     purpose,
     state: 'open',
     revocable: purpose === 'invite' || purpose === 'password_reset' || purpose === 'email_verification',
-    user_id: null,
     username: null,
     email: null,
     grants_admin: false,
-    created_by_user_id: ME.id,
     created_by_username: ME.username,
     created_at: CREATED,
     expires_at: EXPIRES,
     used_at: null,
-    used_by_user_id: null,
     used_by_username: null,
     revoked_at: null,
     ...fields,
@@ -267,19 +261,19 @@ const makeLink = (id: number, purpose: Link['purpose'], fields: Partial<Link> = 
 /** Open, revocable: an invitation naming an address. */
 const LINK_INVITE_FRIEND = makeLink(31, 'invite', {email: 'friend@example.test'});
 /** Open, revocable: an invitation that makes an administrator, for whoever holds it (no address). */
-const LINK_INVITE_ADMIN = makeLink(32, 'invite', {grants_admin: true, created_by_user_id: null, created_by_username: null});
+const LINK_INVITE_ADMIN = makeLink(32, 'invite', {grants_admin: true, created_by_username: null});
 /** Open, revocable: a password reset of an existing account. */
-const LINK_RESET = makeLink(33, 'password_reset', {user_id: REGULAR.id, username: REGULAR.username});
+const LINK_RESET = makeLink(33, 'password_reset', {username: REGULAR.username});
 /** Open, NOT revocable here: the setup link of the initial administrator (cancelled from its account). */
-const LINK_SETUP = makeLink(34, 'admin_setup', {user_id: 8, username: 'f02_admin', revocable: false, created_by_user_id: null, created_by_username: null});
+const LINK_SETUP = makeLink(34, 'admin_setup', {username: 'f02_admin', revocable: false, created_by_username: null});
 /** Open, NOT revocable here: the owner's email change, driven by the host's variable. */
-const LINK_EMAIL_CHANGE = makeLink(35, 'email_change', {user_id: PROTECTED.id, username: PROTECTED.username, email: 'new-owner@example.test', revocable: false, created_by_user_id: null, created_by_username: null});
+const LINK_EMAIL_CHANGE = makeLink(35, 'email_change', {username: PROTECTED.username, email: 'new-owner@example.test', revocable: false, created_by_username: null});
 /** Closed: an invitation used, by the account it created. */
-const LINK_USED = makeLink(41, 'invite', {email: 'joined@example.test', state: 'used', revocable: false, used_at: USED_AT, used_by_user_id: 77, used_by_username: 'joined_user'});
+const LINK_USED = makeLink(41, 'invite', {email: 'joined@example.test', state: 'used', revocable: false, used_at: USED_AT, used_by_username: 'joined_user'});
 /** Closed: an email verification that reached its expiry. */
-const LINK_EXPIRED = makeLink(42, 'email_verification', {user_id: INACTIVE.id, username: INACTIVE.username, email: INACTIVE.email, state: 'expired', revocable: false, expires_at: EXPIRED_AT});
+const LINK_EXPIRED = makeLink(42, 'email_verification', {username: INACTIVE.username, email: INACTIVE.email, state: 'expired', revocable: false, expires_at: EXPIRED_AT});
 /** Closed: a password reset revoked. */
-const LINK_REVOKED = makeLink(43, 'password_reset', {user_id: OTHER_ADMIN.id, username: OTHER_ADMIN.username, state: 'revoked', revocable: false, revoked_at: REVOKED_AT});
+const LINK_REVOKED = makeLink(43, 'password_reset', {username: OTHER_ADMIN.username, state: 'revoked', revocable: false, revoked_at: REVOKED_AT});
 
 const OPEN_LINKS: readonly Link[] = [LINK_INVITE_FRIEND, LINK_INVITE_ADMIN, LINK_RESET, LINK_SETUP, LINK_EMAIL_CHANGE];
 const CLOSED_LINKS: readonly Link[] = [LINK_USED, LINK_EXPIRED, LINK_REVOKED];
@@ -333,7 +327,7 @@ function onServer(userId: unknown): Account {
     return found;
 }
 
-const previewOf = (a: Account) => ({user_id: a.id, username: a.username, brokers_deleted: [{id: 900 + a.id, name: `${a.username} broker`, transactions: 3}], brokers_left: [], transfers_unpaired: 0});
+const previewOf = (a: Account) => ({username: a.username, brokers_deleted: [{id: 900 + a.id, name: `${a.username} broker`, transactions: 3}], brokers_left: [], transfers_unpaired: 0});
 
 // --- API handles ----------------------------------------------------------
 
@@ -536,8 +530,8 @@ beforeEach(() => {
     createResetLink().mockImplementation(async (_body: unknown, config: unknown) => {
         const account = onServer(userIdOf(config));
         // As the backend: the reset links issued before for that account stop working, and the new one is listed open
-        for (const link of server.links) if (link.purpose === 'password_reset' && link.user_id === account.id && link.state === 'open') Object.assign(link, {state: 'revoked', revocable: false, revoked_at: REVOKED_AT});
-        server.links.push(makeLink(server.nextLinkId++, 'password_reset', {user_id: account.id, username: account.username, created_at: '2025-03-09T08:00:00Z'}));
+        for (const link of server.links) if (link.purpose === 'password_reset' && link.username === account.username && link.state === 'open') Object.assign(link, {state: 'revoked', revocable: false, revoked_at: REVOKED_AT});
+        server.links.push(makeLink(server.nextLinkId++, 'password_reset', {username: account.username, created_at: '2025-03-09T08:00:00Z'}));
         return {token: 'reset-token', path: '/reset-password#reset-token', url: null, expires_at: EXPIRES};
     });
     previewDeletion().mockImplementation(async (config: unknown) => previewOf(onServer(userIdOf(config))));
@@ -549,7 +543,7 @@ beforeEach(() => {
     createInvite().mockImplementation(async (body?: {grants_admin?: boolean | null; email?: string | null}) => {
         const link = makeLink(server.nextLinkId++, 'invite', {grants_admin: body?.grants_admin ?? false, email: body?.email || null});
         server.links.push(link);
-        const invite = {id: link.id, grants_admin: link.grants_admin, email: link.email, created_at: link.created_at, expires_at: link.expires_at, created_by_user_id: link.created_by_user_id};
+        const invite = {id: link.id, grants_admin: link.grants_admin, email: link.email, created_at: link.created_at, expires_at: link.expires_at, created_by_user_id: ME.id};
         return {invite, token: 'invite-token', path: '/invite#invite-token', url: null};
     });
     // As the backend: an open link is marked revoked (and stays listed, closed); 404 when it is not open, 409 for a purpose not revoked here
@@ -1201,7 +1195,7 @@ describe('UsersTab — the account links (UTAB-52…54, UTAB-76…82, lot UA3)',
         await askToRevoke(LINK_RESET.id);
         await confirmation();
         // Spent by its account after the table was drawn: the server no longer has it open
-        Object.assign(server.links.find((l) => l.id === LINK_RESET.id) ?? {}, {state: 'used', revocable: false, used_at: USED_AT, used_by_user_id: REGULAR.id, used_by_username: REGULAR.username});
+        Object.assign(server.links.find((l) => l.id === LINK_RESET.id) ?? {}, {state: 'used', revocable: false, used_at: USED_AT, used_by_username: REGULAR.username});
         const linksBefore = listLinks().mock.calls.length;
 
         await acceptConfirmation();
@@ -1222,7 +1216,7 @@ describe('UsersTab — the account links (UTAB-52…54, UTAB-76…82, lot UA3)',
         await screen.findByTestId('users-reset-dialog');
         await fireEvent.click(screen.getByTestId('users-reset-create'));
         await waitFor(() => expect(createResetLink()).toHaveBeenCalledTimes(1));
-        const created = server.links.find((l) => l.purpose === 'password_reset' && l.user_id === REGULAR.id && l.state === 'open');
+        const created = server.links.find((l) => l.purpose === 'password_reset' && l.username === REGULAR.username && l.state === 'open');
         if (!created) throw new Error('the mocked server issued no open reset link for the account');
         const linksBefore = listLinks().mock.calls.length;
 

@@ -176,6 +176,21 @@ vi.mock('$lib/features/instance/instanceConfig.svelte', () => ({
     },
 }));
 
+// The things to look at (CF-7d), faked: the tab only reads the store, and asks it to read again after a save that can
+// change them. Its counting is `securityChecks.test.ts`'s.
+const attention = await vi.hoisted(async () => {
+    const {reactiveBox} = await import('$test/runes.svelte');
+    const state = reactiveBox<{notices: Array<{notice_id: string; section: string}>}>({notices: []});
+    const reload = vi.fn(async () => undefined);
+    const store = {
+        noticeCount: (_tab: string, section?: string): number => state.notices.filter((notice) => !section || notice.section === section).length,
+        hasNotice: (id: string): boolean => state.notices.some((notice) => notice.notice_id === id),
+        reload,
+    };
+    return {state, reload, store};
+});
+vi.mock('$lib/features/settings/security/securityChecks.svelte', () => ({securityChecks: attention.store}));
+
 vi.mock('$lib/stores/reference/currencyStore', () => ({
     ensureCurrenciesLoaded: async () => undefined,
     getAllCurrencies: () => [
@@ -1568,8 +1583,8 @@ describe('GlobalSettingsTab — how many price runs in a row raised (CF-7b)', ()
 
     const statusRow = () => screen.getByTestId('scheduler-status-row');
 
-    async function mountFailures(price: number, history = 0): Promise<void> {
-        axiosGet.mockResolvedValue({data: {server_tz: 'UTC', server_now_utc: '10:00', scheduler_timezone: 'UTC', current_price: jobState(price), history_sync: jobState(history)}} as never);
+    async function mountFailures(price: number, history = 0, profile = 0): Promise<void> {
+        axiosGet.mockResolvedValue({data: {server_tz: 'UTC', server_now_utc: '10:00', scheduler_timezone: 'UTC', current_price: jobState(price), history_sync: jobState(history), profile_read: jobState(profile)}} as never);
         await mount(ITEMS);
         await waitFor(() => expect(statusRow(), 'premise: the scheduler state has landed').toHaveTextContent(LAST_RUN));
     }
@@ -1583,13 +1598,20 @@ describe('GlobalSettingsTab — how many price runs in a row raised (CF-7b)', ()
         expect(screen.getAllByTestId('scheduler-status-failures'), 'nowhere else on the tab').toHaveLength(1);
     });
 
-    it.each([
-        ['a price job whose last run went through', 0, 0],
-        ['only the history job raising', 0, 4],
-    ])('%s → no count', async (_case, price, history) => {
-        await mountFailures(price, history);
+    it('no job raising → no count', async () => {
+        await mountFailures(0, 0);
 
         expect(screen.queryAllByTestId('scheduler-status-failures')).toHaveLength(0);
+    });
+
+    it.each([
+        ['only the history job raising', 0, 4, 0, '4'],
+        ['only the profile read raising', 0, 0, 3, '3'],
+        ['the price job failing less than the history job', 1, 5, 2, '5'],
+    ])('CF-7d: %s → the count is the job’s that fails the most', async (_case, price, history, profile, shown) => {
+        await mountFailures(price, history, profile);
+
+        expect(within(statusRow()).getByTestId('scheduler-status-failures')).toHaveAttribute('data-count', shown);
     });
 });
 
@@ -2136,5 +2158,74 @@ describe('GlobalSettingsTab — a global write reads the session’s user settin
         await waitFor(() => expect(errorBanner()).not.toBeNull());
         await tick();
         expect(userGet()).not.toHaveBeenCalled();
+    });
+});
+
+// =========================================================================
+describe('GlobalSettingsTab — the dots of the things to look at (CF-7d)', () => {
+    const LIST = [setting('session_ttl_hours', '24', 'int'), setting('max_file_upload_mb', '10', 'int'), setting('storage_limit_mb', '2048', 'int'), setting('scheduler_enabled', 'true', 'bool')];
+    const PRICES = {notice_id: 'scheduler.current_price', section: 'sync'};
+    const HISTORY = {notice_id: 'scheduler.history_sync', section: 'sync'};
+    const SPACE = {notice_id: 'storage.near_limit', section: 'memory'};
+    const categoryDot = (id: string) => within(screen.getByTestId(`global-settings-category-${id}`)).queryByTestId('global-settings-category-dot');
+
+    beforeEach(() => {
+        attention.state.notices = [];
+        pageStore.set({url: new URL('http://librefolio.test/settings/admin/global')});
+        vi.mocked((zodiosApi as unknown as Record<string, unknown>).get_instance_storage_api_v1_backup_instance_storage_get as never as ReturnType<typeof vi.fn>).mockResolvedValue({limit_locked: false, limit_mb: 2048} as never);
+    });
+
+    it('nothing to look at: no dot and no number', async () => {
+        await mount(LIST);
+
+        expect(categoryDot('sync')).toBeNull();
+        expect(categoryDot('memory')).toBeNull();
+        expect(screen.queryByTestId('scheduler-status-notices')).toBeNull();
+        expect(screen.queryByTestId('setting-attention-dot')).toBeNull();
+    });
+
+    it('failing jobs: a dot on their section, and on the status row the number of jobs', async () => {
+        attention.state.notices = [PRICES, HISTORY];
+        await mount(LIST);
+
+        expect(categoryDot('sync')).not.toBeNull();
+        expect(categoryDot('memory')).toBeNull();
+        expect(screen.getByTestId('scheduler-status-notices')).toHaveAttribute('data-count', '2');
+        expect(screen.getByTestId('scheduler-status-notices'), 'the number is named, not only drawn').toHaveTextContent('settings.attention.count');
+        expect(screen.queryByTestId('setting-attention-dot')).toBeNull();
+    });
+
+    it('the space near its limit: a dot on Memory and on the row of the limit', async () => {
+        attention.state.notices = [SPACE];
+        await mount(LIST);
+
+        expect(categoryDot('memory')).not.toBeNull();
+        expect(categoryDot('sync')).toBeNull();
+        expect(within(screen.getByTestId('global-setting-storage_limit_mb')).getByTestId('setting-attention-dot')).toBeInTheDocument();
+        expect(screen.getAllByTestId('setting-attention-dot'), 'on that row only').toHaveLength(1);
+        expect(screen.queryByTestId('scheduler-status-notices')).toBeNull();
+    });
+
+    it.each([
+        ['storage_limit_mb', '4096', 1],
+        ['session_ttl_hours', '48', 0],
+    ])('saving %s as %s reads the things to look at again %i time(s)', async (key, value, times) => {
+        await mountUnlocked(LIST);
+        const row = screen.getByTestId(`global-setting-${key}`);
+        await fireEvent.input(within(row).getByRole('spinbutton'), {target: {value}});
+        await fireEvent.click(within(row).getByRole('button', {name: 'common.save'}));
+
+        await waitFor(() => expect(axiosPatch).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(screen.getByTestId('global-settings-tab')).toHaveAttribute('data-busy', 'false'));
+        expect(attention.reload).toHaveBeenCalledTimes(times);
+    });
+
+    it('switching the scheduler off and saving everything reads them again, once', async () => {
+        await mountUnlocked(LIST);
+        await fireEvent.click(screen.getByRole('switch', {name: 'Market data sync'}));
+        await fireEvent.click(saveAll());
+
+        await waitFor(() => expect(lastPatchBody()).toEqual({items: [{key: 'scheduler_enabled', value: 'false'}]}));
+        await waitFor(() => expect(attention.reload).toHaveBeenCalledTimes(1));
     });
 });
