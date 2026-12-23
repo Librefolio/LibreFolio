@@ -199,8 +199,12 @@ the same observation days, the same [closing day](request_flow.md#closing-day) a
 `historical_kpi` on that period. `beta` and the
 other comparison measures are those of `comparison`: neither waits for the first price of every asset
 ([The Benchmark](request_flow.md#benchmark-from-the-beginning)).
-One case differs: when the benchmark's own first price falls inside the window, the point has no
-comparison, while `comparison` starts from that price.
+Two cases differ:
+
+- when the benchmark's own first price falls inside the window, the point has no comparison, while
+  `comparison` starts from that price;
+- in a window with months of cash alone, the point also reads the days on which an asset bought after
+  the window was quoted. Its measures can differ slightly from the period's.
 
 - **Its days are its own**: those on which something held was quoted (`observation_days()`), not
   the union calendar. `calendar_id` is still that of the assets, so that the layers can be joined.
