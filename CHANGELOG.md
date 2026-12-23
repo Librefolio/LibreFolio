@@ -291,7 +291,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Portfolio rebalancer: copying your positions no longer raises one unexplained tax warning per position.
 - **Stopping a calculation:** the button reads «Stop the calculation», and the page says that stopping ends the calculation, instead of saying that the server may finish anyway.
-- **Portfolio rebalancer: a false «Proven optimal» on large amounts.** Above all with «Target first», the plan could stop short of the closest one and still read «Proven optimal». It now gets closer to the target; a few plans are proven less often.
+- **Portfolio rebalancer: a false «Proven optimal».** The plan could stop short of the closest one and still read «Proven optimal», above all with «Target first» on large amounts, but also on ordinary portfolios. It now gets closer to the target; a few plans are proven less often.
 - **PAC allocator: a false «Proven optimal» on very large orders.** The plan could stop short of the best one and still read «Proven optimal». It now gets closer to the target; on these orders a plan may take longer and is proven less often.
 
 #### 🤖 AI Export

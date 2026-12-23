@@ -291,7 +291,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - Reequilibrador de cartera: copiar tus posiciones ya no muestra un aviso fiscal sin explicación por cada una.
 - **Detener un cálculo:** el botón dice «Detener el cálculo», y la página dice que detenerlo termina el cálculo, en lugar de decir que el servidor podría terminarlo de todos modos.
-- **Reequilibrador de cartera: un «Óptimo demostrado» falso con importes grandes.** Sobre todo con «El objetivo ante todo», el plan podía pararse antes del más cercano y mostrar igualmente «Óptimo demostrado». Ahora se acerca más al objetivo; algunos planes se demuestran con menos frecuencia.
+- **Reequilibrador de cartera: un «Óptimo demostrado» falso.** El plan podía pararse antes del más cercano y mostrar igualmente «Óptimo demostrado», sobre todo con «El objetivo ante todo» en importes grandes, pero también en carteras corrientes. Ahora se acerca más al objetivo; algunos planes se demuestran con menos frecuencia.
 - **Asignador PAC: un «Óptimo demostrado» falso con órdenes muy grandes.** El plan podía pararse antes del mejor y mostrar igualmente «Óptimo demostrado». Ahora se acerca más al objetivo; con estas órdenes un plan puede tardar más y se demuestra con menos frecuencia.
 
 #### 🤖 Exportación IA

@@ -291,7 +291,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Ribilanciatore: copiare le tue posizioni non mostra più un avviso fiscale senza spiegazione per ogni posizione.
 - **Fermare un calcolo:** il pulsante dice «Interrompi il calcolo», e la pagina dice che fermarlo chiude il calcolo, invece di dire che il server potrebbe finirlo comunque.
-- **Ribilanciatore: un «Ottimo dimostrato» falso sugli importi grandi.** Soprattutto con «Target prima di tutto», il piano poteva fermarsi prima di quello più vicino e scrivere comunque «Ottimo dimostrato». Ora si avvicina di più all'obiettivo; alcuni piani sono dimostrati meno spesso.
+- **Ribilanciatore: un «Ottimo dimostrato» falso.** Il piano poteva fermarsi prima di quello più vicino e scrivere comunque «Ottimo dimostrato», soprattutto con «Target prima di tutto» sugli importi grandi, ma anche su portafogli normali. Ora si avvicina di più all'obiettivo; alcuni piani sono dimostrati meno spesso.
 - **Allocatore PAC: un «Ottimo dimostrato» falso con ordini molto grandi.** Il piano poteva fermarsi prima del migliore e scrivere comunque «Ottimo dimostrato». Ora si avvicina di più all'obiettivo; con questi ordini un piano può richiedere più tempo ed è dimostrato meno spesso.
 
 #### 🤖 AI Export
