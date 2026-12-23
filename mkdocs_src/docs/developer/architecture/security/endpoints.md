@@ -320,14 +320,17 @@ and `measured_at`. `null` means no job still lacks room (`backend/app/services/p
   never more than was recorded.
 - **A backup stopped while it builds** gives the most it can need, `archive.required_space()`, less what was free when it
   started: one request for room is enough.
+- **A backup already weighed** gives its real size plus the 64 MB reserve, less what is free on the volume: it is built
+  in the work folder and moves to the data directory only once it fits. One started from the Backup tab too: a disk
+  that looks short beforehand does not stop it (`_make_room_for_a_manual_backup()`).
 - **Not measured.** A disk full under a job, or filled by something else meanwhile, gives no figure: the need is at least
   the 64 MB reserve.
 - **Cleared by success.** A job of the same kind that succeeds clears the disks it used. A backup that is not kept never
   clears the volume's need. A check's need also ends with its check, a restore's when it no longer waits `no_space`.
 - **One disk or two.** When the work folder lies on the volume's file system, its needs are the volume's.
 - **Largest, not the sum.** The jobs run one at a time, so each disk gives its largest need.
-- **Not counted.** The plan's space limit (its `507` names the limit to set), and a request refused at once with a
-  `507`, such as an upload, the start of a job or a backup started by hand: the refusal is the answer. A confirmation
+- **Not counted.** The plan's space limit (its `507` names the limit to set, a backup started by hand included), and a
+  request refused at once with a `507`, such as an upload or the start of a job: the refusal is the answer. A confirmation
   is the exception: its need is its check's, and ends with it.
 
 !!! example "A backup that does not fit"

@@ -57,7 +57,7 @@ LibreFolio refuses what would add data: an uploaded file, a broker report, a bac
 
 ## 💽 The Disk Reserve {: #disk-reserve }
 
-LibreFolio always keeps 64 MB free on the disk of its data, with a limit or without one. It refuses the same additions as above when they would leave less, even below the limit.
+LibreFolio always keeps 64 MB free on the disk of its data, with a limit or without one. It refuses the same additions as above, except a backup, when they would leave less, even below the limit. A backup is judged on its real size, once built: [The Space a Backup Needs](#backup-space).
 
 - 💬 The message says how much to free on the disk. It has no **Open the settings**: a higher limit would not help.
 - 🧹 Free room by deleting backups or files in LibreFolio, or other files on the same disk.
@@ -78,7 +78,7 @@ A backup is built in the [work folder](../filesystem.md#work-folder), outside th
 
 Otherwise the backup fails with *not enough free space*, and step 2 deletes nothing.
 
-A backup started from the app is checked before it starts too, on the size of your data as it is, not compressed: [Past the Limit](#past-the-limit) and [The Disk Reserve](#disk-reserve). On a disk almost full `backup create` may succeed where the app refuses.
+With a [limit](#past-the-limit) on the total space, a backup started from the app must also stay within it: that is checked before it starts, on the size of your data as it is, not compressed.
 
 A backup that is not kept, such as `backup create -o` or a hosting panel's, takes no room on the disk of the data; only an `-o` that cannot receive the archive leaves it in `backups/` ([Create an Archive](../cli_backup/create.md#create-output)).
 
@@ -86,6 +86,6 @@ A backup that is not kept, such as `backup create -o` or a hosting panel's, take
 
     With 300 MB of database and 100 MB of files, the backup starts with 364 MB free in the work folder: 300 + 64. It goes on while 64 MB stay free. The finished zip, say 250 MB, then moves to `backups/`: the disk of the data needs 314 MB free, the zip plus the reserve.
 
-    With `backup create` on a data disk with 200 MB free, the limit **Keep backups for (days)** would delete two old backups of 80 MB each. With them gone 360 MB are free: they are deleted and the new one is kept.
+    With 200 MB free on the disk of the data, the limit **Keep backups for (days)** would delete two old backups of 80 MB each. With them gone 360 MB are free: they are deleted and the new one is kept.
 
 When the work folder is on the same disk as the data, the archive is moved without a copy: step 2 needs no extra room and deletes nothing. If step 1 finds no room there, delete a backup yourself.
