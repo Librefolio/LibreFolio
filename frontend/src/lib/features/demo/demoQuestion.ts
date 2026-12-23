@@ -2,7 +2,7 @@
  * Which recorded answers a request asks for, and what of them the page asked.
  *
  * The same question never arrives twice in the same words: a card asks as many points as it has pixels, the report is
- * asked in pieces. So a request is read by meaning (`demoKey.ts`). Some routes are recorded whole and answered in part: the
+ * asked in pieces. So a request is read by meaning (`demoKey.ts`). Some routes are recorded once and answered in part: the
  * report's sections, the positions, the transactions, and those of `demoParts.ts`. The ones that take a list are read entry
  * by entry (`demoBatch.ts`). Nothing is computed: an answer is chosen and cut.
  *
@@ -18,9 +18,9 @@
 
 import {readBatch, type DemoAnswer} from './demoBatch';
 import {questionKey, type DemoFrame, type DemoRequest, type Json} from './demoKey';
-import {COMPUTE, familiesOf, type Near} from './demoNearest';
+import {COMPUTE, familiesOf, RISK, type Near} from './demoNearest';
 import type {DemoNotice} from './demoNotice';
-import {cutLots, cutSource, isSourceCut, LOT_CHOICES, LOTS, PLANNER_SOURCE, SOURCE_CHOICES, wholeLotsBody} from './demoParts';
+import {cutLots, cutSet, cutSource, isSetCut, isSourceCut, LOT_CHOICES, LOTS, PLANNER_SOURCE, SOURCE_CHOICES, wholeLotsBody} from './demoParts';
 
 export type {DemoFrame, DemoRequest} from './demoKey';
 
@@ -33,8 +33,10 @@ export interface DemoPiece {
     named: DemoRequest;
     /** What of the live answer is recorded. */
     keep(answer: unknown): unknown;
+    /** Another recorded answer the cut reads, when the closest one answers for this question. */
+    beside?: string;
     /** From the recorded answer to the part the page asked; null when the recording does not hold it. */
-    cut(recorded: unknown): unknown;
+    cut(recorded: unknown, beside?: unknown): unknown;
 }
 
 export interface DemoQuestion {
@@ -49,6 +51,8 @@ export type DemoFound = (DemoAnswer & {notices: Map<string, DemoNotice | null>})
 export const REPORT = '/api/v1/portfolio/report';
 export const POSITIONS = '/api/v1/portfolio/positions-series';
 export const TRANSACTIONS = '/api/v1/transactions';
+/** The assets and their names, as every page reads them. */
+const ASSET_LIST: DemoRequest = {method: 'GET', url: '/api/v1/assets/query', body: null};
 
 /** The report's switches, with what each one brings. `include_breakdown` changes the summary itself: it stays in the key. */
 const REPORT_SECTIONS: Readonly<Record<string, readonly string[]>> = {
@@ -164,6 +168,9 @@ function readWhole(request: DemoRequest): DemoPiece {
     // The recorder asks it with every broker and pair (`demoParts.wholeSourceBody`): it knows them, a request does not.
     if (isPost && pathname === PLANNER_SOURCE && isSourceCut(body)) return piece(but(SOURCE_CHOICES), request, (recorded) => cutSource(recorded, body));
     if (isPost && pathname === COMPUTE) return piece({...request, body: computeBody(body)}, request, (recorded) => answerCompute(recorded, body));
+    // The laboratory: the recorder asks the sets as they are, and another selection is cut from the closest of them.
+    const scope = (body.scope ?? {}) as Json;
+    if (isPost && pathname === RISK && scope.kind === 'asset_set' && isSetCut(body.analytics)) return {...piece(request, request, (recorded, assets) => cutSet(recorded, body, assets)), beside: questionKey(ASSET_LIST)};
     if (request.method.toUpperCase() === 'GET' && pathname === TRANSACTIONS && [...searchParams.keys()].every((filter) => TRANSACTION_FILTERS.has(filter))) {
         const all = {method: 'GET', url: TRANSACTIONS, body: null};
         return piece(all, all, (recorded) => cutTransactions(recorded, searchParams));
@@ -194,14 +201,15 @@ export async function answerQuestion(question: DemoQuestion, read: (key: string)
         }
     };
     const cuts = await Promise.all(
-        question.pieces.map(async ({key, named, cut}) => {
+        question.pieces.map(async ({key, named, beside, cut}) => {
             let recorded = await read(key);
             let told: Near['notices'] | undefined;
+            let more: unknown;
             if (recorded === undefined) {
                 const near = nearest(named);
-                if (near) [recorded, told] = [await read(near.key), near.notices];
+                if (near) [recorded, told, more] = [await read(near.key), near.notices, beside === undefined ? undefined : await read(beside)];
             }
-            const answer = recorded === undefined || recorded === null ? null : (cut(recorded) ?? null);
+            const answer = recorded === undefined || recorded === null ? null : (cut(recorded, more) ?? null);
             return answer === null ? null : {answer, told: told ?? familiesOf(key).map((family) => [family, null] as const)};
         }),
     );
