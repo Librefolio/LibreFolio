@@ -21,21 +21,24 @@ identifier from one address, 50 per address.
 - The address is workstream H's ``client_rate_key()`` of the address the routes pass: ``rate_limit_address()``, None
   behind a reverse proxy LibreFolio does not trust (N70), where 50 failures from anyone would refuse everyone; then only
   the identifier's limit applies. An IPv6 client counts by its /64, in the pair too.
-- In memory, per process: with N worker processes the limits are N times these. ``LIBREFOLIO_LOGIN_LIMIT=off`` turns it
-  off — the test lanes do, for their suites sign in wrongly on purpose from one address — and the configuration checks
-  say so (``checks.check_login_limit``: the startup log, ``GET /security/checks``).
+- The wait is real time, and the counts are kept in ``attempt_limits.sqlite3`` (``services/platform/attempt_store.py``):
+  the time the server slept or was off counts, a restart lets nobody back in early, and every server process shares them.
+- ``LIBREFOLIO_LOGIN_LIMIT=off`` turns it off — the test lanes do, for their suites sign in wrongly on purpose from one
+  address — and the configuration checks say so (``checks.check_login_limit``: the startup log, ``GET /security/checks``).
 
-The functions read the module's two limiters when they run, so a test replaces them with its own.
+The functions read the module's two limiters when they run, so a test replaces them with its own. They block (a small
+file): async code calls them with ``asyncio.to_thread``. Each is one decision, whatever it asks and counts.
 """
 
 from backend.app.config.accounts import login_limit_enabled
 from backend.app.services.accounts.user_service import email_fold
+from backend.app.services.platform.attempt_store import StoredWindowLimiter, one_decision
 from backend.app.services.platform.client_address import client_rate_key
-from backend.app.utils.runtime.rate_window import RateDecision, SlidingWindowLimiter
+from backend.app.utils.runtime.rate_window import RateDecision
 
 WINDOW_SECONDS = 15 * 60
-LOGIN_BY_IDENTIFIER = SlidingWindowLimiter(10, WINDOW_SECONDS)
-LOGIN_BY_ADDRESS = SlidingWindowLimiter(50, WINDOW_SECONDS)
+LOGIN_BY_IDENTIFIER = StoredWindowLimiter("login.identifier", 10, WINDOW_SECONDS)
+LOGIN_BY_ADDRESS = StoredWindowLimiter("login.address", 50, WINDOW_SECONDS)
 
 
 def identifier_key(identifier: str) -> str:
@@ -58,11 +61,15 @@ def refusal(identifier: str, address: str | None) -> RateDecision | None:
     """
     if not login_limit_enabled():
         return None
-    decisions = [LOGIN_BY_IDENTIFIER.peek(failure_key(identifier, address))]
-    address_key = client_rate_key(address)
-    if address_key is not None:
-        decisions.append(LOGIN_BY_ADDRESS.peek(address_key))
-    refused = [decision for decision in decisions if not decision.allowed]
+    pair_key, address_key = failure_key(identifier, address), client_rate_key(address)
+
+    def look() -> list[RateDecision]:
+        decisions = [LOGIN_BY_IDENTIFIER.peek(pair_key)]
+        if address_key is not None:
+            decisions.append(LOGIN_BY_ADDRESS.peek(address_key))
+        return decisions
+
+    refused = [decision for decision in one_decision(look) if not decision.allowed]
     return max(refused, key=lambda decision: decision.retry_after) if refused else None
 
 
@@ -71,10 +78,14 @@ def record_failure(identifier: str, address: str | None) -> None:
     limit is off."""
     if not login_limit_enabled():
         return
-    LOGIN_BY_IDENTIFIER.hit(failure_key(identifier, address))
-    address_key = client_rate_key(address)
-    if address_key is not None:
-        LOGIN_BY_ADDRESS.hit(address_key)
+    pair_key, address_key = failure_key(identifier, address), client_rate_key(address)
+
+    def count() -> None:
+        LOGIN_BY_IDENTIFIER.hit(pair_key)
+        if address_key is not None:
+            LOGIN_BY_ADDRESS.hit(address_key)
+
+    one_decision(count)
 
 
 def record_success(identifier: str, address: str | None) -> None:
