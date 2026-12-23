@@ -773,6 +773,8 @@ async def test_mixed_policy_batch_uses_longest_outer_budget_and_keeps_item_deadl
         assert by_operation["long"].spec.soft_deadline == 144.0
         assert by_operation["short"].spec.engine_timeout_ms == 4_000
         assert by_operation["long"].spec.engine_timeout_ms == 30_000
+        assert by_operation["short"].spec.soft_timeout_ms == 4_000
+        assert by_operation["long"].spec.soft_timeout_ms == 44_000
 
         owner.release_all()
         response = await asyncio.wait_for(task, timeout=_WAIT)
@@ -1038,7 +1040,13 @@ async def test_queued_items_keep_the_common_admission_deadline(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_request_origin_caps_job_deadlines_before_startup(monkeypatch):
+@pytest.mark.parametrize(
+    ("request_started", "hard", "soft"),
+    [pytest.param(98.0, 102.0, 101.5, id="the-job-s-own-time"), pytest.param(97.0, 101.0, 100.5, id="less-than-the-job-s-time")],
+)
+async def test_request_origin_caps_job_deadlines_before_startup(monkeypatch, request_started, hard, soft):
+    """What is left of the request caps both deadlines. The soft one is the latest moment, the hard one less the output's
+    reserve, whatever the start takes; the calculation's own time goes beside it, for the worker to count."""
     clock = _Clock(100.0)
     monkeypatch.setattr(executor_module, "time", clock)
     policy = _policy(
@@ -1055,12 +1063,13 @@ async def test_request_origin_caps_job_deadlines_before_startup(monkeypatch):
         client_timeout_ms=7_000,
     )
     async with _accounting_executor(monkeypatch, policy=policy) as (executor, owner):
-        task = asyncio.create_task(executor.compute(_batch(_item("owned")), principal_key="owned-principal", request_started=98.0))
+        task = asyncio.create_task(executor.compute(_batch(_item("owned")), principal_key="owned-principal", request_started=request_started))
         try:
             (job,) = await asyncio.to_thread(owner.wait_for_jobs, 1)
             assert job.admitted_at == job.granted_at == 100.0
-            assert job.spec.hard_deadline == 102.0
-            assert job.spec.soft_deadline == 101.0
+            assert job.spec.hard_deadline == hard
+            assert job.spec.soft_deadline == soft
+            assert job.spec.soft_timeout_ms == 1_000
             owner.release.set()
             response = await asyncio.wait_for(task, timeout=_WAIT)
             assert response.success_count == 1
@@ -3426,6 +3435,139 @@ async def test_worker_does_not_log_again_in_a_child_a_failure_the_plugin_logged(
     (line,) = errors
     assert line.get("worker") == "tool" and line["event"] == "Fixture engine failure", errors
     assert "PRIVATE" not in repr(lines)
+
+
+# ---------------------------------------------------------------------------
+# The soft time is the calculation's (release 1.5): it counts from the start of ``compute``, and the worker's start has a cap
+# of its own, the latest moment the job's time allows
+# ---------------------------------------------------------------------------
+
+
+async def _granted_spec(monkeypatch, clock: _Clock, *, job_timeout_ms: int = 15_000) -> ToolWorkerJob:
+    """What the executor sends to a worker it grants now: 4 s of calculation and 1 s for the output. The rest of the job's
+    time is the start's: 10 s in the 15 s of a preview, none in 5 s."""
+    monkeypatch.setattr(executor_module, "time", clock)
+    policy = _policy(workers=1, engine_timeout_ms=4_000, soft_timeout_ms=4_000, output_reserve_ms=1_000, job_timeout_ms=job_timeout_ms)
+    async with _accounting_executor(monkeypatch, policy=policy) as (executor, owner):
+        task = asyncio.create_task(executor.compute(_batch(_item("owned")), principal_key="owned-principal", request_started=clock.now))
+        (job,) = await asyncio.to_thread(owner.wait_for_jobs, 1)
+        owner.release.set()
+        await asyncio.wait_for(task, timeout=_WAIT)
+        return job.spec
+
+
+#: The parts of a worker's start, in order: the process and its imports, then the steps of its own execution.
+_START_STEPS = ("spawn", "definition", "input", "construction")
+
+
+def _work_after_a_start(monkeypatch, clock: _ChildClock, spec: ToolWorkerJob, compute: Callable[[ToolExecutionContext], None], *, step: str, seconds: float) -> dict:
+    """The worker's own execution of ``spec`` in this process, on ``clock``: ``step`` of its start takes ``seconds``, then the
+    plugin runs ``compute``. Returns the result frame."""
+    monkeypatch.setattr(base_module, "time", clock)
+    monkeypatch.setattr(worker_module, "time", clock)
+    definition = FixtureRegistry.get_definition(FIXTURE_TOOL_CODE)
+
+    def spend(current: str) -> None:
+        if current == step:
+            clock.now += seconds
+
+    class _InputAdapter:
+        def validate_json(self, payload, **options):
+            spend("input")
+            return definition.input_adapter.validate_json(payload, **options)
+
+    class _Plugin:
+        def __init__(self) -> None:
+            spend("construction")
+
+        def compute(self, tool_code, parameters, context) -> FixtureOutput:
+            compute(context)
+            return FixtureOutput(status="ready", text=parameters.text, pid=1, execution_id=context.execution_id)
+
+    class _Registry:
+        @staticmethod
+        def get_definition(tool_code):
+            spend("definition")
+            return replace(definition, input_adapter=_InputAdapter(), plugin_class=_Plugin)
+
+    spend("spawn")
+    return worker_module._execute(spec, SimpleNamespace(is_set=lambda: False), _Registry)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("step", _START_STEPS)
+async def test_a_slow_start_leaves_the_calculation_its_whole_soft_time(monkeypatch, step):
+    """On a busy machine the start alone may take more than the calculation's 4 s: 6 s here, whichever step they go to. A
+    calculation of 3 s still answers."""
+    clock = _ChildClock(100.0)
+    spec = await _granted_spec(monkeypatch, clock)
+
+    def compute(context: ToolExecutionContext) -> None:
+        clock.now += 3.0
+        context.checkpoint()
+
+    frame = _work_after_a_start(monkeypatch, clock, spec, compute, step=step, seconds=6.0)
+
+    assert frame["status"] == "success", frame["error"]["code"]
+
+
+@pytest.mark.asyncio
+async def test_the_calculation_ends_at_its_soft_time_from_its_own_start(monkeypatch):
+    """A slow start gives the calculation no more than its own time: after 6 s of start it goes on just before 4 s and stops at
+    4 s, although the job has 5 s left."""
+    clock = _ChildClock(100.0)
+    spec = await _granted_spec(monkeypatch, clock)
+    went_on: list[float] = []
+
+    def compute(context: ToolExecutionContext) -> None:
+        started = clock.now
+        for elapsed in (3.999, 4.0):
+            clock.now = started + elapsed
+            context.checkpoint()
+            went_on.append(elapsed)
+
+    frame = _work_after_a_start(monkeypatch, clock, spec, compute, step="spawn", seconds=6.0)
+
+    assert went_on == [3.999]
+    assert (frame["error"]["code"], frame["error"]["retryable"]) == ("execution_limit", True)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("step", _START_STEPS)
+async def test_a_stuck_start_ends_before_the_calculation(monkeypatch, step):
+    """The start's own cap: past the job's latest soft moment, 14 s of 15 here, the worker stops and nothing is calculated."""
+    clock = _ChildClock(100.0)
+    spec = await _granted_spec(monkeypatch, clock)
+    calculated: list[float] = []
+
+    frame = _work_after_a_start(monkeypatch, clock, spec, lambda context: calculated.append(clock.now), step=step, seconds=14.0)
+
+    assert (frame["error"]["code"], frame["error"]["retryable"]) == ("execution_limit", True)
+    assert calculated == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("job_timeout_ms", "start_s", "soft_deadline"),
+    [
+        pytest.param(15_000, 0.0, 104.0, id="at-once"),
+        pytest.param(15_000, 6.0, 110.0, id="slow"),
+        pytest.param(15_000, 10.0, 114.0, id="the-whole-allowance"),
+        pytest.param(15_000, 12.0, 114.0, id="late"),
+        pytest.param(5_000, 2.0, 104.0, id="no-allowance"),
+    ],
+)
+async def test_the_calculation_s_deadline_is_its_soft_time_inside_the_job_s(monkeypatch, job_timeout_ms, start_s, soft_deadline):
+    """The deadline the plugin reads: 4 s from its start, never past the job's own latest moment, so a late start eats into the
+    calculation and not into the output's reserve. A job with no time for the start, as every «plan», keeps the deadline
+    counted from its grant."""
+    clock = _ChildClock(100.0)
+    spec = await _granted_spec(monkeypatch, clock, job_timeout_ms=job_timeout_ms)
+    read: list[tuple[float, float]] = []
+
+    _work_after_a_start(monkeypatch, clock, spec, lambda context: read.append((context.soft_deadline, context.hard_deadline)), step="spawn", seconds=start_s)
+
+    assert read == [(soft_deadline, 100.0 + job_timeout_ms / 1000)]
 
 
 # ---------------------------------------------------------------------------

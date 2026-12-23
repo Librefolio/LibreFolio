@@ -723,11 +723,12 @@ def test_the_preview_of_a_large_portfolio_ends_inside_its_limit(sells: bool) -> 
     """60 Assets at 5 Brokers get their figures before the preview's soft limit, told without a clock: the time becomes a
     number of questions, and the checkpoint answers «stop» past it, as the Tool's does when the time is over.
 
-    The soft limit is the plugin's own (4 000 ms). The other two figures were measured in the Tool's worker for this lot: some
-    2 000 ms go before the preview starts, and a question costs about 10 µs, the poll of a pipe. That leaves 200 000 questions."""
+    The soft limit is the plugin's own (4 000 ms, counted from the start of the calculation). A question costs about 10 µs, the
+    poll of a pipe, measured in the Tool's worker. The questions may take half of the limit, 200 000 of them: a chosen
+    margin, not a measure, which leaves the other half to everything else."""
     (soft_ms,) = {policy.soft_timeout_ms for service in PacAllocatorTool().services for policy in service.operations if policy.operation == "preview"}
-    worker_start_ms, question_us = 2_000, 10
-    affordable = (soft_ms - worker_start_ms) * 1_000 // question_us
+    question_us = 10
+    affordable = soft_ms // 2 * 1_000 // question_us
 
     result = _asked_preview("rebalancer", reb.grid(60, BROKERS, sells=sells), _Questions(stop_at=affordable + 1))
 
