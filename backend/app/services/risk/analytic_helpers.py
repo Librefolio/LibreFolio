@@ -9,6 +9,7 @@ from backend.app.schemas.risk.outputs import RiskWorstHorizonWindow
 from backend.app.schemas.risk.results import RiskWarning
 from backend.app.schemas.risk.series import PreparedAssetSeries
 from backend.app.schemas.risk.vocabulary import RiskErrorCode
+from backend.app.services.financial_math.returns import float_price_return
 from backend.app.services.risk.acquired import average_drawdown
 from backend.app.services.risk.base import RiskExecutionContext, RiskUnavailableError
 from backend.app.services.risk.metrics import HorizonWindow, ReturnShape, largest_rally, wealth_index
@@ -34,11 +35,7 @@ def held_cash_weight(context: RiskExecutionContext) -> float:
     return cash_above_noise(held)
 
 
-def prepared_asset_returns(
-    context: RiskExecutionContext,
-    asset_id: int,
-) -> tuple[tuple[date, ...], tuple[float, ...]]:
-    """Extract one canonical return series from the shared prepared set."""
+def _prepared_series(context: RiskExecutionContext, asset_id: int) -> PreparedAssetSeries:
     if context.prepared_series is None:
         raise RiskUnavailableError(
             "Prepared asset returns are unavailable",
@@ -46,15 +43,21 @@ def prepared_asset_returns(
         )
     for item in context.prepared_series.series:
         if item.returns.asset_id == asset_id:
-            return (
-                tuple(point.date for point in item.returns.points),
-                tuple(float(point.value) for point in item.returns.points),
-            )
+            return item
     raise RiskUnavailableError(
         f"Asset {asset_id} has no usable prepared return series",
         code=RiskErrorCode.DATA_UNAVAILABLE,
         details={"asset_id": asset_id},
     )
+
+
+def prepared_asset_returns(
+    context: RiskExecutionContext,
+    asset_id: int,
+) -> tuple[tuple[date, ...], tuple[float, ...]]:
+    """Extract one canonical return series from the shared prepared set."""
+    points = _prepared_series(context, asset_id).returns.points
+    return tuple(point.date for point in points), tuple(float(point.value) for point in points)
 
 
 def prepared_asset_return_points(
@@ -62,26 +65,22 @@ def prepared_asset_return_points(
     asset_id: int,
 ) -> tuple[tuple[date, date, float], ...]:
     """Return date, previous valuation date, and value for one asset."""
-    if context.prepared_series is None:
-        raise RiskUnavailableError(
-            "Prepared asset returns are unavailable",
-            code=RiskErrorCode.DATA_UNAVAILABLE,
-        )
-    for item in context.prepared_series.series:
-        if item.returns.asset_id == asset_id:
-            return _return_points(item)
-    raise RiskUnavailableError(
-        f"Asset {asset_id} has no usable prepared return series",
-        code=RiskErrorCode.DATA_UNAVAILABLE,
-        details={"asset_id": asset_id},
-    )
+    return _return_points(_prepared_series(context, asset_id))
 
 
 def benchmark_return_points(context: RiskExecutionContext, asset_id: int) -> tuple[tuple[date, date, float], ...]:
     """As :func:`prepared_asset_return_points`, for the benchmark the primary series is compared with: a portfolio's real history
-    does not wait for the first price of every holding, so its benchmark is read from the beginning too."""
-    series = context.benchmark_series.get(asset_id)
-    return _return_points(series) if series is not None else prepared_asset_return_points(context, asset_id)
+    does not wait for the first price of every holding, so its benchmark is read from the beginning too. It ends with a return
+    up to the day that closes the portfolio's, when it has a value and no quote there (``benchmark_closings``)."""
+    series = context.benchmark_series.get(asset_id) or _prepared_series(context, asset_id)
+    points = _return_points(series)
+    closing_day, close = context.primary_closing_day, context.benchmark_closings.get(asset_id)
+    if closing_day is None or close is None:
+        return points
+    last = max((point for point in series.valuations.points if point.valuation_date < closing_day), key=lambda point: point.valuation_date, default=None)
+    if last is None:
+        return points
+    return (*(point for point in points if point[0] < closing_day), (closing_day, last.valuation_date, float_price_return(last.target_close, close)))
 
 
 def _return_points(series: PreparedAssetSeries) -> tuple[tuple[date, date, float], ...]:

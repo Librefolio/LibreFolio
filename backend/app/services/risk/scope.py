@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -33,6 +33,7 @@ from backend.app.services.financial_math.portfolio.held_spans import asset_held_
 from backend.app.services.financial_math.portfolio.perimeter_returns import PerimeterStep, perimeter_returns
 from backend.app.services.financial_math.weights import share_of
 from backend.app.services.market_series import days_before_the_joint_calendar, prepare_asset_series_set, prepare_asset_series_set_from_readings, series_from_the_beginning
+from backend.app.services.platform.data_quality_thresholds import is_stale
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.risk.base import RiskAssetClassification, resource_limit_error
 from backend.app.services.risk.eligibility import first_useful_day, load_price_window_facts, quote_days
@@ -498,6 +499,25 @@ async def read_observed_prices(db: AsyncSession, *, asset_ids: tuple[int, ...], 
             )
         readings.append(reading)
     return readings
+
+
+async def closes_on_days(db: AsyncSession, *, asset_id: int, days: Collection[date], target_currency: str) -> dict[date, Decimal]:
+    """What an asset was worth on ``days`` it may not be quoted on: its last price, at the exchange rate of the day.
+
+    No value on a day on which that price is stale: an asset that stopped being quoted is not stretched.
+    """
+    if not days:
+        return {}
+    (reading,) = await read_observed_prices(db, asset_ids=(asset_id,), date_range=DateRangeModel(start=min(days), end=max(days)), target_currency=target_currency)
+    closes: dict[date, Decimal] = {}
+    for day in days:
+        point = reading.point_on(day)
+        if point is None or point.currency != target_currency or point.close <= 0:
+            continue
+        quoted_on = point.backward_fill_info.actual_rate_date if point.backward_fill_info is not None else day
+        if not is_stale(quoted_on, day):
+            closes[day] = point.close
+    return closes
 
 
 async def load_held_history(db: AsyncSession, *, user_id: int, broker_ids: Optional[list[int]], apply_ownership_share: bool, request: RiskQueryRequest, held_at_end: tuple[int, ...], slice_asset_ids: tuple[int, ...] = (), read_from: Optional[date] = None) -> HeldHistory:

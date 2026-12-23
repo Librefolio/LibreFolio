@@ -5,7 +5,7 @@ L3 asks "am I paid for this risk" of the portfolio the reader really held, so th
 mode too. There, on a portfolio, it publishes the whole only, measured on its own series (the TWRR, on its
 observation days) with that series' annualization: a point per holding speaks of today's composition and stays in
 ``current_composition``. On one asset the two modes give the same numbers. On the fixture below the assets have 34
-observations over 34 days and the Portfolio 24 over 32, so a factor taken from the wrong series shows.
+observations over 34 days and the Portfolio 25 (24 weekdays, and the Sunday its value last moved on), so a factor taken from the wrong series shows.
 
 What it says about the assets follows the same line: the whole needs no asset's own series, so in ``historical`` mode the
 answer has the status, the warnings and the exclusions of ``historical_kpi``. Those cases read real books, on private SQLite
@@ -85,7 +85,7 @@ async def _portfolio(monkeypatch, mode: str, *, rates: dict[str, float] = RATES,
 
 def test_the_analytic_answers_in_both_modes_and_its_version_moved():
     assert set(AssetRiskReturnAnalytic.supported_modes) == {RiskMode.CURRENT_COMPOSITION, RiskMode.HISTORICAL}
-    assert AssetRiskReturnAnalytic.algorithm_version == "1.6.0"
+    assert AssetRiskReturnAnalytic.algorithm_version == "1.7.0"
 
 
 @pytest.mark.asyncio
@@ -110,8 +110,8 @@ async def test_the_portfolio_pair_is_measured_on_the_portfolio_s_own_series(monk
     pair, kpi = results["pair"], results["kpi"]
 
     assert pair.output is not None, pair.error
-    _dates, returns = twrr_read_on(WEEKDAYS)
-    factor = len(returns) * 365 / 32
+    dates, returns = twrr_read_on(WEEKDAYS)
+    factor = len(returns) * 365 / (dates[-1] - OBSERVATION_START).days
     assert pair.output.portfolio_volatility == pytest.approx(annualized_volatility(returns, factor), rel=1e-12)
     assert pair.output.portfolio_expected_annual_return == pytest.approx(annualized_expected_return(returns, factor), rel=1e-12)
     # The same series and factor as the KPI beside it in the request.
@@ -135,7 +135,7 @@ async def test_the_historical_answer_says_so_and_counts_the_portfolio_s_observat
     assert pair.return_basis == RiskReturnBasis.TWRR
     assert (pair.n_observations, pair.calendar_days, pair.coverage) == (kpi.n_observations, kpi.calendar_days, kpi.coverage)
     assert pair.annualization_factor == kpi.annualization_factor
-    assert (pair.n_observations, current.n_observations) == (24, 34)
+    assert (pair.n_observations, current.n_observations) == (len(twrr_read_on(WEEKDAYS)[0]), 34) == (25, 34)
 
 
 @pytest.mark.asyncio
