@@ -4054,17 +4054,18 @@ def test_distinct_deployment_rejects_identity_count_coverage_and_arithmetic_erro
 # PN §9.11 (release 1.5) moves both: ``basket_id`` of a tax row may be null. The PAC's list of these rows stays always empty.
 # PN §9.16 (release 1.5) moves both: one more objective code, ``reserve_outside_sales``, in the shared ObjectiveCode. No PAC plan has it.
 # PN §9.36 (release 1.5) moves both: ``asset_class`` of a tax row is a planner id, as the composition's ``category_id``. The PAC's list stays always empty.
+# PN §9.37 (release 1.5) moves both: one more numeric unit, ``minor_units``, for ``reserve_outside_sales``. The PAC has no such stage.
 PLANNER_FULL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param(
         PAC_PLAN_INPUT_ADAPTER,
         PAC_PLAN_OUTPUT_ADAPTER,
-        "385bfcb885d534e3b86703d450257ab3ffba411ea92e61d58d83dda1fee1b5c0",
+        "dbe405e8addd3fb4a3e61017ad49357546c004ea5aac8ce4dd2e7e45f5e35e7a",
         id="pac",
     ),
     pytest.param(
         REBALANCER_PLAN_INPUT_ADAPTER,
         REBALANCER_PLAN_OUTPUT_ADAPTER,
-        "5e39cde674b54a2aa62dde3e44bc026bbfa1b21f8fceba2679ba61bab8f8a4c0",
+        "8d2a07c62bd2a4c714b9886d345d5794de73a1c25e130e5e88d78bec70051889",
         id="rebalancer",
     ),
 )
@@ -4787,9 +4788,10 @@ def test_a_fixed_order_may_be_not_applied_after_a_rejected_named_tie_break() -> 
 # PN §9.11 (release 1.5) moves both: ``basket_id`` of a tax row may be null. The PAC's list of these rows stays always empty.
 # PN §9.16 (release 1.5) moves both: one more objective code, ``reserve_outside_sales``, in the shared ObjectiveCode. No PAC plan has it.
 # PN §9.36 (release 1.5) moves both: ``asset_class`` of a tax row is a planner id, as the composition's ``category_id``. The PAC's list stays always empty.
+# PN §9.37 (release 1.5) moves both: one more numeric unit, ``minor_units``, for ``reserve_outside_sales``. The PAC has no such stage.
 TOOL_SCHEMA_FINGERPRINT_CASES = (
-    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "1c797f1a3ebedf268e39dcffd6316cee3e856ece0662a06b1dfe06a875cc6f07", id="pac"),
-    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "2b5e0aeef0009eff30cbc52bf701db9c3387d891e1ba588a1214a74f0ced6029", id="rebalancer"),
+    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "8ac4438a5e4e7b6763d58fdcaf60ed5d815bb1288aa35c49442e9d7c090e5417", id="pac"),
+    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "055cd48c492e84a104e12dab5ca6dd56320a0843e5b74e6fca63ae920a9833fd", id="rebalancer"),
 )
 
 
