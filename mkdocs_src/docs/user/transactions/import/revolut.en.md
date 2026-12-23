@@ -40,7 +40,7 @@ Two buttons let you settle it:
 - **Create the SPLIT event and link** opens the small event form with the type already set to **Split** and the ratio filled in with the suggested one. You can change it: type `3` for a 3-for-1 split, `0.25` for a 1-for-4 reverse split.
 - **Link to an existing event** lets you pick one of the asset's events, if you already created the split.
 
-Once the row is linked, the banner entry goes away. If the row's asset is not chosen yet, the banner asks you to choose it first. For more on events, see [Asset Events](../../assets/detail/events.md).
+Once the row is linked, the banner entry goes away. It comes back if the row loses that event, for example when you change its asset. If the row's asset is not chosen yet, the banner asks you to choose it first. For more on events, see [Asset Events](../../assets/detail/events.md).
 
 !!! note "🔢 When the broker rounds the quantity"
 

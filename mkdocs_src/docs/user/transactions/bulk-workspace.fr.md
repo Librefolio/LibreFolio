@@ -85,7 +85,7 @@ Après un import, des bannières au-dessus de la grille listent ce qu'il faut v�
 |---|---|---|
 | **Rouge** | Lignes que l'importateur n'a pas entièrement comprises | Reste désactivé jusqu'à ce que vous les complétiez |
 | **Ambre** | Champs déduits automatiquement, à vérifier | Demande de choisir **Vérifier** ou **Enregistrer quand même** |
-| **Ambre, dates** | Lignes datées avant le 1er janvier 1900, généralement une faute de frappe | Demande une seule fois pour toutes ces lignes (*Oui, les dates sont correctes*) |
+| **Ambre, dates** | Lignes datées avant le 1er janvier 1900, généralement une faute de frappe. Elle liste aussi les lignes saisies à la main | Demande une seule fois pour toutes ces lignes (*Oui, les dates sont correctes*) |
 | **Ambre, divisions** | Lignes pouvant être des divisions d'actions (Revolut et Trading212) | Lier un événement de division à chacune, ou le créer depuis la bannière ([Revolut](import/revolut.md#stock-splits)) |
 
 Cliquez sur une bannière pour déplier sa liste, puis sur une entrée : la grille passe à la page de cette ligne et la met en évidence. Si vos filtres de colonnes masquent la ligne, un message vous en informe.

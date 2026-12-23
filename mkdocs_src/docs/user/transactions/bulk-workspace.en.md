@@ -103,7 +103,7 @@ After an import, banners above the grid list what to check before **Save All**:
 |---|---|---|
 | **Red** | Rows the importer did not fully understand | Stays disabled until you complete them |
 | **Amber** | Fields derived automatically, to verify | Asks you to **Review** them or **Save anyway** |
-| **Amber, dates** | Rows dated before 1 January 1900, usually a typo | Asks once for all of them (*Yes, the dates are right*) |
+| **Amber, dates** | Rows dated before 1 January 1900, usually a typo. It lists rows you wrote by hand too | Asks once for all of them (*Yes, the dates are right*) |
 | **Amber, splits** | Rows that may be stock splits (Revolut and Trading212) | Link a Split event to each, or create it from the banner ([Revolut](import/revolut.md#stock-splits)) |
 
 Click a banner to unfold its list, then an entry: the grid turns to that row's page and highlights it. If your column
