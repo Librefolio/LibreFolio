@@ -437,5 +437,10 @@ describe('PlannerPreview: the gains of the positions (PN-PL)', () => {
 
         await answered(preview, pending, draft, {kind: 'tool_error', code: 'queue_full'});
         expect([preview.positions, preview.positionsStale]).toEqual([null, false]);
+
+        // The platform's own code reaches the steps as the reason: they word an oversize scenario by it (PN §9.30).
+        preview.schedule(draft);
+        await answered(preview, pending, draft, {kind: 'tool_error', code: 'input_limit_exceeded'});
+        expect([preview.state, preview.reason]).toEqual(['error', 'input_limit_exceeded']);
     });
 });
