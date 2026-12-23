@@ -23,6 +23,7 @@
     import type {ColumnDef} from '$lib/components/table/types';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import type {DraftFidelity} from '../draft.svelte';
+    import {previewReasonKey} from '../issues';
     import {exactMoneyCompactCopyText, formatExactMoneyCompact, formatExactMoneyPlain} from '../format';
     import type {PlannerPreview, PreviewMoney} from '../preview.svelte';
     import {acceptableCostTable, referenceMisplaced, type AcceptableCostRow} from '../acceptableCost';
@@ -195,7 +196,7 @@
         <p class={HINT} role="status" data-testid={testId('fidelity-reason', profile)} data-reason="no_total">{$t(`${T}.noTotal`)}</p>
     {:else if preview?.reason}
         <p class={HINT} role="status" data-testid={testId('fidelity-reason', profile)} data-reason={preview.reason}>
-            {preview.reason === 'incomplete' ? $t(`${T}.incomplete`) : preview.reason === 'unavailable' ? $t(`${T}.unavailable`) : $t(`tools.pacAllocator.planner.issues.${preview.reason}`, {default: $t(`${T}.unavailable`)})}
+            {preview.reason === 'incomplete' ? $t(`${T}.incomplete`) : preview.reason === 'unavailable' ? $t(`${T}.unavailable`) : $t(previewReasonKey(preview.reason), {default: $t(`${T}.unavailable`)})}
         </p>
     {/if}
 </section>

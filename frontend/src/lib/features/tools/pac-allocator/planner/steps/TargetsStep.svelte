@@ -8,7 +8,7 @@
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {canonicalInput, compareDecimal, decimalSign, rebalanceControlPercentages, remainingControlPercentage, sumControlPercentages} from '$lib/utils/core/exactDecimal';
     import type {PlannerDraft, TargetRow} from '../draft.svelte';
-    import {EXTERNAL_CASH_KEY, entityLabel, isExternalCashRefusal} from '../issues';
+    import {EXTERNAL_CASH_KEY, entityLabel, isExternalCashRefusal, previewReasonKey} from '../issues';
     import {STEP_FALLBACKS, stepKey} from '../labels';
     import type {PlannerStep} from '../types';
     import {formatExactMoneyPlain, formatExactPercent, formatPlannerPercentUnits} from '../format';
@@ -470,7 +470,7 @@
                 {#if externalRefusal}
                     {$t(EXTERNAL_CASH_KEY)}
                 {:else}
-                    {preview.reason === 'incomplete' ? $t(`${KEY}.previewIncomplete`) : preview.reason === 'unavailable' ? $t(`${KEY}.previewUnavailable`) : $t(`tools.pacAllocator.planner.issues.${preview.reason}`, {default: $t(`${KEY}.previewUnavailable`)})}
+                    {preview.reason === 'incomplete' ? $t(`${KEY}.previewIncomplete`) : preview.reason === 'unavailable' ? $t(`${KEY}.previewUnavailable`) : $t(previewReasonKey(preview.reason), {default: $t(`${KEY}.previewUnavailable`)})}
                 {/if}
                 {#if refusedCash}<span class="text-lf-secondary">· {refusedCash}</span>{/if}
             </p>
