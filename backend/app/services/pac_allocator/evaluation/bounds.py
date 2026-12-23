@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from backend.app.services.pac_allocator.evaluation.keys import broker_transfer_key, entity_refs, exact_decision_id, floor_units
-from backend.app.services.pac_allocator.evaluation.reachability import buy_pool_currencies, fx_decision_specs
+from backend.app.services.pac_allocator.evaluation.reachability import broker_cash_currencies, buy_pool_currencies, fx_decision_specs
 from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, order_prices, sell_quantity_bound, source_broker, source_selected, to_valuation
 from backend.app.services.pac_allocator.evaluation.tax_lines import tax_lines
 from backend.app.services.pac_allocator.models import (
@@ -120,17 +120,12 @@ def _total_resource_bound(
     # counts one half-quantum per buy route and pool currency, as the FX
     # decisions did before they became one per Broker and pair.
     favorable_rounding_bound = _EXACT_ZERO
+    cash_currencies = broker_cash_currencies(scenario, index, checkpoint)
     for route in scenario.order_routes:
         check_budget(checkpoint)
         quote_currency = index.assets[route.asset_id].quote.price.currency
         if route.side == "buy":
-            for currency in buy_pool_currencies(
-                scenario,
-                index,
-                broker_id=route.broker_id,
-                quote_currency=quote_currency,
-                checkpoint=checkpoint,
-            ):
+            for currency in buy_pool_currencies(index, cash_currencies, broker_id=route.broker_id, quote_currency=quote_currency):
                 favorable_rounding_bound += to_valuation(
                     index,
                     index.currency_quantum[quote_currency] / _EXACT_TWO,

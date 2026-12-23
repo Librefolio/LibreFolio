@@ -48,6 +48,7 @@ from backend.app.schemas.pac_allocator.results import (
     _validate_rebalancer_weights,
 )
 from backend.app.schemas.pac_allocator.rows import ObjectiveStageResult, PlannerSellOrderRow, RebalancerAssetTypeTaxRow, RebalancerExposureCashRow, RebalancerTaxBasketRow, RebalancerTaxReserveRow, RebalancerTaxScopeRow, RebalancerUnavailableWeight
+from backend.app.schemas.tools import ToolPlatformPolicy
 from backend.app.services.tools.registry import ToolPluginRegistry
 from backend.app.services.tools.schema import (
     declared_operations,
@@ -69,7 +70,8 @@ from backend.app.schemas.pac_allocator.evidence import InfeasibilityProvenProof,
 from backend.app.schemas.pac_allocator.request import NoFeeCap, NoOrderCap, NoOrderMinimum, PlannerOrderRouteInput, PlannerSellOrderRouteInput, QuantityOrderCap, WholeQuantityCapability, WholeQuantityMinimum
 from backend.app.schemas.pac_allocator.rows import PlannerCatalogAsset, PlannerFundingAction
 
-PLANNER_RESULT_BYTES = 262_144
+#: The platform's cap, under which the plan's own is clamped (``services/tools/catalog.py``).
+PLANNER_RESULT_BYTES = ToolPlatformPolicy().max_result_bytes
 CANDIDATE_FIXTURE_STATUS = "structural specimen only; not capacity proof"
 
 JsonObject = dict[str, Any]
