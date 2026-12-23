@@ -9,7 +9,7 @@ It answers the question: _"On average, how much did I pay per unit for this asse
 !!! info "Other names"
 
     - **PMC** — Prezzo Medio di Carico (Italy)
-    - **ACB** — Average Cost Basis (Canada, US)
+    - **ACB** — Adjusted Cost Base (Canada), Average Cost Basis (US)
     - **CMP** — Coût Moyen Pondéré (France)
 
 ## 🧮 Formula
