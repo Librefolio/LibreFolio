@@ -292,7 +292,7 @@ flowchart TD
 ```
 
 What can be known without sending is checked before the revocation, so a fault seen in time costs nothing. The email is
-composed before the commit for the same reason. The hourly budget is counted per process: the command starts with a full one.
+composed before the commit for the same reason. The command and the server share the hourly budget ([The Stored Limiter](../../backend/email/limits.md#attempt-store)).
 
 The words of an SMTP server that quotes the link back are masked
 ([What Is Logged](../../backend/email/delivery.md#logs)), and the `repr` of `IssuedToken` and `EmailContent` leaves the

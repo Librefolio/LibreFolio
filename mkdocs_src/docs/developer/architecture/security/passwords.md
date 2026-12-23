@@ -96,8 +96,10 @@ the session and the [failed sign-in limit](#login-limit)):
 The sign-in counts its failures and stops checking passwords once there are too many, so a password cannot be guessed
 at the pace bcrypt allows. The module is `backend/app/services/accounts/login_throttle.py`.
 
-- It counts with the [sliding-window limiter](../../backend/email/limits.md#rate-window)
-  (`backend/app/utils/runtime/rate_window.py`).
+- It counts with the [stored sliding-window limiter](../../backend/email/limits.md#attempt-store)
+  (`backend/app/services/platform/attempt_store.py`).
+- Its functions block (a small file): the routes call them with `asyncio.to_thread()`. Each is one decision, whatever
+  it asks and counts.
 - It keys the address its callers pass with `client_rate_key()` ([The Client's Address](deployment.md#client-address)).
 - At the routes of `auth.py` that address is `rate_limit_address(request)`: `None` behind a local
   [proxy nobody trusts](deployment.md#untrusted-proxy), where only the identifier's limit applies.
@@ -234,18 +236,19 @@ Their suites sign in wrongly on purpose, from one address, against shared accoun
   `configure_test_runtime()` has dropped every `LIBREFOLIO_*` of `.env` and of the shell: the lane's server always runs
   with the limit off ([Test lanes and the instance's configuration](secrets.md#test-lanes-and-the-instances-configuration)).
 - **pytest.** `backend/test_scripts/conftest.py` sets it in every pytest process too, since the in-process apps of many
-  test files share one process and its two limiters.
+  test files share one process and its two limiters. Another fixture there, `attempts_in_memory`, keeps every limit's counts
+  in memory, one store per test.
 - It sets it at import with `os.environ.setdefault()` (a value already in that process's environment wins). An autouse
   fixture puts that value back before each test that lacks it, because `configure_test_runtime()`, which
   `setup_test_database()` reaches when a test module is imported, removes it at collection.
 - The limit's own tests turn it on, or remove it, with `monkeypatch` after that fixture, on limiters of their own.
 
-### 🧮 Per process, in memory {: #login-limit-memory }
+### 🧮 One count, on file {: #login-limit-memory }
 
-- A restart forgets every count. With N worker processes (`dev.py server --workers N`) each keeps its own, so the
-  limits are N times these; the Docker image runs one worker.
+- The failures are in `attempt_limits.sqlite3`, counted by the date: the time the server is off or asleep counts, a
+  restart ends no wait, and N worker processes share one count. There is no command to clear them.
 - **At most 10,000 keys** per limiter (the limiter's `max_keys`). A new key beyond them evicts the key with the fewest
-  failures still in the window, the one used or regrouped longest ago among them
+  failures still in the window, the one whose last failure is the oldest among them
   ([The Sliding-Window Limiter](../../backend/email/limits.md#rate-window)).
 - So a spray of fresh identifiers, one failure each, never pushes out an identifier with more failures, locked or one
   short of the lock. Behind a [proxy nobody trusts](deployment.md#untrusted-proxy) no limit per address slows such a
