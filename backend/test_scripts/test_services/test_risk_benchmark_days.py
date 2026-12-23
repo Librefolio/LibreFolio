@@ -212,6 +212,35 @@ async def test_a_sale_on_the_last_day_changes_nothing_before_it(tmp_path, own_bo
 
 
 @pytest.mark.asyncio
+async def test_a_benchmark_without_a_quote_inside_the_period_stands_still_in_it(tmp_path, own_books):
+    """Last quoted a month before the period: beside an asset kept, or sold on the last day, the same days are compared, the
+    benchmark made nothing on them, and beta and correlation are empty with their reason."""
+    first, last = "2022-01-03", "2022-12-02"
+    yard = until(EVERY_WEEKDAY, "2021-12-01")
+    assert yard and not [when for when in yard if when >= day(first)], "premise: a price before the period, none inside"
+    found = {}
+    for name, rows in {"kept": COIN_HELD, "sold": (*COIN_HELD, sold("COIN", last, COIN))}.items():
+        folder = tmp_path / name
+        folder.mkdir()
+        async with stored(folder, beside(yard, *rows)) as book:
+            twrr = await dashboard(book, first, last)
+            found[name] = answered((await period_of(book, first, last))["comparison"])
+
+        output = found[name].output
+        assert [point.date for point in output.series] == [day(first) + offset * ONE_DAY for offset in range(1, days_between(first, last) + 1)], name
+        assert (output.period_start, output.period_end, output.observations) == (day(first), day(last), days_between(first, last)), name
+        assert output.primary_cumulative_return == pytest.approx(twrr, abs=SAME), name
+        assert {point.comparison_cumulative_return for point in output.series} | {output.comparison_cumulative_return} == {0.0}, name
+        assert (output.beta, output.correlation) == (None, None), name
+        assert {"comparison_beta_undefined", "comparison_correlation_undefined"} <= {warning.code for warning in found[name].warnings}, name
+
+    kept, since = found["kept"].output, found["sold"].output
+    told = ("tracking_error", "information_ratio", "active_return", "primary_cumulative_return")
+    assert None not in [getattr(kept, name) for name in told]
+    assert [getattr(since, name) for name in told] == pytest.approx([getattr(kept, name) for name in told], abs=1e-9)
+
+
+@pytest.mark.asyncio
 async def test_a_benchmark_first_quoted_inside_enters_at_its_first_price(tmp_path, own_books):
     """On Friday 4 March 2022, beside an asset quoted every day and sold in November: nothing before that Friday, and the weekend
     after it is there."""
