@@ -80,7 +80,7 @@ const TEXTS = new Map([
 
 /** Words by which the seed speaks of a test: a description that has one goes, a note loses the aside that has one. */
 const TESTING = [/^\[[\w-]+\]|\btest\b|\be2e_|\bhidden\b|\bbackend\b|asset-attached|feeds lot/i, /\b(OWNER|EDITOR|VIEWER)\b/];
-const speaksOfTests = (text) => TESTING.some((pattern) => pattern.test(text));
+const speaksOfTests = (/** @type {string} */ text) => TESTING.some((pattern) => pattern.test(text));
 
 /** The demo's assets are priced by «Simulated»: their catalogue lists it, or an asset's form shows no supplier. */
 const SIMULATED_SUPPLIER = {code: SIMULATED_SOURCE, name: SIMULATED_SOURCE, description: 'Simulated prices', icon_url: null, kind: 'online_scraper', supports_search: false, tier: 'community', params_schema: [], accepted_identifier_types: []};
@@ -103,48 +103,75 @@ const SUPPLIER_SITE = /^https?:\/\/([a-z0-9-]+\.)*(borsaitaliana\.it|coingecko\.
 const SOURCE_FIELD = /provider|source/i;
 
 /** The test accounts that have no name of their own; the others keep theirs (`e2e_user_alice` → Alice). */
+/** @type {Record<string, string>} */
 const USERS = {admin: 'Demo', user: 'Alex', user2: 'Robin', empty: 'Sam'};
+/** @type {Record<string, string>} */
 const ADDRESSES = {e2eadmin: 'demo', e2e: 'alex', e2e2: 'robin', empty: 'sam'};
 
-const supplierOf = (code) => (SUPPLIERS.has(code) ? SIMULATED_SOURCE : code);
+const supplierOf = (/** @type {string} */ code) => (SUPPLIERS.has(code) ? SIMULATED_SOURCE : code);
 
-/** A source as the backend writes it: a code, `provider:<code>`, or `CHAIN:<code>+<code>`. */
+/**
+ * A source as the backend writes it: a code, `provider:<code>`, or `CHAIN:<code>+<code>`.
+ * @param {string} text
+ * @param {boolean} inSourceField
+ * @returns {string}
+ */
 function source(text, inSourceField) {
     if (text.startsWith('provider:')) return `provider:${supplierOf(text.slice('provider:'.length))}`;
     if (text.startsWith('CHAIN:')) return `CHAIN:${text.slice('CHAIN:'.length).split('+').map(supplierOf).join('+')}`;
     return inSourceField ? supplierOf(text) : text;
 }
 
+/**
+ * @param {string} text
+ * @returns {string}
+ */
 function words(text) {
-    let out = text.replace(/([a-z0-9._+-]+)@test\.example\.com/gi, (_, local) => `${ADDRESSES[local] ?? local}@example.com`);
-    out = out.replace(/\be2e_(?:test_|user_)?([a-z0-9]+)\b/g, (_, account) => USERS[account] ?? account.charAt(0).toUpperCase() + account.slice(1));
+    let out = text.replace(/([a-z0-9._+-]+)@test\.example\.com/gi, (/** @type {string} */ _, /** @type {string} */ local) => `${ADDRESSES[local] ?? local}@example.com`);
+    out = out.replace(/\be2e_(?:test_|user_)?([a-z0-9]+)\b/g, (/** @type {string} */ _, /** @type {string} */ account) => USERS[account] ?? account.charAt(0).toUpperCase() + account.slice(1));
     for (const [from, to] of NAMES) out = out.replaceAll(from, to);
     return out;
 }
 
+/**
+ * @param {any} value
+ * @returns {any}
+ */
 function tags(value) {
-    const kept = (list) => list.filter((tag) => KEPT_TAGS.has(tag));
+    const kept = (/** @type {string[]} */ list) => list.filter((tag) => KEPT_TAGS.has(tag));
     if (Array.isArray(value)) return kept(value);
     if (typeof value !== 'string') return value;
     return kept(value.split(',')).join(',') || null;
 }
 
-/** A note that the seed wrote for a test: `[marker] …` goes whole, an aside that speaks of one is cut out. */
+/**
+ * A note that the seed wrote for a test: `[marker] …` goes whole, an aside that speaks of one is cut out.
+ * @param {string} text
+ * @returns {string | null}
+ */
 function note(text) {
     if (/^\[[\w-]+\]/.test(text)) return null;
-    return text.replace(/\s*\([^)]*\)/g, (aside) => (speaksOfTests(aside) ? '' : aside));
+    return text.replace(/\s*\([^)]*\)/g, (/** @type {string} */ aside) => (speaksOfTests(aside) ? '' : aside));
 }
 
-/** An address used as an identifier must stay one of its own: two assets keep two different ones (FNV-1a of the text). */
+/**
+ * An address used as an identifier must stay one of its own: two assets keep two different ones (FNV-1a of the text).
+ * @param {string} address
+ * @returns {string}
+ */
 function placeholder(address) {
     let hash = 0x811c9dc5;
-    for (const letter of address) hash = Math.imul(hash ^ letter.codePointAt(0), 0x01000193) >>> 0;
+    for (const letter of address) hash = Math.imul(hash ^ /** @type {number} */ (letter.codePointAt(0)), 0x01000193) >>> 0;
     return `https://example.com/${hash.toString(16).padStart(8, '0')}`;
 }
 
-const isObject = (node) => node !== null && typeof node === 'object' && !Array.isArray(node);
+const isObject = (/** @type {any} */ node) => node !== null && typeof node === 'object' && !Array.isArray(node);
 
-/** A supplier's parameters: any address among them is an identifier too. */
+/**
+ * A supplier's parameters: any address among them is an identifier too.
+ * @param {any} node
+ * @returns {any}
+ */
 function withoutAddresses(node) {
     if (typeof node === 'string') return OUTSIDE.test(node) ? placeholder(node) : node;
     if (Array.isArray(node)) return node.map(withoutAddresses);
@@ -155,22 +182,33 @@ function withoutAddresses(node) {
  * A transaction or a broker: the records whose description a user writes, and may be empty. What the app and its plugins
  * say of themselves (a scenario, a parameter, a catalogue) is left alone: their description must be there.
  */
-const writtenByAUser = (node) => ('broker_id' in node && 'quantity' in node) || 'allow_cash_overdraft' in node;
+const writtenByAUser = (/** @type {any} */ node) => ('broker_id' in node && 'quantity' in node) || 'allow_cash_overdraft' in node;
 
 /** The catalogue of asset providers is the one whose entries have a search flag and a tier. */
-const pricesAssets = (list) => list.length > 0 && list.every((entry) => isObject(entry) && 'supports_search' in entry && 'tier' in entry);
+const pricesAssets = (/** @type {any[]} */ list) => list.length > 0 && list.every((entry) => isObject(entry) && 'supports_search' in entry && 'tier' in entry);
 
+/**
+ * @param {any} node
+ * @param {string} field
+ * @returns {any}
+ */
 function record(node, field) {
     // An asset's bindings say which supplier its profile is read from: the demo's is read from nobody.
     if (field === 'enrichers' && isObject(node.config)) return null;
     // Their pages' addresses, one per supplier's code.
     if (field === 'page_urls') return {};
     const source = field === 'provider_params' ? withoutAddresses(node) : node;
+    /** @type {Record<string, any>} */
     const out = Object.fromEntries(Object.entries(source).map(([name, entry]) => [words(name), name === 'tags' ? tags(entry) : clean(entry, name)]));
     if (writtenByAUser(node) && typeof out.description === 'string' && speaksOfTests(out.description)) out.description = null;
     return out;
 }
 
+/**
+ * @param {any} node
+ * @param {string} field
+ * @returns {any}
+ */
 function clean(node, field) {
     if (typeof node === 'string' && (EMPTIED.has(field) || node.startsWith(INSTANCE_ICON) || (LINKS.has(field) && OUTSIDE.test(node)))) return null;
     if (Array.isArray(node)) {
@@ -182,6 +220,7 @@ function clean(node, field) {
     if (isObject(node)) return record(node, field);
     if (typeof node !== 'string') return node;
     if (SUPPLIER_SITE.test(node) || (field?.startsWith('identifier') && OUTSIDE.test(node))) return placeholder(node);
+    /** @type {string | null} */
     let text = TEXTS.get(node) ?? node;
     if (field === 'notes') {
         text = note(text);
@@ -190,7 +229,11 @@ function clean(node, field) {
     return words(source(text, SOURCE_FIELD.test(field)));
 }
 
-/** A copy of a recorded answer as the demo hands it out. */
+/**
+ * A copy of a recorded answer as the demo hands it out.
+ * @param {any} answer
+ * @returns {any}
+ */
 export const showcase = (answer) => clean(answer, '');
 
 /** Test words that must not be left in the demo, anywhere. */
@@ -215,6 +258,11 @@ const SUPPLIER_WORDS = /just ?etf|yfinance|yahoo|coingecko|kitco|borsa[ _]?itali
  * What a cleaned answer still holds that the demo must not show, as `path: text`. An entry of a plugin catalogue (its
  * `code` is a supplier's) names its own supplier; elsewhere a supplier's code counts only in a field that names a
  * source: `BDI` is also Burundi's country code.
+ * @param {any} value
+ * @param {string} [path]
+ * @param {string} [field]
+ * @param {boolean} [catalogue]
+ * @returns {string[]}
  */
 export function leftovers(value, path = '', field = '', catalogue = false) {
     if (value !== null && typeof value === 'object') {
