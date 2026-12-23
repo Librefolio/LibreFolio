@@ -123,7 +123,9 @@ def test_a_disk_grown_needs_less_and_one_filled_since_never_more(root, disks):
 
 
 def test_the_work_folder_on_the_volume_is_the_volume(root, monkeypatch, tmp_path):
-    """(d) The real file systems: the work folder of the test lies on the volume of ``tmp_path`` here."""
+    """(d) The real file systems: the work folder of the test lies on the volume of ``tmp_path`` here. Its free space stands
+    still: other programs write and free the real one between the record and the read."""
+    monkeypatch.setattr(space_needed, "_free", lambda data_dir, disk: 100 * MB)
     monkeypatch.setenv("LIBREFOLIO_WORK_DIR", str(tmp_path / "work"))
     space_needed.record(root, "backup", "work_dir", 5 * MB)
     recorded = json.loads(space_needed.needs_path(root).read_text())
@@ -188,6 +190,21 @@ def test_a_backup_refused_by_its_space_check_records_the_work_folders_need(data_
     need = space_needed.read(data_dir)
     assert need is not None and (need.volume_bytes, need.work_dir_bytes) == (0, 50 * MB), f"70 MB needed, 20 MB free: 50 MB on the work folder: {need}"
     print_success("refused: the work folder lacks 50 MB")
+
+
+def test_a_backup_stopped_by_a_disk_others_filled_records_the_reserve(data_dir, disks, monkeypatch):
+    """(h) L6: the disk had the room of the estimate when the build started, and something else took it: what it lacks is
+    not known, and never «nothing»."""
+
+    def filled(*args, **kwargs):
+        raise BackupNoSpaceError(20 * MB, 70 * MB)
+
+    monkeypatch.setattr(jobs, "build_archive", filled)
+    job, _folder = jobs.run_backup(data_dir=data_dir)
+    assert job.error_code == "backup_no_space", f"{job}"
+    need = space_needed.read(data_dir)
+    assert need is not None and (need.volume_bytes, need.work_dir_bytes) == (0, disk_reserve_bytes()), f"the reserve on the work folder: {need}"
+    print_success("filled by others: the reserve")
 
 
 def test_a_backup_whose_disk_fills_while_writing_records_the_reserve_and_clears_nothing(data_dir, disks, monkeypatch):
