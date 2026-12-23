@@ -184,7 +184,8 @@ A job's state goes with the job, so it cannot say when the last backup was made.
 reminder counts from while there is no backup.
 
 - **What counts.** A backup from the app, the command line or the hosting panel, once it is built, kept or not.
-  `last_backup.record()` writes it when the run has ended `done`.
+  `last_backup.recorded()` writes it right before the job's state says `done`, so who reads that state finds the date.
+  If that state cannot be written, the date goes back to what it was.
 - **What does not.** A backup with the warning `database_integrity`, whose database is damaged, and a restore's safety
   backup. Both leave the file as it is.
 - **The start of the count.** The first start that finds no file writes now (the startup step `last-backup`), on a new
