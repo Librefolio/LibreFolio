@@ -316,6 +316,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/themeComponentTokens.gate.test.ts",
             "src/themeModeReads.gate.test.ts",
             "src/echartsImport.gate.test.ts",
+            "src/i18nLiteralKeys.gate.test.ts",
             "src/themeRoles.gate.test.ts",
             "src/themeTokens.gate.test.ts",
             "src/instanceProfile.gate.test.ts",
