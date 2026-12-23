@@ -115,10 +115,27 @@ interface SecurityChecksStore {
     readonly attentionSeverity: 'error' | 'warning' | null;
     ensureLoaded(): Promise<void>;
     reload(): Promise<void>;
+    readonly notices: Notice[];
+    noticeCount(tab?: Notice['tab'], section?: Notice['section']): number;
+    hasNotice(id: string): boolean;
+    readonly totalCount: number;
+    readonly totalSeverity: 'error' | 'warning' | null;
+}
+
+interface Notice {
+    notice_id: string;
+    tab: 'admin' | 'backup';
+    section?: 'sync' | 'memory' | null;
+    severity: 'warning' | 'error';
+}
+
+interface Answer {
+    checks: SecurityCheck[];
+    notices: Notice[];
 }
 
 interface StoreDependencies {
-    fetch?: () => Promise<SecurityCheck[]>;
+    fetch?: () => Promise<Answer>;
     browser?: () => BrowserState;
 }
 
@@ -161,11 +178,11 @@ async function freshGraph() {
 
 /** A `fetch` whose requests the test answers by hand, the n-th request answered by `answers[n]`. */
 function scriptedFetch() {
-    const answers: Array<{resolve: (checks: SecurityCheck[]) => void; reject: (error: unknown) => void}> = [];
-    const fetch: Mock<() => Promise<SecurityCheck[]>> = vi.fn(
+    const answers: Array<{resolve: (checks: SecurityCheck[], notices?: Notice[]) => void; reject: (error: unknown) => void}> = [];
+    const fetch: Mock<() => Promise<Answer>> = vi.fn(
         () =>
-            new Promise<SecurityCheck[]>((resolve, reject) => {
-                answers.push({resolve: (checks) => resolve(structuredClone(checks)), reject});
+            new Promise<Answer>((resolve, reject) => {
+                answers.push({resolve: (checks, notices = []) => resolve(structuredClone({checks, notices})), reject});
             }),
     );
     return {fetch, answers};
@@ -742,5 +759,73 @@ describe('the account changes (A6-5, A-61)', () => {
 
         expect(securityChecks.checks, 'the old account’s checks do not land').toEqual([]);
         expect(securityChecks.status).not.toBe('ready');
+    });
+});
+
+// --- CF-7d: the other things to look at ----------------------------------------------------------------------------------
+
+const SCHEDULER_PRICES: Notice = {notice_id: 'scheduler.current_price', tab: 'admin', section: 'sync', severity: 'warning'};
+const SCHEDULER_HISTORY: Notice = {notice_id: 'scheduler.history_sync', tab: 'admin', section: 'sync', severity: 'warning'};
+const SPACE: Notice = {notice_id: 'storage.near_limit', tab: 'admin', section: 'memory', severity: 'warning'};
+const RESTORE: Notice = {notice_id: 'backup.restore_rolled_back', tab: 'backup', section: null, severity: 'warning'};
+const NOTICES: Notice[] = [SCHEDULER_PRICES, SCHEDULER_HISTORY, SPACE, RESTORE];
+
+describe('createSecurityChecks — the notices beside the checks (CF-7d)', () => {
+    async function answered(checks: SecurityCheck[], notices: Notice[]) {
+        const graph = await freshGraph();
+        const {fetch, answers} = scriptedFetch();
+        const store = graph.createSecurityChecks({fetch, browser: () => SILENT});
+        const call = store.ensureLoaded();
+        answers[0].resolve(checks, notices);
+        await settle(call);
+        return {graph, store, fetch, answers};
+    }
+
+    it('nothing to look at before the first answer', async () => {
+        const graph = await freshGraph();
+        const store = graph.createSecurityChecks({fetch: scriptedFetch().fetch, browser: () => SILENT});
+
+        expect(store.notices).toEqual([]);
+        expect(store.noticeCount()).toBe(0);
+        expect(store.hasNotice('storage.near_limit')).toBe(false);
+        expect(store.totalCount).toBe(0);
+        expect(store.totalSeverity).toBeNull();
+    });
+
+    it('counts them per tab and per section, and says which one is on', async () => {
+        const {store} = await answered(ALL_OK, NOTICES);
+
+        expect([store.noticeCount(), store.noticeCount('admin'), store.noticeCount('backup')]).toEqual([4, 3, 1]);
+        expect([store.noticeCount('admin', 'sync'), store.noticeCount('admin', 'memory')]).toEqual([2, 1]);
+        expect(store.hasNotice('storage.near_limit')).toBe(true);
+        expect(store.hasNotice('scheduler.profile_read')).toBe(false);
+    });
+
+    it('the Security badge stays the checks’ own: the total adds the notices, and the worst severity wins', async () => {
+        const {store} = await answered(MIXED, NOTICES);
+
+        expect(store.attentionCount, 'the badge of the Security tab does not count the notices').toBe(MIXED_ATTENTION_IDS.length - 2);
+        expect(store.totalCount).toBe(store.attentionCount + NOTICES.length);
+        expect(store.totalSeverity, 'an error among the checks').toBe('error');
+    });
+
+    it('notices alone make an amber total', async () => {
+        const {store} = await answered(ALL_OK, [RESTORE]);
+
+        expect([store.attentionCount, store.attentionSeverity]).toEqual([0, null]);
+        expect([store.totalCount, store.totalSeverity]).toEqual([1, 'warning']);
+    });
+
+    it('a failed reload keeps them; a reset forgets them', async () => {
+        const {store, answers} = await answered(ALL_OK, [SPACE]);
+
+        const again = store.reload();
+        answers[1].reject(new Error('GET /security/checks failed'));
+        await settle(again);
+        expect(store.notices).toEqual([SPACE]);
+
+        (store as unknown as {reset(): void}).reset();
+        expect(store.notices).toEqual([]);
+        expect(store.totalCount).toBe(0);
     });
 });
