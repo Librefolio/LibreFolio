@@ -39,10 +39,6 @@ rendimiento, pero puedes marcarlas para dibujar su línea en el [gráfico](retur
 - **En el Mapa**, los mosaicos se agrupan por bróker y tipo de activo (solo por tipo de activo en [Global](index.md#global-or-broker)); el tamaño es el valor y el color, el P&L %. Desplázate para hacer zoom,
   arrastra para moverte y **Restablecer zoom** (↺) vuelve a mostrarlo todo.
 
-!!! note "Cuentas sujetas a impuestos en Canadá"
-
-    Posiciones muestra el coste de cada posición por bróker. Si tienes la misma inversión en dos brókeres, consulta este [ejemplo canadiense de coste de adquisición agrupado](https://mycostbase.ca/blog/pooled-adjusted-cost-base-multiple-brokerages/) (en inglés).
-
 !!! example "Δ1 de un fondo cotizado en dólares"
 
     Un fondo cotizado en USD no se movió hoy, pero el dólar ganó un 1 % frente al euro. En una cartera en euros, su Δ1% es

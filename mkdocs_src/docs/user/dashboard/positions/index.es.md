@@ -45,6 +45,16 @@ Una fila **Global** es la **suma de sus brókeres**: cada bróker conserva su pr
     Compras 10 a 100 € en un bróker y 10 a 200 € en otro, y luego vendes 5 a 250 € en el segundo. En **Periodo**
     la venta genera +250 €, no los +750 € que daría una única cola.
 
+!!! note "Cuentas sujetas a impuestos en Canadá"
+
+    Para los impuestos canadienses, el coste de una inversión (*adjusted cost base*) es una única media de todas tus
+    cuentas sujetas a impuestos, sea cual sea el bróker. **Global** muestra esa media solo hasta la primera venta: a partir
+    de ahí, cada venta usa el coste de su propio bróker. Tras la venta de arriba, en **Global** quedan 2.000 € por 15
+    unidades; con la regla canadiense serían 2.250 €.
+
+    LibreFolio no calcula tus impuestos. Consulta la [guía oficial de ganancias de capital](https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/t4037/capital-gains.html)
+    y un [ejemplo resuelto con dos brókeres](https://mycostbase.ca/blog/pooled-adjusted-cost-base-multiple-brokerages/) (ambos en inglés).
+
 Una transferencia entre dos brókeres visibles no saca nada del activo.
 
 ---
