@@ -160,6 +160,24 @@ describe('what it asks', () => {
         expect(state.tracks?.windowDays).toBe(365);
         expect(state.busy).toBe(true);
     });
+
+    // D-24: what the memory holds for a new rate lacks the layers that read it, so it must not replace what is on screen
+    it('keeps the tracks on screen, beta included, while a new risk-free rate is answered', async () => {
+        const point = {x: 0.2, y: 0.1, x_err: 0.01, y_err: 0.1, window_return: 0, beta: 0.8, sharpe: 1};
+        const whole: TrajectoryTracks = {...tracks(365, null), subjects: {'asset:7': {assetId: 7, label: 'Invented', role: 'asset', points: {'2026-03-20': point}, absent: []}}};
+        memory.query.mockResolvedValueOnce(snapshot(whole));
+        const {state, change} = page({benchmarkId: 9});
+        await settle();
+        memory.snapshot.mockReturnValue({...snapshot({...whole, subjects: {}}), missing: ['ratios', 'portfolio']});
+        memory.query.mockImplementationOnce(() => new Promise(() => {}));
+
+        change({riskFreePercent: 2.5});
+        await settle();
+
+        expect(asked()[1]).toMatchObject({benchmarkId: 9, riskFreePercent: 2.5});
+        expect(state.tracks).toBe(whole);
+        expect(state.busy).toBe(true);
+    });
 });
 
 describe('the window it opens with', () => {
