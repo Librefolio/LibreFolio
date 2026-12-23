@@ -3752,7 +3752,7 @@ test.describe('Risk analysis — the reader’s risk-free rate (RN-21)', () => {
             await chooseBenchmark(page, panel);
             const table = panel.getByTestId('risk-l3-table');
             // The precondition is a beta on screen: the column comes with the answer asked with the benchmark, after the picker
-            // has confirmed it (B29), and the panel's `data-busy` covers only L3's first wait
+            // has confirmed it (B29)
             const measuredBeta = table.locator('tbody [data-testid$="-beta"][data-measured="true"]').first();
             await expect(measuredBeta, 'the benchmark was never measured').toBeVisible({timeout: 30_000});
             await expect(panel.getByTestId('risk-l3')).toHaveAttribute('data-state', 'ready', {timeout: 30_000});

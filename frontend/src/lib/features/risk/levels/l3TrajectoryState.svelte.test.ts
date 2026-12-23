@@ -38,7 +38,7 @@ async function settle(): Promise<void> {
     }
 }
 
-function page(changes: Partial<L3TrajectoryInputs> = {}) {
+function page(changes: Partial<L3TrajectoryInputs> = {}, options: Parameters<typeof createL3TrajectoryState>[1] = {}) {
     let inputs = $state.raw<L3TrajectoryInputs>({
         scope: {kind: 'portfolio', broker_ids: null},
         dateStart: '2025-01-01',
@@ -52,7 +52,7 @@ function page(changes: Partial<L3TrajectoryInputs> = {}) {
     } as L3TrajectoryInputs);
     let state!: L3TrajectoryState;
     const {stop} = effectRoot(() => {
-        state = createL3TrajectoryState(() => inputs);
+        state = createL3TrajectoryState(() => inputs, options);
     });
     onTestFinished(stop);
     flushSync();
@@ -227,14 +227,14 @@ describe('the window it opens with', () => {
     });
 });
 
-describe('whose benchmark the answer on screen was asked with (B29)', () => {
-    /** The next question is answered when the case says so. */
-    function holdNext(): () => void {
-        let land: () => void = () => {};
-        memory.query.mockImplementationOnce((question: TrajectoryQuestion) => new Promise((resolve) => (land = () => resolve(answering(null)(question)))));
-        return () => land();
-    }
+/** The next question is answered when the case says so. */
+function holdNext(): () => void {
+    let land: () => void = () => {};
+    memory.query.mockImplementationOnce((question: TrajectoryQuestion) => new Promise((resolve) => (land = () => resolve(answering(null)(question)))));
+    return () => land();
+}
 
+describe('whose benchmark the answer on screen was asked with (B29)', () => {
     it.each<[string, number | null, number | null]>([
         ['none → one', null, 9],
         ['one → none', 9, null],
@@ -267,5 +267,101 @@ describe('whose benchmark the answer on screen was asked with (B29)', () => {
         await settle();
 
         expect(state.benchmarkId).toBe(9);
+    });
+});
+
+describe('a question that fails (B30)', () => {
+    const refuseNext = () => memory.query.mockImplementationOnce(() => Promise.reject(new Error('invented: the request was refused')));
+
+    it.each<[string, (view: ReturnType<typeof page>) => void]>([
+        ['another benchmark', ({change}) => change({benchmarkId: 9})],
+        ['another period', ({change}) => change({dateStart: '2024-01-01'})],
+        ['another currency', ({change}) => change({targetCurrency: 'USD'})],
+        ['another rate', ({change}) => change({riskFreePercent: 2.5})],
+        ['another window', ({state}) => state.choose({kind: 'preset', preset: '6m'})],
+    ])('%s: the tracks of the question before leave the screen', async (_what, ask) => {
+        const onrefreshfailed = vi.fn();
+        const view = page({}, {onrefreshfailed});
+        await settle();
+        expect(view.state.tracks).not.toBeNull();
+
+        refuseNext();
+        ask(view);
+        await settle();
+
+        expect(view.state.tracks).toBeNull();
+        expect(view.state.benchmarkId).toBeNull();
+        expect(view.state.drawn).toBe(false);
+        expect(view.state.busy).toBe(false);
+        expect(onrefreshfailed, 'the still view and its line say it').not.toHaveBeenCalled();
+    });
+
+    it('the same question asked again after a write: the tracks stay, and the page is told once', async () => {
+        const onrefreshfailed = vi.fn();
+        const {state, change} = page({}, {onrefreshfailed});
+        await settle();
+        const before = state.tracks;
+
+        refuseNext();
+        change({reloadMark: 1});
+        await settle();
+
+        expect(state.tracks).toBe(before);
+        expect(state.drawn).toBe(true);
+        expect(state.busy).toBe(false);
+        expect(onrefreshfailed).toHaveBeenCalledTimes(1);
+    });
+
+    it('a question the memory holds whole stays on screen when its refresh fails', async () => {
+        const onrefreshfailed = vi.fn();
+        const {state, change} = page({}, {onrefreshfailed});
+        await settle();
+        const held = tracks(365, null);
+        memory.snapshot.mockReturnValue(snapshot(held));
+
+        refuseNext();
+        change({benchmarkId: 9});
+        await settle();
+
+        expect(state.tracks).toBe(held);
+        expect(state.benchmarkId).toBe(9);
+        expect(onrefreshfailed).toHaveBeenCalledTimes(1);
+    });
+
+    it('a reload after the failure keeps the whole period on screen until its answer lands', async () => {
+        const {state, change} = page();
+        await settle();
+        refuseNext();
+        change({benchmarkId: 9});
+        await settle();
+
+        const land = holdNext();
+        change({reloadMark: 1});
+        await settle();
+        expect(state.drawn, 'not a skeleton over the still view').toBe(false);
+
+        land();
+        await settle();
+        expect(state.drawn).toBe(true);
+        expect(state.benchmarkId).toBe(9);
+    });
+
+    it('another question after the failure is waited for as the first one was', async () => {
+        const {state, change} = page();
+        await settle();
+        refuseNext();
+        change({benchmarkId: 9});
+        await settle();
+
+        const land = holdNext();
+        change({benchmarkId: 11});
+        await settle();
+        expect(state.drawn).toBe(true);
+        expect(state.busy).toBe(true);
+        expect(state.tracks).toBeNull();
+
+        land();
+        await settle();
+        expect(state.benchmarkId).toBe(11);
     });
 });
