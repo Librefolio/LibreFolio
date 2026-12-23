@@ -13,7 +13,7 @@ when the server was off meanwhile. The contract pinned here:
    and drops no limit: counts in memory, one warning, a new try after ``RETRY_SECONDS``; what was refused stays refused.
 6. **Nothing readable** in the file: no name, email or address; mode 600; rows go once they expired.
 7. **The bound on the keys**, as in ``rate_window``: a spray frees no key heavier than the ones it adds.
-8. It is a ``SlidingWindowLimiter``: same answers, call by call.
+8. It is a ``SlidingWindowLimiter``: same answers, call by call, a hit taken back included.
 9. **The app's limits** of the sign-in and of the emails are all stored, each under its name.
 
 How. Pure: no server, no database, no network. Each test has a data directory of its own in ``tmp_path`` and a store on it
@@ -498,23 +498,63 @@ def test_a_key_weighs_only_its_hits_in_the_window(instance: Instance) -> None:
 
 
 def test_it_answers_as_the_limiter_in_memory(instance: Instance) -> None:
-    """ATS-016 — contract 8: 1500 random calls — hits, looks, counts, resets, limits of their own, a clock that moves on or stands still, a restart now and then — get the same answers from the stored limiter and from one in memory. (The date set back is ATS-005 and ATS-006: there the two may differ on a hit that had expired and is inside the window again, which the one in memory has forgotten.)"""
+    """ATS-016 — contract 8: 1500 random calls — hits, hits taken back, looks, counts, resets, limits of their own, a clock that moves on or stands still, a restart now and then — get the same answers from the stored limiter and from one in memory. (The date set back is ATS-005 and ATS-006: there the two may differ on a hit that had expired and is inside the window again, which the one in memory has forgotten.)"""
     print_section("ATS-016: call by call")
     dice = random.Random(20261223)
     reference = SlidingWindowLimiter(4, 60.0, clock=instance.clock)
     stored = instance.limiter(limit=4, window=60.0)
+    counted: list[tuple[object, float]] = []
     for step in range(1500):
         instance.clock.now += dice.choice([0.0, 0.5, 3.0, 20.0, 61.0])
         if dice.random() < 0.02:
             instance.start()
             stored = instance.limiter(limit=4, window=60.0)
+        if counted and dice.random() < 0.2:
+            key, moment = counted.pop(dice.randrange(len(counted)))
+            for limiter in (reference, stored):
+                limiter.take_back(key, moment)
+            assert stored.count(key) == reference.count(key), f"step {step}: take_back({key!r}, {moment})"
         key = dice.choice(["a", "b", ("a", "b"), None, 7])
         operation = dice.choice(["hit", "hit", "hit", "peek", "count", "reset"])
         options = {"limit": dice.choice([1, 2, 6])} if operation in ("hit", "peek") and dice.random() < 0.3 else {}
         expected, answer = (getattr(limiter, operation)(key, **options) for limiter in (reference, stored))
         assert answer == expected, f"step {step}: {operation}({key!r}, {options})"
+        if operation == "hit" and answer.allowed:
+            assert answer.counted_at == expected.counted_at == instance.clock.now
+            counted.append((key, answer.counted_at))
         assert len(stored) == len(reference), f"step {step}"
     print_success("1500 equal answers")
+
+
+def test_a_hit_counted_in_memory_is_taken_back_once_the_file_is_there(instance: Instance) -> None:
+    """ATS-023 — contracts 5 and 8: two hits counted while the file could not be used; one is taken back when it can: the memory gives it up, so the limit has that place again, and a hit of the file is taken back there."""
+    print_section("ATS-023: counted in memory, taken back later")
+    _in_its_place(instance, "folder")
+    limiter = instance.limiter(limit=2)
+    moment = limiter.hit("k").counted_at
+    assert limiter.hit("k").allowed and not limiter.peek("k").allowed
+    instance.path.rmdir()
+    instance.awake.now += RETRY_SECONDS
+    assert not limiter.peek("k").allowed, "barrier: refused by the memory, the file open"
+    limiter.take_back("k", moment)
+    stored = limiter.hit("k")
+    assert stored.allowed and len(instance.rows()) == 1
+    limiter.take_back("k", stored.counted_at)
+    assert instance.rows() == [], "a key left without hits leaves no row"
+    print_success("each taken back where it was counted")
+
+
+def test_one_of_the_hits_of_a_moment_is_taken_back(instance: Instance) -> None:
+    """ATS-024 — contract 8: three hits of one moment, as attempts sent together have; one is taken back: two stay in the file, also after a restart."""
+    print_section("ATS-024: one of three of the same moment")
+    limiter = instance.limiter()
+    moments = [limiter.hit("k").counted_at for _ in range(3)]
+    assert len(set(moments)) == 1, "barrier: the clock stands still"
+    limiter.take_back("k", moments[0])
+    assert limiter.count("k") == 2
+    instance.start()
+    assert instance.limiter().count("k") == 2
+    print_success("two left")
 
 
 def test_clear_forgets_one_limiter(instance: Instance) -> None:
@@ -557,7 +597,7 @@ def test_a_restart_does_not_let_a_refused_sign_in_back_in(instance: Instance, mo
     print_section("ATS-021: the sign-in after a restart")
     monkeypatch.setenv("LIBREFOLIO_LOGIN_LIMIT", "on")
     for _ in range(10):
-        login_throttle.record_failure("alice", "203.0.113.7")
+        assert login_throttle.check_password("alice", "203.0.113.7", lambda: False) is False
     instance.start()
     refused = login_throttle.refusal("alice", "203.0.113.7")
     assert refused is not None and 0 < refused.retry_after <= login_throttle.LOGIN_BY_IDENTIFIER.window_seconds

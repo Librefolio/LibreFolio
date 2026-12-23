@@ -6,6 +6,7 @@ Provides login, logout, and JWT-based session management.
 
 import asyncio
 import math
+from collections.abc import Callable
 from typing import Literal, NoReturn
 
 import structlog
@@ -181,9 +182,9 @@ async def login(
     # The password comes first, whatever the account: a wrong one gets the same 401 for an unknown,
     # an active or a disabled account, and an unknown one still costs a bcrypt check (dummy hash),
     # so neither the answer nor its timing tells which accounts exist.
-    password_ok = await asyncio.to_thread(verify_password_or_dummy, request.password, user.hashed_password if user else None)
+    hashed_password = user.hashed_password if user else None
+    password_ok = await _check_password(request.username, address, lambda: verify_password_or_dummy(request.password, hashed_password))
     if not password_ok or user is None:
-        await asyncio.to_thread(login_throttle.record_failure, request.username, address)
         # Never what was typed: the field takes an email too, and no address goes in the log (workstream E's rule).
         if user is None:
             logger.warning("Login failed: user not found")
@@ -285,11 +286,24 @@ async def _refuse_too_many_failures(identifier: str, address: str | None) -> Non
     """
     refused = await asyncio.to_thread(login_throttle.refusal, identifier, address)
     if refused is not None:
-        raise HTTPException(
-            status_code=429,
-            detail={"error_code": "TOO_MANY_ATTEMPTS", "message": "Too many failed attempts: try again later"},
-            headers={"Retry-After": str(max(1, math.ceil(refused.retry_after)))},
-        )
+        raise _too_many_attempts(refused.retry_after)
+
+
+async def _check_password(identifier: str, address: str | None, verify: Callable[[], bool]) -> bool:
+    """Whether ``verify()`` finds the password right, the attempt counted before it: the same 429 when attempts sent
+    together took the last places since ``_refuse_too_many_failures``."""
+    try:
+        return await asyncio.to_thread(login_throttle.check_password, identifier, address, verify)
+    except login_throttle.TooManyAttemptsError as exc:
+        raise _too_many_attempts(exc.retry_after) from None
+
+
+def _too_many_attempts(retry_after: float) -> HTTPException:
+    return HTTPException(
+        status_code=429,
+        detail={"error_code": "TOO_MANY_ATTEMPTS", "message": "Too many failed attempts: try again later"},
+        headers={"Retry-After": str(max(1, math.ceil(retry_after)))},
+    )
 
 
 def _refuse_weak_password(password: str) -> None:
@@ -414,8 +428,8 @@ async def change_password(
     _refuse_weak_password(request.new_password)
 
     # Verify current password
-    if not await asyncio.to_thread(verify_password, request.current_password, current_user.hashed_password):
-        await asyncio.to_thread(login_throttle.record_failure, current_user.username, address)
+    hashed_password = current_user.hashed_password
+    if not await _check_password(current_user.username, address, lambda: verify_password(request.current_password, hashed_password)):
         logger.warning("Password change failed: wrong current password", user_id=current_user.id)
         raise HTTPException(status_code=400, detail="Current password is incorrect")
     await asyncio.to_thread(login_throttle.record_success, current_user.username, address)
@@ -490,8 +504,8 @@ async def update_profile(
         # The same limit as the sign-in, under the account's username from this address (F15)
         address = rate_limit_address(http_request)
         await _refuse_too_many_failures(current_user.username, address)
-        if not await asyncio.to_thread(verify_password, request.current_password, current_user.hashed_password):
-            await asyncio.to_thread(login_throttle.record_failure, current_user.username, address)
+        current_password, hashed_password = request.current_password, current_user.hashed_password
+        if not await _check_password(current_user.username, address, lambda: verify_password(current_password, hashed_password)):
             logger.warning("Email change refused: wrong current password", user_id=current_user.id)
             raise HTTPException(status_code=400, detail={"error_code": "CURRENT_PASSWORD_INVALID", "message": "Current password is incorrect"})
         await asyncio.to_thread(login_throttle.record_success, current_user.username, address)

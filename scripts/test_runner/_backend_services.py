@@ -1068,7 +1068,7 @@ def services_login_throttle(verbose: bool = False, test_names: list = None) -> b
     """Test the limit on failed sign-ins (F15): per identifier and per address, its switch."""
     print_section("Services: Login Throttle")
     print_info("Testing: backend/app/services/accounts/login_throttle.py")
-    print_info("Tests: 10 failures per identifier and 50 per address in 15 minutes, a refusal not counted, a success forgets the identifier, LIBREFOLIO_LOGIN_LIMIT=off")
+    print_info("Tests: 10 failures per identifier and 50 per address in 15 minutes, a refusal not counted, an attempt counted before its check and given back unless wrong, a success forgets the identifier, LIBREFOLIO_LOGIN_LIMIT=off")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_login_throttle.py", test_names)
     return run_command(cmd, "Login throttle service tests", verbose=verbose)
@@ -4077,7 +4077,7 @@ Note: No backend server required.
         "login-throttle",
         services_login_throttle,
         name="Login Throttle",
-        desc="F15 (A8a): 10 failed sign-ins per identifier (A–Z folded) from one address and 50 per address (IPv6 by /64) in 15 minutes, no address one count of its own; a refusal is not counted, a success forgets its own pair only, the longer wait wins; LIBREFOLIO_LOGIN_LIMIT=off records and refuses nothing",
+        desc="F15 (A8a): 10 failed sign-ins per identifier (A–Z folded) from one address and 50 per address (IPv6 by /64) in 15 minutes, no address one count of its own; a refusal is not counted, an attempt counts before its password is checked and only a wrong one keeps it, a success forgets its own pair only, the longer wait wins; LIBREFOLIO_LOGIN_LIMIT=off records and refuses nothing",
         # PURE: module limiters replaced by fresh ones on an injected clock; no DB, no server, no network.
         isolation="pure",
     )
