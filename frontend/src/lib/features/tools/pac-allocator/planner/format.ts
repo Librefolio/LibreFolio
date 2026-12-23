@@ -200,10 +200,6 @@ export function formatPlannerPricePlain(amount: string | null | undefined, curre
     return formatPlannerMoneyPlain(amount, currencyCode, {digits, sensitivity: 'public'});
 }
 
-export function formatPlannerPriceHtml(amount: string | null | undefined, currencyCode: string, digits?: CurrencyDigits): string {
-    return formatPlannerMoneyHtml(amount, currencyCode, {digits, sensitivity: 'public'});
-}
-
 export function formatExactPricePlain(price: PlannerExactPrice, digits?: CurrencyDigits): string {
     const shown = exactDisplay(price.value);
     return formatPlannerMoneyPlain(shown.text, price.currency, {digits, approx: shown.approx, sensitivity: 'public'});

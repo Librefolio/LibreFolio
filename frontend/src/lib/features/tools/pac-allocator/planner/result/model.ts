@@ -292,10 +292,6 @@ export function compareExact(left: PlannerExactNumber, right: PlannerExactNumber
     return x === y ? 0 : x < y ? -1 : 1;
 }
 
-export function availableNumber(value: PlannerNumberAvailability): PlannerExactNumber | null {
-    return value.kind === 'available' ? value.value : null;
-}
-
 /** Why a published weight is unavailable (`UnavailableExactNumber.reason`). */
 export const UNAVAILABLE_FALLBACKS = {
     zero_current_invested: 'not defined: nothing invested before',
@@ -699,8 +695,4 @@ export function exposureGroups(rows: readonly PlannerExposureRow[]): ExposureGro
         const group = rows.filter((row) => row.dimension === dimension);
         return {dimension, rows: group, onlyUncategorised: group.length > 0 && group.every((row) => row.category_id === UNCATEGORISED_CATEGORY_ID)};
     });
-}
-
-export function objectiveStage<T extends {objective_code: string}>(stages: readonly T[], code: string): T | null {
-    return stages.find((stage) => stage.objective_code === code) ?? null;
 }
