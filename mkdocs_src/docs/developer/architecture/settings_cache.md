@@ -34,6 +34,12 @@ binds a default TTL and exposes metadata for the admin views.
 **Why theine:** W-TinyLFU eviction (adaptive LRU/LFU) when `maxsize` is reached; per-item TTL on write, with expiry
 handled by a hierarchical timer wheel (no scanning); thread-safe by default, free-threaded Python 3.13.6+ included.
 
+**A TTL counts the time asleep.** theine reads the monotonic clock, which on Linux stops while a laptop, a NAS or a
+virtual machine is suspended: alone, it would serve last night's price in the morning. `NamedCache` therefore stores the
+wall-clock instant each entry expires at beside its value, and `get()` treats an entry past it as absent. Whichever clock
+gets there first ends the entry, so a wall clock set back never makes it last longer than its TTL awake. `len(cache)`
+may still count an entry that expired asleep, until a new value or theine's own TTL replaces it.
+
 !!! warning "`clear()` rebuilds the cache instance — by design"
 
     theine's own `clear()` empties the entry map but leaves the W-TinyLFU admission filter loaded with the frequencies

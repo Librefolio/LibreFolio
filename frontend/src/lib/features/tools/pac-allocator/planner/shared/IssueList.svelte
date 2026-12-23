@@ -43,8 +43,9 @@
                 {/if}
             </div>
             {#if ongoto && item.step}
-                {@const step = item.step}
-                <Button label={$t(`${PLANNER_KEY}.actions.goTo`, {default: 'Go to {step}', values: {step: $t(stepKey(step), {default: STEP_FALLBACKS[step]})}})} variant="link" data-testid="{testid}-goto" onclick={() => ongoto?.(step)} />
+                {#each [...(item.otherSteps ?? []), item.step] as step (step)}
+                    <Button label={$t(`${PLANNER_KEY}.actions.goTo`, {default: 'Go to {step}', values: {step: $t(stepKey(step), {default: STEP_FALLBACKS[step]})}})} variant="link" data-testid="{testid}-goto" data-goto={step} onclick={() => ongoto?.(step)} />
+                {/each}
             {/if}
         </li>
     {/each}

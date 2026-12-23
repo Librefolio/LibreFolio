@@ -1269,10 +1269,11 @@ def test_a_cpu_table_gives_the_catalog_its_row(plugin_factory, cpus, engine_ms):
         ((2, (ToolOperationPolicy(operation="inspect"),)),),
         ((1, (ToolOperationPolicy(operation="other"),)),),
         ((1, (_ONE_CPU_INSPECT.model_copy(update={"max_result_bytes": 1_024}),)),),
+        ((1, (_ONE_CPU_INSPECT.model_copy(update={"resumable": True}),)),),
         ((1, (_ONE_CPU_INSPECT,)), (1, (ToolOperationPolicy(operation="inspect"),))),
         ((1, ()),),
     ],
-    ids=["not-from-one-cpu", "another-operation", "more-than-times", "rows-not-ascending", "an-empty-row"],
+    ids=["not-from-one-cpu", "another-operation", "more-than-times", "another-pause", "rows-not-ascending", "an-empty-row"],
 )
 def test_a_cpu_table_is_checked_at_registration(plugin_factory, table):
     """A row starts the table at one CPU, keeps the service's operation names, changes only the time limits, and the rows
@@ -1445,7 +1446,7 @@ def test_registered_pac_allocator_service_is_the_v2_planner_card():
     assert descriptor.name_i18n_key == "tools.pacAllocator.name"
     assert descriptor.description_i18n_key == "tools.pacAllocator.description"
     assert descriptor.ui.model_dump(mode="json") == {"kind": "custom", "component_key": "pac-allocator", "version": "2.0.0"}
-    assert (descriptor.contract_version, descriptor.implementation_version) == ("2.0.0", "2.0.0")
+    assert (descriptor.contract_version, descriptor.implementation_version) == ("2.1.0", "2.1.1")
     assert [policy.operation for policy in descriptor.operations] == ["plan", "preview"]
 
     # The English fallback is shown whenever a catalogue misses the key: it must
@@ -1489,7 +1490,7 @@ def test_registered_portfolio_rebalancer_service_is_published():
     assert (descriptor.name_i18n_key, descriptor.description_i18n_key) == ("tools.portfolioRebalancer.name", "tools.portfolioRebalancer.description")
     assert descriptor.ui.model_dump(mode="json") == {"kind": "custom", "component_key": "portfolio-rebalancer", "version": "1.0.0"}
     assert descriptor.documentation is not None and descriptor.documentation.path == "user/tools/portfolio-rebalancer/"
-    assert (descriptor.contract_version, descriptor.implementation_version) == ("2.0.0", "2.0.0")
+    assert (descriptor.contract_version, descriptor.implementation_version) == ("2.1.0", "2.1.1")
     assert [policy.operation for policy in descriptor.operations] == ["plan", "preview"]
     assert descriptor.icon_key == "scale" and descriptor.name == "Portfolio rebalancer"
     assert [wording for wording in P1_PROTOTYPE_WORDING if wording in descriptor.description.casefold()] == []
@@ -1541,3 +1542,45 @@ def test_planner_services_declare_their_progress_phases():
         definition = build_tool_definition(PacAllocatorTool, service)
         phases = {policy.operation: policy.progress_phases for policy in definition.descriptor.operations}
         assert phases == {"plan": PLANNER_PHASES, "preview": ()}, service.tool_code
+
+
+# ---------------------------------------------------------------------------
+# The pause between two rounds (lot PN-P2 of release 1.5): an operation's own declaration, inside the process
+# ---------------------------------------------------------------------------
+
+
+def test_resumable_does_not_move_the_schema_fingerprint(plugin_factory):
+    """Whether an operation can pause is the platform's business, not the contract's: a page built before still matches."""
+    descriptors = [_build(plugin_factory(operations=(ToolOperationPolicy(operation="inspect", resumable=resumable),))).descriptor for resumable in (False, True)]
+    assert [descriptor.operations[0].resumable for descriptor in descriptors] == [False, True], "PREMISE: the two declarations differ"
+    assert len({descriptor.schema_fingerprint for descriptor in descriptors}) == 1
+
+
+@pytest.mark.parametrize("resumable", [False, True])
+def test_the_effective_policy_keeps_what_the_operation_declares_about_the_pause(resumable):
+    assert effective_operation(ToolOperationPolicy(operation="inspect", resumable=resumable), ToolPlatformPolicy()).resumable is resumable
+
+
+@pytest.mark.parametrize("tool_code", ["pac_allocator", "portfolio_rebalancer"])
+@pytest.mark.parametrize("cpus", [None, 1, 2, 3, 16])
+def test_both_planners_plans_can_pause_on_every_machine_and_no_preview_can(tool_code, cpus):
+    """Read as a job reads it, through the executor built with those CPUs."""
+    snapshot = ToolPluginRegistry.get_snapshot()
+    descriptor = snapshot.definitions[tool_code].descriptor
+    executor = ToolExecutor(usable_cpus=cpus)
+
+    def resumable(operation: str) -> bool:
+        item = ToolComputeItem(correlation_id="pause", tool_code=tool_code, contract_version=descriptor.contract_version, implementation_version=descriptor.implementation_version, schema_fingerprint=descriptor.schema_fingerprint, parameters={"operation": operation})
+        return executor._operation(item, snapshot).resumable
+
+    assert (resumable("plan"), resumable("preview")) == (True, False)
+
+
+def test_the_exported_contract_names_the_lines_of_a_pause(discovery_factory, plugin_factory):
+    """The page's typed codecs are built from the exported roles: a round and its closing are there, as they are sent."""
+    transport = build_tool_contracts_document(_publish(discovery_factory(), plugin_factory()))[TOOL_MANIFEST_KEY]["transport"]
+    assert set(transport) == {"catalog", "computeRequest", "computeResponse", "computeProgress", "computeRound", "computeClosed", "diagnostics"}
+    assert {role: (transport[role]["model"], transport[role]["mode"]) for role in ("computeRound", "computeClosed")} == {
+        "computeRound": ("ToolComputeRound", "serialization"),
+        "computeClosed": ("ToolComputeClosed", "serialization"),
+    }

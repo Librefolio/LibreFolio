@@ -108,6 +108,7 @@ vi.mock('$lib/features/instance/instanceConfig.svelte', () => ({
 }));
 
 import PasswordChangeModal from './PasswordChangeModal.svelte';
+import {axiosFailure, watchConsole} from '$test/consoleSecrets';
 import {loadedPasswordScorer, loadPasswordScorer, type PasswordScorer} from '$lib/components/ui/input/passwordScorer';
 import {zodiosApi} from '$lib/api';
 // The real toast store, the one `trySave` raises its toasts in: the limit's block (A8b) reads it to prove none was raised.
@@ -204,8 +205,8 @@ const WEAK_KEY = 'auth.validation.passwordTooWeak';
 beforeEach(() => {
     changePassword.mockReset();
     changePassword.mockResolvedValue({message: 'Password changed successfully'} as never);
-    // `trySave` logs every failure to the console by contract; the failure paths
-    // below are deliberate, so the noise is suppressed rather than read.
+    // The failure paths below are deliberate: whatever they print is silenced. What a failed change may print at all
+    // is asserted at the end of the file.
     vi.spyOn(console, 'error').mockImplementation(() => {});
     // Every test starts before the server's answer: no password_rules, so the meter checks the defaults.
     mocks.instance.config = mocks.BEFORE_ANSWER;
@@ -893,5 +894,29 @@ describe("PasswordChangeModal — the server's limit on failed passwords (A8b, C
 
         expect(shown()).not.toContain(LIMIT_KEY);
         expect(shown()).toBe(fallback);
+    });
+});
+
+// FM-13a. The request's body holds both passwords, and an Axios error holds the request's body.
+describe('PasswordChangeModal — the console never gets the passwords', () => {
+    it.each<[string, number, unknown]>([
+        ['the current password is wrong', 400, {detail: 'Current password is incorrect'}],
+        ['the new one is refused as too weak', 400, {detail: {error_code: 'PASSWORD_TOO_WEAK'}}],
+        ['too many attempts', 429, {detail: {error_code: 'TOO_MANY_ATTEMPTS', message: 'synthetic'}}],
+        ['the server fails', 500, {detail: 'synthetic'}],
+    ])('%s: the dialog says it, and no console argument holds either password', async (_label, status, answerBody) => {
+        const console_ = watchConsole();
+        changePassword.mockImplementation((body) => Promise.reject(axiosFailure(status, answerBody, JSON.stringify(body))));
+        mount();
+        await fillValid();
+
+        await fireEvent.click(saveButton());
+
+        await waitFor(() => {
+            expect(banner()).not.toBeNull();
+            expect(saveButton()).not.toHaveTextContent('common.loading');
+        });
+        expect(changePassword.mock.calls[0][0], 'premise: the request carries both passwords').toEqual({current_password: OLD_PASSWORD, new_password: GOOD_PASSWORD});
+        expect(console_.leaked([OLD_PASSWORD, GOOD_PASSWORD])).toEqual([]);
     });
 });

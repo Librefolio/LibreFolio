@@ -191,6 +191,7 @@ the data being restored, and nobody may register, set up an administrator or sig
 | `GET /system/health`, `GET /system/test-lane-health`, `GET /system/ready`, `GET /system/info` | `health.health_check`, `health.test_lane_health`, `ready.get_readiness`, `info.get_system_info` |
 | `GET /system/instance` | `instance.get_instance_config` |
 | `POST /system/wake-sync` | `wake.wake_sync`: `_wake_run()` answers `status: "awaiting_restore"` and runs no job |
+| `POST /auth/logout` | `auth.logout`: only removes the session cookie, and a refusal would leave it valid |
 | `GET /panel/status` | `panel.get_panel_status` |
 | `GET /panel/metrics` | `panel.get_panel_metrics` |
 | The four `/backup/panel/jobs…` routes | `backup_panel.start_panel_backup`, `get_panel_backup_job`, `download_panel_backup`, `delete_panel_backup_job` (1) |
@@ -235,7 +236,7 @@ them, except the one a running check reads.
 
 | View | Holds |
 |------|-------|
-| `PanelRestoreStageReport` | The administrators as `administrators_count`, the control totals as a verdict and `control_totals_differences_count`; no tables, files or sizes |
+| `PanelRestoreStageReport` | The administrators as `administrators_count`, the control totals as a verdict and `control_totals_differences_count`; no tables, files or sizes. With the blocker `storage_limit`: `storage_reason` (`limit` or `disk`), `storage_required_bytes`, `storage_disk_missing_bytes`, as in the administrator's report |
 | `PanelRestoreStatus` | `confirmed_via` instead of the username: a panel confirmation records `confirmed_via: panel` and the ticket's `kid` as `confirmed_by` |
 | `PanelRestoreSummary` (in `/panel/status`) | `state`, `reason`, `waiting`, `backup_created_at`, `stage_id` (1) |
 

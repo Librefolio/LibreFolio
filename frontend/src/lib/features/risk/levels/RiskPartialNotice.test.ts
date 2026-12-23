@@ -42,8 +42,8 @@ const NOTES_TITLE = 'risk.levels.notice.notesTitle';
 const NO_PRICE_SOURCE_TITLE = 'risk.levels.notice.noPriceSourceTitle';
 /** The line that leads the measurements, after the causes. */
 const AFFECTED = 'risk.levels.notice.affected';
-/** What the panel names L3's own KPI by: in L3, its catalogue name ("historical") would be false. */
-const L3_KPI_LABEL = 'risk.levels.l3.rows.kpi';
+/** A second panel-given label, for the second measurement placed under the third question. */
+const L3_KPI_LABEL = 'risk.levels.l1.rows.worst';
 /** Each level's question, as its frame titles it on the page and the notice titles its group. */
 const LEVEL_TITLES = {1: 'risk.levels.l1.title', 2: 'risk.levels.l2.title', 3: 'risk.levels.l3.title'} as const;
 const CATALOGUES = {en, it: itCatalogue, fr, es};
@@ -89,7 +89,7 @@ describe('RiskPartialNotice — the catalogue it words its titles with', () => {
         const catalogue = CATALOGUES[locale];
         // Positive control: a sibling key this reader must find, so a red below is a
         // missing key and not a guard reading the wrong place.
-        expect(typeof leaf(catalogue, 'risk.levels.backtestNotice'), `risk.levels.backtestNotice is not a sentence in ${locale}.json: this guard reads the wrong place`).toBe('string');
+        expect(typeof leaf(catalogue, 'risk.levels.l3.title'), `risk.levels.l3.title is not a sentence in ${locale}.json: this guard reads the wrong place`).toBe('string');
 
         const partial = leaf(catalogue, PARTIAL_TITLE);
         const notes = leaf(catalogue, NOTES_TITLE);
@@ -101,14 +101,14 @@ describe('RiskPartialNotice — the catalogue it words its titles with', () => {
         expect(`${String(partial)} ${String(notes)}`, `a title takes ICU arguments in ${locale}.json, but the notice words it without values`).not.toMatch(/[{}]/);
     });
 
-    // Cause → effect (30/09/2026) put three more sentences on the notice: the title naming the
-    // cause, the line leading the measurements, and the label L3's own KPI is named by.
-    it.each(Object.keys(CATALOGUES) as (keyof typeof CATALOGUES)[])('ships the cause title, the lead line and the L3 KPI label in %s.json, and three different titles', (locale) => {
+    // Cause → effect (30/09/2026) put two more sentences on the notice: the title naming the
+    // cause, and the line leading the measurements.
+    it.each(Object.keys(CATALOGUES) as (keyof typeof CATALOGUES)[])('ships the cause title and the lead line in %s.json, and three different titles', (locale) => {
         const catalogue = CATALOGUES[locale];
         // Positive control, as above: a red below is a missing key, not a guard reading the wrong place.
-        expect(typeof leaf(catalogue, 'risk.levels.backtestNotice'), `risk.levels.backtestNotice is not a sentence in ${locale}.json: this guard reads the wrong place`).toBe('string');
+        expect(typeof leaf(catalogue, 'risk.levels.l3.title'), `risk.levels.l3.title is not a sentence in ${locale}.json: this guard reads the wrong place`).toBe('string');
 
-        for (const key of [NO_PRICE_SOURCE_TITLE, AFFECTED, L3_KPI_LABEL]) {
+        for (const key of [NO_PRICE_SOURCE_TITLE, AFFECTED]) {
             const value = leaf(catalogue, key);
             expect(typeof value, `${key} is missing from ${locale}.json: the notice would print its key`).toBe('string');
             expect(String(value).trim(), `${key} is empty in ${locale}.json`).not.toBe('');
@@ -289,7 +289,7 @@ describe('RiskPartialNotice — its tone: informative only when every cause is p
  * untitled — dropped, a partial measurement would read as whole.
  */
 
-/** L3's two measurements, as the panel names them: the scatter by its catalogue name, L3's own KPI by its label. */
+/** Two measurements under the third question: one named from the catalogue, one by a label the panel gives. */
 const RISK_RETURN: ResultHealth = {instanceId: 'base-current_composition-asset_risk_return', code: 'asset_risk_return', status: 'partial'};
 const L3_KPI: ResultHealth = {instanceId: 'base-current_composition-historical_kpi', code: 'historical_kpi', status: 'partial', label: L3_KPI_LABEL};
 

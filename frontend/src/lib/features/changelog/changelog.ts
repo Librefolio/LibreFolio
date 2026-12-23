@@ -4,8 +4,8 @@
  *
  * Vite's `?raw` import inlines the English file into this module's chunk, which
  * the two changelog windows load when one is first shown (FS-A3 of release 1.5):
- * it is not part of the app's first load. A gate in `changelog.test.ts` keeps it
- * so. The file is parsed once per page load, at module load.
+ * it is not part of the app's first load. A gate, `src/changelogImports.gate.test.ts`,
+ * keeps it so. The file is parsed once per page load, at module load.
  * The bundled files are imported in `changelogSources.ts`, which a jsdom test
  * can replace (A-CL1).
  * Chapters are the Keep-a-Changelog `## [x.y.z] - date` sections.

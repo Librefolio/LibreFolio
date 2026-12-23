@@ -8,10 +8,19 @@
 | FX pair missing between two currencies the scenario needs | `allocation.fx_rate_missing` → `needs_input` |
 | Triangle that would create money | `allocation.fx_rate_inconsistent` → `invalid` |
 | Targets not summing to one, or missing | `allocation.target_total_not_one`, `target_weight_missing`; the preview still counts on neutral weights |
-| A cash weight in the PAC | `pac_allocator.cash_weight_unsupported` → `unsupported` |
-| A SELL route in the Rebalancer | refused at the schema: the platform answers `invalid_parameters` |
+| A cash weight in the PAC beside selected cash that no road takes to a purchase, with at least one Asset that has a weight | `pac_allocator.cash_weight_trapped` → `invalid`: that cash would fill the cell over its share and the plan would buy less to make up. With weights on cash alone the plan runs: it buys nothing, and the table shows the gap of a cell it cannot empty |
+| A cash weight in the PAC that no selected money can reach, conversions included | `pac_allocator.cash_weight_unreachable` → `invalid`: the plan would buy more to make up |
+| The whole weight on cash in the PAC | the plan deposits and buys nothing; no exposure rows |
+| A SELL route under `invest_only` | refused at the schema: the platform answers `invalid_parameters` |
+| A sale without its rate, regime or cost | `portfolio_rebalancer.tax_data_missing`, `allocation.wac_missing` → `needs_input` |
+| A sale whose fee is more than it brings | allowed: `net_credit` is negative, the cell pays the difference and the score counts the loss; only a limit makes it worth it |
+| A sale whose proceeds round down to zero | refused (`SELL_CREDIT_POSITIVE`), as a conversion that credits zero |
+| Losses that cover every gain | no tax, no posting; what is left is `loss_left`, in the basket's nominal amount |
+| A tax that several cells may pay | integer shares the plan chooses; another split with the same score is an equally good plan |
+| The last cent of a cell that pays a tax | the prudent model keeps one minor unit where the tax can round, so a plan may end a cent short of the exact best |
+| Buying and selling the same Asset | never in one plan, on any Broker (`NO_ASSET_BUY_AND_SELL`) |
 | Limits that contradict each other or today's portfolio | `allocation.bound_min_above_max`, `bounds_min_sum_exceeds_reference`, `bound_max_below_current` → `invalid`; the preview lists them in `limit_problems` |
-| Funding cannot reach any Broker that buys | that cash is "trapped": in the PAC it stays outside `R`, so it does not distort the target |
+| Funding cannot reach any Broker that buys, nor (PAC) a cash with a weight | that cash is "trapped": in the PAC it stays outside `R`, so it does not distort the target |
 | Source Broker equals destination Broker of a funding route | its decision is bounded at `0` |
 | An order minimum (`minimum_if_active`) above what the cash allows | that order stays at zero: the minimum applies only to an active order |
 | A limit the cash cannot meet | the prudent model reports infeasible, the wide model decides: `ready_infeasible` if SCIP proves it there, never a silent smaller order |
@@ -35,6 +44,9 @@ Rounding top-ups, cash limits missed by rounding, «infeasible» with limits and
 | `test_services/test_pac_planner_evaluator.py` | `services pac-planner-evaluator` | Policy view, evaluator, ledgers, rounding top-ups |
 | `test_services/test_pac_planner_policies.py` | `services pac-planner-policies` | `constraints/`, `objectives.py`, `compiler.py` |
 | `test_services/test_pac_planner_solver.py` | `services pac-planner-solver` | The lexicographic search of one run |
+| `test_services/test_pac_planner_sales.py`, `test_pac_planner_sales_cash.py`, `test_pac_planner_sales_plan.py` | `services pac-planner-sales` | «Invest and sell»: every sale row of the model against the replay, the hand-computed cases, the published rows and steps |
+| `test_services/test_pac_planner_taxes.py`, `test_pac_planner_taxes_model.py`, `test_pac_planner_tax_rows.py` | `services pac-planner-taxes` | The taxes of a plan: the replay on cases computed by hand, the model against it and against the oracle, the published rows |
+| `test_services/test_pac_planner_properties.py` | `services pac-planner-properties` | The score over every plan of a small scenario |
 | `test_services/test_pac_planner_proof.py` | `services pac-planner-proof` | Proof conclusions |
 | `test_services/test_pac_planner_seeds.py` | `services pac-planner-seeds` | The seeded runs and their merge |
 | `test_services/test_pac_planner_cash_rule.py` | `services pac-planner-cash-rule` | The Rebalancer's cash rule |
@@ -46,6 +58,7 @@ Rounding top-ups, cash limits missed by rounding, «infeasible» with limits and
 | `test_services/test_pac_planner_preview.py` | `services pac-planner-preview` | The preview of both Tools |
 | `test_services/test_pac_planner_reference.py` | `services pac-planner-reference` | The PAC's reference plans, frozen in a file, and the rules later plans are held to |
 | `test_services/test_pac_planner_slip.py` | `services pac-planner-slip` | The PAC planned on the common engine |
+| `test_services/test_pac_planner_pac_cash.py` | `services pac-planner-pac-cash` | A weight on cash in the PAC: the two refusals, the base `R`, the result rows, the preview |
 | `test_services/test_pac_planner_report.py`, `test_pac_planner_wire_numbers.py` | `services pac-planner-report`, `services pac-planner-wire-numbers` | The wire projection |
 | `test_api/test_pac_planner_tool_api.py` | `api pac-planner-tool` | Both services through `POST /api/v1/tools/compute`, and the failure log |
 | `test_services/test_portfolio_allocation_source.py`, `test_api/test_portfolio_api.py` | `services portfolio-allocation-source`, `api portfolio` | The planner source and its endpoint |
@@ -55,7 +68,7 @@ Run an action with `./dev.py test <category> <action>` (see the `testing-backend
 
 - **Shared fixtures**: `test_services/_pac_synthetic_requests.py`, `_pac_reference_values.py`, `_pac_fx_decisions.py`,
   and the oracle `_pac_exhaustive_oracle.py`.
-- **Diagnostics, not tests**: `diagnostics/pac_solver_robustness_probe.py`, `diagnostics/rebalancer_seed_probe.py`, and
+- **Diagnostics, not tests**: `diagnostics/pac_solver_robustness_probe.py`, `diagnostics/rebalancer_seed_probe.py`, `diagnostics/rebalancer_sales_probe.py` (time, proof and memory with sales and taxes), and
   `diagnostics/pac_reference_recorder.py`, which wrote the reference file once.
 - **Frontend**: Vitest next to the code under `frontend/src/lib/features/tools/pac-allocator/planner/`.
 
@@ -74,11 +87,9 @@ Run an action with `./dev.py test <category> <action>` (see the `testing-backend
 - **A new objective stage.** Add the code to `ExactObjectiveCode` and to `references._objective_codes`, its exact value
   to `facts.objective_value_map`, and its SCIP expression to `objectives._rebalancer_cascade`. Decide whether it is a
   tie-break (`tie_break=True`: it may stay open without downgrading the proof) and whether it is integral.
-- **Sales («Invest and sell»)** are modelled but unreachable ([scope](index.md)); the request already carries `tax`.
-  The gates a sale must pass: the `invest_only` policy and its SELL-route validator in `RebalancerPlannerRequest`;
-  `sell_context=None` in the normalizer's `build_scenario`; the `sell_quantum` decisions `disabled` in
-  `evaluation/policy.py`; the SELL families outside `_MODELLED_ROUNDED_FAMILIES` in `constraints/cells.py`; the empty
-  tax lists of `planner_composition._solution_parts`.
+- **A tax rule.** The formula goes in `financial_math/taxes.py`, who it concerns and which cell pays it in
+  `evaluation/tax_lines.py`. Then the replay (`evaluation/taxes.py`) and the model (`constraints/taxes.py`) apply it: the
+  model's value must be exact from above too.
 - **A rounding family.** Add it to `_FAMILY_DIRECTIONS`/`_PLAN_ROUNDING` in `ledger.py` and a detector in
   `constraints/cells.py` (`_ROUNDED_FAMILY_DETECTORS`). Then add it to `_MODELLED_ROUNDED_FAMILIES` and, if it can
   round, to `posting_reserve.RESERVED_FAMILIES`, or the scenario fails closed.

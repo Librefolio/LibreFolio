@@ -9,20 +9,26 @@ initializers or the runner's global conftest.
 from __future__ import annotations
 
 from copy import deepcopy
-from typing import Literal
+from typing import Literal, get_args
 
 import pytest
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
 from backend.app.schemas.tools import (
     ToolCatalogResponse,
+    ToolClosedReason,
     ToolComputeBatchRequest,
     ToolComputeBatchResponse,
+    ToolComputeClosed,
     ToolComputeFailure,
     ToolComputeItem,
     ToolComputeProgress,
     ToolComputeResult,
+    ToolComputeRound,
+    ToolComputeStreamLine,
+    ToolComputeStreamResult,
     ToolComputeSuccess,
+    ToolComputeWaiting,
     ToolDescriptor,
     ToolDiagnosticsResponse,
     ToolDocumentation,
@@ -32,7 +38,10 @@ from backend.app.schemas.tools import (
     ToolOperationPolicy,
     ToolPlatformPolicy,
     ToolPoolResourceReservation,
+    ToolPoolSnapshot,
     ToolResourceMetrics,
+    ToolRoundAnswerRequest,
+    ToolRoundAnswerResponse,
     ToolUIDescriptor,
     ToolVersion,
 )
@@ -1061,3 +1070,80 @@ def test_response_models_read_back_their_own_wire(model, factory):
 def test_removed_tool_fields_are_absent_from_the_published_schema(model, removed):
     properties = set(model.model_json_schema(mode="serialization")["properties"])
     assert not removed & properties
+
+
+# ---------------------------------------------------------------------------
+# The lines of a stream that may pause, and its answers (lot PN-P2 of release 1.5)
+# ---------------------------------------------------------------------------
+
+
+def _stream_lines() -> dict[str, tuple[type, dict]]:
+    return {
+        "progress": (ToolComputeProgress, {"kind": "progress", "correlation_id": "item-a", "phase": "search", "step": 1, "total": 3}),
+        "round": (ToolComputeRound, {"kind": "round", "result": _success(), "answer_within_ms": 120_000}),
+        "waiting": (ToolComputeWaiting, {"kind": "waiting"}),
+        "closed": (ToolComputeClosed, {"kind": "closed", "correlation_id": "item-a", "reason": "accepted"}),
+        "result": (ToolComputeStreamResult, {"kind": "result", "response": _response()}),
+    }
+
+
+@pytest.mark.parametrize("kind", ["progress", "round", "waiting", "closed", "result"])
+def test_every_stream_line_is_read_by_its_kind_and_reads_back_its_wire(kind):
+    adapter = TypeAdapter(ToolComputeStreamLine)
+    model, payload = _stream_lines()[kind]
+    line = adapter.validate_python(payload)
+    assert type(line) is model
+    wire = adapter.dump_python(line, mode="json")
+    assert wire["kind"] == kind
+    # The counts of a response are computed: they are written on the wire, and refused on the way in.
+    read_back = {**payload, "kind": kind} if kind == "result" else wire
+    assert adapter.dump_python(adapter.validate_python(read_back), mode="json") == wire
+    with pytest.raises(ValidationError):
+        adapter.validate_python({**payload, "private_extra": True})
+
+
+def test_a_stream_line_of_no_known_kind_is_refused():
+    adapter = TypeAdapter(ToolComputeStreamLine)
+    for payload in ({}, {"kind": "paused"}, {"correlation_id": "item-a", "reason": "accepted"}):
+        with pytest.raises(ValidationError):
+            adapter.validate_python(payload)
+
+
+def test_a_round_carries_a_success_and_a_closing_one_of_six_reasons():
+    """A round is a result to show, never a failure; the page has a text for each reason, so the set is closed."""
+    with pytest.raises(ValidationError):
+        ToolComputeRound.model_validate({"kind": "round", "result": _failure("item-a"), "answer_within_ms": 120_000})
+    for answer_within_ms in (0, "120000", None):
+        with pytest.raises(ValidationError):
+            ToolComputeRound.model_validate({"kind": "round", "result": _success(), "answer_within_ms": answer_within_ms})
+    assert get_args(ToolClosedReason) == ("accepted", "unanswered", "yielded", "replaced", "memory", "failed")
+    with pytest.raises(ValidationError):
+        ToolComputeClosed.model_validate({"kind": "closed", "correlation_id": "item-a", "reason": "cancelled"})
+
+
+def test_a_round_is_answered_with_one_of_two_words():
+    for answer in ("continue", "enough"):
+        assert ToolRoundAnswerRequest.model_validate({"answer": answer}).answer == answer
+        response = ToolRoundAnswerResponse(execution_id="execution-a", answer=answer)
+        assert response.model_dump(mode="json") == {"execution_id": "execution-a", "answer": answer}
+    for refused in ({}, {"answer": "stop"}, {"answer": None}, {"answer": True}, {"answer": "enough", "seconds": 30}):
+        with pytest.raises(ValidationError):
+            ToolRoundAnswerRequest.model_validate(refused)
+
+
+def test_the_pause_s_policy_stays_in_the_process():
+    """The time to answer, the memory share, which operation can pause and how many are paused: read in the process, never on
+    the wire (the page reads the time from the round's line), and absent from the published schemas."""
+    platform = ToolPlatformPolicy()
+    assert (platform.round_answer_timeout_ms, platform.round_memory_percent) == (120_000, 80)
+    operation = ToolOperationPolicy(operation="inspect", resumable=True)
+    assert (operation.resumable, ToolOperationPolicy(operation="inspect").resumable) == (True, False)
+    pool = ToolPoolSnapshot.model_validate({**_diagnostics()["pool"], "active": 2, "paused": 1})
+    assert pool.paused == 1
+    for value, private in ((platform, {"round_answer_timeout_ms", "round_memory_percent"}), (operation, {"resumable"}), (pool, {"paused"})):
+        assert private <= set(type(value).model_fields)
+        assert not private & set(value.model_dump(mode="json")), type(value).__name__
+        assert not private & set(type(value).model_json_schema(mode="serialization")["properties"]), type(value).__name__
+    for refused in (0, 101, 80.0):
+        with pytest.raises(ValidationError):
+            ToolPlatformPolicy(round_memory_percent=refused)

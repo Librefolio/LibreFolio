@@ -31,7 +31,7 @@
     import {attachDataZoomTouchPan} from './echartsDataZoomTouchPan';
     import {CHART_SET_OPTION_OPTS} from './echartsAnimationConfig';
     import {buildTimelineLanesOption, resolveTimelineColors} from './timelineLanesOption';
-    import {dayMs, dayPixel, groupZoomRange, laneLayout, markGroupsOf, msDay, nextPick, openWindow, percentOf, windowContaining, windowDays, zoomedWindow, type TimelineLane, type TimelinePeriod, type ZoomWindow} from './timelineLanes';
+    import {dayMs, dayPixel, groupZoomRange, laneLayout, markGroupsOf, nextPick, openWindow, percentOf, windowContaining, windowDays, zoomedWindow, type TimelineLane, type TimelinePeriod, type ZoomWindow} from './timelineLanes';
 
     interface Props {
         lanes: readonly TimelineLane[];

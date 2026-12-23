@@ -47,6 +47,7 @@ import {TEST_USER} from '../fixtures/test-users';
 
 const API = '/api/v1';
 const ALLOCATION_PATH = `${API}/portfolio/allocation`;
+const REPORT_PATH = `${API}/portfolio/report`;
 const PAGE_TIMEOUT = 30_000;
 
 const DASH = 'dashboard-allocation-tab';
@@ -130,6 +131,37 @@ function recordAllocations(page: Page): Allocation[] {
         }
     });
     return calls;
+}
+
+/** One report the page asked from «All»'s `"min"` sentinel: the first day of the history it answered (null: none, or no answer yet). */
+interface ReportFromMin {
+    answered: boolean;
+    firstDay: string | null;
+}
+
+/** Every `POST /portfolio/report` with the history the page sends from `"min"`. Armed before the navigation that opens the page under «All». */
+function recordReportsFromMin(page: Page): ReportFromMin[] {
+    const reports: ReportFromMin[] = [];
+    const byRequest = new Map<Request, ReportFromMin>();
+    page.on('request', (request) => {
+        if (request.method() !== 'POST' || new URL(request.url()).pathname !== REPORT_PATH) return;
+        const body = request.postDataJSON() as {date_range?: {start?: string}; include_history?: boolean} | null;
+        if (body?.date_range?.start !== 'min' || body.include_history !== true) return;
+        const report: ReportFromMin = {answered: false, firstDay: null};
+        byRequest.set(request, report);
+        reports.push(report);
+    });
+    page.on('response', async (response) => {
+        const report = byRequest.get(response.request());
+        if (!report || !response.ok()) return;
+        try {
+            report.firstDay = ((await response.json()) as {history?: Array<{date: string}> | null}).history?.[0]?.date ?? null;
+            report.answered = true;
+        } catch {
+            // The page navigated away while the body was read: that request has no answer to keep.
+        }
+    });
+    return reports;
 }
 
 /** The first request sent after `since` whose body `accept`s, once its answer has landed. */
@@ -331,6 +363,14 @@ async function pressClassSwitch(page: Page, tabId: string, assetClass: string, f
     const toggle = page.getByTestId(`${tabId}-filters-class-${assetClass}-switch`);
     await expect(toggle, `precondition: class ${assetClass} is ${from}`).toHaveAttribute('aria-checked', String(from === 'on'));
     await toggle.click();
+}
+
+/** The «Included assets» fold of the open panel: it starts closed (again after a reload), so it is pressed only if it is. */
+async function openAssetsFold(page: Page, tabId: string): Promise<void> {
+    const fold = page.getByTestId(`${tabId}-filters-assets`);
+    await expect(fold).toBeVisible({timeout: PAGE_TIMEOUT});
+    if ((await fold.getAttribute('data-open')) !== 'true') await page.getByTestId(`${tabId}-filters-assets-toggle`).click();
+    await expect(fold).toHaveAttribute('data-open', 'true');
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -1304,7 +1344,7 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
         }
     });
 
-    test('«Analyze» sits at the right: beside the dimensions when they leave it room, otherwise in the header before the buttons (86, C4)', async ({page}, info) => {
+    test('«Analyze» sits at the right: beside the dimensions when they leave it room, otherwise in the header before the buttons; on a phone in a row of its own, the title on one line (86, C4 and C4-375)', async ({page}, info) => {
         test.skip(info.project.name !== 'desktop', 'the widths are set here, one project is enough');
         test.setTimeout(120_000);
         await login(page, TEST_USER);
@@ -1316,17 +1356,23 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
         };
         const middle = (b: Box) => b.y + b.height / 2;
         const across = (y: number, b: Box) => y >= b.y && y <= b.y + b.height;
-        /** Where the badge is: in the row of the dimensions at its right end, or in the header right before the view buttons
-         *  (one gap from them, 8 px: beside the title, as before C4, is 'elsewhere'). */
+        /** Where the badge is: in the row of the dimensions at its right end; in the header right before the view buttons
+         *  (one gap from them, 8 px: beside the title, as before C4, is 'elsewhere'); or in a row of its own under the header,
+         *  its right edge on the guide's and, where there are dimensions, above them. */
         const place = async (): Promise<string> => {
             const badge = await box('allocation-analyze');
             const now = await box('allocation-view-now');
             const gap = now.x - (badge.x + badge.width);
             if (across(middle(badge), now) && gap >= 0 && gap <= 12) return 'header';
-            if ((await page.getByTestId('allocation-tab-type').count()) === 0) return 'elsewhere';
+            const docs = await box('allocation-docs');
+            const dimensions = (await page.getByTestId('allocation-tab-type').count()) > 0;
+            if (badge.y >= now.y + now.height - 1 && Math.abs(badge.x + badge.width - (docs.x + docs.width)) <= 1) {
+                if (!dimensions) return 'own-row';
+                if (badge.y + badge.height <= (await box('allocation-tab-type')).y + 1) return 'own-row';
+            }
+            if (!dimensions) return 'elsewhere';
             const first = await box('allocation-tab-type');
             const last = await box('allocation-tab-asset');
-            const docs = await box('allocation-docs');
             const oneLine = Math.abs(first.y - last.y) < 1;
             const rightEnd = badge.x >= last.x + last.width && Math.abs(badge.x + badge.width - (docs.x + docs.width)) <= 1;
             return oneLine && rightEnd && across(middle(badge), first) ? 'row' : 'elsewhere';
@@ -1338,15 +1384,29 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
         await expect(page.getByTestId('allocation-analyze')).toBeVisible({timeout: PAGE_TIMEOUT});
         await expect.poll(place, {message: 'on a wide card «Analyze» is not at the right end of the dimensions', timeout: PAGE_TIMEOUT}).toBe('row');
 
-        // A narrow card (375: about 290 px) does not: the badge goes up, right before the view buttons.
+        /** The lines the card's title takes. */
+        const titleLines = async (): Promise<number> =>
+            page
+                .getByTestId('allocation-panel')
+                .locator('h2')
+                .evaluate((title) => Math.round(title.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight)));
+
+        // On a phone (375: about 290 px of content) the title could not stand beside the badge: the badge takes its own row.
         await page.setViewportSize({width: 375, height: 1000});
-        await expect.poll(place, {message: 'on a narrow card «Analyze» is not in the header before the buttons', timeout: PAGE_TIMEOUT}).toBe('header');
+        await expect.poll(place, {message: 'on a phone «Analyze» is not in a row of its own, at the right', timeout: PAGE_TIMEOUT}).toBe('own-row');
+        expect(await titleLines(), 'the title of the card does not stand on one line at 375 px').toBe(1);
+
+        // A card as narrow on a wider window (1280: about 340 px) keeps the badge in the header.
+        await page.setViewportSize({width: 1280, height: 1000});
+        await expect.poll(place, {message: 'on a narrow desktop card «Analyze» is not in the header before the buttons', timeout: PAGE_TIMEOUT}).toBe('header');
 
         // Positions has no row of dimensions: its badge is in the header at any width.
         await page.setViewportSize({width: 768, height: 1000});
         await navigateTo(page, '/dashboard?tab=posizioni');
         await expect(page.getByTestId('allocation-analyze')).toBeVisible({timeout: PAGE_TIMEOUT});
         await expect.poll(place, {message: 'on the Positions card «Analyze» is not in the header before the buttons', timeout: PAGE_TIMEOUT}).toBe('header');
+        await page.setViewportSize({width: 375, height: 1000});
+        await expect.poll(place, {message: 'on the Positions card at 375 px «Analyze» is not in a row of its own', timeout: PAGE_TIMEOUT}).toBe('own-row');
     });
 
     test('the dimension names fold to icons only when they do not fit, in the card and in the tab (86 ICONE)', async ({page}, info) => {
@@ -1547,6 +1607,120 @@ test.describe('«Allocazione» tab (lane 80, #89)', () => {
 
             await page.mouse.move(1, 1);
             await expect(tooltipOf(other)).toBeHidden();
+        } finally {
+            await cleanUp(page, [keys.dashboard]);
+        }
+    });
+
+    test('an asset switched off under «Included assets»: the question excludes it, the excluded box and the table list it, and it is still off after a reload (ALF-6)', async ({page}) => {
+        test.setTimeout(180_000);
+        const calls = recordAllocations(page);
+        await login(page, TEST_USER);
+        const keys = await userStorageKeys(page);
+        requireOwned(await ownedBrokerIds(page));
+        await forgetStored(page, [keys.dashboard]);
+        try {
+            const tab = await openDashboardTab(page);
+            const first = await answeredAfter(calls, 0, isFirstOpening, 'the tab never asked the first-opening question');
+
+            // One the panel lists and the portfolio still holds: the largest amount (one listed at zero never reaches the excluded box).
+            const listed = first.answer.assets;
+            const [chosen] = listed.filter((asset) => parseFloat(asset.amount) > 0).sort((left, right) => parseFloat(right.amount) - parseFloat(left.amount));
+            if (!chosen || listed.length < 2) {
+                throw new Error(`The Dashboard answer lists ${listed.length} asset(s), ${chosen ? 'one' : 'none'} with an amount: the exclusion needs two, one held. Check backend/test_scripts/test_db/populate_mock_data.py.`);
+            }
+            const assetId = chosen.asset_id;
+            const row = page.getByTestId(`${DASH}-filters-asset-${assetId}`);
+            const toggle = page.getByTestId(`${DASH}-filters-asset-${assetId}-switch`);
+            const boxRow = page.locator(`[data-testid="${DASH}-tiles-excluded-asset"][data-asset-id="${assetId}"]`);
+            const excludedRow = tableRow(page, DASH, `excluded:asset:${assetId}`);
+            /** The fold open on the chosen asset's row (the list is whole while its search box, drawn above 10 assets, is empty). */
+            const findAsset = async () => {
+                await openFilters(page, DASH);
+                await openAssetsFold(page, DASH);
+                await expect(row, `the panel does not list ${chosen.name}`).toBeVisible();
+            };
+            await expect(boxRow, 'precondition: the asset is not excluded yet').toHaveCount(0);
+
+            // Switch it off.
+            await findAsset();
+            await expect(toggle, `precondition: ${chosen.name} is included`).toHaveAttribute('aria-checked', 'true');
+            const since = calls.length;
+            await toggle.click();
+            const excluded = await answeredAfter(calls, since, (body) => JSON.stringify(body.exclude_asset_ids) === JSON.stringify([assetId]), `switching ${chosen.name} off never asked with exclude_asset_ids [${assetId}]`);
+            expect(excluded.body.classes, 'an exclusion is no class filter').toBeUndefined();
+            expect(excluded.body.exclude_buckets, 'an asset is no bucket').toBeUndefined();
+            expect(
+                excluded.answer.excluded.by_asset.map((item) => item.asset_id),
+                'the answer does not list the excluded asset',
+            ).toContain(assetId);
+            expect(
+                excluded.answer.slices.flatMap((slice) => slice.assets.map((asset) => asset.asset_id)),
+                'the excluded asset is still part of a slice',
+            ).not.toContain(assetId);
+            expectNavIdentity(excluded.answer, `without ${chosen.name}`);
+            await waitForSettled(tab, PAGE_TIMEOUT);
+            await expect(row).toHaveAttribute('data-on', 'false');
+            await expect(toggle).toHaveAttribute('aria-checked', 'false');
+            // The excluded box: a row for the asset in the DOM on every layout, drawn from `md` up (below it the boxes are one line).
+            await expect(boxRow).toHaveCount(1);
+            if (await hasSideBoxes(page)) await expect(boxRow).toBeVisible();
+            await expect(excludedRow).toBeVisible();
+            // The panel's own switch says only some of the assets are on.
+            await expect(page.getByTestId(`${DASH}-filters-assets-all`)).toHaveAttribute('aria-checked', 'mixed');
+            await expect.poll(async () => (await readStored(page, keys.dashboard))?.excludeAssetIds ?? [], {message: 'the exclusion was not stored under the Dashboard key', timeout: PAGE_TIMEOUT}).toEqual([assetId]);
+
+            // A reload: the tab's first question already leaves the asset out, and the panel shows it off.
+            const beforeReload = calls.length;
+            await navigateTo(page, '/dashboard?tab=allocazione');
+            await expect.poll(() => calls.length, {message: 'the reopened tab asked nothing', timeout: PAGE_TIMEOUT}).toBeGreaterThan(beforeReload);
+            expect(calls[beforeReload]?.body.exclude_asset_ids, 'the first question after the reload forgot the excluded asset').toEqual([assetId]);
+            await tabReady(page, DASH);
+            await expect(boxRow).toHaveCount(1);
+            await expect(excludedRow).toBeVisible();
+            // Narrow: the choice is a chip.
+            if (!(await isWide(page))) await expect(page.locator(`[data-testid="${DASH}-chips-chip"][data-kind="asset"][data-value="${assetId}"]`)).toHaveCount(1);
+            await findAsset();
+            await expect(row).toHaveAttribute('data-on', 'false');
+            await expect(toggle).toHaveAttribute('aria-checked', 'false');
+        } finally {
+            await cleanUp(page, [keys.dashboard]);
+        }
+    });
+
+    test('opened straight on the tab under «All», the Dashboard never asks the allocation from "min": every question starts on the first day the report brought (ALF-4)', async ({page}) => {
+        test.setTimeout(150_000);
+        const calls = recordAllocations(page);
+        await login(page, TEST_USER);
+        const keys = await userStorageKeys(page);
+        requireOwned(await ownedBrokerIds(page));
+        await forgetStored(page, [keys.dashboard]);
+        const reports = recordReportsFromMin(page);
+        try {
+            // A document load with «All» in the address: the period still waits for its first day when the tab mounts.
+            // Only what this load asks counts: a question of the page the sign-in landed on is another matter.
+            const since = calls.length;
+            await navigateTo(page, '/dashboard?tab=allocazione&start=min&end=max');
+            const tab = await tabReady(page, DASH);
+            await answeredAfter(calls, since, isFirstOpening, 'the tab never asked the first-opening question');
+
+            // Premise: «All» really was pending on this load (under any other period every question carries a real day anyway).
+            await expect.poll(() => reports.some((report) => report.answered), {message: 'no report was asked from "min": the page did not open under «All»', timeout: PAGE_TIMEOUT}).toBe(true);
+            const firstDay = reports.find((report) => report.answered)?.firstDay;
+            if (!firstDay) throw new Error('The report asked from "min" holds no history, so «All» has no first day: the Dashboard needs transactions. Check backend/test_scripts/test_db/populate_mock_data.py.');
+
+            // A column wide enough for Now and History side by side asks once more, with the history (86 SPLIT): wait for it too.
+            const column = page.getByTestId(`${DASH}-results-column`);
+            const split = (await column.evaluate((element) => element.clientWidth)) >= 2 * 328 + 16;
+            await expect(column).toHaveAttribute('data-split', String(split));
+            if (split) await answeredAfter(calls, since, (body) => body.include_history === true, 'a wide column never asked with the history');
+            await waitForSettled(tab, PAGE_TIMEOUT);
+
+            // However many questions the layout needs, none of them left before the day was known.
+            expect(
+                calls.slice(since).map((call) => call.body.date_range?.start),
+                'an allocation question did not start on the first day of «All»',
+            ).toEqual(calls.slice(since).map(() => firstDay));
         } finally {
             await cleanUp(page, [keys.dashboard]);
         }

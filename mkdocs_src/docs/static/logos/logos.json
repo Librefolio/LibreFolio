@@ -1,0 +1,289 @@
+{
+  "logos": {
+    "https://assets.revolut.com/assets/favicons/favicon-32x32.png": {
+      "date": "2026-12-22",
+      "file": "assets-revolut-com-79602465.png",
+      "sha256": "42ec96a6c5444257bd6dfb4d7df00673fd7019b9ca8367ec916c7ed52bef1715"
+    },
+    "https://bank.gov.ua/frontend/icon/favicon-32x32.png": {
+      "date": "2026-12-22",
+      "file": "bank-gov-ua-c5ad205e.png",
+      "sha256": "63d038ce9cf898fc9fe48a49ce21172a3429c9189007314666c461d32fffa512"
+    },
+    "https://bux.com/it/wp-content/themes/vo-theme/assets/images/favicon/favicon-32x32.png": {
+      "date": "2026-12-22",
+      "file": "bux-com-7e52e784.png",
+      "sha256": "4f8f8f0aa967f4ec44283fc1cc84d59d0d64c032fc9434e9ed513fd4f6980b16"
+    },
+    "https://cdn.prod.website-files.com/66289cd2c30bc8d40bd60733/66f526a076ad61485c78771c_favicon.png": {
+      "date": "2026-12-22",
+      "file": "cdn-prod-website-files-com-4ec64076.png",
+      "sha256": "6daa8da97cca9477dfcad4a091f8d1f447921047a86398d2fb8512eeb633a9a3"
+    },
+    "https://cointracking.info/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "cointracking-info-6a8d1d71.ico",
+      "sha256": "50264201c736518b45f6b6b297db502bb52ffffb7fc3432f47ab2b70d150dc58"
+    },
+    "https://cpx.cbc.gov.tw/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "cpx-cbc-gov-tw-59e7aa99.ico",
+      "sha256": "5466e3f29334804a85fc1aba5f9fc326267fedae908429c4d98d3bff81d83498"
+    },
+    "https://crypto.com/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "crypto-com-23ff4543.ico",
+      "sha256": "d88ab80a018afdd384bda19e2dd8823628c2f84eee26f33b51c9938c0d086614"
+    },
+    "https://danskebank.fi/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "danskebank-fi-df84c36a.ico",
+      "sha256": "63797ff4e05800ade56e5f0fc2e7534951a4c2e60ea029858656bd2eccf589a3"
+    },
+    "https://data.snb.ch/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "data-snb-ch-d60d2dd2.ico",
+      "sha256": "f175f4b3e2ab363acead69206e0c6e99b6ad52a08a434f4e2e3cc570d2351ab0"
+    },
+    "https://delta.app/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "delta-app-16d19376.ico",
+      "sha256": "bc66bc673ec2c328bfecffe3ccb462e1faaa3c603c07399804e61f40ecee3549"
+    },
+    "https://disnat.com/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "disnat-com-de7017de.ico",
+      "sha256": "9f2b36f3f6ef0fb253962390f4a2c90e8053455452235e3fa06080df29481afa"
+    },
+    "https://ecos.bok.or.kr/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "ecos-bok-or-kr-25b2b260.ico",
+      "sha256": "d20915aba270415e38cf4fd97e10e7fc41fe91fa5e54b09149749ebf216dc8a6"
+    },
+    "https://estadisticas.bcrp.gob.pe/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "estadisticas-bcrp-gob-pe-240dacab.ico",
+      "sha256": "4a0ee7d6297d80aa71a75ef19bd9efd7c91ac946042f28a46f394e4a140f84af"
+    },
+    "https://finecobank.com/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "finecobank-com-ad097113.ico",
+      "sha256": "26f6e6253a10b27a3be4bc3b9f6e00b96df946936711e29eda1eb3ee164c2675"
+    },
+    "https://fred.stlouisfed.org/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "fred-stlouisfed-org-77a2f75d.ico",
+      "sha256": "f2002f2513f0bc5bbd2742a0221ec5bacb7c12425b0f7bcd8ca4e9d154df9e6e"
+    },
+    "https://home.saxo/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "home-saxo-3de5e47d.ico",
+      "sha256": "d69f487ef628fe2f9cde86e4e1b6bacabb2920086a904a0a97b266678ced6014"
+    },
+    "https://nbp.pl/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "nbp-pl-f07885fe.ico",
+      "sha256": "3c5f1526b73fc657024376ef1101742ec2e90e7aecb82ba6a5f657df9436633c"
+    },
+    "https://parqet.com/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "parqet-com-7d82196e.ico",
+      "sha256": "1ac498af435d14044f52aea1fd58bf3e23ec5ac320e12e48800fdc3f3b4ab8da"
+    },
+    "https://relai.app/app/uploads/2023/06/cropped-App-icon-32x32.png": {
+      "date": "2026-12-22",
+      "file": "relai-app-c52e6434.png",
+      "sha256": "4e7bbc2d1deca22b612cbc41e2ee48b8a706913727f7f3de8b1aa0b0de1828c1"
+    },
+    "https://s.yimg.com/cv/apiv2/myc/finance/Finance_icon_0919_250x252.png": {
+      "date": "2026-12-22",
+      "file": "s-yimg-com-4d47711a.png",
+      "sha256": "1b2ec3f2c62e57d209b1914f2a8214abdc660c0eb836b9730f3f2b7b18e94337"
+    },
+    "https://traderepublic.com/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "traderepublic-com-21774f03.ico",
+      "sha256": "f8bf2c8b88b4be02d67def7ced58c3050c76e9b28a8894588e5a358e707fce6d"
+    },
+    "https://www.bankofcanada.ca/wp-content/themes/ews-build-2024/img/favicon/favicon-32x32.png": {
+      "date": "2026-12-22",
+      "file": "bankofcanada-ca-28d6ea7b.png",
+      "sha256": "ee91ab3a7ffcc889a50b7bb1b5767be0e58ca86543827ff5675ea1d6a0ac4f7e"
+    },
+    "https://www.bankofengland.co.uk/favicon.svg?ver=2c06d": {
+      "date": "2026-12-22",
+      "file": "bankofengland-co-uk-de684ab8.svg",
+      "sha256": "72c6082dc2dcf9cfbb772dc796b58d96b91f526f150b7884eb8c0b311bdee830"
+    },
+    "https://www.banxico.org.mx/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "banxico-org-mx-aec04b62.ico",
+      "sha256": "95a97d24d3daf8ed52cbb19e56613201b29efe2758253a48b7fd24a6e0de754d"
+    },
+    "https://www.bcb.gov.br/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "bcb-gov-br-10a65de3.ico",
+      "sha256": "2cddc6fe67032de221a61c47744a6457276b2dfef1125767dce338c51698de9c"
+    },
+    "https://www.bnr.ro/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "bnr-ro-2d2c2a22.ico",
+      "sha256": "1dfc58ffbcb07c761f79eb6b46f50b3789bd21e41a0b4cb1aca82b1dd8020fcc"
+    },
+    "https://www.bog.gov.gh/wp-content/uploads/2020/08/logo-150x150.png": {
+      "date": "2026-12-22",
+      "file": "bog-gov-gh-a9d19548.png",
+      "sha256": "e85b5b7481f7abf53c0bfdf42355c4b2d9e5981f8a66b30042d9b3b6023a6a23"
+    },
+    "https://www.boi.org.il/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "boi-org-il-58f34eb3.ico",
+      "sha256": "fff6bca0caeebdc9ec229ef727d524f8042270e45b4c7a079517fb3f00b11e17"
+    },
+    "https://www.borsaitaliana.it/media-rwd/assets/images/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "borsaitaliana-it-3093d7a2.ico",
+      "sha256": "63a8d21b2e94b4330da810597848441b63e48c9571b38caa77fc4cd27c993bbc"
+    },
+    "https://www.cbn.gov.ng/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "cbn-gov-ng-1332d66d.ico",
+      "sha256": "0bfb1c469147f9913d816ec9baedeab3bdb4bafe4a04116192800332a5508e05"
+    },
+    "https://www.cnb.cz/export/system/modules/org.opencms.apollo/resources/img/favicon_120.png": {
+      "date": "2026-12-22",
+      "file": "cnb-cz-e2b4d7ad.png",
+      "sha256": "e6b593bcad63315e91659d4b1989ddce9ce586bde21ee2a43b6670c0aabb1a2f"
+    },
+    "https://www.coinbase.com/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "coinbase-com-0279f360.ico",
+      "sha256": "d31e282ffb3bb5dd30928d26363a710a61d3909673cfb551f10195517c34e30b"
+    },
+    "https://www.coingecko.com/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "coingecko-com-bc33f93a.ico",
+      "sha256": "37b68b8a46f7570c3772c9f035cc56fcd036f5097ee36ca921105b2e0b714128"
+    },
+    "https://www.credit-agricole.it/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "credit-agricole-it-d0f668d3.ico",
+      "sha256": "87e2d10f1769b70db6673e08eec6d4950524b3ba78a0ad795ad474d84d9c2a0b"
+    },
+    "https://www.degiro.com/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "degiro-com-f5603416.ico",
+      "sha256": "0854f313603ef286f0852d939b0ef0fd91b00f20e7648db359c8ed1b14eb39c5"
+    },
+    "https://www.directa.it/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "directa-it-8b7b4931.ico",
+      "sha256": "05ecf0148b98e8e76533f70e5ae78b1c5120b4c935791937a03e8d28f90b3c18"
+    },
+    "https://www.ecb.europa.eu/favicon-32.png": {
+      "date": "2026-12-22",
+      "file": "ecb-europa-eu-5cbbfba7.png",
+      "sha256": "2ad40f3ba189c18d717c949d0caeb01e7995a4b28de97ad0f80a67bd38c50777"
+    },
+    "https://www.etoro.com/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "etoro-com-321db20d.ico",
+      "sha256": "fde31c55cfae0eae6997283f8b655516042194d3a90ae0d5a17caa8fdb35e348"
+    },
+    "https://www.finpension.ch/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "finpension-ch-7a4bf061.ico",
+      "sha256": "791652688cb30cd5f763cf838834d6d9a95f3cbb16b22ec60ecb7660be053c65"
+    },
+    "https://www.interactivebrokers.com/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "interactivebrokers-com-010258c6.ico",
+      "sha256": "9cd6329421ad3042670104e6287fcb34e3ee57d5e0a731b015c6f40c1471010e"
+    },
+    "https://www.investengine.com/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "investengine-com-5761a470.ico",
+      "sha256": "f42ef910f65cfb5d033e76c389aa4d51654d66611f8a2c54e1fc92ae33975471"
+    },
+    "https://www.investimental.ro/wp-content/themes/investimental/img/favicon/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "investimental-ro-3eaa6558.ico",
+      "sha256": "893a15c8bf539e2d48cd7a3a31a7b3afb37821f734410541bb7e25fd03bd2d9a"
+    },
+    "https://www.justetf.com/android-chrome-144x144.png?v2": {
+      "date": "2026-12-22",
+      "file": "justetf-com-2887effa.png",
+      "sha256": "1a0a5bbfbaf9238e6f9215e81d7fc6e8b24bcf07a325fde894055cbe6363b8d3"
+    },
+    "https://www.norges-bank.no/Static/Favicons/favicon-32x32.png": {
+      "date": "2026-12-22",
+      "file": "norges-bank-no-d67c3d6c.png",
+      "sha256": "c093a3985e07a3f11fd4db0b0a6be0e46854d725597b12b829e23555dc969985"
+    },
+    "https://www.rbi.org.in/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "rbi-org-in-f657e72d.ico",
+      "sha256": "4251371d4f4602b59f4631b8d6d3589c6a6f10d0f66cebe6a4df90fd28ea7e2e"
+    },
+    "https://www.resbank.co.za/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "resbank-co-za-a736bdb7.ico",
+      "sha256": "ff68c95f9b72f88ee186293a887a2726188dfb82403f8ad53e8817f0e4081819"
+    },
+    "https://www.schwab.com/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "schwab-com-af68b2da.ico",
+      "sha256": "11c9dd52aa0864cd40fa2ab09029613f615aa3f486eb7deb5057db755edd0c20"
+    },
+    "https://www.superfinanciera.gov.co/info/superfinancierav8/web/portal/img/favicon.png": {
+      "date": "2026-12-22",
+      "file": "superfinanciera-gov-co-672b9521.png",
+      "sha256": "c89ebba3bec24e5203f35b6a5812198b21a71cb0e2ae56ded8ca91d7790332cc"
+    },
+    "https://www.swissquote.com/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "swissquote-com-fe1e116a.ico",
+      "sha256": "3d854b81cd4a2669fceca881547c20c5596dd267be663e7e09c5d52815a799f5"
+    },
+    "https://www.trading212.com/favicon-32x32.png": {
+      "date": "2026-12-22",
+      "file": "trading212-com-497e240c.png",
+      "sha256": "89b5181ea35a90e0e80e6d9eb623a4a7c1424493a480b768f73615fbdeb752c6"
+    },
+    "https://www.xtb.com/favicon.ico": {
+      "date": "2026-12-22",
+      "file": "xtb-com-22543789.ico",
+      "sha256": "74778f8519a8f81ba42a4da7708a3be4f388f110f5c62f6d920f393fd1676d42"
+    }
+  },
+  "refused": {
+    "https://avanza.se/favicon.ico": {
+      "date": "2026-12-22",
+      "reason": "not an image that is safe to keep"
+    },
+    "https://bitvavo.com/favicon-32x32.png?v=7ba51b544a17c10de8defa086df79917": {
+      "date": "2026-12-22",
+      "reason": "HTTP 403"
+    },
+    "https://www.bcra.gob.ar/wp-content/uploads/cropped-favicon-bcra-192x192.png": {
+      "date": "2026-12-22",
+      "reason": "not an image that is safe to keep"
+    },
+    "https://www.centralbank.go.ke/wp-content/uploads/2016/09/NewLogoCBK-150x150.png": {
+      "date": "2026-12-22",
+      "reason": "HTTP 404"
+    },
+    "https://www.deblock.com/favicon.ico": {
+      "date": "2026-12-22",
+      "reason": "HTTP 404"
+    },
+    "https://www.intesasanpaolo.com/favicon.ico": {
+      "date": "2026-12-22",
+      "reason": "HTTP 500 on every attempt"
+    },
+    "https://www.rabobank.com/static/msp/global-sites/rds/favicons/favicon-svg.svg": {
+      "date": "2026-12-22",
+      "reason": "not an image that is safe to keep"
+    }
+  }
+}

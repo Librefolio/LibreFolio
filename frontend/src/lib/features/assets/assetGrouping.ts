@@ -284,11 +284,6 @@ function leadWith(values: readonly string[], elected: string | undefined, allowN
     return [values[index], ...values.slice(0, index), ...values.slice(index + 1)];
 }
 
-/** True when the user has actually ruled on this kind for this group. */
-export function hasElection(primary: GroupPrimary | undefined, kind: IdentifierKind): boolean {
-    return (primary?.[kind] ?? '').trim() !== '';
-}
-
 /** One reason the members of a group belong together, and how much of the group it accounts for. */
 export interface LinkSummary {
     reason: SimilarityLink['reason'];
@@ -360,11 +355,6 @@ export function representativeMap(groups: readonly AssetGroup[]): Map<number, nu
         for (const member of group.members) map.set(member.fakeAssetId, lead.fakeAssetId);
     }
     return map;
-}
-
-/** Every group that still needs the user to rule on it. */
-export function hasOpenProposals(groups: readonly AssetGroup[]): boolean {
-    return groups.some((g) => g.state === 'proposed');
 }
 
 /**

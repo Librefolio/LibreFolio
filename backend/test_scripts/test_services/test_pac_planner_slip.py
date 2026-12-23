@@ -187,12 +187,12 @@ def test_a_route_cap_is_respected():
 def test_a_chain_of_three_brokers_is_a_plan():
     """SLIP-0 §3, «Catena»: the bank's euros reach broker 2 on their one lane, and broker 2 sends euros on to broker 1 — a
     Broker that receives and sends the same currency, which a rule of one signed balance per cell would forbid (§4.2).
-    Broker 2 sends all its 2 000 € and buys with the bank's money. How much each route carries is not fixed among plans of
-    the same score (the prototype's 1 000 € and 500 € from the contribution, or 952.82 € and 465.63 €): only the chain is."""
+    Broker 2 sends on most of its 2 000 € and buys with the bank's money. How much each route carries is not fixed among plans
+    of the same score (Broker 2 sends 2 000 € or 1 965.63 €, and the bank makes up the difference): only the chain is."""
     wire = _plan(_request("slip-chain"))
     funding = _funding(wire)
     assert funding["funding:broker:2/funding:20"] > 0
-    assert funding["funding:broker:1/funding:12"] == 2000
+    assert 0 < funding["funding:broker:1/funding:12"] <= 2000
     assert any(route_id == "route:39" for route_id, _ in _orders(wire))  # broker 2 buys, with the money it received
 
 

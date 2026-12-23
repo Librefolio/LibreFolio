@@ -38,7 +38,7 @@ Alcune regole rendono l'inserimento rapido:
 
     - Una data che non riesce a leggere, o una nel futuro, resta sullo schermo in rosso; la data precedente non viene usata al suo posto.
     - Le date delle transazioni possono risalire fino all'anno 1 e arrivare fino a domani, ma il modulo stesso si ferma a oggi. Una data successiva a domani viene rifiutata con un messaggio come *Data: Non successiva al 2026-10-18*, quando oggi è il 17 ottobre 2026.
-    - Una data precedente al 1900 è quasi sempre un errore di battitura: un banner ambra lo chiede e **Applica** resta in attesa finché non premi **Sì, la data è giusta**. Se cambi la data, lo chiede di nuovo; una volta confermata, la data viene salvata come qualsiasi altra.
+    - Una data precedente al 1900 è quasi sempre un errore di battitura: il modulo la segnala con un banner ambra, e il [workspace bulk](bulk-workspace.md) chiede una conferma quando premi **Salva tutto**.
 
 <div id="cost-basis"></div>
 

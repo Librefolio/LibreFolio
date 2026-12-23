@@ -47,6 +47,7 @@
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {withRequestId} from '$lib/api/requestIdMessage';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {getCurrencyGraph} from '$lib/stores/currencyGraphStore';
     import {loadAssetCatalogue, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
@@ -336,7 +337,7 @@
             });
         } catch (e: any) {
             if (!current()) return;
-            console.error('Failed to load pair sources:', e);
+            logLocalError('Failed to load pair sources:', e);
             // A soft reload throws nothing away: a list on screen stays, and wave 2 below asks the rates of its pairs.
             const keepList = opts?.soft === true && pairs.length > 0;
             if (!keepList) error = e?.message || $_('fx.loadFailed');
@@ -359,12 +360,12 @@
 
     /**
      * When "All" (MAX) is pending resolution, extract the real earliest date
-     * across ALL loaded pairs (global minimum) and update dateStart/
-     * displayDateStart. The URL is left untouched — it keeps showing the
-     * generic "min"/"max" sentinel (set by the date range controller) so the
-     * "All" selection survives reloads/shares instead of freezing to a
-     * specific historical date. No-op once already resolved or if no pair
-     * has any rate data yet.
+     * across ALL loaded pairs (global minimum) and settle "All" on it (the
+     * range's start and the one the picker shows, `dateRange`). The URL is left
+     * untouched — it keeps showing the generic "min"/"max" sentinel (set by the
+     * date range controller) so the "All" selection survives reloads/shares
+     * instead of freezing to a specific historical date. No-op once already
+     * resolved or if no pair has any rate data yet.
      */
     function resolveMaxStartFromPairs() {
         const settled = settleOnListedDays(dateRange.allPeriod, 'fx', () => pairs.map((pair) => ({id: pair.config.slug, firstDay: pair.data?.[0]?.date, loading: pair.loading})));
@@ -637,7 +638,7 @@
                 return;
             }
             toasts.error(get(_)('fx.sync.toastFailed', {values: {pair: slug.replace('-', '/')}}));
-            console.error('Sync failed for', slug, e);
+            logLocalError(`Sync failed for ${slug}`, e);
             pairs[idx] = {...pairs[idx], loading: false};
         }
     }

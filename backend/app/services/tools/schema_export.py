@@ -14,7 +14,9 @@ from backend.app.schemas.tools import (
     ToolCatalogResponse,
     ToolComputeBatchRequest,
     ToolComputeBatchResponse,
+    ToolComputeClosed,
     ToolComputeProgress,
+    ToolComputeRound,
     ToolDiagnosticsResponse,
 )
 from backend.app.services.tools.registry import ToolPluginRegistry, ToolRegistrySnapshot
@@ -71,6 +73,8 @@ _TRANSPORT_ROOTS = (
     _TransportRoot("computeRequest", ToolComputeBatchRequest, "validation", "ToolTransportComputeRequest"),
     _TransportRoot("computeResponse", ToolComputeBatchResponse, "serialization", "ToolTransportComputeResponse"),
     _TransportRoot("computeProgress", ToolComputeProgress, "serialization", "ToolTransportComputeProgress"),
+    _TransportRoot("computeRound", ToolComputeRound, "serialization", "ToolTransportComputeRound"),
+    _TransportRoot("computeClosed", ToolComputeClosed, "serialization", "ToolTransportComputeClosed"),
     _TransportRoot("diagnostics", ToolDiagnosticsResponse, "serialization", "ToolTransportDiagnostics"),
 )
 

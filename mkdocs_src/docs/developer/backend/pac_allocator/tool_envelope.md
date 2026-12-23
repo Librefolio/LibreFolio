@@ -8,7 +8,7 @@ How the two planner services sit on the Tool platform. The generic transport (ex
 ## 🧰 Two services, two operations {: #tool-envelope }
 
 `PacAllocatorTool` (`tool_plugins/pac_allocator/plugin.py`) declares two `ToolService`s on one plugin, so both share its
-`contract_version` and `implementation_version`, `2.0.0`:
+`contract_version` (`2.1.0`) and `implementation_version` (`2.1.1`):
 
 | | `pac_allocator` | `portfolio_rebalancer` |
 |---|---|---|
@@ -23,7 +23,8 @@ bytes of parameters and 512 KiB of result. The platform clamps the byte limits t
 
 - **`plan`**: the optimization. Its limits come from `plan_policy(turns)`, below. It is declared **not**
   `deterministic`: every request draws fresh seeds (see [Seeded runs](solving.md#seeded-runs)). Among plans that reach
-  the same score, when the tie-breaks do not settle on one, the seed picks it; the user holds no seed.
+  the same score, when the tie-breaks do not settle on one, the seed picks it; the user holds no seed. In both Tools it is
+  `resumable`: a plan not proven may go on for another round (see [Searching in rounds](solving.md#rounds)).
 - **`preview`**: the numbers the screen shows before the calculation (see [The preview](#preview)). It runs no search
   and stays `deterministic`. It claims no engine window and declares no phases: the platform's default limits hold
   (`_PREVIEW_POLICY`).
@@ -59,12 +60,14 @@ client   = request + 6 000
   the last row whose CPU count the machine reaches.
 - **Zero margin.** The margin of `request_timeout_ms` is zero: raising `queue`, `cleanup` or `job` by one millisecond
   makes the operation policy invalid. An invalid policy removes the **whole Tool** from the catalog.
+- **Every round has the whole row.** After «keep searching», the soft and hard budgets start again and `_round_budget`
+  claims a new window, so each open run has its 30 s once more.
 - **Not measured.** The module header of `plugin.py` states the 30 s as provisional and not measured at representative
   scale.
 
-`compute` claims the engine window with `context.claim_engine_window(post_engine_reserve_ms=2_000)`. It calls the
-planner with `solver_time_budget_seconds = min(30 s, window)`, one run's limit, and `solver_window_seconds = window`,
-the whole window of the turns. The 2 s reserve is a deliberate over-reserve for the exact replay and the report.
+`_round_budget` claims the engine window with `context.claim_engine_window(post_engine_reserve_ms=2_000)`. The planner
+gets `solver_time_budget_seconds = min(30 s, window)`, one run's limit, and `solver_window_seconds = window`, the whole
+window of the turns. The 2 s reserve is a deliberate over-reserve for the exact replay and the report.
 
 ---
 
@@ -95,9 +98,13 @@ What reaches `compute` there is an exception raised before the runs (normalizer,
 that order. The planner calls `context.report_progress` before each phase (`report_phase`).
 
 - **`search`** carries `step` and `total` over the named stages of the cascade; the canonical tie-break stages are not
-  counted (`solver._solve_stages`).
+  counted (`solver._run_cascade`).
 - **Several runs.** `seed_runs` forwards the furthest named stage any run has started, as a step of the whole
   (turn × stages + stage).
+- **The turn on the page.** `searchTurn` (`planner/policies.ts`) divides `total` by the number of named stages it knows,
+  and the waiting panel says which turn of two or three it is. With one turn it says nothing. A change to the named
+  stages must be made there too.
+- **Several rounds.** A later round reports `search`, `verify` and `report` again, from the start.
 - **Content.** A message carries a phase name and at most two counts, never a datum of the scenario.
 
 The platform forwards the phases on `POST /api/v1/tools/compute/stream`, a stream of JSON lines ending with the result
@@ -114,10 +121,11 @@ arithmetic (`evaluate_do_nothing`). No compiler, no solver, no SCIP import. A re
 
 | Field | PAC | Rebalancer |
 |---|---|---|
-| `total` | the cash the plan invests, `fixed_reference` | `F`, the plan's reference |
+| `total` | the money of the plan, `fixed_reference`: what can reach a purchase or a cash with a weight | `F`, the plan's reference |
 | `items` | — | every target entry today, value and weight on `F` (Assets, every cash entry of the request, and an «other cash» item for what no entry holds); they cover `F` whole |
 | `fidelity_level_weights` | the `λ` of the three levels, from `FIDELITY_LEVEL_WEIGHTS` | the same |
-| `limit_problems` | the limit checks that make the plan `invalid` | the same |
+| `positions` | — | every holding, by ID, with its unrealized gain in the valuation currency, before fees and taxes, or the code that says why it has none; in the answers that are not ready too |
+| `limit_problems` | the limit checks that make the plan `invalid`. A cash weight the plan refuses is not among them: the preview is `invalid` too, because its total would count money the plan cannot place | the same |
 
 Two leniencies separate it from `plan`:
 

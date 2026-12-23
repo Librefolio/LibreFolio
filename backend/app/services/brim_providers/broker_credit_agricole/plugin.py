@@ -55,10 +55,10 @@ _HEADER_SCAN_ROWS = 60
 def _is_combined(path: Path) -> bool:
     """A file this plugin wrote: its header holds the columns of the combined file."""
     try:
-        rows = io.read_rows(path)
+        rows = io.read_head_rows(path, _HEADER_SCAN_ROWS)
     except Exception:  # noqa: BLE001 — a file that cannot be read is no combined file of ours: the answer is "no"
         return False
-    head = {io.cell_str(cell).lstrip("\ufeff") for row in rows[:_HEADER_SCAN_ROWS] for cell in row}
+    head = {io.cell_str(cell).lstrip("\ufeff") for row in rows for cell in row}
     return all(marker in head for marker in COMBINED_MARKERS)
 
 

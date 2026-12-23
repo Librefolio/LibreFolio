@@ -44,8 +44,8 @@ PORTFOLIO_FIFO = DatasetSpec(
     supported_detail_levels=ALL_DETAIL_LEVELS,
 )
 
-# 78 L8a: the risk evidence of today's holdings, required by portfolio.protection_strategies. AS_OF: the measures
-# have their own 12-month window up to the snapshot date, whatever the AI period (`components/risk_evidence.py`).
+# 78 L8a: the portfolio's risk evidence, required by portfolio.protection_strategies. AS_OF: the measures have
+# their own 12-month window up to the snapshot date, whatever the AI period (`components/risk_evidence.py`).
 PORTFOLIO_RISK_EVIDENCE = DatasetSpec(
     dataset_id="portfolio.risk_evidence",
     version=2,  # every internal dataset of the V2 catalog is at version 2

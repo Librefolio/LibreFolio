@@ -24,6 +24,7 @@
     import {get} from 'svelte/store';
     import {zodiosApi} from '$lib/api';
     import {downloadAssetBackup, type BackupFormat, type BackupKind} from '$lib/api/backupDownload';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {_ as t} from '$lib/i18n';
     import {buildAssetSyncToast} from '$lib/utils/sync/syncToastHelpers';
@@ -66,7 +67,7 @@
             // I-bis #22 — use centralised ``extractErrorMessage`` so FastAPI
             // ``detail`` (string / object / Pydantic array) surfaces uniformly.
             const detail = extractErrorMessage(err, 'unknown error');
-            console.error(`[backup] ${kind}/${format}`, detail, err);
+            logLocalError(`[backup] ${kind}/${format}`, err);
             toasts.error(`${$t('assetDetail.currencyChange.backupTitle')}: ${detail}`);
         }
     }
@@ -106,7 +107,7 @@
                     // I-bis #22 — unified error extraction; the modal does
                     // NOT close on sync failure (the PATCH itself succeeded).
                     const detail = extractErrorMessage(syncErr, 'unknown error');
-                    console.error('[currency-change] post-change auto-sync failed', detail, syncErr);
+                    logLocalError('[currency-change] post-change auto-sync failed', syncErr);
                     toasts.error(`${tr('common.sync')}: ${detail}`);
                 }
             }
@@ -117,7 +118,7 @@
             // I-bis #22 — the PATCH failed: keep the modal open so the
             // user can retry or cancel; surface the detail via toast.
             const msg = extractErrorMessage(err, 'unknown error');
-            console.error('[currency-change] flow failed', msg, err);
+            logLocalError('[currency-change] flow failed', err);
             toasts.error(`${$t('assetDetail.currencyChange.failed')}: ${msg}`);
         } finally {
             inProgress = false;

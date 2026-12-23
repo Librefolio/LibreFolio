@@ -324,6 +324,16 @@ def db_migration_007_adjusted_close(verbose: bool = False, test_names: list = No
     return run_command(cmd, "Migration 007 adjusted close tests", verbose=verbose)
 
 
+def db_migration_007_token_sent_at(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the account_token_sent_at step of 007_release_1_5_0_schema, on temporary databases only."""
+    print_section("DB Test: Migration 007 — account_tokens.sent_at")
+    print_info("This test works on temporary databases only: the test database is not touched")
+    print_info("Testing: a 1.4 database gets account_tokens.sent_at DATETIME NULL and keeps every token row; run again, nothing changes; downgrade drops it; models = migration")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_db/test_migration_007_token_sent_at.py", test_names)
+    return run_command(cmd, "Migration 007 token sent_at tests", verbose=verbose)
+
+
 def db_models_match_migrations(verbose: bool = False, test_names: list = None) -> bool:
     """Test that create_all builds every table as alembic upgrade head does, on temporary databases only."""
     print_section("DB Test: Models = migrations, every table")
@@ -403,6 +413,7 @@ def db_all(verbose: bool = False) -> bool:
         "migration-006-charge-links",
         "migration-006-broker-profile",
         "migration-007-adjusted-close",
+        "migration-007-token-sent-at",
         "models-match-migrations",
         "referential-integrity",
         "fx-rates",
@@ -564,6 +575,16 @@ Note: No backend server required. Tests operate directly on test DB.
         db_migration_007_adjusted_close,
         name="Migration 007 Drop Adjusted Close",
         desc="007_release_1_5_0_schema, step drop_adjusted_close: a 1.4 database loses price_history.adjusted_close with every price row kept; idempotent; downgrade adds it back empty and last; models = migration",
+        prereq="None (temporary databases)",
+        isolation="pure",
+    )
+    # PURE: as migration-007-adjusted-close, every database is a private file under tmp_path, Alembic in-process on it alone.
+    add_test(
+        cat,
+        "migration-007-token-sent-at",
+        db_migration_007_token_sent_at,
+        name="Migration 007 Token sent_at",
+        desc="007_release_1_5_0_schema, step account_token_sent_at (OD-C6): a 1.4 database gets account_tokens.sent_at, DATETIME, nullable and empty, with every token row kept; idempotent; downgrade drops it; models = migration",
         prereq="None (temporary databases)",
         isolation="pure",
     )

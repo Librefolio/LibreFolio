@@ -16,7 +16,7 @@
     import Button from '$lib/components/ui/button/Button.svelte';
     import {CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
     import {buildGridColors, buildTooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
-    import {categoryColor, COUNTRY_SEQUENCE, sequenceColor} from '$lib/theme/chartCategories';
+    import {categoryColor, countryColors} from '$lib/theme/chartCategories';
     import {shadePoles} from '$lib/theme/chartShades';
     import {chartNeutrals} from '$lib/theme/chartTheme';
     import {chartRoles} from '$lib/theme/roleColors';
@@ -100,8 +100,9 @@
     function categoryColours(poles: ReturnType<typeof shadePoles>): Map<string, string> {
         const categories = ordered.categories;
         if (dimension === 'geography') {
-            let rank = 0;
-            return new Map(categories.map((row) => [row.id, row.key === UNCATEGORISED_CATEGORY_ID ? categoryColor('sector', 'Unknown', dark, container ?? null) : sequenceColor(COUNTRY_SEQUENCE, rank++, dark, poles, container ?? null)]));
+            const keys = categories.map((row) => (row.key === UNCATEGORISED_CATEGORY_ID ? 'Unknown' : row.key));
+            const colours = countryColors(keys, dark, poles, container ?? null);
+            return new Map(categories.map((row, index) => [row.id, colours.get(keys[index]) as string]));
         }
         const weights = categories.map((row): WeightRow => ({id: row.key, label: row.label, target: row.target, final: row.final}));
         const colours = actualColours(weights, dimension, dark, poles);

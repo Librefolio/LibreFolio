@@ -176,6 +176,7 @@ class RiskAssetEligibility(StrictModel):
     last_quote: Optional[date] = Field(None, description="Latest quote on or before the period end")
     quotes_in_period: int = Field(..., ge=0)
     missing_fx: Optional[RiskMissingFx] = Field(None, description="Which conversion is missing and since when a rate exists; set only with the reason `missing_fx`")
+    zero_price_date: Optional[date] = Field(None, description="Date of the first price of zero the period reads, the one it starts from included; set only with the reason `zero_price`")
 
 
 class RiskEligibilityResponse(StrictModel):

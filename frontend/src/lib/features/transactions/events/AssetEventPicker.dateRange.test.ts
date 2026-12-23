@@ -2,8 +2,8 @@
 /**
  * AssetEventPicker — the date window it asks the backend for (FE-B2, D0 duplicates).
  *
- * The picker reads the events of an asset within ± N days of the transaction's date, and ± 365 days
- * when the selected event is outside that list. The window is a pair of calendar days: shifting a day
+ * The picker reads the events of an asset within ± N days of the transaction's date; a selected event
+ * outside that list is read by its id, with no window. The window is a pair of calendar days: shifting a day
  * must not depend on the browser's time zone. A shift done on local midnight and read back as UTC
  * loses a day whenever it crosses a daylight-saving change — in Europe/Rome, 25 March 2024 + 7 days
  * came back as 31 March, and 28 October 2024 − 7 days as 20 October.
@@ -15,7 +15,7 @@ import {cleanup, render, setupI18n, waitFor} from '$test/component';
 import {zodiosApi} from '$lib/api';
 
 vi.mock('$lib/api', () => ({
-    zodiosApi: {query_events_bulk_api_v1_assets_events_query_post: vi.fn(async () => ({items: [{events: []}]}))},
+    zodiosApi: {query_events_bulk_api_v1_assets_events_query_post: vi.fn(async () => ({items: [{events: []}]})), get_events_by_ids_api_v1_assets_events_get: vi.fn(async () => ({items: []}))},
     ApiError: class ApiError extends Error {},
     axiosInstance: {},
 }));
@@ -66,10 +66,10 @@ describe('AssetEventPicker — the window is calendar days, whatever the time zo
         expect(requestedRanges()).toEqual([expected]);
     });
 
-    it('± 365 days for a selected event outside the list, across a change', async () => {
-        // 30 March 2024 is winter time; 31 March 2023 is summer time.
+    it('a selected event outside the list is read by its id, with no second window', async () => {
         mount('2024-03-30', 999);
-        await waitFor(() => expect(requestedRanges()).toContainEqual({start: '2023-03-31', end: '2025-03-30'}));
-        await waitFor(() => expect(requestedRanges()).toContainEqual({start: '2024-03-23', end: '2024-04-06'}));
+        await waitFor(() => expect(zodiosApi.get_events_by_ids_api_v1_assets_events_get).toHaveBeenCalledWith({queries: {ids: [999]}}));
+        await waitFor(() => expect(query).toHaveBeenCalled());
+        expect(requestedRanges()).toEqual([{start: '2024-03-23', end: '2024-04-06'}]);
     });
 });

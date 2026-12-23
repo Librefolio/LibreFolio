@@ -2,7 +2,7 @@
  * Broker Store — Session-level cache for broker info.
  *
  * Mirrors the [`assetStore`](./assetStore.ts) pattern: a unified, reactive
- * cache for broker entries (`{id, name, icon_url, portal_url,
+ * cache for broker entries (`{id, name, icon_url, portal_url, portal_icon_url,
  * default_import_plugin, ...}`) so any component (TransactionsTable cell,
  * BrokerSelect, header summary, etc.) can resolve a broker by id without
  * firing its own `GET /brokers` request.
@@ -39,6 +39,7 @@ export interface BrokerInfo {
     description?: string | null;
     icon_url?: string | null;
     portal_url?: string | null;
+    portal_icon_url?: string | null;
     default_import_plugin?: string | null;
     allow_cash_overdraft?: boolean;
     allow_asset_shorting?: boolean;
@@ -72,6 +73,7 @@ function normalize(raw: Record<string, unknown>): BrokerInfo {
     copy('description');
     copy('icon_url');
     copy('portal_url');
+    copy('portal_icon_url');
     copy('default_import_plugin');
     copy('allow_cash_overdraft');
     copy('allow_asset_shorting');
@@ -124,7 +126,7 @@ const settledIconFieldIds = new Set<number>();
 
 function hasBrokerIconFields(info: BrokerInfo | null | undefined): boolean {
     if (!info) return false;
-    return Boolean(normalizeBrokerIconField(info.icon_url) || normalizeBrokerIconField(info.portal_url) || normalizeBrokerIconField(info.default_import_plugin));
+    return Boolean(normalizeBrokerIconField(info.icon_url) || normalizeBrokerIconField(info.portal_icon_url) || normalizeBrokerIconField(info.default_import_plugin));
 }
 
 // ============================================================================
@@ -174,7 +176,7 @@ export const getAllBrokers = store.getAll;
 /**
  * Make sure a broker's icon fields are in the cache, for a consumer that only has a partial `{id, name}` shape.
  *
- * The broker list answers for every broker (testlist 02/12): an accessible one carries `icon_url`, `portal_url` and
+ * The broker list answers for every broker (testlist 02/12): an accessible one carries `icon_url`, `portal_icon_url` and
  * `default_import_plugin`, an inaccessible one its `icon_url`, and an id it lacks is deleted or not visible to the
  * user. So this never asks a broker by id: a by-id request added nothing for an accessible broker and was a 404 for an
  * inaccessible or deleted one (each with a console line). It waits for the list instead — the request in flight, or

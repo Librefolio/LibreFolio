@@ -23,12 +23,12 @@ Per Tool:
 
 | Field | `PacPlannerRequest` | `RebalancerPlannerRequest` |
 |---|---|---|
-| `policy` | `"proportional"` | `"invest_only"` |
+| `policy` | `"proportional"` | `"invest_only"` or `"invest_and_sell"` |
 | `target_fidelity` | `level` (`cost_aware`, `balanced`, `faithful`), `custom` (`lambda`), or `target_first` | the same |
 | `funding_routes[]` | which source reaches which Broker and currency, with `priority` and an optional `transfer_cap` | absent: generated |
-| `order_routes[]` | BUY only: per (Asset, Broker) `capability_id`, `priority`, `minimum_if_active`, `cap`, `execution_margin_rate`, optional `fee_schedule_id` | BUY or SELL in the type, but a validator refuses any SELL route under `invest_only` |
+| `order_routes[]` | BUY only: per (Asset, Broker) `capability_id`, `priority`, `minimum_if_active`, `cap`, `execution_margin_rate`, optional `fee_schedule_id` | BUY or SELL (`side`), SELL only under `invest_and_sell`, on a position the request holds, with its own `fee_schedule_id` |
 | `holdings[]` | absent | custody quantity, economic share, planning quantity, unit |
-| `tax` | absent | `RebalancerTaxInput` (baskets, rates, regimes, carried losses, cost bases); empty under «Invest only», never read by the engine |
+| `tax` | absent | `RebalancerTaxInput` (baskets, rates, regimes, carried losses, cost bases); the plan reads it only when a SELL route exists: then the rate, the regime and the cost of everything it may sell are required. The preview reads the cost bases with both strategies, for each position's unrealized gain |
 
 - **`conversion_mode`** changes only how the plan is presented: numbered steps the user performs, or conversions the
   Broker performs when the orders execute. It changes no figure.
@@ -59,6 +59,19 @@ Every ready result also carries `snapshot` (with the scenario fingerprint), `cat
 A solution (`PlannerPlanSolution` in `solutions.py`) has `asset_rows`, `cash_rows`, `uninvested_row`,
 `funding_actions`, `conversions`, `transfers`, `order_rows`, `ledger_rows`, `rounding_top_ups`, `exposure_rows`,
 `accounting`, `costs`, `plan_accounts`, `score`, four tax lists and `objectives`, with `validation="decimal_verified"`.
+The tax lists are empty for a plan that sells nothing; otherwise:
+
+| List | One row per | What it holds |
+|---|---|---|
+| `tax_basket_rows` | scope and basket with something in it, and scope with gains outside every basket (`basket_id: null`) | gains, losses, carried losses used, taxable, tax, loss left; amounts at the basket's reference rate. With no basket: the gains less the foreign withholding, taxed whole, and no loss (a loss outside every basket is only on its sale's row) |
+| `tax_scope_rows` | scope with a sale | `nets_across_currencies`: a loss was used while the gains came in several currencies |
+| `tax_reserves` | Broker and currency | the money the plan sets aside there |
+| `asset_type_tax_rows` | type of Asset with a sale | gains, losses and domestic tax, split by the composition of each Asset; `null` for the part without a type |
+
+A sale's row carries its own `foreign_withholding_tax` and `tax`. Its `explanation_keys` hold
+`portfolio_rebalancer.tax_offset_across_currencies` where a Broker that withholds offset a loss against gains in several
+currencies: which gain paid less is the plan's choice, and the Broker may make another.
+
 `deployment` is always `unavailable` (`allocation.deployment_omitted`): no second "deploy the remainder" optimization
 runs.
 
@@ -111,7 +124,7 @@ The repository rule is one implementation per financial calculation, in
 | Average cost shown in the copies | `services/portfolio/wac.compute_wac_iterative`, built on `financial_math/average_cost`, through `source/wac.py` |
 | Exact rationals, quantum posting (`post_floor`, `post_ceiling`, `ceil_to_quantum_units`) | `pac_allocator/numeric.py` |
 | FX: effective rate `rate·(1 − spread)`, the planning rate capped at the triangle through the valuation currency, the credit | `numeric.calculate_effective_fx_rate`, `calculate_planning_fx_rate`, `calculate_fx_credit` |
-| Taxable gain and tax reserve (SELL side, unreachable) | `numeric.calculate_taxable_gain`, `calculate_tax_reserve` |
+| Gain of a sale, foreign withholding, offset in a basket, tax, a sale's part of it | `financial_math/taxes.py`, called by `evaluation/taxes.py` and `evaluation/tax_lines.py` |
 | Valuation, targets, `F`, `W`, `C`, `N`, accounting identity | `evaluation/economics.py` |
 | `D` and `J` | `evaluation/facts.rebalancer_score_of` (read by the replay's objectives, the report's score, and the value «as the solver sees it», `evaluation/solver_view.py`) |
 | Exposure aggregation of the report | `planner_report.build_exposure_rows`, `rebalancer_report.build_rebalancer_exposure_rows` |

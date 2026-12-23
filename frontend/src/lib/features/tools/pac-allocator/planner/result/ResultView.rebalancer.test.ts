@@ -11,7 +11,9 @@
  *   - `rebalancer-browser.json`: the G5 browser scenario, transfers, a conversion and purchases. The engine stopped at its
  *     time limit there (`time_limit`, not proven): a new run need not give the same plan, so no test reads a literal of it.
  *   - `rebalancer-y-top-up.json`: the consultant's case Y (lot ZB-b), a plan of the wide model with a 0.01 EUR top-up and
- *     no cash left.
+ *     no cash left;
+ *   - `rebalancer-sales.json`: sales, transfers, a conversion and a purchase, with their taxes, on invented data (lot PN-F4b
+ *     of release 1.5). Also stopped at the time limit.
  * Each request is parsed by the Rebalancer's own codec, as the run does, and each result by its output codec. Every section
  * is opened («Expand all»): the exposures, the ledger and the proof render too. Nothing reads translated text.
  *
@@ -55,7 +57,7 @@ vi.mock('$lib/api', () => ({
     axiosInstance: {get: vi.fn(), post: vi.fn()},
 }));
 
-import {fireEvent, render, screen, setupI18n} from '$test/component';
+import {fireEvent, render, screen, setupI18n, within} from '$test/component';
 import {toolContractMap} from '$lib/api/tool-contract-map.generated';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
 import {PlannerDraft} from '../draft.svelte';
@@ -65,6 +67,7 @@ import t5 from './__fixtures__/rebalancer-t5.json';
 import t4 from './__fixtures__/rebalancer-t4.json';
 import t4Deposit from './__fixtures__/rebalancer-t4-contribution.json';
 import browser from './__fixtures__/rebalancer-browser.json';
+import sales from './__fixtures__/rebalancer-sales.json';
 import yTopUp from './__fixtures__/rebalancer-y-top-up.json';
 import {formatExactPercent} from '../format';
 import {categoryColor} from '$lib/theme/chartCategories';
@@ -74,7 +77,7 @@ beforeAll(async () => {
     await setupI18n();
 });
 
-const contract = toolContractMap.portfolio_rebalancer['2.0.0'];
+const contract = toolContractMap.portfolio_rebalancer['2.1.0'];
 
 /** The figures of a run as the Tools API reports them; the result views show them, nothing is computed from them. */
 const METRICS = {
@@ -89,7 +92,15 @@ const METRICS = {
     total_ms: 920,
 };
 
-function mounted(fixture: {request: unknown; result: unknown}): void {
+/** What a case sets apart from a finished run: the view's own props, and the run's (`batch` is `null` after a pause). */
+interface View {
+    props?: Record<string, unknown>;
+    batch?: {server_processing_ms: number} | null;
+    /** The plan of another draft than the one on screen. */
+    stale?: boolean;
+}
+
+function mounted(fixture: {request: unknown; result: unknown}, {props = {}, batch = {server_processing_ms: 925}, stale = false}: View = {}) {
     // Each case sees its own charts only.
     charts.length = 0;
     const draft = new PlannerDraft('EUR', 'invest_only', REBALANCER_PLANNER_PROFILE);
@@ -100,17 +111,27 @@ function mounted(fixture: {request: unknown; result: unknown}): void {
             resolved: contract.input.parse(fixture.request),
             ids: {routes: new Map(), funding: new Map(), capabilities: new Map(), provenance: new Map()},
             revision: 1,
-            fingerprint: draft.fingerprint,
+            fingerprint: stale ? `${draft.fingerprint}-before` : draft.fingerprint,
             counts: {assets: 0, operativeBrokers: 0, buyRoutes: 0, fxPairs: 0},
         },
         result: contract.output.parse(fixture.result),
         metrics: METRICS,
-        batch: {server_processing_ms: 925},
+        batch,
         executionId: null,
     } as unknown as RunOutcome;
     const handlers = {ongoto: vi.fn(), onedit: vi.fn(), oncalculate: vi.fn(), onretry: vi.fn(), ondiscard: vi.fn()};
-    render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: ResultView, childProps: {outcome, draft, apiVersion: '2.0.0', busy: false, ...handlers}}});
+    const childProps = {outcome, draft, apiVersion: '2.1.0', busy: false, ...handlers};
+    const view = render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: ResultView, childProps: {...childProps, ...props}}});
     flushSync();
+    return {
+        handlers,
+        /** The same plan, with other props: what the run publishes next. */
+        async show(next: Record<string, unknown>): Promise<void> {
+            await view.rerender({childProps: {...childProps, ...next}});
+            flushSync();
+            await tick();
+        },
+    };
 }
 
 describe('a ready Rebalancer result renders', () => {
@@ -120,6 +141,7 @@ describe('a ready Rebalancer result renders', () => {
         ['T4 with a contribution: a deposit, then the purchase', t4Deposit, 'ready_incumbent'],
         ['the browser scenario: transfers, a conversion, purchases', browser, 'ready_incumbent'],
         ['a wide plan that needs a top-up and leaves no cash (lot ZB-b, case Y)', yTopUp, 'ready_incumbent'],
+        ['a plan that sells, with its taxes (lot PN-F4b)', sales, 'ready_incumbent'],
     ])('%s', async (_name, fixture, state) => {
         expect(() => mounted(fixture)).not.toThrow();
         const root = screen.getByTestId('rebalancer-planner-result');
@@ -287,5 +309,83 @@ describe('the Rebalancer exposures', () => {
         const offMap = geography.querySelector('[data-testid="rebalancer-planner-exposures-off-map"]');
         expect(offMap?.textContent ?? '').not.toContain('Cash');
         expect(exposures.querySelectorAll('[data-testid="rebalancer-planner-exposures-row"]')).toHaveLength(browser.result.primary_solution.exposure_rows.length);
+    });
+});
+
+/**
+ * The pause of a search (lot PN-P3 of release 1.5) under the Rebalancer's profile, on the consultant's case Y, stopped at
+ * the time limit here (the file untouched). The cases both Tools share are in `ResultView.pac.test.ts`.
+ */
+describe('a Rebalancer plan whose search is paused', () => {
+    const open = {request: yTopUp.request, result: {...yTopUp.result, stop_reason: 'time_limit'}};
+    const PAUSE = {answerWithinMs: 5 * 60_000};
+
+    it('has its own strip, then its own line, on the same plan; the focus goes to its title', async () => {
+        const {show} = mounted(open, {props: {pause: PAUSE}, batch: null});
+        const root = screen.getByTestId('rebalancer-planner-result');
+        expect([root.dataset.paused, root.dataset.round]).toEqual(['true', '1']);
+        expect(screen.getByTestId('rebalancer-planner-pause')).toBeTruthy();
+        const table = screen.getByTestId('rebalancer-planner-allocation-table');
+        screen.getByTestId('rebalancer-planner-pause-accept').focus();
+
+        await show({pause: null, closed: {reason: 'yielded', answerWithinMs: PAUSE.answerWithinMs}});
+        expect(screen.queryByTestId('rebalancer-planner-pause')).toBeNull();
+        expect(screen.getByTestId('rebalancer-planner-pause-closed').dataset.reason).toBe('yielded');
+        // The plan was not drawn again under the reader.
+        expect(screen.getByTestId('rebalancer-planner-allocation-table')).toBe(table);
+        await vi.waitFor(() => expect(document.activeElement?.id).toBe('rebalancer-planner-result-title'));
+        expect(document.querySelector('[data-testid^="pac-planner-"]')).toBeNull();
+    });
+});
+
+/**
+ * The taxes of a plan that sells (lot PN-F4b of release 1.5), and the whole view on its rows: a sale has no `cash_debit`, so
+ * any part that still reads its orders as purchases fails here.
+ */
+describe('a Rebalancer plan that sells', () => {
+    const P = 'rebalancer-planner';
+    const sectionIds = () => screen.getAllByTestId(`${P}-result-section`).map((section) => section.getAttribute('data-section'));
+    const section = (id: string) => screen.getAllByTestId(`${P}-result-section`).find((item) => item.getAttribute('data-section') === id) as HTMLElement;
+
+    it('has its taxes between the plan and the exposures, open from the start', () => {
+        mounted(sales);
+        expect(sectionIds()).toEqual(['allocation', 'plan', 'taxes', 'exposures', 'ledger', 'proof']);
+        expect(section('taxes').getAttribute('data-open')).toBe('true');
+        expect(within(section('taxes')).getByTestId(`${P}-taxes`)).toBeTruthy();
+        expect(section('exposures').getAttribute('data-open'), 'the others as before').toBe('false');
+    });
+
+    it('opens the detail of a sale from the plan', async () => {
+        mounted(sales);
+        const cell = within(section('plan'))
+            .getAllByTestId(`${P}-plan-order`)
+            .find((item) => item.getAttribute('data-order') === 'order:sell-stock-us-broker-x') as HTMLElement;
+        // jsdom has no layout: the menu closes on an anchor of no size.
+        const kebab = within(cell.closest('tr') as HTMLElement).getByTestId(/^row-actions-/);
+        vi.spyOn(kebab, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 10, 24, 24));
+        await fireEvent.click(kebab);
+        flushSync();
+        await fireEvent.click(await screen.findByTestId(`${P}-plan-order-detail`));
+        flushSync();
+        await tick();
+        expect(screen.getByTestId(`${P}-order-detail-facts`).getAttribute('data-kind')).toBe('sell');
+    });
+
+    // The section follows its rows, not the sales: an answer that publishes none has nothing to show there.
+    it('has no taxes section when the answer publishes no Asset type row', () => {
+        const variant = structuredClone(sales);
+        variant.result.primary_solution.asset_type_tax_rows = [];
+        mounted(variant);
+        expect(sectionIds()).toEqual(['allocation', 'plan', 'exposures', 'ledger', 'proof']);
+    });
+
+    it.each([
+        ['nothing to do', t5],
+        ['one purchase', t4],
+        ['transfers, a conversion, purchases', browser],
+    ])('a plan with no sale has no taxes: %s', (_name, fixture) => {
+        mounted(fixture);
+        expect(sectionIds()).toContain('allocation');
+        expect(sectionIds()).not.toContain('taxes');
     });
 });

@@ -170,10 +170,7 @@ class _DirectUploadFile:
     def __init__(self, filename: str, content: bytes, content_type: str):
         self.filename = filename
         self.content_type = content_type
-        self._content = content
-
-    async def read(self) -> bytes:
-        return self._content
+        self.file = BytesIO(content)
 
 
 # ============================================================================

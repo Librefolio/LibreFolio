@@ -11,6 +11,7 @@
     import {page} from '$app/stores';
     import {_} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {goBack} from '$lib/stores/app/navigationStore';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {ArrowLeft, Briefcase, ExternalLink, Pencil, RefreshCw, Share2, Users} from 'lucide-svelte';
@@ -60,6 +61,7 @@
                   name: broker.name,
                   icon_url: safeString(broker.icon_url),
                   portal_url: safeString(broker.portal_url),
+                  portal_icon_url: safeString(broker.portal_icon_url),
                   default_import_plugin: safeString(broker.default_import_plugin),
               }
             : null,
@@ -82,7 +84,7 @@
             // The broker itself and the caller's role on it: the cash and the positions are the portfolio report's
             broker = (await zodiosApi.get_broker_api_v1_brokers__broker_id__get({params: {broker_id: data.brokerId}})) as Broker;
         } catch (e) {
-            console.error('Failed to load broker:', e);
+            logLocalError('Failed to load broker:', e);
             error = $_('brokers.loadFailed');
         } finally {
             loading = false;
@@ -158,7 +160,7 @@
         <Button label={$_('common.back')} icon={ArrowLeft} display="icon" variant="ghost" onclick={handleBack} data-testid="broker-back-button" />
 
         {#if broker}
-            <BrokerIcon brokerId={broker.id} iconUrl={safeString(broker.icon_url)} portalUrl={safeString(broker.portal_url)} pluginCode={safeString(broker.default_import_plugin)} altText={broker.name} size="lg" />
+            <BrokerIcon brokerId={broker.id} iconUrl={safeString(broker.icon_url)} portalIconUrl={safeString(broker.portal_icon_url)} pluginCode={safeString(broker.default_import_plugin)} altText={broker.name} size="lg" />
 
             <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
@@ -281,6 +283,7 @@
             name: broker.name,
             description: safeString(broker.description),
             portal_url: safeString(broker.portal_url),
+            portal_icon_url: safeString(broker.portal_icon_url),
             icon_url: safeString(broker.icon_url),
             default_import_plugin: safeString(broker.default_import_plugin),
             allow_cash_overdraft: broker.allow_cash_overdraft,

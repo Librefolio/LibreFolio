@@ -10,12 +10,16 @@ arrotondamento. Vedi [FX](../pac-allocator/fx.md) nell'allocatore PAC.
 
 ## 🧠 Strategia {: #strategy }
 
-Vengono mostrate due strategie:
+Ci sono due strategie:
 
 - **Investi soltanto**: usa la liquidità per comprare ciò che è sotto
-  l'obiettivo. Non vende nulla. È l'unica strategia disponibile oggi.
-- **Investi e vendi**: mostrata, contrassegnata come *in arrivo* e non ancora
-  selezionabile.
+  l'obiettivo. Non vende nulla.
+- **Investi e vendi**: può anche vendere, sulle route dove **Vendi** è attivo, per
+  avvicinarsi di più agli obiettivi.
+
+Per stimare le tasse sulle vendite, **Investi e vendi** ha bisogno del **Prezzo
+medio di carico** delle posizioni che può vendere, nel passaggio **Asset**, e delle
+tue regole fiscali, nel passaggio **Fisco**. Sono stime prudenti, non un calcolo fiscale.
 
 Sotto di esse scegli la **Fedeltà al target**, con le stesse cinque opzioni
 del PAC: **Attento ai costi**, **Bilanciato** (il predefinito), **Fedele al target**,
@@ -38,7 +42,7 @@ $$
     $$
 
     dove $V_i$ è il valore dell'asset $i$ dopo il piano (le unità che possiedi
-    più quelle acquistate, al prezzo di quotazione, senza commissioni né margine
+    più quelle acquistate, meno quelle vendute, al prezzo di quotazione, senza commissioni né margine
     sul prezzo), $K_c$ la liquidità rimasta nella voce di liquidità $c$, entrambi
     nella valuta di valutazione, e $N$ ciò che non finisce in nessuna riga con
     un obiettivo: liquidità senza una voce, contributi non utilizzati e il denaro
@@ -46,7 +50,8 @@ $$
     obiettivi.
 
 - $C$ sono i **Costi e commissioni**: quanto ti costa il piano, cioè commissioni,
-  spread di cambio valuta, margini sul prezzo e arrotondamento.
+  spread di cambio valuta, margini sul prezzo, tasse sulle vendite e
+  arrotondamento.
 - $\lambda$ deriva dalla fedeltà: $1/4$ per **Attento ai costi**, $1$ per
   **Bilanciato**, $4$ per **Fedele al target** e, per **Personalizzata**, il
   valore ricavato dalla cifra che scrivi. **Target prima di tutto** non ha
@@ -82,7 +87,12 @@ La fase **Riepilogo**, il modo in cui i valori copiati vengono contrassegnati
 e riletti e il pannello **Calcolo in corso** funzionano come nel PAC: vedi
 [Riepilogo](../pac-allocator/strategy.md#review),
 [Valori copiati o digitati](../pac-allocator/index.md#copied-or-typed-values) e
-[Mentre calcola](../pac-allocator/strategy.md#while-it-calculates) nell'allocatore PAC. Prima di un calcolo, le
+[Mentre calcola](../pac-allocator/strategy.md#while-it-calculates) nell'allocatore PAC.
+Lo stesso vale per la scelta di
+[continuare a cercare](../pac-allocator/strategy.md#keep-searching) quando un piano non è
+dimostrato il migliore.
+
+Prima di un calcolo, le
 posizioni che hai copiato e non modificato vengono rilette da LibreFolio, come
 prezzi, tassi e saldi; una posizione copiata che LibreFolio non ha più viene
 letta come chiusa, a zero. Una quantità che hai modificato resta come l'hai
@@ -100,7 +110,8 @@ casuale. Un piano è contrassegnato come **Ottimo dimostrato** solo quando almen
 due di esse hanno chiuso la ricerca sullo stesso valore migliore; altrimenti il
 miglior piano trovato viene pubblicato come **Ottimo locale**. Allo stesso modo,
 **Infattibilità dimostrata** richiede due ricerche che siano arrivate a quel
-verdetto. Ogni ricerca ha un limite di tempo, oggi 30 secondi. Su un server con
+verdetto. Ogni ricerca ha un limite di tempo, oggi 30 secondi, e
+di nuovo tutto intero a ogni altro giro. Su un server con
 meno di tre processori utilizzabili le ricerche procedono a turni, quindi
 l'attesa può essere più lunga.
 

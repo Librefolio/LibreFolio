@@ -28,6 +28,7 @@ Ogni posizione lasciata fuori riporta esattamente un motivo:
 | Nessun prezzo recente all'inizio del periodo | Era quotata prima della finestra, ma non nei sette giorni precedenti il suo inizio — una lacuna in una storia più vecchia, o un ritmo rado come un NAV mensile. |
 | Nessun prezzo recente alla fine del periodo | Nessun prezzo negli ultimi sette giorni della finestra. Le quotazioni sono lette solo fino alla fine della finestra, quindi in quel punto una lacuna e un delisting appaiono identici e condividono questo motivo. |
 | Nessun tasso di cambio verso la tua valuta | Nessun tasso di cambio dalla sua valuta verso la valuta in cui è espressa l'analisi. |
+| Prezzo a zero nel periodo | Una quotazione dentro la finestra, o quella da cui parte, è zero: da lì non si può calcolare un rendimento. |
 | Lasciata fuori da te | Il lettore l'ha esclusa manualmente, dove ciò è possibile — vedi [Proxy](#proxies). |
 
 ---

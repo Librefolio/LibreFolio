@@ -38,7 +38,7 @@
     import {calendarReturnWindowDays, type CalendarReturnWindowSelection} from '$lib/components/charts/calendarReturnWindow';
     import {rollingAutoPreset} from '$lib/features/dashboard/positionsRolling';
     import {createPortfolioData} from './portfolioData';
-    import type {PositionsGrouping} from './portfolioDataScope';
+    import {waitsForFirstDay, type PositionsGrouping} from './portfolioDataScope';
     import {getUserStorage, setUserStorage} from '$lib/utils/storage';
     import PortfolioToolbar from './PortfolioToolbar.svelte';
     import PortfolioBanners from './PortfolioBanners.svelte';
@@ -209,6 +209,8 @@
      * that used to be duplicated per-page — see dateRangeController.svelte.ts).
      */
     const dateRangeCtl = createDateRangeController(() => void pageBusy.track(busy('period'), () => loadAll()));
+    /** ALF-4: the Allocation tab holds its question while the report still has to bring «All» its first day. */
+    const allocationWaits = $derived(waitsForFirstDay(dateRangeCtl.historyStart, reportLoading));
     // The preset the automatic window is, for the controls to show it picked: the same period the request is asked for.
     const rollingAutoPresetKey = $derived(rollingAutoPreset(dateRangeCtl.start, dateRangeCtl.end || ''));
 
@@ -615,7 +617,8 @@
             <PortfolioAllocationTab
                 testId={testIds.allocationTab}
                 page={isBrokerScope ? {kind: 'broker', brokerId: brokerScopeId} : {kind: 'portfolio'}}
-                scope={canAsk ? {brokerIds: activeBrokerIds, start: dateRangeCtl.historyStart, end: dateRangeCtl.end || undefined, currency: targetCurrency, fullShare: profile.fullShare} : null}
+                scope={canAsk && !allocationWaits ? {brokerIds: activeBrokerIds, start: dateRangeCtl.historyStart, end: dateRangeCtl.end || undefined, currency: targetCurrency, fullShare: profile.fullShare} : null}
+                waiting={allocationWaits}
                 {refreshVersion}
                 busyKey={busy('allocation')}
                 initialDimension={allocationEntry}

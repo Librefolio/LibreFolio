@@ -188,6 +188,7 @@ def conclude_with_solver(
     objective_codes: Sequence[ExactObjectiveCode],
     published: CandidateActionVector | None,
     outer_model: bool = False,
+    same_score: bool = False,
 ) -> PlanConclusion:
     """Read the proof out of a SCIP run.
 
@@ -201,7 +202,8 @@ def conclude_with_solver(
     * ``optimal_proven`` — ``incumbent``, no anomaly, every stage (the
       canonical tie-breaks included) closed ``optimal``, and ``published``
       exactly SCIP's candidate. A proof about SCIP's optimum is never
-      transferred to a candidate SCIP did not return. The tie-breaks
+      transferred to a candidate SCIP did not return, but for ``same_score``
+      below. The tie-breaks
       (``operation_count``, ``route_priority`` and the canonical vector, on one
       level: specifica §6.4) are the one exception, in both Tools since SLIP of
       project 67: one left open, by a limit, by the exact comparison that
@@ -210,6 +212,10 @@ def conclude_with_solver(
       or the «Target first» chain (§15 n. 10). The witness then names the
       stages that closed.
     * ``not_proven`` — everything else. Downgrading is always sound.
+
+    ``same_score`` (plan §9.17 of release 1.5): ``published`` is SCIP's candidate with its orders held and its tie-breaks
+    finished (``refinement``), and its exact score lies inside the bounds SCIP closed (``solver.score_against_bounds``). The
+    proof is about that score, not about one of the plans that have it, so it is the published plan's too.
 
     ``outer_model`` (lot ZB of project 67): the run was on the outer model, solved because the prudent one closed
     infeasible (``planner.plan_exact_scenario``). It holds every plan the replay could accept, so its «infeasible» is the
@@ -240,7 +246,7 @@ def conclude_with_solver(
         return UnprovenConclusion()
     if any((stage.status != "finished" or stage.scip_status != "optimal") and not stage.tie_break for stage in solver.stages):
         return UnprovenConclusion()
-    if published is None or solver.candidate is None or _quanta(published) != _quanta(solver.candidate):
+    if published is None or solver.candidate is None or (not same_score and _quanta(published) != _quanta(solver.candidate)):
         return UnprovenConclusion()
     normative = tuple(stage.objective_code for stage in solver.stages if not stage.objective_code.startswith(_TIE_STAGE_PREFIX))
     if normative != expected:

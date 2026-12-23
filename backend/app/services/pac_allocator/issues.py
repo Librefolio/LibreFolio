@@ -39,8 +39,8 @@ def _normalizer_definition(code: PlannerIssueCode, kind: NormalizerIssueKind) ->
 CANONICAL_ISSUE_CODES: tuple[PlannerIssueCode, ...] = get_args(PlannerIssueCode)
 # Lot SE of project 67 added allocation.solver_numerical_error (77 → 78), by the coordinator's decision of 16/11; lot ZB added
 # allocation.cash_limit_exceeded_by_rounding (78 → 79), by the developer's decision of 17/11 (specification §16.16).
-if len(CANONICAL_ISSUE_CODES) != 79 or len(set(CANONICAL_ISSUE_CODES)) != 79:
-    raise RuntimeError("PlannerIssueCode must remain the frozen 79-value universe (A4 closed it at 77, step 4; lots SE and ZB added one each)")
+if len(CANONICAL_ISSUE_CODES) != 80 or len(set(CANONICAL_ISSUE_CODES)) != 80:
+    raise RuntimeError("PlannerIssueCode must remain the frozen 80-value universe (A4 closed it at 77, step 4; lots SE and ZB added one each; PN-CASSA of release 1.5 removed one and added two)")
 
 
 # Explicit W1 producer map.  Adding `self.issue(code, ...)` without first
@@ -92,12 +92,15 @@ W1_NORMALIZER_ISSUE_DEFINITIONS: dict[PlannerIssueCode, IssueDefinition] = {
     "allocation.target_weight_missing": _normalizer_definition("allocation.target_weight_missing", "missing"),
     "allocation.target_weight_out_of_range": _normalizer_definition("allocation.target_weight_out_of_range", "invalid"),
     "allocation.wac_missing": _normalizer_definition("allocation.wac_missing", "missing"),
-    "pac_allocator.cash_weight_unsupported": _normalizer_definition("pac_allocator.cash_weight_unsupported", "unsupported"),
+    "pac_allocator.cash_weight_trapped": _normalizer_definition("pac_allocator.cash_weight_trapped", "invalid"),
+    "pac_allocator.cash_weight_unreachable": _normalizer_definition("pac_allocator.cash_weight_unreachable", "invalid"),
     "portfolio_rebalancer.carried_loss_negative": _normalizer_definition("portfolio_rebalancer.carried_loss_negative", "invalid"),
     "portfolio_rebalancer.cost_basis_negative": _normalizer_definition("portfolio_rebalancer.cost_basis_negative", "invalid"),
     "portfolio_rebalancer.holdings_missing": _normalizer_definition("portfolio_rebalancer.holdings_missing", "missing"),
     "portfolio_rebalancer.nonpositive_current_portfolio": _normalizer_definition("portfolio_rebalancer.nonpositive_current_portfolio", "missing"),
     "portfolio_rebalancer.sell_fee_missing": _normalizer_definition("portfolio_rebalancer.sell_fee_missing", "missing"),
+    "portfolio_rebalancer.tax_basket_unknown": _normalizer_definition("portfolio_rebalancer.tax_basket_unknown", "missing"),
+    "portfolio_rebalancer.tax_data_missing": _normalizer_definition("portfolio_rebalancer.tax_data_missing", "missing"),
     "portfolio_rebalancer.tax_rate_missing": _normalizer_definition("portfolio_rebalancer.tax_rate_missing", "missing"),
     "portfolio_rebalancer.tax_rate_out_of_range": _normalizer_definition("portfolio_rebalancer.tax_rate_out_of_range", "invalid"),
     "portfolio_rebalancer.withholding_missing": _normalizer_definition("portfolio_rebalancer.withholding_missing", "missing"),

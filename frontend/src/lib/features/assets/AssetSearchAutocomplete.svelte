@@ -24,6 +24,7 @@
     import {_ as t} from '$lib/i18n';
     import {untrack} from 'svelte';
     import {zodiosApi} from '$lib/api';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {AlertTriangle, ExternalLink, Loader2, Search, SlidersHorizontal} from 'lucide-svelte';
     import {Button} from '$lib/components/ui/button';
     import AssetIcon from './AssetIcon.svelte';
@@ -44,6 +45,7 @@
     import {hasPremium, orderSearchResults, splitSearchResults, type ProviderTier} from './assetSearchSections';
     import {buildSearchReport, type ProviderOutcome, type SearchReportContext} from './assetSearchReport';
     import {reportHref, supportChannel, type SupportChannel} from '$lib/features/support/supportChannel';
+    import SourceIcon from '$lib/components/ui/display/SourceIcon.svelte';
 
     // =========================================================================
     // Types
@@ -239,7 +241,7 @@
             selectedProviders = new Set(items.filter((p) => p.supports_search && !needsSetup(p)).map((p) => p.code));
             providersLoaded = true;
         } catch (e: any) {
-            console.error('Failed to load providers:', e);
+            logLocalError('Failed to load providers:', e);
             // Finished, badly. Still mark it: a query held back waiting for
             // providers must not spin forever on a list that will never come.
             providersFailed = true;
@@ -454,7 +456,7 @@
                 outcomes = restOutcomes(response, results, notConfigured);
             } catch (e: any) {
                 if (mySearchId !== searchId) return;
-                console.error('Search failed:', e);
+                logLocalError('Search failed:', e);
                 // X-R31: the technical error stays in the console; the dropdown says it in the user's language
                 error = $t('assets.search.failed');
                 results = [];
@@ -621,7 +623,7 @@
             <span class="text-xs text-lf-muted">{$t('common.providers')}:</span>
             {#each searchableProviders as prov}
                 {#snippet logo()}
-                    <img src={prov.icon_url} alt="" class="w-3.5 h-3.5 rounded-sm object-contain {needsSetup(prov) ? 'grayscale' : selectedProviders.has(prov.code) ? '' : 'grayscale opacity-50'}" />
+                    <SourceIcon src={prov.icon_url} class="w-3.5 h-3.5 rounded-sm object-contain {needsSetup(prov) ? 'grayscale' : selectedProviders.has(prov.code) ? '' : 'grayscale opacity-50'}" />
                 {/snippet}
                 {#if needsSetup(prov)}
                     <!-- Not configured (N3a): a working button, named by what it does — a touch opens the provider's settings
@@ -807,7 +809,7 @@
                 {#if getAssetProviderIconUrl(result.provider_code)}
                     <span class="mx-0.5">·</span>
                     <span class="inline-flex items-center gap-1 shrink-0">
-                        <img src={getAssetProviderIconUrl(result.provider_code)} alt={result.provider_code} class="w-3.5 h-3.5 rounded-sm object-contain" title={result.provider_code} />
+                        <SourceIcon src={getAssetProviderIconUrl(result.provider_code)} alt={result.provider_code} class="w-3.5 h-3.5 rounded-sm object-contain" title={result.provider_code} />
                         <span class="text-lf-muted">{result.provider_code}</span>
                     </span>
                 {/if}

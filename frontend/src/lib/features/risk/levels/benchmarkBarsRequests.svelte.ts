@@ -10,6 +10,7 @@
  */
 import {SvelteMap} from 'svelte/reactivity';
 import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 
 /** What one run came back with: the controller's `runSingle`, whose answer may be discarded by a session change. */
 export type BarsOutcome = {kind: 'answered'; result: RiskAnalyticResult | null} | {kind: 'unsupported'} | {kind: 'discarded'};
@@ -34,7 +35,7 @@ export function createBenchmarkBarsRequests(run: (assetId: number) => Promise<Ba
             if (generation !== generations.get(assetId)) return;
             results.set(assetId, outcome.kind === 'answered' ? outcome.result : null);
         } catch (error) {
-            console.error(`[Risk] benchmark bars ${assetId} failed:`, error);
+            logLocalError(`[Risk] benchmark bars ${assetId} failed:`, error);
             if (generation === generations.get(assetId)) results.set(assetId, null);
         } finally {
             if (generation === generations.get(assetId)) inFlight.delete(assetId);

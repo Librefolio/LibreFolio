@@ -9,12 +9,13 @@
 import {getLocalSignalDefinitions} from './registry';
 import {signalCatalogStore} from './signalCatalogStore.svelte';
 import type {SignalDefinition, SignalDomain} from './ChartSignal';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 
 export async function loadSignalCatalog(domain: SignalDomain, force = false): Promise<{definitions: SignalDefinition[]; failed: boolean}> {
     try {
         return {definitions: await signalCatalogStore.load(domain, force), failed: false};
     } catch (catalogError) {
-        console.error(`Failed to load ${domain === 'fx' ? 'FX' : 'Asset'} signal catalog:`, catalogError);
+        logLocalError(`Failed to load ${domain === 'fx' ? 'FX' : 'Asset'} signal catalog:`, catalogError);
         return {definitions: getLocalSignalDefinitions(), failed: true};
     }
 }

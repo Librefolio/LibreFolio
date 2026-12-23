@@ -36,6 +36,7 @@ When a start found a restore waiting without applying it, one more line says why
 - `⚠️ The hosting provider blocked this instance: the restore waits until it is unblocked (instance_blocked)`: the instance is blocked by its hosting provider. The line also shows when the block is found by the command itself, not only at the last start.
 - No room on the disk for the [safety backup](restore.md#restore-next-start) ends its line with `(no_space)`, and `--json` gives `"waiting":"no_space"`. Free some space on the disk of the data, then restart LibreFolio.
 - On a managed instance, the owner's account of the restore has its own line: `✉️ The owner's account is set: a link to choose its password went to the owner's address`, or `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`.
+    - When the email could not go, `⚠️ The owner's account is set, but no email could be sent`: repair the email, then run [`user owner-link`](../users/command_line/owner_link.md#owner-link).
     - When it failed, `❌ The owner's account could not be set (<cause>)`: `backup pending --recover owner` tries again.
     - With no account to take, `⚠️ No owner was assigned at the restore` says to name one with `./dev.py user reassign-owner <username>`.
 

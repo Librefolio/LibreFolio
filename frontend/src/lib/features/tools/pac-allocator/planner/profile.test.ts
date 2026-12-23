@@ -13,18 +13,17 @@ describe('planner profile', () => {
 
         expect(profile).toBe(PAC_PLANNER_PROFILE);
         expect(profile.toolCode).toBe('pac_allocator');
-        expect(profile.contractVersion).toBe('2.0.0');
+        expect(profile.contractVersion).toBe('2.1.0');
         expect(profile.testIdPrefix).toBe('pac-planner');
         expect(profile.correlationPrefix).toBe('pac-rev');
         expect(profile.events).toEqual({completed: 'tool.pac-plan.completed', failed: 'tool.pac-plan.failed'});
-        expect(profile.steps).toEqual(PLANNER_STEPS);
+        // The PAC sells nothing: it has no «Tax» step (F3b of project 67).
+        expect(profile.steps).toEqual(PLANNER_STEPS.filter((step) => step !== 'tax'));
         expect(profile.steps).toHaveLength(9);
         expect(profile.text).toBe('pac');
         // The PAC buys from cash only: it never reads the quantities the user holds.
         expect(profile.positions).toBe(false);
         expect(profile.fundingRoutes).toBe(true);
-        // Cash rows in the PAC's targets carry limits only, no weight (F3a step 14, U8).
-        expect(profile.cashEntries).toBe('limits');
     });
 
     it('testId joins prefix and suffix', () => {
@@ -52,17 +51,16 @@ describe('planner profile', () => {
         const profile: PlannerProfile = REBALANCER_PLANNER_PROFILE;
 
         expect(profile.toolCode).toBe('portfolio_rebalancer');
-        expect(profile.contractVersion).toBe('2.0.0');
+        expect(profile.contractVersion).toBe('2.1.0');
         expect(profile.testIdPrefix).toBe('rebalancer-planner');
         expect(profile.correlationPrefix).toBe('reb-rev');
         expect(profile.events).toEqual({completed: 'tool.rebalancer-plan.completed', failed: 'tool.rebalancer-plan.failed'});
-        // The mockup's order; the «Tax» step comes with F3b, after Strategy.
+        // The mockup's order, «Tax» after Strategy (shown only with «Invest and sell»).
         expect(profile.steps).toEqual(PLANNER_STEPS);
         expect(profile.text).toBe('rebalancer');
         expect(profile.positions).toBe(true);
         // Every cash reaches every Broker: the Rebalancer declares no funding route (contract §5.4).
         expect(profile.fundingRoutes).toBe(false);
-        expect(profile.cashEntries).toBe('full');
         expect(testId('continue', profile)).toBe('rebalancer-planner-continue');
         expect(Object.isFrozen(profile) && Object.isFrozen(profile.events) && Object.isFrozen(profile.steps)).toBe(true);
     });

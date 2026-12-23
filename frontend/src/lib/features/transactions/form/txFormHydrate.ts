@@ -4,11 +4,12 @@
  * side handed in or read from the server), then completes it once brokers, currencies, assets and type rules are in;
  * the snapshot it takes (the baseline) is what «unsaved changes» compares against, on closing and on «Open».
  *
- * The opening's `$effect` stays in the form, which reads what it tracks (`open`, `openKey`, `mode`, `items`, the
- * language) and hands it to `hydrateOnOpen`. The form's state is read and written through `form`.
+ * The opening's `$effect` stays in the form, which reads what it tracks (`open`, `openKey`, `mode`, `items`) and hands it
+ * to `hydrateOnOpen`, with the language, read untracked. The form's state is read and written through `form`.
  */
 import {untrack} from 'svelte';
 import {zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
 import {ensureAssetsLoaded} from '$lib/stores/reference/assetStore';
 import {ensureBrokersLoaded, getEditableBrokers, getBrokerRole} from '$lib/stores/reference/brokerStore';
@@ -273,7 +274,7 @@ export function createTxFormHydrate(form: TxFormHydrateContext) {
                 }
             }
         } catch (e) {
-            console.error('[TransactionFormModal] Failed to fetch partner', e);
+            logLocalError('[TransactionFormModal] Failed to fetch partner', e);
         } finally {
             form.loadingPartner = false;
         }

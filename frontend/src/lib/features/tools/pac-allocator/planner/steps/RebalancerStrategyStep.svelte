@@ -2,9 +2,9 @@
   Step «Strategia» of both Tools (F3a of project 67, step 10b; M29–M33, decisioni-REB §7.3; mockup screen 6). The PAC
   shows it since SLIP-C of project 67 (the developer's S1: «il passo Strategia, come il Ribilanciatore»).
 
-  The strategies as cards. The Rebalancer: «Invest only», the only one before F3b (S1), and «Invest and sell», shown off,
-  «coming soon». The PAC: the strategies of its contract («Proportional»), with no «Invest and sell»: a Tool without
-  positions has nothing to sell.
+  The strategies as cards. The Rebalancer: «Invest only», the default, and «Invest and sell» (F3b): with the second the
+  sales travel and the Tax step appears. The PAC: the strategies of its contract («Proportional»), with no «Invest and
+  sell»: a Tool without positions has nothing to sell.
   The target fidelity as five cards: the three levels («Balanced» the default), «Target first», «Custom». «Custom» has one
   field in euros, inside its card: the most the user accepts to spend for the reference row of the table. The preview
   class turns the euros into the draft's λ on the preview's total (`acceptableCost.ts`, R1-F (b) of project 67): at once
@@ -116,8 +116,7 @@
         profile.positions
             ? [
                   {value: 'invest_only', label: rebalancerStrategyName($t, 'invest_only'), description: $t(`${S}.investOnlyHelp`)},
-                  // Off until F3b (S1): shown, never chosen.
-                  {value: 'invest_and_sell', label: $t(`${S}.investAndSell`), description: $t(`${S}.investAndSellHelp`), disabled: true, badge: $t(`${S}.comingSoon`)},
+                  {value: 'invest_and_sell', label: rebalancerStrategyName($t, 'invest_and_sell'), description: $t(`${S}.investAndSellHelp`)},
               ]
             : contractPolicies(profile).map((policy) => ({value: policy, label: strategyName($t, policy, false), description: pacPolicyNote(policy)})),
     );
@@ -153,15 +152,12 @@
             name={domId('strategy-group', profile)}
             legend={$t('tools.pacAllocator.planner.steps.strategy')}
             options={strategies}
-            value={profile.positions ? 'invest_only' : draft.data.policy}
+            value={draft.data.policy}
             testid={testId('strategies', profile)}
             cardTestid={testId('strategy-card', profile)}
             radioTestid={testId('strategy-radio', profile)}
             valueAttribute="strategy"
-            onchange={(policy: string) => {
-                // The Rebalancer: «Invest only» is the only strategy before F3b, nothing to change. The PAC: its policy.
-                if (!profile.positions) draft.data.policy = policy;
-            }}
+            onchange={(policy: string) => (draft.data.policy = policy)}
         />
     </div>
 

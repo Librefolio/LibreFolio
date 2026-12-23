@@ -45,6 +45,7 @@
     import FxStep from './steps/FxStep.svelte';
     import RebalancerStrategyStep from './steps/RebalancerStrategyStep.svelte';
     import ReviewStep from './steps/ReviewStep.svelte';
+    import TaxStep from './steps/TaxStep.svelte';
     import BusyPanel from './result/BusyPanel.svelte';
     import RefreshFailedPanel from './result/RefreshFailedPanel.svelte';
     import RefreshNotice from './result/RefreshNotice.svelte';
@@ -145,7 +146,7 @@
     });
     const problemSteps = $derived(new Set(reviewProblems.flatMap((item) => (item.step ? [item.step] : []))));
     /** R9.4: FX is a step only when a rate is needed, or while it is open or has a problem to show. */
-    const steps = $derived(step === 'fx' || problemSteps.has('fx') ? profile.steps : draft.visibleSteps);
+    const steps = $derived(step === 'fx' || problemSteps.has('fx') ? profile.steps.filter((item) => item !== 'tax' || draft.selling) : draft.visibleSteps);
     const index = $derived(steps.indexOf(step));
     const alertItems = $derived(alertStep === step ? problems.filter((item) => item.step === step) : []);
     const runState = $derived.by(() => {
@@ -194,6 +195,7 @@
     }
 
     function editStep(target: PlannerStep): void {
+        run.leavePause();
         refreshFailure = null;
         view = 'wizard';
         go(target);
@@ -296,6 +298,20 @@
         if (!destroyed && view === 'result' && !run.running) void focusFirst(RESULT_TITLE_ID, STOPPED_TITLE_ID);
     }
 
+    /** «Keep searching» (lot PN-P3 of release 1.5): the same wait as a first calculation, until the round has a plan. */
+    async function keepSearching(): Promise<void> {
+        await run.continue();
+        if (destroyed || !run.running) return;
+        void focusFirst(BUSY_TITLE_ID);
+        await run.landed;
+        if (!destroyed && view === 'result' && !run.running) void focusFirst(RESULT_TITLE_ID);
+    }
+
+    // A paused search describes the draft it was asked for: a change of the draft closes it.
+    $effect(() => {
+        if (run.paused && run.outcome && run.outcome.built.fingerprint !== draft.fingerprint) untrack(() => run.leavePause());
+    });
+
     function retry(): void {
         const outcome = run.outcome;
         if (outcome && !run.running && !launching) void launch(outcome.built);
@@ -364,27 +380,43 @@
         {:else if refreshFailure}
             <RefreshFailedPanel error={refreshFailure} onretry={() => void calculate()} onproceed={() => void calculate({refresh: false})} onedit={() => editStep('review')} />
         {:else if run.busy}
-            <BusyPanel built={run.busy} {timeoutMs} progressPhases={planPhases} progressPhase={run.progress} onstop={() => run.stop()} />
+            <BusyPanel built={run.busy} {timeoutMs} progressPhases={planPhases} progressPhase={run.progress} progressSteps={run.steps} round={run.round} kept={run.kept} onstop={() => run.stop()} />
         {:else if launchingBuilt}
             <!-- The preview in flight ends first (one batch per user): the calculation is about to start. -->
             <BusyPanel built={launchingBuilt} {timeoutMs} progressPhases={planPhases} progressPhase={null} onstop={() => (launchStopped = true)} />
         {:else if run.outcome}
             {#if run.stopped}
                 <p class={NOTICE.info} role="status" data-testid={testId('stopped-previous', profile)}>
-                    {$t(`${PLANNER_KEY}.stopped.previous`, {default: 'You stopped waiting: the plan below is the previous one.'})}
+                    {$t(`${PLANNER_KEY}.stopped.previous`, {default: 'You stopped the calculation: the plan below is the previous one.'})}
                 </p>
             {/if}
             {#if refreshNotice && refreshNotice.fingerprint === run.outcome.built.fingerprint}
                 <RefreshNotice summary={refreshNotice.summary} source={refreshNotice.source} {draft} asOf={draft.data.asOf} />
             {/if}
-            <ResultView outcome={run.outcome} {draft} {apiVersion} busy={run.running} ongoto={editStep} onedit={() => editStep('review')} oncalculate={() => void calculate()} onretry={retry} ondiscard={discard} />
+            <ResultView
+                outcome={run.outcome}
+                {draft}
+                {apiVersion}
+                busy={run.running}
+                pause={run.paused}
+                answering={run.answering}
+                closed={run.closed}
+                round={run.round}
+                ongoto={editStep}
+                onedit={() => editStep('review')}
+                oncalculate={() => void calculate()}
+                onretry={retry}
+                ondiscard={discard}
+                oncontinue={() => void keepSearching()}
+                onaccept={() => run.accept()}
+            />
         {:else}
             <section class={CARD} aria-labelledby={STOPPED_TITLE_ID} data-testid={testId('stopped', profile)}>
                 <h2 id={STOPPED_TITLE_ID} tabindex="-1" class="flex items-center gap-2 {SECTION_TITLE} focus:outline-none">
                     <CircleStop class="h-4 w-4" aria-hidden="true" />
                     {$t(`${PLANNER_KEY}.stopped.title`, {default: 'Calculation stopped'})}
                 </h2>
-                <p class="mt-3 text-sm">{$t(`${PLANNER_KEY}.stopped.body`, {default: 'You stopped waiting. If the server finishes, its answer is discarded. The configuration is intact.'})}</p>
+                <p class="mt-3 text-sm">{$t(`${PLANNER_KEY}.stopped.body`, {default: 'You stopped the calculation. The configuration is intact.'})}</p>
                 <div class="mt-4 flex flex-wrap gap-3">
                     <Button label={$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})} data-testid={testId('stopped-edit', profile)} onclick={() => editStep('review')} />
                     <Button variant="primary" label={$t(`${PLANNER_KEY}.review.calculate`, {default: 'Calculate plan'})} data-testid={testId('stopped-calculate', profile)} onclick={() => void calculate()} />
@@ -445,16 +477,18 @@
                 {:else if step === 'brokers'}
                     <BrokersStep {draft} {accountGeneration} />
                 {:else if step === 'assets'}
-                    <AssetsStep {draft} {accountGeneration} />
+                    <AssetsStep {draft} {accountGeneration} {preview} />
                 {:else if step === 'routing'}
                     <RoutingStep {draft} />
                 {:else if step === 'targets'}
-                    <TargetsStep {draft} {accountGeneration} {preview} />
+                    <TargetsStep {draft} {accountGeneration} {preview} ongoto={editStep} />
                 {:else if step === 'fx'}
                     <FxStep {draft} {accountGeneration} />
                 {:else if step === 'strategy'}
                     <!-- One Strategy step for both Tools (SLIP-C of project 67): the strategy and the target fidelity. -->
                     <RebalancerStrategyStep {draft} {preview} />
+                {:else if step === 'tax'}
+                    <TaxStep {draft} />
                 {:else}
                     <ReviewStep {draft} problems={reviewProblems} busy={working} hasResult={run.outcome !== null} ongoto={go} oncalculate={() => void calculate()} onshowresult={showResult} />
                 {/if}

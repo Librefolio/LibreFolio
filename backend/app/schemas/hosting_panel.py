@@ -23,6 +23,7 @@ _ReportAction = _REPORT["action"].annotation
 (_ReportBackupOrigin,) = [arg for arg in get_args(_REPORT["backup_origin"].annotation) if arg is not type(None)]
 _ReportBlockers = _REPORT["blockers"].annotation
 _ReportControlTotals = _REPORT["control_totals"].annotation
+_ReportStorageReason = _REPORT["storage_reason"].annotation
 _ReportWarnings = _REPORT["warnings"].annotation
 _StageErrorCode = _STAGE["error_code"].annotation
 _StagePhase = _STAGE["phase"].annotation
@@ -60,13 +61,28 @@ class PanelSpaceNeeded(BaseModel):
     measured_at: datetime = Field(..., description="When the latest of these needs was measured, in UTC")
 
 
+class PanelOwnerLink(BaseModel):
+    """The link the instance's owner is expected to open: whether its email went, and whether it still works (CLD-6). Never
+    the link nor an address."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    purpose: Literal["email_change", "reset"] = Field(..., description="email_change: it confirms the new address of LIBREFOLIO_ADMIN_EMAIL; reset: it lets the owner choose a password after a restore")
+    sent: bool = Field(
+        ...,
+        description="True when the mail server accepted the email with the link; false when the email did not go, or has not gone yet (just after a start it is sent in the background). A link created before LibreFolio 1.5 stays false even if its email went, until it is used or replaced: nothing recorded it then",
+    )
+    expires_at: datetime = Field(..., description="When the link stops working, in UTC")
+    expired: bool = Field(..., description="True when the link no longer works, by the instance's own clock: past expires_at, or withdrawn while the owner still needs one")
+
+
 class PanelStatusResponse(BaseModel):
     """``GET /api/v1/panel/status``: the state of the initial administrator's setup, the instance's mode and restore, how
     many places its users take, where a change of the owner's address stands, and when the data last changed.
 
     No email, no username: the panel learns whether the customer has activated the instance, until when the setup link
     works, two counts (``users_used``, ``users_limit``) and whether the owner's new address waits for its confirmation
-    (``owner_email_change``), and whether the instance key is the one its data was written with (``instance_key``) and whether the active accounts outnumber the limit (``users_over_limit``), never who the users
+    (``owner_email_change``) and whether the owner's link was emailed and still works (``owner_link``), and whether the instance key is the one its data was written with (``instance_key``) and whether the active accounts outnumber the limit (``users_over_limit``), never who the users
     are, an address nor the key's check value.
     """
 
@@ -104,6 +120,10 @@ class PanelStatusResponse(BaseModel):
     space_needed: PanelSpaceNeeded | None = Field(
         None,
         description="How much room each disk must gain for the jobs stopped for want of space to finish: a backup that ended backup_no_space, a check of an archive that ended no_space or that the room of the volume refused, a restore that waits with waiting no_space. The jobs run one at a time, so each disk's figure is the largest of its needs, never their sum. A job of the same kind that succeeds removes its need. Each figure is what the disk still lacks: what it lacked, less the room it gained since, never more. Null when no job still lacks room. The space limit of the plan is never counted here: its 507 says what it should be; nor a request refused at once with a 507 (CLD-3d)",
+    )
+    owner_link: PanelOwnerLink | None = Field(
+        None,
+        description="The link the owner is expected to open: the confirmation of the new address (first, when both wait) or the password link of a restore; not a link the owner asked for with «Forgot password». When it was not sent or has expired, `./dev.py user owner-link` sends a new one. Null when no link waits: the command would answer no_pending_link, not_managed or no_owner. After a restore, null does not say that the owner chose a password: a «Forgot password» request, from anyone who knows the address, also withdraws the restore's link, and its own link is never shown here. Never the link nor an address (CLD-6)",
     )
 
 
@@ -152,7 +172,11 @@ class PanelMetricsResponse(BaseModel):
 class PanelRestoreStageReport(BaseModel):
     """What a restore of the checked archive would do, as the panel sees it (contract L3 §5, R1): the admin's report
     without its personal or portfolio data — the administrators become their count, the totals their verdict and the
-    number of differences, and the tables, files and sizes are left out."""
+    number of differences, and the tables, files and sizes are left out.
+
+    Release 1.5, asked by the cloud: with the blocker ``storage_limit``, the report also says why and how much room is
+    missing, as the administrator's does, so the panel tells a full disk from a limit passed. The only size among its
+    fields is ``storage_required_bytes``, and only with that blocker."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -171,6 +195,9 @@ class PanelRestoreStageReport(BaseModel):
     secrets_unreadable: RestoreSecretCounts
     warnings: _ReportWarnings
     blockers: _ReportBlockers
+    storage_reason: _ReportStorageReason = Field(None, description="With the blocker storage_limit, why: limit (the space limit would be passed) or disk (the disk would keep too little free); null without it")
+    storage_required_bytes: int | None = Field(None, ge=0, description="With the blocker storage_limit: the space the data would take after the restore; null without it")
+    storage_disk_missing_bytes: int = Field(0, ge=0, description="With the blocker storage_limit: the bytes the data volume lacks for the restore, 0 when it has enough")
     control_totals: _ReportControlTotals
     control_totals_differences_count: int = Field(ge=0)
     restorable: bool

@@ -343,7 +343,8 @@ class PlannerAssetTargetInput(AllocationStrictModel):
 class PlannerCashTargetInput(AllocationStrictModel):
     """The target of a Broker's cash in one currency: a weight and optional limits on its final spendable cash.
 
-    The PAC accepts limits only; a weight other than zero is «unsupported» there (contract §5.2).
+    The weights of the Assets and of the cash sum to one in both Tools. In the PAC the money of a cash with a weight must be
+    able to move: the plan refuses a weight on a cash no money can reach, or beside selected cash no purchase can use.
     """
 
     kind: Literal["cash"]
@@ -456,8 +457,9 @@ class RebalancerCostBasisInput(AllocationStrictModel):
 
 
 class RebalancerTaxInput(AllocationStrictModel):
-    """The tax facts of the Rebalancer's sales (contract §5.4). Required only with sale routes under «Invest and sell», which
-    the schema admits from C1 on; under «Invest only» it is empty."""
+    """The tax facts of the Rebalancer's sales (contract §5.4). Required only with sale routes under «Invest and sell», the one
+    case in which the plan reads them. The average costs travel with both strategies, whenever the draft knows them: the preview
+    counts every position's unrealized gain on them."""
 
     baskets: list[RebalancerTaxBasketInput] = []
     assets: list[RebalancerAssetTaxInput] = []
@@ -517,12 +519,11 @@ class PacPlannerRequest(_PlannerScenarioInputBase):
 class RebalancerPlannerRequest(_PlannerScenarioInputBase):
     """One request for both strategies (contract 2.0.0 §5.4): the strategy is a field, with the target fidelity beside it.
 
-    No funding routes: the normalizer generates the deposits of the contributions and the transfers between Brokers. Until
-    C1 the strategy admits only ``invest_only`` and no sale route: the schema refuses the rest, so a sale never reaches the
-    engine before the engine models it (S1, D10 of project 67).
+    No funding routes: the normalizer generates the deposits of the contributions and the transfers between Brokers. A
+    sale route belongs to ``invest_and_sell`` alone.
     """
 
-    policy: Literal["invest_only"]
+    policy: Literal["invest_only", "invest_and_sell"]
     target_fidelity: RebalancerFidelityInput
     holdings: list[PlannerHoldingInput] = []
     order_routes: list[RebalancerOrderRouteInput]
@@ -530,7 +531,6 @@ class RebalancerPlannerRequest(_PlannerScenarioInputBase):
 
     @model_validator(mode="after")
     def _invest_only_has_no_sale_route(self) -> RebalancerPlannerRequest:
-        # «Invest only» sells nothing; C1 lifts this with the strategy field. A validator, so the fingerprint does not move then.
-        if any(route.side == "sell" for route in self.order_routes):
+        if self.policy == "invest_only" and any(route.side == "sell" for route in self.order_routes):
             raise ValueError("invest_only takes no SELL order route")
         return self

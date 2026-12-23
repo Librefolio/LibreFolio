@@ -8,10 +8,12 @@ Lo mismo que en el PAC: un tipo de cambio por par de divisas, **Auto** o **Manua
 
 ## 🧠 Estrategia {: #strategy }
 
-Se muestran dos estrategias:
+Hay dos estrategias:
 
-- **Solo invertir**: usa el efectivo para comprar lo que está por debajo del objetivo. No vende nada. Es la única estrategia disponible hoy.
-- **Invertir y vender**: se muestra, marcada como *próximamente* y aún no se puede seleccionar.
+- **Solo invertir**: usa el efectivo para comprar lo que está por debajo del objetivo. No vende nada.
+- **Invertir y vender**: también puede vender, en las rutas donde **Vender** está activado, para acercarse más a los objetivos.
+
+Para estimar los impuestos de las ventas, **Invertir y vender** necesita el **Precio medio de compra** de las posiciones que puede vender, en el paso **Activos**, y tus reglas fiscales, en el paso **Fiscalidad**. Son estimaciones prudentes, no un cálculo fiscal.
 
 Debajo de ellas eliges la **Fidelidad al objetivo**, con las mismas cinco opciones que en el PAC: **Atento a los costes**, **Equilibrado** (la opción predeterminada), **Fiel al objetivo**, **El objetivo ante todo** y **Personalizada**.
 
@@ -30,13 +32,13 @@ $$
     $$
 
     donde $V_i$ es el valor del activo $i$ después del plan (las unidades que tienes
-    más las compradas, al precio de cotización, sin comisiones ni margen sobre el precio), $K_c$
+    más las compradas, menos las vendidas, al precio de cotización, sin comisiones ni margen sobre el precio), $K_c$
     el efectivo que queda en la entrada de efectivo $c$, ambos en la divisa de valoración, y $N$
     lo que no acaba en ninguna fila con objetivo: efectivo sin entrada, aportaciones no
     utilizadas y el dinero que gasta el plan. Así, gastar dinero nunca acerca
     el plan a los objetivos.
 
-- $C$ es **Costes y comisiones**: lo que te cuesta el plan, es decir, comisiones, spreads de cambio de divisas, márgenes sobre el precio y redondeo.
+- $C$ es **Costes y comisiones**: lo que te cuesta el plan, es decir, comisiones, spreads de cambio de divisas, márgenes sobre el precio, impuestos de las ventas y redondeo.
 - $\lambda$ viene de la fidelidad: $1/4$ para **Atento a los costes**, $1$ para **Equilibrado**, $4$ para **Fiel al objetivo** y, para **Personalizada**, el valor calculado a partir de la cifra que escribas. **El objetivo ante todo** no tiene $\lambda$: el plan primero hace que $D$ sea lo más pequeño posible y, después, entre esos planes, $C$.
 
 La tabla **Coste máximo aceptable** convierte la fidelidad en dinero, como en el PAC, pero sobre $F$: la línea que hay encima dice *Las cifras valen para tu total de* seguido de $F$. Cada fila es una cantidad de dinero en el lugar equivocado $d$: la fila de **referencia** es la cifra redonda más cercana al $5\%$ de $F$, elegida como en el PAC, y las otras filas son una quinta parte, la mitad y el doble de esta. Cada celda es lo máximo que el plan puede gastar para devolver ese dinero a donde los objetivos quieren que esté:
@@ -51,13 +53,15 @@ Entre los planes con la misma puntuación, el cálculo prefiere el menor número
 
 ## ✅ Revisión, copias y la espera
 
-El paso **Revisión**, la forma en que se marcan y se releen los valores copiados y el panel **Cálculo en curso** funcionan como en el PAC: consulta [Revisión](../pac-allocator/strategy.md#review), [Valores copiados o escritos](../pac-allocator/index.md#copied-or-typed-values) y [Mientras calcula](../pac-allocator/strategy.md#while-it-calculates) en el asignador PAC. Antes de un cálculo, las posiciones que copiaste y no modificaste se releen desde LibreFolio, igual que los precios, los tipos de cambio y los saldos; una posición copiada que LibreFolio ya no tiene se lee como cerrada, a cero. Una cantidad que hayas modificado se mantiene tal como la escribiste.
+El paso **Revisión**, la forma en que se marcan y se releen los valores copiados y el panel **Cálculo en curso** funcionan como en el PAC: consulta [Revisión](../pac-allocator/strategy.md#review), [Valores copiados o escritos](../pac-allocator/index.md#copied-or-typed-values) y [Mientras calcula](../pac-allocator/strategy.md#while-it-calculates) en el asignador PAC. Lo mismo vale para la opción de [seguir buscando](../pac-allocator/strategy.md#keep-searching) cuando no se ha demostrado que un plan sea el mejor.
+
+Antes de un cálculo, las posiciones que copiaste y no modificaste se releen desde LibreFolio, igual que los precios, los tipos de cambio y los saldos; una posición copiada que LibreFolio ya no tiene se lee como cerrada, a cero. Una cantidad que hayas modificado se mantiene tal como la escribiste.
 
 ## 🧮 Qué hace el motor de cálculo
 
 El motor es el del asignador PAC, con tus posiciones dentro. Sus tres propiedades también se cumplen aquí: compra según los incrementos de cada bróker, sus cifras publicadas proceden de aritmética exacta y nunca presenta un plan no demostrado como óptimo.
 
-Cada cálculo ejecuta **tres búsquedas**, cada una con su propio punto de partida aleatorio. Un plan se marca como **Óptimo demostrado** solo cuando al menos dos de ellas cerraron su búsqueda en el mismo mejor valor; de lo contrario, el mejor plan encontrado se publica como **Óptimo local**. Del mismo modo, **Inviabilidad demostrada** requiere dos búsquedas que hayan llegado a ese veredicto. Cada búsqueda tiene un límite de tiempo, hoy 30 segundos. En un servidor con menos de tres procesadores utilizables, las búsquedas se ejecutan por turnos, por lo que la espera puede ser mayor.
+Cada cálculo ejecuta **tres búsquedas**, cada una con su propio punto de partida aleatorio. Un plan se marca como **Óptimo demostrado** solo cuando al menos dos de ellas cerraron su búsqueda en el mismo mejor valor; de lo contrario, el mejor plan encontrado se publica como **Óptimo local**. Del mismo modo, **Inviabilidad demostrada** requiere dos búsquedas que hayan llegado a ese veredicto. Cada búsqueda tiene un límite de tiempo, hoy 30 segundos, de nuevo completo en cada ronda más. En un servidor con menos de tres procesadores utilizables, las búsquedas se ejecutan por turnos, por lo que la espera puede ser mayor.
 
 ---
 

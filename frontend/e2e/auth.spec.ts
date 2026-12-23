@@ -5,6 +5,7 @@ import {INSTANCE_CONFIG_PATH, serveRegistrationMode} from './fixtures/instance-c
 import {TEST_ADMIN, TEST_USER} from './fixtures/test-users';
 import {LANGUAGE_INFO, SUPPORTED_LANGUAGES, t} from './fixtures/i18n-data';
 import {uniqueSuffix} from './fixtures/unique';
+import {NO_LEAK, watchPageConsole} from './fixtures/console-secrets';
 
 // The round trips a test makes before its subject: `/` asks GET /auth/me before it shows anything, a sign-in posts the
 // form, and the root page then loads the bootstrap before it routes the user on. They are the first steps a busy lane
@@ -64,12 +65,23 @@ test.describe('Authentication', () => {
         });
 
         test('invalid credentials show error', async ({page}) => {
+            const consoleWatch = await watchPageConsole(page);
+            // Both invented for this run: a username of its own, because failed sign-ins are counted, and a password no other
+            // line could print.
+            const suffix = uniqueSuffix();
+            const password = `Wrong9!_${suffix}`;
             await openLoginPage(page);
-            await page.getByTestId('login-username').fill('wronguser');
-            await page.getByTestId('login-password').fill('wrongpass');
+            await page.getByTestId('login-username').fill(`wronguser_${suffix}`);
+            await page.getByTestId('login-password').fill(password);
+            const watched = await consoleWatch.document();
+            const answer = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/auth/login');
             await page.getByTestId('login-submit').click();
+            expect((await answer).status(), 'POST /auth/login refuses unknown credentials').toBe(401);
             // Error message should appear (any language): it is the answer of POST /auth/login, a sign-in's round trip.
             await expect(page.getByTestId('login-error')).toBeVisible({timeout: SIGN_IN_MS});
+            // A refused sign-in prints nothing that holds the password: the failed request keeps it in its body.
+            expect(await consoleWatch.read(watched, [password]), 'refused sign-in: the typed password in the console').toEqual(NO_LEAK);
+            await consoleWatch.expectCaught(watched, password, 'refused sign-in: the console watch catches a password inside a logged error');
         });
 
         test('logout returns to login page', async ({page}) => {

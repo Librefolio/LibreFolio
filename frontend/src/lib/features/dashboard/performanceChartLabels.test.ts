@@ -148,3 +148,13 @@ describe('the axis row label', () => {
         expect(axisRowBadgeOnly(assetRow({isFullySold: true}), labels)).toBe('{closedBadge|Closed}');
     });
 });
+
+describe('shortMoney — the currency’s own decimals (FMT-1)', () => {
+    // No currency is loaded here: the symbol is the code, so it follows the number.
+    it('under a thousand: none for JPY, three for KWD, none for a whole amount', () => {
+        expect(shortMoney(999.6, 'JPY', false)).toBe('1,000 JPY');
+        expect(shortMoney(12.5, 'KWD', false)).toBe('12.500 KWD');
+        expect(shortMoney(12, 'KWD', false)).toBe('12 KWD');
+        expect(shortMoney(12.5, 'EUR', false)).toBe('12.50 EUR');
+    });
+});

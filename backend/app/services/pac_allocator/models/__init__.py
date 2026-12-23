@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from backend.app.services.pac_allocator.models.budget import Checkpoint, check_budget
 from backend.app.services.pac_allocator.models.decisions import CandidateActionVector, CandidateDecision, ConstraintRef, DecisionAccess, EntityRef, ExactConflict, ExactPolicyView, ExactUnit, ObjectiveRef, TieBreakRef
-from backend.app.services.pac_allocator.models.fiscal import ExactAssetTax, ExactCostBasis, ExactSellContext, ExactWithholding
+from backend.app.services.pac_allocator.models.fiscal import ExactAssetTax, ExactBrokerTax, ExactCarriedLoss, ExactCostBasis, ExactSellContext, ExactTaxBasket
 from backend.app.services.pac_allocator.models.flows import ExactBrokerLedgerEvaluation, ExactFundingSourceEvaluation, ExactFundingTransferEvaluation, ExactFxEvaluation, ExactLedgerPosting, ExactOrderEvaluation
 from backend.app.services.pac_allocator.models.inputs import (
     ExactAsset,
@@ -34,7 +34,20 @@ from backend.app.services.pac_allocator.models.inputs import (
     ExactSnapshot,
     ExactTransferLane,
 )
-from backend.app.services.pac_allocator.models.outcome import ExactAccountingEvaluation, ExactAssetEvaluation, ExactCashLimitOvershoot, ExactCashTargetEvaluation, ExactConstraintEvaluation, ExactCostEvaluation, ExactEvaluation, ExactHoldingEvaluation, ExactObjectiveEvaluation, ExactRoundingTopUp
+from backend.app.services.pac_allocator.models.outcome import (
+    ExactAccountingEvaluation,
+    ExactAssetEvaluation,
+    ExactCashLimitOvershoot,
+    ExactCashTargetEvaluation,
+    ExactConstraintEvaluation,
+    ExactCostEvaluation,
+    ExactEvaluation,
+    ExactHoldingEvaluation,
+    ExactObjectiveEvaluation,
+    ExactRoundingTopUp,
+    ExactTaxBasketEvaluation,
+    ExactTaxScopeEvaluation,
+)
 from backend.app.services.pac_allocator.models.scenario import ExactPlannerScenario
 from backend.app.services.pac_allocator.models.targets import BALANCED_FIDELITY, FIDELITY_LEVEL_WEIGHTS, ExactCashEntry, ExactLimit, ExactTargetFidelity, ExactTargetWeight
 from backend.app.services.pac_allocator.models.vocabulary import (
@@ -82,6 +95,8 @@ __all__ = [
     "ExactAssetTax",
     "ExactBroker",
     "ExactBrokerLedgerEvaluation",
+    "ExactBrokerTax",
+    "ExactCarriedLoss",
     "ExactCashEntry",
     "ExactCashLimitOvershoot",
     "ExactCashTargetEvaluation",
@@ -122,10 +137,12 @@ __all__ = [
     "ExactSnapshot",
     "ExactTargetFidelity",
     "ExactTargetWeight",
+    "ExactTaxBasket",
+    "ExactTaxBasketEvaluation",
+    "ExactTaxScopeEvaluation",
     "ExactTransferLane",
     "ExactUnit",
     "ExactUnitKind",
-    "ExactWithholding",
     "IdentityKind",
     "LedgerPostingDirection",
     "LedgerPostingFamily",

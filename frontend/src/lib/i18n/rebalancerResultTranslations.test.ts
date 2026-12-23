@@ -27,7 +27,7 @@ type Lang = (typeof LANGUAGES)[number];
 const TRANSLATIONS: readonly Lang[] = ['it', 'fr', 'es'];
 const RESULT = 'tools.portfolioRebalancer.planner.result';
 
-/** The keys of the lots, under `RESULT`: the exposures, the cash movements, and the tie-break left open. */
+/** The keys of the lots, under `RESULT`: the exposures, the cash movements (sales and taxes too), and the tie-break left open. */
 const LOT = [
     'exposure.title',
     'exposure.help',
@@ -50,7 +50,13 @@ const LOT = [
     'ledger.help.transfer_out',
     'ledger.help.funding_in',
     'ledger.help.funding_out',
-    'ledger.help.alwaysZeroInvestOnly',
+    // The sales and their taxes (PN-F4b of release 1.5): with the four above, every column whose help is the Rebalancer's
+    // own (`planner/result/model.ts`, `REBALANCER_HELP_FIELDS`).
+    'ledger.help.gross_sell_credit',
+    'ledger.help.sell_fees',
+    'ledger.help.broker_withheld_tax',
+    'ledger.help.foreign_withholding_tax',
+    'ledger.help.self_reserved_tax',
     'states.limit.tieBreak',
     'states.tieBreakNotApplied',
     'proof.sameData',

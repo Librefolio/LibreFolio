@@ -9,6 +9,7 @@
  */
 
 import {zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {DEFAULT_CALENDAR_RETURN_WINDOW, calendarReturnRangeDays, calendarReturnWindowDays, type CalendarReturnPresetKey, type CalendarReturnWindowSelection, type CalendarReturnWindowUnit} from '$lib/components/charts/calendarReturnWindow';
 import type {AssetChartPrimaryMode} from '$lib/features/assets/detail/AssetChartModeToggle.svelte';
 import type {SignalConfig} from '$lib/features/signals';
@@ -85,7 +86,7 @@ export function createFxDetailRollingReturn(deps: FxDetailRollingReturnDeps) {
             targetViews = views.targets;
         } catch (error) {
             if (!current()) return;
-            console.error('Failed to load the FX rolling return:', error);
+            logLocalError('Failed to load the FX rolling return:', error);
             returnView = emptyCalendarReturnView('error');
             targetViews = new Map();
         }
@@ -109,7 +110,7 @@ export function createFxDetailRollingReturn(deps: FxDetailRollingReturnDeps) {
             assetViews = extractCalendarReturnViewsByAsset((response as {items?: unknown}).items, assetIds);
         } catch (error) {
             if (!current()) return;
-            console.error('Failed to load the rolling return of the compared assets:', error);
+            logLocalError('Failed to load the rolling return of the compared assets:', error);
             assetViews = new Map(assetIds.map((assetId) => [assetId, emptyCalendarReturnView('error')]));
         }
     }

@@ -122,7 +122,7 @@ run just did is `not_due`. `am_i_leader()`, each attempt at the lock across proc
 **Backup clean-up.** After the run, still inside its busy span, `run_due_jobs()` applies the clean-up of the kept
 backups (`_clean_up_kept_backups()`, which calls `retention.apply_cleanup()` on the data directory). It is
 housekeeping, not a job: it appears in no `RunReport`, runs on a worker thread at most once an hour in the process
-(`BACKUP_CLEANUP_INTERVAL_SECONDS`, 3600 s), and an error in it is only logged.
+(`BACKUP_CLEANUP_INTERVAL_SECONDS`, 3600 s, on the wall clock: the hours asleep count), and an error in it is only logged.
 
 ### 💥 When a Job Fails {: #run-job-errors }
 

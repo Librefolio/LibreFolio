@@ -45,7 +45,7 @@ Si le serveur refuse certains de vos taux, par exemple un taux trop grand ou tro
 
 ---
 
-## 📤 Exporter les taux
+## 📤 Exporter les taux {: #export-rates }
 
 1. Dans l’éditeur, cliquez sur **Exporter**.
 2. Dans **Exporter les taux**, choisissez **CSV** ou **JSON**, puis cliquez sur **Exporter**.
@@ -86,6 +86,9 @@ date;EUR>USD
 | **Dates** | `YYYY-MM-DD` |
 | **Taux** | Nombres positifs ; `.` ou `,` comme séparateur décimal, `_` facultatif pour les milliers (`1_000.50`) |
 
+Le fichier CSV écrit par [Exporter](#export-rates) s’importe tel quel : ses colonnes `base` et `quote` donnent le
+sens, ⇄ est donc désactivé, et les autres colonnes sont ignorées.
+
 ### ↔️ Sens
 
 - `EUR>USD` signifie **1 EUR = X USD** ; `EUR<USD` correspond au sens inverse, **1 USD = X EUR**.
@@ -115,7 +118,7 @@ La fenêtre d’import signale chaque ligne erronée ; seules les lignes valides
 
 | Message | Cause | Correction |
 |---------|-------|-----|
-| **Les devises de l’en-tête ne correspondent pas** | Autres devises dans l’en-tête, par ex. `GBP>JPY` sur la page EUR/USD | Utilisez les devises de cette paire |
+| **Les devises de l’en-tête ne correspondent pas** | Autres devises dans l’en-tête, par ex. `GBP>JPY` sur la page EUR/USD, ou dans un fichier exporté | Utilisez les devises de cette paire |
 | **En-tête attendu** ou **Colonnes obligatoires manquantes** | Pas de ligne d’en-tête, ou une colonne manque | Commencez par une ligne telle que `date;EUR>USD` |
 | **Format de date non valide** | La date n’est pas au format `YYYY-MM-DD` | Corrigez la date |
 | **Nombre non valide** | Le taux n’est pas un nombre | Corrigez la valeur |

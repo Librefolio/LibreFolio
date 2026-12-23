@@ -10,11 +10,16 @@ rule. See [FX](../pac-allocator/fx.md) in the PAC allocator.
 
 ## 🧠 Strategy {: #strategy }
 
-Two strategies are shown:
+There are two strategies:
 
 - **Invest only**: it uses the cash to buy what is below target. It sells
-  nothing. This is the only strategy available today.
-- **Invest and sell**: shown, marked *coming soon*, and not selectable yet.
+  nothing.
+- **Invest and sell**: it can also sell, on the routes where **Sell** is on, to
+  get closer to the targets.
+
+To estimate the taxes on sales, **Invest and sell** needs the **Average cost** of
+the positions it may sell, in the **Assets** step, and your tax rules, in the
+**Tax** step. These are cautious estimates, not a tax calculation.
 
 Below them you choose the **Target fidelity**, with the same five choices as
 in the PAC: **Cost-aware**, **Balanced** (the default), **Faithful to the
@@ -37,14 +42,14 @@ $$
     $$
 
     where $V_i$ is the value of Asset $i$ after the plan (the units you hold
-    plus those bought, at the quote price, without fees or price margin), $K_c$
+    plus those bought, minus those sold, at the quote price, without fees or price margin), $K_c$
     the cash left in cash entry $c$, both in the valuation currency, and $N$
     what ends in no row with a target: cash without an entry, contributions not
     used, and the money the plan spends. So spending money never brings the
     plan closer to the targets.
 
 - $C$ is **Costs and fees**: what the plan costs you, that is fees, currency
-  exchange spreads, price margins, and rounding.
+  exchange spreads, price margins, the taxes on sales, and rounding.
 - $\lambda$ comes from the fidelity: $1/4$ for **Cost-aware**, $1$ for
   **Balanced**, $4$ for **Faithful to the target**, and for **Custom** the
   value worked out from the figure you write. **Target first** has no
@@ -79,10 +84,15 @@ The **Review** step, the way copied values are marked and read again, and the
 **Calculation in progress** panel work as in the PAC: see
 [Review](../pac-allocator/strategy.md#review),
 [Copied or typed values](../pac-allocator/index.md#copied-or-typed-values), and
-[While it calculates](../pac-allocator/strategy.md#while-it-calculates) in the PAC allocator. Before a calculation, the
-positions you copied and did not change are read again from LibreFolio, like
-prices, rates, and balances; a copied position that LibreFolio no longer has
-is read as closed, at zero. A quantity you changed stays as you typed it.
+[While it calculates](../pac-allocator/strategy.md#while-it-calculates) in the PAC allocator.
+So does the choice to
+[keep searching](../pac-allocator/strategy.md#keep-searching) when a plan is not
+proven the best.
+
+Before a calculation, the positions you copied and did not change are read again
+from LibreFolio, like prices, rates, and balances; a copied position that
+LibreFolio no longer has is read as closed, at zero. A quantity you changed
+stays as you typed it.
 
 ## 🧮 What the calculation engine does
 
@@ -96,8 +106,9 @@ point. A plan is marked **Proven optimal** only when at least two of them
 closed their search on the same best value; otherwise the best plan found is
 published as **Local optimum**. In the same way, **Infeasibility proven** needs
 two searches that reached that verdict. Each search has a time limit, 30
-seconds today. On a server with fewer than three usable processors the
-searches run in turns, so the wait can be longer.
+seconds today, and the whole of it again in every further round. On a server
+with fewer than three usable processors the searches run in turns, so the wait
+can be longer.
 
 ---
 

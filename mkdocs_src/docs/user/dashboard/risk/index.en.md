@@ -89,6 +89,7 @@ A risk figure is only as good as the prices behind it. When data is missing or o
 
 - **The Dashboard's tab covers your portfolio** — every broker you own with a share above 0%, at your share — over the Dashboard's date range and currency. A broker filter narrows it as it narrows the other tabs: the risk is then the one of the brokers the filter keeps, and a subtitle says so.
 - **On a broker's page**, the tab shows the same blocks for that broker alone.
+- **Past and today.** The losses, the moves and the Portfolio row of **Am I Being Paid?** follow the portfolio you really held. The risk contribution and **What If…?** work on the holdings you have today.
 - **Changing the period or the currency** recalculates every block and clears the What If…? results: run them again.
 - **Calculation details**, folded at the bottom of each block, shows how much data the figures rest on.
 

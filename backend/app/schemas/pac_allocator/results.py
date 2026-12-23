@@ -164,7 +164,7 @@ def _validate_rebalancer_items(solution: PlannerPlanSolution) -> None:
     wealth = solution.weight_reference()
     if wealth < 0 or (wealth == 0 and not _nothing_on_a_zero_reference(solution)):
         raise ValueError(f"A ready {solution._LABEL} plan starts from a positive wealth")
-    # The PAC's cash rows carry limits only, never a target (SLIP-0 §5.2.2): they are not items.
+    # A PAC cash with limits alone has a row of its own form (SLIP-0 §5.2.2): it is not an item.
     for row in [*solution.asset_rows, *(row for row in solution.cash_rows if isinstance(row, RebalancerCashItemRow))]:
         _validate_rebalancer_item_row(row, wealth)
     items: list[RebalancerAssetPlanRow | RebalancerCashItemRow] = [*solution.asset_rows, *_distance_cash_rows(solution)]
@@ -316,8 +316,8 @@ def _limit_row_money(solution: PlannerPlanSolution) -> list:
 def _validate_plan_accounts(solution: PlannerPlanSolution) -> None:
     """The plan accounts against the accounting (both Tools, contract §6.1): ``F`` is the current invested value plus the
     selected funding; the money lost, by entry, is the reserves plus the economic losses plus the rounding; ``N`` is ``R``
-    less the final invested value and the cash items with a target (SLIP-0 §6.2: ``R = F`` in the Rebalancer; in the PAC,
-    which has no cash with a target, ``N`` is the shortfall)."""
+    less the final invested value and the cash items with a target (SLIP-0 §6.2: ``R = F`` in the Rebalancer; in the PAC
+    with no weight on a cash, ``N`` is the shortfall)."""
     accounting = solution.accounting
     accounts = solution.plan_accounts
     wealth = money_fraction(accounts.initial_wealth)
@@ -661,7 +661,7 @@ class PacScenarioBasis(PlannerScenarioBasis):
     policy: Literal["proportional"]
     target_fidelity: RebalancerFidelityInput
     initial_wealth: ExactMoney = Field(
-        description="F: every selected cash and contribution, in the valuation currency (a PAC holds nothing before the plan); the base of the money lost. The weights, the targets and the uninvested value stand on fixed_reference, the cash the declared routes can bring to a purchase."
+        description="F: every selected cash and contribution, in the valuation currency (a PAC holds nothing before the plan); the base of the money lost. The weights, the targets and the uninvested value stand on fixed_reference, the cash the declared routes can bring to a purchase or to a cash with a weight."
     )
 
 

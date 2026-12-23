@@ -16,7 +16,7 @@ vi.mock('$lib/api', () => ({
     axiosInstance: {get: vi.fn(), post: vi.fn()},
 }));
 vi.mock('./scope', () => ({
-    loadCopyScope: vi.fn(async () => [{id: 7, name: 'Broker probe', role: 'OWNER', share: null, active: true, selectable: true, iconUrl: null, portalUrl: null, pluginCode: null}]),
+    loadCopyScope: vi.fn(async () => [{id: 7, name: 'Broker probe', role: 'OWNER', share: null, active: true, selectable: true, iconUrl: null, portalIconUrl: null, pluginCode: null}]),
     selectableIds: (scope: {id: number; selectable: boolean}[]) => scope.filter((broker) => broker.selectable).map((broker) => broker.id),
 }));
 
@@ -85,7 +85,7 @@ describe('an Asset added by search', () => {
     it('brings its positions under the Rebalancer', async () => {
         const draft = await addBySearch(true);
 
-        expect(allocationSource.mock.calls[0][0].requested_sections).toEqual(expect.arrayContaining(['holdings', 'brokers']));
+        expect(allocationSource.mock.calls[0][0].requested_sections).toEqual(expect.arrayContaining(['holdings', 'brokers', 'wac_contexts']));
         expect(draft.data.positions.map((item) => [item.key, item.quantity])).toEqual([['holding:asset:11:broker:7', '20']]);
     });
 
@@ -93,6 +93,7 @@ describe('an Asset added by search', () => {
         const draft = await addBySearch(false);
 
         expect(allocationSource.mock.calls[0][0].requested_sections).not.toContain('holdings');
+        expect(allocationSource.mock.calls[0][0].requested_sections).not.toContain('wac_contexts');
         expect(draft.data.positions).toEqual([]);
     });
 });

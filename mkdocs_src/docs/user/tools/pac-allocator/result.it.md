@@ -32,9 +32,10 @@ aggiunge il codice di ogni problema.
 
 Un **Piano disponibile** porta uno di due badge:
 
-- **Ottimo dimostrato**: nessun piano ha un punteggio migliore e la verifica esatta del piano coincide con i suoi numeri.
+- **Ottimo dimostrato**: nessun piano ha un punteggio migliore, a meno del piccolo margine di calcolo del solver — di solito pochi centesimi, fino a qualche decina di centesimi con importi grandi — e la verifica esatta del piano coincide con i suoi numeri.
 - **Ottimo locale**: il miglior piano trovato, ma non dimostrato come il migliore. La ricerca si è fermata a un limite di tempo o di nodi, i suoi numeri non corrispondevano alla verifica esatta, oppure una seconda ricerca non l'ha confermato. **Ottimo locale (entro …)** indica al massimo di quanto il piano migliore potrebbe superare quello trovato:
-  una stima, non una dimostrazione.
+  una stima, non una dimostrazione. Quando un'altra ricerca può migliorare il piano, la pagina chiede se
+  [continuare a cercare](strategy.md#keep-searching).
 
 Ogni piano mostrato è stato ricontrollato in aritmetica decimale esatta, a parte il solver: **Verificato in Decimal**.
 L'ultimo badge dice come è terminata la ricerca: **Completato**, **Limite di tempo** o **Limite di nodi**.
@@ -67,8 +68,9 @@ L'ultimo badge dice come è terminata la ricerca: **Completato**, **Limite di te
 
 1. **Cifre chiave**: **Base degli obiettivi**, **Investito dopo**, **Rimasto in cassa**, **Cassa scelta**, **Costi e commissioni**
    e **Ordini**, ciascuna con un **?** che la spiega. Sotto la maggior parte di esse, le parti che le compongono. Accanto,
-   il riquadro **Calcolo**: quanto ha lavorato l'ottimizzatore, con i suoi limiti.
-2. **Allocazione per voce**: per ogni Asset, la sua **Quota obiettivo** accanto alla sua **Quota finale**, il suo **Valore ideale**,
+   il riquadro **Calcolo**: quanto ha lavorato l'ottimizzatore, con i suoi limiti e, dal secondo
+   giro, il numero di **Giri**.
+2. **Allocazione per voce**: per ogni Asset, e per ogni cassa con un obiettivo, la sua **Quota obiettivo** accanto alla sua **Quota finale**, il suo **Valore ideale**,
    il suo **Valore finale** e il suo **Scarto dall'ideale**. Due ultime righe, **Cassa libera** e **Costi della base**, chiudono
    il 100 % della base. Quando una voce ha un limite, compaiono le colonne **Minimo** e **Massimo**.
 3. **Piano operativo**: i passaggi da seguire, in ordine: la liquidità (**Liquidità disponibile**, **Trasferimento**, **Deposito**),

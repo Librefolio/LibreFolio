@@ -10,8 +10,8 @@ not, errors included. The module's docstring is the reference.
 | `X-Content-Type-Options` | `nosniff` | Every response (`ALWAYS_HEADERS`) | The browser uses the type the server sends and never guesses another: no file, an upload included, is sniffed into a script or a page |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | Every response (`ALWAYS_HEADERS`) | Another site learns at most the origin of a page, never its path or query |
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=(), usb=()` | Every response (`ALWAYS_HEADERS`) | No page, nor a frame in it, can use the camera, microphone, location, payment or USB. A file input, such as a photo upload from a phone, does not depend on it; fullscreen and copying are not restricted |
-| `Content-Security-Policy` | Depends on the response | Every document, every script of the build, every response with frame protection on | Blocks scripts the app did not send, plugin content, a foreign `<base>` or form target: [The Content-Security-Policy](#managed-headers) |
-| `X-Frame-Options` | `SAMEORIGIN` | Every response, with `LIBREFOLIO_FRAME_PROTECTION` on | Only the app's own pages may frame it |
+| `Content-Security-Policy` | Depends on the response | Every document, every script of the build, every response with frame protection on (the default) | Blocks scripts the app did not send, plugin content, a foreign `<base>` or form target: [The Content-Security-Policy](#managed-headers) |
+| `X-Frame-Options` | `SAMEORIGIN` | Every response, with `LIBREFOLIO_FRAME_PROTECTION` on and no `LIBREFOLIO_FRAME_ANCESTORS` | Only the app's own pages may frame it |
 | `Content-Security-Policy-Report-Only` | `CSP_REPORT_ONLY_POLICY` | The web app's pages, with `LIBREFOLIO_CSP_REPORT_ONLY` on | Lists in the console what the full policy would block: [The Report-Only Policy](#csp-report-only-policy) |
 | `X-Request-Id` | The request's id | Every response, by `RequestIdMiddleware` | Not a security header: ties a response to its log lines ([Request Logs](logs-and-output.md#request-logs)) |
 
@@ -64,12 +64,13 @@ serves must carry its right type.
 ## 🛡️ The Content-Security-Policy and Frame Protection {: #managed-headers }
 
 The Content-Security-Policy is **always enforced**, in every profile, with no switch: each directive is opened only
-where it is truly needed. Two `bool` switches of `Settings` add to it, `False` in the code and `True` in
-`PROFILE_DEFAULTS["managed"]` (see [Settings System](../settings/index.md)):
+where it is truly needed. Two `bool` switches of `Settings` add to it (see [Settings System](../settings/index.md)):
+`LIBREFOLIO_FRAME_PROTECTION`, `True` in the code, and `LIBREFOLIO_CSP_REPORT_ONLY`, `False` in the code and `True` in
+`PROFILE_DEFAULTS["managed"]`.
 
 | Switch | Adds | Managed profile check when off |
 |--------|------|--------------------------------|
-| `LIBREFOLIO_FRAME_PROTECTION` | `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN` on every response | `platform.frame_protection`, a `warning` |
+| `LIBREFOLIO_FRAME_PROTECTION` | `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN` on every response; with `LIBREFOLIO_FRAME_ANCESTORS`, `'self'` and the listed origins and no `X-Frame-Options` | `platform.frame_protection`, a `warning` |
 | `LIBREFOLIO_CSP_REPORT_ONLY` | [The report-only policy](#csp-report-only-policy) on the web app's pages | `platform.csp_report_only`, an `info` |
 
 Each switch can be set on its own, in either profile; a value set in the environment or in `.env` wins over the
@@ -94,16 +95,17 @@ flowchart TD
     D -- yes --> A["api_docs_policy()"]
     D -- no --> X{Document type?}
     X -- yes --> T[The trio]
-    X -- no --> F[frame-ancestors only, if on]
+    X -- no --> F[frame-ancestors only, if protected]
 ```
 
 | Response | Enforced directives | Constant |
 |----------|---------------------|----------|
 | A document (`_is_document()`), not a PDF | `object-src 'none'; base-uri 'self'; form-action 'self'` (the trio) | `DOCUMENT_DIRECTIVES` |
+| An SVG icon of `GET /api/v1/icons/{token}` | The route's own, `default-src 'none'; style-src 'unsafe-inline'; sandbox`, in place of the middleware's: no `frame-ancestors` in it (`X-Frame-Options` is added as on any response) | `SVG_POLICY` (`backend/app/api/v1/icons.py`) |
 | A page of the web app (`_is_web_app_page()`) | The trio, plus `script-src 'self' 'wasm-unsafe-eval' 'report-sample'` with the build's hashes; `worker-src 'self' blob:`; `connect-src` (below) | `WEB_APP_SCRIPT_SRC`, `WEB_APP_WORKER_SRC`, `web_app_policy()`, `connect_sources()` |
 | A script of the build (`_is_app_script()`) | `script-src 'self'`; `connect-src` as the pages; `worker-src 'self' blob:; object-src 'none'; base-uri 'self'` ([below](#csp-worker-scripts)) | `SCRIPT_MEDIA_TYPES`, `APP_ASSETS_PREFIX`, `worker_policy()` |
 | [Swagger UI and ReDoc](response-headers-third-party.md#api-docs-pages), where they are on | The trio, plus `script-src 'self' https://cdn.jsdelivr.net`; `worker-src 'self' blob:`; `connect-src 'self'` | `API_DOCS_PAGES`, `api_docs_policy()`, `WEB_APP_WORKER_SRC` |
-| Every response, with `LIBREFOLIO_FRAME_PROTECTION` on | `frame-ancestors 'self'` first, and the `X-Frame-Options: SAMEORIGIN` header | `FRAME_ANCESTORS`, `PAGE_POLICY` |
+| Every response, with `LIBREFOLIO_FRAME_PROTECTION` on | `frame-ancestors 'self'` first, then the listed origins; with no list, the `X-Frame-Options: SAMEORIGIN` header too | `FRAME_ANCESTORS`, `Settings.frame_ancestor_origins` |
 | A non-document, frame protection off | No policy | |
 
 How the type is read:
@@ -125,9 +127,10 @@ API docs (`text/javascript`, outside `/_app/`) and `openapi.json` keep the plain
 The API's documentation pages and the PDF viewer's fonts, which need files from jsDelivr, are in
 [Third-Party Files](response-headers-third-party.md).
 
-**Never in the enforced header**: `default-src`, `style-src`, `img-src`, `font-src`, `frame-src`. Styles, images
-(asset and broker icons are set by URL), fonts and frames stay free. Framing the app (a Home Assistant panel) is a
-legitimate self-hosted use, controlled by frame protection alone.
+**Never in the middleware's enforced header**: `default-src`, `style-src`, `img-src`, `font-src`, `frame-src`. Styles,
+images, fonts and frames stay free: an icon the instance has no copy of is a redirect to its own site, and the preview
+of an address being typed loads it directly. Whether another page may frame the app (a Home
+Assistant web page) is frame protection and its list of origins alone.
 
 ### 🎯 What Each Directive Is For {: #csp-directives }
 
@@ -144,17 +147,20 @@ legitimate self-hosted use, controlled by frame protection alone.
   added, they would.
 - **`worker-src 'self' blob:`**: without it workers follow `script-src`, which has no `blob:`, and the PDF viewer's
   workers are blocked.
-- **`connect-src`**: the app's origin; the canonical origin of `LIBREFOLIO_PUBLIC_URL` (`canonical_origin()`,
+- **`connect-src`**: the app's origin, and the canonical origin of `LIBREFOLIO_PUBLIC_URL` (`canonical_origin()`,
   `backend/app/utils/runtime/origins.py`: `scheme://host[:port]`, lower case, no default port, the same form as the
-  hosting panel's audience); and, in the `selfhosted` profile only, `https://api.github.com`.
-- **GitHub's API** is there for the update check, which runs in the administrator's browser
-  (`frontend/src/lib/features/update-check/updateCheck.ts`). The managed profile never makes it, and gets no GitHub
-  source.
+  hosting panel's audience).
+- **No third party**: no profile names GitHub. The update check is made by the server
+  ([Asking GitHub](deployment.md#github-probe)).
 - **An unusable `LIBREFOLIO_PUBLIC_URL`** (`env_url()` raises) adds nothing to `connect-src`, logs one warning when the
   middleware is built, and the server keeps serving.
-- **Frame protection** (`LIBREFOLIO_FRAME_PROTECTION`): `X-Frame-Options: SAMEORIGIN` on every response (a `304`
-  included) and `frame-ancestors 'self'` in its policy. A hosting panel or a dashboard on another origin is refused by
-  the browser.
+- **Frame protection** (`LIBREFOLIO_FRAME_PROTECTION`, on by default): `frame-ancestors 'self'` in the policy of every
+  response, and `X-Frame-Options: SAMEORIGIN` on every response (a `304` included). A page of another origin, such as
+  a hosting panel or a dashboard, is refused by the browser unless `LIBREFOLIO_FRAME_ANCESTORS` lists it.
+- **The list** (`LIBREFOLIO_FRAME_ANCESTORS`): origins `http(s)://name[:port]`, validated and normalised by
+  `Settings`, follow `'self'` in every `frame-ancestors`, the report-only policy's included. `X-Frame-Options` is then
+  left out, since it cannot express a list. With the protection off the list has no effect. A frame also needs the
+  session cookie, which is `SameSite=Lax`: the parent page must be of the same site.
 - **No policy on a `304`.** `self.not_modified_headers` has no `content-security-policy`. A browser freshens the
   response it cached with the header fields of a `304` (RFC 9111 §4.3.4), and Starlette's `NotModifiedResponse`
   (`StaticFiles`, the `/_app` mount) has no `Content-Type`: a policy on it would replace the cached document's
@@ -173,7 +179,7 @@ ignores it on any other script. So every JavaScript file of the build (`/_app/�
 | `connect-src` | The same sources as the pages |
 | `worker-src 'self' blob:` | A worker may start workers from the build or a blob |
 | `object-src 'none'`, `base-uri 'self'` | As on every document |
-| `frame-ancestors 'self'` | First, when frame protection is on |
+| `frame-ancestors` | First, when frame protection is on: `'self'` and the listed origins |
 
 - **Left out**: `default-src`, `'unsafe-inline'`, `'unsafe-eval'` and `'wasm-unsafe-eval'`. The only worker started
   from a URL, `priceProcessing.worker`, compiles no WebAssembly.
@@ -242,13 +248,13 @@ console. There is no `report-uri`, `report-to`, `Report-To` or `Reporting-Endpoi
 | `default-src` | `'self'` | Every fetch directive the policy does not name falls back to the app's own origin |
 | `script-src` | As enforced | Script files from the app's origin, an inline script only by its hash |
 | `style-src` | `'self' 'unsafe-inline'` | The app's inline styles are allowed |
-| `img-src` | `'self' data: blob: https:` | Images from any HTTPS address: asset and broker icons are set by URL |
+| `img-src` | `'self' data: blob: https:` | Images from any HTTPS address: an icon without a copy on the instance redirects to its site, and a typed address is previewed from it |
 | `font-src` | `'self' data:` | Fonts from the app's origin, or inlined as `data:` URLs |
 | `connect-src` | As enforced | `fetch`, XHR and WebSockets |
 | `worker-src` | `'self' blob:` | Workers, the service worker included |
 | `frame-src` | `'self' blob:` | The app's frames show its own pages or a `blob:` URL |
 | `object-src`, `base-uri`, `form-action` | The trio | As enforced |
-| `frame-ancestors` | `'self'` | As frame protection |
+| `frame-ancestors` | `'self'` and the listed origins | As frame protection |
 
 - **Same hashes and sources.** `report_only_policy()` adds the enforced `script-src` hashes and `connect-src`
   sources.

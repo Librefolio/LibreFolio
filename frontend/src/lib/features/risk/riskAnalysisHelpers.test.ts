@@ -686,17 +686,24 @@ describe('buildBaseAnalytics', () => {
         ).toBe(false);
     });
 
-    it('current_composition: the risk/return points are charged the rate and the target of the KPI beside them', () => {
-        const analytics = buildBaseAnalytics('current_composition', {...ctx(['risk_contribution', 'historical_kpi', 'asset_risk_return'], 3.5), includeCurrentCompositionRiskReturn: true});
-        expect(
-            analytics.map((a) => a.analytic_code),
-            'premise: the risk/return pair rides with the KPI in this wave',
-        ).toEqual(['risk_contribution', 'historical_kpi', 'asset_risk_return']);
-        const kpi = analytics.find((a) => a.analytic_code === 'historical_kpi');
-        const riskReturn = analytics.find((a) => a.analytic_code === 'asset_risk_return');
+    it('asks the risk/return pair in both waves, charged what the historical KPI is, and the KPI in the historical one only', () => {
+        // Today's holdings are read from the current composition, the portfolio's own dot and row from its real series
+        // (release 1.5, Trajectory). Its Sortino and Sharpe are the historical KPI's, and the rate and the target stay one
+        // reader's setting across the three answers.
+        const context = {...ctx(['risk_contribution', 'historical_kpi', 'asset_risk_return'], 3.5), includeRiskReturn: true};
+        const current = buildBaseAnalytics('current_composition', context);
+        const historical = buildBaseAnalytics('historical', context);
+        expect(current.map((a) => a.analytic_code)).toEqual(['risk_contribution', 'asset_risk_return']);
+        const kpi = historical.find((a) => a.analytic_code === 'historical_kpi');
         expect(kpi?.parameters, 'premise: the KPI is charged 3.5% as a fraction').toEqual({risk_free_annual_rate: 0.035, target_annual_return: 0.035});
-        expect(riskReturn?.parameters, "the risk/return points are not charged the KPI's rate and target").toEqual({risk_free_annual_rate: 0.035, target_annual_return: 0.035});
-        expect(JSON.stringify(riskReturn?.parameters), 'the risk/return points carry the same parameters as the KPI in other bytes').toBe(JSON.stringify(kpi?.parameters));
+        const pairs = [current, historical].map((wave) => wave.find((a) => a.analytic_code === 'asset_risk_return'));
+        expect(pairs.map((pair) => pair?.instance_id)).toEqual(['base-current_composition-asset_risk_return', 'base-historical-asset_risk_return']);
+        for (const pair of pairs) expect(JSON.stringify(pair?.parameters), 'the pair carries other parameters than the KPI').toBe(JSON.stringify(kpi?.parameters));
+    });
+
+    it('asks no risk/return pair when the surface draws none', () => {
+        const context = ctx(['risk_contribution', 'historical_kpi', 'asset_risk_return']);
+        for (const mode of ['current_composition', 'historical'] as const) expect(buildBaseAnalytics(mode, context).map((a) => a.analytic_code)).not.toContain('asset_risk_return');
     });
 
     it('passes the mode through to the capability predicate', () => {
@@ -897,6 +904,17 @@ describe('formatCompactCurrencyAmount / compactCurrencyAmountCopy — an amount 
         expect(mod.compactCurrencyAmountCopy('0.0034567', 'EUR', 'en-US')).toBe('€0.0034567');
         expect(mod.formatCompactCurrencyAmount('1234.5678', 'EUR', 'en-US')).toBe('€1,234.57');
         expect(mod.compactCurrencyAmountCopy('1234.5678', 'EUR', 'en-US')).toBe('€1,234.5678');
+    });
+
+    it('the currency’s own decimals: none for JPY, three for KWD, in both forms (FMT-1)', () => {
+        const amount = (value: number, currency: string, digits: number) => new Intl.NumberFormat('en-US', {style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits}).format(value);
+        expect(formatCurrencyAmount('1234.56', 'JPY', 'en-US')).toBe(amount(1235, 'JPY', 0));
+        expect(formatCurrencyAmount('12.5', 'KWD', 'en-US')).toBe(amount(12.5, 'KWD', 3));
+        expect(mod.formatCompactCurrencyAmount('1000', 'JPY', 'en-US')).toBe(amount(1000, 'JPY', 0));
+        expect(mod.formatCompactCurrencyAmount('12.3456', 'KWD', 'en-US')).toBe(amount(12.346, 'KWD', 3));
+        expect(mod.compactCurrencyAmountCopy('12.3456', 'KWD', 'en-US')).toBe(amount(12.3456, 'KWD', 4));
+        expect(mod.formatCompactCurrencyAmount('1234.56', 'JPY', 'en-US')).toBe(amount(1235, 'JPY', 0));
+        expect(mod.compactCurrencyAmountCopy('1234.56', 'JPY', 'en-US')).toBe(amount(1234.56, 'JPY', 2));
     });
 
     it('an absent value is «—» with no copy; under privacy the number is masked and nothing is copied', () => {

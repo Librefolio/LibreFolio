@@ -11,7 +11,8 @@ from typing import Annotated, List, Literal, Optional, Union
 from pydantic import BeforeValidator, Field, field_validator, model_validator
 
 from backend.app.schemas.broker_profile import BrokerOperatingProfile
-from backend.app.schemas.common import Currency, CurrencyCode, SafeDecimal, StrictModel
+from backend.app.schemas.common import Currency, CurrencyCode, IconAddress, SafeDecimal, StrictModel
+from backend.app.utils.runtime.origins import favicon_address
 
 
 class PlannerSourceSection(StrEnum):
@@ -183,7 +184,7 @@ class PortfolioPlannerSourceAsset(StrictModel):
     name: str
     ticker: Optional[str]
     asset_class: str
-    icon_url: Optional[str]
+    icon_url: Optional[IconAddress]
     active: bool
     provenance_id: PlannerSourceProvenanceId
 
@@ -194,8 +195,9 @@ class PortfolioPlannerSourceBroker(StrictModel):
     broker_id: PlannerSourceEntityId
     source_broker_id: int
     name: str
-    icon_url: Optional[str]
+    icon_url: Optional[IconAddress]
     portal_url: Optional[str]
+    portal_icon_url: Optional[IconAddress] = Field(default=None, description="The icon of the portal's site, computed from portal_url: what to show when the broker has no icon of its own; null without a usable portal_url")
     default_import_plugin: Optional[str]
     access_role: Literal["OWNER"]
     ownership_share: SafeDecimal = Field(..., ge=0, le=1)
@@ -207,6 +209,11 @@ class PortfolioPlannerSourceBroker(StrictModel):
     operating_profile_status: Literal["not_available", "available"]
     operating_profile: Optional[BrokerOperatingProfile] = None
     provenance_id: PlannerSourceProvenanceId
+
+    @model_validator(mode="after")
+    def _icon_of_the_portal(self) -> PortfolioPlannerSourceBroker:
+        self.portal_icon_url = favicon_address(self.portal_url)
+        return self
 
     @model_validator(mode="after")
     def validate_operating_profile(self) -> PortfolioPlannerSourceBroker:
@@ -287,7 +294,6 @@ class PortfolioPlannerWacContext(StrictModel):
     broker_id: PlannerSourceEntityId
     method: Literal["runtime_wac"]
     unit_cost: Optional[SafeDecimal]
-    fiscal_currency: Optional[CurrencyCode]
     target_currency: CurrencyCode
     as_of: date_type
     fx_evidence: List[PortfolioPlannerSourceWacFxEvidence]
@@ -451,7 +457,6 @@ PortfolioPlannerSourceIssueCode = Literal[
     "allocation.classification_invalid",
     "allocation.wac_missing",
     "allocation.wac_fx_missing",
-    "allocation.fiscal_currency_missing",
     "allocation.saved_fx_missing",
     "allocation.saved_fx_invalid",
     "allocation.saved_fx_skipped",

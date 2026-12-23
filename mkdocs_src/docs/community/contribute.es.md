@@ -1,4 +1,4 @@
-# :heart: Apoya a LibreFolio
+# ❤️ Apoya a LibreFolio
 
 LibreFolio es un proyecto de **código abierto**, licenciado bajo AGPL-3.0. El código fuente está disponible gratuitamente y cualquier persona con los conocimientos y la infraestructura necesarios puede instalarlo y ejecutarlo de forma independiente; esa es la belleza del código abierto.
 
@@ -6,7 +6,7 @@ Si utilizas LibreFolio y te resulta valioso, nos encantaría contar con tu apoyo
 
 ---
 
-## :coffee: Invítame a un café
+## ☕ Invítame a un café
 
 Si LibreFolio te ayuda a gestionar mejor tus inversiones, considera apoyar el desarrollo con un café:
 
@@ -18,11 +18,11 @@ Dentro de LibreFolio, el mismo enlace del café está junto a botones que compar
 
 ---
 
-## :rocket: Contribuciones de alto impacto
+## 🚀 Contribuciones de alto impacto
 
 Para nosotros, **una gran idea o una contribución de código es tan valiosa como una donación**. Estas son las áreas donde tu ayuda puede marcar la mayor diferencia:
 
-### :electric_plug: Nuevos Plugins
+### 🔌 Nuevos Plugins
 
 LibreFolio utiliza un [Sistema de Registro y Plugins](../developer/architecture/patterns/registry_pattern.md) con auto-descubrimiento. Añadir un nuevo plugin es una de las contribuciones más impactantes que puedes realizar:
 
@@ -36,11 +36,11 @@ LibreFolio utiliza un [Sistema de Registro y Plugins](../developer/architecture/
 * **Si no eres desarrollador**: puedes solicitar un nuevo plugin completando nuestro [Formulario de Solicitud de Plugins](https://github.com/Librefolio/LibreFolio/issues/new?template=plugin_request.yml). Además de los detalles de la solicitud, necesitamos un ejemplo enmascarado (ej. un archivo CSV o Excel) del reporte de tu bróker para entender el formato: el formulario explica cómo enmascararlo y a quién enviarlo por correo, sin adjuntarlo nunca en público.
 * **Si eres desarrollador**: puedes proceder directamente por tu cuenta a implementarlos. Consulta la [Guía del Registry & Plugin System](../developer/architecture/patterns/registry_pattern.md), luego sigue la guía pertinente arriba — incluida la [Guía de Plugins de Señales](../developer/architecture/patterns/signal_plugin_guide/index.md) para nuevos indicadores técnicos.
 
-### :art: Ideas de UI/UX
+### 🎨 Ideas de UI/UX
 
 Mejoras estéticas, sugerencias de diseño, mejoras de accesibilidad — si ves algo que podría verse o funcionar mejor, ¡cuéntanos abriendo un reporte a través de nuestro [Formulario de Sugerencias de UX/Ideas](https://github.com/Librefolio/LibreFolio/issues/new?template=idea.yml) en GitHub!
 
-### :bug: Reportes de errores
+### 🐛 Reportes de errores
 
 Encontrar y reportar errores de forma clara es increíblemente útil. Abre un nuevo reporte utilizando nuestro [Formulario de Reporte de Errores](https://github.com/Librefolio/LibreFolio/issues/new?template=bug_report.yml) en GitHub.
 
@@ -48,7 +48,7 @@ El formulario te guiará para ingresar la información del navegador, el método
 
 ---
 
-## :rocket: Solicitudes de Funciones
+## 🚀 Solicitudes de Funciones
 
 Propón funciones específicas con casos de uso claros completando nuestro [Formulario de Solicitud de Feature](https://github.com/Librefolio/LibreFolio/issues/new?template=feature_request.yml) en GitHub.
 
@@ -56,7 +56,7 @@ Cada solicitud será evaluada y asumida tan pronto como haya capacidad para desa
 
 ---
 
-## :computer: Contribuye con código
+## 💻 Contribuye con código
 
 Si eres desarrollador y quieres contribuir directamente:
 
@@ -80,7 +80,7 @@ Consulta el [Manual del Desarrollador](../developer/index.md) para obtener detal
 
 ---
 
-## :star: Dale una estrella al proyecto
+## ⭐ Dale una estrella al proyecto
 
 Una forma sencilla pero poderosa de ayudar: **¡dale una estrella al repositorio** en GitHub! Esto aumenta la visibilidad y ayuda a otros usuarios a descubrir LibreFolio.
 
@@ -90,4 +90,4 @@ Una forma sencilla pero poderosa de ayudar: **¡dale una estrella al repositorio
 
 !!! tip "¡Gracias!"
 
-    Cada forma de apoyo —código, ideas, reportes de errores o donaciones— es profundamente apreciada. ¡Juntos podemos construir el mejor rastreador de cartera autoalojado! :rocket:
+    Cada forma de apoyo —código, ideas, reportes de errores o donaciones— es profundamente apreciada. ¡Juntos podemos construir el mejor rastreador de cartera autoalojado! 🚀

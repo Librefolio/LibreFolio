@@ -106,8 +106,9 @@ server's calendar: `latest_range_end()` (`utils/datetime_utils.py`) is `server_t
 one day, and `latest_transaction_date()` returns it.
 
 There is **no first date**: a transaction of 1850, or of the year 1, is written like any other, and the engine and the
-lots replay it from its own day. The protection against a typo in the year is in the interface: the form, the bulk
-editor and the import review ask for one confirmation before a date earlier than 1900 (`preFloorDate.ts`).
+lots replay it from its own day. The protection against a typo in the year is in the interface (`preFloorDate.ts`): the
+form and the import review flag a date earlier than 1900, and the bulk editor asks for one confirmation, for all its
+rows, at **Save All**.
 
 The last day is also the last one a price or a rate written by hand may carry. The stage reads:
 

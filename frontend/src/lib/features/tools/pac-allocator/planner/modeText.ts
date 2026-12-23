@@ -1,5 +1,5 @@
 /**
- * The words of an order mode (order type, increment, purchase fee) and of a funding source, shared
+ * The words of an order mode (order type, increment, purchase or sale fee) and of a funding source, shared
  * by the Broker card, the Broker editor and the Routing step, so they never describe one differently.
  *
  * Keys stay literal in this file: `dev.py i18n audit` resolves only same-file string literals. A
@@ -49,22 +49,25 @@ function isZero(text: string): boolean {
 }
 
 /**
- * The BUY fee of a mode as the Broker would print it: «none», «€1.00», «0.19% (min €2.95, max €18.00)»
- * or both joined by «+». The fee is 0 when nothing is bought, otherwise fixed + clamp(rate × amount,
- * min, max): min and max bound only the percentage, so they follow it.
+ * The fee of one side of a mode (the purchase's when no side is given) as the Broker would print it: «none», «€1.00»,
+ * «0.19% (min €2.95, max €18.00)» or both joined by «+». The fee is 0 when nothing is traded, otherwise fixed +
+ * clamp(rate × amount, min, max): min and max bound only the percentage, so they follow it. A sale with no fee of its
+ * own reads «same as the purchase».
  */
-export function modeFeeText(tr: PlannerTranslate, mode: DraftMode): string {
-    const hasCap = mode.cap.trim() !== '';
-    if (isZero(mode.fixedFee) && isZero(mode.ratePercent) && isZero(mode.floor) && !hasCap) {
+export function modeFeeText(tr: PlannerTranslate, mode: DraftMode, side: 'buy' | 'sell' = 'buy'): string {
+    if (side === 'sell' && !mode.sale) return tr('brokers.operatingProfile.sameAsBuy', {default: 'same as the purchase'});
+    const fee = side === 'sell' && mode.sale ? mode.sale : mode;
+    const hasCap = fee.cap.trim() !== '';
+    if (isZero(fee.fixedFee) && isZero(fee.ratePercent) && isZero(fee.floor) && !hasCap) {
         return tr('tools.pacAllocator.planner.brokers.feeZero', {default: 'none'});
     }
     const parts: string[] = [];
-    if (!isZero(mode.fixedFee)) parts.push(formatPlannerPricePlain(canonicalInput(mode.fixedFee) ?? mode.fixedFee, mode.currency));
-    if (!isZero(mode.ratePercent) || !isZero(mode.floor) || hasCap) {
-        const rate = canonicalInput(mode.ratePercent) ?? '0';
+    if (!isZero(fee.fixedFee)) parts.push(formatPlannerPricePlain(canonicalInput(fee.fixedFee) ?? fee.fixedFee, mode.currency));
+    if (!isZero(fee.ratePercent) || !isZero(fee.floor) || hasCap) {
+        const rate = canonicalInput(fee.ratePercent) ?? '0';
         const bounds: string[] = [];
-        if (!isZero(mode.floor)) bounds.push(tr('tools.pacAllocator.planner.brokers.feeMin', {default: 'min {amount}', values: {amount: formatPlannerPricePlain(canonicalInput(mode.floor) ?? mode.floor, mode.currency)}}));
-        if (hasCap) bounds.push(tr('tools.pacAllocator.planner.brokers.feeMax', {default: 'max {amount}', values: {amount: formatPlannerPricePlain(canonicalInput(mode.cap) ?? mode.cap, mode.currency)}}));
+        if (!isZero(fee.floor)) bounds.push(tr('tools.pacAllocator.planner.brokers.feeMin', {default: 'min {amount}', values: {amount: formatPlannerPricePlain(canonicalInput(fee.floor) ?? fee.floor, mode.currency)}}));
+        if (hasCap) bounds.push(tr('tools.pacAllocator.planner.brokers.feeMax', {default: 'max {amount}', values: {amount: formatPlannerPricePlain(canonicalInput(fee.cap) ?? fee.cap, mode.currency)}}));
         const percent = formatPlannerPercentUnits(rate, Math.max(2, Math.min(6, decimalScale(rate))));
         parts.push(bounds.length === 0 ? percent : `${percent} (${bounds.join(', ')})`);
     }

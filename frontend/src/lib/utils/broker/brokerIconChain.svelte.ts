@@ -7,7 +7,7 @@
  * Fallback priority (invariant):
  *   1. icon_url          — custom icon explicitly uploaded by the user
  *   2. default_import_plugin icon — the plugin's icon (async, shared cache), when the plugin is made for a broker
- *   3. portal_url/favicon.ico — favicon heuristic (external, may fail)
+ *   3. portal_icon_url — the portal site's icon, served by the instance (may fail)
  *   4. default_import_plugin icon — when the plugin is a generic fallback (`isFallbackPlugin`, the generic CSV),
  *      whose icon is the same for every broker
  *   5. (caller renders its ultimate UI fallback, the briefcase)
@@ -16,7 +16,7 @@
  * ```svelte
  * const chain = createBrokerIconChain(() => ({
  *     icon_url: iconUrl,
- *     portal_url: portalUrl,
+ *     portal_icon_url: portalIconUrl,
  *     default_import_plugin: pluginCode,
  * }));
  * // then use chain.currentDisplayUrl, chain.imageLoaded, and give
@@ -52,11 +52,11 @@ export function createBrokerIconChain(getSource: () => BrokerIconSource): Broker
     // =========================================================================
 
     // Seeded from the cache when the plugin list is already loaded: the first render then orders the
-    // candidates as they stay, and with a plugin made for the broker no request goes to the favicon first.
+    // candidates as they stay, and with a plugin made for the broker no request goes to the portal's icon first.
     const initialPluginCode = getSource().default_import_plugin;
     const initialPluginIconUrl = getPluginIconUrl(initialPluginCode);
     let pluginIconUrl = $state<string | null>(initialPluginIconUrl);
-    /** A generic fallback plugin's icon comes after the portal's favicon. */
+    /** A generic fallback plugin's icon comes after the portal's icon. */
     let pluginIsGeneric = $state(initialPluginIconUrl !== null && isFallbackPluginCode(initialPluginCode));
 
     $effect(() => {
@@ -89,19 +89,13 @@ export function createBrokerIconChain(getSource: () => BrokerIconSource): Broker
         const src = getSource();
         const urls: string[] = [];
         const iconUrl = normalizeBrokerIconField(src.icon_url);
-        const portalUrl = normalizeBrokerIconField(src.portal_url);
+        const portalIconUrl = normalizeBrokerIconField(src.portal_icon_url);
         // 1. Custom uploaded icon (most reliable — user chose it)
         if (iconUrl) urls.push(iconUrl);
         // 2. Icon of a plugin made for this broker (arrives async — added when ready)
         if (pluginIconUrl && !pluginIsGeneric) urls.push(pluginIconUrl);
-        // 3. Portal favicon (external heuristic — may 404 or CORS-block)
-        if (portalUrl) {
-            try {
-                urls.push(new URL(portalUrl).origin + '/favicon.ico');
-            } catch {
-                /* invalid URL — skip */
-            }
-        }
+        // 3. The portal site's icon, served by the instance (may 404)
+        if (portalIconUrl) urls.push(portalIconUrl);
         // 4. Icon of a generic fallback plugin, the same for every broker
         if (pluginIconUrl && pluginIsGeneric) urls.push(pluginIconUrl);
         return urls;
@@ -116,7 +110,7 @@ export function createBrokerIconChain(getSource: () => BrokerIconSource): Broker
     // Reset failure state when the broker identity changes (props swap).
     let srcKey = $derived(() => {
         const s = getSource();
-        return `${s.icon_url ?? ''}|${s.portal_url ?? ''}|${s.default_import_plugin ?? ''}`;
+        return `${s.icon_url ?? ''}|${s.portal_icon_url ?? ''}|${s.default_import_plugin ?? ''}`;
     });
     let prevKey = '';
     $effect(() => {

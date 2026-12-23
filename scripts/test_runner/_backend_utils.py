@@ -11,6 +11,7 @@ from ._common import (
     make_category,
     print_info,
     print_section,
+    print_warning,
     run_command,
 )
 
@@ -276,6 +277,15 @@ def utils_docs_minify_html(verbose: bool = False, test_names: list = None) -> bo
     return run_command(cmd, "Docs minify HTML tests", verbose=verbose)
 
 
+def utils_docs_guide_logos(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the guide's own copies of the bank and broker logos (script, hook, committed files)."""
+    print_section("Utils: Docs guide logos")
+    print_info("Testing: scripts/guide_logos.py, mkdocs_src/hooks/guide_logos.py, mkdocs_src/docs/static/logos/, the logos the pages cite, their emoji shortcodes, the built site (when there is one)")
+    print_info("Tests: one request per missing logo against a fake site on 127.0.0.1, refused and transient errors, safe images only, pages served from the site, no third party, no emoji shortcode rendered as a remote image")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_guide_logos.py", test_names)
+    return run_command(cmd, "Docs guide logos tests", verbose=verbose)
+
+
 def utils_docs_developer_english_only(verbose: bool = False, test_names: list = None) -> bool:
     """Test the hook that builds the developer manual once, in English (lane 84-E)."""
     print_section("Utils: Docs developer English only")
@@ -347,12 +357,35 @@ def utils_privilege_drop(verbose: bool = False, test_names: list = None) -> bool
     return run_command(cmd, "dev.py privilege drop tests", verbose=verbose)
 
 
+def utils_entrypoint_fly_socket(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that entrypoint.sh gives the app's user the Fly Machines API socket, in containers of a local image."""
+    print_section("Utils: entrypoint.sh and the Fly Machines API socket")
+    print_info("Testing: entrypoint.sh as root in a container, with a real root:root 0755 /.fly/api and the real FlySuspender")
+    cmd = [*_build_pytest_cmd("backend/test_scripts/test_utilities/test_entrypoint_fly_socket.py", test_names), "-rs"]
+    passed = run_command(cmd, "entrypoint.sh Fly socket tests", verbose=verbose)
+    # A quiet run prints nothing of a pytest that exits 0, skips included: say it here.
+    from backend.test_scripts.test_utilities.test_entrypoint_fly_socket import image_or_reason  # noqa: PLC0415 — imports pytest, needed by this unit alone
+
+    image, reason = image_or_reason()
+    if image is None:
+        print_warning(f"Every test SKIPPED, entrypoint.sh NOT CHECKED: {reason}")
+    return passed
+
+
 def utils_dev_cli_node_heap(verbose: bool = False, test_names: list = None) -> bool:
     """Test that dev.py's frontend jobs get Node's heap raised (svelte-check, the builds, check)."""
     print_section("Utils: dev.py frontend jobs and Node's heap")
     print_info("Testing: scripts/cli_base.py node_heap_env, NODE_HEAP_MB; dev.py cmd_fe_build, cmd_fe_check")
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_dev_cli_node_heap.py", test_names)
     return run_command(cmd, "dev.py node heap tests", verbose=verbose)
+
+
+def utils_dev_cli_demo_build(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that dev.py front build --demo builds the static demo and leaves the normal build alone (SD-2)."""
+    print_section("Utils: dev.py front build --demo")
+    print_info("Testing: dev.py cmd_fe_build; frontend/svelte.config.js; .gitignore, .dockerignore")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_dev_cli_demo_build.py", test_names)
+    return run_command(cmd, "dev.py static demo build tests", verbose=verbose)
 
 
 def utils_dev_cli_build_typecheck(verbose: bool = False, test_names: list = None) -> bool:
@@ -657,6 +690,15 @@ def utils_backup_cli_users_limit(verbose: bool = False, test_names: list = None)
     return run_command(cmd, "Backup CLI users limit tests", verbose=verbose)
 
 
+def utils_user_cli_owner_link(verbose: bool = False, test_names: list = None) -> bool:
+    """Test ``./dev.py user owner-link``, the owner's link sent again for a machine (OD-C6)."""
+    print_section("Utils: User CLI owner-link")
+    print_info("Testing: scripts/user_cli.py (cmd_owner_link), scripts/cli_base.py (text_to_stderr), the real dev.py in a child process")
+    print_info("Tests: exit 0, 1, 2, 3 and 5, exactly one JSON line on stdout (none for a usage error), the link received by a fake SMTP server and in neither stream, an unexpected error said by its type only")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_user_cli_owner_link.py", test_names)
+    return run_command(cmd, "User CLI owner-link tests", verbose=verbose)
+
+
 def utils_backup_cli_owner_kept(verbose: bool = False, test_names: list = None) -> bool:
     """Test the command line next to a restore from the hosting panel that kept the owner's password and sessions (lot B5-1l)."""
     print_section("Utils: Backup CLI owner kept")
@@ -870,6 +912,16 @@ Tests for utility modules and helper functions:
     )
     add_test(
         cat,
+        "docs-guide-logos",
+        utils_docs_guide_logos,
+        name="Docs guide logos",
+        desc="scripts/guide_logos.py and mkdocs_src/hooks/guide_logos.py: the guide holds its own copies of the bank and broker logos it shows, so a reader contacts no third-party site; the external <img src> of the pages (code examples ignored); one request per missing logo, a definitive refusal (4xx, not an image, active SVG, over 512 KB) remembered, a transient error (5xx, connection) asked again, a failed update keeps the old copy, a run with nothing missing rewrites nothing; --check reports the missing ones, a download run always exits 0; the built pages point at the site's copy with the public copy and the original address as fallbacks, links untouched; every cited logo is in logos.json, every committed file matches it, no page uses the Google favicon proxy; mkdocs.yml lists the hook before minify_html and logo-fallback.js; no page writes, outside code, an emoji shortcode that pymdownx.emoji renders as an image of cdn.jsdelivr.net (Material's icons are inline SVG); the built «Support the Project» page of every language has no such image (skipped when the site is not built)",
+        # Strings and files in tmp_path, mkdocs_src read only, and a fake logo site on an ephemeral port of 127.0.0.1
+        # inside the test process: no DB, no LibreFolio server, no internet, no repo writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "docs-developer-english-only",
         utils_docs_developer_english_only,
         name="Docs developer English only",
@@ -935,6 +987,15 @@ Tests for utility modules and helper functions:
     )
     add_test(
         cat,
+        "dev-cli-demo-build",
+        utils_dev_cli_demo_build,
+        name="dev.py front build --demo",
+        desc="LF_DEMO is 1 for the static demo and 0 for any other build, also with LF_DEMO=1 in the shell; the demo writes frontend/build-demo/ and none of the marks of frontend/build/",
+        # dev.py loaded in-process with its commands stood in for: no build, no Node, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "dev-cli-build-typecheck",
         utils_dev_cli_build_typecheck,
         name="dev.py frontend build and its type check",
@@ -962,6 +1023,16 @@ Tests for utility modules and helper functions:
         desc="dev.py's first statement (under __main__, after the docstring): with LIBREFOLIO_DATA_DIR set, effective uid 0, the data directory owned by a non-root uid and gosu on PATH, it re-execs gosu <owner uid>:<owner gid> <python> <argv> with LIBREFOLIO_PRIVILEGES_DROPPED=1 in the environment; non-root, a root-owned, missing or non-directory data dir, no data dir in the environment, gosu missing, LIBREFOLIO_ALLOW_ROOT=1, the command backup (backup_cli reads root-only secrets, then switches itself), the flag already set, no geteuid or a failing exec change nothing and raise nothing; the module imports the standard library only",
         # geteuid, os.stat, shutil.which and os.execvp stood in for; env vars via monkeypatch;
         # dev.py read with ast: no DB, no server, no network, no repo writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "entrypoint-fly-socket",
+        utils_entrypoint_fly_socket,
+        name="entrypoint.sh gives the app the Fly Machines API socket",
+        desc="Containers of a LibreFolio image already on this machine, entrypoint.sh and backend/app of this tree mounted read-only, a real root:root 0755 socket at /.fly/api: with LIBREFOLIO_IDLE_SUSPEND_MODE=fly (any case, spaces around) its owner becomes LIBREFOLIO_UID, group and permissions unchanged, the command runs as LIBREFOLIO_UID:LIBREFOLIO_GID and the real FlySuspender is accepted, another user is refused, nothing written; any other mode touches, writes and waits for nothing; no socket: 5 waits of 1 s at most, one line, the boot goes on, one that comes meanwhile is given; a link (to a socket too), a file or a folder is left as it is with one line; a chown that fails does not stop the boot; started as non-root: reason permission_denied. Without Docker or an image: every test SKIPPED with the reason",
+        # One container per test, with a name of its own, --rm, no network, no pull, no build, nothing of the host writable:
+        # no DB, no server of the lane, no port, no repo writes.
         isolation="pure",
     )
     add_test(
@@ -1344,6 +1415,16 @@ Tests for utility modules and helper functions:
         # a database at the head made once by alembic in its own process, a pty or a pipe for stdin; restart.send_signal
         # and os.kill as restart sees them record and must stay unused: no lane DB, no server, no network, no writes
         # outside tmp_path.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "user-cli-owner-link",
+        utils_user_cli_owner_link,
+        name="User CLI Owner Link",
+        desc="./dev.py user owner-link (OD-C6, contract CLD-6 with the hosting panel): one JSON line on stdout and everything else on stderr; exit 0 sent, 3 no link touched, 5 the old link revoked and the new one not gone, 1 internal_error with its line, 2 usage without one; the link, its token and the addresses in neither stream; the emailed link is the live one of the database, marked sent",
+        # The real dev.py in child processes in test mode, on data directories under tmp_path; the email goes to
+        # FakeSmtpServer on 127.0.0.1: no lane DB, no LibreFolio server, no writes outside tmp_path.
         isolation="pure",
     )
     add_test(

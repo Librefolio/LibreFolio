@@ -6,6 +6,7 @@ import asyncio
 import gzip
 import json
 import re
+import time
 from collections.abc import Awaitable, Callable, Iterator
 from dataclasses import replace
 from types import SimpleNamespace
@@ -24,8 +25,11 @@ from backend.app.schemas.tools import (
     ToolCatalogResponse,
     ToolComputeBatchRequest,
     ToolComputeBatchResponse,
+    ToolComputeClosed,
     ToolComputeFailure,
     ToolComputeProgress,
+    ToolComputeRound,
+    ToolComputeSuccess,
     ToolDescriptor,
     ToolDiagnosticsResponse,
     ToolDiscoveryFailure,
@@ -879,7 +883,8 @@ def _progress(batch: ToolComputeBatchRequest, phase: str, step: int | None = Non
 
 
 class _StreamExecutor(_TransportExecutor):
-    """An executor whose compute is scripted by the test: it may report progress, wait, fail or be cancelled."""
+    """An executor whose compute is scripted by the test: it may report progress, wait, fail or be cancelled. The script gets
+    ``rounds`` only when the route passes it: a script that does not name it fails on a pause nobody asked for."""
 
     def __init__(self, policy: ToolPlatformPolicy, script: Callable[..., Awaitable[ToolComputeBatchResponse]]) -> None:
         super().__init__(policy)
@@ -888,8 +893,9 @@ class _StreamExecutor(_TransportExecutor):
     def batch_request_timeout_ms(self, batch: ToolComputeBatchRequest) -> int:
         return self.policy.request_timeout_ms
 
-    async def compute(self, batch, *, principal_key, request_started=None, settings=None, on_progress=None):
-        return await self.script(batch, on_progress)
+    async def compute(self, batch, *, principal_key, request_started=None, settings=None, on_progress=None, **answered):
+        assert set(answered) <= {"rounds"}
+        return await self.script(batch, on_progress, **answered)
 
 
 async def _drive_stream(
@@ -900,6 +906,7 @@ async def _drive_stream(
     disconnect: asyncio.Event,
     on_body: Callable[[bytes], None] = lambda body: None,
     policy: ToolPlatformPolicy | None = None,
+    query: bytes = b"",
 ) -> list[dict]:
     """POST the stream route of a fresh app — the Tool router behind the app's whole ``MIDDLEWARE_STACK``, its GZip on
     any size — and return every ASGI message it sends."""
@@ -936,7 +943,7 @@ async def _drive_stream(
         "scheme": "http",
         "path": COMPUTE_STREAM_PATH,
         "raw_path": COMPUTE_STREAM_PATH.encode(),
-        "query_string": b"",
+        "query_string": query,
         "root_path": "",
         "headers": [(b"host", b"tools.test"), (b"content-type", b"application/json"), (b"accept-encoding", b"gzip"), (b"content-length", str(len(body)).encode())],
         "client": ("127.0.0.1", 50000),
@@ -1068,3 +1075,206 @@ async def test_stream_route_unexpected_failure_before_any_line_is_not_a_stream(m
 
     with pytest.raises(RuntimeError, match="private failure"):
         await _drive_stream(monkeypatch, script, envelope, disconnect=asyncio.Event())
+
+
+# -- The pause between two rounds (lot PN-P2 of release 1.5), scripted. The real executor behind the same route, with a real
+#    process, is in test_tools_executor.py, whose unit owns native processes.
+
+PAUSABLE = b"pausable=true"
+
+
+def _round(batch: ToolComputeBatchRequest) -> ToolComputeRound:
+    identity = batch.items[0].model_dump(include={"correlation_id", "tool_code", "contract_version", "implementation_version", "schema_fingerprint"})
+    success = ToolComputeSuccess(status="success", result={"text": "round 1"}, execution_id="execution-a", metrics=ToolItemMetrics(), **identity)
+    return ToolComputeRound(kind="round", result=success, answer_within_ms=120_000)
+
+
+def _sent_lines(messages: list[dict]) -> list[dict[str, object]]:
+    return _ndjson(b"".join(message.get("body", b"") for message in messages if message["type"] == "http.response.body"))
+
+
+def _short_request_policy() -> ToolPlatformPolicy:
+    """The policy of the deadline test above: a request of 300 ms, whatever the calculation asks."""
+    return ToolPlatformPolicy(
+        ingress_timeout_ms=10,
+        queue_timeout_ms=10,
+        engine_timeout_ms=10,
+        soft_timeout_ms=20,
+        output_reserve_ms=10,
+        job_timeout_ms=30,
+        cleanup_timeout_ms=10,
+        response_reserve_ms=10,
+        request_timeout_ms=300,
+        client_timeout_ms=400,
+    )
+
+
+async def _past(deadline: float) -> None:
+    while time.monotonic() <= deadline:
+        await asyncio.sleep(0.01)
+
+
+@pytest.mark.asyncio
+async def test_stream_route_sends_the_round_while_paused_and_the_result_last(monkeypatch):
+    """The round's line leaves while the calculation waits for its answer: the script goes on only once it was sent. Then why
+    it was closed, and the result, last."""
+    envelope, _items = _unknown_envelope()
+    round_sent = asyncio.Event()
+
+    async def script(batch, on_progress, *, rounds):
+        on_progress(_progress(batch, "search", 1, 2))
+        rounds.listener(_round(batch))
+        await round_sent.wait()  # never set if the line is held back: the ceiling then fails the test
+        rounds.listener(ToolComputeClosed(kind="closed", correlation_id=batch.items[0].correlation_id, reason="accepted"))
+        return _failure_response(batch)
+
+    messages = await _drive_stream(monkeypatch, script, envelope, disconnect=asyncio.Event(), on_body=lambda body: round_sent.set() if b'"round"' in body else None, query=PAUSABLE)
+    lines = _sent_lines(messages)
+    assert [line["kind"] for line in lines] == ["progress", "round", "closed", "result"]
+    assert (lines[1]["result"]["result"], lines[1]["answer_within_ms"], lines[2]["reason"]) == ({"text": "round 1"}, 120_000, "accepted")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("query", [b"", b"pausable=false"], ids=["today-s-page", "said-no"])
+async def test_stream_route_asks_for_no_pause_unless_told(monkeypatch, query):
+    """Without ``pausable`` the executor is called as before the pause existed, and a silent stream stays silent."""
+    envelope, _items = _unknown_envelope()
+    monkeypatch.setattr(tools_api, "_STREAM_WAITING_SECONDS", 0.001)
+    passed: list[dict] = []
+
+    async def script(batch, on_progress, **answered):
+        passed.append(answered)
+        on_progress(_progress(batch, "search"))
+        # An absence has nothing to wait for: a silence a hundred times longer than the one a pausable stream breaks.
+        await _past(time.monotonic() + 0.1)
+        return _failure_response(batch)
+
+    messages = await _drive_stream(monkeypatch, script, envelope, disconnect=asyncio.Event(), query=query)
+    assert passed == [{}]
+    assert [line["kind"] for line in _sent_lines(messages)] == ["progress", "result"]
+
+
+@pytest.mark.asyncio
+async def test_stream_route_says_waiting_while_a_pause_is_silent(monkeypatch):
+    """Nothing new for a while on a stream that may pause: a ``waiting`` line, again and again, so that no proxy takes the
+    pause for a dead connection."""
+    envelope, _items = _unknown_envelope()
+    monkeypatch.setattr(tools_api, "_STREAM_WAITING_SECONDS", 0.01)
+    waited = asyncio.Event()
+    bodies: list[bytes] = []
+
+    def on_body(body: bytes) -> None:
+        bodies.append(body)
+        if sum(b'"waiting"' in sent for sent in bodies) >= 3:
+            waited.set()
+
+    async def script(batch, on_progress, *, rounds):
+        rounds.listener(_round(batch))
+        await waited.wait()
+        return _failure_response(batch)
+
+    messages = await _drive_stream(monkeypatch, script, envelope, disconnect=asyncio.Event(), on_body=on_body, query=PAUSABLE)
+    lines = _sent_lines(messages)
+    assert (lines[0]["kind"], lines[-1]["kind"]) == ("round", "result")
+    assert len(lines) >= 5 and all(line == {"kind": "waiting"} for line in lines[1:-1])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("moved_to", ["later", "already-past"])
+async def test_stream_route_follows_the_deadline_of_the_pause(monkeypatch, moved_to):
+    """The executor moves the stream's deadline at each pause: one moved on keeps the stream open past the request's own time,
+    one that is past still ends it, without a result line, and cancels the calculation."""
+    envelope, _items = _unknown_envelope()
+    monkeypatch.setattr(tools_api, "_STREAM_WAITING_SECONDS", 0.02)
+    ended = asyncio.Event()
+
+    async def script(batch, on_progress, *, rounds):
+        request_deadline = rounds.deadline
+        assert 0 < request_deadline - time.monotonic() <= 0.3, "PREMISE: the stream starts on the request's own deadline"
+        rounds.deadline = time.monotonic() + (60 if moved_to == "later" else 0)
+        rounds.listener(_round(batch))
+        try:
+            if moved_to == "already-past":
+                await asyncio.Event().wait()  # nobody sets it: only the deadline's cancellation ends this calculation
+            await _past(request_deadline + 0.05)
+        finally:
+            ended.set()
+        return _failure_response(batch)
+
+    messages = await _drive_stream(monkeypatch, script, envelope, disconnect=asyncio.Event(), policy=_short_request_policy(), query=PAUSABLE)
+    async with asyncio.timeout(DEADLINE_CEILING_S):
+        await ended.wait()
+    kinds = [line["kind"] for line in _sent_lines(messages) if line["kind"] != "waiting"]
+    assert kinds == (["round", "result"] if moved_to == "later" else ["round"])
+
+
+@pytest.mark.asyncio
+async def test_stream_route_disconnect_during_a_pause_cancels_the_compute(monkeypatch):
+    """The page is closed while the calculation waits for its answer: it is cancelled, and nothing more is written."""
+    envelope, _items = _unknown_envelope()
+    disconnect, cancelled = asyncio.Event(), asyncio.Event()
+
+    async def script(batch, on_progress, *, rounds):
+        rounds.listener(_round(batch))
+        try:
+            await asyncio.Event().wait()  # nobody sets it: only a cancellation ends this calculation
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+        raise AssertionError("unreachable")
+
+    messages = await _drive_stream(monkeypatch, script, envelope, disconnect=disconnect, on_body=lambda body: disconnect.set(), query=PAUSABLE)
+    async with asyncio.timeout(DEADLINE_CEILING_S):
+        await cancelled.wait()
+    assert [line["kind"] for line in _sent_lines(messages)] == ["round"]
+
+
+class _AnsweredExecutor(_TransportExecutor):
+    """An executor with one paused calculation, ``execution-a`` of the user 7."""
+
+    def __init__(self) -> None:
+        super().__init__(ToolPlatformPolicy())
+        self.answers: list[tuple[str, str, str]] = []
+
+    def answer_round(self, principal_key: str, execution_id: str, answer: str) -> bool:
+        self.answers.append((principal_key, execution_id, answer))
+        return (principal_key, execution_id) == ("7", "execution-a")
+
+
+async def _answer_round(monkeypatch, body: object, *, execution_id: str = "execution-a", user_id: int | None = 7) -> tuple[httpx.Response, list[tuple[str, str, str]]]:
+    executor = _AnsweredExecutor()
+    monkeypatch.setattr(tools_api, "get_tool_executor", lambda: executor)
+
+    async def user() -> SimpleNamespace:
+        return SimpleNamespace(id=user_id)
+
+    return await _request_tool_route(user, "POST", f"/api/v1/tools/rounds/{execution_id}", json=body), executor.answers
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("answer", ["continue", "enough"])
+async def test_round_route_answers_the_user_s_paused_calculation(monkeypatch, answer):
+    response, answers = await _answer_round(monkeypatch, {"answer": answer})
+    assert (response.status_code, response.json()) == (200, {"execution_id": "execution-a", "answer": answer})
+    assert answers == [("7", "execution-a", answer)]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("user_id", "execution_id"), [(8, "execution-a"), (7, "execution-b")], ids=["another-user", "unknown-or-over"])
+async def test_round_route_gives_one_refusal_for_every_calculation_not_paused(monkeypatch, user_id, execution_id):
+    """Somebody else's calculation and one that does not exist read the same: the answer tells nothing about other users."""
+    response, _answers = await _answer_round(monkeypatch, {"answer": "enough"}, user_id=user_id, execution_id=execution_id)
+    assert (response.status_code, response.json()) == (409, {"detail": {"code": "not_paused", "retryable": False}})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("body", [{}, {"answer": "stop"}, {"answer": None}, {"answer": "enough", "rounds": 2}, ["enough"]], ids=["empty", "unknown-word", "null", "extra-field", "not-an-object"])
+async def test_round_route_refuses_a_malformed_answer_before_the_executor(monkeypatch, body):
+    response, answers = await _answer_round(monkeypatch, body)
+    assert (response.status_code, answers) == (422, []), response.text
+
+
+@pytest.mark.asyncio
+async def test_round_route_refuses_an_id_no_calculation_can_have(monkeypatch):
+    response, answers = await _answer_round(monkeypatch, {"answer": "enough"}, execution_id="x" * 65)
+    assert (response.status_code, answers) == (422, []), response.text

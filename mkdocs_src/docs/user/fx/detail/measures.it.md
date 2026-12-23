@@ -13,7 +13,7 @@ variazione in % e il tasso annuo.
 
 ### 📏 Passo 1: Attivare la modalità di misura
 
-Clicca su 📏 (**Aggiungi misurazione**) in alto a destra del grafico. Il pannello **Misure** sotto il grafico
+Clicca su 📏 (**Aggiungi misura**) in alto a destra del grafico. Il pannello **Misure** sotto il grafico
 si apre e mostra **Attivo — clicca sul grafico**; sul grafico il puntatore diventa un mirino.
 
 ### 📍 Passo 2: Cliccare sul punto iniziale
@@ -29,8 +29,8 @@ vengono messe in ordine automaticamente.
 
 ??? tip "➕ L'intero periodo in un clic — comodo sullo smartphone"
 
-    Il pulsante **+** sulla barra **Misure** misura il periodo selezionato dal suo primo tasso
-    all'ultimo, senza cliccare sul grafico.
+    **+ Aggiungi misura** sulla barra **Misure** (sul telefono solo **+**) misura il periodo selezionato
+    dal suo primo tasso all'ultimo, senza cliccare sul grafico.
 
 ---
 

@@ -627,15 +627,13 @@ async def test_compute_forwards_progress_to_the_context(test_server, tool_code, 
 
 
 @pytest.mark.asyncio
-async def test_rebalancer_compute_rejects_a_pac_request_and_invest_and_sell(test_server):
-    """B3 tests 16 and 19 (service half): parameters of the wrong kind, and «Invest and sell» before C1, are refused as
-    ``invalid_parameters`` with their path, never ``execution_failed``, never a plan."""
-    invest_and_sell = reb.t4()
-    invest_and_sell["policy"] = "invest_and_sell"
+async def test_rebalancer_compute_rejects_a_pac_request_and_a_sale_under_invest_only(test_server):
+    """B3 tests 16 and 19 (service half): parameters of the wrong kind, and a sale route under «Invest only», are refused as
+    ``invalid_parameters``, never ``execution_failed``, never a plan."""
     async with _tool_user() as client:
         identity = await _served_identity(client, REBALANCER_TOOL_CODE)
         pac_shaped = _item(identity, _buying_request())
-        selling = _item(identity, invest_and_sell)
+        selling = _item(identity, reb.t2() | {"policy": "invest_only"})
         payload, results = await _compute(client, pac_shaped, selling)
 
     assert (payload["success_count"], payload["failed_count"]) == (0, 2)
@@ -643,7 +641,23 @@ async def test_rebalancer_compute_rejects_a_pac_request_and_invest_and_sell(test
         result = results[item["correlation_id"]]
         assert result["status"] == "error" and "result" not in result, result
         assert result["error"]["code"] == "invalid_parameters"
-    assert {"code": "literal_error", "path": ["policy"]} in results[selling["correlation_id"]]["error"]["issues"]
+    assert "value_error" in {issue["code"] for issue in results[selling["correlation_id"]]["error"]["issues"]}
+
+
+@pytest.mark.asyncio
+async def test_rebalancer_compute_plans_invest_and_sell(test_server):
+    """«Invest and sell» over HTTP: T2 sells 605 of A, then buys 595 of B, and says which step comes first."""
+    async with _tool_user() as client:
+        item = _item(await _served_identity(client, REBALANCER_TOOL_CODE), reb.t2())
+        payload, results = await _compute(client, item)
+
+    result = results[item["correlation_id"]]
+    assert result["status"] == "success", result
+    assert (payload["success_count"], payload["failed_count"]) == (1, 0)
+    plan = result["result"]
+    assert (plan["result_state"], plan["scenario_basis"]["policy"]) == ("ready_incumbent", "invest_and_sell")
+    orders = [(row["sequence"], row["kind"], row["asset_id"], Decimal(row["instruction"]["amount"]["amount"])) for row in plan["primary_solution"]["order_rows"]]
+    assert orders == [(1, "sell", "asset-a", 605), (2, "buy", "asset-b", 595)]
 
 
 @pytest.mark.asyncio

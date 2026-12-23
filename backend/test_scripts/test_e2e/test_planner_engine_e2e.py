@@ -15,7 +15,8 @@ Isolation: each test owns its user and every row it writes (Broker, Assets with 
 transactions), addresses them by id, and deletes them before returning. FX is only read: the one FX case reads a rate
 that ``./dev.py test db populate`` saved and never writes one (D13 = a). No external network, no clock waits.
 
-The engine already exists (B3, B4): these tests were written against it, so none of them was red before it.
+The engine already exists (B3, B4): these tests were written against it, so none of them was red before it, except the
+sale of a catalogue ETF (PN §9.36 of release 1.5), which failed until a tax row took the composition's category id.
 """
 
 from __future__ import annotations
@@ -560,6 +561,51 @@ async def test_rebalancer_without_holdings_points_to_the_pac(test_server):
     assert (plan["result_state"], plan["availability"]) == ("needs_input", "needs_input")
     assert "primary_solution" not in plan
     assert "portfolio_rebalancer.holdings_missing" in {issue["code"] for issue in plan["issues"]}
+
+
+def _selling(source: dict, request: dict, sold: str) -> dict:
+    """``request`` as «Invest and sell», as ``request.ts`` composes it: a sale route beside the purchase of ``sold`` with the
+    fee schedule a sale always carries (no fee here), the tax facts of that Asset and of its Broker (HAND (P3): 26 %, no
+    basket, declared) and the average costs the source read."""
+    (bought,) = (route for route in request["order_routes"] if route["asset_id"] == sold)
+    (broker,) = request["brokers"]
+    costs = [{"holding_id": row["holding_id"], "average_unit_cost": {"amount": format(Decimal(row["unit_cost"]).normalize(), "f"), "currency": row["target_currency"]}, "provenance_id": row["provenance_id"]} for row in source["wac_contexts"] if row["unit_cost"] is not None]
+    tax = {
+        "assets": [{"asset_id": sold, "gain_basket_id": None, "loss_basket_id": None, "tax_rate": "0.26", "provenance_id": HAND_PROVENANCE_ID}],
+        "brokers": [{"broker_id": broker["broker_id"], "tax_regime": "declarative", "provenance_id": HAND_PROVENANCE_ID}],
+        "cost_bases": costs,
+    }
+    schedule = {"fee_schedule_id": f"{broker['broker_id']}/fee:EUR:sell", "capability_id": bought["capability_id"], "side": "sell"}  # HAND (P3)
+    sale = {**bought, "route_id": f"{bought['route_id']}/sell", "side": "sell", "fee_schedule_id": schedule["fee_schedule_id"]}
+    broker = broker | {"fee_schedules": [*broker["fee_schedules"], schedule]}
+    return request | {"policy": "invest_and_sell", "brokers": [broker], "order_routes": [*request["order_routes"], sale], "tax": tax}
+
+
+@pytest.mark.asyncio
+async def test_rebalancer_sells_a_catalogue_etf_under_the_type_the_source_gives(test_server):
+    """«Invest and sell» on catalogue Assets: 5 600 of A bought at 0.8 and 4 400 of B, ETFs at 1 EUR a unit, no cash left. The
+    plan sells A, and the tax card files the sale under the type as the source sends it, upper case: the spelling a request
+    written by hand never carried."""
+    async with _owner() as (client, owned):
+        broker_id = await _create_broker(client, owned)
+        asset_a, asset_b = await _create_asset(client, owned), await _create_asset(client, owned)
+        await _save_price(client, asset_a, AS_OF, "1")
+        await _save_price(client, asset_b, AS_OF, "1")
+        await _commit(client, [_deposit(broker_id, "8880"), _buy(broker_id, asset_a, "5600", "4480"), _buy(broker_id, asset_b, "4400", "4400")])
+        source = await _source(client, broker_id=broker_id, asset_ids=[asset_a, asset_b], sections=[*ALL_SECTIONS, "wac_contexts"])
+        assert {row["category_id"] for row in source["classifications"] if row["dimension"] == "asset_type"} == {"ETF"}, "PREMISE: the source sends the catalogue's type"
+
+        hand = _HandWritten(amount_step="1", routed=[asset_a, asset_b], targets={asset_a: "0.5", asset_b: "0.5"})
+        sold = _asset_key(source, asset_a)
+        request = _selling(source, _compose(source, hand, product=REBALANCER), sold)
+        plan, _budget = await _plan(client, REBALANCER, request)
+
+    assert plan["result_state"] == "ready_incumbent", plan.get("issues")
+    solution = plan["primary_solution"]
+    assert [row["asset_id"] for row in solution["order_rows"] if row["kind"] == "sell"] == [sold], "PREMISE: the plan sells A"
+    (by_type,) = solution["asset_type_tax_rows"]
+    assert by_type["asset_class"] == "ETF"
+    assert _money(by_type["realized_gain"]) > 0 and _money(by_type["tax"]) > 0, by_type
 
 
 @pytest.mark.asyncio

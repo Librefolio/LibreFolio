@@ -1,5 +1,5 @@
 /**
- * Wire types of the planner 2.0.0, derived from the generated contract: generic roots on the Tool, and the PAC's
+ * Wire types of the planner 2.1.0, derived from the generated contract: generic roots on the Tool, and the PAC's
  * names (`Pac…`) derived from them.
  *
  * Nothing here is hand-written against the backend: every type is an
@@ -17,9 +17,9 @@ import type {ToolContractMap, ToolInput, ToolOutput, ToolVersion} from '$lib/fea
 
 /** The Tools that share the planner (F1 of project 67), and the contract version they answer. */
 export type PlannerToolCode = 'pac_allocator' | 'portfolio_rebalancer';
-export type PlannerContractVersion = '2.0.0';
+export type PlannerContractVersion = '2.1.0';
 
-/** The planner's version of Tool `C`: `2.0.0`, written so that TypeScript can check it for a generic `C`. */
+/** The planner's version of Tool `C`: `2.1.0`, written so that TypeScript can check it for a generic `C`. */
 type PlannerVersionOf<C extends PlannerToolCode> = PlannerContractVersion & ToolVersion<C>;
 
 /** The root types, generic on the Tool; the PAC when none is named. */
@@ -54,6 +54,15 @@ export type RebalancerResult = PlannerToolResult<'portfolio_rebalancer'>;
 export type RebalancerPlanResult = Extract<RebalancerResult, {result_state: 'ready_no_op' | 'ready_incumbent'}>;
 export type RebalancerSolution = RebalancerPlanResult['primary_solution'];
 export type RebalancerTransfer = RebalancerSolution['transfers'][number];
+/** The Rebalancer's order row is a purchase or a sale (contract §6.3); a purchase is the PAC's row. */
+export type RebalancerOrderRow = RebalancerSolution['order_rows'][number];
+export type RebalancerSellRow = Extract<RebalancerOrderRow, {kind: 'sell'}>;
+/** What the order detail and the instruction texts read: a purchase of either Tool, or a Rebalancer's sale. */
+export type PlannerAnyOrderRow = PlannerOrderRow | RebalancerSellRow;
+/** The tax parts of a plan that sells (contract §6.4). */
+export type RebalancerTaxBasketRow = RebalancerSolution['tax_basket_rows'][number];
+export type RebalancerTaxReserve = RebalancerSolution['tax_reserves'][number];
+export type RebalancerAssetTypeTaxRow = RebalancerSolution['asset_type_tax_rows'][number];
 export type RebalancerAssetRow = RebalancerSolution['asset_rows'][number];
 export type RebalancerCashRow = RebalancerSolution['cash_rows'][number];
 export type RebalancerUninvestedRow = RebalancerSolution['uninvested_row'];
@@ -103,5 +112,5 @@ export type PlannerResolvedFundingRoute = PlannerResolvedRequest['funding_routes
 export type PlannerResolvedOrderRoute = PlannerResolvedRequest['order_routes'][number];
 
 /** The wizard steps, in screen order (C0 delta §3). */
-export const PLANNER_STEPS = ['scenario', 'liquidity', 'brokers', 'assets', 'routing', 'targets', 'fx', 'strategy', 'review'] as const;
+export const PLANNER_STEPS = ['scenario', 'liquidity', 'brokers', 'assets', 'routing', 'targets', 'fx', 'strategy', 'tax', 'review'] as const;
 export type PlannerStep = (typeof PLANNER_STEPS)[number];

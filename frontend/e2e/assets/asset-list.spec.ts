@@ -1786,21 +1786,23 @@ async function openOwnCards(page: Page, range: {start: string; end: string}, tok
 
 /**
  * A card's Δ in percent as any of the four languages writes it, matched whole: the arrow of its sign (▲, ▼), then the
- * percentage as `percentCell` reads it.
+ * percentage with no sign (FM-1).
  */
 function arrowedPercent(figure: string): RegExp {
-    return new RegExp(`^\\s*${figure.startsWith('-') ? '▼' : '▲'}${percentCell(figure).source.slice(1)}`);
+    const parts = /^([+-])(\d+)\.(\d+)$/.exec(figure);
+    if (!parts) throw new Error(`arrowedPercent: ${figure} is not a signed decimal such as +1.25`);
+    return new RegExp(`^\\s*${parts[1] === '+' ? '▲' : '▼'}\\s*${parts[2]}[.,]${parts[3]}\\s?%\\s*$`);
 }
 
 /**
- * A card's absolute Δ as any of the four languages writes it, matched whole: the arrow of its sign, the signed figure
- * with two decimals and either mark (a minus may be `-` or `−`), then the currency.
+ * A card's absolute Δ as any of the four languages writes it, matched whole: the arrow of its sign, the figure
+ * with two decimals and no sign (FM-1), then the currency.
  */
 function arrowedAmount(figure: string, currency: string): RegExp {
     const parts = /^([+-])(\d+)\.(\d{2})$/.exec(figure);
     if (!parts) throw new Error(`arrowedAmount: ${figure} is not a signed decimal with two digits such as +12.34`);
     const up = parts[1] === '+';
-    return new RegExp(`^\\s*${up ? '▲' : '▼'}\\s*${up ? '\\+' : '[-\\u2212]'}${parts[2]}[.,]${parts[3]}\\s*${currency}\\s*$`);
+    return new RegExp(`^\\s*${up ? '▲' : '▼'}\\s*${parts[2]}[.,]${parts[3]}\\s*${currency}\\s*$`);
 }
 
 /**

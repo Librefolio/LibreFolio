@@ -67,7 +67,7 @@ registry described in [Registry Pattern](../../../architecture/patterns/registry
 | `drawdown_summary` | `drawdown` | asset, portfolio | historical | 2 | primary |
 | `correlation` | `matrix` | asset_set, portfolio | historical, current_composition | per pair, 20 by default | scope assets |
 | `risk_contribution` | `contribution` | portfolio | current_composition | 20 | scope assets |
-| `asset_risk_return` | `risk_return` | asset, portfolio | current_composition | 20 | scope assets |
+| `asset_risk_return` | `risk_return` | asset, portfolio | historical, current_composition | 20 | scope assets; a portfolio in `historical`: primary |
 | `comparison` | `comparison` | asset, portfolio | historical, current_composition | 20 | primary + benchmark |
 | `stress` | `stress` | asset, asset_set, portfolio | current_composition | 1 | scope assets |
 | `simulation` | `simulation` | asset, portfolio | current_composition | 30 | scope assets |
@@ -78,11 +78,18 @@ registry described in [Registry Pattern](../../../architecture/patterns/registry
 | `asset_set_risk_return` | `risk_return_set` | asset_set | historical | 20 | scope assets |
 | `asset_set_comparison` | `comparison_set` | asset_set | historical | 20 | scope assets |
 | `rate_shock` | `rate_shock` | asset | current_composition | 1, never gated (no series read) | the profile's modified duration |
+| `trajectory_positions` | `trajectory_positions` | asset, asset_set, portfolio | historical | 20 per window | the tracks |
+| `trajectory_ratios` | `trajectory_ratios` | asset, asset_set, portfolio | historical | 20 per window | the tracks |
+| `trajectory_benchmark` | `trajectory_benchmark` | asset, asset_set, portfolio | historical | 20 per window | the tracks |
+| `trajectory_portfolio` | `trajectory_portfolio` | portfolio | historical | 20 per window | the tracks |
 
 "20" is `RISK_MIN_OBSERVATIONS`. `stress` covers two methods: `hypothetical` (bucket shocks along
 one dimension) and `historical_replay` (a crisis window, with proxies and exclusions). The five
 `*_set` output kinds are lists of per-asset rows with no set-level figure: a selection has no
 weights, so there is nothing to aggregate.
+
+`asset_risk_return` publishes a point per holding in `current_composition`. On a portfolio in `historical` it
+publishes the whole alone (`items` empty), measured on the real series. On one asset both modes give the same numbers.
 
 ### 📈 The Rates Scenario
 
@@ -99,6 +106,80 @@ first-order estimate with no convexity.
   (`available_observations()` answers `None`).
 - **Without a duration** the answer is `data_unavailable` with
   `details.reason = "no_modified_duration"`, never a zero.
+
+### 🛤️ The Trajectory {: #trajectory }
+
+Three analytics follow each asset through the period: on every *instant* it stands where its last
+`window_days` calendar days put it. A fourth follows the portfolio. They are the layers of one picture, joined by subject
+(`asset:<id>`) and date, so a page asks again only for the one that changed.
+
+| Layer | Each point | Asked again when |
+|---|---|---|
+| `trajectory_positions` | `x` (annualized volatility), `y` (expected annual return), their standard errors `x_err` and `y_err`, `window_return` | the window changes |
+| `trajectory_ratios` | `sharpe`, `sortino`, `capital_market_line_slope` | the rate changes |
+| `trajectory_benchmark` | `beta`, `correlation`, `active_return`, `tracking_error`, `information_ratio` | the benchmark changes, together with the others |
+| `trajectory_portfolio` | the portfolio's own point, with every measure above, and the weights that made it | the rate, or what is held, changes |
+
+The calculation is in `risk/trajectory.py`; the plugins only lay out their layer.
+
+- **The window** is `window_days`, from 91 to 1095. Without it, it is the period's own length
+  between those limits, and the answer says which one it used.
+- **The instants** are the first day of the period, the Fridays between, and the last day: at most
+  160. A long period takes one Friday every `step_weeks` weeks, on a grid that does not depend on
+  where the period starts.
+- **The prices** are read from one window before the period, on the union calendar of the scope
+  and the benchmark ([Source Map](source_map.md)). `calendar_id` is its fingerprint: two answers
+  with the same one can be joined.
+- **A missing point.** An asset has one when it has a price at the start of the window, no price of
+  zero from there to its end, and 20 quotes of its own inside it. Otherwise the date is not among
+  its `points`, and the positions say why in `absent`: `no_full_window`, `zero_price` or
+  `too_few_observations`.
+- **An undefined measure** is `null`. The warnings name the assets for which it is undefined on
+  the last instant.
+- **`x_err`** counts the days the asset itself was quoted, not the ones another asset added to the
+  calendar.
+- **The benchmark** is a subject with `role: "benchmark"` in the first two layers, unless the scope
+  already holds it. It is never compared with itself.
+- **The numbers** have six decimals, and the metadata describe the window of the last instant.
+
+On the period's own window the last instant gives the numbers of `asset_set_risk_return` and
+`asset_set_comparison`, when every asset has a price before the period.
+
+#### The Portfolio's Own Track {: #trajectory-portfolio }
+
+`trajectory_portfolio` measures the portfolio, a broker or a slice on its own daily returns
+([`perimeter_returns()`](../../financial_math/returns.md#perimeter-returns)), never rebuilt from
+the assets and today's weights: a purchase from cash moves the weights, not the point. The
+calculation is in `risk/portfolio_track.py`.
+
+**Every point is the historical measures of the period its window covers**: the same first day,
+the same observation days and the same returns as `historical_kpi` on that period. `beta` and the
+other comparison measures are those of `comparison`: neither waits for the first price of every asset
+([The Benchmark](request_flow.md#benchmark-from-the-beginning)).
+One case differs: when the benchmark's own first price falls inside the window, the point has no
+comparison, while `comparison` starts from that price.
+
+- **Its days are its own**: those on which something held was quoted (`observation_days()`), not
+  the union calendar. `calendar_id` is still that of the assets, so that the layers can be joined.
+- **Its window opens on the close of its first day**, as the portfolio's period does; an asset's
+  opens on the eve. When that day starts from zero, its return counts.
+- **Its points** exist from the first full window on. `appears_on` is that day, `first_day` the
+  portfolio's first, `longest_window_days` the longest window it fills on the last instant.
+- **The weights** are of the assets held at the end, under `subjects`. A date in neither `weights`
+  nor `unvalued` is one on which the asset was not held. `cash_weights` and `sold_weights` (assets
+  sold since) are the rest of the 100 %, `null` when there is nothing to take a share of.
+- **A slice** names in `sliced_asset_ids` the assets its windows read, the ones sold since included;
+  `slice_assets_not_held` is only for one never held in them.
+
+Beyond the two reasons of an asset, a point may be missing (`absent`) for three more:
+
+| Reason | What happened |
+|---|---|
+| `no_value` | the portfolio is worth nothing on that date |
+| `unknown_value` | a day of the window has a value nobody knows: only in a slice |
+| `total_loss` | a day of the window lost everything, and nothing compounds on zero |
+
+A day that lost everything, or is not known, costs only the windows that hold it.
 
 ### 📉 The Drawdown Episode {: #drawdown-episode }
 
@@ -149,7 +230,7 @@ L4: `stress`, `replay`, `simulation`).
 | Dashboard, Broker Detail (`portfolio`) | L1 *How much can it hurt?* | `historical_var` (1-day and 30-day instances), `drawdown_summary`, `historical_kpi` | Historical base wave |
 | | *How does it move?* (the positive twins) | L1's own answers: the KPI's positive fields, the 30-day `historical_var`'s `best_horizon`, `drawdown_summary`'s largest rally and average drawdown; the daily instance's `gain_threshold` and `gain_bin_edge` colour L1's histogram | Nothing of its own: L1's historical base wave |
 | | L2 *Am I as diversified as I think?* | `risk_contribution`, `correlation` | Current-composition and historical base waves |
-| | L3 *Am I being paid for this risk?* | `historical_kpi` and `asset_risk_return` on the current composition; `comparison` against the shared benchmark | Base wave; comparison on demand |
+| | L3 *Am I being paid for this risk?* | `historical_kpi` on the real history, `asset_risk_return` on it and on the current composition; `comparison` against the shared benchmark | Base waves; comparison on demand |
 | | L4 *What if…?* | `stress` (historical replay and hypothetical shock), `simulation` | On demand |
 | Assets, **Correlation** tab (`asset_set`) | Correlation | `correlation` | Historical base wave |
 | | L1° *How much did each of these hurt?* | `asset_set_var` (1-day and 30-day), `asset_set_drawdown` | Historical base wave, never with the benchmark |

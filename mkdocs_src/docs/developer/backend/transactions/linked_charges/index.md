@@ -45,7 +45,7 @@ The mechanics live on other pages, and these link to them instead of repeating t
 | `frontend/src/lib/features/transactions/links/TxChangeBlock.svelte` | «The change» of the form's windows: a type, or a broker or asset, before → after |
 | `frontend/src/lib/components/ui/modals/ConfirmModal.svelte` | The frame of the form's two windows: `lead`, `details`, `extraAction`, `confirmIcon` |
 | `frontend/src/lib/actions/buttonsFit.ts` | Three buttons on one row when they fit, in a column when they do not (`fitsInRow`, `columnOrder`) |
-| `frontend/src/lib/features/transactions/form/txCharges.ts` | The form's model: `ChargeDraft`, `buildChargesBatch`, `brokenSavedLinks`, `roleBreak`; the group the workspace hands over (`HandedNewParent`, `handedNewParent`, `mergeSavedGroup`) |
+| `frontend/src/lib/features/transactions/form/txCharges.ts` | The form's model: `ChargeDraft`, `brokenSavedLinks`, `roleBreak`; the group the workspace hands over (`HandedNewParent`, `handedNewParent`, `mergeSavedGroup`) |
 | `frontend/src/lib/features/transactions/form/TransactionFormModal.svelte` | The windows that ask before a link breaks (`changeContext`, `setType`) and what they draw (`buildRoleBreakView`, `buildSavedLinksView`, `roleBreakParentGroup`) |
 | `frontend/src/lib/features/transactions/bulk/bulkCharges.ts` | The workspace's model: `unlinkCharge`, `newGroupOf`, `syncNewGroup`, `planBulkDelete`, `bulkLinkSelection`, `wireClonedRows`, `chargeDraftsFor`, `savedGroupInBulk` |
 | `frontend/src/lib/features/transactions/bulk/TransactionBulkModal.svelte` | What the workspace hands the form about a group: `bulkRowRef`, `newParentOf`, `namedDrafts`, `formSavedGroup` |

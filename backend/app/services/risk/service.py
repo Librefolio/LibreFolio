@@ -16,22 +16,25 @@ from backend.app.schemas.risk.results import RiskAnalyticResult, RiskError, Risk
 from backend.app.schemas.risk.scope import RiskAssetEligibility, RiskEligibilityRequest, RiskEligibilityResponse, RiskMissingFx, RiskQueryRequest
 from backend.app.schemas.risk.vocabulary import RiskEligibilityLevel, RiskEligibilityReason, RiskErrorCode, RiskResultStatus, RiskScopeKind
 from backend.app.services.assets.market_calendar import ensure_market_holidays
+from backend.app.services.market_series import starts_inside_the_range
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS, STALE_PRICE_THRESHOLD_DAYS
 from backend.app.services.risk.base import RiskUnavailableError
-from backend.app.services.risk.data_quality import plan_data_quality, with_asset_set_quality_issues
+from backend.app.services.risk.data_quality import merge_data_quality, plan_data_quality, with_asset_set_quality_issues
 from backend.app.services.risk.eligibility import (
     analysis_eligibility,
     common_quoted_range,
     load_price_window_facts,
     period_limits_coverage,
+    quote_days,
     suggested_analysis_ranges,
 )
-from backend.app.services.risk.plan import AnalyticPlan, is_geography_hypothetical_plan, is_historical_replay_plan, is_simulation_plan, reads_asset_profile
+from backend.app.services.risk.plan import AnalyticPlan, is_geography_hypothetical_plan, is_historical_replay_plan, is_simulation_plan, is_trajectory_plan, reads_a_benchmark_beside_the_twrr, reads_asset_profile, reads_the_twrr_alone
 from backend.app.services.risk.registry import RiskAnalyticRegistry
 from backend.app.services.risk.replay import prepare_historical_replay_context
 from backend.app.services.risk.results import available_observations, build_execution_context, requires_valid_composition, result_metadata, success_result, unavailable_result, with_warning_asset_names
-from backend.app.services.risk.scope import RiskScopeNotFoundError, bounded_range, geography_group_members, load_asset_classifications, load_existing_asset_ids, load_never_priced_asset_ids, load_scope_inputs, prepare_asset_series, scope_exclusions
+from backend.app.services.risk.scope import RiskScopeNotFoundError, bounded_range, geography_group_members, load_asset_classifications, load_existing_asset_ids, load_never_priced_asset_ids, load_scope_inputs, prepare_asset_series, prepare_from_the_beginning, scope_exclusions
 from backend.app.services.risk.simulation_window import prepare_simulation_context
+from backend.app.services.risk.trajectory import TrajectoryContexts
 
 logger = get_logger(__name__)
 
@@ -110,10 +113,12 @@ class RiskService:
 
         # One holiday table per request, handed to every preparation and reading of it (see `market_calendar`).
         market_holidays = await ensure_market_holidays()
+        # The trajectory layers read a longer range on a calendar of their own: with nothing else asked, the period is not read.
+        only_trajectory = bool(plans) and all(is_trajectory_plan(plan) for plan in plans.values())
         try:
             prepared = await prepare_asset_series(
                 self.db,
-                asset_ids=tuple(sorted(set(scope_inputs.requested_asset_ids) | (comparison_dependency_asset_ids & existing_asset_ids))),
+                asset_ids=() if only_trajectory else tuple(sorted(set(scope_inputs.requested_asset_ids) | (comparison_dependency_asset_ids & existing_asset_ids))),
                 date_range=request.date_range,
                 target_currency=request.target_currency,
                 market_holidays=market_holidays,
@@ -129,12 +134,27 @@ class RiskService:
             self.db,
             tuple(item.asset_id for item in scope_exclusions(scope_inputs.requested_asset_ids, prepared) if item.reason == DataQualityExclusionReason.MISSING_PRICE),
         )
+        if scope_inputs.held_history is not None and not only_trajectory:
+            # An asset left out of the measures on single assets was still held: the portfolio's return is read on its quote days
+            own_series = {item.returns.asset_id for item in prepared.series}
+            left_out = [asset_id for asset_id in scope_inputs.requested_asset_ids if asset_id not in own_series]
+            excluded_quote_dates = await quote_days(self.db, asset_ids=left_out, date_range=request.date_range, target_currency=request.target_currency, market_holidays=market_holidays)
+            scope_inputs = replace(scope_inputs, held_history=replace(scope_inputs.held_history, excluded_quote_dates=excluded_quote_dates))
         context = build_execution_context(
             request=request,
             scope_inputs=scope_inputs,
             prepared=prepared,
             never_priced_asset_ids=never_priced_asset_ids,
         )
+        if only_trajectory:
+            # An unread period excludes nobody: each layer states its own exclusions.
+            context = replace(context, excluded_assets=(), execution_warnings=scope_inputs.warnings)
+        if starts_inside_the_range(prepared) and any(reads_a_benchmark_beside_the_twrr(plan, context) for plan in plans.values()):
+            # The joint calendar waits for the first price of every asset, the portfolio's own history does not: its benchmark
+            # is read on the days before it too, as the trajectory reads it.
+            benchmark_ids = {item.returns.asset_id for item in prepared.series} & comparison_dependency_asset_ids
+            benchmark_series, earlier_quality = await prepare_from_the_beginning(self.db, prepared, asset_ids=tuple(sorted(benchmark_ids)), market_holidays=market_holidays)
+            context = replace(context, benchmark_series=benchmark_series, prepared_data_quality=merge_data_quality(prepared.data_quality, earlier_quality))
         if any(reads_asset_profile(plan) for plan in plans.values()):
             context = replace(
                 context,
@@ -142,6 +162,7 @@ class RiskService:
                 geography_groups=(geography_group_members() if any(is_geography_hypothetical_plan(plan) for plan in plans.values()) else {}),
             )
 
+        trajectories = TrajectoryContexts(self.db, user_id=user_id, request=request, scope_inputs=scope_inputs, context=context, market_holidays=market_holidays)
         for index, plan in plans.items():
             if index in results:
                 continue
@@ -166,9 +187,11 @@ class RiskService:
                 )
                 continue
             plan_context = context
-            if is_historical_replay_plan(plan) or is_simulation_plan(plan):
+            if is_historical_replay_plan(plan) or is_simulation_plan(plan) or is_trajectory_plan(plan):
                 try:
-                    if is_simulation_plan(plan):
+                    if is_trajectory_plan(plan):
+                        plan_context = await trajectories.context_for(plan)
+                    elif is_simulation_plan(plan):
                         plan_context = await prepare_simulation_context(
                             self.db,
                             request=request,
@@ -199,6 +222,16 @@ class RiskService:
                         data_quality=plan_data_quality(plan, context),
                     )
                     continue
+            if (series_error := plan_context.primary_series_error) is not None and reads_the_twrr_alone(plan, plan_context):
+                results[index] = unavailable_result(
+                    plan.request,
+                    series_error.code,
+                    str(series_error),
+                    details=series_error.details,
+                    metadata=result_metadata(plan, plan_context),
+                    data_quality=plan_data_quality(plan, plan_context),
+                )
+                continue
             observations = available_observations(plan, plan_context)
             if observations is not None and observations < plan.analytic_class.min_observations:
                 results[index] = unavailable_result(
@@ -315,6 +348,7 @@ class RiskService:
                     last_quote=fact.last_quote,
                     quotes_in_period=fact.quotes_in_window,
                     missing_fx=RiskMissingFx(from_currency=fact.currency, to_currency=request.target_currency, first_rate_date=fact.fx_first_rate_date) if RiskEligibilityReason.MISSING_FX in reasons and fact.currency else None,
+                    zero_price_date=fact.zero_price_date,
                 )
             )
         # A common period is proposed only when the chosen period is what troubles a quoted asset —

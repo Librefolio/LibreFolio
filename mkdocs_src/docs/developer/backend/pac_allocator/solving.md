@@ -15,7 +15,7 @@ from the remaining budget. Behaviours that matter:
   report vocabulary (`reported_infeasible`, never `infeasibility_proven`).
 - **A pin never sits below the exact value** of the best plan so far: a stage is frozen at the larger of SCIP's value
   and the exact value, plus a relative slack `STAGE_PIN_RELATIVE_SLACK = 1e-12`. An integral stage (`route_priority`,
-  `operation_count`, every `tie:*`) is pinned exactly.
+  `operation_count`, `reserve_outside_sales`, every `tie:*`) is pinned exactly.
 - **A tie-break never worsens what precedes it.** A plan found at a tie-break stage replaces the best one only if the
   stages before it are no worse in exact arithmetic.
 - **A limit does not end the search.** Stage 1 holds back a reserve (10 % of the budget, capped at 3 s). When a stage
@@ -66,6 +66,62 @@ lower bound of the runs, posted up to the currency's minor unit.
     Three runs, none closed, reach 12.40, 12.40 and 12.55 EUR, with lower bounds 12.10, 12.25 and 12.30. 12.40 is
     published, not proven, with a margin of 12.40 − 12.25 = 0.15 EUR.
 
+### ⏸️ Searching in rounds {: #rounds }
+
+With `between_rounds`, the planner may show a plan and go on searching when asked (`planner._plan_in_rounds`). It asks
+only when going on can improve what is shown, that is when all three hold:
+
+- the published plan is the **prudent** model's;
+- it is `not_proven`;
+- a search is still open: one stopped at its limit, or one that never had its turn.
+
+A proven plan, «impossible», «no plan» and a plan of the wide model are final. So is any plan of the single-run path
+(fewer than two seeds).
+
+**What stays in memory.** Each open run waits in its own process with its SCIP model (`seed_runs.SeedRounds`,
+`solver.PausableSearch`), and the next round resumes the same search. The rules above hold for each round, on the runs
+still open:
+
+- a run that closed repeats its answer, and one that fails while going on keeps its last one;
+- a run that had no time left in one round starts in the next;
+- a run that can go on has its whole grace, since stopping it would lose its search.
+
+Every way out, an exception included, ends all the processes.
+
+**Tie-breaks on a copy.** A search pauses at the first objective stage its limit cut. The stages after it would free the
+model and lose the search, so the plan to show gets them on a second model of the same problem, with the same pins and
+the plans found so far. Once the objective stages close, the rest of the cascade runs on the search's own model. A
+tie-break cut by a limit does not keep a search open: it does not touch the proof.
+
+**The shown plan never gets worse.** A paused search keeps the plan it already showed unless the new one is at least as
+good, stage by stage, in exact arithmetic. SCIP's lower bound never falls either. The merge publishes the lowest of the
+runs, so the plan holds or improves and the margin shrinks. When a round closes every stage, SCIP's own optimum is
+published, equal to the earlier plan or better within SCIP's tolerance.
+
+From the second round on, the solver evidence carries the setting `rounds`, the number of rounds searched so far.
+
+### 🧹 Finishing a plan the limit cut {: #finishing }
+
+A search the limit stopped before its last tie-break may hold a plan with transfers and conversions nobody needs. Each
+run then finishes its own plan (`planner._finished`, `refinement.refine_plan`): the orders stay as they are, and the
+cascade settles only what serves them: deposits, conversions, transfers and the tax set aside.
+
+- **Never worse.** The new plan replaces the found one only if it improves on it stage by stage, in exact arithmetic, and
+  its published score is not worse either. Otherwise the found plan stays.
+- **The proof does not move.** The stages, their bounds and the margin are the search's own. A score that closed stays
+  proven: the proof is about the value, and the finished plan has it too, inside the bounds SCIP closed
+  (`solver.score_against_bounds`). A finished plan *below* those bounds refutes them: it is published, not proven.
+- **The plan first.** A run sends the plan it found before it starts the pass (`seed_runs.AnsweredRun`). If the pass fails, or
+  its process is stopped or dies, that plan stands, with the run's vote.
+- **A deadline, not a duration.** SCIP has at most two seconds, or a tenth of a short budget; the whole pass, with its model
+  and its replays, ends three seconds after the run's limit (`planner._answered`). A very large request may leave no time
+  for it: then the plan stays as found.
+- **In the run's own process**, on a model of its own: a cancellation ends it with the run, and a paused search is untouched.
+- **Before a round is shown.** The pause shows the finished plan, and the next round must beat it (`PausableSearch.show`).
+
+A search that closed every stage gets no pass. When the first run has answered, `run_seeds` waits for the others through
+their pass (`settle_seconds`).
+
 ---
 
 ## 7️⃣ Replay and rounding {: #replay }
@@ -73,12 +129,13 @@ lower bound of the runs, posted up to the currency's minor unit.
 `evaluate_exact_candidate` is **always on the path** and its verdict is final. SCIP's incumbent is a floating proposal,
 and nothing is published until exact arithmetic has re-derived it. The replay walks the decision vector and posts the
 movements to Broker × currency ledgers (`ledger.py`): funding in/out, transfers in/out, FX debit/credit, buy debit, buy
-fee. Per order:
+fee, gross sale credit, sale fee, then the [taxes](pipeline.md#taxes), counted once on all the sales. Per order:
 
 - the measure is `order_step × quanta`; for a whole-quantity capability that is the quantity and the cash is
   `quantity × execution price`; for an amount capability the cash is the amount and the quantity is
   `amount / execution price`;
-- the execution price is `mid · (1 + execution_margin_rate)` for a buy (`evaluation/scenario.order_prices`);
+- the execution price is `mid · (1 + execution_margin_rate)` for a buy and `mid · (1 − execution_margin_rate)` for a sale
+  (`evaluation/scenario.order_prices`);
 - the fee is `financial_math.fees.calculate_fee(notional=cash, …)`; cash and fee are posted rounded.
 
 <span id="rounding"></span>
@@ -87,7 +144,7 @@ fee. Per order:
 
     Every posting rounds **once**, on its exact final amount, **against the plan**: a credit posts its floor and a debit
     its ceiling on the currency's minor unit (`_PLAN_ROUNDING` in `ledger.py`). `fx_credit` and `gross_sell_credit`
-    floor; `buy_debit`, `buy_fee`, `sell_fee` and the two tax families ceiling.
+    floor; `buy_debit`, `buy_fee`, `sell_fee` and the three tax families ceiling.
 
     `initial_selected`, `funding_in`, `funding_out`, `fx_debit`, `transfer_in` and `transfer_out` are exact flows. Each
     adjustment lies in `[0, q)`, so rounding never creates value. Since a sum of floors is at most the floor of the sum,
@@ -132,7 +189,7 @@ read on the cell's cash once its rounding top-ups are added (`evaluator.cash_lim
 
 | Conclusion | When |
 |---|---|
-| `optimal_proven` | every stage before the tie-breaks closed `optimal`, no anomaly, and the published candidate is SCIP's own; a tie-break left open does not downgrade it, and the witness names the stages that closed |
+| `optimal_proven` | every stage before the tie-breaks closed `optimal`, no anomaly, and the published candidate is SCIP's own, or that one [finished](#finishing) at the same score; a tie-break left open does not downgrade it, and the witness names the stages that closed |
 | `infeasibility_proven` | the first, still-global stage closed `infeasible`, and nothing is published; a prudent model's «infeasible» is never published as such, only the wide model's |
 | `not_proven` | everything else: a limit, an anomaly, a candidate that is not SCIP's, or any plan of the wide model |
 
@@ -172,9 +229,9 @@ production never reaches it.
 The projection computes no economics: every figure already exists, exact, on the evaluation. Both Tools assemble one
 common solution form (`planner_composition._solution_parts`):
 
-- **`planner_report.py`** builds the rows both Tools share: deposits, conversions, buy orders, ledger, rounding
+- **`planner_report.py`** builds the rows both Tools share: deposits, conversions, buy and sale orders, ledger, rounding
   top-ups, accounting, costs, plan accounts, objectives, solver evidence, stop reason.
-- **The PAC's own rows**: `build_cash_rows` (its cash entries with a limit) and `build_exposure_rows` (exposures of the
+- **The PAC's own rows**: `rebalancer_report.build_pac_cash_rows` (an item on `R` for a cash with a weight, value and limits for the others) and `build_exposure_rows` (exposures of the
   invested value: the one arithmetic in the projection, aggregating quantities the solve already decided).
 - **`rebalancer_report.py`** builds the items on `R` (`build_rebalancer_asset_rows`, `build_uninvested_row`), the
   transfers and the score (`build_score`: `D`, `D/R`, `C`, `J`, the largest deviation before and after, the
@@ -182,7 +239,9 @@ common solution form (`planner_composition._solution_parts`):
   cash. Since both Tools share the form, the PAC's solution uses these builders too.
 - **`plan_sequence.py`** renumbers the steps in an order the balances can follow (`_executable_steps`). A plan replayed
   in its numbers never takes a balance below zero and ends at the ledger's final balances, or
-  `PlanNotExecutableError` is raised.
-- **The tax lists are empty**: no plan sells.
+  `PlanNotExecutableError` is raised. Each number goes to the first step the cash can pay, looking at deposits, sales,
+  conversions, transfers and purchases in that order: a conversion paid by a transfer comes after it. A sale moves one
+  amount, its `net_credit`, plus the tax the plan sets aside, which stays on the account.
+- **`tax_report.py`** builds the four tax lists and lists each Broker's sales at a loss before those at a gain.
 - **`wire_numbers.py`** turns an `ExactRatio` into a `finite_decimal` when it terminates in base 10 and keeps an
   `exact_ratio` otherwise: never lossy, one spelling per value.

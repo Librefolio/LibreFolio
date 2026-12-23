@@ -19,6 +19,7 @@
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import {Button} from '$lib/components/ui/button';
+    import SourceIcon from '$lib/components/ui/display/SourceIcon.svelte';
 
     interface Props {
         /** The asset the page shows, for its browse navigation; known before its details load. */
@@ -107,7 +108,7 @@
                     >
                         {#if assetInfo.provider_code}
                             {#if providerIconUrl}
-                                <img src={providerIconUrl} alt="" class="w-3.5 h-3.5 rounded-sm object-contain shrink-0" />
+                                <SourceIcon src={providerIconUrl} class="w-3.5 h-3.5 rounded-sm object-contain shrink-0" />
                             {/if}
                             <span class="truncate">{badgeName}</span>
                         {:else}

@@ -51,6 +51,8 @@ ObjectiveCode = Literal[
     "target_distance",
     "wealth_loss",
     "operation_count",
+    # «Invest and sell», a declared tax with a choice of cells: the minor units set aside beyond what each cell's own sales owe.
+    "reserve_outside_sales",
 ]
 ObjectiveSense = Literal["min", "max"]
 
@@ -69,6 +71,7 @@ OBJECTIVE_SIGN_DOMAINS: dict[ObjectiveCode, _ObjectiveSignDomain] = {
     "target_distance": "nonnegative",
     "wealth_loss": "nonnegative",
     "operation_count": "nonnegative_integer",
+    "reserve_outside_sales": "nonnegative_integer",
 }
 
 
@@ -77,7 +80,7 @@ def objective_unit_kind(code: ObjectiveCode) -> str:
         return "valuation_money_squared"
     if code in {"shortfall", "explicit_cost", "incremental_cost", "plan_score", "wealth_loss"}:
         return "valuation_money"
-    if code in {"split_asset_count", "active_order_rows", "incremental_order_rows", "operation_count"}:
+    if code in {"split_asset_count", "active_order_rows", "incremental_order_rows", "operation_count", "reserve_outside_sales"}:
         return "count"
     return "ordinal_penalty"
 

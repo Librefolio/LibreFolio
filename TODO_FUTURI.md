@@ -191,6 +191,27 @@ giorno dopo una cedola, a metà ciclo, fra due date di prezzo, e il caso BTP (pr
 
 ---
 
+## 🗓️ Scheduled Investment — difetti dell'editor dei periodi (22/12/2026)
+
+> **Da dove viene.** Trovati dalla semplificazione del frontend della 1.5 (journal,
+> `Release_2/Phase_1.5/29_frontendSimplify/notes/SEGUITI-FS.md`, sezione «FE1 / E3»). **Decisione del developer,
+> 22/12/2026**: la funzione è poco usata e aspetta altri aggiornamenti; si corregge tutto assieme, con le due voci qui
+> sopra (la mora e le frequenze disaccoppiate).
+
+I difetti stanno in `ScheduledInvestmentEditor.svelte` e `scheduleOps.ts`. I primi tre sono fissati dai test di
+`ScheduledInvestmentEditor.periods.test.ts`: chi li corregge aggiorna quei casi.
+
+1. **Cancellare un periodo perde giorni.** Con un periodo gennaio–marzo e uno aprile–dicembre, cancellare il primo lascia
+   gennaio–marzo scoperto. Cancellare l'ultimo, con la data proposta, perde quasi tutto l'intervallo liberato.
+2. **La frequenza si svuota da sola**: quella mensile con un febbraio intero, quella annuale con un anno non bisestile. La
+   durata è calcolata come «fine − inizio», senza il giorno finale.
+3. **Una cancellazione non ricontrolla la frequenza** dei periodi rimasti; un cambio di intervallo sì.
+4. **«Aggiungi periodo» copia la frequenza** del periodo prima, anche se il mese è troppo corto.
+5. **In sola lettura** restano attivi il selettore della data e quello del tipo nelle righe evento.
+6. **Testi inglesi fissi** nell'editor: `+ late interest`, `optional`, `Gap N:`.
+
+---
+
 ## 🪦 Valute storiche (BGN, HRK, ITL…) — priorità molto bassa (02/12/2026)
 
 > **Decisione del developer (02/12/2026):** non ora, priorità **molto bassa**. Si riprende solo se un utente apre una

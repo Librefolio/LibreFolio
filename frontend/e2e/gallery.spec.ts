@@ -30,7 +30,6 @@ import {
     DANSKE_SAMPLES,
     editorAfterHandoff,
     expectGalleryOffline,
-    expectFaviconImagesLoading,
     expectNoToast,
     expectOfflinePricesDrawn,
     expectUncovered,
@@ -41,7 +40,6 @@ import {
     guardGalleryOffline,
     hideGalleryTempData,
     injectTodosIntoParses,
-    keepFaviconImagesLoading,
     keepOnlyCashRows,
     keepTempDataHiddenUnder,
     leaveGalleryPage,
@@ -75,6 +73,7 @@ import {
     currentUserId,
     expectLabClean,
     fitViewportToBlock,
+    resizeViewport,
     forgetWhatIfTools,
     frameBlock,
     frameFromTop,
@@ -135,6 +134,7 @@ import {
 } from './fixtures/galleryPac';
 import {closeProviderCompare, fitScreenToCompareDialog, mockProviderCompare, openProviderCompare, restoreCompareScreen, settleProviderCompareShot} from './fixtures/galleryProviderCompare';
 import {GALLERY_ENRICHER_QUERY, GALLERY_RECOGNIZED_ASSET, serveGalleryEnricherAnswers, serveGalleryEnrichers} from './fixtures/galleryEnrichers';
+import {serveOriginalIcons} from './fixtures/instanceIcons';
 import {serveGalleryCountryHistory} from './fixtures/galleryProfileMap';
 import {serveProfileVersions, versionDays} from './fixtures/profileVersions';
 import {serveGalleryCoupons} from './fixtures/galleryCoupons';
@@ -515,7 +515,7 @@ const GALLERY_LAN_NAME = 'lf-e2e.lan';
 
 // `launchOptions` is worker-scoped: Playwright refuses it inside a describe ("forces a new worker"), so the Security shot's
 // resolver rule is set here, for the whole file, as layout/connection-security.spec.ts sets its own. It maps that one name
-// and nothing else, so every other shot — the baseURL, the sites the favicons come from — resolves as before; the config's
+// and nothing else, so every other shot — the baseURL included — resolves as before; the config's
 // own launch options are kept.
 test.use({
     launchOptions: async ({launchOptions}, use) => {
@@ -564,9 +564,8 @@ test.describe('Gallery Screenshots', () => {
     // serveGallerySecurityChecks): the lane runs with the login limit off, a test lane's warning that the sidebar's
     // connection line (N69b) would draw as a dot on every administrator's page, on the phone's menu button and on the
     // Settings badge with it. Registered after the offline guard, so tried before it.
-    // With any route installed Playwright aborts every image whose URL ends in /favicon.ico — the brokers' logos, most
-    // import plugins' icons, FED's and SNB's — so the pages write those URLs with a query that keeps them loading: an
-    // init script, in force from the next document, so before the first navigation (keepFaviconImagesLoading).
+    // The icons kept on other sites are served by the instance, which in test mode draws a plain square for each: their
+    // route answers with the original picture, so the shots show the real logos (instanceIcons.ts).
     test.beforeEach(async ({page}) => {
         // First, before any request: the shots wait for the page's /api/ requests, and a failed test lists those still in
         // flight (galleryShot.ts). A request that left before this line would never be seen.
@@ -577,35 +576,23 @@ test.describe('Gallery Screenshots', () => {
         await hideGalleryTempData(page);
         await guardGalleryOffline(page);
         await serveGallerySecurityChecks(page);
-        await keepFaviconImagesLoading(page);
+        await serveOriginalIcons(page);
     });
 
     // A failed test first says what its page was still waiting for — the /api/ requests in flight and the slowest that came
     // back (galleryShot.ts) — before anything below touches the page, and attaches the page itself: Playwright snapshots it
     // for error-context.md only after the hooks, and these leave it (attachPageSnapshotOnFailure).
-    // Then the favicon fix was in force on the page the test ended on: read there, before the page goes.
     // Then the page leaves for about:blank, and only then are the routes dropped, what they were still doing ignored
     // (leaveGalleryPage): the offline guard must outlive the app. Dropped first, they left the app polling unguarded until
     // the page closed, and a live-price poll answered by the backend asks the provider and writes today's candle — on 14/10
     // one tick rewrote Apple's from Yahoo, and every Apple-dependent shot of that run after it. A page that cannot leave
     // keeps its routes until it closes.
-    // Then the offline guard's record: a sync attempted, or a call it could not answer as designed, fails the test. A failed
-    // favicon check fails it too, once the rest has run; when both fail, the record leads and the favicon check is its cause.
+    // Then the offline guard's record: a sync attempted, or a call it could not answer as designed, fails the test.
     test.afterEach(async ({page}, testInfo) => {
         logApiOnFailure(page, testInfo);
         await attachPageSnapshotOnFailure(page, testInfo);
-        const favicons = await expectFaviconImagesLoading(page).then(
-            () => null,
-            (error: unknown) => ({error}),
-        );
         await leaveGalleryPage(page, `${testInfo.project.name} › ${testInfo.title}`);
-        try {
-            expectGalleryOffline(page);
-        } catch (offline) {
-            if (!favicons) throw offline;
-            throw new Error(offline instanceof Error ? offline.message : String(offline), {cause: favicons.error});
-        }
-        if (favicons) throw favicons.error;
+        expectGalleryOffline(page);
     });
 
     test.describe('Auth Pages', () => {
@@ -729,7 +716,7 @@ test.describe('Gallery Screenshots', () => {
 
             // Deterministic mock: seed the 1h-throttled update-check cache with a fake
             // newer release BEFORE the app boots. The admin layout probe
-            // (checkForNewerRelease) then reads the fresh cache instead of fetching GitHub,
+            // (checkForNewerRelease) then reads the fresh cache instead of asking the server,
             // and prompts. addInitScript re-runs on every full page load, so each reload
             // re-seeds a fresh cache and the modal reappears. The shape is the one
             // updateCheck.ts writes today (tag + probeStatus), which readCache() accepts.
@@ -748,7 +735,7 @@ test.describe('Gallery Screenshots', () => {
                     }),
                 );
             });
-            // The prompt is double-gated: the GitHub release (mocked via the seeded cache
+            // The prompt is double-gated: the release (mocked via the seeded cache
             // above) AND the container image of its tag. The image gate is the same-origin
             // backend GET /api/v1/system/container-image-status?tag=99.9.0 (updateCheck.ts
             // probeImageWithApi), which answers `pending` for the fake tag and silences the
@@ -8518,17 +8505,21 @@ test.describe('Gallery Screenshots', () => {
                 }
 
                 // What did each of these pay for its risk?: the S&P 500 confirmed and its comparison back whole, the table
-                // opened by its tinted row, the period line, and the chart with its diamond and the line through it.
+                // opened by its tinted row, the time bar, and the chart with its diamond and the line through it.
                 const paid = panel.getByTestId('risk-asset-set-paid');
                 const benchmark = paid.getByTestId('risk-asset-set-benchmark-control');
                 await expect(benchmark).toHaveAttribute('data-benchmark-state', 'set', {timeout: 20_000});
                 await expect(benchmark).toHaveAttribute('data-benchmark-id', String(ids.sp500));
                 await expect(paid.getByTestId('risk-asset-set-l3'), 'the S&P 500 comparison did not come back whole').toHaveAttribute('data-benchmark', 'true', {timeout: 30_000});
+                // The view through time (release 1.5, Trajectory), every question answered.
+                await expect(paid.getByTestId('risk-asset-set-l3')).toHaveAttribute('data-trajectory', 'true', {timeout: 60_000});
+                await expect(paid.getByTestId('risk-asset-set-l3')).toHaveAttribute('data-state', 'ready', {timeout: 60_000});
                 await expect(paid.getByTestId('risk-asset-set-l3-loading')).toHaveCount(0);
                 const paidTable = paid.getByTestId('risk-asset-set-l3-table');
                 await expect(paidTable).toHaveAttribute('data-reference-count', '1');
                 await expect(paidTable.locator(`[data-testid="risk-asset-set-l3-ref-name"][data-reference="benchmark"][data-asset-id="${ids.sp500}"]`)).toBeVisible();
-                await expect(paid.getByTestId('risk-asset-set-l3-period')).toBeVisible();
+                await expect(paid.getByTestId('risk-asset-set-l3-period-annualized')).toBeVisible();
+                await expect(paid.getByTestId('risk-asset-set-l3-time')).toBeVisible();
                 const scatter = paid.getByTestId('risk-asset-set-l3-scatter');
                 await waitForChart(scatter, 30_000);
                 await expect(scatter).toHaveAttribute('data-dropped-count', '0');
@@ -8695,7 +8686,8 @@ test.describe('Gallery Screenshots', () => {
 
                 // The notice: amber, one cause — the stale price — and the six partial measurements of the two levels: L1°'s
                 // bad day, bad month, drawdown and, since RN-19, the KPI of «How did each one move?», on L1°'s own calendar;
-                // L3°'s KPI and risk/return. Named, not only counted, so a measurement added or lost says which.
+                // the two layers of L3°'s view through time (release 1.5, Trajectory), which stands in for its KPI and risk/return.
+                // Named, not only counted, so a measurement added or lost says which.
                 const notice = panel.getByTestId('risk-partial-notice');
                 await expect(notice).toBeVisible();
                 await expect(notice).toHaveAttribute('data-tone', 'warning');
@@ -8703,9 +8695,7 @@ test.describe('Gallery Screenshots', () => {
                 const measurements = notice.getByTestId('risk-partial-measurements');
                 await expect(measurements).toHaveAttribute('data-count', '6');
                 const instances = await measurements.getByTestId('risk-partial-measurement').evaluateAll((chips) => chips.map((chip) => chip.getAttribute('data-instance') ?? '').sort());
-                expect(instances, 'the partial measurements of the two levels').toEqual(
-                    ['base-historical-asset_set_var', 'base-historical-asset_set_var-monthly', 'base-historical-asset_set_drawdown', 'base-historical-asset_set_kpi-move', 'base-historical-asset_set_kpi', 'base-historical-asset_set_risk_return'].sort(),
-                );
+                expect(instances, 'the partial measurements of the two levels').toEqual(['base-historical-asset_set_var', 'base-historical-asset_set_var-monthly', 'base-historical-asset_set_drawdown', 'base-historical-asset_set_kpi-move', 'positions', 'ratios'].sort());
                 // Above it the banner, folded as every load opens it; under it the matrix's own banner, naming the measurement
                 // that did not come back, and why. No other section banner, and no period offer, in the shot: the selection's
                 // eligibility answer keeps the engine's suggestion, which over a year of fresh prices is none.
@@ -9146,6 +9136,8 @@ test.describe('Gallery Screenshots', () => {
             const guard = await guardReadOnly(page);
             const userId = await currentUserId(page);
             const benchmarkId = await assetIdNamed(page, DASHBOARD_BENCHMARK_NAME);
+            const projectScreen = page.viewportSize();
+            if (!projectScreen) throw new Error('the page has no viewport');
             // «Compared with»: the MSCI World Index, chosen in the browser before every load — never in the database.
             await seedDashboardBenchmark(page, userId, benchmarkId);
             await navigateTo(page, '/dashboard');
@@ -9161,6 +9153,10 @@ test.describe('Gallery Screenshots', () => {
                 const benchmark = level.getByTestId('risk-l3-benchmark');
                 await expect(benchmark).toHaveAttribute('data-benchmark-state', 'set', {timeout: 20_000});
                 await expect(benchmark).toHaveAttribute('data-benchmark-id', String(benchmarkId));
+                // The view through time (release 1.5, Trajectory), its question with the benchmark answered.
+                const overTime = level.getByTestId('risk-l3');
+                await expect(overTime).toHaveAttribute('data-trajectory', 'true', {timeout: 60_000});
+                await expect(overTime).toHaveAttribute('data-state', 'ready', {timeout: 60_000});
                 const table = level.getByTestId('risk-l3-table');
                 await expect(table, 'the MSCI World comparison did not come back').toHaveAttribute('data-reference-count', '2', {timeout: 60_000});
                 const portfolioRow = table.locator('[data-testid="risk-l3-row-ref-name"][data-reference="portfolio"]');
@@ -9193,6 +9189,15 @@ test.describe('Gallery Screenshots', () => {
                 for (const part of [level.getByTestId('risk-level-3-title'), benchmark, portfolioRow, benchmarkRow]) await expect(part, 'the top of the block falls outside the shot').toBeInViewport({ratio: 1});
                 await logFrame(page, `${viewport}/${lang}/${theme}/dashboard/risk-paid`, {table, chart: scatter, 'line note': lineNote});
                 await screenshot(page, viewport, lang, theme, 'dashboard', 'risk-paid');
+
+                // The chart and the time bar that moves it (release 1.5, Trajectory): a shot of their own, on the project's own
+                // screen, since a phone's holds the top of the block alone.
+                if (viewport === 'desktop') await resizeViewport(page, projectScreen);
+                const timeBar = level.getByTestId('risk-l3-time');
+                await frameFromTop(page, scatter, RISK_FRAME_MARGIN);
+                await settleRiskShot(page, level, 'Am I being paid for this risk?, the chart through time');
+                for (const part of [scatter, timeBar]) await expect(part, 'the chart or its time bar falls outside the shot').toBeInViewport({ratio: 1});
+                await screenshot(page, viewport, lang, theme, 'dashboard', 'risk-paid-time');
 
                 await scrollBackToHeader(page);
             });

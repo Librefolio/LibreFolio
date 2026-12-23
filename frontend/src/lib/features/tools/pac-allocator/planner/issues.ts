@@ -26,6 +26,8 @@ export interface PresentedIssue {
     messageKey: string;
     fallback: string;
     values: Record<string, string>;
+    /** Steps to offer a «Go to» for, besides `step`. */
+    otherSteps?: readonly PlannerStep[];
 }
 
 type AnyIssue = PlannerIssue | SourceIssue;
@@ -45,16 +47,22 @@ const SECTION_STEPS: Record<string, PlannerStep | null> = {
     fx: 'fx',
     targets: 'targets',
     policy: 'strategy',
+    // The tax facts of the sales (F3b of project 67); the average costs are the Assets step's.
+    tax: 'tax',
     // Source sections (allocation-source copy issues)
     prices: 'assets',
     classifications: 'assets',
     fx_quotes: 'fx',
     cash_balances: 'liquidity',
     current_distribution: 'targets',
-    wac_contexts: null,
+    // The average cost of a position is shown, and typed, in the Assets step.
+    wac_contexts: 'assets',
     proof: null,
     result: null,
 };
+
+/** A tax fact the backend asks for or refuses: the Tax step, unless its path names the Assets step (F3b of project 67). */
+const TAX_CODES: ReadonlySet<string> = new Set(['portfolio_rebalancer.tax_data_missing', 'portfolio_rebalancer.tax_basket_unknown', 'portfolio_rebalancer.tax_rate_missing']);
 
 function pathSection(path: AnyPath): string | null {
     return 'section' in path ? path.section : null;
@@ -161,21 +169,39 @@ export function issueMessageKey(code: string, text: 'pac' | 'rebalancer' = 'pac'
     return `tools.pacAllocator.planner.issues.${code}`;
 }
 
+/** The sentence of a weight no money can reach, when its cash is on an external account. */
+export const EXTERNAL_CASH_KEY = 'tools.pacAllocator.planner.targets.cashExternalUnreachable';
+
+/**
+ * A refused weight on the cash of an external account (plan §9.14 of release 1.5): the account receives no contribution, so
+ * «add a route», which the code's own sentence asks, cannot be done there. Same code, another sentence, chosen by the page.
+ */
+export function isExternalCashRefusal(draft: PlannerDraft, code: string, entity: {kind: string; id: string} | null): boolean {
+    if (code !== 'pac_allocator.cash_weight_unreachable' || entity?.kind !== 'cash') return false;
+    // The cash is a row's key, or a target entry «<broker key>:CURRENCY».
+    const brokerKey = draft.cashRow(entity.id)?.brokerKey ?? entity.id.slice(0, entity.id.lastIndexOf(':'));
+    return draft.broker(brokerKey)?.fundingOnly === true;
+}
+
 export function presentIssue(issue: AnyIssue, draft: PlannerDraft, ids?: RequestIdMap, text: 'pac' | 'rebalancer' = 'pac'): PresentedIssue {
     const entity = pathEntity(issue.path);
     const values = issueParamValues(issue);
     values.code = issue.code;
+    const external = isExternalCashRefusal(draft, issue.code, entity);
     return {
         id: `${issue.code}|${JSON.stringify(issue.path)}|${JSON.stringify(issue.params)}`,
         code: issue.code,
         severity: issue.severity,
         kind: issue.kind,
-        step: issueStep(issue.path),
+        // A tax fact the Assets step holds (the average cost of a position) stays there.
+        step: TAX_CODES.has(issue.code) && issueStep(issue.path) !== 'assets' ? 'tax' : issueStep(issue.path),
         entity: entityLabel(draft, entity, ids),
         field: pathField(issue.path),
-        messageKey: issueMessageKey(issue.code, text),
+        messageKey: external ? EXTERNAL_CASH_KEY : issueMessageKey(issue.code, text),
         fallback: 'The backend reported an issue ({code}).',
         values,
+        // There the money to choose is in the Cash step; the weight stays on the issue's own step.
+        ...(external ? {otherSteps: ['liquidity' as const]} : {}),
     };
 }
 

@@ -19,6 +19,7 @@
     import {_ as t} from '$lib/i18n';
     import {get} from 'svelte/store';
     import {zodiosApi} from '$lib/api';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {ChartLine, IdCard, Pencil, RefreshCw, Shield} from 'lucide-svelte';
     import {CloseButton} from '$lib/components/ui/button';
     import AssetDataEditorSection from '$lib/features/assets/AssetDataEditorSection.svelte';
@@ -58,7 +59,7 @@
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
     import {buildCalendarChartData, buildCalendarComparisonSignals, buildChartEventMarkers, buildSignalSummaries, groupCalendarComparisonStates, groupCalendarPairStates, hasFactualPeerData, toLineData, type AssetDetailOverlaysInput} from '$lib/features/assets/detail/assetDetailOverlays';
     import {readsRiskFreeRate, type RenderedSignal, type SignalConfig} from '$lib/features/signals';
-    import {detailModesForPrimaryView, resolveLineShape, lineShapeFollowsGlobal, getSettingsForPair} from '$lib/stores/chartSettingsStore.svelte';
+    import {detailModesForPrimaryView, getSettingsForPair} from '$lib/stores/chartSettingsStore.svelte';
     import {createChartPageSettings, trackWhenAsked} from '$lib/features/signals/chartPageSettings';
     import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
     import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
@@ -94,7 +95,6 @@
     import {comparisonAssetIds as comparisonPeerAssetIds, detailPageSignalSources, signalDataContextFingerprint} from '$lib/features/signals/chartPageSignals';
     import {renderBackendResults, renderCalendarPairComparisons, renderLocalSignals, type SignalDataSources} from '$lib/features/signals/chartSignalRendering';
     import {collectConfigurableSecondaryAxes} from '$lib/components/charts/chartCoreHelpers';
-    import {CALENDAR_RETURN_SIGNAL_CODE} from '$lib/features/signals/calendarReturn';
     import {clearAssetPageAnswers} from '$lib/stores/signalResultCache';
     import {AssetDetailLive} from '$lib/features/assets/detail/assetDetailLive.svelte';
     import {catalogueError, createAssetDetailChartLoad} from '$lib/features/assets/detail/assetDetailChartLoad.svelte';
@@ -111,7 +111,7 @@
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import type {FxPairCreatedDetail, FxPairSyncCompleteDetail} from '$lib/services/fxCreationSync';
     import {buildTransactionsFiltersUrl} from '$lib/features/transactions/filterState';
-    import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
+    import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
 
     const DISABLED_AI_EXPORT_COMPATIBILITY = emptyAiExportCompatibility();
@@ -590,7 +590,7 @@
             seriesRangeDeltaKey = key;
         } catch (requestError) {
             if (version !== seriesRangeDeltaVersion) return;
-            console.error('Failed to fetch the change of the asset over the range:', requestError);
+            logLocalError('Failed to fetch the change of the asset over the range:', requestError);
         }
     }
 
@@ -1006,7 +1006,7 @@
             // «Not found» only for the asset and the account still on the page: a session change empties the catalogue.
             if (!found && data.assetId === assetId && isClientSessionCurrent(session)) chartLoad.error = catalogueError('assetDetail.notFound');
         } catch (e: any) {
-            console.error('Failed to load asset info:', e);
+            logLocalError('Failed to load asset info:', e);
             chartLoad.error = e?.message || catalogueError('assetDetail.loadFailed');
         }
     }
@@ -1019,7 +1019,7 @@
             const items = response as any[];
             providerAssignment = items.length > 0 ? (items[0] as ProviderAssignmentFlat) : null;
         } catch (e: any) {
-            console.error('Failed to load provider assignment:', e);
+            logLocalError('Failed to load provider assignment:', e);
         } finally {
             providerAssignmentLoaded = true;
         }
@@ -1082,7 +1082,7 @@
             allConfiguredFxSlugs = [...slugSet].sort();
         } catch (e) {
             if (!current()) return;
-            console.error('Failed to load FX pair slugs:', e);
+            logLocalError('Failed to load FX pair slugs:', e);
             if (propagateError) throw e;
         }
     }
@@ -1100,7 +1100,7 @@
                 quote_base_quantity: a.quote_base_quantity ?? null,
             }));
         } catch (e) {
-            console.error('Failed to load asset list:', e);
+            logLocalError('Failed to load asset list:', e);
         }
     }
 
@@ -1115,7 +1115,7 @@
             assetEnrichers = items.length > 0 && items[0].enrichers ? {config: items[0].enrichers.config ?? {}, state: items[0].enrichers.state ?? {}, page_urls: items[0].enrichers.page_urls ?? {}} : null;
             assetEnricherCount = items.length > 0 ? Object.keys(items[0].enrichers?.config ?? {}).length : null;
         } catch (e) {
-            console.error('Failed to load the asset enrichers:', e);
+            logLocalError('Failed to load the asset enrichers:', e);
         } finally {
             enrichersLoaded = true;
         }
@@ -1892,7 +1892,7 @@
                 }}
                 onclose={() => (profileHistoryKey = null)}
             />
-            <ProfileRealignModal open={realignOpen} asset={{id: data.assetId, display_name: assetInfo.display_name, icon_url: assetInfo.icon_url}} refresh={realignRun} onclose={() => (realignOpen = false)} />
+            <ProfileRealignModal open={realignOpen} asset={{id: data.assetId, display_name: assetInfo.display_name, icon_url: assetInfo.icon_url, asset_type: assetInfo.asset_type}} refresh={realignRun} onclose={() => (realignOpen = false)} />
         {:else}
             <div class="flex min-h-48 items-center justify-center" data-testid="asset-detail-profile-loading">
                 <RefreshCw size={24} class="animate-spin text-lf-link" />

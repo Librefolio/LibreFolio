@@ -3,7 +3,7 @@ Tests for cache_utils — NamedCache, registry, TTL, stats.
 
 Tests cover:
 - NamedCache basic operations (set/get/delete/clear)
-- TTL-based expiration
+- TTL-based expiration, also across the sleep of the computer and with a clock set back
 - Registry: get_ttl_cache, clear_cache, clear_all_caches, close_all_caches
 - Cache stats and listing
 - Edge cases: missing keys, duplicate registry names
@@ -11,9 +11,11 @@ Tests cover:
 
 import time
 from contextlib import suppress
+from datetime import timedelta
 
 import pytest
 
+from backend.app.utils.runtime import cache as cache_module
 from backend.app.utils.runtime.cache import (
     NamedCache,
     _cache_registry,
@@ -197,6 +199,69 @@ class TestCacheTTL:
         time.sleep(1.5)
         val, ok = cache.get("key")
         assert ok is False
+        cache.close()
+
+
+class _WallClock:
+    """The wall clock of the caches, moved by the test. The awake time, theine's, is the real one: a jump of this clock alone
+    is what a computer that slept (or whose clock was set) looks like."""
+
+    def __init__(self) -> None:
+        self.now = 1_800_000_000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+@pytest.fixture
+def wall(monkeypatch: pytest.MonkeyPatch) -> _WallClock:
+    clock = _WallClock()
+    monkeypatch.setattr(cache_module, "_wall_clock", clock)
+    return clock
+
+
+class TestCacheAcrossSleep:
+    """The time a computer spends asleep counts: the monotonic clock theine reads stops with it."""
+
+    def test_an_entry_does_not_outlive_its_ttl_asleep(self, wall):
+        cache = NamedCache("sleep_test", maxsize=100, ttl=120)
+        cache.set("price", "of last night")
+        wall.now += 8 * 3600
+        assert cache.get("price") == (None, False)
+        cache.set("price", "of this morning")
+        assert cache.get("price") == ("of this morning", True)
+        cache.close()
+
+    def test_a_sleep_shorter_than_the_ttl_keeps_the_entry(self, wall):
+        cache = NamedCache("nap_test", maxsize=100, ttl=120)
+        cache.set("price", "fresh")
+        wall.now += 119
+        assert cache.get("price") == ("fresh", True)
+        wall.now += 1
+        assert cache.get("price") == (None, False)
+        cache.close()
+
+    def test_the_ttl_of_one_entry_counts_asleep_too(self, wall):
+        cache = NamedCache("own_ttl_test", maxsize=100, ttl=120)
+        cache.set("long", "value", ttl=timedelta(minutes=30))
+        cache.set("default", "value")
+        wall.now += 600
+        assert cache.get("long") == ("value", True)
+        assert cache.get("default") == (None, False)
+        wall.now += 1200
+        assert cache.get("long") == (None, False)
+        cache.close()
+
+    def test_a_clock_set_back_does_not_lengthen_an_entry(self, wall):
+        """The awake TTL stays the upper bound: an hour back on the wall clock, the entry still goes after its second."""
+        cache = NamedCache("back_test", maxsize=100, ttl=1)
+        cache.set("price", "value")
+        wall.now -= 3600
+        assert cache.get("price") == ("value", True)
+        deadline = time.monotonic() + 10
+        while cache.get("price")[1] and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert cache.get("price") == (None, False)
         cache.close()
 
 

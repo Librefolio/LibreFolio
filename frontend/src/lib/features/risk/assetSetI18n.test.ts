@@ -10,8 +10,7 @@
  * types, the E2E checked `data-measured` — each was green about a page that printed `{{days}}`.
  *
  * **The compile step is the runtime's own.** `getMessageFormatter` is the constructor `$_()` calls;
- * `intl-messageformat` is only a transitive dependency, and importing it directly could test a copy
- * the app does not run. It needs no `init()`/`addMessages()`, and on a malformed message it *throws*
+ * importing `intl-messageformat` directly could test a copy the app does not run. It needs no `init()`/`addMessages()`, and on a malformed message it *throws*
  * — the logging happens one level up, in `$_()`. The first control pins that, because a checker
  * built on a try/catch is blind to a compile path that logs and carries on.
  *

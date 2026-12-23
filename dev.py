@@ -758,8 +758,9 @@ def build_typecheck_tsconfig(debug: bool, environ=None) -> str:
 
 
 def cmd_fe_build(args):
-    """Build frontend for production."""
-    # Before anything that runs npm or npx: the API client generation and svelte-check below go through npx.
+    """Build frontend for production, or the static demo with ``--demo`` (its own folder: ``frontend/build/`` is left alone)."""
+    demo = getattr(args, "demo", False)
+    # Before anything that runs npm or npx, such as the svelte-check below.
     deps_result = require_frontend_dependencies(FRONTEND_BUILD_BINARIES, purpose="the frontend build")
     if deps_result != 0:
         return deps_result
@@ -801,14 +802,19 @@ def cmd_fe_build(args):
     run_command_live(["npx", "svelte-check", "--tsconfig", tsconfig], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
     print(Colors.info("[DEBUG] END OF DIAGNOSTICS"))
 
+    # The switch of vite.config.ts and svelte.config.js, always said: one left in the shell must not decide which build this is.
+    build_env = node_heap_env({"LF_DEMO": "1" if demo else "0"})
     if args.debug:
         print(Colors.success("Building frontend in DEBUG mode (no minify, with sourcemaps)..."))
-        result = run_command_live(["npm", "run", "build:debug"], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
+        result = run_command_live(["npm", "run", "build:debug"], cwd=PROJECT_ROOT / "frontend", env=build_env)
     else:
-        print(Colors.success("Building frontend for production..."))
-        result = run_command_live(["npm", "run", "build"], cwd=PROJECT_ROOT / "frontend", env=node_heap_env())
+        print(Colors.success("Building the static demo..." if demo else "Building frontend for production..."))
+        result = run_command_live(["npm", "run", "build"], cwd=PROJECT_ROOT / "frontend", env=build_env)
 
-    if result == 0:
+    if result == 0 and demo:
+        print_success("Static demo build complete!")
+        print(Colors.warning("Output in: frontend/build-demo/ (the recorded answers are not in it)"))
+    elif result == 0:
         # Record which mode this build was made in, so auto_build_frontend() can detect a
         # debug/production mismatch later (e.g. `./dev.py server --debug` after a plain
         # build) even when the build isn't otherwise stale. Not tracked by git (frontend/build
@@ -1040,6 +1046,11 @@ def cmd_mkdocs_serve(args):
     print(Colors.success("Serving MkDocs site (http://127.0.0.1:6042)"))
     copy_docs_assets()
     return run_pipenv(["mkdocs", "serve", "-f", "mkdocs_src/mkdocs.yml", "-a", "127.0.0.1:6042"])
+
+
+def cmd_mkdocs_logos(args):
+    """Download the guide's missing logos, all of them again (--update), or list what is missing or unused (--check)."""
+    return guide_logos(*(["--update"] if args.update else []), *(["--check"] if args.check else []))
 
 
 def cmd_mkdocs_clean(args):
@@ -2666,6 +2677,17 @@ def copy_docs_assets():
         update_js_cache()
     else:
         update_js_cache(only=["lf-emoji", "bmc-button"])
+    # The logos of banks and brokers are committed: this asks a site only for a logo no one has downloaded yet, and
+    # leaves the build alone when that fails.
+    guide_logos()
+
+
+def guide_logos(*options: str) -> int:
+    """The guide's own copies of the logos its pages show (scripts/guide_logos.py).
+
+    Without options it downloads only what is missing, and it never fails a build.
+    """
+    return run_command_live([*pipenv_prefix(), "python", "scripts/guide_logos.py", *options], cwd=PROJECT_ROOT)
 
 
 def update_js_cache(strict: bool = False, required_for: str | None = None, only: list[str] | None = None):
@@ -2807,7 +2829,7 @@ Examples:
     p.add_argument("--coverage", action="store_true", help="Enable backend code coverage tracking (writes .coverage.<pid>)")
     p.add_argument("--no-scheduler", action="store_true", dest="no_scheduler", help="Disable the market data scheduler (no background sync jobs)")
     p.add_argument("--no-reload", action="store_true", dest="no_reload", help="Never enable uvicorn --reload (the reloader adds a supervisor process that outlives SIGTERM)")
-    p.add_argument("--lane-setting", dest="lane_settings", action="append", metavar="NAME=VALUE", default=None, help="With --test: a setting of the lane's instance, repeatable (H-43): LIBREFOLIO_PROFILE, LIBREFOLIO_FRAME_PROTECTION or LIBREFOLIO_CSP_REPORT_ONLY")
+    p.add_argument("--lane-setting", dest="lane_settings", action="append", metavar="NAME=VALUE", default=None, help="With --test: a setting of the lane's instance, repeatable (H-43): LIBREFOLIO_PROFILE, LIBREFOLIO_FRAME_PROTECTION, LIBREFOLIO_FRAME_ANCESTORS or LIBREFOLIO_CSP_REPORT_ONLY")
     p.set_defaults(func=cmd_server)
 
     # Database
@@ -2859,7 +2881,9 @@ Examples:
         help="Build for production",
         description="Build the frontend. Its svelte-check reads tsconfig.app.json (the app's code, tests left out); the whole project, tests included, is checked with --debug or when CI or GITHUB_ACTIONS is set, as `front check` always does.",
     )
-    fe_p.add_argument("--debug", "-d", action="store_true", help="Build in debug mode (no minify, with sourcemaps); svelte-check covers the tests too")
+    fe_mode = fe_p.add_mutually_exclusive_group()
+    fe_mode.add_argument("--debug", "-d", action="store_true", help="Build in debug mode (no minify, with sourcemaps); svelte-check covers the tests too")
+    fe_mode.add_argument("--demo", action="store_true", help="Build the static demo into frontend/build-demo/: a stand-in backend answers from recorded files")
     fe_p.set_defaults(func=cmd_fe_build)
 
     fe_p = fe_sub.add_parser("check", help="Type check with svelte-check")
@@ -2912,6 +2936,12 @@ Examples:
 
     mk_p = mk_sub.add_parser("serve", help="Serve documentation locally (port 6042)")
     mk_p.set_defaults(func=cmd_mkdocs_serve)
+
+    mk_p = mk_sub.add_parser("logos", help="Download the guide's missing bank and broker logos")
+    mk_logos = mk_p.add_mutually_exclusive_group()
+    mk_logos.add_argument("--update", action="store_true", help="Download every logo again, the refused ones too")
+    mk_logos.add_argument("--check", action="store_true", help="List what is missing or unused, without the network")
+    mk_p.set_defaults(func=cmd_mkdocs_logos)
 
     mk_p = mk_sub.add_parser("clean", help="Remove built site/ directory")
     mk_p.set_defaults(func=cmd_mkdocs_clean)

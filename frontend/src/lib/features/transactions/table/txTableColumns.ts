@@ -25,6 +25,7 @@ import type {DisplayRow} from '../txTableRows';
 import type {TXReadItem} from '../types';
 import {unitPriceCellHtml} from '../unitPriceCell';
 import {chargeOfTooltip, eventTooltipText, linkedPairTooltip, type RowTooltipContext, type TableTranslate} from './txRowTooltips';
+import {assetIconFallbackAttributes} from '$lib/utils/icons/genericIcon';
 
 export interface TxColumnsContext {
     t: TableTranslate;
@@ -199,7 +200,7 @@ export function buildTxColumns({t, locale, mainRows, brokers, isExpanded, charge
                 watch.assets();
                 const assetIds = new Set<number | null>();
                 for (const r of mainRows) assetIds.add(r.asset_id ?? null);
-                const opts: {value: string; label: string; iconUrl?: string}[] = [];
+                const opts: {value: string; label: string; iconUrl?: string; iconCandidates?: string[]}[] = [];
                 if (assetIds.has(null)) {
                     opts.push({value: '__null__', label: t('transactions.noAsset') || '(No asset)'});
                 }
@@ -209,7 +210,8 @@ export function buildTxColumns({t, locale, mainRows, brokers, isExpanded, charge
                     const name = info?.display_name ?? `#${aid}`;
                     const iconSrc = info?.icon_url ?? (info?.asset_type ? getAssetTypeIconUrl(info.asset_type) : undefined);
                     const searchText = [info?.identifier_ticker, info?.identifier_isin].filter(Boolean).join(' ');
-                    opts.push({value: String(aid), label: name, iconUrl: iconSrc ?? undefined, ...(searchText ? {searchText} : {})});
+                    const iconCandidates = info?.icon_url ? [info.icon_url, getAssetTypeIconUrl(info.asset_type)] : undefined;
+                    opts.push({value: String(aid), label: name, iconUrl: iconSrc ?? undefined, ...(iconCandidates ? {iconCandidates} : {}), ...(searchText ? {searchText} : {})});
                 }
                 return opts.sort((a, b) => {
                     if (a.value === '__null__') return -1;
@@ -227,7 +229,7 @@ export function buildTxColumns({t, locale, mainRows, brokers, isExpanded, charge
                 const info = getAssetInfo(d.tx.asset_id);
                 const nameHtml = escapeHtml(info?.display_name ?? `#${d.tx.asset_id}`);
                 const iconSrc = info?.icon_url ?? (info?.asset_type ? getAssetTypeIconUrl(info.asset_type) : null);
-                const iconHtml = iconSrc ? `<img src="${escapeHtml(iconSrc)}" alt="" width="20" height="20" loading="lazy" class="inline-block mr-1 align-middle" data-hide-on-error="display" />` : '';
+                const iconHtml = iconSrc ? `<img src="${escapeHtml(iconSrc)}" alt="" width="20" height="20" loading="lazy" class="inline-block mr-1 align-middle"${assetIconFallbackAttributes(!!info?.icon_url, info?.asset_type)} />` : '';
                 return {
                     type: 'html',
                     html: `<span role="link" tabindex="0" data-asset-navigate="${d.tx.asset_id}" class="inline-flex items-center gap-1 min-w-0 cursor-pointer group" data-testid="tx-asset-link-${d.tx.asset_id}">${iconHtml}<span class="min-w-0 ${overflowScrollTextClass}">${nameHtml}</span><span class="shrink-0 opacity-0 group-hover:opacity-60 transition-opacity text-lf-muted text-[10px] ml-0.5">↗</span></span>`,

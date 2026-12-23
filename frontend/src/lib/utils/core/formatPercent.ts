@@ -77,6 +77,20 @@ export interface FormatPercentOptions {
     locale?: string;
 }
 
+/** `value` at the digits a percentage shows, rounded as `toFixed` rounds the value itself; a tiny negative gives `-0`. */
+function atDigits(value: number, digits: number): number {
+    return Number(value.toFixed(digits));
+}
+
+/**
+ * The number `formatPercent` writes for `value` with the same `scale` and `digits`: what an arrow, a colour or a word of
+ * direction beside the figure reads, so none of them contradicts it. `-0.001` shows `0.00%` and is a plain `0` here.
+ */
+export function roundPercent(value: number, {scale = 1, digits = 2}: Pick<FormatPercentOptions, 'scale' | 'digits'> = {}): number {
+    // `+ 0` turns `-0` into `0` and leaves a value that is no number as it is: a missing one never reads as zero.
+    return atDigits(value * scale, digits) + 0;
+}
+
 export function formatPercent(value: number | null | undefined, {scale = 1, signed = true, empty = '—', digits = 2, suffix = '%', trim = false, locale = uiLocale()}: FormatPercentOptions = {}): string {
     if (value == null || !Number.isFinite(value)) return empty;
     const scaled = value * scale;
@@ -87,6 +101,6 @@ export function formatPercent(value: number | null | undefined, {scale = 1, sign
     // Rounded first, as `toFixed` rounds the value itself: dividing by 100 before Intl rounds
     // would move a figure sitting on a tie (`1.2345` at three digits) to the other side. A tiny
     // negative keeps its minus (`-0.00%`), as it did with `toFixed`.
-    if (suffix === '%') return sign + new Intl.NumberFormat(locale, {style: 'percent', minimumFractionDigits: trim ? 0 : digits, maximumFractionDigits: digits}).format(Number(normalized.toFixed(digits)) / 100);
+    if (suffix === '%') return sign + new Intl.NumberFormat(locale, {style: 'percent', minimumFractionDigits: trim ? 0 : digits, maximumFractionDigits: digits}).format(atDigits(normalized, digits) / 100);
     return `${sign}${formatFixed(normalized, digits, {locale, trim})}${suffix}`;
 }

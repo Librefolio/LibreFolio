@@ -11,8 +11,9 @@ from backend.app.services.pac_allocator.evaluation.errors import ExactPolicyCont
 from backend.app.services.pac_allocator.evaluation.keys import asset_broker_key, exact_decision_id, is_quantum_multiple
 from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits
 from backend.app.services.pac_allocator.evaluation.reachability import fx_decision_specs, fx_relay_groups, opposite_lane_key, opposite_lane_pairs, transfer_relay_groups
-from backend.app.services.pac_allocator.evaluation.references import ledger_keys
-from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, fx_rate, order_prices, source_broker, valuation_rate_of
+from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, fx_rate, ledger_keys, order_prices, source_broker, to_valuation, valuation_rate_of
+from backend.app.services.pac_allocator.evaluation.tax_lines import tax_lines
+from backend.app.services.pac_allocator.evaluation.taxes import own_gains_limit, plan_taxes, reserve_outside_sales, share_limits
 from backend.app.services.pac_allocator.ledger import (
     rounded_money_posting,
 )
@@ -369,34 +370,15 @@ def _order_constraint_facts(
                 quanta=quanta,
             )
         )
-        if route.side == "sell":
-            action = actions.get(route.route_id)
-            net = action.posted_cash_amount - action.posted_fee - action.posted_tax_reserve if action is not None else _EXACT_ZERO
-            facts[
-                _constraint_id(
-                    "SELL_NET_POSITIVE",
-                    route.route_id,
-                )
-            ] = _ConstraintFact(
-                value=net,
-                lower_bound=_EXACT_ZERO,
-                upper_bound=None,
-                satisfied=action is None or net > _EXACT_ZERO,
-            )
-        else:
-            action = actions.get(route.route_id)
-            posted_debit = action.posted_cash_amount if action is not None else _EXACT_ZERO
-            facts[
-                _constraint_id(
-                    "BUY_DEBIT_POSITIVE",
-                    route.route_id,
-                )
-            ] = _ConstraintFact(
-                value=posted_debit,
-                lower_bound=_EXACT_ZERO,
-                upper_bound=None,
-                satisfied=(action is None or posted_debit > _EXACT_ZERO),
-            )
+        # An order that happens moves at least one minor unit: a purchase never comes for free, a sale never gives an Asset away.
+        action = actions.get(route.route_id)
+        posted_cash = action.posted_cash_amount if action is not None else _EXACT_ZERO
+        facts[_constraint_id("BUY_DEBIT_POSITIVE" if route.side == "buy" else "SELL_CREDIT_POSITIVE", route.route_id)] = _ConstraintFact(
+            value=posted_cash,
+            lower_bound=_EXACT_ZERO,
+            upper_bound=None,
+            satisfied=(action is None or posted_cash > _EXACT_ZERO),
+        )
     return facts
 
 
@@ -442,8 +424,8 @@ def _position_constraint_facts(
         facts[_constraint_id("SELL_WITHIN_INVENTORY", constraint_key)] = _ConstraintFact(
             value=holding.sell_quantity,
             lower_bound=_EXACT_ZERO,
-            upper_bound=(holding.initial_quantity + holding.buy_quantity),
-            satisfied=(holding.sell_quantity <= holding.initial_quantity + holding.buy_quantity),
+            upper_bound=holding.initial_quantity,
+            satisfied=holding.sell_quantity <= holding.initial_quantity,
         )
     asset_rows = {item.asset_id: item for item in state.assets}
     for asset in scenario.assets:
@@ -468,6 +450,28 @@ def _position_constraint_facts(
                 asset.asset_id,
             )
         ] = _bool_fact(not (buy_active and sell_active))
+    return facts
+
+
+def _tax_constraint_facts(*, scenario: ExactPlannerScenario, index: ScenarioIndex, quanta: Mapping[str, int], state: EconomicState, checkpoint: Checkpoint | None) -> dict[str, _ConstraintFact]:
+    """The two rules of a tax several cells can pay (``references._tax_constraint_refs``), on the plan's own sales."""
+    facts: dict[str, _ConstraintFact] = {}
+    lines = tax_lines(scenario, index)
+    shared = [charge for charge in lines.charges if charge.shares]
+    if not shared:
+        return facts
+    taxes = plan_taxes(index, lines, state.orders)
+    for charge in shared:
+        check_budget(checkpoint)
+        paid = {share.decision_id: to_valuation(index, index.currency_quantum[share.currency] * quanta[share.decision_id], share.currency) for share in charge.shares}
+        least, most = share_limits(index, charge, taxes)
+        total = sum(paid.values(), _EXACT_ZERO)
+        facts[_constraint_id("TAX_SHARES_COVER", charge.key)] = _ConstraintFact(value=total, lower_bound=least, upper_bound=most, satisfied=least <= total <= most)
+        if charge.withheld:
+            for share in charge.shares:
+                limit = own_gains_limit(index, charge, share, taxes)
+                value = paid[share.decision_id]
+                facts[_constraint_id("TAX_SHARE_WITHIN_GAINS", share.decision_id)] = _ConstraintFact(value=value, lower_bound=_EXACT_ZERO, upper_bound=limit, satisfied=value <= limit)
     return facts
 
 
@@ -582,6 +586,7 @@ def constraint_facts(
             checkpoint,
         )
     )
+    facts.update(_tax_constraint_facts(scenario=scenario, index=index, quanta=quanta, state=state, checkpoint=checkpoint))
     facts.update(_global_constraint_facts(scenario, state, checkpoint))
     return facts
 
@@ -703,6 +708,8 @@ def objective_value_map(
         values |= rebalancer_score(scenario.target_fidelity, state.assets, state.cash_targets, state.accounting, reference=plan_reference(scenario, state.accounting))
         values["operation_count"] = _operation_count(view, quanta, state)
     expected = {item.code for item in view.objectives}
+    if "reserve_outside_sales" in expected:
+        values["reserve_outside_sales"] = ExactRatio(reserve_outside_sales(index, tax_lines(scenario, index), state.orders, quanta))
     if not expected.issubset(values):
         raise ExactPolicyContractError("policy view contains an unsupported exact objective")
     return values

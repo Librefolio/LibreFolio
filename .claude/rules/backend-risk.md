@@ -18,6 +18,8 @@ paths:
 - **Runtime**: `risk/service.py` (`RiskService`) orchestrates a request. `risk/scope.py` resolves the scope and prepares
   the series, `risk/replay.py` prepares a historical replay, `risk/results.py` applies the observation gate and builds
   the results, and `risk/data_quality.py` builds their data quality; `risk/plan.py` holds the plan and its predicates.
+  `risk/trajectory.py` prepares the trajectory layers, on their own calendar from one window before the period, and
+  `risk/portfolio_track.py` the portfolio's own one, from its daily returns (`perimeter_returns`).
   `risk/eligibility.py` reads each asset's quotes; `risk/analytic_helpers.py` reads the prepared context; `risk/metrics.py`
   holds the series statistics; `risk/quant/` holds the simulation and optimization workers.
 - **API**: `api/v1/risk.py` (`GET /catalog` and the bulk query). The frontend asks for analytics through
@@ -37,7 +39,7 @@ paths:
 - Bump `algorithm_version` whenever the values change: results and worker caches key on it.
 - The risk service still keys a few decisions on `analytic_code` (`available_observations()` and
   `requires_valid_composition()` in `risk/results.py`, the `stress` branches): review them for a new analytic.
-- Series statistics stay in `risk/metrics.py`. Returns, annualization, FX conversion, average cost and valuation come
+- Series statistics stay in `risk/metrics.py`, and over rolling windows in `risk/rolling.py`. Returns, annualization, FX conversion, average cost and valuation come
   from their one home, `services/financial_math/` and the map in `.claude/rules/backend.md`, never from a local copy.
 
 ## Adding an Analytic

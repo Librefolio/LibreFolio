@@ -4,7 +4,7 @@ La scheda **Profilo** gestisce la tua **identità** in LibreFolio: chi sei e com
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
     <img class="gallery-img" data-category="settings" data-name="profile"
-         alt="La scheda Profilo, bloccata: le icone matita e libro in alto a destra, l'avatar, i campi Nome utente ed Email, la data di creazione account e il blocco Sicurezza con i pulsanti Cambia password ed Elimina account">
+         alt="La scheda Profilo, bloccata: le icone matita e libro in alto a destra, l'avatar, i campi Nome utente ed Email, la data di creazione account e il blocco Sicurezza con i pulsanti Cambia password, Scarica i miei dati ed Elimina account">
 </div>
 
 Le scelte di visualizzazione (lingua, valuta, tema) si trovano in **[Preferenze](../preferences.md)**; le opzioni
@@ -64,6 +64,34 @@ Spazi, lettere accentate e simboli come `.`, `_`, `-` o `+` sono consentiti.
   che LibreFolio invia via email
 - **[🔑 Cambia password](password.md){: #change-password }** — sempre disponibile, non serve sbloccare
 - **[🗑️ Elimina account](delete-account.md){: #delete-account }** — cosa viene eliminato insieme al tuo account e cosa resta
+
+---
+
+## 📦 I tuoi dati {: #your-data }
+
+**Scarica i miei dati** salva uno ZIP con ciò che è tuo in questa istanza. Non serve sbloccare.
+
+1. Fai clic su **Scarica i miei dati**: il browser comincia subito a salvare il file.
+2. Apri lo ZIP e leggi il suo `README.md`, scritto nella tua lingua: spiega come reimportare ogni file.
+
+| Nello ZIP | Che cosa contiene |
+|---|---|
+| `brokers/` | Le transazioni di ogni broker che puoi vedere, e i report originali dei broker di cui sei proprietario |
+| `assets/`, `fx/` | I prezzi e gli eventi degli asset nelle tue transazioni, e i tassi di cambio delle tue valute |
+| `files/` | I file che hai caricato |
+| `account/` | Il tuo profilo, le impostazioni e le impostazioni dei plugin, solo da leggere. La chiave di un plugin non c'è mai: c'è scritto solo se è impostata |
+
+Ogni file si reimporta da solo, qui o in un'altra istanza. Le transazioni usano l'importazione
+[Generic CSV](../../transactions/import/generic-csv.md); prezzi, eventi e tassi usano **Importa CSV** nel loro
+[editor dati](../../assets/detail/data-editor.md).
+
+Puoi avviare un download alla volta, e un altro cinque minuti dopo l'ultimo. Con anni di dati e molti report
+può richiedere qualche minuto.
+
+??? info "Trasferimenti tra due broker"
+
+    Ogni broker ha il proprio file, quindi un trasferimento torna come due righe separate. Importa entrambi i broker, poi collega
+    le due righe con i suggerimenti del [workspace bulk](../../transactions/bulk-workspace.md).
 
 ---
 
