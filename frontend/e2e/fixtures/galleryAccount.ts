@@ -155,7 +155,6 @@ export async function serveGalleryPendingEmailChange(page: Page): Promise<Galler
 /** What the deletion of `account` would take, as the dialog shows it: two brokers it alone owns, two shared ones that stay. */
 export function galleryDeletionPreview(account: {id: number; username: string}) {
     return schemas.AccountDeletionPreviewRead.parse({
-        user_id: account.id,
         username: account.username,
         brokers_deleted: [
             {id: 990_101, name: 'Degiro', transactions: 124},
