@@ -139,7 +139,7 @@ percentage already computed — [[features/F-107]].
 | SCIP rows (`FX_CREDIT_POSITIVE`, modelled families; a package since 1.4) | `backend/app/services/pac_allocator/constraints/cells.py`, `backend/app/services/pac_allocator/constraints/limits.py` |
 | Posting reserve (1.4) | `backend/app/services/pac_allocator/posting_reserve.py` |
 | Exact replay, `rounding_bound`, top-ups | `backend/app/services/pac_allocator/evaluation/evaluator.py`, `backend/app/services/pac_allocator/evaluation/economics.py` |
-| Rate band β, `allocation.fx_rate_inconsistent` | `backend/app/services/pac_allocator/normalize.py` |
+| Rate band β, `allocation.fx_rate_inconsistent` | `backend/app/services/pac_allocator/normalize/fx.py` |
 | `post_floor`, `post_ceiling`, `calculate_planning_fx_rate` | `backend/app/services/pac_allocator/numeric.py` |
 | `ExactReplayRejectedError` → `execution_failed` | `backend/app/services/pac_allocator/planner.py` |
 | Issue definitions | `backend/app/services/pac_allocator/issues.py` |

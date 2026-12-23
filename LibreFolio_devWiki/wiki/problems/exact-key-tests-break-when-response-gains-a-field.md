@@ -8,6 +8,7 @@ related:
   - decisions/storage-limit-enforced
   - decisions/restore-waits-and-restores-from-kept-backup
   - concepts/test-isolation-classes
+  - decisions/unread-contract-fields-leave-the-response
 ---
 
 # Problem: exact-key tests break when a response gains a field

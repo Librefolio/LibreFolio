@@ -67,7 +67,7 @@ graph TD
     PriceDB --> Detail[F-033 Asset Detail Page]
     EventDB --> Detail
     Detail --> Chart[F-023/F-037 Signal Chart]
-    Detail --> Editor[F-071 EditBuffer<br/>click/CSV/form edit]
+    Detail --> Editor[F-071 EditBuffer pattern<br/>pending rows, bulk save]
     Detail --> Compare[F-036 Provider Comparison]
     FXGraph[F-020 FX Conversion Graph] --> SyncSvc
     PriceDB --> FIFO[F-056 FIFO]

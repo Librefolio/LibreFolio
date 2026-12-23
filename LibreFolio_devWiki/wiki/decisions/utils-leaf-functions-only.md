@@ -107,7 +107,7 @@ ordered layers that use one another.")
 
 | Role | Path |
 |------|------|
-| The rule | `.github/instructions/backend.instructions.md` |
+| The rule | `.claude/rules/backend.md` |
 | BU2: the truncation to the database precision | `backend/app/db/precision.py` |
 | BU2: `decimal_utils`, now only `parse_decimal_value` | `backend/app/utils/decimal_utils.py` |
 | BU2: `clear_cache` imported at the top | `backend/app/services/fx/sync.py`, `backend/app/services/fx/storage.py` |

@@ -3,7 +3,7 @@ title: "AI Export Runtime Service and Snapshot Platform"
 category: entity
 type: service
 date: 2026-07-26
-updated: 2026-10-12
+updated: 2026-12-24
 mkdocs: "developer/architecture/patterns/ai_export_snapshot.md"
 tags: [backend, frontend, ai-export, snapshot, service, components, datasets, analyses, mcp, security, versioning]
 related:
@@ -30,6 +30,8 @@ related:
   - concepts/ai-export-prompt-trials-with-agents
   - decisions/lots-at-the-owners-share
   - problems/ai-export-two-volatility-definitions
+  - decisions/ai-export-lots-fifo-and-lifo-side-by-side
+  - sources/release-1-5-ai-export
 ---
 
 # AI Export Runtime Service and Snapshot Platform
@@ -51,10 +53,10 @@ notes and clipboard transport.
 
 | Interface | Responsibility |
 |---|---|
-| `AiExportSnapshotService.get_catalog()` (static) | Returns the cached static public catalog: 8 public datasets and 13 analyses (1.4). |
+| `AiExportSnapshotService.get_catalog()` (static) | Returns the cached static public catalog: 8 public datasets and 13 analyses. |
 | `AiExportSnapshotService.build_snapshot()` | Validates selection/scope and composes a Snapshot V1 through the component registries. |
 | `Composer.compose_dataset()` / `Composer.compose_analysis()` (`composer.py`) | Builds each component once per request and enforces required/optional failure behavior. |
-| Component/Dataset/Analysis registries | Define the finite 72/42/13 composition graph (1.4; 67/40/11 at V1). |
+| Component/Dataset/Analysis registries | Define the finite composition graph: 69 components, 12 datasets, 13 analyses (1.5; 72/42/13 at 1.4, 67/40/11 at V1). |
 | `GET /api/v1/ai-export/catalog` | HTTP catalog adapter. |
 | `POST /api/v1/ai-export/snapshot` | Authenticated read-only HTTP snapshot adapter with typed problems. |
 
@@ -75,18 +77,18 @@ Strict request
   → Clipboard API
 ```
 
-- The final registry has 72 `ComponentSpec`, 42 `DatasetSpec` (8 public, 34 internal), and 13 public
-  `AnalysisSpec` entries (counts asserted in `test_ai_export_dataset_analysis_catalogs.py`, 1.4; 67/40/11 at V1).
+- The registry has 69 `ComponentSpec`, 12 `DatasetSpec` (8 public, 4 internal: the lots of a portfolio and of a broker,
+  the risk evidence, the volatility evidence), and 13 public `AnalysisSpec` entries (counts asserted in
+  `test_ai_export_dataset_analysis_catalogs.py`). In 1.5 the 30 internal datasets without a reader were removed.
   Only eight datasets are directly selectable.
 - A request-scoped `BuildContext` memoizes components and typed resources so
   analyses reuse facts without duplicate I/O or signal calculation.
 - Required datasets fail closed. Optional components degrade only with explicit
   omission/unavailable diagnostics.
-- `*.all_data` entries remain internal computed unions, not special builders.
 - Temporal policy lives under `temporal/`; `telemetry.py` contains only canonical
   JSON and chars/4 estimation.
-- Registry/composer defaults and the public catalog are shared; response stats
-  use one canonical dump plus integer fixed-point convergence.
+- Registry/composer defaults and the public catalog are shared. The response statistics and other fields no reader used
+  were removed in 1.5 (`46c975862`).
 - The frontend catalog intersects local presentation definitions with the backend catalog and fails closed before requesting or rendering a snapshot.
 
 ## Security and Failure Model
@@ -162,6 +164,7 @@ The service does not return prompt text, labels, translations, or user notes. `f
 | 2026-10-12 | C-55: the real-prompt probe accepts an empty broker's `null` HHI when the largest weight is `null` too, and counts it (`hhi_unavailable`); the payload contract and the prompts are unchanged — [[problems/ai-export-probe-rejected-unavailable-hhi]]. |
 | 2026-11-07 | Lint: class names realigned with the code — the service class is `AiExportSnapshotService` (in `runtime_service.py`) and the composer is `Composer` with `compose_dataset()`/`compose_analysis()`; neither `AiExportRuntimeService` nor `ComponentComposer` exists in the history (`git log -S`). Catalog counts re-checked: 8 public datasets, 11 analyses, 67 components. |
 | 2026-12-04 | Release 1.4, project 78: the answer-first prompt shape on 8 of 13 analyses; Protection Strategies and Market Regime (internal datasets `portfolio.risk_evidence`, `portfolio.volatility_evidence`; acceptance notice); owned-broker scope and `no_owned_brokers`; Compact publishes 10/20 asset and 7/12 FX signals; lots at the owner's share; one sample volatility; a refused copy stays ready. 72 components / 42 datasets / 13 analyses. |
+| 2026-12-16…23 | Release 1.5: every analysis in the answer-first shape, the old one removed; 30 internal datasets without readers removed (69 / 12 / 13); lots in FIFO and LIFO side by side; unit price as quoted, income as the Dashboard counts it, cost from the engine; bad month and volatility on today's holdings and on the real history; the large component modules split into packages (`components/technical_shared/`, `components/payloads/`) and the frontend renderer into `templates/snapshot/`. |
 
 ## Source files
 

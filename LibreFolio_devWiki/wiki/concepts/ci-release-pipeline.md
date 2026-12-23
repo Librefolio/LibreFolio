@@ -101,7 +101,7 @@ once an hour):
   never prompts. Drafts and prereleases are never returned by `releases/latest`.
 - The prompt also requires the image to be pullable (next section).
 - Full rules: `mkdocs_src/docs/developer/docs/release-pipeline/index.md`; changelog structure
-  rules in `.github/copilot-instructions.md` → "Changelog Rules".
+  rules in `CLAUDE.md` → "Changelog Rules".
 
 ### Update readiness is a two-probe contract
 

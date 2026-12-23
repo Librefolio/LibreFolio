@@ -59,6 +59,6 @@ to verifying the merge afterwards; they live there and are not repeated here.
 
 | Role | Path |
 |------|------|
-| The procedure, section «When `git merge` dies with «stash failed»» (`229dd38c1`) | `.github/agents/release-coordinator.agent.md` |
+| The procedure, section «When `git merge` dies with «stash failed»» (`229dd38c1`) | `.claude/agents/release-coordinator.md` |
 | Git 2.53.0: `save_state()` and its call | [builtin/merge.c](https://github.com/git/git/blob/v2.53.0/builtin/merge.c#L341-L366), [l. 1784](https://github.com/git/git/blob/v2.53.0/builtin/merge.c#L1784) |
 | Git 2.53.0: `git stash create` writes the index | [builtin/stash.c](https://github.com/git/git/blob/v2.53.0/builtin/stash.c#L1429-L1450) |

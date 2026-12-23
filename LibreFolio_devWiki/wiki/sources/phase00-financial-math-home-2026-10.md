@@ -98,5 +98,5 @@ was deleted. Pages: [[features/F-109]] (registered in step B8) and [[decisions/c
 | Backlog C-53 | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/38_postReleaseBacklog/README.md` |
 | The layer | `backend/app/services/financial_math/__init__.py` |
 | The guard | `backend/test_scripts/test_services/test_financial_math/test_layer_boundaries.py` |
-| Rules (D-11) and the map | `.github/instructions/financial-math.instructions.md`, `.github/instructions/backend.instructions.md` |
+| Rules (D-11) and the map | `.claude/rules/financial-math.md`, `.claude/rules/backend.md` |
 | Developer guide | `mkdocs_src/docs/developer/backend/financial_math/index.md` |

@@ -31,6 +31,10 @@ Phase 1 needed a robust API client strategy. The frontend must communicate with 
 - `frontend/src/lib/api/zodios-client.ts` wraps `createApiClient` from `./generated`
 - All API calls go through `zodiosApi.*` — never raw fetch or raw axios
 - Axios is the underlying transport (accessible via `axiosInstance` for edge cases)
+- *Release 1.5*: the generated client no longer carries the API's descriptions, more than half of its weight; Zod validation
+  stays on in production, by the developer's decision ([[decisions/first-load-weight-lazy-parts]])
+- *Release 1.5*: a caught API error is never printed, because it carries the request's body
+  ([[problems/caught-api-error-printed-the-password]])
 
 ## Links
 - Source: `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-01-foundation.md`

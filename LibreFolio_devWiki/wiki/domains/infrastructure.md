@@ -16,7 +16,7 @@ Infrastructure in LibreFolio is not one feature — it is the collection of arch
 
 The **Provider Registry Pattern** (F-059) is the backbone of extensibility across three families of plugins: FX providers, asset data providers, and BRIM broker parsers. Any class decorated with `@register_provider` is auto-discovered at import time with zero manual registration. **Thread Isolation** (F-060) makes all provider calls async-safe by running each in a dedicated thread with its own event loop, allowing providers to use synchronous I/O libraries directly. The **5-layer TTL cache** (F-061) sits between the thread-isolated provider calls and the database, with different TTLs for different data freshness requirements.
 
-On the frontend, the **Zodios API client** (F-066) provides full TypeScript type safety and Zod runtime validation for all API calls, regenerated from the backend's OpenAPI schema with `./dev.py api sync`. The **TimeSeriesStore** (F-072) minimizes API calls by tracking gaps in the client-side cache and fetching only missing date ranges. The **EditBuffer** (F-071) provides a unified model for inline editing across three interaction modes: chart click, CSV text, and form input.
+On the frontend, the **Zodios API client** (F-066) provides full TypeScript type safety and Zod runtime validation for all API calls, regenerated from the backend's OpenAPI schema with `./dev.py api sync`. The **TimeSeriesStore** (F-072) minimizes API calls by tracking gaps in the client-side cache and fetching only missing date ranges. The **EditBuffer pattern** (F-071) keeps the edits of a series pending in the data editor, row by row, until they are saved together.
 
 The project's single Docker image (F-062) and the `dev.py` CLI (F-063) encapsulate the full build/test/deploy lifecycle. The MkDocs documentation (F-069) is multi-language (EN/IT/FR/ES) via a suffix strategy, with translation handled by the Aphra LLM pipeline (F-070). The test suite — 276+ backend pytest tests (F-068) and 181+ Playwright E2E tests (F-067) — is the quality gate for every domain.
 
@@ -42,9 +42,9 @@ The project's single Docker image (F-062) and the `dev.py` CLI (F-063) encapsula
 | [[F-068]] | Backend API Tests (276+ pytest tests) | infra | testing — REST endpoint + service layer coverage | implemented |
 | [[F-069]] | MkDocs Multi-Language Documentation | infra | docs — user + admin + developer docs, 4 languages | documented |
 | [[F-070]] | Aphra LLM Translation Pipeline | infra | docs — EN→IT/FR/ES translation via LLM pipeline | implemented |
-| [[F-071]] | EditBuffer Pattern (bidirectional inline editor) | frontend | core pattern — click/CSV/form sync with bulk save | implemented |
+| [[F-071]] | EditBuffer Pattern (pending edits of the data editor) | frontend | core pattern — row status in `DataEditor`, bulk save | implemented |
 | [[F-072]] | TimeSeriesStore Pattern (delta-fetching client cache) | frontend | core pattern — gap-aware client-side time-series cache | implemented |
-| [[F-073]] | Backup & Restore | fullstack | ops — per-series exports, and a zip backup of the whole instance (1.3); its restore is in progress *(2026-11-07 lint: restore shipped, C9)* | documented |
+| [[F-073]] | Backup & Restore | fullstack | ops — per-series exports, and a zip backup of the whole instance (1.3) and its restore, in place behind a safety backup since 1.5 | documented |
 | [[F-074]] | E2E Test Gallery (auto-screenshots for docs) | infra | docs — Playwright generates gallery images for mkdocs | implemented |
 | [[F-106]] | Tool platform (atomic Tool plugins, an owned process per item) | fullstack | core pattern — a fourth plugin family: typed calculations in owned processes, compiled renderers | documented |
 
@@ -63,7 +63,7 @@ graph TD
     subgraph "Frontend Patterns"
         Zodios[F-066 Zodios API Client<br/>OpenAPI → Zod → TypeScript]
         TSStore[F-072 TimeSeriesStore<br/>gap-detection delta-fetch]
-        EditBuf[F-071 EditBuffer<br/>click/CSV/form → bulk save]
+        EditBuf[F-071 EditBuffer pattern<br/>pending rows → bulk save]
     end
 
     subgraph "Project Tooling"
@@ -101,10 +101,16 @@ graph TD
   plugins ([[F-106]]): calculations that receive an explicit scenario, run in a fresh process the platform owns, and
   bind to a compiled renderer through generated codecs.
 
+- [[decisions/work-folder-outside-the-data-directory]] and [[decisions/restore-in-place-with-safety-backup]] — since 1.5
+  temporary work stays out of the data directory, and the server runs through a launcher that can start it again in place.
+- [[entities/instance-key]], [[entities/hosting-panel-routes]] and [[concepts/instance-states-that-refuse-requests]] — the
+  secret every key is derived from, the routes for whoever hosts the instance, and the states in which it refuses requests.
+
 ## Known problems / limitations
 
 - [[problems/tanstack-svelte5-incompatibility]] — TanStack Table v8's official Svelte adapter is incompatible with Svelte 5 runes; a workaround is in place. [[F-075]] will address this when TanStack v9 ships a Svelte 5 adapter. *Resolved by removal on 2026-08-05: TanStack left the frontend (`cd7b24bb4`), so F-075 is superseded (lint 2026-10-12).*
 - [[problems/event-loop-blocking]] — the original provider calls (sync I/O in async handlers) froze the entire uvicorn event loop; resolved by F-060 thread isolation.
+- [[problems/ttl-stopped-while-the-machine-slept]] — cached prices did not age while the machine was suspended; resolved in 1.5.
 
 ## What comes next
 
@@ -130,7 +136,7 @@ graph TD
 | Thread isolation + 5-layer cache | `backend/app/services/assets/core.py` |
 | Zodios client | `frontend/src/lib/api/` |
 | TimeSeriesStore | `frontend/src/lib/stores/core/TimeSeriesStore.ts` |
-| EditBuffer | `frontend/src/lib/stores/core/EditBuffer.ts` |
+| EditBuffer pattern (row status) | `frontend/src/lib/components/ui/data-editor/DataEditorTypes.ts` |
 | Dockerfile | `Dockerfile` |
 | Dev CLI | `dev.py` + `scripts/` |
 | E2E tests | `frontend/e2e/` |
