@@ -9181,6 +9181,12 @@ test.describe('Gallery Screenshots', () => {
                 const lineNote = level.getByTestId('risk-l3-scatter-line');
                 await expect(lineNote).toHaveAttribute('data-anchor', 'benchmark');
 
+                // The yearly bars ask on their own (TJ-F7): in before the block is framed, or the desktop screen would be cut short.
+                const bars = level.getByTestId('risk-l3-bars');
+                await expect(bars).toHaveAttribute('data-state', 'ready', {timeout: 60_000});
+                await expect.poll(async () => (await bars.getAttribute('data-series'))?.split(',') ?? [], {message: 'the yearly bars have no MSCI World series'}).toContain(`benchmark-${benchmarkId}`);
+                await waitForChart(bars.getByTestId('risk-l3-bars-chart'), 30_000);
+
                 // From the top of the block: its title, «Compared with» and the table's first two rows in frame on every screen.
                 await frameFromTop(page, level, RISK_FRAME_MARGIN);
                 await settleRiskShot(page, level, 'Am I being paid for this risk?');
@@ -9198,6 +9204,12 @@ test.describe('Gallery Screenshots', () => {
                 await settleRiskShot(page, level, 'Am I being paid for this risk?, the chart through time');
                 for (const part of [scatter, timeBar]) await expect(part, 'the chart or its time bar falls outside the shot').toBeInViewport({ratio: 1});
                 await screenshot(page, viewport, lang, theme, 'dashboard', 'risk-paid-time');
+
+                // Return by year (TJ-F7): the badges and the bars, on the project's own screen.
+                await frameFromTop(page, bars, RISK_FRAME_MARGIN);
+                await settleRiskShot(page, level, 'Am I being paid for this risk?, return by year');
+                await expect(bars.getByTestId('risk-l3-bars-chart'), 'the yearly bars fall outside the shot').toBeInViewport({ratio: 1});
+                await screenshot(page, viewport, lang, theme, 'dashboard', 'risk-paid-bars');
 
                 await scrollBackToHeader(page);
             });

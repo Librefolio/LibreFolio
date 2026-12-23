@@ -2482,8 +2482,8 @@ test.describe('Risk analysis functional integration', () => {
                 await expect(period).toHaveAttribute('data-start', '2024-12-31');
                 await expect(period).toHaveAttribute('data-end', '2026-06-30');
 
-                // The bars: the chosen benchmark's comparison draws the portfolio and the benchmark, year by year; the
-                // year in course is not whole, so its label is starred.
+                // The bars: the portfolio and the chosen benchmark over the whole life, year by year, whatever the period
+                // (`risk-mocks.ts`); the year in course is not whole, so its label is starred.
                 const bars = panel.getByTestId('risk-l3-bars');
                 await expect(bars, 'the yearly bars are not under the table').toBeVisible({timeout: 10_000});
                 await expect(bars).toHaveAttribute('data-years', '2025,2026');

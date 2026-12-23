@@ -534,9 +534,18 @@
           "title": "Rendement par année : le portefeuille et les références",
           "legend": "Séries du graphique",
           "portfolio": "Portefeuille",
-          "note": "Chaque groupe est une année civile ; une année marquée * n'est pas entière (elle commence plus tard, ou va jusqu'à aujourd'hui). Les barres du portefeuille suivent le portefeuille tel que vous l'avez réellement détenu, et composées elles donnent l'écart ci-dessus. Les références sont les actifs marqués « Référence » ; celle choisie en haut vient en premier.",
+          "note": "Chaque groupe est une année civile, depuis que le portefeuille existe : ce graphique ne suit pas la période choisie en haut. Une année marquée * n'est pas entière (elle commence plus tard, ou va jusqu'à aujourd'hui). Les barres du portefeuille suivent le portefeuille tel que vous l'avez réellement détenu. Une référence n'a pas de barre les années où elle n'avait pas de cours. Les références sont les actifs marqués « Référence » ; celle choisie en haut vient en premier.",
           "partial": "du {start} au {end}",
-          "unavailable": "Non mesurable sur cette période"
+          "unavailable": "Non mesurable",
+          "hidden": "Les {count} dernières années sur {total} sont affichées : faites glisser le graphique pour voir les précédentes.",
+          "reason": {
+            "missing_price": "Aucun prix pendant les années du portefeuille",
+            "no_price_source": "Aucun prix n'a jamais été enregistré",
+            "missing_fx": "Il manque le taux de change vers votre devise",
+            "invalid_currency": "La devise de ses prix n'est pas valide",
+            "zero_price": "Un prix est enregistré à zéro : corrigez-le sur la page de l'actif",
+            "insufficient_history": "Trop peu de prix pour calculer un rendement"
+          }
         },
         "trajectory": {
           "weightsToday": "pondérations d'aujourd'hui",
