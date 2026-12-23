@@ -29,7 +29,7 @@
     import type {DraftAsset, DraftMode, DraftRoute, PlannerDraft} from '../draft.svelte';
     import {cldrCurrencyStep} from '../format';
     import {modeFeeText, modeIncrementText, modeKindText, modeUnitText} from '../modeText';
-    import {CARD, HINT, INPUT, INPUT_ADORNMENT, LABEL_ROW, NOTICE, TOGGLE_CARD, TOGGLE_OFF, TOGGLE_ON} from '../ui';
+    import {CARD, HINT, HOLD, INPUT, INPUT_ADORNMENT, LABEL_ROW, NOTICE, TOGGLE_CARD, TOGGLE_OFF, TOGGLE_ON} from '../ui';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import HelpTip from '../shared/HelpTip.svelte';
     import PlannerBrokerIcon from '../shared/PlannerBrokerIcon.svelte';
@@ -265,6 +265,7 @@
                                             </div>
                                             <div class="relative">
                                                 <ExactDecimalInput
+                                                    {...HOLD}
                                                     id="{ids}-{route.wireId}-min-active"
                                                     bind:value={route.minimumIfActive}
                                                     step={unitStep(mode)}
@@ -287,6 +288,7 @@
                                             </div>
                                             <div class="relative">
                                                 <ExactDecimalInput
+                                                    {...HOLD}
                                                     id="{ids}-{route.wireId}-cap"
                                                     bind:value={route.cap}
                                                     step={unitStep(mode)}
@@ -310,7 +312,7 @@
                                             />
                                         </div>
                                         <div class="relative">
-                                            <ExactDecimalInput id="{ids}-{route.wireId}-margin" bind:value={route.marginPercent} step="0.01" max="100" className="{INPUT} pr-8" testid={testId('route-margin', profile)} />
+                                            <ExactDecimalInput {...HOLD} id="{ids}-{route.wireId}-margin" bind:value={route.marginPercent} step="0.01" max="100" className="{INPUT} pr-8" testid={testId('route-margin', profile)} />
                                             <span class={INPUT_ADORNMENT} aria-hidden="true">%</span>
                                         </div>
                                     </div>
@@ -325,7 +327,7 @@
                                                     })}
                                                 />
                                             </div>
-                                            <ExactDecimalInput id="{ids}-{route.wireId}-priority" bind:value={route.priority} step="1" maxFractionDigits={0} className={INPUT} testid={testId('route-priority', profile)} />
+                                            <ExactDecimalInput {...HOLD} id="{ids}-{route.wireId}-priority" bind:value={route.priority} step="1" maxFractionDigits={0} className={INPUT} testid={testId('route-priority', profile)} />
                                         </div>
                                     {/if}
                                     {#if selling}
@@ -338,6 +340,7 @@
                                                 </div>
                                                 <div class="relative">
                                                     <ExactDecimalInput
+                                                        {...HOLD}
                                                         id="{ids}-{route.wireId}-{field.side}-sale"
                                                         value={field.value}
                                                         step={unitStep(mode)}

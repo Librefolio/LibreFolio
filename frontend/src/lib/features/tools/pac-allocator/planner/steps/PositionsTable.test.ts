@@ -119,11 +119,11 @@ describe('PositionsTable', () => {
         const badges = screen.getAllByTestId('pac-planner-position-quota');
         expect(badges.map((badge) => badge.getAttribute('data-position-key'))).toEqual(['holding:asset:11:broker:8']);
         expect(badges[0].getAttribute('data-role')).toBe('EDITOR');
-        expect(badges[0].textContent).toContain(formatPlannerPercentUnits(fractionToPercent('0.5')));
+        expect(badges[0].textContent).toContain(formatPlannerPercentUnits(fractionToPercent('0.5'), 0));
         expect(badges[0].querySelector('svg')).not.toBeNull();
         // The custody column says the units only: the share is the badge's.
         const custody = screen.getAllByText(formatPlannerQuantity('12'), {exact: false});
-        expect(custody.every((node) => !node.textContent?.includes(formatPlannerPercentUnits(fractionToPercent('0.5'))))).toBe(true);
+        expect(custody.every((node) => !node.textContent?.includes(formatPlannerPercentUnits(fractionToPercent('0.5'), 0)))).toBe(true);
     });
 
     it('a share with no role shows its percentage alone, never a crown', () => {
@@ -133,8 +133,38 @@ describe('PositionsTable', () => {
         flushSync();
         const badge = screen.getByTestId('pac-planner-position-quota');
         expect(badge.hasAttribute('data-role')).toBe(false);
-        expect(badge.textContent).toContain(formatPlannerPercentUnits(fractionToPercent('0.5')));
+        expect(badge.textContent).toContain(formatPlannerPercentUnits(fractionToPercent('0.5'), 0));
         expect(badge.querySelector('svg')).toBeNull();
+    });
+
+    // R2 (the developer, 23/12): «30%», «33,33%», never a useless «,00».
+    it.each([
+        ['0.3', 0],
+        ['0.335', 1],
+        ['0.333333', 2],
+    ])('a share of %s shows the decimals it needs (%i)', (share, digits) => {
+        const draft = new PlannerDraft('EUR', 'proportional');
+        draft.data.positions.push(position(8, '12', share, '6'));
+        render(PositionsTable, {draft, assetKey: ASSET, assetLabel: 'Apple'});
+        flushSync();
+        expect(screen.getByTestId('pac-planner-position-quota').textContent?.trim()).toBe(formatPlannerPercentUnits(fractionToPercent(share), digits));
+    });
+
+    // R2: icon, share badge and the scrolling name, on one line (the line itself is the gallery's to show).
+    it("the Broker cell holds the Broker's icon, the share badge and its name, in this order, without wrapping", () => {
+        // No Broker in the draft: the position's own facts draw the icon (a Broker removed from the step keeps its positions).
+        const draft = new PlannerDraft('EUR', 'proportional');
+        const name = 'A Broker with a very long name';
+        draft.data.positions.push({...position(8, '12', '0.5', '6'), brokerName: name});
+        render(PositionsTable, {draft, assetKey: ASSET, assetLabel: 'Apple'});
+        flushSync();
+        const box = screen.getByTestId('pac-planner-position-broker');
+        const parts = [within(box).getByTestId('pac-planner-position-broker-icon'), within(box).getByTestId('pac-planner-position-quota'), within(box).getByTestId('pac-planner-position-broker-name')];
+        expect(parts[0].compareDocumentPosition(parts[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(parts[1].compareDocumentPosition(parts[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(parts[2].textContent?.trim()).toBe(name);
+        expect(parts[0].childElementCount).toBeGreaterThan(0);
+        expect(box.classList.contains('flex-wrap')).toBe(false);
     });
 
     it('nothing is shown for an Asset without positions', () => {
