@@ -343,6 +343,7 @@
                 icon={RotateCcw}
                 size="sm"
                 compact
+                wrap
                 onclick={applySuggestion}
                 disabled={controller.replayLoading}
                 data-testid="risk-replay-suggested"

@@ -292,6 +292,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Le misure di rischio sulla storia del portafoglio** non perdono più i giorni di un asset che possiedi ancora quando resta fuori dalle misure sui singoli asset, per esempio perché i suoi ultimi prezzi non hanno un cambio verso la tua valuta.
 - API del rischio: l'ottimizzazione del portafoglio dava un rendimento e una volatilità annui sbagliati quando gli asset posseduti erano cambiati durante il periodo e sono quotati in giorni diversi.
 - Scheda Rischio di un broker senza movimenti, o con soli asset senza prezzo: «Sono diversificato come credo?» ora dice che lo storico è insufficiente, invece di dire che il calcolo non è riuscito.
+- Scheda Correlazione della pagina Asset sul telefono: l'elenco per aggiungere asset non si apre più in parte fuori dallo schermo, con la ricerca e i nomi tagliati.
+- Rischio sul telefono, «Cosa succede se…?»: il bottone che rigioca il periodo in cui tutti gli asset hanno un prezzo ora resta dentro il suo riquadro, su due righe quando serve.
 
 #### 🎯 Ribilanciatore e Allocatore PAC
 

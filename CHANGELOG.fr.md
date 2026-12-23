@@ -292,6 +292,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Les mesures de risque sur l'historique du portefeuille** ne perdent plus les jours d'un actif que vous détenez encore lorsqu'il est écarté des mesures par actif, par exemple parce que ses derniers prix n'ont pas de taux de change vers votre devise.
 - API des risques : l'optimisation du portefeuille donnait un rendement et une volatilité annuels faux lorsque les actifs détenus avaient changé pendant la période et sont cotés à des jours différents.
 - Onglet Risque d'un courtier sans mouvements, ou avec seulement des actifs sans prix : « Suis-je aussi diversifié que je le crois ? » indique désormais que l'historique est insuffisant, au lieu d'annoncer que le calcul a échoué.
+- Onglet Corrélation de la page Actifs sur téléphone : la liste qui ajoute des actifs ne s'ouvre plus en partie hors de l'écran, avec la recherche et les noms coupés.
+- Risques sur téléphone, « Que se passe-t-il si… ? » : le bouton qui rejoue la période où tous les actifs ont un prix reste désormais dans son encadré, sur deux lignes si besoin.
 
 #### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
 
