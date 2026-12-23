@@ -163,7 +163,8 @@
     "emailCopied": "Email copied to clipboard",
     "play": "Play",
     "pause": "Pause",
-    "lastDate": "Last date"
+    "lastDate": "Last date",
+    "today": "Today"
   },
   "csvImport": {
     "title": "Import CSV Data",

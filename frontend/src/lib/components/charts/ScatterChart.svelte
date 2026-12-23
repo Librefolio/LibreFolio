@@ -86,6 +86,8 @@
     let zoomed = $state(false);
     /** The window the zoom belongs to. */
     let zoomKey: string | undefined;
+    /** The instance that has been handed an option: only that one has a grid to say where a value is drawn. */
+    let optioned: ECharts | null = null;
 
     let container: HTMLDivElement | undefined = $state(undefined);
     const host = createEChartHost({
@@ -131,7 +133,9 @@
             scope: container,
             labels: {...labels, ...view.labels},
             size: {width, height: heightPx},
-            toPixel: chart ? (point: Coordinates) => chart.convertToPixel({gridIndex: 0}, point) as Coordinates : undefined,
+            // Before its first option ECharts throws, and a throw here stops the whole page's redraw: the names of the
+            // first frame are placed by estimate.
+            toPixel: chart && chart === optioned ? (point: Coordinates) => chart.convertToPixel({gridIndex: 0}, point) as Coordinates : undefined,
         };
     }
 
@@ -209,6 +213,7 @@
             },
             CHART_SET_OPTION_OPTS,
         );
+        optioned = chart;
         if (!trajectory) return;
         if (!first && trajectory.zoomKey !== zoomKey) showAll();
         zoomKey = trajectory.zoomKey;
