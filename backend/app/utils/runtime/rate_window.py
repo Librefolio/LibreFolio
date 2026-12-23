@@ -32,7 +32,7 @@ import threading
 import time
 from collections import OrderedDict, deque
 from collections.abc import Callable, Hashable, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 #: How many stale entries the expiry heap may hold beyond one per key before it is rebuilt from the keys.
 _EXPIRY_SLACK = 64
@@ -40,11 +40,16 @@ _EXPIRY_SLACK = 64
 
 @dataclass(frozen=True)
 class RateDecision:
-    """The answer for one key: whether a hit is allowed now, how many more fit, and how long until the next one fits."""
+    """The answer for one key: whether a hit is allowed now, how many more fit, and how long until the next one fits.
+
+    ``counted_at`` is the moment of the hit this answer counted, for ``take_back``; None when nothing was counted. Two
+    answers that differ in it alone are equal.
+    """
 
     allowed: bool
     remaining: int
     retry_after: float
+    counted_at: float | None = field(default=None, compare=False)
 
 
 def left_the_window(hit: float, now: float, window_seconds: float) -> bool:
@@ -224,7 +229,22 @@ class SlidingWindowLimiter:
             else:
                 self._regroup(key, len(hits), len(hits) + 1)
                 hits.append(now)
-            return RateDecision(allowed=True, remaining=effective - len(hits), retry_after=0.0)
+            return RateDecision(allowed=True, remaining=effective - len(hits), retry_after=0.0, counted_at=now)
+
+    def take_back(self, key: Hashable, counted_at: float) -> None:
+        """Remove one hit of ``key``, the one ``hit`` counted at ``counted_at``: one alone when several have that moment,
+        none when it is gone (out of the window, forgotten, or moved by a date set back)."""
+        with self._lock:
+            hits = self._live(key, self._now())
+            if hits is None or counted_at not in hits:
+                return
+            if len(hits) == 1:
+                self._forget(key)
+                return
+            hits.remove(counted_at)
+            self._regroup(key, len(hits) + 1, len(hits))
+            self._schedule(key, hits[0])
+            self._compact()
 
     def count(self, key: Hashable = None) -> int:
         """How many hits of ``key`` are in the window now."""

@@ -279,9 +279,30 @@ class StoredWindowLimiter(SlidingWindowLimiter):
             self._write(connection, row_key, [*hits, now])
             if not hits:
                 self._make_room(connection, row_key, now)
-            return RateDecision(allowed=True, remaining=effective - len(hits) - 1, retry_after=0.0)
+            return RateDecision(allowed=True, remaining=effective - len(hits) - 1, retry_after=0.0, counted_at=now)
 
         return STORE.run(work)
+
+    def take_back(self, key: Hashable, counted_at: float) -> None:
+        """Remove one hit of ``key``, the one ``hit`` counted at ``counted_at``, from the file or from the memory that
+        stood in for it; none when it is gone."""
+        in_memory = super().take_back
+
+        def work(connection: sqlite3.Connection | None) -> None:
+            in_memory(key, counted_at)
+            if connection is None:
+                return
+            row_key = self._row_key(key)
+            hits = self._stored_hits(connection, row_key, self._stored_now(connection))
+            if counted_at not in hits:
+                return
+            hits.remove(counted_at)
+            if hits:
+                self._write(connection, row_key, hits)
+            else:
+                connection.execute("DELETE FROM attempt WHERE limiter = ? AND key = ?", (self._name, row_key))
+
+        STORE.run(work)
 
     def count(self, key: Hashable = None) -> int:
         """How many hits of ``key`` are in the window now."""
