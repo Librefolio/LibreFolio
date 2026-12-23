@@ -3598,6 +3598,125 @@ async def test_a_pause_nobody_waits_for_leaves_nothing(runtime, way):
         assert caught.value.code == "service_unavailable"
 
 
+# -- The server was asked to stop (``begin_shutdown``): what runs ends now, and its item lives to answer.
+
+
+async def _refuses_new_work(executor: ToolExecutor) -> None:
+    with pytest.raises(ToolExecutionError) as caught:
+        await executor.compute(_batch(_item("after-the-signal")), principal_key="somebody-new")
+    assert (caught.value.code, caught.value.retryable) == ("service_unavailable", True)
+
+
+async def _shut_down_after_all(executor: ToolExecutor, *handles: SpawnHandle) -> None:
+    """The items have answered: nothing is left, and the lifespan's ``shutdown``, later, finds nothing to do."""
+    await _assert_nothing_left(executor, *handles)
+    await executor.shutdown()
+    snapshot = executor.snapshot()
+    assert (snapshot.pending, snapshot.active, snapshot.degraded_lanes, snapshot.available) == (0, 0, 0, False)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("running", ["search", "plain"])
+async def test_the_signal_ends_a_running_item_and_a_waiting_one_with_an_answer(runtime, running):
+    """One lane: a calculation runs in it — a search with no plan yet, or one that has no rounds — and somebody else's item
+    waits for it. Both answer ``service_unavailable``, retryable, in tasks nobody cancelled; the one that waited never got a
+    worker. New work is refused at once, before either has ended."""
+    executor = runtime.executor(workers=1)
+    if running == "search":
+        search = await _search(runtime, executor, hold_round=1)
+        task, handle = search.task, search.handle
+    else:
+        task = runtime.compute(executor, _batch(_item("plain", "hold")))
+        handle = await _begin_worker(runtime.harness)
+    waiting = runtime.compute(executor, _batch(_item("waiting")), principal="who-waits")
+    await _until(lambda: executor.snapshot().queued == 1, "the second item waits for the lane")
+    items = tuple(executor._items)
+    assert len(items) == 2 and executor.snapshot().pending == 2
+
+    executor.begin_shutdown()
+    await _refuses_new_work(executor)
+    results = [(await asyncio.wait_for(asked, timeout=_WAIT)).results[0] for asked in (task, waiting)]
+
+    assert [(result.status, result.error.code, result.error.retryable) for result in results] == [("error", "service_unavailable", True)] * 2
+    assert (results[0].execution_id, results[1].execution_id) == (handle.execution_id, None)
+    assert [item.cancelled() for item in items] == [False, False], "the items' tasks lived to answer"
+    if running == "search":
+        assert (search.rounds, search.closed) == ([], []), "no plan was shown: there is nothing to close"
+    assert len(runtime.harness.handles) == 1
+    await _shut_down_after_all(executor, handle)
+
+
+@pytest.mark.asyncio
+async def test_the_signal_closes_a_pause_with_the_shown_result(runtime):
+    """Paused: the answer is the result shown, as a success, after «closed: failed». Two signals are as one. It ends as after
+    an answer, not as a calculation that broke: the log has no failed round."""
+    executor = runtime.executor(workers=1)
+    search = await _paused(runtime, executor)
+    shown = search.rounds[0].result.result
+
+    with capture_logs() as logs:
+        executor.begin_shutdown()
+        executor.begin_shutdown()
+        await _refuses_new_work(executor)
+        result = await search.result()
+
+    assert [entry["event"] for entry in logs if entry["log_level"] != "info"] == []
+    assert (result.status, result.result, result.execution_id) == ("success", shown, search.handle.execution_id)
+    assert search.closed == ["failed"] and search.lines[-1].kind == "closed"
+    await _shut_down_after_all(executor, search.handle)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("answer", "reason"), [("enough", "accepted"), ("continue", "failed")])
+async def test_the_signal_does_not_take_back_an_answer_given_just_before(runtime, answer, reason):
+    """The user answered in the same step of the event loop, an instant before the signal. «Enough» stands: the plan was
+    accepted, and that is what the page reads. «Continue» stands too, so the next search is under way and is cancelled: its
+    plan is the one shown before it. That search would wait for a command which never comes."""
+    executor = runtime.executor(workers=1)
+    search = await _paused(runtime, executor, rounds=2, hold_round=2)
+    job = search.job
+
+    assert search.answer(answer) is True
+    executor.begin_shutdown()
+    result = await search.result()
+
+    assert (result.status, result.result["text"]) == ("success", "round 1")
+    assert search.closed == [reason] and _texts(search) == ["round 1"]
+    if answer == "continue":
+        assert job.rounds.count == 1 and job.cancel.is_set(), "the search that went on was cancelled"
+    await _shut_down_after_all(executor, search.handle)
+
+
+@pytest.mark.asyncio
+async def test_the_signal_leaves_the_reason_of_a_job_already_cancelled(runtime):
+    """A job cancelled for a reason of its own an instant before the signal answers as it would have: ``execution_limit``."""
+    executor = runtime.executor(workers=1)
+    search = await _search(runtime, executor, hold_round=1)
+
+    search.job.cancel.set()
+    executor.begin_shutdown()
+    result = await search.result()
+
+    assert (result.status, result.error.code, result.error.retryable) == ("error", "execution_limit", True)
+    await _shut_down_after_all(executor, search.handle)
+
+
+@pytest.mark.asyncio
+async def test_the_signal_before_the_first_calculation_leaves_a_closed_executor(monkeypatch):
+    """No calculation was ever asked, so the process has no executor: the signal leaves one that refuses, which a request
+    still being read finds. The lifespan's step then clears it. A second signal keeps the one there is."""
+    monkeypatch.setattr(executor_module, "_executor", None)
+    executor_module.begin_tool_shutdown()
+    built = executor_module._executor
+    assert built is not None and executor_module.get_tool_executor() is built
+    executor_module.begin_tool_shutdown()
+    assert executor_module._executor is built and built.snapshot().available is False
+    await _refuses_new_work(built)
+
+    await executor_module.shutdown_tool_executor()
+    assert executor_module._executor is None
+
+
 @pytest.mark.asyncio
 async def test_a_newcomer_takes_the_lane_of_the_longest_paused_and_only_that(runtime):
     """Two paused calculations hold both lanes; somebody else asks: the one paused first is closed, the other waits on."""

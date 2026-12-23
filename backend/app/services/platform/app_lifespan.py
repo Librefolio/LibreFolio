@@ -61,7 +61,7 @@ from backend.app.services.risk.scenario_catalog import (
 )
 from backend.app.services.signals.registry import SignalPluginRegistry
 from backend.app.services.signals.runtime import validate_signal_runtime
-from backend.app.services.tools.executor import shutdown_tool_executor
+from backend.app.services.tools.executor import begin_tool_shutdown, shutdown_tool_executor
 from backend.app.services.tools.registry import ToolPluginRegistry
 from backend.app.services.transactions.lone_transfer_legs import convert_lone_giving_legs_at_startup
 from backend.app.utils.runtime.cache import close_all_caches
@@ -263,8 +263,9 @@ async def _assign_restored_owner() -> None:
 #: empty database. B-33: so does an instance whose restore state cannot be read, which also skips the repairs of the
 #: data (``skip_when=restore_interrupted``). The database, the restore's own steps and the idle monitor still run.
 STARTUP_STEPS: tuple[Step, ...] = (
-    # First: from here on a SIGTERM or a SIGINT starts the shutdown budget (only under uvicorn's own signal handlers)
-    Step("shutdown-watchdog", lambda: install_shutdown_watchdog()),
+    # First: from here on a SIGTERM or a SIGINT starts the shutdown budget (only under uvicorn's own signal handlers), and
+    # ends the Tools' open calculations at once: the step tool-executor comes after uvicorn has cut their requests
+    Step("shutdown-watchdog", lambda: install_shutdown_watchdog(on_signal=begin_tool_shutdown)),
     Step("announce", lambda: _announce()),
     Step("configuration-checks", lambda: _check_configuration()),
     Step("signal-plugins", lambda: _load_signal_plugins()),
