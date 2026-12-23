@@ -47,11 +47,11 @@
 <section class="space-y-4 rounded-xl border border-lf-subtle bg-lf-panel p-4 text-lf-primary sm:p-5" data-testid="backups-section" data-open={open ? 'true' : 'false'}>
     <!-- On a narrow card the buttons go under the title, which keeps a readable width (basis-56); the toggle and the
          guide's icon stay together. -->
-    <header class="flex flex-wrap items-start gap-3">
+    <header class="flex flex-wrap items-start gap-3" data-testid="backups-section-header">
         <div class="flex min-w-0 flex-1 basis-56 items-start gap-3">
             <HardDrive class="mt-0.5 shrink-0 text-lf-secondary" size={22} aria-hidden="true" />
             <div class="min-w-0 flex-1 space-y-1">
-                <h3 class="text-base font-semibold text-lf-primary">{$_('backup.list.title')}</h3>
+                <h3 class="text-base font-semibold text-lf-primary" data-testid="backups-section-title">{$_('backup.list.title')}</h3>
                 <p class="text-sm text-lf-secondary">{$_('backup.list.description')}</p>
             </div>
         </div>
