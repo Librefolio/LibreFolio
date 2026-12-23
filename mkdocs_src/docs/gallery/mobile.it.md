@@ -1187,6 +1187,12 @@ Lo stesso blocco, sul grafico e sulla barra del tempo che lo muove.
     <img class="gallery-img" data-category="dashboard" data-name="risk-paid-time" alt="⚖️ Sono pagato per questo rischio? — nel tempo">
 </div>
 
+Gli anni del portafoglio accanto ai benchmark, sotto la tabella: un gruppo di barre per ogni anno solare da quando il portafoglio esiste.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-bars" alt="⚖️ Sono pagato per questo rischio? — rendimento per anno">
+</div>
+
 ### 🔮 E se…?
 
 Un periodo passato reale applicato al portafoglio che possiedi oggi: il replay storico con un preset di crisi, la posizione esclusa, il totale e le prime righe della tabella.

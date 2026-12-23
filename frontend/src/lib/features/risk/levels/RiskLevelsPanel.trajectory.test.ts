@@ -36,6 +36,13 @@ vi.mock('$lib/components/charts/echarts', async (importOriginal) => ({
     echarts: {init: (dom: unknown) => ({setOption: () => {}, getOption: () => ({}), getDom: () => dom, getZr: () => ({on: () => {}, off: () => {}}), on: () => {}, off: () => {}, dispatchAction: () => {}, clear: () => {}, resize: () => {}, isDisposed: () => false, dispose: () => {}})},
 }));
 
+// The yearly bars light the assets marked «benchmark», once the asset list is in: one invented benchmark
+vi.mock('$lib/stores/reference/assetStore', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('$lib/stores/reference/assetStore')>()),
+    ensureAssetsLoaded: async () => undefined,
+    getAllAssets: () => [{id: 7, display_name: 'Invented 7', active: true, is_benchmark: true}],
+}));
+
 // The picker confirms the benchmark a test chose, and nothing when it chose none
 const picker = vi.hoisted(() => ({benchmark: null as number | null}));
 vi.mock('$lib/features/risk/BenchmarkSelect.svelte', () => ({
@@ -50,6 +57,7 @@ import {cleanup, render, screen, setupI18n, waitFor, within} from '$test/compone
 import {riskBenchmark} from '$lib/features/risk/riskBenchmarkStore.svelte';
 import type {RiskScope} from '$lib/features/risk/riskRequest';
 import type {TrajectoryTracks} from '$lib/features/risk/trajectoryLayers';
+import {transitionClientSession} from '$lib/stores/app/clientSession';
 import {toasts} from '$lib/stores/app/toastStore.svelte';
 import RiskLevelsPanel from './RiskLevelsPanel.svelte';
 
@@ -85,6 +93,15 @@ const comparisonFrom = (start: string) => ({
     },
 });
 
+/** The yearly bars' answer: the whole life of the portfolio, whatever the period asked. */
+const yearly = (year: number) => ({year, start_date: `${year}-01-01`, end_date: `${year}-12-31`, period_return: 0.05, complete: true});
+const YEARLY_ITEM = {
+    instance_id: 'bars',
+    analytic_code: 'yearly_returns',
+    status: 'ok',
+    output: {kind: 'yearly_returns', portfolio_years: [2023, 2024, 2025].map(yearly), benchmarks: [{asset_id: 7, years: [2023, 2024, 2025].map(yearly), unavailable_reason: null}]},
+};
+
 const panel = () => screen.getByTestId('risk-levels-panel');
 const refused = () => Promise.reject(new Error('invented: the request was refused'));
 
@@ -99,7 +116,11 @@ beforeAll(async () => {
     await setupI18n('en');
 });
 
+let session = 0;
+
 beforeEach(() => {
+    // A new session: the yearly bars keep nothing of the test before.
+    transitionClientSession((session += 1));
     fetchRiskCatalog.mockReset().mockResolvedValue(CATALOG);
     fetchRiskScenarioCatalog.mockReset().mockResolvedValue({items: []});
     invalidateRisk.mockReset();
@@ -141,15 +162,19 @@ describe('RiskLevelsPanel — L3 over time, while a question is on its way and w
         await waitFor(() => expect(screen.getByTestId('risk-l3-trajectory-unavailable')).toBeInTheDocument());
         expect(screen.queryByTestId('risk-l3-time-slider')).toBeNull();
         expect(screen.getByTestId('risk-l3-window')).toBeInTheDocument();
-        expect(panel()).toHaveAttribute('data-busy', 'false');
+        await waitFor(() => expect(panel()).toHaveAttribute('data-busy', 'false'));
         expect(toast).not.toHaveBeenCalled();
     });
 
-    it('reads one comparison in the still view: the table’s benchmark, the yearly bars and the difference', async () => {
+    it('reads the new period’s comparison in the still view, while the yearly bars keep the whole life', async () => {
         picker.benchmark = 7;
         riskBenchmark.set(7);
         type Request = {analytics: {analytic_code: string}[]; date_range: {start: string}};
-        queryRisk.mockImplementation(async (request: Request) => ({items: request.analytics.some((analytic) => analytic.analytic_code === 'comparison') ? [comparisonFrom(request.date_range.start)] : []}));
+        queryRisk.mockImplementation(async (request: Request) => {
+            const asks = (code: string) => request.analytics.some((analytic) => analytic.analytic_code === code);
+            if (asks('yearly_returns')) return {items: [YEARLY_ITEM]};
+            return {items: asks('comparison') ? [comparisonFrom(request.date_range.start)] : []};
+        });
         const view = await mountMoving();
         await waitFor(() => expect(screen.getByTestId('risk-l3-active')).toBeInTheDocument());
         memory.query.mockImplementation(refused);
@@ -157,8 +182,8 @@ describe('RiskLevelsPanel — L3 over time, while a question is on its way and w
         await view.rerender({dateStart: '2024-01-01'});
 
         await waitFor(() => expect(screen.getByTestId('risk-l3-trajectory-unavailable')).toBeInTheDocument());
-        // The answer of the new period, in all three places: the bars open on its year, the difference states it
-        await waitFor(() => expect(screen.getByTestId('risk-l3-bars')).toHaveAttribute('data-years', '2024'));
+        // The answer of the new period in the table and in the difference; the bars read their own, over the whole life
+        await waitFor(() => expect(screen.getByTestId('risk-l3-bars')).toHaveAttribute('data-years', '2023,2024,2025'));
         expect(screen.getByTestId('risk-l3-bars')).toHaveAttribute('data-series', 'portfolio,benchmark-7');
         const still = screen.getByTestId('risk-l3');
         const mark = still.querySelector('[data-role-mark="benchmark"]');
