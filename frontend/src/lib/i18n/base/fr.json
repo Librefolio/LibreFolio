@@ -163,7 +163,8 @@
     "emailCopied": "Email copiée dans le presse-papiers",
     "play": "Lecture",
     "pause": "Pause",
-    "lastDate": "Dernière date"
+    "lastDate": "Dernière date",
+    "today": "Aujourd'hui"
   },
   "csvImport": {
     "title": "Importer des données CSV",

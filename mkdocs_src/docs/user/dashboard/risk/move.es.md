@@ -23,8 +23,7 @@ El otro lado de *¿Cuánto puede doler?*: los mejores momentos del periodo y có
 - **El importe** junto al mejor día, los treinta buenos días y el mayor repunte es esa ganancia aplicada a tu patrimonio neto hoy; el mayor repunte lo indica, igual que la peor caída.
 - **Un guion indica por qué**: un periodo sin ningún día con ganancia no tiene mejor día, ni promedio de días al alza, ni racha; uno sin ningún día con pérdida no tiene promedio de días a la baja; uno sin ningún día por debajo de tu tasa libre de riesgo no tiene ganancias frente a pérdidas; la línea bajo la cifra da la razón.
 - **Un repunte del 0,0 %**, sin fechas, significa que la cartera nunca subió desde un mínimo en el periodo: un cero medido, no una cifra faltante.
-- **Volatilidad, rentabilidad anual, Sharpe y Sortino** están en la tabla de [¿Me pagan por este riesgo?](paid.md), medidas sobre la cartera tal como la tienes hoy. Este bloque lee el periodo tal como lo viviste.
-- **La oscilación junto a la semidesviación** puede por tanto diferir de la volatilidad de esa tabla, y su información emergente lo indica. En la página de un activo, ambas son la misma serie.
+- **Volatilidad, rentabilidad anual, Sharpe y Sortino** están en la tabla de [¿Me pagan por este riesgo?](paid.md), en su fila Cartera: el mismo historial que lee este bloque, la cartera tal como la tuviste de verdad.
 
 ---
 

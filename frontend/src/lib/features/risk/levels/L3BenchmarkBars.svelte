@@ -43,7 +43,7 @@
 
     let {controller}: Props = $props();
 
-    const requests = createBenchmarkBarsRequests((assetId) => controller.runSingle('comparison', 'current_composition', {comparison_asset_id: assetId}));
+    const requests = createBenchmarkBarsRequests((assetId) => controller.runSingle('comparison', 'historical', {comparison_asset_id: assetId}));
 
     let chosen = $derived(controller.comparisonResult);
     let chosenId = $derived(comparedAssetId(chosen));

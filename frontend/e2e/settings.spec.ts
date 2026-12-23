@@ -6,6 +6,7 @@ import {optionsClosed} from './fixtures/probe';
 import {uniqueSuffix} from './fixtures/unique';
 import {deleteDisposableUser, type DisposableUser, registerDisposableUser, skipDueFlowsExcept} from './fixtures/onboarding-accounts';
 import {ADMINISTRATION_GROUP_ID, ADMINISTRATION_TAB_IDS, openSettingsTab} from './fixtures/settings-tabs';
+import {NO_LEAK, watchPageConsole} from './fixtures/console-secrets';
 
 test.describe('Runes parity', () => {
     // The preference case owns its account; the admin case changes only a local
@@ -471,6 +472,45 @@ test.describe('Settings', () => {
                 // The account ends with one of two passwords, depending on how far the test got: it is deleted with the
                 // one that still signs in, through the test's own API client — never through A or B, whose sessions
                 // may be the very thing that broke.
+                const changed = (await request.post('/api/v1/auth/login', {data: {username: user.username, password: newPassword}})).ok();
+                await deleteDisposableUser(request, changed ? {...user, password: newPassword} : user);
+            }
+        });
+
+        test('a wrong current password is refused and neither typed password reaches the console', async ({page, request}) => {
+            // A registration, a sign-in through the form, a skip per due flow and one refused save: the budget of the test above.
+            test.setTimeout(90_000);
+            const consoleWatch = await watchPageConsole(page);
+            const user = await registerDisposableUser(request, 'pwwrong');
+            const wrongPassword = `Wrong9!_${uniqueSuffix()}`;
+            const newPassword = `Changed7#_${uniqueSuffix()}`;
+            try {
+                await openProfile(page, user);
+                await page.getByTestId('change-password-button').click();
+                const modal = page.getByTestId('password-change-modal');
+                await expect(modal).toBeVisible();
+                const current = modal.getByTestId('password-current');
+                const fresh = modal.getByTestId('password-new');
+                const confirmation = modal.getByTestId('password-confirm');
+                await current.fill(wrongPassword);
+                await fresh.fill(newPassword);
+                await confirmation.fill(newPassword);
+                await expect(current).toHaveValue(wrongPassword);
+                await expect(fresh).toHaveValue(newPassword);
+                await expect(confirmation).toHaveValue(newPassword);
+                const submit = modal.getByTestId('password-change-submit');
+                await expect(submit, 'Save is armed: the new password meets the rules and the confirmation matches').toBeEnabled();
+                const watched = await consoleWatch.document();
+                const answer = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/auth/change-password');
+                await submit.click();
+                expect((await answer).status(), 'POST /auth/change-password refuses a wrong current password').toBe(400);
+                // The modal stays open with the reason, and the save is over.
+                await expect(modal.getByTestId('info-banner-error')).toBeVisible();
+                await expect(submit).not.toHaveAttribute('aria-busy', 'true');
+                expect(await consoleWatch.read(watched, [wrongPassword, newPassword]), 'refused password change: a typed password in the console').toEqual(NO_LEAK);
+                await consoleWatch.expectCaught(watched, wrongPassword, 'refused password change: the console watch catches a password inside a logged error');
+            } finally {
+                // The refusal leaves the password as it was; had the server accepted the change, the new one signs in.
                 const changed = (await request.post('/api/v1/auth/login', {data: {username: user.username, password: newPassword}})).ok();
                 await deleteDisposableUser(request, changed ? {...user, password: newPassword} : user);
             }
@@ -1507,6 +1547,7 @@ test.describe('A6e: changing the email asks for the current password', () => {
         const user = await registerDisposableUser(request, 'a6email');
         const newEmail = `a6e_${uniqueSuffix()}@example.com`;
         const wrongPassword = `${user.password}-wrong`;
+        const consoleWatch = await watchPageConsole(page);
         let deviceB: BrowserContext | undefined;
         try {
             // Device A, this test's page, on the Profile of the account.
@@ -1541,6 +1582,7 @@ test.describe('A6e: changing the email asks for the current password', () => {
             await password.fill(wrongPassword);
             await expect(password).toHaveValue(wrongPassword);
             await expect(saveAll).toBeEnabled();
+            const watched = await consoleWatch.document();
             const refusal = page.waitForResponse(isProfilePut);
             await saveAll.click();
             const refused = await refusal;
@@ -1553,6 +1595,9 @@ test.describe('A6e: changing the email asks for the current password', () => {
             await expect(emailInput, 'The new address stays typed: only the password has to be typed again').toHaveValue(newEmail);
             await expect(password, 'The wrong password is emptied').toHaveValue('');
             await expect(saveAll).toBeDisabled();
+            // The refusal printed nothing that holds the password typed: the failed request keeps it in its body.
+            expect(await consoleWatch.read(watched, [wrongPassword]), 'refused email save: the typed password in the console').toEqual(NO_LEAK);
+            await consoleWatch.expectCaught(watched, wrongPassword, 'refused email save: the console watch catches a password inside a logged error');
             // Nothing changed on the server, and nobody was signed out.
             const afterRefusal = await whoAmI(page.request);
             expect(afterRefusal.status, 'Device A is still signed in after the refusal').toBe(200);

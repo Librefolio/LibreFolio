@@ -5,24 +5,24 @@ spend, the Assets they may buy, the Brokers that sell them and the target weight
 result closest to the target.
 
 The **Portfolio rebalancer** does the same for a portfolio already invested. It starts from the user's holdings and
-cash and plans the purchases, deposits, conversions and transfers that bring the whole portfolio towards its targets.
+cash and plans the purchases, deposits, conversions and transfers, and with «Invest and sell» the sales too, that bring
+the whole portfolio towards its targets.
 
 Neither places an order or reads the database: each is an atomic [Tool](../../architecture/patterns/tool_plugins/index.md)
 that computes a plan, a proposal to evaluate, from the scenario it is handed. What the user sees is in the user guides
 ([Related](#related)).
 
-!!! info "Scope: purchases only, in both Tools"
+!!! info "Scope: what each Tool may do"
 
-    - The PAC is the engine's «Invest only» problem with no holdings (docstring of `plan_pac_allocation` in `planner.py`).
-    - The Rebalancer's request names both strategies, but validators at the schema refuse `invest_and_sell` and any SELL
-      order route (`RebalancerPlannerRequest` in `schemas/pac_allocator/request.py`). The interface shows «Invest and sell» as a
-      disabled card marked «coming soon» (`planner/steps/RebalancerStrategyStep.svelte`).
-    - Sales and taxes are **modelled but unreachable**. The exact domain keeps `sell_quantum` decisions, the SELL ledger
-      families, the tax formulas (`numeric.calculate_taxable_gain`, `calculate_tax_reserve`) and the
-      `RebalancerTaxInput` section.
-    - No operation reaches them: the normalizer always builds `sell_context=None`, the primary policy view disables every
-      `sell_quantum` decision, and the SCIP model fails closed (`LedgerPostingScopeError`) on any scenario that would
-      post a SELL family.
+    - The PAC only buys: it is the engine's «Invest only» problem with no holdings (docstring of `plan_pac_allocation` in
+      `planner.py`).
+    - The Rebalancer has two strategies, the request's `policy`. `invest_only` buys; `invest_and_sell` may also sell a
+      position, on the SELL order routes the request lists. A SELL route under `invest_only` is refused at the schema.
+    - A sale needs its fiscal facts in the request (`tax`: the Asset's rate, the Broker's regime, the position's cost). The
+      engine has no default for them: a missing one is `needs_input`.
+    - A sale pays its taxes inside the plan: the foreign withholding, the offset of gains and losses, the domestic tax
+      ([taxes of a plan](pipeline.md#taxes)). The engine knows no tax rule of any country: rates, baskets and carried
+      losses are the request's.
 
 ---
 
@@ -53,11 +53,11 @@ that computes a plan, a proposal to evaluate, from the scenario it is handed. Wh
 | `backend/app/services/pac_allocator/seed_runs.py` | Three runs of one request, each with its own seed, in processes |
 | `backend/app/services/pac_allocator/proof.py` | The only place that turns SCIP statuses into a proof, and that merges the seeded runs |
 | `backend/app/services/pac_allocator/ledger.py`, `numeric.py` | Broker × currency postings; `ExactRatio` and the plan's exact money formulas |
-| `backend/app/services/pac_allocator/planner_report.py`, `rebalancer_report.py`, `plan_sequence.py`, `wire_numbers.py` | Exact evaluation → wire result; the order of the plan's steps; exact number → wire number |
+| `backend/app/services/pac_allocator/planner_report.py`, `rebalancer_report.py`, `tax_report.py`, `plan_sequence.py`, `wire_numbers.py` | Exact evaluation → wire result; the order of the plan's steps; exact number → wire number |
 | `backend/app/services/pac_allocator/progress.py` | The plan's phases, `PLANNER_PHASES` |
 | `backend/app/services/pac_allocator/source/` | The read-only **planner source** behind the copy actions (the only part that touches the database) |
 | `backend/app/api/v1/portfolio_api.py` | `POST /api/v1/portfolio/allocation-source` |
-| `backend/app/api/v1/tools.py` | `POST /api/v1/tools/compute`, `POST /api/v1/tools/compute/stream`, `GET /api/v1/tools/catalog` (generic, not planner-specific) |
+| `backend/app/api/v1/tools.py` | `POST /api/v1/tools/compute`, `POST /api/v1/tools/compute/stream`, `POST /api/v1/tools/rounds/{execution_id}`, `GET /api/v1/tools/catalog` (generic, not planner-specific) |
 | `frontend/src/lib/features/tools/pac-allocator/planner/` | The planner UI of both Tools: draft, copies, request builder, preview, result views |
 | `frontend/src/lib/features/tools/portfolio-rebalancer/RebalancerPlannerTool.svelte` | The Rebalancer's renderer: sets the Rebalancer profile and mounts the common planner shell |
 
@@ -71,13 +71,13 @@ model apply by product (`scenario.product`, `"pac"` or `"rebalancer"`):
 
 | | PAC allocator (`pac_allocator`) | Portfolio rebalancer (`portfolio_rebalancer`) |
 |---|---|---|
-| Request | `PacPlannerRequest`, `policy: "proportional"` | `RebalancerPlannerRequest`, `policy: "invest_only"` |
+| Request | `PacPlannerRequest`, `policy: "proportional"` | `RebalancerPlannerRequest`, `policy: "invest_only"` or `"invest_and_sell"` |
 | Holdings | none (the scenario refuses them) | `holdings[]`, valued at the quote: `V⁰` of every Asset |
 | How money moves | the `funding_routes[]` the request declares (source, Broker, currency, `priority`, `transfer_cap`) | generated by the normalizer: a **deposit** from every contribution to every Broker with a buy route (`_rebalancer_deposits`), and a **transfer lane** between every ordered pair of the active Brokers that have a route, selected cash or a cash entry, in every currency of their cash, the contributions, the quotes of their routes or their cash entries (`_rebalancer_lanes`) |
-| Cash entries in `target_weights` | limits only; a weight other than zero is `pac_allocator.cash_weight_unsupported` | a weight and limits; a weighted cash entry is a term of the distance |
-| The reference `R` | `fixed_reference`: the cash its routes can bring to a purchase | `F`: the whole wealth that enters the plan, holdings plus selected cash and contributions |
+| Cash entries in `target_weights` | a weight and limits; a weighted cash entry is a term of the distance. A weight no money can honour is refused ([edge cases](edge_cases_and_tests.md)) | the same, with nothing to refuse: the lanes reach every cell |
+| The reference `R` | `fixed_reference`: the cash its routes can bring to a purchase or to a weighted cash entry (`reachability.can_reach_target`) | `F`: the whole wealth that enters the plan, holdings plus selected cash and contributions |
 | The cash rule in SCIP | none: one decision per funding route | `constraints/pool.py`: one signed balance per cash cell, the lanes held at zero and derived from the balances |
-| Solution | `PacPlanSolution`: `transfers` and the four tax lists always empty, `cash_rows` hold only the entries with a limit, exposures on the invested value | `RebalancerPlanSolution`: transfers, cash items on `F`, exposures of the whole portfolio with its cash |
+| Solution | `PacPlanSolution`: `transfers` and the four tax lists always empty, `cash_rows` hold an item on `R` for every entry with a weight and the value and limits of the others, exposures on the invested value | `RebalancerPlanSolution`: transfers, cash items on `F`, exposures of the whole portfolio with its cash |
 | «No operation» | no order, no deposit, no conversion | the same, and no transfer either |
 
 Everything else in the request is common to both Tools ([Request](contract.md#request)).

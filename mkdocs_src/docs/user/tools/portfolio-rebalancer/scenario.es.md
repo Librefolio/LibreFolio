@@ -8,7 +8,7 @@ Reequilibras una cartera que ya tienes: el cálculo parte de las posiciones y el
 
 La **Divisa de valoración** y la fecha de referencia funcionan como en el PAC: los importes se comparan y se resumen en la divisa de valoración, el dinero permanece en su propia divisa y la fecha es siempre hoy.
 
-## 💰 Efectivo
+## 💰 Liquidez
 
 Las tres fuentes son las mismas que en el PAC: **De tus brókers** (efectivo que ya está en tus brókers, con cuánto de él usar), **Nueva aportación** y **Cuenta externa**. Solo cuenta lo que eliges aquí: el efectivo que un bróker mantiene por encima del importe a usar queda fuera del plan.
 

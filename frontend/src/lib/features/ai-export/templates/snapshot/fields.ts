@@ -45,10 +45,10 @@ export const NORMALIZED_RATIO_FIELDS = new Set([
     'distance_to_min_ratio',
     'distance_to_max_ratio',
     'value_ratio',
-    // 78 L8a: the risk evidence of today's holdings (portfolio.risk_concentration, portfolio.tail_risk)
+    // 78 L8a, TJ-P3: the risk evidence (portfolio.risk_concentration, portfolio.tail_risk)
     'weight_ratio',
     'risk_share_ratio',
-    'portfolio_volatility_ratio',
+    'todays_holdings_volatility_ratio',
     'cash_weight_ratio',
     'excluded_weight_ratio',
     'value_at_risk_loss_ratio',
@@ -57,8 +57,6 @@ export const NORMALIZED_RATIO_FIELDS = new Set([
     // 78 L8b: the risk share threshold of portfolio.correlated_pairs (a correlation is not a ratio: it stays a number)
     'min_risk_share_ratio',
     // 78 R4: the recent volatility beside the long one (portfolio.recent_volatility), and its reading threshold
-    'portfolio_long_volatility_ratio',
-    'portfolio_recent_volatility_ratio',
     'long_volatility_ratio',
     'recent_volatility_ratio',
     'noise_reading_threshold_ratio',
@@ -67,18 +65,7 @@ export const SIGNED_NORMALIZED_RATIO_FIELDS = new Set(['current_drawdown_ratio',
 // 78 L8a: a holding's share of risk can pass 100% or go below 0 (it moves against the others); an annualized volatility can
 // pass 100%; the worst 30-day window keeps its sign and may be a gain.
 // 78 R4: the recent and long volatilities are annualized too.
-export const UNBOUNDED_NORMALIZED_RATIO_FIELDS = new Set([
-    'remaining_to_peak_ratio',
-    'distance_to_min_ratio',
-    'distance_to_max_ratio',
-    'risk_share_ratio',
-    'portfolio_volatility_ratio',
-    'worst_window_return_ratio',
-    'portfolio_long_volatility_ratio',
-    'portfolio_recent_volatility_ratio',
-    'long_volatility_ratio',
-    'recent_volatility_ratio',
-]);
+export const UNBOUNDED_NORMALIZED_RATIO_FIELDS = new Set(['remaining_to_peak_ratio', 'distance_to_min_ratio', 'distance_to_max_ratio', 'risk_share_ratio', 'todays_holdings_volatility_ratio', 'worst_window_return_ratio', 'long_volatility_ratio', 'recent_volatility_ratio']);
 export const MONETARY_RESIDUAL_FIELDS = new Set(['period_other_result', 'reconciliation_diff', 'residual']);
 /** Leaves whose value names a payload field (`unavailable[].field`, `missing_fields`), not free text. */
 export const FIELD_REFERENCE_KEYS: ReadonlySet<string> = new Set(['field', 'missing_fields']);
@@ -110,7 +97,7 @@ export const PUBLIC_RATIO_FIELD_NAMES: Readonly<Record<string, string>> = {
     // 78 L8a: «loss» where the number is a loss written as a positive number, «return» where it keeps its sign.
     weight_ratio: 'weight_percent',
     risk_share_ratio: 'risk_share_percent',
-    portfolio_volatility_ratio: 'portfolio_volatility_annualized_percent',
+    todays_holdings_volatility_ratio: 'todays_holdings_volatility_annualized_percent',
     cash_weight_ratio: 'cash_weight_percent',
     excluded_weight_ratio: 'excluded_weight_percent',
     value_at_risk_loss_ratio: 'value_at_risk_loss_percent',
@@ -118,8 +105,6 @@ export const PUBLIC_RATIO_FIELD_NAMES: Readonly<Record<string, string>> = {
     worst_window_return_ratio: 'worst_window_return_percent',
     min_risk_share_ratio: 'min_risk_share_percent',
     // 78 R4
-    portfolio_long_volatility_ratio: 'portfolio_long_volatility_annualized_percent',
-    portfolio_recent_volatility_ratio: 'portfolio_recent_volatility_annualized_percent',
     long_volatility_ratio: 'long_volatility_annualized_percent',
     recent_volatility_ratio: 'recent_volatility_annualized_percent',
     noise_reading_threshold_ratio: 'noise_reading_threshold_percent',

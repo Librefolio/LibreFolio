@@ -40,6 +40,7 @@
     import {pressable} from '$lib/components/ui/button/pressable.svelte';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {joinPairCodes} from '$lib/utils/fx/pairSlug';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
 
     /** A provider note's level (`warning_level`): a data limit that can mislead, or a fact worth knowing. */
     type NoteLevel = 'info' | 'warning';
@@ -368,7 +369,7 @@
             }
         } catch (e) {
             if (request !== routeRequest) return;
-            console.error('Failed to compute conversion routes:', e);
+            logLocalError('Failed to compute conversion routes:', e);
             error = 'Failed to load conversion routes';
         } finally {
             if (request === routeRequest) loading = false;

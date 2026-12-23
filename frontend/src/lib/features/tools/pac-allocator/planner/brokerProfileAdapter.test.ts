@@ -2,8 +2,9 @@
  * brokerProfileAdapter (P3 of project 67): the planner's order modes ↔ the shared panel's draft, both ways, pure.
  *
  * The planner's «Configure …» window edits its modes with the broker's operating profile panel. A mode goes in as a rule
- * (its purchase fee only) and comes back as the same mode, key included: the request's capability ids and the issues'
- * routing read the key. A rule added in the panel gets a new key. A stored profile becomes modes with the planner's zero
+ * and comes back as the same mode, key included: the request's capability ids and the issues' routing read the key. A
+ * sale fee different from the purchase fee travels with its mode (F3b of project 67); «same as the purchase» leaves the
+ * mode without one. A rule added in the panel gets a new key. A stored profile becomes modes with the planner's zero
  * where the profile writes nothing.
  */
 import {describe, expect, it} from 'vitest';
@@ -59,7 +60,7 @@ describe('brokerProfileAdapter', () => {
         expect(modesOf(draft, keyFor).modes[2]).toMatchObject({key: 'mode-new:1', step: '2'});
     });
 
-    it('a stored profile gives one mode per rule, its purchase fee only; none without rules', () => {
+    it('a stored profile gives one mode per rule, with its sale fee when it differs; none without rules', () => {
         const profile: OperatingProfileDocument = {
             profile_version: 1,
             order_modes: [
@@ -74,8 +75,23 @@ describe('brokerProfileAdapter', () => {
             ],
         };
 
-        expect(modesFromProfile(profile, counter('mode'))).toEqual([{key: 'mode:1', currency: 'EUR', kind: 'whole_quantity', step: '1', fixedFee: '0', ratePercent: '0.19', floor: '1.5', cap: '18'}]);
+        expect(modesFromProfile(profile, counter('mode'))).toStrictEqual([{key: 'mode:1', currency: 'EUR', kind: 'whole_quantity', step: '1', fixedFee: '0', ratePercent: '0.19', floor: '1.5', cap: '18', sale: {fixedFee: '5', ratePercent: '0', floor: '0', cap: ''}}]);
         expect(modesFromProfile({profile_version: 1, order_modes: [], conversion_mode: 'automatic'}, counter('mode'))).toBeNull();
         expect(modesFromProfile(null, counter('mode'))).toBeNull();
+    });
+
+    it('a sale fee of its own goes to the box and comes back; «same as the purchase» writes none', () => {
+        const modes: DraftMode[] = [{...MODES[0], sale: {fixedFee: '5', ratePercent: '0', floor: '0', cap: ''}}, MODES[1]];
+
+        const draft = profileDraftOf(modes, 'manual', 'administered');
+
+        expect(draft.rules[0]).toMatchObject({sellSameAsBuy: false, sell: {fixed: '5', ratePercent: '0', minimum: '0', maximum: ''}});
+        expect(draft.rules[1]).toMatchObject({sellSameAsBuy: true});
+        expect(draft.taxRegime).toBe('administered');
+        const keyFor = modeKeys(
+            modes.map((mode) => mode.key),
+            counter('new'),
+        );
+        expect(modesOf(draft, keyFor).modes).toStrictEqual(modes);
     });
 });

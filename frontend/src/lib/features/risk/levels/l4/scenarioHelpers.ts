@@ -226,7 +226,7 @@ export const REPLAY_BLOCK_WARNING_CODES: readonly string[] = ['historical_replay
  * (`schemas/risk/vocabulary.py`), with the reader's own exclusion last. A reason this list does not know
  * comes after the known ones, in the order it arrived.
  */
-export const REPLAY_EXCLUSION_REASON_ORDER: readonly string[] = ['no_prices_in_window', 'starts_after_window_start', 'stale_at_window_start', 'stale_at_window_end', 'missing_fx', 'manual_exclusion'];
+export const REPLAY_EXCLUSION_REASON_ORDER: readonly string[] = ['no_prices_in_window', 'starts_after_window_start', 'stale_at_window_start', 'stale_at_window_end', 'missing_fx', 'zero_price', 'manual_exclusion'];
 
 /** One asset the replay left out, with its share of the value when the scope has weights. */
 export interface ReplayExcludedAsset {

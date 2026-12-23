@@ -1169,6 +1169,12 @@ El rendimiento de tu cartera y de cada posición frente a sus oscilaciones, comp
     <img class="gallery-img" data-category="dashboard" data-name="risk-paid" alt="⚖️ ¿Me están pagando por este riesgo?">
 </div>
 
+El mismo bloque, en el gráfico y en la barra de tiempo que lo mueve.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-time" alt="⚖️ ¿Me están pagando por este riesgo? — a lo largo del tiempo">
+</div>
+
 ### 🔮 ¿Qué pasaría si…?
 
 Un período pasado real aplicado a la cartera que tienes hoy: la repetición histórica con un preajuste de crisis, la posición excluida, el total y lo que contribuyó cada posición.

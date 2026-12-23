@@ -1,18 +1,18 @@
 ---
 title: Tool isolated execution
-description: The owned spawn worker of each Tool item, its log lines, descendant cleanup, the supervisor's budgets, rows by usable CPUs, and timing metrics.
+description: The owned spawn worker of each Tool item, its log lines, descendant cleanup, the supervisor's budgets, the paused state, rows by usable CPUs, and timing metrics.
 ---
 
 # ⚙️ Isolated execution
 
-Every Tool item runs in its own spawn process, owned by a per-process supervisor from admission to confirmed cleanup. This page covers the worker, the supervisor and its budgets, and the timings an item reports.
+Every Tool item runs in its own spawn process, owned by a per-process supervisor from admission to confirmed cleanup. This page covers the worker, the supervisor and its budgets, the pause between two rounds, and the timings an item reports.
 
 ```mermaid
 flowchart LR
     S["ToolExecutor<br/>(API process)"] -->|spawn + job| W["worker<br/>(own session)"]
     W -->|ready frame| S
-    S -->|start ACK| W
-    W -->|progress, log, result frames| S
+    S -->|start ACK, go on, stop| W
+    W -->|progress, log, round, result frames| S
     W -.->|may fork| D["descendants"]
     S -->|cleanup: terminate, kill, join| W
     S -->|cleanup| D
@@ -57,7 +57,7 @@ A spawn child never runs the server's `configure_logging`, so the worker routes 
 
 | Rule | Behaviour |
 |------|-----------|
-| **Bounded** | At most `CHILD_LOG_FRAME_CAP` (200) lines per job; one more line, «Tool worker log lines dropped», counts the rest. A line too long for its frame (`LOG_FRAME_MAX_BYTES`) keeps its head. A malformed frame, or one past the parent's cap, is dropped, never a crash. |
+| **Bounded** | At most `CHILD_LOG_FRAME_CAP` (200) lines per job, counted again in each round of a [paused](#paused-state) one; one more line, «Tool worker log lines dropped», counts the rest. A line too long for its frame (`LOG_FRAME_MAX_BYTES`) keeps its head. A malformed frame, or one past the parent's cap, is dropped, never a crash. |
 | **Masked** | The job's setting secrets are in flight while it runs (`secrets_in_flight`), so a line that shows one carries `***`. |
 | **Open until the result** | The log lines stay open until the result frame; only the progress frames stop when `compute` returns. |
 | **One process** | A process forked from the worker (the planner's seeded runs, in both Tools) inherits the handler but sends nothing on the pipe; its warnings go to stderr. |
@@ -119,7 +119,7 @@ These are the `ToolPlatformPolicy` defaults declared in `backend/app/schemas/too
 | Items per batch | 1–4 |
 | Worker lanes per API process | 2 |
 | Pending items per API process | 8 |
-| Concurrent batches / pending items per principal | 1 / 4 |
+| Concurrent batches / pending items per principal | 1 / 4 (a paused calculation is not counted) |
 | Request body / response body | 1 MiB / 1,088 KiB (four 256 KiB results plus a 64 KiB envelope reserve) |
 | Parameters per item / result per item | 128 KiB / 256 KiB |
 | JSON nesting depth | 32 |
@@ -169,12 +169,63 @@ The catalogue publishes, and the executor enforces, only the clamped values.
 
     Every row has 5 s queue and cleanup, and its server bound equals its request budget, so it has no slack: a request budget one millisecond lower would make the service unavailable.
 
+## ⏸️ The paused state {: #paused-state }
+
+A [resumable](contract.md#rounds) calculation may end a round, show its result, and wait. Its process stays whole and still, with its search in memory, and keeps its lane. `JobRounds` (`backend/app/services/tools/rounds.py`) holds the state; the first decision ends the pause and later ones have no effect.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Searching
+    Searching --> Paused: a round is shown
+    Paused --> Searching: continue
+    Paused --> Closed: enough, 120 s,<br/>lane, new plan,<br/>memory, failure
+    Searching --> Closed: near the memory limit,<br/>or a later round fails
+    Searching --> Ended: the answer is final
+    Closed --> [*]
+    Ended --> [*]
+```
+
+`Closed` answers with the last result delivered. The lines the page receives are in [Rounds and pause](api.md#rounds).
+
+### 🚪 Who ends a pause
+
+| Who | When | `reason` |
+|-----|------|----------|
+| The user | The answer is `enough`. | `accepted` |
+| The clock | No answer within `round_answer_timeout_ms` (120 s). | `unanswered` |
+| Another calculation | It waits for a lane, and no lane is free or coming back. The longest paused gives its lane up first. | `yielded` |
+| The same user | They start another resumable calculation, in either planner Tool, on either compute route. | `replaced` |
+| Memory | The job goes over its limit while it waits. | `memory` |
+| The worker | It exits while it waits. | `failed` |
+
+- **No pause near the limit.** A round that ends with the job at `round_memory_percent` (80 %) of its memory limit or more offers no pause: the calculation closes with `memory`.
+- **Other calculations of a paused user.** A paused calculation keeps nobody busy: it is left out of the user's and the process's admission counts. So the user can still run a `preview`, which closes the pause only when no lane is free; a new plan always closes it.
+- **The machine stays awake.** The open stream is a request in flight and the paused job is still pending, so the idle monitor does not suspend the instance.
+
+### ⏱️ Limits per round
+
+`continue` gives the calculation a whole new round. The supervisor sends the new soft and hard deadlines on the command pipe (`encode_continue`, `wire.py`); to a paused child, any other message means stop.
+
+- The soft and hard budgets of the operation start again. The new round has no process startup to pay.
+- The caps on progress messages and log lines start again.
+- There is no cap on the number of rounds.
+
+!!! example "Two rounds of a plan"
+
+    A plan with a 45 s hard budget searches for 40 s and pauses; the user answers after 20 s. The second round has 45 s again. It pauses, nobody answers for 120 s, and the answer is the second round's plan with the reason `unanswered`.
+
+!!! warning "The pause is guaranteed only with one API process"
+
+    The paused calculation lives in the API process that started it. The Docker image runs one process, so the answer always reaches it. With several (`uvicorn --workers N`), `continue` or `enough` may reach a process that does not know the calculation and refuses it with `409`. The page keeps the plan it shows. After `enough` it also closes the stream, which ends the pause; after `continue` the pause ends on its own at 120 s.
+
 ## ⌛ Request deadlines
 
 - **Catalogue and diagnostics** declare no request body, so they have no ingress phase (`ToolRoute` in `backend/app/api/v1/tools.py`). Their 20 s request budget, capped by the platform `request_timeout_ms`, starts with the request and covers authentication.
 - **A compute request** opens under the 2 s ingress window. It bounds receiving, decoding, and validating the envelope together with the dependencies resolved with it, authentication included.
 - **Then the batch budget.** The deadline moves to the largest effective `request_timeout_ms` among the batch's resolvable items (`ToolExecutor.batch_request_timeout_ms`), or 20 s when none resolves.
-- **The client** applies the `client_timeout_ms` of the operation the sent parameters name, read from the live descriptor (and so from the machine's row). This is `clientTimeoutFor` from `prepareToolRun` in `frontend/src/lib/features/tools/contracts.ts`, called by `client.ts`. It is a client transport budget, not a throughput or completion guarantee.
+- **A pausable stream** moves its deadline at every pause and round: to the end of the time to answer, or of the round, plus the cleanup and response reserves.
+- **An answer to a round** has a body, so it opens under the ingress window, then has the 20 s of the read routes.
+- **The client** applies the `client_timeout_ms` of the operation the sent parameters name, read from the live descriptor (and so from the machine's row). This is `clientTimeoutFor` from `prepareToolRun` in `frontend/src/lib/features/tools/contracts.ts`, called by `client.ts`. With pauses it starts again at every round ([On the page](api.md#rounds-frontend)). It is a client transport budget, not a throughput or completion guarantee.
 
 ## 🧠 Memory limit per job
 
@@ -231,10 +282,10 @@ Per-item metrics are measured monotonic durations in milliseconds, not estimates
 | `queue_wait_ms` | Executor | From admission until a lane is allocated. |
 | `startup_ms` | Executor | Worker startup, from lane allocation through the accepted `ready` frame. |
 | `input_validation_ms` | Child | Input validation. |
-| `compute_ms` | Child | The plugin's computation. |
+| `compute_ms` | Child | The plugin's computation, over all its rounds, without the pauses. |
 | `output_validation_ms` | Child | Output validation. |
 | `serialization_ms` | Child | Output serialization. |
-| `execution_ms` | Executor | From lane allocation until cleanup begins, so it already contains `startup_ms` and the child's phases. |
+| `execution_ms` | Executor | From lane allocation until cleanup begins, so it already contains `startup_ms`, the child's phases, and the pauses. |
 | `cleanup_ms` | Executor | Cleanup duration. |
 | `total_ms` | Executor | From item admission to its recorded outcome, not from HTTP request arrival. |
 

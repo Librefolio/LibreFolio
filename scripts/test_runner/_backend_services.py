@@ -49,6 +49,7 @@ AI_EXPORT_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_ai_export_price_day_budget.py",
     "backend/test_scripts/test_services/test_ai_export_quoted_unit_price.py",
     "backend/test_scripts/test_services/test_ai_export_risk_evidence_cash_share.py",
+    "backend/test_scripts/test_services/test_ai_export_risk_evidence_real_history.py",
     "backend/test_scripts/test_services/test_ai_export_runtime_service.py",
     "backend/test_scripts/test_services/test_ai_export_structural_invariants.py",
     "backend/test_scripts/test_services/test_ai_export_telemetry.py",
@@ -123,10 +124,12 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_risk_metrics_oracle.py",
     "backend/test_scripts/test_services/test_risk_rolling_windows.py",
     "backend/test_scripts/test_services/test_risk_trajectory.py",
+    "backend/test_scripts/test_services/test_risk_trajectory_portfolio.py",
     "backend/test_scripts/test_services/test_risk_trajectory_service.py",
     "backend/test_scripts/test_services/test_risk_registry.py",
     "backend/test_scripts/test_services/test_risk_signal_plugins.py",
     "backend/test_scripts/test_services/test_risk_service.py",
+    "backend/test_scripts/test_services/test_risk_sliced_portfolio.py",
     "backend/test_scripts/test_services/test_risk_scenario_catalog.py",
     "backend/test_scripts/test_services/test_risk_analytics.py",
     "backend/test_scripts/test_services/test_risk_asset_set.py",
@@ -136,11 +139,14 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_data_quality_thresholds.py",
     "backend/test_scripts/test_services/test_risk_warnings_i18n.py",
     "backend/test_scripts/test_services/test_risk_eligibility.py",
+    "backend/test_scripts/test_services/test_risk_quote_days.py",
+    "backend/test_scripts/test_services/test_risk_zero_price.py",
     "backend/test_scripts/test_services/test_risk_exclusion_reasons.py",
     "backend/test_scripts/test_services/test_risk_price_day_budget.py",
     "backend/test_scripts/test_services/test_risk_replay_range_bounds.py",
     "backend/test_scripts/test_services/test_risk_rate_shock.py",
     "backend/test_scripts/test_services/test_risk_derived_figures.py",
+    "backend/test_scripts/test_services/test_risk_return_historical.py",
 )
 
 PAC_PLANNER_CORE_TEST_PATHS = (
@@ -152,6 +158,18 @@ PAC_PLANNER_EVALUATOR_TEST_PATH = "backend/test_scripts/test_services/test_pac_p
 PAC_PLANNER_ORACLE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_oracle.py"
 PAC_PLANNER_POLICIES_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_policies.py"
 PAC_PLANNER_SOLVER_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_solver.py"
+PAC_PLANNER_SALES_TEST_PATHS = (
+    "backend/test_scripts/test_services/test_pac_planner_sales.py",
+    "backend/test_scripts/test_services/test_pac_planner_sales_cash.py",
+    "backend/test_scripts/test_services/test_pac_planner_sales_plan.py",
+)
+PAC_PLANNER_TAXES_TEST_PATHS = (
+    "backend/test_scripts/test_services/test_pac_planner_taxes.py",
+    "backend/test_scripts/test_services/test_pac_planner_taxes_model.py",
+    "backend/test_scripts/test_services/test_pac_planner_tax_rows.py",
+    "backend/test_scripts/test_services/test_pac_planner_refinement.py",
+)
+PAC_PLANNER_PROPERTIES_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_properties.py"
 PAC_PLANNER_PROOF_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_proof.py"
 PAC_PLANNER_WIRE_NUMBERS_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_wire_numbers.py"
 PAC_PLANNER_REPORT_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_report.py"
@@ -164,6 +182,7 @@ PAC_PLANNER_SOUNDNESS_TEST_PATH = "backend/test_scripts/test_services/test_pac_p
 PAC_PLANNER_PREVIEW_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_preview.py"
 PAC_PLANNER_REFERENCE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_reference.py"
 PAC_PLANNER_SLIP_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_slip.py"
+PAC_PLANNER_PAC_CASH_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_pac_cash.py"
 
 
 def services_pac_planner_core(verbose: bool = False, test_names: list = None) -> bool:
@@ -201,6 +220,31 @@ def services_pac_planner_solver(verbose: bool = False, test_names: list = None) 
     print_section("Services: PAC/Rebalancer Lexicographic Solver")
     cmd = _build_pytest_cmd(PAC_PLANNER_SOLVER_TEST_PATH, test_names)
     return run_command(cmd, "PAC/Rebalancer lexicographic solver tests", verbose=verbose)
+
+
+def services_pac_planner_sales(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the sales of «Invest and sell»: every row of the SCIP model against the exact replay, then the published plan."""
+    print_section("Services: Rebalancer Sales")
+    cmd = [*pipenv_prefix(), "python", "-m", "pytest", *PAC_PLANNER_SALES_TEST_PATHS, "-v"]
+    if test_names:
+        cmd.extend(["-k", " or ".join(test_names)])
+    return run_command(cmd, "Rebalancer sales tests", verbose=verbose)
+
+
+def services_pac_planner_taxes(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the taxes of «Invest and sell»: the exact replay, the SCIP model against it, the published tax rows."""
+    print_section("Services: Rebalancer Taxes")
+    cmd = [*pipenv_prefix(), "python", "-m", "pytest", *PAC_PLANNER_TAXES_TEST_PATHS, "-v"]
+    if test_names:
+        cmd.extend(["-k", " or ".join(test_names)])
+    return run_command(cmd, "Rebalancer tax tests", verbose=verbose)
+
+
+def services_pac_planner_properties(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the properties of the Rebalancer's score over every plan of a small scenario."""
+    print_section("Services: Rebalancer Score Properties")
+    cmd = _build_pytest_cmd(PAC_PLANNER_PROPERTIES_TEST_PATH, test_names)
+    return run_command(cmd, "Rebalancer score property tests", verbose=verbose)
 
 
 def services_pac_planner_proof(verbose: bool = False, test_names: list = None) -> bool:
@@ -285,6 +329,13 @@ def services_pac_planner_slip(verbose: bool = False, test_names: list = None) ->
     print_section("Services: PAC on the Common Engine")
     cmd = _build_pytest_cmd(PAC_PLANNER_SLIP_TEST_PATH, test_names)
     return run_command(cmd, "PAC on the common engine tests", verbose=verbose)
+
+
+def services_pac_planner_pac_cash(verbose: bool = False, test_names: list = None) -> bool:
+    """Test a weight on cash in the PAC (PN-CASSA of release 1.5): the refusals, the base, the rows, the preview."""
+    print_section("Services: PAC Cash as a Target")
+    cmd = _build_pytest_cmd(PAC_PLANNER_PAC_CASH_TEST_PATH, test_names)
+    return run_command(cmd, "PAC cash as a target tests", verbose=verbose)
 
 
 def services_fx_conversion(verbose: bool = False, test_names: list = None) -> bool:
@@ -488,12 +539,39 @@ def services_risk_rolling_windows(verbose: bool = False, test_names: list = None
 
 
 def services_risk_trajectory(verbose: bool = False, test_names: list = None) -> bool:
-    """Test the trajectory: its instants and tracks, its three layers, and what they read through the risk service."""
+    """Test the trajectory: its instants and tracks, its four layers, and what they read through the risk service."""
     print_section("Services: Risk Trajectory")
-    print_info("Testing: risk/trajectory.py, the positions, ratios and benchmark layers, and their one preparation per window")
+    print_info("Testing: risk/trajectory.py and risk/portfolio_track.py, the four layers, and their one preparation per window")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_trajectory.py", test_names)
-    cmd.insert(cmd.index("-v"), "backend/test_scripts/test_services/test_risk_trajectory_service.py")
+    for name in ("test_risk_trajectory_portfolio.py", "test_risk_trajectory_service.py"):
+        cmd.insert(cmd.index("-v"), f"backend/test_scripts/test_services/{name}")
     return run_command(cmd, "Risk trajectory tests", verbose=verbose)
+
+
+def services_risk_quote_days(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the quote days of several assets read together, against the preparation of each one alone."""
+    print_section("Services: Risk Quote Days")
+    print_info("Testing: risk/eligibility.py, quote_days and the facts of a window, and the statements of load_held_history")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_quote_days.py", test_names)
+    return run_command(cmd, "Risk quote days tests", verbose=verbose)
+
+
+def services_risk_zero_price(verbose: bool = False, test_names: list = None) -> bool:
+    """Test a held asset with a price of zero through every surface of the risk page (TJ-B6)."""
+    print_section("Services: Risk Of An Asset With A Price Of Zero (TJ-B6)")
+    print_info("Testing: RiskService.execute and asset_eligibility, and the risk signals of the price query")
+    print_info("Tests: every request answers, the portfolio keeps the days of the asset left out, the tracks lose only the windows that hold the zero, the weight left out (private SQLite files)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_zero_price.py", test_names)
+    return run_command(cmd, "Risk of an asset with a price of zero tests", verbose=verbose)
+
+
+def services_risk_sliced_portfolio(verbose: bool = False, test_names: list = None) -> bool:
+    """Test what a slice of the portfolio reads: its own series in historical mode, today's holdings elsewhere (TJ-P2a)."""
+    print_section("Services: Risk Of A Slice Of The Portfolio (TJ-P2a)")
+    print_info("Testing: RiskService.execute on a portfolio scope with asset_ids (risk/scope.py, risk/results.py)")
+    print_info("Tests: the four readers of the slice's own series, sold assets included, the assets each measure names, a day without a value, another user's asset (private SQLite files)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_sliced_portfolio.py", test_names)
+    return run_command(cmd, "Risk of a slice of the portfolio tests", verbose=verbose)
 
 
 def services_risk_all(verbose: bool = False, test_names: list = None) -> bool:
@@ -1625,9 +1703,11 @@ def services_brim_create_transaction(verbose: bool = False, test_names: list = N
 def services_financial_math(verbose: bool = False, test_names: list = None) -> bool:
     """Test the financial_math layer: average cost, native cash, returns, periods, ledger control totals, and the boundaries of the whole layer."""
     print_section("Services: Financial Math (average cost, native cash, returns, periods, ledger totals, layer boundaries)")
-    print_info("Testing: backend/app/services/financial_math/ (average_cost.py, native_cash.py, returns.py, portfolio/period.py, ledger_totals.py, fees.py; imports and packages of every module)")
-    print_info("Tests: average costs and cost movements, native cash and cash movements, the first negative cash day (first_negative_cash), effective share, exchange results, rebasing and ratios, the verified MWRR root, periods and unit costs, control totals, fees, layer boundaries")
-    print_info("Pure — convert_bulk is stubbed: no server, no shared DB (the ledger totals read private SQLite files under tmp_path)")
+    print_info("Testing: backend/app/services/financial_math/ (average_cost.py, native_cash.py, returns.py, portfolio/period.py, portfolio/perimeter_returns.py, ledger_totals.py, fees.py, taxes.py; imports and packages of every module)")
+    print_info(
+        "Tests: average costs and cost movements, native cash and cash movements, the first negative cash day (first_negative_cash), effective share, exchange results, rebasing and ratios, the verified MWRR root, periods and unit costs, control totals, fees, the tax on sales, the daily returns of a perimeter (the whole scope or a slice of assets), layer boundaries"
+    )
+    print_info("Pure — convert_bulk is stubbed: no server, no shared DB (the ledger totals and the perimeter returns read private SQLite files under tmp_path)")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial_math/", test_names)
     return run_command(cmd, "Financial math tests", verbose=verbose)
@@ -1814,10 +1894,10 @@ def services_portfolio_twrr_new_money(verbose: bool = False, test_names: list = 
 
 
 def services_portfolio_twrr_zero_start(verbose: bool = False, test_names: list = None) -> bool:
-    """Test the TWRR of a day that starts from nothing and of the costs without a link, on card, line, risk page and lots (TJ-P0b)."""
+    """Test the TWRR of a day that starts from nothing and of the costs without a link, on card, line and risk page (TJ-P0b)."""
     print_section("Services: Portfolio TWRR From Zero And Free Costs (TJ-P0b)")
-    print_info("Testing: PortfolioService.get_report (twrr_percent, history), the engine's purchase gain, RiskService.execute (risk/results.py, risk/scope.py), financial_math/lots/histories.py")
-    print_info("Tests: the nine measured cases however the period is asked, the FX slip, the ownership share, the risk baseline and its observations, the lots history (private SQLite files)")
+    print_info("Testing: PortfolioService.get_report (twrr_percent, history), the engine's purchase gain, RiskService.execute (risk/results.py, risk/scope.py)")
+    print_info("Tests: the nine measured cases however the period is asked, the FX slip, the ownership share, the risk baseline and its observations (private SQLite files)")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_portfolio_twrr_zero_start_and_free_costs.py", test_names)
     return run_command(cmd, "Portfolio TWRR from zero and free costs tests", verbose=verbose)
@@ -3447,6 +3527,30 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "pac-planner-sales",
+        services_pac_planner_sales,
+        name="Rebalancer Sales",
+        desc="«Invest and sell»: proceeds, fees, inventory and cash rule of the SCIP model against the exact replay, the hand-computed cases T2 and T7, exhaustive-oracle agreement, the sale rows and steps of the published plan",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-taxes",
+        services_pac_planner_taxes,
+        name="Rebalancer Taxes",
+        desc="Foreign withholding, offset by scope and basket, carried losses, the cells that pay: the replay on the hand-computed cases T3 and T7 to T10, the SCIP model against it and against the exhaustive oracle, the tax rows and the note on currencies of the published plan, where a declared tax is set aside and the finishing pass of a plan stopped on its limit",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-properties",
+        services_pac_planner_properties,
+        name="Rebalancer Score Properties",
+        desc="Plans that end in the same place rank by the money they lose, over every plan of a small scenario; a needless conversion only adds its loss",
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "pac-planner-proof",
         services_pac_planner_proof,
         name="PAC/Rebalancer Proof Semantics",
@@ -3541,6 +3645,14 @@ Note: No backend server required.
         desc="SLIP of project 67: REB's probes of SLIP-0 §3 planned with three seeded searches — stranded cash outside the reference R, a route cap, a chain of three Brokers, a priority that is only a tie-break, the common result form and the score recounted from the rows",
         isolation="pure",
     )
+    add_test(
+        cat,
+        "pac-planner-pac-cash",
+        services_pac_planner_pac_cash,
+        name="PAC Cash as a Target",
+        desc="PN-CASSA of release 1.5: a Broker's cash with a weight in the PAC — the weights of Assets and cash make 100 %, the two refused cases (cash with no road, a cash no money reaches), the base R with the money of a weighted cash, its result row, the exposures on the invested value, the preview",
+        isolation="pure",
+    )
     add_test(cat, "asset-source", services_asset_source, name="Asset Source", desc="Provider assignment, synthetic yield")
     add_test(cat, "asset-source-refresh", services_asset_source_refresh, name="Asset Source Refresh", desc="Bulk refresh orchestration smoke test")
     add_test(
@@ -3619,7 +3731,34 @@ Note: No backend server required.
     add_test(cat, "risk-workers", services_risk_workers, name="Risk Workers", desc="Spawn lifecycle, queue bounds, timeout, recycle and cancellation")
     add_test(cat, "risk-oracle", services_risk_oracle, name="Risk Metrics Oracle", desc="riskfolio/NumPy/SciPy reference pins, name traps, undefined windows and matrix consistency", isolation="pure")
     add_test(cat, "risk-rolling-windows", services_risk_rolling_windows, name="Risk Rolling Windows", desc="Windows counted in calendar days against the scalar metrics on each slice: positions, ratios, comparisons, flat stretches, young series and the same period prepared alone", isolation="pure")
-    add_test(cat, "risk-trajectory", services_risk_trajectory, name="Risk Trajectory", desc="Instants, windows and absences of the tracks, the three layers against today's analytics, one price reading per window and the day budget, on a private database")
+    add_test(cat, "risk-trajectory", services_risk_trajectory, name="Risk Trajectory", desc="Instants, windows and absences of the tracks, the four layers against today's analytics, the portfolio's own series on real books, one price reading per window and the day budget, on a private database")
+    add_test(
+        cat,
+        "risk-sliced-portfolio",
+        services_risk_sliced_portfolio,
+        name="Risk Of A Slice Of The Portfolio",
+        desc="TJ-P2a: on a portfolio scope with asset_ids the historical KPI, VaR, drawdown and comparison read the slice's own TWRR series, assets sold since included, and name as not held only what was never held in the range; weights, correlation, optimisation and current_composition stay on today's holdings; a day without a value stops only the readers of the series; another user's asset is only ever «not held»",
+        # PURE: the real services on a private SQLite file per test under tmp_path, the optimiser's worker ended by its test; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "risk-quote-days",
+        services_risk_quote_days,
+        name="Risk Quote Days",
+        desc="The quote days of the assets sold since, read together: the days the series preparation gives each one alone (closed-day repeats, rates that start late, unusable rates, mixed currencies), the facts of a window read from the same rows, and a history that costs the same statements however many assets were sold",
+        # PURE: a private SQLite file per test under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "risk-zero-price",
+        services_risk_zero_price,
+        name="Risk Of An Asset With A Price Of Zero",
+        desc="A held asset with a price of zero: every analytic answers and says it left the asset out, the portfolio is still measured on its quote days, a track or a comparison with a benchmark loses only the windows that hold the zero, and the risk signals are unavailable beside the prices",
+        # PURE: a private SQLite file per test under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
     add_test(cat, "risk-all", services_risk_all, name="Risk Analysis", desc="Complete canonical-series, analytic, QuantLib, Riskfolio and worker suite, plus data-quality thresholds, translatable warnings, per-window eligibility/replay coverage and exclusion reasons")
     add_test(cat, "series-preparation", services_series_preparation, name="Canonical Series", desc="Converted valuations, joint calendar, returns, annualization and FX fingerprint")
     add_test(cat, "union-calendar", services_union_calendar, name="Union Calendar", desc="Series on the days somebody quotes, each asset from its first price, reference days and exact parity with the joint calendar on full histories", isolation="pure")
@@ -4461,10 +4600,10 @@ Note: No backend server required.
         "financial-math",
         services_financial_math,
         name="Financial Math",
-        desc="Average cost, native cash and its first negative day, returns and periods, the ledger control totals: movements, conversions through the FX service, diagnostics; boundaries of the whole layer, the day-count primitives' one home, the annual coupon from the period coupon (COUPONS_PER_YEAR, annual_coupon_rate)",
+        desc="Average cost, native cash and its first negative day, returns and periods, the ledger control totals, the tax on sales: movements, conversions through the FX service, diagnostics; boundaries of the whole layer, the day-count primitives' one home, the annual coupon from the period coupon (COUPONS_PER_YEAR, annual_coupon_rate), the daily returns of the whole scope or of a slice of assets (perimeter_returns)",
         # PURE: each module's only I/O is convert_bulk, which every test replaces on its
         # module with a double; the session handed to it is None or a sentinel, or, for the
-        # ledger control totals, one on a private SQLite file under tmp_path that no other
+        # ledger control totals and the perimeter returns, one on a private SQLite file under tmp_path that no other
         # test reads. The layer guard only parses source files.
         isolation="pure",
     )
@@ -4658,7 +4797,7 @@ Note: No backend server required.
         "portfolio-twrr-zero-start",
         services_portfolio_twrr_zero_start,
         name="Portfolio TWRR From Zero And Free Costs",
-        desc="TJ-P0b: a day that starts from exactly 0 and brings money in returns V1 / (V1 - G) - 1, the first day of the history and an emptied account filled again, whatever day the period is asked from; a FEE or TAX without a link and the slip of a conversion with both legs that day join G; the card, the line's first point and the risk page agree; the risk baseline is the day before when an asset held on the opening day is quoted, else the opening day, whose cost goes into the first observation; the lots history includes its first day in the later points",
+        desc="TJ-P0b: a day that starts from exactly 0 and brings money in returns V1 / (V1 - G) - 1, the first day of the history and an emptied account filled again, whatever day the period is asked from; a FEE or TAX without a link and the slip of a conversion with both legs that day join G; the card, the line's first point and the risk page agree; the risk baseline is the day before when an asset held on the opening day is quoted, else the opening day, whose cost goes into the first observation",
         # PURE: the real services on a private SQLite file per test under tmp_path; no lane DB, no server, no network.
         isolation="pure",
     )
@@ -5891,8 +6030,8 @@ Note: No backend server required.
         "scheduler-backup-cleanup",
         services_scheduler_backup_cleanup,
         name="Scheduler Backup Cleanup",
-        desc="FB-24 (contract §6, decision D3): run_due_jobs applies retention.apply_cleanup on a worker thread inside the busy span, for any reason, at most once an hour by the process's monotonic clock (the first run at once); any error is logged and swallowed; it is no third job: JOB_NAMES, the RunReport fields and the outcomes are unchanged",
-        # PURE: the fakes of test_scheduler_catchup.py (World, Activity, MonotonicClock) set with monkeypatch; apply_cleanup is a
+        desc="FB-24 (contract §6, decision D3): run_due_jobs applies retention.apply_cleanup on a worker thread inside the busy span, for any reason, at most once an hour by the wall clock, so the hours asleep count and a clock set back does not hold it (the first run at once); any error is logged and swallowed; it is no third job: JOB_NAMES, the RunReport fields and the outcomes are unchanged",
+        # PURE: the fakes of test_scheduler_catchup.py (World, Activity, its clock) set with monkeypatch; apply_cleanup is a
         # recorder. No DB, no server, no lane port, no network.
         isolation="pure",
     )

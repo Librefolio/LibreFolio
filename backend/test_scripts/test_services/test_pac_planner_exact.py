@@ -33,8 +33,6 @@ from backend.app.services.pac_allocator.numeric import (
     PostedAmount,
     calculate_effective_fx_rate,
     calculate_fx_credit,
-    calculate_tax_reserve,
-    calculate_taxable_gain,
     ceil_to_quantum_units,
     decimal_context,
     decimal_text,
@@ -693,91 +691,6 @@ def test_planning_fx_rate_validates_approved_rate_and_spread_like_the_effective_
             spread=spread,
             source_valuation_rate=ExactRatio(1),
             destination_valuation_rate=ExactRatio(1),
-        )
-
-    assert type(raised.value) is InvalidEconomicInputError
-
-
-def test_taxable_gain_and_reserve_are_exact_before_posting():
-    inputs = {
-        "gross_sell_proceeds": ExactRatio(100),
-        "sell_fee": ExactRatio(2),
-        "sold_quantity": ExactRatio(4),
-        "unit_cost": ExactRatio(20),
-    }
-
-    assert calculate_taxable_gain(**inputs) == ExactRatio(18)
-    assert calculate_tax_reserve(
-        **inputs,
-        tax_rate=ExactRatio(1, 4),
-    ) == ExactRatio(9, 2)
-    assert calculate_tax_reserve(
-        **inputs,
-        tax_rate=ExactRatio(0),
-    ) == ExactRatio(0)
-    assert calculate_tax_reserve(
-        **inputs,
-        tax_rate=ExactRatio(1),
-    ) == ExactRatio(18)
-
-
-@pytest.mark.parametrize(
-    "gross_sell_proceeds",
-    [
-        pytest.param(ExactRatio(82), id="zero-gain"),
-        pytest.param(ExactRatio(81), id="negative-gain"),
-    ],
-)
-def test_taxable_gain_clamps_nonpositive_result_to_zero(gross_sell_proceeds):
-    inputs = {
-        "gross_sell_proceeds": gross_sell_proceeds,
-        "sell_fee": ExactRatio(2),
-        "sold_quantity": ExactRatio(4),
-        "unit_cost": ExactRatio(20),
-    }
-
-    assert calculate_taxable_gain(**inputs) == ExactRatio(0)
-    assert calculate_tax_reserve(
-        **inputs,
-        tax_rate=ExactRatio(1, 4),
-    ) == ExactRatio(0)
-
-
-@pytest.mark.parametrize(
-    ("field", "value"),
-    [
-        pytest.param("gross_sell_proceeds", ExactRatio(-1), id="negative-proceeds"),
-        pytest.param("sell_fee", ExactRatio(-1), id="negative-fee"),
-        pytest.param("sold_quantity", ExactRatio(-1), id="negative-quantity"),
-        pytest.param("unit_cost", ExactRatio(-1), id="negative-unit-cost"),
-        pytest.param("tax_rate", ExactRatio(-1), id="negative-tax-rate"),
-        pytest.param("gross_sell_proceeds", Decimal("100"), id="non-ratio-proceeds"),
-    ],
-)
-def test_tax_reserve_rejects_invalid_inputs(field, value):
-    inputs = {
-        "gross_sell_proceeds": ExactRatio(100),
-        "sell_fee": ExactRatio(2),
-        "sold_quantity": ExactRatio(4),
-        "unit_cost": ExactRatio(20),
-        "tax_rate": ExactRatio(1, 4),
-    }
-    inputs[field] = value
-
-    with pytest.raises(InvalidEconomicInputError) as raised:
-        calculate_tax_reserve(**inputs)
-
-    assert type(raised.value) is InvalidEconomicInputError
-
-
-def test_tax_reserve_rejects_rate_above_one():
-    with pytest.raises(InvalidEconomicInputError) as raised:
-        calculate_tax_reserve(
-            gross_sell_proceeds=ExactRatio(100),
-            sell_fee=ExactRatio(2),
-            sold_quantity=ExactRatio(4),
-            unit_cost=ExactRatio(20),
-            tax_rate=ExactRatio(1001, 1000),
         )
 
     assert type(raised.value) is InvalidEconomicInputError

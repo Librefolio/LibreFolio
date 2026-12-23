@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-**LibreFolio 1.5** so far cleans up and splits much of the codebase, and brings the Crédit Agricole securities history, coupon calendars in bond profiles and on the Dashboard, risk figures against a benchmark, compact numbers in tables, and a lighter contract with response fields no screen reads removed. Importers now leave out a row they cannot read safely and tell you, with a link to report it.
+**LibreFolio 1.5** so far cleans up and splits much of the codebase, and brings the Crédit Agricole securities history, sales and tax estimates in the Portfolio rebalancer, coupon calendars in bond profiles and on the Dashboard, risk figures against a benchmark, compact numbers in tables, and a lighter contract with response fields no screen reads removed. Importers now leave out a row they cannot read safely and tell you, with a link to report it.
 
 ### ✨ Added
 
@@ -44,6 +44,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - With a benchmark chosen, the Risk tab shows how the portfolio did against it — the difference over the period, the tracking error and the information ratio — under «Compared with», and the asset lab shows the same three as columns, one value per asset. The worst fall now says the day it was recovered, and the stress scenarios say what they are about.
 - **Return by year on the Risk tab**: under the «Am I being paid for this risk?» table, bars set your portfolio's return in each calendar year beside the benchmarks', the first three lit and each toggled by its badge. The difference, tracking error and information ratio now sit in three boxes, each with a sentence that reads it and the period it covers. A year is starred when the quotes miss its first or last week, and the current year is shown as partial.
+- **The risk/return chart through time**: the chart of «Am I being paid for this risk?» on the Risk tab, portfolio and brokers, can now be read on any day of your period: drag the time bar or press ▶ to watch the dots move.
+  - Each dot is measured on the days that end on that date: 3 months, 6 months, 1 year, the whole period, or a length of your own from 3 months to 3 years.
+  - The two error bars of a dot say how uncertain its figures are, four quadrants split the chart, and a fainter dashed line is the one of three months earlier.
+  - An asset you had sold, or not yet bought, on that day has a hollow dot and its name in italics.
+  - The Correlation tab of the Assets page has the same time bar, windows and error bars under «What did each of these pay for its risk?».
+
+#### 🎯 Portfolio rebalancer and PAC allocator
+
+- **Portfolio rebalancer: «Invest and sell».** The plan can also sell to get closer to the target, and estimates the fees and taxes of every sale. It can start with no money to invest.
+  - **Routing** step: each route has a «Minimum sale» and a «Maximum sale»; «Allow all» and «Exclude all» act on purchases and sales.
+  - **Tax**, a new step: a rate for each Asset with «Apply to all…», baskets where gains and losses offset, the foreign withholding, and the losses you already have.
+  - **Sales in the plan:** listed by Broker, in the order to place them, with proceeds, gain or loss and estimated tax. Each sale's detail shows cost, fee, foreign withholding, net amount and why it is sold.
+  - **«Taxes of the plan»:** what the Brokers withhold, what to set aside, and «Gains and losses by Asset type». Gains that no loss can offset have a row of their own. The tax to set aside stays on the Broker and in the currency of the sale that causes it.
+- **Portfolio rebalancer: value, average cost and «Unrealized gain» on the Assets step.** Each position shows what it is worth and what selling it today would gain. Its «Average cost» is copied from your transactions and can be changed. Exchange rates for positions in another currency are read on this step.
+- **PAC allocator: a Broker's cash can have a target**, like an ETF: «keep 10 % in cash» is now one of the plan's weights. A cash target the plan cannot fill is refused, and the step says why.
+- **Keep searching, or keep the plan** (PAC allocator and Portfolio rebalancer). When the time runs out on a plan that is not proven the best, the plan is shown at once, with «Keep searching» and «This is fine». The plan you see is never lost; with no answer within 2 minutes, it stays.
+- **Searches in turns:** on a server with fewer than three usable processors, the waiting panel says which turn the searches are on.
 
 #### 📈 Charts
 
@@ -126,10 +143,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lots analysis: the income markers read the same in the price chart and the comparison chart: one colour per type (dividend, interest, reward), the date with its year and the amount with its sign. The custody chart names a lot with its year and calls a short lot «Short», as the other charts do.
 - The lot history window writes its dates like the rest of the app, with the month's short name.
 
+#### 📉 Risk Analysis
+
+- «Compared with» on the Risk tab, portfolio and brokers: the difference, tracking error, information ratio and return by year now cover the whole period even when you hold an asset whose first price falls inside it. Before, they started from the day all your assets had a price. Example: over January to June, with an ETF first quoted on 1 March, they now start on 1 January. The Beta and Correlation of each holding still start on that later day.
+- **The portfolio is measured as you really held it**: in «Am I being paid for this risk?» its figures, its beta and correlation, and the yearly bars against a benchmark now read its real history, day by day, no longer today's holdings projected into the past. Risk contribution and «What if…?» still use the holdings you have today.
+
+#### 🎯 Portfolio rebalancer and PAC allocator
+
+- **Tidier plans** (PAC allocator and Portfolio rebalancer): at the same score, a plan leaves out the transfers and currency conversions it does not need, also when the search stops at its time limit.
+
 #### 🤖 AI Export
 
 - AI Export: the broker, asset and currency analyses answer first and offer follow-up questions, like the portfolio ones.
 - AI Export: lot tables show FIFO and LIFO side by side; the AI asks which one your tax rules use.
+- AI Export: **Protection Strategies** and **Market Regime** give the portfolio's bad month and volatility twice, on today's holdings and on the portfolio's own history. Before, only today's holdings were measured. The AI decides on today's holdings; after a large purchase, sale or deposit the two can be far apart.
 
 #### 🖥️ Interface and accessibility
 
@@ -220,6 +247,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Allocation table can now be used from the keyboard: Tab reaches a row, Enter or Space opens a slice.
 - **TWRR on a day with a deposit**: what you buy with new money no longer distorts the return of the money you already had. A deposit of 5,000 € invested at once, on an account of 50 €, could show a large gain or loss for a move of a few euros. The TWRR of some portfolios changes, on the Dashboard, in Risk Analysis, in the lots and in the AI Export.
 - **The first day counts**: the TWRR and the MWRR now include the day a portfolio starts, or the day you fill an emptied one, from the price you paid. If you deposit 5,000 €, buy at once and close the day at 4,900 €, both read −2%, where that day was left out before. On a day with a deposit, a fee or a tax with no link and the cost of a currency conversion are now spread over all the money you have that day. A day that starts with the portfolio in debt counts as 0.
+- **Cash balances:** the amount and its currency are spaced again in the Overview, on a Broker's page and on the Broker cards.
 
 #### 📦 Assets: list, search and editing
 
@@ -231,6 +259,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Interest Schedule**: the «Delete Period» and «Split Period» windows keep the keyboard focus inside; Escape closes only that window, not the asset window under it, and Enter on a button presses that button instead of confirming.
 - **Asset page**: after a save in the data editor widens the period, the period buttons no longer keep the preset chosen before (for example «1M») lit, as on the exchange-rate page.
 - When an asset is saved but its prices cannot be updated, a warning now says so instead of only «saved».
+- **Prices are up to date after the computer sleeps.** A laptop, a NAS or a virtual machine that was suspended showed the prices of before the sleep for a while after waking, because the time asleep was not counted. They are now read again at the first request.
 
 #### 💱 Exchange rates
 
@@ -254,10 +283,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Risk and return chart: the dashed line now takes its starting rate and its slope from the same answer as the dot it runs through. With a benchmark you do not hold, it can start at a different rate than before for a moment after you change the risk-free rate.
 - Risk Analysis, «How did each one move?»: the «Gains / losses» ratio and the «Extreme days» now use the decimal and thousands separators of your language.
 - Risk Analysis: the volatility, Sharpe ratio and drawdown of a portfolio now read its return on the days the assets you held **then** were quoted, not only those you hold today. A return of −100% or less no longer blocks the whole tab: only the figures that need it are unavailable.
+- **An asset you still hold with a price of zero** no longer makes the whole risk page fail, nor the risk indicators on an asset's chart. That asset is left out of the measures on single assets, with the reason, and everything else answers; the measures of the portfolio's history still count that day. A price of zero can only come from version 1.2 or earlier: if it is a mistake, correct it on the asset's page and the asset comes back.
+- **Risk measures of the portfolio's history** no longer lose the days of an asset you still hold when it is left out of the measures on single assets, for example because its latest prices have no exchange rate to your currency.
+- Risk API: the portfolio optimisation gave a wrong yearly return and volatility when the assets held had changed during the period and are quoted on different days.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
 - Portfolio rebalancer: copying your positions no longer raises one unexplained tax warning per position.
+- **Stopping a calculation:** the button reads «Stop the calculation», and the page says that stopping ends the calculation, instead of saying that the server may finish anyway.
+- **Portfolio rebalancer: a false «Proven optimal».** The plan could stop short of the closest one and still read «Proven optimal», above all with «Target first» on large amounts, but also on ordinary portfolios. It now gets closer to the target; a few plans are proven less often.
+- **PAC allocator: a false «Proven optimal» on very large orders.** The plan could stop short of the best one and still read «Proven optimal». It now gets closer to the target; on these orders a plan may take longer and is proven less often.
 
 #### 🤖 AI Export
 
@@ -302,6 +337,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A server started with several workers on a new database no longer stops by itself a minute later: one worker creates the database, the others wait for it.
 - A `dev.py` command typed as root inside the container (`docker exec`, `fly ssh console`) now runs as the owner of the data folder, so the files it creates stay writable by the app. `LIBREFOLIO_ALLOW_ROOT=1` keeps root on purpose; `dev.py backup` keeps switching by itself after reading its secret files.
 - **Idle suspension on Fly.io works.** With `LIBREFOLIO_IDLE_SUSPEND_MODE=fly` the machine never suspended itself: the server had no permission to use the socket on which it asks Fly to do it, and the log only said `connection`. The image now gives the server that permission at every start. If you already use this option, update the image and restart: nothing else to change, as long as the container starts as root, the default. Where the permission is missing, the log now says `permission_denied`. Keep one Fly app per instance.
+- The automatic clean-up of old backups also counts the hours the computer sleeps: an instance awake only for a few minutes a day no longer puts it off for weeks.
 
 ### ⚠️ Breaking changes
 
@@ -338,6 +374,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin, settings and system answers no longer carry 27 fields no screen reads: `required` of the owner choice; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` and `foreign_key_violations_after` of a restore check; `confirmed_via` of the admin's restore status (the hosting panel still shows these); `completed_at` and `skipped_at` of onboarding; `updated_by` of the global settings; `last_duration_s`, `last_items_ok`, `last_items_err` and `last_items_deferred` of a scheduler job's state, and `asset_id` of its log items; `available` of `email` in `GET /api/v1/system/instance` (`links` stays); `reason`, `job`, `since` and `last_finished_at` of `GET /api/v1/system/price-refresh` (`state` and `last_refreshed` stay); `csv_delimiter` of a file preview; `language` of the currency list.
 - The PAC allocator and Portfolio rebalancer Tools now serve contract `2.1.0`: a request that names `2.0.0` is refused; its parameters stay valid.
 - `POST /transactions/commit` and `/validate`: in `updates`, a `description` or `tags` sent as `null` or empty now clears the saved value; before, it was ignored. To keep a value, leave the field out. On a linked pair, clear both rows in the same request.
+- Tools API: the issue code `pac_allocator.cash_weight_unsupported` is gone; `pac_allocator.cash_weight_trapped` and `pac_allocator.cash_weight_unreachable` say which cash target the PAC refuses. In a PAC result, a `cash_rows` entry with a weight has the Portfolio rebalancer's form.
+- Risk API: with `asset_ids` on a portfolio in `historical` mode, the KPIs, VaR, drawdown and comparison are now measured on what those assets were really worth day by day, the ones sold since included, instead of on today's weights (`return_basis` is `twrr`). When the value of those assets is not known on some day, these four answer `undefined_metric` with `first_unknown_day`. `slice_assets_not_held` and `sliced_asset_ids` can differ from one measure to another.
+- Risk API: `asset_risk_return` also answers in `historical` mode; for a portfolio it returns only the portfolio's point, with no asset points.
+- `POST /api/v1/ai-export/snapshot`: the components `portfolio.risk_concentration`, `portfolio.tail_risk` and `portfolio.recent_volatility` go to version 2. `portfolio.tail_risk` now has `rows`, one per `measured_on` (`portfolio_history`, `todays_holdings`), which hold the figures, the status and the measured window; `mode` is gone. In `portfolio.risk_concentration`, `portfolio_volatility_ratio` is now `todays_holdings_volatility_ratio`. In `portfolio.recent_volatility`, the four `portfolio_*` figures moved into `portfolio_rows`, `windows` has six entries, not four, and `measure` (`portfolio`, `holdings`) is now `measured_on` (`portfolio_history`, `todays_holdings`, `each_holding`), and `status` and `mode` are gone.
 
 ## [1.4.0] - 2026-12-14
 

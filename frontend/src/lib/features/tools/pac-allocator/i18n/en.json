@@ -88,7 +88,8 @@
             "refused": "The broker did not accept the change: nothing was saved.",
             "saved": "Saved to the broker.",
             "writeFailed": "The save did not complete: open the broker to check it.",
-            "writing": "Saving to the broker…"
+            "writing": "Saving to the broker…",
+            "taxRegime": "Tax regime: {regime}"
           }
         },
         "brokers": {
@@ -117,13 +118,19 @@
           "locked": "The configuration is locked while this request is active.",
           "searching": "Validating and searching for the operational plan…",
           "snapshot": "Snapshot rev. {revision} · {assets, plural, one {# Asset} other {# Assets}} · {brokers, plural, one {# operative Broker} other {# operative Brokers}} · {routes, plural, one {# BUY route} other {# BUY routes}} · {pairs, plural, one {# FX pair} other {# FX pairs}}",
-          "stop": "Stop waiting",
-          "stopHint": "Stopping only stops the wait: the server may finish anyway, and that answer is discarded.",
+          "stop": "Stop the calculation",
+          "stopHint": "Stopping ends the calculation; the configuration stays as it is.",
           "title": "Calculation in progress",
           "refreshing": "Reading the copied data again from LibreFolio…",
           "elapsed": "Waiting {elapsed} s of at most {limit} s",
           "barLabel": "Time waited",
-          "phase": "{phase} ({index} of {total})"
+          "phase": "{phase} ({index} of {total})",
+          "round": "Round {round} ·",
+          "kept": "The plan already found stays. This round can only improve it.",
+          "keptWithin": "The plan already found stays: at most {margin} from the best. This round can only improve it.",
+          "acceptHint": "It closes the search and keeps the plan of round {round}.",
+          "turnOfThree": "Search {turn} of 3 · on this computer the three searches take turns",
+          "turnOfTwo": "Turn {turn} of 2 · on this computer the searches take turns"
         },
         "cash": {
           "custody": "Available (custody) {amount}",
@@ -304,7 +311,7 @@
             "saved_fx_skipped": "The saved {pair} rate of {skipped_date} is not valid and was skipped: the rate of {used_date} was used instead. Correct it in the {pair} exchange rate editor (Edit Rates); until then the results may be slightly approximate.",
             "bound_max_below_current": "The maximum is below what the plan already holds and sales are off.",
             "bound_min_above_max": "The minimum is higher than the maximum.",
-            "bounds_min_sum_exceeds_reference": "The minimums add up to {minimums}: more than the cash the plan can invest, {reference}.",
+            "bounds_min_sum_exceeds_reference": "The minimums add up to {minimums}: more than the money the plan can invest, {reference}.",
             "bounds_unsatisfiable": "No plan meets the minimums and maximums set here.",
             "solver_numerical_error": "The solver hit a numerical error while refining the plan: the best plan found so far is shown. It is valid and can be carried out; only its optimality is not proven.",
             "cash_limit_exceeded_by_rounding": "The plan ends this cash entry beyond its limit by {exceeded_by}, because every amount is rounded to the cent. The planner could not hold the plan exactly inside a band this narrow."
@@ -312,7 +319,8 @@
           "pac_allocator": {
             "initial_holding_forbidden": "This Tool does not accept existing holdings.",
             "sell_forbidden": "This Tool does not sell.",
-            "cash_weight_unsupported": "A weight on cash is not supported in the PAC; set only a minimum or a maximum."
+            "cash_weight_trapped": "This cash holds money that no route takes to a purchase. Deselect it, add a route or remove the weight.",
+            "cash_weight_unreachable": "No route takes money to this cash: add a route or remove the weight."
           },
           "portfolio_rebalancer": {
             "carried_loss_negative": "The carried loss cannot be negative.",
@@ -387,7 +395,8 @@
           "plan_score": "Score",
           "target_distance": "Distance from the targets",
           "wealth_loss": "Costs and fees",
-          "operation_count": "Fewer operations"
+          "operation_count": "Fewer operations",
+          "reserve_outside_sales": "Tax to set aside where you sell"
         },
         "origin": {
           "copied": "Copied",
@@ -448,7 +457,14 @@
           "limitShareMinimumsAboveHundred": "The minimums in percent add up to more than 100%: {assets}.",
           "positionQuantityInvalid": "A position quantity is empty, not a number or below zero.",
           "fidelityCustomMissing": "«Custom»: write how much you accept to spend for the reference row, a figure above zero.",
-          "limitMinimumAboveTotal": "The minimum alone is above the cash the plan can invest, {reference}."
+          "limitMinimumAboveTotal": "The minimum alone is above the money the plan can invest, {reference}.",
+          "taxRateOutOfRange": "A tax rate must be between 0 and 100%.",
+          "withholdingOutOfRange": "A foreign withholding rate must be between 0 and 100%.",
+          "carriedLossNegative": "A loss you already have is an amount from 0.",
+          "costBasisNegative": "The average cost is an amount from 0.",
+          "basketIncomplete": "Each basket needs a name and a rate.",
+          "saleLimitInvalid": "A sale limit is not a number.",
+          "noLiquidityInvestOnly": "With «Invest only» you need money to invest: add it in the Cash step, or choose «Invest and sell»."
         },
         "removal": {
           "cash": "Cash row {broker} · {currency}",
@@ -470,7 +486,7 @@
             "targetShare": "Target share",
             "finalShare": "Final share",
             "targetShareHelp": "The share you chose for this Asset in the Targets step.",
-            "finalShareHelp": "Its value at the end of the plan, as a share of the base of the targets: the Assets and the two parts of what is not invested make 100 % together.",
+            "finalShareHelp": "Its value at the end of the plan, as a share of the base of the targets: the Assets, the cash with a target and the two parts of what is not invested make 100 % together.",
             "targetValueHelp": "What the Asset would be worth with exactly its target share: target share × base of the targets. In a PAC, which starts from zero, the base is the usable cash.",
             "finalValueHelp": "What the Asset is worth at the end of the plan: the units the plan buys, at the quote price and, when needed, at the rate of the FX step. In a PAC, which starts from zero, it equals the value bought."
           },
@@ -542,7 +558,7 @@
             "scaleHelp": "One scale for both maps: the same colour is the same weight. Point at a country, or tap it, to see its two weights.",
             "mapUnavailable": "The map could not be loaded: the weights are listed here.",
             "hairline": "by less than 0.01 points",
-            "help": "How the Assets spread by country, type and sector, according to their declared exposures: the ideal distribution follows your target shares, the actual one the shares at the end of the plan. The charts do not change the plan.",
+            "help": "How the Assets spread by country, type and sector, according to their declared exposures: the ideal distribution follows your target shares, the actual one the shares at the end of the plan. Both are shares of the value invested in Assets. The charts do not change the plan.",
             "ideal": "Ideal distribution",
             "actual": "Actual distribution"
           },
@@ -564,7 +580,7 @@
           "header": {
             "basis": "Scenario {date} · Currency {currency} · draft rev. {revision} · Backend/API {version}",
             "calculateNew": "Calculate new plan",
-            "distanceHelp": "How far the plan ends from your targets, in money: the squared gaps of every Asset on the base of the targets, which leaves out the cash that cannot reach a Broker where you can buy. «Target first» makes it as small as it can, then the costs and fees.",
+            "distanceHelp": "How far the plan ends from your targets, in money: the squared gaps of every Asset and cash with a target on the base of the targets, which leaves out the money that can reach neither a Broker where you can buy nor a cash with a target. «Target first» makes it as small as it can, then the costs and fees.",
             "notes": "{count, plural, =0 {no notes} one {# note} other {# notes}}",
             "title": "Calculated plan",
             "notesHelp": "The messages the calculation left about this plan, warnings or information. When there are any, they are listed just below."
@@ -582,7 +598,7 @@
               "finalInvested": "The value of the chosen Assets at the end of the plan.",
               "explicitCost": "What the plan costs you: fees, currency exchange spreads, price margins, taxes and rounding.",
               "orders": "How many orders the plan asks you to place.",
-              "selectedFunding": "The cash you chose for the plan, existing and new, at the rates of the FX step. A part that cannot reach a Broker where you can buy is marked not reachable and stays out of the base of the targets."
+              "selectedFunding": "The cash you chose for the plan, existing and new, at the rates of the FX step. A part that can reach neither a Broker where you can buy nor a cash with a target is marked not reachable and stays out of the base of the targets."
             },
             "parts": {
               "currentInvested": "Already invested",
@@ -603,12 +619,14 @@
               "timeHelp": "The time the backend spent computing the plan. The total also counts the wait in the queue, the start of the worker and the checks on input and output.",
               "total": "total {value}",
               "budget": "Time allowed",
-              "budgetHelp": "The longest the optimizer may search for each objective. When it runs out before the plan is proven, the best plan found so far is kept and marked «Local optimum».",
+              "budgetHelp": "The longest the optimizer may work on each search. When it runs out before the plan is proven, the best plan found so far is kept and marked «Local optimum».",
               "objectives": "Objectives closed",
               "objectivesHelp": "The objectives are optimized one after the other. An objective is closed when the optimizer proved that nothing better exists for it; the others stopped at a limit.",
               "objectivesValue": "{closed} of {total}",
               "nodeLimit": "Node limit",
-              "engine": "Engine"
+              "engine": "Engine",
+              "rounds": "Rounds",
+              "roundsHelp": "How many times the search went on, each with the whole time allowed. A new round starts from where the last one stopped."
             },
             "autoConversions": "{count, plural, one {# automatic conversion} other {# automatic conversions}}",
             "cashTitle": "Cash at the start → at the end",
@@ -815,8 +833,8 @@
           "allocation": {
             "untargetedCashHelp": "The cash of the base of the targets that the plan does not invest, contributions not used included. The cash that cannot reach a Broker where you can buy is not here.",
             "costs": "Costs of the base",
-            "costsHelp": "What the base of the targets loses in the plan: fees, spreads, margins and rounding paid with the cash the plan invests. What the cash that cannot reach a buy costs is not here. With the free cash it makes up what is not invested.",
-            "cashRowsNote": "The cash rows show all the cash of each Broker and currency with a minimum or a maximum, also the cash outside the base of the targets: they are not parts of the 100 %."
+            "costsHelp": "What the base of the targets loses in the plan: fees, spreads, margins and rounding paid with the money the plan invests. What the cash that cannot reach a buy costs is not here. With the free cash it makes up what is not invested.",
+            "cashRowsNote": "The cash rows with no target show all the cash of each Broker and currency with a minimum or a maximum, also the cash outside the base of the targets: they are not parts of the 100 %."
           }
         },
         "review": {
@@ -910,11 +928,12 @@
           "routing": "Routing",
           "scenario": "Scenario",
           "strategy": "Strategy",
-          "targets": "Targets"
+          "targets": "Targets",
+          "tax": "Tax"
         },
         "stopped": {
-          "body": "You stopped waiting. If the server finishes, its answer is discarded. The configuration is intact.",
-          "previous": "You stopped waiting: the plan below is the previous one.",
+          "body": "You stopped the calculation. The configuration is intact.",
+          "previous": "You stopped the calculation: the plan below is the previous one.",
           "title": "Calculation stopped"
         },
         "strategy": {
@@ -955,20 +974,20 @@
         },
         "targets": {
           "copyDistribution": "Copy current distribution",
-          "intro": "How to split among the Assets the cash the plan can invest, in percent.",
+          "intro": "How to split the money the plan can invest among the Assets and the cash entries, in percent.",
           "remaining": "{value} missing",
           "shape": "Distribution",
           "target": "Target %",
           "total": "Total",
-          "wire": "The share of the cash the plan can invest that goes to this Asset, in percent. Decimals are allowed.",
+          "wire": "The share of the money the plan can invest that goes to this Asset, or stays in this cash, in percent. Decimals are allowed.",
           "copyHelp": "Reads how much each of these Assets weighs today in the Brokers you tick, counting only these Assets and not the cash, and brings the ratios to 100%. Assets entered by hand get 0. You see the weights before using them, and a target you changed is replaced only after you confirm.",
           "excess": "+{value} in excess",
           "balance": "Balance to 100%",
-          "totalHelp": "The targets split among the Assets the cash the plan can invest, contributions included: to calculate, they must add up to exactly 100%. «Balance all» rescales every target keeping their ratios (equal parts if they are all 0). Tick some rows to rescale only those, with «Balance the selected rows to 100%». «Balance to 100%» on a row gives that Asset what is missing, or takes away the excess.",
+          "totalHelp": "The targets split the money the plan can invest, contributions included, among the Assets and the cash entries: to calculate, they must add up to exactly 100%. «Balance all» rescales every target keeping their ratios (equal parts if they are all 0). Tick some rows to rescale only those, with «Balance the selected rows to 100%». «Balance to 100%» on a row gives that row what is missing, or takes away the excess.",
           "balanceAll": "Balance all",
           "balanceSelected": "Balance the selected rows to 100%",
           "limits": "Limits",
-          "limitsHelp": "Minimum and maximum of this Asset's value at the end of the plan. Write an amount in the valuation currency (500) or a percentage of the plan's total (35%): the total is the cash the plan can invest. Empty field = no limit.",
+          "limitsHelp": "Minimum and maximum of this Asset's value, or of this cash, at the end of the plan. Write an amount in the valuation currency (500) or a percentage of the plan's total (35%): the total is the money the plan can invest. Empty field = no limit.",
           "limitMinimum": "min",
           "limitMaximum": "max",
           "limitMinimumLabel": "Minimum of {asset}",
@@ -977,19 +996,20 @@
           "limitMinAboveMax": "The minimum ({minimum}) is above the maximum ({maximum}).",
           "previewIncomplete": "Today's figures appear once no field of the draft is marked in red, on any step.",
           "previewUnavailable": "Today's figures are not available right now; the calculation is not affected.",
-          "addCashHelp": "A Broker's cash in one currency becomes a row of the targets with limits only: how much must stay at least, or at most, at the end of the plan. It has no target and does not count in the total.",
+          "addCashHelp": "A Broker's cash in one currency becomes a row of the targets, with a target and limits, like an Asset. The target is on the money of the plan, not on your wealth: to keep 10 % of your wealth in cash, use the Rebalancer. With no target, the row holds its limits only.",
           "balanceNotNumber": "A target is not a number",
           "balanceNoRoom": "The rows not selected already add up to 100% or more: lower them, or select them too.",
           "limitsGuide": {
             "title": "The «Limits» column: what to write in Min and Max",
             "end": "They limit the entry's value at the end of the plan.",
             "amount": "An amount: «500» means 500 in the valuation currency.",
-            "percent": "A percentage: «35%» means 35% of the cash the plan can invest.",
-            "percentTotal": "A percentage: «35%» means 35% of the cash the plan can invest, {total}.",
+            "percent": "A percentage: «35%» means 35% of the money the plan can invest.",
+            "percentTotal": "A percentage: «35%» means 35% of the money the plan can invest, {total}.",
             "empty": "Empty field: no limit."
           },
           "limitsChecking": "Checking the limits…",
-          "copyNeedsCopiedAsset": "First copy Assets from LibreFolio"
+          "copyNeedsCopiedAsset": "First copy Assets from LibreFolio",
+          "cashExternalUnreachable": "An external account receives no contributions: in the Cash step, choose the money that is already there, or remove the weight."
         },
         "toolErrors": {
           "cleanup_failed": "The calculation finished, but the platform could not clean up after it.",
@@ -1055,6 +1075,27 @@
         },
         "policyScope": {
           "proportional": "Purchases only: it sells nothing."
+        },
+        "pause": {
+          "label": "Search paused",
+          "title": "The search stopped at its time limit",
+          "foundWithin": "This is the best plan found so far: at most {margin} from the best possible.",
+          "found": "This is the best plan found so far.",
+          "choice": "You can keep it, or let the search go on for one more round{seconds, plural, =0 {} other { (up to # s per search)}}.",
+          "deadline": "If you do not answer within {minutes, plural, one {# minute} other {# minutes}}, this plan stays.",
+          "continue": "Keep searching",
+          "accept": "This is fine",
+          "closesHelp": "It closes the paused search. The plan stays.",
+          "restartsHelp": "It closes the paused search and starts again from the beginning.",
+          "closed": {
+            "unanswered": "Search closed: no answer in {minutes, plural, one {# minute} other {# minutes}}. The plan below stays the answer.",
+            "yielded": "Search closed to let another calculation start on the server. The plan below stays the answer.",
+            "replaced": "Search closed: you asked for a new plan in another tab. The plan below stays the answer.",
+            "memory": "The server has no memory for another round: the plan below is the answer.",
+            "failed": "The next search stopped on an error: the plan below stays the answer.",
+            "changed": "Search closed: you changed the configuration.",
+            "reopened": "Search closed: you went back to the configuration. The plan below stays the answer."
+          }
         }
       },
       "progress": {

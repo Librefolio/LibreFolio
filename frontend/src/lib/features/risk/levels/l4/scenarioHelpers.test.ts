@@ -585,7 +585,7 @@ type ExclusionReason = z.infer<typeof schemas.RiskHistoricalReplayExclusionReaso
 type ReplayErrorCode = z.infer<typeof schemas.RiskErrorCode>;
 
 const BLOCK_CODES = ['historical_replay_assets_excluded', 'historical_replay_mostly_excluded'];
-const REASON_ORDER = ['no_prices_in_window', 'starts_after_window_start', 'stale_at_window_start', 'stale_at_window_end', 'missing_fx', 'manual_exclusion'];
+const REASON_ORDER = ['no_prices_in_window', 'starts_after_window_start', 'stale_at_window_start', 'stale_at_window_end', 'missing_fx', 'zero_price', 'manual_exclusion'];
 
 // ⚠️ Every figure and id below is invented; the shapes are the backend's (`StressAnalytic._historical`,
 // `_replay_exclusion_warning`, `service.py::_with_warning_asset_names`).
@@ -600,6 +600,7 @@ const EXCLUSION_WARNING: Record<ExclusionReason, {key: string; message: string}>
     stale_at_window_start: {key: 'risk.warnings.historical_replay_excluded_stale_at_start', message: 'Historical replay excluded assets quoted before the replay window but with no price in the 7 days before it begins.'},
     stale_at_window_end: {key: 'risk.warnings.historical_replay_excluded_stale_at_end', message: 'Historical replay excluded assets with no price in the last 7 days of the replay window.'},
     missing_fx: {key: 'risk.warnings.historical_replay_excluded_missing_fx', message: 'Historical replay excluded assets whose currency cannot be converted over the replay window.'},
+    zero_price: {key: 'risk.warnings.historical_replay_excluded_zero_price', message: 'Historical replay excluded assets with a price of zero in the replay window.'},
 };
 
 function residual(assetId: number, reason: ExclusionReason, weight: number): AuditExcludedAsset {
@@ -743,6 +744,7 @@ describe('replayExclusions — from the audit, when something was replayed', () 
             residual(15, 'manual_exclusion', 0.02),
             residual(16, 'stale_at_window_end', 0.1),
             residual(17, 'stale_at_window_start', 0.04),
+            residual(18, 'zero_price', 0.01),
         ]);
 
         expect(replayBlock.replayExclusions(replayed('portfolio', replayAudit))).toEqual({
@@ -759,9 +761,10 @@ describe('replayExclusions — from the audit, when something was replayed', () 
                 {reason: 'stale_at_window_start', assets: [{assetId: 17, weight: 0.04}]},
                 {reason: 'stale_at_window_end', assets: [{assetId: 16, weight: 0.1}]},
                 {reason: 'missing_fx', assets: [{assetId: 11, weight: 0.05}]},
+                {reason: 'zero_price', assets: [{assetId: 18, weight: 0.01}]},
                 {reason: 'manual_exclusion', assets: [{assetId: 15, weight: 0.02}]},
             ],
-            count: 7,
+            count: 8,
             // The audit's own total, as the backend weighed it.
             weightTotal: replayAudit.excluded_weight_total,
             treatment: 'zero_return_residual',

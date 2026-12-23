@@ -2,10 +2,11 @@
 
 One cascade for both Tools (B2 of project 67; the PAC since SLIP, which retired the PAC's five stages ``fixed_l2``,
 ``shortfall``, ``route_priority``, ``explicit_cost``, ``active_order_rows``): one score ``J`` (SCIP minimizes ``λ·D/R + C``)
-or the «Target first» chain ``D`` then ``C``, then ``operation_count``, ``route_priority`` and the canonical vector as
-tie-breaks (``_rebalancer_cascade``). ``R`` is ``evaluation.limits.plan_reference``: ``F`` in the Rebalancer, the reachable
-cash ``fixed_reference`` in the PAC. The canonical vector is ``view.tie_breaks[0].decision_ids``, read directly off the
-view rather than re-derived, per the same public-contract-only discipline as the exhaustive oracle of the test tree.
+or the «Target first» chain ``D`` then ``C``, then ``operation_count``, ``reserve_outside_sales`` (only where a
+declared tax has a choice of cells), ``route_priority`` and the canonical vector as tie-breaks (``_rebalancer_cascade``).
+``R`` is ``evaluation.limits.plan_reference``: ``F`` in the Rebalancer, the reachable cash ``fixed_reference`` in the PAC.
+The canonical vector is ``view.tie_breaks[0].decision_ids``, read directly off the view rather than re-derived, per the same
+public-contract-only discipline as the exhaustive oracle of the test tree.
 
 Each builder returns an ``ObjectiveStage`` (a name plus the linear/quadratic
 SCIP expression to *minimize* for that stage). The actual lexicographic
@@ -28,7 +29,7 @@ from backend.app.services.pac_allocator.constraints import (
     ScenarioFacts,
     valuation_rate,
 )
-from backend.app.services.pac_allocator.constraints.facts import as_float, asset_final_value_exprs
+from backend.app.services.pac_allocator.constraints.facts import as_float, asset_final_value_exprs, order_active, orders_by_side
 from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
 from backend.app.services.pac_allocator.models import ExactPlannerScenario, ExactPolicyView, ExactTargetFidelity
 
@@ -51,6 +52,13 @@ __all__ = [
 # can sit that much below the truth. A stage declares its band from its own rows (D3 of the step-2 plan of project 67).
 _QUADRATIC_ROW_TOLERANCE = 1e-6
 
+# «Target first» minimizes D/F, a small number (0.012 on an ordinary portfolio) spread over orders of 100 000 steps of a cent.
+# SCIP solves its relaxations up to 1e-7 per step (numerics/dualfeastol): written as it is, one came back «optimal» at 0.0131
+# when its optimum was 0, and became a false lower bound (release 1.5). In thousandths the same tolerance weighs a thousand
+# times less. Tightening the tolerance instead slowed every other plan, and SCIP 10.0 filled the log with warnings. The PAC
+# shares the objective but keeps D/R as it is: no false bound of this kind was seen there, and the factor was not measured.
+_DISTANCE_UNITS = 1000
+
 
 @dataclass(frozen=True, slots=True)
 class ObjectiveStage:
@@ -58,10 +66,12 @@ class ObjectiveStage:
 
     ``scale``: SCIP minimizes ``scale ×`` the exact value of the view's objective (D2 of the step-2 plan of project 67): the
     Rebalancer's ``plan_score`` is ``J`` in euros at scale 1 (``λ·D/F + C``), and «Target first»'s ``target_distance`` is
-    ``D`` at scale ``1/F`` (lot S1: the residuals are written over ``√F``). ``band``: how far below the truth the stage's
+    ``D`` at scale ``1000/F`` (lot S1: the residuals are written over ``√F``; ``_DISTANCE_UNITS``; the PAC's stays ``1/R``).
+    ``band``: how far below the truth the stage's
     value may sit because of its quadratic rows, in SCIP's units (D3). ``integral``: the expression takes only whole values,
     so it is pinned exactly. ``tie_break``: a plan found at this stage replaces the best one only if the objectives before
-    it are no worse in exact arithmetic (D4).
+    it are no worse in exact arithmetic (D4). ``units``: the part of ``scale`` that is only there for SCIP's tolerances
+    (``_DISTANCE_UNITS``); nothing the user reads carries it (``planner._first_stage_bound``).
     """
 
     code: str
@@ -70,6 +80,7 @@ class ObjectiveStage:
     band: float = 0.0
     integral: bool = False
     tie_break: bool = False
+    units: int = 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,15 +114,13 @@ def build_route_priority_stage(model: Model, scenario: ExactPlannerScenario, fac
     * active)`` — evaluator.py only sums priority for routes whose transfer/
     order actually posted a nonzero amount (``_evaluate_funding``/
     ``_evaluate_orders`` both skip zero-amount rows), which is exactly what
-    ``funding_active``/``buy_active`` represent.
+    ``funding_active``/``buy_active``/``sell_active`` represent.
     """
     total: LinearTerm = 0.0
     for route in scenario.funding_routes:
         total = total + route.priority * variables.funding_active[route.route_id]
-    for route in scenario.order_routes:
-        if route.side != "buy":
-            continue
-        total = total + route.priority * variables.buy_active[route.route_id]
+    for route in orders_by_side(scenario):
+        total = total + route.priority * order_active(variables, route)
     return ObjectiveStage(code="route_priority", expression=total, integral=True)
 
 
@@ -141,7 +150,7 @@ class _RebalancerParts:
 def _rebalancer_parts(model: Model, scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables, inputs: ObjectiveInputs, cells: dict) -> _RebalancerParts:
     """``D``, and ``C = F − W``, as SCIP expressions over the decisions.
 
-    Every Asset is worth ``V⁰`` plus its buys (``asset_final_value_exprs``). A cash cell is worth the sum of its POSTED terms
+    Every Asset is worth ``V⁰`` plus its purchases, less its sales (``asset_final_value_exprs``). A cash cell is worth the sum of its POSTED terms
     (``add_ledger_balance_constraints``): the same amounts the replay's ledger posts, rounded against the plan. ``W`` is the
     Assets, every cell, and the contributions no route deposited; ``N`` is ``F`` less the Assets and the cells with a
     target. ``D`` squares each residual through one epigraph variable: the square is convex, so minimizing pushes each
@@ -164,9 +173,15 @@ def _rebalancer_parts(model: Model, scenario: ExactPlannerScenario, facts: Scena
     residuals.append(("uninvested", reference - sum(asset_values.values()) - sum(targeted.values())))
     over_root = 1.0 / math.sqrt(reference) if reference > 0 else 1.0
     distance: LinearTerm = 0.0
+    marked = scenario.product == "rebalancer" and not (inputs.fidelity is not None and inputs.fidelity.kind == "target_first")
     for name, residual in residuals:
         scaled = model.addVar(vtype="C", lb=None, ub=None, name=f"distance_res:{name}")
         model.addCons(scaled == residual * over_root, name=f"distance_residual:{name}")
+        if marked:
+            # SCIP must not replace the residual with the order it depends on: for the square of a whole-number variable, its
+            # convex handler can draw a line that is false (``solver._apply_engine_settings``, which says why, and what
+            # «Target first» does instead).
+            model.markDoNotAggrVar(scaled)
         squared = model.addVar(vtype="C", lb=0.0, name=f"distance_sq:{name}")
         model.addCons(squared >= scaled**2, name=f"distance_epigraph:{name}")
         distance = distance + squared
@@ -185,11 +200,19 @@ def build_operation_count_stage(scenario: ExactPlannerScenario, variables: Compi
     The transfers come from the cash rule's balances (lot CR of project 67): per currency, the cells that move less one, the
     number of transfers ``pool.derive_transfer_quanta`` makes from them (one when two Brokers share the currency).
     """
-    binaries = (*variables.buy_active.values(), *variables.funding_active.values(), *variables.fx_active.values())
+    binaries = (*variables.buy_active.values(), *variables.funding_active.values(), *variables.fx_active.values(), *variables.sell_active.values())
     expression = sum(binaries, 0.0)
     if variables.pool is not None:
         expression = expression + sum(variables.pool.active.values(), 0.0) - sum(variables.pool.moving.values(), 0.0)
     return ObjectiveStage(code="operation_count", expression=expression, integral=True, tie_break=True)
+
+
+def build_reserve_stage(variables: CompiledVariables) -> list[ObjectiveStage]:
+    """``reserve_outside_sales`` (plan §9.16 of release 1.5): a declared tax stays where the sales that owe it credit their
+    money. No stage where no declared tax has a choice of cells, as in the view (``evaluation.references``)."""
+    if not variables.reserve_outside:
+        return []
+    return [ObjectiveStage(code="reserve_outside_sales", expression=sum(variables.reserve_outside.values(), 0.0), integral=True, tie_break=True)]
 
 
 def _over(wealth: Fraction) -> Fraction:
@@ -203,9 +226,10 @@ def _rebalancer_cascade(model: Model, scenario: ExactPlannerScenario, facts: Sce
     parts = _rebalancer_parts(model, scenario, facts, variables, inputs, cells)
     fidelity = inputs.fidelity
     if fidelity is not None and fidelity.kind == "target_first":
+        # SCIP minimizes D/F (lot S1), in thousandths for the Rebalancer; the exact value of the stage is D.
+        units = _DISTANCE_UNITS if scenario.product == "rebalancer" else 1
         stages = [
-            # SCIP minimizes D/F (lot S1); the exact value of the stage is D.
-            ObjectiveStage(code="target_distance", expression=parts.distance, scale=_over(inputs.reference), band=parts.distance_rows * _QUADRATIC_ROW_TOLERANCE),
+            ObjectiveStage(code="target_distance", expression=units * parts.distance, scale=units * _over(inputs.reference), band=units * parts.distance_rows * _QUADRATIC_ROW_TOLERANCE, units=units),
             ObjectiveStage(code="wealth_loss", expression=parts.wealth_loss),
         ]
     else:
@@ -219,7 +243,7 @@ def _rebalancer_cascade(model: Model, scenario: ExactPlannerScenario, facts: Sce
             )
         ]
     priority = build_route_priority_stage(model, scenario, facts, variables, inputs)
-    stages += [build_operation_count_stage(scenario, variables), ObjectiveStage(code=priority.code, expression=priority.expression, integral=True, tie_break=True)]
+    stages += [build_operation_count_stage(scenario, variables), *build_reserve_stage(variables), ObjectiveStage(code=priority.code, expression=priority.expression, integral=True, tie_break=True)]
     stages += [ObjectiveStage(code=stage.code, expression=stage.expression, integral=True, tie_break=True) for stage in build_canonical_tie_stages(variables, view)]
     return stages
 

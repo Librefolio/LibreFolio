@@ -27,12 +27,11 @@ mounted by `PortfolioView.svelte`. The two branches pass the same props with a d
   risk-free rate field under the period line. On a phone its label is on the left and its field at the row's right
   edge.
 - **Waves.** The controller opts into `includeDrawdownSummary`, `includeMonthlyVar`, `includeRateShock` and, except on
-  one asset, `includeCurrentCompositionRiskReturn` (options in
+  one asset, `includeRiskReturn` (options in
   [The Panel Controller](../../../../backend/risk/architecture/frontend.md#panel-controller)).
 - The historical wave reads the portfolio's TWRR
   ([The Primary Series](../../../../backend/risk/architecture/request_flow.md#primary-series)), which is why deposits and
-  withdrawals are neither gains nor losses here. Neither host sends a slice, so the backtest notice
-  (`backtestDeclared()`) never shows on these pages.
+  withdrawals are neither gains nor losses here.
 
 ---
 
@@ -102,27 +101,30 @@ mounted by `PortfolioView.svelte`. The two branches pass the same props with a d
 ## ⚖️ Being Paid {: #dashboard-being-paid }
 
 `levels/L3Benchmark.svelte` (the picker) and `levels/L3RiskAdjusted.svelte` (table and chart), over the
-current-composition `historical_kpi` and `asset_risk_return` and the on-demand `comparison`.
+historical `historical_kpi`, `asset_risk_return` in both waves and the on-demand `comparison`.
 
-- **Perimeter.** `selectKpiWave()` (`levels/l3Helpers.ts`) reads `historical_kpi` from the current-composition wave,
-  falling back to the historical one. The title appends `risk.levels.l3.perimeter.*` from the answer's
-  `metadata.mode`.
+- **Perimeter.** The KPI and the comparison read the portfolio's own series (`historical` mode). `kpiPerimeter()`
+  (`levels/l3Helpers.ts`) reads the KPI's `metadata.mode`, and the title appends `risk.levels.l3.perimeter.*` from it.
 - **Benchmark.** Picker and store are in
   [Benchmark and Eligibility](../../../../backend/risk/architecture/frontend.md#benchmark). Instead of the lab's
   `labL3Waits()`, `measuredAssetIds={[]}`, so a held asset may be the benchmark.
 - An effect asks the comparison once per `baseEpoch|benchmark` when the picker reports `set` and the catalogue is
   `ready`. It asks also when the answer on screen is `comparisonStale`, kept across a change of the risk-free rate
   alone. Any other state bumps the generation and drops the answer.
-- **Rates.** The comparison runs on `current_composition` with the reader's risk-free rate as both parameters
+- **Rates.** The comparison runs on `historical` with the reader's risk-free rate as both parameters
   (`riskFreeParameters()` in `L3Benchmark.svelte`), the value `RiskLevelsPanel` reads from the shared store. It is the
   same rate as the lab's ([Requests](lab-selection.md#requests), *Rates*); its field sits beside the picker.
 - **Table and chart.** The shared `RiskReturnLevel` ([Risk and Return (L3°)](lab-sections.md#risk-return)), with
   `capabilities={{weight: true, ratios: true, benchmark: benchmarkApplies}}`. `benchmarkApplies` is a measured beta or
   a benchmark row, not the lab's `status === 'ok'`.
-- The portfolio gets a reference row from the KPI and a dot from `asset_risk_return`'s portfolio figures
-  (`levels/l3Helpers.ts`), so with no measured benchmark the line runs through the portfolio instead of vanishing.
+- **One basis per row.** The holdings, their weights and what is outside come from the current-composition
+  `asset_risk_return`. The portfolio's row and dot come from the KPI and from the historical `asset_risk_return`, on
+  its real series (`levels/l3Helpers.ts`). With no measured benchmark the line runs through the portfolio.
+- **A portfolio younger than the analytic's minimum** has its historical answer refused: the holdings stay, the
+  portfolio's row is dashes, with no dot and no line, and the level says why.
 - **The line.** Slope and intercept come from the answer that placed the anchor's dot (`capital_market_line_slope`,
-  `metadata.risk_free`): `asset_risk_return` for the portfolio and a held benchmark, `comparison` for one not held.
+  `metadata.risk_free`): the historical `asset_risk_return` for the portfolio, the current-composition one for a held
+  benchmark, `comparison` for one not held.
 - `weight: true` adds the weight column and the dot-size note (`riskReturnLevel.ts`). Widths and visible columns
   persist under `storageKey="risk-l3"`, and the column menu sits in the level's header. Only a click on a column title
   sorts.
@@ -130,8 +132,8 @@ current-composition `historical_kpi` and `asset_risk_return` and the on-demand `
   and correlation `referenceItself`, and a benchmark nobody holds `notHeld` under the weight.
 - **Moving figures.** A measured figure is the tables' shared `TweenedCell` (`components/table/`): it starts at its
   value, so a table drawn, sorted or paged never counts up. It moves from the old value to the new one only when a new
-  answer changes the figure of the same row (a new risk-free rate); another row's or column's figure jumps (its
-  `jumpKey`), and so does every cell under `prefers-reduced-motion` or with more than 50 rows in view.
+  answer changes the figure of the same row (a new risk-free rate); another row's, column's or time-bar instant's figure
+  jumps (its `jumpKey`), and so does every cell under `prefers-reduced-motion` or with more than 50 rows in view.
 
 ---
 
@@ -184,8 +186,8 @@ The catalogue offers `rate_shock` on one asset only, so the Dashboard and Broker
   base; then the host's `onsynced` reloads its own data (`handleRiskSynced()` in `PortfolioView.svelte`).
 - **Notice.** The shared notice is described in [Notices and Frames](lab-sections.md#notices). Here it reads the L1
   results, `risk_contribution`, `correlation` and the L3 results (`levels/RiskLevelsPanel.svelte`).
-- It groups each partial badge under the first level that renders it (`levelOf`), and names the two VaR instances and
-  L3's KPI as the levels show them (`L1_LABELS`, `risk.levels.l3.rows.kpi`).
+- It groups each partial badge under the first level that renders it (`levelOf`), so the KPI that L1 and L3 both show
+  is named under L1. It names the two VaR instances as the levels show them (`L1_LABELS`).
 - The L1–L3 frames keep only `unavailable` and `failed` (`levelErrorHealth`); L4 keeps its own (above). Calculation
   details are per level, as in [Notices and Frames](lab-sections.md#notices).
 - **Refresh and retry.** No level has a **Retry** button. The page's Refresh (`handleSync()` in

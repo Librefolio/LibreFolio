@@ -38,8 +38,9 @@ Ainsi, le tableau n’est pas un budget que le plan dépense : c’est le prix a
     J = \lambda\,\frac{D}{R} + C
     $$
 
-    - $R$ est la **Base des cibles** : les liquidités que vous avez choisies et qui peuvent atteindre un Courtier où elles peuvent être utilisées pour acheter.
-    - $D$ est la distance aux cibles, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, avec $V_i$ la valeur de l’Actif $i$ après le plan, $w_i$ sa cible et $N$ la partie de la base qui n’aboutit à aucun Actif. Les valeurs sont au prix de cotation, sans frais ni marge. $D/R$ est la **Distance en argent** du résultat.
+    - $R$ est la **Base des cibles** : les liquidités que vous avez choisies et qui peuvent atteindre un Courtier où elles peuvent être utilisées pour acheter, ou des
+      [liquidités avec une cible](routing-targets.md#cash-as-a-target).
+    - $D$ est la distance aux cibles, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, avec $V_i$ la valeur de l’Actif (ou des liquidités avec une cible) $i$ après le plan, $w_i$ sa cible et $N$ la partie de la base qui n’aboutit à aucun d’eux. Les valeurs sont au prix de cotation, sans frais ni marge. $D/R$ est la **Distance en argent** du résultat.
     - $C$ représente les **Frais et commissions** : frais, spreads de change, marges sur le prix et arrondis.
     - $\lambda$ vaut $1/4$ pour **Attentif aux coûts**, $1$ pour **Équilibré**, $4$ pour **Fidèle à la cible** ; pour **Personnalisée**, la valeur calculée à partir de votre montant.
 
@@ -63,12 +64,41 @@ Une dernière vérification avant le calcul :
 </div>
 
 ## ⏳ Pendant le calcul {: #while-it-calculates }
-Le planificateur affiche **Calcul en cours** et verrouille la configuration. **Arrêter l’attente** arrête seulement l’attente : le serveur peut quand même terminer, et cette réponse est écartée.
+Le planificateur affiche **Calcul en cours** et verrouille la configuration. **Arrêter le calcul** y met fin ; la configuration reste telle quelle.
+
+Le calcul lance trois recherches. Sur un serveur doté de moins de trois processeurs utilisables, elles se relaient, et le panneau indique où elles en sont.
 
 Si vous modifiez le brouillon après un résultat, une bannière **Résultat non à jour** apparaît : les anciens chiffres restent lisibles, mais ne décrivent plus le brouillon.
 
 - **Retour à Récapitulatif** revient à la dernière étape.
 - **Abandonner le résultat précédent** supprime l’ancien résultat et vous y ramène aussi.
+
+### 🔁 Continuer à chercher, ou garder le plan {: #keep-searching }
+
+Quand la recherche s’arrête à sa limite de temps avec un plan qu’elle n’a pas pu prouver le meilleur, la page affiche ce plan et demande quoi faire. Quand elle le sait, elle indique aussi à quelle distance maximale il se trouve du meilleur plan possible.
+
+- **Continuer à chercher** lance un tour de plus, là où le précédent s’était arrêté et avec de nouveau tout le temps.
+- **C’est bon ainsi** garde le plan. Pendant un tour de plus, ce bouton prend la place d’**Arrêter le calcul** et garde le plan déjà trouvé.
+
+Sans réponse dans les 2 minutes, la recherche est fermée et le plan reste. Un tour de plus ne peut qu’améliorer le plan : vous ne perdez jamais celui que vous voyez.
+
+<!-- [Screenshot Placeholder: pac-search-paused — le bandeau au-dessus d’un plan non prouvé optimal, avec Continuer à chercher et C’est bon ainsi] -->
+
+!!! example "Un tour de plus"
+
+    Le premier tour s’arrête avec un plan à 4,20 € au plus du meilleur possible. Vous cliquez sur **Continuer à chercher**, et le deuxième tour ramène cette distance à 0,90 €. Vous cliquez sur **C’est bon ainsi** : une autre attente pourrait améliorer le plan de 0,90 € au plus.
+
+La page ne le demande que pour un plan qu’une recherche plus longue peut améliorer : jamais pour un **Optimum prouvé**, ni quand il n’y a pas de plan.
+
+??? info "Pourquoi une recherche se ferme plus tôt"
+
+    Le plan reste, et une ligne indique pourquoi la recherche a été fermée :
+
+    - un autre calcul avait besoin de sa place sur le serveur ;
+    - vous avez demandé un nouveau plan dans un autre onglet ;
+    - le serveur n’avait pas assez de mémoire pour un autre tour ;
+    - la recherche suivante s’est arrêtée sur une erreur ;
+    - vous êtes revenu à la configuration, ou vous l’avez modifiée.
 
 ---
 

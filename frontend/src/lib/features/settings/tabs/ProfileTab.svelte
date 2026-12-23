@@ -8,6 +8,7 @@
     import type {UserSettings} from '$lib/types';
     import {invalidateUserDirectory} from '$lib/stores/reference/userDirectory';
     import {zodiosApi} from '$lib/api';
+    import {isApiError} from '$lib/api/apiErrorConsole';
     import {isAxiosError} from 'axios';
     import {goto} from '$app/navigation';
     import {debug} from '$lib/debug';
@@ -312,7 +313,7 @@
                 toast: {variant: 'success', message: `${$_('settings.savedSuccessfully')}:<ul class="mt-1 list-inside list-disc">${[fieldName].map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul>`},
             });
         } catch (e: unknown) {
-            debug.error('ProfileTab', 'saveField failed', e);
+            if (!isApiError(e)) debug.error('ProfileTab', 'saveField failed', e);
             const refusal = describeRefusal(e);
             if (field === 'email' && refusal.code === 'CURRENT_PASSWORD_REQUIRED') await askPasswordAfterRefusal();
             if (field === 'email' && refusal.code === 'ACCOUNT_PROTECTED') {
@@ -375,7 +376,7 @@
                 if (field === 'username') originalUsername = editedUsername;
                 else originalEmail = editedEmail;
             } catch (e: unknown) {
-                debug.error('ProfileTab', 'saveAll field failed', e);
+                if (!isApiError(e)) debug.error('ProfileTab', 'saveAll field failed', e);
                 const refusal = describeRefusal(e);
                 if (field === 'email' && refusal.code === 'CURRENT_PASSWORD_REQUIRED') await askPasswordAfterRefusal();
                 if (field === 'email' && refusal.code === 'ACCOUNT_PROTECTED') {
@@ -478,7 +479,7 @@
                 toast: {variant: 'success', message: `${$_('settings.savedSuccessfully')}:<ul class="mt-1 list-inside list-disc">${[$_('common.avatar')].map((l) => `<li>${l}</li>`).join('')}</ul>`},
             });
         } catch (e: unknown) {
-            debug.error('ProfileTab', 'saveAvatarField failed', e);
+            if (!isApiError(e)) debug.error('ProfileTab', 'saveAvatarField failed', e);
             const detail = isAxiosError(e) ? e.response?.data?.detail : null;
             error = detail || (e instanceof Error ? e.message : $_('settings.updateFailed'));
             editedAvatarUrl = originalAvatarUrl;

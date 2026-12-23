@@ -180,10 +180,11 @@ def _validate_tie_break_coverage(
     tie_breaks: tuple[TieBreakRef, ...],
     decision_by_id: dict[str, DecisionAccess],
 ) -> None:
-    expected_decision_ids = set(decision_by_id)
+    # Which cell pays a tax is no tie-break: the same tax, split another way, is the same plan of orders (PN-C2).
+    expected_decision_ids = {decision_id for decision_id, access in decision_by_id.items() if access.family != "tax_share"}
     for tie_break in tie_breaks:
         if set(tie_break.decision_ids) != expected_decision_ids:
-            raise ValueError("every tie-break must cover the complete decision vector")
+            raise ValueError("every tie-break must cover the complete decision vector, its tax shares aside")
 
 
 @dataclass(frozen=True, slots=True)

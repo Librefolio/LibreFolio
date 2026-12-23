@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Annotated, Literal, Union
 
-from pydantic import ConfigDict, Field, field_validator, model_validator
+from pydantic import ConfigDict, Field, model_validator
 
 from backend.app.schemas.common import Currency
 from backend.app.schemas.pac_allocator.base import (
@@ -343,7 +343,8 @@ class PlannerAssetTargetInput(AllocationStrictModel):
 class PlannerCashTargetInput(AllocationStrictModel):
     """The target of a Broker's cash in one currency: a weight and optional limits on its final spendable cash.
 
-    The PAC accepts limits only; a weight other than zero is «unsupported» there (contract §5.2).
+    The weights of the Assets and of the cash sum to one in both Tools. In the PAC the money of a cash with a weight must be
+    able to move: the plan refuses a weight on a cash no money can reach, or beside selected cash no purchase can use.
     """
 
     kind: Literal["cash"]
@@ -456,8 +457,9 @@ class RebalancerCostBasisInput(AllocationStrictModel):
 
 
 class RebalancerTaxInput(AllocationStrictModel):
-    """The tax facts of the Rebalancer's sales (contract §5.4). Required only with sale routes under «Invest and sell»;
-    under «Invest only» it is empty."""
+    """The tax facts of the Rebalancer's sales (contract §5.4). Required only with sale routes under «Invest and sell», the one
+    case in which the plan reads them. The average costs travel with both strategies, whenever the draft knows them: the preview
+    counts every position's unrealized gain on them."""
 
     baskets: list[RebalancerTaxBasketInput] = []
     assets: list[RebalancerAssetTaxInput] = []
@@ -521,27 +523,14 @@ class RebalancerPlannerRequest(_PlannerScenarioInputBase):
     sale route belongs to ``invest_and_sell`` alone.
     """
 
-    # Both strategies are named since contract 2.1.0 (PN-V of release 1.5), but the validators below still refuse
-    # ``invest_and_sell`` and any sale route: a sale never reaches the engine before the engine models it (S1, D10 of project
-    # 67). Said here and not in the docstring, which is the JSON schema's description: C1 lifts it with no new fingerprint.
     policy: Literal["invest_only", "invest_and_sell"]
     target_fidelity: RebalancerFidelityInput
     holdings: list[PlannerHoldingInput] = []
     order_routes: list[RebalancerOrderRouteInput]
     tax: RebalancerTaxInput = RebalancerTaxInput()
 
-    @field_validator("policy")
-    @classmethod
-    def _invest_and_sell_waits_for_the_engine(cls, policy: str) -> str:
-        # The type is already open, so the generated client can build the request; C1 lifts this when the engine sells. On the
-        # field, so the caller reads the problem on ``policy``.
-        if policy == "invest_and_sell":
-            raise ValueError("invest_and_sell is not supported yet")
-        return policy
-
     @model_validator(mode="after")
     def _invest_only_has_no_sale_route(self) -> RebalancerPlannerRequest:
-        # «Invest only» sells nothing; C1 lifts this with the strategy field. A validator, so the fingerprint does not move then.
-        if any(route.side == "sell" for route in self.order_routes):
+        if self.policy == "invest_only" and any(route.side == "sell" for route in self.order_routes):
             raise ValueError("invest_only takes no SELL order route")
         return self

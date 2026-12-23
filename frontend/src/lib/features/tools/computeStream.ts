@@ -6,6 +6,11 @@
  * answer `/compute` gives. Axios cannot hand over a body while it arrives, so this one route is read with `fetch` and its
  * `ReadableStream`; failures go through the same API handling as an Axios call (`observeFetchAnswer`). If a proxy holds
  * the answer back, every line arrives at the end: the result is the same, only the progress comes late.
+ *
+ * With `onRound` (lot PN-P3 of release 1.5) the request asks for the pause, `?pausable=true`: after a round that can still
+ * improve, the server sends `{kind: "round", …}` with the result so far and waits for an answer. The client's timeout
+ * follows it: during the pause it is the time to answer plus a margin, and every round has the whole timeout again. A
+ * `{kind: "closed", …}` line says why the calculation searches no more; `waiting` lines only keep the connection alive.
  */
 import type {z} from 'zod';
 import {apiRequestHeaders, observeFetchAnswer} from '$lib/api';
@@ -18,12 +23,30 @@ export const TOOL_COMPUTE_STREAM_PATH = '/api/v1/tools/compute/stream';
 /** One progress message: the phase a calculation is in, and «n of m» inside it. Never a datum of the scenario. */
 export type ToolProgress = z.output<typeof toolTransportSchemas.computeProgress>;
 
+/** A round has ended and the calculation waits for an answer: the result so far, and how long it waits. */
+export type ToolRoundLine = z.output<typeof toolTransportSchemas.computeRound>;
+
+/** Why a calculation that could pause searches no more. */
+export type ToolClosedLine = z.output<typeof toolTransportSchemas.computeClosed>;
+
+/**
+ * What the client waits past the time to answer. The server closes an unanswered pause by itself and then sends its last
+ * lines within its cleanup and response reserves (7 s for the planner): it must always speak first.
+ */
+export const ROUND_ANSWER_MARGIN_MS = 15_000;
+
 export interface ComputeStreamOptions {
     /** Stop: the request and the reading are cancelled, and the server cancels the calculation. */
     signal: AbortSignal;
     /** The descriptor's client timeout, as for `/compute`: past it the wait ends as a timeout. */
     timeoutMs: number;
     onProgress: (event: ToolProgress) => void;
+    /**
+     * Asks for the pause. `resume` gives the next round its whole timeout: call it once «continue» was accepted (the
+     * round's first progress line does the same). What this listener throws ends the wait as a broken answer.
+     */
+    onRound?: (round: ToolRoundLine, resume: () => void) => void;
+    onClosed?: (closed: ToolClosedLine) => void;
 }
 
 /** The lines of a byte stream, decoded as UTF-8 across chunk boundaries; empty lines are skipped. */
@@ -76,14 +99,25 @@ async function readRefusal(response: Response): Promise<unknown> {
  * `onProgress`, and the `response` of the result line comes back unvalidated, as Axios hands back `/compute`'s body.
  * A line that is not JSON, or a stream that ends without its result line, is a broken answer.
  */
-export async function postComputeStream(body: string, {signal, timeoutMs, onProgress}: ComputeStreamOptions): Promise<unknown> {
+export async function postComputeStream(body: string, {signal, timeoutMs, onProgress, onRound, onClosed}: ComputeStreamOptions): Promise<unknown> {
     if (signal.aborted) throw new ToolClientError('aborted', 'waiting_stopped');
     const controller = new AbortController();
     let timedOut = false;
-    const timer = setTimeout(() => {
-        timedOut = true;
-        controller.abort();
-    }, timeoutMs);
+    let paused = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const wait = (ms: number) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            timedOut = true;
+            controller.abort();
+        }, ms);
+    };
+    const resume = () => {
+        if (!paused) return;
+        paused = false;
+        wait(timeoutMs);
+    };
+    wait(timeoutMs);
     const stop = () => controller.abort();
     signal.addEventListener('abort', stop, {once: true});
     const ended = (): ToolClientError | null => {
@@ -94,7 +128,7 @@ export async function postComputeStream(body: string, {signal, timeoutMs, onProg
     try {
         let response: Response;
         try {
-            response = await fetch(TOOL_COMPUTE_STREAM_PATH, {
+            response = await fetch(onRound ? `${TOOL_COMPUTE_STREAM_PATH}?pausable=true` : TOOL_COMPUTE_STREAM_PATH, {
                 method: 'POST',
                 body,
                 credentials: 'same-origin',
@@ -118,13 +152,27 @@ export async function postComputeStream(body: string, {signal, timeoutMs, onProg
                 const value = parseLine(line);
                 if (!isRecord(value)) throw new ToolClientError('protocol', 'invalid_response');
                 if (value.kind === 'result') return value.response;
-                if (value.kind !== 'progress') continue; // a kind this client does not know yet
-                const parsed = toolTransportSchemas.computeProgress.safeParse(value);
-                if (!parsed.success) continue; // a progress line is never worth failing the calculation
-                try {
-                    onProgress(parsed.data);
-                } catch {
-                    // A listener's failure never ends the wait for the result.
+                if (value.kind === 'round' && onRound) {
+                    // Never skipped: the server is waiting for an answer to it.
+                    const round = toolTransportSchemas.computeRound.safeParse(value);
+                    if (!round.success) throw new ToolClientError('protocol', 'invalid_response');
+                    paused = true;
+                    wait(round.data.answer_within_ms + ROUND_ANSWER_MARGIN_MS);
+                    onRound(round.data, resume);
+                } else if (value.kind === 'closed') {
+                    const closed = toolTransportSchemas.computeClosed.safeParse(value);
+                    if (closed.success) onClosed?.(closed.data);
+                } else if (value.kind === 'progress') {
+                    resume();
+                    const parsed = toolTransportSchemas.computeProgress.safeParse(value);
+                    if (!parsed.success) continue; // a progress line is never worth failing the calculation
+                    try {
+                        onProgress(parsed.data);
+                    } catch {
+                        // A listener's failure never ends the wait for the result.
+                    }
+                } else {
+                    continue; // `waiting`, or a kind this client does not know yet
                 }
                 const stopped = ended();
                 if (stopped) throw stopped;

@@ -31,14 +31,15 @@ and fees**.
 
 ## ⚖️ Targets
 
-Split among the Assets the cash the plan can invest, the **Base of the targets**: one target $w_i$ per Asset in
-the **Target %** column, decimals allowed. To calculate, the targets must add up to exactly 100 %.
+Split the money the plan can invest, the **Base of the targets**, among the Assets and any
+[cash with a target](#cash-as-a-target): one target $w_i$ per row in the **Target %** column, decimals allowed. To
+calculate, the targets must add up to exactly 100 %.
 
 Three actions help you get there:
 
-- **Balance all** rescales every target and keeps their ratios. If they are all 0, every Asset gets an equal part.
+- **Balance all** rescales every target and keeps their ratios. If they are all 0, every row gets an equal part.
   Rounding keeps the total at exactly 100 %.
-- **Balance to 100%**, on one row, gives that Asset what is missing or takes away the excess. **Balance the
+- **Balance to 100%**, on one row, gives that row what is missing or takes away the excess. **Balance the
   selected rows to 100%** rescales only the rows you tick.
 - **Copy current distribution** gives each Asset its weight today on the Brokers you tick, counting only these
   Assets and not cash. An Asset you entered by hand gets 0.
@@ -49,19 +50,39 @@ Three actions help you get there:
 
 **Copy current distribution** gives weights only, a base to edit and not advice. A target you changed is not
 overwritten without your confirmation. An Asset with no price at all weighs what it cost you.
+A cash entry keeps its own target: if the total passes 100 %, balance again.
 
 ### 📏 Limits
 
 The **Limits** column holds a **min** and a **max** of each Asset's value at the end of the plan:
 
 - an amount in the valuation currency, such as `500`;
-- or a percentage of the cash the plan can invest, such as `35%`;
+- or a percentage of the money the plan can invest, such as `35%`;
 - an empty field sets no limit.
 
 Unlike a target, a limit is a hard constraint: the plan never ends below a minimum or above a maximum.
 
-**Add a cash entry** turns a Broker's cash in one currency into a row with limits only: how much must stay there, at
-least or at most. It has no target and does not count in the 100 %.
+### 💶 Cash as a target {: #cash-as-a-target }
+
+**Add a cash entry** turns a Broker's cash in one currency into a row, like an Asset. Give it a target to keep a share
+of the money there, a min or a max, or both. With no target, the row holds its limits only and does not count in the
+100 %.
+
+The target is a share of the money of the plan, not of your wealth. To keep 10 % of your **wealth** in cash, use the
+[Portfolio Rebalancer](../portfolio-rebalancer/index.md).
+
+!!! example "Keeping a share in cash"
+
+    You invest 1,000.00 EUR with targets of 60 % on ETF A, 30 % on ETF B and 10 % on the EUR cash of one Broker. With
+    prices that divide exactly and no costs, the plan buys 600.00 of A and 300.00 of B, and leaves 100.00 in that cash.
+
+An **External account** only pays the Brokers: it receives no contribution. To keep part of a contribution in that
+account's cash, add it as a **Manual Broker**.
+
+A target on a cash stops the calculation in two cases, and the message names the cash:
+
+- money already in that cash has no route to a purchase: untick it in the Cash step, add a route, or remove the target;
+- no money you chose can get into that cash: choose cash there, add a route to it, or remove the target.
 
 ### 🔍 Check the limits
 
@@ -70,7 +91,7 @@ the problems as you type.
 
 - These stop the calculation: a limit that is not an amount or a percentage, a percentage above 100 %, a minimum
   above its maximum, minimums in percent that add up to more than 100 %.
-- These only warn: a minimum, or all the minimums together, above the cash the plan can invest.
+- These only warn: a minimum, or all the minimums together, above the money the plan can invest.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="tools" data-name="pac-step-targets" alt="The Targets step of the PAC allocator: the note on what to write in the Limits column; for each Asset its distribution bar, its target percentage and its min and max fields; the Total row at 100%; Balance all, disabled because the targets are already balanced, Copy current distribution and Add a cash entry">

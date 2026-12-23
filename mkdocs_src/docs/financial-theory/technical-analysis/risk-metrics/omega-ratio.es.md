@@ -119,10 +119,10 @@ De ello se siguen tres consecuencias exactas:
 
 En la pestaña de Riesgo, la serie es la histórica que leen las tarjetas de «¿Cuánto puede doler?»:
 
-- el rendimiento ponderado por tiempo en una cartera o un bróker;
-- los rendimientos de precio de un activo;
-- los pesos de hoy reproducidos, en una cartera reducida a algunos de sus activos —véase la página de
-  [caída máxima](max-drawdown.md#formula).
+- el rendimiento ponderado por tiempo en una cartera, un bróker o algunos de sus activos;
+- los rendimientos de precio de un activo.
+
+Véase la página de [caída máxima](max-drawdown.md#formula).
 
 En la pestaña de Correlación, cada activo se mide con sus propios rendimientos de precio sobre el calendario compartido de la selección.
 

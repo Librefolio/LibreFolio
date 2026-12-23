@@ -63,7 +63,6 @@ from backend.app.services.pac_allocator import models as pac_models
 from backend.app.services.pac_allocator import planner_report as PR
 from backend.app.services.pac_allocator import solver as solver_module
 from backend.app.services.pac_allocator.compiler import compile_policy_program
-from backend.app.services.pac_allocator.constraints import LedgerPostingScopeError
 from backend.app.services.pac_allocator.evaluation.bounds import transfer_decision_id
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_exact_candidate
 from backend.app.services.pac_allocator.evaluation.solver_view import solver_view_objectives
@@ -81,7 +80,7 @@ from backend.test_scripts.test_services import _reb_small_cases as cases
 from backend.test_scripts.test_services._pac_exhaustive_oracle import run_exhaustive_oracle
 from backend.test_scripts.test_services._pac_fx_decisions import fx_id
 from backend.test_scripts.test_services._pac_synthetic_requests import V, make, scenario_of
-from backend.test_scripts.test_services.test_pac_planner_evaluator import _CASH_MAX_40, ZERO, R, _invest_and_sell_scenario, _limit_plan_scenario, _pac_scenario, _relay_scenario, _shared_pair_scenario, _two_way_scenario
+from backend.test_scripts.test_services.test_pac_planner_evaluator import _CASH_MAX_40, ZERO, R, _limit_plan_scenario, _pac_scenario, _relay_scenario, _shared_pair_scenario, _two_way_scenario
 from backend.test_scripts.test_services.test_pac_planner_oracle import _coarse_funding_fx_scenario, _credit_tie_fx_scenario, _two_asset_pac_scenario
 
 # --------------------------------------------------------------------------
@@ -1091,14 +1090,6 @@ def _by_id_value(rows, asset_id: str):
     return next(row.final_value for row in rows if row.asset_id == asset_id)
 
 
-def test_invest_and_sell_fails_closed_at_compile_until_sales_are_modelled() -> None:
-    """The model posts no sale yet (C1): an ``invest_and_sell`` scenario, whose sell routes would post rounded sale families,
-    is refused at compile time by the ledger guard, never silently modelled without them."""
-    scenario = _invest_and_sell_scenario()
-    with pytest.raises(LedgerPostingScopeError, match="sell_fee|gross_sell_credit"):
-        compile_policy_program(scenario, build_exact_policy_view(scenario))
-
-
 def test_a_rejected_tie_break_is_reported_unfinished_and_keeps_the_best_plan(monkeypatch: pytest.MonkeyPatch) -> None:
     """D4 (the B2 review of project 67): a tie-break whose plan is worse in exact arithmetic on what precedes it keeps the
     best plan, and its stage is reported ``unfinished`` and ``rejected``; the stop is still «completed»."""
@@ -1574,11 +1565,16 @@ def test_a_round_that_finds_only_a_worse_plan_keeps_the_one_shown(monkeypatch: p
 
 def test_a_last_round_cut_in_its_tie_breaks_keeps_the_better_plan_already_shown(monkeypatch: pytest.MonkeyPatch) -> None:
     """The second round closes the score, then the clock leaves nothing to the stages after it. SCIP's own optimum has the
-    same score and one operation more than the plan already shown, whose tail had time: the user keeps the one shown."""
-    scenario, _view = scenario_of(make(**V["5x2_nofee"]))
+    same score and loses on the tie-breaks to the plan already shown, a whole cascade's: the user keeps the one shown.
+
+    The score closes in 4 or 5 nodes, with SCIP's aggregation separator or without: the limit only stops a lost search."""
+    scenario, _view = scenario_of(make(**V["2x2"]))
     view, search, _calls = _pausable(monkeypatch, scenario)
-    shown = search.run_round(_ROUND_SECONDS)
+    search.run_round(_ROUND_SECONDS)
     assert search.open, "PREMISE: one node does not close it"
+    shown = solve_policy_program(compile_policy_program(scenario, view), time_budget_seconds=_ROUND_SECONDS)
+    assert {stage.status for stage in shown.stages} == {"finished"}, "PREMISE: no plan beats the one shown"
+    search.show(shown.candidate)
 
     search.node_limit = 10_000
     monkeypatch.setattr(solver_module, "_run_stage", _cut_with_no_plan)  # the resumed score does not pass here
@@ -1594,6 +1590,21 @@ def test_a_last_round_cut_in_its_tie_breaks_keeps_the_better_plan_already_shown(
     assert not search.open and [stage.status for stage in last.stages[:2]] == ["finished", "unfinished"], "PREMISE: the score closed, the next stage was cut"
     assert _solver_key(scenario, view, own[0]) > _solver_key(scenario, view, shown), "PREMISE: the round's own plan is worse"
     assert last.candidate == shown.candidate
+
+
+def test_a_plan_finished_after_a_round_is_the_one_the_next_round_must_beat(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Plan §9.16 of release 1.5: the planner may finish a round's plan with its orders held. The next round keeps that plan
+    unless its own is at least as good; it never goes back to the one the search found."""
+    scenario, _view = scenario_of(make(**V["5x2"]))
+    view, search, _calls = _pausable(monkeypatch, scenario)
+    first = search.run_round(_ROUND_SECONDS)
+    _view, longer, _more = _pausable(monkeypatch, scenario, node_limit=200)
+    better = longer.run_round(_ROUND_SECONDS)
+    assert _solver_key(scenario, view, better) < _solver_key(scenario, view, first), "PREMISE"
+    search.show(better.candidate)
+    second = search.run_round(_ROUND_SECONDS)
+    assert search.open, "PREMISE: the search is still cut"
+    assert _solver_key(scenario, view, second) <= _solver_key(scenario, view, better)
 
 
 def test_a_resumed_stage_with_no_plan_yet_spends_the_reserve_too(monkeypatch: pytest.MonkeyPatch) -> None:

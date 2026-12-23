@@ -6,9 +6,8 @@ the net inflow, G ``NAVSnapshot.purchase_gain`` of the ending snapshot: what the
 to the close, their linked costs taken off.
 
 * F > 0 and G != 0: r = (V1 - F - G) / V0 * V1 / (V1 - G) - 1;
-* with ``exposure_by_date`` (E0, E1): r = (1 + (V1 - F - G - V0) / E0) * (1 + G / (E1 - G)) - 1;
-* F <= 0, G = 0, or V1 - G (E1 - G) at or below zero: today's (V1 - F - V0) / V0 (over E0), digit for digit;
-* V0 (E0) = 0: V1 / (V1 - G) - 1 (on E1) with F > 0, else 0. Below zero: ``test_twrr_below_zero.py``.
+* F <= 0, G = 0, or V1 - G at or below zero: today's (V1 - F - V0) / V0, digit for digit;
+* V0 = 0: V1 / (V1 - G) - 1 with F > 0, else 0. Below zero: ``test_twrr_below_zero.py``.
 
 ``NAVSnapshot(purchase_gain=...)`` is written inside the tests, so before the field exists each test that needs it fails
 by itself (TypeError, unexpected keyword) and the pins on today's rule stay green.
@@ -39,13 +38,12 @@ D1, D2 = D0 + timedelta(days=1), D0 + timedelta(days=2)
 TOL = D("1e-24")
 
 
-def _day(v0: str, v1: str, inflow: str, gain: str | None = None, exposure: tuple[str, str] | None = None) -> Decimal:
+def _day(v0: str, v1: str, inflow: str, gain: str | None = None) -> Decimal:
     """The unrounded return of one sub-period. ``inflow``: money in above zero (a CashFlowInput has the opposite sign).
     Without ``gain`` the snapshots are built with two fields, as every caller did before the lot."""
     ending = NAVSnapshot(D1, D(v1)) if gain is None else NAVSnapshot(date=D1, nav=D(v1), purchase_gain=D(gain))
     flows = [CashFlowInput(D1, -D(inflow))] if D(inflow) else []
-    by_date = None if exposure is None else {D0: D(exposure[0]), D1: D(exposure[1])}
-    (point,) = calculate_twrr_period_series([NAVSnapshot(D0, D(v0)), ending], flows, exposure_by_date=by_date)
+    (point,) = calculate_twrr_period_series([NAVSnapshot(D0, D(v0)), ending], flows)
     return point.period_return
 
 
@@ -62,9 +60,6 @@ class TestTodaysRule:
 
     def test_from_a_value_of_zero(self):
         assert _day("0", "4900", "5000") == 0
-
-    def test_on_the_exposure(self):
-        assert _same_digits(_day("-7", "3920", "5000", exposure=("7", "5880")), D("-1073") / D("7"))
 
 
 class TestTheFieldIsOptional:
@@ -138,37 +133,6 @@ class TestFromZero:
 
     def test_on_the_value(self):
         assert _day("0", "4900", "5000", "-100") == D("-0.02")
-
-    def test_on_the_exposure(self):
-        got = _day("0", "3920", "5000", "-100", exposure=("0", "5880"))
-        assert abs(got - (D("5880") / D("5980") - 1)) < TOL
-
-
-class TestOnTheExposure:
-    """With shorts a sub-period is read on the exposure of its first day, and the purchases on that of its last."""
-
-    def test_a_long_bought_next_to_a_short(self):
-        """10 short at 100, now 98: +20 on 1 000. 50 bought at 100, now 98: -100 on 5 980 (980 short, 5 000 long)."""
-        got = _day("-1000", "3920", "5000", "-100", exposure=("1000", "5880"))
-        assert abs(got - (D("1.02") * (1 - D("100") / D("5980")) - 1)) < TOL
-        assert got.quantize(D("0.000001")) == D("0.002943")
-
-    def test_without_a_short_it_is_the_plain_rule(self):
-        """The exposure is then the value itself: the two forms give one number."""
-        assert abs(_day("50", "4950", "5000", "-100", exposure=("50", "4950")) - _day("50", "4950", "5000", "-100")) < TOL
-
-    @pytest.mark.parametrize(
-        ("inflow", "gain", "exposure"),
-        [
-            pytest.param("5000", "0", ("7", "5880"), id="no-gain"),
-            pytest.param("-10", "-100", ("7", "5880"), id="outflow"),
-            pytest.param("5000", "600", ("7", "500"), id="exposure-less-gain-below-zero"),
-            pytest.param("5000", "500", ("7", "500"), id="exposure-less-gain-zero"),
-            pytest.param("-10", "-100", ("0", "5880"), id="no-exposure-before-and-no-new-money"),
-        ],
-    )
-    def test_where_todays_rule_stays(self, inflow, gain, exposure):
-        assert _same_digits(_day("-7", "3920", inflow, gain, exposure=exposure), _day("-7", "3920", inflow, exposure=exposure))
 
 
 class TestRebase:

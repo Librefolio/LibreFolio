@@ -31,14 +31,15 @@ y comisiones**.
 
 ## ⚖️ Objetivos
 
-Reparte entre los activos el efectivo que el plan puede invertir, la **Base de los objetivos**: un objetivo $w_i$ por activo en
-la columna **Objetivo %**, se permiten decimales. Para calcular, los objetivos deben sumar exactamente el 100 %.
+Reparte el dinero que el plan puede invertir, la **Base de los objetivos**, entre los activos y las posibles
+[filas de liquidez con un objetivo](#cash-as-a-target): un objetivo $w_i$ por fila en la columna **Objetivo %**, se permiten decimales. Para
+calcular, los objetivos deben sumar exactamente el 100 %.
 
 Tres acciones te ayudan a conseguirlo:
 
-- **Equilibrar todo** reescala cada objetivo y mantiene sus proporciones. Si todos son 0, cada activo recibe una parte igual.
+- **Equilibrar todo** reescala cada objetivo y mantiene sus proporciones. Si todos son 0, cada fila recibe una parte igual.
   El redondeo mantiene el total exactamente en el 100 %.
-- **Equilibrar al 100 %**, en una fila, da a ese activo lo que falta o le quita el exceso. **Equilibrar las
+- **Equilibrar al 100 %**, en una fila, da a esa fila lo que falta o le quita el exceso. **Equilibrar las
   filas seleccionadas al 100 %** reescala solo las filas que marques.
 - **Copiar la distribución actual** asigna a cada activo su peso actual en los brókers que marques, contando solo estos
   activos y no el efectivo. Un activo que introdujiste a mano obtiene 0.
@@ -49,18 +50,39 @@ Tres acciones te ayudan a conseguirlo:
 
 **Copiar la distribución actual** solo asigna pesos, una base para editar y no un consejo. Un objetivo que hayas cambiado no
 se sobrescribe sin tu confirmación. Un activo sin ningún precio pesa lo que te costó.
+Una fila de liquidez conserva su propio objetivo: si el total supera el 100 %, vuelve a equilibrar.
 
 ### 📏 Límites
 
 La columna **Límites** contiene un **min** y un **max** del valor de cada activo al final del plan:
 
 - un importe en la divisa de valoración, como `500`;
-- o un porcentaje del efectivo que el plan puede invertir, como `35%`;
+- o un porcentaje del dinero que el plan puede invertir, como `35%`;
 - un campo vacío no establece ningún límite.
 
 A diferencia de un objetivo, un límite es una restricción estricta: el plan nunca termina por debajo de un mínimo ni por encima de un máximo.
 
-**Añadir liquidez** convierte el efectivo de un bróker en una moneda en una fila solo con límites: cuánto debe permanecer ahí, como mínimo o como máximo. No tiene objetivo y no cuenta para el 100 %.
+### 💶 La liquidez como objetivo {: #cash-as-a-target }
+
+**Añadir liquidez** convierte la liquidez de un bróker en una moneda en una fila, como un activo. Dale un objetivo para mantener ahí una
+parte del dinero, un min o un max, o ambos. Sin objetivo, la fila solo tiene sus límites y no cuenta para el 100 %.
+
+El objetivo es una parte del dinero del plan, no de tu patrimonio. Para mantener en liquidez el 10 % de tu **patrimonio**, usa el
+[Reequilibrador de cartera](../portfolio-rebalancer/index.md).
+
+!!! example "Mantener una parte en liquidez"
+
+    Inviertes 1.000,00 EUR con objetivos del 60 % en el ETF A, del 30 % en el ETF B y del 10 % en la liquidez en EUR de un bróker. Con
+    precios que dividen exactamente y sin costes, el plan compra 600,00 de A y 300,00 de B, y deja 100,00 en esa liquidez.
+
+Una **Cuenta externa** solo sirve para pagar a los brókers: no recibe aportaciones. Para mantener parte de una aportación en la liquidez de
+esa cuenta, añádela como **Bróker manual**.
+
+Un objetivo sobre una liquidez detiene el cálculo en dos casos, y el mensaje nombra la liquidez:
+
+- el dinero que ya está en esa liquidez no tiene ninguna ruta hacia una compra: desmárcalo en el paso Liquidez, añade una ruta o quita el
+  objetivo;
+- ningún dinero elegido puede entrar en esa liquidez: elige el dinero que ya hay allí, añade una ruta que llegue a ella o quita el objetivo.
 
 ### 🔍 Comprobar los límites
 
@@ -69,7 +91,7 @@ los problemas a medida que escribes.
 
 - Estos detienen el cálculo: un límite que no es un importe ni un porcentaje, un porcentaje superior al 100 %, un mínimo
   superior a su máximo, mínimos en porcentaje que suman más del 100 %.
-- Estos solo advierten: un mínimo, o todos los mínimos juntos, por encima del efectivo que el plan puede invertir.
+- Estos solo advierten: un mínimo, o todos los mínimos juntos, por encima del dinero que el plan puede invertir.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="tools" data-name="pac-step-targets" alt="El paso Objetivos del asignador PAC: la nota sobre qué escribir en la columna Límites; para cada activo, su barra de distribución, su porcentaje objetivo y sus campos min y max; la fila Total al 100 %; Equilibrar todo, desactivado porque los objetivos ya están equilibrados, Copiar la distribución actual y Añadir liquidez">

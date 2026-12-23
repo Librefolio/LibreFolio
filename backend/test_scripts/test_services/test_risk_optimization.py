@@ -1,15 +1,21 @@
-"""Mathematical and process tests for Riskfolio optimization."""
+"""Mathematical and process tests for Riskfolio optimization, and the factor the analytic hands it on a stored portfolio.
+
+Isolation: no lane database, no server, no network. The stored portfolio is a private SQLite file under ``tmp_path``, with the
+books and the fixtures of ``test_portfolio_twrr_new_money.py``; the worker processes are ended by the test that starts them.
+"""
 
 from __future__ import annotations
 
 import asyncio
 import math
 import os
+from datetime import date
 
 import numpy as np
 import pytest
 from pydantic import ValidationError
 
+import backend.app.services.risk.scope as risk_scope_module
 from backend.app.schemas.risk.vocabulary import RiskCovarianceEstimator, RiskOptimizationStrategy
 from backend.app.services.risk.quant import (
     optimization_engine as optimization_engine_module,
@@ -30,6 +36,11 @@ from backend.app.services.risk.quant.spawn_worker import SpawnWorkerResult
 from backend.app.services.risk.quant.workers import (
     shutdown_quant_worker_pools,
 )
+from backend.test_scripts.test_services import test_portfolio_twrr_new_money as books
+from backend.test_scripts.test_services.test_portfolio_twrr_new_money import _Book, _buy, _day, _deposit, _Row, _stored
+
+# The books' own fixtures, around every test here: empty portfolio caches and no holiday build
+_empty_caches, _no_holiday_build = books._empty_caches, books._no_holiday_build
 
 
 def return_fixture() -> list[list[float]]:
@@ -355,3 +366,42 @@ async def test_cancelled_cache_leader_releases_optimization_followers(
     assert cache_hit is False
     assert worker is not None
     assert pool.calls == 2
+
+
+@pytest.mark.asyncio
+async def test_a_whole_portfolio_is_optimised_with_the_factor_its_answer_declares(tmp_path, monkeypatch):
+    """A and B, held to the end, are quoted on weekdays. DAILY, quoted every day, is held until day 20: the portfolio's own
+    series is read on its weekends too, and has more returns in a year than the prices of A and B."""
+
+    async def no_holidays() -> frozenset[date]:
+        return frozenset()
+
+    monkeypatch.setattr(risk_scope_module, "ensure_market_holidays", no_holidays)
+    clear_optimization_cache()
+    last_day = 60
+    weekdays = [day for day in range(-3, last_day + 1) if _day(day).weekday() < 5]
+    closes = {
+        "A": {day: 100 + day * 7 % 11 for day in weekdays},
+        "B": {day: 50 + day * 5 % 7 for day in weekdays},
+        "DAILY": {day: 30 + day * 4 % 9 for day in range(-3, last_day + 1)},
+    }
+    rows = [
+        _deposit(0, "20000"),
+        *(_buy(0, name, "10", str(10 * closes[name][0]), name=name) for name in closes),
+        _Row(books.T.SELL, 20, "-10", str(10 * closes["DAILY"][20]), "DAILY"),
+    ]
+    async with _stored(tmp_path, _Book(rows, closes)) as stored:
+        try:
+            results = await stored.risk(last_day, "historical_kpi", "portfolio_optimization")
+        finally:
+            await shutdown_quant_worker_pools()
+        held_to_the_end = {stored.assets["A"], stored.assets["B"]}
+
+    optimised, own_series = results["portfolio_optimization"], results["historical_kpi"]
+    assert optimised.output is not None, optimised.error
+    assert {item.asset_id for item in optimised.output.weights} == held_to_the_end
+    declared = optimised.metadata.annualization_factor
+    assert own_series.metadata.n_observations > optimised.metadata.n_observations, "precondition: the own series is read on more days"
+    assert own_series.metadata.annualization_factor > declared + 10, "precondition: the two factors differ"
+    assert abs(optimised.output.expected_period_return) > 1e-6, "precondition: a return to annualise"
+    assert optimised.output.expected_annual_return / optimised.output.expected_period_return == pytest.approx(declared, rel=1e-9)

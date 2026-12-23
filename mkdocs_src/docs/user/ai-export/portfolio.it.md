@@ -74,9 +74,18 @@ Ogni analisi in questa pagina risponde nella forma breve descritta nella [panora
     - la **perdita di un mese negativo** (livello di confidenza del 95%, orizzonte di 30 giorni);
     - le **posizioni che si muovono insieme**: le coppie più correlate e quelle meno correlate.
 
-    Sono misurate sulle posizioni della data di esportazione, nei 12 mesi precedenti, qualunque periodo AI tu scelga.
+    Tutte coprono i 12 mesi fino alla data di esportazione, qualunque periodo AI tu scelga. Il mese negativo compare due volte:
 
-    **Non sono i numeri della [scheda Rischio](../dashboard/risk/index.md)**: la scheda segue il periodo della Dashboard e misura il mese negativo sulla storia reale del portafoglio, mentre l'esportazione applica le posizioni attuali agli ultimi 12 mesi. Le posizioni senza una serie di prezzi utilizzabile sono escluse dalle misure, e i dati indicano quali.
+    - **sulle posizioni di oggi**, come se le avessi sempre avute: quanto potrebbe costarti un mese negativo adesso;
+    - **sulla storia del portafoglio**, con le posizioni e la liquidità che avevi davvero ogni giorno: quello che hai già attraversato.
+
+    L'AI decide in base alla prima. Una posizione senza una serie di prezzi utilizzabile è esclusa dalle misure sulle posizioni di oggi, e i dati indicano quale.
+
+    !!! example "Azioni comprate due mesi fa"
+
+        Avevi quasi solo liquidità, poi 60 giorni fa ne hai messa la maggior parte in azioni. Sulla tua storia il mese negativo è una perdita dello 0,7%; sulle posizioni di oggi è del 5,8%.
+
+    La [scheda Rischio](../dashboard/risk/index.md) mostra quella sulla storia del portafoglio, nel periodo della Dashboard, quindi la sua cifra può essere diversa.
 
 ??? note "🧭 Regime di mercato e gestione del rischio — la fase e il percorso"
 
@@ -89,7 +98,7 @@ Ogni analisi in questa pagina risponde nella forma breve descritta nella [panora
     - **mantenere liquidità a tappe**, investendola in tranche a livelli fissati in anticipo;
     - **coprire** il gruppo esposto (la scelta di quale copertura e in che misura spetta alle Strategie di protezione).
 
-    L'esportazione contiene le stesse misure di rischio delle Strategie di protezione e, per il portafoglio e ciascuna posizione, la **volatilità recente degli ultimi 60 giorni** accanto a quella su un periodo fino a un anno.
+    L'esportazione contiene le stesse misure di rischio delle Strategie di protezione e la **volatilità recente degli ultimi 60 giorni** accanto a quella su un periodo fino a un anno: per ciascuna posizione, e per il portafoglio sia sulle posizioni di oggi sia sulla sua storia. L'AI legge la fase dalle posizioni di oggi, perché la storia si muove anche quando compri, vendi o versi.
 
     I livelli di mercato come il VIX **non** sono forniti da LibreFolio: l'AI li cerca sul web, quindi usa un assistente in grado di cercare. In caso contrario, all'AI viene chiesto di dichiararlo nella prima riga e di considerare la fase provvisoria.
 

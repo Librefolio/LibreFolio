@@ -116,7 +116,8 @@ class RebalancerAssetPlanRow(AllocationStrictModel):
 
 class RebalancerCashItemRow(AllocationStrictModel):
     """A cash item of the request (a Broker's cash in one currency, with a weight or a limit), before, at its target and
-    after the plan; its spendable cash valued in the valuation currency, every weight a share of ``F``. Only an item with a
+    after the plan; its spendable cash valued in the valuation currency, every weight a share of the reference (``F``; ``R``
+    in the PAC, whose rows of this form always have a target weight). Only an item with a
     target weight is an item of the distance; the cash of one with only a limit is part of the uninvested row."""
 
     broker_id: PlannerId
@@ -566,7 +567,7 @@ class PlannerAccountingSummary(AllocationStrictModel):
     rounding_bound: ExactMoney = Field(description="One minor unit per rounded posting, in the valuation currency: each posting rounds against the plan by less than its unit.")
     identity_delta: ExactMoney
     trapped_loss: ExactMoney = Field(
-        description="What the cash that reaches no buy lost in the plan (its conversions' spread and rounding), in the valuation currency, between zero and trapped_funding. That cash is outside the base, so free cash does not pay it: shortfall = free_cash + physical_reserves + economic_losses + rounding_delta - trapped_loss."
+        description="What the cash that reaches no buy (nor, in the PAC, a cash with a weight) lost in the plan (its conversions' spread and rounding), in the valuation currency, between zero and trapped_funding. That cash is outside the base, so free cash does not pay it: shortfall = free_cash + physical_reserves + economic_losses + rounding_delta - trapped_loss."
     )
 
 
@@ -774,10 +775,11 @@ class RebalancerScoreSummary(AllocationStrictModel):
 
 class RebalancerTaxBasketRow(AllocationStrictModel):
     """One tax scope (a Broker that withholds, or the declared income) and one basket: gains and losses weighted by the
-    basket's rules, the carried losses used, the taxable base, the tax and the loss left for later (contract §6.4)."""
+    basket's rules, the carried losses used, the taxable base, the tax and the loss left for later (contract §6.4). With no
+    basket, the gains that offset nothing: what they gained, less what a foreign source kept, is taxed whole."""
 
     scope: RebalancerLossScopeInput
-    basket_id: PlannerId
+    basket_id: PlannerId | None = Field(description="The basket; null for the gains outside every basket, whose three loss amounts are zero.")
     weighted_gains: ExactMoney
     weighted_losses: ExactMoney
     carried_losses_used: ExactMoney
@@ -789,6 +791,8 @@ class RebalancerTaxBasketRow(AllocationStrictModel):
     def validate_basket(self) -> RebalancerTaxBasketRow:
         if any(money_fraction(getattr(self, name)) < 0 for name in ("weighted_gains", "weighted_losses", "carried_losses_used", "taxable", "tax", "loss_left")):
             raise ValueError("Tax basket amounts are magnitudes and cannot be negative")
+        if self.basket_id is None and (any(money_fraction(getattr(self, name)) != 0 for name in ("weighted_losses", "carried_losses_used", "loss_left")) or money_fraction(self.taxable) != money_fraction(self.weighted_gains)):
+            raise ValueError("Gains outside every basket offset nothing")
         return self
 
 
@@ -808,9 +812,10 @@ class RebalancerTaxReserveRow(AllocationStrictModel):
 
 class RebalancerAssetTypeTaxRow(AllocationStrictModel):
     """Gains, losses and tax of the sales, by asset type (the card «gains and losses by type»); ``asset_class`` is the
-    catalog's, null for Assets without one."""
+    composition's ``category_id`` as the request carries it (the catalogue's types are upper case, ``ETF``), so it is a
+    planner id like it; null for Assets, or parts of them, without a type."""
 
-    asset_class: PlannerCode | None
+    asset_class: PlannerId | None
     realized_gain: ExactMoney
     realized_loss: ExactMoney
     tax: ExactMoney

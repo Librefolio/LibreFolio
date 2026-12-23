@@ -16,8 +16,7 @@ backend/app/services/financial_math/
 ├── ledger_totals.py         control totals of the ledger for backups: cash per broker and currency,
 │                            quantity per position
 ├── returns.py               simple ROI, TWRR, MWRR (values and daily series; the Dashboard's rules in
-│                            period_mwrr*, period_twrr* and period_roi_cash_flows; ROI and TWRR on a
-│                            given capital or exposure for the lots' shorts; a flow counts on the first
+│                            period_mwrr*, period_twrr* and period_roi_cash_flows; a flow counts on the first
 │                            snapshot on or after it, flows_by_snapshot_date), annualization and its
 │                            30-day floor (annualizes), period rebasing, G/L ratio (holding or group),
 │                            change ratio, timing effect, realized gain, price return (also as a float
@@ -44,6 +43,10 @@ backend/app/services/financial_math/
 ├── fees.py                  a broker's fee on an order: fixed + clamp(rate × notional, floor, cap),
 │                            nothing for a zero notional (calculate_fee, any number type): the fees of
 │                            the PAC allocator and the Portfolio rebalancer
+├── taxes.py                 the tax on sales, any number type and no country's rule: a sale's gain, the
+│                            foreign withholding, the offset of gains and losses in a basket with the
+│                            carried losses first (basket_tax), each sale's part of it: the taxes of the
+│                            Portfolio rebalancer
 ├── interest.py              day count conventions (ACT/365, ACT/360, ACT/ACT, 30/360), simple interest
 │                            and daily compounding over a span in closed form, at a cost independent of
 │                            the span (compound_growth, memoized): the primitives the Scheduled
@@ -131,6 +134,9 @@ backend/app/services/financial_math/
 │   ├── purchase_gain.py     what a day's purchases gained by the close, minus the day's free costs,
 │   │                        read by the TWRR of a day with new money
 │   ├── held_spans.py        the days each asset of a perimeter was held, sold ones and transit included
+│   ├── position_money.py    the money each position's movements put in or took out, day by day
+│   ├── perimeter_returns.py the daily returns, unrounded, of a perimeter: the whole scope, a broker or a
+│   │                        slice of assets
 │   └── engine.py            PortfolioCalculationEngine: loads a scope, runs the steps, caches
 └── lots/                    lots analysis math, called by lots_analysis_service.py
     ├── __init__.py          docstring only
@@ -140,7 +146,7 @@ backend/app/services/financial_math/
     │                        matching method, the loaded rates shared, its own gaps), a closure's legs at
     │                        their own dates, and the conversions each view needs
     ├── economic_events.py   income and FEE/TAX as engine inputs, their outputs, what is withheld
-    ├── histories.py         value, return, price, market price and performance histories
+    ├── histories.py         value, return and market price histories
     ├── change_days.py       the days the lots' series can change on (price_candidate_days,
     │                        lot_change_days, through the top-level with_next_days), a lazy calendar
     │                        (DayRange) and the series as steps (history_steps)

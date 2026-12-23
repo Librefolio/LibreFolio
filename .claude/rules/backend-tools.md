@@ -17,7 +17,8 @@ paths:
   plugin's numerical engine lives in its own domain package (the PAC planner in `services/pac_allocator/`).
 - **API**: `api/v1/tools.py` (catalog, bulk compute, diagnostics). `POST /api/v1/tools/compute/stream` is the same
   compute, answered as NDJSON: each item's progress lines (the phases its operation declares), then one result line
-  carrying what `POST /api/v1/tools/compute` returns. Contracts live in `schemas/tools.py` and the plugin's schema module; the typed client and codecs come from `./dev.py api sync`.
+  carrying what `POST /api/v1/tools/compute` returns. With `?pausable=true` a `resumable` operation may pause between rounds;
+  `POST /api/v1/tools/rounds/{execution_id}` answers `continue` or `enough` (skill `tool-plugin`, «Rounds and pause»). Contracts live in `schemas/tools.py` and the plugin's schema module; the typed client and codecs come from `./dev.py api sync`.
 
 ## Rules
 

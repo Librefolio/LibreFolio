@@ -1,6 +1,7 @@
 /**
- * The recent volatility beside the long one: `portfolio.recent_volatility` (78 R4) is a version 1 component, so it
- * takes the generic compact renderer. What this file pins:
+ * The recent volatility beside the long one: `portfolio.recent_volatility` (78 R4, version 2 since TJ-P3) takes the
+ * generic compact renderer. What this file pins:
+ * - the portfolio is a table of two rows, its history and today's holdings, each with its pair and its own verdict;
  * - every volatility is an annualized percentage under a public name that says so, and can pass 100% unclipped;
  * - the reading threshold is a percentage too, beside the window it belongs to;
  * - holdings are A# refs, never database ids: in the rows and among the holdings that shortened a window;
@@ -11,10 +12,10 @@ import {describe, expect, it} from 'vitest';
 
 import {renderSnapshotDataText} from '../templates/snapshotDataRenderer';
 
-function window(window: string, measure: string, extra: Record<string, unknown> = {}) {
+function window(measuredOn: string, window: string, extra: Record<string, unknown> = {}) {
     return {
+        measured_on: measuredOn,
         window,
-        measure,
         status: 'ok',
         reason_code: null,
         message: null,
@@ -29,15 +30,19 @@ function window(window: string, measure: string, extra: Record<string, unknown> 
     };
 }
 
-function section() {
+/** The portfolio opened a hundred days ago: its history is too short to compare, today's holdings are not. */
+const PORTFOLIO_ROWS = [
+    {measured_on: 'portfolio_history', long_volatility_ratio: 0.11, recent_volatility_ratio: 1.35, windows_comparable: false, comparability_reason_code: 'long_window_too_short'},
+    {measured_on: 'todays_holdings', long_volatility_ratio: 0.18, recent_volatility_ratio: 0.3, windows_comparable: true, comparability_reason_code: null},
+];
+
+function section(portfolioRows: Record<string, unknown>[] = PORTFOLIO_ROWS) {
     return {
         component_id: 'portfolio.recent_volatility',
-        component_version: 1,
+        component_version: 2,
         schema_id: 'portfolio.recent_volatility',
         schema_version: 1,
         payload: {
-            status: 'ok',
-            mode: 'current_composition',
             composition_as_of: '2026-11-23',
             calculation_currency: 'EUR',
             recent_window_days: 60,
@@ -45,11 +50,15 @@ function section() {
             min_quotes: 20,
             noise_reading_threshold_ratio: 0.25,
             comparable_long_window_multiple: 3,
-            windows: [window('long', 'portfolio', {window_shortened_by: [{asset_id: 9002}]}), window('recent', 'portfolio'), window('long', 'holdings'), window('recent', 'holdings')],
-            portfolio_long_volatility_ratio: 0.18,
-            portfolio_recent_volatility_ratio: 1.35,
-            portfolio_windows_comparable: true,
-            portfolio_comparability_reason_code: null,
+            windows: [
+                window('portfolio_history', 'long', {analyzed_start: '2026-08-16', n_observations: 70}),
+                window('portfolio_history', 'recent'),
+                window('todays_holdings', 'long', {window_shortened_by: [{asset_id: 9002}]}),
+                window('todays_holdings', 'recent'),
+                window('each_holding', 'long'),
+                window('each_holding', 'recent'),
+            ],
+            portfolio_rows: portfolioRows,
             holdings_windows_comparable: true,
             holdings_comparability_reason_code: null,
             rows: [
@@ -64,6 +73,23 @@ function section() {
     };
 }
 
+/** The rows of one pipe table of one component, by column name. */
+function table(content: string, componentId: string, name: string): Record<string, string>[] {
+    const component = content.split('COMPONENT ').find((block) => block.startsWith(`${componentId}\n`));
+    if (!component) throw new Error(`no component ${componentId} in the rendered text`);
+    const lines = component.split('\n');
+    const start = lines.indexOf(`TABLE ${name}`);
+    if (start < 0) throw new Error(`no table ${name} in ${componentId}`);
+    const cells = (line: string) => line.split('|').slice(1, -1);
+    const header = cells(lines[start + 1]);
+    const rows: Record<string, string>[] = [];
+    for (const line of lines.slice(start + 2)) {
+        if (!line.startsWith('|')) break;
+        rows.push(Object.fromEntries(cells(line).map((cell, index) => [header[index], cell])));
+    }
+    return rows;
+}
+
 const directory = {
     assets: [
         {asset_id: 9001, display_name: 'Daily Stock', ticker: 'DLY', currency: 'EUR', asset_type: 'STOCK', quote_base_quantity: 1},
@@ -74,7 +100,8 @@ const directory = {
 };
 
 describe('78 R4: the recent volatility beside the long one', () => {
-    const content = () => renderSnapshotDataText([section()], {kind: 'portfolio'}, directory).content;
+    const content = (portfolioRows?: Record<string, unknown>[]) => renderSnapshotDataText([section(portfolioRows)], {kind: 'portfolio'}, directory).content;
+    const COMPONENT = 'portfolio.recent_volatility';
 
     it('renders compactly, never as YAML', () => {
         expect(content()).toContain('COMPONENT portfolio.recent_volatility');
@@ -83,10 +110,38 @@ describe('78 R4: the recent volatility beside the long one', () => {
 
     it('prints every volatility as an annualized percentage, unclipped past 100%', () => {
         const text = content();
-        expect(text).toContain('|portfolio_long_volatility_annualized_percent|18%|');
-        expect(text).toContain('|portfolio_recent_volatility_annualized_percent|135%|');
+        expect(table(text, COMPONENT, 'portfolio_rows')).toEqual([
+            {row: '1', measured_on: 'portfolio_history', long_volatility_annualized_percent: '11%', recent_volatility_annualized_percent: '135%', windows_comparable: 'false', comparability_reason_code: 'long_window_too_short'},
+            {row: '2', measured_on: 'todays_holdings', long_volatility_annualized_percent: '18%', recent_volatility_annualized_percent: '30%', windows_comparable: 'true', comparability_reason_code: 'null'},
+        ]);
         expect(text).toMatch(/\|row\|asset_ref\|long_volatility_annualized_percent\|recent_volatility_annualized_percent\|/);
-        expect(text).not.toMatch(/_volatility_ratio/);
+        expect(text).not.toMatch(/_ratio\b/);
+    });
+
+    it('prints a volatility of 0 as 0% and a missing one as null', () => {
+        const [history, today] = table(
+            content([
+                {...PORTFOLIO_ROWS[0], long_volatility_ratio: 0},
+                {...PORTFOLIO_ROWS[1], recent_volatility_ratio: null, windows_comparable: false, comparability_reason_code: 'recent_window_unavailable'},
+            ]),
+            COMPONENT,
+            'portfolio_rows',
+        );
+        expect([history.long_volatility_annualized_percent, history.recent_volatility_annualized_percent]).toEqual(['0%', '135%']);
+        expect([today.long_volatility_annualized_percent, today.recent_volatility_annualized_percent]).toEqual(['18%', 'null']);
+    });
+
+    it('states each window on its own row, by what it was measured on, with the holding that shortened it', () => {
+        const rows = table(content(), COMPONENT, 'windows');
+        expect(rows.map((row) => [row.measured_on, row.window, row.analyzed_start, row.n_observations])).toEqual([
+            ['portfolio_history', 'long', '2026-08-16', '70'],
+            ['portfolio_history', 'recent', '2026-09-25', '42'],
+            ['todays_holdings', 'long', '2025-11-24', '250'],
+            ['todays_holdings', 'recent', '2026-09-25', '42'],
+            ['each_holding', 'long', '2025-11-24', '250'],
+            ['each_holding', 'recent', '2026-09-25', '42'],
+        ]);
+        expect(rows.map((row) => row.window_shortened_by.includes('A2'))).toEqual([false, false, true, false, false, false]);
     });
 
     it('prints the reading threshold as a percentage', () => {

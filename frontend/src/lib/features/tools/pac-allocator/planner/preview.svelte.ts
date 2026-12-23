@@ -39,6 +39,12 @@ export const PREVIEW_DELAY_MS = 600;
 export type PreviewNumber = PlannerExactNumber;
 export type PreviewMoney = PlannerExactMoney;
 
+/** A position of the Rebalancer's preview: its unrealized gain, or the code of why it has none (PN-PL of release 1.5). */
+export interface PreviewPosition {
+    holding_id: string;
+    unrealized_gain: {kind: 'available'; value: PreviewMoney} | {kind: 'unavailable'; reason: string};
+}
+
 /** The fields of a ready preview the planner reads (`RebalancerPreviewReadyResult`, `PacPreviewReadyResult`). */
 export interface PreviewReady {
     operation: 'preview';
@@ -53,6 +59,8 @@ export interface PreviewReady {
     items?: ({kind: 'asset'; asset_id: string; value: PreviewMoney; weight: PreviewNumber} | {kind: 'cash'; broker_id: string; currency: string; value: PreviewMoney; weight: PreviewNumber} | {kind: 'other_cash'; value: PreviewMoney; weight: PreviewNumber})[];
     /** Both Tools' (the PAC's since SLIP-C of project 67): the λ of the three fidelity levels, the table's columns. */
     fidelity_level_weights?: FidelityLevelWeights;
+    /** The Rebalancer's; its answers that cannot count carry them too. */
+    positions?: PreviewPosition[];
 }
 
 /** What one call answers: the service's result, or the Tools API's error for the item. */
@@ -82,8 +90,17 @@ export class PlannerPreview {
     numbers = $state.raw<PreviewReady | null>(null);
     /** Why there are no numbers (see the module notes); `null` when there are. */
     reason = $state<string | null>(null);
+    /** The entry the reason's issue is about, when its path names one: some sentences say «this cash». */
+    reasonEntity = $state.raw<{kind: string; id: string} | null>(null);
     /** The numbers on screen belong to an earlier draft: the next answer is on its way. */
     readonly stale = $derived(this.state === 'waiting' && this.numbers !== null);
+    /**
+     * The positions of the last answer, kept apart from `numbers`: the server counts each row on its own, so an answer that
+     * cannot count the plan carries them too. `null` before the first one, and when no answer came.
+     */
+    positions = $state.raw<PreviewPosition[] | null>(null);
+    /** The positions on screen belong to an earlier draft: the next answer is on its way. */
+    readonly positionsStale = $derived(this.state === 'waiting' && this.positions !== null);
     /** A preview call is on its way to the server. */
     busy = $state(false);
 
@@ -190,13 +207,17 @@ export class PlannerPreview {
         }
         const result = answer.result;
         if (result.result_state !== 'preview_ready') {
-            const issues = (result.issues as {code: string}[] | undefined) ?? [];
-            this.#fail(issues[0]?.code ?? String(result.result_state ?? 'unavailable'));
+            const issues = (result.issues as {code: string; path?: {entity_kind?: string; entity_id?: string}}[] | undefined) ?? [];
+            const path = issues[0]?.path;
+            this.#fail(issues[0]?.code ?? String(result.result_state ?? 'unavailable'), path?.entity_kind && path.entity_id ? {kind: path.entity_kind, id: path.entity_id} : null);
+            this.positions = (result.positions as PreviewPosition[] | undefined) ?? null;
             return;
         }
         const ready = result as unknown as PreviewReady;
         this.numbers = ready;
+        this.positions = ready.positions ?? null;
         this.reason = null;
+        this.reasonEntity = null;
         // A newer draft waits to be sent: these numbers are already stale.
         this.state = this.#pending ? 'waiting' : 'ready';
         // Euros typed while the numbers were stale: converted on this answer's total, the latest draft's.
@@ -219,9 +240,11 @@ export class PlannerPreview {
         if (draft.data.fidelity.lambda !== lambda) draft.data.fidelity = {kind: 'custom', lambda};
     }
 
-    #fail(reason: string): void {
+    #fail(reason: string, entity: {kind: string; id: string} | null = null): void {
         this.numbers = null;
+        this.positions = null;
         this.reason = reason;
+        this.reasonEntity = entity;
         this.state = this.#pending ? 'waiting' : 'error';
     }
 

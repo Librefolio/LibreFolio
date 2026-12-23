@@ -5,8 +5,8 @@
  * subject at each instant; this file only says where to draw it. `scatterTrajectoryOption.ts` turns the answer into an
  * ECharts option, `ScatterChart.svelte` draws it.
  *
- * ⚠️ FRONTEND EXCEPTION — THE DRAWING BETWEEN TWO INSTANTS (the only one of this chart). While the reader moves the time
- * bar the dot slides: its place, its size, its uncertainty bars and the slope of its line are MIXED from the two
+ * @financial-math-exception THE DRAWING BETWEEN TWO INSTANTS, the only one of this chart. While the reader moves the
+ * time bar the dot slides: its place, its size, its uncertainty bars and the slope of its line are MIXED from the two
  * neighbouring instants ({@link drawnAt}). It is drawing only: every figure written on screen belongs to one published
  * instant, the nearest ({@link nearestInstant}, {@link sampleAt}). No measure is worked out here — the line through a dot
  * is the slope the backend published, never (return − rate) ÷ volatility.

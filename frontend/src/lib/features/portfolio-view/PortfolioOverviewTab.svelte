@@ -57,7 +57,8 @@
                      own chip's figure (`CurrencyAmount` tweened), never from another currency's (ANIM). -->
                 {#each [...snapshot.summary.cash_balances].sort((a, b) => parseFloat(b.amount) - parseFloat(a.amount)) as balance (balance.code)}
                     <span class="inline-flex items-center px-3 py-1.5 bg-lf-panel rounded-lg text-sm font-medium text-lf-primary tabular-nums" data-testid={testIds.cashBalance} data-currency={balance.code}>
-                        <CurrencyAmount amount={parseFloat(balance.amount)} code={balance.code} options={{sensitivity: 'personal'}} tweened />
+                        <!-- One piece of the flex chip: as pieces of its row, the amount and its currency lose their spaces. -->
+                        <span class="whitespace-nowrap"><CurrencyAmount amount={parseFloat(balance.amount)} code={balance.code} options={{sensitivity: 'personal'}} tweened /></span>
                     </span>
                 {/each}
             </div>

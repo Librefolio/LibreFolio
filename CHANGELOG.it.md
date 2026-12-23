@@ -9,7 +9,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 ## [Unreleased]
 
-**LibreFolio 1.5**, finora, mette ordine e divide gran parte del codice, e porta lo storico titoli di Crédit Agricole, i calendari delle cedole nei profili delle obbligazioni e nella Dashboard, i numeri del rischio messi a confronto con un benchmark, i numeri compatti nelle tabelle e un contratto più leggero, senza i campi delle risposte che nessuna schermata legge. Gli importatori ora lasciano fuori una riga che non sanno leggere con sicurezza e te lo dicono, con un link per segnalarla.
+**LibreFolio 1.5**, finora, mette ordine e divide gran parte del codice, e porta lo storico titoli di Crédit Agricole, le vendite e la stima delle tasse nel Ribilanciatore, i calendari delle cedole nei profili delle obbligazioni e nella Dashboard, i numeri del rischio messi a confronto con un benchmark, i numeri compatti nelle tabelle e un contratto più leggero, senza i campi delle risposte che nessuna schermata legge. Gli importatori ora lasciano fuori una riga che non sanno leggere con sicurezza e te lo dicono, con un link per segnalarla.
 
 ### ✨ Aggiunto
 
@@ -44,6 +44,23 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Con un benchmark scelto, la scheda Rischio mostra come è andato il portafoglio rispetto a esso — la differenza nel periodo, il tracking error e l'information ratio — sotto «Confrontato con», e il laboratorio degli asset mostra gli stessi tre come colonne, un valore per asset. Il calo peggiore ora dice il giorno in cui è stato recuperato, e gli scenari di stress dicono di che cosa parlano.
 - **Rendimento per anno nella scheda Rischio**: sotto la tabella «Sto venendo pagato per questo rischio?», delle barre affiancano il rendimento del tuo portafoglio in ogni anno solare a quello dei benchmark, i primi tre accesi e ognuno attivabile dal suo badge. La differenza, il tracking error e l'information ratio ora stanno in tre riquadri, ciascuno con una frase che lo legge e il periodo che copre. Un anno è segnato con l'asterisco quando le quotazioni mancano della sua prima o ultima settimana, e l'anno in corso è mostrato come parziale.
+- **Il grafico rischio/rendimento nel tempo**: il grafico di «Sto venendo pagato per questo rischio?» nella scheda Rischio, portafoglio e broker, ora si legge in qualunque giorno del tuo periodo: trascina la barra del tempo o premi ▶ per vedere i pallini muoversi.
+  - Ogni pallino è misurato sui giorni che finiscono in quella data: 3 mesi, 6 mesi, 1 anno, tutto il periodo, o una lunghezza tua da 3 mesi a 3 anni.
+  - Le due barre d'errore di un pallino dicono quanto sono incerte le sue cifre, quattro quadranti dividono il grafico, e una linea tratteggiata più tenue è quella di tre mesi prima.
+  - Un asset che quel giorno avevi già venduto, o non ancora comprato, ha il pallino vuoto e il nome in corsivo.
+  - La scheda Correlazione della pagina Asset ha la stessa barra del tempo, le stesse finestre e le stesse barre d'errore sotto «Quanto ha pagato ciascuno per il suo rischio?».
+
+#### 🎯 Ribilanciatore e Allocatore PAC
+
+- **Ribilanciatore: «Investi e vendi».** Il piano può anche vendere, per avvicinarsi di più all'obiettivo, e stima le commissioni e le tasse di ogni vendita. Può partire anche senza denaro da investire.
+  - Passo **Route**: ogni rotta ha una «Vendita minima» e una «Vendita massima»; «Consenti tutti» ed «Escludi tutti» valgono per acquisti e vendite.
+  - **Fisco**, un passo nuovo: un'aliquota per ogni Asset con «Applica a tutti…», i panieri in cui plus e minus si compensano, la ritenuta estera e le minus che hai già.
+  - **Le vendite nel piano:** elencate per Broker, nell'ordine in cui darle, con incasso, plus o minus e tassa stimata. Il dettaglio di ogni vendita mostra costo, commissione, ritenuta estera, netto e perché si vende.
+  - **«Tasse del piano»:** quanto trattengono i Broker, quanto mettere da parte, e «Plus e minus per tipo di Asset». Le plus che nessuna minus può compensare hanno una riga tutta loro. La tassa da mettere da parte resta sul Broker e nella valuta della vendita che la genera.
+- **Ribilanciatore: valore, prezzo medio di carico e «Plus latente» al passo Asset.** Ogni posizione mostra quanto vale e quanto guadagneresti vendendola oggi. Il suo «Prezzo medio di carico» è copiato dalle tue transazioni e si può cambiare. I cambi delle posizioni in un'altra valuta si leggono in questo passo.
+- **Allocatore PAC: la cassa di un Broker può avere un obiettivo**, come un ETF: «tieni il 10 % in cassa» è ora uno dei pesi del piano. Un obiettivo di cassa che il piano non può riempire è rifiutato, e il passo dice perché.
+- **Continua a cercare, o tieni il piano** (Allocatore PAC e Ribilanciatore). Quando il tempo finisce su un piano non dimostrato il migliore, il piano si vede subito, con «Continua a cercare» e «Va bene così». Il piano che vedi non si perde mai; senza risposta entro 2 minuti, resta quello.
+- **Ricerche a turno:** su un server con meno di tre processori utilizzabili, il pannello d'attesa dice a quale turno sono le ricerche.
 
 #### 📈 Grafici
 
@@ -126,10 +143,20 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Analisi dei lotti: i marcatori dei redditi si leggono allo stesso modo nel grafico dei prezzi e in quello di confronto: un colore per tipo (dividendo, interesse, premio), la data con l'anno e l'importo con il segno. Il grafico di custodia nomina un lotto con il suo anno e chiama «Short» un lotto corto, come gli altri grafici.
 - La finestra dello storico di un lotto scrive le date come il resto dell'app, con il nome breve del mese.
 
+#### 📉 Analisi del rischio
+
+- «Confrontato con» nella scheda Rischio, portafoglio e broker: la differenza, il tracking error, l'information ratio e il rendimento per anno ora coprono tutto il periodo anche quando possiedi un asset il cui primo prezzo cade al suo interno. Prima partivano dal giorno in cui tutti i tuoi asset avevano un prezzo. Esempio: da gennaio a giugno, con un ETF quotato per la prima volta il 1° marzo, ora partono dal 1° gennaio. Beta e Correlazione di ogni asset partono ancora da quel giorno successivo.
+- **Il portafoglio è misurato come lo hai avuto davvero**: in «Sto venendo pagato per questo rischio?» le sue cifre, il beta, la correlazione e le barre per anno rispetto a un benchmark leggono ora la sua storia vera, giorno per giorno, e non più le posizioni di oggi riportate nel passato. Il contributo al rischio e «Cosa succede se…?» usano ancora le posizioni che hai oggi.
+
+#### 🎯 Ribilanciatore e Allocatore PAC
+
+- **Piani più ordinati** (Allocatore PAC e Ribilanciatore): a parità di punteggio, un piano lascia fuori i trasferimenti e i cambi che non gli servono, anche quando la ricerca si ferma al suo limite di tempo.
+
 #### 🤖 AI Export
 
 - AI Export: le analisi di broker, asset e valute rispondono subito e propongono domande di seguito, come quelle di portafoglio.
 - AI Export: le tabelle dei lotti mostrano FIFO e LIFO affiancati; l'IA chiede quale dei due usano le tue regole fiscali.
+- AI Export: **Strategie di protezione** e **Regime di mercato** danno due volte il mese negativo e la volatilità del portafoglio, sulle posizioni di oggi e sulla storia del portafoglio. Prima erano misurate solo le posizioni di oggi. L'IA decide sulle posizioni di oggi; dopo un acquisto, una vendita o un versamento importante le due cifre possono essere molto diverse.
 
 #### 🖥️ Interfaccia e accessibilità
 
@@ -220,6 +247,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - La tabella dell'Allocazione ora si usa da tastiera: Tab raggiunge una riga, Invio o Spazio apre una fetta.
 - **TWRR nel giorno di un deposito**: quello che compri con denaro nuovo non falsa più il rendimento del denaro che avevi già. Un deposito di 5.000 € investito subito, su un conto di 50 €, poteva mostrare un forte guadagno o una forte perdita per un movimento di pochi euro. Il TWRR di alcuni portafogli cambia, nella Dashboard, nell'analisi del rischio, nei lotti e nell'esportazione AI.
 - **Il primo giorno conta**: TWRR e MWRR comprendono ora il giorno in cui un portafoglio comincia, o quello in cui ne riempi uno svuotato, a partire dal prezzo che hai pagato. Se depositi 5.000 €, compri subito e chiudi il giorno a 4.900 €, segnano tutti e due −2%, mentre prima quel giorno restava fuori. Nel giorno di un deposito, una commissione o un'imposta senza collegamento e il costo di un cambio di valuta si dividono ora su tutto il denaro che hai quel giorno. Un giorno che comincia con il portafoglio in debito conta 0.
+- **Saldi di cassa:** l'importo e la sua valuta sono di nuovo separati da uno spazio nella Panoramica, nella pagina di un Broker e nelle schede dei Broker.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -231,6 +259,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Piano Interessi**: le finestre «Elimina Periodo» e «Dividi Periodo» tengono il focus della tastiera al loro interno; Esc chiude solo quella finestra, non anche quella dell'asset sotto, e Invio su un pulsante preme quel pulsante invece di confermare.
 - **Pagina dell'asset**: dopo un salvataggio nell'editor dei dati che allarga il periodo, i pulsanti del periodo non tengono più acceso il preset scelto prima (per esempio «1M»), come nella pagina del cambio.
 - Quando un asset viene salvato ma i prezzi non si possono aggiornare, ora un avviso lo dice, invece del solo «salvato».
+- **I prezzi sono aggiornati dopo il sonno del computer.** Un portatile, un NAS o una macchina virtuale rimasti sospesi mostravano per un po', al risveglio, i prezzi di prima, perché il tempo di sospensione non veniva contato. Ora si rileggono alla prima richiesta.
 
 #### 💱 Tassi di cambio
 
@@ -254,10 +283,16 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Grafico rischio/rendimento: la linea tratteggiata prende ora il tasso di partenza e la pendenza dalla stessa risposta del punto per cui passa. Con un benchmark che non possiedi, per un momento dopo che cambi il tasso privo di rischio può partire da un tasso diverso da prima.
 - Analisi del rischio, «Come si è mosso ciascuno?»: il rapporto «Guadagni / perdite» e i «Giorni estremi» ora usano i separatori decimali e delle migliaia della tua lingua.
 - Analisi del rischio: volatilità, indice di Sharpe e drawdown di un portafoglio leggono ora il suo rendimento nei giorni in cui erano quotati gli asset che possedevi **allora**, non solo quelli che possiedi oggi. Un rendimento di −100% o meno non blocca più tutta la scheda: mancano solo i numeri che ne hanno bisogno.
+- **Un asset che possiedi ancora con un prezzo a zero** non fa più fallire l'intera pagina del rischio, né gli indicatori di rischio sul grafico di un asset. Quell'asset resta fuori dalle misure sui singoli asset, con il motivo, e tutto il resto risponde; le misure sulla storia del portafoglio contano ancora quel giorno. Un prezzo a zero può venire solo dalla versione 1.2 o precedenti: se è un errore, correggilo nella pagina dell'asset e l'asset rientra.
+- **Le misure di rischio sulla storia del portafoglio** non perdono più i giorni di un asset che possiedi ancora quando resta fuori dalle misure sui singoli asset, per esempio perché i suoi ultimi prezzi non hanno un cambio verso la tua valuta.
+- API del rischio: l'ottimizzazione del portafoglio dava un rendimento e una volatilità annui sbagliati quando gli asset posseduti erano cambiati durante il periodo e sono quotati in giorni diversi.
 
 #### 🎯 Ribilanciatore e Allocatore PAC
 
 - Ribilanciatore: copiare le tue posizioni non mostra più un avviso fiscale senza spiegazione per ogni posizione.
+- **Fermare un calcolo:** il pulsante dice «Interrompi il calcolo», e la pagina dice che fermarlo chiude il calcolo, invece di dire che il server potrebbe finirlo comunque.
+- **Ribilanciatore: un «Ottimo dimostrato» falso.** Il piano poteva fermarsi prima di quello più vicino e scrivere comunque «Ottimo dimostrato», soprattutto con «Target prima di tutto» sugli importi grandi, ma anche su portafogli normali. Ora si avvicina di più all'obiettivo; alcuni piani sono dimostrati meno spesso.
+- **Allocatore PAC: un «Ottimo dimostrato» falso con ordini molto grandi.** Il piano poteva fermarsi prima del migliore e scrivere comunque «Ottimo dimostrato». Ora si avvicina di più all'obiettivo; con questi ordini un piano può richiedere più tempo ed è dimostrato meno spesso.
 
 #### 🤖 AI Export
 
@@ -302,6 +337,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Un server avviato con più worker su un database nuovo non si ferma più da solo un minuto dopo: un worker crea il database, gli altri lo aspettano.
 - Un comando `dev.py` lanciato come root dentro il container (`docker exec`, `fly ssh console`) ora gira come proprietario della cartella dei dati, così i file che crea restano scrivibili dall'app. `LIBREFOLIO_ALLOW_ROOT=1` mantiene root di proposito; `dev.py backup` continua a cambiare utente da sé dopo aver letto i suoi file segreti.
 - **La sospensione per inattività su Fly.io funziona.** Con `LIBREFOLIO_IDLE_SUSPEND_MODE=fly` la macchina non si sospendeva mai: il server non aveva il permesso di usare il socket con cui lo chiede a Fly, e il log diceva solo `connection`. Ora l'immagine dà quel permesso al server a ogni avvio. Se usi già questa opzione, aggiorna l'immagine e riavvia: non c'è altro da cambiare, purché il container parta come root, che è l'impostazione predefinita. Dove il permesso manca, il log ora dice `permission_denied`. Tieni una sola istanza per ogni app Fly.
+- La pulizia automatica dei vecchi backup conta anche le ore in cui il computer dorme: un'istanza sveglia solo pochi minuti al giorno non la rimanda più per settimane.
 
 ### ⚠️ Modifiche incompatibili
 
@@ -338,6 +374,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Le risposte di amministrazione, impostazioni e sistema non portano più 27 campi che nessuna schermata legge: `required` della scelta del titolare; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` e `foreign_key_violations_after` del controllo di un ripristino; `confirmed_via` dello stato del ripristino dell'admin (il pannello di hosting li mostra ancora); `completed_at` e `skipped_at` dell'onboarding; `updated_by` delle impostazioni globali; `last_duration_s`, `last_items_ok`, `last_items_err` e `last_items_deferred` dello stato di un lavoro dello scheduler, e `asset_id` delle voci del suo log; `available` di `email` in `GET /api/v1/system/instance` (resta `links`); `reason`, `job`, `since` e `last_finished_at` di `GET /api/v1/system/price-refresh` (restano `state` e `last_refreshed`); `csv_delimiter` dell'anteprima di un file; `language` dell'elenco delle valute.
 - Gli strumenti Allocatore PAC e Ribilanciatore ora servono il contratto `2.1.0`: una richiesta che nomina `2.0.0` è rifiutata; i suoi parametri restano validi.
 - `POST /transactions/commit` e `/validate`: in `updates`, un campo `description` o `tags` mandato `null` o vuoto ora cancella il valore salvato; prima era ignorato. Per tenere un valore, ometti il campo. In una coppia collegata, svuota le due righe nella stessa richiesta.
+- API degli strumenti: il codice di problema `pac_allocator.cash_weight_unsupported` non esiste più; `pac_allocator.cash_weight_trapped` e `pac_allocator.cash_weight_unreachable` dicono quale obiettivo di cassa il PAC rifiuta. In un risultato del PAC, una voce di `cash_rows` con un peso ha la forma di quella del Ribilanciatore.
+- API del rischio: con `asset_ids` su un portafoglio in modalità `historical`, KPI, VaR, drawdown e confronto sono ora misurati su quanto valevano davvero quegli asset giorno per giorno, compresi quelli venduti nel frattempo, e non più sui pesi di oggi (`return_basis` è `twrr`). Quando in qualche giorno il valore di quegli asset non è noto, queste quattro misure rispondono `undefined_metric` con `first_unknown_day`. `slice_assets_not_held` e `sliced_asset_ids` possono essere diversi da una misura all'altra.
+- API del rischio: `asset_risk_return` risponde anche in modalità `historical`; per un portafoglio restituisce solo il punto del portafoglio, senza punti degli asset.
+- `POST /api/v1/ai-export/snapshot`: i componenti `portfolio.risk_concentration`, `portfolio.tail_risk` e `portfolio.recent_volatility` passano alla versione 2. `portfolio.tail_risk` ora ha `rows`, una per `measured_on` (`portfolio_history`, `todays_holdings`), con le cifre, lo stato e la finestra misurata; `mode` non c'è più. In `portfolio.risk_concentration`, `portfolio_volatility_ratio` ora è `todays_holdings_volatility_ratio`. In `portfolio.recent_volatility`, le quattro cifre `portfolio_*` sono in `portfolio_rows`, `windows` ha sei voci e non più quattro, e `measure` (`portfolio`, `holdings`) ora è `measured_on` (`portfolio_history`, `todays_holdings`, `each_holding`), e `status` e `mode` non ci sono più.
 
 ## [1.4.0] - 2026-12-14
 

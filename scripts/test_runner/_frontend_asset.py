@@ -516,7 +516,14 @@ def populate_registry(registry: dict) -> None:
         tests="assets/asset-profile-refresh.spec.ts",
     )
     add_test(cat, "asset-profile-edit", front_asset_profile_edit, name="Asset Profile Edit", desc="Plan 68 E8b2: the «Dati del profilo» row of the asset window opens the profile window; a value kept there waits, is counted and is saved with the asset", tests="assets/asset-profile-edit.spec.ts")
-    add_test(cat, "asset-row-menu", front_asset_row_menu, name="Asset Row Menu", desc="Plan 77 SEL-M: in the Assets table the row menu's disabled «Sync» (an inactive Asset with a provider, mocked list) is reachable and says why: from the keyboard (focus on the first item, arrows to the disabled one, its reason on focus, Escape back to ⋮) and at the touch on a phone (a tap opens the reason, the menu stays open, the reason covers no item)", tests="assets/asset-row-menu.spec.ts")
+    add_test(
+        cat,
+        "asset-row-menu",
+        front_asset_row_menu,
+        name="Asset Row Menu",
+        desc="Plan 77 SEL-M: in the Assets table the row menu's disabled «Sync» (an inactive Asset with a provider, mocked list) is reachable and says why: from the keyboard (focus on the first item, arrows to the disabled one, its reason on focus, Escape back to ⋮) and at the touch on a phone (a tap opens the reason, the menu stays open, the reason covers no item)",
+        tests="assets/asset-row-menu.spec.ts",
+    )
     add_test(
         cat,
         "asset-profile-create",

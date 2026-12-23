@@ -1,11 +1,11 @@
 ---
 title: Tool API and result contract
-description: Tool routes, batches and outcomes, error codes, progress phases, process-local diagnostics, and the JSON and codec-generation boundary.
+description: Tool routes, batches and outcomes, error codes, progress phases, the pause between two rounds, process-local diagnostics, and the JSON and codec-generation boundary.
 ---
 
 # 🌐 API and result contract
 
-How a caller reaches a Tool: the routes, the batch and its per-item outcomes, the error codes, the progress stream, diagnostics, and the JSON rules shared with the generated frontend codecs.
+How a caller reaches a Tool: the routes, the batch and its per-item outcomes, the error codes, the progress stream and its pauses, diagnostics, and the JSON rules shared with the generated frontend codecs.
 
 ## 🚪 Routes
 
@@ -15,10 +15,11 @@ The route module declares handlers on a `/tools` router. `api/v1/router.py` incl
 |-----------------|---------|
 | `GET /api/v1/tools/catalog` | Catalogue version `"2"`, effective policy, one full descriptor per healthy service, and coarse unavailable summaries. |
 | `POST /api/v1/tools/compute` | One heterogeneous batch of atomic calculation items. |
-| `POST /api/v1/tools/compute/stream` | The same batch and the same answer, streamed as JSON lines: progress messages, then the result line ([Progress phases](#progress-phases)). |
+| `POST /api/v1/tools/compute/stream` | The same batch and the same answer, streamed as JSON lines: progress messages, then the result line ([Progress phases](#progress-phases)). With `?pausable=true`, a resumable calculation may pause between two rounds. |
+| `POST /api/v1/tools/rounds/{execution_id}` | The user's answer to a paused calculation: `continue` or `enough` ([Rounds and pause](#rounds)). |
 | `GET /api/v1/tools/diagnostics` | Sanitized, read-only diagnostics for the API process handling the request. |
 
-**All four handlers depend on `get_current_user`. Diagnostics does not require an administrator.** The same dependency rejects a disabled account with `401`, so catalogue, compute (plain and streamed), and diagnostics share one active-account boundary.
+**All five handlers depend on `get_current_user`. Diagnostics does not require an administrator.** The same dependency rejects a disabled account with `401`, so catalogue, compute (plain and streamed), round answers, and diagnostics share one active-account boundary.
 
 At startup, the application initializes the catalogue with `await asyncio.to_thread(ToolPluginRegistry.get_snapshot)`. This is discovery, not worker prewarming. The lifespan wraps its serving `yield` in `try/finally` and awaits `shutdown_tool_executor()` on exit.
 
@@ -115,9 +116,9 @@ Inside `compute`, call `context.report_progress(phase, step=None, total=None)`.
 
 | Stage | Rule |
 |-------|------|
-| **Child** | `PipeProgressReporter` (`worker.py`) writes a progress frame on the worker's response pipe, between `ready` and the result frame. It stops after `CHILD_PROGRESS_FRAME_CAP` (64) frames and as soon as `compute` returns. A frame is at most `PROGRESS_FRAME_MAX_BYTES` (256 bytes, `wire.py`). A process forked from the worker sends nothing. |
+| **Child** | `PipeProgressReporter` (`worker.py`) writes a progress frame on the worker's response pipe, between `ready` and the result frame. It stops after `CHILD_PROGRESS_FRAME_CAP` (64) frames per round and as soon as `compute` returns. A frame is at most `PROGRESS_FRAME_MAX_BYTES` (256 bytes, `wire.py`). A process forked from the worker sends nothing. |
 | **Parent** | `_accept_progress` (`executor.py`) forwards a frame only when it has the exact shape, its phase is on the operation's list, its counts are whole numbers of at least 1 with `step ≤ total` (a `total` needs a `step`), and it is new. It checks that the phase is declared, not the order. |
-| **Parent cap** | Each item forwards at most `TOOL_PROGRESS_MESSAGE_CAP` (50) distinct `(phase, step, total)` messages; a repeat is dropped. |
+| **Parent cap** | Each item forwards at most `TOOL_PROGRESS_MESSAGE_CAP` (50) distinct `(phase, step, total)` messages per round; a repeat is dropped. |
 | **Message** | Each accepted message becomes a `ToolComputeProgress`: `kind: "progress"`, the item's `correlation_id`, `phase`, `step` and `total`. It reaches the listener before that item's result. A listener that fails is logged and never fails the calculation. |
 
 ### 📡 Transport
@@ -132,10 +133,91 @@ The GZip middleware excludes the media type (`MIDDLEWARE_STACK`, `platform/middl
 
 ### 🖥️ Frontend
 
-- `runTool` (`client.ts`) uses the streaming route only when the caller passes `onProgress`, and `/compute` through Axios otherwise.
+- `runTool` (`client.ts`) uses the streaming route when the caller passes `onProgress` or `onRound`, and `/compute` through Axios otherwise.
 - `postComputeStream` (`computeStream.ts`) reads the body with `fetch` and its `ReadableStream`. It skips a progress line that fails validation and a line of an unknown kind, returns at the result line, and treats a stream that ends without one as `invalid_response`.
+- It sends `?pausable=true` only when the caller passes `onRound`, as the planner does ([On the page](#rounds-frontend)). Without it, the calculation has one round.
 - It does not retry on `/compute`. If a proxy still buffers the answer, every line arrives together at the end: the result is the same and only the progress comes late.
-- Until a phase arrives, the planner's waiting panel (`BusyPanel.svelte`) keeps its generic wait message beside its elapsed-time bar. When phases arrive, it shows the latest declared phase and its position in the declared list, not the `step`/`total` counts.
+- Until a phase arrives, the planner's waiting panel (`BusyPanel.svelte`) keeps its generic wait message beside its elapsed-time bar. When phases arrive, it shows the latest declared phase and its position in the declared list. The `step`/`total` counts are not shown: they only tell [which turn the searches are in](../../../backend/pac_allocator/tool_envelope.md#progress).
+
+## ⏸️ Rounds and pause {: #rounds }
+
+A [resumable](contract.md#rounds) calculation can show the best answer it has, wait, and go on searching from where it stopped. The page asks for it with `POST /tools/compute/stream?pausable=true`. Only a batch of **one** item may pause; without the flag, and on `/compute`, the calculation has one round.
+
+```mermaid
+sequenceDiagram
+    participant P as Page
+    participant A as API
+    participant W as Worker
+    P->>A: compute/stream?pausable=true
+    A->>W: job
+    A-->>P: progress …
+    W->>A: the round's result
+    A-->>P: round
+    P->>A: rounds/{execution_id}: continue
+    A->>W: go on, new deadlines
+    A-->>P: progress …
+    W->>A: the round's result
+    A-->>P: round
+    P->>A: rounds/{execution_id}: enough
+    A->>W: stop
+    A-->>P: closed (accepted)
+    A-->>P: result
+```
+
+### 📨 The lines of a pausable stream
+
+| `kind` | Carries | When |
+|--------|---------|------|
+| `progress` | As above. | While a round searches. |
+| `round` | `result`, a whole `ToolComputeSuccess` with its `execution_id`, and `answer_within_ms`. | A round has ended and the calculation is paused. |
+| `waiting` | Nothing. | After 10 s of silence, in a pause or in a search, so that no proxy takes the stream for a dead connection. |
+| `closed` | `correlation_id` and a `reason`. | The calculation searches no more, for a cause from outside the search. |
+| `result` | The `/compute` answer. | Always the last line. |
+
+- After `closed`, `result` carries the last result the calculation delivered, whatever ended it: a later round that fails never loses it.
+- A search that ends by itself sends no `closed`: `result` carries its final answer.
+- A failure before the first round is a per-item error, as on `/compute`.
+
+### 🏁 Why it was closed
+
+| `reason` | Cause |
+|----------|-------|
+| `accepted` | The user answered `enough`. |
+| `unanswered` | Nobody answered in time. |
+| `yielded` | Another calculation needed its lane. |
+| `replaced` | The same user started a new plan. |
+| `memory` | Its memory was near or over the limit. At the end of a round, this `closed` line comes without a `round` line, and `result` shows the plan. |
+| `failed` | The round after the shown one failed, or the paused worker ended. |
+
+When each one applies is in [The paused state](isolated_execution.md#paused-state).
+
+### 💬 Answering
+
+`POST /api/v1/tools/rounds/{execution_id}` takes `{"answer": "continue"}` or `{"answer": "enough"}` and echoes both values. The `execution_id` is the one of the `round` line, and the lines that follow arrive on the stream that is already open.
+
+`409` with the code `not_paused` is the one answer when nothing can be done: an unknown calculation, another user's, one that is not paused, or one already decided. It changes nothing, and the plan on the page stays valid.
+
+**The open stream keeps the calculation alive.** When the client closes it, the calculation ends.
+
+### 🖥️ On the page {: #rounds-frontend }
+
+`runTool` (`client.ts`) takes three listeners and resolves once, with the last result:
+
+| Option | Receives |
+|--------|----------|
+| `onProgress` | Each progress message of the item. |
+| `onRound` | Each paused round: its `result`, checked and decoded like a final one, `metrics`, `executionId`, `answerWithinMs`, and `answer()`. Passing it is what asks for the pause. |
+| `onClosed` | The server's `reason`, before the result. |
+
+- **`answer('continue' | 'enough')`** posts the answer. It resolves to `false` on a `409`; any other failure rejects.
+- **The client timeout follows the calculation** (`postComputeStream`). Every round has the whole `client_timeout_ms`: it restarts when `continue` is accepted, or at the next round's first progress line.
+- **During a pause** the client waits `answer_within_ms` plus 15 s (`ROUND_ANSWER_MARGIN_MS`), so that the server, which closes an unanswered pause itself, speaks first.
+
+In the planner, `PlannerRun` (`pac-allocator/planner/run.svelte.ts`) puts each round's plan on screen at once, and nothing that ends the search later removes it. `SearchPause.svelte` asks, and `SearchClosed.svelte` says why the search ended:
+
+- it has one reason of its own, `configuration`: the user went back to the draft or changed it, and the page closes the stream;
+- a lost connection after a shown plan reads as `failed`;
+- `accepted` shows no line. «This is fine» during a further round has no pause to answer, so it closes the stream.
 
 ## 🔬 Process-local diagnostics
 

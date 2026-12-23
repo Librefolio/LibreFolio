@@ -87,7 +87,10 @@ export async function captureCompute<P>(page: Page, {deliver, timeoutMs = CALCUL
         async (route) => {
             if (!isCompute(route.request())) return route.continue();
             resolveAsk(route.request().postDataJSON() as ComputeAsk<P>);
-            const response = await route.fetch({timeout: timeoutMs});
+            // Without `pausable`: the page receives the answer only once it is whole, so a pause would wait for a reply nobody can give.
+            const url = new URL(route.request().url());
+            url.searchParams.delete('pausable');
+            const response = await route.fetch({url: url.href, timeout: timeoutMs});
             const text = await response.text();
             resolveAnswer({status: response.status(), text});
             await route.fulfill({response, body: deliver ? deliver(text) : text});

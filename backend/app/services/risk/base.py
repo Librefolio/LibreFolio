@@ -21,7 +21,7 @@ from backend.app.schemas.portfolio.data_quality import DataQualityReport
 from backend.app.schemas.risk.outputs import RiskAnalyticOutput
 from backend.app.schemas.risk.results import RiskExcludedAsset, RiskHistoricalReplayAudit, RiskWarning
 from backend.app.schemas.risk.scope import RiskCatalogDefinition
-from backend.app.schemas.risk.series import PreparedAssetSeriesSet, RiskFreeReference
+from backend.app.schemas.risk.series import PreparedAssetSeries, PreparedAssetSeriesSet, RiskFreeReference
 from backend.app.schemas.risk.vocabulary import RiskCompositionPolicy, RiskErrorCode, RiskHistoricalReplayExclusionReason, RiskMode, RiskOutputKind, RiskReturnBasis, RiskSamplingStrategy, RiskScopeKind
 
 if TYPE_CHECKING:
@@ -161,6 +161,9 @@ class RiskExecutionContext:
     prepared_data_quality: Optional[DataQualityReport] = None
     weights: Mapping[int, float] = field(default_factory=dict)
     asset_values: Mapping[int, Decimal] = field(default_factory=dict)
+    # The comparison benchmarks of a portfolio on its real history, from the beginning of the period. Filled only when the joint
+    # calendar of `prepared_series` starts inside it, for an asset first quoted there; elsewhere the two are the same series.
+    benchmark_series: Mapping[int, PreparedAssetSeries] = field(default_factory=dict)
     # In a weighted scope, the zero-return residual clamped at zero: 1 − Σ weights of the scope
     # assets with a series, so the assets left without one weigh here as cash would (G6).
     cash_weight: float = 0.0
@@ -170,7 +173,10 @@ class RiskExecutionContext:
     scope_value: Optional[Decimal] = None
     broker_ids: tuple[int, ...] = ()
     composition_as_of: Optional[date] = None
+    # The assets of the slice held at the end of the range: the ones the weights and the per-asset series are about
     sliced_asset_ids: tuple[int, ...] = ()
+    # On the TWRR basis, the assets of the slice its return series is about, the ones sold since included
+    series_sliced_asset_ids: tuple[int, ...] = ()
     historical_replay: Optional[RiskHistoricalReplayContext] = None
     simulation_history: Optional[RiskSimulationHistoryContext] = None
     asset_classifications: Mapping[int, RiskAssetClassification] = field(default_factory=dict)

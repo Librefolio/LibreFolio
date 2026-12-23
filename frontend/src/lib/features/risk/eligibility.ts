@@ -165,6 +165,8 @@ export function reasonText(reason: EligibilityReason, item: AssetEligibilityItem
             }
             return worded(t('risk.eligibility.reasons.missing_fx', {values: {currency}}));
         }
+        case 'zero_price':
+            return worded(t('risk.eligibility.reasons.zero_price', {values: {date: typeof item.zero_price_date === 'string' ? formatDay(item.zero_price_date) : '—'}}));
         case 'starts_late':
             return worded(t('risk.eligibility.reasons.starts_late', {values: {date: firstQuote}}));
         case 'stale_at_end':

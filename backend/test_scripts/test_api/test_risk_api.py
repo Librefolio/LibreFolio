@@ -180,8 +180,9 @@ async def test_risk_catalog_requires_auth_and_lists_plugins():
             "risk_contribution",
             "simulation",
             "stress",
-            # TJ-B3: the three layers of the trajectory, on one calendar and one list of instants.
+            # TJ-B3 and TJ-B4: the four layers of the trajectory, on one list of instants.
             "trajectory_benchmark",
+            "trajectory_portfolio",
             "trajectory_positions",
             "trajectory_ratios",
         ]

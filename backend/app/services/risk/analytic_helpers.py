@@ -7,6 +7,7 @@ from datetime import date
 
 from backend.app.schemas.risk.outputs import RiskWorstHorizonWindow
 from backend.app.schemas.risk.results import RiskWarning
+from backend.app.schemas.risk.series import PreparedAssetSeries
 from backend.app.schemas.risk.vocabulary import RiskErrorCode
 from backend.app.services.risk.acquired import average_drawdown
 from backend.app.services.risk.base import RiskExecutionContext, RiskUnavailableError
@@ -17,6 +18,11 @@ from backend.app.services.risk.metrics import HorizonWindow, ReturnShape, larges
 WEIGHT_NOISE = 1e-9
 
 
+def cash_above_noise(weight: float) -> float:
+    """A cash weight as it is published: 0 below :data:`WEIGHT_NOISE`, for float noise and an overdrawn account alike."""
+    return weight if weight >= WEIGHT_NOISE else 0.0
+
+
 def held_cash_weight(context: RiskExecutionContext) -> float:
     """What the zero-return residual holds besides the holdings left without a series: cash and value in transit.
 
@@ -25,7 +31,7 @@ def held_cash_weight(context: RiskExecutionContext) -> float:
     stay as they are; only this difference is cleaned.
     """
     held = context.cash_weight - context.excluded_weight
-    return held if held >= WEIGHT_NOISE else 0.0
+    return cash_above_noise(held)
 
 
 def prepared_asset_returns(
@@ -63,19 +69,23 @@ def prepared_asset_return_points(
         )
     for item in context.prepared_series.series:
         if item.returns.asset_id == asset_id:
-            return tuple(
-                (
-                    point.date,
-                    point.previous_valuation_date,
-                    float(point.value),
-                )
-                for point in item.returns.points
-            )
+            return _return_points(item)
     raise RiskUnavailableError(
         f"Asset {asset_id} has no usable prepared return series",
         code=RiskErrorCode.DATA_UNAVAILABLE,
         details={"asset_id": asset_id},
     )
+
+
+def benchmark_return_points(context: RiskExecutionContext, asset_id: int) -> tuple[tuple[date, date, float], ...]:
+    """As :func:`prepared_asset_return_points`, for the benchmark the primary series is compared with: a portfolio's real history
+    does not wait for the first price of every holding, so its benchmark is read from the beginning too."""
+    series = context.benchmark_series.get(asset_id)
+    return _return_points(series) if series is not None else prepared_asset_return_points(context, asset_id)
+
+
+def _return_points(series: PreparedAssetSeries) -> tuple[tuple[date, date, float], ...]:
+    return tuple((point.date, point.previous_valuation_date, float(point.value)) for point in series.returns.points)
 
 
 def require_primary_returns(

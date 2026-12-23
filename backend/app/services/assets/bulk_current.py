@@ -62,8 +62,9 @@ GROUP_STAMP_SECONDS = core.CURRENT_CACHE_DEFAULT_SECONDS
 #: and the prices it cannot give are not hidden for long.
 SHORT_STAMP_SECONDS = 120.0
 
-#: The monotonic clock of the stamps; the tests move it.
-_clock: Callable[[], float] = time.monotonic
+#: The clock of the stamps, the wall one as for the cached quotes: the time the computer spends asleep counts, and a
+#: monotonic clock stops with it. The tests move it.
+_clock: Callable[[], float] = time.time
 
 #: The key of a group: provider code, settings fingerprint, pause scope.
 GroupKey = tuple[str, str, Optional[str]]
@@ -71,15 +72,20 @@ GroupKey = tuple[str, str, Optional[str]]
 
 @dataclass(frozen=True)
 class _Stamp:
-    """The last read of a group: when it expires, the cache keys it covered, and the reasons of the quotes it refused
-    for the price columns (X-R51), so that a refresh within the stamp still reports them."""
+    """The last read of a group: when it was read and when it expires, the cache keys it covered, and the reasons of the
+    quotes it refused for the price columns (X-R51), so that a refresh within the stamp still reports them."""
 
+    read_at: float
     expires_at: float
     members: frozenset[tuple]
     notes: Mapping[tuple, str] = field(default_factory=dict)
     #: The members the read left without a cached quote (omitted, their own error, refused for the price columns, or
     #: the whole read failed): served from the database until the stamp expires, never read again before
     without: frozenset[tuple] = frozenset()
+
+    def fresh(self, now: float) -> bool:
+        """Whether the stamp still counts. Not with a clock set back before the read: it would last that much longer."""
+        return self.read_at <= now < self.expires_at
 
 
 @dataclass(frozen=True)
@@ -124,17 +130,17 @@ def _stamp(group_key: GroupKey, members: frozenset[tuple], seconds: float, since
     """Record a read of the group, from ``since`` (the clock before its first call: the stamp never outlives the
     entries the read cached, which start later), and drop the stamps that have expired."""
     now = _clock()
-    for key in [key for key, stamp in _stamps.items() if stamp.expires_at <= now]:
+    for key in [key for key, stamp in _stamps.items() if not stamp.fresh(now)]:
         del _stamps[key]
     without = frozenset(cache_key for cache_key in members if not core._asset_current_cache.get(cache_key)[1])
-    _stamps[group_key] = _Stamp(expires_at=since + seconds, members=members, notes=dict(notes), without=without)
+    _stamps[group_key] = _Stamp(read_at=since, expires_at=since + seconds, members=members, notes=dict(notes), without=without)
 
 
 def _stamped_note(group_key: GroupKey, cache_key: tuple) -> str | None:
     """The X-R51 reason a fresh stamp of the group keeps for ``cache_key``: an earlier read refused its quote for the
     price columns, and a refresh within the stamp reports it as the per-asset path would."""
     stamp = _stamps.get(group_key)
-    if stamp is None or _clock() >= stamp.expires_at:
+    if stamp is None or not stamp.fresh(_clock()):
         return None
     return stamp.notes.get(cache_key)
 
@@ -158,7 +164,7 @@ def _needs_read(group_key: GroupKey, wanted: Sequence[tuple]) -> bool:
       emptied by the administrator) — reads the group again.
     """
     stamp = _stamps.get(group_key)
-    if stamp is None or _clock() >= stamp.expires_at:
+    if stamp is None or not stamp.fresh(_clock()):
         return True
     return any(not core._asset_current_cache.get(cache_key)[1] and cache_key not in stamp.without for cache_key in wanted)
 

@@ -54,8 +54,8 @@ navigation, and the public configuration, notices and block state of the instanc
 Once the auth check succeeds, the `(app)` layout's `appBootstrap.load()` loads the stores in parallel (see
 [Onboarding Guides](../onboarding/login-to-first-guide.md#layout-gate)). Nothing listens to the settings store: language and theme are set
 explicitly. Writes (dotted) go through the components: a component sends the change to the API and, once it succeeds,
-copies the saved values into the store with `setDirect()`. No store writes to the API itself: their `updateSetting()`
-methods have no callers.
+copies the saved values into the store with `setDirect()`. Of the settings stores, only
+`userSettings.updateUiPreference()` writes to the API itself, for the interface preferences.
 
 ```mermaid
 ---

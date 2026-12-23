@@ -615,30 +615,26 @@ def test_asset_set_return_output_actively_refuses_a_fabricated_portfolio_point()
         RiskAssetSetReturnItem(asset_id=CHOPPY_ASSET_ID, volatility=0.2, expected_annual_return=0.1, weight=0.5)
 
 
-def test_singular_risk_return_stays_pinned_to_portfolio_and_current_composition():
+def test_singular_risk_return_stays_off_the_asset_set_scope():
     """The mirror image of clause ①: the other half of the pair must not widen.
 
     Capabilities are two independent class-level tuples and every consumer reads them
-    as a **cross product**. Adding ``asset_set`` here would advertise four pairs, and
-    adding ``historical`` would advertise four more; the dangerous corner is
-    ``portfolio`` x ``historical``, where the context *does* carry weights. The plugin
-    would therefore not fail — it would return numbers: per-asset points measured
-    against a portfolio's own TWRR curve, a chart nobody requested, advertised by the
-    catalogue rather than asked for by any surface.
+    as a **cross product**. Adding ``asset_set`` here would advertise the pair the
+    asset-set family exists to refuse: a plot with a whole and weights, for assets
+    nobody said how to weigh.
 
-    Two codes turn that rectangle into two points. This assertion is the second
-    corner of the same decision the asset-set family is the first corner of, which is
-    why it is pinned here as well as beside its own plugin: widening either class
-    silently invalidates the justification of the other.
+    Release 1.5 (Trajectory) added ``historical``: the holdings' points are the same in
+    both modes and the portfolio's pair is its real series. The two codes therefore
+    share that mode and are told apart by their scopes alone, which is why the scopes
+    are pinned here as well as beside each plugin.
     """
     # RN-17 (17/11): one asset joined the portfolio — the Asset Detail's own pair; still disjoint from the asset set below.
     assert AssetRiskReturnAnalytic.supported_scopes == (RiskScopeKind.ASSET, RiskScopeKind.PORTFOLIO)
-    assert AssetRiskReturnAnalytic.supported_modes == (RiskMode.CURRENT_COMPOSITION,)
+    assert AssetRiskReturnAnalytic.supported_modes == (RiskMode.CURRENT_COMPOSITION, RiskMode.HISTORICAL)
     assert AssetSetRiskReturnAnalytic.supported_scopes == (RiskScopeKind.ASSET_SET,)
     assert AssetSetRiskReturnAnalytic.supported_modes == (RiskMode.HISTORICAL,)
-    # The two codes are disjoint in both dimensions, so no request can reach both.
+    # Disjoint scopes, so no request can reach both.
     assert set(AssetRiskReturnAnalytic.supported_scopes).isdisjoint(AssetSetRiskReturnAnalytic.supported_scopes)
-    assert set(AssetRiskReturnAnalytic.supported_modes).isdisjoint(AssetSetRiskReturnAnalytic.supported_modes)
 
 
 # ---------------------------------------------------------------------------

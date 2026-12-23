@@ -1,35 +1,14 @@
 /**
- * l3Helpers — the two decisions L3 makes before it draws anything.
+ * l3Helpers — what L3 decides before it draws anything: which series its KPI was measured on, which
+ * dots go on the chart and which rows go in the table.
  *
- * Kept out of the component for the house reason: arithmetic and choice get a
- * spec, drawing does not. There are exactly two things here, and both are
- * decisions rather than formatting.
+ * Kept out of the component for the house reason: arithmetic and choice get a spec, drawing does not.
  *
- * ⚠️ WHY A PERIMETER HAS TO BE CHOSEN AT ALL, AND WHY THE CARD MUST NAME IT.
- * The backend can measure this portfolio two ways. In `historical` the series is
- * what the portfolio actually did — which, for a portfolio that was mostly cash
- * for most of the window, is dominated by deposits rather than by markets. In
- * `current_composition` it is today's weights replayed over past asset returns.
- *
- * On such a portfolio the first can correlate with a stock index at essentially
- * zero, and a beta computed there is not an imprecise estimate: with no
- * covariance there is nothing to estimate. The same portfolio, the same
- * benchmark and the same days can correlate strongly under the second. The
- * ratios move too: Sharpe and Sortino can differ between the perimeters by more
- * than half their own value.
- *
- * L3 asks "am I being paid for this risk" in the present tense, so it wants the
- * second. But a gap that size may not be left implicit: a Sortino from one
- * perimeter beside a beta from the other is two incompatible claims printed on
- * one row, and nothing on screen would say so. Hence `selectKpiWave`, which
- * returns the perimeter it picked so the card can state it, read from the
- * payload's own `metadata` rather than assumed by the caller.
- *
- * The measured case that settled this — with its fixture, its lane and the day
- * it was taken — is recorded in the journal, under
- * `Release_2/Phase_1.1-1.2/02_riskfolioIntegration/implementation_2/progress/`. The
- * figures are deliberately not copied here: the mock dataset moves, and a number
- * quoted without its dataset turns into a claim about the product.
+ * ⚠️ WHICH SERIES, AND WHY THE TITLE NAMES IT (release 1.5, Trajectory).
+ * L3 asks "am I being paid for this risk?" of the portfolio the reader really held, day by day, so
+ * its KPI and its comparison read the portfolio's own series. On a portfolio with a lot of cash, or
+ * with many movements that are not market ones, beta and correlation can sit near zero there: that
+ * is the right figure, and the guide says so.
  */
 import {finite, okOutput, record} from './levelHelpers';
 import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
@@ -39,45 +18,21 @@ import type {RiskReturnRow} from '../riskReturnLevel';
 import {formatShare} from './shareFormat';
 import {publishedLine} from '../riskFreeRate';
 
-/** Which series the figures on screen were measured on. */
-export type KpiPerimeter = 'current_composition' | 'historical';
-
-export interface KpiWave {
-    /** The wave to read `historical_kpi` out of. Empty when neither has it. */
-    results: RiskAnalyticResult[];
-    /** What that wave measured, or `null` when there is nothing to declare. */
-    perimeter: KpiPerimeter | null;
-}
-
 /**
- * Prefer the current composition, fall back to the historical wave.
- *
- * The fallback is not defensive padding: a backend that does not advertise
- * `historical_kpi` for `current_composition` never receives the request, so on
- * an older install — and on any scope where the mode does not apply — the
- * current wave simply has no KPI. Showing em-dashes there would be a regression
- * caused by an improvement.
- *
- * The perimeter is taken from the chosen result's own `metadata.mode`, never
- * from which array it came out of. The two agree today; if they ever stop
- * agreeing, the payload is right and the caller's bookkeeping is wrong.
+ * The series the portfolio's KPI was measured on: its own (`historical`), or `null` when the answer does
+ * not say — read from the payload's `metadata.mode`, never assumed by the caller.
  */
-export function selectKpiWave(currentResults: RiskAnalyticResult[], historicalResults: RiskAnalyticResult[]): KpiWave {
-    for (const candidate of [currentResults, historicalResults]) {
-        const result = resultByCode(candidate, 'historical_kpi');
-        if (!okOutput(result)) continue;
-        const mode = record(result?.metadata).mode;
-        return {
-            results: candidate,
-            perimeter: mode === 'current_composition' || mode === 'historical' ? mode : null,
-        };
-    }
-    return {results: historicalResults, perimeter: null};
+export function kpiPerimeter(results: RiskAnalyticResult[]): 'historical' | null {
+    const result = resultByCode(results, 'historical_kpi');
+    if (!okOutput(result)) return null;
+    return record(result?.metadata).mode === 'historical' ? 'historical' : null;
 }
 
 export interface RiskReturnInput {
-    /** `asset_risk_return`, from the current-composition wave. */
+    /** `asset_risk_return`, from the current-composition wave: today's holdings. */
     riskReturnResult: RiskAnalyticResult | null;
+    /** `asset_risk_return`, from the historical wave: the portfolio's pair on its real series, and the line through it. */
+    portfolioReturnResult: RiskAnalyticResult | null;
     /** `comparison`, which carries the benchmark's own risk and reward. */
     comparisonResult: RiskAnalyticResult | null;
     /** Display names, resolved by the panel where every other name already is. */
@@ -138,16 +93,17 @@ function lineOf(slope: unknown, result: RiskAnalyticResult | null): Pick<RiskRet
  * Its id stays the holding's, `asset-<id>`, as the lab's D371 reference does: the dot
  * still selects its row in the table above it, and only its role says "benchmark".
  */
-export function buildRiskReturnPoints({riskReturnResult, comparisonResult, assetNames, benchmarkName, portfolioLabel, details}: RiskReturnInput): RiskReturnPoint[] {
+export function buildRiskReturnPoints({riskReturnResult, portfolioReturnResult, comparisonResult, assetNames, benchmarkName, portfolioLabel, details}: RiskReturnInput): RiskReturnPoint[] {
     const output = okOutput(riskReturnResult);
-    if (!output) return [];
+    const portfolio = okOutput(portfolioReturnResult);
+    if (!output && !portfolio) return [];
 
     const comparison = okOutput(comparisonResult);
     const benchmarkId = finite(comparison?.comparison_asset_id);
 
     const points: RiskReturnPoint[] = [];
-    const portfolioVolatility = finite(output.portfolio_volatility);
-    const portfolioReturn = finite(output.portfolio_expected_annual_return);
+    const portfolioVolatility = finite(portfolio?.portfolio_volatility);
+    const portfolioReturn = finite(portfolio?.portfolio_expected_annual_return);
     if (portfolioVolatility !== null && portfolioReturn !== null) {
         points.push({
             id: 'portfolio',
@@ -156,12 +112,12 @@ export function buildRiskReturnPoints({riskReturnResult, comparisonResult, asset
             annualReturn: portfolioReturn,
             weight: 1,
             role: 'portfolio',
-            ...lineOf(output.capital_market_line_slope, riskReturnResult),
+            ...lineOf(portfolio?.capital_market_line_slope, portfolioReturnResult),
         });
     }
 
     let benchmarkHeld = false;
-    const items = Array.isArray(output.items) ? output.items : [];
+    const items = output && Array.isArray(output.items) ? output.items : [];
     for (const raw of items) {
         const item = record(raw);
         const assetId = finite(item.asset_id);
@@ -224,8 +180,10 @@ export function buildRiskReturnPoints({riskReturnResult, comparisonResult, asset
 }
 
 export interface RiskReturnRowsInput {
-    /** `asset_risk_return`, from the current-composition wave. */
+    /** `asset_risk_return`, from the current-composition wave: today's holdings. */
     riskReturnResult: RiskAnalyticResult | null;
+    /** `asset_risk_return`, from the historical wave: the portfolio's volatility and return. */
+    portfolioReturnResult: RiskAnalyticResult | null;
     /** `comparison`: which asset is the benchmark, its own figures, and the portfolio's beta against it. */
     comparisonResult: RiskAnalyticResult | null;
     /** Display names, resolved by the panel. */
@@ -235,8 +193,8 @@ export interface RiskReturnRowsInput {
     /** Label of the portfolio's own row, already translated. */
     portfolioLabel: string;
     /**
-     * The portfolio's Sortino, Sharpe and volatility from `historical_kpi` (`buildRiskAdjusted`),
-     * on the wave `selectKpiWave` picked.
+     * The portfolio's Sortino, Sharpe and volatility from the historical wave's `historical_kpi`
+     * (`buildRiskAdjusted`).
      */
     portfolioKpi: {sortino: number | null; sharpe: number | null; volatility: number | null};
 }
@@ -279,19 +237,21 @@ function holdingRelatives(comparison: Record<string, unknown> | null): (assetId:
  * the benchmark second, each tinted like its dot, then one row per holding the analytic measured,
  * heaviest first. The four L3 cards are gone: their figures are the portfolio's row.
  *
- * ⚠️ EACH ROW AGREES WITH ITS OWN DOT. The portfolio's volatility and return are the dot's pair
- * (`asset_risk_return`); its Sortino and Sharpe are `historical_kpi`'s, which read the same primary
- * returns with the same annualization in the same current-composition request — so its Sharpe is
- * the slope from the risk-free rate through its dot, up to the rate's daily conversion (confirmed
- * by Risk, 06/10/2026). A holding's figures are its item's, its beta and correlation the
+ * ⚠️ EACH ROW AGREES WITH ITS OWN DOT, AND HAS ONE BASIS. The portfolio's volatility and return are the dot's pair
+ * (`asset_risk_return` in the historical wave, on its real series); its Sortino and Sharpe are
+ * `historical_kpi`'s, which read the same primary returns with the same annualization in the same
+ * request — so its Sharpe is the slope from the risk-free rate through its dot at a rate of 0, and
+ * close to it otherwise (the line takes the annual rate, the Sharpe the rate of each observation).
+ * A holding's figures are its item's (today's composition), its beta and correlation the
  * comparison's item for it (`holdingRelatives`); the benchmark nobody holds takes its figures from
  * `comparison`, on beta's calendar, like its dot.
  *
  * A figure the payload does not carry stays `undefined` — an answer from before the per-holding
  * ratios (Risk's k6) — so its cell says "not calculated here", never "not measurable".
  */
-export function buildRiskReturnRows({riskReturnResult, comparisonResult, assetNames, benchmarkName, portfolioLabel, portfolioKpi}: RiskReturnRowsInput): RiskReturnRow[] {
+export function buildRiskReturnRows({riskReturnResult, portfolioReturnResult, comparisonResult, assetNames, benchmarkName, portfolioLabel, portfolioKpi}: RiskReturnRowsInput): RiskReturnRow[] {
     const output = okOutput(riskReturnResult);
+    const portfolio = okOutput(portfolioReturnResult);
     const comparison = okOutput(comparisonResult);
     const benchmarkId = finite(comparison?.comparison_asset_id);
     const rows: RiskReturnRow[] = [];
@@ -299,16 +259,17 @@ export function buildRiskReturnRows({riskReturnResult, comparisonResult, assetNa
     // The portfolio is the whole of itself: weight 1, as its dot. Its asset id is never read — an
     // added row is identified by its role (`rowIdOf`) — and 0 is no asset's id.
     const hasKpi = portfolioKpi.sortino !== null || portfolioKpi.sharpe !== null || portfolioKpi.volatility !== null;
-    if (output || hasKpi) {
+    if (output || portfolio || hasKpi) {
         rows.push({
             assetId: 0,
             name: portfolioLabel,
             role: 'portfolio',
             added: true,
             weight: 1,
-            // Without the current-composition answer, the KPI's own volatility, on its own perimeter.
-            volatility: output ? finite(output.portfolio_volatility) : portfolioKpi.volatility,
-            expectedReturn: output ? finite(output.portfolio_expected_annual_return) : null,
+            // Without the pair, the KPI's own volatility: the same series. A portfolio with too little history has
+            // neither, and its row is dashes beside its holdings'.
+            volatility: portfolio ? finite(portfolio.portfolio_volatility) : portfolioKpi.volatility,
+            expectedReturn: finite(portfolio?.portfolio_expected_annual_return),
             sortino: portfolioKpi.sortino,
             sharpe: portfolioKpi.sharpe,
             beta: comparison ? finite(comparison.beta) : undefined,

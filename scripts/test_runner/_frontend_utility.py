@@ -142,6 +142,8 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/utils/docs/bmcWidget.dom.test.ts",
             "src/lib/utils/docs/docsUrl.test.ts",
             "src/hooks.client.test.ts",
+            # Static demo, SD-1: the words the demo rewrites, read against the seed and the plugin codes.
+            "src/lib/features/demo/demoShowcase.test.ts",
             "src/lib/utils/__tests__/text.test.ts",
             "src/lib/types/__tests__/safeAccessors.test.ts",
             "src/lib/features/transactions/import/importDedup.test.ts",
@@ -316,6 +318,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/themeComponentTokens.gate.test.ts",
             "src/themeModeReads.gate.test.ts",
             "src/echartsImport.gate.test.ts",
+            "src/i18nLiteralKeys.gate.test.ts",
             "src/themeRoles.gate.test.ts",
             "src/themeTokens.gate.test.ts",
             "src/instanceProfile.gate.test.ts",
@@ -327,6 +330,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/button.gate.test.ts",
             "src/changelogImports.gate.test.ts",
             "src/caseOnlyNames.gate.test.ts",
+            "src/consoleErrors.gate.test.ts",
             "src/coverageDataAsJson.test.ts",
             "src/vitestLucideIcons.test.ts",
             "src/lib/components/ui/button/buttonClasses.test.ts",
@@ -984,6 +988,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/steps/BrokerEditor.profile.test.ts",
             "src/lib/features/tools/pac-allocator/planner/copies.positions.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/PositionsTable.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/positionValue.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/OwnedAssetsDialog.positions.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/AssetsStep.positions.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/Funding.rebalancer.test.ts",
@@ -991,6 +996,9 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/cashEntries.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.cash.test.ts",
             "src/lib/features/tools/pac-allocator/planner/request.rebalancer.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/RoutingStep.sales.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/LiquidityStep.rebalancer.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/TaxStep.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/BrokersStep.positionsOnly.test.ts",
             "src/lib/features/tools/pac-allocator/planner/preview.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.preview.test.ts",
@@ -1008,6 +1016,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/result/OperationalPlan.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/RebalancerAllocationTable.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/KpiCards.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/TaxSummary.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/OrderDetail.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/ProofPanel.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/RebalancerExposureBullets.test.ts",
@@ -1015,6 +1024,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/result/OutcomeHeader.rebalancer.test.ts",
             "src/lib/features/tools/pac-allocator/planner/profileContext.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/BusyPanel.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/SearchPause.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/ToolErrorPanel.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/AutomaticConversionNote.test.ts",
             "src/lib/features/tools/pac-allocator/planner/shared/amountSentence.test.ts",
@@ -1076,6 +1086,38 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
     if not verbose:
         print(result.stdout.decode() if result.stdout else "")
         print(result.stderr.decode() if result.stderr else "")
+    return False
+
+
+STATIC_DEMO_UNIT_TEST_PATHS = (
+    "src/lib/features/demo/demoBackend.test.ts",
+    "src/lib/features/demo/demoBatch.test.ts",
+    "src/lib/features/demo/demoBoot.test.ts",
+    "src/lib/features/demo/demoBuild.test.ts",
+    "src/lib/features/demo/demoCalendar.test.ts",
+    "src/lib/features/demo/demoChoices.test.ts",
+    "src/lib/features/demo/demoClock.test.ts",
+    "src/lib/features/demo/demoCompare.test.ts",
+    "src/lib/features/demo/demoQuestion.test.ts",
+    "src/lib/features/demo/demoScrub.test.ts",
+)
+
+
+def front_static_demo_unit(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the static demo's Vitest files: its clock, its stand-in backend, its build and the recorder's comparison."""
+    print(f"\n{Colors.BLUE}Running: Static demo unit tests{Colors.NC}")
+    if test_names:
+        print(f"{Colors.YELLOW}Filter: {' | '.join(test_names)}{Colors.NC}")
+    result = subprocess.run(
+        ["npx", "vitest", "run", *STATIC_DEMO_UNIT_TEST_PATHS, *(["-t", "|".join(test_names)] if test_names else [])],
+        cwd="frontend",
+        capture_output=not verbose,
+        env=vitest_env("front-utility"),
+    )
+    if result.returncode == 0:
+        print_success("Static demo unit tests - PASSED")
+        return True
+    print_error(f"Static demo unit tests - FAILED (exit code: {result.returncode})")
     return False
 
 
@@ -1398,6 +1440,30 @@ def front_rebalancer_phone_layout(verbose: bool = False, ui: bool = False, heade
     if not _ensure_test_users():
         return False
     return _run_playwright("tools/rebalancer-phone-layout.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_rebalancer_position_gain(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the portfolio Rebalancer's gain of a position in another currency on the first pass (PN §9.10) on the desktop project, the runner default."""
+    print_section("Frontend Rebalancer Position Gain Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/rebalancer-position-gain.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_planner_pause(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the planner's pause, «Keep searching» / «This is fine» (lot PN-P3 of release 1.5), on the Rebalancer, on the desktop project, the runner default: the phone case sets its viewport itself."""
+    print_section("Frontend Planner Pause Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/planner-pause.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
 def front_pac_phone_layout(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
@@ -2019,6 +2085,15 @@ def populate_registry(registry: dict) -> None:
     )
     add_test(
         cat,
+        "static-demo-unit",
+        front_static_demo_unit,
+        test_names=True,
+        name="Static Demo Unit Tests",
+        desc="The static demo (project 32): the late clock and the moved dates, which recorded answers a question asks for and what of them it shows, the list routes read entry by entry, the writes kept in the page and the ones refused, the first script of the page, no trace of the demo in another build, and the recorder's comparison with the live app",
+        tests=STATIC_DEMO_UNIT_TEST_PATHS,
+    )
+    add_test(
+        cat,
         "onboarding-component-unit",
         front_onboarding_component_unit,
         test_names=True,
@@ -2160,6 +2235,24 @@ def populate_registry(registry: dict) -> None:
         desc="The portfolio Rebalancer on a phone at 375 px (S9 of lot T1a, project 67): a disposable account per test with a wide seed (long Asset names, amounts of six digits, the broker's cash as a target entry, a minimum and a maximum on every entry); on the Targets, Strategy and Review steps and on the «Invest only» plan the page never scrolls sideways, every table lies inside the page, the tables that fit keep fitting their card and the wide ones («Maximum acceptable cost», the allocation, the orders, the balances per broker) scroll inside their card, not the page; on the Assets step of the Rebalancer and of the PAC the search and its help take the row and «Your Assets» and «Manual Asset» sit under it half and half across the row",
         prereq="Populated DB + test users (registration enabled)",
         tests="tools/rebalancer-phone-layout.spec.ts",
+    )
+    add_test(
+        cat,
+        "rebalancer-position-gain",
+        front_rebalancer_position_gain,
+        name="Rebalancer Position Gain Real-Data Tests",
+        desc="The portfolio Rebalancer (PN §9.10 of release 1.5): a disposable account holds a dollar Asset bought at 80 and quoted at 100 plus dollar cash in its own broker, the plan is valued in euros; cash and position are copied from LibreFolio and the test stops on the Assets step, never opening the FX step: the preview carries the EUR/USD rate read on that step and the unrealized gain on screen is the preview's own figure, signed and positive, with no reason left to show",
+        prereq="Populated DB (mock EUR/USD rates) + test users (registration enabled)",
+        tests="tools/rebalancer-position-gain.spec.ts",
+    )
+    add_test(
+        cat,
+        "planner-pause",
+        front_planner_pause,
+        name="Planner Pause Tests",
+        desc="The planner's pause (lot PN-P3 of release 1.5) on the portfolio Rebalancer: a disposable account, the draft copied from LibreFolio and the plan computed by the real engine, whose answer the page receives on a stream the test holds open, as a round not proven; «Keep searching» sends its answer, the panel of the second round keeps the plan and its margin, and the round's result takes its place with its two rounds; «This is fine» sends its answer, closes the stream and leaves the plan on screen with the focus on its title; at 375 px neither the pause nor the panel scrolls the page sideways and both buttons are reached and pressed from the keyboard",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/planner-pause.spec.ts",
     )
     add_test(
         cat,

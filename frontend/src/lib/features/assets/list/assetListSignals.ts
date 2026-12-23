@@ -16,6 +16,7 @@
  */
 
 import {zodiosApi, axiosInstance} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {_ as t} from '$lib/i18n';
 import {get} from 'svelte/store';
 import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
@@ -133,7 +134,7 @@ export function createAssetListSignals(input: AssetListSignalsInput) {
                 );
                 pairLines = renderCalendarPairComparisons(configs, new Map(answers.flatMap((part) => [...fxPairComparisonViews(part.answer, part.entries)])));
             } catch (pairError) {
-                console.error('Failed to fetch the compared FX pairs of the preview:', pairError);
+                logLocalError('Failed to fetch the compared FX pairs of the preview:', pairError);
             }
         }
         return {points: own.points, overlays: [...renderCalendarComparisons(configs, views, target, (id) => get(t)('chartSettings.signals.assetFallback', {values: {id: String(id)}}), cardId), ...pairLines]};
@@ -188,7 +189,7 @@ export function createAssetListSignals(input: AssetListSignalsInput) {
         input.targetSamples = next;
     }
 
-    const targetSampleLoader = new TargetSampleLoader(readTargetSample, (request, error) => console.error('Failed to read a comparison target for the settings preview:', request, error));
+    const targetSampleLoader = new TargetSampleLoader(readTargetSample, (request, error) => logLocalError(`Failed to read a comparison target for the settings preview (card ${request.cardId}, target ${request.targetId}):`, error));
 
     /**
      * Where the cards — and their settings preview — get the series their FX pair and comparison signals read (Y-39a):

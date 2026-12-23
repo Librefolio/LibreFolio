@@ -14,8 +14,9 @@
  * set apart first: a row showing the wrong field would show a different number. Figures are compared with the planner's
  * own formatters; a sentence is compared with the catalogue at its key, never with a literal in one language.
  *
- * A sell order is not covered: `PlannerOrderRow` is the buy row, and the Rebalancer's sell row has no `cash_debit`,
- * which the title reads. Selling is off in the planner until F3b (`request.ts` always sends `invest_only`).
+ * A sale (lot PN-F4b of release 1.5) has facts of its own: what it brings, its cost, its gain, its taxes, what is left to
+ * spend. Its orders are those of `rebalancer-sales.json`, an engine answer to a scenario with invented data, never edited
+ * either: the sale of the overseas stock carries dollars and euros on one row, so each fact must read its own currency.
  */
 import {get} from 'svelte/store';
 import {flushSync, tick} from 'svelte';
@@ -37,6 +38,7 @@ import {planLookup, resultNames, type PlanLookup, type PlannerProvenanceRow, typ
 import {economicQuantityText, instructionStepText, instructionText, ratePercentText, routeCapText, routeMinimumText} from './text';
 import pacNoroad from './__fixtures__/pac-noroad-100.json';
 import browser from './__fixtures__/rebalancer-browser.json';
+import sales from './__fixtures__/rebalancer-sales.json';
 import t4 from './__fixtures__/rebalancer-t4.json';
 import OrderDetail from './OrderDetail.svelte';
 
@@ -371,6 +373,132 @@ describe('the provenance of the order', () => {
         await waitFor(() => expect(byTestId('order-detail-facts', REB)).not.toBeNull());
         expect(byTestId('order-detail-provenance-toggle', REB)?.getAttribute('aria-expanded')).toBe('false');
         expect(byTestId('order-detail-provenance', REB)).toBeNull();
+    });
+});
+
+/**
+ * The sales of `rebalancer-sales.json`, found by their Asset: the loss that offsets (`stock-loss`), the dollar sale with a
+ * foreign withholding (`stock-us`), the one whose tax stays on the account (`etf-y`).
+ */
+describe('the detail of a sale (lot PN-F4b)', () => {
+    const S = 'tools.portfolioRebalancer.planner.result';
+
+    function saleOf(assetId: string): {base: Answer; sale: Json} {
+        const base = answer(sales, 'portfolio_rebalancer');
+        const rows = base.solution.order_rows.filter((row: Json) => row.kind === 'sell' && row.asset_id === assetId) as Json[];
+        expect(rows, `PREMISE: one sale of ${assetId}`).toHaveLength(1);
+        return {base, sale: structuredClone(rows[0])};
+    }
+    const open = (base: Answer, order: Json) => mount({order, conversions: base.solution.conversions, names: base.names, lookup: base.lookup, digits: base.digits}, REBALANCER_PLANNER_PROFILE);
+    const factText = (id: string) => text(byTestId(`order-detail-${id}`, REB));
+    const posted = (money: Json, digits: CurrencyDigits) => norm(formatPlannerMoneyPlain(money.amount, money.currency, {digits}));
+    const exact = (money: Json, digits: CurrencyDigits) => norm(formatExactMoneyPlain(money as Parameters<typeof formatExactMoneyPlain>[0], {digits}));
+
+    it('every figure in its own currency: proceeds, fee, withholding, tax and net in dollars, cost and gain in euros', () => {
+        const {base, sale} = saleOf('stock-us');
+        const {digits} = base;
+        const inDollars = {gross: sale.gross_credit, 'sale-fee': sale.fee, withholding: sale.foreign_withholding_tax, net: sale.net_credit};
+        expect(
+            Object.values(inDollars).map((money) => money.currency),
+            'PREMISE',
+        ).toEqual(['USD', 'USD', 'USD', 'USD']);
+        expect([sale.tax.currency, sale.cost_basis.currency, sale.realized_gain.currency], 'PREMISE').toEqual(['USD', 'EUR', 'EUR']);
+        open(base, sale);
+
+        expect(byTestId('order-detail-facts', REB)?.getAttribute('data-kind')).toBe('sell');
+        expect(byTestId('order-detail-panel', REB)?.querySelector('h2')?.textContent).toBe(rawTr(`${KEY}.title`, {sequence: sale.sequence, asset: base.names.asset('stock-us'), broker: base.names.broker('broker-x'), currency: 'USD'}));
+        expect(factText('instruction')).toContain(tr(`${S}.text.sellAmount`, {amount: formatPlannerMoneyPlain(sale.instruction.amount.amount, 'USD', {digits})}));
+        for (const [id, money] of Object.entries(inDollars)) expect(factText(id), id).toBe(posted(money, digits));
+        expect(factText('tax')).toBe(tr(`${S}.detail.taxWithheld`, {amount: formatPlannerMoneyPlain(sale.tax.amount, 'USD', {digits})}));
+        expect(factText('cost-basis')).toBe(exact(sale.cost_basis, digits));
+        // Signed or not, the figure is the published one; its sign is the attribute.
+        expect(factText('gain')).toContain(exact(sale.realized_gain, digits));
+        expect(byTestId('order-detail-gain', REB)?.getAttribute('data-gain')).toBe('plus');
+    });
+
+    it('the foreign withholding and the tax are two lines, each with its own amount (specification case T10)', () => {
+        const {base, sale} = saleOf('etf-y');
+        const {digits} = base;
+        sale.foreign_withholding_tax = {amount: '100', currency: 'EUR'};
+        sale.tax = {amount: '234', currency: 'EUR'};
+        sale.tax_handling = 'withheld';
+        open(base, sale);
+        expect(factText('withholding')).toBe(posted({amount: '100', currency: 'EUR'}, digits));
+        expect(factText('tax')).toBe(tr(`${S}.detail.taxWithheld`, {amount: formatPlannerMoneyPlain('234', 'EUR', {digits})}));
+    });
+
+    it.each([
+        ['stock-us', 'withheld', 'taxWithheld'],
+        ['etf-y', 'reserved', 'taxReserved'],
+    ])('the tax on %s is %s', (assetId, handling, key) => {
+        const {base, sale} = saleOf(assetId);
+        expect(sale.tax_handling, 'PREMISE').toBe(handling);
+        open(base, sale);
+        expect(byTestId('order-detail-tax', REB)?.getAttribute('data-handling')).toBe(handling);
+        expect(factText('tax')).toBe(tr(`${S}.detail.${key}`, {amount: formatPlannerMoneyPlain(sale.tax.amount, sale.tax.currency, {digits: base.digits})}));
+    });
+
+    it('a sale at a loss that offsets gains says so; another says rebalancing', () => {
+        const loss = saleOf('stock-loss');
+        expect(loss.sale.reason, 'PREMISE').toBe('loss_offset');
+        open(loss.base, loss.sale);
+        expect(byTestId('order-detail-gain', REB)?.getAttribute('data-gain')).toBe('minus');
+        expect(factText('gain')).toBe(exact(loss.sale.realized_gain, loss.base.digits));
+        expect(byTestId('order-detail-reason', REB)?.getAttribute('data-reason')).toBe('loss_offset');
+        expect(factText('reason')).toBe(tr(`${S}.detail.reasonOffset`));
+        cleanup();
+
+        const other = saleOf('etf-y');
+        open(other.base, other.sale);
+        expect(byTestId('order-detail-reason', REB)?.getAttribute('data-reason')).toBe('rebalancing');
+        expect(factText('reason')).toBe(tr(`${S}.detail.reasonRebalancing`));
+    });
+
+    it('neither a gain nor a loss, and costs above the proceeds: a zero gain, a net below zero', () => {
+        const {base, sale} = saleOf('etf-y');
+        sale.realized_gain = {value: decimal('0'), currency: 'EUR'};
+        sale.net_credit = {amount: '-1.25', currency: 'EUR'};
+        open(base, sale);
+        expect(byTestId('order-detail-gain', REB)?.getAttribute('data-gain')).toBe('zero');
+        expect(factText('net')).toBe(posted(sale.net_credit, base.digits));
+    });
+
+    it('a sale of whole units is written in units', () => {
+        const {base, sale} = saleOf('etf-y');
+        sale.instruction = {kind: 'whole_quantity', quantity: '141', quantity_step: '1', unit: 'asset_unit'};
+        open(base, sale);
+        expect(factText('instruction')).toContain(tr(`${S}.text.sellUnits`, {quantity: formatPlannerQuantity('141'), count: 141}));
+    });
+
+    it('the note on the currencies is on a sale that carries its key, and only there', () => {
+        const noted = saleOf('stock-us');
+        open(noted.base, noted.sale);
+        expect(byTestId('order-detail-currencies-note', REB)).not.toBeNull();
+        cleanup();
+
+        const plain = saleOf('stock-loss');
+        expect(plain.sale.explanation_keys, 'PREMISE: same Broker, no key').toEqual([]);
+        open(plain.base, plain.sale);
+        expect(byTestId('order-detail-facts', REB)?.getAttribute('data-kind')).toBe('sell');
+        expect(byTestId('order-detail-currencies-note', REB)).toBeNull();
+    });
+
+    // The conversion of this answer credits euros on Broker Y: the cash the purchase there pays from, and the cash the sale
+    // there brings. It belongs to the purchase alone.
+    it('a sale lists no conversion, though one credits the same cash; the purchase there does, with none of the sale’s facts', () => {
+        const {base, sale} = saleOf('etf-y');
+        const [conversion] = base.solution.conversions as Json[];
+        expect([conversion.broker_id, conversion.destination_credit.currency], 'PREMISE').toEqual([sale.broker_id, sale.gross_credit.currency]);
+        open(base, sale);
+        expect(byTestId('order-detail-facts', REB)?.getAttribute('data-kind')).toBe('sell');
+        expect(allByTestId('order-detail-conversion', REB)).toHaveLength(0);
+        cleanup();
+
+        const purchase = base.solution.order_rows.find((row: Json) => row.kind === 'buy') as Json;
+        open(base, purchase);
+        expect(byTestId('order-detail-facts', REB)?.getAttribute('data-kind')).toBe('buy');
+        expect(allByTestId('order-detail-conversion', REB)).toHaveLength(1);
+        for (const id of ['gross', 'cost-basis', 'gain', 'tax', 'net', 'reason']) expect(byTestId(`order-detail-${id}`, REB), id).toBeNull();
     });
 });
 

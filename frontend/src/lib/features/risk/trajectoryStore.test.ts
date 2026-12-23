@@ -57,14 +57,20 @@ function answerTo(request: RiskQueryRequest) {
         const sent = parameters as {window_days?: number; risk_free_annual_rate?: number};
         if (refused.includes(layer)) return {instance_id, analytic_code, status: 'unavailable', output: null, error: {code: 'data_unavailable', message: 'refused here'}};
         const head = {kind: analytic_code, window_days: sent.window_days ?? 91, step_weeks: 1, calendar_id: calendar, instants: [DAY]};
-        const subjects = {
-            positions: {'asset:1': {asset_id: 1, label: 'One', role: 'asset', points: {[DAY]: {x: revision, y: 0.1, x_err: 0.01, y_err: 0.1, window_return: 0}}, absent: []}},
-            ratios: {'asset:1': {points: {[DAY]: {sharpe: revision, sortino: 1, capital_market_line_slope: 0.5}}}},
-            benchmark: {'asset:1': {points: {[DAY]: {beta: 1, correlation: 1, active_return: 0, tracking_error: 0, information_ratio: null}}}},
-            // No schema in the backend yet: only its `subjects` keys are read.
-            portfolio: Object.fromEntries(assets.map((assetId) => [`asset:${assetId}`, {revision}])),
+        const point = {x: revision, y: 0.1, x_err: 0.01, y_err: 0.1, window_return: 0};
+        const body = {
+            positions: {subjects: {'asset:1': {asset_id: 1, label: 'One', role: 'asset', points: {[DAY]: point}, absent: []}}},
+            ratios: {subjects: {'asset:1': {points: {[DAY]: {sharpe: revision, sortino: 1, capital_market_line_slope: 0.5}}}}},
+            benchmark: {subjects: {'asset:1': {points: {[DAY]: {beta: 1, correlation: 1, active_return: 0, tracking_error: 0, information_ratio: null}}}}},
+            portfolio: {
+                portfolio: {first_day: DAY, appears_on: DAY, longest_window_days: 91, points: {[DAY]: point}, absent: []},
+                // `revision` is not of the schema: the join drops it, the cases read it on the answer as it came.
+                subjects: Object.fromEntries(assets.map((assetId) => [`asset:${assetId}`, {asset_id: assetId, label: `Asset ${assetId}`, weights: {[DAY]: 0.5}, unvalued: [], revision}])),
+                cash_weights: {[DAY]: 0},
+                sold_weights: {[DAY]: 0},
+            },
         }[layer];
-        return {instance_id, analytic_code, status: 'ok', output: {...head, subjects}, metadata: {risk_free: sent.risk_free_annual_rate === undefined ? null : {annual_rate: sent.risk_free_annual_rate}}, warnings: []};
+        return {instance_id, analytic_code, status: 'ok', output: {...head, ...body}, metadata: {risk_free: sent.risk_free_annual_rate === undefined ? null : {annual_rate: sent.risk_free_annual_rate}}, warnings: []};
     });
     return {items};
 }
@@ -99,7 +105,7 @@ const postsReach = (count: number) => vi.waitFor(() => expect(posts()).toHaveLen
 /** What a page would draw: the revisions on screen, whether they are old, and what is missing. */
 function shown(question: TrajectoryQuestion) {
     const {tracks, stale, missing} = store.getTrajectorySnapshot(question);
-    const point = tracks?.subjects['asset:1'].points[DAY];
+    const point = tracks?.subjects['asset:1']?.points[DAY];
     return {positions: point?.x, ratios: point?.sharpe, stale, missing: [...missing]};
 }
 
@@ -227,6 +233,7 @@ describe('one row of the plan each', () => {
         expect(posts()).toEqual([[...LAYERS], ['portfolio']]);
         expect(shown(QUESTION)).toEqual({positions: 1, ratios: 1, stale: false, missing: []});
         expect(portfolioRevision(QUESTION)).toBe(2);
+        expect(store.getTrajectorySnapshot(QUESTION).tracks?.portfolio?.points[DAY].x, 'the tracks are joined again').toBe(2);
     });
 
     it.each<[string, Partial<World>]>([
@@ -539,13 +546,26 @@ describe('a refused layer', () => {
         expect(shown(dearer)).toMatchObject({positions: 1, ratios: undefined, missing: []});
     });
 
-    it('leaves no tracks when it is the positions, and is not asked again', async () => {
+    it('leaves no tracks when it is the positions and no portfolio layer is asked, and is not asked again', async () => {
         world.refused = ['positions'];
-        await store.queryTrajectory(QUESTION);
-        await store.queryTrajectory(QUESTION);
+        const without = ask({layers: WITHOUT_PORTFOLIO});
+        await store.queryTrajectory(without);
+        await store.queryTrajectory(without);
 
         expect(posts()).toHaveLength(1);
-        expect(store.getTrajectorySnapshot(QUESTION)).toMatchObject({tracks: null, stale: false, missing: []});
+        expect(store.getTrajectorySnapshot(without)).toMatchObject({tracks: null, stale: false, missing: []});
+    });
+
+    it('leaves the portfolio alone when it is the positions, and joins it again when it answers anew', async () => {
+        world.refused = ['positions'];
+        await store.queryTrajectory(QUESTION);
+        expect(store.getTrajectorySnapshot(QUESTION).tracks).toMatchObject({subjects: {}, portfolio: {points: {[DAY]: {x: 1}}}});
+
+        commitTransaction();
+        await store.queryTrajectory(QUESTION);
+
+        expect(posts()).toEqual([[...LAYERS], ['portfolio']]);
+        expect(store.getTrajectorySnapshot(QUESTION).tracks).toMatchObject({subjects: {}, portfolio: {points: {[DAY]: {x: 2}}}});
     });
 });
 

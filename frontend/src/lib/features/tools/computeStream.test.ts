@@ -13,7 +13,7 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {ToolClientError} from './contracts';
-import {TOOL_COMPUTE_STREAM_PATH, postComputeStream, readStreamLines, type ToolProgress} from './computeStream';
+import {ROUND_ANSWER_MARGIN_MS, TOOL_COMPUTE_STREAM_PATH, postComputeStream, readStreamLines, type ToolClosedLine, type ToolProgress, type ToolRoundLine} from './computeStream';
 
 const encoder = new TextEncoder();
 
@@ -159,5 +159,193 @@ describe('postComputeStream', () => {
         await expect(done).rejects.toBeInstanceOf(ToolClientError);
         await expect(done).rejects.toMatchObject({kind: 'aborted', code: 'waiting_stopped'});
         expect(cancelled).toBe(true);
+    });
+});
+
+/** A paused round as the server writes it: the generated codec is strict, so every field is here. Invented figures. */
+function roundLine(answerWithinMs = 60_000, plan: unknown = {plan: 1}): Record<string, unknown> {
+    const metrics = Object.fromEntries(['cleanup_ms', 'compute_ms', 'execution_ms', 'input_validation_ms', 'output_validation_ms', 'queue_wait_ms', 'serialization_ms', 'startup_ms', 'total_ms'].map((name) => [name, 1]));
+    return {
+        kind: 'round',
+        answer_within_ms: answerWithinMs,
+        result: {correlation_id: 'corr', tool_code: 'demo_tool', contract_version: '1.0.0', implementation_version: '1.0.0', schema_fingerprint: 'a'.repeat(64), execution_id: 'exec', metrics, status: 'success', result: plan},
+    };
+}
+
+/** An answer whose lines the test sends when it wants; an abort of the request breaks its body, as in a browser. */
+function openAnswer() {
+    let controller!: ReadableStreamDefaultController<Uint8Array>;
+    let signal: AbortSignal | undefined;
+    const stream = new ReadableStream<Uint8Array>({start: (given) => void (controller = given)});
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
+        signal = init.signal ?? undefined;
+        signal?.addEventListener('abort', () => controller.error(new DOMException('aborted', 'AbortError')));
+        return answer(stream);
+    });
+    return {
+        fetchMock,
+        send: (...sent: unknown[]) => controller.enqueue(encoder.encode(sent.map((line) => `${JSON.stringify(line)}\n`).join(''))),
+        end: () => controller.close(),
+        aborted: () => signal?.aborted ?? false,
+    };
+}
+
+function pausable(fetchImpl: unknown, timeoutMs = 5_000) {
+    vi.stubGlobal('fetch', fetchImpl);
+    const rounds: ToolRoundLine[] = [];
+    const resumes: (() => void)[] = [];
+    const closed: ToolClosedLine[] = [];
+    const events: ToolProgress[] = [];
+    const done = postComputeStream('{"request_id":"r"}', {
+        signal: new AbortController().signal,
+        timeoutMs,
+        onProgress: (event) => events.push(event),
+        onRound: (round, resume) => {
+            rounds.push(round);
+            resumes.push(resume);
+        },
+        onClosed: (line) => closed.push(line),
+    });
+    // A case that expects a rejection reads `done` later than it settles.
+    done.catch(() => undefined);
+    return {rounds, resumes, closed, events, done};
+}
+
+describe('postComputeStream with a pause (lot PN-P3 of release 1.5)', () => {
+    it('asks for the pause only when somebody listens to the rounds', async () => {
+        const reply = async () => answer(body([`${JSON.stringify(RESULT)}\n`]));
+        const plain = vi.fn(reply);
+        await run(plain as unknown as typeof fetch).done;
+        const listening = vi.fn(reply);
+        await pausable(listening).done;
+        const urls = [plain, listening].map((mock) => new URL((mock.mock.calls[0] as unknown as [string])[0], 'http://localhost'));
+        expect(urls.map((url) => [url.pathname, url.searchParams.get('pausable')])).toEqual([
+            [TOOL_COMPUTE_STREAM_PATH, null],
+            [TOOL_COMPUTE_STREAM_PATH, 'true'],
+        ]);
+    });
+
+    it('a checkpoint line reaches the listener and the stream goes on', async () => {
+        const open = openAnswer();
+        const {rounds, events, done} = pausable(open.fetchMock);
+        open.send(progress('search', 1, 3), roundLine(60_000, {plan: 'first'}));
+        await vi.waitFor(() => expect(rounds).toHaveLength(1));
+        expect([rounds[0].answer_within_ms, rounds[0].result.result]).toEqual([60_000, {plan: 'first'}]);
+
+        open.send({kind: 'waiting'}, progress('search', 2, 3), RESULT);
+        expect(await done).toEqual(RESULT.response);
+        expect(events.map((event) => event.step)).toEqual([1, 2]);
+    });
+
+    it('a stream that ends after a checkpoint is a broken answer, once the checkpoint was handed over', async () => {
+        // The plan is kept by who listens: `a stream that ends after a checkpoint keeps the checkpoint`, planner/run.test.ts.
+        const open = openAnswer();
+        const {rounds, done} = pausable(open.fetchMock);
+        open.send(roundLine());
+        open.end();
+        await expect(done).rejects.toMatchObject({kind: 'protocol', code: 'invalid_response'});
+        expect(rounds).toHaveLength(1);
+    });
+
+    it.each([
+        ['no time to answer', {...roundLine(), answer_within_ms: 0}],
+        ['no result', {kind: 'round', answer_within_ms: 60_000}],
+        ['a field the contract has not', {...roundLine(), later: true}],
+    ])('an invalid round line is a broken answer: %s', async (_name, line) => {
+        const open = openAnswer();
+        const {rounds, done} = pausable(open.fetchMock);
+        // The result after it must not hide the round nobody could answer.
+        open.send(line, RESULT);
+        await expect(done).rejects.toMatchObject({kind: 'protocol', code: 'invalid_response'});
+        expect(rounds).toEqual([]);
+    });
+
+    it('what the round listener throws ends the wait', async () => {
+        const refusal = new ToolClientError('protocol', 'response_identity_mismatch');
+        vi.stubGlobal('fetch', async () => answer(body([`${JSON.stringify(roundLine())}\n${JSON.stringify(RESULT)}\n`])));
+        const done = postComputeStream('{}', {
+            signal: new AbortController().signal,
+            timeoutMs: 5_000,
+            onProgress: () => undefined,
+            onRound: () => {
+                throw refusal;
+            },
+        });
+        await expect(done).rejects.toBe(refusal);
+    });
+
+    it('says why the calculation searches no more; `waiting` and an unknown reason are skipped', async () => {
+        const open = openAnswer();
+        const {closed, done} = pausable(open.fetchMock);
+        open.send(roundLine(), {kind: 'waiting'}, {kind: 'closed', correlation_id: 'corr', reason: 'later'}, {kind: 'closed', correlation_id: 'corr', reason: 'yielded'}, RESULT);
+        expect(await done).toEqual(RESULT.response);
+        expect(closed.map((line) => line.reason)).toEqual(['yielded']);
+    });
+});
+
+describe('the client timeout of a calculation that pauses', () => {
+    const TIMEOUT = 1_000;
+    const ANSWER = 60_000;
+
+    it('the client timeout starts again at every round', async () => {
+        vi.useFakeTimers();
+        const open = openAnswer();
+        const {rounds, resumes, done} = pausable(open.fetchMock, TIMEOUT);
+        await vi.advanceTimersByTimeAsync(TIMEOUT - 1);
+
+        // The pause: the time to answer, not what was left of the round.
+        open.send(roundLine(ANSWER));
+        await vi.advanceTimersByTimeAsync(ANSWER);
+        expect([rounds.length, open.aborted()]).toEqual([1, false]);
+
+        // The second round, begun by the accepted «continue», and the third, begun by the server's first line.
+        resumes[0]();
+        await vi.advanceTimersByTimeAsync(TIMEOUT - 1);
+        expect(open.aborted()).toBe(false);
+        open.send(roundLine(ANSWER));
+        await vi.advanceTimersByTimeAsync(ANSWER);
+        open.send(progress('search', 1, 3));
+        await vi.advanceTimersByTimeAsync(TIMEOUT - 1);
+        expect([rounds.length, open.aborted()]).toEqual([2, false]);
+
+        const outcome = expect(done).rejects.toMatchObject({kind: 'timeout', code: 'transport_timeout'});
+        await vi.advanceTimersByTimeAsync(1);
+        await outcome;
+    });
+
+    it('nobody answers and the server says nothing: the pause ends after the time to answer and its margin', async () => {
+        vi.useFakeTimers();
+        const open = openAnswer();
+        const {rounds, done} = pausable(open.fetchMock, TIMEOUT);
+        open.send(roundLine(ANSWER));
+        await vi.advanceTimersByTimeAsync(ANSWER);
+        // A line that only keeps the connection alive gives no more time.
+        open.send({kind: 'waiting'});
+        await vi.advanceTimersByTimeAsync(ROUND_ANSWER_MARGIN_MS - 1);
+        expect([rounds.length, open.aborted()]).toEqual([1, false]);
+
+        const outcome = expect(done).rejects.toMatchObject({kind: 'timeout', code: 'transport_timeout'});
+        await vi.advanceTimersByTimeAsync(1);
+        await outcome;
+    });
+
+    it('a round has its timeout once: neither its progress nor a late «resume» gives it more', async () => {
+        vi.useFakeTimers();
+        const open = openAnswer();
+        const {resumes, done} = pausable(open.fetchMock, TIMEOUT);
+        open.send(roundLine(ANSWER));
+        await vi.advanceTimersByTimeAsync(0);
+        // The next round's first line overtakes the answer's «accepted».
+        open.send(progress('search', 1, 3));
+        await vi.advanceTimersByTimeAsync(TIMEOUT / 2);
+        open.send(progress('search', 2, 3));
+        await vi.advanceTimersByTimeAsync(0);
+        resumes[0]();
+        await vi.advanceTimersByTimeAsync(TIMEOUT / 2 - 1);
+        expect(open.aborted()).toBe(false);
+
+        const outcome = expect(done).rejects.toMatchObject({kind: 'timeout', code: 'transport_timeout'});
+        await vi.advanceTimersByTimeAsync(1);
+        await outcome;
     });
 });

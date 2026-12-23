@@ -24,15 +24,16 @@ l'[allocateur PAC](../pac-allocator/index.md), à une différence près qui chan
 tout le reste : il part des **positions que vous détenez**. Le PAC répartit les
 nouveaux fonds comme si le portefeuille était vide ; le rééquilibrage prend en
 compte conjointement vos positions, vos liquidités et vos versements, et
-rapproche cet ensemble le plus possible des cibles. Aujourd'hui, il procède
-uniquement par **achat** : il ne vend rien (voir
+rapproche cet ensemble le plus possible des cibles. Pour cela, il achète et, si
+vous choisissez **Investir et vendre**, il vend aussi (voir
 [Stratégie](strategy.md#strategy){: #strategy }).
 
 ## 🗺️ Utilisation du planificateur
 
 Le planificateur comporte les mêmes étapes que l'allocateur PAC, dans le même
 ordre. L'étape **Change** n'apparaît que lorsque le scénario a besoin de taux de
-change. Les pages ci-dessous décrivent ce qui diffère ici ; lorsqu'une étape
+change, et une étape de plus, **Fiscalité**, uniquement lorsque le plan peut
+vendre. Les pages ci-dessous décrivent ce qui diffère ici ; lorsqu'une étape
 fonctionne exactement comme dans le PAC, elles renvoient à
 l'[allocateur PAC](../pac-allocator/index.md) au lieu de la répéter.
 
@@ -48,11 +49,11 @@ l'[allocateur PAC](../pac-allocator/index.md) au lieu de la répéter.
   positions manquent ou que le portefeuille actuel n'a aucune valeur. Pour
   planifier un nouvel investissement à partir d'un portefeuille vide, utilisez
   l'[allocateur PAC](../pac-allocator/index.md).
-- **Pour l'instant, il ne fait qu'acheter.** **Investir seulement** est la
-  seule stratégie disponible ; les ventes ne sont pas encore disponibles. Une
+- **Avec Investir seulement, il ne vend jamais.** Une
   position au-dessus de sa cible le reste, même avec une cible de $0\%$ : le
   plan n'effectue que des achats, afin de rapprocher les autres lignes, donc une
-  cible basse n'est pas un ordre de vente.
+  cible basse n'est pas un ordre de vente. Pour permettre au plan de vendre,
+  choisissez **Investir et vendre**.
 - **Les liquidités en dessous du seuil restent où elles sont.** Si investir une
   somme coûte plus que cela ne rapproche le portefeuille de ses cibles, comme le
   montre le tableau **Coût maximal acceptable**, le plan ne déplace pas cette
