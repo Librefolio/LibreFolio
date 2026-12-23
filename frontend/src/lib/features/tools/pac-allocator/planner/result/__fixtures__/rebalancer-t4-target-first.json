@@ -294,7 +294,6 @@
           "ordinal": 1,
           "status": "finished",
           "scope": "global",
-          "sense": "min",
           "unit": {
             "kind": "valuation_money_squared",
             "currency_code": "EUR"
@@ -303,12 +302,6 @@
           "dual": "49.99999999999949",
           "absolute_gap": "0",
           "relative_gap": "0",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -329,7 +322,6 @@
           "ordinal": 2,
           "status": "finished",
           "scope": "incumbent_face",
-          "sense": "min",
           "unit": {
             "kind": "valuation_money",
             "currency_code": "EUR"
@@ -338,12 +330,6 @@
           "dual": "5",
           "absolute_gap": "0",
           "relative_gap": "0",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -364,7 +350,6 @@
           "ordinal": 3,
           "status": "finished",
           "scope": "incumbent_face",
-          "sense": "min",
           "unit": {
             "kind": "count"
           },
@@ -372,12 +357,6 @@
           "dual": "1",
           "absolute_gap": "0",
           "relative_gap": "0",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -398,7 +377,6 @@
           "ordinal": 4,
           "status": "finished",
           "scope": "incumbent_face",
-          "sense": "min",
           "unit": {
             "kind": "ordinal_penalty"
           },
@@ -406,12 +384,6 @@
           "dual": "0",
           "absolute_gap": "0",
           "relative_gap": "0",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -439,8 +411,6 @@
       }
     },
     "primary_solution": {
-      "solution_id": "solution:primary",
-      "solution_kind": "primary",
       "validation": "decimal_verified",
       "asset_rows": [
         {
@@ -714,10 +684,6 @@
             "amount": "5",
             "currency": "EUR"
           },
-          "buffer": {
-            "amount": "0",
-            "currency": "EUR"
-          },
           "explanation_keys": [],
           "provenance_ids": ["prov-reb-small"]
         }
@@ -938,13 +904,6 @@
           },
           "currency": "EUR"
         },
-        "shortfall": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "5"
-          },
-          "currency": "EUR"
-        },
         "free_cash": {
           "value": {
             "kind": "finite_decimal",
@@ -952,42 +911,7 @@
           },
           "currency": "EUR"
         },
-        "physical_reserves": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
-        "economic_losses": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "5"
-          },
-          "currency": "EUR"
-        },
         "rounding_delta": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
-        "rounding_bound": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0.02"
-          },
-          "currency": "EUR"
-        },
-        "identity_delta": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
-        "trapped_loss": {
           "value": {
             "kind": "finite_decimal",
             "value": "0"
@@ -1119,13 +1043,6 @@
             "currency": "EUR"
           }
         },
-        "uninvested": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "5"
-          },
-          "currency": "EUR"
-        },
         "final_cash": {
           "value": {
             "kind": "finite_decimal",
@@ -1162,10 +1079,6 @@
       },
       "score": {
         "distance_weight": null,
-        "target_distance": {
-          "kind": "finite_decimal",
-          "value": "50"
-        },
         "distance_per_wealth": {
           "value": {
             "kind": "finite_decimal",
@@ -1221,7 +1134,6 @@
           {
             "objective_code": "target_distance",
             "ordinal": 1,
-            "sense": "min",
             "unit": {
               "kind": "valuation_money_squared",
               "currency_code": "EUR"
@@ -1234,7 +1146,6 @@
           {
             "objective_code": "wealth_loss",
             "ordinal": 2,
-            "sense": "min",
             "unit": {
               "kind": "valuation_money",
               "currency_code": "EUR"
@@ -1247,7 +1158,6 @@
           {
             "objective_code": "operation_count",
             "ordinal": 3,
-            "sense": "min",
             "unit": {
               "kind": "count"
             },
@@ -1259,7 +1169,6 @@
           {
             "objective_code": "route_priority",
             "ordinal": 4,
-            "sense": "min",
             "unit": {
               "kind": "ordinal_penalty"
             },
@@ -1273,14 +1182,9 @@
           "code": "canonical_key",
           "unit": {
             "kind": "canonical_key"
-          },
-          "ordered_keys": ["buy:route-buy-asset-a", "buy:route-buy-asset-b"]
+          }
         }
       }
-    },
-    "deployment": {
-      "kind": "unavailable",
-      "reason_code": "allocation.deployment_omitted"
     }
   }
 }
