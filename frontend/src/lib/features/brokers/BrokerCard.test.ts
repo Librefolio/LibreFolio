@@ -386,6 +386,17 @@ describe('BrokerCard — the gain/loss percentage in the UI language', () => {
 // 81 U24: the footer sits at the bottom of the card
 // ---------------------------------------------------------------------------
 
+describe('BrokerCard — a cash chip keeps the spaces of its amount', () => {
+    // The chip is a flex row: pieces of the amount put straight into it lose the spaces between them. jsdom lays nothing
+    // out, so what is pinned is the shape that keeps the spaces: one element in the chip.
+    it('draws each amount and its currency as one piece of its chip', () => {
+        mountCard();
+        const chips = screen.getAllByTestId(`broker-card-cash-${BROKER.id}`);
+        expect(chips).toHaveLength(SUMMARY.cash_balances.length);
+        for (const chip of chips) expect(chip.children, chip.getAttribute('data-currency') ?? '').toHaveLength(1);
+    });
+});
+
 describe('BrokerCard — the footer at the bottom of the card (81 U24)', () => {
     /**
      * In a grid row the card is stretched to the tallest card of the row. A card whose body is shorter (a broker with no cash balance
