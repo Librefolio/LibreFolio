@@ -163,6 +163,9 @@ JSON, `{notice id: event}`: which occurrence of each
 
 - Read and written by `services/platform/admin_notices.py` alone, which treats a value it cannot read as nothing seen.
 - `NULL` until the first notice is seen. It is not part of the «my data» export: it is the state of the interface.
+- A column of the table that the `User` model does not map. `./dev.py user set-email`, the remedy named by the refusal
+  of [migration `005`](migrations.md#migration-005), reads accounts with `select(User)` on a database that has no later
+  column. A column added to `users` after 1.3 stays out of the mapper the same way.
 
 ### 👑 `is_instance_owner` {: #instance-owner }
 
