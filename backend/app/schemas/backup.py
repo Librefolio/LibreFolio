@@ -90,12 +90,23 @@ class InstanceBackupEntry(InstanceBackupJob):
     content_parts: InstanceBackupContentParts | None = None
 
 
+class InstanceBackupReminder(BaseModel):
+    """How old the last sound backup is (lot L7)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    last_backup_at: datetime | None = Field(..., description="When the last sound backup was completed, kept or not; null: never since this instance started counting")
+    days_ago: int | None = Field(..., description="Whole days since then; null without a backup")
+    overdue: bool = Field(..., description="More than 30 days since that backup, or since the count started without one")
+
+
 class InstanceBackupList(BaseModel):
     """The backups the instance keeps, the newest first (GET /backup/instance/jobs)."""
 
     model_config = ConfigDict(extra="forbid")
 
     items: list[InstanceBackupEntry]
+    backup_reminder: InstanceBackupReminder | None = Field(default=None, description="Null while the date of the last backup cannot be read")
 
 
 # The space the instance takes, in bytes (FB-29): the five parts of its data directory (they sum to data_bytes), the volume
