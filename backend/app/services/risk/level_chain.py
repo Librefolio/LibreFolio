@@ -16,8 +16,8 @@ from backend.app.services.financial_math.portfolio.perimeter_returns import Peri
 
 _ONE = Decimal("1")
 _ONE_DAY = timedelta(days=1)
-# Two levels closer than this are one: a converted amount leaves its rounding, never a return
-_ROUNDING = Decimal("1e-12")
+#: Two levels closer than this are one: a converted amount leaves its rounding, never a return.
+ROUNDING = Decimal("1e-12")
 
 #: The daily series from a day to the end, as ``perimeter_returns`` gives it.
 type Reader = Callable[[date], tuple[PerimeterStep, ...]]
@@ -70,15 +70,15 @@ def closing_move(days: Sequence[date], levels: Sequence[Decimal], *, after: date
     when there is none, and ``told`` the level the returns have reached there: a baseline's own day can have moved it.
     """
     last = bisect_right(days, through) - 1
-    if last < 0 or after >= through or _same_level(levels[last], told):
+    if last < 0 or after >= through or same_level(levels[last], told):
         return None
-    while last > 0 and days[last] > after and _same_level(levels[last - 1], levels[last]):
+    while last > 0 and days[last] > after and same_level(levels[last - 1], levels[last]):
         last -= 1
     return max(days[last], after + _ONE_DAY)
 
 
-def _same_level(one: Decimal, other: Decimal) -> bool:
-    return abs(one - other) <= _ROUNDING * abs(other)
+def same_level(one: Decimal, other: Decimal) -> bool:
+    return abs(one - other) <= ROUNDING * abs(other)
 
 
 def level_chain(read: Reader, read_from: date) -> LevelChain:

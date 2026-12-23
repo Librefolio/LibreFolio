@@ -362,7 +362,7 @@ class TestCapitalMarketLineSlope:
 def test_the_versions_move_with_the_payload():
     """A cached result without the new fields is not served again: results and worker caches key on the version."""
     assert AssetRiskReturnAnalytic.algorithm_version == "1.7.0"
-    assert ComparisonAnalytic.algorithm_version == "1.7.0"
+    assert ComparisonAnalytic.algorithm_version == "1.8.0"
     assert AssetSetComparisonAnalytic.algorithm_version == "1.3.0"
     assert AssetSetRiskReturnAnalytic.algorithm_version == "1.1.0"
     assert simulation_plugin.SimulationAnalytic.algorithm_version == "5.1.0-bootstrap-quantlib-1.43"

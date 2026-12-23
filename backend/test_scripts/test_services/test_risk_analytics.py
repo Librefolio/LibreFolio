@@ -1270,7 +1270,8 @@ def test_each_change_of_the_comparison_is_a_new_algorithm_version():
     # portfolio's real history from the beginning of the period, and gives no holding under the observations of the whole.
     # 1.6.0 (TJ-B7 of 1.5) loses the returns of each calendar year: `yearly_returns` gives them.
     # 1.7.0: on a portfolio's real history, the day the value last moved after the last observation is one too, for both sides.
-    assert ComparisonAnalytic.algorithm_version == "1.7.0"
+    # 1.8.0: there, the benchmark stands at its last price wherever an asset held that day was quoted, one sold since included.
+    assert ComparisonAnalytic.algorithm_version == "1.8.0"
 
 
 # CF-6c: a window across New Year, the primary and the benchmark on the same dates (invented figures).
