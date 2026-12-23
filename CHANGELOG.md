@@ -292,6 +292,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Risk measures of the portfolio's history** no longer lose the days of an asset you still hold when it is left out of the measures on single assets, for example because its latest prices have no exchange rate to your currency.
 - Risk API: the portfolio optimisation gave a wrong yearly return and volatility when the assets held had changed during the period and are quoted on different days.
 - Risk tab of a broker without movements, or with only assets that have no price: «Am I as diversified as I think?» now says the history is insufficient, instead of saying that the calculation failed.
+- Assets page's Correlation tab on a phone: the list that adds assets no longer opens partly off the screen, with its search box and names cut.
+- Risk on a phone, «What if…?»: the button that replays the period where every asset has a price now stays inside its box, on two lines when needed.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 

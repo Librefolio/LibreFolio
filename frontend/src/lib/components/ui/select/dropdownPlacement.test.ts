@@ -7,7 +7,7 @@
  * `bottom`, since the height is not known before the list renders).
  */
 import {describe, expect, it} from 'vitest';
-import {dropdownPlacement} from './assetPicker';
+import {dropdownPlacement, hangingPanelPlace} from './assetPicker';
 
 const VIEWPORT = {width: 1280, height: 800};
 const AUTO = {position: 'auto' as const, minWidth: 280};
@@ -50,5 +50,28 @@ describe('dropdownPlacement — a panel with its own room (FS-P2, the event pick
 
     it('without the new options nothing changes: 420 px of room, 8 px from the edges, the height the room less 8', () => {
         expect(dropdownPlacement({top: 300, bottom: 336, left: 1200, width: 200}, VIEWPORT, AUTO)).toMatchObject({side: 'bottom', left: 992, width: 280, maxHeight: 448});
+    });
+});
+
+// A panel that hangs under its trigger (`SelectPopover` without a `placement`): the trigger's left edge, else its right
+// edge, and on a phone, where a panel fits neither side, slid to stay inside the viewport (RISK-LAB-PHONE).
+describe('hangingPanelPlace — the horizontal edge of a hanging panel', () => {
+    it('hangs from the trigger’s left edge when it fits there', () => {
+        expect(hangingPanelPlace({left: 40, right: 76}, 384, 1280)).toBe('start');
+    });
+
+    it('hangs from the trigger’s right edge when only that side fits', () => {
+        expect(hangingPanelPlace({left: 1200, right: 1236}, 384, 1280)).toBe('end');
+    });
+
+    it('slides inside the viewport when neither side fits: the offset is from the trigger’s left edge', () => {
+        // The lab's «+» on a phone: 304 px of panel (the viewport less 16), the trigger 154–182 px of 320.
+        expect(hangingPanelPlace({left: 154, right: 182}, 304, 320)).toBe(-146);
+        // Wider screen: the panel ends 8 px before the right edge.
+        expect(hangingPanelPlace({left: 154, right: 182}, 384, 430)).toBe(-116);
+    });
+
+    it('never starts left of the margin, even if the panel is wider than the viewport', () => {
+        expect(hangingPanelPlace({left: 100, right: 128}, 500, 320)).toBe(-92);
     });
 });

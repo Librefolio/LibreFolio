@@ -7,10 +7,10 @@
  * a click calls `onclear`. The options are hand-written rows of a multi-select list (85 BTN: `role="option"` with
  * `aria-selected`, inside a `listbox` with `aria-multiselectable`), where they carried `aria-pressed` before.
  */
-import {beforeAll, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 import {createRawSnippet} from 'svelte';
 import {Filter} from 'lucide-svelte';
-import {fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import CheckMenu from './CheckMenu.svelte';
 
 const TID = 'probe-menu';
@@ -118,5 +118,39 @@ describe('CheckMenu — the full form', () => {
         await fireEvent.click(screen.getByTestId('probe-trigger'));
 
         expect(within(screen.getByTestId(`${TID}-option-ETF`)).getByText('Funds')).not.toHaveClass('truncate');
+    });
+});
+
+// The panel hangs from `SelectPopover` without a `placement`. jsdom has no layout: the two boxes and the viewport's width
+// are stated, so this holds the wiring — the measure, and the edge written — and the E2E holds what a phone draws.
+describe('CheckMenu — a panel that fits neither side of its trigger (RISK-LAB-PHONE)', () => {
+    const PANEL_WIDTH = 240;
+
+    async function openAt(viewportWidth: number): Promise<HTMLElement> {
+        const box = (left: number, width: number) => ({left, right: left + width, width, top: 0, bottom: 0, height: 0, x: left, y: 0, toJSON: () => ({})}) as DOMRect;
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+            if (this.getAttribute('data-testid') === `${TID}-panel`) return box(0, PANEL_WIDTH);
+            return this.querySelector(`[data-testid="${TID}-button"]`) ? box(154, 28) : box(0, 0);
+        });
+        Object.defineProperty(document.documentElement, 'clientWidth', {configurable: true, value: viewportWidth});
+        mount([]);
+        return open();
+    }
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+        Reflect.deleteProperty(document.documentElement, 'clientWidth');
+    });
+
+    it('slides inside a phone: its left edge is written, 8 px short of the right edge of the screen', async () => {
+        const panel = await openAt(320);
+        // 320 − 8 − 240 = 72, counted from the trigger's left edge at 154.
+        await waitFor(() => expect(panel.style.left).toBe('-82px'));
+    });
+
+    it('where it fits under the trigger, as on a desktop, it writes no edge of its own', async () => {
+        const panel = await openAt(1280);
+        expect(panel.getAttribute('style')).toBeNull();
+        expect(panel.classList.contains('left-0')).toBe(true);
     });
 });

@@ -1,113 +1,80 @@
+/**
+ * The model of the yearly bars over the whole life of the portfolio (TJ-F7). Invented figures.
+ *
+ * The server says each series year by year (`yearly_returns`): the portfolio's years, and each benchmark's own. The
+ * axis is the portfolio's, first year to last and without holes; a year a series has no answer for has no bar, never a
+ * zero; the axis star speaks of the portfolio only (B34). The window the chart opens on is a count of years that fit its
+ * width.
+ */
 import {describe, expect, it} from 'vitest';
-import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
-import {benchmarkOrder, buildYearBars, comparisonYears, initialLit, PORTFOLIO_BARS_ID} from './benchmarkBars';
+import {buildYearBars, itemsThatFit, openingYears, parseYears, yearWindow, type YearReturn} from './benchmarkBars';
 
-// CF-6c: the yearly bars of risk level 3. Invented figures and names.
+const year = (value: number, periodReturn: number, complete = true): YearReturn => ({year: value, startDate: `${value}-01-01`, endDate: `${value}-12-31`, periodReturn, complete});
 
-interface Year {
-    year: number;
-    start: string;
-    end: string;
-    primary: number;
-    comparison: number;
-    complete: boolean;
-}
+/** No portfolio bar in 2023 (no value the whole year); 2022 entered late, 2025 not over. */
+const PORTFOLIO = [year(2022, 0.03, false), year(2024, -0.02), year(2025, 0.11, false)];
+const BENCHMARKS = new Map([
+    [7, [year(2022, 0.05, false), year(2023, 0.2), year(2024, 0.07), year(2025, 0.01, false)]],
+    [9, [year(2024, 0.04, false)]],
+]);
 
-function year(year: number, primary: number, comparison: number, complete = true, start = `${year - 1}-12-31`, end = `${year}-12-31`): Year {
-    return {year, start, end, primary, comparison, complete};
-}
-
-function comparison(assetId: number, years: Year[]): RiskAnalyticResult {
-    return {
-        analytic_code: 'comparison',
-        instance_id: `single-comparison-${assetId}`,
-        status: 'ok',
-        output: {
-            kind: 'comparison',
-            comparison_asset_id: assetId,
-            calendar_years: years.map((item) => ({year: item.year, start_date: item.start, end_date: item.end, primary_return: item.primary, comparison_return: item.comparison, complete: item.complete})),
-        },
-    } as unknown as RiskAnalyticResult;
-}
-
-const CHOSEN = comparison(7, [year(2023, 0.09, 0.14), year(2024, 0.081, 0.175), year(2025, 0.054, 0.042), year(2026, 0.04, 0.015, false, '2025-12-31', '2026-12-14')]);
-
-describe('comparisonYears', () => {
-    it('reads the calendar years of a comparison that answered', () => {
-        expect(comparisonYears(CHOSEN).map((item) => item.year)).toEqual([2023, 2024, 2025, 2026]);
-        expect(comparisonYears(CHOSEN)[3]).toEqual({year: 2026, startDate: '2025-12-31', endDate: '2026-12-14', primaryReturn: 0.04, comparisonReturn: 0.015, complete: false});
-    });
-
-    it('has no year for a comparison that did not answer, or answered without years', () => {
-        expect(comparisonYears(null)).toEqual([]);
-        expect(comparisonYears({analytic_code: 'comparison', instance_id: 'x', status: 'unavailable', output: null} as unknown as RiskAnalyticResult)).toEqual([]);
-        expect(comparisonYears(comparison(7, []))).toEqual([]);
+describe('parseYears', () => {
+    it('reads the server’s years and leaves out a malformed one', () => {
+        const raw = [{year: 2024, start_date: '2024-01-02', end_date: '2024-12-31', period_return: 0.1, complete: true}, {year: 2025, start_date: '2025-01-01', end_date: '2025-06-30', period_return: null, complete: false}, 'nonsense'];
+        expect(parseYears(raw)).toEqual([{year: 2024, startDate: '2024-01-02', endDate: '2024-12-31', periodReturn: 0.1, complete: true}]);
+        expect(parseYears(undefined)).toEqual([]);
     });
 });
 
 describe('buildYearBars', () => {
-    it('draws the portfolio and the chosen benchmark from the one comparison of the Difference', () => {
-        const bars = buildYearBars(CHOSEN, new Map(), {portfolio: true, benchmarkIds: [7]});
+    it('draws one axis from the portfolio’s first year to its last, with no bar where a series has no answer', () => {
+        const model = buildYearBars(PORTFOLIO, BENCHMARKS, {portfolio: true, benchmarkIds: [7, 9]});
 
-        expect(bars?.years).toEqual([2023, 2024, 2025, 2026]);
-        expect(bars?.series.map((series) => series.id)).toEqual([PORTFOLIO_BARS_ID, 'benchmark-7']);
-        expect(bars?.series[0].values).toEqual([0.09, 0.081, 0.054, 0.04]);
-        expect(bars?.series[1].values).toEqual([0.14, 0.175, 0.042, 0.015]);
-        expect(bars?.series[1].assetId).toBe(7);
+        expect(model?.years).toEqual([2022, 2023, 2024, 2025]);
+        expect(model?.series.map((series) => [series.id, series.assetId, series.values])).toEqual([
+            ['portfolio', null, [0.03, null, -0.02, 0.11]],
+            ['benchmark-7', 7, [0.05, 0.2, 0.07, 0.01]],
+            ['benchmark-9', 9, [null, null, 0.04, null]],
+        ]);
     });
 
-    it('draws another benchmark from its own request, and leaves a year it does not cover empty', () => {
-        const late = comparison(9, [year(2025, 0.05, 0.019, false, '2025-03-03', '2025-12-31'), year(2026, 0.041, 0.031, false, '2025-12-31', '2026-12-14')]);
+    it('stars a year on the axis only for the portfolio’s partial years', () => {
+        const model = buildYearBars(PORTFOLIO, BENCHMARKS, {portfolio: true, benchmarkIds: [7, 9]});
 
-        const bars = buildYearBars(CHOSEN, new Map([[9, late]]), {portfolio: true, benchmarkIds: [7, 9]});
-
-        expect(bars?.series.map((series) => series.id)).toEqual([PORTFOLIO_BARS_ID, 'benchmark-7', 'benchmark-9']);
-        expect(bars?.series[2].values).toEqual([null, null, 0.019, 0.031]);
-        expect(bars?.series[2].spans[2]).toMatchObject({startDate: '2025-03-03', complete: false});
+        expect(model?.incomplete, '2024 is partial for one benchmark only').toEqual([true, false, false, true]);
     });
 
-    it('stars a year when any bar drawn in it does not cover the whole year', () => {
-        const late = comparison(9, [year(2025, 0.05, 0.019, false, '2025-03-03', '2025-12-31'), year(2026, 0.041, 0.031, false, '2025-12-31', '2026-12-14')]);
+    it('keeps the portfolio’s axis and stars with its bars hidden, and a benchmark never asked has no series', () => {
+        const model = buildYearBars(PORTFOLIO, BENCHMARKS, {portfolio: false, benchmarkIds: [9, 11]});
 
-        expect(buildYearBars(CHOSEN, new Map([[9, late]]), {portfolio: true, benchmarkIds: [7, 9]})?.incomplete).toEqual([false, false, true, true]);
-        // Hidden, the late benchmark no longer stars 2025: only what is drawn counts.
-        expect(buildYearBars(CHOSEN, new Map([[9, late]]), {portfolio: true, benchmarkIds: [7]})?.incomplete).toEqual([false, false, false, true]);
+        expect(model?.years).toEqual([2022, 2023, 2024, 2025]);
+        expect(model?.incomplete).toEqual([true, false, false, true]);
+        expect(model?.series.map((series) => series.id)).toEqual(['benchmark-9']);
     });
 
-    it('leaves out a benchmark still being asked, or one the engine could not measure', () => {
-        const refused = {analytic_code: 'comparison', instance_id: 'x', status: 'unavailable', output: null} as unknown as RiskAnalyticResult;
-
-        const bars = buildYearBars(CHOSEN, new Map<number, RiskAnalyticResult | null>([[9, refused]]), {portfolio: true, benchmarkIds: [7, 9, 11]});
-
-        expect(bars?.series.map((series) => series.id)).toEqual([PORTFOLIO_BARS_ID, 'benchmark-7']);
-    });
-
-    it('hides the portfolio when its badge is off, and draws nothing without the chosen comparison', () => {
-        expect(buildYearBars(CHOSEN, new Map(), {portfolio: false, benchmarkIds: [7]})?.series.map((series) => series.id)).toEqual(['benchmark-7']);
-        expect(buildYearBars(null, new Map(), {portfolio: true, benchmarkIds: [7]})).toBeNull();
-        expect(buildYearBars(comparison(7, []), new Map(), {portfolio: true, benchmarkIds: [7]})).toBeNull();
+    it('draws nothing without the portfolio’s years', () => {
+        expect(buildYearBars([], BENCHMARKS, {portfolio: true, benchmarkIds: [7]})).toBeNull();
     });
 });
 
-describe('benchmarkOrder and initialLit', () => {
-    const flagged = [
-        {id: 9, name: 'Bond Index EUR'},
-        {id: 7, name: 'World Equity Index'},
-        {id: 11, name: 'Gold Spot'},
-        {id: 12, name: 'Emerging Index'},
-    ];
-
-    it('puts the chosen benchmark first and lists every flagged one once', () => {
-        expect(benchmarkOrder(7, flagged, 'World Equity Index').map((item) => item.id)).toEqual([7, 9, 11, 12]);
+describe('the window the chart opens on', () => {
+    it('counts the items that fit a width, never less than the minimum', () => {
+        expect(itemsThatFit(640, 64, 3)).toBe(10);
+        expect(itemsThatFit(100, 64, 3)).toBe(3);
+        expect(itemsThatFit(0, 64, 3)).toBe(3);
     });
 
-    it('keeps a chosen benchmark that is not flagged, first', () => {
-        expect(benchmarkOrder(3, flagged, 'A Held Fund').map((item) => item.id)).toEqual([3, 9, 7, 11, 12]);
-        expect(benchmarkOrder(null, flagged, null).map((item) => item.id)).toEqual([9, 7, 11, 12]);
+    it('takes a group of bars 12 px each and 16 px between groups: phone, tablet and wide screen', () => {
+        expect([340, 700, 1150].map((width) => openingYears(width, 4))).toEqual([5, 10, 17]);
+        expect([340, 700, 1150].map((width) => openingYears(width, 1))).toEqual([12, 25, 41]);
     });
 
-    it('lights the first three', () => {
-        expect(initialLit(benchmarkOrder(7, flagged, 'World Equity Index'))).toEqual([7, 9, 11]);
-        expect(initialLit([{id: 7, name: 'World Equity Index'}])).toEqual([7]);
+    it('opens on the last years, and keeps the reader’s window while its years exist', () => {
+        const years = [2019, 2020, 2021, 2022, 2023, 2024, 2025];
+
+        expect(yearWindow(years, null, 3)).toEqual({first: 4, last: 6});
+        expect(yearWindow(years, null, 20)).toEqual({first: 0, last: 6});
+        expect(yearWindow(years, {from: 2020, to: 2022}, 3)).toEqual({first: 1, last: 3});
+        expect(yearWindow(years, {from: 2010, to: 2011}, 3), 'years the axis no longer has').toEqual({first: 4, last: 6});
     });
 });
