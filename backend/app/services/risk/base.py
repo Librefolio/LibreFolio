@@ -26,6 +26,7 @@ from backend.app.schemas.risk.vocabulary import RiskCompositionPolicy, RiskError
 
 if TYPE_CHECKING:
     from backend.app.services.risk.trajectory import Trajectory  # it reads this module's contract
+    from backend.app.services.risk.yearly import YearlyReadings  # so does this
 
 _ANALYTIC_CODE_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -183,6 +184,8 @@ class RiskExecutionContext:
     geography_groups: Mapping[str, frozenset[str]] = field(default_factory=dict)
     # The tracks of the trajectory layers, on their own calendar and from before the period; None for every other analytic.
     trajectory: Optional[Trajectory] = None
+    # The whole life of the portfolio and of the benchmarks beside it, for the returns by calendar year alone
+    yearly: Optional[YearlyReadings] = None
     # Why the scope has no primary series, when it cannot have one: the analytics that read it answer with this
     primary_series_error: Optional[RiskUnavailableError] = None
 

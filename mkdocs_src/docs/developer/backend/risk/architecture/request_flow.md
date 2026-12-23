@@ -86,13 +86,13 @@ bounds its window itself ([Replay Coverage](data_quality.md#replay-coverage)).
 4. **Composition errors.** Negative asset values, a scope value that is not positive, or holdings
    worth more than the scope (negative cash) are recorded as a composition error.
 5. **Existence check.** A scope asset id that does not exist → **404**. A benchmark named by
-   `comparison_asset_id` that does not exist only makes its own analytic `invalid_parameters`.
+   `comparison_asset_id` or `benchmark_asset_ids` that does not exist only makes its own analytic `invalid_parameters`.
 6. **One preparation.** The market holiday table is awaited once. The prices of the scope assets
    **plus every comparison benchmark of the request** are read one asset at a time as observed
    prices (`PriceQueryOperations.observed_prices()`, from the day before the start) and handed to
    `prepare_asset_series_set_from_readings()` (`prepare_asset_series_set()` only for an empty
    scope), which converts them to the target currency and aligns them on one joint calendar.
-   A request that asks for trajectory layers alone skips this reading: they never use it.
+   A request that asks only for trajectory layers or `yearly_returns` skips this reading: they never use it.
 7. **One set for all.** Every analytic reads that set, benchmark included, so their figures are
    commensurable. One exception, [the benchmark of a portfolio's real history](#benchmark-from-the-beginning).
 8. **Execution context** (`build_execution_context()` in `risk/results.py`). A frozen, DB-free
@@ -107,7 +107,8 @@ bounds its window itself ([Replay Coverage](data_quality.md#replay-coverage)).
     ([The Simulation Window](quant_workers.md#simulation-window)). The trajectory layers get a
     context of their own from `TrajectoryContexts` (`risk/trajectory.py`), one preparation for all
     the layers with the same window and assets; the portfolio's own layer also reads what was held,
-    from one window before the period. Then the observation gate refuses with
+    from one window before the period. `yearly_returns` gets its own from `yearly_context()`
+    (`risk/yearly.py`), over the portfolio's whole life. Then the observation gate refuses with
     `insufficient_history` any analytic below its `min_observations`.
 11. **Execution.** `await analytic.execute(params, context)`: `compute()` in a worker thread, or
     a job in a spawn worker pool ([Compute or Execute](plugin_contract.md#compute-or-execute)).
@@ -174,6 +175,8 @@ measured from 1 January; `items`, one row per holding, from 1 March.
 - `rate_shock` is not gated: it reads no return series;
 - the `trajectory_*` analytics are not gated here: the floor holds for each window
   ([The Trajectory](plugin_contract.md#trajectory));
+- `yearly_returns` is not gated here: one return is enough for a bar
+  ([The Returns by Year](plugin_contract.md#yearly-returns));
 - `risk_contribution`, `portfolio_optimization` and the five `asset_set_*` analytics count the
   prepared set's observations. On a scope with no usable series, `risk_contribution` counts zero:
   the set may still hold the series of a benchmark in the same request;

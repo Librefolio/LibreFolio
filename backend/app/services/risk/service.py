@@ -28,13 +28,14 @@ from backend.app.services.risk.eligibility import (
     quote_days,
     suggested_analysis_ranges,
 )
-from backend.app.services.risk.plan import AnalyticPlan, is_geography_hypothetical_plan, is_historical_replay_plan, is_simulation_plan, is_trajectory_plan, reads_a_benchmark_beside_the_twrr, reads_asset_profile, reads_the_twrr_alone
+from backend.app.services.risk.plan import AnalyticPlan, is_geography_hypothetical_plan, is_historical_replay_plan, is_simulation_plan, is_trajectory_plan, is_yearly_returns_plan, reads_a_benchmark_beside_the_twrr, reads_asset_profile, reads_days_of_its_own, reads_the_twrr_alone
 from backend.app.services.risk.registry import RiskAnalyticRegistry
 from backend.app.services.risk.replay import prepare_historical_replay_context
 from backend.app.services.risk.results import available_observations, build_execution_context, requires_valid_composition, result_metadata, success_result, unavailable_result, with_warning_asset_names
 from backend.app.services.risk.scope import RiskScopeNotFoundError, bounded_range, geography_group_members, load_asset_classifications, load_existing_asset_ids, load_never_priced_asset_ids, load_scope_inputs, prepare_asset_series, prepare_from_the_beginning, scope_exclusions
 from backend.app.services.risk.simulation_window import prepare_simulation_context
 from backend.app.services.risk.trajectory import TrajectoryContexts
+from backend.app.services.risk.yearly import yearly_context
 
 logger = get_logger(__name__)
 
@@ -106,19 +107,20 @@ class RiskService:
         )
         comparison_dependency_asset_ids = {int(comparison_asset_id) for plan in plans.values() if (comparison_asset_id := getattr(plan.params, "comparison_asset_id", None)) is not None}
         replay_proxy_asset_ids = {int(proxy.proxy_asset_id) for plan in plans.values() if is_historical_replay_plan(plan) for proxy in getattr(plan.params, "proxy_assets", ())}
-        existing_asset_ids = await load_existing_asset_ids(self.db, set(scope_inputs.requested_asset_ids) | comparison_dependency_asset_ids | replay_proxy_asset_ids)
+        yearly_benchmark_ids = {asset_id for plan in plans.values() if is_yearly_returns_plan(plan) for asset_id in plan.params.benchmark_asset_ids}
+        existing_asset_ids = await load_existing_asset_ids(self.db, set(scope_inputs.requested_asset_ids) | comparison_dependency_asset_ids | replay_proxy_asset_ids | yearly_benchmark_ids)
         missing_scope_asset_ids = set(scope_inputs.requested_asset_ids) - existing_asset_ids
         if missing_scope_asset_ids:
             raise RiskScopeNotFoundError(f"Unknown asset IDs in risk scope: {sorted(missing_scope_asset_ids)}")
 
         # One holiday table per request, handed to every preparation and reading of it (see `market_calendar`).
         market_holidays = await ensure_market_holidays()
-        # The trajectory layers read a longer range on a calendar of their own: with nothing else asked, the period is not read.
-        only_trajectory = bool(plans) and all(is_trajectory_plan(plan) for plan in plans.values())
+        # The trajectory layers and the yearly returns read other days than the period's: with nothing else asked, it is not read.
+        only_own_days = bool(plans) and all(reads_days_of_its_own(plan) for plan in plans.values())
         try:
             prepared = await prepare_asset_series(
                 self.db,
-                asset_ids=() if only_trajectory else tuple(sorted(set(scope_inputs.requested_asset_ids) | (comparison_dependency_asset_ids & existing_asset_ids))),
+                asset_ids=() if only_own_days else tuple(sorted(set(scope_inputs.requested_asset_ids) | (comparison_dependency_asset_ids & existing_asset_ids))),
                 date_range=request.date_range,
                 target_currency=request.target_currency,
                 market_holidays=market_holidays,
@@ -134,7 +136,7 @@ class RiskService:
             self.db,
             tuple(item.asset_id for item in scope_exclusions(scope_inputs.requested_asset_ids, prepared) if item.reason == DataQualityExclusionReason.MISSING_PRICE),
         )
-        if scope_inputs.held_history is not None and not only_trajectory:
+        if scope_inputs.held_history is not None and not only_own_days:
             # An asset left out of the measures on single assets was still held: the portfolio's return is read on its quote days
             own_series = {item.returns.asset_id for item in prepared.series}
             left_out = [asset_id for asset_id in scope_inputs.requested_asset_ids if asset_id not in own_series]
@@ -146,8 +148,8 @@ class RiskService:
             prepared=prepared,
             never_priced_asset_ids=never_priced_asset_ids,
         )
-        if only_trajectory:
-            # An unread period excludes nobody: each layer states its own exclusions.
+        if only_own_days:
+            # An unread period excludes nobody: each analytic states its own exclusions.
             context = replace(context, excluded_assets=(), execution_warnings=scope_inputs.warnings)
         if starts_inside_the_range(prepared) and any(reads_a_benchmark_beside_the_twrr(plan, context) for plan in plans.values()):
             # The joint calendar waits for the first price of every asset, the portfolio's own history does not: its benchmark
@@ -177,6 +179,16 @@ class RiskService:
                     data_quality=plan_data_quality(plan, context),
                 )
                 continue
+            if is_yearly_returns_plan(plan) and (unknown_asset_ids := [asset_id for asset_id in plan.params.benchmark_asset_ids if asset_id not in existing_asset_ids]):
+                results[index] = unavailable_result(
+                    plan.request,
+                    RiskErrorCode.INVALID_PARAMETERS,
+                    f"Benchmark assets {unknown_asset_ids} do not exist",
+                    details={"benchmark_asset_ids": unknown_asset_ids},
+                    metadata=result_metadata(plan, context),
+                    data_quality=plan_data_quality(plan, context),
+                )
+                continue
             if requires_valid_composition(plan, context) and scope_inputs.composition_error:
                 results[index] = unavailable_result(
                     plan.request,
@@ -187,10 +199,21 @@ class RiskService:
                 )
                 continue
             plan_context = context
-            if is_historical_replay_plan(plan) or is_simulation_plan(plan) or is_trajectory_plan(plan):
+            if is_historical_replay_plan(plan) or is_simulation_plan(plan) or reads_days_of_its_own(plan):
                 try:
                     if is_trajectory_plan(plan):
                         plan_context = await trajectories.context_for(plan)
+                    elif is_yearly_returns_plan(plan):
+                        plan_context = await yearly_context(
+                            self.db,
+                            user_id=user_id,
+                            request=request,
+                            scope_inputs=scope_inputs,
+                            context=context,
+                            benchmark_asset_ids=tuple(plan.params.benchmark_asset_ids),
+                            include_portfolio=plan.params.include_portfolio,
+                            market_holidays=market_holidays,
+                        )
                     elif is_simulation_plan(plan):
                         plan_context = await prepare_simulation_context(
                             self.db,
