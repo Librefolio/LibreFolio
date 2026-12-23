@@ -253,7 +253,7 @@ describe('fetchFxPeriodChanges with a range — the FX list’s Δ over the rang
         expect(result.deltasByPair.get('EUR/USD'), 'control: the period changes, both ways, read as before').toEqual({direct: deltas({'1D': 25}), inverse: deltas({'1D': -20})});
         expect(result.rangeDeltasByPair, 'one entry per answered pair, both ways, null without a usable rate').toEqual(
             new Map<string, {direct: RangeDelta; inverse: RangeDelta}>([
-                ['EUR/USD', {direct: {abs: 0.125, pct: 25}, inverse: {abs: -0.0375, pct: -30}}],
+                ['EUR/USD', {direct: {abs: 0.125, pct: 25, referenceDate: RANGE_START}, inverse: {abs: -0.0375, pct: -30, referenceDate: RANGE_START}}],
                 ['CHF/EUR', {direct: NONE, inverse: NONE}],
             ]),
         );
