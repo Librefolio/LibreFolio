@@ -125,8 +125,8 @@ These are the `ToolPlatformPolicy` defaults declared in `backend/app/schemas/too
 | Worker lanes per API process | 2 |
 | Pending items per API process | 8 |
 | Concurrent batches / pending items per principal | 1 / 4 (a paused calculation is not counted) |
-| Request body / response body | 1 MiB / 1,088 KiB (four 256 KiB results plus a 64 KiB envelope reserve) |
-| Parameters per item / result per item | 128 KiB / 256 KiB |
+| Request body / response body | 1 MiB / 2,112 KiB (four 512 KiB results plus a 64 KiB envelope reserve) |
+| Parameters per item / result per item | 128 KiB / 512 KiB |
 | JSON nesting depth | 32 |
 | Compute ingress / shared queue budget | 2 s / 5 s |
 | Engine budget (one claimed engine window) | 100 s |
@@ -168,7 +168,7 @@ The catalogue publishes, and the executor enforces, only the clamped values.
 
 !!! example "The planner's operations after the clamp"
 
-    The `plan` and `preview` operations of both `PacAllocatorTool` services (`backend/app/services/tool_plugins/pac_allocator/plugin.py`) declare 256 KiB of parameters and 512 KiB of results. The clamp caps them at the platform's 128 KiB and 256 KiB (`max_parameter_bytes` and `max_result_bytes` in `effective_operation`).
+    The `plan` and `preview` operations of both `PacAllocatorTool` services (`backend/app/services/tool_plugins/pac_allocator/plugin.py`) declare 256 KiB of parameters and 512 KiB of results. The clamp caps the parameters at the platform's 128 KiB; the results keep their 512 KiB, which is also the platform's limit (`max_parameter_bytes` and `max_result_bytes` in `effective_operation`).
 
     `preview` keeps the model's short time defaults. `plan` derives its time budgets from the number of search turns (`plan_policy`, table on the [planner engine](../../../backend/pac_allocator/tool_envelope.md#time-limits) page): 30 s engine, 44 s soft, 45 s hard, 59 s request, and 65 s client in one turn, up to the platform ceilings above in three.
 
