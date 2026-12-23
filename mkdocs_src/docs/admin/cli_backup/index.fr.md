@@ -19,7 +19,7 @@
 | La sceller pour une clé à vous, pour les sauvegardes qui tournent seules | `backup keygen`, `backup create --sealed` | [Une archive scellée](sealed.md#backup-sealed) |
 | Vérifier une archive et voir ce qu’elle contient | `backup inspect` | [Vérifier une archive](inspect.md#check-an-archive) |
 | Essayer une restauration sur une copie, sans toucher à l’instance | `backup restore --dry-run` | [Essayer une restauration sur une copie](dry_run.md#backup-restore-dry-run) |
-| Restaurer au prochain démarrage du serveur | `backup restore` | [Restaurer une archive](restore.md#backup-restore) |
+| Restaurer : LibreFolio redémarre pour l’appliquer | `backup restore` | [Restaurer une archive](restore.md#backup-restore) |
 | Restaurer avec la clé d’instance d’une autre installation | `backup restore --instance-key-file` | [La clé d’une autre installation](instance_key.md#backup-restore-instance-key) |
 | Suivre ou annuler une restauration | `backup pending` | [Suivre ou annuler une restauration](pending.md#backup-pending) |
 | Lire l’état d’une restauration depuis un script | `backup pending --json`, `--recover` | [L’état de la restauration pour les scripts](pending_scripts.md#backup-pending-json) |

@@ -1041,7 +1041,7 @@ def hold_serving_lock(data_dir: Path | None = None) -> bool:
         try:
             fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
         except BlockingIOError:
-            logger.warning("A restore is moving the folders of the data directory: this start waits until they have moved")
+            logger.warning("The data directory is locked, by a restore that moves its folders or by a command that asks whether a server runs: this start waits until it is free")
             fcntl.flock(fd, fcntl.LOCK_SH)
     except OSError as exc:
         os.close(fd)
@@ -1049,6 +1049,68 @@ def hold_serving_lock(data_dir: Path | None = None) -> bool:
         return False
     _SERVING[key] = fd
     return True
+
+
+#: What ``serving_now`` finds: a server that serves the data directory; none; a start at work on the restore; or that it
+#: cannot be known (no ``fcntl``, a file system without ``flock``).
+Serving = Literal["served", "free", "starting", "unknown"]
+
+
+def serving_now(data_dir: Path) -> Serving:
+    """Whether a server serves the data directory now, for the command line that asks it to restart. Asked under the lock of the
+    restore, which a start holds while it asks the same: the serving lock taken here for an instant would otherwise make that
+    start find «a server serves» and leave its restore waiting (``server_running``). Never waits: a start that holds the lock
+    of the restore is the answer."""
+    if fcntl is None:
+        return "unknown"
+    try:
+        turn = os.open(apply_lock_path(data_dir), os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    except OSError:  # the restore's folder cannot be written: the command that asks says so when it writes its request
+        return "unknown"
+    try:
+        fcntl.flock(turn, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fd = os.open(data_dir, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    except BlockingIOError:
+        os.close(turn)
+        return "starting"
+    except OSError:  # a file system without flock, or a directory that cannot be opened
+        os.close(turn)
+        return "unknown"
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return "served"
+    except OSError:
+        return "unknown"
+    finally:
+        # Closing a descriptor releases its lock: the serving lock first, then the turn.
+        os.close(fd)
+        os.close(turn)
+    return "free"
+
+
+#: Why the server does not restart when the command line asks (``restart_request.py``): no restore of the command line waits
+#: for a start; it was confirmed for another data directory; the hosting provider blocks the instance; this server does not
+#: see the checked copy.
+RestartRefusal = Literal["not_applicable", "other_data_directory", "instance_blocked", "copy_missing"]
+
+
+def restart_refusal(data_dir: Path, stage_id: str, *, now: datetime | None = None) -> RestartRefusal | None:
+    """Why a restart now would not apply the restore of ``stage_id`` confirmed on the command line: everybody would be stopped for
+    nothing. ``None`` when it would. Only the command line's: a restore the hosting panel confirmed waits for the panel's own
+    restart. One a start already left waiting would only wait again, but for ``server_running``, which asks for a restart of
+    the whole server."""
+    try:
+        state = _restore_at(data_dir, now or _now())
+    except RestoreStateUnreadableError:
+        return "not_applicable"
+    if state is None or state.status != "pending" or state.stage_id != stage_id or state.confirmed_via != "cli" or state.waiting not in (None, "server_running"):
+        return "not_applicable"
+    if str(data_dir.resolve()) != state.data_dir:
+        return "other_data_directory"
+    if _blocked():
+        return "instance_blocked"
+    return None if _copy_usable(data_dir, stage_id) else "copy_missing"
 
 
 # =============================================================================

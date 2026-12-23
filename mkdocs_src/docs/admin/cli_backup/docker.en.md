@@ -12,13 +12,10 @@ docker compose exec librefolio python dev.py backup inspect /app/backend/data/pr
 # Try a restore of it on a copy: the instance stays as it is
 docker compose exec librefolio python dev.py backup restore /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip --dry-run
 
-# Restore it: the same check, then type "restore" to confirm
+# Restore it: the same check, then type "restore" to confirm. LibreFolio restarts and applies it
 docker compose exec librefolio python dev.py backup restore /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip
 
-# Restart the container: its start applies the restore
-docker compose restart librefolio
-
-# Then see how it went
+# See how the last restore went, whenever you need it
 docker compose exec librefolio python dev.py backup pending
 ```
 
