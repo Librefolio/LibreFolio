@@ -1394,7 +1394,9 @@ def services_shutdown_budget(verbose: bool = False, test_names: list = None) -> 
     """Test the shutdown time budget: the server exits within about 8 s of SIGTERM or SIGINT (decision 35)."""
     print_section("Services: Shutdown Budget")
     print_info("Testing: backend/app/services/platform/shutdown_budget.py, backend/app/config/sleep_wake.py, entrypoint.sh, the shutdown grace of the runner and of Playwright")
-    print_info("Tests: LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS, its 3/8 drain, entrypoint.sh, graces >= budget + 2 s, the watchdog (once, exit 1 on fakes) only under uvicorn's handle_exit, its wrappers, deadlines that never arm it, the child step idle without it, children terminated then killed")
+    print_info(
+        "Tests: LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS, its 3/8 drain, entrypoint.sh, graces >= budget + 2 s, the watchdog (once, exit 1 on fakes) only under uvicorn's handle_exit, its wrappers, the call a signal queues on the event loop (budget 0 too), deadlines that never arm it, the child step idle without it, children terminated then killed"
+    )
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_shutdown_budget.py", test_names)
     return run_command(cmd, "Shutdown budget tests", verbose=verbose)
@@ -1405,6 +1407,7 @@ def services_shutdown_process(verbose: bool = False, test_names: list = None) ->
     print_section("Services: Shutdown Budget in a Server Process")
     print_info("Testing: backend/app/services/platform/lifecycle.py and shutdown_budget.py under uvicorn, the wiring of backend/app/services/platform/app_lifespan.py")
     print_info("Tests: budget 2 s, drain 1 s: a request in flight cancelled, a step that never ends cut, SIGINT with a blocked thread ended by the watchdog, a child ignoring SIGTERM killed, budget 0 runs a 4 s step to its end, nothing pending exits at once; first and last steps")
+    print_info("Tests, with the Tools on their real wiring (budget 8 s, and 0): an open stream, paused or searching, ends whole with its result line at SIGTERM or SIGINT, and after two SIGTERM; a plain compute answers the item's error; no traceback, no process left")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_shutdown_budget_process.py", test_names)
     return run_command(cmd, "Shutdown budget process tests", verbose=verbose)
@@ -4386,7 +4389,7 @@ Note: No backend server required.
         "shutdown-budget",
         services_shutdown_budget,
         name="Shutdown Budget",
-        desc="config.sleep_wake: LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS (0 = no limit, ASCII digits 2–600, default 8) read at call time, the drain max(1, budget*3//8), uvicorn_drain_env (a value set by hand wins, never raises); entrypoint.sh exports UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN under sh and dash; the runner's and Playwright's plain grace >= budget + 2 s; shutdown_budget: shutdown_budget_seconds never raises and logs once per process, ShutdownWatchdog arms once (re-entrant, one daemon thread) and fires once (ERROR log of step, threads and children, terminate_children(0.5), coverage saved only if measuring, flush, exit 1 even after a failing step), install_shutdown_watchdog only under uvicorn's Server.handle_exit on SIGTERM (a subclass's too; SIGINT wrapped only when uvicorn's; budget 0, another thread or any other SIGTERM handler, pytest's main thread included: nothing), the wrappers arm then call uvicorn's handler with (signum, frame), shutdown_deadline (an armed watchdog's less 0.75 s; otherwise clock + budget - drain at each call, never arming), the child-processes step terminates nothing without a watchdog, terminate_child_processes (terminate, timeout, kill, recursive, keep)",
+        desc="config.sleep_wake: LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS (0 = no limit, ASCII digits 2–600, default 8) read at call time, the drain max(1, budget*3//8), uvicorn_drain_env (a value set by hand wins, never raises); entrypoint.sh exports UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN under sh and dash; the runner's and Playwright's plain grace >= budget + 2 s; shutdown_budget: shutdown_budget_seconds never raises and logs once per process, ShutdownWatchdog arms once (re-entrant, one daemon thread) and fires once (ERROR log of step, threads and children, terminate_children(0.5), coverage saved only if measuring, flush, exit 1 even after a failing step), install_shutdown_watchdog only under uvicorn's Server.handle_exit on SIGTERM (a subclass's too; SIGINT wrapped only when uvicorn's; budget 0, another thread or any other SIGTERM handler, pytest's main thread included: nothing), the wrappers arm, call uvicorn's handler with (signum, frame), then only queue on_signal on the event loop (with a budget of 0 too, without a watchdog; a closed loop is no error), shutdown_deadline (an armed watchdog's less 0.75 s; otherwise clock + budget - drain at each call, never arming), the child-processes step terminates nothing without a watchdog, terminate_child_processes (terminate, timeout, kill, recursive, keep)",
         # PURE: no DB, no server, no lane port; environment only through monkeypatch; SIGTERM/SIGINT handlers saved and
         # restored around each test, never delivered (the wrappers are called directly); os._exit and the default
         # terminate_children replaced by recorders. Its subprocesses are `sh entrypoint.sh` runs and short-lived python
@@ -4398,10 +4401,11 @@ Note: No backend server required.
         "shutdown-process",
         services_shutdown_process,
         name="Shutdown Budget in a Server Process",
-        desc="A fixture app with the real lifecycle and shutdown_budget under the uvicorn CLI, LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS=2 and UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN=1: SIGTERM cancels a request in flight after the drain, cuts a shutdown step that never ends, kills a child that ignores SIGTERM, each within 6 s; SIGINT with a blocked non-daemon thread ends by the watchdog (status 1, 'Shutdown budget exhausted'); budget 0 runs a 4 s step to its end (status -SIGTERM, no watchdog); nothing pending exits within 3 s; app_lifespan: shutdown-watchdog first, child-processes last, shutdown_deadline from shutdown_budget",
+        desc="A fixture app with the real lifecycle and shutdown_budget under the uvicorn CLI, LIBREFOLIO_SHUTDOWN_TIMEOUT_SECONDS=2 and UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN=1: SIGTERM cancels a request in flight after the drain, cuts a shutdown step that never ends, kills a child that ignores SIGTERM, each within 6 s; SIGINT with a blocked non-daemon thread ends by the watchdog (status 1, 'Shutdown budget exhausted'); budget 0 runs a 4 s step to its end (status -SIGTERM, no watchdog); nothing pending exits within 3 s; app_lifespan: shutdown-watchdog first, child-processes last, shutdown_deadline from shutdown_budget; with the Tools on their real wiring, a budget of 8 s and of 0: a stream open at SIGTERM or SIGINT, or at two SIGTERM, ends whole with its result line last (the plan shown last, else service_unavailable) and a plain compute answers that error, whether the calculation is paused, inside a native call or has child processes; nothing cut by the drain, no traceback, no process left; two SIGINT exit with status 0",
         # PURE: its own server processes on a Unix socket of their own (in a short directory under /tmp: an AF_UNIX path
         # holds 104 bytes on macOS), data and logs in tmp_path; no lane port, no DB. Every process it starts — each server,
-        # in a session of its own, with its process group — is killed if still running and reaped.
+        # in a session of its own, with its process group — is killed if still running and reaped; the Tool workers of its
+        # servers lead sessions of their own, so they are recorded by identity and killed one by one. About 70 s.
         isolation="pure",
     )
     add_test(
@@ -6187,7 +6191,7 @@ Note: No backend server required.
         "tools-lifecycle",
         services_tools_lifecycle,
         name="Tool Lifecycle",
-        desc="Owned spawn workers, quotas, ready/ACK, cancellation, PID identity and full-tree cleanup",
+        desc="Owned spawn workers, quotas, ready/ACK, cancellation, the signal of a server that stops (every open item answers), PID identity and full-tree cleanup",
         exclusive_because=("owns native POSIX process groups and exercises forceful teardown and executor quarantine; requires an explicitly leased lifecycle run rather than concurrent shared-backend manual review"),
     )
     add_test(
