@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="340" viewBox="0 0 760 340" role="img" aria-label="GitHub stars and image downloads, 05 Nov 2026 to 21 Dec 2026" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
-<title>GitHub stars and image downloads, 05 Nov 2026 to 21 Dec 2026</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="340" viewBox="0 0 760 340" role="img" aria-label="GitHub stars and image downloads, 05 Nov 2026 to 22 Dec 2026" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<title>GitHub stars and image downloads, 05 Nov 2026 to 22 Dec 2026</title>
 <text x="0.0" y="18.0" font-size="16" font-weight="600" text-anchor="start" fill="#f0f6fc">Stars and downloads</text>
-<text x="0.0" y="38.0" font-size="12" font-weight="400" text-anchor="start" fill="#9198a1">Cumulative, 05 Nov 2026 – 21 Dec 2026. Each panel has its own scale.</text>
+<text x="0.0" y="38.0" font-size="12" font-weight="400" text-anchor="start" fill="#9198a1">Cumulative, 05 Nov 2026 – 22 Dec 2026. Each panel has its own scale.</text>
 <text x="0.0" y="62.0" font-size="12" font-weight="600" text-anchor="start" fill="#f0f6fc">GitHub stars</text>
 <line x1="40.0" y1="168.0" x2="708.0" y2="168.0" stroke="#656c76" stroke-width="1"/>
 <text x="34.0" y="172.0" font-size="11" font-weight="400" text-anchor="end" fill="#9198a1">0</text>
@@ -9,8 +9,8 @@
 <text x="34.0" y="124.0" font-size="11" font-weight="400" text-anchor="end" fill="#9198a1">20</text>
 <line x1="40.0" y1="72.0" x2="708.0" y2="72.0" stroke="#2f353d" stroke-width="1"/>
 <text x="34.0" y="76.0" font-size="11" font-weight="400" text-anchor="end" fill="#9198a1">40</text>
-<polygon points="40.0,168 40.0,93.6 54.5,91.2 69.0,91.2 83.6,91.2 98.1,91.2 112.6,91.2 127.1,91.2 141.7,91.2 156.2,91.2 170.7,88.8 185.2,88.8 199.7,88.8 214.3,88.8 228.8,88.8 243.3,88.8 257.8,88.8 272.3,88.8 286.9,88.8 301.4,88.8 315.9,88.8 330.4,88.8 345.0,88.8 359.5,88.8 374.0,88.8 388.5,88.8 403.0,88.8 417.6,88.8 432.1,88.8 446.6,86.4 461.1,86.4 475.7,86.4 490.2,86.4 504.7,86.4 519.2,86.4 533.7,86.4 548.3,86.4 562.8,86.4 577.3,86.4 591.8,86.4 606.3,86.4 620.9,86.4 635.4,86.4 649.9,86.4 664.4,86.4 679.0,86.4 693.5,86.4 708.0,86.4 708.0,168" fill="#9887ef" fill-opacity="0.1"/>
-<polyline points="40.0,93.6 54.5,91.2 69.0,91.2 83.6,91.2 98.1,91.2 112.6,91.2 127.1,91.2 141.7,91.2 156.2,91.2 170.7,88.8 185.2,88.8 199.7,88.8 214.3,88.8 228.8,88.8 243.3,88.8 257.8,88.8 272.3,88.8 286.9,88.8 301.4,88.8 315.9,88.8 330.4,88.8 345.0,88.8 359.5,88.8 374.0,88.8 388.5,88.8 403.0,88.8 417.6,88.8 432.1,88.8 446.6,86.4 461.1,86.4 475.7,86.4 490.2,86.4 504.7,86.4 519.2,86.4 533.7,86.4 548.3,86.4 562.8,86.4 577.3,86.4 591.8,86.4 606.3,86.4 620.9,86.4 635.4,86.4 649.9,86.4 664.4,86.4 679.0,86.4 693.5,86.4 708.0,86.4" fill="none" stroke="#9887ef" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="40.0,168 40.0,93.6 54.2,91.2 68.4,91.2 82.6,91.2 96.9,91.2 111.1,91.2 125.3,91.2 139.5,91.2 153.7,91.2 167.9,88.8 182.1,88.8 196.3,88.8 210.6,88.8 224.8,88.8 239.0,88.8 253.2,88.8 267.4,88.8 281.6,88.8 295.8,88.8 310.0,88.8 324.3,88.8 338.5,88.8 352.7,88.8 366.9,88.8 381.1,88.8 395.3,88.8 409.5,88.8 423.7,88.8 438.0,86.4 452.2,86.4 466.4,86.4 480.6,86.4 494.8,86.4 509.0,86.4 523.2,86.4 537.4,86.4 551.7,86.4 565.9,86.4 580.1,86.4 594.3,86.4 608.5,86.4 622.7,86.4 636.9,86.4 651.1,86.4 665.4,86.4 679.6,86.4 693.8,86.4 708.0,86.4 708.0,168" fill="#9887ef" fill-opacity="0.1"/>
+<polyline points="40.0,93.6 54.2,91.2 68.4,91.2 82.6,91.2 96.9,91.2 111.1,91.2 125.3,91.2 139.5,91.2 153.7,91.2 167.9,88.8 182.1,88.8 196.3,88.8 210.6,88.8 224.8,88.8 239.0,88.8 253.2,88.8 267.4,88.8 281.6,88.8 295.8,88.8 310.0,88.8 324.3,88.8 338.5,88.8 352.7,88.8 366.9,88.8 381.1,88.8 395.3,88.8 409.5,88.8 423.7,88.8 438.0,86.4 452.2,86.4 466.4,86.4 480.6,86.4 494.8,86.4 509.0,86.4 523.2,86.4 537.4,86.4 551.7,86.4 565.9,86.4 580.1,86.4 594.3,86.4 608.5,86.4 622.7,86.4 636.9,86.4 651.1,86.4 665.4,86.4 679.6,86.4 693.8,86.4 708.0,86.4" fill="none" stroke="#9887ef" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="708.0" cy="86.4" r="4" fill="#9887ef"><title>GitHub stars: 34</title></circle>
 <text x="717.0" y="90.4" font-size="12" font-weight="600" text-anchor="start" fill="#f0f6fc">34</text>
 <text x="0.0" y="198.0" font-size="12" font-weight="600" text-anchor="start" fill="#f0f6fc">Image downloads</text>
@@ -22,16 +22,16 @@
 <text x="34.0" y="244.0" font-size="11" font-weight="400" text-anchor="end" fill="#9198a1">5,000</text>
 <line x1="40.0" y1="208.0" x2="708.0" y2="208.0" stroke="#2f353d" stroke-width="1"/>
 <text x="34.0" y="212.0" font-size="11" font-weight="400" text-anchor="end" fill="#9198a1">7,500</text>
-<polygon points="40.0,304 40.0,282.4 54.5,281.7 69.0,280.9 83.6,280.2 98.1,279.0 112.6,278.0 127.1,277.0 141.7,276.2 156.2,275.4 170.7,274.8 185.2,274.0 199.7,273.2 214.3,272.2 228.8,271.2 243.3,269.8 257.8,268.3 272.3,267.1 286.9,265.7 301.4,264.6 315.9,262.3 330.4,260.9 345.0,259.5 359.5,258.2 374.0,256.7 388.5,255.3 403.0,253.8 417.6,252.2 432.1,250.8 446.6,247.4 461.1,245.8 475.7,244.6 490.2,243.8 504.7,242.9 519.2,241.7 533.7,240.8 548.3,239.9 562.8,239.0 577.3,237.9 591.8,236.4 606.3,235.3 620.9,234.1 635.4,232.5 649.9,230.6 664.4,228.9 679.0,227.2 693.5,225.5 708.0,225.2 708.0,304" fill="#338ced" fill-opacity="0.1"/>
-<polyline points="40.0,282.4 54.5,281.7 69.0,280.9 83.6,280.2 98.1,279.0 112.6,278.0 127.1,277.0 141.7,276.2 156.2,275.4 170.7,274.8 185.2,274.0 199.7,273.2 214.3,272.2 228.8,271.2 243.3,269.8 257.8,268.3 272.3,267.1 286.9,265.7 301.4,264.6 315.9,262.3 330.4,260.9 345.0,259.5 359.5,258.2 374.0,256.7 388.5,255.3 403.0,253.8 417.6,252.2 432.1,250.8 446.6,247.4 461.1,245.8 475.7,244.6 490.2,243.8 504.7,242.9 519.2,241.7 533.7,240.8 548.3,239.9 562.8,239.0 577.3,237.9 591.8,236.4 606.3,235.3 620.9,234.1 635.4,232.5 649.9,230.6 664.4,228.9 679.0,227.2 693.5,225.5 708.0,225.2" fill="none" stroke="#338ced" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="708.0" cy="225.2" r="4" fill="#338ced"><title>Image downloads: 6,155</title></circle>
-<text x="717.0" y="229.2" font-size="12" font-weight="600" text-anchor="start" fill="#f0f6fc">6,155</text>
-<text x="708.0" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#9198a1">21 Dec</text>
-<text x="620.9" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#9198a1">15 Dec</text>
-<text x="533.7" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#9198a1">09 Dec</text>
-<text x="446.6" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#9198a1">03 Dec</text>
-<text x="359.5" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#9198a1">27 Nov</text>
-<text x="272.3" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#9198a1">21 Nov</text>
-<text x="185.2" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#9198a1">15 Nov</text>
-<text x="98.1" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#9198a1">09 Nov</text>
+<polygon points="40.0,304 40.0,282.4 54.2,281.7 68.4,280.9 82.6,280.2 96.9,279.0 111.1,278.0 125.3,277.0 139.5,276.2 153.7,275.4 167.9,274.8 182.1,274.0 196.3,273.2 210.6,272.2 224.8,271.2 239.0,269.8 253.2,268.3 267.4,267.1 281.6,265.7 295.8,264.6 310.0,262.3 324.3,260.9 338.5,259.5 352.7,258.2 366.9,256.7 381.1,255.3 395.3,253.8 409.5,252.2 423.7,250.8 438.0,247.4 452.2,245.8 466.4,244.6 480.6,243.8 494.8,242.9 509.0,241.7 523.2,240.8 537.4,239.9 551.7,239.0 565.9,237.9 580.1,236.4 594.3,235.3 608.5,234.1 622.7,232.5 636.9,230.6 651.1,228.9 665.4,227.2 679.6,225.5 693.8,223.0 708.0,222.8 708.0,304" fill="#338ced" fill-opacity="0.1"/>
+<polyline points="40.0,282.4 54.2,281.7 68.4,280.9 82.6,280.2 96.9,279.0 111.1,278.0 125.3,277.0 139.5,276.2 153.7,275.4 167.9,274.8 182.1,274.0 196.3,273.2 210.6,272.2 224.8,271.2 239.0,269.8 253.2,268.3 267.4,267.1 281.6,265.7 295.8,264.6 310.0,262.3 324.3,260.9 338.5,259.5 352.7,258.2 366.9,256.7 381.1,255.3 395.3,253.8 409.5,252.2 423.7,250.8 438.0,247.4 452.2,245.8 466.4,244.6 480.6,243.8 494.8,242.9 509.0,241.7 523.2,240.8 537.4,239.9 551.7,239.0 565.9,237.9 580.1,236.4 594.3,235.3 608.5,234.1 622.7,232.5 636.9,230.6 651.1,228.9 665.4,227.2 679.6,225.5 693.8,223.0 708.0,222.8" fill="none" stroke="#338ced" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="708.0" cy="222.8" r="4" fill="#338ced"><title>Image downloads: 6,347</title></circle>
+<text x="717.0" y="226.8" font-size="12" font-weight="600" text-anchor="start" fill="#f0f6fc">6,347</text>
+<text x="708.0" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#9198a1">22 Dec</text>
+<text x="622.7" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#9198a1">16 Dec</text>
+<text x="537.4" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#9198a1">10 Dec</text>
+<text x="452.2" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#9198a1">04 Dec</text>
+<text x="366.9" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#9198a1">28 Nov</text>
+<text x="281.6" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#9198a1">22 Nov</text>
+<text x="196.3" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#9198a1">16 Nov</text>
+<text x="111.1" y="328.0" font-size="11" font-weight="400" text-anchor="middle" fill="#9198a1">10 Nov</text>
 </svg>
