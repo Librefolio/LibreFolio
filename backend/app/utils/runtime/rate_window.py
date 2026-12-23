@@ -1,11 +1,20 @@
-"""Sliding-window rate limits, in memory: how many hits a key had in the last ``window_seconds``.
+"""Sliding-window rate limits: how many hits a key had in the last ``window_seconds``.
 
 One primitive for every limit of the application that counts events in a moving window — the hourly budget of the
 emails an instance sends, the attempts of a login or of a «forgot password» per address and per user name. A hit
 counts while ``clock() - hit_time < window_seconds``; a refused hit is not recorded, so a caller that keeps knocking
 does not push its own unlock further away.
 
-The counts live in this process: with N worker processes a limit is N times the configured one. The number of keys is
+The clock is the date, not the monotonic clock, which stands still while the machine sleeps: a wait is real time
+(developer, 23/12/2026). A date set back never keeps a key refused for more than one window from then: a hit dated in the
+future takes the date of the first call that finds it, and keeps it. Without that, a date a day ahead and then
+corrected would refuse for a day. A limiter that must follow the time the process is awake (``pacing.Pacer``, which
+sleeps for the wait) passes ``time.monotonic``.
+
+When a hit leaves the window and how long a refused key waits is decided here alone, by ``left_the_window``,
+``pulled_back`` and ``decide``: the limits that outlive the process (``services/platform/attempt_store.py``) call them too.
+
+The counts of this class live in this process: with N worker processes a limit is N times the configured one. The number of keys is
 bounded (``max_keys``): a new key beyond it evicts the key with the fewest hits still in the window, and among those
 the one used or regrouped longest ago: a key goes to the end of its group when it is peeked, hit or counted, and when a
 hit of its leaves the window (lot E-14). A key sprayed to make room holds one hit, so a spray never frees a key that holds more: not
@@ -22,7 +31,7 @@ import heapq
 import threading
 import time
 from collections import OrderedDict, deque
-from collections.abc import Callable, Hashable, Sequence
+from collections.abc import Callable, Hashable, Iterable, Sequence
 from dataclasses import dataclass
 
 #: How many stale entries the expiry heap may hold beyond one per key before it is rebuilt from the keys.
@@ -38,10 +47,29 @@ class RateDecision:
     retry_after: float
 
 
+def left_the_window(hit: float, now: float, window_seconds: float) -> bool:
+    """Whether a hit of the moment ``hit`` no longer counts at ``now``."""
+    return now - hit >= window_seconds
+
+
+def pulled_back(hits: Iterable[float], now: float) -> list[float]:
+    """``hits``, oldest first, with the ones dated after ``now`` brought to ``now``: the date was set back since."""
+    return [min(hit, now) for hit in hits]
+
+
+def decide(hits: Sequence[float], limit: int, window_seconds: float, now: float) -> RateDecision:
+    """The answer for a key whose hits in the window are ``hits``, oldest first: refused at ``limit`` of them, until
+    enough of the oldest leave the window."""
+    count = len(hits)
+    if count < limit:
+        return RateDecision(allowed=True, remaining=limit - count, retry_after=0.0)
+    return RateDecision(allowed=False, remaining=0, retry_after=hits[count - limit] + window_seconds - now)
+
+
 class SlidingWindowLimiter:
     """At most ``limit`` hits per key in any ``window_seconds``; a call may pass its own limit."""
 
-    def __init__(self, limit: int, window_seconds: float, *, max_keys: int = 10_000, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(self, limit: int, window_seconds: float, *, max_keys: int = 10_000, clock: Callable[[], float] = time.time) -> None:
         if limit < 1:
             raise ValueError("limit must be at least 1")
         if window_seconds <= 0:
@@ -52,6 +80,7 @@ class SlidingWindowLimiter:
         self._window = float(window_seconds)
         self._max_keys = max_keys
         self._clock = clock
+        self._latest = float("-inf")  # the last moment read: an earlier one means the date was set back
         # The hits of each key still in the window, oldest first: a key without one is not here.
         self._hits: dict[Hashable, deque[float]] = {}
         # The keys grouped by how many hits they hold, each group in the order its keys were last used or regrouped, oldest first.
@@ -73,8 +102,21 @@ class SlidingWindowLimiter:
     def __len__(self) -> int:
         """The keys holding a hit still in the window."""
         with self._lock:
-            self._expire(self._clock())
+            self._expire(self._now())
             return len(self._hits)
+
+    def _now(self) -> float:
+        """The clock's moment; when it is earlier than the last one read, no hit stays in the future. Lock held."""
+        now = self._clock()
+        if now < self._latest:
+            for hits in self._hits.values():
+                if hits[-1] > now:
+                    corrected = pulled_back(hits, now)
+                    hits.clear()
+                    hits.extend(corrected)
+            self._rebuild_expiry()
+        self._latest = now
+        return now
 
     def _resolve_limit(self, limit: int | None) -> int:
         if limit is None:
@@ -104,8 +146,12 @@ class SlidingWindowLimiter:
         """Rebuild the expiry heap from the keys once it holds more than two entries per key and a slack: the stale
         entries left by forgotten keys never pile up, however many keys come and go. Lock held."""
         if len(self._expiry) > 2 * len(self._hits) + _EXPIRY_SLACK:
-            self._expiry = [(hits[0], self._serials[key], key) for key, hits in self._hits.items()]
-            heapq.heapify(self._expiry)
+            self._rebuild_expiry()
+
+    def _rebuild_expiry(self) -> None:
+        """The expiry heap with one entry per key and none stale. Lock held."""
+        self._expiry = [(hits[0], self._serials[key], key) for key, hits in self._hits.items()]
+        heapq.heapify(self._expiry)
 
     def _forget(self, key: Hashable) -> None:
         """Drop ``key`` and its hits; its heap entry becomes stale. Lock held."""
@@ -115,13 +161,13 @@ class SlidingWindowLimiter:
 
     def _expire(self, now: float) -> None:
         """Take out of every key the hits that left the window, regrouping each key by what it still holds. Lock held."""
-        while self._expiry and now - self._expiry[0][0] >= self._window:
+        while self._expiry and left_the_window(self._expiry[0][0], now, self._window):
             _, serial, key = heapq.heappop(self._expiry)
             if self._serials.get(key) != serial:
                 continue
             hits = self._hits[key]
             held = len(hits)
-            while hits and now - hits[0] >= self._window:
+            while hits and left_the_window(hits[0], now, self._window):
                 hits.popleft()
             if hits:
                 self._regroup(key, held, len(hits))
@@ -152,26 +198,20 @@ class SlidingWindowLimiter:
                     return True
         return False
 
-    def _decide(self, hits: Sequence[float], limit: int, now: float) -> RateDecision:
-        count = len(hits)
-        if count < limit:
-            return RateDecision(allowed=True, remaining=limit - count, retry_after=0.0)
-        return RateDecision(allowed=False, remaining=0, retry_after=hits[count - limit] + self._window - now)
-
     def peek(self, key: Hashable = None, *, limit: int | None = None) -> RateDecision:
         """The decision a hit would get now, without counting it."""
         effective = self._resolve_limit(limit)
         with self._lock:
-            now = self._clock()
-            return self._decide(self._live(key, now) or (), effective, now)
+            now = self._now()
+            return decide(self._live(key, now) or (), effective, self._window, now)
 
     def hit(self, key: Hashable = None, *, limit: int | None = None) -> RateDecision:
         """Count one hit for ``key`` when it is allowed; a refused hit is not counted."""
         effective = self._resolve_limit(limit)
         with self._lock:
-            now = self._clock()
+            now = self._now()
             hits = self._live(key, now)
-            decision = self._decide(hits or (), effective, now)
+            decision = decide(hits or (), effective, self._window, now)
             if not decision.allowed:
                 return decision
             if hits is None:
@@ -189,7 +229,7 @@ class SlidingWindowLimiter:
     def count(self, key: Hashable = None) -> int:
         """How many hits of ``key`` are in the window now."""
         with self._lock:
-            return len(self._live(key, self._clock()) or ())
+            return len(self._live(key, self._now()) or ())
 
     def reset(self, key: Hashable = None) -> None:
         """Forget the hits of one key."""
