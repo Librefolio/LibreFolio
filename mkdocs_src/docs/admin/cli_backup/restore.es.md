@@ -62,6 +62,10 @@ Hasta que un inicio la aplique, una restauración no cambia nada: la copia compr
 
     Un contenedor recreado (`docker compose down`, un `up -d` tras una actualización) o un reinicio del equipo con la carpeta de trabajo en RAM elimina la copia comprobada: el inicio deja los datos como están y registra la reversión con `stage_missing`. Ejecuta `backup restore` de nuevo.
 
+??? info "Administradores que entran solo con el proveedor"
+
+    No tienen contraseña: después de la restauración entran desde el [proveedor](../configuration_accounts/sso.md#sso), si este LibreFolio usa el mismo que la copia. Si no, crea un enlace para uno de ellos en el servidor, con [`user reset-link`](../users/command_line/reset_link.md#reset-link).
+
 ---
 
 ## ⚙️ Opciones {: #restore-options }

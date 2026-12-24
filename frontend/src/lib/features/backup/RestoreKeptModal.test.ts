@@ -247,6 +247,21 @@ describe('A10 — RestoreKeptModal: a kept backup restored in its own modal', ()
         expect(restoreSignal.version).toBe(before + 1);
     });
 
+    it('a password tried in the report is asked of this check, and the reason of the answer is shown', async () => {
+        api.restoreFromKeptBackup.mockResolvedValueOnce({upload_id: UPLOAD_ID, size: 4096, kind: 'zip'});
+        api.startRestoreCheck.mockResolvedValueOnce(doneStage());
+        api.verifyRestorePassword.mockResolvedValueOnce({matches: false, reason: 'no_password'});
+        await mount();
+
+        const administrator = (screen.getByTestId('restore-verify-user') as HTMLSelectElement).value;
+        await fireEvent.input(screen.getByTestId('restore-verify-password'), {target: {value: 'any-password'}});
+        await fireEvent.click(screen.getByTestId('restore-verify-button'));
+        await settle();
+
+        expect(api.verifyRestorePassword.mock.calls).toEqual([[STAGE_ID, administrator, 'any-password']]);
+        expect(screen.getByTestId('restore-verify-result')).toHaveAttribute('data-result', 'no_password');
+    });
+
     it('L10: the yes given in the report goes with the confirmation: confirmRestore(stage_id, null, ids)', async () => {
         const kept = {job_id: 'b1'.repeat(16), created_at: '2026-10-01T08:00:00Z', file_size: 10, file_name: 'a.zip', origin: 'ui'};
         vi.mocked(backupApi.listInstanceBackups).mockResolvedValueOnce([kept] as unknown as Awaited<ReturnType<typeof backupApi.listInstanceBackups>>);

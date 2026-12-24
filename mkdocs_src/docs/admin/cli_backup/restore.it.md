@@ -62,6 +62,10 @@ Finché un avvio non lo applica, un ripristino non cambia nulla: la copia verifi
 
     Un container ricreato (`docker compose down`, un `up -d` dopo un aggiornamento) o un riavvio con la cartella di lavoro in RAM rimuove la copia verificata: l'avvio lascia i dati come sono e registra il rollback con `stage_missing`. Esegui di nuovo `backup restore`.
 
+??? info "Amministratori che entrano solo con il provider"
+
+    Non hanno una password: dopo il ripristino entrano dal [provider](../configuration_accounts/sso.md#sso), se questo LibreFolio usa lo stesso del backup. Altrimenti crea un link per uno di loro sul server, con [`user reset-link`](../users/command_line/reset_link.md#reset-link).
+
 ---
 
 ## ⚙️ Opzioni {: #restore-options }

@@ -175,11 +175,14 @@ class RestoreVerifyPasswordRequest(BaseModel):
 
 
 class RestoreVerifyPasswordAnswer(BaseModel):
-    """Whether the password is the one this administrator of the backup signs in with after the restore."""
+    """Whether the password is the one this administrator of the backup signs in with after the restore. ``reason`` says why
+    it will not let them in: ``no_password``, the account signs in only from a provider (``matches`` false);
+    ``password_login_off``, the right password (``matches`` true), but nobody will use one after the restore."""
 
     model_config = ConfigDict(extra="forbid")
 
     matches: bool
+    reason: Literal["no_password", "password_login_off"] | None = None
 
 
 # kind cash: the balance of a broker in a currency; kind quantity: the quantity of an asset at a broker. before is

@@ -13,11 +13,13 @@
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import {formatDateTime} from '$lib/utils/core/formatDateTime';
     import {formatBytes} from '$lib/utils/files/upload';
+    import {signInDoor} from '$lib/features/auth/signInDoor';
+    import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
     import PasswordInput from '$lib/components/ui/input/PasswordInput.svelte';
     import LinkedStackedBar from '$lib/components/ui/display/LinkedStackedBar.svelte';
     import type {LinkedSegment} from '$lib/components/ui/display/linkedStackedBar';
     import {restoreAdminAvatarUrl} from './backupApi';
-    import type {RestoreStageReport} from './backupApi';
+    import type {RestorePasswordCheck, RestoreStageReport} from './backupApi';
     import BackupsToRemoveBox from './BackupsToRemoveBox.svelte';
     import OwnerChoiceModal, {type OwnerCandidate} from './OwnerChoiceModal.svelte';
     import {confirmationMatches, confirmationWords, pickConfirmationWord} from './restoreFlow.svelte';
@@ -38,7 +40,7 @@
         stageId?: string | null;
         /** C9-8: whether a password is the one an administrator of the backup signs in with after the restore. Without it,
          * no such check. */
-        onVerify?: (username: string, password: string) => Promise<boolean>;
+        onVerify?: (username: string, password: string) => Promise<RestorePasswordCheck>;
         onClose: () => void;
         /** Where the word is picked: a test fixes it. */
         random?: () => number;
@@ -121,7 +123,7 @@
     }
 
     // --- C9-8: a password tried against an administrator of the backup --------------------------------------------------
-    type VerifyState = 'idle' | 'checking' | 'match' | 'mismatch' | 'failed';
+    type VerifyState = 'idle' | 'checking' | 'match' | 'mismatch' | 'no_password' | 'failed';
     let verifyUser = $state('');
     let verifyPassword = $state('');
     let verifyState = $state<VerifyState>('idle');
@@ -135,7 +137,8 @@
         const password = verifyPassword;
         verifyState = 'checking';
         try {
-            verifyState = (await onVerify(verifyUser, password)) ? 'match' : 'mismatch';
+            const {matches, reason} = await onVerify(verifyUser, password);
+            verifyState = reason === 'no_password' ? 'no_password' : matches ? 'match' : 'mismatch';
         } catch {
             verifyState = 'failed';
         }
@@ -301,25 +304,36 @@
                     <KeyRound class="shrink-0 text-lf-secondary" size={16} aria-hidden="true" />
                     {$_('backup.restore.verify.title')}
                 </p>
-                <div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
-                    <label class="space-y-1">
+                <div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                    <!-- The two fields are as tall as the taller one, so their labels stay on one line. -->
+                    <label class="flex flex-col gap-1">
                         <span class="block text-xs font-medium text-lf-secondary">{$_('backup.restore.verify.admin')}</span>
-                        <select class="w-full rounded-lg border border-lf-input bg-lf-field px-3 py-2 text-sm text-lf-primary focus:border-lf-focus focus:outline-none focus:ring-1 focus:ring-lf-focus" bind:value={verifyUser} onchange={() => (verifyState = 'idle')} data-testid="restore-verify-user">
+                        <select
+                            class="w-full grow rounded-lg border border-lf-input bg-lf-field px-3 py-2 text-sm text-lf-primary focus:border-lf-focus focus:outline-none focus:ring-1 focus:ring-lf-focus"
+                            bind:value={verifyUser}
+                            onchange={() => (verifyState = 'idle')}
+                            data-testid="restore-verify-user"
+                        >
                             {#each report.administrators as name (name)}
                                 <option value={name}>{name}</option>
                             {/each}
                         </select>
                     </label>
-                    <div class="space-y-1">
+                    <div class="flex flex-col gap-1">
                         <label class="block text-xs font-medium text-lf-secondary" for="restore-verify-password">{$_('backup.restore.verify.password')}</label>
                         <PasswordInput neverSaved bind:value={verifyPassword} id="restore-verify-password" name="restore-verify-password" testId="restore-verify-password" oninput={() => (verifyState = 'idle')} />
                     </div>
-                    <Button label={$_('backup.restore.verify.button')} disabled={verifyPassword === '' || busy} busy={verifyState === 'checking'} onclick={() => void verify()} data-testid="restore-verify-button" />
+                    <Button class="sm:self-end" label={$_('backup.restore.verify.button')} disabled={verifyPassword === '' || busy} busy={verifyState === 'checking'} onclick={() => void verify()} data-testid="restore-verify-button" />
                 </div>
                 {#if verifyState === 'match'}
                     <p class="flex items-center gap-2 text-lf-success" role="status" data-testid="restore-verify-result" data-result="match"><CircleCheck size={16} aria-hidden="true" />{$_('backup.restore.verify.match')}</p>
                 {:else if verifyState === 'mismatch'}
                     <p class="flex items-center gap-2 text-lf-danger" role="status" data-testid="restore-verify-result" data-result="mismatch"><CircleX size={16} aria-hidden="true" />{$_('backup.restore.verify.mismatch')}</p>
+                {:else if verifyState === 'no_password'}
+                    <p class="text-xs text-lf-secondary" role="status" data-testid="restore-verify-result" data-result="no_password">
+                        {$_('backup.restore.verify.noPassword', {values: {username: verifyUser, provider: signInDoor(instanceConfig.config).label}})}
+                        {$_('backup.restore.verify.noPasswordRemedy')}
+                    </p>
                 {:else if verifyState === 'failed'}
                     <p class="flex items-center gap-2 text-lf-danger" role="alert" data-testid="restore-verify-result" data-result="failed"><TriangleAlert size={16} aria-hidden="true" />{$_('backup.restore.verify.failed')}</p>
                 {/if}

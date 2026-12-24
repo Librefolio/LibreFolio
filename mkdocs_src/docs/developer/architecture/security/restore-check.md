@@ -252,6 +252,21 @@ inside the stage for a check an earlier version left there.
 - **Removed together.** `remove_stage` removes the copy and its report; `drop_copy` the copy only, so a check the space
   limit refused still says why.
 
+### 🔑 A Password Tried on the Copy {: #restore-verify-password }
+
+`POST /backup/restore/stage/{stage_id}/verify-password` compares a password with the hash an active administrator has in
+the copy (`stage_peek.verify_admin_password()`). `matches` says whether it is the right one, `reason` why it will let
+nobody in after the restore:
+
+| `reason` | `matches` | When |
+|---|---|---|
+| `no_password` | `false` | The account signs in only from the [provider](sign-in-provider.md) |
+| `password_login_off` | `true` | The password is right, but nobody will use one |
+
+The second reason mixes two sources, as the start after the restore will: the variable, the profile and the provider of
+**this** instance with the `password_login` setting of the **copy**. `password_login.state_with()` holds the rule, the
+same one the sign-in reads.
+
 ## 📏 The Restore Limit {: #backup-restore-limit }
 
 The upload limit bounds the archive as it travels, compressed. The check unpacks what the manifest declares: those
