@@ -80,6 +80,7 @@ vi.mock('$lib/api', () => {
 const notify = vi.fn();
 vi.mock('$lib/stores/app/notify.svelte', () => ({notify: (...args: unknown[]) => notify(...args)}));
 
+import type {LinkPurpose} from './accountDoor';
 import ResetLinkDialog from './ResetLinkDialog.svelte';
 import {zodiosApi} from '$lib/api';
 
@@ -125,7 +126,7 @@ function notified(name: string): Notified[] {
     return notify.mock.calls.map(([options]) => options as Notified).filter((options) => options.name === name);
 }
 
-function mount(props: {open?: boolean} = {}) {
+function mount(props: {open?: boolean; purpose?: LinkPurpose} = {}) {
     const onClose = vi.fn();
     const utils = render(ResetLinkDialog, {props: {open: true, account: {...ACCOUNT}, onClose, ...props}});
     return {...utils, onClose};
@@ -170,6 +171,14 @@ describe('ResetLinkDialog — the confirmation', () => {
         expect(within(dialog()).queryByTestId('link-share')).toBeNull();
         // Issuing a link revokes the ones issued before: merely opening the dialog must not do it.
         expect(createLink()).not.toHaveBeenCalled();
+    });
+
+    it.each(['choose', 'closed', 'stranded'] as const)('RST-C-07: a link to get back in (%s) says what it can do, in place of the password reset', (purpose) => {
+        mount({purpose});
+
+        expect(inDialog('users-reset-purpose')).toHaveAttribute('data-purpose', purpose);
+        expect(dialog()).toHaveTextContent(`settings.usersTab.back.${purpose}.remedy`);
+        expect(dialog()).not.toHaveTextContent('settings.usersTab.reset.message');
     });
 
     it('RST-C-02: confirming asks for one link, for this account — params.user_id in the config, after the (absent) body', async () => {

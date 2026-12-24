@@ -59,7 +59,7 @@ import UserRow from './UserRow.svelte';
 import type {AdminAccount} from './types';
 
 function waiting(holdsPlace: boolean | undefined): AdminAccount {
-    const account: AdminAccount = {id: 7, username: 'zq_vera', email: 'zq_vera@example.com', is_active: false, is_superuser: false, created_at: '2026-10-16T00:00:00Z', protected: false};
+    const account: AdminAccount = {id: 7, username: 'zq_vera', email: 'zq_vera@example.com', is_active: false, is_superuser: false, created_at: '2026-10-16T00:00:00Z', protected: false, has_password: true, password_allowed: true, provider_linked: false, has_way_in: true};
     return holdsPlace === undefined ? account : {...account, holds_place: holdsPlace};
 }
 
@@ -82,7 +82,7 @@ interface Flags {
 
 /** An account as `GET /users` lists it: active, a member, unflagged. A flag only when given — absent is the answer of an older server. */
 function makeAccount(flags: Flags = {}): AdminAccount {
-    return {id: 8, username: 'zq_wanda', email: 'zq_wanda@example.com', is_active: true, is_superuser: false, created_at: '2026-10-21T00:00:00Z', protected: false, ...flags} as AdminAccount;
+    return {id: 8, username: 'zq_wanda', email: 'zq_wanda@example.com', is_active: true, is_superuser: false, created_at: '2026-10-21T00:00:00Z', protected: false, has_password: true, password_allowed: true, provider_linked: false, has_way_in: true, ...flags} as AdminAccount;
 }
 
 const BADGE_PENDING_VERIFICATION = 'settings.usersTab.badges.pendingVerification';
