@@ -125,6 +125,9 @@ class CompiledProgram:
     # Release 1.5: solved with a finer tolerance, after a search that ended on a plan the replay refuses
     # (``planner._searched_again``). The model is the same; every other model of that search is compiled as fine.
     fine: bool = False
+    # Release 1.5: a wide model whose plans count only when they can be paid as they are, with no top-up and no cash limit
+    # missed by their rounding (``wide_question``). The model is the same; unlike the other wide ones, its plans may be proven.
+    strict: bool = False
 
 
 def _require_supported_scope(scenario: ExactPlannerScenario) -> None:
@@ -192,14 +195,14 @@ def _create_variables(model: Model, scenario: ExactPlannerScenario, view: ExactP
     return CompiledVariables(quanta=quanta, buy_active=buy_active, funding_active=funding_active, buy_fee=buy_fee, fx_active=fx_active, pool=pool, sell_active=sell_active, sell_fee=sell_fee, asset_side=asset_side)
 
 
-def compile_policy_program(scenario: ExactPlannerScenario, view: ExactPolicyView, *, outer: bool = False, second_proof: bool = False, fine: bool = False) -> CompiledProgram:
+def compile_policy_program(scenario: ExactPlannerScenario, view: ExactPolicyView, *, outer: bool = False, second_proof: bool = False, fine: bool = False, strict: bool = False) -> CompiledProgram:
     """Build one complete SCIP model for ``scenario``/``view``: variables,
     hard constraints, and the ordered objective cascade. Never solves.
 
     The default model is prudent: the replay accepts every plan it holds. ``outer`` builds the one that holds every plan
     the replay could accept (lot ZB of project 67), whose «infeasible» alone is a proof. ``second_proof`` builds the default
     model with its distance in finer units, for ``solver._prove_again``. ``fine`` changes nothing here: it tells the solver
-    which tolerance to run with.
+    which tolerance to run with, as ``strict`` tells it which plans to take.
     """
     _require_supported_scope(scenario)
     facts = build_scenario_facts(scenario)
@@ -221,4 +224,5 @@ def compile_policy_program(scenario: ExactPlannerScenario, view: ExactPolicyView
         outer=outer,
         second_proof=second_proof,
         fine=fine,
+        strict=strict,
     )
