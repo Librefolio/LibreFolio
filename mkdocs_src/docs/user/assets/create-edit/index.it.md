@@ -33,7 +33,7 @@ Controlla questi campi prima di salvare:
 
 - **Name**: obbligatorio e univoco; appare un avviso se un altro asset lo usa già.
 - **Type**: vedi [Scegliere il tipo di asset](#choosing-the-asset-type).
-- **Units per single price**: a quante unità si riferisce un prezzo, di solito 1, e 100 per la maggior parte
+- **Unità per singolo prezzo**: a quante unità si riferisce un prezzo, di solito 1, e 100 per la maggior parte
   delle obbligazioni (sotto).
 - **Currency**: la valuta in cui sono espressi i prezzi. Per un fondo quotato in euro è EUR,
   anche quando il fondo è denominato in un'altra valuta.
@@ -41,7 +41,7 @@ Controlla questi campi prima di salvare:
 Dopo il salvataggio dalla pagina **Assets**, la conferma rimanda al nuovo asset. Se l'asset ha un
 provider, la sua cronologia dei prezzi inizia a scaricarsi subito.
 
-??? info "Come viene compilato Units per single price"
+??? info "Come viene compilato il campo Unità per singolo prezzo"
 
     Scegliere un risultato di **Search Online** lo imposta: al suggerimento del provider, quando ne fornisce uno, con
     una nota sotto il campo che ne spiega il motivo; altrimenti a 100 per un **Bond** e 1 per qualsiasi altro tipo.

@@ -2139,7 +2139,7 @@ def test_confirm_prints_the_refusal_of_an_owner_conflict_as_one_line_and_returns
         raise apply.RestoreOwnerConflictError(f"The backup cannot give the owner their account: duplicate_email. Remove the duplicate, {MAKE_A_NEW_BACKUP} and check it again")
 
     monkeypatch.setattr(apply, "confirm_restore", refuse)
-    answered = backup_cli._confirm(argparse.Namespace(yes=True), "0123456789abcdef0123456789abcdef", root)
+    answered = backup_cli._confirm(argparse.Namespace(yes=True, allow_removing_backups=False), SimpleNamespace(stage_id="0123456789abcdef0123456789abcdef", backups_to_allow=[]), root)
     out = capsys.readouterr().out
     assert answered is False, "not confirmed"
     lines = [line for line in out.splitlines() if line.strip()]

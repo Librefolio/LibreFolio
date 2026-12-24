@@ -37,7 +37,8 @@ What is tested:
   runtime and the saved-row reader replaced (``session`` is never touched);
 * structure: the four modules hold the house's function, none of the four functions divides a one by a rate any more,
   ``oriented_rate`` is defined once in ``backend/app``, and ``financial_math/fx_rates.py`` imports nothing from the
-  services — neither ``fx`` nor ``pac_allocator`` (the layer under them).
+  services — neither ``fx`` nor ``pac_allocator`` (the layer under them) — but ``significant_digits``, the layer's rounding
+  to 15 digits, which itself imports only the standard library (PN-AVVIO; ``test_significant_digits.py`` guards it).
 
 Red before J-1, each test on its own: the house's module is imported when a test runs (``ModuleNotFoundError``), and a
 recorder cannot replace a name the site's module does not have (``AttributeError``); the structural guards find HEAD's
@@ -80,6 +81,8 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 APP_ROOT = REPO_ROOT / "backend" / "app"
 HOME = "services/financial_math/fx_rates.py"
 HOME_MODULE = "backend.app.services.financial_math.fx_rates"
+#: The one module of the services the house may import: a leaf of its own layer, standard library only.
+ROUNDING_MODULE = "backend.app.services.financial_math.significant_digits"
 
 CODES = ("BTC", "CHF", "EUR", "GBP", "JPY", "USD")
 #: Every pair in both orders.
@@ -642,8 +645,10 @@ def test_the_import_matcher_flags_every_way_into_the_services():
 
 
 def test_the_house_of_the_orientation_imports_nothing_from_the_services():
-    """The house serves ``fx`` and the PAC; it reads neither: ``ExactRatio`` is reached through ``type(rate)``."""
-    imports = _service_imports((APP_ROOT / HOME).read_text(encoding="utf-8"), "backend.app.services.financial_math")
+    """The house serves ``fx`` and the PAC; it reads neither: ``ExactRatio`` is reached through ``type(rate)``. The rounding
+    to 15 digits is no service: it comes from the layer's own leaf, never from the database package."""
+    found = _service_imports((APP_ROOT / HOME).read_text(encoding="utf-8"), "backend.app.services.financial_math")
+    imports = [(line, target) for line, target in found if target != ROUNDING_MODULE and not target.startswith(f"{ROUNDING_MODULE}.")]
     assert imports == [], f"backend/app/{HOME} imports {imports}"
 
 

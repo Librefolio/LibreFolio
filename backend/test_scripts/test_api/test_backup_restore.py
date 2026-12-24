@@ -553,6 +553,13 @@ def too_large(response: httpx.Response, limit_mb: int) -> bool:
     return set(detail) == {"code", "message", "limit_mb"} and detail["limit_mb"] == limit_mb and isinstance(detail["message"], str)
 
 
+def test_an_instance_of_a_test_works_outside_the_shared_servers_folder(instance, tmp_path_factory):
+    """The work folder of a test's own data directory is in this session's temporary tree, with the runner's shared
+    backend too: in the lane's default folder it outlived the run, and a later run whose data directory had the same path
+    found the uploads left there."""
+    assert work_dir(instance.root).is_relative_to(tmp_path_factory.getbasetemp()), work_dir(instance.root)
+
+
 # =============================================================================
 # (a) PUT /backup/restore/upload
 # =============================================================================

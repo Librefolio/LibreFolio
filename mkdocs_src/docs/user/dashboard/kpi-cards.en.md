@@ -104,11 +104,11 @@ How well did your money work, whatever the size of your portfolio? The **Returns
 - **TWRR judges the strategy, MWRR your personal result** — as for a fund manager and an investor.
 - **The four rows cover the whole period**.
 - **`—` means no value**: a return LibreFolio cannot compute for the period.
-    - **The MWRR** shows `—` when your portfolio is worth zero or less at the end of the period, for example after you sold everything and withdrew the cash ([MWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)). The TWRR then stays at the return you had reached ([A Portfolio You Emptied](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#emptied)).
+    - **The MWRR and the TWRR** stay at the return you had reached after you sold everything and withdrew the cash ([MWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md#emptied), [TWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#emptied)). They show `—` when you lost everything, or when the portfolio is worth less than zero.
     - **The TWRR** shows `—` when your debts exceed what you hold, or when the period holds no deposit or withdrawal at all ([When No TWRR Is Shown](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
     - **The timing effect** needs both: when one is missing it shows a grey `—`, with no timing label.
     - **The ROI is never `—`**: without capital invested in the period it reads `0.00%`.
-- **After you sell everything and withdraw the cash**, the ROI is your gain or loss on all the money you put in, here and on the Net Worth card ([A Portfolio You Emptied](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/roi.md#emptied)).
+- **After you sell everything and withdraw the cash**, or lose everything, the ROI is your gain or loss on all the money you put in, here and on the Net Worth card ([A Portfolio You Emptied](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/roi.md#emptied)).
 
 ---
 

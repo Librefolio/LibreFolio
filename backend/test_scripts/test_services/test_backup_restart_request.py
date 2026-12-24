@@ -169,6 +169,25 @@ def test_a_request_for_no_restore_to_apply_restarts_nothing(root, restarts, fiel
     assert attend(root) == "not_applicable" and restarts == []
 
 
+YES = {"allow_removing_backups": ["a" * 32], "allowed_at": NOW}
+
+
+@pytest.mark.parametrize("waiting", [None, "no_space", "backup_running", "server_running"])
+@pytest.mark.parametrize("via", ["cli", "admin"])
+def test_once_its_backups_may_go_a_restore_left_waiting_is_restarted(root, restarts, via, waiting):
+    """``backup pending --allow-removing-backups`` restarts at once, a restore the app confirmed too."""
+    confirmed(root, via, waiting=waiting, **YES)
+    restart_request.ask(root, STAGE, now=NOW)
+    assert attend(root) == "restarting" and restarts == ["restart"]
+
+
+@pytest.mark.parametrize(("via", "waiting"), [("panel", None), ("panel", "no_space"), ("cli", "other_data_directory"), ("admin", "instance_blocked")])
+def test_not_even_then_one_of_the_panel_or_one_a_restart_does_not_help(root, restarts, via, waiting):
+    confirmed(root, via, waiting=waiting, **YES)
+    restart_request.ask(root, STAGE, now=NOW)
+    assert attend(root) == "not_applicable" and restarts == []
+
+
 def test_a_worker_started_again_meanwhile_does_not_cancel_the_request(root, restarts):
     """A worker uvicorn starts again under its running siblings leaves the restore waiting (``server_running``): it asks for a
     restart of the whole server, which is what this request is."""

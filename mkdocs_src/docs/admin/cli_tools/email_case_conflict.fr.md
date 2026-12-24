@@ -4,7 +4,7 @@ Une adresse e-mail n’appartient qu’à un seul compte, quelles que soient les
 
 Si la base de données d’une version antérieure contient deux comptes dont les adresses ne diffèrent que par les majuscules (`Anna@example.com` et `anna@example.com`), la mise à niveau s’arrête à la migration qui vérifie ce point et le serveur ne démarre pas.
 
-Les migrations précédentes restent appliquées, aucun compte n’est modifié, le démarrage suivant reprend à partir de là. Le journal (ou la sortie de `db upgrade`) se termine par un résumé entre deux lignes de séparation : la raison, ce qu’il faut taper et cette page. Il nomme les comptes par id et nom d’utilisateur, jamais par adresse ; un `;` sépare un groupe du suivant :
+Les migrations précédentes restent appliquées, aucun compte n’est modifié, le démarrage suivant reprend à partir de là. Le journal (ou la sortie de `db upgrade`) se termine par un résumé entre deux lignes de séparation : la raison, ce qu’il faut taper et la page du guide sur la base de données. Il nomme les comptes par id et nom d’utilisateur, jamais par adresse ; un `;` sépare un groupe du suivant :
 
 ```text
 ==============================================================================

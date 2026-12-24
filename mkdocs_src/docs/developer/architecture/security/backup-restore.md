@@ -22,10 +22,10 @@ flowchart LR
 
 | Code | What it holds |
 |------|---------------|
-| `backend/app/services/platform/instance_backup/` | `apply.py` (the state, the rollback, the commit), `replace.py` (the safety backup, the replacement, the way back), `restart.py`, `restart_request.py` (the restart the command line asks for), `outcome.py` (the ticket of the outcome), `restore_jobs.py` (the checks of the API), `paths.py`, `instance_backup/totals.py` |
+| `backend/app/services/platform/instance_backup/` | `apply.py` (the state, the rollback, the commit), `restore_room.py` (the kept backups that may go for the safety backup), `replace.py` (the safety backup, the replacement, the way back), `restart.py`, `restart_request.py` (the restart the command line asks for), `outcome.py` (the ticket of the outcome), `restore_jobs.py` (the checks of the API), `paths.py`, `instance_backup/totals.py` |
 | `backend/app/api/v1/backup/restore.py` | The routes |
 | `backend/app/launcher.py` | The server's process, which starts it again in place |
-| `scripts/backup_cli.py`, `backup_restart.py` | The command line; its restart and the wait for the outcome |
+| `scripts/backup_cli.py`, `backup_room.py`, `backup_restart.py` | The command line; what it says and asks about the kept backups; its restart and the wait for the outcome |
 
 The administrator's side is «Restore an Archive» in [Command-Line Tools](../../../admin/cli_tools/index.md).
 
@@ -73,6 +73,11 @@ also the only one in `ALLOWED_WHEN_BLOCKED` ([Instance Block](instance-block.md#
 `waiting`: `backup_running`, `other_data_directory`, `server_running`, `instance_blocked` or `no_space` (no room for
 the safety backup). The hosting panel's views carry `waiting` and `safety_backup_restored` as they are.
 
+Two more fields are in the answer of `GET /backup/restore/status` alone, for a restore that ended
+`allowed_backups_not_enough`: `removed_backups`, when some backups went all the same (one of them could not be deleted, or
+the estimate fell short), and otherwise `missing_bytes`, the room its safety backup still lacked. They are left out of every
+other answer, and the hosting panel's status has neither.
+
 **`RestoreOutcome`** holds `state` (`pending`, `in_progress`, `committed` or `rolled_back`), `reason`, `waiting` and
 `safety_backup_restored` only. The route answers as often as asked until the ticket expires, a final outcome included.
 
@@ -86,6 +91,7 @@ the safety backup). The hosting panel's views carry `waiting` and `safety_backup
 | `DELETE …/stage/{stage_id}` | `409` `restore_pending` | The copy belongs to a restore not finished yet |
 | `…/confirm` | `404` `restore_stage_not_found`, `410` `restore_stage_expired` | No such check, or it expired |
 | `…/confirm` | `409` `restore_stage_running`, `restore_not_restorable`, `restore_stage_outdated`, `restore_already_pending` | The check still runs; it refused the archive or found what forbids a restore; LibreFolio was updated since the check; another restore waits |
+| `…/confirm` | `409` `backups_not_removable` | `allow_removing_backups` names what is not a kept backup a restore may delete, one deleted meanwhile included |
 | `…/confirm`, managed instance | `409` `owner_choice_required`, `owner_choice_invalid`, `owner_email_not_set` | No owner's account named; one the report does not offer; no `LIBREFOLIO_ADMIN_EMAIL`. Only a restore confirmed from the app answers these: the hosting panel and the command line name no account, and without the variable they confirm the restore with no owner |
 | `…/confirm`, managed instance | `409` `owner_conflict` | The backup's accounts would defeat the owner's assignment. The hosting panel's confirmation answers it too |
 | `…/confirm` | `500` `restore_folder_unusable` | `.restore` is not a plain folder ([The Restore State](backup-restore-apply.md#backup-restore-state)) |

@@ -105,6 +105,8 @@ export const ERROR_KEYS: Record<string, string> = {
     restore_stage_expired: 'backup.restore.errors.restore_stage_expired',
     restore_stage_outdated: 'backup.restore.errors.restore_stage_outdated',
     restore_not_restorable: 'backup.restore.errors.restore_not_restorable',
+    // L10: a backup the administrator let go is no longer one the restore may delete: nothing confirmed
+    backups_not_removable: 'backup.restore.errors.backups_not_removable',
     restore_already_pending: 'backup.restore.errors.restore_already_pending',
     restore_not_pending: 'backup.restore.errors.restore_not_pending',
     restore_pending: 'backup.restore.errors.restore_pending',
@@ -135,7 +137,11 @@ export function restoreFailureKey(code: string | null | undefined, missingBytes:
     return code === 'no_space' && typeof missingBytes === 'number' ? 'backup.restore.errors.no_space_missing' : restoreErrorKey(code);
 }
 
-export function restoreReasonKey(reason: string | null | undefined): string {
+/** Why a restore was rolled back. L10: with `removedBackups`, how many backups went for nothing (`{removed}`); with
+ * `missingBytes`, how much room it still lacked, and that none went (`{missing}`). */
+export function restoreReasonKey(reason: string | null | undefined, missingBytes?: number | null, removedBackups?: number | null): string {
+    if (reason === 'allowed_backups_not_enough' && removedBackups) return 'backup.restore.reason.allowed_backups_not_enough_removed';
+    if (reason === 'allowed_backups_not_enough' && typeof missingBytes === 'number') return 'backup.restore.reason.allowed_backups_not_enough_missing';
     return keyFor(REASON_KEYS, reason, 'backup.restore.reason.unknown');
 }
 

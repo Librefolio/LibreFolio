@@ -83,6 +83,8 @@ vi.mock('./backupApi', async () => {
         listWaitingRestoreChecks: vi.fn(),
         restoreFromKeptBackup: vi.fn(),
         verifyRestorePassword: vi.fn(),
+        // L10: read only by a report that asks a yes for some kept backups.
+        listInstanceBackups: vi.fn(),
     };
 });
 
@@ -243,6 +245,23 @@ describe('A10 — RestoreKeptModal: a kept backup restored in its own modal', ()
         expect(api.deleteRestoreCheck, 'left for later, not dropped').not.toHaveBeenCalled();
         expect(onClose).toHaveBeenCalledTimes(1);
         expect(restoreSignal.version).toBe(before + 1);
+    });
+
+    it('L10: the yes given in the report goes with the confirmation: confirmRestore(stage_id, null, ids)', async () => {
+        const kept = {job_id: 'b1'.repeat(16), created_at: '2026-10-01T08:00:00Z', file_size: 10, file_name: 'a.zip', origin: 'ui'};
+        vi.mocked(backupApi.listInstanceBackups).mockResolvedValueOnce([kept] as unknown as Awaited<ReturnType<typeof backupApi.listInstanceBackups>>);
+        api.restoreFromKeptBackup.mockResolvedValueOnce({upload_id: UPLOAD_ID, size: 4096, kind: 'zip'});
+        api.startRestoreCheck.mockResolvedValueOnce({...doneStage(), report: {...report(), backups_to_allow: [kept.job_id]}});
+        await mount();
+        await settle();
+        const word = screen.getByTestId('restore-confirm-word').textContent ?? '';
+        await fireEvent.input(screen.getByTestId('restore-confirm-input'), {target: {value: word}});
+        expect(screen.getByTestId('restore-confirm'), 'the word alone').toBeDisabled();
+        await fireEvent.click(screen.getByTestId('restore-allow-check'));
+        await fireEvent.click(screen.getByTestId('restore-confirm'));
+        await settle();
+
+        expect(api.confirmRestore.mock.calls).toEqual([[STAGE_ID, null, [kept.job_id]]]);
     });
 
     it('a restore already waiting for the next start is said, and nothing is started', async () => {

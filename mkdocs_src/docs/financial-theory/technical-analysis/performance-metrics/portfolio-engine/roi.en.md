@@ -56,7 +56,8 @@ withdrawal on the same day count as their difference.
 
 - The rule holds for a broker too, and for the ROI since the start, whose period is the whole history.
 - A period that starts after you emptied the portfolio does not contain that day: its ROI follows the formula above.
-- If you lost everything instead, the ROI is −100 %, whatever you had withdrawn before.
+- It holds when you lost everything, too. You deposit 5,000 €, withdraw 900 € and lose the rest: the ROI is −82 %, because
+  900 € came back. Without a withdrawal it is −100 %.
 
 ## 🎯 When to use it
 

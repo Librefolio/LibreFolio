@@ -98,7 +98,7 @@
     <RestoreReportModal
         open
         report={controller.report}
-        onConfirm={(ownerUserId) => controller.confirm(ownerUserId)}
+        onConfirm={(ownerUserId, removableBackups) => controller.confirm(ownerUserId, removableBackups)}
         onDrop={() => controller.dropCheck()}
         onLater={() => void later()}
         stageId={controller.stage?.stage_id ?? null}

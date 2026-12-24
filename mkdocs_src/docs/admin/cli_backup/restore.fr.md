@@ -15,7 +15,7 @@
        Type "restore" to restore this archive now (LibreFolio, if it runs, restarts for everybody):
     ```
 
-2. **Tapez `restore`**, en minuscules ; les espaces autour ne comptent pas. Tout autre chose, y compris `Restore` ou une ligne vide, se termine par `Nothing restored: the copy was removed.` et le code de sortie `1`.
+2. **Tapez `restore`**, en minuscules ; les espaces autour ne comptent pas. Tout autre chose, y compris `Restore` ou une ligne vide, se termine par `Nothing restored: the copy was removed.` et le code de sortie `1`. Lorsque des sauvegardes conservées sur le serveur peuvent être supprimées, la commande demande d’abord [le mot `delete`](#restore-allow).
 
     Résultat : LibreFolio redémarre et applique la restauration, et la commande attend l’issue, cinq minutes au plus.
 
@@ -42,15 +42,18 @@ La dernière ligne dit comment la restauration s’est terminée, et le code de 
 | --- | --- | --- |
 | `✅ The restore was applied` | `0` | Connectez-vous avec un administrateur de la sauvegarde |
 | `⚠️ The restore was rolled back …`, avec la raison | `1` | Les données sont comme avant : [les raisons](pending.md#backup-pending) |
+| `⚠️ The restore cancelled itself …`, `(allowed_backups_not_enough)` | `1` | Les sauvegardes que vous avez accepté de supprimer ne suffisaient pas : libérez l’espace que nomme la commande, puis restaurez à nouveau |
 | `❌ The start that applied the restore did not complete, and nothing started LibreFolio again` | `1` | Démarrez LibreFolio : ce démarrage remet les données d’avant |
 | `⚠️ The restore was cancelled meanwhile` | `1` | Rien : un administrateur l’a annulée, et les données restent telles quelles |
 | `❌ The server does not see the checked copy`, `(copy_missing)`, ou `knows this data directory by another path`, `(other_data_directory)` | `1` | Rien n’a redémarré. Lancez la commande là où s’exécute le serveur, dans le même conteneur |
 | `✅ The restore waits for the next start of the server, which is not running` | `0` | Démarrez LibreFolio dans les 24 heures |
-| `⚠️ The server stopped and nothing started it again` | `0` | Démarrez LibreFolio dans les 24 heures |
-| `⚠️ The server did not answer` | `0` | Redémarrez tout le serveur dans les 24 heures |
-| `⏳ A restore waits for the next start of the server`, avec une raison | `0` | Le démarrage n’a pas pu l’appliquer : [pourquoi elle attend](pending.md#backup-pending) |
+| `⚠️ The server stopped and nothing started it again` | `6` | Démarrez LibreFolio dans les 24 heures |
+| `⚠️ The server did not answer`, ou `could not be asked to restart` | `6` | Redémarrez tout le serveur dans les 24 heures |
+| `⏳ A restore waits for the next start of the server`, avec une raison | `6` | Le démarrage n’a pas pu l’appliquer : [pourquoi elle attend](pending.md#backup-pending) |
 | `⚠️ The hosting provider blocked this instance`, `(instance_blocked)` | `0` | Rien n’a redémarré : la restauration attend que l’instance soit débloquée |
-| `⚠️ Still being applied` | `0` | Suivez-la avec `backup pending` |
+| `⚠️ Not applied yet` ou `⚠️ Still being applied`, après cinq minutes | `6` | Suivez-la avec `backup pending` |
+
+Dans un script, `6` signifie confirmée mais pas encore appliquée : ne restaurez pas à nouveau, consultez `backup pending --json`. Si LibreFolio est arrêté ou bloqué quand vous confirmez, le code est `0`.
 
 Tant qu’aucun démarrage ne l’applique, une restauration ne change rien : la copie vérifiée attend dans le [dossier de travail](../filesystem.md#work-folder), `jobs/stage-<id>/`, et `backup pending --cancel` la supprime. Pour redémarrer tout le serveur vous-même : `docker compose restart librefolio`, ou arrêtez-le et [redémarrez-le](../cli_tools/server.md#start-the-server).
 
@@ -72,7 +75,32 @@ Le contrôle uniquement, et l’instance reste telle quelle : [Essayer une resta
 
 Confirme sans demander, et LibreFolio redémarre aussitôt, dans un script aussi. Sans terminal, par exemple dans un script, elle est obligatoire : sinon `❌ No terminal to ask on: add --yes to confirm the restore. Nothing restored: the copy was removed.`, code de sortie `1`.
 
+Elle n’autorise pas la suppression de sauvegardes : il faut pour cela l’option ci-dessous.
+
 **Valeur par défaut** : désactivé : la commande demande de saisir `restore`.
+
+### `--allow-removing-backups` {: #restore-allow }
+
+Permet à la restauration de supprimer des sauvegardes conservées sur le serveur, si sa sauvegarde de sécurité a besoin de leur place. Elle ne compte que lorsque le contrôle constate que cette place peut être nécessaire. Sans l’option, la commande les liste et demande :
+
+```text
+⚠️  These 2 backups may be deleted (77.0 MB)
+   Before it restores, LibreFolio makes a safety backup of the data of now: it may need their room.
+
+   In /app/backend/data/prod-docker/backups:
+     • 2026-10-15 09:41 UTC   46.0 MB   librefolio-backup-20261015-094100-ui-8c1f2a90
+     • 2026-10-08 22:00 UTC   31.0 MB   librefolio-backup-20261008-220000-cli-41d7be03
+
+👉 Do you need any of them? Copy them elsewhere before you answer.
+
+   Type "delete" to allow it, or press Enter to stop here:
+```
+
+Toute autre réponse que `delete` ne restaure rien et ne supprime rien, code de sortie `1`. Il en va de même pour `--yes` sans cette option, qui affiche la même liste.
+
+Seules partent celles qui sont nécessaires, les plus anciennes en premier : [Quand la sauvegarde de sécurité n’a pas la place](../backup_restore/next_start.md#safety-room).
+
+**Valeur par défaut** : désactivé : la commande demande de saisir `delete`.
 
 ### `--password-file FILE`, `--password-stdin` {: #restore-password }
 
@@ -116,7 +144,7 @@ Tant que le premier démarrage sur les données restaurées n’est pas terminé
     - L’autre processus est un worker qu’uvicorn relance à côté de ses frères, avec `--workers`, ou un second serveur sur le même répertoire.
     - Un démarrage qui trouve la restauration appliquée par un autre serveur encore en cours, ou par un autre démarrage, s’arrête au lieu de servir des données dont la restauration n’est pas terminée.
 2. 🛟 **La sauvegarde de sécurité.** Une sauvegarde des données telles qu’elles sont, dans `backups/` (**Avant une restauration** dans la liste, `pre-restore` dans le nom de son dossier), sans mot de passe, relue et vérifiée avant que quoi que ce soit soit supprimé.
-    - Sans place pour elle sur le disque, la restauration attend (`no_space`) : libérez de l’espace, puis redémarrez.
+    - Sans place pour elle sur le disque, d’anciennes sauvegardes peuvent partir, y compris celles que vous avez autorisées ; sinon la restauration attend (`no_space`) : [Quand la sauvegarde de sécurité n’a pas la place](../backup_restore/next_start.md#safety-room).
     - Un répertoire de données qui n’a jamais contenu de données n’a rien à protéger, et n’en reçoit pas.
 3. 🔀 **Les données remplacées.** Les dossiers `sqlite/`, `custom-uploads/`, `broker_reports/` et `scenario_catalog/` de l’instance sont supprimés un à un et remplacés par ceux de la copie : un renommage lorsque la copie est sur le même disque, sinon une copie écrite et synchronisée sur le disque d’abord, puis renommée.
 4. 🔒 **Ce qui reste.** `secrets/`, `logs/`, `scheduler_state.json` et `backups/` ne sont pas touchés : l’instance conserve sa [clé d’instance](../configuration_secrets/instance_key.md#instance-key), ses journaux et ses archives.

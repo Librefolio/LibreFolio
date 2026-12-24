@@ -177,6 +177,27 @@ A diferencia de la TWRR y el ROI, la MWRR cambia incluso en un día en el que no
 * **MWRR acumulada** (Indicador principal del timing personal).
 * **MWRR anualizada** (Se muestra como métrica secundaria/comparativa para entender la tasa anual compuesta).
 
+### 🏁 Una cartera que has vaciado {: #emptied }
+
+Cuando vendes todo y retiras el efectivo, la inversión está cerrada. Su MWRR es la tasa que equilibra el dinero que entró
+y el que salió, **hasta el día en que la vaciaste**. Desde ese día las dos cifras no se mueven:
+
+* la tasa **anualizada** no depende de cuánto tiempo hace que saliste;
+* la tasa **acumulada** se calcula sobre los días en que tu dinero estaba invertido, y los días vacíos no cuentan.
+
+!!! example "Vaciada con pérdida"
+
+    Depositas 5.000,00 EUR. Después de 312 días vendes todo y retiras 4.487,20 EUR. La MWRR acumulada indica
+    **−10,26 %**, como la TWRR y el ROI, y la anualizada **−11,89 %**. Un año después indican lo mismo.
+
+Cuando vuelves a poner dinero, los días cuentan de nuevo desde el día siguiente. Lo mismo ocurre tras un interés o un dividendo que llega con retraso.
+
+??? info "La tasa acumulada después de un nuevo depósito"
+
+    La tasa acumulada se obtiene de la anualizada, así que después de un nuevo depósito puede alejarse de tu ganancia o
+    pérdida real. Vuelve a poner 1.000,00 EUR en la cartera de arriba, déjalos quietos un año, e indica −16,85 %, aunque
+    hayas perdido el 8,55 % del dinero que entró. Esa cifra la muestra el [ROI](roi.md#emptied).
+
 ### 🚫 Cuándo no se muestra la MWRR
 
 Las tarjetas de KPI y la línea de MWRR del gráfico siguen la misma regla en cada día del período. Un día tiene MWRR solo cuando:
@@ -184,7 +205,9 @@ Las tarjetas de KPI y la línea de MWRR del gráfico siguen la misma regla en ca
 * el valor de la cartera en ese día es mayor que cero, y
 * el período aún mantiene **capital invertido neto** en ese día: el valor con el que abrió, más los depósitos, menos los retiros realizados hasta ese día (los flujos de capital descritos anteriormente), es mayor que cero.
 
-De lo contrario, no hay tasa: la tarjeta muestra `—` y la línea tiene un hueco (un punto sin valor). Después de retiros netos, el hueco comienza el día en que llevan el capital invertido neto a cero o por debajo de cero, y dura hasta que nuevos depósitos lo vuelvan a situar por encima de cero. Las tarjetas siempre muestran el último punto de la línea, por lo que una tarjeta sin MWRR se corresponde con una línea que termina en un hueco. Un día tampoco tiene MWRR cuando ninguna tasa resuelve la ecuación de flujos de efectivo: LibreFolio nunca muestra una tasa que no la resuelva.
+Una cartera que has vaciado es la excepción, como se describe arriba. Después de perderlo todo, o si queda una deuda, no hay tasa.
+
+En los demás casos no hay tasa: la tarjeta muestra `—` y la línea tiene un hueco (un punto sin valor). Después de retiros netos, el hueco comienza el día en que llevan el capital invertido neto a cero o por debajo de cero, y dura hasta que nuevos depósitos lo vuelvan a situar por encima de cero. Las tarjetas siempre muestran el último punto de la línea, por lo que una tarjeta sin MWRR se corresponde con una línea que termina en un hueco. Un día tampoco tiene MWRR cuando ninguna tasa resuelve la ecuación de flujos de efectivo: LibreFolio nunca muestra una tasa que no la resuelva.
 
 !!! tip "Cómo analizar la diferencia de rendimiento"
 

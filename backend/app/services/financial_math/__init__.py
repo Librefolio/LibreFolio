@@ -74,6 +74,9 @@ Modules:
 * ``series_steps`` — series as steps: one point per stretch of days with no change, the value of a day and the steps
   of a list of changes, for the report, lots and positions series and every backend reader of them; the mean over
   days of a series (``daily_mean``).
+* ``significant_digits`` — the 15 significant digits a stored decimal keeps, the half-even rounding of a computed or an
+  imported value to them, and how the digits of a value are counted: standard library only, read by the database's
+  columns and input limits too.
 * ``splits`` — the ADJUSTMENT rows linked to a SPLIT asset event, loaded with one query, the ids
   an average-cost replay marks as a rescale, and the rule for a usable split ratio.
 * ``weights`` — a sum of parts that may be unknown (none as soon as one is), the sum of the parts there, an absent

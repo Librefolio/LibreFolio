@@ -101,6 +101,8 @@
         "stage_missing": "son archive téléversée n'était plus là",
         "stage_expired": "elle a expiré 24 heures après sa confirmation, avant qu'un démarrage ne l'applique, et les données n'ont pas été touchées",
         "allowed_backups_not_enough": "les sauvegardes que vous avez acceptées ne suffisaient pas à faire de la place à la sauvegarde de sécurité, et les données n'ont pas été touchées",
+        "allowed_backups_not_enough_missing": "les sauvegardes que vous avez acceptées ne suffisaient pas à faire de la place à la sauvegarde de sécurité, il manquait encore {missing} ; aucune n'a été supprimée",
+        "allowed_backups_not_enough_removed": "les sauvegardes que vous avez acceptées ne suffisaient pas à faire de la place à la sauvegarde de sécurité ; {removed, plural, one {# a été supprimée} other {# ont été supprimées}}, et les données n'ont pas été touchées",
         "unknown": "la raison est dans le journal du serveur"
       },
       "waiting": {
@@ -164,6 +166,11 @@
         "word": "restaurer",
         "instruction": "Pour restaurer cette archive, tapez ce mot. LibreFolio redémarre ensuite, et son démarrage applique la restauration :",
         "safetyBackup": "Avant de remplacer les données, le démarrage fait une sauvegarde de sécurité des données actuelles (au plus {size}) : si la restauration n'aboutit pas, les données sont remises depuis celle-ci. Elle est supprimée une fois la restauration terminée ; pour garder les données actuelles, faites d'abord une sauvegarde.",
+        "allow": {
+          "notice": "Pour faire de la place à la sauvegarde de sécurité, toutes les sauvegardes listées ci-dessous pourraient être supprimées : téléchargez-les maintenant si vous en avez besoin.",
+          "total": "{count, plural, one {# sauvegarde} other {# sauvegardes}}, {size} au total",
+          "check": "J'ai compris : les sauvegardes listées peuvent être supprimées"
+        },
         "label": "Mot de confirmation",
         "button": "Restaurer et redémarrer",
         "words": "jardin orange bougie maison cuisine miroir nombre poivre pochette printemps automne billet tomate voyage village panier bouton guitare lettre marbre perroquet tonnerre tunnel violon montagne papillon parapluie cahier coussin bateau chemin sourire citron cerise fromage chocolat soleil oiseau cheval chanson crayon bouteille horloge journal mouton pinceau"
@@ -224,6 +231,7 @@
         "restore_stage_expired": "La vérification est trop ancienne : vérifiez de nouveau l'archive.",
         "restore_stage_outdated": "LibreFolio a été mis à jour, ou l'adresse du propriétaire a changé, depuis la vérification : vérifiez de nouveau l'archive.",
         "restore_not_restorable": "Cette archive ne peut pas être restaurée.",
+        "backups_not_removable": "La liste des sauvegardes a changé pendant votre lecture : rien n'a été confirmé. Réessayez et relisez la liste.",
         "restore_already_pending": "Une autre restauration attend déjà le prochain démarrage.",
         "restore_not_pending": "Aucune restauration n'attend le prochain démarrage.",
         "restore_pending": "Une restauration attend d'appliquer cette copie : annulez-la d'abord.",

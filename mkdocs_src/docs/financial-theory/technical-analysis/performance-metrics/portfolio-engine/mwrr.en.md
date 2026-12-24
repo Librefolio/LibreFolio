@@ -177,6 +177,27 @@ Unlike TWRR and ROI, the MWRR changes even on a day on which nothing happens: ti
 * **Cumulative MWRR** (Primary personal timing indicator).
 * **Annualized MWRR** (Shown as a secondary/comparative metric to understand the compound yearly rate).
 
+### 🏁 A Portfolio You Emptied {: #emptied }
+
+When you sell everything and withdraw the cash, the investment is closed. Its MWRR is the rate that balances the money
+that came in and the money that went out, **up to the day you emptied it**. From that day on both numbers stand still:
+
+* the **annualized** rate does not depend on how long ago you left;
+* the **cumulative** rate is taken over the days your money was at work, and the empty days are not counted.
+
+!!! example "Emptied at a loss"
+
+    You deposit 5,000.00 EUR. After 312 days you sell everything and withdraw 4,487.20 EUR. The cumulative MWRR reads
+    **−10.26 %**, like the TWRR and the ROI, and the annualized one **−11.89 %**. A year later they read the same.
+
+When you put money back, the days count again from the day after. After an interest or a dividend that arrives late, too.
+
+??? info "The cumulative rate after new money"
+
+    The cumulative rate is built from the annualized one, so after new money it can move away from your actual gain or
+    loss. Put 1,000.00 EUR back into the portfolio above, leave it still for a year, and it reads −16.85 %, although you
+    lost 8.55 % of the money that came in. The [ROI](roi.md#emptied) shows that figure.
+
 ### 🚫 When No MWRR Is Shown
 
 The KPI cards and the MWRR line of the chart follow the same rule on every day of the period. A day has an MWRR only when:
@@ -184,7 +205,9 @@ The KPI cards and the MWRR line of the chart follow the same rule on every day o
 * the portfolio's value on that day is above zero, and
 * the period still holds **net invested capital** on that day: the value it opened with, plus the deposits, minus the withdrawals made up to that day (the capital flows described above), is above zero.
 
-Otherwise there is no rate: the card shows `—`, and the line has a gap (a point without a value). After net withdrawals, the gap starts on the day they take the net invested capital to zero or below, and lasts until new deposits bring it back above zero. The cards always show the line's last point, so a card without MWRR goes with a line that ends in a gap. A day also has no MWRR when no rate solves the cash-flow equation: LibreFolio never shows a rate that does not solve it.
+A portfolio you emptied is the exception, as described above. After a loss of everything, or with a debt left, there is no rate.
+
+In every other case there is no rate: the card shows `—`, and the line has a gap (a point without a value). After net withdrawals, the gap starts on the day they take the net invested capital to zero or below, and lasts until new deposits bring it back above zero. The cards always show the line's last point, so a card without MWRR goes with a line that ends in a gap. A day also has no MWRR when no rate solves the cash-flow equation: LibreFolio never shows a rate that does not solve it.
 
 !!! tip "Analyzing the Performance Difference"
 

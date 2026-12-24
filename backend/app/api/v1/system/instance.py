@@ -14,9 +14,11 @@ from backend.app.config import get_settings
 from backend.app.config.platform import awaiting_restore
 from backend.app.db.session import get_session_generator
 from backend.app.logging_config import client_log_level
-from backend.app.schemas.auth import AccountsInstanceConfig
+from backend.app.schemas.auth import AccountsInstanceConfig, SignInProviderConfig
 from backend.app.schemas.system import InstanceConfigResponse, LegalInstanceConfig
 from backend.app.services.accounts.global_settings_service import get_update_check_enabled
+from backend.app.services.accounts.oidc_identity import public_provider
+from backend.app.services.accounts.password_login import password_login_state
 from backend.app.services.accounts.password_policy import password_rules_public
 from backend.app.services.accounts.registration_service import effective_registration_mode, first_account_open
 from backend.app.services.email.links import email_instance_config
@@ -30,6 +32,8 @@ instance_router = APIRouter()
 async def get_instance_config(session: AsyncSession = Depends(get_session_generator)) -> InstanceConfigResponse:
     """The public configuration of this instance, read by the app at startup; no session needed."""
     registration = await effective_registration_mode(session)
+    # The provider's configuration may read its secret file: off the event loop
+    provider = await asyncio.to_thread(public_provider)
     return InstanceConfigResponse(
         profile=get_settings().LIBREFOLIO_PROFILE,
         # H-62: while the hosting panel restores the instance, the app shows its waiting page
@@ -37,7 +41,14 @@ async def get_instance_config(session: AsyncSession = Depends(get_session_genera
         # B-33: a restore stopped half way: the app shows the page that asks for the administrator
         restore_interrupted=restore_interrupted(),
         restore_interrupted_reason=restore_interrupted_reason(),
-        accounts=AccountsInstanceConfig(registration_mode=registration.mode, registration_locked=registration.locked, first_account_open=await first_account_open(session), password_rules=password_rules_public()),
+        accounts=AccountsInstanceConfig(
+            registration_mode=registration.mode,
+            registration_locked=registration.locked,
+            first_account_open=await first_account_open(session),
+            password_rules=password_rules_public(),
+            provider=SignInProviderConfig(label=provider.label, start_url=provider.start_url) if provider else None,
+            password_login=(await password_login_state(session)).mode,
+        ),
         # The email configuration may come from a password file: read off the event loop.
         email=await asyncio.to_thread(email_instance_config),
         support_url=support_link(),

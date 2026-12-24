@@ -19,7 +19,7 @@
 
         Nginx cierra, de forma predeterminada, una conexión que pasa 60 s en silencio. Un cálculo del Portfolio
         rebalancer envía una línea en cada uno de sus pasos, como mucho a medio minuto de distancia, y dura como máximo
-        135 s en un servidor con una CPU: 150 s son un margen, así que el proxy nunca lo corta.
+        136 s en un servidor con una CPU: 150 s son un margen, así que el proxy nunca lo corta.
 
     2. **En el `.env` de LibreFolio**, incluye Nginx tal como lo ve LibreFolio (con Docker: su contenedor o su
        red de Docker):
