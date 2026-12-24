@@ -143,6 +143,15 @@ Breakdown by type, sector, and geography — current snapshot or historical evol
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-history" data-title="📊 By Geography (Historical)" alt="Allocation by Geography — Historical">
 </div>
 
+### 🗓️ Coupon Calendar
+
+When your bonds pay and how much: a bar for each month, or a line for each bond, above the table of the payment days.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-mobile-coupons" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="coupons-months" data-title="📊 By Month" alt="Coupon Calendar by Month">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="coupons-bonds" data-title="📏 By Bond" alt="Coupon Calendar by Bond">
+</div>
+
 ### 🥧 Allocation Tab
 
 The Allocation tab: the base of the 100% and what stays outside it, the donut with its table of slices, the filters that choose what counts, and the class-by-sector matrix.
@@ -983,8 +992,18 @@ Click-to-click measurement tool on mobile — view delta, %, and annualized retu
 
 Sector pie chart and geographic world map for assets with rich metadata.
 
-<div class="screenshot-container mobile">
-    <img class="gallery-img" data-category="assets" data-name="detail-classification" alt="Asset Detail Classification">
+<div class="lf-screenshot-carousel" data-carousel="carousel-mobile-classification" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-classification" data-title="🗂️ Classification" alt="Asset Detail Classification">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-classification-timeline" data-title="🕘 Versions over Time" alt="Asset Classification: Versions over Time">
+</div>
+
+### 🎟️ Coupons of a Bond
+
+When a bond pays and how much per 100 of nominal, on its Profile tab.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-mobile-profile-coupons" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-profile-coupons" data-title="🎟️ Fixed Coupon" alt="Coupons of a Fixed-Rate Bond">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-profile-coupons-floating" data-title="🌊 Floating Coupon" alt="Coupons of a Floating-Rate Bond">
 </div>
 
 ### 🧪 Asset Enrichers

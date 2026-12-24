@@ -9,7 +9,7 @@ Un'**obbligazione** è un titolo a reddito fisso che rappresenta un prestito da 
 | Proprietà | Dettaglio |
 |----------|--------|
 | **Codice in LibreFolio** | `BOND` |
-| **Quotazione** | Prezzo di mercato quotato per 100 di valore nominale (es. 98,50 = 98,5% del valore nominale). In LibreFolio questo è il campo **Units per single price** dell'asset (`quote_base_quantity`): per un'obbligazione il valore predefinito è 100 (per ogni altro tipo è 1) e puoi modificarlo. Il valore di una posizione è `quantity / Units per single price × price` |
+| **Quotazione** | Prezzo di mercato quotato per 100 di valore nominale (es. 98,50 = 98,5% del valore nominale). In LibreFolio questo è il campo **Unità per singolo prezzo** dell'asset (`quote_base_quantity`): per un'obbligazione il valore predefinito è 100 (per ogni altro tipo è 1) e puoi modificarlo. Il valore di una posizione è `quantity / Units per single price × price` |
 | **Valuta** | Denominata nella valuta di emissione |
 | **Cedole** | Tasso fisso o variabile, con pagamenti semestrali o annuali |
 | **Scadenza** | Data fissa in cui viene restituito il capitale |

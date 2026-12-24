@@ -20,14 +20,14 @@ Il profilo è l'insieme dei dati descrittivi dell'asset, distinti dai suoi prezz
 - **Numeri chiave** — il **Costo annuo (TER)**, la **Ritenuta estera**, la **Dimensione del fondo**, la **Capitalizzazione**, il **Rendimento lordo**, la **Duration modificata**, la **Cedola annua** e la **Scadenza**.
 - **Dettagli**, per gruppo:
     - **Il fondo** — società di gestione, indice replicato, replica, trattamento dei proventi (ad accumulazione o a
-      distribuzione), domicilio, valuta del fondo, data di avvio, commissione di gestione;
-    - **La società** — settore, industria, paese dell'emittente, sito web, e i ricavi e l'utile netto dell'ultimo esercizio
+      distribuzione), domicilio, valuta del fondo, data di lancio, commissione di gestione;
+    - **La società** — settore, ramo, paese dell'emittente, sito web, e il fatturato e l'utile netto dell'ultimo esercizio
       fiscale, con l'anno accanto (per esempio *78.057.000.000 € (esercizio 2025)*);
-    - **La moneta** — data di avvio (il giorno del primo blocco), sito web, categorie; solo su una criptovaluta
+    - **La moneta** — data di lancio (il giorno del primo blocco), sito web, categorie; solo su una criptovaluta
       (la nota qui sotto);
     - **Identità** — forma giuridica e tipo di emittente, accanto all'ISIN, al ticker e agli altri identificatori dell'asset (quelli liberi, senza tipo, sono una riga di chip);
-    - **L'obbligazione** — cedola per periodo, frequenza e tipo di cedola, base di calcolo, rendimento netto, rateo
-      interessi, emittente, lotto minimo, data di inizio interessi, bonus fedeltà, calendario delle cedole, condizioni di pagamento.
+    - **L'obbligazione** — cedola del periodo, frequenza e tipo di cedola, calcolo dei giorni, rendimento netto, rateo,
+      emittente, lotto minimo, data di godimento, premio fedeltà, piano delle cedole, condizioni di rimborso.
 
 !!! info "🪙 La moneta"
 
@@ -64,7 +64,7 @@ Da sapere:
 
 - I valori **seguono il periodo** scelto in cima alla pagina: la scheda mostra il valore che ogni voce aveva alla fine
   di quel periodo, e i grafici delle schede coprono quel periodo. Una voce senza valore nel periodo mostra *non disponibile*.
-- Patrimonio del fondo, capitalizzazione di mercato, rendimenti, duration e rateo interessi cambiano a ogni lettura. Quando una fonte non ne ha
+- Patrimonio del fondo, capitalizzazione di mercato, rendimenti, duration e rateo cambiano a ogni lettura. Quando una fonte non ne ha
   confermato uno da più di 30 giorni, sotto il valore compare *Confermato il …, non aggiornato*.
 - Un **pallino** sulla scheda **Profilo** significa che l'asset non ha arricchitori: nulla mantiene aggiornato il suo profilo.
 

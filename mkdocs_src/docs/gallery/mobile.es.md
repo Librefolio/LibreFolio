@@ -142,6 +142,15 @@ Desglose por tipo, sector y geografía: instantánea actual o evolución histór
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-history" data-title="📊 Por geografía (Histórica)" alt="Asignación por geografía — Histórica">
 </div>
 
+### 🗓️ Calendario de cupones
+
+Cuándo pagan tus bonos y cuánto: una barra por cada mes, o una línea por cada bono, sobre la tabla de los días de pago.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-mobile-coupons" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="coupons-months" data-title="📊 Por mes" alt="Calendario de cupones por mes">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="coupons-bonds" data-title="📏 Por bono" alt="Calendario de cupones por bono">
+</div>
+
 ### 🥧 Pestaña Asignación
 
 La pestaña Asignación: la base del 100 % y lo que queda fuera, el anillo con su tabla de porciones, los filtros que eligen qué cuenta y la matriz de clase por sector.
@@ -977,8 +986,18 @@ Herramienta de medición clic a clic en móvil: consulta delta, %, y rendimiento
 
 Gráfico circular por sector y mapa mundial geográfico para activos con metadatos enriquecidos.
 
-<div class="screenshot-container mobile">
-    <img class="gallery-img" data-category="assets" data-name="detail-classification" alt="Clasificación de detalle del activo">
+<div class="lf-screenshot-carousel" data-carousel="carousel-mobile-classification" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-classification" data-title="🗂️ Clasificación" alt="Clasificación de detalle del activo">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-classification-timeline" data-title="🕘 Versiones en el tiempo" alt="Clasificación del activo: versiones en el tiempo">
+</div>
+
+### 🎟️ Cupones de un bono
+
+Cuándo paga un bono y cuánto por 100 de nominal, en su pestaña Perfil.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-mobile-profile-coupons" data-carousel-interval="6000" data-show-titles="true" style="width: 100%; margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-profile-coupons" data-title="🎟️ Cupón fijo" alt="Cupones de un bono a tipo fijo">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-profile-coupons-floating" data-title="🌊 Cupón variable" alt="Cupones de un bono a tipo variable">
 </div>
 
 ### 🧪 Enriquecedores de activo
