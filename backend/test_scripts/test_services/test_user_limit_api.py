@@ -301,6 +301,7 @@ def test_the_lists_are_the_block_list_less_the_administrators_backup() -> None:
     administrators = {_name(function) for function in user_limit.ALLOWED_WHEN_OVER_LIMIT_ADMIN}
 
     assert everyone == blocked - ADMIN_BACKUP
+    assert {"backend.app.api.v1.auth_oidc.start", "backend.app.api.v1.auth_oidc.callback"} <= everyone, "an administrator without a password has to reach the choice"
     assert administrators == ADMIN_BACKUP | {_name(list_over_limit), _name(resolve_over_limit)}
     assert not any("restore" in name and "panel" not in name and "outcome" not in name for name in everyone | administrators), "the app's own restore is in neither list"
 

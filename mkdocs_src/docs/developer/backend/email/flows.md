@@ -133,7 +133,9 @@ The work, in this order:
 
 1. the account, looked up as the login does (`get_user_by_username_or_email()`, the identifier stripped); nothing for
    an unknown or inactive one;
-2. the per-account limits (`_reset_emails_allowed()`);
+2. nothing for an account that cannot use a password, because it has none or `password_login` closes it
+   (`password_login.password_opens()`): the way back is an administrator's link. Then the per-account limits
+   (`_reset_emails_allowed()`);
 3. nothing while a reset link an administrator created for the account is still live (`_admin_link_live()`): a request
    never cancels it;
 4. email, links and the hourly budget checked again, since the answer went out: nothing is created when the email

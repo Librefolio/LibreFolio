@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from backend.app.schemas.pac_allocator.issues import CurrencyIssueParam, IdIssueParam
 from backend.app.services.financial_math.fx_rates import oriented_rate
+from backend.app.services.financial_math.significant_digits import REAL_SIGNIFICANT_DIGITS
 from backend.app.services.pac_allocator.evaluation.keys import fx_pair_key
 from backend.app.services.pac_allocator.issues import field_path
 from backend.app.services.pac_allocator.normalize.base import _NormalizerBase
@@ -17,7 +18,7 @@ from backend.app.services.pac_allocator.numeric import ExactRatio, calculate_eff
 _FX_STORED_RATE_HALF_UNIT = ExactRatio(1, 2 * 10**10)
 # The relative error of an FX rate stored since DF-8 (15/12/2026): cut at its 15th significant digit
 # (``db/precision.truncate_fx_rate``), so it is off by less than one unit of the 15th digit, 10**-14 of the rate.
-_FX_STORED_RATE_SIGNIFICANT_UNIT = ExactRatio(1, 10**14)  # REAL_SIGNIFICANT_DIGITS (15) - 1; the planner reads no db module
+_FX_STORED_RATE_SIGNIFICANT_UNIT = ExactRatio(1, 10 ** (REAL_SIGNIFICANT_DIGITS - 1))
 
 
 class _FxRules(_NormalizerBase):

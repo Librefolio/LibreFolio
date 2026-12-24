@@ -55,7 +55,8 @@ prelievo nello stesso giorno contano per la loro differenza.
 
 - La regola vale anche per un broker, e per il ROI dall'inizio, il cui periodo è l'intera cronologia.
 - Un periodo che inizia dopo che hai svuotato il portafoglio non contiene quel giorno: il suo ROI segue la formula sopra.
-- Se invece hai perso tutto, il ROI è −100 %, qualunque cosa avessi prelevato prima.
+- Vale anche quando hai perso tutto. Depositi 5.000 €, prelevi 900 € e perdi il resto: il ROI è −82 %, perché 900 € sono
+  tornati. Senza prelievi è −100 %.
 
 ## 🎯 Quando usarlo
 

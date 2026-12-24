@@ -56,11 +56,12 @@ Une sauvegarde du panneau d’hébergement n’apparaît jamais dans cette liste
 | **Limite d’espace total (Mo)** | Lorsque le poids des sauvegardes conservées dépasse cette limite, les plus anciennes sont supprimées jusqu’à ce que le reste tienne dans la limite | `0` |
 | **Conserver les sauvegardes (jours)** | Une sauvegarde plus ancienne que cette durée est supprimée | `0` |
 
-- 🛡️ **La sauvegarde la plus récente est toujours conservée**, quelles que soient les limites. Le sont aussi la plus récente dont la base de données est saine, quand la dernière est endommagée ou a été faite avant une restauration, et la sauvegarde de sécurité d’une restauration pas encore réglée.
+- 🛡️ **Le nettoyage conserve toujours la sauvegarde la plus récente**, quelles que soient les limites. Il conserve aussi la plus récente dont la base de données est saine, quand la dernière est endommagée ou a été faite avant une restauration, et la sauvegarde de sécurité d’une restauration pas encore réglée.
 - 📥 Sur un disque presque plein, une nouvelle sauvegarde peut ne pas trouver de place. LibreFolio supprime alors d’abord ce que les limites supprimeraient de toute façon, si cela suffit ; sinon rien n’est supprimé et la sauvegarde échoue ([L’espace nécessaire à une sauvegarde](space.md#backup-space)).
 - ⏰ Le nettoyage s’exécute après chaque sauvegarde et au démarrage de LibreFolio, au plus une fois par heure : une modification enregistrée s’applique dans l’heure.
 - 🏠 **Auto-hébergé :** les deux limites sont désactivées jusqu’à ce que vous les définissiez.
 - 🔍 Seules les sauvegardes de la liste sont nettoyées : jamais les archives isolées dans `backups/`, une sauvegarde en cours, une sauvegarde échouée ou une sauvegarde du panneau d’hébergement, qui disparaît d’elle-même environ une heure après sa fin. Les sauvegardes effectuées en ligne de commande suivent les mêmes limites.
+- ♻️ Une restauration à court de place peut aussi supprimer des sauvegardes conservées, la plus récente comprise, mais seulement avec votre autorisation : [Quand la sauvegarde de sécurité n’a pas la place](next_start.md#safety-room).
 
 !!! example "Une limite de 7 jours"
 

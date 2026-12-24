@@ -104,11 +104,11 @@ Un actif sans aucun prix est valorisé à ce qu'il vous a coûté : ce jour-là,
 - **Le TWRR juge la stratégie, le MWRR votre résultat personnel** — comme pour un gérant de fonds et un investisseur.
 - **Les quatre lignes couvrent toute la période**.
 - **`—` indique l'absence de valeur** : un rendement que LibreFolio ne peut pas calculer pour la période.
-    - **Le MWRR** affiche `—` lorsque votre portefeuille vaut zéro ou moins à la fin de la période, par exemple après avoir tout vendu et retiré les liquidités ([MWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)). Le TWRR reste alors au rendement que vous aviez atteint ([Un portefeuille que vous avez vidé](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#emptied)).
+    - **Le MWRR et le TWRR** restent au rendement que vous aviez atteint après avoir tout vendu et retiré les liquidités ([MWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md#emptied), [TWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#emptied)). Ils affichent `—` lorsque vous avez tout perdu, ou lorsque le portefeuille vaut moins de zéro.
     - **Le TWRR** affiche `—` lorsque vos dettes dépassent ce que vous détenez, ou lorsque la période ne contient aucun dépôt ni retrait ([Quand aucun TWRR n'est affiché](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
     - **L'effet timing** a besoin des deux : quand l'un manque, il affiche un `—` gris, sans libellé de timing.
     - **Le ROI n'est jamais `—`** : sans capital investi sur la période, il affiche `0,00 %`.
-- **Après avoir tout vendu et retiré les liquidités**, le ROI est votre gain ou votre perte sur tout l'argent que vous avez versé, ici et sur la carte Valeur nette ([Un portefeuille que vous avez vidé](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/roi.md#emptied)).
+- **Après avoir tout vendu et retiré les liquidités**, ou tout perdu, le ROI est votre gain ou votre perte sur tout l'argent que vous avez versé, ici et sur la carte Valeur nette ([Un portefeuille que vous avez vidé](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/roi.md#emptied)).
 
 ---
 

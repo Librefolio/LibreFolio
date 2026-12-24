@@ -11,7 +11,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.api.v1.auth import get_current_user
 from backend.app.db.models import User
-from backend.app.db.precision import round_to_significant
 from backend.app.db.session import get_session_generator
 from backend.app.logging_config import get_logger
 from backend.app.schemas.common import BackwardFillInfo, Currency, DateRangeModel, FxConversionIssue, period_changes_request_refusal
@@ -37,6 +36,7 @@ from backend.app.schemas.signals.inputs import SignalExecutionContext, SignalPri
 from backend.app.schemas.signals.vocabulary import SignalCadence, SignalDomain
 from backend.app.services.assets.price_sampling import SampleReferenceError, resolve_sample_references, sample_reference_detail
 from backend.app.services.financial_math.fx_rates import fx_days_back, inverse_rate
+from backend.app.services.financial_math.significant_digits import round_to_significant
 from backend.app.services.fx.base import FXServiceError
 from backend.app.services.fx.conversion import convert_bulk, resolve_min_start_ranges, unit_rate_steps
 from backend.app.services.fx.conversion_issues import split_fx_issues

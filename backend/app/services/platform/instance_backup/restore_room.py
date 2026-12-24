@@ -37,6 +37,7 @@ from backend.app.services.platform.instance_backup import jobs, last_backup, ret
 from backend.app.services.platform.instance_backup.archive import BackupNoSpaceError
 from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, stage_data_dir, work_jobs_dir
 from backend.app.services.platform.instance_backup.snapshot import file_digest
+from backend.app.services.platform.instance_backup.staging import read_report
 
 if TYPE_CHECKING:
     from backend.app.services.platform.instance_backup.apply import RestoreState
@@ -95,8 +96,7 @@ def forecast(data_dir: Path, missing: int, *, size: int, source: str | None = No
     now = now or datetime.now(UTC)
     kept = _removable(data_dir, source)
     policy = policy if policy is not None else retention.policy_of_data_dir(data_dir)
-    coming = jobs.BackupJob(job_id=uuid4().hex, origin=last_backup.SAFETY_ORIGIN, status="running", phase=None, done_bytes=0, total_bytes=0, created_at=now)
-    ruled = {item.folder for item in retention.taken_for(data_dir, kept, coming, size, policy, now)}
+    ruled = {item.folder for item in retention.taken_for(data_dir, kept, _coming(now), size, policy, now)}
     chosen = _enough(_in_order(kept, ruled), missing)
     if chosen is None:
         return Forecast(False, ())
@@ -163,6 +163,77 @@ def _copy_bytes(data_dir: Path, stage_id: str) -> tuple[int, int]:
     return total, (copy / DATABASE_ENTRY).stat().st_size
 
 
+@dataclass(frozen=True)
+class WaitingRoom:
+    """What a restore waiting for room needs now. ``remedy``: ``restart``, the next start has the room or may make it;
+    ``allow_removing_backups``, only with a yes nobody gave yet; ``free_space``, room must be freed. ``missing_bytes``: how much
+    to free for the next start to apply it without another yes, 0 with ``restart``. ``backups``: the ids of those a yes would
+    let go, or of those a yes given lets go; none otherwise."""
+
+    remedy: Literal["restart", "allow_removing_backups", "free_space"]
+    missing_bytes: int
+    backups: tuple[str, ...]
+
+
+def waiting_room(data_dir: Path, state: RestoreState, *, estimate: bool = False, now: datetime | None = None) -> WaitingRoom | None:
+    """The room the restore ``state`` needs, read now: what its last start measured (``state.needed_bytes``) against the free
+    room and the backups of now. ``None`` when it does not wait for room, or when a measure is missing; ``estimate``: then what
+    the check's report says is used instead. Never raises."""
+    try:
+        missing = _missing_now(data_dir, state, estimate)
+        return None if missing is None else _remedy(data_dir, state, missing, now or datetime.now(UTC))
+    except Exception as exc:  # noqa: BLE001 — isolation boundary: a hint for a person, the restore still waits
+        logger.warning("What a waiting restore needs cannot be told", exc_info=exc)
+        return None
+
+
+def _missing_now(data_dir: Path, state: RestoreState, estimate: bool) -> int | None:
+    if state.status != "pending":
+        return None
+    if state.waiting == "no_space" and state.needed_bytes is not None:
+        return state.needed_bytes - shutil.disk_usage(data_dir).free
+    if not estimate:
+        return None
+    report = read_report(data_dir, state.stage_id)
+    restored = report.database_size + report.files_size
+    problem = storage_limit.problem_at_confirmation(restored, report.storage_limit_mb, report.storage_limit_locked, data_dir=data_dir, restored_database_bytes=report.database_size)
+    return max(tight_on_one_disk(data_dir, restored, restored_database_bytes=report.database_size), problem.disk_missing_bytes if problem is not None else 0)
+
+
+def _remedy(data_dir: Path, state: RestoreState, missing: int, now: datetime) -> WaitingRoom:
+    if missing <= 0:
+        return WaitingRoom("restart", 0, ())
+    size = storage_limit.safety_backup_estimate(data_dir)
+    going = _may_go(data_dir, state, _coming(now), size, now)
+    allowed = tuple(item.job.job_id for item in reversed(going) if item.job.job_id in (state.allow_removing_backups or ()))
+    short = missing - sum(item.size for item in going)
+    if short <= 0:
+        return WaitingRoom("restart", 0, allowed)
+    if state.allow_removing_backups is None and state.confirmed_via != "panel":
+        found = forecast(data_dir, missing, size=size, source=state.source_backup, now=now)
+        if found.enough:
+            return WaitingRoom("allow_removing_backups", short, found.to_allow)
+    return WaitingRoom("free_space", short, allowed)
+
+
+def _coming(now: datetime) -> jobs.BackupJob:
+    """A safety backup not made yet, as the rules weigh it."""
+    return jobs.BackupJob(job_id=uuid4().hex, origin=last_backup.SAFETY_ORIGIN, status="running", phase=None, done_bytes=0, total_bytes=0, created_at=now)
+
+
+def _may_go(data_dir: Path, state: RestoreState, job: jobs.BackupJob, size: int, now: datetime, *, stopped: bool = False) -> list[retention.KeptBackup]:
+    """What a start may remove for the restore ``state``, in the order it goes: what the rules take, then the others the
+    administrator approved, each part the oldest first. With a yes, nothing made after it. ``stopped``: no server runs."""
+    kept = _removable(data_dir, state.source_backup)
+    ruled: set[Path] = set()
+    if state.confirmed_via != "panel":
+        policy = retention.policy_of_data_dir(data_dir, stopped=stopped)
+        ruled = {item.folder for item in retention.taken_for(data_dir, kept, job, size, policy, now)}
+    if state.allowed_at is not None:
+        ruled = {item.folder for item in kept if item.folder in ruled and item.job.created_at <= state.allowed_at}
+    return _in_order([item for item in kept if item.folder in ruled or item.job.job_id in (state.allow_removing_backups or ())], ruled)
+
+
 def _free_at(folder: Path) -> int:
     """The free room where ``folder`` is or would be made."""
     while not folder.exists() and folder != folder.parent:
@@ -191,7 +262,8 @@ class StartRoom:
         #: Whether room was asked of the backups: until then what is missing is the work folder's, or came and went.
         self.asked = False
         self._estimated = False
-        #: The room the restore needs on the volume and what of it is still missing; ``None`` when it has it.
+        #: The room the restore needs on the volume, and what of it is missing even without the backups that may go; ``None``
+        #: when it has it.
         self.needed: int | None = None
         self.missing: int | None = None
         #: How many backups went.
@@ -202,7 +274,8 @@ class StartRoom:
         growth = storage_limit.restored_growth(self._data_dir, total, restored_database_bytes=database)
         # One disk behind the two folders: the archive in the work folder gives its room back before the data comes.
         one_disk = storage_limit.one_disk_needs(self._data_dir, total, restored_database_bytes=database) > 0
-        self._make(job, size, (max(size, growth) if one_disk else size + growth) + storage_limit.disk_reserve_bytes())
+        needed = (max(size, growth) if one_disk else size + growth) + storage_limit.disk_reserve_bytes()
+        self._make(job, size, needed, built=size if one_disk else 0)
 
     def by_estimate(self) -> bool:
         """Once the archive could not be built for want of room: whether it is worth trying again, now that by the estimate
@@ -216,9 +289,8 @@ class StartRoom:
             if needed == 0:
                 return False
             size = storage_limit.safety_backup_estimate(self._data_dir)
-            coming = jobs.BackupJob(job_id=uuid4().hex, origin=last_backup.SAFETY_ORIGIN, status="running", phase=None, done_bytes=0, total_bytes=0, created_at=self._now)
             # Two devices taken for one disk: the first backup that goes must give the work folder its room, or no other does.
-            self._make(coming, size, needed, work=None if storage_limit.copy_on_volume(self._data_dir) else work_jobs_dir(self._data_dir))
+            self._make(_coming(self._now), size, needed, work=None if storage_limit.copy_on_volume(self._data_dir) else work_jobs_dir(self._data_dir))
         except BackupNoSpaceError:
             return False
         except Exception as exc:  # noqa: BLE001 — isolation boundary: the restore then waits, as without the backups' room
@@ -226,18 +298,20 @@ class StartRoom:
             return False
         return True
 
-    def _make(self, job: jobs.BackupJob, size: int, needed: int, *, work: Path | None = None) -> None:
+    def _make(self, job: jobs.BackupJob, size: int, needed: int, *, built: int = 0, work: Path | None = None) -> None:
         """Free what is missing of ``needed``, or raise ``BackupNoSpaceError``: nothing goes unless it is enough. ``work``: a
-        folder whose free room must grow with the first backup that goes, or the others stay."""
+        folder whose free room must grow with the first backup that goes, or the others stay. ``built``: what the archive takes
+        of that room already, to be asked for again at the next start."""
         missing = needed - shutil.disk_usage(self._data_dir).free
         if missing <= 0:
             self._remind()  # a start before this one may have died between the removal and the reminder
             return
         self.asked = True
-        self.needed, self.missing = needed, missing
-        candidates = self._candidates(job, size)
+        self.needed, self.missing = needed + built, missing
+        candidates = _may_go(self._data_dir, self._state, job, size, self._now, stopped=True)
         planned = _enough(candidates, missing)
         if planned is None:
+            self.missing = missing - sum(item.size for item in candidates)
             raise BackupNoSpaceError(needed, needed - missing, disk="volume")
         # Recorded before the first one goes: a start killed here must not forget that backups went.
         self._record(self.removed + len(planned))
@@ -258,20 +332,6 @@ class StartRoom:
         if self.missing > 0:
             raise BackupNoSpaceError(needed, needed - self.missing, disk="volume")
         self.needed = self.missing = None
-
-    def _candidates(self, job: jobs.BackupJob, size: int) -> list[retention.KeptBackup]:
-        """What may go, in the order it goes: what the rules take, then the others the administrator approved, each part
-        the oldest first. With a yes, nothing made after it."""
-        kept = _removable(self._data_dir, self._state.source_backup)
-        allowed, allowed_at = self._state.allow_removing_backups, self._state.allowed_at
-        ruled: set[Path] = set()
-        if self._state.confirmed_via != "panel":
-            policy = retention.policy_of_data_dir(self._data_dir, stopped=True)
-            ruled = {item.folder for item in retention.taken_for(self._data_dir, kept, job, size, policy, self._now)}
-        if allowed_at is not None:
-            ruled = {item.folder for item in kept if item.folder in ruled and item.job.created_at <= allowed_at}
-        may_go = [item for item in kept if item.folder in ruled or item.job.job_id in (allowed or ())]
-        return _in_order(may_go, ruled)
 
     def _remind(self) -> None:
         """When this restore removed backups and no sound one is left, the reminder to back up is due at once."""

@@ -89,6 +89,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Les panneaux d'hébergement voient quel disque manque de place.** `GET /api/v1/panel/status` donne `space_needed` : ce que le volume des données et le dossier de travail doivent encore gagner pour les tâches arrêtées faute de place, ou `null`. Le contrôle d'une restauration envoyée par le panneau dit aussi si c'est la limite d'espace ou le disque qui l'arrête, et combien de place il manque.
 - **Rappel de sauvegarde.** Après 30 jours sans sauvegarde, les administrateurs voient un point sur l'onglet Sauvegarde, puis de nouveau tous les 30 jours ; l'onglet indique l'âge de la dernière sauvegarde.
 - Le guide explique quoi faire d'une base de données endommagée.
+- **Une restauration peut supprimer d'anciennes sauvegardes pour faire de la place à sa sauvegarde de sécurité.** Quand le disque est presque plein, LibreFolio liste les sauvegardes qui pourraient partir, pour que vous puissiez les télécharger avant, et ne supprime que celles qu'il faut, en commençant par la plus ancienne. Sans votre accord, seules partent celles que vos limites de nettoyage supprimeraient.
 
 ### 🔄 Modifié
 
@@ -266,6 +267,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Soldes de trésorerie :** le montant et sa devise sont de nouveau séparés par une espace dans la Vue d'ensemble, la page d'un courtier et les fiches des courtiers.
 - **Le TWRR d'un portefeuille ou d'un courtier que vous avez vidé** : après avoir tout vendu et retiré les liquidités, la carte affichait « — » et la ligne s'arrêtait la veille. Elles montrent désormais le rendement jusqu'à ce jour, et y restent jusqu'à votre prochain dépôt. L'onglet Risque compte aussi ce jour : le rendement d'une année close ne change donc plus lorsque vous déposez à nouveau.
 - **Le ROI d'un portefeuille ou d'un courtier que vous avez vidé** : après avoir tout vendu et retiré les liquidités, le ROI affichait −100 % si vous étiez sorti à perte et 0 % si vous étiez sorti avec un gain, pour la période comme à côté du P&L total. C'est désormais votre gain ou votre perte sur tout l'argent que vous avez versé : 5 000 € versés et 4 487 € retirés donnent −10,26 %. Un nouveau dépôt s'ajoute à cet argent, donc le ROI ne saute plus.
+- **Le MWRR d'un portefeuille ou d'un courtier que vous avez vidé** : après avoir tout vendu et retiré les liquidités, le MWRR et l'Effet timing affichaient « — ». Ils restent désormais au rendement que vous aviez atteint, et les jours où le portefeuille est vide ne comptent pas. Si vous remettez de l'argent, le MWRR de la période laisse lui aussi ces jours vides de côté : il peut donc différer légèrement d'avant ; le MWRR annualisé ne change pas.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -315,7 +317,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Rééquilibreur de portefeuille : copier vos positions n'affiche plus un avertissement fiscal sans explication pour chacune.
 - **Arrêter un calcul :** le bouton indique « Arrêter le calcul », et la page dit que l'arrêter met fin au calcul, au lieu de dire que le serveur pourrait le terminer quand même.
 - **Rééquilibreur de portefeuille : un faux « Optimum prouvé ».** Le plan pouvait s'arrêter avant le plus proche et afficher quand même « Optimum prouvé », surtout avec « La cible avant tout » sur les gros montants, mais aussi sur des portefeuilles ordinaires. Il se rapproche maintenant davantage de l'objectif ; quelques plans sont prouvés moins souvent.
-- **Allocateur PAC : un faux « Optimum prouvé » avec des ordres très importants.** Le plan pouvait s'arrêter avant le meilleur et afficher quand même « Optimum prouvé ». Il se rapproche maintenant davantage de l'objectif ; pour ces ordres, un plan peut demander plus de temps et est prouvé moins souvent.
+- **Allocateur PAC : un faux « Optimum prouvé ».** Le plan pouvait s'arrêter avant le meilleur et afficher quand même « Optimum prouvé » : avec « La cible avant tout » même sur des PAC ordinaires, et avec des ordres très importants. Avec « La cible avant tout » et des ordres par montant, à partir d'environ 100 €, un « Optimum prouvé » est maintenant confirmé par une seconde preuve ; si elle trouve un meilleur plan, vous voyez celui-ci, comme « Optimum local ». Quelques plans sont prouvés un peu moins souvent.
 - **Scénarios très grands :** lorsqu'un scénario est trop grand pour être calculé, les étapes l'indiquent désormais, au lieu de dire que le calcul n'est pas affecté.
 - **Si le serveur s'arrête ou redémarre pendant un calcul,** le plan déjà affiché reste, et un premier calcul indique que le service n'est pas disponible et propose de réessayer. Le serveur s'arrête aussi plus vite.
 - **Les chiffres du jour sur les grands portefeuilles :** avec beaucoup d'actifs et de courtiers, les étapes pouvaient perdre les valeurs, les poids et les gains du jour, car leur calcul dépassait le temps prévu. Il est maintenant bien plus rapide. Un serveur occupé ne les fait plus disparaître non plus.
@@ -372,6 +374,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Confirmer de nouveau une restauration déjà en attente ne dit plus que sa vérification a expiré.
 - `backup pending` dit quel fichier a le mauvais propriétaire, et la commande qui le corrige.
 - **Sauvegardes sur téléphone.** Le titre des sauvegardes conservées reste lisible et ses boutons restent dans le cadre ; les boutons de la page Fichiers ne sont plus coupés.
+- L'espace nécessaire à une sauvegarde n'est plus sous-estimé avec beaucoup de petits fichiers ou des noms de fichiers longs.
 
 ### ⚠️ Changements incompatibles
 
@@ -418,7 +421,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Le serveur se termine avec le code de sortie 78 quand une restauration de la 1.3 ou de la 1.4 est restée à moitié, et ne touche à rien : démarrez une fois la version que vous utilisiez avant.
 - `./dev.py backup pending --recover previous` met de côté l'état illisible et ne déplace aucune donnée.
 - Dans `./dev.py backup pending --json`, `safety_copy` concerne la sauvegarde de sécurité de cette restauration, et non plus `.restore/previous/`.
-- **`dev.py backup restore` redémarre LibreFolio aussitôt**, même avec `--yes` dans un script : personne ne peut l'utiliser pendant que la restauration est appliquée. La commande attend le résultat, cinq minutes au plus. Le code de sortie 1 signifie que la restauration n'a pas été appliquée ; 0, qu'elle l'a été, ou qu'elle est confirmée et pas encore terminée. Auparavant, la restauration attendait que vous redémarriez LibreFolio vous-même : retirez ce redémarrage de vos scripts et planifiez-les à un moment où personne ne travaille. Si LibreFolio est arrêté, la restauration attend toujours son prochain démarrage, 24 heures au plus.
+- **`dev.py backup restore` redémarre LibreFolio aussitôt**, même avec `--yes` dans un script : personne ne peut l'utiliser pendant que la restauration est appliquée. La commande attend le résultat, cinq minutes au plus. Le code de sortie 0 signifie que la restauration a été appliquée, ou que LibreFolio est arrêté ou bloqué et qu'elle attend son prochain démarrage ; 1, qu'elle n'a pas été appliquée ; 6, qu'elle est confirmée mais pas encore appliquée, et qu'il faut vérifier. `--yes` seul n'autorise jamais la suppression de sauvegardes : si la sauvegarde de sécurité peut avoir besoin de leur place, rien n'est restauré, sauf si vous ajoutez `--allow-removing-backups`. Auparavant, la restauration attendait que vous redémarriez LibreFolio vous-même : retirez ce redémarrage de vos scripts et planifiez-les à un moment où personne ne travaille. Si LibreFolio est arrêté, la restauration attend toujours son prochain démarrage, 24 heures au plus.
 
 ## [1.4.0] - 2026-12-14
 

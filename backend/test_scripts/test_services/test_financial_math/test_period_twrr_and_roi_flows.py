@@ -189,9 +189,11 @@ class TestRoiOfAnEmptiedPortfolio:
             pytest.param(("1000", "1200", "0"), [(1, "1000"), (2, "-300"), (2, "500"), (3, "-1080")], ["0", "0", "-0.1"], id="out-and-in-on-one-day"),
             pytest.param(("1000", "0", "0"), [(1, "1000")], ["0", "-1", "-1"], id="all-lost"),
             pytest.param(("1000", "0", "500"), [(1, "1000"), (3, "500")], ["0", "-1", "-0.666667"], id="all-lost-then-money-in"),
-            # The two below are not emptied, they lost everything: the net of the deposits, as before
-            pytest.param(("1000", "600", "0"), [(1, "1000"), (2, "-400")], ["0", "0", "-1"], id="withdrawn-in-part-then-all-lost"),
-            pytest.param(("1000", "0", "500", "0"), [(1, "1000"), (3, "500"), (4, "-500")], ["0", "-1", "-0.666667", "-1"], id="all-lost-then-filled-and-emptied"),
+            # 400 of the 1 000 came back: not everything was lost
+            pytest.param(("1000", "600", "0"), [(1, "1000"), (2, "-400")], ["0", "0", "-0.6"], id="withdrawn-in-part-then-all-lost"),
+            # The day the 500 go out loses nothing
+            pytest.param(("1000", "0", "500", "0"), [(1, "1000"), (3, "500"), (4, "-500")], ["0", "-1", "-0.666667", "-0.666667"], id="all-lost-then-filled-and-emptied"),
+            pytest.param(("1000", "0", "500", "300"), [(1, "1000"), (3, "500"), (4, "-200")], ["0", "-1", "-0.666667", "-0.666667"], id="all-lost-then-filled-and-withdrawn-in-part"),
             pytest.param(("0", "0", "500", "550"), [(3, "500")], ["0", "0", "0", "0.1"], id="opens-on-nothing"),
             pytest.param(("1000", "0.01", "500.01"), [(1, "1000"), (2, "-899.99"), (3, "500")], ["0", "-0.9999", "-0.166664"], id="a-cent-is-left"),
             pytest.param(("1000", "-5", "0"), [(1, "1000"), (3, "5")], ["0", "-1.005", "-1"], id="a-debt-paid-back"),
@@ -199,6 +201,19 @@ class TestRoiOfAnEmptiedPortfolio:
     )
     def test_what_the_gain_is_divided_by(self, navs, money, expected):
         assert self._line(navs, money) == expected
+
+    @pytest.mark.parametrize(
+        ("days", "expected"),
+        [
+            pytest.param((("1000", True), ("600", True), ("0", False), ("700", True)), ["0", "0", "-1", "0.166667"], id="known-again-the-day-after"),
+            pytest.param((("1000", True), ("600", True), ("0", False), ("0", True)), ["0", "0", "-1", "-0.6"], id="it-was-0-after-all"),
+        ],
+    )
+    def test_a_value_that_is_not_known_is_not_0(self, days, expected):
+        """1 000 in, 400 out on D2, and on D3 what is held has no value: nothing is closed until a day known to be at 0."""
+        navs = [NAVSnapshot(day, D(nav), is_known=is_known) for day, (nav, is_known) in zip((D1, D2, D3, D4), days, strict=True)]
+        points = calculate_simple_roi_series(navs, [CashFlowInput(D1, D("-1000")), CashFlowInput(D2, D("400"))])
+        assert [str(point.roi.normalize() + 0) for point in points] == expected
 
     @pytest.mark.parametrize("opens_from_zero", [False, True])
     def test_it_starts_on_the_day_the_twrr_stands_still(self, opens_from_zero):

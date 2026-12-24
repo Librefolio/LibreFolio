@@ -89,6 +89,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **I pannelli di hosting vedono quale disco è a corto di spazio.** `GET /api/v1/panel/status` dà `space_needed`: quanto devono ancora guadagnare il volume dei dati e la cartella di lavoro per i lavori fermati per mancanza di spazio, oppure `null`. Il controllo di un ripristino inviato dal pannello dice anche se lo ferma il limite di spazio o il disco, e quanto spazio manca.
 - **Promemoria del backup.** Dopo 30 giorni senza un backup gli amministratori vedono un puntino sulla scheda Backup, e di nuovo ogni 30 giorni; la scheda dice quanto è vecchio l'ultimo backup.
 - La guida spiega cosa fare con un database danneggiato.
+- **Un ripristino può cancellare vecchi backup per fare posto al suo backup di sicurezza.** Se il disco è quasi pieno, LibreFolio elenca i backup che potrebbero andare via, così puoi scaricarli prima, e cancella solo quelli che servono, dal più vecchio. Senza il tuo permesso vanno via solo quelli che i tuoi limiti di pulizia cancellerebbero.
 
 ### 🔄 Modifiche
 
@@ -266,6 +267,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Saldi di cassa:** l'importo e la sua valuta sono di nuovo separati da uno spazio nella Panoramica, nella pagina di un Broker e nelle schede dei Broker.
 - **Il TWRR di un portafoglio o di un broker svuotato**: dopo aver venduto tutto e prelevato la liquidità, la scheda mostrava «—» e la linea si fermava al giorno prima. Ora mostrano il rendimento fino a quel giorno, e restano lì finché non depositi di nuovo. Anche la scheda Rischio conta quel giorno, quindi il rendimento di un anno chiuso non cambia più quando depositi di nuovo.
 - **Il ROI di un portafoglio o di un broker svuotato**: dopo aver venduto tutto e prelevato la liquidità, il ROI segnava −100% se eri uscito in perdita e 0% se eri uscito in guadagno, sia per il periodo sia accanto al P&L totale. Ora è il tuo guadagno o la tua perdita su tutto il denaro che hai versato: 5.000 € versati e 4.487 € prelevati danno −10,26%. Un nuovo deposito si aggiunge a quel denaro, quindi il ROI non salta più.
+- **Il MWRR di un portafoglio o di un broker svuotato**: dopo aver venduto tutto e prelevato la liquidità, il MWRR e l'Effetto timing segnavano "—". Ora restano al rendimento che avevi raggiunto, e i giorni in cui il portafoglio è vuoto non contano. Se rimetti denaro, anche il MWRR del periodo lascia fuori quei giorni vuoti, quindi può essere un po' diverso da prima; quello annualizzato non cambia.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -315,7 +317,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Ribilanciatore: copiare le tue posizioni non mostra più un avviso fiscale senza spiegazione per ogni posizione.
 - **Fermare un calcolo:** il pulsante dice «Interrompi il calcolo», e la pagina dice che fermarlo chiude il calcolo, invece di dire che il server potrebbe finirlo comunque.
 - **Ribilanciatore: un «Ottimo dimostrato» falso.** Il piano poteva fermarsi prima di quello più vicino e scrivere comunque «Ottimo dimostrato», soprattutto con «Target prima di tutto» sugli importi grandi, ma anche su portafogli normali. Ora si avvicina di più all'obiettivo; alcuni piani sono dimostrati meno spesso.
-- **Allocatore PAC: un «Ottimo dimostrato» falso con ordini molto grandi.** Il piano poteva fermarsi prima del migliore e scrivere comunque «Ottimo dimostrato». Ora si avvicina di più all'obiettivo; con questi ordini un piano può richiedere più tempo ed è dimostrato meno spesso.
+- **Allocatore PAC: un «Ottimo dimostrato» falso.** Il piano poteva fermarsi prima del migliore e scrivere comunque «Ottimo dimostrato»: con «Target prima di tutto» anche su PAC normali, e con ordini molto grandi. Con «Target prima di tutto» e ordini per importo, da circa 100 € in su, un «Ottimo dimostrato» è ora confermato da una seconda prova; se questa trova un piano migliore, vedi quello, come «Ottimo locale». Alcuni piani sono dimostrati un po' meno spesso.
 - **Scenari molto grandi:** quando uno scenario è troppo grande per essere calcolato, ora i passaggi lo dicono, invece di dire che il calcolo non ne risente.
 - **Se il server si ferma o si riavvia durante un calcolo,** il piano già mostrato resta, e un primo calcolo dice che il servizio non è disponibile e propone di riprovare. Anche il server si ferma prima.
 - **Le cifre di oggi sui portafogli grandi:** con molti asset e broker i passaggi potevano perdere i valori, i pesi e i guadagni di oggi, perché il loro calcolo esauriva il tempo. Ora è molto più veloce. Non spariscono più nemmeno quando il server è occupato.
@@ -372,6 +374,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Confermare di nuovo un ripristino già in attesa non dice più che la sua verifica è scaduta.
 - `backup pending` dice quale file ha il proprietario sbagliato, e il comando che lo sistema.
 - **Backup sul telefono.** Il titolo dei backup conservati resta leggibile e i suoi pulsanti restano nel riquadro; i pulsanti della pagina File non sono più tagliati.
+- Lo spazio che serve a un backup non è più sottostimato quando ci sono molti file piccoli o nomi di file lunghi.
 
 ### ⚠️ Modifiche incompatibili
 
@@ -418,7 +421,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Il server termina con stato di uscita 78 quando un ripristino della 1.3 o della 1.4 è rimasto a metà, e non tocca niente: avvia una volta la versione che usavi prima.
 - `./dev.py backup pending --recover previous` mette da parte lo stato illeggibile e non sposta nessun dato.
 - In `./dev.py backup pending --json`, `safety_copy` riguarda il backup di sicurezza di quel ripristino, non più `.restore/previous/`.
-- **`dev.py backup restore` riavvia subito LibreFolio**, anche con `--yes` in uno script: tutti restano fermi mentre il ripristino viene applicato. Il comando attende l'esito, al massimo cinque minuti. Il codice di uscita 1 dice che il ripristino non è stato applicato; 0 che lo è stato, o che è confermato e non ancora concluso. Prima il ripristino aspettava che riavviassi tu LibreFolio: togli quel riavvio dai tuoi script e pianificali per un momento in cui nessuno lavora. Con LibreFolio fermo, il ripristino attende ancora il suo prossimo avvio, al massimo 24 ore.
+- **`dev.py backup restore` riavvia subito LibreFolio**, anche con `--yes` in uno script: tutti restano fermi mentre il ripristino viene applicato. Il comando attende l'esito, al massimo cinque minuti. Il codice di uscita 0 dice che il ripristino è stato applicato, o che LibreFolio è fermo o bloccato e il ripristino attende il suo prossimo avvio; 1 che non è stato applicato; 6 che è confermato ma non ancora applicato, e va controllato. `--yes` da solo non permette mai di cancellare backup: se al backup di sicurezza può servire il loro spazio, non viene ripristinato niente, a meno di aggiungere `--allow-removing-backups`. Prima il ripristino aspettava che riavviassi tu LibreFolio: togli quel riavvio dai tuoi script e pianificali per un momento in cui nessuno lavora. Con LibreFolio fermo, il ripristino attende ancora il suo prossimo avvio, al massimo 24 ore.
 
 ## [1.4.0] - 2026-12-14
 

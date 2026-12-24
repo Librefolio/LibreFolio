@@ -18,18 +18,18 @@ El perfil son los datos descriptivos del activo, a diferencia de sus precios:
   [Clasificación](../classification.md)).
 - **Descripción** — un texto breve sobre el activo.
 - **Cifras clave** — el **Coste anual (TER)**, la **Retención extranjera**, el **Tamaño del fondo**, la
-  **Capitalización bursátil**, el **Rentabilidad bruta**, la **Duración modificada**, el **Cupón anual** y el
+  **Capitalización bursátil**, la **Rentabilidad bruta**, la **Duración modificada**, el **Cupón anual** y el
   **Vencimiento**.
 - **Detalles**, por grupo:
-    - **El fondo** — sociedad gestora, índice de referencia, replicación, tratamiento de rentas (acumulación o
-      distribución), domicilio, divisa del fondo, fecha de constitución, comisión de gestión;
+    - **El fondo** — gestora, índice replicado, replicación, política de distribución (acumulación o
+      distribución), domicilio, divisa del fondo, fecha de lanzamiento, comisión de gestión;
     - **La empresa** — sector, industria, país del emisor, sitio web, y los ingresos y el beneficio neto del último
       ejercicio fiscal, con ese año al lado (por ejemplo *78.057.000.000 € (ejercicio 2025)*);
-    - **La moneda** — fecha de creación (el día del primer bloque), sitio web, categorías; solo en una
+    - **La moneda** — fecha de lanzamiento (el día del primer bloque), sitio web, categorías; solo en una
       criptomoneda (la nota de abajo);
     - **Identidad** — forma jurídica y tipo de emisor, junto al ISIN del activo, el ticker y otros identificadores (los libres, sin tipo, son una fila de chips);
-    - **El bono** — cupón por periodo, frecuencia y tipo de cupón, cómputo de días, rendimiento neto, intereses devengados, emisor,
-      lote mínimo, fecha de inicio de intereses, prima de fidelidad, calendario de cupones, condiciones de pago.
+    - **El bono** — cupón por periodo, frecuencia y tipo de cupón, base de cómputo de días, rentabilidad neta, cupón corrido, emisor,
+      lote mínimo, fecha de devengo, prima de fidelidad, calendario de cupones, condiciones de reembolso.
 
 !!! info "🪙 La moneda"
 
@@ -68,7 +68,7 @@ Conviene saber:
 
 - Los valores **siguen el periodo** elegido en la parte superior de la página: la pestaña muestra el valor que cada elemento tenía al final de
   dicho periodo, y los gráficos de las tarjetas lo abarcan. Un elemento sin valor en el periodo indica *no disponible*.
-- El tamaño del fondo, la capitalización bursátil, los rendimientos, la duración y los intereses devengados cambian en cada lectura. Cuando una fuente no ha
+- El tamaño del fondo, la capitalización bursátil, los rendimientos, la duración y el cupón corrido cambian en cada lectura. Cuando una fuente no ha
   confirmado alguno de ellos durante más de 30 días, se muestra *Confirmado el …, no actualizado* bajo el valor.
 - Un **punto** en la pestaña **Perfil** significa que el activo no tiene enriquecedor: nada mantiene su perfil actualizado.
 

@@ -230,7 +230,7 @@ def test_the_new_keys_of_report_json_are_three_numbers_and_name_nobody(instance,
     assert [written.get(name, "<missing>") for name in USERS_FIELDS] == [5, 3, 2], f"[new] B5-1k2: report.json: {[written.get(name, '<missing>') for name in USERS_FIELDS]}"
     # B5-1l added ``owner_marks`` (a count), C8 the storage numbers, C9B the parts sizes and CLD-3c the estimate of the
     # safety backup after this lot: not the keys this test is about.
-    assert set(written) - FIELDS_BEFORE - {"owner_marks", "safety_backup_bytes", "backups_to_allow", "source_backup"} - set(STORAGE_FIELDS) - set(PARTS_FIELDS) == set(USERS_FIELDS), f"the only new keys are the three numbers: {sorted(set(written) - FIELDS_BEFORE)}"
+    assert set(written) - FIELDS_BEFORE - {"owner_marks", "safety_backup_bytes", "backups_to_allow", "room_missing", "source_backup"} - set(STORAGE_FIELDS) - set(PARTS_FIELDS) == set(USERS_FIELDS), f"the only new keys are the three numbers: {sorted(set(written) - FIELDS_BEFORE)}"
     # The owner's candidates (B5-1, any active administrator, with the address it holds) and the owner's address the check
     # used were in the file before this lot; what B5-1k2 adds names nobody.
     rest = json.dumps({key: value for key, value in written.items() if key not in {"owner_candidates", "owner_email_checked"}})

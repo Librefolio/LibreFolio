@@ -47,6 +47,7 @@ What protects their tokens follows.
     - An invitation is consumed in the transaction that creates its account; if the account cannot be created, the
       invitation stays unspent.
     - A reset link, in the commit that sets the new password, raises the session version and revokes the other links.
+      It does the same when it [links the account to the sign-in provider](sign-in-provider.md#provider-reset-link).
     - A setup link, in the commit that sets the password, activates the account, raises the session version and
       revokes the other setup links. One presented for an account already active, or one of whose other setup links
       was consumed, is refused, and every setup link of that account retired.

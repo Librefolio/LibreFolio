@@ -16,7 +16,7 @@ Covers:
 - GET /api/v1/system/connection: session required, {client_class, cookie_secure} live and in-process (plan 36, §2.1)
 - GET /api/v1/system/instance: public, no session; {profile, accounts, email, support_url, legal, client_log_level} live (the lane's default profile,
   no support address) and in-process (a profile set, a support address set); accounts.first_account_open a boolean,
-  optional and false unless set (A6d); accounts.password_rules the backend's password rules, the same on every instance
+  optional and false unless set (A6d); accounts.provider and accounts.password_login present (OD-2); accounts.password_rules the backend's password rules, the same on every instance
   (A6c, decision 37); support_url what support_link() publishes, null unless LIBREFOLIO_SUPPORT_URL is an http(s) page
   or mailto: and one address (CP13); client_log_level (D4, H-60) live "debug", as every test lane runs at DEBUG
   (dev.py server --test sets LIBREFOLIO_LOG_LEVEL=DEBUG), its mapping pinned in process in
@@ -901,8 +901,8 @@ INSTANCE_URL = f"{API_BASE}/system/instance"
 #: The public configuration, exactly these fields.
 # H-62 (contract L3 §6): ``mode``, normal or awaiting_restore. B-33 (22/10): ``restore_interrupted``; H5-3 (24/10): ``restore_interrupted_reason``; PV-U1: ``update_check_enabled``
 INSTANCE_KEYS = {"profile", "accounts", "email", "support_url", "legal", "client_log_level", "mode", "restore_interrupted", "restore_interrupted_reason", "update_check_enabled"}
-#: accounts, exactly these fields.
-ACCOUNTS_KEYS = {"registration_mode", "registration_locked", "first_account_open", "password_rules"}
+#: accounts, exactly these fields; ``provider`` and ``password_login`` are pinned in test_services/test_oidc_login.py (OD-2).
+ACCOUNTS_KEYS = {"registration_mode", "registration_locked", "first_account_open", "password_rules", "provider", "password_login"}
 #: Decision 37 (lot A6c): accounts.password_rules as (code, value) — a value left out and a null one read alike.
 PASSWORD_RULES = [("min_length", 8), ("uppercase", None), ("lowercase", None), ("digit", None), ("special", None)]
 #: Where users ask for help (CP13): never set on a lane, set in this process only.
@@ -1072,6 +1072,7 @@ def test_first_account_open_is_optional_and_false_unless_set():
     assert answer.get("first_account_open") is False, f"first_account_open must default to false when it is not given: {answer}"
     assert accounts["properties"].get("first_account_open", {}).get("type") == "boolean", f"the OpenAPI must declare accounts.first_account_open, a boolean: {accounts}"
     assert "first_account_open" not in accounts.get("required", []), f"accounts.first_account_open must stay optional in the OpenAPI: required {accounts.get('required')}"
+    assert not {"provider", "password_login"} & set(accounts.get("required", [])), f"the sign-in provider and the password mode (OD-2) are optional too: required {accounts.get('required')}"
 
 
 # ============================================================================

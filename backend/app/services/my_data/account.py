@@ -22,6 +22,7 @@ from backend.app.db.models import (
     BrokerUserAccess,
     PluginUserSetting,
     User,
+    UserIdentity,
     UserOnboardingProgress,
     UserOnboardingStepProgress,
     UserSettings,
@@ -46,6 +47,7 @@ def _json(text: str | None) -> Any:
 
 async def _account(session: AsyncSession, user: User) -> dict[str, Any]:
     stmt = select(BrokerUserAccess, Broker.name).join(Broker, Broker.id == BrokerUserAccess.broker_id).where(BrokerUserAccess.user_id == user.id).order_by(Broker.name)
+    links = (await session.execute(select(UserIdentity).where(UserIdentity.user_id == user.id).order_by(UserIdentity.created_at, UserIdentity.id))).scalars()
     return {
         "username": user.username,
         "email": user.email,
@@ -55,6 +57,7 @@ async def _account(session: AsyncSession, user: User) -> dict[str, Any]:
         "updated_at": _moment(user.updated_at),
         "login_count": user.login_count,
         "last_seen_version": user.last_seen_version,
+        "sign_in_providers": [{"provider": link.issuer, "identifier": link.subject, "linked_at": _moment(link.created_at), "last_login_at": _moment(link.last_login_at)} for link in links],
         "brokers": [{"broker": name, "role": access.role.value, "share_percentage": str(access.share_percentage), "since": _moment(access.created_at)} for access, name in (await session.execute(stmt)).all()],
     }
 

@@ -65,7 +65,7 @@ Transport failures are distinct from per-item results. The route rejects malform
 | `413` | Oversized input. |
 | `422` | Invalid envelope. |
 | `429` | A top-level `queue_full` execution error. |
-| `503` | Any other raised execution error, and request deadline failures. |
+| `503` | Any other raised execution error, and request deadline failures. A body that has not fully arrived in time has its own detail, `request_not_received` ([Request deadlines](isolated_execution.md#request-deadlines)). |
 
 Admission is decided once per batch, before any item task exists (`ToolExecutor._admit`):
 
@@ -187,7 +187,8 @@ sequenceDiagram
 | `yielded` | Another calculation needed its lane. |
 | `replaced` | The same user started a new plan. |
 | `memory` | Its memory was near or over the limit. At the end of a round, this `closed` line comes without a `round` line, and `result` shows the plan. |
-| `failed` | The round after the shown one failed, the paused worker ended, or the server is stopping. |
+| `failed` | The round after the shown one failed, or the paused worker ended. |
+| `server_stopping` | The server was asked to stop, during the pause or during a round after the shown one. |
 
 When each one applies is in [The paused state](isolated_execution.md#paused-state).
 

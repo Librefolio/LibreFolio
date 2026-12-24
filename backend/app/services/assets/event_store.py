@@ -19,7 +19,6 @@ from backend.app.db.models import (
     Transaction,
 )
 from backend.app.db.precision import decimal_limit_issue, max_integer_digits, storable_value
-from backend.app.db.real_decimal import REAL_SIGNIFICANT_DIGITS
 from backend.app.schemas.assets.events import FAAssetEventPoint, FAAssetEventPointOut, FAEventQueryResult, FAEventUpsertPoint
 from backend.app.schemas.common import (
     Currency,
@@ -29,6 +28,7 @@ from backend.app.schemas.common import (
 from backend.app.services.assets.base import AssetSourceError
 from backend.app.services.assets.price_store import PRICE_UPSERT_CHUNK_SIZE
 from backend.app.services.financial_math.fx_rates import fx_days_back
+from backend.app.services.financial_math.significant_digits import REAL_SIGNIFICANT_DIGITS
 from backend.app.services.financial_math.splits import costless_incoming_split_adjustments, is_split_event_type, is_valid_split_ratio
 from backend.app.services.fx.conversion import convert_bulk
 from backend.app.services.fx.conversion_issues import day_issue, group_fx_issues, split_fx_issues

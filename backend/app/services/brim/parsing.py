@@ -7,7 +7,6 @@ from typing import Any, Dict, List, Optional
 
 import structlog
 
-from backend.app.db.precision import round_to_significant
 from backend.app.schemas.brim import (
     BRIMEvidence,
     BRIMNotice,
@@ -17,6 +16,7 @@ from backend.app.schemas.brim import (
 from backend.app.services.brim import storage
 from backend.app.services.brim.brim_provider import BRIMCannotParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.financial_math.significant_digits import round_to_significant
 from backend.app.services.plugin_settings.contract import BoundSettings
 from backend.app.utils.runtime.secret_masking import mask_exception, secrets_in_flight
 
