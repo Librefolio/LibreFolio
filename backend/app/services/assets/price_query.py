@@ -45,6 +45,7 @@ from backend.app.schemas.provider import (
 )
 from backend.app.services.assets import bulk_current, core
 from backend.app.services.assets.base import ASSET_HISTORY_MIN_FALLBACK, AssetRateLimitedError, AssetSourceProvider
+from backend.app.services.assets.first_prices import first_price_days
 from backend.app.services.assets.market_calendar import ensure_market_holidays
 from backend.app.services.assets.observed_prices import ObservedPrices, fill_point, observe, series_points
 from backend.app.services.assets.price_sampling import SampleResolution, choose_resolution, resolve_sample_references, sample_dates
@@ -240,7 +241,7 @@ class PriceQueryOperations:
         wanted = {req.asset_id for req in requests if isinstance(req.date_range, MinStartDateRangeModel)}
         if not wanted:
             return requests
-        firsts = dict((await session.execute(select(PriceHistory.asset_id, func.min(PriceHistory.date)).where(PriceHistory.asset_id.in_(wanted)).group_by(PriceHistory.asset_id))).all())
+        firsts = await first_price_days(session, wanted)
         resolved = []
         for req in requests:
             if isinstance(req.date_range, MinStartDateRangeModel):
