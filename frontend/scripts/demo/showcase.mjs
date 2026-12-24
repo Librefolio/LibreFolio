@@ -104,9 +104,9 @@ const SOURCE_FIELD = /provider|source/i;
 
 /** The test accounts that have no name of their own; the others keep theirs (`e2e_user_alice` → Alice). */
 /** @type {Record<string, string>} */
-const USERS = {admin: 'Demo', user: 'Alex', user2: 'Robin', empty: 'Sam'};
+const USERS = {admin: 'Charlie', user: 'Alex', user2: 'Robin', empty: 'Sam'};
 /** @type {Record<string, string>} */
-const ADDRESSES = {e2eadmin: 'demo', e2e: 'alex', e2e2: 'robin', empty: 'sam'};
+const ADDRESSES = {e2eadmin: 'charlie', e2e: 'alex', e2e2: 'robin', empty: 'sam'};
 
 const supplierOf = (/** @type {string} */ code) => (SUPPLIERS.has(code) ? SIMULATED_SOURCE : code);
 

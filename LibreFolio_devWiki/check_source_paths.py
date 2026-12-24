@@ -64,6 +64,8 @@ JOURNAL_PARENT = Path(GIT_COMMON).parent.parent
 CELL = re.compile(r"`([^`]+)`(?!`)( \(gone\b)?")
 # A folder of the repository whose name starts with a dot. Not `./dev.py`, not `.../foo.md`, not a bare `.env`.
 DOT_FOLDER = re.compile(r"\.(claude|github)/")
+# A SvelteKit route group, a real folder whose name is in parentheses.
+ROUTE_GROUP = re.compile(r"/\([a-z-]+\)/")
 JOURNAL = "LibreFolio_developer_journal/"
 
 
@@ -76,7 +78,8 @@ def looks_like_path(s: str) -> bool:
         return False
     if s.startswith(("http", "$", "-", "#", "@", "...", "/", "~")) or "://" in s:
         return False
-    if "*" in s or "{" in s or "(" in s or "<" in s or "…" in s:
+    # A parenthesis is prose or a call, except in a SvelteKit route group: `frontend/src/routes/(app)/…`.
+    if "*" in s or "{" in s or "(" in ROUTE_GROUP.sub("/", s) or "<" in s or "…" in s:
         return False
     # A repo-relative path has at least one separator. A bare `Foo.svelte` is a
     # name, not a location: resolving it would require guessing, and guessing is

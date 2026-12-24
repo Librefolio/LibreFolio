@@ -1,8 +1,8 @@
 <!--
   The «Average cost» cell of a position (F3b of project 67, the Rebalancer, M7): LibreFolio's cost of one unit, the user's
   to correct, with «Auto | Manual» to the right of the field, always shown. Typing makes it «Manual»; «Auto» brings back the
-  copied cost. It is in the plan's valuation currency: the planner converts nothing, so a cost kept in another currency
-  leaves the field empty. A cost paid is personal: with privacy on the field gives way to the masked amount.
+  copied cost. It is in the plan's valuation currency, named in the column's title (PN-R2B): the planner converts nothing,
+  so a cost kept in another currency leaves the field empty. A cost paid is personal: with privacy on the field gives way to the masked amount.
 -->
 <script lang="ts">
     import {t} from '$lib/i18n';
@@ -10,9 +10,8 @@
     import ExactDecimalInput from '$lib/components/ui/input/ExactDecimalInput.svelte';
     import {costBasisIsManual, positionCostBasis, type PlannerDraft} from '../draft.svelte';
     import {formatPlannerMoneyPlain} from '../format';
-    import {INPUT} from '../ui';
+    import {HOLD, INPUT} from '../ui';
     import AutoManualToggle from './AutoManualToggle.svelte';
-    import CurrencyCode from './CurrencyCode.svelte';
     import {getPlannerProfile, testId} from '../profile';
 
     /** Read once, while the component is created: the Tool's profile. */
@@ -43,6 +42,7 @@
                 <ExactDecimalInput
                     value={amount}
                     step="0.01"
+                    {...HOLD}
                     className="{INPUT} text-right"
                     ariaLabel={label}
                     testid={testId('position-cost', profile)}
@@ -51,7 +51,6 @@
                     }}
                 />
             </div>
-            <span class="text-xs text-lf-muted"><CurrencyCode code={currency} /></span>
         {/if}
         <AutoManualToggle
             {manual}

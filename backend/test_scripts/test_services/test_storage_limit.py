@@ -17,7 +17,7 @@ data (developer decision, 06/11/2026). What this suite pins:
     ``read_limit`` answers as none) only the disk refuses; an addition that passes the limit is a problem with the space
     used now. ``with_storage_limit`` adds the blocker ``storage_limit`` for either reason and records ``storage_reason``.
 (c) ``backup_estimate_bytes``: the database, the uploaded files and the broker reports, never the backups, the logs or the
-    rest.
+    rest; with a margin (L10) that keeps it above a real archive of files that do not compress.
 (d) ``storage_limit_detail``: the 507 body, a stable ``storage_limit_exceeded`` code, the ``reason`` and the numbers
     (``limit_mb`` ``None`` for a disk without a limit).
 (e) the backup started by hand (``job_views.start_job("ui")``): fits, nothing happens; passes the limit, the clean-up runs
@@ -32,6 +32,7 @@ clean-up replaced by recorders. Isolation: pure. No lane database, no server, no
 from __future__ import annotations
 
 import math
+import os
 import shutil
 import sqlite3
 from collections import namedtuple
@@ -56,6 +57,18 @@ DiskUsage = namedtuple("DiskUsage", "total used free")
 RESERVE = 64 * MB
 #: Two small volumes as measured: (name, total, free when empty, limit in MiB).
 VOLUMES = [("1 GB", int(973.7 * MB), 907 * MB, 810), ("2 GB", 1981 * MB, 1875 * MB, 1717)]
+
+
+def _margin(entries: list[str], content: int) -> int:
+    """What the estimate adds to the ``content`` of an archive of ``entries``: 512 bytes and four times its name for each,
+    a thousandth of the content, 64 KiB."""
+    return sum(512 + 4 * len(entry.encode()) for entry in entries) + math.ceil(content / 1000) + 64 * 1024
+
+
+#: The margin of the estimate for ``data_dir``'s 8 MB: the database, one upload, one report.
+MARGIN = _margin(["sqlite/app.db", "custom-uploads/a.bin", "broker_reports/uploaded/r.csv"], 8 * MB)
+#: The most the safety backup of ``data_dir`` can weigh.
+SAFETY = 8 * MB + MARGIN
 
 
 def _write(path: Path, size: int) -> None:
@@ -97,7 +110,8 @@ def data_dir(tmp_path, monkeypatch) -> Path:
     _write(root / "backups" / "b" / "b.zip", 2 * MB)
     monkeypatch.setattr(shutil, "disk_usage", lambda _path: DiskUsage(1000 * MB, 100 * MB, 900 * MB))
     monkeypatch.delenv(STORAGE_LIMIT_VARIABLE, raising=False)
-    monkeypatch.setattr(storage_limit, "_copy_on_volume", lambda _data_dir: False)
+    monkeypatch.setattr(storage_limit, "copy_on_volume", lambda _data_dir: False)
+    monkeypatch.setattr(storage_limit, "_one_disk_behind", lambda _folder, _data_dir: False)
     return root
 
 
@@ -292,7 +306,7 @@ def test_without_a_limit_a_total_and_a_restore_are_judged_on_the_disk(data_dir, 
     assert storage_limit.judge_restore(None, False, 500 * MB, data_dir) is None
     restore = storage_limit.judge_restore(None, False, 900 * MB, data_dir)
     assert restore is not None
-    assert (restore.reason, restore.limit_mb, restore.used_bytes, restore.required_bytes, restore.disk_missing_bytes) == ("disk", None, 10 * MB, 910 * MB, 64 * MB)
+    assert (restore.reason, restore.limit_mb, restore.used_bytes, restore.required_bytes, restore.disk_missing_bytes) == ("disk", None, 10 * MB, 910 * MB + MARGIN, 64 * MB + MARGIN)
     assert storage_limit.judge_restore(0, False, 900 * MB, data_dir) == restore, "0 is no limit: the disk alone speaks"
     print_success("no limit: totals and restores judged on the disk")
 
@@ -305,25 +319,25 @@ def test_a_restore_is_judged_on_the_disk_at_its_peak_with_its_safety_backup(data
     print_section("judge_restore: the peak of a restore")
     _limit(monkeypatch, None)
     monkeypatch.setattr(shutil, "disk_usage", lambda _path: DiskUsage(1000 * MB, 930 * MB, 70 * MB))
-    monkeypatch.setattr(storage_limit, "_copy_on_volume", lambda _data_dir: True)
+    monkeypatch.setattr(storage_limit, "copy_on_volume", lambda _data_dir: True)
     peak = storage_limit.judge_restore(None, False, 8 * MB, data_dir)
     assert peak is not None
-    assert (peak.reason, peak.limit_mb, peak.used_bytes, peak.required_bytes, peak.disk_missing_bytes) == ("disk", None, 10 * MB, 18 * MB, 2 * MB)
+    assert (peak.reason, peak.limit_mb, peak.used_bytes, peak.required_bytes, peak.disk_missing_bytes) == ("disk", None, 10 * MB, 10 * MB + SAFETY, 2 * MB + MARGIN)
     _limit(monkeypatch, 100)
     assert storage_limit.judge_restore(100, False, 8 * MB, data_dir).limit_mb == 100, "the limit in force is named, the disk refuses"
     _limit(monkeypatch, None)
-    monkeypatch.setattr(storage_limit, "_copy_on_volume", lambda _data_dir: False)
+    monkeypatch.setattr(storage_limit, "copy_on_volume", lambda _data_dir: False)
     far = storage_limit.judge_restore(None, False, 12 * MB, data_dir)
-    assert far is not None and (far.required_bytes, far.disk_missing_bytes) == (22 * MB, 6 * MB), f"8 of safety backup and 4 of growth: {far}"
+    assert far is not None and (far.required_bytes, far.disk_missing_bytes) == (22 * MB + MARGIN, 6 * MB + MARGIN), f"8 of safety backup and 4 of growth: {far}"
     # The folders are replaced one by one, the database first: an 8 MB restore that is all database (the files shrink to
     # nothing) leaves the total as it is, but while its database is placed the live files are still there.
     database = (data_dir / "sqlite" / "app.db").stat().st_size
     net = storage_limit.judge_restore(None, False, 8 * MB, data_dir)
     split = storage_limit.judge_restore(None, False, 8 * MB, data_dir, restored_database_bytes=8 * MB)
-    assert net is not None and net.required_bytes == 18 * MB, f"the net alone: 8 of safety backup, no growth: {net}"
-    assert split is not None and split.required_bytes == 18 * MB + (8 * MB - database), f"the database's own growth counted: {split}"
+    assert net is not None and net.required_bytes == 10 * MB + SAFETY, f"the net alone: 8 of safety backup, no growth: {net}"
+    assert split is not None and split.required_bytes == 10 * MB + SAFETY + (8 * MB - database), f"the database's own growth counted: {split}"
     monkeypatch.setattr(restore_replace, "nothing_to_protect", lambda _data_dir: True)
-    monkeypatch.setattr(storage_limit, "_copy_on_volume", lambda _data_dir: True)
+    monkeypatch.setattr(storage_limit, "copy_on_volume", lambda _data_dir: True)
     assert storage_limit.judge_restore(None, False, 8 * MB, data_dir) is None, "nothing to protect: no safety backup to hold"
     print_success("peak: 2 MB missing for the safety backup; nothing to protect, it fits")
 
@@ -335,13 +349,13 @@ def test_a_copy_already_on_the_volume_is_not_charged_twice(data_dir, monkeypatch
     print_section("judge_restore: a copy on the volume")
     _limit(monkeypatch, None)
     monkeypatch.setattr(shutil, "disk_usage", lambda _path: DiskUsage(1000 * MB, 920 * MB, 80 * MB))
-    monkeypatch.setattr(storage_limit, "_copy_on_volume", lambda _data_dir: True)
+    monkeypatch.setattr(storage_limit, "copy_on_volume", lambda _data_dir: True)
     assert storage_limit.judge_restore(None, False, 40 * MB, data_dir) is None, "the copy's room is not charged again"
     over = storage_limit.judge_restore(30, False, 40 * MB, data_dir)
     assert over is not None and (over.reason, over.limit_mb, over.disk_missing_bytes) == ("limit", 30, 0), f"the limit, the disk fits: {over}"
     monkeypatch.setattr(shutil, "disk_usage", lambda _path: DiskUsage(1000 * MB, 930 * MB, 70 * MB))
     both = storage_limit.judge_restore(30, False, 40 * MB, data_dir)
-    assert both is not None and (both.reason, both.disk_missing_bytes) == ("limit", 2 * MB), f"the limit, and the 2 MB the peak lacks: {both}"
+    assert both is not None and (both.reason, both.disk_missing_bytes) == ("limit", 2 * MB + MARGIN), f"the limit, and the 2 MB the peak lacks: {both}"
     print_success("copy on the volume: the peak only; a limit names the disk's lack too")
 
 
@@ -407,7 +421,7 @@ def test_the_confirmation_asks_again_without_the_database(data_dir, monkeypatch)
     # CLD-3a: no limit, still the disk, at the peak: 8 of safety backup, 900 restored in place of 8, 900 of growth on 900
     # free: 64 MB missing
     disk = storage_limit.problem_at_confirmation(900 * MB, None, False, data_dir=data_dir)
-    assert disk is not None and (disk.reason, disk.limit_mb, disk.disk_missing_bytes) == ("disk", None, 64 * MB), f"no limit recorded: the disk still speaks: {disk}"
+    assert disk is not None and (disk.reason, disk.limit_mb, disk.disk_missing_bytes) == ("disk", None, 64 * MB + MARGIN), f"no limit recorded: the disk still speaks: {disk}"
     monkeypatch.setenv(STORAGE_LIMIT_VARIABLE, "5")
     pinned = storage_limit.problem_at_confirmation(8 * MB, None, False, data_dir=data_dir)
     assert pinned is not None and pinned.limit_locked is True and pinned.limit_mb == 5, "a limit the provider fixes now wins"
@@ -481,7 +495,7 @@ def test_the_check_report_gets_the_blocker_and_the_numbers_only_when_the_limit_i
     now = datetime.now(UTC)
     report = StagingReport.model_construct(stage_id="a" * 32, staged_at=now, expires_at=now, database_size=4 * MB, files_size=4 * MB, blockers=["no_administrator"], warnings=[])
     _stored(data_dir, None)
-    assert with_storage_limit(report, data_dir) == report.model_copy(update={"safety_backup_bytes": 8 * MB}), "no limit, room: only the size of the safety backup (CLD-3c: the 8 MB of live data)"
+    assert with_storage_limit(report, data_dir) == report.model_copy(update={"safety_backup_bytes": SAFETY}), "no limit, room: only the size of the safety backup (CLD-3c: the 8 MB of live data)"
     _stored(data_dir, "11")
     recorded = with_storage_limit(report, data_dir)
     assert (recorded.blockers, recorded.storage_limit_mb, recorded.storage_limit_locked, recorded.storage_required_bytes) == (["no_administrator"], 11, False, None), "within the limit: recorded for the confirmation, no blocker"
@@ -511,10 +525,10 @@ def test_the_check_report_is_blocked_by_a_disk_without_room_also_without_a_limit
     print_section("with_storage_limit: no limit, the disk")
     _stored(data_dir, None)
     small = _report(100 * MB, 0)
-    assert with_storage_limit(small, data_dir) == small.model_copy(update={"safety_backup_bytes": 8 * MB})
+    assert with_storage_limit(small, data_dir) == small.model_copy(update={"safety_backup_bytes": SAFETY})
     blocked = with_storage_limit(_report(900 * MB, 0), data_dir)
     assert blocked.blockers == ["no_administrator", "storage_limit"]
-    growth = 8 * MB + 900 * MB - (data_dir / "sqlite" / "app.db").stat().st_size
+    growth = SAFETY + 900 * MB - (data_dir / "sqlite" / "app.db").stat().st_size
     assert (blocked.storage_limit_mb, blocked.storage_limit_locked, blocked.storage_required_bytes, blocked.storage_disk_missing_bytes) == (None, False, 10 * MB + growth, growth + 64 * MB - 900 * MB)
     print_success("the disk blocks without a limit")
 
@@ -534,7 +548,7 @@ def test_the_check_report_says_why_the_space_blocks_it(data_dir):
     assert (over.blockers, over.storage_reason, over.storage_limit_mb) == (["no_administrator", "storage_limit"], "limit", 5)
     _stored(data_dir, "5000")
     disk_within = with_storage_limit(_report(900 * MB, 0), data_dir)
-    missing = 8 * MB + 900 * MB - (data_dir / "sqlite" / "app.db").stat().st_size + 64 * MB - 900 * MB
+    missing = SAFETY + 900 * MB - (data_dir / "sqlite" / "app.db").stat().st_size + 64 * MB - 900 * MB
     assert (disk_within.blockers, disk_within.storage_reason, disk_within.storage_limit_mb, disk_within.storage_disk_missing_bytes) == (["no_administrator", "storage_limit"], "disk", 5000, missing)
     _stored(data_dir, None)
     disk_alone = with_storage_limit(_report(900 * MB, 0), data_dir)
@@ -548,9 +562,80 @@ def test_the_check_report_says_why_the_space_blocks_it(data_dir):
 
 
 def test_a_backup_adds_what_the_archive_carries(data_dir):
-    """(c) 4 MB of database, 3 of uploads, 1 of reports: 8 MB; the 2 MB of backups are not carried."""
-    assert storage_limit.backup_estimate_bytes(data_dir) == 8 * MB
-    print_success("the estimate is the database, the uploads and the reports")
+    """(c) 4 MB of database, 3 of uploads, 1 of reports: 8 MB and the margin of an archive that does not compress; the 2 MB
+    of backups are not carried."""
+    assert storage_limit.backup_estimate_bytes(data_dir) == SAFETY
+    print_success("the estimate is the database, the uploads and the reports, and the margin")
+
+
+def _many_small(root: Path) -> None:
+    for number in range(3000):
+        _write_random(root / "custom-uploads" / f"note-{number:05}.bin", 1024)
+
+
+def _long_names(root: Path) -> None:
+    for number in range(300):
+        _write_random(root / "custom-uploads" / f"{number:04}-{'n' * 195}", 10)
+
+
+def _accented_names(root: Path) -> None:
+    for number in range(300):
+        _write_random(root / "custom-uploads" / f"{number:04}-{'è' * 100}", 10)
+
+
+def _incompressible(root: Path) -> None:
+    _write_random(root / "custom-uploads" / "photos.zip", 6 * MB)
+
+
+def _few_reports(root: Path) -> None:
+    for number in range(3):
+        _write_random(root / "broker_reports" / "uploaded" / f"{number}.pdf", 200_000)
+
+
+def _scenarios(root: Path) -> None:
+    _write_random(root / "scenario_catalog" / "imported.json", MB)
+
+
+def _past_65535(root: Path) -> None:
+    """More entries than a zip counts without its 64-bit records; empty, so that only their number weighs."""
+    folder = root / "custom-uploads"
+    folder.mkdir(parents=True)
+    for number in range(65_600):
+        (folder / f"{number}").touch()
+
+
+def _write_random(path: Path, size: int) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(os.urandom(size))
+
+
+@pytest.mark.parametrize("fill", [_many_small, _long_names, _accented_names, _incompressible, _few_reports, _scenarios, _past_65535])
+def test_the_estimate_is_never_below_a_real_archive(tmp_path, monkeypatch, fill):
+    """(c) L10: a real archive of files that do not compress weighs more than what they hold (its headers, its manifest):
+    3000 files of 1 KB, names of 200 characters, names of 200 bytes in 100 characters, one compressed file of 6 MB, a few
+    PDFs, the risk scenarios, more than 65 535 files. The estimate stays above each, since a person is asked to give up backups on it."""
+    from backend.app.services.platform.instance_backup.archive import build_archive  # noqa: PLC0415
+
+    print_section(f"estimate over a real archive: {fill.__name__}")
+    root, work = tmp_path / "data", tmp_path / "work"
+    work.mkdir()
+    _database(root / "sqlite" / "app.db", 4 * 4096)  # as small as it gets: what it compresses to must not hide the margin
+    fill(root)
+    built = build_archive(root, work, work / "a.zip", origin="cli")
+    content = sum(file.stat().st_size for folder in ("sqlite", "custom-uploads", "broker_reports", "scenario_catalog") for file in (root / folder).rglob("*") if file.is_file())
+    estimate = storage_limit.backup_estimate_bytes(root)
+    assert fill in (_incompressible, _few_reports, _scenarios) or built.size > content, f"precondition: this archive weighs more than its content: {built.size}, {content}"
+    assert built.size <= estimate, f"{built.size} bytes of archive, {estimate} estimated ({content} of content)"
+    shutil.rmtree(root)  # up to 65 600 files: not left among pytest's kept folders
+    print_success(f"{built.size} ≤ {estimate}")
+
+
+def test_a_restore_with_nothing_to_protect_estimates_no_safety_backup(data_dir, monkeypatch):
+    """(c) The margin is of an archive: without one to make it is 0, not the margin alone."""
+    assert storage_limit.safety_backup_estimate(data_dir) == SAFETY
+    monkeypatch.setattr(restore_replace, "nothing_to_protect", lambda _data_dir: True)
+    assert storage_limit.safety_backup_estimate(data_dir) == 0
+    print_success("nothing to protect: 0")
 
 
 # =====================================================================================================================
@@ -654,7 +739,7 @@ def test_a_manual_backup_still_past_the_limit_after_the_clean_up_is_refused_with
         job_views.start_job("ui")
     assert refused.value.status_code == 507
     assert refused.value.detail["code"] == "storage_limit_exceeded"
-    assert refused.value.detail["required_mb"] == 18
+    assert refused.value.detail["required_mb"] == 19, "10 MB used, 8 and the margin of the archive estimated"
     assert calls == ["cleanup"], "the clean-up was tried and no backup was started"
     print_success("refused: 507 storage_limit_exceeded, nothing started")
 

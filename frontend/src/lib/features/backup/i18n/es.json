@@ -100,6 +100,7 @@
         "swap_failed": "no se pudo hacer la copia de seguridad previa, o sus carpetas no se pudieron colocar en su sitio",
         "stage_missing": "su archivo subido ya no estaba",
         "stage_expired": "caducó 24 horas después de su confirmación, antes de que un inicio la aplicara, y los datos no se han tocado",
+        "allowed_backups_not_enough": "las copias que aprobaste no bastaban para hacer sitio a la copia de seguridad previa, y los datos no se han tocado",
         "unknown": "el motivo está en el registro del servidor"
       },
       "waiting": {
@@ -377,7 +378,9 @@
       "last": "La última copia de seguridad es de hace {days, plural, =0 {menos de un día} one {# día} other {# días}} ({date}).",
       "makeNew": "Haz una nueva.",
       "never": "Todavía no hay ninguna copia de seguridad.",
-      "make": "Haz una."
+      "make": "Haz una.",
+      "removedAll": "No hay copias en este servidor: la última restauración las eliminó para hacer sitio. Haz una nueva.",
+      "removedSound": "No hay copias íntegras en este servidor: la última restauración eliminó las demás para hacer sitio. Haz una nueva."
     }
   }
 }

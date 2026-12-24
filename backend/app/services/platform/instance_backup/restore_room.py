@@ -1,0 +1,286 @@
+"""The room of a restore's safety backup (lot L10): which kept backups may go for it, and who decides.
+
+A restore makes a safety backup of the data of now before it replaces it (``replace.py``). On a disk without room for it, old
+backups can give theirs:
+
+- what the clean-up's rules take (``retention.py``) goes without asking, never the latest nor the latest sound one;
+- anything more, those two included, only with the administrator's yes, for the backups they were shown
+  (``RestoreState.allow_removing_backups``); one made after the yes never goes, not even by the rules.
+
+The question is asked on a forecast (``forecast``), an upper bound of the archive's weight. Only the start, once the archive
+is made and weighed, removes anything (``StartRoom``): the oldest first, as many as needed, and only when that is enough.
+Otherwise nothing goes: without a yes the restore waits (``no_space``), with one it is rolled back
+(``ALLOWED_NOT_ENOUGH``), since the administrator answered for backups that are not enough.
+
+With the work folder on the data's disk, that disk may end while the archive is written, before its weight is known. The
+archive is always tried first; only once it stopped for want of room do backups go, by the estimate and under the same
+rules, and it is tried once more (``StartRoom.by_estimate``).
+
+Nothing goes for a restore a hosting panel confirmed, unless an administrator said yes. A restore's safety backup is never
+among them, nor the kept backup the restore started from (``source_of``): rolled back, that one is what the administrator
+starts again from. The clean-up spares it too until the restore ends (``retention._protected``).
+"""
+
+from __future__ import annotations
+
+import shutil
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import TYPE_CHECKING, Final, Literal
+from uuid import uuid4
+
+from backend.app.logging_config import get_logger
+from backend.app.services.platform import storage_limit
+from backend.app.services.platform.instance_backup import jobs, last_backup, retention
+from backend.app.services.platform.instance_backup.archive import BackupNoSpaceError
+from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, stage_data_dir, work_jobs_dir
+from backend.app.services.platform.instance_backup.snapshot import file_digest
+
+if TYPE_CHECKING:
+    from backend.app.services.platform.instance_backup.apply import RestoreState
+
+logger = get_logger(__name__)
+
+#: Why a restore with a yes was rolled back at the start: the backups approved are not enough. The one place of the name,
+#: with the closed lists that repeat it: ``apply.RollbackReason`` and the two ``reason`` of ``schemas/backup.py``.
+ALLOWED_NOT_ENOUGH: Final[Literal["allowed_backups_not_enough"]] = "allowed_backups_not_enough"
+
+
+@dataclass(frozen=True)
+class Forecast:
+    """Whether room can be made, and for which backups a yes is needed (their ids, the newest first): none when there is
+    room, when the rules are enough, or when nothing is."""
+
+    enough: bool
+    to_allow: tuple[str, ...]
+
+
+def _kept(data_dir: Path) -> list[retention.KeptBackup]:
+    """The kept backups the administrator has, the oldest first: every one but the safety backups."""
+    return [item for item in reversed(retention.list_kept(data_dir)) if item.job.origin != last_backup.SAFETY_ORIGIN]
+
+
+def _removable(data_dir: Path, source: str | None) -> list[retention.KeptBackup]:
+    """Those that may go for a restore, the oldest first: not the one it started from (``source``)."""
+    return [item for item in _kept(data_dir) if item.job.job_id != source]
+
+
+def _in_order(kept: Sequence[retention.KeptBackup], ruled: set[Path]) -> list[retention.KeptBackup]:
+    """The order in which backups go, the same for the question and the start: what the rules take first, then the others,
+    each part the oldest first (as ``kept`` is)."""
+    return sorted(kept, key=lambda item: item.folder not in ruled)
+
+
+def source_of(archive: Path, data_dir: Path) -> str | None:
+    """The id of the kept backup ``archive`` is, or is a copy of: the same size and SHA-256; ``None`` when it is none. The
+    archive is read only when a kept one has its size. Never raises."""
+    try:
+        size = archive.stat().st_size
+        alike = [item for item in retention.list_kept(data_dir) if item.job.file_size == size and item.job.file_sha256]
+        digest = file_digest(archive)[1] if alike else None
+        return next((item.job.job_id for item in alike if item.job.file_sha256 == digest), None)
+    except Exception as exc:  # noqa: BLE001 — isolation boundary: a check never fails on it; the backup is then as any other
+        logger.warning("Whether a restore starts from a kept backup cannot be told", exc_info=exc)
+        return None
+
+
+def forecast(data_dir: Path, missing: int, *, size: int, source: str | None = None, policy: retention.CleanupPolicy | None = None, now: datetime | None = None) -> Forecast:
+    """How ``missing`` bytes of the volume can be made for a safety backup of at most ``size`` bytes, with the backups kept
+    now but the restore's own ``source``. The backups to allow are all those that would go, the ones the rules take too: the
+    list is what is lost."""
+    if missing <= 0:
+        return Forecast(True, ())
+    now = now or datetime.now(UTC)
+    kept = _removable(data_dir, source)
+    policy = policy if policy is not None else retention.policy_of_data_dir(data_dir)
+    coming = jobs.BackupJob(job_id=uuid4().hex, origin=last_backup.SAFETY_ORIGIN, status="running", phase=None, done_bytes=0, total_bytes=0, created_at=now)
+    ruled = {item.folder for item in retention.taken_for(data_dir, kept, coming, size, policy, now)}
+    chosen = _enough(_in_order(kept, ruled), missing)
+    if chosen is None:
+        return Forecast(False, ())
+    if all(item.folder in ruled for item in chosen):
+        return Forecast(True, ())
+    return Forecast(True, tuple(item.job.job_id for item in sorted(chosen, key=lambda item: item.job.created_at, reverse=True)))
+
+
+def _enough(ordered: Sequence[retention.KeptBackup], missing: int) -> list[retention.KeptBackup] | None:
+    """The first of ``ordered`` that together weigh ``missing`` bytes; ``None`` when all of them do not."""
+    chosen: list[retention.KeptBackup] = []
+    for item in ordered:
+        if missing <= 0:
+            break
+        chosen.append(item)
+        missing -= item.size
+    return chosen if missing <= 0 else None
+
+
+def settle(
+    problem: storage_limit.StorageLimitProblem | None,
+    data_dir: Path,
+    *,
+    size: int | None = None,
+    may_remove: bool = True,
+    tight: int = 0,
+    source: str | None = None,
+    now: datetime | None = None,
+) -> tuple[storage_limit.StorageLimitProblem | None, tuple[str, ...]]:
+    """What is left of ``problem``, the space a restore lacks (``storage_limit.judge_restore``), once the kept backups may
+    make room, and the backups that need a yes. Only the disk is settled so: the instance's own limit refuses as it does.
+    ``may_remove=False``: a restore of a hosting panel. ``tight``: what one disk for the work folder and the data may lack
+    (``tight_on_one_disk``): it never blocks alone, but the backups named cover it too."""
+    if not may_remove or (problem is not None and problem.reason != "disk"):
+        return problem, ()
+    missing = max(tight, 0 if problem is None else problem.disk_missing_bytes)
+    if missing <= 0:
+        return problem, ()
+    found = forecast(data_dir, missing, size=storage_limit.safety_backup_estimate(data_dir) if size is None else size, source=source, now=now)
+    return (None, found.to_allow) if found.enough else (problem, ())
+
+
+def tight_on_one_disk(data_dir: Path, restored_bytes: int, *, restored_database_bytes: int) -> int:
+    """What the one disk of the work folder and the data may lack for a restore, by the estimate; 0 when nothing, with two
+    disks, or when it cannot be told. Never raises."""
+    try:
+        needed = storage_limit.one_disk_needs(data_dir, restored_bytes, restored_database_bytes=restored_database_bytes)
+        return max(0, needed - shutil.disk_usage(data_dir).free) if needed else 0
+    except Exception as exc:  # noqa: BLE001 — isolation boundary: the question is a hint, the start decides
+        logger.warning("Whether a restore fits on its one disk cannot be told: no backup is named for it", exc_info=exc)
+        return 0
+
+
+def one_disk_needs(data_dir: Path, stage_id: str) -> int:
+    """``storage_limit.one_disk_needs`` for the checked copy ``stage_id``."""
+    total, database = _copy_bytes(data_dir, stage_id)
+    return storage_limit.one_disk_needs(data_dir, total, restored_database_bytes=database)
+
+
+def _copy_bytes(data_dir: Path, stage_id: str) -> tuple[int, int]:
+    """The bytes of a checked copy, all of them and its database's."""
+    copy = stage_data_dir(data_dir, stage_id)
+    total = sum(path.lstat().st_size for path in copy.rglob("*") if path.is_file() and not path.is_symlink())
+    return total, (copy / DATABASE_ENTRY).stat().st_size
+
+
+def _free_at(folder: Path) -> int:
+    """The free room where ``folder`` is or would be made."""
+    while not folder.exists() and folder != folder.parent:
+        folder = folder.parent
+    return shutil.disk_usage(folder).free
+
+
+def not_removable(data_dir: Path, job_ids: Sequence[str], *, source: str | None = None) -> list[str]:
+    """Which of ``job_ids`` are not kept backups that may go: unknown, already gone, a path, a restore's safety backup, or
+    the one the restore started from."""
+    known = {item.job.job_id for item in _removable(data_dir, source)}
+    return [job_id for job_id in job_ids if job_id not in known]
+
+
+class StartRoom:
+    """The room of the safety backup a start makes for the restore ``state``: called with the finished backup and its weight
+    before it is placed on the volume (``jobs._place_kept``), it removes what may go, or raises ``BackupNoSpaceError`` with
+    nothing removed. ``by_estimate`` does it for an archive one disk could not hold. ``record(removed)`` is told how many are
+    about to go, then how many did."""
+
+    def __init__(self, data_dir: Path, state: RestoreState, now: datetime, record: Callable[[int], None]) -> None:
+        self._data_dir = data_dir
+        self._state = state
+        self._now = now
+        self._record = record
+        #: Whether room was asked of the backups: until then what is missing is the work folder's, or came and went.
+        self.asked = False
+        self._estimated = False
+        #: The room the restore needs on the volume and what of it is still missing; ``None`` when it has it.
+        self.needed: int | None = None
+        self.missing: int | None = None
+        #: How many backups went.
+        self.removed = 0
+
+    def __call__(self, job: jobs.BackupJob, size: int) -> None:
+        total, database = _copy_bytes(self._data_dir, self._state.stage_id)
+        growth = storage_limit.restored_growth(self._data_dir, total, restored_database_bytes=database)
+        # One disk behind the two folders: the archive in the work folder gives its room back before the data comes.
+        one_disk = storage_limit.one_disk_needs(self._data_dir, total, restored_database_bytes=database) > 0
+        self._make(job, size, (max(size, growth) if one_disk else size + growth) + storage_limit.disk_reserve_bytes())
+
+    def by_estimate(self) -> bool:
+        """Once the archive could not be built for want of room: whether it is worth trying again, now that by the estimate
+        the room is there, made by the backups that went for it if any had to. Once per start, and only when the work folder is on the data's disk: elsewhere they would
+        free nothing it can use. Nothing goes when they would not be enough. Never raises."""
+        if self.asked or self._estimated:
+            return False
+        self._estimated = True
+        try:
+            needed = one_disk_needs(self._data_dir, self._state.stage_id)
+            if needed == 0:
+                return False
+            size = storage_limit.safety_backup_estimate(self._data_dir)
+            coming = jobs.BackupJob(job_id=uuid4().hex, origin=last_backup.SAFETY_ORIGIN, status="running", phase=None, done_bytes=0, total_bytes=0, created_at=self._now)
+            # Two devices taken for one disk: the first backup that goes must give the work folder its room, or no other does.
+            self._make(coming, size, needed, work=None if storage_limit.copy_on_volume(self._data_dir) else work_jobs_dir(self._data_dir))
+        except BackupNoSpaceError:
+            return False
+        except Exception as exc:  # noqa: BLE001 — isolation boundary: the restore then waits, as without the backups' room
+            logger.error("The kept backups could not be asked for room", exc_info=exc)
+            return False
+        return True
+
+    def _make(self, job: jobs.BackupJob, size: int, needed: int, *, work: Path | None = None) -> None:
+        """Free what is missing of ``needed``, or raise ``BackupNoSpaceError``: nothing goes unless it is enough. ``work``: a
+        folder whose free room must grow with the first backup that goes, or the others stay."""
+        missing = needed - shutil.disk_usage(self._data_dir).free
+        if missing <= 0:
+            self._remind()  # a start before this one may have died between the removal and the reminder
+            return
+        self.asked = True
+        self.needed, self.missing = needed, missing
+        candidates = self._candidates(job, size)
+        planned = _enough(candidates, missing)
+        if planned is None:
+            raise BackupNoSpaceError(needed, needed - missing, disk="volume")
+        # Recorded before the first one goes: a start killed here must not forget that backups went.
+        self._record(self.removed + len(planned))
+        before = _free_at(work) if work is not None else 0
+        for item in candidates:
+            if self.missing <= 0:
+                break
+            if retention.remove_for_restore(item):
+                self.removed += 1
+                self.missing -= item.size
+                if work is not None and _free_at(work) - before < item.size // 2:
+                    logger.error("A kept backup removed for a restore gave the work folder no room: another disk, no other goes")
+                    self.missing = missing
+                    break
+                work = None
+        self._record(self.removed)
+        self._remind()
+        if self.missing > 0:
+            raise BackupNoSpaceError(needed, needed - self.missing, disk="volume")
+        self.needed = self.missing = None
+
+    def _candidates(self, job: jobs.BackupJob, size: int) -> list[retention.KeptBackup]:
+        """What may go, in the order it goes: what the rules take, then the others the administrator approved, each part
+        the oldest first. With a yes, nothing made after it."""
+        kept = _removable(self._data_dir, self._state.source_backup)
+        allowed, allowed_at = self._state.allow_removing_backups, self._state.allowed_at
+        ruled: set[Path] = set()
+        if self._state.confirmed_via != "panel":
+            policy = retention.policy_of_data_dir(self._data_dir, stopped=True)
+            ruled = {item.folder for item in retention.taken_for(self._data_dir, kept, job, size, policy, self._now)}
+        if allowed_at is not None:
+            ruled = {item.folder for item in kept if item.folder in ruled and item.job.created_at <= allowed_at}
+        may_go = [item for item in kept if item.folder in ruled or item.job.job_id in (allowed or ())]
+        return _in_order(may_go, ruled)
+
+    def _remind(self) -> None:
+        """When this restore removed backups and no sound one is left, the reminder to back up is due at once."""
+        if self._state.removed_backups + self.removed == 0:
+            return
+        try:
+            left = _kept(self._data_dir)
+        except Exception as exc:  # noqa: BLE001 — isolation boundary: the backups went, a hint never costs the restore too
+            logger.warning("The backups left after a restore made room cannot be listed: no reminder", exc_info=exc)
+            return
+        if not any(last_backup.is_sound(item.job.origin, item.job.warnings) for item in left):
+            last_backup.removed_by_restore(self._data_dir, self._now)

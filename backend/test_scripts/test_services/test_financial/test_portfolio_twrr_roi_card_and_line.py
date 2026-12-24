@@ -3,20 +3,18 @@
 What changed (``backend/app/services/portfolio/portfolio_service.py``, HEAD ``33b66ba1c`` → the working tree):
 
 * the summary card's ``twrr_percent`` is ``returns.period_twrr(period_navs, period_cfs)``, the last point of
-  ``period_twrr_series``: None where the period's last NAV is at or below zero. HEAD computed ``calculate_twrr`` under
-  its own guard ``engine_nav > 0``;
-* the history's ``twrr`` points (``get_history_steps``) come from ``period_twrr_series``: None on a day whose NAV is at or
-  below zero. HEAD's ``calculate_twrr_series`` drew a flat number on an emptied portfolio;
+  ``period_twrr_series``: a portfolio emptied to exactly 0 keeps the return up to that day (developer, 23/12/2026),
+  one in debt or that lost everything has none;
+* the history's ``twrr`` points (``get_history_steps``) come from ``period_twrr_series`` too;
 * the card's ``simple_roi_percent`` and the history's ``roi`` points count their capital from
   ``returns.period_roi_cash_flows``: the rebased flows, except when ``date_from`` precedes every snapshot — then every
   flow, so the first day's deposit counts as capital. HEAD's rebase left it out: ROI 0.
 
 Tests:
 
-- ``test_an_emptied_portfolio_has_no_twrr_card_nor_point`` (red on HEAD): DEPOSIT 1 000 and BUY 10 × 100 on 03-03,
-  close 110 on 03-04, SELL all for 1 100 and WITHDRAWAL 1 100 on 03-05: NAV 0 on 03-05. The card is None (HEAD: None
-  too, by its ``engine_nav > 0`` guard), and the history's point dated 03-05 has ``twrr`` None — HEAD drew 0.1. The
-  card is the last point;
+- ``test_an_emptied_portfolio_keeps_its_twrr_on_card_and_line``: DEPOSIT 1 000 and BUY 10 × 100 on 03-03, close 110 on
+  03-04, SELL all for 1 100 and WITHDRAWAL 1 100 on 03-05: NAV 0 on 03-05. The card and the history's point dated 03-05
+  are 0.1; the MWRR is None;
 - ``test_a_range_before_the_portfolio_counts_the_first_deposit`` (red on HEAD): DEPOSIT 1 000 and BUY 10 × 100 on
   03-03, closes 100 / 105 / 112 on 03-03 / 03-04 / 03-05, read with ``date_from`` 03-01 (before the portfolio): the
   card's ``simple_roi_percent`` is the one without ``date_from``, 0.12; the history's ``roi`` points are the ones of
@@ -25,11 +23,12 @@ Tests:
   TWRR 0.12 (1 000 → 1 120 with no other flow); with ``date_from`` 03-04 (inside the history) the period opens on 1 050:
   ROI and TWRR (1 120 − 1 050) / 1 050 = 0.066667. And the card's TWRR is the last point of the line.
 
+- ``TestThePortfolioThatWasEmptied`` (developer, 23/12/2026): the period's ROI and the one since the start, of a portfolio or a
+  broker whose money was all taken out, are its gain on all the money that came in.
+
 Red on HEAD ``33b66ba1c`` (the backend of that commit extracted with ``git archive``, this file copied into it), the
 exact messages:
 
-- ``test_an_emptied_portfolio_has_no_twrr_card_nor_point``: «the history's point on 03-05 (NAV 0) has twrr 0.100000:
-  an emptied portfolio has no TWRR»;
 - ``test_a_range_before_the_portfolio_counts_the_first_deposit``: «simple_roi_percent 0 with date_from 2025-03-01
   before the portfolio: without date_from it is 0.120000».
 
@@ -70,11 +69,15 @@ from sqlalchemy.pool import NullPool
 import backend.app.services.financial_math.portfolio.engine as portfolio_engine_module
 from backend.app.db.base import SQLModel  # every model, for create_all
 from backend.app.db.models import Asset, AssetType, Broker, BrokerUserAccess, PriceHistory, Transaction, TransactionType, User, UserRole
+from backend.app.schemas.common import OpenDateRangeModel
 from backend.app.schemas.portfolio.history import PortfolioHistoryPoint
+from backend.app.schemas.portfolio.report import PortfolioReportQuery
 from backend.app.schemas.portfolio.summary import PortfolioSummary
 from backend.app.services.portfolio import report as report_module
 from backend.app.services.portfolio import wac as wac_module
 from backend.app.services.portfolio.portfolio_service import PortfolioService
+from backend.test_scripts.test_services.test_portfolio_twrr_new_money import _Book as _Ledger
+from backend.test_scripts.test_services.test_portfolio_twrr_new_money import _buy, _day, _deposit, _Row, _step_on, _stored
 
 D = Decimal
 EUR = "EUR"
@@ -108,6 +111,12 @@ EMPTIED = _Scenario(
         (TransactionType.SELL, MAR_05, "-10", "1100"),
         (TransactionType.WITHDRAWAL, MAR_05, "0", "-1100"),
     ),
+    closes=((MAR_03, "100"), (MAR_04, "110"), (MAR_05, "110")),
+)
+#: Bought on 03-03, and on 03-05 the units go for nothing: NAV 0, with no money out.
+ALL_LOST = _Scenario(
+    label="all-lost",
+    movements=((TransactionType.DEPOSIT, MAR_03, "0", "1000"), (TransactionType.BUY, MAR_03, "10", "-1000"), (TransactionType.ADJUSTMENT, MAR_05, "-10", "0")),
     closes=((MAR_03, "100"), (MAR_04, "110"), (MAR_05, "110")),
 )
 #: One deposit and one buy on 03-03, the price rising to 112 on 03-05: 1 000 → 1 120.
@@ -208,8 +217,8 @@ def _point_on(history: list[PortfolioHistoryPoint], day: date) -> PortfolioHisto
 
 class TestTheCardAndTheLineAgree:
     @pytest.mark.asyncio
-    async def test_an_emptied_portfolio_has_no_twrr_card_nor_point(self, tmp_path):
-        """NAV 0 on 03-05: no TWRR on the card, none on the line's 03-05 point; the card is the last point."""
+    async def test_an_emptied_portfolio_keeps_its_twrr_on_card_and_line(self, tmp_path):
+        """NAV 0 on 03-05: the card and the line's 03-05 point say the return up to that day; the MWRR has none."""
         async with _private_book(tmp_path, EMPTIED) as book:
             summary = await _summary(book, None)
             history = await _history(book, None)
@@ -217,9 +226,8 @@ class TestTheCardAndTheLineAgree:
         last = _point_on(history, MAR_05)
         assert last.nav_value.amount == 0, f"precondition: the portfolio emptied on 03-05, NAV {last.nav_value.amount}"
         assert _point_on(history, MAR_04).twrr == D("0.1"), f"precondition: +10 % on 03-04, got {_point_on(history, MAR_04).twrr}"
-        assert summary.twrr_percent is None, f"card twrr_percent {summary.twrr_percent} on an emptied portfolio"
-        assert last.twrr is None, f"the history's point on 03-05 (NAV 0) has twrr {last.twrr}: an emptied portfolio has no TWRR"
-        assert summary.twrr_percent == last.twrr, "the card is the line's last point"
+        assert summary.twrr_percent == last.twrr == D("0.1"), "the card is the line's last point"
+        assert summary.mwrr_cumulative_percent is None and summary.timing_effect_percent is None, "no MWRR at zero, so no timing effect"
 
     @pytest.mark.asyncio
     async def test_a_range_before_the_portfolio_counts_the_first_deposit(self, tmp_path):
@@ -296,11 +304,99 @@ class TestTheLineFieldsOfTheChart:
 
     @pytest.mark.asyncio
     async def test_no_base_100_where_there_is_no_twrr_but_the_pnl_is_still_there(self, tmp_path):
-        """An emptied portfolio has no TWRR on 03-05 (NAV 0): no index point; its P&L from the start is 100 (1 100 − 1 000)."""
-        async with _private_book(tmp_path, EMPTIED) as book:
+        """All lost on 03-05 (the units taken out for nothing): no TWRR, no index point; the P&L from the start is −1 000."""
+        async with _private_book(tmp_path, ALL_LOST) as book:
             history = await _history(book, None)
 
         point = _point_on(history, MAR_05)
+        assert point.nav_value.amount == 0, "precondition: nothing left on 03-05"
         assert point.twrr is None
         assert point.twrr_base100 is None, "no TWRR, no index: never 100 × (1 + 0)"
-        assert point.pnl_from_start.amount == point.total_pnl.amount - _point_on(history, MAR_03).total_pnl.amount
+        assert point.pnl_from_start.amount == point.total_pnl.amount - _point_on(history, MAR_03).total_pnl.amount == D("-1000")
+
+    @pytest.mark.asyncio
+    async def test_the_base_100_of_an_emptied_portfolio_stands_still(self, tmp_path):
+        async with _private_book(tmp_path, EMPTIED) as book:
+            history = await _history(book, None)
+
+        assert _point_on(history, MAR_04).twrr_base100 == _point_on(history, MAR_05).twrr_base100 == D("110")
+
+
+T = TransactionType
+#: 1 000 in on day 0, all of it in A: worth 1 100 on day 1 and 1 210 from day 2 on.
+BOUGHT = (_deposit(0, "1000"), _buy(0, "A", "10", "1000"))
+CLOSES = {"A": {0: 100, 1: 110, 2: 121}}
+
+
+def _out(day: int, amount: str, broker: str = "main") -> _Row:
+    return _Row(T.WITHDRAWAL, day, amount=f"-{amount}", broker=broker)
+
+
+def _sold_and_out(proceeds: str, day: int = 2, units: str = "10") -> tuple[_Row, ...]:
+    return _Row(T.SELL, day, f"-{units}", proceeds, "A"), _out(day, proceeds)
+
+
+def _taken_away(day: int) -> _Row:
+    return _Row(T.ADJUSTMENT, day, "-10", asset="A")
+
+
+class TestThePortfolioThatWasEmptied:
+    """The ROI is the gain on all the money that came in: the period's (its opening value, then its deposits), card and line,
+    and the one beside the Total P&L, whose period is the whole history. Each pair is counted by hand from the rows."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("rows", "start", "last", "value", "period", "life"),
+        [
+            pytest.param([*BOUGHT, *_sold_and_out("979")], 1, 4, "0", -121 / D(1100), -21 / D(1000), id="sold-at-a-loss"),
+            pytest.param([*BOUGHT, *_sold_and_out("1221")], 1, 4, "0", 121 / D(1100), 221 / D(1000), id="sold-at-a-gain"),
+            pytest.param([*BOUGHT, _deposit(2, "1000"), _buy(2, "A", "8", "1000"), *_sold_and_out("1890", day=3, units="18")], 1, 4, "0", -210 / D(2100), -110 / D(2000), id="two-deposits"),
+            pytest.param([*BOUGHT, _deposit(1, "500"), _out(1, "300"), *_sold_and_out("1100"), _out(2, "200")], 0, 4, "0", 100 / D(1200), 100 / D(1200), id="in-and-out-on-one-day"),
+            pytest.param([_Row(T.ADJUSTMENT, 0, "10", asset="A", unit_cost="80"), *_sold_and_out("1000")], 1, 4, "0", -100 / D(1100), 200 / D(800), id="in-kind-capital"),
+            pytest.param([*BOUGHT, *_sold_and_out("979"), _deposit(3, "500")], 1, 4, "500", -121 / D(1600), -21 / D(1500), id="refilled"),
+            pytest.param([*BOUGHT, *_sold_and_out("979"), _Row(T.FEE, 3, amount="-2")], 1, 4, "-2", -123 / D(1100), -23 / D(1000), id="then-in-debt-by-a-fee"),
+            pytest.param([*BOUGHT, *_sold_and_out("979")], -5, 4, "0", -21 / D(1000), -21 / D(1000), id="from-before-the-first-day"),
+            # The period does not hold the day it was emptied: its own ROI is as it was, the one since the start is not
+            pytest.param([*BOUGHT, *_sold_and_out("979"), _deposit(4, "500"), _Row(T.INTEREST, 5, amount="50")], 3, 5, "550", 50 / D(500), 29 / D(1500), id="from-inside-the-empty-stretch"),
+            pytest.param([*BOUGHT, *_sold_and_out("979")], 3, 4, "0", D(0), -21 / D(1000), id="wholly-inside-the-empty-stretch"),
+        ],
+    )
+    async def test_the_gain_on_all_the_money_that_came_in(self, tmp_path, rows, start, last, value, period, life):
+        await self._check(tmp_path, rows, start, last, value, period, life)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("rows", "start", "last", "value", "period", "life"),
+        [
+            pytest.param([*BOUGHT], 1, 2, "1210", 110 / D(1100), 210 / D(1000), id="never-emptied"),
+            pytest.param([*BOUGHT, _Row(T.SELL, 2, "-9", "1089", "A"), _out(2, "1089")], 1, 2, "121", 110 / D(11), D(0), id="withdrawn-almost-all"),
+            pytest.param([*BOUGHT, _taken_away(2)], 1, 4, "0", D(-1), D(-1), id="all-lost"),
+            pytest.param([*BOUGHT, _deposit(0, "500"), _out(1, "500"), _taken_away(2)], 0, 4, "0", D(-1), D(-1), id="withdrawn-in-part-then-all-lost"),
+            pytest.param([*BOUGHT, _taken_away(2), _deposit(3, "500")], 1, 4, "500", -1100 / D(1600), -1000 / D(1500), id="all-lost-then-money-in"),
+        ],
+    )
+    async def test_what_stays_on_the_net_of_the_deposits(self, tmp_path, rows, start, last, value, period, life):
+        await self._check(tmp_path, rows, start, last, value, period, life)
+
+    @pytest.mark.asyncio
+    async def test_a_broker_emptied_by_a_transfer(self, tmp_path):
+        """The units leave «main» on day 2, worth 1 210: that is what came out of it. The whole portfolio was never emptied."""
+        moved = (_Row(T.TRANSFER, 2, "-10", asset="A", name="leaves"), _Row(T.TRANSFER, 2, "10", asset="A", broker="other", pair="leaves"))
+        async with _stored(tmp_path, _Ledger([*BOUGHT, *moved], CLOSES)) as stored:
+            assert await self._read(stored, 1, 4, "0", "main") == (D("0.1"), D("0.21"))
+            assert await self._read(stored, 1, 4, "1210") == (D("0.1"), D("0.21"))
+
+    async def _check(self, tmp_path, rows, start, last, value, period, life) -> None:
+        async with _stored(tmp_path, _Ledger(rows, CLOSES)) as stored:
+            card, since_the_start = await self._read(stored, start, last, value)
+        assert (card, round(since_the_start, 6)) == (round(period, 6), round(life, 6))
+
+    @staticmethod
+    async def _read(stored, start: int, last: int, value: str, broker: str | None = None) -> tuple[Decimal, Decimal]:
+        """The two ROI. Precondition: the value on the last day. The card is the line's last point."""
+        _clear_portfolio_caches()
+        query = PortfolioReportQuery(broker_ids=[stored.brokers[broker]] if broker else None, date_range=OpenDateRangeModel(start=_day(start), end=_day(last)), target_currency=EUR, include_summary=True, include_history=True)
+        report = await PortfolioService(stored.db).get_report(stored.user_id, query)
+        assert report.summary.net_worth.amount == D(value), "precondition"
+        assert report.summary.simple_roi_percent == _step_on(report, last).roi, "the card is the line's last point"
+        return report.summary.simple_roi_percent, report.summary.total_gain_loss_percent

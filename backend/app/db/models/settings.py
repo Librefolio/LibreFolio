@@ -34,6 +34,7 @@ class GlobalSetting(SQLModel, table=True):
     - session_ttl_hours: Session cookie TTL in hours (int, default: 24)
     - max_file_upload_mb: Max file upload size in MB (int, default: 10)
     - registration_mode: Who may create an account: open, invite or disabled (string, default: invite on a new install)
+    - password_login: Who may sign in with a password: on, admins or off (string, default: on); only with a sign-in provider
     """
 
     __tablename__ = "global_settings"

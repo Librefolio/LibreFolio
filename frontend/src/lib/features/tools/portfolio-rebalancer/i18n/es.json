@@ -31,7 +31,10 @@
           "costBasisMissing": "LibreFolio no tiene el precio medio de compra en {broker}: escríbelo o el plan no podrá estimar el impuesto de una venta.",
           "valueHelp": "Cantidad × precio, en la divisa del precio.",
           "gain": "Plusvalía latente",
-          "gainHelp": "Lo que ganarías vendiendo hoy, antes de comisiones e impuestos: valor menos precio de compra, en la divisa de valoración."
+          "gainHelp": "Lo que ganarías vendiendo hoy, antes de comisiones e impuestos: valor menos precio de compra, en la divisa de valoración.",
+          "quantityCopied": "Copiado de LibreFolio",
+          "quantityModified": "Modificado por ti. Haz clic para volver a {quantity}, la cantidad copiada.",
+          "quantityRestore": "Volver a la cantidad copiada"
         },
         "brokers": {
           "cashOnly": "solo liquidez",
@@ -187,7 +190,7 @@
           },
           "header": {
             "score": "Puntuación {value}",
-            "scoreHelp": "La puntuación que el plan minimiza: λ × distancia en dinero + costes y comisiones. Aquí λ {lambda}, distancia en dinero {distance}, costes y comisiones {lost}.",
+            "scoreHelp": "Lo lejos que queda el plan de tus objetivos, más lo que cuesta. Cuanto más baja, mejor: entre todos los planes, el cálculo busca el de la puntuación más baja.\n\nEstá en dinero ({currency}) porque la distancia también se cuenta como un gasto: lo máximo que aceptarías pagar por corregirla, con la fidelidad al objetivo elegida en Estrategia. Así se puede sumar a los costes. Lo que pagas de verdad son solo los costes.\n\nAquí: {distance} de distancia en dinero × {lambda} (fidelidad al objetivo) + {lost} de costes y comisiones.",
             "distance": "Distancia en dinero {value}",
             "distanceHelp": "Lo lejos que acaba la cartera de sus objetivos, en dinero: las diferencias al cuadrado de cada partida sobre toda la cartera. «El objetivo ante todo» la hace lo más pequeña posible, luego los costes y comisiones.",
             "moneyLost": "Costes y comisiones {value}"
@@ -346,7 +349,9 @@
           "carriedTitle": "Minusvalías que ya tienes",
           "carriedHelp": "Minusvalías de años anteriores aún compensables.",
           "carriedDeclared": "Brókeres que declaras tú (juntos)",
-          "noSaleRoutes": "Ninguna ruta de venta: el plan no venderá."
+          "noSaleRoutes": "Ninguna ruta de venta: el plan no venderá.",
+          "assetsTitle": "Tipos por activo",
+          "applyAllUnchanged": "Sin cambios"
         },
         "liquidity": {
           "noMoney": "Sin dinero para invertir, el plan solo puede vender para comprar: necesita la estrategia «Invertir y vender» (paso Estrategia)."

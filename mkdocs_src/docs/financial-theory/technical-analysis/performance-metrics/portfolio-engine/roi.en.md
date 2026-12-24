@@ -35,6 +35,29 @@ where $t_0$ is the last day of the history on or before the period's start, and 
 
 When the period starts **before the portfolio's first day**, there is no value to open with, and the flows of that first day — the first deposit — would fall outside the sum. The period then holds the whole history, so its capital is every flow, the first deposit included: the ROI is the same as with no start date at all, on the card and at every point of the line.
 
+### 🏁 A Portfolio You Emptied {: #emptied }
+
+When you sell everything and withdraw the cash, the investment is closed. What is left of the deposits after the
+withdrawals no longer measures anything, so from that day on the gain or loss is divided by **all the money that came
+in**:
+
+$$
+\mathrm{ROI}(t)=
+\frac{\mathrm{NAV}(t)+\mathrm{MoneyOut}(t)-\mathrm{MoneyIn}(t)}{\mathrm{MoneyIn}(t)}
+$$
+
+The money in is the value the period opens with plus its deposits, the money out its withdrawals. A deposit and a
+withdrawal on the same day count as their difference.
+
+!!! example "Emptied at a loss, then a new deposit"
+
+    You deposit 5,000 €, sell everything and withdraw 4,487 €: you lost 513 €, and the ROI is −10.26 %. Later you deposit
+    another 1,000 €. The loss is still 513 €, now on 6,000 €: the ROI is −8.55 %.
+
+- The rule holds for a broker too, and for the ROI since the start, whose period is the whole history.
+- A period that starts after you emptied the portfolio does not contain that day: its ROI follows the formula above.
+- If you lost everything instead, the ROI is −100 %, whatever you had withdrawn before.
+
 ## 🎯 When to use it
 
 - To read headline portfolio gain/loss against contributed economic capital.
