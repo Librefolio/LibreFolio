@@ -21,6 +21,10 @@ repo_name: Librefolio/LibreFolio
 validation:
   anchors: warn
 
+# Written, and left out of the built site and of its search until what they link to is online.
+draft_docs: |
+  /user/try-the-demo.*.md
+
 theme:
   name: material
   custom_dir: overrides
