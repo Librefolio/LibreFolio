@@ -9,10 +9,15 @@ const CLOCK_FIELDS = new Set(['computed_at']);
 
 /**
  * The same under a name that elsewhere is a day of the data, so by question and exact path. The profile's `as_of` is the
- * server's time before the read (`FAProfileQueryResponse`); the allocation's `as_of` is a day, and must be equal.
- * @type {Readonly<Record<string, readonly string[]>>}
+ * server's time before the read (`FAProfileQueryResponse`); the allocation's `as_of` is a day, and must be equal. What the
+ * planners copy says when it was read, and a plugin when its count of calls starts again.
+ * @type {Readonly<Record<string, RegExp>>}
  */
-const CLOCK_PATHS = {'POST /api/v1/assets/profile/query': ['.as_of']};
+const CLOCK_PATHS = {
+    'POST /api/v1/assets/profile/query': /^\.as_of$/,
+    'POST /api/v1/portfolio/allocation-source': /^\.(?:snapshot\.generated_at|provenance\.\d+\.captured_at)$/,
+    'GET /api/v1/settings/plugins': /^\.plugins\.\d+\.call_usage\.windows\.\d+\.resets_at$/,
+};
 
 /**
  * An indicator recorded alone, against the same one asked beside others (`demoBatch.ts`): how many days it read before the
@@ -34,6 +39,13 @@ const largest = (node) => (typeof node === 'number' ? Math.abs(node) : node !== 
  */
 const RATES_ROUTE = 'POST /api/v1/fx/currencies/convert';
 const MISSING_RATE_COUNTS = /^\.fx_issues\.\d+\.(?:first_date|count)$/;
+
+/**
+ * The bars by year are recorded with every index: one without prices makes the whole answer `partial`, and the page treats
+ * it as `ok` (`benchmarkBarsRequests.svelte.ts`).
+ */
+const YEARLY_ROUTE = 'POST /api/v1/risk/query';
+const isYearlyStatus = (/** @type {any} */ a, /** @type {any} */ b) => a?.analytic_code === 'yearly_returns' && a.status === 'partial' && b?.status === 'ok';
 
 /**
  * A number in its shortest writing, exact: `10.000000` and `1E+1` are `1e1`. Null when the value is not a number.
@@ -64,7 +76,7 @@ export const countValues = (node) => (node !== null && typeof node === 'object' 
  * @returns {string[]}
  */
 export function differences(a, b, {limit = 5, route = '', asNumbers = false} = {}) {
-    const clockPaths = CLOCK_PATHS[route] ?? [];
+    const clockPath = CLOCK_PATHS[route];
     const hasIndicators = INDICATOR_ROUTES.has(route);
     let scale = 0;
     /** @type {string[]} */
@@ -85,8 +97,9 @@ export function differences(a, b, {limit = 5, route = '', asNumbers = false} = {
             for (const name of new Set([...Object.keys(a), ...Object.keys(b)])) {
                 const path = `${at}.${name}`;
                 // Its time may differ, not its presence.
-                const isClock = CLOCK_FIELDS.has(name) || clockPaths.includes(path);
+                const isClock = CLOCK_FIELDS.has(name) || clockPath?.test(path);
                 if (isClock && typeof a[name] === typeof b[name]) continue;
+                if (route === YEARLY_ROUTE && name === 'status' && isYearlyStatus(a, b)) continue;
                 look(a[name], b[name], path);
             }
         }

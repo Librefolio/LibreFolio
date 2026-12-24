@@ -93,6 +93,23 @@ async function readFile(answer: Response): Promise<unknown> {
     return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
 }
 
+/** An answer that shares parts with others has them in files of their own (`scripts/demo/pieces.mjs`). */
+const SPLIT = '.split.json.gz';
+interface SplitAnswer {
+    answer: unknown;
+    /** Where each part goes, and its file. */
+    pieces: Array<[Array<string | number>, string]>;
+}
+
+async function together({answer, pieces}: SplitAnswer, file: (name: string) => Promise<unknown>): Promise<unknown> {
+    const parts = await Promise.all(pieces.map(([, name]) => file(name)));
+    pieces.forEach(([at], index) => {
+        const holder = at.slice(0, -1).reduce((node, step) => (node as Record<string | number, unknown>)[step], answer) as Record<string | number, unknown>;
+        holder[at.at(-1)!] = parts[index];
+    });
+    return answer;
+}
+
 /** The lines of a finished calculation: one that says it is running, for each, and the result. Never a pause. */
 function computeLines(response: unknown): Response {
     const {results} = response as {results: Array<{correlation_id: string}>};
@@ -131,6 +148,7 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
                 if (!answer.ok) throw new TypeError(`The recorded file ${name} answered ${answer.status}`);
                 return readFile(answer);
             });
+            if (name.endsWith(SPLIT)) content = content.then((split) => together(split as SplitAnswer, file));
             // A file that could not be read is asked again: the visitor's network came back.
             content.catch(() => files.delete(name));
             files.set(name, content);

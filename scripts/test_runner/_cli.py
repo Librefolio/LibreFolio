@@ -206,8 +206,8 @@ def _check_orphan_tests() -> int:  # noqa: C901 — flat sequential scan/report 
     # ── Frontend: scan e2e spec files ──
     print()
     e2e_dir = project_root / "frontend" / "e2e"
-    # gallery.spec.ts is a docs tool (./dev.py mkdocs gallery), not a test
-    frontend_excluded = {"gallery.spec.ts"}
+    from ._inventory import EXCLUDED_SPECS as frontend_excluded  # noqa: PLC0415 — the docs tools, one list for both reports
+
     if e2e_dir.exists():
         actual_specs = sorted(f.name for f in e2e_dir.rglob("*.spec.ts") if f.name not in frontend_excluded)
 
