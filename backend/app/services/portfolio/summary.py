@@ -27,15 +27,14 @@ from backend.app.services.financial_math.portfolio import period as period_math
 from backend.app.services.financial_math.portfolio.asset_groups import HoldingFacts, group_by_asset, group_holdings, group_yield_on_cost
 from backend.app.services.financial_math.returns import (
     annualized_to_cumulative,
-    calculate_simple_roi,
     change_ratio,
     cumulative_to_annualized,
     gain_loss_ratio,
     group_gain_loss,
     holding_day_change_percent,
     net_holding_return,
-    net_invested_capital,
     period_mwrr,
+    period_simple_roi,
     period_twrr,
     realized_gain,
     rebase_to_period,
@@ -431,9 +430,8 @@ class PortfolioSummaryMixin:
         period_navs = list(period.nav_snapshots)
         period_start_date_perf = period.start_date if period.start_date is not None else today
 
-        # Net invested for the period (sum of deposits minus withdrawals), from the same flows as the ROI line (MF-K3)
-        period_net_invested = net_invested_capital(sum((cf.amount for cf in views.build_roi_cash_flows(date_from, nav_snapshots, cash_flows_perf)), Decimal("0")))
-        simple_roi = calculate_simple_roi(engine_nav, period_net_invested)
+        # The card is the last point of the ROI line, from the same flows (MF-K3)
+        simple_roi = period_simple_roi(period_navs, views.build_roi_cash_flows(date_from, nav_snapshots, cash_flows_perf))
         mwrr_result: Decimal | None = None
         # The Dashboard's TWRR rule lives in the house: the card is the last point of the line (MF-K3), the return
         # up to the day an emptied portfolio was emptied, «—» in debt or after a total loss
@@ -460,7 +458,9 @@ class PortfolioSummaryMixin:
             total_gl = last_state.total_pnl
         else:
             total_gl = engine_nav - total_invested
-        total_gl_ratio = gain_loss_ratio(total_gl, total_invested, positive_base=True)
+        # A portfolio emptied at some point of its life measures its gain on all the money that ever came in, as the ROI does
+        closed_capital = views.closed_capital_since_the_start()
+        total_gl_ratio = gain_loss_ratio(total_gl, total_invested if closed_capital is None else closed_capital, positive_base=True)
         total_gl_pct = total_gl_ratio if total_gl_ratio is not None else Decimal("0")
         cash_balances_list = [Currency(code=ccy, amount=amt) for ccy, amt in all_cash_balances.items()]
 

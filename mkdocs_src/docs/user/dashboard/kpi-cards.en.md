@@ -108,6 +108,7 @@ How well did your money work, whatever the size of your portfolio? The **Returns
     - **The TWRR** shows `—` when your debts exceed what you hold, or when the period holds no deposit or withdrawal at all ([When No TWRR Is Shown](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
     - **The timing effect** needs both: when one is missing it shows a grey `—`, with no timing label.
     - **The ROI is never `—`**: without capital invested in the period it reads `0.00%`.
+- **After you sell everything and withdraw the cash**, the ROI is your gain or loss on all the money you put in, here and on the Net Worth card ([A Portfolio You Emptied](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/roi.md#emptied)).
 
 ---
 

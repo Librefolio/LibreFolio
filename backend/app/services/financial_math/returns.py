@@ -543,10 +543,37 @@ def required_recovery_return(drawdown: float) -> float | None:
 def net_invested_capital(cumulative_flow: Decimal) -> Decimal:
     """The capital a simple ROI divides by: the net of the deposits, ``max(0, −Σ flows)`` (deposits are < 0, withdrawals > 0).
 
-    Withdrawn more than deposited leaves no invested capital: 0, never a negative divisor. One rule for the ROI line
-    (:func:`calculate_simple_roi_series`, at every snapshot) and its card (the summary, over the period's ROI flows).
+    Withdrawn more than deposited leaves no invested capital: 0, never a negative divisor. A portfolio that was emptied
+    divides by :func:`closed_investment_capital` instead.
     """
     return -cumulative_flow if cumulative_flow < 0 else Decimal("0")
+
+
+def closed_investment_capital(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput]) -> list[Decimal | None]:
+    """The capital the simple ROI of a portfolio that was emptied divides by, at every snapshot: all the money that came in.
+
+    A portfolio emptied (:func:`emptied_with_a_return`) is a closed investment (developer decision of 23/12/2026): its
+    gain is measured on everything put in, since the net of the deposits says nothing once all of it was taken out. None up to
+    the day before it is emptied, where the ROI divides by :func:`net_invested_capital`. ``cash_flows`` are the ROI's own
+    (:func:`period_roi_cash_flows`): the opening value of the period counts as money in, and a day's deposits and
+    withdrawals as their difference. A portfolio that lost everything was not emptied, whatever was withdrawn before.
+    """
+    snapshots = sorted(nav_snapshots, key=lambda snapshot: snapshot.date)
+    if not any(snapshot.nav == 0 for snapshot in snapshots[1:]):
+        return [None] * len(snapshots)
+    returns = calculate_twrr_period_series(snapshots, list(cash_flows))
+    flows = sorted(_flows_by_date(cash_flows).items())
+    money_in, next_flow, closed = Decimal("0"), 0, False
+    capital: list[Decimal | None] = []
+    for index, snapshot in enumerate(snapshots):
+        while next_flow < len(flows) and flows[next_flow][0] <= snapshot.date:
+            money_in -= min(flows[next_flow][1], Decimal("0"))
+            next_flow += 1
+        # Closed once, closed for the rest of the period: money that comes back is added to what came in, so the ROI does not
+        # jump on the day of the deposit. The one place that says so.
+        closed = closed or (index > 0 and emptied_with_a_return(snapshots[index - 1].nav, snapshot.nav, returns[index - 1]))
+        capital.append(money_in if closed else None)
+    return capital
 
 
 def calculate_simple_roi(current_nav: Decimal, total_invested: Decimal) -> Decimal:
@@ -586,6 +613,9 @@ def calculate_simple_roi_series(
 
     Then: ROI_t = (NAV_t - Net_Invested_t) / Net_Invested_t.
 
+    From the day the portfolio is emptied on, the gain is divided by all the money that came in instead
+    (:func:`closed_investment_capital`): ROI_t = (NAV_t + sum(CF_i for i <= t)) / Money_In_t.
+
     Returns:
         List of SimpleROIPoint, one per snapshot.
     """
@@ -598,7 +628,7 @@ def calculate_simple_roi_series(
     result: list[SimpleROIPoint] = []
     cumulative_cf = Decimal("0")
 
-    for snap in sorted_navs:
+    for snap, closed_capital in zip(sorted_navs, closed_investment_capital(sorted_navs, cash_flows), strict=True):
         # Include any cash flows that happened on or before this snapshot's date
         # (Assuming we accumulate them as we walk chronologically)
         cf_today = cf_by_date.get(snap.date, Decimal("0"))
@@ -608,10 +638,20 @@ def calculate_simple_roi_series(
         # If cumulative_cf is positive, we've withdrawn more than deposited, so invested is 0.
         net_invested = net_invested_capital(cumulative_cf)
 
-        roi = calculate_simple_roi(snap.nav, net_invested)
+        if closed_capital is None:
+            roi = calculate_simple_roi(snap.nav, net_invested)
+        else:
+            ratio = gain_loss_ratio(snap.nav + cumulative_cf, closed_capital, positive_base=True)
+            roi = ratio.quantize(_PREC_PCT, rounding=ROUND_HALF_UP) if ratio is not None else Decimal("0")
         result.append(SimpleROIPoint(date=snap.date, roi=roi))
 
     return result
+
+
+def period_simple_roi(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput]) -> Decimal:
+    """The simple ROI of a period as the Dashboard's card shows it: the last point of :func:`calculate_simple_roi_series`; 0 without one."""
+    series = calculate_simple_roi_series(list(nav_snapshots), list(cash_flows))
+    return series[-1].roi if series else Decimal("0")
 
 
 def calculate_twrr(
