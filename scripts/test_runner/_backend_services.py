@@ -1722,9 +1722,9 @@ def services_financial_math(verbose: bool = False, test_names: list = None) -> b
     print_section("Services: Financial Math (average cost, native cash, returns, periods, ledger totals, layer boundaries)")
     print_info("Testing: backend/app/services/financial_math/ (average_cost.py, native_cash.py, returns.py, portfolio/period.py, portfolio/perimeter_returns.py, ledger_totals.py, fees.py, taxes.py; imports and packages of every module)")
     print_info(
-        "Tests: average costs and cost movements, native cash and cash movements, the first negative cash day (first_negative_cash), effective share, exchange results, rebasing and ratios, the verified MWRR root, periods and unit costs, control totals, fees, the tax on sales, the daily returns of a perimeter (the whole scope or a slice of assets), layer boundaries"
+        "Tests: average costs and cost movements, native cash and cash movements, the first negative cash day (first_negative_cash), effective share, exchange results, rebasing and ratios, the verified MWRR root, periods and unit costs, control totals, fees, the tax on sales, the daily returns of a perimeter (the whole scope or a slice of assets), the returns across days of unknown value, layer boundaries"
     )
-    print_info("Pure — convert_bulk is stubbed: no server, no shared DB (the ledger totals and the perimeter returns read private SQLite files under tmp_path)")
+    print_info("Pure — convert_bulk is stubbed: no server, no shared DB (the ledger totals, the perimeter returns and the books with days of unknown value read private SQLite files under tmp_path)")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial_math/", test_names)
     return run_command(cmd, "Financial math tests", verbose=verbose)
@@ -4675,10 +4675,10 @@ Note: No backend server required.
         "financial-math",
         services_financial_math,
         name="Financial Math",
-        desc="Average cost, native cash and its first negative day, returns and periods, the ledger control totals, the tax on sales: movements, conversions through the FX service, diagnostics; boundaries of the whole layer, the day-count primitives' one home, the annual coupon from the period coupon (COUPONS_PER_YEAR, annual_coupon_rate), the daily returns of the whole scope or of a slice of assets (perimeter_returns)",
+        desc="Average cost, native cash and its first negative day, returns and periods, the ledger control totals, the tax on sales: movements, conversions through the FX service, diagnostics; boundaries of the whole layer, the day-count primitives' one home, the annual coupon from the period coupon (COUPONS_PER_YEAR, annual_coupon_rate), the daily returns of the whole scope or of a slice of assets (perimeter_returns), the TWRR and the MWRR across days of unknown value",
         # PURE: each module's only I/O is convert_bulk, which every test replaces on its
         # module with a double; the session handed to it is None or a sentinel, or, for the
-        # ledger control totals and the perimeter returns, one on a private SQLite file under tmp_path that no other
+        # ledger control totals, the perimeter returns and the books with days of unknown value, one on a private SQLite file under tmp_path that no other
         # test reads. The layer guard only parses source files.
         isolation="pure",
     )

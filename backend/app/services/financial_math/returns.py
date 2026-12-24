@@ -36,6 +36,14 @@ class CashFlowInput(NamedTuple):
     amount: Decimal
 
 
+def is_observation(value: Decimal, is_known: bool) -> bool:
+    """Whether a day's value says what the portfolio is worth: it is known, or the part of it that is known is above zero.
+
+    A value not known at all is not a zero: the returns skip the day, from the last observation to the next one.
+    """
+    return is_known or value > 0
+
+
 class NAVSnapshot(NamedTuple):
     """Portfolio NAV snapshot at a specific date."""
 
@@ -46,6 +54,10 @@ class NAVSnapshot(NamedTuple):
     purchase_gain: Decimal = Decimal("0")
     # False when something held that day has no value: ``nav`` is the part that is known
     is_known: bool = True
+
+    @property
+    def is_observation(self) -> bool:
+        return is_observation(self.nav, self.is_known)
 
 
 @dataclass(frozen=True)
@@ -665,6 +677,39 @@ def period_simple_roi(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence
     return series[-1].roi if series else Decimal("0")
 
 
+def observations(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Iterable[CashFlowInput]) -> list[NAVSnapshot]:
+    """The snapshots in date order without the days whose value is not known (:func:`is_observation`).
+
+    The first one after such days closes one stretch with the last one before them, and its flow is all that moved in it
+    (:func:`flows_by_snapshot_date`). When money came in on those days, net, its ``purchase_gain`` becomes the gain of the
+    whole stretch, so that this money counts as at stake all along: 50, then 5 000 more on an unknown day, then 5 100 is
+    +0.99 %, not +100 %. No value tells what that money gained before the rest.
+    """
+    snapshots = sorted(nav_snapshots, key=lambda snapshot: snapshot.date)
+    if all(snapshot.is_observation for snapshot in snapshots):
+        return snapshots
+    flows = _flows_by_date(cash_flows)
+    result: list[NAVSnapshot] = []
+    skipped: list[NAVSnapshot] = []
+    for snapshot in snapshots:
+        if not snapshot.is_observation:
+            skipped.append(snapshot)
+            continue
+        if skipped and result:
+            snapshot = snapshot._replace(purchase_gain=_gain_after_unknown_days(result[-1], skipped, snapshot, flows))
+        skipped = []
+        result.append(snapshot)
+    return result
+
+
+def _gain_after_unknown_days(previous: NAVSnapshot, unknown: Sequence[NAVSnapshot], current: NAVSnapshot, flows: Mapping[date, Decimal]) -> Decimal:
+    """The purchase gain of ``current``, the first observation after the ``unknown`` days that follow ``previous``."""
+    put_in_before = -sum((amount for day, amount in flows.items() if previous.date < day < current.date), Decimal("0"))
+    if previous.nav == 0 or put_in_before > 0:
+        return current.nav - (put_in_before - flows.get(current.date, Decimal("0"))) - previous.nav
+    return sum((snapshot.purchase_gain for snapshot in unknown), current.purchase_gain)
+
+
 def calculate_twrr(
     nav_snapshots: list[NAVSnapshot],
     cash_flows: list[CashFlowInput],
@@ -697,6 +742,8 @@ def calculate_twrr(
         raise ValueError("TWRR requires at least 2 NAV snapshots (start and end).")
 
     period_series = calculate_twrr_period_series(nav_snapshots, cash_flows)
+    if not period_series:
+        raise ValueError("TWRR requires at least 2 NAV snapshots with a known value.")
     final = period_series[-1]
     twrr = final.cumulative_twrr.quantize(_PREC_PCT, rounding=ROUND_HALF_UP)
     return TWRRPoint(date=final.date, twrr=twrr)
@@ -748,11 +795,15 @@ def calculate_twrr_period_series(
     :func:`_sub_period_return`. A day that starts from exactly 0 and brings money in counts from the price paid to its
     close. With ``opens_from_zero`` (nothing was there the day before the first snapshot, and money came in on it) the
     first snapshot is such a day: it has a point of its own, and the series compounds on it.
+
+    A day whose value is not known has no point (:func:`observations`). A series that starts on such days starts from the
+    first value after them, whatever ``opens_from_zero`` says.
     """
-    if len(nav_snapshots) < (1 if opens_from_zero else 2):
+    sorted_navs = observations(nav_snapshots, cash_flows)
+    opens_from_zero = opens_from_zero and _starts_observed(nav_snapshots)
+    if len(sorted_navs) < (1 if opens_from_zero else 2):
         return []
 
-    sorted_navs = sorted(nav_snapshots, key=lambda snapshot: snapshot.date)
     cf_by_date = flows_by_snapshot_date(sorted_navs, cash_flows)
 
     compound = Decimal("1")
@@ -781,6 +832,11 @@ def calculate_twrr_period_series(
     return result
 
 
+def _starts_observed(nav_snapshots: Sequence[NAVSnapshot]) -> bool:
+    """Whether the value of the first day is known. If not, what the period opened from says nothing of the day it starts on."""
+    return bool(nav_snapshots) and min(nav_snapshots, key=lambda snapshot: snapshot.date).is_observation
+
+
 def calculate_twrr_series(
     nav_snapshots: list[NAVSnapshot],
     cash_flows: list[CashFlowInput],
@@ -793,7 +849,7 @@ def calculate_twrr_series(
     :func:`calculate_twrr_period_series`'s.
 
     Returns:
-        List of TWRRPoint, one per snapshot (excluding the first, unless the series opens from zero).
+        List of TWRRPoint, one per snapshot with a known value (excluding the first, unless the series opens from zero).
     """
     return [
         TWRRPoint(
@@ -815,7 +871,7 @@ def emptied_with_a_return(previous_nav: Decimal, nav: Decimal, point: TWRRPeriod
 
 
 def _stands_emptied(snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput]) -> list[bool]:
-    """Whether, at each of the snapshots in date order, the portfolio stands emptied: from the day of
+    """Whether, at each of the :func:`observations`, the portfolio stands emptied: from the day of
     :func:`emptied_with_a_return` until its value moves from 0. The one reading of the TWRR and the MWRR."""
     stands = [False] * len(snapshots)
     if not any(snapshot.nav == 0 for snapshot in snapshots[1:]):
@@ -840,17 +896,20 @@ def period_twrr_series(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequenc
     A portfolio emptied (:func:`emptied_with_a_return`) stands still at the return of that day until money comes back;
     the day it is filled again counts from the price paid. A point is None below zero, where everything was lost, and at a
     zero that follows no value: a debt paid back, or a period that opens on nothing. The sub-periods keep compounding through
-    those points. A period that ``opens_from_zero`` (:func:`calculate_twrr_period_series`) has a point at its first snapshot too.
+    those points. It is None on a day whose value is not known too, and up to the first value of a period that starts on such
+    days, that one included (:func:`observations`). A period that ``opens_from_zero`` (:func:`calculate_twrr_period_series`) has a point at its first snapshot too.
     :func:`period_twrr` is the last point, the card of the whole period. Empty without two snapshots (one, opening from
     zero) or without flows.
     """
     if not cash_flows:
         return []
     snapshots = sorted(nav_snapshots, key=lambda snapshot: snapshot.date)
-    points = calculate_twrr_period_series(snapshots, list(cash_flows), opens_from_zero=opens_from_zero)
-    shown = [snapshot.nav > 0 or stands for snapshot, stands in zip(snapshots, _stands_emptied(snapshots, cash_flows), strict=True)]
+    observed = observations(snapshots, cash_flows)
+    shown = {snapshot.date for snapshot, stands in zip(observed, _stands_emptied(observed, cash_flows), strict=True) if snapshot.nav > 0 or stands}
+    points = {point.date: point.cumulative_twrr for point in calculate_twrr_period_series(snapshots, list(cash_flows), opens_from_zero=opens_from_zero) if point.date in shown}
     # The first snapshot has a point only in a period that opens from zero
-    return [PeriodTWRRPoint(date=point.date, twrr=point.cumulative_twrr.quantize(_PREC_PCT, rounding=ROUND_HALF_UP) if is_shown else None) for point, is_shown in zip(points, shown[len(shown) - len(points) :], strict=True)]
+    days = snapshots if opens_from_zero and _starts_observed(snapshots) else snapshots[1:]
+    return [PeriodTWRRPoint(date=day.date, twrr=points[day.date].quantize(_PREC_PCT, rounding=ROUND_HALF_UP) if day.date in points else None) for day in days]
 
 
 def period_twrr(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput], *, opens_from_zero: bool = False) -> Decimal | None:
@@ -1204,21 +1263,25 @@ def period_mwrr(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashF
 
     A portfolio emptied (:func:`emptied_with_a_return`) has a rate too, where its TWRR has one (developer decision of
     24/12/2026, which reverses D-MF5 at exactly 0): the one that balances the money that came in and the money that went
-    out, up to the day it was emptied. It stands still until the TWRR moves again, and the days in between are not counted in
-    ``days``, which the cumulative rate is taken over. From that day on the capital that must be positive is all the
+    out, up to the last day money moved: the day it was emptied, or an unknown one just before it. It stands still until the
+    TWRR moves again, and the days in between are not counted in ``days``, which the cumulative rate is taken over. From that day on the capital that must be positive is all the
     money that came in, as for the simple ROI (:func:`_money_in_once_closed`).
 
     ``opening_value``: what the period's money was put to work at, when that is not the first snapshot's value: a period
     that opens from zero counts its first day too, from the price paid
     (``DerivedViewsBuilder.opening_value_from_zero``), as its TWRR does. At zero or less there is no rate: nothing was
     put to work at that price.
+
+    A day whose value is not known has no rate, and a period that starts on such days starts from the first value after them
+    (:func:`observations`), whatever ``opening_value`` says.
     """
-    snapshots = [snapshot for snapshot in sorted(nav_snapshots, key=lambda snapshot: snapshot.date) if snapshot.date < end_date]
-    if not snapshots:
+    snapshots = [snapshot for snapshot in sorted(nav_snapshots, key=lambda snapshot: snapshot.date) if snapshot.date <= end_date]
+    before = [snapshot for snapshot in snapshots if snapshot.date < end_date]
+    if not before:
         return PeriodMWRRPoint(date=end_date, mwrr=None, cumulative=None, days=0)
-    start = _mwrr_start(snapshots[0], opening_value)
-    last = _mwrr_days([*snapshots, NAVSnapshot(date=end_date, nav=end_nav)], cash_flows, opening_value)[-1]
-    rate = None if last.solved_on is None else calculate_mwrr(list(cash_flows), start.nav, last.solved_on.nav, start.date, last.solved_on.date).mwrr
+    start, days = _mwrr_days([*before, NAVSnapshot(date=end_date, nav=end_nav, is_known=snapshots[-1].is_known)], cash_flows, opening_value)
+    last = days[-1]
+    rate = None if start is None or last.solved_on is None else calculate_mwrr(list(cash_flows), start.nav, last.solved_on.nav, start.date, last.solved_on.date).mwrr
     return _period_mwrr_point(last, rate)
 
 
@@ -1227,28 +1290,40 @@ def _period_mwrr_point(day: _MWRRDay, rate: Decimal | None) -> PeriodMWRRPoint:
     return PeriodMWRRPoint(date=day.end.date, mwrr=rate, cumulative=annualized_to_cumulative(rate, day.days), days=day.days)
 
 
-def _mwrr_start(first: NAVSnapshot, opening_value: Decimal | None) -> NAVSnapshot:
-    """The snapshot an MWRR solve starts from: the period's first, at ``opening_value`` when the caller gives one."""
-    return first if opening_value is None else first._replace(nav=opening_value)
-
-
-def _mwrr_days(snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput], opening_value: Decimal | None) -> list[_MWRRDay]:
-    """The rule of :func:`period_mwrr` at every snapshot after the first, in date order."""
-    start = _mwrr_start(snapshots[0], opening_value)
+def _mwrr_days(snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput], opening_value: Decimal | None) -> tuple[NAVSnapshot | None, list[_MWRRDay]]:
+    """The rule of :func:`period_mwrr`: the snapshot its solves start from, the period's first at ``opening_value`` when the
+    caller gives one, and every snapshot after the first, in date order. No start without a known value."""
+    observed = observations(snapshots, cash_flows)
+    if not observed:
+        return None, [_MWRRDay(end=snapshot, solved_on=None, days=0) for snapshot in snapshots[1:]]
+    start = observed[0]
+    if opening_value is not None and _starts_observed(snapshots):
+        start = start._replace(nav=opening_value)
+    else:
+        opening_value = None
     measurable = bool(cash_flows) and (opening_value is None or opening_value > 0)
     flows = sorted(item for item in _flows_by_date(cash_flows).items() if item[0] > start.date)
-    emptied = _stands_emptied(snapshots, cash_flows)
-    closed_capital = _money_in_once_closed(snapshots, [CashFlowInput(start.date, -start.nav), *(CashFlowInput(*flow) for flow in flows)], emptied)
-    net_invested, next_flow, days, at_rest, solved_on = start.nav, 0, 0, False, start
+    emptied = _stands_emptied(observed, cash_flows)
+    closed_capital = _money_in_once_closed(observed, [CashFlowInput(start.date, -start.nav), *(CashFlowInput(*flow) for flow in flows)], emptied)
+    readings = {snapshot.date: (snapshot, *reading) for snapshot, *reading in zip(observed[1:], emptied[1:], closed_capital[1:], strict=True)}
+    net_invested, next_flow, days, counted_to, at_rest, solved_on = start.nav, 0, 0, start.date, False, start
     result: list[_MWRRDay] = []
-    for snapshot, stands_emptied, money_in in zip(snapshots[1:], emptied[1:], closed_capital[1:], strict=True):
+    for end in snapshots[1:]:
+        if end.date not in readings:
+            result.append(_MWRRDay(end=end, solved_on=None, days=days if at_rest else days + max((end.date - counted_to).days, 0)))
+            continue
+        snapshot, stands_emptied, money_in = readings[end.date]
         deposited = False
         while next_flow < len(flows) and flows[next_flow][0] <= snapshot.date:
             net_invested -= flows[next_flow][1]
             deposited = deposited or flows[next_flow][1] < 0
             next_flow += 1
         if not at_rest:
-            days += (snapshot.date - (result[-1].end if result else start).date).days
+            # Emptied, nothing was at stake after the last money moved: that very day, or an unknown one before it
+            moved = [day for day, amount in flows[:next_flow] if amount and day > counted_to] if stands_emptied else []
+            stopped = moved[-1] if moved else snapshot.date
+            days += (stopped - counted_to).days
+        counted_to = snapshot.date
         # A value that comes back without a deposit (a late dividend) is the return of nothing: the rates wait for the day
         # after, as the TWRR does
         if not at_rest or deposited:
@@ -1257,7 +1332,7 @@ def _mwrr_days(snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowIn
         at_rest = stands_emptied or (at_rest and snapshot.nav <= 0)
         has_rate = measurable and (snapshot.nav > 0 or stands_emptied) and (net_invested if money_in is None else money_in) > 0
         result.append(_MWRRDay(end=snapshot, solved_on=solved_on if has_rate else None, days=days))
-    return result
+    return start, result
 
 
 def period_mwrr_series(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput], *, opening_value: Decimal | None = None) -> list[PeriodMWRRPoint]:
@@ -1271,12 +1346,12 @@ def period_mwrr_series(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequenc
     if len(snapshots) < 2 or not cash_flows:
         return []
     flows_by_date = _flows_by_date(cash_flows)
-    start = _mwrr_start(snapshots[0], opening_value)
+    start, days = _mwrr_days(snapshots, cash_flows, opening_value)
     points: list[PeriodMWRRPoint] = []
     previous_rate: float | None = None
     solved: tuple[NAVSnapshot, Decimal | None] | None = None
-    for day in _mwrr_days(snapshots, cash_flows, opening_value):
-        if day.solved_on is None:
+    for day in days:
+        if start is None or day.solved_on is None:
             points.append(_period_mwrr_point(day, None))
             continue
         if solved is None or solved[0] is not day.solved_on:
