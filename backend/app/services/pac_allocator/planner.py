@@ -119,6 +119,10 @@ logger = get_logger(__name__)
 #: beside others is waited for half a second more.
 _REFINEMENT_GRACE_SECONDS = 3.0
 
+#: The most the wide model gets past a run's limit when the prudent one closes «infeasible» at the end of it, build included: a
+#: tenth of the limit, but never near the five seconds of ``seed_runs``' grace, where the run would be stopped with no answer.
+_LATE_WIDE_MODEL_SECONDS = 3.0
+
 #: R1-A of project 67: the line of a search that ended holding only a plan the exact replay refuses (``_refused_plan``).
 REFUSED_PLAN_EVENT = "Planner held only a plan the exact replay refuses"
 #: PN-SALDO of release 1.5: the line of the search made again before that answer (``_searched_again``).
@@ -688,8 +692,8 @@ def _publish_run(
         # model's does.
         budget = DEFAULT_SOLVER_TIME_BUDGET_SECONDS if solver_time_budget_seconds is None else solver_time_budget_seconds
         before = time.monotonic()
-        limit = max(budget - (before - started), budget / 10)
-        outer = _search(scenario, view, checkpoint=checkpoint, solver_time_budget_seconds=limit, progress=progress, outer=True, seed=seed)
+        limit = max(budget - (before - started), min(budget / 10, _LATE_WIDE_MODEL_SECONDS))
+        outer = _search(scenario, view, checkpoint=checkpoint, solver_time_budget_seconds=limit, progress=progress, outer=True, seed=seed, until=before + limit)
         outer = _searched_again(scenario, view, outer, lambda seconds: _search(scenario, view, checkpoint=checkpoint, solver_time_budget_seconds=seconds, outer=True, seed=seed, fine=True), until=before + limit, seed=seed)
         if outer.candidate is not None:
             evaluation = evaluate_exact_candidate(scenario, view, outer.candidate, checkpoint=checkpoint)
@@ -818,6 +822,7 @@ def _search(
     outer: bool = False,
     seed: int | None = None,
     fine: bool = False,
+    until: float | None = None,
 ) -> _Search:
     """Compile the view and run SCIP, the only production search engine (D-X1).
 
@@ -828,8 +833,11 @@ def _search(
     ``planner_report.build_stop_reason``). SCIP's candidate stays a proposal
     until the Decimal replay accepts it, and its statuses become a proof only
     through ``proof.conclude_with_solver``. ``fine``: the search made again (``_searched_again``).
+    ``until``, on ``time.monotonic``'s clock, ends the search with the model's build counted in.
     """
     program = compile_policy_program(scenario, view, **({"outer": True} if outer else {}), **({"fine": True} if fine else {}))
+    if until is not None:
+        solver_time_budget_seconds = max(until - time.monotonic(), 0.0)
     solver = solve_policy_program(
         program,
         checkpoint=checkpoint,

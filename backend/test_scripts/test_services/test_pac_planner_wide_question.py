@@ -536,3 +536,15 @@ def test_the_closed_search_lets_its_model_go_before_the_question(monkeypatch: py
     assert search.program.model is None and search._cascade.program.model is None
     question = answer.finish.args[2]
     assert question.search.program.model is None
+
+
+# --- the late wide model -------------------------------------------------------------------------------------------------
+
+
+def test_the_late_wide_model_counts_its_own_build(monkeypatch: pytest.MonkeyPatch) -> None:
+    given, solve, build = [], planner.solve_policy_program, planner.compile_policy_program
+    monkeypatch.setattr(planner, "solve_policy_program", lambda program, **options: given.append(options["time_budget_seconds"]) or solve(program, **options))
+    monkeypatch.setattr(planner, "compile_policy_program", lambda *args, **options: time.sleep(0.5) or build(*args, **options))
+    scenario, view = _hidden()
+    planner._search(scenario, view, checkpoint=None, seed=1, outer=True, solver_time_budget_seconds=3.0, until=time.monotonic() + 3.0)
+    assert 1.0 < given[0] <= 2.5
