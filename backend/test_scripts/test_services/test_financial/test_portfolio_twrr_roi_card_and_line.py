@@ -358,6 +358,10 @@ class TestThePortfolioThatWasEmptied:
             pytest.param([*BOUGHT, *_sold_and_out("979"), _deposit(3, "500")], 1, 4, "500", -121 / D(1600), -21 / D(1500), id="refilled"),
             pytest.param([*BOUGHT, *_sold_and_out("979"), _Row(T.FEE, 3, amount="-2")], 1, 4, "-2", -123 / D(1100), -23 / D(1000), id="then-in-debt-by-a-fee"),
             pytest.param([*BOUGHT, *_sold_and_out("979")], -5, 4, "0", -21 / D(1000), -21 / D(1000), id="from-before-the-first-day"),
+            # Lost, not withdrawn: a closed investment all the same
+            pytest.param([*BOUGHT, _deposit(0, "500"), _out(1, "500"), _taken_away(2)], 0, 4, "0", -1000 / D(1500), -1000 / D(1500), id="withdrawn-in-part-then-all-lost"),
+            pytest.param([*BOUGHT, _taken_away(2), _deposit(3, "500"), _out(4, "500")], 1, 4, "0", -1100 / D(1600), -1000 / D(1500), id="all-lost-then-filled-and-emptied"),
+            pytest.param([*BOUGHT, _taken_away(2), _deposit(3, "500"), _out(4, "200")], 1, 4, "300", -1100 / D(1600), -1000 / D(1500), id="all-lost-then-filled-and-withdrawn-in-part"),
             # The period does not hold the day it was emptied: its own ROI is as it was, the one since the start is not
             pytest.param([*BOUGHT, *_sold_and_out("979"), _deposit(4, "500"), _Row(T.INTEREST, 5, amount="50")], 3, 5, "550", 50 / D(500), 29 / D(1500), id="from-inside-the-empty-stretch"),
             pytest.param([*BOUGHT, *_sold_and_out("979")], 3, 4, "0", D(0), -21 / D(1000), id="wholly-inside-the-empty-stretch"),
@@ -373,11 +377,10 @@ class TestThePortfolioThatWasEmptied:
             pytest.param([*BOUGHT], 1, 2, "1210", 110 / D(1100), 210 / D(1000), id="never-emptied"),
             pytest.param([*BOUGHT, _Row(T.SELL, 2, "-9", "1089", "A"), _out(2, "1089")], 1, 2, "121", 110 / D(11), D(0), id="withdrawn-almost-all"),
             pytest.param([*BOUGHT, _taken_away(2)], 1, 4, "0", D(-1), D(-1), id="all-lost"),
-            pytest.param([*BOUGHT, _deposit(0, "500"), _out(1, "500"), _taken_away(2)], 0, 4, "0", D(-1), D(-1), id="withdrawn-in-part-then-all-lost"),
             pytest.param([*BOUGHT, _taken_away(2), _deposit(3, "500")], 1, 4, "500", -1100 / D(1600), -1000 / D(1500), id="all-lost-then-money-in"),
         ],
     )
-    async def test_what_stays_on_the_net_of_the_deposits(self, tmp_path, rows, start, last, value, period, life):
+    async def test_what_the_net_of_the_deposits_says_too(self, tmp_path, rows, start, last, value, period, life):
         await self._check(tmp_path, rows, start, last, value, period, life)
 
     @pytest.mark.asyncio
@@ -387,6 +390,21 @@ class TestThePortfolioThatWasEmptied:
         async with _stored(tmp_path, _Ledger([*BOUGHT, *moved], CLOSES)) as stored:
             assert await self._read(stored, 1, 4, "0", "main") == (D("0.1"), D("0.21"))
             assert await self._read(stored, 1, 4, "1210") == (D("0.1"), D("0.21"))
+
+    @pytest.mark.asyncio
+    async def test_a_day_without_a_value_closes_nothing(self, tmp_path):
+        """1 500 in and 500 out; on day 2 the A become B, which has no price before day 3: 1 210 on 1 000, not on 1 500."""
+        became = _Row(T.ADJUSTMENT, 2, "10", asset="B")
+        async with _stored(tmp_path, _Ledger([*BOUGHT, _deposit(0, "500"), _out(1, "500"), _taken_away(2), became], {**CLOSES, "B": {3: 121}})) as stored:
+            assert await self._read(stored, 0, 4, "1210") == (D("0.21"), D("0.21"))
+
+    @pytest.mark.asyncio
+    async def test_a_broker_that_lost_everything(self, tmp_path):
+        """«main» gave 500 back of its 1 500, then lost the rest. The whole portfolio keeps the 1 000 of «other»: never at 0."""
+        rows = [*BOUGHT, _deposit(0, "500"), _deposit(0, "1000", broker="other"), _out(1, "500"), _taken_away(2)]
+        async with _stored(tmp_path, _Ledger(rows, CLOSES)) as stored:
+            assert [round(roi, 6) for roi in await self._read(stored, 0, 4, "0", "main")] == [D("-0.666667")] * 2
+            assert await self._read(stored, 0, 4, "1000") == (D("-0.5"), D("-0.5"))
 
     async def _check(self, tmp_path, rows, start, last, value, period, life) -> None:
         async with _stored(tmp_path, _Ledger(rows, CLOSES)) as stored:
