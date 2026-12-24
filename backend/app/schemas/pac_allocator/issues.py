@@ -31,6 +31,7 @@ PlannerIssueEntityKind = Literal[
     "holding",
     "currency",
     "cash",
+    "other_cash",
     "contribution",
     "funding_route",
     "fx_rate",

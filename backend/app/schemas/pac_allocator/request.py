@@ -383,7 +383,21 @@ class PlannerCashTargetInput(AllocationStrictModel):
     maximum: PlannerEntryLimitInput | None = None
 
 
-type PlannerTargetEntryInput = Annotated[Union[PlannerAssetTargetInput, PlannerCashTargetInput], Field(discriminator="kind")]
+class PlannerOtherCashTargetInput(AllocationStrictModel):
+    """The target of all the cash that has no target of its own, wherever it is: every Broker and currency without a weight,
+    and the contributions not deposited (release 1.5). At most one entry. A weight counts with the others to one; the limits
+    read the cash left, never the money lost. A cash entry with limits alone is part of it.
+
+    In the PAC a weight here makes all the selected money the plan's, with a road to a purchase or without.
+    """
+
+    kind: Literal["other_cash"]
+    weight: PlannerFixedDecimal
+    minimum: PlannerEntryLimitInput | None = None
+    maximum: PlannerEntryLimitInput | None = None
+
+
+type PlannerTargetEntryInput = Annotated[Union[PlannerAssetTargetInput, PlannerCashTargetInput, PlannerOtherCashTargetInput], Field(discriminator="kind")]
 
 
 # ---------------------------------------------------------------------------

@@ -11,6 +11,8 @@ from pydantic import Field, model_validator
 from backend.app.schemas.pac_allocator.base import AllocationStrictModel, require_unique
 from backend.app.schemas.pac_allocator.exact import exact_fraction, fixed_fraction, money_fraction
 from backend.app.schemas.pac_allocator.rows import (
+    OtherCashEntryRow,
+    OtherCashItemRow,
     PacCashEntryRow,
     PacExposurePlanRow,
     PlannerAccountingSummary,
@@ -136,6 +138,9 @@ class PlannerPlanSolution(AllocationStrictModel):
     validation: Literal["decimal_verified"]
     asset_rows: list[RebalancerAssetPlanRow]
     cash_rows: list[RebalancerCashItemRow] = Field(description="One row per cash item of the request (a weight or a limit on a Broker's cash in one currency).")
+    other_cash_row: OtherCashItemRow | OtherCashEntryRow | None = Field(
+        default=None, description="«All the cash» of the request: with a weight, an item of the 100 %, before, at its target and after the plan; with limits alone, its final value and its limits only. Null when the request has no such entry."
+    )
     uninvested_row: RebalancerUninvestedRow
     funding_actions: list[PlannerFundingAction]
     conversions: list[PlannerConversion] = Field(description="One conversion per Broker x ordered currency pair, the engine's own decision; manual ones are numbered steps.")
@@ -164,7 +169,7 @@ class PlannerPlanSolution(AllocationStrictModel):
         label = self._LABEL
         require_unique([row.asset_id for row in self.asset_rows], f"{label} Asset rows")
         require_unique([(row.broker_id, row.currency) for row in self.cash_rows], f"{label} cash item rows")
-        for row in [*self.asset_rows, *self.cash_rows]:
+        for row in [*self.asset_rows, *self.cash_rows, *([self.other_cash_row] if self.other_cash_row is not None else [])]:
             if row.minimum is not None and row.maximum is not None and money_fraction(row.minimum) > money_fraction(row.maximum):
                 raise ValueError("A row's minimum cannot exceed its maximum")
         _validate_action_ids_and_sequences(self, label)

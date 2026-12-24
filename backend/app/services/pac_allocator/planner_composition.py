@@ -155,7 +155,7 @@ def _no_incumbent_result(scenario: ExactPlannerScenario, view: ExactPolicyView, 
 
     if isinstance(conclusion, InfeasibilityProvenConclusion):
         # M20: a proven «no solution» with limits in the request names every entry that carries one; no second search says which is the cause.
-        issues = [*issues, *(bounds_unsatisfiable_issue(entry.kind, entry.asset_id if entry.kind == "asset" else f"{entry.broker_id}:{entry.currency}") for entry in limited_entries(scenario))]
+        issues = [*issues, *(bounds_unsatisfiable_issue(entry.kind, entry.entity_id) for entry in limited_entries(scenario))]
     report_phase(progress, "report")
     common = _common_ready_fields(scenario, view, search, evaluation, issues, product)
     if isinstance(conclusion, InfeasibilityProvenConclusion):
@@ -225,6 +225,7 @@ def _solution_parts(scenario: ExactPlannerScenario, view: ExactPolicyView, evalu
         "validation": "decimal_verified",
         "asset_rows": rebalancer_report.build_rebalancer_asset_rows(scenario, evaluation),
         "cash_rows": cash_rows,
+        "other_cash_row": rebalancer_report.build_other_cash_row(scenario, evaluation),
         "uninvested_row": rebalancer_report.build_uninvested_row(scenario, evaluation),
         "funding_actions": funding_actions,
         "conversions": conversions,

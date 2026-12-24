@@ -2001,6 +2001,7 @@ _SHARED_INPUT_SCHEMA_DEFAULTS: dict[str, dict[str, Any]] = {
     "PlannerFundingRouteInput": {"priority": 0, "transfer_cap": None},
     "PlannerAssetTargetInput": {"minimum": None, "maximum": None},
     "PlannerCashTargetInput": {"minimum": None, "maximum": None},
+    "PlannerOtherCashTargetInput": {"minimum": None, "maximum": None},
     "PacOrderRouteInput": _BUY_ROUTE_SCHEMA_DEFAULTS,
 }
 INPUT_SCHEMA_DEFAULT_CASES = (
@@ -4071,17 +4072,18 @@ def test_no_op_results_forbid_actions_costs_and_portfolio_changes(product: str, 
 # CF-9 (release 1.5) moves both: the result no longer carries the figures no page reads (the solution's id and kind, the deployment,
 # the solver's sense and tolerances, the accounting's derived figures, the top-ups' postings and value, the issues' message key).
 # PN §9.61 (release 1.5) moves both: the margin of an unproven plan carries ``scale_end``, the end of the scale it is read on.
+# PN §9.59 (release 1.5) moves both: «all the cash», an entry of kind ``other_cash`` in the request, its row and its reference in the result.
 PLANNER_FULL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param(
         PAC_PLAN_INPUT_ADAPTER,
         PAC_PLAN_OUTPUT_ADAPTER,
-        "9dbdf8ef6e3dc76c32719b9a0a42c3956d79599b9d13aaf9fd73d42c08ad6e21",
+        "b37891bd3cc9807a761b2531fc4ce4c1b0382929f1bc30dfe8fc09e365e5dca6",
         id="pac",
     ),
     pytest.param(
         REBALANCER_PLAN_INPUT_ADAPTER,
         REBALANCER_PLAN_OUTPUT_ADAPTER,
-        "42530eea4dced65d86e2aee9ec1acc674aaafca0f3f9d089602231719269321b",
+        "da37529883368cc06e645a0378a96a56cc8d1e172163ff64b0894ba106eff317",
         id="rebalancer",
     ),
 )
@@ -4827,9 +4829,10 @@ def test_a_fixed_order_may_be_not_applied_after_a_rejected_named_tie_break() -> 
 # CF-9 (release 1.5) moves both: the result no longer carries the figures no page reads (the solution's id and kind, the deployment,
 # the solver's sense and tolerances, the accounting's derived figures, the top-ups' postings and value, the issues' message key).
 # PN §9.61 (release 1.5) moves both: the margin of an unproven plan carries ``scale_end``, the end of the scale it is read on.
+# PN §9.59 (release 1.5) moves both: «all the cash», an entry of kind ``other_cash`` in the request, its row and its reference in the result.
 TOOL_SCHEMA_FINGERPRINT_CASES = (
-    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "eb5de047d2ba88a2d4dfd7c95dff4a380b456dbc3ad1f5707c18fadc7a0ae7a5", id="pac"),
-    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "7ba4d5cc300a2aaa94da6f740c9cddcd5141cd93eab2ff574172743b31869771", id="rebalancer"),
+    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "26cc135bf3794cd325b795236ee02721fc4f78de361135f06e2ddca4d1b3e71a", id="pac"),
+    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "65b8f180fd7c1e5936a615c55f2a62008c818ab2ea08cc6dd698b9a2d31af030", id="rebalancer"),
 )
 
 

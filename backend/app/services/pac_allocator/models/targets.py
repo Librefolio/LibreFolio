@@ -50,6 +50,21 @@ class ExactCashEntry:
 
 
 @dataclass(frozen=True, slots=True)
+class ExactOtherCashEntry:
+    """«All the cash» (release 1.5): the target weight and the limits of the cash with no target of its own, wherever it is, and
+    of the contributions not deposited. One that says nothing is refused, as a cash entry."""
+
+    weight: ExactRatio
+    minimum: ExactLimit | None = None
+    maximum: ExactLimit | None = None
+
+    def __post_init__(self) -> None:
+        _require_unit_interval(self.weight, "other cash weight")
+        if self.minimum is None and self.maximum is None and self.weight == ExactRatio(0):
+            raise ValueError("the other cash entry needs a weight, a minimum or a maximum: otherwise it says nothing")
+
+
+@dataclass(frozen=True, slots=True)
 class ExactTargetFidelity:
     """How faithful to the target a plan is, in both Tools (specifica §6.3, D7 of the step-2 plan; the PAC since SLIP of
     project 67, with ``R`` in place of ``F``): one of two shapes.

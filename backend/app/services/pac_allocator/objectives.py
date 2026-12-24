@@ -116,6 +116,8 @@ class ObjectiveInputs:
     reference: Fraction = Fraction(0)
     cash_target_by_cell: dict[tuple[str, str], float] = field(default_factory=dict)
     fidelity: ExactTargetFidelity | None = None
+    # ``G``, the target of «all the cash» (release 1.5, plan §9.57); None without a weight on it.
+    other_cash_target: float | None = None
     # The PAC's cash with no road, where the distance reads the plan's costs (release 1.5, plan §9.60); None anywhere else.
     stuck: StuckCash | None = None
 
@@ -177,7 +179,7 @@ def _rebalancer_parts(model: Model, scenario: ExactPlannerScenario, facts: Scena
     already euros of ``J``: the returned ``distance`` is ``D/F``, and the score is ``λ·D/F + C`` at scale 1.
 
     Lot SLIP: ``N`` and the scale read ``R`` (``inputs.reference``), which is ``F`` in the Rebalancer; the money lost keeps
-    ``F``. With a cash that has a target the cash part is ``_cash_distance``'s.
+    ``F``. With a cash that has a target, or with «all the cash», the cash part is ``evaluation.facts._cash_distance``'s.
     """
     initial_wealth = float(inputs.initial_wealth)
     reference = float(inputs.reference)
@@ -190,50 +192,88 @@ def _rebalancer_parts(model: Model, scenario: ExactPlannerScenario, facts: Scena
     over_root = 1.0 / math.sqrt(reference) if reference > 0 else 1.0
     marked = scenario.product == "rebalancer" and not (inputs.fidelity is not None and inputs.fidelity.kind == "target_first")
 
-    def scaled(name: str, value: LinearTerm) -> LinearTerm:
-        variable = model.addVar(vtype="C", lb=None, ub=None, name=f"distance_res:{name}")
-        model.addCons(variable == value, name=f"distance_residual:{name}")
-        if marked:
-            # SCIP must not replace the residual with the order it depends on: for the square of a whole-number variable, its
-            # convex handler can draw a line that is false (``solver._apply_engine_settings``, which says why, and what
-            # «Target first» does instead).
-            model.markDoNotAggrVar(variable)
-        return variable
-
-    def square(name: str, value: LinearTerm) -> LinearTerm:
-        squared = model.addVar(vtype="C", lb=0.0, name=f"distance_sq:{name}")
-        model.addCons(squared >= value**2, name=f"distance_epigraph:{name}")
-        return squared
-
-    distance: LinearTerm = sum((square(name, scaled(name, residual * over_root)) for name, residual in asset_residuals), 0.0)
+    build = _Residuals(model, marked)
+    distance: LinearTerm = sum((build.square(name, build.scaled(name, residual * over_root)) for name, residual in asset_residuals), 0.0)
     undeposited: LinearTerm = sum(as_float(item.amount.amount) * valuation_rate(facts, item.amount.currency) for item in scenario.contributions)
     for route in scenario.funding_routes:
         if route.source_kind == "contribution":
             moved = facts.currency_quantum[route.currency] * variables.quanta[exact_decision_id("funding_transfer", route.route_id)]
             undeposited = undeposited - moved * valuation_rate(facts, route.currency)
     wealth_loss = initial_wealth - (sum(asset_values.values()) + sum(cell_values.values()) + undeposited)
-    if not cash_residuals:
+    goal = inputs.other_cash_target
+    if goal is not None:
+        uninvested = uninvested - goal
+    if cash_residuals:
+        stuck_loss, leak = (0.0, 0.0) if inputs.stuck is None else add_stuck_loss(model, facts, variables, inputs.stuck, cell_values)
+        cash = _add_cash_distance(model, build, [(name, residual * over_root) for name, residual in cash_residuals], uninvested * over_root, (wealth_loss - stuck_loss) * over_root, from_goal=goal is not None)
+        # A way holds a square per cash with a target and one more; its own row may be off by as much as a square's. A loss of
+        # the stuck cash read ``leak`` too high makes the costs that much lower, and the distance at most twice as much.
+        slack = (len(asset_residuals) + len(cash_residuals) + 2) * _QUADRATIC_ROW_TOLERANCE + 2 * leak
+        return _RebalancerParts(distance=distance + cash, distance_slack=slack, wealth_loss=wealth_loss)
+    if goal is None:
         # No cash with a target: the money lost already weighs at its most in ``N`` (``evaluation.facts._cash_distance``).
-        distance = distance + square("uninvested", scaled("uninvested", uninvested * over_root))
-        return _RebalancerParts(distance=distance, distance_slack=(len(asset_residuals) + 1) * _QUADRATIC_ROW_TOLERANCE, wealth_loss=wealth_loss)
-    stuck_loss, leak = (0.0, 0.0) if inputs.stuck is None else add_stuck_loss(model, facts, variables, inputs.stuck, cell_values)
-    costs = scaled("costs", (wealth_loss - stuck_loss) * over_root)
-    residuals = [(name, scaled(name, residual * over_root)) for name, residual in cash_residuals]
-    rest = scaled("uninvested", uninvested * over_root)
+        cash = build.square("uninvested", build.scaled("uninvested", uninvested * over_root))
+    else:
+        # «All the cash» alone: ``r = max(N − G, G − H)``, ``H`` the cash left. Two linear rows and one square.
+        missing = goal - undeposited - sum(cell_values.values())
+        cash = build.square("other_cash", build.at_least("other_cash", uninvested * over_root, missing * over_root))
+    return _RebalancerParts(distance=distance + cash, distance_slack=(len(asset_residuals) + 1) * _QUADRATIC_ROW_TOLERANCE, wealth_loss=wealth_loss)
+
+
+@dataclass(frozen=True)
+class _Residuals:
+    """The variables of ``D``: each residual over ``√F`` in one of its own, and its square above it (``_rebalancer_parts``).
+
+    ``marked`` keeps SCIP from replacing a residual with the order it depends on: for the square of a whole-number variable,
+    its convex handler can draw a line that is false (``solver._apply_engine_settings``, which says why, and what «Target
+    first» does instead)."""
+
+    model: Model
+    marked: bool
+
+    def scaled(self, name: str, value: LinearTerm) -> LinearTerm:
+        variable = self.model.addVar(vtype="C", lb=None, ub=None, name=f"distance_res:{name}")
+        self.model.addCons(variable == value, name=f"distance_residual:{name}")
+        return self._kept(variable)
+
+    def at_least(self, name: str, *values: LinearTerm) -> LinearTerm:
+        """The largest of ``values`` and zero, once minimized."""
+        variable = self.model.addVar(vtype="C", lb=0.0, name=f"distance_res:{name}")
+        for at, value in enumerate(values):
+            self.model.addCons(variable >= value, name=f"distance_residual:{name}:{at}")
+        return self._kept(variable)
+
+    def square(self, name: str, value: LinearTerm) -> LinearTerm:
+        squared = self.model.addVar(vtype="C", lb=0.0, name=f"distance_sq:{name}")
+        self.model.addCons(squared >= value**2, name=f"distance_epigraph:{name}")
+        return squared
+
+    def _kept(self, variable: LinearTerm) -> LinearTerm:
+        if self.marked:
+            self.model.markDoNotAggrVar(variable)
+        return variable
+
+
+def _add_cash_distance(model: Model, build: _Residuals, cash_residuals: list[tuple[str, LinearTerm]], uninvested: LinearTerm, lost: LinearTerm, *, from_goal: bool) -> LinearTerm:
+    """The cash part of ``D`` with a target on some cash (``evaluation.facts._cash_distance``), every amount over ``√F``.
+
+    The largest among the ways of giving the costs back (plan §9.60), one linear row each: to the cash left, which with them is
+    ``N``, or to one cash with a target. Whole squares only: written out, ``C² + 2·C·e`` is not convex, and SCIP's cuts on it
+    would be false bounds. ``from_goal``: ``uninvested`` stands from the target of «all the cash», so what is left without the
+    costs can be below zero, and farther than with them."""
+    costs = build.scaled("costs", lost)
+    residuals = [(name, build.scaled(name, residual)) for name, residual in cash_residuals]
+    rest = build.scaled("uninvested", uninvested)
     cash = model.addVar(vtype="C", lb=0.0, name="distance_cash")
-    squares = {name: square(name, residual) for name, residual in residuals}
-    left = square("left", scaled("left", rest - costs))
-    # The largest among the ways of giving the costs back (plan §9.60), one linear row each: to the cash left, which with them
-    # is ``N``, or to one cash with a target. Whole squares only: written out, ``C² + 2·C·e`` is not convex, and SCIP's cuts on
-    # it would be false bounds.
-    model.addCons(cash >= sum(squares.values()) + square("uninvested", rest), name="distance_cash_way:left")
+    squares = {name: build.square(name, residual) for name, residual in residuals}
+    kept = build.scaled("left", rest - costs)
+    left = build.square("left", kept)
+    furthest = build.at_least("other_cash", rest, -1.0 * kept) if from_goal else rest
+    model.addCons(cash >= sum(squares.values()) + build.square("uninvested", furthest), name="distance_cash_way:left")
     for name, residual in residuals:
-        given_back = square(f"{name}:costs", scaled(f"{name}:costs", residual + costs))
+        given_back = build.square(f"{name}:costs", build.scaled(f"{name}:costs", residual + costs))
         model.addCons(cash >= sum(value for other, value in squares.items() if other != name) + given_back + left, name=f"distance_cash_way:{name}")
-    # A way holds a square per cash with a target and one more; its own row may be off by as much as a square's. A loss of the
-    # stuck cash read ``leak`` too high makes the costs that much lower, and the distance at most twice as much.
-    slack = (len(asset_residuals) + len(residuals) + 2) * _QUADRATIC_ROW_TOLERANCE + 2 * leak
-    return _RebalancerParts(distance=distance + cash, distance_slack=slack, wealth_loss=wealth_loss)
+    return cash
 
 
 def build_operation_count_stage(scenario: ExactPlannerScenario, variables: CompiledVariables) -> ObjectiveStage:
