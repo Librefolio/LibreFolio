@@ -31,7 +31,10 @@
           "costBasisMissing": "LibreFolio n'a pas le prix de revient moyen chez {broker} : saisissez-le, sinon le plan ne peut pas estimer l'impôt d'une vente.",
           "valueHelp": "Quantité × prix, dans la devise du prix.",
           "gain": "Plus-value latente",
-          "gainHelp": "Ce que rapporterait une vente aujourd’hui, avant frais et impôts : valeur moins prix de revient, dans la devise de valorisation."
+          "gainHelp": "Ce que rapporterait une vente aujourd’hui, avant frais et impôts : valeur moins prix de revient, dans la devise de valorisation.",
+          "quantityCopied": "Copié depuis LibreFolio",
+          "quantityModified": "Modifié par vous. Cliquez pour revenir à {quantity}, la quantité copiée.",
+          "quantityRestore": "Revenir à la quantité copiée"
         },
         "brokers": {
           "cashOnly": "liquidités seulement",
@@ -187,7 +190,7 @@
           },
           "header": {
             "score": "Score {value}",
-            "scoreHelp": "Le score que le plan minimise : λ × distance en argent + frais et commissions. Ici λ {lambda}, distance en argent {distance}, frais et commissions {lost}.",
+            "scoreHelp": "L’éloignement du plan par rapport à vos objectifs, plus ce qu’il coûte. Plus il est bas, mieux c’est : parmi tous les plans, le calcul cherche celui dont le score est le plus bas.\n\nIl est en argent ({currency}) parce que la distance est comptée, elle aussi, comme une dépense : ce que vous accepteriez au maximum de payer pour la corriger, avec la fidélité à la cible choisie dans Stratégie. On peut ainsi l’ajouter aux frais. Vous ne payez réellement que les frais.\n\nIci : {distance} de distance en argent × {lambda} (fidélité à la cible) + {lost} de frais et commissions.",
             "distance": "Distance en argent {value}",
             "distanceHelp": "L’éloignement du portefeuille de ses objectifs à la fin, en argent : les écarts au carré de chaque ligne sur tout le portefeuille. «La cible avant tout» la réduit au maximum, puis les frais et commissions.",
             "moneyLost": "Frais et commissions {value}"

@@ -122,7 +122,6 @@
           "stopHint": "Arrêter met fin au calcul ; la configuration reste telle quelle.",
           "title": "Calcul en cours",
           "refreshing": "Relecture des données copiées depuis LibreFolio…",
-          "elapsed": "En attente depuis {elapsed} s sur {limit} s au maximum",
           "barLabel": "Temps d’attente",
           "phase": "{phase} ({index} sur {total})",
           "round": "Tour {round} ·",
@@ -130,7 +129,9 @@
           "keptWithin": "Le plan déjà trouvé reste : à {margin} au plus du meilleur. Ce tour ne peut que l’améliorer.",
           "acceptHint": "Ferme la recherche et garde le plan du tour {round}.",
           "turnOfThree": "Recherche {turn} sur 3 · sur cet ordinateur, les trois recherches se relaient",
-          "turnOfTwo": "Relais {turn} sur 2 · sur cet ordinateur, les recherches se relaient"
+          "turnOfTwo": "Relais {turn} sur 2 · sur cet ordinateur, les recherches se relaient",
+          "searchElapsed": "Recherche : {elapsed} s sur {limit} au maximum",
+          "searchDone": "Recherche terminée : encore quelques secondes pour les contrôles"
         },
         "cash": {
           "custody": "Disponible (conservation) {amount}",
@@ -781,7 +782,6 @@
               "complete": "Le résultat ci-dessous reste complet et consultable.",
               "node": "Le solveur s’est arrêté à la limite de nœuds avec un plan valide. Il en existe peut-être un meilleur.",
               "stages": "Étapes : {finished} terminées · {unfinished} non terminées · aucun écart certifié.",
-              "time": "Le solveur s’est arrêté à la limite de temps avec un plan valide. Il en existe peut-être un meilleur.",
               "solverError": "Le solveur s’est arrêté sur une erreur numérique avec un plan valide. Un meilleur plan peut exister."
             },
             "noIncumbent": {
@@ -832,6 +832,16 @@
             "costs": "Coûts de la base",
             "costsHelp": "Ce que la base des cibles perd dans le plan : frais, spreads, marges et arrondis payés avec l’argent que le plan investit. Ce que coûtent les liquidités qui n’atteignent aucun achat n’est pas ici. Avec les liquidités libres, cela forme ce qui n’est pas investi.",
             "cashRowsNote": "Les lignes de liquidités sans cible montrent toutes les liquidités de chaque courtier et devise avec un minimum ou un maximum, y compris celles hors de la base des cibles : elles ne font pas partie des 100 %."
+          },
+          "quality": {
+            "title": "Qualité du plan",
+            "within": "Optimum local à {margin} près",
+            "withinText": "Le meilleur plan possible devrait faire au plus {margin} de mieux que celui-ci.",
+            "provenText": "Aucun autre plan ne fait mieux que celui-ci.",
+            "unknownText": "C’est le meilleur plan trouvé. Il pourrait en exister un meilleur, et nous ne savons pas de combien.",
+            "scaleEnd": "{amount} et plus",
+            "scoreTitle": "Score",
+            "scoreText": "Plus il est bas, mieux c’est. Il comprend {costs} de frais et commissions ; le reste est l’éloignement par rapport à vos objectifs."
           }
         },
         "review": {
