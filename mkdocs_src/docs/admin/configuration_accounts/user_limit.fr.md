@@ -18,6 +18,7 @@ Si les comptes **actifs** sont plus nombreux que `LIBREFOLIO_MAX_USERS` — vous
 
 - **Qui est concerné** : uniquement `active > limit`. Avec exactement autant de comptes actifs que la limite, rien ne se passe. Les invitations et les comptes en attente de leur vérification occupent des places mais ne déclenchent jamais cet état.
 - **Ce que voient tous les autres** jusqu’à ce que le choix soit fait : un message indiquant qu’un administrateur doit choisir qui conserve l’accès. Personne d’autre qu’un administrateur ne peut entrer, et les administrateurs ne voient rien d’autre que ce choix.
+- **Avec un [fournisseur de connexion](sso.md#sso)**, son bouton fonctionne pour qui a déjà un compte associé, selon la même règle ; personne n’obtient de nouveau compte ni de nouvelle association tant que le choix n’est pas fait ([Sur une instance bloquée ou pleine](sso_people.md#closed)).
 - **Une limite que LibreFolio ne peut pas lire** (`LIBREFOLIO_MAX_USERS=abc`, `0`) ne déclenche jamais cet état : le serveur ne démarre pas tant que vous n’avez pas corrigé la valeur, donc une faute de frappe ne peut pas bloquer tout le monde.
 
 **Où** : dans l’application, en tant qu’administrateur.
