@@ -124,6 +124,8 @@ c'è un piano.
     - un altro calcolo aveva bisogno del suo posto sul server;
     - hai chiesto un piano nuovo in un'altra scheda;
     - il server non aveva memoria per un altro giro;
+    - il server si sta fermando;
+    - il collegamento col server è caduto;
     - la ricerca successiva si è fermata per un errore;
     - sei tornato alla configurazione, o l'hai cambiata.
 

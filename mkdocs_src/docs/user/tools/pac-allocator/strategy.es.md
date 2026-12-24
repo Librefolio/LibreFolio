@@ -131,6 +131,8 @@ hay plan.
     - otro cálculo necesitaba su lugar en el servidor;
     - has pedido un plan nuevo en otra pestaña;
     - el servidor no tenía memoria para otra ronda;
+    - el servidor se está deteniendo;
+    - se ha perdido la conexión con el servidor;
     - la búsqueda siguiente se detuvo por un error;
     - has vuelto a la configuración, o la has cambiado.
 

@@ -132,6 +132,8 @@ is no plan.
     - another calculation needed its place on the server;
     - you asked for a new plan in another tab;
     - the server had no memory for another round;
+    - the server is stopping;
+    - the connection with the server dropped;
     - the next search stopped on an error;
     - you went back to the configuration, or changed it.
 
