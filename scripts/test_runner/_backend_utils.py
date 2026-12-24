@@ -322,6 +322,15 @@ def utils_docs_mermaid_colours(verbose: bool = False, test_names: list = None) -
     return run_command(cmd, "Docs Mermaid colours tests", verbose=verbose)
 
 
+def utils_docs_browser_storage_names(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that the privacy page for hosts lists every name the app keeps in a browser."""
+    print_section("Utils: Docs browser storage names")
+    print_info("Testing: the storage writes of frontend/src and frontend/static, the cookies of backend/app, mkdocs_src/docs/admin/privacy_for_hosts.en.md")
+    print_info("Tests: every write has a readable name (or a declared one), the scan finds the known names, a table of the page lists each of them")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_docs_browser_storage_names.py", test_names)
+    return run_command(cmd, "Docs browser storage names tests", verbose=verbose)
+
+
 def utils_release_image_contract(verbose: bool = False, test_names: list = None) -> bool:
     """Test the release.yml / Dockerfile contract that keeps the gallery's debug build out of the images."""
     print_section("Utils: Release Image Contract")
@@ -972,6 +981,15 @@ Tests for utility modules and helper functions:
         name="Docs Mermaid Colours",
         desc="every Mermaid style or classDef line of the documentation that sets a fill also sets the text colour, and the early script appends the rule that lets a node's <p> inherit it (Material colours .nodeLabel p with the theme's light label colour in the dark theme: a pale box showed white text)",
         # Reads Markdown under mkdocs_src/docs: no DB, no server, no network, no writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "docs-browser-storage-names",
+        utils_docs_browser_storage_names,
+        name="Docs browser storage names",
+        desc="every name the app keeps in a browser is in a table of admin/privacy_for_hosts.en.md: the storage writes of frontend/src (labs left out) and frontend/static, the names components save under from a prop, and the cookies of backend/app; a write whose name cannot be read from the code fails with its file and line unless declared in the test, and a declaration that matches no write fails too",
+        # Reads sources and one Markdown page: no DB, no server, no network, no writes.
         isolation="pure",
     )
     add_test(
