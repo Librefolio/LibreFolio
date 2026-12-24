@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from backend.app.db.models import AccountToken, AccountTokenPurpose, User, UserSettings
 from backend.app.db.session import get_async_engine
 from backend.app.schemas.settings import SETTINGS_REGISTRY
-from backend.app.services.accounts import token_service, user_service
+from backend.app.services.accounts import password_login, token_service, user_service
 from backend.app.services.accounts.global_settings_service import get_setting_value
 from backend.app.services.email import delivery
 from backend.app.services.email.delivery import EmailError, EmailRateLimitedError, EmailUnavailableError, send_email
@@ -249,8 +249,11 @@ async def _admin_link_live(session: AsyncSession, user_id: int, now: datetime) -
     return (await session.execute(statement.limit(1))).first() is not None
 
 
-async def _held_back(session: AsyncSession, user_id: int, moment: datetime) -> str | None:
-    """Why no reset email goes to the account now, as the line to log, or None: it had a reset link moments ago (the per-account limits), or an administrator's reset link is still live."""
+async def _held_back(session: AsyncSession, user: User, moment: datetime) -> str | None:
+    """Why no reset email goes to the account now, as the line to log, or None: it cannot use a password, it had a reset link moments ago (the per-account limits), or an administrator's reset link is still live."""
+    user_id = user.id
+    if not password_login.password_opens(user, (await password_login.password_login_state(session)).mode):
+        return "Forgotten password: the account cannot use a password here, nothing sent"
     if not await _reset_emails_allowed(session, user_id, moment):
         return "Forgotten password: the account had a reset link moments ago, nothing sent"
     if await _admin_link_live(session, user_id, moment):
@@ -267,7 +270,7 @@ async def forgotten_password_work(identifier: str, *, engine: AsyncEngine | None
     """The work of a «forgot password» request, after its answer: a reset link by email to the account, if there is one.
 
     Runs in the background with a session of its own. It looks the account up as the login does; an unknown or
-    inactive account, an account past its limits or holding an administrator's live reset link, a mailbox past its
+    inactive account, one that cannot use a password (it has none, or ``password_login`` closes it), one past its limits or holding an administrator's live reset link, a mailbox past its
     limit, a configuration changed meanwhile or a refused email end it in silence, logged without the identifier. The
     link is created only once the email can go out (configuration, links and hourly budget checked again), and revoked
     when the email does not go out after all. ``address`` is the client's: once every check has admitted the email, just
@@ -284,7 +287,7 @@ async def forgotten_password_work(identifier: str, *, engine: AsyncEngine | None
             # Read now: a rollback expires ``user``, and an async session cannot reload it inside a log call.
             user_id = user.id
             moment = now or utcnow()
-            held_back = await _held_back(session, user_id, moment)
+            held_back = await _held_back(session, user, moment)
             if held_back is not None:
                 logger.info(held_back, user_id=user_id)
                 return
