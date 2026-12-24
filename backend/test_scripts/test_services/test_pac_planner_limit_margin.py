@@ -164,6 +164,44 @@ def test_a_sum_of_decisions_is_compared_to_the_step(worths: tuple[int, int], sid
     assert worths[0] * found[0] + worths[1] * found[1] == best
 
 
+# -- a cash of more than 10 000 € ----------------------------------------------------------
+
+
+@FIDELITIES
+@pytest.mark.parametrize(
+    ("held", "limit", "price", "bought"),
+    [
+        pytest.param(9000, {"minimum": 5000}, 500, 4500, id="below-ten-thousand"),
+        pytest.param(20000, {"minimum": 5000}, 1, 15500, id="one-euro-a-share"),
+        pytest.param(20000, {"minimum": 5000}, 500, 15500, id="a-minimum"),
+        pytest.param(30000, {"minimum": 10000}, 500, 20500, id="a-larger-minimum"),
+        pytest.param(3000000, {"minimum": 500000}, 500, 2500500, id="millions"),
+    ],
+)
+def test_a_large_cash_is_spent_down_to_its_minimum(held: int, limit: dict, price: int, bought: int, fidelity: dict) -> None:
+    """``held`` € on Fineco can all move to Directa, where 500 € arrive and ETF A, the whole target, is bought."""
+    entry = cash_entry("fineco", "EUR", weight="0", **{side: amount_limit(str(amount)) for side, amount in limit.items()})
+    payload = idle._case(held={idle.FINECO: str(held)}, moves={("fineco", "directa"): str(held)}, cash=(entry,))
+
+    plan, solution = _plan(_priced(payload, a=price), fidelity)
+
+    assert plan == {A: bought, B: 0}
+    assert idle._final_cash(solution, "fineco") == limit["minimum"]
+
+
+@FIDELITIES
+def test_a_large_cash_ends_on_its_maximum(fidelity: dict) -> None:
+    """20 000 € already on Directa, 90 % of the target and at most 15 000 €: ten shares of ETF A at 500 € are enough, though it
+    is only 10 % of the target; eleven are too many. (Were the money still to be deposited, the distance would not feel a cent
+    left behind, and the plan could stay unproven, with or without a limit's margin.)"""
+    cash = cash_entry("directa", "EUR", weight="0.9", maximum=amount_limit("15000"))
+    payload = pac._request(asset_entry(A, "0.1"), cash, deposits={"salary": {"directa": "1"}}, held={("directa", "EUR"): "19999"})
+
+    plan, _solution = _plan(_priced(payload, a=500), fidelity)
+
+    assert plan == {A: 5000}
+
+
 # -- every plan of small cases -------------------------------------------------------------
 
 
@@ -199,6 +237,9 @@ SMALL_CASES = {
     "pac-maximum": lambda: _two_brokers(100, "1.0", maximum=200),
     "pac-minimum": lambda: _two_brokers(200, "0.1", minimum=200),
     "pac-both": lambda: _two_brokers(100, "0.2", minimum=200, maximum=200),
+    # Two orders and 25 000 € of purchases leave exactly 14 990 €: one unit more, or fewer orders, cannot.
+    "cash-minimum": lambda: _all_in_one_broker(cash="0.1", cash_limits={"minimum": 14990}),
+    "cash-maximum": lambda: _all_in_one_broker(cash="0.9", cash_limits={"maximum": 21990}),
     "asset-maximum-two-routes": lambda: _all_in_one_broker(cash="0.1", a_limits={"maximum": 14000}, second_route=True),
     "asset-minimum-two-routes": lambda: _all_in_one_broker(cash="0.8", a_limits={"minimum": 18000}, second_route=True),
 }

@@ -16,7 +16,7 @@ import math
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from backend.app.services.pac_allocator.constraints.exact_rows import add_decision_rows
+from backend.app.services.pac_allocator.constraints.exact_rows import add_at_least, add_at_most, add_decision_rows
 from backend.app.services.pac_allocator.constraints.facts import CompiledVariables, ScenarioFacts, as_float, order_quanta
 from backend.app.services.pac_allocator.evaluation.bounds import current_value_by_asset
 from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
@@ -67,8 +67,7 @@ def add_limit_constraints(
       never both in one plan): its limits become integer bounds on those variables, computed exactly (floor of the maximum,
       ceil of the minimum). No float, and a plan exactly on the limit stays allowed. A route ``held`` at zero
       (``constraints.idle_cash``) does not count beside another one.
-    * A cash cell is a sum of integer quanta of its currency: its row is written in those units with an exact floor or ceil
-      bound; above 10^6 units a margin of ``ceil(1e-6 * N)`` units covers SCIP's relative tolerance.
+    * A cash cell is a sum of integer quanta of its currency: its row is written in those units with an exact floor or ceil bound.
     * An Asset on several routes of one side is a sum of whole decisions, written on their values' common measure.
     * «All the cash» is a cash cell's row where it is all in one currency; see ``_other_cash_rows`` for several.
     """
@@ -136,14 +135,14 @@ def _cash_rows(model: Model, index, facts: ScenarioFacts, cells, zero, entry: Li
 
     SCIP accepts a row within a tolerance relative to the side it sees, and the cell's constant (its own cash) moves to that
     side: a cell holding 17 350 € with a maximum of 2 000 € is the row «decisions ≤ −1 535 000 units», and a violation of
-    1.5 units passes (the consultant's «cashmax», lot CR of project 67: a cell a cent above its maximum in the replay). So
-    the margin of ``ceil(1e-6 · N)`` units is taken on the side SCIP holds once the row is written, not on the bound alone.
+    1.5 units passes (the consultant's «cashmax», lot CR of project 67: a cell a cent above its maximum in the replay). Past
+    10^6 units on that side the row is written on two digits (``exact_rows``).
 
     The Rebalancer's cell is continuous, each posting less the reserve it keeps for its rounding (row 6): its value is the
     lowest cash the replay can post, and with its ``reserves`` back in, the highest. The prudent model holds both ends in
     the band: a minimum reads the lowest, a maximum the highest. The replay's cash is a whole number of quanta, so a row
     held within SCIP's tolerance of a whole bound still holds the bound. The wide model (``outer``, lot ZB) asks only what
-    every plan the replay could accept satisfies: a minimum reads the highest, a maximum the lowest, and no margin. Its
+    every plan the replay could accept satisfies: a minimum reads the highest, a maximum the lowest. Its
     plan may end the cell beyond the limit by its rounding, at most one minor unit per rounded posting
     (``evaluator.cash_limit_overshoots``)."""
     quantum = facts.currency_quantum[entry.currency]
@@ -158,19 +157,15 @@ def _quanta_rows(model: Model, entry: LimitEntry, units: LinearTerm, kept: Linea
     if bounds.maximum is not None:
         top = _floor(bounds.maximum / per_unit)
         if outer:
-            model.addCons(units <= top, name=f"entry_limit_max:{entry.key}{part}")
+            add_at_most(model, units, top, name=f"entry_limit_max:{entry.key}{part}")
         else:
-            row = model.addCons(units + kept <= top, name=f"entry_limit_max:{entry.key}{part}")
-            side = model.getRhs(row)
-            model.chgRhs(row, side - _tolerance_margin(side))
+            add_at_most(model, units + kept, top, name=f"entry_limit_max:{entry.key}{part}")
     if bounds.minimum is not None:
         bottom = _ceil(bounds.minimum / per_unit)
         if outer:
-            model.addCons(units + kept >= bottom, name=f"entry_limit_min:{entry.key}")
+            add_at_least(model, units + kept, bottom, name=f"entry_limit_min:{entry.key}")
         else:
-            row = model.addCons(units >= bottom, name=f"entry_limit_min:{entry.key}")
-            side = model.getLhs(row)
-            model.chgLhs(row, side + _tolerance_margin(side))
+            add_at_least(model, units, bottom, name=f"entry_limit_min:{entry.key}")
 
 
 def _other_cash_rows(model: Model, scenario: ExactPlannerScenario, index, facts: ScenarioFacts, variables: CompiledVariables, cells, zero, entry: LimitEntry, bounds: ResolvedBounds, reserves_by_cell: dict, *, outer: bool) -> None:
