@@ -93,7 +93,9 @@ and the risk page ([the theory](../../../financial-theory/technical-analysis/per
   (`portfolio/purchase_gain.py`, `DailyPortfolioState.purchase_gain`).
 - It counts only with a net inflow. Without one, or with a gain of 0, the plain expression runs unchanged.
 - Units bought and sold the same day count at the sale's price. An asset valued at its cost has a gain of 0. A purchase
-  that closes a short leaves its units out.
+  that closes a short leaves its units out. Units sold short that day count the other way round, as what they brought in
+  less their value at the close, whether a sale or an adjustment opened the short. A transfer
+  opens it at the value of the day, as capital: no gain.
 - A charge linked to a sale, an income or a withdrawal follows it: outside the gain, unless the units sold were bought that day.
 - A sub-period that starts from exactly 0 with a net inflow has the second half alone. `opens_from_zero`
   (`DerivedViewsBuilder.opens_from_zero()`) says it of the period's first snapshot, which then has a point of its own.
@@ -145,7 +147,7 @@ So a slice of every asset is not the portfolio, unless that one holds no cash an
 |---|---|---|
 | `MEASURED` | worth more than zero, every part with a value; or the day everything was taken out, a step of its own with `emptied` | yes |
 | `EMPTY` | worth zero or less | none |
-| `UNKNOWN` | a slice only: an asset held without a value at one broker at least, or a short position open (the replay gives it no value) | none |
+| `UNKNOWN` | a slice only: an asset held without a value at one broker at least, or a short position open (a debt is not a slice of what is owned) | none |
 
 - The first day after unknown ones counts the whole stretch. Money put in during it counts as at stake from its start.
 - A movement whose money has no exchange rate leaves the slice `UNKNOWN` from that day on.

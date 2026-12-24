@@ -75,8 +75,9 @@ A position is held when its quantity, at the owner's share, is above `QUANTITY_D
 (`platform/data_quality_thresholds.py`, 0.00001 units). `_is_held()` in `daily_state.py` is the predicate of the
 Performance rows (`PortfolioService.get_positions_contribution()`) and of the position series.
 
-The builder asks it in three places: the day's valuation loop, the snapshot at the end of `period_start`
-(`position_states_start`) and the one at `date_to` (`position_states_end`). A residual at or below the threshold has:
+The builder asks it at the snapshot at the end of `period_start`
+(`position_states_start`) and at the one of `date_to` (`position_states_end`). The day's valuation loop asks the
+[same threshold both ways](#short-positions). A residual at or below the threshold has:
 
 - no market value, no cost in `open_cost_basis`, no `by_asset` or `by_type` amount, no part of its broker's
   `nav_contribution`, no frame and no snapshot entry;
@@ -90,6 +91,23 @@ The quantity itself stays in `cumulative_qty`: dust is a rule of valuation, not 
 
     A sale of 9.99999 of 10 units bought at 100 000 leaves 0.00001, worth 1.20 at 120 000 and costing 1.00. The NAV
     leaves it out, Σ rows' ΔUGL equals the portfolio's, and Other is −1.00.
+
+### ⬇️ Short Positions {: #short-positions }
+
+A quantity below zero, beyond the same dust, is a short: units sold without owning them, that will have to be bought
+back. The valuation loop values it as any position (`_is_open()`), so its value is below zero and lowers the NAV.
+
+- Its book cost is what the sale brought in, with the minus sign. Its unrealized gain is still value less cost.
+- Without a price on a day it is missing, as an owned position is: never 0.
+- `by_asset` holds the net, with its sign. `short_by_asset` holds the short part alone, position by position: an asset
+  owned at one broker and short at another keeps the two apart, and what is owned is `by_asset` less `short_by_asset`.
+- `by_type`, `by_sector` and `by_geography` hold owned units only: a debt has no sector.
+- In a P&L candle its high and low are swapped: the asset's highest price is the short's worst.
+
+!!! example "A short, day by day"
+
+    1 000 of cash, 10 units sold short at 50. Cash is 1 500 and the short −500: NAV 1 000, P&L 0. At 55 the short is
+    worth −550 and its cost is −500: the unrealized gain is −50 and the NAV 950.
 
 Tests: `test_daily_state_dust_threshold.py` (the engine) and `test_positions_contribution_dust_identity.py` (the
 Performance table against the summary).
