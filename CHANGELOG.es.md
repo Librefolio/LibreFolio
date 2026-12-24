@@ -266,6 +266,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Saldos de efectivo:** el importe y su divisa vuelven a estar separados por un espacio en el Resumen, la página de un bróker y las tarjetas de los brókeres.
 - **El TWRR de una cartera o de un bróker que has vaciado**: después de venderlo todo y retirar el efectivo, la tarjeta mostraba «—» y la línea se detenía el día anterior. Ahora muestran la rentabilidad hasta ese día, y se quedan ahí hasta que vuelvas a depositar. La pestaña Riesgo también cuenta ese día, así que la rentabilidad de un año cerrado ya no cambia cuando vuelves a depositar.
 - **El ROI de una cartera o de un bróker que has vaciado**: después de venderlo todo y retirar el efectivo, el ROI marcaba −100% si habías salido con pérdidas y 0% si habías salido con ganancias, tanto en el período como junto al P&L total. Ahora es tu ganancia o tu pérdida sobre todo el dinero que aportaste: 5.000 € aportados y 4.487 € retirados dan −10,26%. Un nuevo depósito se suma a ese dinero, así que el ROI ya no salta.
+- **El MWRR de una cartera o de un bróker que has vaciado**: después de venderlo todo y retirar el efectivo, el MWRR y el Efecto timing marcaban "—". Ahora se quedan en la rentabilidad que habías alcanzado, y los días en que la cartera está vacía no cuentan. Si vuelves a poner dinero, el MWRR del período también deja fuera esos días vacíos, así que puede ser algo distinto de antes; el anualizado no cambia.
 
 #### 📦 Activos: lista, búsqueda y edición
 
