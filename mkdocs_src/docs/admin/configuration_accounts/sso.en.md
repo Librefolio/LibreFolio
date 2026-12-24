@@ -4,7 +4,11 @@ If you already run a sign-in server (Authelia, Authentik, Keycloak, Rauthy, Pock
 Connect**), LibreFolio can let people in with the account they have there. The passwords keep working beside it, until
 you [reserve or turn them off](password_login.md#password-login).
 
-<!-- [Screenshot Placeholder: auth/login-sso — the sign-in card with the provider's button under the Login button] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="auth" data-name="login-sso"
+         alt="The sign-in card: the username and password fields, the Login button and, under it, the button Sign in with Family ID"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ```mermaid
 sequenceDiagram
