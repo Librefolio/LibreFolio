@@ -13,11 +13,16 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {cleanup, render, screen, waitFor} from '$test/component';
 import {currentLanguage} from '$lib/stores/app/language';
 import {PUBLIC_PROJECT_URL} from '$lib/features/support/supportLinks';
+import {fetchReport, peekReport, resetPortfolioCache} from '$lib/stores/portfolio/portfolioStore.svelte';
+import {assetChartAnswers, clearAssetPageAnswers, comparisonSeriesAnswers, fxSignalAnswers} from '$lib/stores/signalResultCache';
+import {createNoticeBoard} from './demoNotice';
 
 type Navigation = {from: {url: URL} | null; to: {url: URL} | null};
 const navigation = vi.hoisted(() => ({leaving: [] as ((nav: unknown) => void)[]}));
 
 vi.mock('$app/navigation', () => ({onNavigate: (callback: (nav: unknown) => void) => void navigation.leaving.push(callback)}));
+const report = vi.hoisted(() => vi.fn(async () => ({summary: null})));
+vi.mock('$lib/api', async (original) => ({...(await original<typeof import('$lib/api')>()), zodiosApi: {get_portfolio_report_api_v1_portfolio_report_post: report}}));
 vi.mock('$lib/i18n', async () => {
     const {writable} = await import('svelte/store');
     return {_: readable((key: string) => key), locale: writable('en'), DEFAULT_LOCALE: 'en', SUPPORTED_LOCALES: ['en', 'it', 'fr', 'es'], LOCALE_NAMES: {}, LOCALE_FLAGS: {}, saveLocalePreference: () => undefined};
@@ -97,6 +102,76 @@ describe('the notice it shows', () => {
         unmount();
         expect(removed.mock.calls.map(([type]) => type)).toContain('lf-demo-notice');
         removed.mockRestore();
+    });
+});
+
+describe('an answer the app already has', () => {
+    // The first script sees only what is asked: a page drawn again from the app's memory would keep a notice no longer true.
+    const PERIOD = {kind: 'period', start: '2027-01-11', end: '2027-02-11'} as const;
+    const FILTER = {kind: 'filter'} as const;
+    const euro = () => fetchReport([1], undefined, undefined, 'EUR');
+    const board = () => createNoticeBoard((notice) => window.dispatchEvent(new CustomEvent('lf-demo-notice', {detail: notice})));
+
+    beforeEach(() => {
+        resetPortfolioCache();
+        report.mockClear();
+    });
+    afterEach(() => {
+        clearAssetPageAnswers();
+        fxSignalAnswers.clear();
+    });
+
+    it('is asked again after each change of the notice, and only then', async () => {
+        await mount();
+        const notices = board();
+        const asked = async (families: Array<[string, typeof PERIOD | typeof FILTER | null]>, times: number, when: string) => {
+            notices.answered(notices.ask(), families);
+            report.mockClear();
+            await euro();
+            await euro();
+            expect(report, when).toHaveBeenCalledTimes(times);
+        };
+        await euro();
+        await asked([['report', null]], 0, 'an exact answer, no notice before it');
+        await asked([['report', PERIOD]], 1, 'a notice lit');
+        await asked([['report', {...PERIOD}]], 0, 'the same notice');
+        await asked([['report', FILTER]], 1, 'another notice');
+        await asked([['report', null]], 1, 'the notice gone');
+        notices.tell(FILTER);
+        await euro();
+        report.mockClear();
+        notices.clearNotices();
+        await euro();
+        expect(report, 'the notices taken away by the change of page').toHaveBeenCalledTimes(1);
+    });
+
+    it('stays on screen until the new one comes', async () => {
+        await mount();
+        await euro();
+        await announce(FILTER);
+        expect(peekReport([1], undefined, undefined, 'EUR')).toEqual({report: {summary: null}, stale: true});
+    });
+
+    it('is asked again when the notice was there before the bar', async () => {
+        demo.__lfDemo = {notice: FILTER, clearNotices: vi.fn()};
+        await euro();
+        await mount();
+        expect(peekReport([1], undefined, undefined, 'EUR')?.stale).toBe(true);
+    });
+
+    it('is left alone by a bar that arrives with nothing to say', async () => {
+        await euro();
+        await mount();
+        expect(peekReport([1], undefined, undefined, 'EUR')?.stale).toBe(false);
+    });
+
+    it('of the indicators of an asset or a pair is asked again too', async () => {
+        await mount();
+        assetChartAnswers.set('asset', [1], {items: []});
+        comparisonSeriesAnswers.set('peers', [1], {} as never);
+        fxSignalAnswers.set('pair', [1], []);
+        await announce(PERIOD);
+        expect([assetChartAnswers.size, comparisonSeriesAnswers.size, fxSignalAnswers.size]).toEqual([0, 0, 0]);
     });
 });
 
