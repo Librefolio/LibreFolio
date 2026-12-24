@@ -26,7 +26,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.api.v1.auth import confirm_current_password, get_current_user, issue_session_cookie, session_cookie_secure, session_ttl_hours
+from backend.app.api.v1.auth import confirm_current_password, get_current_user, issue_session_cookie, renew_session_cookie, session_cookie_secure, session_ttl_hours
 from backend.app.config.accounts import public_url
 from backend.app.config.oidc import OidcConfig, oidc_config
 from backend.app.db.models import AccountTokenPurpose, User
@@ -357,7 +357,7 @@ async def callback(
         if flow.kind in ("login", "invite"):
             user = await oidc_identity.sign_in(session, identity, config, invite_token=flow.invite_token, address=address, schedule=background.add_task)
             response = _to(flow.landing)
-            issue_session_cookie(response, request, user, await session_ttl_hours(session))
+            issue_session_cookie(response, request, user, await session_ttl_hours(session), origin="provider")
         elif flow.kind == "reset_link":
             await oidc_linking.link_with_reset_link(session, identity, config, token=flow.reset_token, now=utcnow())
             response = _to(_saying("/", auth_done="linked"))
@@ -389,7 +389,7 @@ async def _finish_from_profile(request: Request, session: AsyncSession, flow: Fl
     user, changed = await oidc_linking.synchronize(session, identity, config, user_id=flow.user_id, session_version=flow.session_version, now=utcnow())
     response = _to(_saying(flow.landing, auth_done="email_updated" if changed else "email_unchanged"))
     if changed:
-        issue_session_cookie(response, request, user, await session_ttl_hours(session))
+        await renew_session_cookie(response, request, user, session)
     return response
 
 

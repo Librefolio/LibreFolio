@@ -41,9 +41,11 @@ from backend.app.schemas.auth import (
 from backend.app.schemas.users import AccountDeletionPreviewRead, BrokerAccessItemRead, BrokerDeletionItemRead
 from backend.app.services.accounts import address_probe, bootstrap_admin_service, email_change, login_throttle, oidc_linking, password_login, password_policy, registration_service, settings_service, token_service, user_service, whats_new_service
 from backend.app.services.accounts.auth_service import (
+    SessionOrigin,
     create_jwt_token,
     decode_jwt_token,
     hash_password,
+    session_length,
     verify_password,
     verify_password_or_dummy,
 )
@@ -115,16 +117,25 @@ async def session_ttl_hours(session: AsyncSession) -> int:
         return 24
 
 
-def issue_session_cookie(response: Response, http_request: Request, user: User, ttl_hours: int) -> None:
-    """Set the session cookie: a JWT of the account's current session version, lasting ``ttl_hours``."""
+def issue_session_cookie(response: Response, http_request: Request, user: User, ttl_hours: int, *, origin: SessionOrigin = "password", signed_in_at: int | None = None) -> None:
+    """Set the session cookie of a sign-in: a JWT of the account's current session version, lasting ``ttl_hours``, and a day
+    at most when it came from the sign-in provider. ``renew_session_cookie`` for a session that goes on."""
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
-        value=create_jwt_token(user.id, ttl_hours, user.session_version),
-        max_age=ttl_hours * 60 * 60,
+        value=create_jwt_token(user.id, ttl_hours, user.session_version, origin=origin, signed_in_at=signed_in_at),
+        max_age=round(session_length(ttl_hours, origin, signed_in_at).total_seconds()),
         httponly=SESSION_COOKIE_HTTPONLY,
         samesite=SESSION_COOKIE_SAMESITE,
         secure=session_cookie_secure(http_request),
     )
+
+
+async def renew_session_cookie(response: Response, http_request: Request, user: User, session: AsyncSession) -> None:
+    """A new cookie for the session of this request, after a change that ended the account's sessions: same sign-in, same
+    origin, or a change would start the day of a short session again. None if the session ended meanwhile."""
+    claims = decode_jwt_token(get_session_cookie(http_request) or "")
+    if claims is not None:
+        issue_session_cookie(response, http_request, user, await session_ttl_hours(session), origin=claims.origin, signed_in_at=claims.signed_in_at)
 
 
 async def get_current_user(request: Request, session: AsyncSession = Depends(get_session_generator)) -> User:
@@ -154,6 +165,11 @@ async def get_current_user(request: Request, session: AsyncSession = Depends(get
     # A password change or reset, a deactivation or a demotion raises the account's session version:
     # a token of an earlier version is refused, whichever device holds it.
     if claims.session_version != user.session_version:
+        raise HTTPException(status_code=401, detail="Session expired or invalid")
+
+    # A session opened with a password the account may no longer use ends a day after its sign-in. The mode is read now, so
+    # it counts wherever it comes from. A session from the provider has the same limit in its token.
+    if claims.origin == "password" and claims.past_the_limit() and not await password_login.password_allowed(session, is_superuser=user.is_superuser):
         raise HTTPException(status_code=401, detail="Session expired or invalid")
 
     return user
@@ -250,11 +266,12 @@ async def logout(
 
 
 @router.get("/me", response_model=AuthMeResponse)
-async def get_me(current_user: User = Depends(get_current_user), session: AsyncSession = Depends(get_session_generator)):
+async def get_me(request: Request, current_user: User = Depends(get_current_user), session: AsyncSession = Depends(get_session_generator)):
     """
-    Get current authenticated user info, with the change of address it waits for.
+    Get current authenticated user info, with the change of address it waits for, and where the session came from.
     """
-    return AuthMeResponse(user=_auth_user(current_user, await email_change.pending(session, current_user.id)))
+    claims = decode_jwt_token(get_session_cookie(request) or "")
+    return AuthMeResponse(user=_auth_user(current_user, await email_change.pending(session, current_user.id)), session_origin=claims.origin if claims else "password")
 
 
 @router.post("/whats-new/seen", status_code=204, summary="Mark the changelog of the running release as seen")
@@ -484,7 +501,7 @@ async def change_password(
     await user_service.revoke_pending_email_change(session, current_user.id)
     session.add(current_user)
     await session.commit()
-    issue_session_cookie(response, http_request, current_user, await session_ttl_hours(session))
+    await renew_session_cookie(response, http_request, current_user, session)
 
     logger.info("Password changed, other sessions ended", user_id=current_user.id, username=current_user.username)
 
@@ -554,7 +571,7 @@ async def update_profile(
 
     if email_changes:
         # update_profile ended every session of the account with the change: this one gets a new cookie.
-        issue_session_cookie(response, http_request, updated_user, await session_ttl_hours(session))
+        await renew_session_cookie(response, http_request, updated_user, session)
         logger.info("Email changed, other sessions ended", user_id=updated_user.id)
         # The notice to the old address and the confirmation to the new one (workstream E, UA2): after the answer, with a
         # session of its own; never raises.

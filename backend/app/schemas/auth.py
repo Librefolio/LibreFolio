@@ -117,6 +117,7 @@ class AuthMeResponse(BaseModel):
     """Response from /me endpoint."""
 
     user: AuthUserResponse
+    session_origin: Literal["password", "provider"] = Field(default="password", description="Where this session came from: one from the sign-in provider lasts 24 hours at most")
 
 
 class AuthRegisterResponse(BaseModel):
