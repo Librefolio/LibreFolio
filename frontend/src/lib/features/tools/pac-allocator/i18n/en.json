@@ -1103,7 +1103,9 @@
             "memory": "The server has no memory for another round: the plan below is the answer.",
             "failed": "The next search stopped on an error: the plan below stays the answer.",
             "changed": "Search closed: you changed the configuration.",
-            "reopened": "Search closed: you went back to the configuration. The plan below stays the answer."
+            "reopened": "Search closed: you went back to the configuration. The plan below stays the answer.",
+            "serverStopping": "Search closed: the server is stopping. The plan below stays the answer.",
+            "connectionLost": "The connection with the server dropped: the plan below stays the answer."
           }
         }
       },

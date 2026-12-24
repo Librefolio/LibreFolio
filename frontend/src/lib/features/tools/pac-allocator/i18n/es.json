@@ -1103,7 +1103,9 @@
             "memory": "El servidor no tiene memoria para otra ronda: el plan de abajo es la respuesta.",
             "failed": "La búsqueda siguiente se ha detenido por un error: el plan de abajo sigue siendo la respuesta.",
             "changed": "Búsqueda cerrada: has cambiado la configuración.",
-            "reopened": "Búsqueda cerrada: has vuelto a abrir la configuración. El plan de abajo sigue siendo la respuesta."
+            "reopened": "Búsqueda cerrada: has vuelto a abrir la configuración. El plan de abajo sigue siendo la respuesta.",
+            "serverStopping": "Búsqueda cerrada: el servidor se está deteniendo. El plan de abajo sigue siendo la respuesta.",
+            "connectionLost": "Se ha perdido la conexión con el servidor: el plan de abajo sigue siendo la respuesta."
           }
         }
       },

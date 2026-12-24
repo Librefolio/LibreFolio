@@ -1103,7 +1103,9 @@
             "memory": "Il server non ha memoria per un altro giro: il piano qui sotto è la risposta.",
             "failed": "La ricerca successiva si è fermata per un errore: il piano qui sotto resta la risposta.",
             "changed": "Ricerca chiusa: hai cambiato la configurazione.",
-            "reopened": "Ricerca chiusa: hai riaperto la configurazione. Il piano qui sotto resta la risposta."
+            "reopened": "Ricerca chiusa: hai riaperto la configurazione. Il piano qui sotto resta la risposta.",
+            "serverStopping": "Ricerca chiusa: il server si sta fermando. Il piano qui sotto resta la risposta.",
+            "connectionLost": "Il collegamento col server è caduto: il piano qui sotto resta la risposta."
           }
         }
       },
