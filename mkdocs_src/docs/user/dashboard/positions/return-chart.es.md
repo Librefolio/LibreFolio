@@ -40,7 +40,7 @@ Junto al gráfico se encuentran la asignación por activo, el gráfico circular 
     no la ganancia de tus posiciones sobre el capital que emplearon. Por eso las dos pueden diferir, incluso con todas las posiciones
     marcadas; una frase bajo el gráfico lo indica.
 
-    En los días en que tu cartera vale cero o menos no hay rentabilidad ponderada por tiempo, así que la línea tiene un hueco en **%**
+    En los días en que tus deudas superan lo que posees no hay rentabilidad ponderada por tiempo, así que la línea tiene un hueco en **%**
     ([Cuándo no se muestra la TWRR](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
 
 ---

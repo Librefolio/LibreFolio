@@ -10,6 +10,10 @@ holdings, the period's contributions); every derived figure reuses the layer's o
 (``returns``, ``contributions``, ``weights``). An internal transfer only ever links two brokers of the scope
 (``InternalAssetTransfer``), so inside a group it moves units between members: its tract adjustments cancel in the sum,
 and its moves are not units that left or entered the group.
+
+An asset can be owned at one broker and sold short at another. The amounts are summed with their sign, so the row is the
+asset's net; a ratio divides by the size of each broker's base, both put to work (``weights.sum_of_sizes``): 800 bought and
+480 received are a base of 1 280, never 320.
 """
 
 from __future__ import annotations
@@ -29,8 +33,9 @@ from backend.app.services.financial_math.portfolio.contributions import (
     period_return_on_start,
     window_start,
 )
-from backend.app.services.financial_math.returns import cumulative_to_annualized, gain_loss_ratio, holding_day_change_percent, net_holding_return
-from backend.app.services.financial_math.weights import sum_absent_as_zero, sum_or_none
+from backend.app.services.financial_math.portfolio.short_positions import Direction, direction_of
+from backend.app.services.financial_math.returns import change_ratio, cumulative_to_annualized, holding_day_change_percent, net_holding_return
+from backend.app.services.financial_math.weights import sum_absent_as_zero, sum_of_sizes, sum_or_none
 
 _ZERO = Decimal("0")
 
@@ -83,6 +88,8 @@ class GroupedHolding:
 
     broker_ids: list[int]
     quantity: Decimal
+    # Of the net quantity; LONG at zero
+    direction: Direction
     market_value: Decimal | None
     cost_basis: Decimal | None
     gain_loss: Decimal | None
@@ -101,11 +108,12 @@ class GroupedHolding:
 def group_holdings(members: Sequence[HoldingFacts], *, valuation_date: date_type) -> GroupedHolding:
     """One asset's open positions at several brokers as one holding.
 
-    Quantity, value, cost, unrealized result and the day's change are summed. The result's ratio is Σ result ÷ Σ cost
-    (:func:`returns.gain_loss_ratio`, as a row's); the day's change percent Σ change ÷ Σ value the day before
+    Quantity, value, cost, unrealized result and the day's change are summed. The result's ratio is Σ result ÷ Σ |cost|
+    (:func:`returns.change_ratio`, as a row's); the day's change percent Σ change ÷ Σ value the day before
     (:func:`returns.holding_day_change_percent`, a row's own rule); the average price
-    Σ(price × quantity) ÷ Σ quantity, total cost over total quantity in the rows' own unit; the net annualized return
-    :func:`returns.net_holding_return` on the sums, from the first transaction of the first broker. The price is the
+    Σ(price × quantity) ÷ Σ quantity, total cost over total quantity in the rows' own unit, unknown with units both owned
+    and sold short: no one price tells a purchase and a sale; the net annualized return
+    :func:`returns.net_holding_return` on the sums, over the same base, from the first transaction of the first broker. The price is the
     asset's when the brokers agree, unknown otherwise; the valuation source the least reliable of the members'.
     """
     if not members:
@@ -113,10 +121,12 @@ def group_holdings(members: Sequence[HoldingFacts], *, valuation_date: date_type
     quantity = sum((member.quantity for member in members), _ZERO)
     market_value = sum_or_none(member.market_value for member in members)
     cost_basis = sum_or_none(member.cost_basis for member in members)
+    base = sum_of_sizes(member.cost_basis for member in members)
     gain_loss = sum_or_none(member.gain_loss for member in members)
 
     wac_parts = sum_or_none(None if member.wac_per_unit is None else member.wac_per_unit * member.quantity for member in members)
-    wac_per_unit = wac_parts / quantity if wac_parts is not None and quantity != 0 else None
+    one_direction = len({direction_of(member.quantity) for member in members}) == 1
+    wac_per_unit = wac_parts / quantity if wac_parts is not None and quantity != 0 and one_direction else None
 
     prices = {member.current_price for member in members}
     current_price = prices.pop() if len(prices) == 1 else None
@@ -129,18 +139,19 @@ def group_holdings(members: Sequence[HoldingFacts], *, valuation_date: date_type
 
     first_transaction = _earliest(member.first_transaction for member in members)
     annualized = None
-    if cost_basis and first_transaction is not None:
+    if base and first_transaction is not None:
         income = sum((member.income for member in members), _ZERO)
         costs = sum((member.costs for member in members), _ZERO)
-        annualized = cumulative_to_annualized(net_holding_return(gain_loss, income, costs, cost_basis), (valuation_date - first_transaction).days)
+        annualized = cumulative_to_annualized(net_holding_return(gain_loss, income, costs, base), (valuation_date - first_transaction).days)
 
     return GroupedHolding(
         broker_ids=[member.broker_id for member in members],
         quantity=quantity,
+        direction=direction_of(quantity),
         market_value=market_value,
         cost_basis=cost_basis,
         gain_loss=gain_loss,
-        gain_loss_ratio=gain_loss_ratio(gain_loss, cost_basis, positive_base=False),
+        gain_loss_ratio=change_ratio(gain_loss, base),
         wac_per_unit=wac_per_unit,
         current_price=current_price,
         valuation_source=valuation_source,
@@ -217,10 +228,10 @@ class ContributionFacts:
     income: Decimal | None
     fees: Decimal | None
     period_pnl: Decimal | None
-    # The cost the period's sales gave up, and how many there were
+    # The cost the period's sales gave up and what the shorts bought back had brought in, and how many there were
     cost_sold: Decimal
     sales: int
-    # Every time units left the position in the period, and how many of those were counted internal transfers
+    # Every time open units left the position in the period, and how many of those were counted internal transfers
     exits: int
     moved_out_count: int
     is_fully_sold: bool
@@ -230,6 +241,9 @@ class ContributionFacts:
     oldest_open_lot: date_type | None
     closed_by: str | None = None
     closed_to_broker_id: int | None = None
+    # At the end of the period; of a closed position, the direction its last close closed
+    quantity_at_end: Decimal = _ZERO
+    direction: Direction = "LONG"
 
 
 @dataclass(frozen=True, slots=True)
@@ -237,6 +251,7 @@ class GroupedContribution:
     """An asset's Performance row summed over its brokers."""
 
     broker_ids: list[int]
+    direction: Direction
     start_value: Decimal | None
     end_value: Decimal | None
     end_cost: Decimal | None
@@ -262,7 +277,7 @@ def group_contributions(members: Sequence[ContributionFacts], *, date_from: date
 
     Values at the boundaries, the unrealized change, realized result, income, fees and the period's P&L are summed; an
     internal transfer between two members splits its result between their rows (P22), and the split cancels in the sum.
-    The return and its components are on the summed start value (:func:`contributions.period_return_on_start`). The
+    The return and its components are on the size of each member's start value (:func:`contributions.period_return_on_start`). The
     group is closed only when every member is; then its annualized return is on the cost of the units that left the
     group — its sales, never a move between its members (:func:`contributions.closed_position_base`) — over its flight
     time, the first opening to the last close. An open group annualizes on its summed start value, or its end cost,
@@ -272,6 +287,7 @@ def group_contributions(members: Sequence[ContributionFacts], *, date_from: date
     if not members:
         raise ValueError("a group needs at least one contribution")
     start_value = sum_or_none(member.start_value for member in members)
+    start_base = sum_of_sizes(member.start_value for member in members)
     end_value = sum_or_none(member.end_value for member in members)
     unrealized_delta = sum_or_none(member.unrealized_delta for member in members)
     period_pnl = sum_or_none(member.period_pnl for member in members)
@@ -281,16 +297,18 @@ def group_contributions(members: Sequence[ContributionFacts], *, date_from: date
     fees = sum_absent_as_zero(member.fees for member in members)
     held_at_end = [member for member in members if member.held_at_end]
     end_cost = sum_or_none(member.end_cost for member in held_at_end) if held_at_end else None
+    end_base = sum_of_sizes(member.end_cost for member in held_at_end) if held_at_end else None
     is_fully_sold = all(member.is_fully_sold for member in members)
 
     # The general rule, as a row's: on the start value (or the end cost), from the oldest lot still open
     oldest = _earliest(member.oldest_open_lot for member in held_at_end)
-    annualized = annualized_period_return(period_pnl, start_value, end_cost, window_from=window_start(date_from, oldest), end=end)
+    annualized = annualized_period_return(period_pnl, start_base, end_base, window_from=window_start(date_from, oldest), end=end)
     closed_by: str | None = None
     closed_to: int | None = None
+    direction = direction_of(sum((member.quantity_at_end for member in members), _ZERO))
     if is_fully_sold:
         last = max(members, key=lambda member: member.closed or date_type.min)
-        closed_by, closed_to = last.closed_by, last.closed_to_broker_id
+        closed_by, closed_to, direction = last.closed_by, last.closed_to_broker_id, last.direction
         sales = sum(member.sales for member in members)
         exits = sum(member.exits - member.moved_out_count for member in members)
         base = closed_position_base(sum((member.cost_sold for member in members), _ZERO), sales, None, exits)
@@ -305,6 +323,7 @@ def group_contributions(members: Sequence[ContributionFacts], *, date_from: date
 
     return GroupedContribution(
         broker_ids=[member.broker_id for member in members],
+        direction=direction,
         start_value=start_value,
         end_value=end_value,
         end_cost=end_cost,
@@ -313,11 +332,11 @@ def group_contributions(members: Sequence[ContributionFacts], *, date_from: date
         income=income,
         fees=fees,
         period_pnl=period_pnl,
-        period_pnl_percent=period_return_on_start(period_pnl, start_value),
-        unrealized_delta_percent=period_return_on_start(unrealized_delta, start_value),
-        realized_percent=period_return_on_start(realized, start_value),
-        income_percent=period_return_on_start(income, start_value),
-        fees_percent=period_return_on_start(fees, start_value),
+        period_pnl_percent=period_return_on_start(period_pnl, start_base),
+        unrealized_delta_percent=period_return_on_start(unrealized_delta, start_base),
+        realized_percent=period_return_on_start(realized, start_base),
+        income_percent=period_return_on_start(income, start_base),
+        fees_percent=period_return_on_start(fees, start_base),
         annualized_return=annualized,
         is_fully_sold=is_fully_sold,
         closed_by=closed_by,

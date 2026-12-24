@@ -18,24 +18,23 @@ from backend.app.db.models import (
 )
 from backend.app.schemas.common import Currency
 from backend.app.schemas.portfolio.data_quality import MissingPriceAsset, StalePriceAsset
-from backend.app.schemas.portfolio.summary import AllocationItem, AssetAllocationItem, BrokerBreakdown, HoldingGroupGainLoss, PortfolioHolding, PortfolioSummary
+from backend.app.schemas.portfolio.summary import AllocationItem, AssetAllocationItem, BrokerBreakdown, HoldingGroupGainLoss, PortfolioHolding, PortfolioSummary, ShortPositionItem, ShortPositions
 from backend.app.schemas.wac import WACMissingPairInfo
 from backend.app.services.accounts.settings_service import get_effective_base_currency
 from backend.app.services.financial_math.holding_window import oldest_open_lot_date, quantity_moves
 from backend.app.services.financial_math.income import INCOME_TYPES
 from backend.app.services.financial_math.portfolio import period as period_math
 from backend.app.services.financial_math.portfolio.asset_groups import HoldingFacts, group_by_asset, group_holdings, group_yield_on_cost
+from backend.app.services.financial_math.portfolio.short_positions import direction_of, is_open, is_short, unvalued_shorts
 from backend.app.services.financial_math.returns import (
-    annualized_to_cumulative,
-    calculate_simple_roi,
     change_ratio,
     cumulative_to_annualized,
     gain_loss_ratio,
     group_gain_loss,
     holding_day_change_percent,
     net_holding_return,
-    net_invested_capital,
     period_mwrr,
+    period_simple_roi,
     period_twrr,
     realized_gain,
     rebase_to_period,
@@ -193,7 +192,7 @@ class PortfolioSummaryMixin:
         # first_position_dates which only tracks BUY/SELL). Anchors the net annualized window.
         first_lot_txn_dates: dict[tuple[int, int], date_type] = {key: min(t.date for t in txns) for key, txns in lot_txns_by_key.items() if txns}
 
-        end_positions = [ps for ps in engine_result.position_states_end if ps.quantity > engine_facts._QUANTITY_DUST_THRESHOLD]
+        end_positions = [ps for ps in engine_result.position_states_end if is_open(ps.quantity)]
         marks = getattr(engine_result, "marks", None)
         yield_on_cost_by_position = await calculate_yield_on_cost_for_positions(
             self.db,
@@ -202,7 +201,8 @@ class PortfolioSummaryMixin:
                 YieldOnCostPositionInput(
                     asset_id=position.asset_id,
                     broker_id=position.broker_id,
-                    wac_per_unit=position.wac,
+                    # A short has no cost to yield on: the price it was sold at is no purchase cost
+                    wac_per_unit=position.wac if not is_short(position.quantity) else None,
                     wac_currency=position.wac_currency,
                 )
                 for position in end_positions
@@ -234,13 +234,13 @@ class PortfolioSummaryMixin:
                     current_price = marks.in_target(ps.valuation_effective_unit_price, ps.valuation_effective_currency, ps.date)
 
             yield_on_cost_calculation = yield_on_cost_by_position[(ps.asset_id, ps.broker_id)]
-            wac_per_unit = yield_on_cost_calculation.wac_per_unit
+            wac_per_unit = yield_on_cost_calculation.wac_per_unit if not is_short(ps.quantity) else ps.wac
             all_missing_pairs.extend(yield_on_cost_calculation.missing_fx_pairs)
 
             current_value = ps.market_value
 
             gain_loss = ps.unrealized_pnl
-            gain_loss_pct = gain_loss_ratio(gain_loss, ps.cost_basis, positive_base=False)
+            gain_loss_pct = change_ratio(gain_loss, ps.cost_basis)
 
             price_change_1d: Decimal | None = None
             gain_loss_change_1d: Decimal | None = None
@@ -311,6 +311,7 @@ class PortfolioSummaryMixin:
                     broker_id=ps.broker_id,
                     broker_name=broker_name,
                     quantity=ps.quantity,
+                    direction=direction_of(ps.quantity),
                     wac_per_unit=wac_per_unit,
                     cost_basis=ps.cost_basis if ps.cost_complete else None,
                     current_price=current_price,
@@ -356,6 +357,8 @@ class PortfolioSummaryMixin:
             )
             holding_yields.append((yield_on_cost_calculation.result, ps.quantity, wac_per_unit))
 
+        # The treemap's groups hold what is owned: an area cannot be below zero (S19)
+        owned_holdings = all_holdings if group_by != "asset" else _owned_by_asset(all_holdings, holding_facts, valuation_date)
         if group_by == "asset":
             all_holdings = _holdings_by_asset(all_holdings, holding_facts, holding_yields, valuation_date)
 
@@ -399,6 +402,9 @@ class PortfolioSummaryMixin:
         alloc_asset_rows = await self._get_assets_map(set(last_by_asset))
         alloc_asset_names = {asset_id: asset.display_name for asset_id, asset in alloc_asset_rows.items()}
         alloc_asset = views.build_asset_allocation_current(alloc_asset_names)
+        shorts = views.build_short_positions(unvalued_shorts(end_positions))
+        short_names = alloc_asset_names | {asset_id: asset.display_name for asset_id, asset in assets_map.items()}
+        short_positions = ShortPositions(total=shorts.total, items=[ShortPositionItem(asset_id=item.asset_id, name=short_names.get(item.asset_id, f"Asset {item.asset_id}"), value=item.value) for item in shorts.items]) if shorts is not None else None
         # The pie draws each asset's icon (F-10): the asset's own, else its type's. Presentation only, no figure changes.
         for item in alloc_asset:
             row = alloc_asset_rows.get(item.get("id")) if item.get("id") is not None else None
@@ -429,25 +435,17 @@ class PortfolioSummaryMixin:
         period = rebase_to_period(nav_snapshots, cash_flows_perf, date_from)
         period_cfs = list(period.cash_flows)
         period_navs = list(period.nav_snapshots)
-        period_start_date_perf = period.start_date if period.start_date is not None else today
 
-        # Net invested for the period (sum of deposits minus withdrawals), from the same flows as the ROI line (MF-K3)
-        period_net_invested = net_invested_capital(sum((cf.amount for cf in views.build_roi_cash_flows(date_from, nav_snapshots, cash_flows_perf)), Decimal("0")))
-        simple_roi = calculate_simple_roi(engine_nav, period_net_invested)
-        mwrr_result: Decimal | None = None
-        # The Dashboard's TWRR rule lives in the house: the card is the last point of the line (MF-K3), «—» at a value at
-        # or below zero
+        # The card is the last point of the ROI line, from the same flows (MF-K3)
+        simple_roi = period_simple_roi(period_navs, views.build_roi_cash_flows(date_from, nav_snapshots, cash_flows_perf))
+        # The Dashboard's TWRR rule lives in the house: the card is the last point of the line (MF-K3), the return
+        # up to the day an emptied portfolio was emptied, «—» in debt or after a total loss
         twrr_result = period_twrr(period_navs, period_cfs, opens_from_zero=views.opens_from_zero(date_from))
         # The Dashboard's MWRR rule lives in the house: the card is the last point of the line by construction
-        # (D-MF5): no rate without net invested capital or with a value at or below zero.
-        mwrr_result = (await asyncio.to_thread(period_mwrr, period_navs, period_cfs, date_to or today, engine_nav, opening_value=views.opening_value_from_zero(date_from))).mwrr
-
-        # ── MWRR cumulative derivation ──
-        mwrr_period_days: int | None = None
-        mwrr_cumulative: Decimal | None = None
-        if period_navs:
-            mwrr_period_days = ((date_to or today) - period_start_date_perf).days
-            mwrr_cumulative = annualized_to_cumulative(mwrr_result, mwrr_period_days) if mwrr_result is not None else None
+        # (D-MF5): no rate without capital, in debt or after a total loss. The days are those the money was at work.
+        period_rate = await asyncio.to_thread(period_mwrr, period_navs, period_cfs, date_to or today, engine_nav, opening_value=views.opening_value_from_zero(date_from))
+        mwrr_result, mwrr_cumulative = period_rate.mwrr, period_rate.cumulative
+        mwrr_period_days = period_rate.days if period_navs else None
 
         # Headline invested capital & P&L come from the engine's capital baseline
         # (cumulative_external_cash_flow), which folds in priced in-kind ADJUSTMENT
@@ -460,7 +458,9 @@ class PortfolioSummaryMixin:
             total_gl = last_state.total_pnl
         else:
             total_gl = engine_nav - total_invested
-        total_gl_ratio = gain_loss_ratio(total_gl, total_invested, positive_base=True)
+        # A portfolio that came down to 0 at some point of its life measures its gain on all the money that ever came in, as the ROI does
+        closed_capital = views.closed_capital_since_the_start()
+        total_gl_ratio = gain_loss_ratio(total_gl, total_invested if closed_capital is None else closed_capital, positive_base=True)
         total_gl_pct = total_gl_ratio if total_gl_ratio is not None else Decimal("0")
         cash_balances_list = [Currency(code=ccy, amount=amt) for ccy, amt in all_cash_balances.items()]
 
@@ -631,7 +631,9 @@ class PortfolioSummaryMixin:
 
         # Unrealized G/L of each broker's holdings, and of each asset type at each broker (the Dashboard treemap's groups).
         group_members: dict[tuple[int | None, str | None], list[tuple[Decimal | None, Decimal | None]]] = defaultdict(list)
-        for holding in all_holdings:
+        for holding in owned_holdings:
+            if is_short(holding.quantity):
+                continue
             if group_by == "asset":
                 # Every broker together (project 74): the groups are the asset types, the treemap has no broker level
                 group_members[(None, holding.asset_type)].append((holding.current_value, holding.gain_loss))
@@ -702,6 +704,7 @@ class PortfolioSummaryMixin:
             allocation_by_sector=_alloc_from_engine(alloc_sector),
             allocation_by_geography=_alloc_from_engine(alloc_geo),
             allocation_by_asset=_asset_alloc_from_engine(alloc_asset),
+            short_positions=short_positions,
             holdings=all_holdings,
             holding_groups=holding_groups,
             by_broker=by_broker_list if include_breakdown else None,
@@ -711,12 +714,26 @@ class PortfolioSummaryMixin:
         )
 
 
+def _owned_by_asset(rows: list[PortfolioHolding], facts: list[HoldingFacts], valuation_date: date_type) -> list[PortfolioHolding]:
+    """What is owned of each asset, summed over the brokers that own it: the rows the treemap's groups read in «Globale». An
+    asset only sold short has none."""
+    owned = [index for index, row in enumerate(rows) if not is_short(row.quantity)]
+    out: list[PortfolioHolding] = []
+    for indexes in group_by_asset(owned, lambda index: rows[index].asset_id).values():
+        if len(indexes) == 1:
+            out.append(rows[indexes[0]])
+            continue
+        group = group_holdings([facts[index] for index in indexes], valuation_date=valuation_date)
+        out.append(rows[indexes[0]].model_copy(update={"quantity": group.quantity, "current_value": group.market_value, "gain_loss": group.gain_loss}))
+    return out
+
+
 def _holdings_by_asset(rows: list[PortfolioHolding], facts: list[HoldingFacts], yields: list[tuple], valuation_date: date_type) -> list[PortfolioHolding]:
     """The holdings as one row per asset, summed over its brokers (project 74, «Globale»).
 
     ``facts`` and ``yields`` hold, at each row's index, what the row was made of. Every row is the asset's, keyed by the
-    asset alone (``broker_id`` None, its brokers in ``broker_ids``), held at one broker or several: the Period's rows and
-    the chart's series are keyed the same way. An asset held at one broker keeps its figures; one held at several gets
+    asset alone (``broker_id`` None, its brokers in ``broker_ids``), open at one broker or several, sold short included:
+    the Period's rows and the chart's series are keyed the same way. An asset held at one broker keeps its figures; one held at several gets
     ``asset_groups.group_holdings``' and the Yield on Cost ``group_yield_on_cost``'s, the valuation details those of a
     member valued the group's way. Rows keep the order in which each asset first appears.
     """
@@ -729,6 +746,8 @@ def _holdings_by_asset(rows: list[PortfolioHolding], facts: list[HoldingFacts], 
         group = group_holdings([facts[index] for index in indexes], valuation_date=valuation_date)
         model = next((row for row in members if row.valuation_source == group.valuation_source), members[0])
         price_changes = {row.price_change_1d for row in members}
+        # Income yields on what was paid: the brokers that own the asset, every one when none does (no yield then)
+        yielding = [index for index in indexes if not is_short(rows[index].quantity)] or indexes
         out.append(
             model.model_copy(
                 update={
@@ -736,6 +755,7 @@ def _holdings_by_asset(rows: list[PortfolioHolding], facts: list[HoldingFacts], 
                     "broker_name": None,
                     "broker_ids": group.broker_ids,
                     "quantity": group.quantity,
+                    "direction": group.direction,
                     "wac_per_unit": group.wac_per_unit,
                     "cost_basis": group.cost_basis,
                     "current_price": group.current_price,
@@ -749,7 +769,7 @@ def _holdings_by_asset(rows: list[PortfolioHolding], facts: list[HoldingFacts], 
                     "gain_loss_change_1d": group.change_1d,
                     "gain_loss_change_1d_percent": group.change_1d_percent,
                     "oldest_open_lot_date": group.oldest_open_lot,
-                    "yield_on_cost": group_yield_on_cost([yields[index] for index in indexes]),
+                    "yield_on_cost": group_yield_on_cost([yields[index] for index in yielding]),
                     "allocation_percent": None,
                     "nav_weight_percent": None,
                 }

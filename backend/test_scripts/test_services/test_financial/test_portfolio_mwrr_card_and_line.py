@@ -494,36 +494,35 @@ class TestNetWithdrawalPeriod:
 
 
 class TestValueGonePeriod:
-    """Everything sold and withdrawn, at a loss: the value is 0 and the net invested still positive.
-    The card has no MWRR, and from the day the value is gone neither has the line."""
+    """Everything sold and withdrawn, at a loss: the value is 0. The card and the line keep the rate of the day it was emptied:
+    1 000 in on 2 January, 500 out on 15 July, 194 days later (TJ-B12, which reverses D-MF5 at exactly 0)."""
 
     @pytest.mark.asyncio
-    async def test_card_has_no_mwrr(self, session, keep_alive):
-        """Green before and after: the card requires a value above zero."""
+    async def test_card_keeps_the_rate_of_the_day_it_was_emptied(self, session, keep_alive):
         scope = await _value_gone_scope(session, keep_alive)
 
         summary = await _card(session, scope, None, VG_END)
 
         assert summary.net_worth.amount == Decimal("0"), f"precondition: the value at {VG_END} is {summary.net_worth.amount}, expected 0"
-        assert summary.net_deposited_capital is not None and summary.net_deposited_capital.amount == Decimal("500"), f"precondition: net invested +500, got {summary.net_deposited_capital}"
-        assert summary.mwrr_annualized_percent is None, f"value 0: the card should show «—», got {summary.mwrr_annualized_percent}"
-        assert summary.mwrr_cumulative_percent is None, f"value 0: no cumulative MWRR either, got {summary.mwrr_cumulative_percent}"
-        assert _reports_mwrr_not_calculable(summary), "the card has no MWRR, the data-quality report should say MWRR_NOT_CALCULABLE"
+        _assert_close(summary.mwrr_annualized_percent, 0.5 ** (365 / 194) - 1, "annualized")
+        _assert_close(summary.mwrr_cumulative_percent, -0.5, "cumulative")
+        assert summary.mwrr_period_days == (VG_EMPTY - VG_START).days == 194, "the days its money was at work"
+        assert not _reports_mwrr_not_calculable(summary)
 
     @pytest.mark.asyncio
-    async def test_line_has_no_mwrr_once_the_value_is_gone(self, session, keep_alive):
-        """Red on HEAD: calculate_mwrr_series keeps a rate after the value is gone (≈ −0.7286 annualized,
-        a cumulative from −0.5 falling to ≈ −0.6203 on the last day)."""
+    async def test_line_stands_still_once_the_value_is_gone(self, session, keep_alive):
         scope = await _value_gone_scope(session, keep_alive)
 
         line = await _line(session, scope, None, VG_END)
+        summary = await _card(session, scope, None, VG_END)
 
         _assert_line_spans(line, VG_START, VG_END)
-        assert [step.date for step in line.history if step.date < VG_EMPTY and step.nav_value.amount <= 0] == [], "precondition: the value is above zero before the last withdrawal"
         assert [step.date for step in line.history if step.date >= VG_EMPTY and step.nav_value.amount != 0] == [], "precondition: the value is 0 from the last withdrawal on"
         _assert_first_point_pinned(line.mwrr_line)
         _assert_rates_before(line.mwrr_line, VG_EMPTY)
-        _assert_no_rate_from(line.mwrr_line, VG_EMPTY, "the value is 0")
+        after = [point for point in line.mwrr_line if point.date >= VG_EMPTY]
+        assert after[0].date == VG_EMPTY and after[-1].date == VG_END, "precondition: the line covers the days after"
+        assert {(point.annualized, point.cumulative) for point in after} == {(summary.mwrr_annualized_percent, summary.mwrr_cumulative_percent)}, _shown(after)
 
 
 # =============================================================================

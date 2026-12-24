@@ -35,12 +35,13 @@ none.
 ## 🚪 How a Closed Row Closed {: #closed-by }
 
 A row closed at the period's end (`is_fully_sold`) says how. `closed_by` is the type of the movement that last took its
-quantity, at the run's share, to the dust threshold or below: `SELL`, `TRANSFER` or `ADJUSTMENT`
+quantity, at the run's share, within the dust threshold: `SELL`, `TRANSFER` or `ADJUSTMENT`, and `BUY` for a short bought
+back. Units received as a reward that close a short name none
 (`holding_window.closing_move`, the same close `closed_position_window` dates; a split never closes).
 
 A `TRANSFER` names the broker its units went to, `closed_to_broker_id`: the paired leg's (both legs carry
 `related_transaction_id`), when the user can read that broker, asked for or not. An orphan leg or another user's broker
-names none. So the Performance panel tells a sale from a move: a position moved whole from A to a selected B is held at
+names none, and so does a closed short: the units that came in closed it here. So the Performance panel tells a sale from a move: a position moved whole from A to a selected B is held at
 B, not sold at A. No figure changes.
 
 !!! example "Which movement closed it"
@@ -71,12 +72,14 @@ owner's share, `market_value`, `cost_basis`, `cost_complete`, `valuation_source`
 
 ## 🧮 Held Positions {: #held-positions }
 
-A position is held when its quantity, at the owner's share, is above `QUANTITY_DUST_THRESHOLD`
-(`platform/data_quality_thresholds.py`, 0.00001 units). `_is_held()` in `daily_state.py` is the predicate of the
-Performance rows (`PortfolioService.get_positions_contribution()`) and of the position series.
+A position is held when its quantity, at the owner's share, is past `QUANTITY_DUST_THRESHOLD`
+(`platform/data_quality_thresholds.py`, 0.00001 units) either way, owned or [sold short](#short-positions).
+`short_positions.is_open()` is the one predicate: the day's valuation, the holdings, the Performance rows
+(`PortfolioService.get_positions_contribution()`) and the position series ask it.
 
-The builder asks it in three places: the day's valuation loop, the snapshot at the end of `period_start`
-(`position_states_start`) and the one at `date_to` (`position_states_end`). A residual at or below the threshold has:
+The builder asks it at the snapshot at the end of `period_start`
+(`position_states_start`), at the one of `date_to` (`position_states_end`) and in the day's valuation loop. A residual
+within the threshold has:
 
 - no market value, no cost in `open_cost_basis`, no `by_asset` or `by_type` amount, no part of its broker's
   `nav_contribution`, no frame and no snapshot entry;
@@ -91,8 +94,56 @@ The quantity itself stays in `cumulative_qty`: dust is a rule of valuation, not 
     A sale of 9.99999 of 10 units bought at 100 000 leaves 0.00001, worth 1.20 at 120 000 and costing 1.00. The NAV
     leaves it out, Σ rows' ΔUGL equals the portfolio's, and Other is −1.00.
 
+### ⬇️ Short Positions {: #short-positions }
+
+A quantity below zero, beyond the same dust, is a short: units sold without owning them, that will have to be bought
+back. The valuation loop values it as any position, so its value is below zero and lowers the NAV. A position is one
+asset at one broker, and `portfolio/short_positions.py` holds the rule every reader takes.
+
+- Its book cost is what the sale brought in, with the minus sign. Its unrealized gain is still value less cost.
+- Without a price on a day it is missing, as an owned position is: never 0.
+- `by_asset` holds the net, with its sign. `short_by_asset` holds the short part alone, position by position: an asset
+  owned at one broker and short at another keeps the two apart, and what is owned is `by_asset` less `short_by_asset`.
+- `by_type`, `by_sector` and `by_geography` hold owned units only: a debt has no sector.
+- In a P&L candle its high and low are swapped: the asset's highest price is the short's worst.
+
+!!! example "A short, day by day"
+
+    1 000 of cash, 10 units sold short at 50. Cash is 1 500 and the short −500: NAV 1 000, P&L 0. At 55 the short is
+    worth −550 and its cost is −500: the unrealized gain is −50 and the NAV 950.
+
+**In a row.** A holding and a Performance row carry `direction`, `LONG` or `SHORT`; a short's quantity, value and cost are
+below zero, and its average price is the price it was sold at.
+
+- Every percentage divides by the size of the base: what the sale brought in, or the value at the period's start.
+- A short can lose more than its base. A return at or below −100 % has no annualized one.
+- A short has no Yield on Cost.
+
+**In a group.** A type, a family, a sector, a country, a class, a cell of the matrix, a band of the history and a header of
+the treemap count owned units only (`owned_by_asset()`): a short never makes its own group smaller.
+
+- `short_positions` holds the shorts apart: their total, and one item per asset. An item sums the asset's short positions,
+  never its net. A short without a value leaves its item and the total None.
+- The shares stay shares of the net value: they divide by the slices plus the shorts (`base_with_shorts()`), so they may
+  add up to more than 100.
+- A history has one last component, `Short`, below zero, in every dimension, the asset one included.
+
+**One row for the asset** (the Dashboard's «Globale» view, `asset_groups.py`). An asset owned at one broker and short at
+another is one net row, `LONG` or `SHORT` by its net quantity and `LONG` at zero. Its percentages divide by the sum of the
+sizes of the two bases (`weights.sum_of_sizes()`), and it has no average price.
+
+!!! example "Owned at one broker, short at another"
+
+    10 units bought for 800 at broker A, 5 sold short for 480 at broker B, price 100. The net row has 5 units, a value of
+    500 and a gain of 180: 14.06 % of 1 280, not 56 % of 320. The slice of the asset is 1 000, and `short_positions` says
+    −500.
+
+**What leaves shorts out.** The planner's current holdings, a bond's coupon calendar and the quantity an income is paid on
+(`holding_window.holding_spans()`, `quantity_at_start_of()`) know owned units only.
+
 Tests: `test_daily_state_dust_threshold.py` (the engine) and `test_positions_contribution_dust_identity.py` (the
-Performance table against the summary).
+Performance table against the summary); `test_portfolio_short_positions.py` (the engine's shorts) and
+`test_portfolio_short_rows.py` (rows, slices, history and series).
 
 ---
 
@@ -112,7 +163,8 @@ function (`contributions.position_period_pnl`), so the last point of a series is
 - plus what an internal transfer brings in: at its value on arrival when the period splits its tract
   (`contributions.counted_tract`; the units' pnl is then measured from that value), else at the cost moved, as the
   table's base does;
-- a sale never lowers it, and a base that is 0 or unknown gives no percent.
+- plus what a short sale brings in; buying back never lowers it, as a sale never does;
+- a base that is 0 or unknown gives no percent.
 
 **One copy of each rule.** The sales it reads are the table's, `period.period_realized_sales`, and the tract of a
 transfer is `contributions.transfer_tract`.
@@ -128,7 +180,7 @@ transfer is `contributions.transfer_tract`.
 **Edge cases.**
 
 - A position below the dust threshold is not [held](#held-positions), and its point is 0, as in the engine's day totals.
-- A closed position ends the day it went to 0, with its final pnl.
+- A closed position ends the day it went to 0, with its final pnl: a sale for owned units, a purchase for a short.
 - Units sent to another broker of the scope stay the sender's until they arrive, so its series goes on to the arrival,
   holding the pnl of the last day held, and the tract settles it there.
 - An asset asked without a broker is the sum over the brokers that held it: the tracts of a transfer between them
@@ -155,13 +207,13 @@ missing rate is a gap. Details: [Change Days](../transactions/lots_analysis_serv
 ## 🥧 Allocation {: #allocation }
 
 **The asset dimension.** Each state carries `by_asset`: asset id → the held market value summed into `market_value`,
-every broker, no cash. `DerivedViewsBuilder.build_asset_allocation_current()` and `build_asset_allocation_history()`
+every broker, no cash. A slice is its owned part, without what is [sold short](#short-positions). `DerivedViewsBuilder.build_asset_allocation_current()` and `build_asset_allocation_history()`
 turn it into allocation slices named by the caller (`id` = the asset id), plus the Liquidity slice of `by_type` (cash
 and cash in transit): the report's `summary.allocation_by_asset` and `allocation_history.asset`.
 
 **Slice percentages.** Every allocation dimension — type, sector, geography, asset; current and history — takes its
-percentages from `weights.slice_percents()`: each slice's amount over the signed sum of the day's slices, × 100,
-unrounded, in the mapping's order. `DerivedViewsBuilder` rounds them to 0.01 (`percent_cents()`).
+percentages from `weights.slice_percents()`: each slice's amount over the signed sum of the day's slices, plus the
+shorts if there are any, × 100, unrounded, in the mapping's order. `DerivedViewsBuilder` rounds them to 0.01 (`percent_cents()`).
 
 - **A slice keeps its sign.** With negative cash and a positive sum, the cash slice is below zero and the others add up
   to more than 100.

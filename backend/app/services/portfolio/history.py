@@ -34,7 +34,7 @@ from backend.app.services.accounts.settings_service import get_effective_base_cu
 from backend.app.services.financial_math.native_cash import NativeCash, broker_shares, cash_movement_from_transaction, compute_native_cash, in_kind_income_movement
 from backend.app.services.financial_math.portfolio.models import DailyStates
 from backend.app.services.financial_math.returns import (
-    annualized_to_cumulative,
+    PeriodMWRRPoint,
     base_100_of_return,
     calculate_simple_roi_series,
     period_mwrr_series,
@@ -120,8 +120,8 @@ class PortfolioHistoryMixin:
         twrr_map: dict[date_type, Decimal | None] = {}
         roi_map: dict[date_type, Decimal] = {}
         if period_nav_snapshots and period_cash_flows:
-            # The card's rules at every point (MF-K3): no TWRR at a value at or below zero; the ROI's capital from the
-            # first day with capital when the range starts before the portfolio
+            # The card's rules at every point (MF-K3): an emptied portfolio keeps its TWRR, one in debt has none; the ROI's
+            # capital from the first day with capital when the range starts before the portfolio
             twrr_map = {pt.date: pt.twrr for pt in period_twrr_series(period_nav_snapshots, period_cash_flows, opens_from_zero=views.opens_from_zero(date_from))}
             roi_map = {pt.date: pt.roi for pt in calculate_simple_roi_series(period_nav_snapshots, list(views.build_roi_cash_flows(date_from, nav_snapshots, cash_flows, days=performance_days)))}
 
@@ -152,19 +152,18 @@ class PortfolioHistoryMixin:
         nav_snapshots, cash_flows = views.build_performance_inputs(date_from, days=days)
         period = rebase_to_period(nav_snapshots, cash_flows, date_from)
         period_nav_snapshots, period_cash_flows = list(period.nav_snapshots), list(period.cash_flows)
-        mwrr_map: dict[date_type, Decimal | None] = {}
+        rates: dict[date_type, PeriodMWRRPoint] = {}
         if period_nav_snapshots and period_cash_flows:
             # The same rule as the card, at every point (D-MF5): no rate where the card would have none.
             mwrr_series = await asyncio.to_thread(period_mwrr_series, period_nav_snapshots, period_cash_flows, opening_value=views.opening_value_from_zero(date_from))
-            mwrr_map = {pt.date: pt.mwrr for pt in mwrr_series}
-        period_start = period_nav_snapshots[0].date if period_nav_snapshots else None
+            rates = {point.date: point for point in mwrr_series}
         line: list[MwrrLinePoint] = []
         for day in days:
             if day == start:
                 line.append(MwrrLinePoint(date=day, annualized=Decimal("0"), cumulative=Decimal("0")))
                 continue
-            annualized = mwrr_map.get(day)
-            line.append(MwrrLinePoint(date=day, annualized=annualized, cumulative=annualized_to_cumulative(annualized, (day - period_start).days if period_start else 0)))
+            point = rates.get(day)
+            line.append(MwrrLinePoint(date=day, annualized=point.mwrr if point else None, cumulative=point.cumulative if point else None))
         return line
 
     async def get_broker_pnl_history(

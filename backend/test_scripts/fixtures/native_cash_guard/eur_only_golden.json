@@ -238,6 +238,7 @@
             "open": "0E-8"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "0E-8",
@@ -319,6 +320,7 @@
             "open": "0E-11"
           },
           "purchase_gain": "0E-11",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "0E-11",
@@ -416,6 +418,7 @@
             "open": "-37.485185733746847917451670"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "-37.48518573374684791745167",
@@ -509,6 +512,7 @@
             "open": "-40.696685677560982654785460"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "-40.69668567756098265478546",
@@ -602,6 +606,7 @@
             "open": "-31.856685677560982654785460"
           },
           "purchase_gain": "-3.25000000",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "-31.85668567756098265478546",
@@ -695,6 +700,7 @@
             "open": "-31.856685677560982654785460"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "-31.85668567756098265478546",
@@ -788,6 +794,7 @@
             "open": "15.822314322439017345214540"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "15.82231432243901734521454",
@@ -883,6 +890,7 @@
             "open": "15.822314322439017345214540"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "15.82231432243901734521454",
@@ -978,6 +986,7 @@
             "open": "15.822314322439017345214540"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "15.82231432243901734521454",
@@ -1073,6 +1082,7 @@
             "open": "15.822314322439017345214540"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "MAN"
@@ -1170,6 +1180,7 @@
             "open": "15.822314322439017345214540"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "IDX",
@@ -1268,6 +1279,7 @@
             "open": "-184.177685677560982654785460"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {
             "IDR/EUR": "2091-01-04"
           },
@@ -1368,6 +1380,7 @@
             "open": "-184.177685677560982654785460"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {
             "IDR/EUR": "2091-01-04"
           },
@@ -1468,6 +1481,7 @@
             "open": "-184.177685677560982654785460"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {
             "IDR/EUR": "2091-01-04"
           },
@@ -1568,6 +1582,7 @@
             "open": "-184.177685677560982654785460"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {
             "IDR/EUR": "2091-01-04"
           },
@@ -1669,6 +1684,7 @@
             "open": "-314.377685677560982654785460"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {
             "IDR/EUR": "2091-01-04"
           },
@@ -1770,6 +1786,7 @@
             "open": "-314.377685677560982654785460"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {
             "IDR/EUR": "2091-01-04"
           },
@@ -1871,6 +1888,7 @@
             "open": "-307.932361328039788839928450"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "EQ",
@@ -1970,6 +1988,7 @@
             "open": "-307.932361328039788839928450"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "EQ",
@@ -2069,6 +2088,7 @@
             "open": "-241.045822782601108154094500"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "MAN"
@@ -2164,6 +2184,7 @@
             "open": "-241.045822782601108154094500"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "MAN"
@@ -2259,6 +2280,7 @@
             "open": "-245.904173661360347322720700"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "MAN"
@@ -2354,6 +2376,7 @@
             "open": "-245.904173661360347322720700"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "MAN"
@@ -2449,6 +2472,7 @@
             "open": "-245.904173661360347322720700"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "MAN"
@@ -2544,6 +2568,7 @@
             "open": "-245.904173661360347322720700"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "MAN"
@@ -4125,6 +4150,7 @@
           "broker_name": "A",
           "closed_by": null,
           "closed_to_broker_id": null,
+          "direction": "LONG",
           "end_value": "524.280000000000",
           "is_fully_sold": false,
           "oldest_open_lot_date": "2091-01-02",
@@ -4153,6 +4179,7 @@
           "broker_name": "A",
           "closed_by": null,
           "closed_to_broker_id": null,
+          "direction": "LONG",
           "end_value": "991.3198263386396526772793053",
           "is_fully_sold": false,
           "oldest_open_lot_date": "2091-01-02",
@@ -4181,6 +4208,7 @@
           "broker_name": "B",
           "closed_by": null,
           "closed_to_broker_id": null,
+          "direction": "LONG",
           "end_value": "250.2500000",
           "is_fully_sold": false,
           "oldest_open_lot_date": "2091-01-02",
@@ -4209,6 +4237,7 @@
           "broker_name": "B",
           "closed_by": null,
           "closed_to_broker_id": null,
+          "direction": "LONG",
           "end_value": "131.070000000000",
           "is_fully_sold": false,
           "oldest_open_lot_date": "2091-01-16",
@@ -7062,6 +7091,7 @@
             "broker_name": "A",
             "closed_by": null,
             "closed_to_broker_id": null,
+            "direction": "LONG",
             "end_value": "524.280000000000",
             "is_fully_sold": false,
             "oldest_open_lot_date": "2091-01-02",
@@ -7090,6 +7120,7 @@
             "broker_name": "A",
             "closed_by": null,
             "closed_to_broker_id": null,
+            "direction": "LONG",
             "end_value": "991.3198263386396526772793053",
             "is_fully_sold": false,
             "oldest_open_lot_date": "2091-01-02",
@@ -7118,6 +7149,7 @@
             "broker_name": "B",
             "closed_by": null,
             "closed_to_broker_id": null,
+            "direction": "LONG",
             "end_value": "250.2500000",
             "is_fully_sold": false,
             "oldest_open_lot_date": "2091-01-02",
@@ -7146,6 +7178,7 @@
             "broker_name": "B",
             "closed_by": null,
             "closed_to_broker_id": null,
+            "direction": "LONG",
             "end_value": "131.070000000000",
             "is_fully_sold": false,
             "oldest_open_lot_date": "2091-01-16",
@@ -7554,6 +7587,7 @@
             "cost_basis": "493.82400000",
             "current_price": "131.070000",
             "current_value": "524.280000000000",
+            "direction": "LONG",
             "gain_loss": "30.456000000000",
             "gain_loss_change_1d": "0E-12",
             "gain_loss_change_1d_percent": "0.00",
@@ -7607,6 +7641,7 @@
             "cost_basis": "987.654000000",
             "current_price": "9.913198263386396526772793053",
             "current_value": "991.3198263386396526772793053",
+            "direction": "LONG",
             "gain_loss": "3.6658263386396526772793053",
             "gain_loss_change_1d": "0E-25",
             "gain_loss_change_1d_percent": "0.00",
@@ -7657,6 +7692,7 @@
             "cost_basis": "250.2500000",
             "current_price": "100.1",
             "current_value": "250.2500000",
+            "direction": "LONG",
             "gain_loss": "0E-7",
             "gain_loss_change_1d": null,
             "gain_loss_change_1d_percent": null,
@@ -7707,6 +7743,7 @@
             "cost_basis": null,
             "current_price": "131.070000",
             "current_value": "131.070000000000",
+            "direction": "LONG",
             "gain_loss": null,
             "gain_loss_change_1d": "0E-12",
             "gain_loss_change_1d_percent": "0.00",
@@ -7865,6 +7902,7 @@
           "code": "EUR"
         },
         "pnl_change_1d_vs_nav_percent": "0",
+        "short_positions": null,
         "simple_roi_percent": "-0.017949",
         "timing_effect_percent": "0.000153",
         "total_deposited": {
@@ -8264,6 +8302,7 @@
           "cost_basis": "493.82400000",
           "current_price": "131.070000",
           "current_value": "524.280000000000",
+          "direction": "LONG",
           "gain_loss": "30.456000000000",
           "gain_loss_change_1d": "0E-12",
           "gain_loss_change_1d_percent": "0.00",
@@ -8317,6 +8356,7 @@
           "cost_basis": "987.654000000",
           "current_price": "9.913198263386396526772793053",
           "current_value": "991.3198263386396526772793053",
+          "direction": "LONG",
           "gain_loss": "3.6658263386396526772793053",
           "gain_loss_change_1d": "0E-25",
           "gain_loss_change_1d_percent": "0.00",
@@ -8367,6 +8407,7 @@
           "cost_basis": "250.2500000",
           "current_price": "100.1",
           "current_value": "250.2500000",
+          "direction": "LONG",
           "gain_loss": "0E-7",
           "gain_loss_change_1d": null,
           "gain_loss_change_1d_percent": null,
@@ -8417,6 +8458,7 @@
           "cost_basis": null,
           "current_price": "131.070000",
           "current_value": "131.070000000000",
+          "direction": "LONG",
           "gain_loss": null,
           "gain_loss_change_1d": "0E-12",
           "gain_loss_change_1d_percent": "0.00",
@@ -8575,6 +8617,7 @@
         "code": "EUR"
       },
       "pnl_change_1d_vs_nav_percent": "0",
+      "short_positions": null,
       "simple_roi_percent": "-0.017949",
       "timing_effect_percent": "0.000153",
       "total_deposited": {
@@ -8816,6 +8859,7 @@
             "open": "15.822314322439017345214540"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "15.82231432243901734521454",
@@ -8911,6 +8955,7 @@
             "open": "15.822314322439017345214540"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "15.82231432243901734521454",
@@ -9006,6 +9051,7 @@
             "open": "15.822314322439017345214540"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "MAN"
@@ -9103,6 +9149,7 @@
             "open": "15.822314322439017345214540"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "IDX",
@@ -9201,6 +9248,7 @@
             "open": "-184.177685677560982654785460"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {
             "IDR/EUR": "2091-01-04"
           },
@@ -9301,6 +9349,7 @@
             "open": "-184.177685677560982654785460"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {
             "IDR/EUR": "2091-01-04"
           },
@@ -9401,6 +9450,7 @@
             "open": "-184.177685677560982654785460"
           },
           "purchase_gain": "0",
+          "short_by_asset": {},
           "stale_fx_pairs": {
             "IDR/EUR": "2091-01-04"
           },
@@ -10122,6 +10172,7 @@
           "broker_name": "A",
           "closed_by": null,
           "closed_to_broker_id": null,
+          "direction": "LONG",
           "end_value": "520.80000000",
           "is_fully_sold": false,
           "oldest_open_lot_date": "2091-01-02",
@@ -10150,6 +10201,7 @@
           "broker_name": "A",
           "closed_by": null,
           "closed_to_broker_id": null,
+          "direction": "LONG",
           "end_value": "927.1963143224390173452145406",
           "is_fully_sold": false,
           "oldest_open_lot_date": "2091-01-02",
@@ -10178,6 +10230,7 @@
           "broker_name": "B",
           "closed_by": null,
           "closed_to_broker_id": null,
+          "direction": "LONG",
           "end_value": "250.2500000",
           "is_fully_sold": false,
           "oldest_open_lot_date": "2091-01-02",
@@ -11207,6 +11260,7 @@
             "broker_name": "A",
             "closed_by": null,
             "closed_to_broker_id": null,
+            "direction": "LONG",
             "end_value": "520.80000000",
             "is_fully_sold": false,
             "oldest_open_lot_date": "2091-01-02",
@@ -11235,6 +11289,7 @@
             "broker_name": "A",
             "closed_by": null,
             "closed_to_broker_id": null,
+            "direction": "LONG",
             "end_value": "927.1963143224390173452145406",
             "is_fully_sold": false,
             "oldest_open_lot_date": "2091-01-02",
@@ -11263,6 +11318,7 @@
             "broker_name": "B",
             "closed_by": null,
             "closed_to_broker_id": null,
+            "direction": "LONG",
             "end_value": "250.2500000",
             "is_fully_sold": false,
             "oldest_open_lot_date": "2091-01-02",
@@ -11659,6 +11715,7 @@
             "cost_basis": "493.82400000",
             "current_price": "130.20",
             "current_value": "520.80000000",
+            "direction": "LONG",
             "gain_loss": "26.97600000",
             "gain_loss_change_1d": null,
             "gain_loss_change_1d_percent": null,
@@ -11712,6 +11769,7 @@
             "cost_basis": "987.654000000",
             "current_price": "9.271963143224390173452145406",
             "current_value": "927.1963143224390173452145406",
+            "direction": "LONG",
             "gain_loss": "-60.4576856775609826547854594",
             "gain_loss_change_1d": "0E-25",
             "gain_loss_change_1d_percent": "0.00",
@@ -11762,6 +11820,7 @@
             "cost_basis": "250.2500000",
             "current_price": "100.1",
             "current_value": "250.2500000",
+            "direction": "LONG",
             "gain_loss": "0E-7",
             "gain_loss_change_1d": null,
             "gain_loss_change_1d_percent": null,
@@ -11917,6 +11976,7 @@
           "code": "EUR"
         },
         "pnl_change_1d_vs_nav_percent": "0",
+        "short_positions": null,
         "simple_roi_percent": "-0.014582",
         "timing_effect_percent": "0.000053",
         "total_deposited": null,
@@ -12314,6 +12374,7 @@
           "cost_basis": "493.82400000",
           "current_price": "130.20",
           "current_value": "520.80000000",
+          "direction": "LONG",
           "gain_loss": "26.97600000",
           "gain_loss_change_1d": null,
           "gain_loss_change_1d_percent": null,
@@ -12367,6 +12428,7 @@
           "cost_basis": "987.654000000",
           "current_price": "9.271963143224390173452145406",
           "current_value": "927.1963143224390173452145406",
+          "direction": "LONG",
           "gain_loss": "-60.4576856775609826547854594",
           "gain_loss_change_1d": "0E-25",
           "gain_loss_change_1d_percent": "0.00",
@@ -12417,6 +12479,7 @@
           "cost_basis": "250.2500000",
           "current_price": "100.1",
           "current_value": "250.2500000",
+          "direction": "LONG",
           "gain_loss": "0E-7",
           "gain_loss_change_1d": null,
           "gain_loss_change_1d_percent": null,
@@ -12572,6 +12635,7 @@
         "code": "EUR"
       },
       "pnl_change_1d_vs_nav_percent": "0",
+      "short_positions": null,
       "simple_roi_percent": "-0.014582",
       "timing_effect_percent": "0.000053",
       "total_deposited": null,

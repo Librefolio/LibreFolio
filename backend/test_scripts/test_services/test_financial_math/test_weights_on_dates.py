@@ -272,6 +272,18 @@ def test_an_asset_at_two_brokers_is_one_weight() -> None:
     assert item.cash_share == Decimal("0.5")
 
 
+def test_a_short_weighs_below_zero_and_never_nothing() -> None:
+    """300 owned, 100 sold short, 800 of cash: 30 %, −10 % and 80 % of 1 000. Nothing would mean «not held that day»."""
+    [whole] = weights_on_dates(_result(_frame(X, "300"), _frame(M, "-100"), cash="800"), [D4])
+    [pair] = weights_on_dates(_result(_frame(X, "300"), _frame(M, "-100"), cash="800"), [D4], slice_asset_ids=[X, M])
+
+    assert whole.weights == {X: Decimal("0.3"), M: Decimal("-0.1")}
+    assert whole.cash_share == Decimal("0.8")
+    assert pair.weights == {X: Decimal("1.5"), M: Decimal("-0.5")}
+    assert whole.held_asset_ids == pair.held_asset_ids == {X, M}
+    assert whole.unvalued_asset_ids == set()
+
+
 def test_the_weights_are_exact() -> None:
     [item] = weights_on_dates(_result(_frame(X, "100"), cash="200"), [D4])
     assert item.weights[X] == Decimal("1") / Decimal("3")

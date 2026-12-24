@@ -22,7 +22,8 @@ The rules, which the developer decided on 18/10 and 23/10 (plan 05, «Ondata 5»
 * **base** = the size of the value at ``date_from`` + the cost of what is bought after it + what an internal transfer
   brings in: at its value on arrival when the period splits its tract (``contributions.counted_tract``, the units' pnl is then
   measured from that value), else at the cost moved, which is where the plain boundary values measure their pnl from; as the
-  Performance row's base does (``contributions.annualized_period_return``). A sale never lowers it. ``pnl_percent`` = pnl / base, a fraction, unrounded; None
+  Performance row's base does (``contributions.annualized_period_return``). A short is the mirror: what is sold short after it
+  adds what it brought in, and buying back never lowers the base. A sale never lowers it. ``pnl_percent`` = pnl / base, a fraction, unrounded; None
   when the base is 0 or unknown;
 * points that cover every **calendar day** from ``first_date`` to ``last_date`` without a gap; ``last_date`` is ``date_to`` while the
   position is held, else the day it went to 0 (that day has quantity 0, value 0 and the final pnl);
@@ -35,7 +36,7 @@ The rules, which the developer decided on 18/10 and 23/10 (plan 05, «Ondata 5»
 Everything is in the report currency at the owner's share: the engine's frames are already scaled. The module imports
 nothing outside ``financial_math`` and the data-quality thresholds.
 
-A position is *held* when its quantity is above ``QUANTITY_DUST_THRESHOLD``. Below it a day's point is 0 in quantity and value,
+A position is *held* when it is open, owned or sold short (``short_positions.is_open``). Within the dust a day's point is 0 in quantity and value,
 while the engine's day totals still count the dust: the sum of the series' ``market_value`` equals the report's on every day
 whose positions are held, and only there.
 """
@@ -51,11 +52,11 @@ from datetime import timedelta
 from decimal import Decimal
 
 from backend.app.services.financial_math.average_cost import AverageCost, CostMovementKind
-from backend.app.services.financial_math.portfolio.contributions import counted_tract, left_after_start, position_period_pnl, transfer_tract
+from backend.app.services.financial_math.portfolio.contributions import counted_tract, kept_by_receiver, left_after_start, position_period_pnl, shorted_value, transfer_tract
 from backend.app.services.financial_math.portfolio.models import InternalAssetTransfer, PositionFrame, RealizedSale
+from backend.app.services.financial_math.portfolio.short_positions import is_open
 from backend.app.services.financial_math.returns import realized_gain
 from backend.app.services.financial_math.series_steps import steps_from_rows, value_at
-from backend.app.services.platform.data_quality_thresholds import QUANTITY_DUST_THRESHOLD
 
 _ZERO = Decimal("0")
 
@@ -142,7 +143,7 @@ class _Cumulative:
 
 
 def _held(frame: PositionFrame | None) -> bool:
-    return frame is not None and frame.quantity > QUANTITY_DUST_THRESHOLD
+    return frame is not None and is_open(frame.quantity)
 
 
 class _PositionReader:
@@ -174,7 +175,7 @@ def _single(  # noqa: C901 — one pass over the days of a position: boundaries,
     """The series of one position at one broker, and what transfers brought into its base that another broker's base already holds (what the asset-level sum takes out)."""
     start_frame = reader.on(date_from) if date_from is not None else None
     held_at_start = _held(start_frame)
-    held_frames = [frame for frame in reader.frames if frame.quantity > QUANTITY_DUST_THRESHOLD and frame.start <= date_to]
+    held_frames = [frame for frame in reader.frames if is_open(frame.quantity) and frame.start <= date_to]
     lower = date_from
     first_date: date_type | None = None
     if held_at_start:
@@ -213,12 +214,14 @@ def _single(  # noqa: C901 — one pass over the days of a position: boundaries,
     bought = _steps_of(list(acquisitions))
     tract_adjustments = _steps_of([(t.arrival, transfer_tract(t, key[0])) for t in transfers if _takes_part(t, key) and counted_tract(t, date_from, t.arrival)])
     arrivals = [(t, base) for t in transfers if t.receiver_broker_id == key[0] and t.asset_id == key[1] and (date_from is None or t.arrival > date_from) and (base := _arrival_base(t, date_from)) is not None]
-    brought_in = _steps_of([(t.arrival, base) for t, base in arrivals])
+    # Units sent without owning them opened a short at what they had cost; on arrival its pnl, and its base, start from their value
+    shorted = [(t.arrival, shorted_value(t) - t.shorted_cost) for t in transfers if t.shorted_share and t.sender_broker_id == key[0] and t.asset_id == key[1] and counted_tract(t, date_from, t.arrival)]
+    brought_in = _steps_of([(t.arrival, base) for t, base in arrivals] + shorted)
     # J5-4: what the asset-level sum takes out of this position's base. A transfer that left after ``date_from`` is a base the sender's
     # start value already holds (it was the sender's on that day), so the receiver's is a second copy of it. One that left on or before
     # ``date_from`` was nobody's at the start (the sender's frames end the day before it left) and nobody buys it: the receiver's
-    # base is the only one that holds it, and the sum keeps it.
-    already_in_senders_base = _steps_of([(t.arrival, base) for t, base in arrivals if left_after_start(t, date_from)])
+    # base is the only one that holds it, and the sum keeps it. Units the sender did not own are in no start value either.
+    already_in_senders_base = _steps_of([(t.arrival, base if not t.shorted_share else base * (1 - t.shorted_share)) for t, base in arrivals if left_after_start(t, date_from)])
     start_unknown_base = held_at_start and start_value is None
 
     cache: dict[date_type, SeriesPoint] = {}
@@ -324,15 +327,16 @@ def _arrival_base(transfer: InternalAssetTransfer, date_from: date_type | None) 
     When the period splits its tract (``counted_tract``) the units' pnl is measured from their value on arrival, so they enter
     the base at that value (``closed_position_base``'s ``moved_in``: the cost plus ``V - C``). Otherwise — in transit at the
     start, or the value unknown — the plain boundary values measure it from the cost, and so they enter at the cost moved. None
-    when that is not known either: the cost basis lacks it too, and the pnl with it.
+    when that is not known either: the cost basis lacks it too, and the pnl with it. Units that buy back a short of the
+    receiver bring nothing in.
     """
-    if counted_tract(transfer, date_from, transfer.arrival):
-        return transfer.value_at_arrival
-    return transfer.cost_moved
+    amount = transfer.value_at_arrival if counted_tract(transfer, date_from, transfer.arrival) else transfer.cost_moved
+    return amount if amount is None else kept_by_receiver(transfer, amount)
 
 
 def acquisitions_from_average_costs(average_costs: Mapping[tuple[int, int], AverageCost], transfers: Sequence[InternalAssetTransfer]) -> dict[PositionKey, list[tuple[date_type, Decimal]]]:
-    """What was bought, per ``(broker_id, asset_id)``: ``(day, cost in the report currency)`` for each acquisition step of the average cost.
+    """What was bought, per ``(broker_id, asset_id)``: ``(day, cost in the report currency)`` for each acquisition step of the average cost,
+    and what a short brought in, for each step that opened one. What buys a short back is neither.
 
     The arrival of an internal transfer is not a purchase here: it enters the receiver's base at its value on arrival
     (``build_position_series`` reads the transfers), so a TRANSFER step on a day an internal transfer arrives at that broker
@@ -344,6 +348,8 @@ def acquisitions_from_average_costs(average_costs: Mapping[tuple[int, int], Aver
     for (asset_id, broker_id), average_cost in average_costs.items():
         for step in average_cost.steps:
             movement = step.movement
+            if step.short_opened is not None and step.short_opened.proceeds_report:
+                bought.setdefault((broker_id, asset_id), []).append((movement.date, step.short_opened.proceeds_report))
             if movement.kind is not CostMovementKind.ACQUISITION or step.cost_report_change == _ZERO:
                 continue
             if movement.transaction_type == "TRANSFER" and (broker_id, asset_id, movement.date) in arrivals:

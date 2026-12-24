@@ -8,7 +8,7 @@ from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Optional
+from typing import Any, Optional
 
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,7 +22,7 @@ from backend.app.schemas.prices import FAPriceQueryItem
 from backend.app.schemas.risk.results import RiskExcludedAsset, RiskWarning
 from backend.app.schemas.risk.scope import AssetRiskScope, AssetSetRiskScope, PortfolioRiskScope, RiskQueryRequest
 from backend.app.schemas.risk.series import PreparedAssetSeries, PreparedAssetSeriesSet
-from backend.app.schemas.risk.vocabulary import RiskMode
+from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskMode
 from backend.app.services.assets import price_query
 from backend.app.services.assets.market_calendar import ensure_market_holidays
 from backend.app.services.assets.observed_prices import ObservedPrices
@@ -31,11 +31,13 @@ from backend.app.services.assets.profile.freshness import voice_freshness
 from backend.app.services.assets.profile.store import ProfileStep, profile_today, read_steps
 from backend.app.services.financial_math.portfolio.held_spans import asset_held_spans
 from backend.app.services.financial_math.portfolio.perimeter_returns import PerimeterStep, perimeter_returns
+from backend.app.services.financial_math.portfolio.short_positions import is_short
 from backend.app.services.financial_math.weights import share_of
 from backend.app.services.market_series import days_before_the_joint_calendar, prepare_asset_series_set, prepare_asset_series_set_from_readings, series_from_the_beginning
 from backend.app.services.platform.data_quality_thresholds import is_stale
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.risk.base import RiskAssetClassification, resource_limit_error
+from backend.app.services.risk.benchmark_days import LastPrice
 from backend.app.services.risk.eligibility import first_useful_day, load_price_window_facts, quote_days
 from backend.app.services.risk.plan import OWN_DAYS_ANALYTICS
 from backend.app.services.risk.scenario_catalog import get_loaded_risk_scenario_catalog
@@ -71,8 +73,18 @@ class HeldHistory:
 
 
 @dataclass(frozen=True, slots=True)
+class CompositionError:
+    """Why today's composition cannot be weighed: what the analytics that read its weights answer."""
+
+    message: str
+    code: RiskErrorCode = RiskErrorCode.DATA_UNAVAILABLE
+    details: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
 class ScopeInputs:
     requested_asset_ids: tuple[int, ...]
+    # Below zero for an asset sold short
     weights: dict[int, float]
     asset_values: dict[int, Decimal]
     cash_weight: float
@@ -80,7 +92,7 @@ class ScopeInputs:
     portfolio_report: Optional[PortfolioReportResponse]
     data_quality: DataQualityReport
     warnings: tuple[RiskWarning, ...]
-    composition_error: Optional[str] = None
+    composition_error: Optional[CompositionError] = None
     broker_ids: tuple[int, ...] = ()
     composition_as_of: Optional[date] = None
     # The assets of the slice held at the end of the range, the ones with a weight; its past is in ``held_history``
@@ -247,7 +259,10 @@ async def load_scope_inputs(  # noqa: C901 — scope-variant dispatch + sequenti
         requested_asset_ids = slice_asset_ids
 
     asset_values: dict[int, Decimal] = {asset_id: Decimal("0") for asset_id in requested_asset_ids}
+    quantities: dict[int, Decimal] = dict(asset_values)
     for holding in summary.holdings:
+        if holding.asset_id in quantities:
+            quantities[holding.asset_id] += holding.quantity
         if holding.asset_id in asset_values and holding.current_value is not None:
             asset_values[holding.asset_id] += holding.current_value
 
@@ -255,20 +270,27 @@ async def load_scope_inputs(  # noqa: C901 — scope-variant dispatch + sequenti
     # value, not net worth, so monetary outputs stay coherent with its weights.
     scope_value = sum(asset_values.values(), Decimal("0")) if slice_asset_ids else summary.net_worth.amount
     weights: dict[int, float] = {}
-    composition_error: Optional[str] = None
+    composition_error: Optional[CompositionError] = None
     if scope_value > 0:
-        weights = {asset_id: float(share_of(value, scope_value)) for asset_id, value in asset_values.items() if value >= 0}
+        weights = {asset_id: float(share_of(value, scope_value)) for asset_id, value in asset_values.items()}
         if any(value < 0 for value in asset_values.values()):
-            composition_error = "Negative asset values are outside the current-composition contract"
+            # Units owned at a price below zero; a short, which is below zero too, is told apart at the end.
+            composition_error = CompositionError("Negative asset values are outside the current-composition contract")
     elif requested_asset_ids:
-        composition_error = "Current composition requires positive slice value" if slice_asset_ids else "Current composition requires positive scope NAV"
+        composition_error = CompositionError("Current composition requires positive slice value" if slice_asset_ids else "Current composition requires positive scope NAV")
 
     asset_weight = sum(weights.values())
     if asset_weight > 1 + 1e-9:
-        composition_error = "Negative cash or leveraged composition is outside the first-wave contract"
+        composition_error = CompositionError("Negative cash or leveraged composition is outside the first-wave contract")
         cash_weight = 0.0
     else:
         cash_weight = max(0.0, 1.0 - asset_weight)
+
+    # The asset's own exposure in the scope: owned at one broker and sold short at another, it is their net. Said first,
+    # whatever else is wrong, since it names what to look at.
+    short_asset_ids = [asset_id for asset_id, quantity in quantities.items() if is_short(quantity)]
+    if short_asset_ids:
+        composition_error = CompositionError("An asset sold short is outside the current-composition contract", code=RiskErrorCode.SHORT_POSITION_OPEN, details={"asset_ids": short_asset_ids})
 
     # A slice carries no cash residual, so the in-transit comparison below — which
     # only describes the zero-return residual of a whole scope — does not apply.
@@ -501,23 +523,22 @@ async def read_observed_prices(db: AsyncSession, *, asset_ids: tuple[int, ...], 
     return readings
 
 
-async def closes_on_days(db: AsyncSession, *, asset_id: int, days: Collection[date], target_currency: str) -> dict[date, Decimal]:
+async def last_prices_on(db: AsyncSession, *, asset_id: int, days: Collection[date], target_currency: str) -> dict[date, LastPrice]:
     """What an asset was worth on ``days`` it may not be quoted on: its last price, at the exchange rate of the day.
 
-    No value on a day on which that price is stale: an asset that stopped being quoted is not stretched.
+    The caller decides what to make of a stale one. No entry before its first price, or without a rate.
     """
     if not days:
         return {}
     (reading,) = await read_observed_prices(db, asset_ids=(asset_id,), date_range=DateRangeModel(start=min(days), end=max(days)), target_currency=target_currency)
-    closes: dict[date, Decimal] = {}
+    prices: dict[date, LastPrice] = {}
     for day in days:
         point = reading.point_on(day)
         if point is None or point.currency != target_currency or point.close <= 0:
             continue
         quoted_on = point.backward_fill_info.actual_rate_date if point.backward_fill_info is not None else day
-        if not is_stale(quoted_on, day):
-            closes[day] = point.close
-    return closes
+        prices[day] = LastPrice(point.close, stale=is_stale(quoted_on, day))
+    return prices
 
 
 async def load_held_history(db: AsyncSession, *, user_id: int, broker_ids: Optional[list[int]], apply_ownership_share: bool, request: RiskQueryRequest, held_at_end: tuple[int, ...], slice_asset_ids: tuple[int, ...] = (), read_from: Optional[date] = None) -> HeldHistory:

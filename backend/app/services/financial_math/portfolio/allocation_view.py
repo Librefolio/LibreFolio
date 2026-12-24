@@ -8,7 +8,7 @@ type or asset — after the user's filters. Every amount of the NAV lands in exa
 A profile's weights sum to exactly 1 (``BaseDistribution`` renormalizes them), so the identity is exact up to the
 last digit of the Decimal context: a long converted amount times a weight is rounded part by part.
 
-- **base** — the slices of the selection, the 100 % of the chart;
+- **base** — the slices of the selection plus what it sold short, the 100 % of the chart;
 - **outside** — what the class filter leaves out: every asset whose class is off (unless its type is kept on its own,
   ``types``), and the cash when Liquidity is off;
 - **excluded** — two kinds of rows:
@@ -21,6 +21,11 @@ last digit of the Decimal context: a long converted amount times a weight is rou
 The filters apply in this order: the class (outside), then the excluded asset (its whole value), then the excluded
 bucket (the asset's part in it). An asset counts once, in the first place that takes it.
 
+**What is sold short** (``short_positions``). The class and the excluded asset act on the asset whole, owned and short together,
+so ``outside`` and ``excluded`` hold its net. Then its short part stands apart, before the split: it is in no slice, no
+sector and no country, and no excluded bucket takes it. The slices are the owned units, the shares divide by the
+slices plus the shorts, and the matrix gives the shorts beside its cells.
+
 The class of an asset is the type of what it holds, ``type_rules.asset_type_content`` (ETF_STOCK -> STOCK); the cash is
 the class ``Liquidity`` — only a class, never an excludable bucket. Every asset is split by ``daily_state``'s
 ``allocation_parts``, the very split of the replay's ``by_type``/``by_sector``/``by_geography``: with no filter the
@@ -29,8 +34,8 @@ the split, so an amount can differ from the state's in the last digit of the Dec
 broker it is the same Decimal).
 
 The matrix (class × dimension) shows the whole portfolio, whatever the filters: a Liquidity row where the cash has a
-bucket (sector), and its ``unattributed`` amounts (the cash in the geography, the securities in transit) bring
-its sum to the NAV. The type and the asset dimensions have
+bucket (sector), and its ``unattributed`` amounts (the cash in the geography, the securities in transit) and its
+``shorts`` bring its sum to the NAV. The type and the asset dimensions have
 no matrix: a type, or an asset, sits in one class only (D-15).
 
 Shares only through ``weights.slice_percents`` (of the base: all None when the base is at or below zero, MF-C2) and
@@ -42,7 +47,7 @@ Pure: the engine's daily states and the maps its replay read (``PortfolioCalcula
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date as date_type
 from decimal import Decimal
@@ -50,8 +55,9 @@ from enum import StrEnum
 
 from backend.app.services.assets.type_rules import asset_type_content
 from backend.app.services.financial_math.portfolio.allocation_parts import GEOGRAPHY_VOICE, SECTOR_VOICE, AssetClassification, allocation_voice_parts
-from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder, percent_cents, type_family_items
+from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder, percent_cents, short_component, type_family_items
 from backend.app.services.financial_math.portfolio.models import DailyPortfolioState
+from backend.app.services.financial_math.portfolio.short_positions import ShortPositions, base_with_shorts, owned_by_asset, short_positions
 from backend.app.services.financial_math.weights import percent_of, slice_percents
 
 #: The cash: a class of the filter, and its slice in the sector, type and asset dimensions (as in ``by_type``).
@@ -214,13 +220,14 @@ class MatrixCell:
 
 @dataclass(frozen=True)
 class AllocationMatrix:
-    """Class × dimension over the whole portfolio. ``rows`` and ``columns`` largest first; ``unattributed`` closes
-    the sum to the NAV."""
+    """Class × dimension over the whole portfolio, owned units only. ``rows`` and ``columns`` largest first; ``unattributed``
+    and ``shorts``, the value of everything sold short, close the sum to the NAV."""
 
     rows: tuple[str, ...]
     columns: tuple[str, ...]
     cells: tuple[MatrixCell, ...]
     unattributed: tuple[UnattributableAmount, ...]
+    shorts: Decimal = _ZERO
 
 
 @dataclass(frozen=True)
@@ -229,7 +236,8 @@ class AllocationView:
 
     ``classes`` and ``assets`` are the scope's: every class and asset held on some day of the window, with the view's
     day's amount — what the filter panel lists. ``history`` items are ``{date, through, base, components}``, the
-    components as ``build_allocation_history``'s (``{name, value, amount}``, plus ``id`` in the asset dimension).
+    components as ``build_allocation_history``'s (``{name, value, amount}``, plus ``id`` in the asset dimension), ``Short``
+    included. ``short_positions`` is what the selection sold short, None without any.
     """
 
     as_of: date_type | None
@@ -246,6 +254,7 @@ class AllocationView:
     history: list[dict] = field(default_factory=list)
     #: In the type dimension, the slices summed by family (``type_family_items``, shares of the base); None elsewhere
     allocation_by_type_family: list[dict] | None = None
+    short_positions: ShortPositions | None = None
 
 
 # =============================================================================
@@ -257,10 +266,16 @@ class AllocationView:
 class _Split:
     slices: dict[str | int, Decimal] = field(default_factory=dict)
     slice_assets: dict[str | int, dict[int, Decimal]] = field(default_factory=dict)
+    #: The short part of the selection's assets
+    shorts: dict[int, Decimal] = field(default_factory=dict)
     outside: dict[str, Decimal] = field(default_factory=dict)
     excluded_buckets: dict[str, Decimal] = field(default_factory=dict)
     excluded_assets: dict[int, Decimal] = field(default_factory=dict)
     unattributable: dict[UnattributableReason, Decimal] = field(default_factory=dict)
+
+    def percent_base(self) -> Decimal | None:
+        """What the shares divide by with something sold short; None: the sum of the slices."""
+        return base_with_shorts(self.slices.values(), self.shorts)
 
 
 def _add[K](bucket: dict[K, Decimal], key: K, amount: Decimal) -> None:
@@ -313,7 +328,8 @@ def _split(
     *,
     with_members: bool = True,
 ) -> _Split:
-    """Where every amount of the state's NAV goes under ``filters``: class, then excluded asset, then excluded bucket.
+    """Where every amount of the state's NAV goes under ``filters``: class, then excluded asset, then what is sold short,
+    then excluded bucket.
     ``with_members`` False skips each slice's assets: a history step shows the slices only."""
     split = _Split()
     excludable = filters.exclude_buckets & BUCKETS_BY_DIMENSION[dimension]
@@ -326,6 +342,12 @@ def _split(
         if asset_id in filters.exclude_asset_ids:
             _add(split.excluded_assets, asset_id, value)
             continue
+        short = state.short_by_asset.get(asset_id)
+        if short is not None:
+            split.shorts[asset_id] = short
+            if value == short:
+                continue
+            value -= short
         for key, amount in _keyed_parts(dimension, asset_id, asset_type, asset_classifications.get(asset_id), day, value):
             if key in excludable:
                 _add(split.excluded_buckets, key, amount)
@@ -351,7 +373,7 @@ def _slice_key(dimension: AllocationDimension, key: str | int) -> tuple[str, int
 
 
 def _slices(split: _Split, dimension: AllocationDimension, nav: Decimal) -> tuple[AllocationSlice, ...]:
-    percents = slice_percents(split.slices)
+    percents = slice_percents(split.slices, split.percent_base())
     slices = []
     for key, amount in _largest_first(split.slices):
         text, asset_id = _slice_key(dimension, key)
@@ -391,7 +413,7 @@ def _matrix(
     if dimension not in MATRIX_DIMENSIONS:
         return None
     cells: dict[tuple[str, str], Decimal] = {}
-    for asset_id, value in state.by_asset.items():
+    for asset_id, value in owned_by_asset(state).items():
         asset_type = asset_types.get(asset_id, UNKNOWN)
         asset_class = asset_type_content(asset_type)
         for key, amount in _keyed_parts(dimension, asset_id, asset_type, asset_classifications.get(asset_id), day, value):
@@ -421,6 +443,7 @@ def _matrix(
         columns=columns,
         cells=tuple(MatrixCell(asset_class=asset_class, key=key, amount=amount, share_of_portfolio=percent_cents(percent_of(amount, nav))) for (asset_class, key), amount in ordered),
         unattributed=_unattributable(unattributed),
+        shorts=sum(state.short_by_asset.values(), _ZERO),
     )
 
 
@@ -473,7 +496,8 @@ def _history(
         # A change row's state is its segment's, dated at the segment's start. The weights cannot change inside a
         # segment (a profile step starts a segment: DailyStateBuilder's dirty days), so the start's are the row's
         split = _split(state, state.date, dimension, filters, asset_types, asset_classifications, with_members=False)
-        percents = slice_percents(split.slices)
+        base = split.percent_base()
+        percents = slice_percents(split.slices, base)
         rows = []
         for key, amount in _largest_first(split.slices):
             if dimension is AllocationDimension.ASSET:
@@ -482,6 +506,9 @@ def _history(
                 rows.append({"name": name, "id": asset_id, "value": percent_cents(percents[key]), "amount": amount})
             else:
                 rows.append({"name": key, "value": percent_cents(percents[key]), "amount": amount})
+        short = short_component(split.shorts, base)
+        if short is not None:
+            rows.append({**short, "id": None} if dimension is AllocationDimension.ASSET else short)
         return rows
 
     steps = builder.component_steps(components, date_from)
@@ -506,12 +533,14 @@ def build_allocation_view(
     include_history: bool = False,
     names: Mapping[int, str] | None = None,
     target_currency: str = "EUR",
+    unvalued_short_ids: Collection[int] = (),
 ) -> AllocationView:
     """The view of the last state (the day «Ora»), its scope from ``date_from``, and its history when asked.
 
     ``daily_states`` are the engine's (``PortfolioCalculationResult.daily_states``), ``asset_types`` and
     ``asset_classifications`` the maps its replay read; ``names`` name the asset dimension's history components (the
-    asset views' ``Asset {id}`` fallback otherwise). With no state the view is empty.
+    asset views' ``Asset {id}`` fallback otherwise). ``unvalued_short_ids`` are the assets with a short position without a value
+    on the last day (``short_positions.unvalued_shorts``), which the states do not hold. With no state the view is empty.
     """
     filters = filters or AllocationFilters()
     dimension = AllocationDimension(dimension)
@@ -535,7 +564,8 @@ def build_allocation_view(
     day = state.date
     split = _split(state, day, dimension, filters, asset_types, asset_classifications)
     nav = state.nav_value
-    base = sum(split.slices.values(), _ZERO)
+    base = sum(split.slices.values(), _ZERO) + sum(split.shorts.values(), _ZERO)
+    unvalued_shorts = [asset_id for asset_id in unvalued_short_ids if asset_id not in filters.exclude_asset_ids and filters.keeps(asset_types.get(asset_id, UNKNOWN), asset_type_content(asset_types.get(asset_id, UNKNOWN)))]
     outside = OutsideAmounts(
         amount=sum(split.outside.values(), _ZERO),
         by_class=tuple(ClassAmount(asset_class=name, amount=amount) for name, amount in _largest_first(split.outside)),
@@ -560,6 +590,7 @@ def build_allocation_view(
         classes=classes,
         assets=assets,
         matrix=_matrix(state, day, dimension, asset_types, asset_classifications),
+        short_positions=short_positions(split.shorts, unvalued_shorts),
         history=_history(builder, dimension, filters, asset_types, asset_classifications, names or {}, date_from) if include_history else [],
-        allocation_by_type_family=type_family_items(split.slices) if dimension is AllocationDimension.TYPE else None,
+        allocation_by_type_family=type_family_items(split.slices, split.percent_base()) if dimension is AllocationDimension.TYPE else None,
     )

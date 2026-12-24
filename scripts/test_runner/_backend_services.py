@@ -128,6 +128,7 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_risk_trajectory_service.py",
     "backend/test_scripts/test_services/test_risk_yearly_returns.py",
     "backend/test_scripts/test_services/test_risk_closing_move.py",
+    "backend/test_scripts/test_services/test_risk_benchmark_days.py",
     "backend/test_scripts/test_services/test_risk_registry.py",
     "backend/test_scripts/test_services/test_risk_signal_plugins.py",
     "backend/test_scripts/test_services/test_risk_service.py",
@@ -541,11 +542,11 @@ def services_risk_rolling_windows(verbose: bool = False, test_names: list = None
 
 
 def services_risk_trajectory(verbose: bool = False, test_names: list = None) -> bool:
-    """Test the trajectory, its instants, tracks and four layers, the returns by calendar year, and the day that closes a period, through the risk service."""
+    """Test the trajectory, its instants, tracks and four layers, the returns by calendar year, the day that closes a period, and the benchmark beside it, through the risk service."""
     print_section("Services: Risk Trajectory")
-    print_info("Testing: risk/trajectory.py and risk/portfolio_track.py, the four layers, and their one preparation per window; risk/yearly.py; closing_move of risk/level_chain.py")
+    print_info("Testing: risk/trajectory.py and risk/portfolio_track.py, the four layers, and their one preparation per window; risk/yearly.py; closing_move of risk/level_chain.py; risk/benchmark_days.py")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_trajectory.py", test_names)
-    for name in ("test_risk_trajectory_portfolio.py", "test_risk_trajectory_service.py", "test_risk_yearly_returns.py", "test_risk_closing_move.py"):
+    for name in ("test_risk_trajectory_portfolio.py", "test_risk_trajectory_service.py", "test_risk_yearly_returns.py", "test_risk_closing_move.py", "test_risk_benchmark_days.py"):
         cmd.insert(cmd.index("-v"), f"backend/test_scripts/test_services/{name}")
     return run_command(cmd, "Risk trajectory tests", verbose=verbose)
 
@@ -1906,6 +1907,16 @@ def services_portfolio_twrr_new_money(verbose: bool = False, test_names: list = 
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_portfolio_twrr_new_money.py", test_names)
     return run_command(cmd, "Portfolio TWRR and new money tests", verbose=verbose)
+
+
+def services_portfolio_short_rows(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the positions sold short in the rows, the pies, the allocation history, the filtered allocation and the chart."""
+    print_section("Services: Positions Sold Short In Rows And Pies")
+    print_info("Testing: PortfolioService (get_report, get_allocation, get_positions_series), AssetCRUDService.list_assets, AiExportSnapshotService.build_snapshot")
+    print_info("Tests: the row of a short, groups of owned units with the shorts apart, the filters, one asset owned and short, the period, transfers, unknown values, the asset list, the AI Exports (private SQLite files)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_portfolio_short_rows.py", test_names)
+    return run_command(cmd, "Positions sold short in rows and pies tests", verbose=verbose)
 
 
 def services_portfolio_twrr_zero_start(verbose: bool = False, test_names: list = None) -> bool:
@@ -4852,6 +4863,15 @@ Note: No backend server required.
         services_portfolio_twrr_new_money,
         name="Portfolio TWRR And New Money",
         desc="TJ-P0b: on a day with a net inflow the return is split at the purchase, its gain from the price paid to the close less its linked FEE and TAX (same-day sale, split, FX conversion, ownership share); idle deposits, withdrawals, transfers and a first day from zero keep the old rule; the risk page reads the series on the quote days of what was held that day, cash days on those of what was held in the period, with one replay per request; a TWRR at or below -100 % makes only its readers undefined_metric",
+        # PURE: the real services on a private SQLite file per test under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "portfolio-short-rows",
+        services_portfolio_short_rows,
+        name="Positions Sold Short In Rows And Pies",
+        desc="A position sold short has a row below zero whose percentages are over the size of what its sale brought in; every slice, group and matrix cell counts owned units only, the shorts apart in short_positions and as one last history component, and the shares divide by the slices plus the shorts; base, outside and excluded always add up to the net worth under every filter; an asset owned at one broker and short at another is two rows, or one net row over both bases; the chart ends on the Performance row, bought back, crossed past zero, closed by a reward, opened or closed by a transfer; a value nobody knows is None, never 0; the asset list says a short is held; every AI Export builds with a short open",
         # PURE: the real services on a private SQLite file per test under tmp_path; no lane DB, no server, no network.
         isolation="pure",
     )
