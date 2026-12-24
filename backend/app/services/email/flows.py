@@ -249,11 +249,8 @@ async def _admin_link_live(session: AsyncSession, user_id: int, now: datetime) -
     return (await session.execute(statement.limit(1))).first() is not None
 
 
-async def _held_back(session: AsyncSession, user: User, moment: datetime) -> str | None:
-    """Why no reset email goes to the account now, as the line to log, or None: it cannot use a password, it had a reset link moments ago (the per-account limits), or an administrator's reset link is still live."""
-    user_id = user.id
-    if not password_login.password_opens(user, (await password_login.password_login_state(session)).mode):
-        return "Forgotten password: the account cannot use a password here, nothing sent"
+async def _held_back(session: AsyncSession, user_id: int, moment: datetime) -> str | None:
+    """Why no reset email goes to the account now, as the line to log, or None: it had a reset link moments ago (the per-account limits), or an administrator's reset link is still live."""
     if not await _reset_emails_allowed(session, user_id, moment):
         return "Forgotten password: the account had a reset link moments ago, nothing sent"
     if await _admin_link_live(session, user_id, moment):
@@ -287,7 +284,10 @@ async def forgotten_password_work(identifier: str, *, engine: AsyncEngine | None
             # Read now: a rollback expires ``user``, and an async session cannot reload it inside a log call.
             user_id = user.id
             moment = now or utcnow()
-            held_back = await _held_back(session, user, moment)
+            if password_login.password_opens(user, (await password_login.password_login_state(session)).mode):
+                held_back = await _held_back(session, user.id, moment)
+            else:
+                held_back = "Forgotten password: the account cannot use a password here, nothing sent"
             if held_back is not None:
                 logger.info(held_back, user_id=user_id)
                 return
