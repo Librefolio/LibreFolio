@@ -257,6 +257,16 @@ def db_bootstrap_race(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "Bootstrap race tests", verbose=verbose)
 
 
+def db_bootstrap_half_made(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the start after a first start killed while it created the tables (release 1.5)."""
+    print_section("DB Test: Bootstrap Half Made")
+    print_info("This test works on temporary data directories only: the test database is not touched")
+    print_info("Testing: an empty alembic_version and no row but the app's own settings are made again; any other row keeps the database byte for byte; a real SIGKILL in migration 001; an orphaned Alembic keeps the lock, no other child does")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_db/test_database_bootstrap_half_made.py", test_names)
+    return run_command(cmd, "Bootstrap half made tests", verbose=verbose)
+
+
 def db_migration_refusal_report(verbose: bool = False, test_names: list = None) -> bool:
     """Test what an operator reads last when the upgrade refuses or fails: at the server's start and at alembic upgrade."""
     print_section("DB Test: Upgrade Refusal Report")
@@ -443,6 +453,7 @@ def db_all(verbose: bool = False) -> bool:
         "post-migration-event-types",  # temporary databases only: needs none of the steps below
         "session-pragmas",  # temporary databases only too
         "bootstrap-race",  # a temporary data directory only
+        "bootstrap-half-made",  # temporary data directories only
         "migration-refusal-report",  # temporary data directories only
         "create",
         "validate",
@@ -548,6 +559,15 @@ Note: No backend server required. Tests operate directly on test DB.
         name="Bootstrap Race",
         desc="Two processes call ensure_database_exists on one empty data dir together (two workers at startup): both end without an error, alembic upgrade head runs once, one revision (the head), <db>.migrate.lock beside the database, 0o600",
         prereq="None (temporary data directory)",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "bootstrap-half-made",
+        db_bootstrap_half_made,
+        name="Bootstrap Half Made",
+        desc="The start after a first start killed in migration 001: a half-made database holding no row but the app's own settings is made again, any other is left byte for byte with a reason in the log; a real SIGKILL; the lock stays with an orphaned Alembic and with no other child",
+        prereq="None (temporary data directories)",
         isolation="pure",
     )
     add_test(
