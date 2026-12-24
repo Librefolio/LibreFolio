@@ -448,6 +448,9 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/settings/security/securityFindings.test.ts",
             "src/lib/features/settings/security/securityChecks.test.ts",
             "src/lib/features/settings/registrationMode.test.ts",
+            "src/lib/features/settings/passwordLoginMode.test.ts",
+            "src/lib/features/settings/ssoAccount.test.ts",
+            "src/lib/features/settings/users/accountDoor.test.ts",
             "src/lib/features/plugin-settings/pluginSettingsForm.test.ts",
             "src/lib/features/plugin-settings/pluginSettingsApi.test.ts",
             "src/lib/features/plugin-settings/pluginSettingsApi.callLimits.test.ts",
@@ -935,6 +938,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/settings/AccountDeletionDialog.test.ts",
             "src/lib/features/settings/tabs/PreferencesTab.test.ts",
             "src/lib/features/settings/tabs/ProfileTab.test.ts",
+            "src/lib/features/settings/tabs/ProfileTab.sso.test.ts",
             "src/lib/features/settings/PendingEmailChangeBox.test.ts",
             "src/lib/features/settings/PersonalDataExport.test.ts",
             "src/lib/features/settings/ProtectedEmailModal.test.ts",
@@ -964,10 +968,12 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/auth/LoginCard.verification.test.ts",
             "src/lib/features/auth/RegisterCard.verification.test.ts",
             "src/lib/features/settings/tabs/GlobalSettingsTab.verification.test.ts",
+            "src/lib/features/settings/tabs/GlobalSettingsTab.passwordLogin.test.ts",
             "src/lib/features/settings/users/UserRow.verification.test.ts",
             "src/lib/features/settings/users/UserRow.pendingSetup.test.ts",
             "src/lib/features/settings/users/UserRow.pendingEmailChange.test.ts",
             "src/lib/features/settings/users/UserRow.avatar.test.ts",
+            "src/lib/features/settings/users/UserRow.signIn.test.ts",
             "src/lib/features/settings/users/UserRow.selfHint.test.ts",
             "src/routes/(app)/settings/[...path]/page.tabs.test.ts",
             "src/routes/(app)/welcome/page.userDirectory.test.ts",
@@ -1251,6 +1257,16 @@ def front_auth_oidc_round(verbose: bool = False, ui: bool = False, headed: bool 
     if not _ensure_test_users():
         return False
     return _run_playwright("auth-oidc-round.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_sso_account(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run Profile, Users and Global Settings on an instance with a sign-in provider (release 1.5, lot OD-5)."""
+    print_section("Frontend Settings with a Sign-in Provider Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("settings/sso-account.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
 def front_admin_users(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
@@ -2091,10 +2107,19 @@ def populate_registry(registry: dict) -> None:
         "auth-oidc-round",
         front_auth_oidc_round,
         name="Sign-in Round (lane with a provider)",
-        desc="Whole sign-ins through the lane's own fake provider (release 1.5): an invitation opens an account and is spent, the ended session says why and the button brings the same person back; an administrator's link joins an existing account to the provider, which then signs it in; a refusal at the provider is explained. Refused on a lane whose public address and issuer are not its own",
+        desc="Whole sign-ins through the lane's own fake provider (release 1.5): an invitation opens an account and is spent, the ended session says why and the button brings the same person back; an administrator's link joins an existing account to the provider, which then signs it in; a refusal at the provider is explained; Profile links an account after its password and unlinks it; an account without a password takes its new email address from the provider. Refused on a lane whose public address and issuer are not its own",
         prereq="--lane-setting LIBREFOLIO_PUBLIC_URL, LIBREFOLIO_OIDC_ISSUER and LIBREFOLIO_OIDC_CLIENT_ID (the refusal writes them out); --workers 1; test users",
         tests="auth-oidc-round.spec.ts",
         named_only=True,  # refused on the default lane, which has no provider
+    )
+    add_test(
+        cat,
+        "sso-account",
+        front_sso_account,
+        name="Settings with a Sign-in Provider Tests",
+        desc="Settings where a sign-in provider is configured (release 1.5), each page served its own instance and its own answers about accounts, on a phone: Profile offers the link after the password, and the real server's refusal stays in the dialog; the end of a round is said once, out of the address; an account without a password has its email from the provider and cannot unlink; the Users tab marks who has no way in and its link says what it does; Global Settings asks before a narrower rule on passwords, naming who stays out. Nothing is written",
+        prereq="Test users created (e2e_test_admin an administrator, e2e_test_user an ordinary member); the lane has no provider",
+        tests="settings/sso-account.spec.ts",
     )
     add_test(
         cat,

@@ -866,6 +866,12 @@ describe("PasswordChangeModal — the server's limit on failed passwords (A8b, C
         expect(shown(), "nothing of the server's English").not.toContain(LIMIT_MESSAGE);
     });
 
+    it('says that the password is closed here, when the rule changed while the page was open', async () => {
+        await submitRefused(answered(403, {detail: {error_code: 'PASSWORD_LOGIN_CLOSED', message: LIMIT_MESSAGE}}));
+
+        expect(shown()).toBe('auth.oidc.passwordClosed.reason auth.oidc.passwordClosed.remedy');
+    });
+
     // guard
     it('keeps the three fields as typed and usable after it, with no success state and no toast', async () => {
         toasts.clear();

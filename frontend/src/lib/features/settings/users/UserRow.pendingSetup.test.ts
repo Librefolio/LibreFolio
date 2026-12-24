@@ -93,7 +93,7 @@ import es from '$lib/i18n/es.json';
 
 /** An account as `GET /users` lists it. `pending_setup` only when given: without it, the answer of an older server. */
 function makeAccount(id: number, username: string, flags: Partial<AdminAccount>): AdminAccount {
-    return {id, username, email: `${username}@example.com`, is_active: true, is_superuser: false, created_at: '2026-10-16T00:00:00Z', protected: false, ...flags};
+    return {id, username, email: `${username}@example.com`, is_active: true, is_superuser: false, created_at: '2026-10-16T00:00:00Z', protected: false, has_password: true, password_allowed: true, provider_linked: false, has_way_in: true, ...flags};
 }
 
 /** The administrator of LIBREFOLIO_ADMIN_EMAIL as the bootstrap leaves it: inactive, an administrator, its place counted by another rule. */

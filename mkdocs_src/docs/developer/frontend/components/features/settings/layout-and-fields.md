@@ -88,6 +88,9 @@ drops its own padding and bottom border so it can sit inside a parent card witho
 - The Global Settings tab embeds these wrappers in its own per-setting cards and passes `embedded`
   ([GlobalSettingsTab](global-settings.md#globalsettingstab-admin-only)).
 
+**`wide`.** `SettingSelect` also accepts **`wide`**, for long options: the field is wider and the row's buttons go below
+it. Its list opens upwards when there is no room below, as in the last row of a page.
+
 ---
 
 ## 💻 Usage Example {: #usage-example }

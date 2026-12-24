@@ -9,7 +9,7 @@ The actions of the category, by area. `./dev.py test front-utility --help` gives
 
 | Area | Actions |
 |------|---------|
-| Sign-in and accounts | `auth` (login, register, logout, language change), `auth-links` (the `/invite` and `/reset-password` pages), `auth-oidc` and `auth-oidc-round` (sign-in through a provider), `app-start-auth`, `email-verification`, `forgot-password-email`, `profile-email-change` |
+| Sign-in and accounts | `auth` (login, register, logout, language change), `auth-links` (the `/invite` and `/reset-password` pages), `auth-oidc` and `auth-oidc-round` (sign-in through a provider), `app-start-auth`, `email-verification`, `forgot-password-email`, `profile-email-change`, `sso-account` (Settings with a provider) |
 | Settings | `settings` (user preferences, global settings), `settings-addresses`, `settings-filter-menu`, `ui-preferences`, `scheduler` |
 | Settings › Administration | `admin-users`, `registration-mode`, `security-tab`, `email-tab`, `email-send-link`, `backup` |
 | Settings › Plugins | `plugin-settings`, `plugin-calls-layout`, `plugin-call-limits` |
@@ -200,10 +200,12 @@ Whole sign-ins in a real browser, through the lane's own [fake provider](../arch
 - an invitation opens an account and is spent; once its session ends, the login page says why, and the button brings
   the same person back;
 - an administrator's link joins an existing account to the provider, which then signs it in;
+- Profile links an account after its password, and unlinks it; an account without a password takes its new email address
+  from the provider;
 - a refusal at the provider comes back explained.
 
 `auth-oidc` covers the login page of an instance with a provider on the default lane, with the instance's answer
-replaced for that page.
+replaced for that page; `sso-account` does the same for Profile, Users and Global Settings.
 
 **Only when named, only on its own lane.** The action stops with an error, before any build, unless the lane's public
 address and issuer are its own: a test never signs in through a real provider. The error writes out the settings to
@@ -253,6 +255,7 @@ frontend/e2e/
 ├── settings.spec.ts              # Settings tabs and profile
 ├── settings/
 │   ├── admin-users.spec.ts       # The Users tab (administrators)
+│   ├── sso-account.spec.ts       # Profile, Users, Global Settings with a provider
 │   ├── settings-addresses.spec.ts # The addresses of the Settings tabs
 │   └── plugin-settings.spec.ts   # Settings › Plugins and «Configure»
 ├── layout/
