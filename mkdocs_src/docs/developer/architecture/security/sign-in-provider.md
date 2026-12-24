@@ -102,6 +102,25 @@ otherwise take over the account that has it here.
 - **The provider never decides a role or a status.** Leaving the group closes this door only: a session already open
   lasts until it expires, and a password still works.
 
+### 🚧 On a closed instance {: #provider-closed }
+
+An instance is closed when its host [blocks it](instance-block.md#instance-block) or it is
+[over its user limit](../access_control/registration.md#over-the-limit). The provider may be somebody's only way in, so
+`start` and `callback` still answer. The rounds that begin with a POST do not.
+
+| Who comes back | What happens |
+|---|---|
+| Not in the required group | `OIDC_GROUP_REQUIRED`, as always |
+| Linked and active | Signed in, to the block page or the choice of who stays |
+| Deactivated | `ACCOUNT_DISABLED`, as always |
+| Linked, waiting for its email verification | The code of the closing; it keeps waiting |
+| Not linked | The code of the closing, whatever the registration rule |
+| In a round that links or synchronises, begun before | The code of the closing; nothing written, no link spent |
+
+- **The code** is `instance_blocked` or `USER_LIMIT_REACHED`. When both hold, the block wins.
+- **Why a waiting account stays so.** Waking it up would add a user to an instance that has too many.
+- **The address does not follow the provider** until the first sign-in after the reopening, and no email goes.
+
 ## 🔗 Linking an Account {: #provider-link }
 
 One callback serves five kinds of round. The kind is in the signed cookie, and an unknown one does nothing.

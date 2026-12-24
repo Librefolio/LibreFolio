@@ -14,7 +14,7 @@ FastAPI). Two kinds of route are the exception:
 | `POST /auth/login` | Sign-in itself, under the [failed sign-in limit](passwords.md#login-limit) |
 | `POST /auth/logout` | Clears the session cookie |
 | `POST /auth/register` | A new account, under the [password rules](passwords.md#password-rules), the [registration mode](../access_control/registration.md#registration-modes) and the [user limit](../access_control/registration.md#user-limit) |
-| `GET /auth/oidc/start`, `GET /auth/oidc/callback` | A [sign-in through the external provider](sign-in-provider.md#provider-round): pages the browser opens, always a redirect |
+| `GET /auth/oidc/start`, `GET /auth/oidc/callback` | A [sign-in through the external provider](sign-in-provider.md#provider-round): pages the browser opens, always a redirect. On a [closed instance](sign-in-provider.md#provider-closed) they serve linked accounts only |
 | `POST /auth/oidc/invite` | The same, for whoever holds an invitation: see [An invitation starts with a POST](sign-in-provider.md#provider-invite) |
 | `POST /auth/oidc/reset-link` | Links the account of a reset link instead of setting its password: see [An administrator's link](sign-in-provider.md#provider-reset-link) |
 | `POST /auth/tokens/inspect` | The status of an invitation, password-reset or setup link, for whoever holds its token: see [Links in use](account-token-links.md#account-token-links) |

@@ -227,6 +227,8 @@ flowchart TD
 - **The lists**: `ALLOWED_WHEN_OVER_LIMIT` is `ALLOWED_WHEN_BLOCKED` less the six routes of the administrator's backup.
   `ALLOWED_WHEN_OVER_LIMIT_ADMIN` holds those six and the two routes of the choice. The app's own restore is in
   neither list.
+- **Signing in through the provider** is on the list, so an administrator without a password reaches the choice. Only a
+  [linked and active account](../security/sign-in-provider.md#provider-closed) comes in.
 - **`GET /users/over-limit`** lists the active accounts: who is `protected`, how many brokers each owns alone.
 - **`POST /users/over-limit/resolve {keep_user_ids}`** deactivates the others in **one transaction** under SQLite's
   write lock, as `update_user_status(is_active=False)` does (sessions end, links retired), never `delete_user`.
