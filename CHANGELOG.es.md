@@ -72,7 +72,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### ⚙️ Ajustes, plugins y cuentas
 
 - El panel de compartir del bróker muestra el correo de cada persona con acceso, con un enlace para escribirle y un botón para copiarlo.
-- Ajustes: el estado de la tarea de precios indica cuántas ejecuciones seguidas han fallado, y en el registro del planificador cada elemento en pausa indica cuándo se reintentará («Reintento a las …»).
+- Configuración: el estado de la tarea de precios indica cuántas ejecuciones seguidas han fallado, y en el registro del planificador cada elemento en pausa indica cuándo se reintentará («Reintento a las …»).
 - Las páginas de invitación, de restablecimiento de la contraseña y de primera configuración indican cuándo caduca su enlace.
 - **Descargar mis datos**, en el perfil: un ZIP con las transacciones de cada bróker, los reportes, los precios, los tipos de cambio y los archivos subidos, todos reimportables.
 - **Desactiva la búsqueda de versiones nuevas** con **Comprobar si hay una nueva versión** en Configuración › Administración › Configuración Global. Un administrador puede seguir comprobándolo a mano desde el Registro de cambios.
@@ -367,7 +367,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - La página de bienvenida y el recorrido introductorio ya no siguen un enlace de retorno manipulado hacia otro sitio.
 - Cuando el navegador se niega a guardar datos, el tema elegido ahora se aplica y se mantiene durante la visita, y tus ajustes ya no vuelven a los predeterminados.
-- Ajustes, «Acerca de»: el informe del sistema indica ahora el idioma que estás usando, aunque nunca hayas elegido uno; antes indicaba el inglés.
+- Configuración, «Acerca de»: el informe del sistema indica ahora el idioma que estás usando, aunque nunca hayas elegido uno; antes indicaba el inglés.
 - El registro del planificador ahora indica cuándo no se ha podido cargar, en lugar de parecer vacío o de seguir mostrando el periodo anterior.
 - **Un cierre de sesión fallido ya no parece correcto**: si el servidor no responde o lo rechaza, sigues conectado y un mensaje te pide que lo intentes de nuevo, en lugar de llegar al acceso y volver a entrar solo.
 - Cuando fallaba un cambio de contraseña, la aplicación escribía la contraseña actual y la nueva en la consola de desarrollo del navegador, desde la 1.2.0. Ya no lo hace. Si has compartido una copia de esa consola, cambia tu contraseña.

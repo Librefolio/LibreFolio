@@ -19,8 +19,8 @@ buscarlo por nombre o por ticker.
 
 ## ✏️ Configúralo
 
-**Buscar en línea** lo configura por ti. Manualmente, en **Asignación de proveedor**, elige
-**Yahoo Finance**, establece **Tipo de identificador** en **TICKER** y escribe el ticker como **Identificador**.
+**Buscar en Línea** lo configura por ti. Manualmente, en **Asignación de Proveedor**, elige
+**Yahoo Finance**, establece **Tipo de Identificador** en **TICKER** y escribe el ticker como **Identificador**.
 No hay nada más que rellenar.
 
 | Activo | Ticker |
@@ -36,13 +36,13 @@ Fuera de EE. UU., añade el sufijo de la bolsa al ticker: `.DE` para Xetra, `.MI
 Muchas líneas de Londres (sufijo `.L`) cotizan en peniques, que Yahoo informa como la divisa `GBp`.
 LibreFolio guarda la divisa como `GBP` y los precios tal como los da Yahoo, en peniques, así que un
 activo de este tipo debe tener **Unidades por precio unitario** establecido en 100, o su valor resultará 100 veces demasiado alto. Cuando
-Yahoo informa `GBp`, al seleccionar la línea en **Buscar en línea** se establece 100, con una nota bajo el campo,
-y **Preguntar al proveedor** propone ese valor si el campo indica otra cosa
+Yahoo informa `GBp`, al seleccionar la línea en **Buscar en Línea** se establece 100, con una nota bajo el campo,
+y **Consultar Proveedor** propone ese valor si el campo indica otra cosa
 ([Comprobar los datos del proveedor](../create-edit/provider.md#provider-data-comparison)).
 
 ## ⚠️ Límites
 
-- **ISIN** también funciona como **Tipo de identificador**, pero solo cuando Yahoo puede emparejarlo con un ticker: prefiere
+- **ISIN** también funciona como **Tipo de Identificador**, pero solo cuando Yahoo puede emparejarlo con un ticker: prefiere
   el ticker.
 - **Limitación conocida: desdoblamientos.** Después de un desdoblamiento de acciones, Yahoo reescribe los cierres históricos (y los dividendos) para
   reflejar el nuevo número de acciones. Para el desdoblamiento 4:1 de Apple del 31 de agosto de 2020, el cierre del 28 de agosto de 2020 se da como

@@ -11,23 +11,23 @@ Añade un instrumento que tengas o sigas, conéctalo a un proveedor de precios y
 
 === "Desde la página Activos"
 
-    1. En la página **Activos**, haz clic en **+ Añadir activo**.
-    2. En **Buscar en línea**, escribe un nombre, ticker o ISIN y elige un resultado: LibreFolio rellena el
+    1. En la página **Activos**, haz clic en **+ Agregar Activo**.
+    2. En **Buscar en Línea**, escribe un nombre, ticker o ISIN y elige un resultado: LibreFolio rellena el
        formulario, conecta ese proveedor y [comprueba sus datos](provider.md#provider-data-comparison).
     3. ¿Ningún resultado? Rellena el formulario tú mismo y notifica la búsqueda con [**Avísanos**](#let-us-know).
-    4. Revisa los campos de abajo y haz clic en **Crear activo**.
+    4. Revisa los campos de abajo y haz clic en **Crear Activo**.
 
 === "Desde una importación de bróker"
 
-    1. En la sección **Resolver activos** del asistente de importación, elige **Crear nuevo activo** en el
+    1. En la sección **Resolver Activos** del asistente de importación, elige **Crear nuevo activo** en el
        selector del valor.
     2. El formulario se abre con los códigos y nombres del informe. Si el informe no tiene nombre, **Nombre**
        empieza por el ISIN (o el ticker).
-    3. Haz clic en una de las **Sugerencias** bajo **Buscar en línea**, o rellena el formulario tú mismo.
-    4. Haz clic en **Crear activo**.
+    3. Haz clic en una de las **Sugerencias** bajo **Buscar en Línea**, o rellena el formulario tú mismo.
+    4. Haz clic en **Crear Activo**.
 
     Si el resultado que eliges tiene el mismo nombre que uno de tus activos, LibreFolio ofrece usar ese
-    activo en su lugar; **Úsalo y añade la clave** también guarda los códigos del informe en él.
+    activo en su lugar; **Usarlo y agregar la clave** también guarda los códigos del informe en él.
 
 Revisa estos campos antes de guardar:
 
@@ -43,19 +43,19 @@ proveedor, su historial de precios empieza a descargarse de inmediato.
 
 ??? info "Cómo se rellena Unidades por precio unitario"
 
-    Elegir un resultado de **Buscar en línea** lo establece: con la sugerencia del proveedor si la hace, con una nota
+    Elegir un resultado de **Buscar en Línea** lo establece: con la sugerencia del proveedor si la hace, con una nota
     bajo el campo que explica por qué; si no, con 100 para un **Bono** y 1 para cualquier otro tipo.
     [Yahoo Finance](../providers/yahoo-finance.md), por ejemplo, sugiere 100 para un valor de Londres cotizado en
     peniques.
 
-    - En **Editar activo** hace lo mismo sobre el valor guardado, que solo cambia cuando guardas.
+    - En **Editar Activo** hace lo mismo sobre el valor guardado, que solo cambia cuando guardas.
     - Escribir en el campo elimina la nota. Elegir el **Tipo** tú mismo deja el campo como está.
 
 ---
 
-## 🔎 Resultados de Buscar en línea {: #search-online-results }
+## 🔎 Resultados de Buscar en Línea {: #search-online-results }
 
-**Buscar en línea** pregunta a todos los proveedores a la vez y ordena sus resultados a medida que llegan:
+**Buscar en Línea** pregunta a todos los proveedores a la vez y ordena sus resultados a medida que llegan:
 primero las fuentes **premium** (aquellas que avala tu instancia, como datos con licencia), después las de
 **comunidad**.
 
@@ -110,7 +110,7 @@ El campo **Tipo** abre un menú con búsqueda de
     <img class="gallery-img" data-category="assets" data-name="type-picker-open" alt="Menú de tipos con la familia ETF desplegada, cada tipo específico de ETF mostrando su icono compuesto">
 </div>
 
-**Buscar en línea** suele establecer un tipo general, como **ETF**. Si sabes qué contiene el fondo, refínalo, por
+**Buscar en Línea** suele establecer un tipo general, como **ETF**. Si sabes qué contiene el fondo, refínalo, por
 ejemplo a **ETF de renta variable**: entonces su insignia e icono lo muestran. Una
 [comprobación posterior con los datos del proveedor](provider.md#provider-data-comparison) conserva tu elección.
 
@@ -127,7 +127,7 @@ ejemplo a **ETF de renta variable**: entonces su insignia e icono lo muestran. U
 Conectar un proveedor, comparar sus datos con el formulario, cambiarlo o quitarlo: [Proveedor de precios](provider.md).
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="assets" data-name="create-provider-compare" alt="El diálogo Comparación de datos del proveedor sobre el formulario Añadir activo: la fila TICKER pregunta qué código es el principal, con el código del proveedor elegido en lugar del ya guardado, que se conserva como alternativo; la fila Tipo con sus valores actual y del proveedor como insignias con icono; y Seleccionar todo, Deseleccionar todo, Cancelar y Aplicar seleccionados" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="assets" data-name="create-provider-compare" alt="El diálogo Comparación de datos del proveedor sobre el formulario Agregar Activo: la fila TICKER pregunta qué código es el principal, con el código del proveedor elegido en lugar del ya guardado, que se conserva como alternativo; la fila Tipo con sus valores actual y del proveedor como insignias con icono; y Seleccionar todo, Deseleccionar todo, Cancelar y Aplicar seleccionados" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 ## 🛠️ Edita un activo {: #editing-an-asset }

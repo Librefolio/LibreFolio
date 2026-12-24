@@ -51,10 +51,18 @@ backend/app/services/financial_math/
 │                            and daily compounding over a span in closed form, at a cost independent of
 │                            the span (compound_growth, memoized): the primitives the Scheduled
 │                            Investment provider builds its accrual on; a bond's annual coupon from its
-│                            period coupon (annual_coupon_rate, which the Borsa Italiana enricher reads)
+│                            period coupon (annual_coupon_rate, which the Borsa Italiana enricher reads);
+│                            ACT/ACT ICMA on a bond's coupon periods (act_act_icma_fraction) and a date
+│                            whole months from a coupon date, with the end-of-month rule
+│                            (anchored_coupon_date): the coupon calendar reads both
 ├── bond_duration.py         a bond's first-order price change for a parallel move of its yield,
 │                            −modified duration × Δy (duration_price_change), up and down alike: the
 │                            rates scenario of an asset
+├── coupon_calendar.py       a bond's coupon calendar from the rule of its profile (coupon_calendar): dates
+│                            counted back from the maturity, amounts per 100 of nominal, redemption and
+│                            loyalty bonus, how much of each payment is known; and the holder's figures:
+│                            income ↔ payment match, state, totals by month and of the summary
+│                            (holder_calendar, payment_lines), the taxes linked to an income; no database
 ├── price_marks.py           daily mark of an asset: MARKET, TRADE_AVG, CARRIED or MISSING; the days with
 │                            an observation (observation_dates); an incoming TRANSFER's cost as an
 │                            estimated trade observation while the asset has nothing else
