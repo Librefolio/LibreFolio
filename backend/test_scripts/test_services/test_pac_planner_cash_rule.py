@@ -894,6 +894,60 @@ def test_a_refused_plan_held_at_the_end_of_the_cascade_is_no_plan_not_a_failure(
     assert "/EUR short beyond its rounded postings" in line["reason"] and not any(digit in line["reason"].split("/")[-1] for digit in "0123456789")
 
 
+def _ended(stages, how: str):
+    """The stages of a whole search, ended another way: a limit in the fixed order after the last named stage, a limit in the
+    first tie-break, or that tie-break closed on a plan the exact comparison refused (D4), as the solver reports each."""
+    from dataclasses import replace  # noqa: PLC0415
+
+    first_tie_break = next(at for at, stage in enumerate(stages) if stage.tie_break)
+    if how == "rejected tie-break":
+        return tuple(replace(stage, status="unfinished", rejected=True) if at == first_tie_break else stage for at, stage in enumerate(stages))
+    cut = len(stages) - 1 if how == "limit in the fixed order" else first_tie_break
+    return tuple(replace(stage, status="unfinished", scip_status="timelimit") if at >= cut else stage for at, stage in enumerate(stages))
+
+
+@pytest.mark.parametrize("path", ["pac, held", "rebalancer, held", "rebalancer, wide"])
+@pytest.mark.parametrize(("how", "stop", "named"), [("limit in the fixed order", "completed", "finished"), ("rejected tie-break", "completed", "finished"), ("limit in a tie-break", "time_limit", "unfinished")])
+def test_no_plan_says_why_it_stopped_by_the_stages_it_publishes(monkeypatch, path: str, how: str, stop: str, named: str) -> None:
+    """PN-ESITO (plan §9.67 of release 1.5). With a plan, its score tells how the fixed order ended and which tie-break was
+    refused. With none, only the published stages speak: the stop reason of a search cut after them contradicted them, the
+    result refused itself and the run failed, where the answer is «no plan found»."""
+    from dataclasses import replace  # noqa: PLC0415
+
+    from backend.app.services.pac_allocator import planner  # noqa: PLC0415
+    from backend.app.services.pac_allocator.evaluation.errors import ExactReplayRejectedError  # noqa: PLC0415
+
+    real_search = planner._search
+    if path == "rebalancer, wide":
+        cash, price, _, _ = _ZERO_BAND_CASES["far, B rounds"]
+        scenario, product_of, quanta = _cash_band_scenario("zero-band", cash, price, R(2000), R(2000)), planner._rebalancer_product(None), None
+    else:
+        scenario, product_of, quanta = _short_case(path.split(",")[0])
+
+    def search(scenario, view, **kwargs):
+        real = real_search(scenario, view, **kwargs)
+        if real.candidate is None:
+            return real  # the prudent model of the wide path: infeasible
+        assert real.solver.stages[-1].stage.startswith("tie:"), "PREMISE: the fixed order ran"
+        run = replace(real.solver, stages=_ended(real.solver.stages, how))
+        if quanta is None:
+            return planner._Search(candidate=real.candidate, solver=run, program=real.program)
+        refused = _candidate(view, quanta(view))
+        return planner._Search(candidate=refused, solver=replace(run, candidate=refused, anomaly="refused for the test", held_unpublishable_at=1), program=real.program)
+
+    def refuse(*_args, **_kwargs):
+        raise ExactReplayRejectedError("refused for the test")
+
+    monkeypatch.setattr(planner, "_search", search)
+    if quanta is None:
+        monkeypatch.setattr(planner, "cash_limit_overshoots", refuse)
+    result = planner._single_run(scenario, build_exact_policy_view(scenario), (), None, 5, product_of, None).report.result
+
+    assert (result.result_state, result.proof.kind, result.stop_reason) == ("ready_no_incumbent", "not_proven", stop)
+    assert result.solver_evidence.stages[-1].status == named
+    assert type(result).model_validate_json(result.model_dump_json(), strict=True) == result
+
+
 def test_a_refused_plan_the_solver_did_not_hold_still_raises(monkeypatch) -> None:
     """Only the solver's own signal turns a refusal into «no plan»: any other replay refusal on the prudent model is a
     defect of the search and still raises (the consultant's condition (a))."""
