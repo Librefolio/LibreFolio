@@ -355,6 +355,7 @@ ERROR_CODES = {
     "RestoreNotPendingError": "restore_not_pending",
     "RestoreApplyError": "restore_apply_failed",
     "RestoreInUseError": "restore_in_use",
+    "RestoreBackupsNotRemovableError": "backups_not_removable",
 }
 #: A head no LibreFolio has yet: what alembic_head_revision answers once LibreFolio was updated after the check.
 NEWER_HEAD = "999_a_head_after_the_check"
@@ -659,10 +660,10 @@ def running(apply: Any, **plan: Any) -> Iterator[Runner]:
     runner = Runner(**plan)
     real_backup, real_folder, real_unpack, real_watermark = replace.make_safety_backup, replace.replace_folder, replace._unpack, apply._largest_token_id
 
-    def safety_backup(data_dir: Path) -> Any:
+    def safety_backup(data_dir: Path, **options: Any) -> Any:
         runner.step()
         runner.safety_backups += 1
-        return real_backup(data_dir)
+        return real_backup(data_dir, **options)
 
     def folder(data_dir: Path, copy: Path, name: str, *, live: bool, staged: bool, mode: int | None) -> None:
         runner.step()
@@ -1383,6 +1384,13 @@ def test_confirm_writes_a_pending_state_from_the_report_atomically_and_privately
         "replaced": [],
         "safety_backup_restored": False,
         "session_version_before": None,
+        # L10: no yes to remove kept backups; the room of the safety backup, measured by the start.
+        "source_backup": None,
+        "allow_removing_backups": None,
+        "allowed_at": None,
+        "needed_bytes": None,
+        "missing_bytes": None,
+        "removed_backups": 0,
     }
     assert state.model_dump() == expected, f"the state of a confirmed restore: {state.model_dump()}"
     written = state_file(instance.root)
@@ -3472,7 +3480,8 @@ def test_finish_leaves_a_restore_that_is_not_applied_alone(tmp_path, databases, 
 #: The fields of a restore's state (contract §2): the commit adds none; its count of revoked links goes to the log.
 #: Lot B5-1 (s) adds the owner's two fields, written at the confirmation and after the first start, not by the commit;
 #: lot B5-1d adds ``token_watermark``, written by the swap; lot CLD-3c the restore in place: ``mode``, ``safety_backup``,
-#: ``replaced``, ``safety_backup_restored``, ``session_version_before``.
+#: ``replaced``, ``safety_backup_restored``, ``session_version_before``; lot L10 the room of the safety backup:
+#: ``allow_removing_backups``, ``allowed_at``, ``needed_bytes``, ``missing_bytes``, ``removed_backups``.
 STATE_FIELDS = {
     "format",
     "status",
@@ -3499,6 +3508,12 @@ STATE_FIELDS = {
     "replaced",
     "safety_backup_restored",
     "session_version_before",
+    "source_backup",
+    "allow_removing_backups",
+    "allowed_at",
+    "needed_bytes",
+    "missing_bytes",
+    "removed_backups",
 }
 #: How SQLAlchemy stores a datetime in SQLite: UTC, no offset, always six digits of microseconds.
 SQLALCHEMY_DATETIME = "%Y-%m-%d %H:%M:%S.%f"
