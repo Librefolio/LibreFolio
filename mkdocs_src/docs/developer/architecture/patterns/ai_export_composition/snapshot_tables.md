@@ -79,7 +79,7 @@ nobody knows, and it is named.
 ## 🔢 Counts in SUMMARY Rows
 
 SUMMARY rows — the payload's scalar fields outside its tables, in a `field|value` table — are never removed, but for the
-few whose `null` means "none here" (`NULL_MEANS_NONE_FIELDS`, the fields on shorts below). So a fact that has to be
+few whose `null` means "none here" (`NULL_MEANS_NONE_FIELDS`: the fields on shorts and on positions without a value, below). So a fact that has to be
 counted rather than named belongs in a scalar field.
 
 That is the role of `unavailable_amount_lot_count` in `asset.lot_detail`, `portfolio.fifo_lots` and
@@ -159,6 +159,26 @@ What is summed, and how:
     An ETF worth 2 000 €, a share worth 1 000 €, 500 € sold short and 1 500 € of cash. The EUR slice is 3 000 €, 120 % of
     the net 2 500 €. The costs are 1 800 € and 800 €, and the short sale brought in 480 €: the residual cost basis is
     2 120 €.
+
+## 💱 FX Exposure Without a Value {: #fx-exposure-without-a-value }
+
+A position linked to the pair may have no known value, such as one that arrived without a price. The export comes out
+and says what is missing (`fx.exposure_base_quote`, `components/fx_payloads.py`):
+
+- **`unvalued_positions`** lists these positions: asset, broker, currency and kind of link. They are in no row of `rows`
+  and in no row count, owned or sold short.
+- **The totals of their currency are `null`** in the summary, since the sum of the other rows would read as the whole.
+  `unvalued_position_count` says how many they are, and the other currency keeps its totals.
+- **`has_direct_exposure` stays true**, and *FX Exposure Impact* is offered even when they are the only link.
+- **A text for the reader**, `unvalued_positions_semantics`.
+
+When every position has a value the prompt says nothing of this: the text and the counts are `null`, the list is empty.
+A value that is not a finite number still stops the export: it is a fault, not missing data.
+
+!!! example "One of two USD positions has no price"
+
+    On EUR/USD, a USD share is worth 800 € and a USD bond has no price; EUR cash is 500 €. The USD totals are `null`, with
+    one position listed; the EUR totals are 500 €.
 
 ## ⚖️ FIFO and LIFO Side by Side {: #fifo-and-lifo-side-by-side }
 

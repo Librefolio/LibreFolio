@@ -323,6 +323,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Le total des revenus de l'Export IA compte les revenus qu'il peut convertir, comme le fait le tableau de bord, et nomme les taux de change manquants.
 - Les résumés de lots de l'Export IA montrent les frais, taxes et revenus enregistrés sur un actif quand aucun lot n'était ouvert.
 - Un lot clôturé n'affiche plus dans le prompt un minuscule résultat latent.
+- L'Export IA d'une paire de devises n'échoue plus quand une position liée n'a pas de valeur connue : il liste cette position et donne le total de sa devise comme inconnu.
 
 #### 🖥️ Interface et accessibilité
 
