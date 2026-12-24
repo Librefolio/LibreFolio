@@ -48,10 +48,17 @@ Sotto il report: **Scarta questo archivio** scarta il controllo e la sua copia, 
 
 Se al server può mancare lo spazio per il backup di sicurezza, un riquadro giallo sopra la parola elenca i backup conservati sul server che il ripristino può eliminare.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="La fine della finestra di ripristino: un riquadro giallo con due backup che possono essere eliminati, ognuno con la dimensione e il pulsante Scarica, la casella da spuntare e la parola da digitare"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 1. **Scarica** quelli che ti servono, dalla loro riga.
 2. Spunta **Ho capito: i backup elencati possono essere cancellati**. **Ripristina e riavvia** richiede sia la spunta sia la parola.
 
-Il ripristino elimina solo quanti ne servono, dal più vecchio ([Quando il backup di sicurezza non ha spazio](next_start.md#safety-room)).
+Quando la finestra dice che lo spazio dovrebbe bastare, la spunta è facoltativa. Senza, non viene eliminato nessun backup e, se lo spazio non basta, il ripristino resta in attesa.
+
+Il ripristino elimina solo quanti ne servono, prima quelli con il database danneggiato, poi dal più vecchio ([Quando il backup di sicurezza non ha spazio](next_start.md#safety-room)).
 
 ---
 
@@ -67,7 +74,8 @@ Quando LibreFolio risponde di nuovo, la pagina mostra l'esito.
 | Esito | Cosa vedi | Cosa fare |
 | --- | --- | --- |
 | ✅ **Ha funzionato** | La pagina di accesso, senza messaggi: ogni sessione è terminata | Accedi con un amministratore del backup, con la password che aveva quando è stato creato il backup |
-| ↩️ **Non è andato a buon fine** | **Il ripristino non è riuscito**, con il motivo. *I dati sono come prima: …* significa annullato, *… rimessi dal backup di sicurezza fatto prima del ripristino* quando i dati sono tornati da lì; *LibreFolio si è riavviato, ma il ripristino non è stato applicato.* significa che un avvio lo ha lasciato in attesa | **Torna al backup**, poi [Cosa dice Impostazioni › Amministrazione › Backup](../backup_moving.md#restore-settings-problems) |
+| ↩️ **Non è andato a buon fine** | **Il ripristino non è riuscito**, con il motivo. *I dati sono come prima: …* significa annullato, *… rimessi dal backup di sicurezza fatto prima del ripristino* quando i dati sono tornati da lì | **Torna al backup**, poi [Cosa dice Impostazioni › Amministrazione › Backup](../backup_moving.md#restore-settings-problems) |
+| ⏳ **Attende ancora** | **Il ripristino aspetta ancora**, con *LibreFolio si è riavviato, ma il ripristino non è stato applicato.* e il motivo: quell'avvio lo ha lasciato in attesa | **Torna al backup**: la scheda dice che cosa serve ([Un ripristino in attesa](#restore-waiting)) |
 | ⏳ **Richiede molto tempo** | Dopo un minuto: *LibreFolio non è ancora tornato …* oppure, se non si è mai fermato, *LibreFolio non si è fermato …*, con **Torna al backup** | Avvia o riavvia LibreFolio tu stesso: il ripristino viene applicato a quell'avvio ([Cosa dice Impostazioni › Amministrazione › Backup](../backup_moving.md#restore-settings-problems)) |
 
 ??? info "🎟️ Come fa la pagina a conoscere l'esito"
@@ -80,7 +88,7 @@ Quando LibreFolio risponde di nuovo, la pagina mostra l'esito.
 
 ---
 
-## ⏳ Un ripristino in attesa
+## ⏳ Un ripristino in attesa {: #restore-waiting }
 
 Un ripristino confermato e non ancora applicato prende il posto di **Scegli un archivio…**: uno confermato dalla riga di comando, o qui quando LibreFolio non si è fermato o un avvio lo ha lasciato in attesa. La scheda dice **Un ripristino attende il prossimo avvio di LibreFolio**, con il backup, chi lo ha confermato (`cli` dalla riga di comando), quando e il motivo se un avvio lo ha lasciato in attesa.
 
@@ -92,6 +100,22 @@ Attende al massimo 24 ore dalla conferma, e solo nello stesso container: dopo, o
 | **Annulla il ripristino** | Lo scarta con la sua copia controllata, come fa `backup pending --cancel`: i dati restano come sono |
 
 Mentre un avvio applica il ripristino, la scheda dice *Un avvio di LibreFolio sta applicando il ripristino.*
+
+### 🧹 Quando non c'era spazio {: #restore-waiting-room }
+
+Un avvio senza spazio per il [backup di sicurezza](next_start.md#safety-room) lascia il ripristino in attesa. La scheda dice allora che cosa serve adesso:
+
+| La scheda | Cosa fare |
+| --- | --- |
+| Elenca i backup conservati che andrebbero eliminati, con una casella da spuntare | Scarica quelli che ti servono, spunta la casella, poi **Riavvia ora e ripristina**: resta spento finché non lo fai. Oppure libera in un altro modo lo spazio indicato |
+| Elenca gli stessi backup, con il permesso già dato | **Riavvia ora e ripristina** |
+| Indica lo spazio da liberare | Liberalo sul disco dei dati, poi riavvia |
+| Dice che adesso c'è posto | **Riavvia ora e ripristina** |
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="restore-waiting" alt="La scheda Ripristina un archivio con un ripristino che attende spazio: un riquadro giallo con due backup che andrebbero eliminati, ognuno con la dimensione e il pulsante Scarica, la casella da spuntare e il pulsante di riavvio ancora spento"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 
