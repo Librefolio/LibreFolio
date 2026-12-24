@@ -11,10 +11,37 @@ and the deletion of the account. Every field is behind an edit-mode toggle that 
 - **Username** and **Email**: editable once the edit lock is open, each with its own save and undo
   (`PUT /api/v1/auth/profile`).
 - **Password change**: opens [`PasswordChangeModal`](#password-change-modal).
+- **SSO account**: the link to the sign-in provider, where the instance has one
+  ([The ways into the account](#profile-access)).
 - **Your data**: [`PersonalDataExport`](#personal-data-export), the download of the user's own data.
 - **Delete account**: `delete-account-button` opens the
   [`AccountDeletionDialog`](account-deletion.md#accountdeletiondialog) in `self` mode, with
   `testIdPrefix="profile-delete"`. Once the account is deleted, the tab calls `auth.logout()` and goes to `/`.
+
+### 🚪 The ways into the account {: #profile-access }
+
+On an instance with a [sign-in provider](../../../../architecture/security/sign-in-provider.md#provider-link), what the tab
+offers follows `GET /api/v1/auth/oidc/link`. The server decides (`can_unlink`, `can_sync`, `password_allowed`);
+`lib/features/settings/ssoAccount.ts` only picks the rows and their words. Until the server answers, or when it cannot,
+the tab is the one without a provider.
+
+`SsoAccountRow` (`sso-account`) says it in `data-state`:
+
+| `data-state` | The account | The button |
+|---|---|---|
+| `linked` | linked, with the day and the last sign-in through the provider | **Unlink**, off when it is the only way in: `sso-account-off` says why |
+| `unlinked` | not linked, and its password signs in | **Link SSO account** |
+| `last-call` | not linked, and its password no longer signs in: in only until this session ends, in amber | **Link SSO account** |
+| `stranded` | no link and no password, in amber | off: only an administrator's link helps |
+
+- **Linking** opens `LinkSsoModal`: the current password, then `POST /auth/oidc/link`, and the browser leaves for the
+  provider. A refusal stays in the dialog (`link-sso-error`, its code in `data-code`).
+- **The password row** goes away where the password opens nothing; an account without one reads `profile-no-password`.
+- **The email of an account without a password** follows the provider: the field is off, and `profile-email-sync` begins
+  the round of `POST /auth/oidc/sync`.
+- **The end of a round** comes in the address, `auth_done` or `auth_error`. The tab takes it off the address before
+  anything else, since the next round comes back to this page too. A success notifies `settings.profile.sso.done`
+  (`{done}`) with a toast, an error is `profile-sso-notice`, with its `data-code`.
 
 ### 🔑 The email's password {: #email-password }
 
@@ -131,6 +158,7 @@ How it words a refusal:
 |---|---|
 | Status `429` whose `detail` is `{error_code: "TOO_MANY_ATTEMPTS", …}`, the [failed sign-in limit](../../../../architecture/security/passwords.md#login-limit) | `settings.tooManyPasswordAttempts`; the three fields keep what was typed |
 | `detail` `{error_code: "PASSWORD_TOO_WEAK", …}` | `auth.validation.passwordTooWeak` |
+| `detail` `{error_code: "PASSWORD_LOGIN_CLOSED", …}`: the rule on passwords changed while the page was open | `auth.oidc.passwordClosed.*` |
 | Plain-string `detail` of a wrong current password (*incorrect*) | `settings.currentPasswordIncorrect` |
 | Plain-string `detail` of a new password equal to it (*different*) | `settings.passwordMustBeDifferent` |
 | Anything else | The message `trySave` extracts, `settings.passwordChangeFailed` when it finds none |
@@ -145,6 +173,9 @@ the rows below the first. An object `detail` is never lower-cased as a string.
 | File | Action | What it covers |
 |---|---|---|
 | `tabs/ProfileTab.test.ts` | `./dev.py test front-utility component-unit` | The email's password; the limit's `TOO_MANY_ATTEMPTS` through the row's Save and through `profile-save-all` |
+| `ssoAccount.test.ts` | `./dev.py test front-utility core-unit` | Which rows and words each state of the link gives |
+| `tabs/ProfileTab.sso.test.ts` | `./dev.py test front-utility component-unit` | Linking, unlinking, the email that follows the provider, the end of a round |
+| `frontend/e2e/settings/sso-account.spec.ts` | `./dev.py test front-utility sso-account` | Profile, Users and Global Settings with a provider, on a phone |
 | `PasswordChangeModal.test.ts` | `./dev.py test front-utility component-unit` | What enables Save, what reaches the server, the refusals, the rules taken from `PasswordStrength`, the limit's `429` |
 | `frontend/e2e/settings.spec.ts` | `./dev.py test front-utility settings` | The describe «changing the email asks for the current password» |
 | `frontend/e2e/settings/profile-email-change.spec.ts` | `./dev.py test front-utility profile-email-change` | A change of address that waits for its link, every route simulated |
