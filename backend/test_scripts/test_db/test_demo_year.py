@@ -52,6 +52,7 @@ from backend.app.schemas.broker_profile import operating_profile_text, stored_op
 from backend.app.schemas.brokers import BRCreateItem
 from backend.app.schemas.portfolio.report import PortfolioReportQuery
 from backend.app.schemas.transactions.transactions import TXCreateItem
+from backend.app.schemas.uploads import UploadScope
 from backend.app.services.accounts.onboarding_service import ONBOARDING_FLOW_VERSIONS
 from backend.app.services.files import static_uploads
 from backend.app.services.financial_math.fees import calculate_fee
@@ -59,6 +60,7 @@ from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.transactions.transaction_service import TransactionService
 from backend.test_scripts.test_db import demo_year, populate_mock_data
 from backend.test_scripts.test_db.demo_year import Operation
+from backend.test_scripts.test_db.sample_icons import SAMPLE_ICONS
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 T = TransactionType
@@ -355,6 +357,7 @@ class Seeded:
                 getattr(populate_mock_data, step)(session)
             for step in ("date_legacy_profile_rows", "populate_profile_history", "populate_fx_rates", "populate_fx_currency_pair_sources"):
                 getattr(populate_mock_data, step)(session)
+            populate_mock_data.upload_sample_icons(session)
             self.before = _rows(session)
             demo_year.populate_demo_year(session, today)
             session.commit()
@@ -438,6 +441,25 @@ def test_demo_wears_an_avatar_no_test_user_has(seeded: Seeded):
         url = session.exec(select(UserSettings.avatar_url).where(UserSettings.user_id == _demo(session).id)).one()
     stored = json.loads((seeded.uploads / f"{url.rsplit('/', 1)[1]}.json").read_text(encoding="utf-8"))
     assert stored["original_name"] == demo_year.DEMO_AVATAR
+
+
+def test_the_sample_assets_and_the_new_brokers_have_an_uploaded_icon(seeded: Seeded):
+    """The address each one stores is of a file that everybody signed in may see, and that is there."""
+    icons = {icon.asset or icon.broker: icon for icon in SAMPLE_ICONS}
+    with seeded.session() as session:
+        assets = {asset.display_name: asset.icon_url for asset in session.exec(select(Asset)).all()}
+        brokers = {broker.name: broker.icon_url for broker in _new_brokers(session)}
+        demo = _demo(session).id
+    assert set(assets) == {icon.asset for icon in SAMPLE_ICONS if icon.asset}, "a sample asset without its drawing, or a drawing without its asset"
+    assert set(brokers) < set(icons)
+    for name, address in {**assets, **brokers}.items():
+        icon = icons[name]
+        assert address == icon.address, name
+        info = static_uploads.get_upload_info(icon.id) if address else None
+        assert info is not None and info.url == address, f"{name}: no uploaded file at {address}"
+        assert (info.scope, info.mime_type) == (UploadScope.COMMON, "image/png")
+        assert info.uploaded_by_user_id == (demo if icon.broker else static_uploads.SYSTEM_USER_ID)
+        assert (seeded.uploads / f"{icon.id}.png").read_bytes() == icon.path.read_bytes()
 
 
 def test_the_funds_profile_starts_with_their_prices(seeded: Seeded):
