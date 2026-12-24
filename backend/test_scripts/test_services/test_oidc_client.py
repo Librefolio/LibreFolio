@@ -109,7 +109,9 @@ def _config(**changes: Any) -> OidcConfig:
 
 
 def _claims(**changes: Any) -> dict[str, Any]:
+    """The claims of a good ticket, changed; a ``timedelta`` is that long from now, read when the test runs and not when pytest collects the file."""
     now = utcnow()
+    changes = {key: now + value if isinstance(value, timedelta) else value for key, value in changes.items()}
     claims = {"iss": ISSUER, "aud": CLIENT, "sub": SUBJECT, "iat": now, "exp": now + timedelta(minutes=5), "nonce": NONCE, "email": EMAIL, "email_verified": True, "preferred_username": "carla"}
     return {key: value for key, value in (claims | changes).items() if value is not None}
 
@@ -323,7 +325,6 @@ def _signed_with_the_public_key() -> str:
     return f"{signed}.{base64.urlsafe_b64encode(signature).rstrip(b'=').decode()}"
 
 
-NOW = utcnow()
 BAD_TICKETS = {
     "another-key": lambda: _ticket(key=OTHER_RSA_KEY),
     "alg-none": _unsigned,
@@ -335,8 +336,8 @@ BAD_TICKETS = {
     "audience": lambda: _ticket(_claims(aud="another-client")),
     "two-audiences-without-azp": lambda: _ticket(_claims(aud=[CLIENT, "another-client"])),
     "azp-of-another": lambda: _ticket(_claims(aud=[CLIENT, "another-client"], azp="another-client")),
-    "expired": lambda: _ticket(_claims(exp=NOW - timedelta(minutes=3))),
-    "from-the-future": lambda: _ticket(_claims(iat=NOW + timedelta(minutes=10))),
+    "expired": lambda: _ticket(_claims(exp=-timedelta(minutes=3))),
+    "from-the-future": lambda: _ticket(_claims(iat=timedelta(minutes=10))),
     "no-expiry": lambda: _ticket(_claims(exp=None)),
     "no-issue-time": lambda: _ticket(_claims(iat=None)),
     "nonce": lambda: _ticket(_claims(nonce="of-another-round")),
@@ -346,6 +347,8 @@ BAD_TICKETS = {
     "empty-subject": lambda: _ticket(_claims(sub="")),
     "subject-too-long": lambda: _ticket(_claims(sub="s" * 256)),
 }
+# The check that refuses a ticket for its times: another one would hide a clock read at the wrong moment
+REFUSED_BY = {"expired": "ExpiredSignatureError", "from-the-future": "ImmatureSignatureError"}
 
 
 @pytest.mark.asyncio
@@ -354,12 +357,13 @@ async def test_a_ticket_that_is_not_good_is_refused_without_quoting_it(provider:
     provider.token = {"id_token": BAD_TICKETS[case](), "access_token": "at"}
     with pytest.raises(OidcProtocolError) as caught:
         await _identify()
+    assert REFUSED_BY.get(case, "") in str(caught.value)
     for private in (SUBJECT, EMAIL, "carla", "another-client"):
         assert private not in str(caught.value)
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("claims", [{"aud": [CLIENT]}, {"aud": [CLIENT, "x"], "azp": CLIENT}, {"exp": NOW - timedelta(seconds=30)}, {"iat": NOW + timedelta(seconds=30)}], ids=["one-in-a-list", "azp", "expired-by-30-s", "early-by-30-s"])
+@pytest.mark.parametrize("claims", [{"aud": [CLIENT]}, {"aud": [CLIENT, "x"], "azp": CLIENT}, {"exp": -timedelta(seconds=30)}, {"iat": timedelta(seconds=30)}], ids=["one-in-a-list", "azp", "expired-by-30-s", "early-by-30-s"])
 async def test_what_a_good_ticket_may_look_like(provider: FakeProvider, claims: dict[str, Any]) -> None:
     provider.token = {"id_token": _ticket(_claims(**claims)), "access_token": "at"}
     assert (await _identify()).subject == SUBJECT

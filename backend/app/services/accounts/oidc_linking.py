@@ -108,9 +108,9 @@ async def unlink(session: AsyncSession, user: User) -> bool:
     return True
 
 
-async def synchronize(session: AsyncSession, identity: Identity, config: OidcConfig, *, user_id: int | None, session_version: int | None, now: datetime) -> tuple[User, bool]:
-    """Take the provider's email address for the account that asked, and nothing else; commits. The account, and whether the
-    address is a new one: its sessions ended then, and the caller gives this browser another."""
+async def synchronize(session: AsyncSession, identity: Identity, config: OidcConfig, *, user_id: int | None, session_version: int | None, now: datetime) -> tuple[User, str | None]:
+    """Take the provider's email address for the account that asked, and nothing else; commits. The account, and the address it
+    had when it got a new one, else None: its sessions ended then, and the caller gives this browser another."""
     require_group(identity, config)
     try:
         user = await _account_of_the_round(session, user_id, session_version)
@@ -126,13 +126,13 @@ async def synchronize(session: AsyncSession, identity: Identity, config: OidcCon
             raise SignInRefusedError("OIDC_EMAIL_UNVERIFIED")
         if identity.email_verified and not await take_address(session, user, identity, now):
             raise SignInRefusedError("OIDC_EMAIL_TAKEN")
-        changed = not user_service.same_email(user.email, before)
+        previous = None if user_service.same_email(user.email, before) else before
         await session.commit()
         await session.refresh(user)
     except BaseException:
         await session.rollback()
         raise
-    return user, changed
+    return user, previous
 
 
 async def link_offered(session: AsyncSession, record: AccountToken, user: User) -> bool:
@@ -143,8 +143,8 @@ async def link_offered(session: AsyncSession, record: AccountToken, user: User) 
     return record.created_by_user_id is not None or not password_login.password_opens(user, (await password_login.password_login_state(session)).mode)
 
 
-async def link_with_reset_link(session: AsyncSession, identity: Identity, config: OidcConfig, *, token: str | None, now: datetime) -> None:
-    """Spend a password-reset link to link its account to ``identity``, in the place of every other link; commits.
+async def link_with_reset_link(session: AsyncSession, identity: Identity, config: OidcConfig, *, token: str | None, now: datetime) -> int:
+    """Spend a password-reset link to link its account to ``identity``, in the place of every other link; commits. The account's id.
 
     It does what a new password does — the sessions end, the other links die — and leaves the password as it is. A refusal
     leaves the link unspent.
@@ -162,3 +162,4 @@ async def link_with_reset_link(session: AsyncSession, identity: Identity, config
         await session.rollback()
         raise
     logger.info("Account linked to the sign-in provider through a reset link, sessions ended", user_id=user_id)
+    return user_id
