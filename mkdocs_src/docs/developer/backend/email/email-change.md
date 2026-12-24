@@ -81,7 +81,7 @@ A spent budget or a refusing server is an error, never a fall back to the immedi
 
 ## 🔔 An Email Address Changes {: #flow-email-changed }
 
-`email_changed_work(user_id, old_address, new_address, *, by_host=False)` sends the two emails of a completed change of
+`email_changed_work(user_id, old_address, new_address, *, by_host=False, provider=None)` sends the two emails of a completed change of
 address: the notice to the address the account had, and the confirmation to the address it has now. It runs after the
 answer, as a background task with a session of its own, and never raises.
 
@@ -91,7 +91,11 @@ It is queued only when the change is complete:
   request's engine (`session.bind`), after a change of address — an `email` that differs from the stored one,
   compared exactly, saved with the current password — with the address read before the change;
 - by [`POST /email/email-change/confirm`](api.md#api-email-change-confirm) after the click on the link, with `by_host`
-  false for a Profile link and true for the owner of a managed instance.
+  false for a Profile link and true for the owner of a managed instance;
+- by the [return from the sign-in provider](../../architecture/security/sign-in-provider.md), with `provider` (its name),
+  when the address followed it, at a sign-in or a synchronisation. Only the **old** address is told, with
+  `build_provider_email_changed()`: whoever changed the address did so there. An address that was still waiting for its
+  verification is not told: nobody ever proved it was theirs.
 
 In the `verified` mode `update_profile` neither changes the address nor queues this: it queues
 `email_change_requested_work()` ([A Change Asked from Profile](#flow-profile-email-change)). A username-only change, or
@@ -110,7 +114,8 @@ The work, in this order:
    composed and nothing is spent.
 6. Two emails in the [account's language](flows.md#flows), the previous address first, with the instance's name alone
    ([No Stranger's Text](messages.md#no-strangers-text)): `build_email_changed()` to the **old** address and
-   `build_email_changed_new_address()` to the **new** one, both with `by_host`.
+   `build_email_changed_new_address()` to the **new** one, both with `by_host`. With `provider`, only the first goes, with
+   its own text.
 
 Each of the two emails goes through its own step:
 
