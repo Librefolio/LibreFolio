@@ -89,6 +89,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Hosting panels see which disk lacks room.** `GET /api/v1/panel/status` gives `space_needed`: how much the data volume and the work folder must still gain for the jobs stopped for want of space, or `null`. The check of a restore sent by the panel also says whether the space limit or the disk stops it, and how much room is missing.
 - **Reminder to back up.** After 30 days without a backup, administrators see a dot on the Backup tab, again every 30 days; the tab says how old the last backup is.
 - The guide explains what to do with a damaged database.
+- **A restore can delete old backups to make room for its safety backup.** When the disk is almost full, LibreFolio lists the backups that may go, so that you can download them first, and deletes only as many as it needs, the oldest first. Without your permission, only those your clean-up limits would delete go.
 
 ### 🔄 Changed
 
@@ -316,7 +317,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Portfolio rebalancer: copying your positions no longer raises one unexplained tax warning per position.
 - **Stopping a calculation:** the button reads «Stop the calculation», and the page says that stopping ends the calculation, instead of saying that the server may finish anyway.
 - **Portfolio rebalancer: a false «Proven optimal».** The plan could stop short of the closest one and still read «Proven optimal», above all with «Target first» on large amounts, but also on ordinary portfolios. It now gets closer to the target; a few plans are proven less often.
-- **PAC allocator: a false «Proven optimal» on very large orders.** The plan could stop short of the best one and still read «Proven optimal». It now gets closer to the target; on these orders a plan may take longer and is proven less often.
+- **PAC allocator: a false «Proven optimal».** The plan could stop short of the best one and still read «Proven optimal»: with «Target first» also on ordinary PACs, and on very large orders. With «Target first» and orders by amount, from about €100 up, a «Proven optimal» is now confirmed by a second proof; when that proof finds a better plan, you see the better plan, as «Local optimum». A few plans are proven a little less often.
 - **Very large scenarios:** when a scenario is too large to calculate, the steps now say so, instead of saying that the calculation is not affected.
 - **When the server stops or restarts during a calculation,** the plan already shown stays, and a first calculation says that the service is not available and offers to retry. The server also stops sooner.
 - **Today's figures on large portfolios:** with many assets and brokers the steps could lose today's values, weights and gains, because their calculation ran out of time. It is now much faster. A busy server no longer makes them disappear either.
@@ -373,6 +374,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Confirming again a restore that already waits no longer says that its check expired.
 - `backup pending` says which file has the wrong owner, and the command that puts it right.
 - **Backups on a phone.** The kept backups' title stays readable and its buttons stay inside the card; the Files page's buttons are no longer cut off.
+- The space a backup needs is no longer underestimated with many small files or long file names.
 
 ### ⚠️ Breaking changes
 
@@ -419,7 +421,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The server exits with status 78 when a restore made by 1.3 or 1.4 was left half way, and touches nothing: start once the version you used before.
 - `./dev.py backup pending --recover previous` sets the unreadable state aside and moves no data.
 - In `./dev.py backup pending --json`, `safety_copy` is about the safety backup of that restore, no longer about `.restore/previous/`.
-- **`dev.py backup restore` restarts LibreFolio at once**, also with `--yes` in a script: everybody is stopped while the restore is applied. The command waits for the outcome, five minutes at most. Exit code 1 means that the restore was not applied; 0 means that it was, or that it is confirmed and not finished yet. Before, the restore waited until you restarted LibreFolio yourself: remove that restart from your scripts, and schedule them for a moment when nobody is working. With LibreFolio stopped, the restore still waits for its next start, 24 hours at most.
+- **`dev.py backup restore` restarts LibreFolio at once**, also with `--yes` in a script: everybody is stopped while the restore is applied. The command waits for the outcome, five minutes at most. Exit code 0 means that the restore was applied, or that LibreFolio is stopped or blocked and the restore waits for its next start; 1, that it was not applied; 6, that it is confirmed but not applied yet, and needs a look. `--yes` alone never allows deleting backups: when the safety backup may need their room, nothing is restored unless you add `--allow-removing-backups`. Before, the restore waited until you restarted LibreFolio yourself: remove that restart from your scripts, and schedule them for a moment when nobody is working. With LibreFolio stopped, the restore still waits for its next start, 24 hours at most.
 
 ## [1.4.0] - 2026-12-14
 
