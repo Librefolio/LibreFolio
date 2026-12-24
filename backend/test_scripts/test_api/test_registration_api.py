@@ -122,7 +122,7 @@ NEVER_ISSUED = "never-issued-api-0123456789abcdefghijklmnopq"
 INVALID_INVITES = ("unknown", "expired", "consumed", "revoked", "password_reset")
 DEAD_STATUSES = ("unknown", "expired", "consumed", "revoked")
 #: What only a valid token may show, besides its status and purpose.
-TOKEN_DETAILS = ("expires_at", "grants_admin", "email", "username")
+TOKEN_DETAILS = ("expires_at", "grants_admin", "email", "username", "password_allowed", "provider_link")
 #: What an anonymous refusal must never carry: the counts and the billing link are for the administrator only.
 ADMIN_ONLY_KEYS = frozenset({"limit", "used", "max_users", "billing_url"})
 #: Lot A6c (decision 37): the password rules every instance publishes in accounts.password_rules, as (code, value) — a

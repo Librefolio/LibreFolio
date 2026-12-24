@@ -39,7 +39,7 @@ from backend.app.schemas.auth import (
     WhatsNewRead,
 )
 from backend.app.schemas.users import AccountDeletionPreviewRead, BrokerAccessItemRead, BrokerDeletionItemRead
-from backend.app.services.accounts import address_probe, bootstrap_admin_service, email_change, login_throttle, password_login, password_policy, registration_service, settings_service, token_service, user_service, whats_new_service
+from backend.app.services.accounts import address_probe, bootstrap_admin_service, email_change, login_throttle, oidc_linking, password_login, password_policy, registration_service, settings_service, token_service, user_service, whats_new_service
 from backend.app.services.accounts.auth_service import (
     create_jwt_token,
     decode_jwt_token,
@@ -311,6 +311,18 @@ async def _check_password(identifier: str, address: str | None, verify: Callable
         raise _too_many_attempts(exc.retry_after) from None
 
 
+async def confirm_current_password(user: User, password: str, http_request: Request, *, refused: str) -> None:
+    """Refuse a request that does not hold the account's password, even one that no longer signs in here: 400
+    ``CURRENT_PASSWORD_INVALID``, ``refused`` its line in the log, and 429 ``TOO_MANY_ATTEMPTS`` under the sign-in's own
+    limit, for the account's username from this address (F15)."""
+    address, hashed_password = rate_limit_address(http_request), user.hashed_password
+    await _refuse_too_many_failures(user.username, address)
+    if not await _check_password(user.username, address, lambda: verify_password(password, hashed_password)):
+        logger.warning(refused, user_id=user.id)
+        raise HTTPException(status_code=400, detail={"error_code": "CURRENT_PASSWORD_INVALID", "message": "Current password is incorrect"})
+    await asyncio.to_thread(login_throttle.record_success, user.username, address)
+
+
 def _too_many_attempts(retry_after: float) -> HTTPException:
     return HTTPException(
         status_code=429,
@@ -404,7 +416,10 @@ async def inspect_link_token(request: TokenInspectRequest, session: AsyncSession
     if purpose == AccountTokenPurpose.INVITE:
         return TokenInspectResponse(status="valid", purpose=request.purpose, expires_at=record.expires_at, grants_admin=record.grants_admin, email=record.email)
     owner = await user_service.get_user_by_id(session, record.user_id) if record.user_id is not None else None
-    return TokenInspectResponse(status="valid", purpose=request.purpose, expires_at=record.expires_at, username=owner.username if owner else None)
+    ways: dict[str, bool] = {}
+    if owner is not None and purpose == AccountTokenPurpose.PASSWORD_RESET:
+        ways = {"password_allowed": await password_login.password_allowed(session, is_superuser=owner.is_superuser), "provider_link": await oidc_linking.link_offered(session, record, owner)}
+    return TokenInspectResponse(status="valid", purpose=request.purpose, expires_at=record.expires_at, username=owner.username if owner else None, **ways)
 
 
 @router.post("/password-reset", response_model=PasswordResetResponse)
@@ -522,14 +537,7 @@ async def update_profile(
     if email_changes:
         if request.current_password is None:
             raise HTTPException(status_code=400, detail={"error_code": "CURRENT_PASSWORD_REQUIRED", "message": "Changing the email needs the current password"})
-        # The same limit as the sign-in, under the account's username from this address (F15)
-        address = rate_limit_address(http_request)
-        await _refuse_too_many_failures(current_user.username, address)
-        current_password, hashed_password = request.current_password, current_user.hashed_password
-        if not await _check_password(current_user.username, address, lambda: verify_password(current_password, hashed_password)):
-            logger.warning("Email change refused: wrong current password", user_id=current_user.id)
-            raise HTTPException(status_code=400, detail={"error_code": "CURRENT_PASSWORD_INVALID", "message": "Current password is incorrect"})
-        await asyncio.to_thread(login_throttle.record_success, current_user.username, address)
+        await confirm_current_password(current_user, request.current_password, http_request, refused="Email change refused: wrong current password")
         if await email_change.verification_mode() == "verified":
             return await _ask_for_email_change(request, current_user, old_email, background, session)
 
