@@ -170,7 +170,8 @@
           "deferred": "Reporté : fournisseur en pause",
           "retryAt": "Nouvel essai à {time}",
           "profileRead": "Lecture des profils",
-          "voicesWritten": "{count, plural, one {# champ du profil écrit} other {# champs du profil écrits}}"
+          "voicesWritten": "{count, plural, one {# champ du profil écrit} other {# champs du profil écrits}}",
+          "loadFailed": "Impossible de charger le journal."
         },
         "status": {
           "title": "État du Planificateur",
@@ -505,6 +506,10 @@
       "running": "Un téléchargement de vos données est déjà en cours.",
       "recent": "Vous venez de télécharger vos données. Vous pourrez recommencer dans {minutes} min.",
       "failed": "Le téléchargement n'a pas pu démarrer. Réessayez."
+    },
+    "attention": {
+      "count": "{count, plural, one {# point à vérifier} other {# points à vérifier}}",
+      "dot": "À vérifier"
     }
   }
 }

@@ -38,13 +38,17 @@ inner layer really handled the key **before** asserting the modal is still open,
 the layer let go of the key. Controls (nothing open, select closed) prove the modal still closes: a cure that
 swallowed every Escape turns them red. `ReportSetCard.escape.test.ts` pins the wizard case.
 
-**Still open: C-12** — `AiExportMenu` listens on `document` in the capture phase without `stopPropagation`, so an
-Escape that closes a `SimpleSelect` inside the panel closes the panel too (after 1.2, by the developer's decision;
-the menu is mounted only in page toolbars, never in a modal).
+**C-12, closed** (`bdf1d3386`): `AiExportMenu` listened on `document` in the capture phase without `stopPropagation`, so an
+Escape that closed a `SimpleSelect` inside the panel closed the panel too. Its Escape now stops there.
 
 **A pinned help is a layer too** (85 BTN-9b, 1.4, `746c4aeb9`): a help pinned by its own trigger (click, tap, Enter)
 inside a dialog takes the first Escape, the dialog the second; a help opened by a rest or a focus is not a layer
 (`ModalBase.escapeLayers.test.ts`).
+
+**More layers that let the key through** (1.5): the linked-event list of the transaction form, and the «Delete Period» and
+«Split Period» windows of the interest schedule. Those windows now also keep the keyboard focus inside, and Enter on a
+button presses that button instead of confirming. A chart's pinned details box is a layer too
+([[decisions/chart-details-box-pinned-on-click]]).
 
 ## 2. The backdrop stopped short of the viewport bottom
 

@@ -8,7 +8,7 @@ from datetime import date
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from backend.app.schemas.risk.outputs import RiskComparisonHoldingItem, RiskComparisonOutput, RiskComparisonPoint, RiskComparisonYear
+from backend.app.schemas.risk.outputs import RiskComparisonHoldingItem, RiskComparisonOutput, RiskComparisonPoint
 from backend.app.schemas.risk.results import RiskWarning
 from backend.app.schemas.risk.series import RiskFreeReference
 from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskMode, RiskOutputKind, RiskReturnBasis, RiskScopeKind
@@ -16,6 +16,7 @@ from backend.app.services.financial_math.returns import observed_annualization
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS
 from backend.app.services.platform.provider_registry import register_plugin
 from backend.app.services.risk.analytic_helpers import (
+    benchmark_return_points,
     prepared_asset_return_points,
     require_annualization_factor,
     require_primary_returns,
@@ -33,7 +34,6 @@ from backend.app.services.risk.metrics import (
     annualized_sortino,
     annualized_volatility,
     beta,
-    calendar_year_returns,
     capital_market_line_slope,
     comparison_summary,
     compounded_return,
@@ -110,7 +110,7 @@ def _pair_over_primary_spans(
 def _holding_items(
     comparison_asset_id: int,
     context: RiskExecutionContext,
-    benchmark_points: Sequence[tuple[date, date, float]],
+    min_observations: int,
 ) -> list[RiskComparisonHoldingItem]:
     """Each holding of a portfolio scope against the reference, on the request's joint calendar.
 
@@ -118,13 +118,16 @@ def _holding_items(
     reference's dates and pair with them date for date, through the same span rule as the primary.
     In current composition the portfolio is read on that calendar too, so the holdings and the
     portfolio pair over the same days; in historical mode the portfolio's TWRR is read on its own
-    observation days, and the holdings keep the joint calendar. A held reference is the yardstick,
+    observation days from the beginning of the period, and the holdings keep the joint calendar, which
+    starts once every asset has a price: under ``min_observations`` pairs a holding has no item, as the
+    primary has no comparison. A held reference is the yardstick,
     not a subject (D371), so it gets no item; nor does a holding without a prepared series. An
     asset scope has no holdings to break down: its only subject is the asset itself.
     """
     if context.scope_kind != RiskScopeKind.PORTFOLIO or context.prepared_series is None:
         return []
     prepared = {item.returns.asset_id: item.returns.points for item in context.prepared_series.series}
+    benchmark_points = prepared_asset_return_points(context, comparison_asset_id)
     items: list[RiskComparisonHoldingItem] = []
     for asset_id in sorted(context.scope_asset_ids):
         points = prepared.get(asset_id)
@@ -136,8 +139,8 @@ def _holding_items(
             points[0].previous_valuation_date,
             benchmark_points,
         )
-        if len(pairs) < 2:
-            # Beta and correlation need two pairs; a missing item says «not measured», a 0 would not.
+        if len(pairs) < min_observations:
+            # A missing item says «not measured», a 0 would not.
             continue
         holding_returns = [pair.primary_return for pair in pairs]
         reference_returns = [pair.comparison_return for pair in pairs]
@@ -191,11 +194,22 @@ class ComparisonAnalytic(RiskAnalytic):
     # 1.2.0 — the payload adds the reference's own Sharpe and Sortino, charged the rate and the
     # target the request gives (both 0 by default), and, on a portfolio, each holding's beta and
     # correlation against the same reference. The other numbers are unchanged.
-    # 1.3.0 — CF-6c: the payload adds the window of the pairs, each side's return over it and the
-    # return of each calendar year, all on the pairs above. The other numbers are unchanged.
+    # 1.3.0 — CF-6c: the payload adds the window of the pairs and each side's return over it, on the
+    # pairs above. The other numbers are unchanged.
     # 1.4.0 (F-6 of release 1.5) — the numbers are unchanged; the payload adds the reference's
     # `capital_market_line_slope`, the line the page drew through it.
-    algorithm_version = "1.4.0"
+    # 1.5.0 (TJ-B5 of release 1.5) — on a portfolio's real history the benchmark is read from the beginning of the
+    # period, no more from the day every held asset has a price. The numbers move only when one is first quoted inside.
+    # 1.6.0 (TJ-B7 of release 1.5) — the payload loses the returns of each calendar year: `yearly_returns` gives them, over the
+    # portfolio's whole life. The other numbers are unchanged.
+    # 1.7.0 (release 1.5, Trajectory) — a portfolio's real history counts what moved its value after the last observation of the
+    # period: the day it last moved is one too; the benchmark has
+    # its value on that day too. Nothing changes where nothing moved.
+    # 1.8.0 (release 1.5, Trajectory) — on a portfolio's real history the benchmark stands at its last price, at the rate of the
+    # day, on the day the returns start from, on every day an asset held then was quoted, one sold since included, and where the
+    # value first or last moved with nothing quoted in hand. The portfolio's return is that of the period; a sale changes nothing
+    # before it.
+    algorithm_version = "1.9.0"
     name_i18n_key = "risk.analytics.comparison.name"
     description_i18n_key = "risk.analytics.comparison.description"
     output_kind = RiskOutputKind.COMPARISON
@@ -210,7 +224,7 @@ class ComparisonAnalytic(RiskAnalytic):
 
     def compute(self, params, context):
         primary_dates, primary_returns = require_primary_returns(context)
-        benchmark_points = prepared_asset_return_points(context, params.comparison_asset_id)
+        benchmark_points = benchmark_return_points(context, params.comparison_asset_id)
         pairs = _pair_over_primary_spans(
             primary_dates,
             primary_returns,
@@ -276,7 +290,7 @@ class ComparisonAnalytic(RiskAnalytic):
                     details={"asset_ids": [params.comparison_asset_id]},
                 )
             )
-        items = _holding_items(params.comparison_asset_id, context, benchmark_points)
+        items = _holding_items(params.comparison_asset_id, context, self.min_observations)
         # A flat reference voids every beta and correlation at once, and the two warnings above
         # already say so for all of them. Otherwise each holding whose figure is undefined is named.
         if summary.beta is not None:
@@ -300,14 +314,6 @@ class ComparisonAnalytic(RiskAnalytic):
                         details={"asset_ids": undefined_correlation},
                     )
                 )
-        # CF-6c: the same pairs year by year, the year of a pair being its date. A year is complete when
-        # the window reaches its 31 December; the window ends where the request does, else at the last pair.
-        calendar_years = calendar_year_returns(
-            baseline_date,
-            common_dates,
-            [primary_common_returns, comparison_common_returns],
-            window_end=context.requested_range.end or common_dates[-1],
-        )
         return RiskComputation(
             output=RiskComparisonOutput(
                 comparison_asset_id=params.comparison_asset_id,
@@ -331,17 +337,6 @@ class ComparisonAnalytic(RiskAnalytic):
                 period_end=common_dates[-1],
                 primary_cumulative_return=summary.primary_cumulative[-1],
                 comparison_cumulative_return=summary.comparison_cumulative[-1],
-                calendar_years=[
-                    RiskComparisonYear(
-                        year=year.year,
-                        start_date=year.start,
-                        end_date=year.end,
-                        primary_return=year.returns[0],
-                        comparison_return=year.returns[1],
-                        complete=year.complete,
-                    )
-                    for year in calendar_years
-                ],
                 items=items,
                 series=[
                     RiskComparisonPoint(

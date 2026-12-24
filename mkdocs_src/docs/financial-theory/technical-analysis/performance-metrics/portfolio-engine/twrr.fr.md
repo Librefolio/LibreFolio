@@ -35,6 +35,62 @@ $$
 
 ---
 
+## 🛒 Un jour avec de l'argent frais et un achat {: #new-money-day }
+
+LibreFolio connaît une seule valeur par jour, à la clôture. Lorsque vous déposez et achetez le même jour, le prix peut
+bouger entre votre achat et la clôture. Ce mouvement concerne tout l'argent en jeu après l'achat, argent frais compris.
+
+La journée est donc coupée en deux à l'achat, et les deux rendements sont multipliés :
+
+$$
+r = \left(1 + \frac{V_1 - F - G - V_0}{V_0}\right) \times \frac{V_1}{V_1 - G} - 1
+$$
+
+* $V_0$, $V_1$ = la valeur du portefeuille à la clôture d'hier et d'aujourd'hui.
+* $F$ = le dépôt net du jour.
+* $G$ = ce que les achats du jour ont gagné entre le prix que vous avez payé et la clôture, moins les coûts du jour :
+  les frais et impôts liés à ces achats, à un dépôt ou à rien, et ce qu'une conversion de devises a perdu par rapport au taux du
+  jour.
+
+!!! example "Un gros dépôt à côté d'un petit solde"
+
+    Vous détenez 50 € en liquidités. Aujourd'hui, vous déposez 5 000 €, achetez 50 parts à 100 €, et elles clôturent à
+    98 € : une perte de 100 € sur 5 050 €. Alors $V_1 = 4,950$, $G = -100$, et le rendement du jour est
+    $4,950 / 5,050 - 1 = -1.98\%$. Diviser la perte par les 50 € de la veille donnerait -200 %.
+
+Un jour sans dépôt net, ou dont les achats n'ont rien gagné à la clôture, $r$ est le simple
+$(V_1 - F - V_0) / V_0$.
+
+??? info "Ce qu'une seule valeur par jour ne peut pas dire"
+
+    - **Quel argent a payé.** Avec un dépôt et un achat le même jour, la règle considère que l'achat a été fait après le
+      dépôt, même si des liquidités plus anciennes l'ont payé.
+    - **Le chemin de la journée.** Ce que vous déteniez déjà est mesuré de clôture à clôture, avant que l'achat ne soit
+      compté. Si vous rachetez une action au prix d'hier et qu'elle clôture en baisse de 2 %, la baisse compte dans les
+      deux moitiés.
+    - **Un coût ancien.** Un frais sans [lien](../../../../user/transactions/linked-charges/index.md) compte sur tout l'argent, même s'il concernait
+      l'argent ancien. Vous détenez 1 000 €, déposez 10 000 € et payez 10 € de droits de garde : la journée affiche
+      -0,09 %. Sans le dépôt, elle affiche -1 %.
+    - **Un coût lié à une vente ou à un dividende** compte avec cette opération, sur l'argent qui était là avant le dépôt.
+
+### 🌱 Un jour qui part de zéro {: #zero-start-day }
+
+Le premier jour d'un portefeuille, ou le jour où vous en remplissez un qui était vide, n'a pas d'« avant ». Seule la
+seconde moitié compte :
+
+$$
+r = \frac{V_1}{V_1 - G} - 1
+$$
+
+!!! example "Le premier jour"
+
+    Vous déposez 5 000 € et achetez 50 parts à 100 € ; elles clôturent à 98 €. Le rendement du jour est
+    $4,900 / 5,000 - 1 = -2\%$, et la ligne du TWRR part de là, pas de 0.
+
+Un jour qui part sous zéro, avec un portefeuille endetté, rend 0 : un pourcentage d'une dette n'a pas de sens.
+
+---
+
 ??? note "Exemple de déroulement du TWRR"
 
     ### 🧾 1. Le scénario
@@ -107,11 +163,30 @@ $$
 
 ## 🚫 Quand aucun TWRR n'est affiché {: #when-no-twrr }
 
-La carte KPI et la ligne TWRR du graphique du tableau de bord suivent la même règle pour chaque jour de la période : un jour donné ne présente un TWRR que lorsque deux conditions sont réunies. Premièrement, la valeur du portefeuille ce jour-là est supérieure à zéro : un portefeuille que vous avez vidé — tout a été vendu et les liquidités retirées — ou dont les dettes dépassent ce qu'il détient n'a aucun rendement pondéré par le temps à afficher. Deuxièmement, la période contient au moins un flux externe (un dépôt ou un retrait) : sans cela, il n'y a aucune sous-période à enchaîner, donc aucun jour ne présente de TWRR, même avec une valeur positive. Cela se produit, par exemple, lorsque vous redéfinissez le début de la période après votre dernier dépôt ou retrait.
+La carte KPI et la ligne TWRR du graphique du tableau de bord suivent la même règle : la carte est le dernier point de la
+ligne. Un jour n'a pas de TWRR dans quatre cas :
 
-Un tel jour, la carte affiche `—` et la ligne comporte une rupture. La carte affiche toujours le dernier point de la ligne ; ainsi, une carte sans TWRR s'accompagne d'une ligne qui se termine par une rupture, et l'[Effet timing](timing-effect.md), qui a besoin du TWRR, affiche lui aussi `—`. Lorsque de nouveaux dépôts ramènent la valeur au-dessus de zéro, la ligne reprend à partir du rendement qu'elle avait atteint avant la rupture : les jours à zéro n'ajoutent ni gain ni perte, et la chaîne des sous-périodes poursuit sa capitalisation à partir de là.
+- **Vos dettes dépassent ce que vous détenez** : le portefeuille vaut moins de zéro, et le pourcentage d'une dette n'a pas de sens.
+- **Tout a été perdu** : il ne reste rien sur quoi capitaliser les rendements suivants.
+- **Le portefeuille est vide depuis l'ouverture de la période** : rien n'a encore produit de rendement.
+- **La période ne contient ni dépôt ni retrait** : par exemple, elle commence après votre dernier mouvement de ce type.
 
-Le premier point de la ligne fait exception : il vaut toujours 0, le point de départ de chaque rendement de la période.
+Un tel jour, la carte affiche `—` et la ligne comporte une rupture. L'[Effet timing](timing-effect.md), qui a besoin du TWRR,
+affiche lui aussi `—`. La ligne reprend lorsque la valeur repasse au-dessus de zéro.
+
+### 🏁 Un portefeuille que vous avez vidé {: #emptied }
+
+Lorsque vous vendez tout et retirez les liquidités, l'argent sorti dit ce que le dernier jour a rapporté. Ce jour a donc son
+rendement, et la carte et la ligne restent à ce chiffre jusqu'à votre prochain dépôt. Les jours à zéro n'ajoutent ni gain ni
+perte.
+
+!!! example "Vendu sous le dernier prix"
+
+    Une année commence avec un portefeuille qui vaut 1 000 €. En novembre, il vaut 1 050 € ; vous vendez tout pour 980 € et
+    vous les retirez. Le TWRR de l'année est de −2 %, et il est toujours de −2 % en décembre.
+
+Le premier point de la ligne est toujours 0, le point de départ de chaque rendement de la période, sauf si la période s'ouvre
+sur un [jour qui part de zéro](#zero-start-day).
 
 ---
 

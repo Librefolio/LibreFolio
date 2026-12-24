@@ -7,11 +7,12 @@ import inspect
 import re
 from abc import ABC
 from collections.abc import Mapping
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any, ClassVar, Optional
+from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
 from pydantic import BaseModel
 from pydantic_core import to_jsonable_python
@@ -21,8 +22,13 @@ from backend.app.schemas.portfolio.data_quality import DataQualityReport
 from backend.app.schemas.risk.outputs import RiskAnalyticOutput
 from backend.app.schemas.risk.results import RiskExcludedAsset, RiskHistoricalReplayAudit, RiskWarning
 from backend.app.schemas.risk.scope import RiskCatalogDefinition
-from backend.app.schemas.risk.series import PreparedAssetSeriesSet, RiskFreeReference
+from backend.app.schemas.risk.series import PreparedAssetSeries, PreparedAssetSeriesSet, RiskFreeReference
 from backend.app.schemas.risk.vocabulary import RiskCompositionPolicy, RiskErrorCode, RiskHistoricalReplayExclusionReason, RiskMode, RiskOutputKind, RiskReturnBasis, RiskSamplingStrategy, RiskScopeKind
+from backend.app.services.risk.benchmark_days import LastPrice
+
+if TYPE_CHECKING:
+    from backend.app.services.risk.trajectory import Trajectory  # it reads this module's contract
+    from backend.app.services.risk.yearly import YearlyReadings  # so does this
 
 _ANALYTIC_CODE_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -158,6 +164,9 @@ class RiskExecutionContext:
     prepared_data_quality: Optional[DataQualityReport] = None
     weights: Mapping[int, float] = field(default_factory=dict)
     asset_values: Mapping[int, Decimal] = field(default_factory=dict)
+    # The comparison benchmarks of a portfolio on its real history, from the beginning of the period. Filled only when the joint
+    # calendar of `prepared_series` starts inside it, for an asset first quoted there; elsewhere the two are the same series.
+    benchmark_series: Mapping[int, PreparedAssetSeries] = field(default_factory=dict)
     # In a weighted scope, the zero-return residual clamped at zero: 1 − Σ weights of the scope
     # assets with a series, so the assets left without one weigh here as cash would (G6).
     cash_weight: float = 0.0
@@ -167,11 +176,25 @@ class RiskExecutionContext:
     scope_value: Optional[Decimal] = None
     broker_ids: tuple[int, ...] = ()
     composition_as_of: Optional[date] = None
+    # The assets of the slice held at the end of the range: the ones the weights and the per-asset series are about
     sliced_asset_ids: tuple[int, ...] = ()
+    # On the TWRR basis, the assets of the slice its return series is about, the ones sold since included
+    series_sliced_asset_ids: tuple[int, ...] = ()
     historical_replay: Optional[RiskHistoricalReplayContext] = None
     simulation_history: Optional[RiskSimulationHistoryContext] = None
     asset_classifications: Mapping[int, RiskAssetClassification] = field(default_factory=dict)
     geography_groups: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    # The tracks of the trajectory layers, on their own calendar and from before the period; None for every other analytic.
+    trajectory: Optional[Trajectory] = None
+    # The whole life of the portfolio and of the benchmarks beside it, for the returns by calendar year alone
+    yearly: Optional[YearlyReadings] = None
+    # Why the scope has no primary series, when it cannot have one: the analytics that read it answer with this
+    primary_series_error: Optional[RiskUnavailableError] = None
+    # On the TWRR basis, the days of the primary series on which something held was quoted. The others: the day its value last
+    # moved after them, or every calendar day when nothing held was quoted at all
+    primary_observed_days: AbstractSet[date] = frozenset()
+    # Beside that series, the last price of each comparison benchmark on the days it has no value of its own (``benchmark_days``)
+    benchmark_last_prices: Mapping[int, Mapping[date, LastPrice]] = field(default_factory=dict)
 
     @property
     def n_observations(self) -> int:

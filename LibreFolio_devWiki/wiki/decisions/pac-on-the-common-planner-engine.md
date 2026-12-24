@@ -75,7 +75,8 @@ Everything else is shared since SLIP-A2b (`bcfe51665`, 02/12/2026): the score `�
   branches (a follow-up for 1.5).
 - Unclear on screen and stated in the table's note: the PAC's cash rows with a minimum or a maximum are not parts of the
   100 %; with a one-cent top-up «Free cash» can read −0.01 €.
-- Open after 1.4: a cash entry **with a weight** in the PAC was never decided.
+- A cash entry **with a weight** in the PAC was left open in 1.4. *Decided and built in 1.5, and it widens `R` to the
+  money that can reach a purchase **or a cash with a weight**: [[decisions/pac-cash-as-a-target]].*
 - Three absurd uses of the declared routes (a round over three Brokers, a Broker sending dollars away while converting
   others, a deposit that funds nothing) are not forbidden by a row: only the tie-break «fewer operations» removes them
   (consultant's closing, 04/12/2026). The fourth, back and forth, is closed by C3.

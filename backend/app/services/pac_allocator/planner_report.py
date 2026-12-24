@@ -29,7 +29,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from backend.app.schemas.pac_allocator.base import PlannerMoneyInput, PlannerNonNegativeMoneyInput, PlannerPositiveMoneyInput
-from backend.app.schemas.pac_allocator.evidence import CanonicalKeyUnit, CountUnit, OrdinalPenaltyUnit, ReportedFloatingSolverEvidence, SolverSettingEvidence, SolverStageEvidence, SolverToleranceEvidence, ValuationMoneySquaredUnit, ValuationMoneyUnit
+from backend.app.schemas.pac_allocator.evidence import CanonicalKeyUnit, CountUnit, MinorUnitsUnit, OrdinalPenaltyUnit, ReportedFloatingSolverEvidence, SolverSettingEvidence, SolverStageEvidence, ValuationMoneySquaredUnit, ValuationMoneyUnit
 from backend.app.schemas.pac_allocator.exact import AvailableExactNumber, ExactFxRate, ExactMoney, UnavailableExactNumber
 from backend.app.schemas.pac_allocator.request import ContributionFundingSourceRef, CurrencySpec, DomainCopyProvenance, ExistingCashFundingSourceRef, ManualProvenance, PlannerProvenance
 from backend.app.schemas.pac_allocator.results import PlannerResultSnapshot
@@ -551,7 +551,7 @@ def build_order_rows(scenario: ExactPlannerScenario, evaluation: ExactEvaluation
             provenance |= _sale_provenance(scenario, order)
         common["provenance_ids"] = _canonical_provenance_ids(provenance, context=f"order row for route {order.route_id!r}", asset_ids=(order.asset_id,))
         if order.side == "buy":
-            rows.append(PlannerBuyOrderRow(kind="buy", charge_price=execution_price, cash_debit=_positive_money(order.posted_cash_amount, order.native_currency), buffer=_nonnegative_money(_EXACT_ZERO, order.native_currency), **common))
+            rows.append(PlannerBuyOrderRow(kind="buy", charge_price=execution_price, cash_debit=_positive_money(order.posted_cash_amount, order.native_currency), **common))
         else:
             rows.append(PlannerSellOrderRow(kind="sell", sell_price=execution_price, gross_credit=_positive_money(order.posted_cash_amount, order.native_currency), **_sale_parts(scenario, evaluation, order), **common))
     return rows
@@ -625,20 +625,18 @@ def build_ledger_rows(evaluation: ExactEvaluation) -> list[PlannerLedgerRow]:
     return rows
 
 
-def build_rounding_top_ups(scenario: ExactPlannerScenario, top_ups: tuple[ExactRoundingTopUp, ...]) -> list[PlannerRoundingTopUp]:
+def build_rounding_top_ups(top_ups: tuple[ExactRoundingTopUp, ...]) -> list[PlannerRoundingTopUp]:
     """Project the classifier's rounding top-ups, in the order it gave them.
 
-    ``evaluator.rounding_top_ups`` decided every figure, the valuation
-    included: the amount goes out as fixed-decimal text in the pool's own
-    currency, the valuation as exact money in the valuation currency.
+    ``evaluator.rounding_top_ups`` decided every figure: the amount goes out as
+    fixed-decimal text in the pool's own currency. The postings it counts and
+    its value in the valuation currency stay in the engine, which checks them.
     """
     return [
         PlannerRoundingTopUp(
             broker_id=top_up.broker_id,
             currency=top_up.currency,
             amount=ratio_to_fixed_decimal(top_up.amount),
-            rounded_postings=top_up.rounded_postings,
-            valuation_amount=_money(top_up.valuation_amount, scenario.valuation_currency),
         )
         for top_up in top_ups
     ]
@@ -649,12 +647,12 @@ def build_accounting(scenario: ExactPlannerScenario, evaluation: ExactEvaluation
 
     ``rounding_delta`` maps from ``accounting.rounding_adjustment``, **not**
     from any "raw" field, despite the wire field's description saying "raw".
-    The identity decides it, not the name: ``evaluator`` computes
-    ``identity_delta = shortfall − (free_cash + physical_reserves +
-    economic_losses + rounding_adjustment)`` and the schema requires
-    ``shortfall == free_cash + physical_reserves + economic_losses +
-    rounding_delta`` together with ``identity_delta == 0``. Only
-    ``rounding_adjustment`` closes it.
+    The identity decides it, not the name: ``fixed_reference − final_invested``
+    is the free cash, the costs and the rounding, less the loss of the cash
+    that reaches no buy, and only ``rounding_adjustment`` closes it. The
+    shortfall, the reserves, the losses, the rounding bound, the identity's
+    remainder and that loss stay in the engine, which checks them
+    (``ExactAccountingEvaluation``, ``evaluation/facts.py``).
     """
     accounting = _require_accounting(evaluation)
     currency = scenario.valuation_currency
@@ -665,14 +663,8 @@ def build_accounting(scenario: ExactPlannerScenario, evaluation: ExactEvaluation
         trapped_funding=_money(accounting.trapped_funding, currency),
         fixed_reference=_money(accounting.fixed_reference, currency),
         final_invested=_money(accounting.final_invested, currency),
-        shortfall=_money(accounting.shortfall, currency),
         free_cash=_money(accounting.free_cash, currency),
-        physical_reserves=_money(accounting.physical_reserves, currency),
-        economic_losses=_money(accounting.economic_losses, currency),
         rounding_delta=_money(accounting.rounding_adjustment, currency),
-        rounding_bound=_money(accounting.rounding_bound, currency),
-        identity_delta=_money(accounting.identity_delta, currency),
-        trapped_loss=_money(accounting.trapped_loss, currency),
     )
 
 
@@ -697,9 +689,9 @@ def build_costs(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) -> 
 
 
 def build_plan_accounts(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) -> PlannerPlanAccounts:
-    """The plan's accounts (contract §6.1), the same for both Tools: ``F``, ``W``, the money lost by entry, ``N``, all read off
+    """The plan's accounts (contract §6.1), the same for both Tools: ``F``, ``W`` and the money lost by entry, all read off
     B1's exact accounting and costs. The entries are the exact costs and the rounding adjustment, whose sum is ``F − W`` by the
-    identity ``ExactAccountingEvaluation`` checks. In the PAC ``N`` is the shortfall plus the trapped cash."""
+    identity ``ExactAccountingEvaluation`` checks."""
     accounting = _require_accounting(evaluation)
     costs = evaluation.costs
     if costs is None:
@@ -718,7 +710,6 @@ def build_plan_accounts(scenario: ExactPlannerScenario, evaluation: ExactEvaluat
             foreign_withholding_tax=_money(costs.foreign_withholding_tax, currency),
             rounding=_money(accounting.rounding_adjustment + accounting.identity_delta, currency),
         ),
-        uninvested=_money(accounting.uninvested, currency),
         final_cash=_money(accounting.final_wealth - accounting.final_invested, currency),
         cash_by_currency=build_cash_by_currency(scenario, evaluation),
     )
@@ -759,7 +750,6 @@ def build_objective_results(scenario: ExactPlannerScenario, view: ExactPolicyVie
         ObjectiveStageResult(
             objective_code=ref.code,
             ordinal=ref.ordinal,
-            sense=ref.sense,
             unit=_objective_unit(ref.unit, scenario.valuation_currency),
             value=ratio_to_exact_number(value_by_ref[ref.ref_id]),
         )
@@ -767,7 +757,7 @@ def build_objective_results(scenario: ExactPlannerScenario, view: ExactPolicyVie
     ]
     return PlannerObjectiveResults(
         stages=stages,
-        tie_break=TieBreakResult(code="canonical_key", unit=CanonicalKeyUnit(kind="canonical_key"), ordered_keys=list(view.tie_breaks[0].decision_ids)),
+        tie_break=TieBreakResult(code="canonical_key", unit=CanonicalKeyUnit(kind="canonical_key")),
     )
 
 
@@ -866,6 +856,8 @@ def _objective_unit(unit, valuation_currency: str):
         return ValuationMoneySquaredUnit(kind="valuation_money_squared", currency_code=unit.currency_code or valuation_currency)
     if unit.kind == "ordinal_penalty":
         return OrdinalPenaltyUnit(kind="ordinal_penalty")
+    if unit.kind == "minor_units":
+        return MinorUnitsUnit(kind="minor_units")
     raise ValueError(f"objective unit kind {unit.kind!r} has no wire numeric-unit projection")
 
 
@@ -904,12 +896,6 @@ def build_solver_evidence(scenario: ExactPlannerScenario, view: ExactPolicyView,
     """
     unit_by_code = {ref.code: ref.unit for ref in view.objectives}
     settings = [SolverSettingEvidence(name=setting.name, value=setting.value) for setting in result.settings]
-    tolerances = SolverToleranceEvidence(
-        feasibility=_tolerance_text(result.tolerances.feasibility),
-        integrality=_tolerance_text(result.tolerances.integrality),
-        absolute_gap=_tolerance_text(result.tolerances.absolute_gap),
-        relative_gap=_tolerance_text(result.tolerances.relative_gap),
-    )
     stages = []
     for report in result.stages:
         if report.objective_code not in unit_by_code:
@@ -927,13 +913,11 @@ def build_solver_evidence(scenario: ExactPlannerScenario, view: ExactPolicyView,
                 ordinal=report.ordinal,
                 status=report.status,
                 scope=report.scope,
-                sense=report.sense,
                 unit=_objective_unit(unit_by_code[report.objective_code], scenario.valuation_currency),
                 primal=primal,
                 dual=dual,
                 absolute_gap=_published_gap(primal, dual, None if report.absolute_gap is None else report.absolute_gap / scale),
                 relative_gap=_float_text(report.relative_gap, nonnegative=True),
-                tolerances=tolerances,
                 engine=result.engine,
                 version=result.version,
                 settings=settings,
@@ -1059,17 +1043,6 @@ def build_stop_reason(result: SolverRunResult) -> str:
         return "completed"
     deciding = next((stage for stage in unfinished if stage.scip_status != "optimal"), None)
     return "node_limit" if deciding is not None and "nodelimit" in deciding.scip_status else "time_limit"
-
-
-def _tolerance_text(value: float) -> str:
-    """Render a SCIP tolerance as canonical wire fixed-decimal text.
-
-    Tolerances arrive as floats like ``1e-06``, whose ``repr`` uses
-    exponent notation the wire pattern rejects. Converting through
-    ``Decimal(str(value))`` and formatting positionally keeps the value the
-    engine actually reported while producing text the contract accepts.
-    """
-    return _decimal_text(Decimal(str(value)))
 
 
 def _float_text(value: float | None, *, nonnegative: bool = False) -> str | None:

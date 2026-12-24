@@ -7,10 +7,10 @@ ordered objective cascade (``objectives.build_objective_cascade``), ready for
 ``solver.py``'s lexicographic re-optimization loop. This module never calls ``model.optimize()`` itself — building and
 solving are deliberately separate responsibilities.
 
-Scope: PAC ``proportional`` and the Rebalancer (B2 of project 67), ``primary``
-purpose only. ``compile_policy_program`` raises ``PolicyProgramScopeError`` for
-``min_fragmentation`` and ``deployment`` rather than silently building an
-incomplete or wrong model.
+Scope: PAC ``proportional`` and the Rebalancer (B2 of project 67).
+``compile_policy_program`` raises ``PolicyProgramScopeError`` for
+``min_fragmentation`` rather than silently building an incomplete or wrong
+model.
 
 ``ObjectiveInputs`` (``fixed_reference``/per-Asset ``target_value``) are
 obtained by one probe call to the public ``evaluate_exact_candidate`` rather
@@ -88,9 +88,8 @@ __all__ = [
 
 class PolicyProgramScopeError(ValueError):
     """Raised when ``compile_policy_program`` is asked to build a model for a
-    ``(product, policy, purpose)`` combination this build does not implement
-    (in scope: PAC ``proportional`` and the Rebalancer, ``primary`` purpose
-    only).
+    ``(product, policy)`` combination this build does not implement
+    (in scope: PAC ``proportional`` and the Rebalancer).
     """
 
 
@@ -124,12 +123,10 @@ class CompiledProgram:
     second_proof: bool = False
 
 
-def _require_supported_scope(scenario: ExactPlannerScenario, view: ExactPolicyView) -> None:
-    # The PAC proportional, and the Rebalancer (B2 of project 67); min_fragmentation and deployment stay out of SCIP.
+def _require_supported_scope(scenario: ExactPlannerScenario) -> None:
+    # The PAC proportional, and the Rebalancer (B2 of project 67); min_fragmentation stays out of SCIP.
     if scenario.product == "pac" and scenario.policy != "proportional":
         raise PolicyProgramScopeError(f"compiler.py only supports PAC proportional and the Rebalancer for now; got product={scenario.product!r} policy={scenario.policy!r}")
-    if view.purpose != "primary":
-        raise PolicyProgramScopeError(f"compiler.py only supports the primary purpose for now; got purpose={view.purpose!r}")
 
 
 def _probe_quanta(access: DecisionAccess) -> int:
@@ -197,7 +194,7 @@ def compile_policy_program(scenario: ExactPlannerScenario, view: ExactPolicyView
     the replay could accept (lot ZB of project 67), whose «infeasible» alone is a proof. ``second_proof`` builds the default
     model with its distance in finer units, for ``solver._prove_again``.
     """
-    _require_supported_scope(scenario, view)
+    _require_supported_scope(scenario)
     facts = build_scenario_facts(scenario)
     model = Model(f"pac_allocator:{view.view_id}")
     model.hideOutput()

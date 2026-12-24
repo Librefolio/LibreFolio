@@ -42,6 +42,8 @@ Per i segnaposto `${…}` del file Compose, come `${PORT:-6040}`, una variabile 
 **Bind mount** accanto al file Compose: database SQLite, caricamenti personalizzati, report dei broker, log.
 Sopravvive ad arresto, riavvio e rimozione del container; la salvi direttamente dall'host.
 
+La cartella di lavoro dei backup e la cache restano nella `/tmp` del container, sul disco di Docker, non nella RAM: lo spazio che un backup richiede viene preso lì ([Cartelle fuori dalla directory dati](../filesystem.md#outside-folders)).
+
 ---
 
 ## 🎮 Personalizzare `docker-compose.yml` {: #1-customizing-docker-composeyml }

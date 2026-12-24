@@ -31,7 +31,7 @@ Para los tres últimos resultados no se calcula nada. Los problemas se listan co
 
 Un **Plan disponible** lleva una de dos insignias:
 
-- **Óptimo demostrado**: ningún plan tiene mejor puntuación, y la comprobación exacta del plan coincide con sus cifras.
+- **Óptimo demostrado**: ningún plan tiene mejor puntuación, salvo el pequeño margen de cálculo del solver —normalmente unos céntimos, hasta algunas decenas de céntimos con importes grandes—, y la comprobación exacta del plan coincide con sus cifras.
 - **Óptimo local**: el mejor plan encontrado, pero no se ha demostrado que sea el mejor. La búsqueda se detuvo en un límite de tiempo o de nodos, sus cifras no coincidieron con la comprobación exacta, o una segunda búsqueda no lo confirmó. **Óptimo local (dentro de …)** indica como máximo cuánto mejor podría ser el mejor plan:
   una estimación, no una prueba. Cuando otra búsqueda puede mejorar el plan, la página pregunta si quieres
   [seguir buscando](strategy.md#keep-searching).
@@ -40,7 +40,7 @@ Todo plan mostrado se ha vuelto a comprobar en aritmética decimal exacta, al ma
 
 ??? info "Avisos sobre un plan"
 
-    - Cuando la búsqueda se detuvo en un límite, o por un error numérico dentro del solver, un aviso indica que puede
+    - Cuando la búsqueda se detuvo en el límite de nodos, o por un error numérico dentro del solver, un aviso indica que puede
       existir un plan mejor. Cuando solo se detuvo un desempate, indica que puede existir un plan igual de bueno.
     - Si el redondeo deja a un bróker con un ligero déficit, un aviso indica cuánto más efectivo necesita ese bróker.
     - Con importes de unos diez mil millones de unidades de una divisa o más, el solver puede perder precisión: la
@@ -68,7 +68,7 @@ Todo plan mostrado se ha vuelto a comprobar en aritmética decimal exacta, al ma
    y **Órdenes**, cada una con un **?** que la explica. Debajo de la mayoría de ellas, las partes que las componen. Junto a ellas,
    la caja **Cálculo**: cuánto tiempo trabajó el optimizador, con sus límites y, desde la segunda
    ronda, el número de **Rondas**.
-2. **Asignación por partida**: para cada activo, su **Parte objetivo** junto a su **Parte final**, su **Valor ideal**,
+2. **Asignación por partida**: para cada activo, y para cada liquidez con un objetivo, su **Parte objetivo** junto a su **Parte final**, su **Valor ideal**,
    su **Valor final** y su **Diferencia con el ideal**. Las dos últimas filas, **Liquidez libre** y **Costes de la base**, completan el
    100 % de la base. Cuando una entrada tiene un límite, aparecen las columnas **Mínimo** y **Máximo**.
 3. **Plan operativo**: los pasos a seguir, en orden: el efectivo (**Efectivo disponible**, **Transferencia**, **Depósito**),

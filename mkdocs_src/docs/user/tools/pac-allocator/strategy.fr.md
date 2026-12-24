@@ -38,8 +38,9 @@ Ainsi, le tableau n’est pas un budget que le plan dépense : c’est le prix a
     J = \lambda\,\frac{D}{R} + C
     $$
 
-    - $R$ est la **Base des cibles** : les liquidités que vous avez choisies et qui peuvent atteindre un Courtier où elles peuvent être utilisées pour acheter.
-    - $D$ est la distance aux cibles, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, avec $V_i$ la valeur de l’Actif $i$ après le plan, $w_i$ sa cible et $N$ la partie de la base qui n’aboutit à aucun Actif. Les valeurs sont au prix de cotation, sans frais ni marge. $D/R$ est la **Distance en argent** du résultat.
+    - $R$ est la **Base des cibles** : les liquidités que vous avez choisies et qui peuvent atteindre un Courtier où elles peuvent être utilisées pour acheter, ou des
+      [liquidités avec une cible](routing-targets.md#cash-as-a-target).
+    - $D$ est la distance aux cibles, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, avec $V_i$ la valeur de l’Actif (ou des liquidités avec une cible) $i$ après le plan, $w_i$ sa cible et $N$ la partie de la base qui n’aboutit à aucun d’eux. Les valeurs sont au prix de cotation, sans frais ni marge. $D/R$ est la **Distance en argent** du résultat.
     - $C$ représente les **Frais et commissions** : frais, spreads de change, marges sur le prix et arrondis.
     - $\lambda$ vaut $1/4$ pour **Attentif aux coûts**, $1$ pour **Équilibré**, $4$ pour **Fidèle à la cible** ; pour **Personnalisée**, la valeur calculée à partir de votre montant.
 
@@ -62,8 +63,14 @@ Une dernière vérification avant le calcul :
     <img class="gallery-img" data-category="tools" data-name="pac-step-review" alt="L’étape Récapitulatif : le résumé de chaque étape, avec l’étape Cibles signalée ; le champ qu’il reste à compléter avant le calcul, avec un lien vers son étape ; Données de calcul repliées ; et Calculer le plan, désactivé jusqu’à ce que ce champ soit rempli">
 </div>
 
+??? info "Un scénario très grand est refusé"
+
+    Un scénario qui dépasse la taille acceptée par l’outil n’est pas calculé, et les étapes qui affichent des chiffres
+    le disent avant que vous cliquiez sur **Calculer le plan**. Retirez quelques actifs ou courtiers, ou désactivez les
+    routes inutiles. Un actif avec beaucoup de pays et de secteurs est celui qui pèse le plus.
+
 ## ⏳ Pendant le calcul {: #while-it-calculates }
-Le planificateur affiche **Calcul en cours** et verrouille la configuration. **Arrêter l’attente** arrête seulement l’attente : le serveur peut quand même terminer, et cette réponse est écartée.
+Le planificateur affiche **Calcul en cours** et verrouille la configuration. **Arrêter le calcul** y met fin ; la configuration reste telle quelle.
 
 Le calcul lance trois recherches. Sur un serveur doté de moins de trois processeurs utilisables, elles se relaient, et le panneau indique où elles en sont.
 
@@ -77,7 +84,7 @@ Si vous modifiez le brouillon après un résultat, une bannière **Résultat non
 Quand la recherche s’arrête à sa limite de temps avec un plan qu’elle n’a pas pu prouver le meilleur, la page affiche ce plan et demande quoi faire. Quand elle le sait, elle indique aussi à quelle distance maximale il se trouve du meilleur plan possible.
 
 - **Continuer à chercher** lance un tour de plus, là où le précédent s’était arrêté et avec de nouveau tout le temps.
-- **C’est bon ainsi** garde le plan. Pendant un tour de plus, ce bouton prend la place d’**Arrêter l’attente** et garde le plan déjà trouvé.
+- **C’est bon ainsi** garde le plan. Pendant un tour de plus, ce bouton prend la place d’**Arrêter le calcul** et garde le plan déjà trouvé.
 
 Sans réponse dans les 2 minutes, la recherche est fermée et le plan reste. Un tour de plus ne peut qu’améliorer le plan : vous ne perdez jamais celui que vous voyez.
 

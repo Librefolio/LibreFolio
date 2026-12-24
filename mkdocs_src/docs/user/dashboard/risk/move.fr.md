@@ -23,8 +23,7 @@ L'autre face de *Combien cela peut-il me coûter ?* : les meilleurs moments de l
 - **Le montant** à côté de la meilleure journée, des trente bons jours et de la plus forte hausse est ce gain appliqué à votre valeur nette aujourd'hui ; la plus forte hausse l'indique, comme la pire chute.
 - **Un tiret en explique la raison** : une période sans journée gagnante n'a pas de meilleure journée, ni de journée moyenne à la hausse, ni de série ; une période sans journée perdante n'a pas de journée moyenne à la baisse ; une période sans journée sous votre taux sans risque n'a pas de gains face aux pertes ; la ligne sous le chiffre en donne la raison.
 - **Une hausse de 0,0 %**, sans dates, signifie que le portefeuille n'a jamais remonté depuis un plus bas au cours de la période : un zéro mesuré, pas un chiffre manquant.
-- **La volatilité, le rendement annualisé, le Sharpe et le Sortino** figurent dans le tableau de [Suis-je rémunéré pour ce risque ?](paid.md), mesurés sur le portefeuille tel que vous le détenez aujourd'hui. Ce bloc lit la période telle que vous l'avez vécue.
-- **La variation à côté de la semi-déviation** peut donc différer de la volatilité de ce tableau, et son infobulle le dit. Sur la page d'un actif, les deux correspondent à la même série.
+- **La volatilité, le rendement annualisé, le Sharpe et le Sortino** figurent dans le tableau de [Suis-je rémunéré pour ce risque ?](paid.md), sur sa ligne Portefeuille : le même historique que lit ce bloc, le portefeuille tel que vous l'avez réellement détenu.
 
 ---
 

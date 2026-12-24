@@ -20,18 +20,20 @@
  *
  *     LIBREFOLIO_ENRICHERS_ENABLED=justetf,yfinance,borsa_italiana,esma,coingecko pipenv run python -c "import json; from backend.app.services.enrichers.bindings import enrichers_catalogue; print(json.dumps(enrichers_catalogue().model_dump(mode='json'), indent=4, ensure_ascii=False))"
  *
- * and paste the output as {@link GALLERY_ENRICHERS_CATALOGUE}. `configured` is the route's readiness, true for the
+ * and paste the output as {@link GALLERY_ENRICHERS_CATALOGUE}, each signed `icon` written as
+ * `instanceIcon('<the address it stands for>')` (instanceIcons.ts). `configured` is the route's readiness, true for the
  * five: only CoinGecko has a required setting (its key), and the instance shown has one.
  */
 import type {Page} from '@playwright/test';
 import {schemas} from '../../src/lib/api/generated';
+import {instanceIcon} from './instanceIcons';
 
 export const GALLERY_ENRICHERS_CATALOGUE = {
     enrichers: [
         {
             code: 'borsa_italiana',
             name: 'Borsa Italiana',
-            icon: 'https://www.borsaitaliana.it/media-rwd/assets/images/favicon.ico',
+            icon: instanceIcon('https://www.borsaitaliana.it/media-rwd/assets/images/favicon.ico'),
             help_url: null,
             accepted_identifier_types: ['ISIN', 'BI_FUND_CODE'],
             params_schema: [
@@ -120,7 +122,7 @@ export const GALLERY_ENRICHERS_CATALOGUE = {
         {
             code: 'coingecko',
             name: 'CoinGecko',
-            icon: 'https://www.coingecko.com/favicon.ico',
+            icon: instanceIcon('https://www.coingecko.com/favicon.ico'),
             help_url: '/mkdocs/user/assets/providers/coingecko/',
             accepted_identifier_types: ['COINGECKO_ID'],
             params_schema: [
@@ -210,7 +212,7 @@ export const GALLERY_ENRICHERS_CATALOGUE = {
         {
             code: 'esma',
             name: 'ESMA (FIRDS)',
-            icon: 'https://www.esma.europa.eu/themes/custom/esma_webst_theme/favicon.ico',
+            icon: instanceIcon('https://www.esma.europa.eu/themes/custom/esma_webst_theme/favicon.ico'),
             help_url: 'https://registers.esma.europa.eu/publication/searchRegister?core=esma_registers_firds',
             accepted_identifier_types: ['ISIN'],
             params_schema: [],
@@ -254,7 +256,7 @@ export const GALLERY_ENRICHERS_CATALOGUE = {
         {
             code: 'justetf',
             name: 'justETF',
-            icon: 'https://www.justetf.com/android-chrome-144x144.png?v2',
+            icon: instanceIcon('https://www.justetf.com/android-chrome-144x144.png?v2'),
             help_url: null,
             accepted_identifier_types: ['ISIN'],
             params_schema: [],
@@ -295,7 +297,7 @@ export const GALLERY_ENRICHERS_CATALOGUE = {
         {
             code: 'yfinance',
             name: 'Yahoo Finance',
-            icon: 'https://s.yimg.com/cv/apiv2/default/icons/favicon_y19_32x32_custom.svg',
+            icon: instanceIcon('https://s.yimg.com/cv/apiv2/default/icons/favicon_y19_32x32_custom.svg'),
             help_url: null,
             accepted_identifier_types: ['TICKER'],
             params_schema: [],

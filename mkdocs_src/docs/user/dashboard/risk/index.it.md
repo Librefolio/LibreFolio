@@ -47,7 +47,7 @@ Le scommesse indipendenti, il contributo al rischio e la matrice: [Sono diversif
 Rendimento rispetto al rischio, posizione per posizione e rispetto a un benchmark.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="dashboard" data-name="risk-paid" alt="Il blocco Mi pagano per questo rischio?, con Confronta con impostato su MSCI World Index: la tabella aperta dalle righe Portafoglio e benchmark, con Peso, Volatilità, Rend. ann., Sortino, Sharpe, Beta e Correlazione; il grafico rischio/rendimento con i punti delle posizioni e del portafoglio dimensionati in base al peso, il rombo del benchmark e la linea tratteggiata dal tasso privo di rischio; e le note sotto il grafico" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid" alt="Il blocco Mi pagano per questo rischio?, confrontato con MSCI World Index: la tabella aperta dalle righe Portafoglio e benchmark, con Peso, Volatilità, Rend. ann., Sortino, Sharpe, Beta e Correlazione; il grafico rischio/rendimento con i punti delle posizioni e del portafoglio dimensionati in base al peso, il rombo del benchmark e la linea tratteggiata dal tasso privo di rischio; e le note sotto il grafico" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
 
 La tabella, il grafico rischio/rendimento e il benchmark: [Mi pagano per questo rischio?](paid.md)
@@ -89,6 +89,7 @@ Un valore di rischio è affidabile solo quanto i prezzi su cui si basa. Quando i
 
 - **La scheda della Dashboard copre il tuo portafoglio** — ogni broker di cui possiedi una quota superiore allo 0%, nella misura della tua quota — nell'intervallo di date e nella valuta della Dashboard. Un filtro broker la restringe come restringe le altre schede: il rischio è allora quello dei broker mantenuti dal filtro, e un sottotitolo lo dice.
 - **Nella pagina di un broker**, la scheda mostra gli stessi blocchi solo per quel broker.
+- **Passato e oggi.** Le perdite, i movimenti e la riga Portafoglio di **Mi pagano per questo rischio?** seguono il portafoglio che hai avuto davvero. Il contributo al rischio ed **E se…?** lavorano sulle posizioni che hai oggi.
 - **Cambiare il periodo o la valuta** ricalcola ogni blocco e cancella i risultati di E se…?: rieseguili.
 - **Dettagli di calcolo**, ripiegati in fondo a ogni blocco, mostrano su quanti dati si basano i valori.
 
@@ -96,7 +97,7 @@ Un valore di rischio è affidabile solo quanto i prezzi su cui si basa. Quando i
 
 ## 📐 Tasso privo di rischio {: #risk-free-rate }
 
-**Il tasso privo di rischio** è ciò che potresti guadagnare senza assumere rischio: 0% finché non lo imposti, un unico valore per ogni pagina Rischio. Impostalo accanto a **Confronta con** in [Mi pagano per questo rischio?](paid.md) (nella scheda di un singolo asset, sotto la riga con il periodo e la valuta); viene applicato quando premi Invio o esci dal campo.
+**Il tasso privo di rischio** è ciò che potresti guadagnare senza assumere rischio: 0% finché non lo imposti, un unico valore per ogni pagina Rischio. Impostalo accanto a **Confrontato con** in [Mi pagano per questo rischio?](paid.md) (nella scheda di un singolo asset, sotto la riga con il periodo e la valuta); viene applicato quando premi Invio o esci dal campo.
 
 Sharpe e Sortino conteggiano il rendimento al di sopra di esso; **Guadagni / perdite** e la semi-deviazione conteggiano a partire da esso, e le rispettive frasi indicano il tasso utilizzato. L'icona ⓘ accanto suggerisce dove leggerne uno: il rendimento più recente di un titolo di Stato a breve termine → [Indice di Sharpe](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
 

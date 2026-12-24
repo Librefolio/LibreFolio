@@ -15,7 +15,7 @@ export interface ScopeBroker {
     selectable: boolean;
     /** Icon fields for `BrokerIcon`; display only. */
     iconUrl: string | null;
-    portalUrl: string | null;
+    portalIconUrl: string | null;
     pluginCode: string | null;
 }
 
@@ -30,7 +30,7 @@ export async function loadCopyScope(): Promise<ScopeBroker[]> {
             active: broker.is_active !== false,
             selectable: broker.user_role === 'OWNER',
             iconUrl: broker.icon_url ?? null,
-            portalUrl: broker.portal_url ?? null,
+            portalIconUrl: broker.portal_icon_url ?? null,
             pluginCode: broker.default_import_plugin ?? null,
         }))
         .sort((a, b) => Number(b.selectable) - Number(a.selectable) || a.name.localeCompare(b.name));

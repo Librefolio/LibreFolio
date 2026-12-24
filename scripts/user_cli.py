@@ -27,6 +27,7 @@ Use --test-db to operate on the test database:
 
 import argparse
 import asyncio
+import json
 import sys
 from pathlib import Path
 
@@ -48,6 +49,8 @@ from backend.app.services.accounts.onboarding_service import reset_onboarding_pr
 from backend.app.services.accounts.registration_service import RegistrationError
 from backend.app.services.accounts.settings_service import initialize_global_settings
 from backend.app.services.email import verification as email_verification
+from backend.app.utils.runtime.errors import code_site, visible_causes
+from scripts.cli_base import text_to_stderr
 
 #: The sentence the command line prints for each rule of ``password_policy`` a new password misses.
 _RULE_MESSAGES = {
@@ -238,9 +241,8 @@ async def cmd_reassign_owner(username: str):
     For an owner address confirmed by mistake, or a managed instance taken over. It is the treatment a restore gives the
     owner's account (``instance_owner.assign_owner_and_send_reset``): the account takes the address of the variable, is an
     active administrator and the only owner, its password stops working, its sessions end, its links are cancelled, and ONE
-    password-reset link goes to that address. The command never prints the link itself: if the email cannot go, the link is
-    in the warning the treatment writes in the log, which the command line shows on its terminal, and ``user reset-link``
-    prints another.
+    password-reset link goes to that address. The link is never printed nor logged: if the email cannot go, ``user owner-link``
+    sends a new one once the email is repaired.
     """
     engine = get_async_engine()
 
@@ -258,9 +260,48 @@ async def cmd_reassign_owner(username: str):
     if result.outcome == instance_owner.OwnerResetOutcome.SENT:
         print("   One password-reset link was emailed to that address: the owner opens it and chooses a password")
     else:
-        print("⚠️  The email could not go: the link is in the log line «Password-reset link for the instance owner» above, on this terminal only")
-        print(f"   Pass it to the owner, or print a link on its own with: ./dev.py user reset-link {username}")
+        print("⚠️  The email could not go: the log line above says why")
+        print("   Repair the email, then send the owner a new link with: ./dev.py user owner-link")
     return True
+
+
+#: The exit codes of ``owner-link`` (contract CLD-6 with the hosting panel); 2 is argparse's, for a usage error.
+EXIT_LINK_SENT = 0
+EXIT_LINK_ERROR = 1
+EXIT_LINK_UNTOUCHED = 3
+EXIT_LINK_LOST = 5
+
+
+async def _resend_owner_link() -> instance_owner.OwnerLinkResend:
+    """The owner's pending link sent again, on the configured database."""
+    async with AsyncSession(get_async_engine()) as session:
+        return await instance_owner.resend_owner_link(session)
+
+
+def cmd_owner_link(*, test_db: bool = False) -> int:
+    """Send the owner of a managed instance its pending link again, by email, and say it to a machine (OD-C6).
+
+    Standard output holds one JSON line, ``{"owner_link":"sent"}`` or ``{"owner_link":"not_sent","reason":"<code>"}``;
+    everything else, log lines included, goes to standard error. The exit code tells what became of the old link: 0 sent,
+    3 not touched, 5 revoked while the new one did not go, 1 an unexpected error. The link is never written, and of an
+    unexpected error only its type and its place in the code: its text may hold anything.
+    """
+    with text_to_stderr() as real_stdout:
+        try:
+            if test_db:
+                set_test_mode(True)
+                print("ℹ️  Operating on TEST database")
+            result = asyncio.run(_resend_owner_link())
+        except Exception as exc:  # noqa: BLE001 — the machine reading the line gets one whatever happens
+            for error in visible_causes(exc):
+                print(f"❌ {type(error).__name__}: {json.dumps(code_site(error))}")
+            sent, reason, code = False, instance_owner.OwnerLinkReason.INTERNAL_ERROR, EXIT_LINK_ERROR
+        else:
+            sent, reason = result.sent, result.reason
+            code = EXIT_LINK_SENT if sent else EXIT_LINK_LOST if result.revoked else EXIT_LINK_UNTOUCHED
+    line = {"owner_link": "sent"} if sent else {"owner_link": "not_sent", "reason": reason.value}
+    print(json.dumps(line, separators=(",", ":")), file=real_stdout, flush=True)
+    return code
 
 
 async def cmd_reset_onboarding(username: str, flow: str | None):
@@ -427,7 +468,7 @@ Examples:
         parser.print_help()
         return 0
 
-    return 0 if _dispatch_user_command(args) else 1
+    return _run_user_command(args)
 
 
 def _add_link_commands(subparsers) -> None:
@@ -448,9 +489,18 @@ def _add_link_commands(subparsers) -> None:
     p = subparsers.add_parser("reassign-owner", help="Give a managed instance back to its owner: the account takes the address of LIBREFOLIO_ADMIN_EMAIL, loses its password and gets one reset link")
     p.add_argument("username", help="Username of the account that becomes the owner")
 
+    subparsers.add_parser("owner-link", help="Email the owner of a managed instance its pending link again: one JSON line on standard output, exit code 0 when it was sent")
+
     p = subparsers.add_parser("reset-onboarding", help="Restart the onboarding of a user")
     p.add_argument("username", help="Username")
     p.add_argument("--flow", choices=[flow.value for flow in OnboardingFlow], default=None, help="Only this flow (default: every flow)")
+
+
+def _run_user_command(args) -> int:
+    """Run the command and return its exit code: ``owner-link`` has its own; any other that fails (it printed ❌) exits 1."""
+    if args.command == "owner-link":
+        return cmd_owner_link(test_db=getattr(args, "test_db", False))
+    return 0 if _dispatch_user_command(args) else 1
 
 
 def _dispatch_user_command(args):
@@ -500,6 +550,7 @@ Examples:
                                                Create a regular account
   ./dev.py user reset admin newpassword        Reset password
   ./dev.py user promote admin                  Make admin
+  ./dev.py user owner-link                     Email the owner of a managed instance its link again
   ./dev.py user --test-db list                 Use test database
 """,
     )
@@ -563,8 +614,8 @@ def _dispatch_user_from_devpy(args):
     }
     args.command = command_map.get(args.command, args.command)
 
-    # A command that fails (it printed ❌) exits 1, for scripts that check the status.
-    return 0 if _dispatch_user_command(args) else 1
+    # The exit code is for scripts that check the status.
+    return _run_user_command(args)
 
 
 if __name__ == "__main__":

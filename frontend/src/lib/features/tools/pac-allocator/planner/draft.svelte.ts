@@ -227,6 +227,9 @@ export interface DraftTax {
 /** The tax rate prefilled on an Asset and on a new basket (U4, M25). */
 export const DEFAULT_TAX_RATE_PERCENT = '26';
 
+/** The rates of an Asset's sales that «Apply to all» can write (R2 of release 1.5): one row of its window each. */
+export type TaxRateField = 'ratePercent' | 'withholdingPercent';
+
 export interface DraftFx {
     pair: string;
     /** Units of the second currency for one unit of the first. */
@@ -974,34 +977,33 @@ export class PlannerDraft {
         this.data.tax.carried[`${scope}|${basketKey}`] = amount;
     }
 
-    /** «Apply to all»: what writing `ratePercent` on every row would change, and how many of those the user had typed. */
-    rateChanges(ratePercent: string): {changing: number; typed: number} {
-        const wanted = canonicalInput(ratePercent);
-        const changing = this.taxAssets.filter((asset) => canonicalInput(this.assetTax(asset.key).ratePercent) !== wanted);
-        return {changing: changing.length, typed: changing.filter((asset) => this.data.tax.assets[asset.key]?.ratePercent !== undefined).length};
+    /** «Apply to all»: what writing `percent` in `field` on every row would change, and how many of those the user had typed. */
+    rateChanges(field: TaxRateField, percent: string): {changing: number; typed: number} {
+        const wanted = canonicalInput(percent);
+        const changing = this.taxAssets.filter((asset) => canonicalInput(this.assetTax(asset.key)[field]) !== wanted);
+        return {changing: changing.length, typed: changing.filter((asset) => this.data.tax.assets[asset.key]?.[field] !== undefined).length};
     }
 
-    applyTaxRate(ratePercent: string): void {
-        for (const asset of this.taxAssets) this.setAssetTax(asset.key, {ratePercent});
+    applyTaxRate(field: TaxRateField, percent: string): void {
+        for (const asset of this.taxAssets) this.setAssetTax(asset.key, {[field]: percent});
     }
 
     // -- targets (control percentages only, Q-C0-2) --------------------------
 
-    /** The rows of the targets table: the Assets in their order, then the cash entries a Tool with targets on cash has. */
-    readonly targetRows = $derived.by((): TargetRow[] => [...this.orderedAssets.map((asset): TargetRow => ({kind: 'asset', key: asset.key, asset})), ...(this.profile.cashEntries === 'none' ? [] : this.data.cashEntries.map((entry): TargetRow => ({kind: 'cash', key: entry.key, entry})))]);
+    /** The rows of the targets table: the Assets in their order, then the cash entries. */
+    readonly targetRows = $derived.by((): TargetRow[] => [...this.orderedAssets.map((asset): TargetRow => ({kind: 'asset', key: asset.key, asset})), ...this.data.cashEntries.map((entry): TargetRow => ({kind: 'cash', key: entry.key, entry}))]);
 
-    /** The control total: the targets of the Assets and, where a cash entry has a target (`full`), of the cash entries. */
+    /** The control total: the targets of the Assets and of the cash entries. */
     readonly targetTotal = $derived.by(() => {
-        const keys = [...this.data.assets.map((asset) => asset.key), ...(this.profile.cashEntries === 'full' ? this.data.cashEntries.map((entry) => entry.key) : [])];
+        const keys = [...this.data.assets.map((asset) => asset.key), ...this.data.cashEntries.map((entry) => entry.key)];
         return sumControlPercentages(keys.map((key) => canonicalInput(this.data.targets[key] ?? '') ?? '0'));
     });
 
     /**
      * The Broker × currency pairs a cash entry can name, in the Brokers' order: the cash rows of the Liquidity step and the
-     * currencies an operative Broker buys in, without the pairs already an entry. None for a Tool without cash entries.
+     * currencies an operative Broker buys in, without the pairs already an entry.
      */
     readonly cashEntryChoices = $derived.by((): {brokerKey: string; currency: string}[] => {
-        if (this.profile.cashEntries === 'none') return [];
         const taken = new Set(this.data.cashEntries.map((entry) => entry.key));
         return this.data.brokers.flatMap((broker) => {
             const currencies = new Set([...this.data.cash.filter((cash) => cash.brokerKey === broker.key).map((cash) => cash.currency), ...(broker.fundingOnly ? [] : broker.modes.map((mode) => mode.currency))]);
@@ -1179,15 +1181,13 @@ export class PlannerDraft {
             } else if (fx.stamp) modified += 1;
             else manual += 1;
         }
-        // The Rebalancer's positions the request carries (the Review lists the same): copied until the quantity changes.
+        // The Rebalancer's positions the request carries (the Review lists the same): copied until the quantity changes,
+        // each with its average cost where one is known.
         if (this.profile.positions) {
             for (const position of this.data.positions) {
                 if (!this.asset(position.assetKey)) continue;
                 if (positionIsCopied(position)) copied += 1;
                 else modified += 1;
-            }
-            // The average costs a sale carries, listed by the Review too (F3b).
-            for (const {position} of this.saleRoutes) {
                 if (positionCostBasis(position, this.data.valuationCurrency) === '') continue;
                 if (!costBasisIsManual(position, this.data.valuationCurrency)) copied += 1;
                 else if (position.costBasisStamp) modified += 1;

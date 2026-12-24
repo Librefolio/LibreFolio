@@ -11,6 +11,7 @@
     import {ArrowLeftRight, CalendarSync, ChartLine, Percent} from 'lucide-svelte';
     import EntityCardFooter from '$lib/components/ui/display/EntityCardFooter.svelte';
     import TrendFigure from '$lib/components/ui/display/TrendFigure.svelte';
+    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import PriceChartCompact from '$lib/components/charts/PriceChartCompact.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {displayFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
@@ -26,7 +27,8 @@
     import type {RenderedSignal} from '$lib/features/signals';
     import {normalizeToPercentage} from '$lib/utils/chartUtils';
     import {formatPrice} from '$lib/utils/core/formatFixed';
-    import {formatPercent} from '$lib/utils/core/formatPercent';
+    import {formatPercent, roundPercent} from '$lib/utils/core/formatPercent';
+    import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {signTone} from '$lib/theme/toneClasses';
 
     // =========================================================================
@@ -128,6 +130,8 @@
 
     /** The backend's Δ over the range, the way the card shows the pair (X-R59). */
     let deltaPercent = $derived((inverted ? rangeDeltas?.inverse : rangeDeltas?.direct)?.pct ?? null);
+    /** The day that change is measured from, when the backend says one. */
+    let deltaSince = $derived((inverted ? rangeDeltas?.inverse : rangeDeltas?.direct)?.referenceDate ?? null);
 
     /** The rates the way the card shows the pair, each point converted once (the shared converter): the chart's and its signals'. */
     let absoluteData = $derived(data.map((point) => fxPointToLineDataPoint(point, inverted)));
@@ -238,8 +242,19 @@
                 <span class="text-xl font-mono font-bold text-lf-primary">
                     {formatPrice(lastRate, {minDecimals: 4})}
                 </span>
+                {#snippet rangeDelta(percent: number)}
+                    {@const shown = roundPercent(percent)}
+                    <TrendFigure value={shown} text={formatPercent(Math.abs(shown), {signed: false})} class="text-sm font-medium {signTone(shown, 'market')}" data-testid="fx-range-delta" data-reference-date={deltaSince} />
+                {/snippet}
                 {#if deltaPercent !== null}
-                    <TrendFigure value={deltaPercent} text={formatPercent(Math.abs(deltaPercent), {signed: false})} class="text-sm font-medium {signTone(deltaPercent, 'market')}" data-testid="fx-range-delta" />
+                    {#if deltaSince}
+                        <!-- A part of the card: hover names the day, a click or a tap still opens the pair. -->
+                        <Tooltip text={$t('assets.rangeChangeSince', {values: {date: formatDay(deltaSince)}})} position="bottom" insideControl>
+                            {@render rangeDelta(deltaPercent)}
+                        </Tooltip>
+                    {:else}
+                        {@render rangeDelta(deltaPercent)}
+                    {/if}
                 {/if}
             </div>
         {:else if loading}

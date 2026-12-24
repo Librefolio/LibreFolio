@@ -13,6 +13,7 @@
  * @module stores/currencyStore
  */
 import {zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {writable} from 'svelte/store';
 
 // ============================================================================
@@ -94,7 +95,7 @@ export async function ensureCurrenciesLoaded(language: string = 'en'): Promise<v
             lastLoadedLanguage = language;
             bumpVersion();
         } catch (e) {
-            console.error('Failed to load currencies:', e);
+            logLocalError('Failed to load currencies:', e);
         } finally {
             loading = false;
             loadPromise = null;
@@ -163,7 +164,7 @@ export function suggestCurrency(value: string): Promise<CurrencySuggestion> {
         .suggest_currency_api_v1_utilities_currencies_suggest_get({queries: {value}})
         .then((answer) => ({canonical: answer.canonical, suggestion: answer.suggestion ?? null, candidates: [...(answer.candidates ?? [])]}))
         .catch((e: unknown) => {
-            console.error('Failed to suggest a currency code:', e);
+            logLocalError('Failed to suggest a currency code:', e);
             suggestionCache.delete(value);
             return {canonical: false, suggestion: null, candidates: []};
         });

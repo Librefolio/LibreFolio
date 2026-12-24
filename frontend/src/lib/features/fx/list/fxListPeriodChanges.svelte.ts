@@ -12,6 +12,7 @@
 import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
 import {fetchFxPeriodChanges, PeriodChangesLedger, visiblePeriodColumns, type PeriodDeltas, type PeriodSpec} from '$lib/utils/periodChanges';
 import {rangeKey, type RangeDelta} from '$lib/utils/rangeChange';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 
 /** What the page holds and the Δ columns read: getters, so that each read sees the page as it is now. */
 export interface FxListPeriodChangesDeps {
@@ -71,7 +72,7 @@ export function createFxListPeriodChanges(deps: FxListPeriodChangesDeps) {
             if (nextRange !== null) rangeDeltas = nextRange;
             const next = periodChangesLedger.fail(ticket, periodDeltas);
             if (next === null) return;
-            console.error('Failed to fetch FX period changes:', requestError);
+            logLocalError('Failed to fetch FX period changes:', requestError);
             periodDeltas = next;
         } finally {
             periodChangesLedger.end(ticket);
@@ -104,7 +105,7 @@ export function createFxListPeriodChanges(deps: FxListPeriodChangesDeps) {
             if (result.periods.length > 0) periodSpecs = result.periods;
             periodDeltas = next;
         } catch (requestError) {
-            if (current()) console.error(`Failed to fetch the period changes of ${pair.config.slug}:`, requestError);
+            if (current()) logLocalError(`Failed to fetch the period changes of ${pair.config.slug}:`, requestError);
         } finally {
             periodChangesLedger.end(ticket);
             rangeDeltaLedger.end(rangeTicket);

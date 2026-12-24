@@ -274,6 +274,12 @@ class DailyStateValuationMixin:
             return valuation
         return _valued_at_cost(cost_value)
 
+    def _priced_value(self, position: tuple[int, int], qty: Decimal, dt: date_type, cost_pool: dict[tuple[int, int], CostStep]) -> Decimal | None:
+        """What ``qty`` units of a held position (asset, broker) are worth by a price; None when they count at cost or have
+        no value."""
+        valuation = self._value_held_position(*position, qty, dt, cost_pool)
+        return None if valuation.source == ValuationSource.ESTIMATED_AT_COST else valuation.market_value
+
     @staticmethod
     def _book_cost_value(position_cost: CostStep | None, qty: Decimal) -> Decimal | None:
         """The report-currency book cost of ``qty`` units of a pool, or None when the pool's cost is not known."""
@@ -371,13 +377,14 @@ class DailyStateValuationMixin:
             reference_currency=None,
         )
 
-    def _compute_in_transit(self, dt: date_type, missing_fx: set[str], it_by_broker: dict[int, Decimal] | None = None) -> tuple[Decimal, Decimal, Decimal]:  # noqa: C901 — TODO(P2-refactor): nested per-interval valuation with FX/cost fallbacks
+    def _compute_in_transit(self, dt: date_type, missing_fx: set[str], it_by_broker: dict[int, Decimal] | None = None, it_by_asset: dict[int, Decimal | None] | None = None) -> tuple[Decimal, Decimal, Decimal]:  # noqa: C901 — TODO(P2-refactor): nested per-interval valuation with FX/cost fallbacks
         """Compute in_transit_cash, in_transit_asset_mv, in_transit_asset_cb.
 
         `it_by_broker`, if given, is mutated in place with each interval's NAV
         contribution (cash + asset market value, no cost basis) attributed to
         the departure broker — the broker whose portfolio the in-transit value
-        stays with for the whole transit window (plan §3.2).
+        stays with for the whole transit window (plan §3.2). `it_by_asset`, too, with
+        the value of each asset in transit, None when a part of it has no value.
         """
         zero = Decimal("0")
         it_cash = zero
@@ -417,16 +424,20 @@ class DailyStateValuationMixin:
                                 it_asset_cb += authoritative_cost_value * interval.share
 
                         valuation = self._market_value_for(interval.asset_id, qty, dt)
+                        value_in_transit: Decimal | None = None
                         if valuation.market_value is not None:
-                            contribution = valuation.market_value * interval.share
+                            contribution = value_in_transit = valuation.market_value * interval.share
                             it_asset_mv += contribution
                             if it_by_broker is not None:
                                 it_by_broker[dep.broker_id] += contribution
                         elif valuation.source == ValuationSource.MISSING and authoritative_cost_value is not None:
-                            contribution = authoritative_cost_value * interval.share
+                            contribution = value_in_transit = authoritative_cost_value * interval.share
                             it_asset_mv += contribution
                             if it_by_broker is not None:
                                 it_by_broker[dep.broker_id] += contribution
+                        if it_by_asset is not None:
+                            before = it_by_asset.get(interval.asset_id, zero)
+                            it_by_asset[interval.asset_id] = None if before is None or value_in_transit is None else before + value_in_transit
                         if valuation.missing_fx_pair:
                             missing_fx.add(valuation.missing_fx_pair)
 

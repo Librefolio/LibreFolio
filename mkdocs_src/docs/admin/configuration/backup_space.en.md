@@ -46,4 +46,4 @@ Leave it unset on an install of your own: the limit is set in the space bar of t
 
 Past the limit, LibreFolio refuses an uploaded file, a broker report, a backup started by hand and a restore that would take the data beyond it; it deletes nothing. The administrator cannot raise it from here: the message asks whoever hosts the instance to do it.
 
-Below the limit, or with none, the same additions are refused when the disk would keep less than 64 MB free: [The Disk Reserve](../backup_restore/space.md#disk-reserve).
+Below the limit, or with none, the same additions, except a backup, are refused when the disk would keep less than 64 MB free: [The Disk Reserve](../backup_restore/space.md#disk-reserve).

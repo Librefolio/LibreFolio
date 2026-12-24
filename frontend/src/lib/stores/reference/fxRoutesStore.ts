@@ -21,6 +21,7 @@
  * @module stores/reference/fxRoutesStore
  */
 import {zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {createPairSlug} from '$lib/features/fx/fxStoreRegistry';
 import {registerPortfolioMutationListener} from '$lib/stores/portfolio/portfolioMutation';
 
@@ -87,7 +88,7 @@ export async function ensureFxRoutesLoaded(): Promise<void> {
     try {
         await routes.load();
     } catch (error) {
-        if (!isCatalogueSessionChange(error)) console.error('Failed to load FX routes:', error);
+        if (!isCatalogueSessionChange(error)) logLocalError('Failed to load FX routes:', error);
     }
 }
 

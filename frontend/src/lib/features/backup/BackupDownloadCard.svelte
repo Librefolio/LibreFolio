@@ -224,7 +224,10 @@
                     <Button label={$_('backup.download.delete')} icon={Trash2} variant="danger" onclick={removeArchive} data-testid="backup-delete" />
                 </div>
             {/if}
-            <p class="text-xs text-lf-muted" data-testid="backup-retention">{$_('backup.download.retention')}</p>
+            {#if !job.warnings.includes('database_integrity')}
+                <!-- The server does not keep a backup of a damaged database: its warning says until when it can be downloaded. -->
+                <p class="text-xs text-lf-muted" data-testid="backup-retention">{$_('backup.download.retention')}</p>
+            {/if}
         </div>
     {/if}
 

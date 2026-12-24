@@ -73,4 +73,4 @@ callback (`?.()` or a no-op default) is validated only by a positive assertion t
 | Anchor registry | `frontend/src/lib/features/onboarding/guideAnchors.svelte.ts` |
 | Coachmark tests | `frontend/src/lib/features/onboarding/components/OnboardingCoachmark.test.ts` |
 | Page-author rule | `mkdocs_src/docs/developer/frontend/components/features/import-wizard.md` |
-| Authoring rules | `.github/skills/onboarding-tools/onboarding-guide/SKILL.md` |
+| Authoring rules | `.claude/skills/onboarding-guide/SKILL.md` |

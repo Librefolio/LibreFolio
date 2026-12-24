@@ -1,11 +1,13 @@
 /**
- * AI Export v2 bump (wave 6, AIX): the three components whose version moves 1 → 2 for T-U9 and MF-C2.
+ * AI Export v2 bump (wave 6, AIX): the components whose version moves 1 → 2 for T-U9, MF-C2, F-AI (b) and TJ-P0b.
  *
  * WHAT IS UNDER TEST. `portfolio.allocations_cash`, `broker.concentration_context` and
  * `broker.concentration_comparison` keep their schema-1 payload shape; v2 only makes a slice percent `null` when the
  * slices sum to zero or less (MF-C2), moves the shares through `percent_of` and splits the `reason_code` of an
- * unavailable comparison (T-U9). A version the compact renderer does not list silently falls back to YAML, so the
- * list in `templates/snapshot/componentVersions.ts` must carry the new number: this file pins that, without freezing any prompt wording.
+ * unavailable comparison (T-U9). `portfolio.performance` and `broker.performance` v2 (TJ-P0b) keep their shape too: their
+ * return and index count from the period's opening, 0 and 100, not from the first TWRR point. A version the compact
+ * renderer does not list silently falls back to YAML, so the list in `templates/snapshot/componentVersions.ts` must carry
+ * the new number: this file pins that, without freezing any prompt wording.
  */
 import {describe, expect, it} from 'vitest';
 
@@ -25,6 +27,18 @@ function render(componentId: string, componentVersion: number, payload: Record<s
 }
 
 const EUR = (amount: string) => ({code: 'EUR', amount});
+
+/** One bucket of a period that opens with a loss of 2 %. */
+const PERFORMANCE = {
+    period_start: '2024-01-01',
+    period_end: '2024-01-01',
+    target_currency: 'EUR',
+    twrr_percent: '-0.02',
+    path_return_basis: 'historical_twrr',
+    bucket_count: 1,
+    buckets: [{index: 0, start_date: '2024-01-01', end_date: '2024-01-01', has_data: true, end_value: EUR('98'), return_percent: null, normalized_index_base_100: '98', return_from_first_ratio: '-0.02'}],
+    contributors: [],
+};
 
 const V2_SECTIONS: ReadonlyArray<[string, Record<string, unknown>]> = [
     ['portfolio.allocations_cash', {by_type: [{name: 'ETF', percent: null, amount: EUR('100'), emoji: null}], by_sector: [], by_geography: []}],
@@ -55,6 +69,8 @@ const V2_SECTIONS: ReadonlyArray<[string, Record<string, unknown>]> = [
     ],
     ['portfolio.fees_taxes', {period_start: '2024-01-01', period_end: '2024-12-31', target_currency: 'EUR', unallocated: [], cost_effects: []}],
     ['broker.flows_income_costs', {broker_id: 5, period_start: '2024-01-01', period_end: '2024-12-31', target_currency: 'EUR', unallocated: [], effects: []}],
+    ['portfolio.performance', PERFORMANCE],
+    ['broker.performance', {broker_id: 5, ...PERFORMANCE}],
 ];
 
 /** The first version the renderer does not know: 3, except where a later bump moved the component on (78 L10b). */
@@ -65,7 +81,7 @@ function nextUnknownVersion(componentId: string): number {
     return componentId === 'broker.concentration_comparison' || componentId === 'broker.concentration_context' ? 4 : 3;
 }
 
-describe('AI Export v2 bump — T-U9, MF-C2 and F-AI (b)', () => {
+describe('AI Export v2 bump — T-U9, MF-C2, F-AI (b) and TJ-P0b', () => {
     it.each(V2_SECTIONS)('%s v2 renders compactly, not as YAML', (componentId, payload) => {
         expect(render(componentId, 2, payload)).not.toContain(FALLBACK);
     });

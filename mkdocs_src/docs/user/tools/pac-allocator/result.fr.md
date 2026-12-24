@@ -33,7 +33,9 @@ ajoute le code de chaque problème.
 
 Un **Plan disponible** porte l'un des deux badges :
 
-- **Optimum prouvé** : aucun plan n'a un meilleur score, et la vérification exacte du plan correspond à ses nombres.
+- **Optimum prouvé** : aucun plan n'a un meilleur score, à la petite marge de calcul du solveur près — en général quelques
+  centimes, jusqu'à quelques dizaines de centimes sur de gros montants —, et la vérification exacte du plan correspond à
+  ses nombres.
 - **Optimum local** : le meilleur plan trouvé, mais pas prouvé comme le meilleur. La recherche s'est arrêtée sur une
   limite de temps ou de nœuds, ses nombres ne correspondaient pas à la vérification exacte, ou une seconde recherche
   ne l'a pas confirmé. **Optimum local (à … près)** indique l'amélioration maximale qu'un meilleur plan pourrait apporter :
@@ -45,7 +47,7 @@ Le dernier badge indique comment la recherche s'est terminée : **Terminé**, **
 
 ??? info "Avertissements sur un plan"
 
-    - Lorsque la recherche s'est arrêtée sur une limite, ou sur une erreur numérique interne au solveur, un avertissement
+    - Lorsque la recherche s'est arrêtée sur la limite de nœuds, ou sur une erreur numérique interne au solveur, un avertissement
       indique qu'un meilleur plan peut exister. Lorsque seul un critère de départage a été interrompu, il indique qu'un plan
       tout aussi bon peut exister.
     - Si les arrondis laissent un Courtier légèrement à court, un avertissement indique de combien de liquidités
@@ -76,7 +78,7 @@ Le dernier badge indique comment la recherche s'est terminée : **Terminé**, **
    **Frais et commissions** et **Ordres**, chacun avec un **?** qui l'explique. Sous la plupart d'entre eux, les parties qui
    les composent. À côté, l'encadré **Calcul** : combien de temps l'optimiseur a travaillé, avec ses limites
    et, à partir du deuxième tour, le nombre de **Tours**.
-2. **Allocation par ligne** : pour chaque Actif, sa **Part cible** à côté de sa **Part finale**, sa **Valeur idéale**,
+2. **Allocation par ligne** : pour chaque Actif, et pour chaque ligne de liquidités avec une cible, sa **Part cible** à côté de sa **Part finale**, sa **Valeur idéale**,
    sa **Valeur finale** et son **Écart à l'idéal**. Les deux dernières lignes, **Liquidités libres** et **Coûts de la base**,
    complètent les 100 % de la base. Lorsqu'une ligne a une limite, des colonnes **Minimum** et **Maximum** apparaissent.
 3. **Plan opérationnel** : les étapes à suivre, dans l'ordre : les liquidités (**Liquidités disponibles**, **Virement**,

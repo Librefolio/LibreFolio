@@ -8,9 +8,16 @@ related:
   - domains/brokers
   - decisions/brim-broker-scoped
   - sources/phase09-m3-broker-redesign-2026-07
+  - sources/release-1-5-privacy
 ---
 
 # Decision: Broker List/Detail Visibility for Non-Members
+
+> **Changed in release 1.5** (developer, 14/12/2026). Any signed-in user reads the **whole** access list of any broker,
+> email addresses and shares included, and the sharing panel shows each person's email with a button to write to them
+> and one to copy it. The reason: an instance is shared by people who know each other, so a signed-in user is trusted,
+> and to ask for access one must know whom to write to. Amounts are still never shown to a non-member. The reduced
+> list described below was the rule until then.
 
 ## Context
 
@@ -47,7 +54,7 @@ and `GET /brokers/{id}/access` 404'd outright for non-members.
   frontend; `broker_service.py.get_all(include_inaccessible=...)` and a relaxed non-member branch in the
   `/brokers/{id}/access` endpoint on the backend.
 - Existing broker selectors are unaffected (they never pass `include_inaccessible=true`).
-- Sensitive fields (`email`, `share_percentage`) stay hidden from non-members; only role visibility is
+- Until 1.5 `email` and `share_percentage` stayed hidden from non-members; only role visibility was
   extended.
 
 ## Links
@@ -64,4 +71,5 @@ and `GET /brokers/{id}/access` 404'd outright for non-members.
 | `GET /brokers?include_inaccessible`, `GET /brokers/{id}/access` | `backend/app/api/v1/brokers/` |
 | `get_all(include_inaccessible=...)` | `backend/app/services/brokers/broker_service.py` |
 | Discovery card | `frontend/src/lib/features/brokers/BrokerDiscoveryCard.svelte` |
+| The email with its two buttons | `frontend/src/lib/components/ui/display/EmailContact.svelte` |
 | Sharing panel and modal | `frontend/src/lib/features/brokers/BrokerSharingPanel.svelte`, `frontend/src/lib/features/brokers/BrokerSharingModal.svelte` |

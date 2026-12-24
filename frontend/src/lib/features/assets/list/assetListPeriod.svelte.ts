@@ -14,6 +14,7 @@ import {riskFreeRate} from '$lib/features/risk/riskFreeRateStore.svelte';
 import {fetchRiskCatalog, markRiskStale} from '$lib/features/risk/riskStore.svelte';
 import {fetchAssetPeriodChanges, PeriodChangesLedger, visiblePeriodColumns, type PeriodDeltas, type PeriodSpec} from '$lib/utils/periodChanges';
 import {assetRangeDelta, rangeKey, type RangeDelta} from '$lib/utils/rangeChange';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 
 /** What the page holds and these figures read: getters, so that each read sees the page as it is now. */
 export interface AssetListPeriodDeps {
@@ -67,7 +68,7 @@ export function createAssetListPeriod(deps: AssetListPeriodDeps) {
             if (nextRange !== null) rangeDeltas = nextRange;
             const next = periodChangesLedger.fail(ticket, periodDeltas);
             if (next === null) return;
-            console.error('Failed to fetch period changes:', e);
+            logLocalError('Failed to fetch period changes:', e);
             periodDeltas = next;
         } finally {
             periodChangesLedger.end(ticket);

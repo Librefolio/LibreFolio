@@ -197,13 +197,14 @@ class UnrealizedSplit:
 
 @dataclass(frozen=True, slots=True)
 class RealizedSale:
-    """A disposal replayed by the engine: a SELL, or an outgoing ADJUSTMENT (N78-1), with its proceeds and the
-    historical cost it took from the pool.
+    """A result the engine realized: a SELL of units held, or an outgoing ADJUSTMENT of them (N78-1), with its proceeds and
+    the historical cost it took from the pool; or units arriving that bought back a short (``buy_back``), with what their
+    short sale had brought in as ``proceeds`` and what they cost as ``cost``. A short sale realizes nothing by itself.
 
     Amounts are in the target currency and scaled by the owner's share of the broker. A SELL's ``proceeds`` are
     its amount converted at its date; an outgoing ADJUSTMENT's are 0: it has no value, so its cost is realized as a
     loss. ``proceeds`` is None when they could not be converted (the pair is in the result's
-    ``missing_fx``); ``cost_complete`` is False when the pool already lacked part of its cost.
+    ``missing_fx``); ``cost_complete`` is False when the pool already lacked part of its cost, or a buy-back's is not known.
     """
 
     transaction_id: int | None
@@ -214,6 +215,7 @@ class RealizedSale:
     proceeds: Decimal | None
     cost: Decimal
     cost_complete: bool
+    buy_back: bool = False
 
 
 @dataclass
@@ -325,6 +327,10 @@ class DailyPortfolioState:
     # compute_acquisition_funding=True AND at least one BUY happened this day (a
     # genuine "no acquisition today" gap, never a zero-valued contribution).
     acquisition_funding: AcquisitionFundingContribution | None = None
+    # What the day's purchases gained by its end from the price paid, with the costs linked to them, the ones linked to
+    # nothing and what the day's conversions lost against its rate (portfolio.purchase_gain); 0 on a day without any. The
+    # TWRR reads it on a day with new money only.
+    purchase_gain: Decimal = Decimal("0")
     # Unrealized gain/loss of the held positions (market_value - open_cost_basis) by asset
     # currency, split into asset and exchange-rate effect (see UnrealizedSplit).
     unrealized_by_currency: dict[str, UnrealizedSplit] = field(default_factory=dict)
@@ -339,8 +345,8 @@ class DailyPortfolioState:
 class StateSegment:
     """A computed day's state and the quiet days after it that carry it, up to ``end`` included.
 
-    ``state.date == start`` always. On a quiet day every field keeps its value except three: ``date``,
-    ``external_cash_flow`` (0) and ``acquisition_funding`` (None) — the engine marks dirty every day on which any
+    ``state.date == start`` always. On a quiet day every field keeps its value except four: ``date``,
+    ``external_cash_flow`` (0), ``purchase_gain`` (0) and ``acquisition_funding`` (None) — the engine marks dirty every day on which any
     other field can change (``DailyStateBuilder._collect_dirty_days``). The state is read-only: a reader never
     mutates it or its containers.
     """
@@ -360,6 +366,7 @@ class StateSegment:
             state,
             date=day,
             external_cash_flow=Decimal("0"),
+            purchase_gain=Decimal("0"),
             by_type=dict(state.by_type),
             by_sector=dict(state.by_sector),
             by_geography=dict(state.by_geography),
@@ -583,6 +590,25 @@ class MarketValueTransfer:
 
 
 @dataclass(frozen=True, slots=True)
+class PositionDay:
+    """The money a position's movements of one day moved, for the series of a slice (``perimeter_returns``).
+
+    At the owner's share, in the report currency (``position_money.PositionMoney`` holds the rules). A position has one
+    on each day something of its own moved, costs and income included, whatever ``date_from`` the run has.
+    """
+
+    date: date_type
+    asset_id: int
+    broker_id: int
+    # Money put into the position (+) or taken out of it (−); None when a movement of the day has no exchange rate
+    money: Decimal | None
+    # The position's part of the day's ``DailyPortfolioState.purchase_gain``
+    purchase_gain: Decimal
+    # The day ends with more units sold than held: a debt the replay gives no value to
+    short: bool
+
+
+@dataclass(frozen=True, slots=True)
 class ShareMismatch:
     """A linked internal pair between two brokers owned at different shares (J-43).
 
@@ -660,6 +686,10 @@ class PortfolioCalculationResult:
     # Grouped by position, in the order the replay first met each one, each group by start: summing from Decimal("0"), in
     # this order, the market values (not None) of the frames covering a day gives that day's market_value exactly.
     position_frames: tuple[PositionFrame, ...] | None = None
+    # What each position's movements moved, day by day, in date order (TJ-P1), and the value in transit between two brokers
+    # of each asset on the computed days that have some (None: no value). Both let ``perimeter_returns`` read a slice.
+    position_days: list[PositionDay] = field(default_factory=list)
+    in_transit_assets: dict[date_type, dict[int, Decimal | None]] = field(default_factory=dict)
     # What the replay split each day's value by (lane 80, B1a): asset_id → its asset type, and asset_id → its countries
     # and sectors as steps (None: no profile). The filtered allocation views rebuild the split from by_asset with
     # daily_state.allocation_parts; empty for a result built without a replay.

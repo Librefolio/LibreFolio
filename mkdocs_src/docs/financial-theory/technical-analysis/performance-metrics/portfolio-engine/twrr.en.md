@@ -35,6 +35,59 @@ $$
 
 ---
 
+## 🛒 A Day With New Money and a Purchase {: #new-money-day }
+
+LibreFolio knows one value per day, at the close. When you deposit and buy on the same day, the price can move between
+your purchase and the close. That move belongs to all the money at stake after the purchase, the new money included.
+
+So the day is cut in two at the purchase, and the two returns are multiplied:
+
+$$
+r = \left(1 + \frac{V_1 - F - G - V_0}{V_0}\right) \times \frac{V_1}{V_1 - G} - 1
+$$
+
+* $V_0$, $V_1$ = the portfolio's value at yesterday's and today's close.
+* $F$ = the day's net deposit.
+* $G$ = what the day's purchases gained from the price you paid to the close, minus the day's costs: fees and
+  taxes linked to those purchases, to a deposit or to nothing, and what a currency conversion lost against the day's rate.
+
+!!! example "A large deposit beside a small balance"
+
+    You hold 50 € in cash. Today you deposit 5,000 €, buy 50 shares at 100 €, and they close at 98 €: a loss of 100 €
+    on 5,050 €. Then $V_1 = 4,950$, $G = -100$, and the day's return is $4,950 / 5,050 - 1 = -1.98\%$. Dividing the loss
+    by the 50 € of the day before would give −200 %.
+
+On a day without a net deposit, or whose purchases gained nothing by the close, $r$ is the plain
+$(V_1 - F - V_0) / V_0$.
+
+??? info "What one value per day cannot tell"
+
+    - **Which money paid.** With a deposit and a purchase on the same day, the rule reads the purchase as made after the
+      deposit, even if older cash paid for it.
+    - **The path of the day.** What you already held is measured from close to close, before the purchase is counted. If
+      you buy more of a share at yesterday's price and it closes 2 % down, the drop counts in both halves.
+    - **An old cost.** A fee with no [link](../../../../user/transactions/linked-charges/index.md) counts on all the money,
+      even when it was the old money's. You hold 1,000 €, deposit 10,000 € and pay a 10 € custody fee: the day reads
+      −0.09 %. Without the deposit it reads −1 %.
+    - **A cost linked to a sale or a dividend** counts with it, on the money that was there before the deposit.
+
+### 🌱 A Day That Starts From Zero {: #zero-start-day }
+
+The first day of a portfolio, or the day you fill an emptied one, has no «before». Only the second half counts:
+
+$$
+r = \frac{V_1}{V_1 - G} - 1
+$$
+
+!!! example "The first day"
+
+    You deposit 5,000 € and buy 50 shares at 100 €; they close at 98 €. The day's return is $4,900 / 5,000 - 1 = -2\%$,
+    and the TWRR line starts there, not at 0.
+
+A day that starts below zero, a portfolio in debt, returns 0: a percentage of a debt has no meaning.
+
+---
+
 ??? note "Example of Unfolding TWRR"
 
     ### 🧾 1. The Scenario
@@ -107,11 +160,29 @@ $$
 
 ## 🚫 When No TWRR Is Shown {: #when-no-twrr }
 
-The KPI card and the TWRR line of the Dashboard chart follow the same rule on every day of the period: a day has a TWRR only when two conditions hold. First, the portfolio's value on that day is above zero: a portfolio you emptied — everything sold and the cash withdrawn — or one whose debts exceed what it holds has no time-weighted return to show. Second, the period holds at least one external flow (a deposit or a withdrawal): with none, there are no sub-periods to chain, so no day has a TWRR, even with a positive value. This happens, for example, when you rebase the period to start after your last deposit or withdrawal.
+The KPI card and the TWRR line of the Dashboard chart follow the same rule: the card is the line's last point. A day has
+no TWRR in four cases:
 
-On such a day the card shows `—` and the line has a gap. The card always shows the line's last point, so a card without TWRR goes with a line that ends in a gap, and the [Timing Effect](timing-effect.md), which needs the TWRR, shows `—` too. When new deposits bring the value back above zero, the line resumes from the return it had reached before the gap: the days at zero add no gain and no loss, and the chain of sub-periods keeps compounding from there.
+- **Your debts exceed what you hold**: the portfolio is worth less than zero, and a percentage of a debt has no meaning.
+- **Everything was lost**: nothing is left to compound the next returns on.
+- **The portfolio has been empty since the period opened**: nothing has made a return yet.
+- **The period holds no deposit or withdrawal**: for example, it starts after your last one.
 
-The first point of the line is the exception: it is always 0, the point every return of the period starts from.
+On such a day the card shows `—` and the line has a gap. The [Timing Effect](timing-effect.md), which needs the TWRR, shows
+`—` too. The line resumes when the value is above zero again.
+
+### 🏁 A Portfolio You Emptied {: #emptied }
+
+When you sell everything and withdraw the cash, the money you took out says what the last day made. So that day has its
+return, and the card and the line stay at that number until you deposit again. The days at zero add no gain and no loss.
+
+!!! example "Sold below the last price"
+
+    A year starts with a portfolio worth 1,000 €. In November it is worth 1,050 €; you sell everything for 980 € and
+    withdraw it. The TWRR of the year is −2 %, and it is still −2 % in December.
+
+The first point of the line is always 0, the point every return of the period starts from, unless the period opens on a
+[day that starts from zero](#zero-start-day).
 
 ---
 

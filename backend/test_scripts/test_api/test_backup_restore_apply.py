@@ -171,6 +171,7 @@ import logging
 import os
 import re
 import secrets
+import shutil
 import signal
 import stat
 from collections.abc import Callable, Iterator
@@ -197,6 +198,7 @@ from backend.app.services.platform.instance_backup import staging as staging_ser
 from backend.app.services.platform.instance_backup.paths import check_state_path, restore_dir, stage_data_dir, stage_dir
 from backend.app.services.platform.instance_backup.staging import STAGE_LIFETIME, StagingReport, read_report
 from backend.test_scripts.test_api import test_backup_restore as api
+from backend.test_scripts.test_services import test_backup_retention as retention_cases
 from backend.test_scripts.test_services import test_backup_staging as cases
 from backend.test_scripts.test_utils import print_section, print_success
 
@@ -244,7 +246,7 @@ TICKET_FIELDS = {"format", "sha256", "stage_id", "issued_at", "expires_at"}
 #: The outcome, and nothing more: no name, no date, no version, no path.
 OUTCOME_FIELDS = {"state", "reason", "waiting", "safety_backup_restored"}
 OUTCOME_STATES = {"pending", "in_progress", "committed", "rolled_back"}
-ROLLBACK_REASONS = ["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing"]
+ROLLBACK_REASONS = ["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired", "allowed_backups_not_enough"]
 #: The one answer to every ticket that does not open the outcome, whatever the reason.
 NOT_FOUND = {"detail": {"code": "restore_outcome_not_found", "message": "No restore outcome for this ticket"}}
 #: Another stage than the restore's.
@@ -334,6 +336,13 @@ class Signals:
 
     def send(self, pid: int, sig: int) -> None:
         self.sent.append((pid, sig, self.answered.done if self.answered is not None else None))
+
+
+@pytest.fixture(autouse=True)
+def within_the_24_hours(monkeypatch) -> None:
+    """The hand-written states are confirmed on a fixed date: the clock of the restore stays just after it, within the 24
+    hours a confirmation is valid (``test_backup_confirmation_expiry.py`` tests its end)."""
+    monkeypatch.setattr(apply_module(), "_now", lambda: CONFIRMED_AT + timedelta(hours=1))
 
 
 @pytest.fixture(autouse=True)
@@ -573,7 +582,8 @@ def values_of(schema: dict[str, Any], definitions: dict[str, Any]) -> set[Any]:
 
 
 @pytest.mark.asyncio
-async def test_a_confirmed_restore_waits_for_the_next_start_with_its_state_on_disk(instance, head_archive):
+async def test_a_confirmed_restore_waits_for_the_next_start_with_its_state_on_disk(instance, head_archive, monkeypatch):
+    monkeypatch.setattr(apply_module(), "_now", lambda: datetime.now(UTC))
     print_section("POST /backup/restore/stage/{id}/confirm")
     root = instance.root
     stage_id = await checked(head_archive)
@@ -616,6 +626,24 @@ async def test_a_second_confirmation_is_refused_while_a_restore_is_pending(insta
     assert answers == dict.fromkeys(answers, (409, "restore_already_pending")), f"one restore at a time: {answers}"
     assert state_path(root).read_bytes() == before, "the pending restore is unchanged"
     print_success("409 restore_already_pending, twice")
+
+
+@pytest.mark.asyncio
+async def test_a_second_confirmation_past_the_check_s_expiry_still_says_that_a_restore_waits(instance, head_archive, monkeypatch):
+    """(a) The check expires before its confirmation does: asked again in between, 409 ``restore_already_pending``, never
+    410 ``restore_stage_expired``, which would tell the administrator that the restore is lost."""
+    root = instance.root
+    stage_id = await confirmed(head_archive)
+    before = state_path(root).read_bytes()
+    apply = apply_module()
+    confirmed_at = apply.read_restore(root).confirmed_at
+    between = confirmed_at + timedelta(hours=23)
+    rewrite_report(root, stage_id, expires_at=between - timedelta(hours=1))
+    monkeypatch.setattr(apply, "_now", lambda: between)
+    response = await confirm(stage_id)
+    assert api.code(response) == (409, "restore_already_pending"), f"it still waits: {api.shown(response)}"
+    assert state_path(root).read_bytes() == before, "the pending restore is unchanged"
+    print_success("check expired, confirmation valid: 409 restore_already_pending")
 
 
 @pytest.mark.asyncio
@@ -747,6 +775,7 @@ REFUSALS = [
 @pytest.mark.parametrize(("prepare", "status_code", "error"), REFUSALS)
 async def test_a_confirmation_that_cannot_be_made_is_refused_with_its_code(instance, head_archive, databases, tmp_path, monkeypatch, prepare, status_code, error):
     """(b) Each refusal of §6, with its status and code; no restore written, the copy as it was, no path said."""
+    monkeypatch.setattr(apply_module(), "_now", lambda: datetime.now(UTC))
     root = instance.root
     stage_id = await prepare(Setting(root, instance, head_archive, databases, tmp_path, monkeypatch))
     copy_before = api.tree(stage_dir(root, stage_id)) if stage_dir(root, stage_id).is_dir() else None
@@ -1496,7 +1525,7 @@ def test_openapi_documents_the_four_routes_their_answers_and_codes():
     codes = {
         ("POST", CONFIRM): {
             "404": ["restore_stage_not_found"],
-            "409": ["restore_stage_running", "restore_not_restorable", "restore_stage_outdated", "restore_already_pending"],
+            "409": ["restore_stage_running", "restore_not_restorable", "restore_stage_outdated", "restore_already_pending", "backups_not_removable"],
             "410": ["restore_stage_expired"],
             "500": ["restore_folder_unusable", "restore_confirm_failed"],
             "507": ["backup_no_space"],
@@ -2582,7 +2611,7 @@ OWNER_SIDE_VARIABLES = ("LIBREFOLIO_ADMIN_USERNAME", "LIBREFOLIO_ADMIN_BOOTSTRAP
 #: B5-1: is_superuser and is_active as the backup holds them, the labels of A's OwnerChoiceModal (its signature, 23/10).
 VIEW_CANDIDATE_FIELDS = {"user_id", "username", "email", "owner_email", "administrator", "is_superuser", "is_active"}
 #: The value of a stale ``owner_reset_path`` key in a state file of an older LibreFolio: never in an answer (R13: the
-#: state no longer has the field, the owner's link is in the instance log only).
+#: state no longer has the field, the owner's link is in the email only).
 STALE_RESET_PATH = "/reset-password#token=b51-api-secret-never-in-an-answer-0123456789"
 
 
@@ -2762,6 +2791,49 @@ async def test_a_confirmation_body_with_an_unknown_key_is_422(instance, owner_ar
     print_success(f"{profile}: 422")
 
 
+@pytest.fixture
+def kept(instance) -> Iterator[Callable[..., str]]:
+    """Kept backups for the restore to name: the id of each. At the end every one is still there, whatever was confirmed
+    (only a start removes them), then they are taken away (``instance`` wants nothing outside ``.restore``)."""
+    planted: list[retention_cases.Planted] = []
+
+    def plant(days: int, origin: str = "ui") -> str:
+        planted.append(retention_cases.plant_kept(instance.root, created=datetime.now(UTC) - timedelta(days=days), origin=origin))
+        return planted[-1].job.job_id
+
+    yield plant
+    assert [item.folder.name for item in planted if not item.folder.is_dir()] == [], "a confirmation removes no backup"
+    shutil.rmtree(instance.root / "backups")
+
+
+@pytest.mark.asyncio
+async def test_a_confirmation_naming_kept_backups_records_the_yes_and_the_status_keeps_quiet(instance, kept, head_archive):
+    """L10: ``{allow_removing_backups}`` with the ids of kept backups: 202, the ids and the time of the yes in the state; the
+    answer and ``GET /status`` keep their fields."""
+    named = [kept(3), kept(9)]
+    stage_id = await checked(head_archive)
+    response = await confirm_with(stage_id, {"allow_removing_backups": named})
+    assert response.status_code == 202, api.shown(response)
+    record = json.loads(state_path(instance.root).read_text(encoding="utf-8"))
+    assert (record["allow_removing_backups"], record["allowed_at"]) == (named, record["confirmed_at"]), record
+    assert set(response.json()) == set((await restore_status()).json()) == STATUS_FIELDS, "the status gains no field"
+    print_success("the yes: recorded")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("named", ["gone", "a_safety_backup"])
+async def test_a_yes_for_what_may_not_go_is_409_and_confirms_nothing(instance, kept, head_archive, named):
+    """L10: an id of no kept backup (deleted meanwhile), or of a restore's safety backup: 409 ``backups_not_removable``, even
+    beside one that may go."""
+    good = kept(1)
+    bad = api.UNKNOWN_ID if named == "gone" else kept(1, "pre-restore")
+    stage_id = await checked(head_archive)
+    response = await confirm_with(stage_id, {"allow_removing_backups": [good, bad]})
+    assert answer_of(response)[0] == 409 and "backups_not_removable" in response.text, api.shown(response)
+    assert not os.path.lexists(state_path(instance.root)), "nothing confirmed: no state written"
+    print_success(f"{named}: 409")
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("outcome", ["sent", "link_only", "error:EMAIL_TAKEN", None])
 async def test_the_status_says_the_owner_s_outcome_never_the_id_nor_the_path(instance, outcome):
@@ -2783,8 +2855,8 @@ async def test_the_status_says_the_owner_s_outcome_never_the_id_nor_the_path(ins
 
 
 def test_openapi_documents_the_owner_s_choice():
-    """(o) B5-1: the confirmation documents its body (``RestoreConfirmRequest``, optional, ``owner_user_id`` its only
-    property), its 409s ``owner_choice_required``, ``owner_choice_invalid``, ``owner_email_not_set`` and its 400
+    """(o) B5-1: the confirmation documents its body (``RestoreConfirmRequest``, optional, ``owner_user_id`` and,
+    since L10, ``allow_removing_backups``), its 409s ``owner_choice_required``, ``owner_choice_invalid``, ``owner_email_not_set`` and its 400
     ``owner_choice_not_applicable``; ``RestoreStageReport`` has ``owner_choice``; ``RestoreStatus`` nothing of the owner."""
     document = api.restore_app().openapi()
     operation = document["paths"][CONFIRM]["post"]
@@ -2794,7 +2866,7 @@ def test_openapi_documents_the_owner_s_choice():
     body = operation.get("requestBody", {})
     assert not body.get("required", False), f"the body is optional: {body}"
     schemas = document["components"]["schemas"]
-    assert "RestoreConfirmRequest" in schemas and set(schemas["RestoreConfirmRequest"].get("properties", {})) == {"owner_user_id"}, f"RestoreConfirmRequest {{owner_user_id}}: {schemas.get('RestoreConfirmRequest')}"
+    assert "RestoreConfirmRequest" in schemas and set(schemas["RestoreConfirmRequest"].get("properties", {})) == {"owner_user_id", "allow_removing_backups"}, f"RestoreConfirmRequest {{owner_user_id, allow_removing_backups}}: {schemas.get('RestoreConfirmRequest')}"
     assert schemas["RestoreConfirmRequest"].get("additionalProperties") is False, "RestoreConfirmRequest forbids other keys"
     assert "owner_choice" in schemas["RestoreStageReport"]["properties"], f"RestoreStageReport has owner_choice: {sorted(schemas['RestoreStageReport']['properties'])}"
     assert "owner_outcome" not in schemas["RestoreStatus"]["properties"], "RestoreStatus says nothing of the owner (H's panel status is built from it)"

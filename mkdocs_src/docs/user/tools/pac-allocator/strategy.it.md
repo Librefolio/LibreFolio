@@ -38,9 +38,10 @@ Quindi la tabella non è un budget che il piano spende: è il prezzo oltre il qu
     J = \lambda\,\frac{D}{R} + C
     $$
 
-    - $R$ è la **Base degli obiettivi**: la liquidità che hai scelto e che può raggiungere un broker presso cui può acquistare.
-    - $D$ è la distanza dagli obiettivi, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, con $V_i$ il valore dell'asset $i$
-      dopo il piano, $w_i$ il suo obiettivo e $N$ la parte della base che non finisce in nessun asset. I valori sono al prezzo
+    - $R$ è la **Base degli obiettivi**: la liquidità che hai scelto e che può raggiungere un broker presso cui può acquistare, oppure una
+      [cassa con un obiettivo](routing-targets.md#cash-as-a-target).
+    - $D$ è la distanza dagli obiettivi, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, con $V_i$ il valore dell'asset (o della cassa con un obiettivo) $i$
+      dopo il piano, $w_i$ il suo obiettivo e $N$ la parte della base che non finisce in nessuno di essi. I valori sono al prezzo
       di quotazione, senza commissioni né margine. $D/R$ è la **Distanza in denaro** del risultato.
     - $C$ sono **Costi e commissioni**: commissioni, spread di cambio, margini sul prezzo e arrotondamenti.
     - $\lambda$ è $1/4$ per **Attento ai costi**, $1$ per **Bilanciato**, $4$ per **Fedele al target**; per
@@ -70,9 +71,15 @@ Un ultimo controllo prima del calcolo:
     <img class="gallery-img" data-category="tools" data-name="pac-step-review" alt="Il passaggio Riepilogo: il riepilogo di ogni passaggio, con il passaggio Obiettivi segnalato; il campo ancora da completare prima del calcolo, con un link al suo passaggio; Dati del calcolo chiusi; e Calcola piano, disabilitato finché quel campo non è completato">
 </div>
 
+??? info "Uno scenario molto grande viene rifiutato"
+
+    Uno scenario oltre la dimensione che lo strumento accetta non viene calcolato, e i passaggi che mostrano cifre lo
+    dicono prima che tu clicchi **Calcola piano**. Togli qualche asset o broker, oppure disattiva le route che non ti
+    servono. Un asset con molti paesi e settori è quello che pesa di più.
+
 ## ⏳ Mentre calcola {: #while-it-calculates }
-Il pianificatore mostra **Calcolo in corso** e blocca la configurazione. **Interrompi attesa** ferma solo l'attesa: il
-server può comunque finire, e quella risposta viene scartata.
+Il pianificatore mostra **Calcolo in corso** e blocca la configurazione. **Interrompi il calcolo** lo
+ferma; la configurazione resta com'è.
 
 Il calcolo esegue tre ricerche. Su un server con meno di tre processori utilizzabili fanno a turno, e il pannello dice a
 che turno è.
@@ -89,7 +96,7 @@ Quando la ricerca si ferma al limite di tempo con un piano che non ha potuto dim
 mostra quel piano e chiede che cosa fare. Quando lo sa, dice anche quanto dista al massimo il piano dal migliore possibile.
 
 - **Continua a cercare** esegue un altro giro, da dove si era fermato il precedente e con tutto il tempo da capo.
-- **Va bene così** tiene il piano. Durante un altro giro questo pulsante prende il posto di **Interrompi attesa**, e tiene
+- **Va bene così** tiene il piano. Durante un altro giro questo pulsante prende il posto di **Interrompi il calcolo**, e tiene
   il piano già trovato.
 
 Senza una risposta entro 2 minuti la ricerca si chiude e il piano resta. Un altro giro può solo migliorare il piano: quello

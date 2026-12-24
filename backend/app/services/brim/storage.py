@@ -342,6 +342,8 @@ def _build_file_info_from_metadata(meta_path: Path) -> Optional[BRIMFileInfo]:
             processed_at=(datetime.fromisoformat(metadata["processed_at"]) if metadata.get("processed_at") else None),
             compatible_plugins=metadata.get("compatible_plugins", []) if kind == "combined" else _current_compatible_plugins(meta_path, metadata),
             error_message=metadata.get("error_message"),
+            error_code=metadata.get("error_code"),
+            error_context=metadata.get("error_context"),
             uploaded_by_user_id=metadata.get("uploaded_by_user_id"),
             target_broker_id=metadata.get("target_broker_id"),
             last_parse_result=metadata.get("last_parse_result"),
@@ -746,7 +748,7 @@ def move_to_parsed(file_id: str) -> bool:
     return _move_file(file_id, BRIMFileStatus.PARSED)
 
 
-def move_to_failed(file_id: str, error_message: str) -> bool:
+def move_to_failed(file_id: str, error_message: str, *, error_code: Optional[str] = None, error_context: Optional[Dict[str, Any]] = None) -> bool:
     """
     Move a failed file from 'uploaded' to 'failed' with error details.
 
@@ -760,11 +762,17 @@ def move_to_failed(file_id: str, error_message: str) -> bool:
     Args:
         file_id: UUID of the file
         error_message: Error description to store
+        error_code: Code of the plugin's refusal, when it gave one
+        error_context: Values of that refusal; kept only beside a code
 
     Returns:
         True if moved, False if not found or wrong status
     """
-    return _move_file(file_id, BRIMFileStatus.FAILED, error_message)
+    refusal = None
+    if error_code:
+        # A value JSON cannot write becomes its text: the sidecar is rewritten after the data file has moved.
+        refusal = {"error_code": error_code, "error_context": json.loads(json.dumps(error_context or {}, default=str))}
+    return _move_file(file_id, BRIMFileStatus.FAILED, error_message, refusal)
 
 
 def save_parse_result(
@@ -834,7 +842,7 @@ def save_parse_result(
     return True
 
 
-def _move_file(file_id: str, target_status: BRIMFileStatus, error_message: Optional[str] = None) -> bool:
+def _move_file(file_id: str, target_status: BRIMFileStatus, error_message: Optional[str] = None, refusal: Optional[Dict[str, Any]] = None) -> bool:
     """
     Internal helper to move a file to a different status folder.
 
@@ -842,6 +850,7 @@ def _move_file(file_id: str, target_status: BRIMFileStatus, error_message: Optio
         file_id: UUID of the file
         target_status: Target status (IMPORTED or FAILED)
         error_message: Error message (only for FAILED status)
+        refusal: The refusal's metadata keys (only for FAILED status)
 
     Returns:
         True if moved, False if not found or wrong status
@@ -854,13 +863,13 @@ def _move_file(file_id: str, target_status: BRIMFileStatus, error_message: Optio
     # The whole move holds the broker lock: a writer that read the sidecar before the move then finds
     # it gone, and never writes it back at the old address (which would make the file appear twice).
     with _broker_metadata_lock(_broker_id_of(meta_path)):
-        moved = _move_file_locked(file_id, target_status, error_message)
+        moved = _move_file_locked(file_id, target_status, error_message, refusal)
     if moved:
         data_mark.mark_changed()
     return moved
 
 
-def _move_file_locked(file_id: str, target_status: BRIMFileStatus, error_message: Optional[str]) -> bool:
+def _move_file_locked(file_id: str, target_status: BRIMFileStatus, error_message: Optional[str], refusal: Optional[Dict[str, Any]]) -> bool:
     # Get current file info
     file_info = get_file_info(file_id)
     if not file_info:
@@ -916,6 +925,8 @@ def _move_file_locked(file_id: str, target_status: BRIMFileStatus, error_message
         metadata["processed_at"] = utcnow().isoformat()
         if error_message:
             metadata["error_message"] = error_message
+        if refusal:
+            metadata.update(refusal)
         _write_metadata_atomic(dst_meta, metadata)
         src_meta.unlink()
 

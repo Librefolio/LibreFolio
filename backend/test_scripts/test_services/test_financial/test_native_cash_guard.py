@@ -250,7 +250,7 @@ async def _build_copy(session: AsyncSession, keep_alive: list[object]) -> _Copy:
 _ID_FIELDS: dict[str, str] = {
     **dict.fromkeys(("broker_id", "broker_ids", "scope_broker_ids", "source_broker_id", "destination_broker_id", "opening_broker_id"), "broker"),
     **dict.fromkeys(("asset_id", "affected_asset_ids", "carried_forward_price_asset_ids", "missing_price_asset_ids", "stale_price_asset_ids", "transaction_implied_asset_ids"), "asset"),
-    **dict.fromkeys(("transaction_id", "movement_id", "unknown_cost_movement_ids", "oversold_movement_ids", "related_transaction_id", "source_transaction_ids", "opening_transaction_id", "operation_transaction_id"), "tx"),
+    **dict.fromkeys(("transaction_id", "movement_id", "unknown_cost_movement_ids", "related_transaction_id", "source_transaction_ids", "opening_transaction_id", "operation_transaction_id"), "tx"),
     "user_id": "user",
     # MF5-1b: AllocationItem.id, the asset of a slice of the asset dimension (None on the other dimensions' slices and
     # on Liquidity). No other dumped field is named "id".

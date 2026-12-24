@@ -165,6 +165,8 @@ class _OwnedJob:
     granted_at: float
     cleanup_timeout_ms: int = 2_000
     cancel: threading.Event = field(default_factory=threading.Event)
+    #: What the item answers once ``cancel`` is set; ``begin_shutdown`` changes it first.
+    cancel_code: ToolErrorCode = "execution_limit"
     tree: OwnedProcessTree | None = None
     io_task: asyncio.Task[_Outcome] | None = None
     quarantined: bool = False
@@ -208,12 +210,16 @@ class _Batch:
         return self.ticket is None or self.ticket.job is None or not self.ticket.job.resting
 
 
+def _check_cancelled(job: _OwnedJob) -> None:
+    if job.cancel.is_set():
+        raise ToolExecutionError(job.cancel_code, retryable=True)
+
+
 def _read_exact(connection: Connection, size: int, job: _OwnedJob) -> bytes:
     chunks = bytearray()
     descriptor = connection.fileno()
     while len(chunks) < size:
-        if job.cancel.is_set():
-            raise ToolExecutionError("execution_limit", retryable=True)
+        _check_cancelled(job)
         if job.tree is not None:
             job.tree.observe_memory_limit()
         remaining = job.spec.hard_deadline - time.monotonic()
@@ -330,8 +336,7 @@ def _accept_log(frame: dict[str, object], job: _OwnedJob) -> None:
 
 
 def _check_limits(job: _OwnedJob) -> None:
-    if job.cancel.is_set():
-        raise ToolExecutionError("execution_limit", retryable=True)
+    _check_cancelled(job)
     if time.monotonic() >= job.spec.hard_deadline:
         raise ToolExecutionError("execution_timeout", retryable=True)
 
@@ -394,8 +399,7 @@ def _wait_answer(cancellation: Connection, job: _OwnedJob, rounds: JobRounds) ->
     logger.info("Tool calculation paused", execution_id=job.spec.execution_id, tool_code=job.spec.tool_code, round=rounds.count)
     watch_at = time.monotonic() + _PAUSE_WATCH_SECONDS
     while not rounds.decided.wait(_PAUSE_POLL_SECONDS):
-        if job.cancel.is_set():
-            raise ToolExecutionError("execution_limit", retryable=True)
+        _check_cancelled(job)
         now = time.monotonic()
         if now >= deadline:
             rounds.decide("unanswered")  # an answer that came just before stands
@@ -794,7 +798,8 @@ class ToolExecutor:
                 raise ToolExecutionError("service_unavailable", retryable=True)
         granted_at = time.monotonic()
         hard_deadline = min(granted_at + operation.job_timeout_ms / 1000, request_deadline - (operation.cleanup_timeout_ms + self.policy.response_reserve_ms) / 1000)
-        soft_deadline = min(granted_at + operation.soft_timeout_ms / 1000, hard_deadline - self.policy.output_reserve_ms / 1000)
+        # The operation's soft time counts from the start of the calculation, in the worker; until then this moment holds.
+        soft_deadline = hard_deadline - self.policy.output_reserve_ms / 1000
         if soft_deadline <= granted_at:
             raise ToolExecutionError("queue_timeout", retryable=True)
         spec = ToolWorkerJob(
@@ -814,6 +819,7 @@ class ToolExecutor:
             settings=bound,
             log_level=logging.getLogger().getEffectiveLevel(),
             pausable=rounds is not None and operation.resumable,
+            soft_timeout_ms=operation.soft_timeout_ms,
         )
         job = _OwnedJob(
             spec,
@@ -921,6 +927,21 @@ class ToolExecutor:
             with self._lock:
                 self._batches.discard(entry)
 
+    def begin_shutdown(self) -> None:
+        """The server was asked to stop: refuse new jobs and end the running ones now, while their requests can still answer.
+
+        Called in the event loop at the signal, before uvicorn's drain; ``shutdown`` runs only after it, when a request still
+        open has been cut. A paused calculation is closed as after an answer, with the result it shows; any other job is
+        cancelled, never its item's task, which must live to write the answer: the last shown result, or
+        ``service_unavailable``. It waits for nothing, and calling it again changes nothing."""
+        with self._lock:
+            self._closed = True
+            for job in self._jobs.values():
+                if job.cancel.is_set() or (job.rounds is not None and job.rounds.decide("failed")):
+                    continue
+                job.cancel_code = "service_unavailable"
+                job.cancel.set()
+
     async def shutdown(self) -> None:
         with self._lock:
             self._closed = True
@@ -961,6 +982,17 @@ def get_tool_executor() -> ToolExecutor:
             _executor = ToolExecutor(usable_cpus=usable_cpus)
             logger.info("Tool executor built", usable_cpus=usable_cpus)
         return _executor
+
+
+def begin_tool_shutdown() -> None:
+    """``ToolExecutor.begin_shutdown`` of this process's executor. One that was never built is built closed, so that a request
+    still being read when the signal came starts no calculation either."""
+    global _executor
+    with _executor_lock:
+        if _executor is None:
+            _executor = ToolExecutor()
+        current = _executor
+    current.begin_shutdown()
 
 
 async def shutdown_tool_executor() -> None:

@@ -3,6 +3,7 @@
  * sets they form. A set is selected, analysed and imported as a whole.
  */
 import {axiosInstance, zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {
     buildParseUnits,
     combinedFileForSet,
@@ -135,7 +136,7 @@ export function createReportSetFlow({t, brokers, pendingFiles}: ReportSetFlowDep
             expandedSets = new Set([...expandedSets, ...sessionSets.map((set) => set.key)]);
             void refreshSetPreviews(allReportSets);
         } catch (e) {
-            console.error('Failed to load broker files:', e);
+            logLocalError('Failed to load broker files:', e);
         } finally {
             brokerFilesLoading = false;
         }
@@ -276,7 +277,7 @@ export function createReportSetFlow({t, brokers, pendingFiles}: ReportSetFlowDep
             brokerFilesMap = map;
             if (affectedSet) void refreshChangedSetPreviews();
         } catch (e) {
-            console.error('Delete report failed:', e);
+            logLocalError('Delete report failed:', e);
             toasts.error(t('files.deleteFailed'));
         } finally {
             showDeleteFileConfirm = false;
@@ -311,7 +312,7 @@ export function createReportSetFlow({t, brokers, pendingFiles}: ReportSetFlowDep
             importPlugins = plugins;
             return plugins;
         } catch (e) {
-            console.error('Failed to load import plugins:', e);
+            logLocalError('Failed to load import plugins:', e);
             importPluginsRequest = null;
             return [];
         }
@@ -389,7 +390,7 @@ export function createReportSetFlow({t, brokers, pendingFiles}: ReportSetFlowDep
                 files.filter((file) => file.target_broker_id === brokerId),
             );
         } catch (e) {
-            console.error('Failed to reload broker files:', e);
+            logLocalError('Failed to reload broker files:', e);
         }
     }
 

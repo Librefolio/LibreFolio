@@ -126,7 +126,9 @@ def _api_weight(
 @register_plugin(RiskAnalyticRegistry)
 class PortfolioOptimizationAnalytic(RiskAnalytic):
     analytic_code = "portfolio_optimization"
-    algorithm_version = "1.0.0-riskfolio-7.0.1"
+    # 1.0.1: the assets' returns are annualized with their own factor, the one the metadata declares, not with the one of
+    # the portfolio's own series.
+    algorithm_version = "1.0.1-riskfolio-7.0.1"
     name_i18n_key = "risk.analytics.portfolioOptimization.name"
     description_i18n_key = "risk.analytics.portfolioOptimization.description"
     output_kind = RiskOutputKind.OPTIMIZATION
@@ -140,7 +142,7 @@ class PortfolioOptimizationAnalytic(RiskAnalytic):
 
     async def execute(self, params, context):
         prepared = context.prepared_series
-        if prepared is None or context.annualization_factor is None:
+        if prepared is None or prepared.annualization_factor is None:
             raise RiskUnavailableError(
                 "Optimization requires aligned historical returns",
                 code=RiskErrorCode.DATA_UNAVAILABLE,
@@ -167,7 +169,7 @@ class PortfolioOptimizationAnalytic(RiskAnalytic):
             request = OptimizationEngineRequest(
                 asset_ids=asset_ids,
                 returns=returns,
-                annualization_factor=(context.annualization_factor),
+                annualization_factor=prepared.annualization_factor,
                 strategy=params.strategy,
                 covariance_estimator=(params.covariance_estimator),
                 risk_free_annual_rate=(params.risk_free_annual_rate),

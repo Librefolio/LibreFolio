@@ -45,6 +45,10 @@ it belongs to the returns, not to the capital.
 - **Only for what is imported from now on.** Rows already saved as DEPOSIT keep their type: no migration, no repair
   (the CHANGELOG says so for Scalable).
 
+*2026-12-24, since 1.5:* a **fee** given back follows the same reasoning, but only when the file itself declares it. Avanza
+writes a row «Återbetalning … avgift» with money coming in: it becomes an INTEREST `Fee refund: …`, with the info note
+`fee_refunds_as_interest`. A positive fee with no such words is still an unknown row, as below.
+
 Any other sign that does not fit its type is **not** turned into something else: a negative dividend, a positive fee,
 a negative interest are unknown rows ([[concepts/brim-unknown-rows-listed-not-guessed]]). Only the tax refund has a
 known meaning.
@@ -66,5 +70,6 @@ known meaning.
 | Trade Republic Transaction export | `backend/app/services/brim_providers/broker_traderepublic/_transactions_export.py` |
 | Scalable shared module | `backend/app/services/brim_providers/_scalable.py` |
 | XTB (`CASH_SIGN`, refund branch) | `backend/app/services/brim_providers/broker_xtb/plugin.py` |
+| Avanza (`_is_fee_refund`) | `backend/app/services/brim_providers/broker_avanza/plugin.py` |
 | Tests | `backend/test_scripts/test_external/test_brim_traderepublic.py`, `backend/test_scripts/test_external/test_brim_scalable.py`, `backend/test_scripts/test_external/test_brim_xtb.py` |
 | Journal (not checked) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/73_tradeRepublic/plan-phase02TradeRepublic.prompt.md` (lot 4) |

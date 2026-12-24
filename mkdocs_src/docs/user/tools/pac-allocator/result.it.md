@@ -32,7 +32,7 @@ aggiunge il codice di ogni problema.
 
 Un **Piano disponibile** porta uno di due badge:
 
-- **Ottimo dimostrato**: nessun piano ha un punteggio migliore e la verifica esatta del piano coincide con i suoi numeri.
+- **Ottimo dimostrato**: nessun piano ha un punteggio migliore, a meno del piccolo margine di calcolo del solver — di solito pochi centesimi, fino a qualche decina di centesimi con importi grandi — e la verifica esatta del piano coincide con i suoi numeri.
 - **Ottimo locale**: il miglior piano trovato, ma non dimostrato come il migliore. La ricerca si è fermata a un limite di tempo o di nodi, i suoi numeri non corrispondevano alla verifica esatta, oppure una seconda ricerca non l'ha confermato. **Ottimo locale (entro …)** indica al massimo di quanto il piano migliore potrebbe superare quello trovato:
   una stima, non una dimostrazione. Quando un'altra ricerca può migliorare il piano, la pagina chiede se
   [continuare a cercare](strategy.md#keep-searching).
@@ -42,7 +42,7 @@ L'ultimo badge dice come è terminata la ricerca: **Completato**, **Limite di te
 
 ??? info "Avvisi su un piano"
 
-    - Quando la ricerca si è fermata a un limite, o per un errore numerico all'interno del solver, un avviso dice che potrebbe
+    - Quando la ricerca si è fermata al limite di nodi, o per un errore numerico all'interno del solver, un avviso dice che potrebbe
       esistere un piano migliore. Quando l'arresto ha riguardato solo uno spareggio, l'avviso dice che potrebbe esistere un piano ugualmente buono.
     - Se l'arrotondamento lascia un Broker leggermente a corto, un avviso dice quanta liquidità in più serve a quel Broker.
     - Con importi pari a circa dieci miliardi di unità di una valuta o più, il solver può perdere precisione: lo strumento può fermarsi
@@ -70,7 +70,7 @@ L'ultimo badge dice come è terminata la ricerca: **Completato**, **Limite di te
    e **Ordini**, ciascuna con un **?** che la spiega. Sotto la maggior parte di esse, le parti che le compongono. Accanto,
    il riquadro **Calcolo**: quanto ha lavorato l'ottimizzatore, con i suoi limiti e, dal secondo
    giro, il numero di **Giri**.
-2. **Allocazione per voce**: per ogni Asset, la sua **Quota obiettivo** accanto alla sua **Quota finale**, il suo **Valore ideale**,
+2. **Allocazione per voce**: per ogni Asset, e per ogni cassa con un obiettivo, la sua **Quota obiettivo** accanto alla sua **Quota finale**, il suo **Valore ideale**,
    il suo **Valore finale** e il suo **Scarto dall'ideale**. Due ultime righe, **Cassa libera** e **Costi della base**, chiudono
    il 100 % della base. Quando una voce ha un limite, compaiono le colonne **Minimo** e **Massimo**.
 3. **Piano operativo**: i passaggi da seguire, in ordine: la liquidità (**Liquidità disponibile**, **Trasferimento**, **Deposito**),

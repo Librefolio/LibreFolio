@@ -19,7 +19,7 @@
 | Sigillarlo per una tua chiave, per i backup eseguiti autonomamente | `backup keygen`, `backup create --sealed` | [Un archivio sigillato](sealed.md#backup-sealed) |
 | Verificare un archivio e vedere cosa contiene | `backup inspect` | [Verificare un archivio](inspect.md#check-an-archive) |
 | Provare un ripristino su una copia, senza toccare l'istanza | `backup restore --dry-run` | [Provare un ripristino su una copia](dry_run.md#backup-restore-dry-run) |
-| Ripristinare al successivo avvio del server | `backup restore` | [Ripristinare un archivio](restore.md#backup-restore) |
+| Ripristinare: LibreFolio si riavvia per applicarlo | `backup restore` | [Ripristinare un archivio](restore.md#backup-restore) |
 | Ripristinare con la chiave dell'istanza di un'altra installazione | `backup restore --instance-key-file` | [La chiave di un'altra installazione](instance_key.md#backup-restore-instance-key) |
 | Seguire o annullare un ripristino | `backup pending` | [Seguire o annullare un ripristino](pending.md#backup-pending) |
 | Leggere lo stato di un ripristino da uno script | `backup pending --json`, `--recover` | [Lo stato del ripristino per gli script](pending_scripts.md#backup-pending-json) |

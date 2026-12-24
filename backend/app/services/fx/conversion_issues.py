@@ -44,11 +44,7 @@ def group_fx_issues(issues: Iterable[FxConversionIssue]) -> list[FxConversionIss
         else:
             counted[key] = counted.get(key, 0) + issue.count
         days.setdefault(key, set())
-    return [
-        FxConversionIssue(code=code, from_currency=source, to_currency=destination, first_date=bounds[key][0], last_date=bounds[key][1], count=len(days[key]) + counted.get(key, 0))
-        for key in bounds
-        for code, source, destination in [key]
-    ]
+    return [FxConversionIssue(code=code, from_currency=source, to_currency=destination, first_date=bounds[key][0], last_date=bounds[key][1], count=len(days[key]) + counted.get(key, 0)) for key in bounds for code, source, destination in [key]]
 
 
 def split_fx_issues(errors: Iterable[str]) -> tuple[list[str], list[FxConversionIssue]]:

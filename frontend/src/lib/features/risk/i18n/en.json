@@ -378,7 +378,9 @@
       "simulation_history_shorter_than_horizon": "The simulation projects {horizon_days} days from {history_days} days of history: the band is only as wide as that history.",
       "simulation_excluded_short_history": "{names}: {history_days} days of history, less than the {horizon_days}-day horizon: left out of the simulation, its weight counts as cash.",
       "simulation_mostly_excluded": "The simulation describes only part of your portfolio ({covered, number, percent}): the rest is left out of the simulation.",
-      "simulation_history_start_moved": "The chosen period starts on {requested_start}, before the common history of the holdings: the simulation draws its days from {used_start}."
+      "simulation_history_start_moved": "The chosen period starts on {requested_start}, before the common history of the holdings: the simulation draws its days from {used_start}.",
+      "assets_excluded_zero_price": "{count, plural, one {# asset excluded} other {# assets excluded}} from the calculation: a price saved as zero — {names}. If you hold it, the Portfolio measures still count that day.",
+      "historical_replay_excluded_zero_price": "A price saved as zero in the replay window: {names} — {treatment, select, zero_return_residual {weight counted as cash at zero return} other {left out of the replay}}."
     },
     "assetDetail": {
       "overviewTab": "Overview",
@@ -467,7 +469,7 @@
           "allUnpriced": "All in holdings without prices",
           "allCash": "All in cash"
         },
-        "rowsCaption": "The bar shows the gap between weight and risk: right means more risk than weight, left means less. Weights are shares of the whole portfolio.",
+        "rowsCaption": "The bar shows the gap between weight and risk: right means more risk than weight, left means less. Weights are today's shares of the whole portfolio.",
         "correlation": {
           "title": "Which of these are the same bet?",
           "basis": "Measured over the historical window; the weights above are today's.",
@@ -486,12 +488,10 @@
         "activeDocs": "What the difference, the tracking error and the information ratio measure",
         "benchmark": "Compared with",
         "perimeter": {
-          "current_composition": "on the current composition",
           "historical": "on the real history"
         },
         "scatter": {
           "title": "Risk against return, asset by asset",
-          "portfolio": "Portfolio, today's holdings",
           "axisVolatility": "Annualised volatility",
           "axisReturn": "Average annual return",
           "line": "Risk-return line",
@@ -505,8 +505,9 @@
             "outsideUnpriced": "holdings without prices {share}",
             "expectedWarning": "on a very volatile asset, the return actually lived through is lower.",
             "lineBenchmark": "The line starts at the risk-free rate and runs through the benchmark: its slope is the benchmark's Sharpe ratio.",
-            "priceOnly": "The return comes from prices alone: coupons and dividends are not included yet.",
-            "lineDocs": "Where the line comes from, and which benchmark to choose"
+            "priceOnly": "Each asset's return comes from prices alone: coupons and dividends are not included yet.",
+            "lineDocs": "Where the line comes from, and which benchmark to choose",
+            "outsideSold": "assets sold since {share}"
           },
           "tooltip": {
             "weight": "Weight in the portfolio: {share}",
@@ -514,9 +515,6 @@
             "heldBenchmark": "Benchmark · in the portfolio, weight {share}"
           },
           "portfolioName": "Portfolio"
-        },
-        "rows": {
-          "kpi": "Sortino, Sharpe and volatility"
         },
         "table": {
           "weight": "Weight",
@@ -530,15 +528,80 @@
           "trackingHint": "the yearly gap from the benchmark usually swings by about {spread}",
           "paid": "straying from the benchmark has paid off",
           "notPaid": "straying from the benchmark has not paid off",
-          "caption": "From {start} to {end}, on the current composition"
+          "caption": "From {start} to {end}, on the real history"
         },
         "bars": {
           "title": "Return by year: the portfolio and the benchmarks",
           "legend": "Series of the chart",
           "portfolio": "Portfolio",
-          "note": "Each group is a calendar year; a year marked * is not whole (it starts later, or runs to today). The portfolio's bars use the current composition, like the rest of this section, and compounded they give the difference above. Benchmarks are the assets marked «benchmark»; the one chosen above comes first.",
+          "note": "Each group is a calendar year, since the portfolio exists: this chart does not follow the period chosen above. A year marked * is not whole (it starts later, or runs to today). The portfolio's bars follow the portfolio as you really held it. A benchmark has no bar in the years it had no prices. Benchmarks are the assets marked «benchmark»; the one chosen above comes first.",
           "partial": "from {start} to {end}",
-          "unavailable": "Cannot be measured over this period"
+          "unavailable": "Cannot be measured",
+          "hidden": "Showing the last {count} of {total} years: drag the chart to see the earlier ones.",
+          "reason": {
+            "missing_price": "No price in the portfolio's years",
+            "no_price_source": "No price has ever been recorded",
+            "missing_fx": "The exchange rate to your currency is missing",
+            "invalid_currency": "The currency of its prices is not valid",
+            "zero_price": "A price is saved as zero: correct it on the asset's page",
+            "insufficient_history": "Too few prices to work out a return"
+          }
+        },
+        "trajectory": {
+          "weightsToday": "today's weights",
+          "weightsOn": "weights of {date}",
+          "window": "Window",
+          "windowHelp": "How many days of history measure each point. Short: it reacts at once, but the average return is mostly chance.",
+          "period": "Period",
+          "periodHelp": "The window is as long as the page's period.",
+          "custom": "Custom",
+          "customAmount": "Window length",
+          "customUnit": "Window unit",
+          "customLimits": "From 3 months to 3 years.",
+          "span": {
+            "months3": "3 months",
+            "months6": "6 months",
+            "year1": "1 year",
+            "days": "{days} days"
+          },
+          "measuredOn": "Measured on {date} · window {window} ({start} → {date})",
+          "notToday": "· not today: move the slider to the right for today's figures",
+          "centre": {
+            "label": "Quadrant centre",
+            "benchmark": "Benchmark",
+            "portfolio": "Portfolio",
+            "fixed": "Fixed (today's benchmark)"
+          },
+          "quadrant": {
+            "efficient": "Efficient",
+            "volatile": "Volatile",
+            "defensive": "Defensive",
+            "stress": "Stress / Inefficient",
+            "stressShort": "Stress"
+          },
+          "points": "points",
+          "windowReturn": "In the window it returned",
+          "showAll": "See all",
+          "tooltip": {
+            "portfolio": "As it really went, day by day",
+            "notHeld": "Not in the portfolio that day"
+          },
+          "notHeld": "Not in the portfolio on {date}",
+          "weightUnknown": "In the portfolio on {date}, but without a value",
+          "absent": {
+            "appears": "{name} does not have {span} of prices yet: it appears from {date}.",
+            "never": "{name} does not have {span} of prices: it does not appear with this window.",
+            "too_few_observations": "{name}: too few prices in this window.",
+            "unknown_value": "This window holds a day whose value is unknown.",
+            "total_loss": "In this window the portfolio lost all of its value in one day.",
+            "no_value": "The portfolio had no value on this date.",
+            "zero_price": "{name}: this window holds a price saved as zero."
+          },
+          "stillCounted": "It still counts in the Portfolio, from the days you held it.",
+          "shortWindow": "Short window: the vertical movement is mostly chance. The two error bars say how much.",
+          "lineBenchmark": "The line starts at the risk-free rate and runs through that day's benchmark; the fainter one is the same line three months earlier.",
+          "linePortfolio": "The line starts at the risk-free rate and runs through that day's portfolio; the fainter one is the same line three months earlier.",
+          "unavailable": "The history over time did not arrive: these are the figures of the whole period."
         }
       },
       "l4": {
@@ -637,9 +700,10 @@
         "ratesMissingLink": "Open the Profile",
         "ratesPointsUnit": "points",
         "ratesStale": "Duration confirmed on {date}, not up to date.",
-        "ratesStep": "Size of the rate move"
+        "ratesStep": "Size of the rate move",
+        "lead": "Replay, shock and simulation all work on the holdings you have today.",
+        "replayReasonZeroPrice": "A price saved as zero in the period"
       },
-      "backtestNotice": "With a slice active, these figures are rebuilt from today’s composition: they say how it *would* have gone, not how it actually went.",
       "notice": {
         "partialTitle": "Some results are partial",
         "notesTitle": "Worth knowing about these results",
@@ -650,7 +714,8 @@
           "missing_fx": "{count, plural, one {# asset excluded} other {# assets excluded}}: the exchange rate to your currency is missing.",
           "invalid_currency": "{count, plural, one {# asset excluded} other {# assets excluded}}: the currency of their prices is not valid.",
           "insufficient_history": "{count, plural, one {# asset excluded} other {# assets excluded}}: not enough history in the period.",
-          "no_price_source": "{count, plural, one {# asset excluded} other {# assets excluded}}: no price source is assigned and no price has ever been recorded."
+          "no_price_source": "{count, plural, one {# asset excluded} other {# assets excluded}}: no price source is assigned and no price has ever been recorded.",
+          "zero_price": "{count, plural, one {# asset excluded} other {# assets excluded}}: a price saved as zero. If you hold it, the Portfolio measures still count that day."
         }
       },
       "move": {
@@ -676,7 +741,6 @@
           "averageDrawdown": "Below the peak, on average",
           "extremeDaysValue": "{value}× a bell curve",
           "semiDeviationValue": "{down} downward · out of a {swing} swing over the period",
-          "semiDeviationPerimeter": "Measured on the portfolio as you held it over the period. The \"Am I being paid for this risk?\" table measures today's holdings, so its volatility can differ.",
           "semiDeviationValueWithRate": "{down} below the rate · out of a {swing} swing over the period",
           "semiDeviationBelowRate": "The semi-deviation counts only the days below the risk-free rate."
         },
@@ -697,7 +761,8 @@
         "stale_at_end": "Last price on {date}, more than {days} days before the end",
         "no_price_history": "No price has ever been recorded for this asset",
         "missing_fx_since": "No exchange rate {pair} at the start or end of the period: the first rate stored is from {date}",
-        "missing_fx_none": "No exchange rate {pair} at the start or end of the period: no rate is stored for this pair"
+        "missing_fx_none": "No exchange rate {pair} at the start or end of the period: no rate is stored for this pair",
+        "zero_price": "It has a price saved as zero on {date}: correct it to include the asset"
       },
       "levels": {
         "ineligible": "Cannot be analysed in the period",

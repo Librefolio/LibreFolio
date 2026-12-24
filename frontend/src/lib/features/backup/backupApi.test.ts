@@ -398,7 +398,7 @@ const STAGE_ID = 'fedcba9876543210fedcba9876543210';
 /** A ticket as the server makes it (`secrets.token_urlsafe(32)`): URL-safe, so nothing would stop it from riding in a URL. */
 const TICKET = 'kq8Z3vR-wT0yN5mB_xH2cL7pJ4sF9dG1eA6uK0iO3rY';
 
-const ROLLBACK_REASONS: RollbackReason[] = ['first_start_failed', 'swap_interrupted', 'swap_failed', 'stage_missing'];
+const ROLLBACK_REASONS: RollbackReason[] = ['first_start_failed', 'swap_interrupted', 'swap_failed', 'stage_missing', 'stage_expired', 'allowed_backups_not_enough'];
 const WAITING_REASONS: WaitingReason[] = ['backup_running', 'other_data_directory', 'server_running', 'instance_blocked'];
 
 function restoreStatus(overrides: Partial<RestoreStatus> = {}): RestoreStatus {

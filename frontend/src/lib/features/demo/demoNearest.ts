@@ -1,0 +1,258 @@
+/**
+ * The closest recorded answer, for a question nobody recorded as it was asked.
+ *
+ * Three things a visitor writes freely may differ from the recording: the days, what is left out of the allocation, and
+ * the numbers typed by hand. `LOOSE` lists them, route by route. A question is compared without them, and every other
+ * field must be equal: a currency, a broker, a benchmark, a field written tomorrow never get another one's answer.
+ *
+ * Among the recorded questions that are equal in the rest: the closest start wins, then the longest period, then the set
+ * of assets of the laboratory that misses fewest of those asked, then the closest numbers, then the first recorded (the
+ * recorder asks with the app's own defaults first). Pure: the same question has the same answer whatever was asked before.
+ *
+ * @module features/demo/demoNearest
+ */
+
+import {daysBetween} from '$lib/utils/dateOnly';
+import {ALLOCATION, questionKey, readKey, type DemoFrame, type DemoRequest, type Json} from './demoKey';
+import type {DemoNotice} from './demoNotice';
+import {isSetCut, LOTS, PLANNER_SOURCE} from './demoParts';
+
+export interface Near {
+    key: string;
+    /** What to tell for each family the question belongs to; null where its own part is the recorded one. */
+    notices: Array<readonly [family: string, notice: DemoNotice | null]>;
+}
+
+export const RISK = '/api/v1/risk/query';
+export const COMPUTE = '/api/v1/tools/compute';
+export const SIGNAL_PREVIEW = '/api/v1/signals/preview';
+const PRICES = '/api/v1/assets/prices/query';
+const RATES = '/api/v1/fx/currencies/convert';
+
+/** The days of a question: `min` is «from the first day»; a change up to a day has no start. */
+interface Days {
+    start: string | null;
+    end: string | null;
+}
+
+interface Loose {
+    kind: 'period' | 'filter' | 'example';
+    /** The object that holds the fields, inside the body. */
+    within(body: unknown): Json | undefined;
+    fields: readonly string[];
+    /** How far the recorded fields are from the ones asked; null when they are no answer. Zero where it does not matter. */
+    distance?(asked: Json, recorded: Json): number | null;
+    /** How many of the things asked the recorded one does not hold at all: it counts before the numbers. */
+    lacks?(asked: Json, recorded: Json): number;
+    /** The families this part speaks for, when they are fewer than the question's. */
+    family?: string;
+}
+
+const at = (body: unknown, ...path: Array<string | number>): Json | undefined => {
+    const found = path.reduce<unknown>((node, step) => (node as Record<string | number, unknown> | null | undefined)?.[step], body);
+    return found !== null && typeof found === 'object' ? (found as Json) : undefined;
+};
+const post = (path: string) => `POST ${path}`;
+
+const RANGE = ['date_range'];
+const FROM_RANGE = (fields: Json): Days => {
+    const {start, end} = (fields.date_range ?? {}) as Partial<Days>;
+    return {start: start ?? 'min', end: end ?? null};
+};
+/** Where a route writes its days, and how to read them. */
+const DAYS: Readonly<Record<string, {within: Loose['within']; fields: readonly string[]; read(fields: Json): Days}>> = {
+    ...Object.fromEntries(['/api/v1/portfolio/report', '/api/v1/portfolio/positions-series', ALLOCATION, LOTS, RISK, '/api/v1/risk/eligibility', '/api/v1/assets/coupons/query'].map((path) => [post(path), {within: (body: unknown) => at(body), fields: RANGE, read: FROM_RANGE}])),
+    ...Object.fromEntries([PRICES, RATES, '/api/v1/assets/profile/query'].map((path) => [post(path), {within: (body: unknown) => at(body, 0), fields: RANGE, read: FROM_RANGE}])),
+    ...Object.fromEntries(
+        ['/api/v1/assets/prices/period-changes', '/api/v1/fx/currencies/period-changes'].map((path) => [post(path), {within: (body: unknown) => at(body, 0), fields: ['range_start', 'as_of'], read: ({range_start = null, as_of = null}: Json) => ({start: range_start, end: as_of}) as Days}]),
+    ),
+    [post(PLANNER_SOURCE)]: {within: (body) => at(body), fields: ['as_of'], read: ({as_of = null}) => ({start: as_of, end: as_of}) as Days},
+};
+
+/** The fields typed by hand in every risk analysis, and those of each one: by code, and by method for the two stresses. */
+const RISK_RATES = ['risk_free_annual_rate', 'target_annual_return'];
+const RISK_TYPED: Readonly<Record<string, readonly string[]>> = {
+    'stress hypothetical': ['bucket_shocks'],
+    'stress historical_replay': ['replay_range', 'proxy_assets', 'excluded_assets'],
+    simulation: ['horizon_days', 'path_count', 'bootstrap_seed', 'random_seed', 'sobol_start_index', 'history_start', 'history_end'],
+};
+
+/** How far two sets of numbers are, name by name: a name one of them lacks counts as zero. */
+function apart(a: unknown, b: unknown): number {
+    const [one, other] = [a ?? {}, b ?? {}] as Json[];
+    const names = new Set([...Object.keys(one), ...Object.keys(other)]);
+    return [...names].reduce((sum, name) => {
+        const [x, y] = [one[name] ?? 0, other[name] ?? 0].map(Number);
+        return sum + (Number.isNaN(x) || Number.isNaN(y) ? Number(one[name] !== other[name]) : Math.abs(x - y));
+    }, 0);
+}
+const RISK_DISTANCE: Readonly<Record<string, (asked: Json, recorded: Json) => number>> = {
+    'stress hypothetical': (asked, recorded) => apart(asked.bucket_shocks, recorded.bucket_shocks),
+    'stress historical_replay': (asked, recorded) => {
+        const [a, b] = [asked, recorded].map(({replay_range}) => (replay_range as Partial<Days> | null)?.start);
+        return a && b ? Math.abs(daysBetween(a, b)) : 0;
+    },
+};
+
+const riskCode = (analytic: Json | undefined): string => {
+    const code = String(analytic?.analytic_code);
+    const method = (analytic?.parameters as Json | undefined)?.method;
+    return method === undefined ? code : `${code} ${String(method)}`;
+};
+const count = (value: unknown): number => (Array.isArray(value) ? value.length : 0);
+
+/** The assets asked that a recorded set does not have. */
+function missingAssets(asked: Json, recorded: Json): number {
+    const has = new Set((recorded.asset_ids ?? []) as number[]);
+    return ((asked.asset_ids ?? []) as number[]).filter((id) => !has.has(id)).length;
+}
+
+/** The parameters of an indicator but the other asset it is measured against: that one is a benchmark. */
+const typedParams = (params: Json | undefined): string[] => Object.keys(params ?? {}).filter((name) => !/asset_ids?$/.test(name));
+
+/** What of this question may differ. */
+function looseParts(route: string, body: unknown): Loose[] {
+    const days = DAYS[route];
+    const parts: Loose[] = days ? [{kind: 'period', within: days.within, fields: days.fields}] : [];
+    switch (route) {
+        case post(ALLOCATION):
+            parts.push({kind: 'filter', within: (one) => at(one), fields: ['exclude_asset_ids', 'exclude_buckets'], distance: (_asked, recorded) => (Object.values(recorded).some((list) => count(list) > 0) ? null : 0)});
+            break;
+        case post(RISK): {
+            // Another set answers for this one only where every analysis has a row for each asset (`demoParts.cutSet`).
+            if (at(body, 'scope')?.kind === 'asset_set' && isSetCut((body as Json).analytics)) parts.push({kind: 'example', within: (one) => at(one, 'scope'), fields: ['asset_ids'], lacks: missingAssets});
+            const analytics = (body as {analytics?: Json[]} | null)?.analytics ?? [];
+            analytics.forEach((analytic, index) => {
+                const code = riskCode(analytic);
+                parts.push({kind: 'example', within: (one) => at(one, 'analytics', index, 'parameters'), fields: [...RISK_RATES, ...(RISK_TYPED[code] ?? [])], distance: RISK_DISTANCE[code], family: `${RISK} ${code}`});
+            });
+            break;
+        }
+        case post(PRICES):
+        case post(RATES): {
+            const params = at(body, 0, 'signals', 0, 'params');
+            parts.push({kind: 'example', within: (one) => at(one, 0, 'signals', 0, 'params'), fields: typedParams(params), distance: apart});
+            break;
+        }
+        case post(SIGNAL_PREVIEW):
+            parts.push({kind: 'example', within: (one) => at(one, 'signals', 0, 'params'), fields: typedParams(at(body, 'signals', 0, 'params')), distance: apart});
+            break;
+        case post(COMPUTE):
+            for (let index = 0; index < count((body as Json | null)?.items); index++) {
+                const names = Object.keys(at(body, 'items', index, 'parameters') ?? {}).filter((name) => name !== 'operation');
+                parts.push({kind: 'example', within: (one) => at(one, 'items', index, 'parameters'), fields: names});
+            }
+            break;
+    }
+    return parts;
+}
+
+/** The fields of a part, as they are in a body. */
+const pick = ({within, fields}: Loose, body: unknown): Json => {
+    const holder = within(body) ?? {};
+    return Object.fromEntries(fields.filter((name) => holder[name] !== undefined).map((name) => [name, holder[name]]));
+};
+
+/** The question without its loose fields, as text: two with the same one differ only there. */
+function strict(parts: readonly Loose[], question: [query: string[], body: unknown]): string {
+    const [query, body] = structuredClone(question);
+    for (const {within, fields} of parts) {
+        const holder = within(body);
+        if (holder) for (const name of fields) delete holder[name];
+    }
+    return JSON.stringify([query, body]);
+}
+
+/** The families a question speaks for: its address, and for the risk each analysis, for an indicator the indicators apart. */
+export function familiesOf(key: string): string[] {
+    const {route, path, body} = readKey(key);
+    if (route === post(RISK)) {
+        const codes = ((body as {analytics?: Json[]} | null)?.analytics ?? []).map((analytic) => `${RISK} ${riskCode(analytic)}`);
+        return [...new Set(codes)];
+    }
+    if ((route === post(PRICES) || route === post(RATES)) && count(at(body, 0)?.signals) > 0) return [`${path} signals`];
+    return [path];
+}
+
+/** How a recorded period stands to the days asked: null when it is no answer to them. */
+function periodDistance(asked: Days, recorded: Days, frame: DemoFrame): {days: number; length: number; notice: DemoNotice} | null {
+    const {recordedOn, periods} = frame;
+    if (recorded.end !== recordedOn) return null;
+    // «From the first day» is a word, not a day: the period says which day its answer starts on.
+    const everything = periods.find(({start}) => start === 'min')?.firstDay ?? null;
+    const dayOf = (start: string | null) => (start === 'min' ? everything : start);
+    const start = dayOf(recorded.start);
+    const from = dayOf(asked.start);
+    // An answer without a first day (the changes up to a day) is for a question without one.
+    if ((recorded.start === null) !== (asked.start === null)) return null;
+    if (recorded.start === null) return {days: 0, length: 0, notice: {kind: 'period', start: recordedOn, end: recordedOn}};
+    if (start === null || from === null) return null;
+    return {days: Math.abs(daysBetween(start, from)), length: daysBetween(start, recordedOn), notice: {kind: 'period', start, end: recordedOn}};
+}
+
+const isReady = ({start, end}: Days, {recordedOn, periods}: DemoFrame) => end === recordedOn && periods.some((period) => start === period.start || start === period.firstDay);
+
+interface RecordedQuestion {
+    key: string;
+    /** Its loose fields, part by part. */
+    loose: Json[];
+}
+
+/** The recorded questions, found by what may not differ. Each route is read once, when it is first needed. */
+export function createNearest(recorded: Iterable<string>, frame: DemoFrame): (ask: DemoRequest) => Near | null {
+    const byRoute = new Map<string, string[]>();
+    for (const key of recorded) {
+        const route = key.split(' ', 2).join(' ');
+        const keys = byRoute.get(route);
+        if (keys) keys.push(key);
+        else byRoute.set(route, [key]);
+    }
+    /** The questions of a route by what may not differ, in the order they were recorded. */
+    const read = new Map<string, Map<string, RecordedQuestion[]>>();
+    const questionsOf = (route: string) => {
+        let questions = read.get(route);
+        if (!questions) {
+            questions = new Map();
+            for (const key of byRoute.get(route) ?? []) {
+                const {query, body} = readKey(key);
+                const parts = looseParts(route, body);
+                const fixed = strict(parts, [query, body]);
+                questions.set(fixed, [...(questions.get(fixed) ?? []), {key, loose: parts.map((part) => pick(part, body))}]);
+            }
+            read.set(route, questions);
+        }
+        return questions;
+    };
+
+    return (ask) => {
+        const key = questionKey(ask);
+        const {route, query, body} = readKey(key);
+        const parts = looseParts(route, body);
+        if (parts.length === 0) return null;
+        const asked = parts.map((part) => pick(part, body));
+        const days = DAYS[route];
+        const askedDays = days?.read(asked[0]);
+        // A ready period that was not recorded is a hole in the recording: another one must not hide it.
+        const ready = askedDays !== undefined && isReady(askedDays, frame);
+
+        const near = (questionsOf(route).get(strict(parts, [query, body])) ?? []).flatMap(({key, loose}) => {
+            const differs = loose.map((fields, index) => JSON.stringify(fields) !== JSON.stringify(asked[index]));
+            const period = askedDays && differs[0] ? (ready ? null : periodDistance(askedDays, days.read(loose[0]), frame)) : undefined;
+            const distances = parts.map(({distance}, index) => (distance ? distance(asked[index], loose[index]) : 0));
+            if (period === null || distances.includes(null)) return [];
+            const lacking = parts.reduce((sum, {lacks}, index) => sum + (lacks ? lacks(asked[index], loose[index]) : 0), 0);
+            return [{key, differs, period, lacking, values: (distances as number[]).reduce((sum, one) => sum + one, 0)}];
+        });
+        // The sort is stable: what is equal in everything stays in the order of the recording.
+        const [best] = near.sort((a, b) => (a.period?.days ?? 0) - (b.period?.days ?? 0) || (b.period?.length ?? 0) - (a.period?.length ?? 0) || a.lacking - b.lacking || a.values - b.values);
+        if (!best) return null;
+
+        const notices = familiesOf(key).map((family) => {
+            const told = parts.filter((part, index) => best.differs[index] && (part.family ?? family) === family).map(({kind}) => kind);
+            // One notice a family: the numbers that are not followed first, then the filter, then the days.
+            const kind = (['example', 'filter'] as const).find((one) => told.includes(one));
+            return [family, kind ? {kind} : (best.period?.notice ?? null)] as const;
+        });
+        return {key: best.key, notices};
+    };
+}

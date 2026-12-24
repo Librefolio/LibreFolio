@@ -115,6 +115,7 @@ Every `db` command takes an optional database file (`path`); without it, the con
 ./dev.py front dev                     # Start Vite HMR dev server (port 5173)
 ./dev.py front build                   # Production build → frontend/build/
 ./dev.py front build --debug           # Debug build (sourcemaps, no minification)
+./dev.py front build --demo            # Static demo → frontend/build-demo/ (frontend/build/ untouched)
 ./dev.py front check                   # Run svelte-check (type checking)
 ./dev.py front preview                 # Preview production build locally
 ```

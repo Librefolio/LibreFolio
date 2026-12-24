@@ -22,6 +22,9 @@ LibreFolio's own pages may show it in a frame. Every other page is refused by th
    **LibreFolio's** address, such as `https://ha.example.org:6040`. Home Assistant explains it in
    [Dashboards](https://www.home-assistant.io/dashboards/dashboards/).
 
+If you open Home Assistant at a public address and LibreFolio's address leads into your home network, Chrome may
+block the frame: if it asks for permission to reach devices on your local network, allow it.
+
 !!! warning "Signing in works only when both addresses are of the same site"
 
     - **Same scheme**: both `https` or both `http`. A Home Assistant in `https` cannot show a LibreFolio in `http` at
@@ -61,7 +64,7 @@ It is the `platform.frame_protection` check of the [startup checks](startup_chec
 | Protection | List | The check |
 | --- | --- | --- |
 | On | with or without | Passed, among the [passed checks](../settings/security_tab.md#security-passed). |
-| Off | none | An information: any site can show LibreFolio in a frame. |
+| Off | none | An information finding: any site can show LibreFolio in a frame. |
 | Off | with addresses | A warning: the list has no effect. |
 
 The rules that [LibreFolio enforces on its pages](csp.md#csp) (`object-src`, `base-uri`, `form-action`) do not depend

@@ -112,14 +112,15 @@ class DailyStateTransfersMixin:
         """MF-A, P22 — the securities the internal pairs move between two brokers, with their value on arrival.
 
         The value is :meth:`_internal_pair_value`'s, the one the brokers' capital moves at; the cost moved is what the
-        sender's average-cost pool gave up for the units (None when that cost is incomplete). Pure, like the flows.
+        sender's average-cost pool gave up for the units, the basis of those it did not hold included (None when that cost
+        is incomplete). Pure, like the flows.
         """
         transfers: list[InternalAssetTransfer] = []
         for sender, receiver, arrival, is_cash in self._internal_pairs():
             if is_cash or receiver.tx.asset_id is None:
                 continue
             sender_step = self._movement_cost_step(sender.tx)
-            cost_moved = -sender_step.cost_report_change if sender_step is not None and sender_step.report_complete else None
+            cost_moved = -sender_step.moved_cost_report if sender_step is not None and sender_step.report_complete else None
             transfers.append(
                 InternalAssetTransfer(
                     departure=sender.tx.date,
@@ -158,8 +159,8 @@ class DailyStateTransfersMixin:
         # of incomplete cost (a MISSING holding) still takes the leg's known cost: the capital follows the pool's book
         # cost, so the gap stays with the broker whose cost is unknown.
         if receiver.share == sender.share:
-            return received_cost.cost_report_change
-        return received_cost.cost_report_change / receiver.share * sender.share
+            return received_cost.moved_cost_report
+        return received_cost.moved_cost_report / receiver.share * sender.share
 
     def _movement_cost_step(self, tx: Transaction) -> CostStep | None:
         """The average-cost step of one position movement (``tx``), found by its id; None when it has none."""
@@ -195,7 +196,7 @@ class DailyStateTransfersMixin:
         if valuation.market_value is not None:
             return valuation.market_value if tx_qty > 0 else -valuation.market_value
         if valuation.source == ValuationSource.MISSING and step is not None:
-            return step.cost_report_change
+            return step.moved_cost_report
         return None
 
     def _distribute_allocation(

@@ -50,6 +50,25 @@ function renderPanel(outcome: PanelOutcome, profile: PlannerProfile) {
     return screen.getByTestId(testId('platform-copy-request', profile));
 }
 
+describe('ToolErrorPanel an error to be tried again', () => {
+    it.each(PROFILES)('a server that was stopping is told by its code, and offers another try (%s)', async (_name, profile) => {
+        const onretry = vi.fn();
+        const outcome: PanelOutcome = {kind: 'tool_error', built: BUILT, error: {code: 'service_unavailable', retryable: true, issue_count: 0}, metrics: METRICS, batch: METRICS, executionId: 'exec-1'};
+        render(ProfileHarness, {props: {profile, child: ToolErrorPanel, childProps: {outcome, disabled: false, onretry, onedit: vi.fn()}}});
+
+        const panel = screen.getByTestId(testId('platform-error', profile));
+        expect({...panel.dataset}).toMatchObject({kind: 'tool_error', code: 'service_unavailable', retryable: 'true'});
+        await fireEvent.click(screen.getByTestId(testId('platform-retry', profile)));
+        expect(onretry).toHaveBeenCalledTimes(1);
+    });
+
+    it('an error that would come back offers no other try', () => {
+        renderPanel(OUTCOMES[0][1], PAC_PLANNER_PROFILE);
+        expect(screen.getByTestId(testId('platform-error', PAC_PLANNER_PROFILE)).dataset.retryable).toBe('false');
+        expect(screen.queryByTestId(testId('platform-retry', PAC_PLANNER_PROFILE))).toBeNull();
+    });
+});
+
 describe('ToolErrorPanel copy the request', () => {
     for (const [kind, outcome] of OUTCOMES) {
         for (const [name, profile] of PROFILES) {

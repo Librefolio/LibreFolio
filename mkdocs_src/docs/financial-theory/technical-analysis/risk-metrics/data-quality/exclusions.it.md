@@ -17,17 +17,18 @@ Ciò comprende:
 
 - correlazione, contributo al rischio, rischio/rendimento e la simulazione;
 - i KPI, il Value at Risk e il confronto rieseguiti sulla composizione attuale — i pesi odierni vengono applicati a quelle serie;
-- le analisi di un insieme di asset scelti direttamente;
-- le analisi di una *fetta* di un portafoglio, una selezione delle sue posizioni. Una fetta non può essere ritagliata dalla storia del portafoglio stesso, quindi anche in modalità storica viene rieseguita a partire dalle serie delle posizioni selezionate.
+- le analisi di un insieme di asset scelti direttamente.
 
-### 📜 La modalità storica di un intero portafoglio {: #the-historical-mode-of-a-whole-portfolio }
+### 📜 La modalità storica di un portafoglio {: #the-historical-mode-of-a-whole-portfolio }
 
-L’eccezione è la modalità storica di un portafoglio nel suo complesso — tutti i suoi broker o una selezione di essi, non una fetta delle sue posizioni. In questo caso, quattro analisi leggono il [rendimento ponderato per il tempo](../../performance-metrics/portfolio-engine/twrr.md) (TWRR) del portafoglio stesso nei suoi [giorni di osservazione](alignment.md#coverage), invece delle serie per asset:
+L’eccezione è la modalità storica di un portafoglio: tutti i suoi broker, una selezione di essi, oppure una *fetta*, cioè una selezione dei suoi asset. In questo caso, quattro analisi leggono il [rendimento ponderato per il tempo](../../performance-metrics/portfolio-engine/twrr.md) (TWRR) del portafoglio stesso nei suoi [giorni di osservazione](alignment.md#coverage), invece delle serie per asset:
 
 - i KPI (volatilità, Sharpe, Sortino, …);
 - il [Value at Risk](../value-at-risk/index.md) storico e il [VaR condizionale](../conditional-value-at-risk.md);
 - il drawdown;
 - il confronto con un benchmark, che aggiunge solo la serie del benchmark stesso.
+
+Per una fetta quella storia contiene solo gli asset selezionati, giorno per giorno, compresi quelli venduti durante il periodo. Quando in un giorno il valore della fetta non è noto, per esempio perché manca un tasso di cambio, le quattro analisi non vengono calcolate.
 
 Quella storia valuta già ogni posizione — una senza quotazioni di mercato al prezzo del suo ultimo acquisto o della sua ultima vendita, oppure al suo costo quando non dispone di nessuno dei due.
 
@@ -56,6 +57,7 @@ Ogni asset escluso riporta una motivazione, e ogni motivazione ha una propria fr
 | `missing_price` | Ha una fonte di prezzo, o prezzi registrati, ma nessun prezzo utilizzabile per il periodo: la fonte non ha restituito nulla per esso, oppure tutti i prezzi registrati sono successivi al periodo. |
 | `missing_fx` | Non è stato possibile convertire i suoi prezzi nella valuta di destinazione. |
 | `invalid_currency` | I suoi prezzi non riportano una valuta valida. |
+| `zero_price` | Ha un prezzo a zero in un giorno che il calcolo legge, o parte da uno zero: da lì non si può calcolare un rendimento. La serie del portafoglio conta ancora quel giorno. Nel grafico rischio/rendimento nel tempo restano senza punto solo le finestre che contengono quel giorno. |
 | `insufficient_history` | Non c’è storia sufficiente nel periodo per fornirgli una serie di rendimenti utilizzabile. |
 
 I prezzi registrati solo *prima* del periodo non causano mai un’esclusione: l’ultimo di essi viene trasportato nel periodo, come descritto in [Allineamento](alignment.md#alignment-what-missing-data-actually-costs).

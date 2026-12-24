@@ -10,6 +10,7 @@
   Svelte 5 runes.
 -->
 <script lang="ts">
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {translateOr} from '$lib/utils/core/translateOr';
     import {onDestroy, untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
@@ -42,6 +43,7 @@
     import {fetchPluginEntry, type PluginSettingsEntry} from '$lib/features/plugin-settings/pluginSettingsApi';
 
     import {numericArrows} from '$lib/actions/numericArrows';
+    import SourceIcon from '$lib/components/ui/display/SourceIcon.svelte';
     // =========================================================================
     // Types
     // =========================================================================
@@ -305,7 +307,7 @@
             providers = Array.isArray(response) ? [...response] : [];
             providersLoaded = true;
         } catch (e: any) {
-            console.error('Failed to load providers:', e);
+            logLocalError('Failed to load providers:', e);
         }
     }
 
@@ -451,7 +453,7 @@
                             {#snippet item(opt)}
                                 <div class="flex items-center gap-2">
                                     {#if opt.icon}
-                                        <img src={opt.icon} alt="" class="w-4 h-4 rounded-sm object-contain {opt.needsSetup ? 'grayscale' : ''}" />
+                                        <SourceIcon src={opt.icon} class="w-4 h-4 rounded-sm object-contain {opt.needsSetup ? 'grayscale' : ''}" />
                                     {/if}
                                     <span>{opt.label}</span>
                                 </div>
@@ -459,7 +461,7 @@
                             {#snippet selectedItem(opt)}
                                 <div class="flex items-center gap-2">
                                     {#if opt.icon}
-                                        <img src={opt.icon} alt="" class="w-4 h-4 rounded-sm object-contain" />
+                                        <SourceIcon src={opt.icon} class="w-4 h-4 rounded-sm object-contain" />
                                     {/if}
                                     <span>{opt.label}</span>
                                 </div>

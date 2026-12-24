@@ -27,10 +27,10 @@ Todas las respuestas de LibreFolio llevan cabeceras que indican al navegador có
 | `Referrer-Policy: strict-origin-when-cross-origin` | No, siempre presente | Otro sitio aprende como mucho la dirección de LibreFolio (`https://librefolio.example.com`), nunca la página de la que vino una petición. |
 | `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()` | No, siempre presente | Las páginas de LibreFolio no pueden usar la cámara, el micrófono, la ubicación, el pago ni USB. Subir una foto desde el móvil sigue funcionando, igual que la pantalla completa y los botones de copiar. |
 | `Content-Security-Policy` | No, en cada página de cada perfil, sin interruptor | [La Content-Security-Policy](csp.md#csp). |
-| `X-Frame-Options` + `frame-ancestors` | `LIBREFOLIO_FRAME_PROTECTION` en `.env`, desactivada en una instalación propia | [Protección de marcos](frame_protection.md#frame-protection). |
+| `X-Frame-Options` + `frame-ancestors` | Activada de forma predeterminada. `LIBREFOLIO_FRAME_ANCESTORS` en `.env` permite otras páginas | [Protección de marcos](frame_protection.md#frame-protection). |
 | `Content-Security-Policy-Report-Only` | `LIBREFOLIO_CSP_REPORT_ONLY` en `.env`, desactivada en una instalación propia | [La política de solo informe](report_only.md#csp-report-only). |
 
-Los dos interruptores se leen al arrancar: después de un cambio, reinicia LibreFolio. Con Docker Compose, ejecuta
+Estas variables se leen al arrancar: después de un cambio, reinicia LibreFolio. Con Docker Compose, ejecuta
 `docker compose up -d`. Para desarrolladores: [Cabeceras de respuesta](../../developer/architecture/security/response-headers.md#response-headers).
 
 ---

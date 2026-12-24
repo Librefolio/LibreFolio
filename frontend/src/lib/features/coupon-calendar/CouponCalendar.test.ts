@@ -7,7 +7,8 @@
  * - a click on a table row chooses it: the root and the chart say so (`data-selected`); the second click chooses nothing;
  * - the table opens on the page of the «next» row, and a tick chosen on the chart takes it to the page of that row;
  * - Enter on a focused row chooses it (PF-D24: what the mouse does, the keyboard does);
- * - what a row says comes from the route: days, state, parts and the «next» pill, as data attributes;
+ * - what a row says comes from the route: days, parts and the «next» pill, as data attributes;
+ * - the table has no state column (every column declares its phone width): the state is said by the chart's tooltip;
  * - a zero coupon has no rows: it says so and keeps the maturity on the chart.
  *
  * How it is tested: the real component, real table, real chart; only `echarts` is replaced by a recorder (as
@@ -78,6 +79,8 @@ const {charts, echartsModule} = vi.hoisted(() => {
 
 vi.mock('echarts', () => echartsModule);
 
+import {get} from 'svelte/store';
+import {_} from '$lib/i18n';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {setRoleReader} from '$lib/theme/roleColors';
 import type {CouponCalendarData, CouponOccurrence} from './couponCalendarApi';
@@ -271,7 +274,7 @@ describe('CouponCalendar — what the rows say, from the route', () => {
         expect(screen.getByTestId('coupon-calendar-next-days')).toHaveAttribute('data-days', '13');
     });
 
-    it('a row carries its days (negative once paid), its state and its parts', async () => {
+    it('a row carries its days (negative once paid) and its parts', async () => {
         mount();
         const paid = id('2026-11-28');
         const next = id('2026-12-28');
@@ -279,23 +282,46 @@ describe('CouponCalendar — what the rows say, from the route', () => {
         await waitFor(() => expect(rowEl(maturity)).not.toBeNull(), WAIT);
 
         expect(screen.getByTestId(`coupon-calendar-days-${paid}`)).toHaveAttribute('data-days', '-17');
-        expect(screen.getByTestId(`coupon-calendar-state-${paid}`)).toHaveAttribute('data-state', 'paid');
         expect(screen.getByTestId(`coupon-calendar-days-${next}`)).toHaveAttribute('data-days', '13');
-        expect(screen.getByTestId(`coupon-calendar-state-${next}`)).toHaveAttribute('data-state', 'expected');
         expect(screen.getByTestId(`coupon-calendar-per100-${next}`)).toHaveAttribute('data-parts', 'coupon');
         expect(screen.getByTestId(`coupon-calendar-per100-${maturity}`)).toHaveAttribute('data-parts', 'coupon,loyalty_bonus');
         expect(screen.getByTestId(`coupon-calendar-per100-${maturity}`)).toHaveAttribute('data-known', 'true');
     });
 
-    it('a floating coupon after «next» has only its date: state dateOnly, amount not known', async () => {
+    it('a floating coupon after «next» has only its date: amount not known', async () => {
         const floating = monthly();
         const toBeFixed = id('2027-01-28');
         floating.occurrences = floating.occurrences.map((entry) => (entry.pay_date === '2027-01-28' ? {...entry, certainty: 'date_only', amount_per_100: null, annual_rate: null} : entry)) as CouponOccurrence[];
         mount(floating);
         await waitFor(() => expect(rowEl(toBeFixed)).not.toBeNull(), WAIT);
 
-        expect(screen.getByTestId(`coupon-calendar-state-${toBeFixed}`)).toHaveAttribute('data-state', 'dateOnly');
         expect(screen.getByTestId(`coupon-calendar-per100-${toBeFixed}`)).toHaveAttribute('data-known', 'false');
+    });
+
+    it('has no state column, and every column declares the width it keeps on a phone', async () => {
+        mount();
+        await waitFor(() => expect(rowEl(id('2026-12-28'))).not.toBeNull(), WAIT);
+        for (const column of ['date', 'days', 'period', 'per100']) {
+            // 60 px is the table's default for a column that declares none
+            expect(parseInt(screen.getByTestId(`dt-header-${column}`).style.minWidth, 10), column).toBeGreaterThan(60);
+        }
+        expect(screen.queryByTestId('dt-header-state')).toBeNull();
+        expect(document.querySelectorAll('[data-testid^="coupon-calendar-state-"]')).toHaveLength(0);
+    });
+
+    it('the chart’s tooltip still says the state of a payment day', async () => {
+        mount();
+        const chart = await firstDraw();
+        const option = chart.setOptionCalls[chart.setOptionCalls.length - 1].option as {series: {id?: string; data: {tick?: {id: string | null}}[]}[]; tooltip: {formatter: (params: unknown) => string}};
+        const ticks = option.series.find((series) => series.id === 'ticks')!.data;
+        // The catalogue's own words for the two states: no text is written here
+        const paid = get(_)('couponCalendar.state.paid');
+        const expected = get(_)('couponCalendar.state.expected');
+        const tip = (rowId: string) => option.tooltip.formatter({data: ticks.find((datum) => datum.tick?.id === rowId)});
+
+        expect(paid).not.toBe(expected);
+        expect(tip(id('2026-11-28'))).toContain(paid);
+        expect(tip(id('2026-12-28'))).toContain(expected);
     });
 
     it('draws the «next» pill on one row only: the next', async () => {

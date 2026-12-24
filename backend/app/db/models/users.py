@@ -44,6 +44,8 @@ class User(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     username: str = Field(unique=True, nullable=False, min_length=3, max_length=50)
     email: str = Field(unique=True, nullable=False)
+    # A bcrypt hash, or a marker that is not one for an account without a password (auth_service.NO_PASSWORD): only
+    # auth_service.has_password tells them apart.
     hashed_password: str = Field(nullable=False)
     is_active: bool = Field(default=True, sa_column_kwargs={"server_default": text("1")})
     is_superuser: bool = Field(default=False, sa_column_kwargs={"server_default": text("0")})
@@ -71,12 +73,42 @@ class User(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
 
 
+# Which administrator's notices an account already saw, as JSON {notice id: event}: read and written only by
+# services/platform/admin_notices.py, which tolerates a value it cannot read. Added by migration 007.
+# A column of the table that is NOT mapped on ``User``, on purpose: ``./dev.py user set-email``, the remedy the 1.3
+# upgrade names when two accounts share an address, reads accounts with ``select(User)`` on a database still at 1.3,
+# where a later column does not exist. A column added to ``users`` after 1.3 stays out of the mapper the same way
+# (guard: test_migration_005_release_1_3.py).
+User.__table__.append_column(Column("seen_admin_notices", Text, nullable=True))  # type: ignore[attr-defined]
+
 # Email addresses are unique regardless of case (P18, migration 005, step 6). SQLite's lower() folds A–Z only, so letters outside
 # ASCII compare as written; user_service.email_fold() is the same rule in Python.
 Index("ux_users_email_lower", func.lower(User.__table__.c.email), unique=True)  # type: ignore[attr-defined]
 # At most one instance owner (A5-1b, migration 005, step 1). The query that reads it, ``SELECT id FROM users WHERE is_instance_owner = 1``,
 # plans ``SEARCH users USING COVERING INDEX ux_users_instance_owner`` (pinned by test_migration_005_release_1_3).
 Index("ux_users_instance_owner", User.__table__.c.is_instance_owner, unique=True, sqlite_where=text("is_instance_owner = 1"))  # type: ignore[attr-defined]
+
+
+class UserIdentity(SQLModel, table=True):
+    """An account linked to a person of an external sign-in provider (OpenID Connect).
+
+    ``issuer`` is the provider's address exactly as its tokens write it, ``subject`` the person's id there: both compared
+    character by character. A link to a provider that is no longer the configured one opens nothing. ``last_login_at`` is
+    written only by a sign-in, never by linking: empty means nobody came in through this link yet.
+    """
+
+    __tablename__ = "user_identities"
+    __table_args__ = (
+        UniqueConstraint("issuer", "subject", name="uq_user_identities_issuer_subject"),
+        UniqueConstraint("user_id", "issuer", name="uq_user_identities_user_issuer"),
+    )
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", ondelete="CASCADE", nullable=False)
+    issuer: str = Field(max_length=500, nullable=False)
+    subject: str = Field(max_length=255, nullable=False)
+    created_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
+    last_login_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=UtcDateTime)
 
 
 class UserSettings(SQLModel, table=True):
@@ -191,7 +223,7 @@ class UserOnboardingStepProgress(SQLModel, table=True):
 
 
 class AccountToken(SQLModel, table=True):
-    """A single-use account link: an invitation, a password reset, an email verification or the admin setup.
+    """A single-use account link: an invitation, a password reset, an email verification, the admin setup or an email change.
 
     Only the SHA-256 of the token is stored; the token itself is shown once to whoever asked for it
     (``services/accounts/token_service.py``). ``user_id`` is the account the token acts on, and its
@@ -230,3 +262,6 @@ class AccountToken(SQLModel, table=True):
         default=None,
         sa_column=Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
     )
+    #: When the link was emailed, written after the email went. Only the links of a managed instance's owner write it
+    #: (``services/accounts/instance_owner.py``): empty on any other link says nothing of how it was handed over.
+    sent_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=UtcDateTime)

@@ -11,10 +11,10 @@ jobs of the API keep their state in ``backups/.jobs/<job id>/``, and build their
 data directory (``config/work_dir.py``, CLD-3b): ``<work>/jobs/backup-<job id>/``. The archives uploaded for a restore
 wait in ``<work>/jobs/upload/``, a secure one decrypted for its check in ``<work>/jobs/check-<stage id>/``, and
 ``dev.py backup inspect`` reads one in ``<work>/jobs/inspect-<random>/``. A restore unpacks and checks an archive in
-``.restore/stage/<stage id>/``, never archived either. A confirmed restore waits there too
-(``.restore/restore.json``) for the next start, which swaps the folders of ``SWAPPED_FOLDERS`` with the copy's. The page
-that asked the restart reads the outcome with a one-time ticket, whose hash waits in ``.restore/outcome-ticket.json``
-(lot B5c).
+``<work>/jobs/stage-<stage id>/`` and writes its report in ``.restore/stage/<stage id>/``, never archived either. A
+confirmed restore waits in ``.restore/restore.json`` for the next start, which replaces the folders of
+``SWAPPED_FOLDERS`` with the copy's. The page that asked the restart reads the outcome with a one-time ticket, whose hash
+waits in ``.restore/outcome-ticket.json`` (lot B5c).
 """
 
 from __future__ import annotations
@@ -67,13 +67,16 @@ INSPECT_WORK_PREFIX = "inspect-"
 STAGE_WORK_PREFIX = "stage-"
 CHECKS_FOLDER = "checks"
 #: Inside ``.restore`` (lot B3): the state of the restore confirmed for the next start, the lock its startup steps take
-#: turns on, the live folders it replaced (kept until its first start completes) and the restored ones a rollback sets
-#: aside.
+#: turns on, the live folders a restore of LibreFolio 1.3 or 1.4 replaced and the restored ones its rollback set aside
+#: (``earlier_restore.py``: this version writes neither).
 RESTORE_STATE_FILE = "restore.json"
 APPLY_LOCK_FILE = "apply.lock"
 #: Inside ``.restore`` (lot B5c): the hash of the one-time ticket with which the page that asked a restart reads the
 #: restore's outcome, without a session.
 OUTCOME_TICKET_FILE = "outcome-ticket.json"
+#: Inside ``.restore``: the restart the command line asks of the running server, and its answer (``restart_request.py``).
+RESTART_REQUEST_FILE = "restart-request.json"
+RESTART_ANSWER_FILE = "restart-answer.json"
 PREVIOUS_FOLDER = "previous"
 FAILED_FOLDER = "failed"
 #: The live folders a restore replaces, in this order: the database's, then those an archive carries.
@@ -148,7 +151,8 @@ def restore_dir(data_dir: Path) -> Path:
 
 
 def stages_dir(data_dir: Path) -> Path:
-    """Where archives are unpacked and checked before a restore: ``<data dir>/.restore/stage``."""
+    """Where the reports of the checks wait for a restore: ``<data dir>/.restore/stage``. The copies are in the work folder
+    (``stage_work_dir``)."""
     return restore_dir(data_dir) / STAGE_FOLDER
 
 
@@ -284,13 +288,24 @@ def outcome_ticket_path(data_dir: Path) -> Path:
     return restore_dir(data_dir) / OUTCOME_TICKET_FILE
 
 
+def restart_request_file(data_dir: Path) -> Path:
+    """The restart the command line asks for: ``<data dir>/.restore/restart-request.json`` (``restart_request.py``). Not the
+    launcher's own request (``config.platform.restart_request_path``), which a worker leaves in the temporary folder."""
+    return restore_dir(data_dir) / RESTART_REQUEST_FILE
+
+
+def restart_answer_file(data_dir: Path) -> Path:
+    """The server's answer to that request: ``<data dir>/.restore/restart-answer.json``."""
+    return restore_dir(data_dir) / RESTART_ANSWER_FILE
+
+
 def previous_dir(data_dir: Path) -> Path:
-    """Where a restore keeps the live folders it replaced, until its first start completes: ``.restore/previous``."""
+    """Where a restore of an earlier version kept the live folders it replaced: ``.restore/previous``."""
     return restore_dir(data_dir) / PREVIOUS_FOLDER
 
 
 def failed_dir(data_dir: Path) -> Path:
-    """Where a rollback sets the restored folders aside, until the start removes them: ``.restore/failed``."""
+    """Where a rollback of an earlier version set the restored folders aside: ``.restore/failed``."""
     return restore_dir(data_dir) / FAILED_FOLDER
 
 

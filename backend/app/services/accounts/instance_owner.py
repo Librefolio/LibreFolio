@@ -19,9 +19,10 @@ The flow. The hoster updates the variable and restarts the instance. At that sta
     (an error line, no change; ``owner_change_status`` shows it); a live ``email_change`` link of the owner already
     carries it → ``waiting`` (nothing is resent at every restart: the plaintext is not kept); otherwise the owner's older
     links are revoked and a new one is issued — 7 days, carrying the new address — and goes by email to the NEW address.
-    The link goes in the startup log (a warning) only when that email did not go: email off or unusable, no usable
-    ``LIBREFOLIO_PUBLIC_URL``, the hourly budget spent, the SMTP server refusing. It is how the operator gets it, as for the
-    ``/setup`` link. The delivery runs in the background: an SMTP server slow to answer does not hold the start.
+    When that email does not go — email off or unusable, no usable ``LIBREFOLIO_PUBLIC_URL``, the hourly budget spent, the
+    SMTP server refusing — the startup log says why, never the link: the operator repairs the email and runs
+    ``./dev.py user owner-link``, which sends a new one (``resend_owner_link``). The delivery runs in the background: an SMTP
+    server slow to answer does not hold the start.
 
 Until the click nothing changes — address, flag, sessions —, and the protection stays on the owner. The click
 (``POST /email/email-change/confirm``, ``confirm_email_change``) needs no session; in one transaction it moves the owner to
@@ -32,7 +33,8 @@ Why one module, not ``bootstrap_admin_service``: that file is the initial admini
 this one is the active owner's, and the two meet only in ``pending_admin``. ``account_protection`` is told the owner's id by
 the sync (``user_service.note_recorded_owner``): see its docstring for what that rule decides.
 
-No log line holds a token or an address.
+No log line holds a token, a link or an address: whoever reads the logs of a hosted instance could otherwise take the
+owner's account over (CLD-6). A link reaches the owner by email only, and ``account_tokens.sent_at`` says when it did.
 """
 
 import asyncio
@@ -49,18 +51,21 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from backend.app.config import get_settings
 from backend.app.config.accounts import owner_admin_email
 from backend.app.db.models import AccountToken, AccountTokenPurpose, User
-from backend.app.db.session import get_async_engine
-from backend.app.services.accounts import auth_service, registration_service, token_service, user_service
+from backend.app.db.session import begin_writes, get_async_engine
+from backend.app.services.accounts import auth_service, token_service, user_service
 from backend.app.services.accounts.bootstrap_admin_service import pending_admin
-from backend.app.services.email.delivery import EmailError, send_email
+from backend.app.services.email.delivery import EmailDeliveryError, EmailError, EmailRateLimitedError, EmailUnavailableError, budget_status, send_email
 from backend.app.services.email.flows import account_language, require_email
-from backend.app.services.email.links import email_link, require_links
-from backend.app.services.email.messages import build_email_change_confirmation, build_password_reset_after_restore
+from backend.app.services.email.links import EmailLinksUnavailableError, email_link, require_links
+from backend.app.services.email.messages import EmailContent, EmailRecipientError, build_email_change_confirmation, build_password_reset_after_restore
+from backend.app.services.email.smtp import SmtpErrorCode
 from backend.app.utils.datetime_utils import ensure_utc, utcnow
+from backend.app.utils.runtime.errors import code_site
 
 logger = structlog.get_logger(__name__)
 
 CHANGE = AccountTokenPurpose.EMAIL_CHANGE
+RESET = AccountTokenPurpose.PASSWORD_RESET
 
 
 class OwnerSyncAction(StrEnum):
@@ -79,11 +84,12 @@ class OwnerSyncAction(StrEnum):
 
 @dataclass(frozen=True)
 class OwnerSyncResult:
-    """The outcome of ``run_owner_sync``. ``link_token`` and ``new_address`` (the delivery's) exist only after ISSUED and never reach a log."""
+    """The outcome of ``run_owner_sync``. ``token_id``, ``link_token`` and ``new_address`` (the delivery's) exist only after ISSUED; the last two never reach a log."""
 
     action: OwnerSyncAction
     user_id: Optional[int] = None
     expires_at: Optional[datetime] = None
+    token_id: Optional[int] = None
     link_token: Optional[str] = field(default=None, repr=False)
     new_address: Optional[str] = field(default=None, repr=False)
 
@@ -196,10 +202,10 @@ async def _issue_link(session: AsyncSession, owner_id: int, variable: str, now: 
         return OwnerSyncResult(OwnerSyncAction.BLOCKED, user_id=owner_id)
     await token_service.revoke_tokens(session, user_id=owner_id, purpose=CHANGE, now=now)
     issued = await token_service.issue_token(session, CHANGE, user_id=owner_id, email=variable, now=now)
-    expires_at = issued.record.expires_at
+    token_id, expires_at = issued.record.id, issued.record.expires_at
     await session.commit()
     logger.info("Confirmation link for the instance owner's new address issued", user_id=owner_id, expires_at=expires_at.isoformat())
-    return OwnerSyncResult(OwnerSyncAction.ISSUED, user_id=owner_id, expires_at=expires_at, link_token=issued.token, new_address=variable)
+    return OwnerSyncResult(OwnerSyncAction.ISSUED, user_id=owner_id, expires_at=expires_at, token_id=token_id, link_token=issued.token, new_address=variable)
 
 
 async def run_owner_sync(session: AsyncSession, *, now: Optional[datetime] = None) -> OwnerSyncResult:
@@ -244,46 +250,110 @@ async def owner_change_status(session: AsyncSession) -> Literal["pending", "bloc
     return "blocked" if await _address_taken(session, variable, owner.id) else "pending"
 
 
-async def deliver_owner_change_link(result: OwnerSyncResult, *, engine: Optional[AsyncEngine] = None, now: Optional[datetime] = None) -> None:
-    """Hand over a new link: by email to the new address, and in the startup log only when the email did not go. Never raises.
+class OwnerLinkReason(StrEnum):
+    """Why an owner's link was not sent: the codes of ``./dev.py user owner-link``, read by the hosting panel (contract CLD-6)."""
 
-    It opens a session of its own: the startup runs it in the background, once the server is up.
+    NOT_MANAGED = "not_managed"
+    NO_OWNER = "no_owner"
+    NO_PENDING_LINK = "no_pending_link"
+    INSTANCE_BLOCKED = "instance_blocked"
+    EMAIL_OFF = "email_off"
+    NO_PUBLIC_URL = "no_public_url"
+    RATE_LIMITED = "rate_limited"
+    SMTP_REFUSED = "smtp_refused"
+    RECIPIENT_REFUSED = "recipient_refused"
+    INTERNAL_ERROR = "internal_error"
+
+
+def _failure_reason(exc: Exception) -> OwnerLinkReason:
+    """The reason of an email that did not go; ``INTERNAL_ERROR`` for anything the email services do not raise."""
+    if isinstance(exc, EmailLinksUnavailableError):
+        return OwnerLinkReason.NO_PUBLIC_URL
+    if isinstance(exc, EmailUnavailableError):
+        return OwnerLinkReason.INSTANCE_BLOCKED if exc.code == "INSTANCE_BLOCKED" else OwnerLinkReason.EMAIL_OFF
+    if isinstance(exc, EmailRateLimitedError):
+        return OwnerLinkReason.RATE_LIMITED
+    if isinstance(exc, EmailRecipientError) or (isinstance(exc, EmailDeliveryError) and exc.code == SmtpErrorCode.RECIPIENT_REFUSED.value):
+        return OwnerLinkReason.RECIPIENT_REFUSED
+    if isinstance(exc, EmailDeliveryError):
+        return OwnerLinkReason.SMTP_REFUSED
+    return OwnerLinkReason.INTERNAL_ERROR
+
+
+def _log_not_sent(user_id: int, token_id: Optional[int], exc: Exception) -> None:
+    """The one warning of an owner's link that did not go: the reason and the way out, never the link. An unexpected error
+    is told by its type and its place in the code: its text may hold anything, the address or the link included."""
+    reason = _failure_reason(exc)
+    place = {"error_type": type(exc).__name__, **code_site(exc)} if reason == OwnerLinkReason.INTERNAL_ERROR else {}
+    logger.warning(
+        "The instance owner's link was not sent: repair the email and run `user owner-link`",
+        reason=reason.value,
+        code=getattr(exc, "code", None),
+        user_id=user_id,
+        token_id=token_id,
+        **place,
+    )
+
+
+async def _mark_sent(session: AsyncSession, token_id: int, moment: datetime) -> None:
+    """Write ``sent_at`` once the email went; commits. Never raises: the link did go, and saying otherwise would have the
+    host revoke a link the owner has just received."""
+    try:
+        await token_service.mark_sent(session, token_id, now=moment)
+        await session.commit()
+    except Exception as exc:  # noqa: BLE001 — see the docstring; the lost mark is logged
+        logger.error("The instance owner's link was emailed, but its sent_at could not be written", token_id=token_id, exc_info=exc)
+        await session.rollback()
+
+
+async def _change_content(session: AsyncSession, owner: User, token: str, ttl: timedelta) -> EmailContent:
+    """The email with the confirmation link of the owner's new address."""
+    return build_email_change_confirmation(
+        language=await account_language(session, owner.id),
+        username=owner.username,
+        link=email_link(CHANGE, token),
+        ttl=ttl,
+        instance=require_links().instance,
+    )
+
+
+async def _reset_content(session: AsyncSession, user_id: int, token: str, ttl: timedelta) -> EmailContent:
+    """The email with the password link of an owner whose instance was restored."""
+    return build_password_reset_after_restore(
+        language=await account_language(session, user_id),
+        link=email_link(RESET, token),
+        ttl=ttl,
+        instance=require_links().instance,
+    )
+
+
+async def deliver_owner_change_link(result: OwnerSyncResult, *, engine: Optional[AsyncEngine] = None, now: Optional[datetime] = None) -> None:
+    """Hand over a new link by email to the new address, and write its ``sent_at``. Never raises.
+
+    When the email does not go, one warning names the reason and the command that sends a new link; the link itself is in
+    no log and is lost. It opens a session of its own: the startup runs it in the background, once the server is up.
     """
     if result.action != OwnerSyncAction.ISSUED or result.link_token is None or result.user_id is None or result.new_address is None:
         return
     moment = now or utcnow()
-    token, user_id = result.link_token, result.user_id
-    emailed = False
+    user_id = result.user_id
     try:
         await require_email()
-        links = require_links()
         async with AsyncSession(engine or get_async_engine(), expire_on_commit=False) as session:
             owner = await user_service.get_user_by_id(session, user_id)
             if owner is None:
                 raise LookupError("the owner is gone")
             ttl = max(ensure_utc(result.expires_at) - ensure_utc(moment), timedelta(0)) if result.expires_at else timedelta(0)
-            content = build_email_change_confirmation(
-                language=await account_language(session, user_id),
-                username=owner.username,
-                link=email_link(CHANGE, token),
-                ttl=ttl,
-                instance=links.instance,
-            )
+            content = await _change_content(session, owner, result.link_token, ttl)
+        # No session while the SMTP server answers
         await send_email(content, to=result.new_address, user_id=user_id)
-        emailed = True
-        logger.info("Confirmation link for the instance owner's new address emailed", user_id=user_id)
-    except Exception as exc:  # noqa: BLE001 — isolation boundary of a background task: the link goes to the log below
-        logger.info("Confirmation link for the instance owner's new address not emailed", user_id=user_id, reason=type(exc).__name__, code=getattr(exc, "code", None))
-    if emailed:
+        if result.token_id is not None:
+            async with AsyncSession(engine or get_async_engine(), expire_on_commit=False) as session:
+                await _mark_sent(session, result.token_id, moment)
+    except Exception as exc:  # noqa: BLE001 — isolation boundary of a background task: said in the log
+        _log_not_sent(user_id, result.token_id, exc)
         return
-    path = token_service.token_path(CHANGE, token)
-    url = registration_service.public_link(path)
-    logger.warning(
-        "Confirmation link for the instance owner's new email address, single use: open it from that address to complete the change",
-        link=url or path,
-        expires_at=result.expires_at.isoformat() if result.expires_at else None,
-        note=None if url else "LIBREFOLIO_PUBLIC_URL is not set: put the address of your server in front of the path",
-    )
+    logger.info("Confirmation link for the instance owner's new address emailed", user_id=user_id, token_id=result.token_id)
 
 
 #: The deliveries still running: a reference to each task, so none is garbage-collected before it ends.
@@ -427,7 +497,8 @@ async def confirm_email_change(session: AsyncSession, token: str, *, now: Option
 
 
 class OwnerResetOutcome(StrEnum):
-    """Where the owner's password link went: by email, or into the instance's log."""
+    """Whether the owner's password link was emailed. ``LINK_ONLY`` — issued, not emailed — keeps the name it has in the
+    restore's saved state."""
 
     SENT = "sent"
     LINK_ONLY = "link_only"
@@ -436,7 +507,7 @@ class OwnerResetOutcome(StrEnum):
 @dataclass(frozen=True)
 class OwnerResetResult:
     """The outcome of ``assign_owner_and_send_reset``. It holds nothing secret and its ``repr`` shows no address or name:
-    the link is in the email or, when the email could not go, in the instance's log (``link_only``)."""
+    the link is in the email only; when the email could not go (``link_only``), ``resend_owner_link`` sends a new one."""
 
     outcome: OwnerResetOutcome
     user_id: int
@@ -479,30 +550,16 @@ async def _neutralise_tokens(session: AsyncSession, user_id: int, moment: dateti
 
 
 async def _deliver_reset_link(session: AsyncSession, user_id: int, owner_email: str, token: str, token_id: int, expires_at: datetime, moment: datetime) -> bool:
-    """Email the reset link to the owner's address; when it cannot go — in any way — write the link in the instance's log (a
-    warning, the hoster's channel, as ``deliver_owner_change_link`` does) and say False. Never raises. When the email went
-    the link is in no log."""
+    """Email the reset link to the owner's address and write its ``sent_at``; when it cannot go — in any way — one warning
+    names the reason and the command that sends a new link, and the answer is False. Never raises. The link is in no log."""
     try:
         await require_email()
-        links = require_links()
-        content = build_password_reset_after_restore(
-            language=await account_language(session, user_id),
-            link=email_link(AccountTokenPurpose.PASSWORD_RESET, token),
-            ttl=max(ensure_utc(expires_at) - ensure_utc(moment), timedelta(0)),
-            instance=links.instance,
-        )
+        content = await _reset_content(session, user_id, token, max(ensure_utc(expires_at) - ensure_utc(moment), timedelta(0)))
         await send_email(content, to=owner_email, user_id=user_id)
-    except Exception as exc:  # noqa: BLE001 — after the commit nothing may raise: the link goes to the log below
-        logger.warning("Owner reset link not emailed: it is in the log of the instance", user_id=user_id, token_id=token_id, reason=type(exc).__name__, code=getattr(exc, "code", None))
-        path = token_service.token_path(AccountTokenPurpose.PASSWORD_RESET, token)
-        url = registration_service.public_link(path)
-        logger.warning(
-            "Password-reset link for the instance owner, single use: send it to the owner so that it chooses its password",
-            link=url or path,
-            expires_at=expires_at.isoformat(),
-            note=None if url else "LIBREFOLIO_PUBLIC_URL is not set: put the address of your server in front of the path",
-        )
+    except Exception as exc:  # noqa: BLE001 — after the commit nothing may raise: said in the log
+        _log_not_sent(user_id, token_id, exc)
         return False
+    await _mark_sent(session, token_id, moment)
     logger.info("Owner reset link emailed", user_id=user_id, token_id=token_id)
     return True
 
@@ -516,8 +573,8 @@ async def assign_owner_and_send_reset(session: AsyncSession, user_id: int, *, no
     the owner mark of every other account cleared, then the chosen account gets the owner's address, administrator, active,
     the mark; its password made unusable and its sessions ended; its ``password_reset`` rows deleted and its live tokens of
     every other purpose revoked (``_neutralise_tokens``); one new reset link, marked with the owner's address. Then the link
-    is emailed to that address; if the email cannot go the outcome is ``link_only`` and the link is in the log of the
-    instance (a warning), never in the result. The protection follows (``note_recorded_owner``).
+    is emailed to that address; if the email cannot go the outcome is ``link_only``: the log says why, and
+    ``resend_owner_link`` sends a new link once the email works. The link is never in the log nor in the result. The protection follows (``note_recorded_owner``).
 
     A second call repeats the treatment: the previous link dies and a new one is sent (one more email, no harm). At-most-once
     is the caller's, kept in the restore's own state, never in the database.
@@ -562,3 +619,134 @@ async def assign_owner_and_send_reset(session: AsyncSession, user_id: int, *, no
     logger.info("Instance owner assigned after a restore, reset link issued", user_id=user_id, token_id=token_id)
     outcome = OwnerResetOutcome.SENT if await _deliver_reset_link(session, user_id, owner_email, token, token_id, expires_at, moment) else OwnerResetOutcome.LINK_ONLY
     return OwnerResetResult(outcome, user_id, username, owner_email, expires_at=expires_at)
+
+
+# =============================================================================
+# OD-C6: the owner's link sent again on request, and its state for the hosting panel
+# =============================================================================
+
+#: How long a link sent again lives, whatever its purpose: the host asks for it, and the owner may read it days later.
+RESEND_TTL = timedelta(days=7)
+
+
+@dataclass(frozen=True)
+class OwnerLinkStatus:
+    """The link the owner is expected to open: ``sent`` is whether its email went, ``expired`` whether it no longer works."""
+
+    purpose: Literal["email_change", "reset"]
+    sent: bool
+    expires_at: datetime
+    expired: bool
+
+
+@dataclass(frozen=True)
+class OwnerLinkResend:
+    """The outcome of ``resend_owner_link``. ``reason`` says why nothing was sent; ``revoked`` whether the link of before no
+    longer works. It never holds the link."""
+
+    sent: bool
+    reason: Optional[OwnerLinkReason] = None
+    revoked: bool = False
+
+
+async def _last_link(session: AsyncSession, owner_id: int, purpose: AccountTokenPurpose, address: str) -> Optional[AccountToken]:
+    """The last link of ``purpose`` the host's flows issued to the owner for ``address``, whatever became of it. A change the
+    account asked for from its profile has a creator, an ordinary «forgot password» has no address: neither is one."""
+    statement = (
+        select(AccountToken)
+        .where(AccountToken.user_id == owner_id, AccountToken.purpose == purpose, AccountToken.created_by_user_id.is_(None))  # type: ignore[union-attr]
+        .order_by(AccountToken.id.desc())  # type: ignore[union-attr]
+        .execution_options(populate_existing=True)
+    )
+    return _carrying(list((await session.execute(statement)).scalars().all()), address)
+
+
+async def _pending_link(session: AsyncSession, owner: User) -> Optional[AccountToken]:
+    """The link the owner is expected to open; None when there is none.
+
+    A change of address that is not done comes first (its confirmation revokes the reset links): its last link counts even
+    when it was refused, since the change still waits. Then the password link of a restore, unless used or withdrawn.
+    """
+    variable = _variable()
+    if variable is not None and await owner_change_status(session) == "pending":
+        change = await _last_link(session, owner.id, CHANGE, variable)
+        if change is not None:
+            return change
+    reset = await _last_link(session, owner.id, RESET, owner.email)
+    return reset if reset is not None and reset.consumed_at is None and reset.revoked_at is None else None
+
+
+async def owner_link_status(session: AsyncSession, *, now: Optional[datetime] = None) -> Optional[OwnerLinkStatus]:
+    """The state of the owner's link for the hosting panel; None exactly when ``resend_owner_link`` has no link to send
+    (``not_managed``, ``no_owner``, ``no_pending_link``). Reads only; never an address nor the link."""
+    if get_settings().LIBREFOLIO_PROFILE != "managed":
+        return None
+    owner = await recorded_owner(session)
+    link = await _pending_link(session, owner) if owner is not None else None
+    if link is None:
+        return None
+    return OwnerLinkStatus(
+        purpose="email_change" if link.purpose == CHANGE else "reset",
+        sent=link.sent_at is not None,
+        expires_at=link.expires_at,
+        expired=link.revoked_at is not None or link.consumed_at is not None or link.expires_at <= ensure_utc(now or utcnow()),
+    )
+
+
+async def _cannot_send() -> Optional[OwnerLinkReason]:
+    """Why an email with a link could not go now, as far as it can be known without sending it; None when it can."""
+    try:
+        state = await require_email()
+        require_links()
+    except EmailError as exc:
+        return _failure_reason(exc)
+    return None if (await asyncio.to_thread(budget_status, state.max_per_hour)).allowed else OwnerLinkReason.RATE_LIMITED
+
+
+async def resend_owner_link(session: AsyncSession, *, now: Optional[datetime] = None) -> OwnerLinkResend:
+    """Send the owner a new link in place of the pending one, waiting for the outcome: ``./dev.py user owner-link``.
+
+    What can be known without sending is checked first: a check that fails leaves the old link as it is. Then, in one
+    transaction under SQLite's write lock, the pending link is read again, the live links of its purpose are revoked and a
+    new one is issued, ``RESEND_TTL`` long; the email is composed before the commit and sent after it. A refusal at that
+    point means that neither link reaches the owner (``revoked``): the command can be run again.
+
+    Commits. An unexpected error raises: before the commit nothing has changed; after it the new link waits, unsent.
+    """
+    moment = ensure_utc(now or utcnow())
+    if get_settings().LIBREFOLIO_PROFILE != "managed":
+        return OwnerLinkResend(False, OwnerLinkReason.NOT_MANAGED)
+    owner = await recorded_owner(session)
+    if owner is None:
+        return OwnerLinkResend(False, OwnerLinkReason.NO_OWNER)
+    if await _pending_link(session, owner) is None:
+        return OwnerLinkResend(False, OwnerLinkReason.NO_PENDING_LINK)
+    refusal = await _cannot_send()
+    if refusal is not None:
+        return OwnerLinkResend(False, refusal)
+
+    # The reads before this end here; the first write takes the lock, and what follows sees what another process committed.
+    await session.commit()
+    await begin_writes(session, User)
+    owner = await recorded_owner(session)
+    pending = await _pending_link(session, owner) if owner is not None else None
+    if owner is None or pending is None:
+        await session.rollback()
+        return OwnerLinkResend(False, OwnerLinkReason.NO_PENDING_LINK)
+    owner_id, purpose, address = owner.id, AccountTokenPurpose(pending.purpose), pending.email
+    await token_service.revoke_tokens(session, user_id=owner_id, purpose=purpose, now=moment)
+    issued = await token_service.issue_token(session, purpose, user_id=owner_id, email=address, ttl=RESEND_TTL, now=moment)
+    token_id = issued.record.id
+    if purpose == CHANGE:
+        content = await _change_content(session, owner, issued.token, RESEND_TTL)
+    else:
+        content = await _reset_content(session, owner_id, issued.token, RESEND_TTL)
+    await session.commit()
+    try:
+        await send_email(content, to=address, user_id=owner_id)
+    except (EmailError, EmailRecipientError) as exc:
+        _log_not_sent(owner_id, token_id, exc)
+        return OwnerLinkResend(False, _failure_reason(exc), revoked=True)
+    await _mark_sent(session, token_id, moment)
+    logger.info("The instance owner's link was sent again", user_id=owner_id, token_id=token_id, purpose=purpose.value)
+    return OwnerLinkResend(True, revoked=True)

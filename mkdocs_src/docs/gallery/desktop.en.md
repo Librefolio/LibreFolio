@@ -1175,6 +1175,18 @@ The return of your portfolio and of each holding against its swings, compared wi
     <img class="gallery-img" data-category="dashboard" data-name="risk-paid" alt="⚖️ Am I Being Paid for This Risk?">
 </div>
 
+The same block, on the chart and the time bar that moves it through time.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-time" alt="⚖️ Am I Being Paid for This Risk? — through time">
+</div>
+
+The years of the portfolio beside its benchmarks, under the table: one group of bars for each calendar year since the portfolio exists.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-bars" alt="⚖️ Am I Being Paid for This Risk? — return by year">
+</div>
+
 ### 🔮 What If…?
 
 A real past period applied to the portfolio you hold today: the Historical replay with a crisis preset, the holding left out, the total, and what each holding contributed.

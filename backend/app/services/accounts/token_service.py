@@ -11,7 +11,7 @@ the account it opens share one transaction, and fail together. The plaintext tok
 
 import hashlib
 import secrets
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Optional
@@ -60,9 +60,9 @@ class TokenStatus(StrEnum):
 
 @dataclass(frozen=True)
 class IssuedToken:
-    """A new token: ``token`` is the plaintext, never stored, to hand over once."""
+    """A new token: ``token`` is the plaintext, never stored, to hand over once; the ``repr`` does not show it."""
 
-    token: str
+    token: str = field(repr=False)
     record: AccountToken
 
 
@@ -195,6 +195,11 @@ async def consume_token(
     if record is not None:
         logger.info("Account token consumed", token_id=record.id, purpose=purpose.value, consumed_by_user_id=consumed_by_user_id)
     return record
+
+
+async def mark_sent(session: AsyncSession, token_id: int, *, now: Optional[datetime] = None) -> None:
+    """Write on the token that its link was emailed: for the sender, once the email went. Not committed."""
+    await session.execute(update(AccountToken).where(AccountToken.id == token_id).values(sent_at=now or utcnow()).execution_options(synchronize_session=False))
 
 
 async def revoke_tokens(

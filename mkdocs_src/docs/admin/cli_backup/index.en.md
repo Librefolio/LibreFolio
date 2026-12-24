@@ -19,7 +19,7 @@
 | Seal it for a key of yours, for backups that run on their own | `backup keygen`, `backup create --sealed` | [A Sealed Archive](sealed.md#backup-sealed) |
 | Check an archive and see what it holds | `backup inspect` | [Check an Archive](inspect.md#check-an-archive) |
 | Try a restore on a copy, instance untouched | `backup restore --dry-run` | [Try a Restore on a Copy](dry_run.md#backup-restore-dry-run) |
-| Restore at the next start of the server | `backup restore` | [Restore an Archive](restore.md#backup-restore) |
+| Restore: LibreFolio restarts to apply it | `backup restore` | [Restore an Archive](restore.md#backup-restore) |
 | Restore with the instance key of another installation | `backup restore --instance-key-file` | [Another Installation's Key](instance_key.md#backup-restore-instance-key) |
 | Follow or cancel a restore | `backup pending` | [Follow or Cancel a Restore](pending.md#backup-pending) |
 | Read the state of a restore from a script | `backup pending --json`, `--recover` | [Restore State for Scripts](pending_scripts.md#backup-pending-json) |

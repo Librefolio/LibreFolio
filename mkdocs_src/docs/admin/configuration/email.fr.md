@@ -69,30 +69,27 @@ L'adresse vers laquelle vont les réponses.
 
 ## `LIBREFOLIO_SMTP_MAX_PER_HOUR` {: #librefolio-smtp-max-per-hour }
 
-Combien d'e-mails LibreFolio peut envoyer en une heure, par processus serveur.
+Combien d'e-mails LibreFolio peut envoyer en une heure.
 
 **Valeur par défaut**: `50`.
 
 Un nombre entier, au moins 1.
 
-**Les limites horaires sont comptées par processus serveur**, sur les 60 dernières minutes, en mémoire :
-`LIBREFOLIO_SMTP_MAX_PER_HOUR` et `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` de la même manière. Un redémarrage
-repart de zéro.
-
-`./dev.py server --workers 4` exécute quatre processus, chacun avec son propre compteur :
-l'instance peut envoyer jusqu'à quatre fois la limite ([Démarrer le serveur](../cli_tools/server.md#start-the-server)).
-L'image Docker exécute un seul processus.
+**Les limites horaires comptent les 60 dernières minutes de toute l'instance** : `LIBREFOLIO_SMTP_MAX_PER_HOUR` et
+`LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` de la même manière. Plusieurs processus serveur
+([Démarrer le serveur](../cli_tools/server.md#start-the-server)) et les commandes `./dev.py` qui envoient des e-mails
+partagent un seul compteur, et un redémarrage ne le remet pas à zéro.
 
 ## `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` {: #librefolio-signup-emails-per-address }
 
-Combien d'e-mails d'inscription une adresse cliente peut déclencher en une heure, par processus serveur. Au-delà de la limite, les nouveaux
+Combien d'e-mails d'inscription une adresse cliente peut déclencher en une heure. Au-delà de la limite, les nouveaux
 comptes sont créés et attendent, mais leurs e-mails sont retenus. Voir
 [Limites des e-mails de vérification](../email_flows/verification_limits.md#verification-limits).
 
 **Valeur par défaut**: `20`.
 
 Un nombre entier, au moins 1. Ce n'est pas une variable SMTP, mais elle est contrôlée avec elles et lue uniquement lorsqu'un serveur est défini. Elle compte
-comme [`LIBREFOLIO_SMTP_MAX_PER_HOUR`](#librefolio-smtp-max-per-hour), par processus serveur.
+comme [`LIBREFOLIO_SMTP_MAX_PER_HOUR`](#librefolio-smtp-max-per-hour).
 
 ## 🔑 Modes de chiffrement {: #encryption-modes }
 

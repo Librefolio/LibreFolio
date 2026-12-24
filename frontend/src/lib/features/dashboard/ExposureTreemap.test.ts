@@ -89,9 +89,11 @@ vi.mock('$lib/stores/reference/brokerStore', async (importOriginal) => ({
     ...(await importOriginal<typeof import('$lib/stores/reference/brokerStore')>()),
     ensureBrokersLoaded: async () => {},
 }));
+const brokerIcon = vi.hoisted(() => ({url: null as string | null}));
 vi.mock('$lib/utils/broker/brokerHelpers', async (importOriginal) => ({
     ...(await importOriginal<typeof import('$lib/utils/broker/brokerHelpers')>()),
     ensurePluginIconsLoaded: async () => {},
+    getBrokerIconUrl: () => brokerIcon.url,
 }));
 
 import {cleanup, render, setupI18n, waitFor} from '$test/component';
@@ -169,6 +171,39 @@ beforeEach(() => {
 afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    brokerIcon.url = null;
+});
+
+// PV-I4: a canvas image has no hook for a failed load, so a broker's icon is drawn only once it is known to load.
+describe("ExposureTreemap — a broker's icon that cannot load", () => {
+    const ICON = '/api/v1/icons/aWNvbg.e2e';
+    const drawn = () => (lastDraw()?.tree[0]?._meta as {iconUrl?: string | null} | undefined)?.iconUrl;
+
+    function stubImage(loads: boolean): void {
+        vi.stubGlobal(
+            'Image',
+            class {
+                onload: (() => void) | null = null;
+                onerror: (() => void) | null = null;
+                set src(_url: string) {
+                    queueMicrotask(() => (loads ? this.onload?.() : this.onerror?.()));
+                }
+            },
+        );
+    }
+
+    it.each([
+        {run: 'loads', loads: true, expected: ICON},
+        {run: 'does not load', loads: false, expected: '/icons/generic/broker.svg'},
+    ])('wears its icon when it $run, else the generic briefcase', async ({loads, expected}) => {
+        stubImage(loads);
+        brokerIcon.url = ICON;
+
+        await drawTreemap();
+
+        await waitFor(() => expect(drawn()).toBe(expected), {timeout: 5_000});
+    });
 });
 
 describe('ExposureTreemap — tooltip names are text (K step 13, item 0)', () => {

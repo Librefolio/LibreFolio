@@ -298,6 +298,21 @@ describe('the pause between two rounds', () => {
     });
 });
 
+describe('a first search with no plan yet', () => {
+    it('the server that stops answers with an error of the Tool, to be tried again: not a broken stream', async () => {
+        const calculation = new Calculation();
+        const run = new PlannerRun(() => ({}) as never);
+        const started = run.start(BUILT, 0);
+        calculation.search();
+        calculation.finish({...failure(), error: {code: 'service_unavailable', retryable: true, issue_count: 0}});
+        await started;
+        await settled();
+        expect(run.outcome).toMatchObject({kind: 'tool_error', built: BUILT, error: {code: 'service_unavailable', retryable: true}});
+        expect(screen(run)).toEqual(AT_REST);
+        expect(events()).toEqual(['tool.pac-plan.failed']);
+    });
+});
+
 describe('the plan on screen is the answer', () => {
     it('accept ends the run and keeps the result', async () => {
         const {run, calculation, outcome} = await paused();

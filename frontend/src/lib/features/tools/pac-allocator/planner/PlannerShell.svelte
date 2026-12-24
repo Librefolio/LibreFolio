@@ -17,7 +17,7 @@
     import Button from '$lib/components/ui/button/Button.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import {userSettings} from '$lib/stores/app/settings';
-    import {assertToolAccount, prepareToolRun} from '../../contracts';
+    import {assertToolAccount} from '../../contracts';
     import {copiedOnly, refreshCopiedFacts, refreshPlan, refreshQuery, type RefreshSummary} from './copies';
     import type {PlannerSource} from './source';
     import {PlannerDraft} from './draft.svelte';
@@ -127,16 +127,11 @@
     const apiVersion = $derived(descriptor.contract_version);
     const uiVersion = $derived(descriptor.ui.version);
     /**
-     * How long the client waits for a calculation: the plan operation's own limit (TURNI 5a of project 67), not the platform's
-     * ceiling. The bar of the waiting panel fills against it. `null` when the descriptor cannot say.
+     * How long the search of a calculation may run: the plan operation's engine limit, longer when the searches take turns
+     * (TURNI 5a of project 67). PN-R2B: the bar of the waiting panel fills against it while the search runs. `null` when the
+     * descriptor cannot say.
      */
-    const timeoutMs = $derived.by((): number | null => {
-        try {
-            return prepareToolRun(profile.toolCode, profile.contractVersion, descriptor).clientTimeoutFor(PLANNER_OPERATION);
-        } catch {
-            return null;
-        }
-    });
+    const engineTimeoutMs = $derived(descriptor.operations.find((policy) => policy.operation === PLANNER_OPERATION)?.engine_timeout_ms ?? null);
     /** The phases the plan reports, in order, as the served descriptor declares them (V3 of project 67). */
     const planPhases = $derived(declaredPhases(descriptor, PLANNER_OPERATION));
     const problems = $derived(localProblems(draft).map(listLocalProblem));
@@ -380,14 +375,14 @@
         {:else if refreshFailure}
             <RefreshFailedPanel error={refreshFailure} onretry={() => void calculate()} onproceed={() => void calculate({refresh: false})} onedit={() => editStep('review')} />
         {:else if run.busy}
-            <BusyPanel built={run.busy} {timeoutMs} progressPhases={planPhases} progressPhase={run.progress} progressSteps={run.steps} round={run.round} kept={run.kept} onstop={() => run.stop()} />
+            <BusyPanel built={run.busy} {engineTimeoutMs} progressPhases={planPhases} progressPhase={run.progress} progressSteps={run.steps} round={run.round} kept={run.kept} onstop={() => run.stop()} />
         {:else if launchingBuilt}
             <!-- The preview in flight ends first (one batch per user): the calculation is about to start. -->
-            <BusyPanel built={launchingBuilt} {timeoutMs} progressPhases={planPhases} progressPhase={null} onstop={() => (launchStopped = true)} />
+            <BusyPanel built={launchingBuilt} {engineTimeoutMs} progressPhases={planPhases} progressPhase={null} onstop={() => (launchStopped = true)} />
         {:else if run.outcome}
             {#if run.stopped}
                 <p class={NOTICE.info} role="status" data-testid={testId('stopped-previous', profile)}>
-                    {$t(`${PLANNER_KEY}.stopped.previous`, {default: 'You stopped waiting: the plan below is the previous one.'})}
+                    {$t(`${PLANNER_KEY}.stopped.previous`, {default: 'You stopped the calculation: the plan below is the previous one.'})}
                 </p>
             {/if}
             {#if refreshNotice && refreshNotice.fingerprint === run.outcome.built.fingerprint}
@@ -416,7 +411,7 @@
                     <CircleStop class="h-4 w-4" aria-hidden="true" />
                     {$t(`${PLANNER_KEY}.stopped.title`, {default: 'Calculation stopped'})}
                 </h2>
-                <p class="mt-3 text-sm">{$t(`${PLANNER_KEY}.stopped.body`, {default: 'You stopped waiting. If the server finishes, its answer is discarded. The configuration is intact.'})}</p>
+                <p class="mt-3 text-sm">{$t(`${PLANNER_KEY}.stopped.body`, {default: 'You stopped the calculation. The configuration is intact.'})}</p>
                 <div class="mt-4 flex flex-wrap gap-3">
                     <Button label={$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})} data-testid={testId('stopped-edit', profile)} onclick={() => editStep('review')} />
                     <Button variant="primary" label={$t(`${PLANNER_KEY}.review.calculate`, {default: 'Calculate plan'})} data-testid={testId('stopped-calculate', profile)} onclick={() => void calculate()} />
@@ -477,11 +472,11 @@
                 {:else if step === 'brokers'}
                     <BrokersStep {draft} {accountGeneration} />
                 {:else if step === 'assets'}
-                    <AssetsStep {draft} {accountGeneration} />
+                    <AssetsStep {draft} {accountGeneration} {preview} />
                 {:else if step === 'routing'}
                     <RoutingStep {draft} />
                 {:else if step === 'targets'}
-                    <TargetsStep {draft} {accountGeneration} {preview} />
+                    <TargetsStep {draft} {accountGeneration} {preview} ongoto={editStep} />
                 {:else if step === 'fx'}
                     <FxStep {draft} {accountGeneration} />
                 {:else if step === 'strategy'}

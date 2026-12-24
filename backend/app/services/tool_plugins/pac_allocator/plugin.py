@@ -16,7 +16,8 @@ there, which the platform answers ``invalid_parameters``.
 **Both services also answer ``operation="preview"``** (B4 of project 67): the
 numbers the screen shows before the calculation, read with the normalizer and
 one exact replay (``pac_allocator/preview.py``). No optimizer, no engine window,
-no phases; the platform's short default deadlines.
+no phases; 4 s of calculation, counted from its start: a worker that takes up
+to 10 s to start leaves them whole (``_PREVIEW_POLICY``).
 
 **``plan`` reports its phases** (V2 of project 67): ``validate``, ``model``,
 ``search`` («n of m» over the named stages; on fewer usable CPUs than searches, over every turn's stages, so each
@@ -150,9 +151,18 @@ def turns_for(usable_cpus: int) -> int:
 
 
 # The scenario preview (B4 of project 67): the normalizer and one exact replay, no optimizer, so no engine window is
-# claimed and the platform's short defaults hold. Its answer has one row per target entry and one per position (the
-# Rebalancer's), and stays smaller than the request, measured up to 120 positions: the plan's result cap holds it for any
-# request the parameter cap admits.
+# claimed. Its 4 s count from the start of the calculation (``tools/worker.py``, ``_calculation_deadline``): the worker's own
+# start takes 2 to 4 s on a busy server, at every size, and counted in them it cost the page its figures (PN-ANTEPRIMA of
+# release 1.5). A start of up to ``_PREVIEW_START_MS`` leaves the 4 s whole; one that hangs ends with the job. Its answer has
+# one row per target entry and one per position (the Rebalancer's), and stays smaller than the request, measured up to 120
+# positions: the plan's result cap holds it for any request the parameter cap admits.
+#: About 2.5 times the slowest start measured, some 4 s on one busy CPU: a small self-hosted machine imports more slowly. It
+#: costs time only where the preview would otherwise have failed.
+_PREVIEW_START_MS = 10_000
+_PREVIEW_SOFT_MS = 4_000
+_PREVIEW_CLEANUP_MS = 2_000
+_PREVIEW_JOB_MS = _PREVIEW_START_MS + _PREVIEW_SOFT_MS + _PLATFORM.output_reserve_ms
+_PREVIEW_REQUEST_MS = _PLATFORM.ingress_timeout_ms + _QUEUE_MS + _PREVIEW_JOB_MS + _PREVIEW_CLEANUP_MS + _PLATFORM.response_reserve_ms
 _PREVIEW_POLICY = ToolOperationPolicy(
     operation="preview",
     pure=True,
@@ -160,6 +170,13 @@ _PREVIEW_POLICY = ToolOperationPolicy(
     deduplication="none",
     max_parameter_bytes=262_144,
     max_result_bytes=_PLAN_RESULT_BYTES,
+    queue_timeout_ms=_QUEUE_MS,
+    engine_timeout_ms=_PREVIEW_SOFT_MS,
+    job_timeout_ms=_PREVIEW_JOB_MS,
+    soft_timeout_ms=_PREVIEW_SOFT_MS,
+    cleanup_timeout_ms=_PREVIEW_CLEANUP_MS,
+    request_timeout_ms=_PREVIEW_REQUEST_MS,
+    client_timeout_ms=_PREVIEW_REQUEST_MS + _TRANSPORT_MS,
 )
 #: A machine with enough CPUs for the three searches at once: the one-turn row.
 _OPERATION_POLICIES = (plan_policy(1), _PREVIEW_POLICY)
@@ -228,10 +245,7 @@ class PacAllocatorTool(ToolPlugin):
         ToolService(
             tool_code="portfolio_rebalancer",
             name="Portfolio rebalancer",
-            # TODO(1.5, C2): the description says only what 1.4 does, buying. When sales and taxes arrive, put them back here
-            # and in the four ``i18n/*.json`` (the earlier text: «it buys and, if you allow it, sells, estimating fees and
-            # taxes»).
-            description="Bring an already invested portfolio towards its targets by buying with your cash and contributions, estimating fees. It places no orders.",
+            description="Bring an already invested portfolio towards its targets: it buys and, if you allow it, sells, estimating fees and taxes. It places no orders.",
             name_i18n_key="tools.portfolioRebalancer.name",
             description_i18n_key="tools.portfolioRebalancer.description",
             category="allocation",

@@ -8,6 +8,9 @@
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {canonicalInput, compareDecimal, decimalSign, rebalanceControlPercentages, remainingControlPercentage, sumControlPercentages} from '$lib/utils/core/exactDecimal';
     import type {PlannerDraft, TargetRow} from '../draft.svelte';
+    import {EXTERNAL_CASH_KEY, entityLabel, isExternalCashRefusal, previewReasonKey} from '../issues';
+    import {STEP_FALLBACKS, stepKey} from '../labels';
+    import type {PlannerStep} from '../types';
     import {formatExactMoneyPlain, formatExactPercent, formatPlannerPercentUnits} from '../format';
     import type {PlannerPreview} from '../preview.svelte';
     import {chartPercent, exactSign} from '../result/model';
@@ -26,7 +29,7 @@
     import TableColumns from '../shared/TableColumns.svelte';
     import DistributionDialog from './DistributionDialog.svelte';
     import {STATUS_TONES} from '$lib/theme/toneClasses';
-    import {domId, getPlannerProfile, storageKey, testId} from '../profile';
+    import {getPlannerProfile, storageKey, testId} from '../profile';
     import {stepTitleSlot} from '../shell/stepTitle.svelte';
     import {isCurrencyCode} from '$lib/utils/currency/currencyCode';
 
@@ -40,15 +43,20 @@
         accountGeneration: number;
         /** The scenario preview (F3a of project 67, step 9a): the total, «Now» and the limits note's figure; none before 9a's shell. */
         preview?: PlannerPreview | null;
+        /** Opens another step: where the money a refused weight asks for is chosen. */
+        ongoto?: ((step: PlannerStep) => void) | null;
     }
 
-    let {draft, accountGeneration, preview = null}: Props = $props();
+    let {draft, accountGeneration, preview = null, ongoto = null}: Props = $props();
 
     // -- The preview's figures (N1: the backend's, never counted here) --------------------------------------------------
     const numbers = $derived(preview?.numbers ?? null);
     /** The total of the plan, the user's money: masked in privacy mode. */
     const totalText = $derived(numbers ? formatExactMoneyPlain(numbers.total) : null);
     const stale = $derived(preview?.stale ?? false);
+    /** The cash a refused preview is about, by its name: the sentence says «this cash», as the issue lists do with theirs. */
+    const refusedCash = $derived(preview?.reasonEntity?.kind === 'cash' ? entityLabel(draft, preview.reasonEntity) : null);
+    const externalRefusal = $derived(Boolean(preview?.reason) && isExternalCashRefusal(draft, preview!.reason!, preview!.reasonEntity));
     /** «Now» (U5): a Tool that works on positions shows each row's weight today. */
     const showNow = $derived(profile.positions);
 
@@ -71,13 +79,9 @@
     /** The rows ticked in the table, as it reports them (77 SEL-D3). */
     let tickedKeys = $state<string[]>([]);
 
-    /** A row with a target of its own: an Asset, or a cash entry where the Tool gives cash a target (`full`). */
-    function targetable(row: TableRow): boolean {
-        return row.kind === 'asset' || (row.kind === 'cash' && profile.cashEntries === 'full');
-    }
     const rows = $derived<TableRow[]>(draft.targetRows);
-    /** The rows whose targets the balancing reads and writes, in table order. */
-    const editable = $derived(draft.targetRows.filter(targetable));
+    /** The rows whose targets the balancing reads and writes, in table order: all of them, Assets and cash. */
+    const editable = $derived(draft.targetRows);
 
     /**
      * Why «Copy current distribution» is off, or null when it is on (BTN-1 (b) of project 67): it reads today's weights from
@@ -119,8 +123,9 @@
 
     /**
      * The cash without an entry of its own, today (P-24, the developer's answer of 24/11): it has no row (TL-2), so «Now»
-     * adds up to less than 100%, and the summary row says the rest — under «Now», or under the names while that column is
-     * hidden (a phone). The backend's weight, shown as «Now» shows its own.
+     * adds up to less than 100%, and the summary row says the rest beside «Total» (R2 of release 1.5: under «Now» the
+     * line broke five times). It stays on that line while the column has room, and moves below «Total» when it has not.
+     * The backend's weight, shown as «Now» shows its own.
      */
     const otherCashText = $derived.by((): string | null => {
         if (!showNow) return null;
@@ -133,12 +138,11 @@
         const otherCash =
             otherCashText === null
                 ? ''
-                : `<span class="block whitespace-normal text-xs font-normal ${stale ? 'text-lf-muted' : 'text-lf-secondary'}" data-testid="${testId('targets-now-other-cash', profile)}">${escapeHtml($t('tools.portfolioRebalancer.planner.targets.nowOtherCash', {values: {weight: otherCashText}}))}</span>`;
+                : `<span class="min-w-0 text-xs font-normal ${stale ? 'text-lf-muted' : 'text-lf-secondary'}" data-testid="${testId('targets-now-other-cash', profile)}">${escapeHtml($t('tools.portfolioRebalancer.planner.targets.nowOtherCash', {values: {weight: otherCashText}}))}</span>`;
         const cells: Record<string, FooterCellContent> = {
-            asset: {type: 'html', html: `<span class="font-medium text-lf-muted">${escapeHtml($t(`${KEY}.total`, {default: 'Total'}))}</span>${nowColumnHidden ? otherCash : ''}`},
+            asset: {type: 'html', html: `<span class="flex flex-wrap items-baseline gap-x-2 whitespace-normal"><span class="font-medium text-lf-muted">${escapeHtml($t(`${KEY}.total`, {default: 'Total'}))}</span>${otherCash}</span>`},
             target: {type: 'html', html: `<span class="font-mono font-medium ${totalClass}" data-testid="${testId('targets-total', profile)}">${escapeHtml(total === null ? '—' : formatPlannerPercentUnits(total))}</span>`},
         };
-        if (otherCash !== '' && !nowColumnHidden) cells.now = {type: 'html', html: otherCash};
         const lines = [sumLine('minimum', minimumSum, minimumsOver), sumLine('maximum', maximumSum, false)].filter((line) => line !== '');
         if (checkingLimits) lines.push(`<span class="font-normal text-lf-muted" role="status" data-testid="${testId('targets-limits-checking', profile)}">${escapeHtml($t(`${KEY}.limitsChecking`, {default: 'Checking the limits…'}))}</span>`);
         // The table's cells keep one line and cut the rest: these wrap, at a space first, inside a long figure on a phone.
@@ -173,7 +177,6 @@
      * one scale, the grey weight today above the target, as the result's tables pair theirs; muted while the preview is stale.
      */
     function barHtml(row: TableRow): string {
-        if (!targetable(row)) return '';
         const key = escapeHtml(row.key);
         const width = barWidth(percentNumber(draft.data.targets[row.key]));
         if (!showNow) {
@@ -191,7 +194,7 @@
 
     /** Gives this row what is missing, or takes away the excess, within 0–100. */
     function balance(row: TableRow): void {
-        if (remaining === null || !targetable(row)) return;
+        if (remaining === null) return;
         const next = sumControlPercentages([canonicalInput(draft.data.targets[row.key] ?? '') ?? '0', remaining]);
         if (next === null) return;
         if ((compareDecimal(next, '0') ?? 0) < 0) draft.data.targets[row.key] = '0';
@@ -238,7 +241,6 @@
             id: 'balance-selected',
             icon: Scale,
             label: () => $t(`${KEY}.balanceSelected`, {default: 'Balance the selected rows to 100%'}),
-            appliesTo: (row) => targetable(row),
             pointless: () => totalState === 'balanced',
             blocked: (picked) => {
                 if (controlValues.some((value) => value === null || decimalSign(value) === -1)) return {hint: () => $t(`${KEY}.balanceNotNumber`), reason: 'not-a-number'};
@@ -279,7 +281,7 @@
             ? $t('tools.portfolioRebalancer.planner.targets.totalHelp')
             : $t(`${KEY}.totalHelp`, {
                   default:
-                      'The targets split among the Assets the cash the plan can invest, contributions included: to calculate, they must add up to exactly 100%. «Balance all» rescales every target keeping their ratios (equal parts if they are all 0). Tick some rows to rescale only those, with «Balance the selected rows to 100%». «Balance to 100%» on a row gives that Asset what is missing, or takes away the excess.',
+                      'The targets split the money the plan can invest, contributions included, among the Assets and the cash entries: to calculate, they must add up to exactly 100%. «Balance all» rescales every target keeping their ratios (equal parts if they are all 0). Tick some rows to rescale only those, with «Balance the selected rows to 100%». «Balance to 100%» on a row gives that row what is missing, or takes away the excess.',
               }),
     );
     const TOTAL_HELP_ID = testId('targets-total-help', profile);
@@ -333,11 +335,6 @@
         return `<span class="font-mono ${stale ? 'text-lf-muted' : 'text-lf-secondary'}" data-testid="${testId('target-now', profile)}" data-asset-key="${escapeHtml(row.key)}">${escapeHtml(text)}</span>`;
     }
 
-    /** A PAC cash row has limits only (F3a step 14, U8): no target, a dash in its place. */
-    function noTargetHtml(): string {
-        return '<span class="text-lf-muted" aria-hidden="true">—</span>';
-    }
-
     const columns = $derived.by((): ColumnDef<TableRow>[] => [
         {
             id: 'asset',
@@ -382,14 +379,14 @@
         {
             id: 'target',
             header: () => $t(`${KEY}.target`, {default: 'Target %'}),
-            headerTooltip: () => (profile.text === 'rebalancer' ? $t('tools.portfolioRebalancer.planner.targets.wire') : $t(`${KEY}.wire`, {default: 'The share of the cash the plan can invest that goes to this Asset, in percent. Decimals are allowed.'})),
+            headerTooltip: () => (profile.text === 'rebalancer' ? $t('tools.portfolioRebalancer.planner.targets.wire') : $t(`${KEY}.wire`, {default: 'The share of the money the plan can invest that goes to this Asset, or stays in this cash, in percent. Decimals are allowed.'})),
             type: 'custom',
             sortable: false,
             filterable: false,
             align: 'right',
             width: phone.current ? 96 : 140,
             minWidth: phone.current ? 84 : 128,
-            cell: (row) => (targetable(row) ? {type: 'custom', component: TargetInputCell, props: {draft, assetKey: row.key, label: rowLabel(row)}} : {type: 'html', html: noTargetHtml()}),
+            cell: (row) => ({type: 'custom', component: TargetInputCell, props: {draft, assetKey: row.key, label: rowLabel(row)}}),
         },
         {
             // F2 of project 67 (M1, M17): minimum and maximum of the final value; the total a percentage refers to is named, not computed.
@@ -399,7 +396,7 @@
                 profile.text === 'rebalancer'
                     ? $t('tools.portfolioRebalancer.planner.targets.limitsHelp')
                     : $t(`${KEY}.limitsHelp`, {
-                          default: "Minimum and maximum of this Asset's value at the end of the plan. Write an amount in the valuation currency (500) or a percentage of the plan's total (35%): the total is the cash the plan can invest. Empty field = no limit.",
+                          default: "Minimum and maximum of this Asset's value, or of this cash, at the end of the plan. Write an amount in the valuation currency (500) or a percentage of the plan's total (35%): the total is the money the plan can invest. Empty field = no limit.",
                       }),
             type: 'custom',
             sortable: false,
@@ -420,7 +417,7 @@
             onClick: (row) => balance(row),
             // At 100 % there is nothing to balance: not offered (77 SEL-M, Q-SEL-17). A field that is not a number counts 0 in
             // the total and here alike, so nothing blocks it.
-            visible: (row) => targetable(row) && totalState !== 'balanced',
+            visible: () => totalState !== 'balanced',
             testid: testId('target-balance', profile),
         },
         {
@@ -452,7 +449,7 @@
                 {#if profile.text === 'rebalancer'}
                     {totalText !== null ? $t('tools.portfolioRebalancer.planner.targets.introTotal', {values: {total: totalText}}) : $t('tools.portfolioRebalancer.planner.targets.intro')}
                 {:else}
-                    {$t(`${KEY}.intro`, {default: 'How to split among the Assets the cash the plan can invest, in percent.'})}
+                    {$t(`${KEY}.intro`, {default: 'How to split the money the plan can invest among the Assets and the cash entries, in percent.'})}
                 {/if}
             </p>
             <div class="ml-auto flex flex-wrap items-center justify-end gap-1.5" data-testid={testId('targets-buttons', profile)}>
@@ -461,9 +458,7 @@
                     <Button label={balanceAllName} icon={Scale} display="auto" hideWordBelow="@2xl" disabled={!canBalanceAll} data-testid={testId('targets-balance-all', profile)} onclick={() => applyBalance(editable.map((_, index) => index))} />
                 {/if}
                 <Button label={copyName} help={copyHelp} icon={PieChart} display="auto" hideWordBelow="@2xl" disabled={copyBlock !== null} reason={copyBlock?.reason} reasonCode={copyBlock?.code} data-testid={testId('distribution-open', profile)} onclick={() => (copying = true)} />
-                {#if profile.cashEntries !== 'none'}
-                    <Button label={addCashName} help={addCashHelp} icon={Plus} display="auto" hideWordBelow="@2xl" data-testid={testId('cash-entry-add', profile)} onclick={() => (addingCash = true)} />
-                {/if}
+                <Button label={addCashName} help={addCashHelp} icon={Plus} display="auto" hideWordBelow="@2xl" data-testid={testId('cash-entry-add', profile)} onclick={() => (addingCash = true)} />
                 {#if !titleSlot && draft.data.assets.length > 0}
                     {@render columnsButton()}
                 {/if}
@@ -472,8 +467,22 @@
 
         {#if preview?.state === 'error' && preview.reason}
             <p class="{HINT} mt-3" role="status" data-testid={testId('targets-preview-reason', profile)} data-reason={preview.reason}>
-                {preview.reason === 'incomplete' ? $t(`${KEY}.previewIncomplete`) : preview.reason === 'unavailable' ? $t(`${KEY}.previewUnavailable`) : $t(`tools.pacAllocator.planner.issues.${preview.reason}`, {default: $t(`${KEY}.previewUnavailable`)})}
+                {#if externalRefusal}
+                    {$t(EXTERNAL_CASH_KEY)}
+                {:else}
+                    {preview.reason === 'incomplete' ? $t(`${KEY}.previewIncomplete`) : preview.reason === 'unavailable' ? $t(`${KEY}.previewUnavailable`) : $t(previewReasonKey(preview.reason), {default: $t(`${KEY}.previewUnavailable`)})}
+                {/if}
+                {#if refusedCash}<span class="text-lf-secondary">· {refusedCash}</span>{/if}
             </p>
+            {#if externalRefusal && ongoto}
+                <Button
+                    label={$t('tools.pacAllocator.planner.actions.goTo', {default: 'Go to {step}', values: {step: $t(stepKey('liquidity'), {default: STEP_FALLBACKS.liquidity})}})}
+                    variant="link"
+                    data-testid={testId('targets-preview-goto', profile)}
+                    data-goto="liquidity"
+                    onclick={() => ongoto?.('liquidity')}
+                />
+            {/if}
         {/if}
 
         {#if draft.data.assets.length > 0}

@@ -108,7 +108,7 @@ Dashboard once the receiver is deleted).
   in-kind `ADJUSTMENT` (`_is_capital_adjustment()`), instead of their market value at arrival
   (`DailyStateBuilder._transfer_leg_capital()`): its gain also counts what the units gained before the transfer.
 - **Given asset, lots.** The sending broker's lots do not fail on `TRANSFER_PAIR_MISSING`: the `ADJUSTMENT_OUT`
-  closes its FIFO lots at 0, realizing their cost as a loss, and the asset's performance history counts no money out
+  closes its FIFO lots at 0, realizing their cost as a loss
   (see [Lots Analysis Service](../lots_analysis_service/histories.md#history-builders)).
 - **Given asset, Dashboard.** The sending broker's capital does not move, instead of losing the units' market value on
   the transfer date (`_transfer_leg_capital()`): the units leave its NAV, and the average cost they give up is

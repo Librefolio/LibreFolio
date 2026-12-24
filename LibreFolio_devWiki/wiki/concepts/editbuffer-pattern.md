@@ -10,7 +10,11 @@ related: [concepts/timeseries-store-pattern, decisions/data-editor-unification]
 ## Definition
 The "EditBuffer pattern" in LibreFolio is the technique of tracking per-row edit state within the `DataEditor` component via `DataRow.status`. It enables in-place editing, CSV import, bulk delete, and revert — all without a dedicated `EditBuffer.ts` class. The pattern is implemented entirely through `DataEditorTypes.ts` and `DataEditor.svelte`.
 
-> **Note**: There is no `EditBuffer.ts` file. The pattern is embodied in `DataEditorTypes.ts` + `DataEditor.svelte`.
+> **Note**: there is no `EditBuffer.ts` file. A generic class of that name existed in `stores/core/` but no page used it; it
+> was removed in 1.5 (`85a630298`). The pattern is embodied in `DataEditorTypes.ts` + `DataEditor.svelte` ([[features/F-071]]).
+
+> **The rows belong to one record.** A page that changes asset or pair without being rebuilt must close the editor, or the
+> pending rows are saved on the new record: [[problems/route-reuse-kept-the-previous-record]].
 
 ## Where It Applies
 - `DataEditor.svelte` — generic editable table (prices, FX rates, events)
@@ -56,7 +60,7 @@ type TableRow = DataRow | GapRow;
 ### ErasableNumberCell convention
 Optional OHLC fields use `ErasableNumberCell`:
 - Value is `null` → displays "not set" placeholder
-- User clicks eraser icon → sends `-1` sentinel to backend → backend stores NULL
+- User clicks the eraser icon → the cell becomes `CLEARED_CELL` (`'clear'`, since 1.3; `-1` before) → the backend stores NULL
 
 ### CSV import flow
 `CsvEditor.svelte` parses N-column CSV configured by `columns: CsvColumnDef[]` prop.

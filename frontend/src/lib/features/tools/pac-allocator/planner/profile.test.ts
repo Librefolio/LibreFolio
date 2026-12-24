@@ -24,8 +24,6 @@ describe('planner profile', () => {
         // The PAC buys from cash only: it never reads the quantities the user holds.
         expect(profile.positions).toBe(false);
         expect(profile.fundingRoutes).toBe(true);
-        // Cash rows in the PAC's targets carry limits only, no weight (F3a step 14, U8).
-        expect(profile.cashEntries).toBe('limits');
     });
 
     it('testId joins prefix and suffix', () => {
@@ -63,7 +61,6 @@ describe('planner profile', () => {
         expect(profile.positions).toBe(true);
         // Every cash reaches every Broker: the Rebalancer declares no funding route (contract §5.4).
         expect(profile.fundingRoutes).toBe(false);
-        expect(profile.cashEntries).toBe('full');
         expect(testId('continue', profile)).toBe('rebalancer-planner-continue');
         expect(Object.isFrozen(profile) && Object.isFrozen(profile.events) && Object.isFrozen(profile.steps)).toBe(true);
     });

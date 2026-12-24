@@ -207,3 +207,33 @@ describe('TimeBar — ticks and marks', () => {
         expect(screen.queryByTestId('bar-mark-old')).toBeNull();
     });
 });
+
+describe('TimeBar — whether time is moving', () => {
+    const moving = () => root().getAttribute('data-moving');
+
+    it('says it while ▶ runs, and not once it pauses', async () => {
+        mount({position: 0});
+        expect(moving()).toBe('false');
+
+        await fireEvent.click(play());
+        expect(moving()).toBe('true');
+
+        await fireEvent.click(play());
+        expect(moving()).toBe('false');
+    });
+
+    it('says it while a hand holds the slider, until it lets go', async () => {
+        mount();
+
+        await fireEvent.pointerDown(slider());
+        await fireEvent.input(slider(), {target: {value: '1.4'}});
+        expect(moving()).toBe('true');
+
+        await fireEvent.pointerUp(slider());
+        expect(moving()).toBe('false');
+
+        await fireEvent.pointerDown(slider());
+        await fireEvent.pointerCancel(slider());
+        expect(moving()).toBe('false');
+    });
+});

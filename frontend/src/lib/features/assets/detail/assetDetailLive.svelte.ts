@@ -51,6 +51,8 @@ export interface AssetDetailLiveInput {
 export class AssetDetailLive {
     /** Live current price (from provider, only when dateEnd = today). */
     currentPrice = $state<number | null>(null);
+    /** The currency `currentPrice` is in: the page's one may have changed since the last poll, or the conversion failed. */
+    priceCurrency = $state('');
     /** True when live price conversion to displayCurrency failed (pair exists but rate unavailable). */
     conversionFailed = $state(false);
     /** The Δ over the range on screen to the live price, as the summary shows it, from the backend (X-R59); null while unknown for the current context. */
@@ -187,6 +189,7 @@ export class AssetDetailLive {
         // No conversion needed
         if (!targetCurrency || !nativeCurrency || targetCurrency === nativeCurrency || fxMissing) {
             this.currentPrice = nativeValue;
+            this.priceCurrency = nativeCurrency;
             this.conversionFailed = false;
             this.#writeRangeDelta(liveDelta);
             return;
@@ -208,10 +211,12 @@ export class AssetDetailLive {
             const convResults = (convResponse as any)?.results ?? [];
             if (convResults.length > 0 && convResults[0].to_amount?.amount != null) {
                 this.currentPrice = parseFloat(convResults[0].to_amount.amount);
+                this.priceCurrency = targetCurrency;
                 this.conversionFailed = false;
             } else {
                 // Conversion returned no results — fallback to native
                 this.currentPrice = nativeValue;
+                this.priceCurrency = nativeCurrency;
                 this.conversionFailed = true;
             }
             this.#writeRangeDelta(liveDelta);
@@ -219,6 +224,7 @@ export class AssetDetailLive {
             if (!isCurrent()) return;
             // FX conversion failed — fallback to native price
             this.currentPrice = nativeValue;
+            this.priceCurrency = nativeCurrency;
             this.conversionFailed = true;
             this.#writeRangeDelta(liveDelta);
         }

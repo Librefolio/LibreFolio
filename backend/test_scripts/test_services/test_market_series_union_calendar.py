@@ -45,8 +45,12 @@ def by_id(union) -> dict:
     return {item.prepared.valuations.asset_id: item for item in union.series}
 
 
+def valuation_days_of(series) -> list[date]:
+    return [point.valuation_date for point in series.valuations.points]
+
+
 def valuation_days(item) -> list[date]:
-    return [point.valuation_date for point in item.prepared.valuations.points]
+    return valuation_days_of(item.prepared)
 
 
 def valuation_on(item, day: date):
@@ -150,9 +154,9 @@ def test_a_quote_without_a_rate_makes_no_calendar_day():
     ],
 )
 def test_a_day_without_a_converted_point_after_the_first_price_is_left_out_for_everybody(first_hole, last_hole):
-    # The price query leaves a close of 0 unconverted: in the hole the foreign asset has points, but none in EUR.
+    # In the hole the foreign asset is quoted in a currency without a rate: it has points, but none in EUR.
     dense = dense_asset(2, quotes(weekdays(BEFORE, END), start="80"), usd={BASELINE: "0.90"})
-    holed = [FAPricePoint(date=point.date, close=Decimal("0"), currency="USD", source_plugin_key="fixture") if first_hole <= point.date <= last_hole else point for point in dense.prices]
+    holed = [FAPricePoint(date=point.date, close=point.close, currency="GBP", source_plugin_key="fixture") if first_hole <= point.date <= last_hole else point for point in dense.prices]
     foreign = FAPriceQueryResult(asset_id=2, prices=holed)
     full_days = [day for day in WEEKDAYS if day != first_hole]
     today = today_mode([old_asset(), foreign])
@@ -167,6 +171,128 @@ def test_a_day_without_a_converted_point_after_the_first_price_is_left_out_for_e
         assert valuation_days(by_id(union)[asset_id]) == [BASELINE, *full_days]
     next_day = min(day for day in WEEKDAYS if day > last_hole)
     assert return_on(by_id(union)[1], next_day).previous_valuation_date == first_hole - timedelta(days=1)
+
+
+# =============================================================================
+# A price of zero (TJ-B6)
+# =============================================================================
+
+PRICED = {day: str(80 + index) for index, day in enumerate(weekdays(date(2026, 2, 19), date(2026, 4, 3)))}
+ZEROS = {
+    # The day before the range is a Sunday: Friday's price is carried into it
+    "carried-into-the-range": ({BEFORE}, True),
+    "carried-all-along-a-range-without-a-quote": ({date(2026, 2, 26), BEFORE}, True),
+    "the-first-day": ({START}, True),
+    "a-day-inside": ({date(2026, 3, 11)}, True),
+    "the-last-day": ({END}, True),
+    "all-along": (set(PRICED), True),
+    # Followed by a price before the range starts, or after its end
+    "before-the-range": ({date(2026, 2, 26)}, False),
+    "after-the-range": ({date(2026, 3, 30)}, False),
+}
+
+
+def priced_but_on(days: set[date], close: str, position: str) -> dict[date, str]:
+    """``PRICED`` with ``close`` on some days."""
+    return {day: price for day, price in (PRICED | dict.fromkeys(days, close)).items() if day < START or "without-a-quote" not in position}
+
+
+def two_preparations(results: list[FAPriceQueryResult]) -> dict[str, object]:
+    """The joint calendar, from the dense series and from the readings."""
+    return {"dense": market_series.prepare_asset_series_set(results, requested_range=RANGE, target_currency="EUR"), "readings": today_mode(results)}
+
+
+RATES_OF = {"EUR": None, "USD": {date(2026, 2, 19): "0.9"}, "USD-without-a-rate": {}}
+
+
+@pytest.mark.parametrize("close", ["0", "-5"])
+@pytest.mark.parametrize("currency", RATES_OF)
+@pytest.mark.parametrize("position", ZEROS)
+def test_the_joint_calendar_leaves_out_an_asset_with_a_price_of_zero_on_a_day_read(position, currency, close):
+    """In any currency, and before its rate is looked for: from a price that is not above zero no return can be computed. The
+    others are prepared as if it had not been asked for. A zero that no day reads changes nothing."""
+    days, read = ZEROS[position]
+    bad = dense_asset(2, priced_but_on(days, close, position), usd=RATES_OF[currency], first=date(2026, 2, 19))
+    clean = dense_asset(2, priced_but_on(set(), close, position), usd=RATES_OF[currency], first=date(2026, 2, 19))
+    alone, untouched = two_preparations([old_asset()]), two_preparations([old_asset(), clean])
+
+    for name, prepared in two_preparations([old_asset(), bad]).items():
+        expected = alone[name] if read else untouched[name]
+        reasons = {2: DataQualityExclusionReason.ZERO_PRICE} if read else {item.asset_id: item.reason for item in expected.data_quality.unusable_assets}
+        assert {item.asset_id: item.reason for item in prepared.data_quality.unusable_assets} == reasons, name
+        assert prepared.series == expected.series, name
+        assert prepared.data_quality.unresolved_fx_pairs == expected.data_quality.unresolved_fx_pairs, name
+        assert (prepared.fx_fingerprint, prepared.data_quality.incomplete_valuation_ranges, tuple(prepared.warnings)) == (expected.fx_fingerprint, expected.data_quality.incomplete_valuation_ranges, tuple(expected.warnings)), name
+
+
+def apart_from_its_prices(union, bad: int) -> tuple:
+    """What a preparation says of the calendar, of the other assets, and of the bad one's days."""
+    series = by_id(union)
+    item = series.pop(bad)
+    days = (item.first_price_day, valuation_days(item), item.prepared.quote_dates, sorted(item.reference_closes))
+    others = {asset_id: (other.prepared, dict(other.reference_closes), other.first_price_day, other.zero_price_days) for asset_id, other in series.items()}
+    return union.calendar, union.calendar_id, union.data_quality.unusable_assets, union.data_quality.unresolved_fx_pairs, days, others
+
+
+@pytest.mark.parametrize("close", ["0", "-5"])
+@pytest.mark.parametrize("currency", ["EUR", "USD"])
+@pytest.mark.parametrize("position", [name for name in ZEROS if name != "all-along"])
+def test_the_union_calendar_goes_on_beyond_a_price_of_zero_and_names_its_days(position, currency, close):
+    """Different from the joint calendar on purpose: the tracks are measured window by window, so an asset loses only the windows
+    that hold the zero. Its days are what they are with any other price in its place."""
+    days, _read = ZEROS[position]
+    zero, priced = (union_mode([old_asset(), dense_asset(2, priced_but_on(days, value, position), usd=RATES_OF[currency], first=date(2026, 2, 19))]) for value in (close, "31.5"))
+
+    assert apart_from_its_prices(zero, 2) == apart_from_its_prices(priced, 2)
+    assert by_id(priced)[2].zero_price_days == ()
+    # The Friday before the range is read on the day before it, the Sunday
+    wanted = {"carried-into-the-range": (BASELINE,), "carried-all-along-a-range-without-a-quote": (BASELINE, *WEEKDAYS), "before-the-range": (), "after-the-range": ()}.get(position, tuple(sorted(days)))
+    assert tuple(day for day in by_id(zero)[2].zero_price_days if day >= BASELINE) == wanted
+
+
+@pytest.mark.parametrize("currency", ["EUR", "USD"])
+def test_the_union_calendar_leaves_out_an_asset_whose_every_price_is_zero(currency):
+    union, alone = union_mode([old_asset(), dense_asset(2, dict.fromkeys(PRICED, "0"), usd=RATES_OF[currency], first=date(2026, 2, 19))]), union_mode([old_asset()])
+
+    assert {item.asset_id: item.reason for item in union.data_quality.unusable_assets} == {2: DataQualityExclusionReason.ZERO_PRICE}
+    assert (union.series, union.calendar, union.data_quality.unresolved_fx_pairs) == (alone.series, alone.calendar, [])
+
+
+@pytest.mark.parametrize(("friday", "is_a_quote"), [("50", True), ("0", False)], ids=["after-a-price", "after-another-zero"])
+def test_a_zero_on_a_closed_day_is_a_quote_unless_it_repeats_the_day_before(friday, is_a_quote):
+    """As for any close. The price that stands in for the zero is Friday's: looked at first, it would make every Saturday a repeat."""
+    friday_day, saturday = date(2026, 3, 13), date(2026, 3, 14)
+    union = union_mode([old_asset(), dense_asset(2, PRICED | {friday_day: friday, saturday: "0"}, first=date(2026, 2, 19))])
+
+    item = by_id(union)[2]
+    assert (saturday in item.prepared.quote_dates, saturday in union.calendar) == (is_a_quote, is_a_quote)
+    assert [day in item.zero_price_days for day in (date(2026, 3, 12), friday_day, date(2026, 3, 16))] == [False, not is_a_quote, False]
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_random_zeros_change_only_the_prices_of_their_asset(seed):
+    """Against the same rows with two cents in the place of each zero, on histories and rates that start on any day: the same days
+    for the asset and the same everything for the others. The days named are those whose last close is a zero."""
+    rng = random.Random(seed)
+    rows = {day: str(Decimal(rng.randint(2_000, 9_000)) / 100) for day in every_calendar_day(date(2026, 2, 19), END) if rng.random() < rng.choice((0.4, 0.9))}
+    first = rng.randrange(len(rows))
+    zeros = sorted(rows)[first : first + rng.choice((1, 1, 2, 8))]
+    usd = {day: str(Decimal(rng.randint(8_000, 9_900)) / 10_000) for day in rng.sample(every_calendar_day(date(2026, 2, 20), END), 3)} if rng.random() < 0.6 else None
+    if usd:
+        rows[min(usd)] = "50"  # the rate starts on a day with a price
+        zeros = [day for day in zeros if day != min(usd)]
+    foreign = random_full_history(rng, 1, "weekdays", foreign=True)
+    reference_days = rng.sample(every_calendar_day(BASELINE, END), 6)
+    zero, priced = (union_mode([foreign, dense_asset(2, rows | dict.fromkeys(zeros, value), usd=usd, first=date(2026, 2, 19))], reference_days=reference_days, market_holidays=HOLIDAYS) for value in ("0", "0.02"))
+
+    if 2 not in by_id(priced):
+        assert 2 not in by_id(zero)
+        return
+    assert apart_from_its_prices(zero, 2) == apart_from_its_prices(priced, 2)
+    item = by_id(zero)[2]
+    valued = {*valuation_days(item), *item.reference_closes}
+    in_force = {day: max(row for row in rows if row <= day) for day in valued}
+    assert valued & set(item.zero_price_days) == {day for day, row in in_force.items() if row in zeros}
 
 
 # =============================================================================
@@ -414,3 +540,130 @@ def test_the_result_cannot_be_changed():
         union.calendar = ()
     with pytest.raises(FrozenInstanceError):
         union.series[0].first_price_day = END
+
+
+# =============================================================================
+# Some assets of a set, from the beginning of the range (TJ-B5)
+# =============================================================================
+
+
+def read_up_to(results: list[FAPriceQueryResult], last: date) -> list[DenseReading]:
+    """The readings of the days up to ``last``: what a second, shorter reading of the prices gives."""
+    return readings_of([result.model_copy(update={"prices": [point for point in result.prices if point.date <= last]}) for result in results])
+
+
+def from_the_beginning(results: list[FAPriceQueryResult], asset_ids: set[int], *, market_holidays: frozenset[date] = frozenset()):
+    """The set on its joint calendar, and some of its assets prolonged on the days before it, by asset, with their report."""
+    joint = today_mode(results, market_holidays=market_holidays)
+    before = market_series.days_before_the_joint_calendar(joint)
+    extended, quality = market_series.series_from_the_beginning(joint, read_up_to([result for result in results if result.asset_id in asset_ids], before.end), market_holidays=market_holidays)
+    return joint, extended, quality
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_a_benchmark_from_the_beginning_is_the_one_of_the_union_calendar(seed):
+    """Two benchmarks of a set whose youngest asset starts inside the range: the readings of the two alone, and only of the days
+    before the joint calendar, give what the readings of the whole set give on the union calendar."""
+    rng = random.Random(seed)
+    young_day = rng.choice(WEEKDAYS[1:-1])
+    benchmarks = [random_full_history(rng, 1, rng.choice(["weekdays", "stored-repeats", "sparse"]), foreign=False), random_full_history(rng, 2, rng.choice(["weekdays", "sparse"]), foreign=True)]
+    others = [random_full_history(rng, 3, "every-day", foreign=False), random_full_history(rng, 4, rng.choice(["weekdays", "stored-repeats"]), foreign=True), young_asset(5, young_day)]
+    results = [*benchmarks, *others]
+    rng.shuffle(results)
+    whole = union_mode(results, market_holidays=HOLIDAYS)
+
+    joint, extended, _ = from_the_beginning(results, {1, 2}, market_holidays=HOLIDAYS)
+
+    assert market_series.starts_inside_the_range(joint) and joint.baseline_date == young_day, "precondition: the joint calendar is late"
+    assert set(extended) == {1, 2}
+    for asset_id, series in extended.items():
+        assert series.valuations == by_id(whole)[asset_id].prepared.valuations
+        assert series.returns == by_id(whole)[asset_id].prepared.returns
+
+
+@pytest.mark.parametrize("rate_day", [date(2026, 3, 11), date(2026, 3, 14)], ids=["on-a-weekday", "on-a-saturday"])
+def test_a_rate_that_starts_late_delays_its_asset_and_not_the_benchmark(rate_day):
+    """Asset 2 is quoted in dollars since before the range and its rate starts inside it. Until then its quotes make no day for the
+    others: it alone trades on Sunday the 8th. The day the rate starts, on which the set begins, is valued whoever trades on it."""
+    dollars = {**quotes(weekdays(BEFORE, END), start="80"), date(2026, 3, 8): "81.5"}
+    results = [old_asset(1), dense_asset(2, dollars, usd={rate_day: "0.91"})]
+    whole = union_mode(results)
+
+    joint, extended, _ = from_the_beginning(results, {1})
+
+    assert joint.baseline_date == rate_day, "precondition"
+    assert date(2026, 3, 8) not in whole.calendar
+    assert set(valuation_days_of(extended[1])) == {BASELINE, *whole.calendar, rate_day}
+    assert [point for point in extended[1].valuations.points if point.valuation_date in {BASELINE, *whole.calendar}] == by_id(whole)[1].prepared.valuations.points
+
+
+def test_from_the_joint_calendar_on_the_series_is_the_one_of_the_set():
+    """Asset 3 is quoted on Saturdays too, and asset 2, the youngest, starts on Tuesday the 17th."""
+    young_day, saturdays = date(2026, 3, 17), {date(2026, 3, 7): "71", date(2026, 3, 21): "72"}
+    results = [old_asset(1), young_asset(2, young_day), dense_asset(3, {**quotes(weekdays(BEFORE, END), start="70"), **saturdays})]
+
+    joint, extended, quality = from_the_beginning(results, {1})
+
+    of_the_set = next(item for item in joint.series if item.returns.asset_id == 1)
+    days = valuation_days_of(extended[1])
+    assert days == [BASELINE, *sorted({*WEEKDAYS, *saturdays})], "every day somebody is quoted, once"
+    assert extended[1].valuations.points[days.index(young_day) :] == of_the_set.valuations.points
+    assert extended[1].returns.points[days.index(young_day) :] == of_the_set.returns.points
+    assert [point.previous_valuation_date for point in extended[1].returns.points] == days[:-1]
+    assert extended[1].quote_dates == of_the_set.quote_dates
+    assert quality.data_quality_status == DataQualityStatus.OK
+
+
+def test_without_a_common_day_the_benchmark_has_the_whole_range():
+    """Asset 3 is first quoted on the 26th, where asset 2 has no price, and nobody trades on the last day: the set has no series,
+    the benchmark has its own."""
+    last = date(2026, 3, 26)
+    holed = dense_asset(2, quotes(weekdays(BEFORE, last)))
+    holed = holed.model_copy(update={"prices": [point for point in holed.prices if point.date != last]})
+    results = [dense_asset(1, quotes(weekdays(BEFORE, last))), holed, dense_asset(3, {last: "20"})]
+
+    joint, extended, quality = from_the_beginning(results, {1})
+
+    assert (joint.baseline_date, joint.joint_valuation_dates) == (None, []), "precondition"
+    assert market_series.starts_inside_the_range(joint)
+    assert market_series.days_before_the_joint_calendar(joint) == RANGE
+    assert valuation_days_of(extended[1]) == [BASELINE, *weekdays(START, last)]
+    assert [point.date for point in extended[1].returns.points] == weekdays(START, last)
+    assert quality.data_quality_status == DataQualityStatus.OK
+
+
+@pytest.mark.parametrize(
+    ("results", "expected"),
+    [([old_asset(1), old_asset(2)], False), ([], False), ([old_asset(1), young_asset(2, START)], True), ([old_asset(1), young_asset(2, END)], True)],
+    ids=["full-histories", "nobody", "from-the-first-day", "from-the-last-day"],
+)
+def test_the_joint_calendar_starts_inside_the_range_only_without_a_day_before_it(results, expected):
+    assert market_series.starts_inside_the_range(today_mode(results)) is expected
+
+
+def test_the_report_of_the_added_days_speaks_of_them_alone():
+    """The benchmark is quoted on 27 February, 19 and 26 March, the youngest starts on the 17th: a price is old after a week. The
+    days from the 9th to the 17th are of the first part, the 18th of the set."""
+    results = [dense_asset(1, {BEFORE: "100", date(2026, 3, 19): "101", date(2026, 3, 26): "102"}), young_asset(2, date(2026, 3, 17)), old_asset(3)]
+
+    joint, _, quality = from_the_beginning(results, {1})
+
+    assert (joint.data_quality.carried_forward_price_points, quality.carried_forward_price_points) == (1, 7)
+    assert quality.carried_forward_price_asset_ids == [1]
+
+
+def test_the_days_an_absent_asset_is_quoted_join_the_calendar():
+    """The Saturday and the holiday on which somebody not read trades: the asset read is valued at its last close, and an asset not
+    started yet is not valued."""
+    closed, saturday = date(2026, 3, 4), date(2026, 3, 7)
+    results = [dense_asset(1, quotes([day for day in weekdays(BEFORE, END) if day != closed])), young_asset(2, date(2026, 3, 10))]
+    plain = union_mode(results)
+    assert not {closed, saturday} & set(plain.calendar), "precondition"
+
+    union = union_mode(results, quoted_days=frozenset({closed, saturday}))
+
+    assert set(union.calendar) == {*plain.calendar, closed, saturday}
+    assert valuation_days(by_id(union)[1]) == [BASELINE, *union.calendar]
+    assert [float(return_on(by_id(union)[1], day).value) for day in (closed, saturday)] == [0.0, 0.0]
+    assert by_id(union)[2].prepared.valuations == by_id(plain)[2].prepared.valuations
+    assert union_mode(results, quoted_days=frozenset(plain.calendar)) == plain, "a day somebody read is quoted on is no news"

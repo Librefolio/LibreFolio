@@ -37,6 +37,7 @@
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {signTone} from '$lib/theme/toneClasses';
     import {translateOr} from '$lib/utils/core/translateOr';
+    import {assetIconFallbackAttributes} from '$lib/utils/icons/genericIcon';
 
     interface Holding {
         asset_id: number;
@@ -334,7 +335,7 @@
                 const info = getAssetInfo(row.assetId);
                 const typeIconSrc = info?.icon_url || getAssetTypeIconUrl(row.assetType) || '';
                 const nameHtml = escapeHtml(row.assetName);
-                const typeIconHtml = typeIconSrc ? `<img src="${escapeHtml(typeIconSrc)}" alt="${escapeHtml(row.assetType)}" class="w-4 h-4 rounded object-contain shrink-0" data-hide-on-error="display" />` : '';
+                const typeIconHtml = typeIconSrc ? `<img src="${escapeHtml(typeIconSrc)}" alt="${escapeHtml(row.assetType)}" class="w-4 h-4 rounded object-contain shrink-0"${assetIconFallbackAttributes(!!info?.icon_url, row.assetType)} />` : '';
                 return {
                     type: 'html',
                     html: `<div class="flex items-center gap-1.5 min-w-0">${typeIconHtml}<span class="flex-1 min-w-0 ${overflowScrollTextClass} font-medium text-lf-secondary" title="${nameHtml}">${nameHtml}</span></div>`,

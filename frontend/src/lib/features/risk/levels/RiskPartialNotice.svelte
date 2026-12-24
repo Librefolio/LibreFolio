@@ -97,6 +97,8 @@
                 return $t('risk.levels.notice.excluded.missing_fx', values);
             case 'invalid_currency':
                 return $t('risk.levels.notice.excluded.invalid_currency', values);
+            case 'zero_price':
+                return $t('risk.levels.notice.excluded.zero_price', values);
             case 'insufficient_history':
                 return $t('risk.levels.notice.excluded.insufficient_history', values);
             case 'no_price_source':

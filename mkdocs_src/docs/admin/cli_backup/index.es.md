@@ -19,7 +19,7 @@
 | Sellarla para una clave tuya, para copias que se ejecutan solas | `backup keygen`, `backup create --sealed` | [Un archivo sellado](sealed.md#backup-sealed) |
 | Comprobar una copia de seguridad y ver qué contiene | `backup inspect` | [Comprobar una copia de seguridad](inspect.md#check-an-archive) |
 | Probar una restauración sobre una copia, sin tocar la instancia | `backup restore --dry-run` | [Probar una restauración sobre una copia](dry_run.md#backup-restore-dry-run) |
-| Restaurar en el siguiente inicio del servidor | `backup restore` | [Restaurar una copia de seguridad](restore.md#backup-restore) |
+| Restaurar: LibreFolio se reinicia para aplicarla | `backup restore` | [Restaurar una copia de seguridad](restore.md#backup-restore) |
 | Restaurar con la clave de instancia de otra instalación | `backup restore --instance-key-file` | [La clave de otra instalación](instance_key.md#backup-restore-instance-key) |
 | Seguir o cancelar una restauración | `backup pending` | [Seguir o cancelar una restauración](pending.md#backup-pending) |
 | Leer el estado de una restauración desde un script | `backup pending --json`, `--recover` | [El estado de la restauración para scripts](pending_scripts.md#backup-pending-json) |

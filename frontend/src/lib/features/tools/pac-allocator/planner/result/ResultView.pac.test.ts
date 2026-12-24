@@ -6,9 +6,11 @@
  * The fixtures are engine answers, never edited (generator: the notes folder's `67-D-gen_pac_result_fixtures.py`, on the
  * requests of `test_pac_planner_slip.py`):
  *   - `pac-noroad-100.json`: a contribution of 100 € with cash that has no road (`slip-noroad-max`), the loss of the cash
- *     that cannot reach its targets (`trapped_loss`);
+ *     that cannot reach its targets;
  *   - `pac-top-up-noroad.json`: the same family with a rounding top-up of 0.01 € in the same plan, the free cash at −0.01 €;
- *   - `pac-trapped-only.json`: all the cash selected has no road, R = 0: a proven «no operation» (SLIP-D3b).
+ *   - `pac-trapped-only.json`: all the cash selected has no road, R = 0: a proven «no operation» (SLIP-D3b);
+ *   - `pac-weighted-cash.json`: a target on a Broker's cash (PN-CASSA of release 1.5), 1 000 € as 600, 300 and 100, proven
+ *     (generator: the notes folder's `pnv-gen_pac_weighted_cash_fixture.py`, on the requests of `test_pac_planner_pac_cash.py`).
  * Each request is parsed by the PAC's own codec, as the run does, and each result by its output codec. Every section is
  * opened («Expand all»): the exposures, the ledger and the proof render too. Nothing reads translated text.
  *
@@ -83,6 +85,7 @@ import noroad from './__fixtures__/pac-noroad-100.json';
 import topUp from './__fixtures__/pac-top-up-noroad.json';
 import trappedOnly from './__fixtures__/pac-trapped-only.json';
 import targetFirst from './__fixtures__/pac-target-first.json';
+import weightedCash from './__fixtures__/pac-weighted-cash.json';
 import {formatExactPercent} from '../format';
 import en from '$lib/i18n/en.json';
 import ResultView from './ResultView.svelte';
@@ -153,6 +156,7 @@ describe('a ready PAC result renders', () => {
         ['a top-up and the loss of cash with no road in one plan', topUp, 'ready_incumbent'],
         // SLIP-D3b: the PAC's own «no operation», all the cash selected with no road (R = 0, F = 2 000 €).
         ['nothing to invest: all the cash has no road', trappedOnly, 'ready_no_op'],
+        ['a target on a cash', weightedCash, 'ready_incumbent'],
     ])('%s', async (_name, fixture, state) => {
         expect(() => mounted(fixture)).not.toThrow();
         const root = screen.getByTestId('pac-planner-result');
@@ -179,9 +183,10 @@ describe('a ready PAC result renders', () => {
 /**
  * SLIP-D3c of project 67 (the developer's principle of 03/12: the PAC as the Rebalancer): the PAC's allocation is the
  * Rebalancer's table. Its rows: the Assets, the cash entries with a limit, then the uninvested row's two parts. The shares
- * are on R; each Asset shows the formatter's own output for its published target and final share. A PAC cash row
- * publishes its value and limits only: its shares, ideal value and gap read «—», and a line under the table says the cash
- * rows are not parts of the 100 %. «Today» has no column in the PAC (every Asset at 0 by construction).
+ * are on R; each Asset shows the formatter's own output for its published target and final share. A PAC cash row with no
+ * target publishes its value and limits only: its shares, ideal value and gap read «—», and a line under the table says
+ * such rows are not parts of the 100 %. One with a target (PN-CASSA) shows its figures as an Asset does, and needs no
+ * line. «Today» has no column in the PAC (every Asset at 0 by construction).
  */
 describe("the PAC allocation, the Rebalancer's table (SLIP-D3c)", () => {
     const column = (line: Element, id: string) => line.querySelector(`td[data-column-id="${id}"]`)?.textContent?.trim() ?? '';
@@ -191,6 +196,7 @@ describe("the PAC allocation, the Rebalancer's table (SLIP-D3c)", () => {
         ['a top-up and the loss of cash with no road in one plan', topUp],
         ['«Target first»', targetFirst],
         ['nothing to invest: all the cash has no road', trappedOnly],
+        ['a target on a cash', weightedCash],
     ])('%s', (_name, fixture) => {
         mounted(fixture);
         const table = screen.getByTestId('pac-planner-allocation-table');
@@ -207,12 +213,21 @@ describe("the PAC allocation, the Rebalancer's table (SLIP-D3c)", () => {
         }
         for (const row of solution.cash_rows) {
             const line = table.querySelector(`tbody tr[data-row-id="cash:${row.broker_id}:${row.currency}"]`) as Element;
-            for (const id of ['target', 'final', 'targetValue', 'residual']) expect(column(line, id), `${row.broker_id} ${row.currency} ${id}`).toBe('—');
+            if ('target_weight' in row) {
+                for (const [id, value] of [
+                    ['target', row.target_weight],
+                    ['final', row.final_weight],
+                ] as const)
+                    expect(column(line, id), `${row.broker_id} ${row.currency} ${id}`).toBe(formatExactPercent(value as Parameters<typeof formatExactPercent>[0]));
+                for (const id of ['targetValue', 'residual']) expect(column(line, id), `${row.broker_id} ${row.currency} ${id}`).not.toBe('—');
+            } else {
+                for (const id of ['target', 'final', 'targetValue', 'residual']) expect(column(line, id), `${row.broker_id} ${row.currency} ${id}`).toBe('—');
+            }
             // A limit the entry does not set is empty, as on an Asset row: «—» only marks a field the row does not publish.
             for (const id of ['minimum', 'maximum'] as const) if (row[id] === null) expect(column(line, id), `${row.broker_id} ${row.currency} ${id}`).toBe('');
         }
         expect(table.querySelector('td[data-column-id="beforeShare"], td[data-column-id="beforeValue"]')).toBeNull();
-        expect(screen.queryAllByTestId('pac-planner-allocation-cash-note')).toHaveLength(solution.cash_rows.length > 0 ? 1 : 0);
+        expect(screen.queryAllByTestId('pac-planner-allocation-cash-note')).toHaveLength(solution.cash_rows.some((row) => !('target_weight' in row)) ? 1 : 0);
         expect(screen.queryByTestId('pac-planner-assets-table')).toBeNull();
         // The two parts have the PAC's own names (the coordinator, 03/12: one name, one number): «Free cash» as its chip,
         // «Costs of the base», never the Rebalancer's «Cash with no target» and «Costs and fees» of the tile.

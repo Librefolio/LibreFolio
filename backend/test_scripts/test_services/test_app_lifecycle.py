@@ -864,6 +864,7 @@ async def test_the_brim_parse_pool_step_logs_an_invalid_setting_starts_nothing_a
         ("FINALLY_STEPS", "tool-executor", "shutdown_tool_executor"),
         ("SHUTDOWN_STEPS", "market-holidays", "shutdown_market_holidays"),
         ("SHUTDOWN_STEPS", "portfolio-engine", "shutdown_engine_executor"),
+        ("SHUTDOWN_STEPS", "icons", "shutdown_icons"),
     ],
 )
 def test_a_step_reaches_its_function_through_the_module_when_it_runs(tuple_name: str, step_name: str, function_name: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -890,8 +891,8 @@ def test_a_step_reaches_its_function_through_the_module_when_it_runs(tuple_name:
 
 
 def test_the_work_folder_steps_of_cld_3b_stand_where_their_folders_are_needed() -> None:
-    """CLD-3b: ``sqlite-tmp`` before ``pending-restore`` (SQLite reads ``SQLITE_TMPDIR`` once, when the first database
-    opens, and the restore opens one); ``work-folders`` right after it and before ``pending-restore``: a folder that
+    """CLD-3b: ``sqlite-tmp`` before ``pending-restore`` (it creates and empties the folder ``SQLITE_TMPDIR`` names, and the
+    restore opens the first database); ``work-folders`` right after it and before ``pending-restore``: a folder that
     breaks the rules stops the start before a pending restore is applied, never between it and ``restore-commit``,
     which a stopped start would roll back."""
     print_section("STARTUP_STEPS: sqlite-tmp and work-folders (CLD-3b)")

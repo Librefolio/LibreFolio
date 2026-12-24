@@ -375,7 +375,7 @@
             <!-- Bugfix-4 §U19: readonly broker also shows the icon
                  (parity with the editable BrokerSearchSelect). -->
             <div class="flex items-center gap-2 px-3 py-2 bg-lf-panel border border-lf-subtle rounded-lg text-sm text-lf-secondary" data-testid="tx-form-broker-readonly">
-                <BrokerIcon brokerId={b?.id ?? null} iconUrl={b?.icon_url ?? null} portalUrl={b?.portal_url ?? null} pluginCode={b?.default_import_plugin ?? null} altText={b?.name ?? ''} size="sm" />
+                <BrokerIcon brokerId={b?.id ?? null} iconUrl={b?.icon_url ?? null} portalIconUrl={b?.portal_icon_url ?? null} pluginCode={b?.default_import_plugin ?? null} altText={b?.name ?? ''} size="sm" />
                 <span class="font-medium">{b?.name ?? `#${draft.broker_id}`}</span>
             </div>
         {:else}

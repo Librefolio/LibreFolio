@@ -20,6 +20,7 @@
     import {_ as t} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {roundPercent} from '$lib/utils/core/formatPercent';
     import {categoryColor, countryColors} from '$lib/theme/chartCategories';
     import {shadePoles} from '$lib/theme/chartShades';
     import {chartRoles} from '$lib/theme/roleColors';
@@ -78,6 +79,7 @@
     <ul class="grid grid-cols-[minmax(6rem,11rem)_1fr_auto] items-center gap-x-3 gap-y-2">
         {#each part.shown as entry (entry.key)}
             {@const name = mapEntryName(voice, entry.key, (key) => $t(key))}
+            {@const shownDelta = roundPercent(Number(entry.delta))}
             <li class="contents" data-testid="{testId}-bar-{entry.key}" data-before={entry.before ?? ''} data-after={entry.after ?? ''} data-delta={entry.delta} data-color={colors.get(entry.key) ?? ''}>
                 <span class="min-w-0 truncate text-sm">{name.emoji ? `${name.emoji} ` : ''}{name.name}</span>
                 <span class="flex min-w-0 flex-col gap-0.5">
@@ -91,7 +93,7 @@
                     </span>
                 </span>
                 <span class="inline-flex">
-                    <TrendFigure value={Number(entry.delta)} text={mapEntryDelta(entry.delta, uiLocale())} icons={{up: ArrowUp, down: ArrowDown}} class="inline-flex items-center gap-0.5 font-mono text-xs whitespace-nowrap text-lf-secondary" />
+                    <TrendFigure value={shownDelta} text={mapEntryDelta(String(shownDelta), uiLocale())} icons={{up: ArrowUp, down: ArrowDown}} class="inline-flex items-center gap-0.5 font-mono text-xs whitespace-nowrap text-lf-secondary" />
                 </span>
             </li>
         {/each}

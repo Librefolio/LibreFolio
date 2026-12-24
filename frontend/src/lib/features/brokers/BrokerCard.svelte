@@ -28,6 +28,7 @@
             name: string;
             description?: string | null;
             portal_url?: string | null;
+            portal_icon_url?: string | null;
             icon_url?: string | null;
             default_import_plugin?: string | null;
             allow_cash_overdraft: boolean;
@@ -89,7 +90,7 @@
         <div class="flex items-start justify-between">
             <div class="flex items-center gap-3 flex-1 min-w-0">
                 <!-- Broker Icon -->
-                <BrokerIcon brokerId={broker.id} altText={broker.name} iconUrl={broker.icon_url} pluginCode={broker.default_import_plugin} portalUrl={broker.portal_url} size="md" />
+                <BrokerIcon brokerId={broker.id} altText={broker.name} iconUrl={broker.icon_url} pluginCode={broker.default_import_plugin} portalIconUrl={broker.portal_icon_url} size="md" />
 
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
@@ -160,8 +161,9 @@
         {#if summary?.cash_balances && summary.cash_balances.length > 0}
             <div class="flex flex-wrap gap-2">
                 {#each [...summary.cash_balances].sort((a, b) => toNumber(b.amount) - toNumber(a.amount)) as balance}
-                    <span class="inline-flex items-center px-3 py-1.5 bg-lf-panel rounded-lg text-sm font-medium text-lf-primary">
-                        <CurrencyAmount amount={toNumber(balance.amount)} code={balance.code} />
+                    <span class="inline-flex items-center px-3 py-1.5 bg-lf-panel rounded-lg text-sm font-medium text-lf-primary" data-testid="broker-card-cash-{broker.id}" data-currency={balance.code}>
+                        <!-- One piece of the flex chip: as pieces of its row, the amount and its currency lose their spaces. -->
+                        <span class="whitespace-nowrap"><CurrencyAmount amount={toNumber(balance.amount)} code={balance.code} /></span>
                     </span>
                 {/each}
             </div>

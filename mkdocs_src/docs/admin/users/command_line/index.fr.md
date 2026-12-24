@@ -15,6 +15,7 @@ le serveur est en cours d’exécution.
 | `user reset`, `user deactivate`, `user activate` | [Définir un mot de passe, verrouiller un compte ou le laisser rentrer](reset_lock.md#reset-a-password-or-lock-an-account) |
 | `user reset-link` | [Afficher un lien de réinitialisation de mot de passe](reset_link.md#reset-link) |
 | `user setup-link` | [Un nouveau lien de configuration pour l’administrateur initial](setup_link.md#setup-link) |
+| `user owner-link` | [Renvoyer son lien au propriétaire d’une instance gérée](owner_link.md#owner-link) |
 | `user set-email` | [Changer l’adresse e-mail d’un compte](set_email.md#set-email) |
 | `user reassign-owner` | [Rendre une instance gérée à son propriétaire](reassign_owner.md#reassign-owner) |
 | `user promote`, `user demote` | [Accorder ou retirer les droits d’administrateur](admin_rights.md#grant-or-remove-administrator-rights) |

@@ -56,8 +56,8 @@ from backend.app.services.email.delivery import EmailError, EmailRateLimitedErro
 from backend.app.services.email.flows import INSTANCE_FALLBACK, account_language, link_ttl, require_email
 from backend.app.services.email.links import email_instance_config, email_link, links_state, require_links
 from backend.app.services.email.messages import build_email_change_request_confirmation, build_email_change_requested
+from backend.app.services.platform.attempt_store import StoredWindowLimiter
 from backend.app.utils.datetime_utils import utcnow
-from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
 
 logger = structlog.get_logger(__name__)
 
@@ -70,10 +70,10 @@ CONFIRMATIONS_PER_HOUR = 5
 #: Per account: a resend not within this time of the last confirmation email.
 RESEND_MIN_INTERVAL = timedelta(seconds=60)
 #: Per new mailbox: 3 confirmation emails an hour, whatever account asks — several accounts may name the same mailbox.
-EMAIL_CHANGE_LINKS_BY_MAILBOX = SlidingWindowLimiter(3, 60 * 60)
+EMAIL_CHANGE_LINKS_BY_MAILBOX = StoredWindowLimiter("change-link.mailbox", 3, 60 * 60)
 #: Per old mailbox: 3 notices «a change was requested» an hour, apart from ``flows.EMAIL_CHANGE_NOTICES_BY_MAILBOX``, so the
 #: notices of a request do not use up those of a completed change.
-EMAIL_CHANGE_REQUESTED_BY_MAILBOX = SlidingWindowLimiter(3, 60 * 60)
+EMAIL_CHANGE_REQUESTED_BY_MAILBOX = StoredWindowLimiter("change-requested.mailbox", 3, 60 * 60)
 
 LinkFlow = Literal["profile", "owner"]
 
@@ -195,10 +195,10 @@ async def _admit_email(session: AsyncSession, user_id: int, address: str, moment
     """Email, links, the instance's budget, the new mailbox's limit and the account's: an error when one refuses. Reads only."""
     state = await require_email()
     require_links()
-    budget = delivery.budget_status(state.max_per_hour)
+    budget = await asyncio.to_thread(delivery.budget_status, state.max_per_hour)
     if not budget.allowed:
         raise EmailRateLimitedError(budget.retry_after)
-    by_mailbox = EMAIL_CHANGE_LINKS_BY_MAILBOX.peek(delivery.mailbox_budget_key(address))
+    by_mailbox = await asyncio.to_thread(EMAIL_CHANGE_LINKS_BY_MAILBOX.peek, delivery.mailbox_budget_key(address))
     if not by_mailbox.allowed:
         raise EmailRateLimitedError(by_mailbox.retry_after)
     wait = _account_wait(await _emails_in_last_hour(session, user_id, moment), moment, resend=resend)
@@ -268,7 +268,7 @@ async def request_change(session: AsyncSession, user: User, new_address: str, *,
         # Not an email refusal: the link is dropped all the same, and the error goes up whole, logged once by the platform.
         await _drop_failed(session, token_id, moment)
         raise
-    EMAIL_CHANGE_LINKS_BY_MAILBOX.hit(delivery.mailbox_budget_key(new_address))
+    await asyncio.to_thread(EMAIL_CHANGE_LINKS_BY_MAILBOX.hit, delivery.mailbox_budget_key(new_address))
     logger.info("Email change requested from Profile, confirmation emailed", user_id=user_id, token_id=token_id)
     return PendingEmailChange(email=new_address, expires_at=expires_at)
 
@@ -319,7 +319,7 @@ async def resend(session: AsyncSession, user: User, *, now: Optional[datetime] =
     # The earlier links only: a newer request that committed during the send keeps its own.
     await session.execute(update(AccountToken).where(*_own_links(user_id), AccountToken.id < token_id, AccountToken.consumed_at.is_(None), AccountToken.revoked_at.is_(None)).values(revoked_at=moment).execution_options(synchronize_session=False))  # type: ignore[union-attr]
     await session.commit()
-    EMAIL_CHANGE_LINKS_BY_MAILBOX.hit(delivery.mailbox_budget_key(address))
+    await asyncio.to_thread(EMAIL_CHANGE_LINKS_BY_MAILBOX.hit, delivery.mailbox_budget_key(address))
     logger.info("Email change confirmation resent", user_id=user_id, token_id=token_id)
     return PendingEmailChange(email=address, expires_at=expires_at)
 
@@ -444,7 +444,7 @@ async def email_change_requested_work(user_id: int, old_address: str, *, engine:
         if not (await asyncio.to_thread(delivery.email_config_state)).configured:
             return
         mailbox = delivery.mailbox_budget_key(old_address)
-        if not EMAIL_CHANGE_REQUESTED_BY_MAILBOX.peek(mailbox).allowed:
+        if not (await asyncio.to_thread(EMAIL_CHANGE_REQUESTED_BY_MAILBOX.peek, mailbox)).allowed:
             logger.info("Email change requested notice: the mailbox is past its limit, not sent", user_id=user_id)
             return
         async with AsyncSession(engine or get_async_engine(), expire_on_commit=False) as session:
@@ -454,7 +454,7 @@ async def email_change_requested_work(user_id: int, old_address: str, *, engine:
         links = links_state()
         content = build_email_change_requested(language=language, instance=links.instance if links.ready else INSTANCE_FALLBACK)
         await send_email(content, to=old_address, user_id=user_id)
-        EMAIL_CHANGE_REQUESTED_BY_MAILBOX.hit(mailbox)
+        await asyncio.to_thread(EMAIL_CHANGE_REQUESTED_BY_MAILBOX.hit, mailbox)
         logger.info("Email change requested notice sent to the current address", user_id=user_id)
     except (EmailError, ValueError) as exc:
         logger.warning("Email change requested notice: not sent", user_id=user_id, reason=type(exc).__name__, code=getattr(exc, "code", None))

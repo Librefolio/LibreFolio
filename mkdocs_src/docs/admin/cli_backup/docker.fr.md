@@ -3,22 +3,19 @@
 **Où : terminal du serveur, dossier de `docker-compose.yml`.** La commande s’exécute dans le conteneur, où le répertoire de données est `/app/backend/data/prod-docker`.
 
 ```bash
-# Write an archive: on the host, it appears in its own folder of ./LibreFolio-data/backups/
+# Écrivez une archive : sur l’hôte, elle apparaît dans son propre dossier de ./LibreFolio-data/backups/
 docker compose exec librefolio python dev.py backup create
 
-# Check it, with its path inside the container
+# Contrôlez-la, avec son chemin dans le conteneur
 docker compose exec librefolio python dev.py backup inspect /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip
 
-# Try a restore of it on a copy: the instance stays as it is
+# Essayez sa restauration sur une copie : l’instance reste telle quelle
 docker compose exec librefolio python dev.py backup restore /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip --dry-run
 
-# Restore it: the same check, then type "restore" to confirm
+# Restaurez-la : le même contrôle, puis tapez « restore » pour confirmer. LibreFolio redémarre et l’applique
 docker compose exec librefolio python dev.py backup restore /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip
 
-# Restart the container: its start applies the restore
-docker compose restart librefolio
-
-# Then see how it went
+# Voyez comment s’est passée la dernière restauration, chaque fois que vous en avez besoin
 docker compose exec librefolio python dev.py backup pending
 ```
 
@@ -39,6 +36,7 @@ Résultat : comme sur l’hôte ; l’archive de `backup create` se trouve dans 
 
 - 🔏 [Archive scellée](sealed.md#backup-sealed), sans terminal : `docker compose exec -T librefolio python dev.py backup create --sealed` lit `LIBREFOLIO_BACKUP_RECIPIENTS` dans l’environnement du conteneur, que `env_file: .env` remplit ; après une modification de `.env`, `docker compose up -d` recrée le conteneur.
 - 🗝️ Pour en ouvrir une dans le conteneur, donnez à `--identity-file` un chemin à l’intérieur ; mieux, ouvrez-la sur votre ordinateur, là où se trouve la clé privée ([Ouvrir une sauvegarde scellée](../backup_sealed.md#sealed-open)).
-- 🔁 Après un premier démarrage qui échoue sur les données restaurées, le conteneur redémarre tout seul (`restart: unless-stopped`, dans les deux fichiers compose fournis par LibreFolio), et ce démarrage remet les données comme elles étaient.
+- 🔁 Après un premier démarrage qui échoue sur les données restaurées, le conteneur redémarre tout seul (`restart: unless-stopped`, dans les deux fichiers compose fournis par LibreFolio), et ce démarrage remet les données comme elles étaient, depuis la sauvegarde de sécurité.
+- ♻️ Une restauration qui attend le prochain démarrage garde sa copie vérifiée à l’intérieur du conteneur : appliquez-la avec `docker compose restart librefolio`, jamais avec `docker compose down` ni avec un `up -d` qui recrée le conteneur.
 - 🔒 Sur l’hôte, les archives appartiennent à l’utilisateur du conteneur, et seul cet utilisateur les lit : avec un autre utilisateur de l’hôte, copiez-les avec `sudo cp -a`.
 - 💻 Depuis une copie des sources, `./dev.py docker exec backup create` fait la même chose.

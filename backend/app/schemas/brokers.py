@@ -31,10 +31,13 @@ from backend.app.schemas.common import (
     BaseDeleteResult,
     BaseListResponse,
     Currency,
+    IconAddress,
     SafeDecimal,
+    StoredIconAddress,
     StrictModel,
 )
 from backend.app.utils.datetime_utils import UTCDateTime
+from backend.app.utils.runtime.origins import favicon_address
 
 # =============================================================================
 # BROKER CREATE
@@ -55,7 +58,7 @@ class BRCreateItem(StrictModel):
     name: str = Field(..., min_length=1, max_length=100, description="Broker name (must be unique)")
     description: Optional[str] = Field(default=None, max_length=500, description="Broker description")
     portal_url: Optional[str] = Field(default=None, max_length=255, description="URL to broker's web portal")
-    icon_url: Optional[str] = Field(default=None, max_length=500, description="Custom icon URL for the broker")
+    icon_url: Optional[StoredIconAddress] = Field(default=None, description="Custom icon URL for the broker")
     default_import_plugin: Optional[str] = Field(default=None, max_length=100, description="Default BRIM plugin for importing transactions")
 
     allow_cash_overdraft: bool = Field(default=False, description="Allow leveraged buying (negative cash balance)")
@@ -107,7 +110,8 @@ class BRReadItem(StrictModel):
     name: str
     description: Optional[str] = None
     portal_url: Optional[str] = None
-    icon_url: Optional[str] = None
+    portal_icon_url: Optional[IconAddress] = Field(default=None, description="The icon of the portal's site, computed from portal_url: what to show when the broker has no icon of its own; null without a usable portal_url")
+    icon_url: Optional[IconAddress] = None
     default_import_plugin: Optional[str] = None
 
     allow_cash_overdraft: bool
@@ -128,6 +132,11 @@ class BRReadItem(StrictModel):
         description="The broker's operating profile (order modes and fees per currency, conversion mode, tax regime); null when there is none or the stored one cannot be read",
     )
 
+    @model_validator(mode="after")
+    def _icon_of_the_portal(self) -> BRReadItem:
+        self.portal_icon_url = favicon_address(self.portal_url)
+        return self
+
     @field_validator("operating_profile", mode="before")
     @classmethod
     def _stored_profile(cls, value):
@@ -140,7 +149,7 @@ class BRDiscoveryItem(BaseModel):
 
     id: int = Field(..., description="Broker ID")
     name: str = Field(..., description="Broker name")
-    icon_url: Optional[str] = Field(default=None, description="Custom icon URL for the broker")
+    icon_url: Optional[IconAddress] = Field(default=None, description="Custom icon URL for the broker")
 
 
 class BRListResponse(BaseListResponse[BRReadItem]):
@@ -167,7 +176,7 @@ class BRUpdateItem(StrictModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=100, description="New broker name")
     description: Optional[str] = Field(default=None, max_length=500, description="New description")
     portal_url: Optional[str] = Field(default=None, max_length=255, description="New portal URL")
-    icon_url: Optional[str] = Field(default=None, max_length=500, description="Custom icon URL for the broker")
+    icon_url: Optional[StoredIconAddress] = Field(default=None, description="Custom icon URL for the broker")
     default_import_plugin: Optional[str] = Field(default=None, max_length=100, description="Default BRIM plugin for importing transactions")
 
     allow_cash_overdraft: Optional[bool] = Field(default=None, description="Update leveraged buying permission")
@@ -237,6 +246,7 @@ class BRDeleteResult(BaseDeleteResult):
     """
 
     id: int = Field(..., description="Broker ID")
+    deleted_count: int | None = Field(default=None, ge=0, exclude=True, description="Number of brokers deleted: always 0 or 1")
     transactions_deleted: int = Field(default=0, ge=0, description="Number of transactions cascade-deleted (only when force=True)")
     transaction_count: int = Field(default=0, ge=0, description="Number of transactions blocking deletion (when success=false and force was not used)")
 
@@ -258,6 +268,8 @@ class BRCreateResult(StrictModel):
     name: str  # Echo back for client correlation
     deposits_created: int = Field(default=0, ge=0, description="Number of DEPOSIT transactions created")
     error: Optional[str] = None
+    icon_url: Optional[IconAddress] = Field(default=None, description="The broker's icon after the save; null when it has none or the save was refused")
+    portal_icon_url: Optional[IconAddress] = Field(default=None, description="The icon of the portal's site after the save, as the broker reads give it; null without one or when the save was refused")
 
 
 class BRBulkCreateResponse(BaseBulkResponse[BRCreateResult]):
@@ -276,6 +288,8 @@ class BRUpdateResult(StrictModel):
     success: bool
     validation_triggered: bool = Field(default=False, description="Whether balance validation was triggered due to flag change")
     error: Optional[str] = None
+    icon_url: Optional[IconAddress] = Field(default=None, description="The broker's icon after the save; null when it has none or the save was refused")
+    portal_icon_url: Optional[IconAddress] = Field(default=None, description="The icon of the portal's site after the save, as the broker reads give it; null without one or when the save was refused")
 
 
 class BRBulkUpdateResponse(BaseBulkResponse[BRUpdateResult]):
@@ -300,7 +314,7 @@ class BRAccessItem(StrictModel):
     email: str = Field(..., description="User email")
     role: UserRole = Field(..., description="Access role")
     share_percentage: SafeDecimal = Field(..., description="Ownership fraction (0.0-1.0) for portfolio aggregation")
-    avatar_url: Optional[str] = Field(None, description="User avatar URL")
+    avatar_url: Optional[IconAddress] = Field(None, description="User avatar URL")
     created_at: UTCDateTime = Field(..., description="When access was granted")
 
 

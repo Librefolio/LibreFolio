@@ -5,7 +5,8 @@
  * is the module's own rules: the card on screen from a sampled series, the flags a request raises and lowers, and the
  * compared FX pairs of cards that are not in the rolling-return view.
  */
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {watchConsole} from '$test/consoleSecrets';
 
 const boundary = vi.hoisted(() => ({post: vi.fn()}));
 vi.mock('$lib/api', () => ({zodiosApi: {}, axiosInstance: {post: boundary.post}}));
@@ -106,6 +107,26 @@ describe('assetListPrices — a request for the cards', () => {
         expect(sent).toContain('"asset_id":2');
         expect(sent).not.toContain('"asset_id":1');
         expect(input.assets.find((asset) => asset.id === 1)?.loadingPrices, 'a card nobody asked for is left as it was').toBe(true);
+    });
+});
+
+describe('assetListPrices — an item that fails its schema', () => {
+    // A schema message quotes the value it refused. Invented value.
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('is reported by the paths and codes of its issues, never by a value it holds', async () => {
+        const {processPriceRequest} = await vi.importActual<typeof import('$lib/workers/priceProcessing.worker')>('$lib/workers/priceProcessing.worker');
+        vi.mocked(processPriceItemsInParallel).mockImplementationOnce(async (items) => processPriceRequest({items}));
+        boundary.post.mockImplementationOnce(async () => ({data: {items: [{asset_id: 101, resolution: 'invented-held-value'}]}}));
+        const browserConsole = watchConsole();
+        const {prices} = setup([card(101)]);
+
+        await prices.fetchPriceSeries();
+
+        expect(browserConsole.leaked(['invented-held-value'])).toEqual([]);
+        expect(browserConsole.calls()).toContainEqual(['error', 'Some price-query items failed validation:', ['resolution: invalid_enum_value']]);
     });
 });
 

@@ -41,7 +41,9 @@ Paths are relative to the data directory; the writers are under `backend/app/`.
 | `.sqlite-tmp/` | `config/work_dir.py` (`prepare_sqlite_tmp_dir()`) | SQLite's temporary files ([below](#sqlite-tmp)) |
 | `scenario_catalog/{historical,hypothetical}/` | the administrator | Optional host scenarios ([Scenario Catalogue](../../backend/risk/architecture/data_quality.md#scenario-catalog)); carried whole by an instance backup |
 | `backups/` | `services/platform/instance_backup/paths.py` (`BACKUPS_FOLDER`) | The instance-backup archives, never archived themselves; the background jobs keep their state in `backups/.jobs/<job id>/`, their work files in the [work folder](#work-folder) |
+| `backups/last-backup.json` | `services/platform/instance_backup/last_backup.py` | When the last sound backup was completed, and since when it is counted ([below](#last-backup)) |
 | `.restore/` | `services/platform/instance_backup/paths.py` (`RESTORE_FOLDER`) | The restore's own folder, never archived ([below](#restore-folder)) |
+| `attempt_limits.sqlite3` (+ `-wal`, `-shm`) + `.attempt_limits.lock` | `services/platform/attempt_store.py` (`ATTEMPTS_FILE`) | The attempts the sign-in and email limits count, and the lock of its opening ([The Stored Limiter](../../backend/email/limits.md#attempt-store)); permissions `600`; not in a backup, and a restore does not touch it |
 | `panel_tickets.sqlite3` | `services/platform/hosting_panel/ticket_registry.py` (`REGISTRY_FILE`) | The hosting panel's registry of used tickets: a small SQLite file of its own, created on first use with permissions `600`; not in a backup, and a restore does not touch it |
 
 ## 🖼️ Uploads {: #uploads }
@@ -156,8 +158,14 @@ so a folder that breaks a rule stops the start ([Startup](../overview/startup.md
   `move_durably()` (`utils/runtime/durable_files.py`) renames on one file system and copies through `.part` across two.
   Across two, the move is refused `BackupNoSpaceError` when the data disk would keep less than
   `storage_limit.disk_reserve_bytes()` free after it.
-- **A backup not kept** (`keep=False`, a hosting panel's origin) leaves its archive in its work folder; `job_archive()`
-  finds it there (`_archive_path()`). `delete_job()` and the expiry remove the work folder with the job.
+- **Room by the clean-up.** Before that refusal `_place_kept()` asks `retention.make_room()`: it plans the clean-up with
+  the new archive counted, and removes the planned backups only if their sizes cover what is missing. The latest backup
+  and the latest sound one there are stay until the new one is placed, since the move may still fail. A restore's safety
+  backup never asks.
+- **A backup not kept** leaves its archive in its work folder; `job_archive()` finds it there (`_archive_path()`).
+  `delete_job()` and the expiry, an hour after its end, remove the work folder with the job. Three kinds: `keep=False`
+  (`backup create -o`), a hosting panel's origin, and one with the warning `database_integrity`. A restore's safety
+  backup is kept with that warning too, or a damaged instance could never be restored.
 
 ### 🔤 PDF Font Cache {: #pdf-font-cache }
 
@@ -165,9 +173,35 @@ so a folder that breaks a rule stops the start ([Startup](../overview/startup.md
 their sha256 matches `pdf_font_hashes.json` ([The PDF Viewer's CJK Fonts](../security/response-headers-third-party.md#pdf-fonts)).
 
 - A font is written to a temporary name in the same folder, then renamed; a file of the wrong size is fetched again.
-- LibreFolio never empties the cache folder. It is safe to delete, and never archived by a backup.
+- LibreFolio never removes a font. The cache folder is safe to delete, and never archived by a backup.
 - At every start, `remove_legacy_cache()` (`services/files/pdf_fonts.py`) removes `cache/pdf-fonts/` from the data
   directory when it finds one, and `cache/` when left empty; it logs the bytes freed. Nothing through a link.
+
+### 🎨 Icon Cache {: #icon-cache }
+
+`<cache>/icons/` holds the instance's copies of icons of other sites, two files per icon (`.img`, `.json`) named after the
+sha256 of the address ([The Copies on Disk](../security/icons.md#icon-cache)). LibreFolio keeps it within 20 MB, removing
+the entries used least recently; deleting it only means the icons are fetched again.
+
+## 🗓️ Date of the Last Backup {: #last-backup }
+
+A job's state goes with the job, so it cannot say when the last backup was made. `backups/last-backup.json`
+(`last_backup.py`) can, with two dates: `sound_at`, when the last sound backup was completed, and `counting_since`, where a
+reminder counts from while there is no backup.
+
+- **What counts.** A backup from the app, the command line or the hosting panel, once it is built, kept or not.
+  `last_backup.recorded()` writes it right before the job's state says `done`, so who reads that state finds the date.
+  If that state cannot be written, the date goes back to what it was.
+- **What does not.** A backup with the warning `database_integrity`, whose database is damaged, and a restore's safety
+  backup. Both leave the file as it is. `last_backup.is_sound()` is the rule, and the clean-up never removes the latest
+  backup it accepts (`retention._always_kept()`).
+- **The start of the count.** The first start that finds no file writes now (the startup step `last-backup`), on a new
+  instance as on an upgraded one. The backups already kept are not looked at.
+- **What it outlives.** Neither the clean-up nor the deletion of a backup touches the file. It is not in the archive and
+  a restore does not swap it, so a restore on the same machine does not take the date back.
+- **Reading.** `last_backup.read()` gives both dates. `None` means nothing is known: the file is missing or cannot be
+  read. A start leaves an unreadable file as it is, with a warning in the log; the next sound backup writes it again.
+- **A write that fails** is logged. It never changes how the backup ended, nor stops the start.
 
 ## ♻️ Restore Folder {: #restore-folder }
 

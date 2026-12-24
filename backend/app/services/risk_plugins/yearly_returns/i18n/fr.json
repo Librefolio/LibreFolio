@@ -1,0 +1,10 @@
+{
+  "risk": {
+    "analytics": {
+      "yearlyReturns": {
+        "name": "Rendements par année",
+        "description": "Ce que le portefeuille a rapporté chaque année civile de toute sa vie, avec les benchmarks à côté."
+      }
+    }
+  }
+}

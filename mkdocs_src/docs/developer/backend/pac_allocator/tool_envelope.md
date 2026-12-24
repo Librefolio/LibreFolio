@@ -26,8 +26,8 @@ bytes of parameters and 512 KiB of result. The platform clamps the byte limits t
   the same score, when the tie-breaks do not settle on one, the seed picks it; the user holds no seed. In both Tools it is
   `resumable`: a plan not proven may go on for another round (see [Searching in rounds](solving.md#rounds)).
 - **`preview`**: the numbers the screen shows before the calculation (see [The preview](#preview)). It runs no search
-  and stays `deterministic`. It claims no engine window and declares no phases: the platform's default limits hold
-  (`_PREVIEW_POLICY`).
+  and stays `deterministic`. It claims no engine window and declares no phases. Its limits are the same on every machine
+  (see [The preview's time limits](#preview-time-limits)).
 
 `compute` dispatches on `tool_code` and on the request's `operation`, never on the shape of the parameters.
 
@@ -68,6 +68,25 @@ client   = request + 6 000
 `_round_budget` claims the engine window with `context.claim_engine_window(post_engine_reserve_ms=2_000)`. The planner
 gets `solver_time_budget_seconds = min(30 s, window)`, one run's limit, and `solver_window_seconds = window`, the whole
 window of the turns. The 2 s reserve is a deliberate over-reserve for the exact replay and the report.
+
+---
+
+## ⏲️ The preview's time limits {: #preview-time-limits }
+
+The preview calculates for at most 4 s, and the worker may take 10 s to start before that costs it anything
+(`_PREVIEW_START_MS`). `_PREVIEW_POLICY` declares, in milliseconds:
+
+```text
+soft     = engine                                                                     =  4 000
+job      = start 10 000 + soft + output_reserve 1 000                                 = 15 000
+request  = ingress 2 000 + queue 5 000 + job + cleanup 2 000 + response_reserve 2 000 = 26 000
+client   = request + 6 000                                                            = 32 000
+```
+
+- **Why the start has its own time.** On a busy server the worker's start alone takes 2 to 4 s, at every scenario size.
+  Counted inside the 4 s, it could cost even a tiny preview its figures. The rule is in
+  [From when the budgets count](../../architecture/patterns/tool_plugins/isolated_execution.md#budget-start).
+- **Zero margin**, as for [the plan](#time-limits): `request` is exactly the sum of its parts.
 
 ---
 

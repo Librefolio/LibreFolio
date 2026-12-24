@@ -1,6 +1,6 @@
 # 🔄 The Start After a Restore {: #next-start }
 
-A confirmed restore waits for the next start of LibreFolio, from the app or from the command line alike. That start first makes a safety backup of the data as it is, then replaces the data, and keeps the restore only if it completes: until then the safety backup holds the former data.
+A confirmed restore is applied by a start of LibreFolio, the one that **Restore and restart** or `backup restore` asks for. That start first makes a safety backup of the data as it is, then replaces the data, and keeps the restore only if it completes: until then the safety backup holds the former data.
 
 ```mermaid
 flowchart LR
@@ -10,6 +10,13 @@ flowchart LR
     C -- yes --> D[Restore kept, safety backup deleted]
     C -- no --> E[Next start puts it back]
 ```
+
+??? info "⏰ A confirmed restore that expired, or lost its copy"
+
+    Either way the data stays as it is, and the archive must be checked and confirmed again:
+
+    - **Expired** (`stage_expired`): 24 hours passed from the confirmation without a start that applied it. Applied later, the restore would replace what was entered since.
+    - **Copy gone** (`stage_missing`): the container was recreated before the restart, by `docker compose down`, a new image or an `up -d` that changes it. The checked copy waits inside the container: restart it, never recreate it.
 
 ---
 
@@ -38,7 +45,7 @@ flowchart LR
 
 ## 🔌 Who Starts LibreFolio Again {: #supervisors }
 
-**Restore and restart**, in Settings › Administration › Backup, starts LibreFolio again by itself in the Docker image: the same process starts again, and the container is not restarted. After a restore confirmed on the command line, you restart LibreFolio yourself ([Restore an Archive](../cli_backup/restore.md#backup-restore)).
+**Restore and restart**, in Settings › Administration › Backup, and [`backup restore`](../cli_backup/restore.md#backup-restore) on the command line start LibreFolio again by themselves, in the Docker image and with `dev.py server`: the same process starts again, and the container is not restarted.
 
 A first start that fails ends LibreFolio: whatever supervises it starts it again, and that start puts the former data back.
 
@@ -50,7 +57,7 @@ A first start that fails ends LibreFolio: whatever supervises it starts it again
 
 !!! warning "🔁 A server started with uvicorn directly"
 
-    A server you start with `uvicorn` yourself, not through the image, only stops at **Restore and restart**. Its supervisor must start it after a clean stop too: `on-failure` does not.
+    A server you start with `uvicorn` yourself, not through the image, only stops at **Restore and restart** or `backup restore`. Its supervisor must start it after a clean stop too: `on-failure` does not.
 
 ---
 

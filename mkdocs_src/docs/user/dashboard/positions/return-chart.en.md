@@ -48,7 +48,7 @@ Beside the chart sits the allocation by asset, today's pie and its history; its 
     not the profit of your positions on the capital they employed. So the two can differ, even with every position
     ticked; a sentence under the chart says so.
 
-    On the days your portfolio is worth zero or less there is no time-weighted return, so the line has a gap in **%**
+    On the days your debts exceed what you hold there is no time-weighted return, so the line has a gap in **%**
     ([When No TWRR Is Shown](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
 
 ---

@@ -66,7 +66,7 @@ from backend.app.services.ai_export.temporal.plan import Bucket, BucketPlan
 from backend.app.services.ai_export.temporal.uniform import uniform_calendar_buckets
 from backend.app.services.financial_math.fifo.models import LotMatchingMethod
 from backend.app.services.financial_math.lots.summary import residual_cost
-from backend.app.services.financial_math.returns import index_base_100, price_return
+from backend.app.services.financial_math.returns import base_100_of_return, price_return
 from backend.app.services.financial_math.series_steps import points_between
 from backend.app.services.financial_math.weights import sum_or_none
 from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService
@@ -356,7 +356,6 @@ def build_performance_bucket_rows(
     rows: list[PerformanceBucketRow] = []
 
     buckets = bucket_plan.buckets if isinstance(bucket_plan, BucketPlan) else tuple(bucket_plan)
-    first_twrr_observation = next((point for point in ordered_history if point.twrr is not None), None)
     for bucket in buckets:
         bucket_points = points_between(ordered_history, bucket.start_date, bucket.end_date)
         if not bucket_points:
@@ -372,6 +371,8 @@ def build_performance_bucket_rows(
 
         first_point = bucket_points[0]
         end_point = bucket_points[-1]
+        # The TWRR counts from the period's opening, 0: the first point of the history already holds its first day's return
+        twrr_since_start = Decimal(end_point.twrr) if end_point.twrr is not None else None
         # The first step to reach the lowest and the highest NAV: strict comparisons keep the earliest on a tie.
         min_point = max_point = first_point
         for point in bucket_points[1:]:
@@ -418,8 +419,8 @@ def build_performance_bucket_rows(
                 net_external_flow=net_external_flow,
                 period_pnl=period_pnl,
                 return_percent=return_percent,
-                normalized_index_base_100=(index_base_100(Decimal(1) + Decimal(first_twrr_observation.twrr), Decimal(1) + Decimal(end_point.twrr)) if first_twrr_observation is not None and first_twrr_observation.twrr is not None and end_point.twrr is not None else None),
-                return_from_first_ratio=(price_return(Decimal(1) + Decimal(first_twrr_observation.twrr), Decimal(1) + Decimal(end_point.twrr)) if first_twrr_observation is not None and first_twrr_observation.twrr is not None and end_point.twrr is not None else None),
+                normalized_index_base_100=base_100_of_return(twrr_since_start),
+                return_from_first_ratio=twrr_since_start,
                 reconciliation_diff=reconciliation_diff,
             )
         )

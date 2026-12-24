@@ -9,6 +9,7 @@
 <script lang="ts">
     import {_} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {ConfirmModal} from '$lib/components/table';
     import {removeFxStore} from '$lib/features/fx/fxStoreRegistry';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
@@ -81,7 +82,7 @@
             deleteDialogOpen = false;
             deletingPair = null;
         } catch (e: any) {
-            console.error('Failed to delete pair:', e);
+            logLocalError('Failed to delete pair:', e);
             toasts.error($_('fx.delete.toastFailed', {values: {pair: deletingPair?.slug?.replace('-', '/') ?? ''}}));
         }
     }

@@ -35,8 +35,8 @@ Un resultado es `partial` cuando se cumple **cualquiera** de estas condiciones:
 
 Ese informe es el de las series que consumió el resultado:
 
-- **Un resultado construido a partir de las series por activo del alcance** — incluidos los KPIs, las cifras de valor en riesgo, la
-  caída y la comparación cuando se reproducen a partir de esas series, sobre la composición actual o sobre un segmento — se
+- **Un resultado construido a partir de las series por activo del alcance** — incluidos los KPIs, las cifras de valor en riesgo
+  y la comparación cuando se reproducen a partir de esas series, sobre la composición actual — se
   juzga con el informe de su preparación. Cuando el alcance es una cartera, ese informe se combina con el
   propio de la cartera.
 - **Los KPIs, las cifras de valor en riesgo y la caída sobre el TWRR de una cartera** se juzgan con el informe de datos de origen

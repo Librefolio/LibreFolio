@@ -119,38 +119,44 @@
         return new Promise((resolve) => {
             const img = new Image();
             img.onload = () => {
-                const totalSize = size + borderWidth * 2;
-                const canvas = document.createElement('canvas');
-                canvas.width = totalSize * 2; // 2x for retina
-                canvas.height = totalSize * 2;
-                const ctx = canvas.getContext('2d')!;
-                ctx.scale(2, 2);
+                try {
+                    const totalSize = size + borderWidth * 2;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = totalSize * 2; // 2x for retina
+                    canvas.height = totalSize * 2;
+                    const ctx = canvas.getContext('2d')!;
+                    ctx.scale(2, 2);
 
-                const cx = totalSize / 2;
-                const cy = totalSize / 2;
-                const outerR = totalSize / 2;
-                const innerR = size / 2;
+                    const cx = totalSize / 2;
+                    const cy = totalSize / 2;
+                    const outerR = totalSize / 2;
+                    const innerR = size / 2;
 
-                // Draw border circle
-                if (borderWidth > 0) {
+                    // Draw border circle
+                    if (borderWidth > 0) {
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+                        ctx.fillStyle = borderColor;
+                        ctx.fill();
+                    }
+
+                    // Clip to inner circle and draw image
+                    ctx.save();
                     ctx.beginPath();
-                    ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
-                    ctx.fillStyle = borderColor;
-                    ctx.fill();
+                    ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+                    ctx.clip();
+                    const imgSize = innerR * 2;
+                    ctx.drawImage(img, cx - innerR, cy - innerR, imgSize, imgSize);
+                    ctx.restore();
+
+                    const dataUrl = canvas.toDataURL('image/png');
+                    circularAvatarCache.set(cacheKey, dataUrl);
+                    resolve(dataUrl);
+                } catch {
+                    // An image of another site without CORS headers taints the canvas, and reading it back throws: no photo
+                    // for that owner, their initial stays, and the donut draws.
+                    resolve('');
                 }
-
-                // Clip to inner circle and draw image
-                ctx.save();
-                ctx.beginPath();
-                ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
-                ctx.clip();
-                const imgSize = innerR * 2;
-                ctx.drawImage(img, cx - innerR, cy - innerR, imgSize, imgSize);
-                ctx.restore();
-
-                const dataUrl = canvas.toDataURL('image/png');
-                circularAvatarCache.set(cacheKey, dataUrl);
-                resolve(dataUrl);
             };
             img.onerror = () => resolve('');
             img.src = url;

@@ -163,7 +163,8 @@
     "emailCopied": "Email copiado al portapapeles",
     "play": "Reproducir",
     "pause": "Pausa",
-    "lastDate": "Última fecha"
+    "lastDate": "Última fecha",
+    "today": "Hoy"
   },
   "csvImport": {
     "title": "Importar datos CSV",
@@ -420,10 +421,6 @@
     "selectAllOnPage": "Seleccionar todo en esta página",
     "selectRow": "Seleccionar fila",
     "toggle": "Activar o desactivar"
-  },
-  "date": {
-    "today": "Hoy",
-    "yesterday": "Ayer"
   },
   "header": {
     "privacy": {

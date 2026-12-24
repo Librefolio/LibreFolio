@@ -78,7 +78,7 @@ _DAY_CODES = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
 #: How often, at most, a run applies the clean-up of the kept backups (FB-24; no job: wake-sync does not report it).
 BACKUP_CLEANUP_INTERVAL_SECONDS = 3600.0
-#: When this process last applied it (``time_module.monotonic()``); ``None`` until its first run.
+#: When this process last applied it (``time_module.time()``: the hours asleep count); ``None`` until its first run.
 _last_backup_cleanup: float | None = None
 
 _shutdown_event: asyncio.Event | None = None
@@ -578,8 +578,9 @@ async def _clean_up_kept_backups() -> None:
     """Apply the clean-up of the kept backups, at most once an hour in this process, on a worker thread. It is housekeeping
     of the instance's volume, not a job: it appears in no ``RunReport``. An error is logged and goes no further."""
     global _last_backup_cleanup
-    now = time_module.monotonic()
-    if _last_backup_cleanup is not None and now - _last_backup_cleanup < BACKUP_CLEANUP_INTERVAL_SECONDS:
+    now = time_module.time()
+    # A clock set back before the last one does not hold the next one: 0 <= …
+    if _last_backup_cleanup is not None and 0 <= now - _last_backup_cleanup < BACKUP_CLEANUP_INTERVAL_SECONDS:
         return
     _last_backup_cleanup = now
     try:

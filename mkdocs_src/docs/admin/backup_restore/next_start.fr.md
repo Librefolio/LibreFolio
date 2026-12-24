@@ -1,6 +1,6 @@
 # 🔄 Le démarrage après une restauration {: #next-start }
 
-Une restauration confirmée attend le prochain démarrage de LibreFolio, depuis l'application comme depuis la ligne de commande. Ce démarrage fait d'abord une sauvegarde de sécurité des données telles qu'elles sont, puis remplace les données, et ne conserve la restauration que si elle aboutit : jusque-là, la sauvegarde de sécurité contient les anciennes données.
+Une restauration confirmée est appliquée par un démarrage de LibreFolio, celui que demande **Restaurer et redémarrer** ou `backup restore`. Ce démarrage fait d'abord une sauvegarde de sécurité des données telles qu'elles sont, puis remplace les données, et ne conserve la restauration que si elle aboutit : jusque-là, la sauvegarde de sécurité contient les anciennes données.
 
 ```mermaid
 flowchart LR
@@ -10,6 +10,13 @@ flowchart LR
     C -- oui --> D[Restauration conservée, sauvegarde de sécurité supprimée]
     C -- non --> E[Le démarrage suivant la remet en place]
 ```
+
+??? info "⏰ Une restauration confirmée qui a expiré, ou perdu sa copie"
+
+    Dans les deux cas, les données restent telles quelles, et l'archive doit être à nouveau vérifiée et confirmée :
+
+    - **Expirée** (`stage_expired`) : 24 heures ont passé depuis la confirmation sans qu'un démarrage ne l'applique. Appliquée plus tard, la restauration remplacerait ce qui a été saisi depuis.
+    - **Copie disparue** (`stage_missing`) : le conteneur a été recréé avant le redémarrage, par `docker compose down`, une nouvelle image ou un `up -d` qui le modifie. La copie vérifiée attend à l'intérieur du conteneur : redémarrez-le, ne le recréez jamais.
 
 ---
 
@@ -38,7 +45,7 @@ flowchart LR
 
 ## 🔌 Qui redémarre LibreFolio {: #supervisors }
 
-**Restaurer et redémarrer**, dans Paramètres › Administration › Sauvegarde, redémarre LibreFolio tout seul dans l'image Docker : le même processus repart, et le conteneur n'est pas redémarré. Après une restauration confirmée en ligne de commande, vous redémarrez LibreFolio vous-même ([Restaurer une archive](../cli_backup/restore.md#backup-restore)).
+**Restaurer et redémarrer**, dans Paramètres › Administration › Sauvegarde, et [`backup restore`](../cli_backup/restore.md#backup-restore) en ligne de commande redémarrent LibreFolio tout seuls, dans l'image Docker et avec `dev.py server` : le même processus repart, et le conteneur n'est pas redémarré.
 
 Un premier démarrage qui échoue met fin à LibreFolio : ce qui le supervise le relance, et ce démarrage remet les anciennes données en place.
 
@@ -50,7 +57,7 @@ Un premier démarrage qui échoue met fin à LibreFolio : ce qui le supervise le
 
 !!! warning "🔁 Un serveur lancé directement avec uvicorn"
 
-    Un serveur que vous lancez vous-même avec `uvicorn`, sans passer par l'image, ne fait que s'arrêter à **Restaurer et redémarrer**. Son superviseur doit le relancer aussi après un arrêt propre : `on-failure` ne le fait pas.
+    Un serveur que vous lancez vous-même avec `uvicorn`, sans passer par l'image, ne fait que s'arrêter à **Restaurer et redémarrer** ou à `backup restore`. Son superviseur doit le relancer aussi après un arrêt propre : `on-failure` ne le fait pas.
 
 ---
 

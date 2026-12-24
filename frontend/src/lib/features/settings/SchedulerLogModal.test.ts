@@ -28,6 +28,7 @@ import {flushSync, tick} from 'svelte';
 import {readable} from 'svelte/store';
 import {waitLocale} from 'svelte-i18n';
 import {cleanup, fireEvent, render, screen, waitFor, within} from '$test/component';
+import {axiosFailure, watchConsole} from '$test/consoleSecrets';
 
 // Partial on purpose: `$lib/stores/app/language`, reached through `formatFixed` → `uiLocale`, reads the
 // catalogue constants (`DEFAULT_LOCALE`, `SUPPORTED_LOCALES`, …) from this module. Only the translator is replaced:
@@ -205,7 +206,7 @@ describe('fetching', () => {
         render(SchedulerLogModal, {open: true});
 
         await waitFor(() => expect(list()).toHaveAttribute('data-busy', 'false'));
-        expect(screen.getByTestId('scheduler-log-empty')).toBeInTheDocument();
+        expect(screen.getByTestId('scheduler-log-error')).toBeInTheDocument();
     });
 
     it('refetches when the time window changes', async () => {
@@ -1311,5 +1312,103 @@ describe('B6b — a price item publishes its status too', () => {
 
         expect(detail).toHaveTextContent('common.currentPrice');
         expect(detail).not.toHaveTextContent('settings.global.scheduler.log.profileRead');
+    });
+});
+
+// =========================================================================
+describe('a read that fails', () => {
+    const notice = () => screen.queryByTestId('scheduler-log-error');
+    const settled = () => waitFor(() => expect(list()).toHaveAttribute('data-busy', 'false'));
+
+    /** A request the test answers when it chooses to. */
+    function pending() {
+        let resolve!: (value: unknown) => void;
+        let reject!: (reason: unknown) => void;
+        const promise = new Promise((res, rej) => {
+            resolve = res;
+            reject = rej;
+        });
+        return {promise, resolve, reject};
+    }
+
+    const answer = (entries: Entry[]) => ({data: {entries}});
+    const refused = () => Object.assign(new Error('refused'), {isAxiosError: true});
+
+    beforeEach(() => {
+        httpGet.mockReset();
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    it('says the log could not be loaded, not that it is empty', async () => {
+        httpGet.mockRejectedValueOnce(refused());
+        render(SchedulerLogModal, {open: true});
+        await settled();
+
+        expect(notice()).toBeInTheDocument();
+        expect(screen.queryByTestId('scheduler-log-empty')).not.toBeInTheDocument();
+    });
+
+    it('adds no console line of its own for an API error: the client writes it', async () => {
+        const watch = watchConsole();
+        httpGet.mockRejectedValueOnce(axiosFailure(500, {detail: 'invented'}, undefined));
+        render(SchedulerLogModal, {open: true});
+        await settled();
+
+        expect(notice()).toBeInTheDocument();
+        expect(watch.calls()).toEqual([]);
+    });
+
+    it('takes the place of the rows of the previous period, until a read succeeds', async () => {
+        await mountWith([priceRun()]);
+        expect(rows()).toHaveLength(1);
+        expect(notice()).not.toBeInTheDocument();
+
+        httpGet.mockRejectedValueOnce(refused());
+        await chooseFilter('time', '7d');
+        await waitFor(() => expect(notice()).toBeInTheDocument());
+        expect(rows()).toHaveLength(0);
+
+        httpGet.mockResolvedValueOnce(answer([priceRun(), historyRun()]) as never);
+        await chooseFilter('time', '30d');
+        await waitFor(() => expect(rows()).toHaveLength(2));
+        expect(notice()).not.toBeInTheDocument();
+    });
+
+    it.each([
+        ['fails', (request: ReturnType<typeof pending>) => request.reject(refused())],
+        ['succeeds', (request: ReturnType<typeof pending>) => request.resolve(answer([priceRun()]))],
+    ])('ignores an older read that %s after a newer one has answered', async (_name, settleOlder) => {
+        const older = pending();
+        httpGet.mockReturnValueOnce(older.promise as never).mockResolvedValueOnce(answer([priceRun(), historyRun()]) as never);
+        render(SchedulerLogModal, {open: true});
+        await chooseFilter('time', '7d');
+        await waitFor(() => expect(rows()).toHaveLength(2));
+
+        settleOlder(older);
+        await older.promise.catch(() => undefined);
+        await tick();
+
+        expect(rows()).toHaveLength(2);
+        expect(notice()).not.toBeInTheDocument();
+    });
+
+    it('stays busy, and silent, while the newer read is still out', async () => {
+        const older = pending();
+        const newer = pending();
+        httpGet.mockReturnValueOnce(older.promise as never).mockReturnValueOnce(newer.promise as never);
+        render(SchedulerLogModal, {open: true});
+        await chooseFilter('time', '7d');
+        await waitFor(() => expect(httpGet).toHaveBeenCalledTimes(2));
+
+        older.reject(refused());
+        await older.promise.catch(() => undefined);
+        await tick();
+
+        expect(list()).toHaveAttribute('data-busy', 'true');
+        expect(notice()).not.toBeInTheDocument();
+
+        newer.resolve(answer([]));
+        await settled();
+        expect(screen.getByTestId('scheduler-log-empty')).toBeInTheDocument();
     });
 });

@@ -41,7 +41,7 @@
       "recheck": "Comprobar de nuevo",
       "warningsTitle": "Copia completada, con avisos",
       "warnings": {
-        "database_integrity": "La base de datos no superó la comprobación de integridad: se archivó tal cual.",
+        "database_integrity": "La base de datos no superó la comprobación de integridad, tres copias de tres, así que esta copia no se conserva en el servidor. Puedes descargarla durante una hora, o hasta que LibreFolio se reinicie: puede contener tus datos más recientes.",
         "foreign_key_violations": "La base de datos tiene referencias no válidas entre tablas: se archivó tal cual.",
         "files_skipped": "Se omitieron algunos archivos: enlaces, archivos especiales, archivos o carpetas que no se pudieron leer, o archivos eliminados durante la copia.",
         "instance_key_unusable": "La clave de la instancia no se puede usar: la copia se hizo sin ella, así que tras una restauración habrá que volver a introducir las claves de los proveedores de datos."
@@ -99,6 +99,8 @@
         "swap_interrupted": "el inicio que la aplicaba se interrumpió",
         "swap_failed": "no se pudo hacer la copia de seguridad previa, o sus carpetas no se pudieron colocar en su sitio",
         "stage_missing": "su archivo subido ya no estaba",
+        "stage_expired": "caducó 24 horas después de su confirmación, antes de que un inicio la aplicara, y los datos no se han tocado",
+        "allowed_backups_not_enough": "las copias que aprobaste no bastaban para hacer sitio a la copia de seguridad previa, y los datos no se han tocado",
         "unknown": "el motivo está en el registro del servidor"
       },
       "waiting": {
@@ -361,7 +363,7 @@
       "hintSelfhosted": "Escribe 0 para desactivar esta regla.",
       "hintManaged": "Escribe al menos 1: aquí esta regla no se puede desactivar.",
       "saved": "Guardado.",
-      "latestKept": "La última copia se conserva siempre.",
+      "latestKept": "La última copia se conserva siempre, y también la última con la base de datos íntegra.",
       "errors": {
         "invalid": "Escribe números enteros de 0 o más; en una instancia alojada el límite de espacio debe ser al menos 1.",
         "forbidden": "Solo los administradores pueden cambiarlo.",
@@ -371,6 +373,14 @@
       "hintDays": "Escribe 0 para conservar las copias hasta que las elimines.",
       "timing": "Las reglas se aplican en una hora como máximo: tras cada copia de seguridad y en cada arranque, como mucho una vez por hora."
     },
-    "docsHelp": "Copias de toda la instancia — base de datos, archivos y ajustes — para descargar, restaurar o mover a otro servidor."
+    "docsHelp": "Copias de toda la instancia — base de datos, archivos y ajustes — para descargar, restaurar o mover a otro servidor.",
+    "reminder": {
+      "last": "La última copia de seguridad es de hace {days, plural, =0 {menos de un día} one {# día} other {# días}} ({date}).",
+      "makeNew": "Haz una nueva.",
+      "never": "Todavía no hay ninguna copia de seguridad.",
+      "make": "Haz una.",
+      "removedAll": "No hay copias en este servidor: la última restauración las eliminó para hacer sitio. Haz una nueva.",
+      "removedSound": "No hay copias íntegras en este servidor: la última restauración eliminó las demás para hacer sitio. Haz una nueva."
+    }
   }
 }

@@ -396,9 +396,50 @@ def test_a_safety_backup_changed_on_disk_stops_the_start_and_never_serves_mixed_
     print_success("a changed safety backup → RestoreApplyError, rolling_back")
 
 
+def test_a_damaged_live_database_does_not_stop_the_way_back_to_a_sound_backup(tmp_path, databases, checked):
+    """L8: a backup of a damaged database is not kept, but a restore's safety backup is, or the restore that would mend the
+    instance could never start. The live database is really damaged: a NULL where the table forbids one."""
+    instance = build(tmp_path / "instance", databases, checked)
+    with closing(sqlite3.connect(instance.root / "sqlite" / "app.db")) as conn, conn:
+        conn.executescript("CREATE TABLE l8_notes (id INTEGER PRIMARY KEY, body TEXT); INSERT INTO l8_notes (body) VALUES (NULL); PRAGMA writable_schema=ON;")
+        conn.execute("UPDATE sqlite_master SET sql = 'CREATE TABLE l8_notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)' WHERE name = 'l8_notes'")
+    safety = replace.make_safety_backup(instance.root)
+    [kept] = [item for item in retention.list_kept(instance.root) if item.folder.name == safety.folder]
+    assert "database_integrity" in kept.job.warnings, f"precondition: the database is damaged: {kept.job}"
+    assert (kept.folder / safety.file_name).is_file(), "and its safety backup is kept, whole"
+    print_success("damaged database → safety backup kept")
+
+
 # =============================================================================
 # (d) Before anything is removed
 # =============================================================================
+
+
+def test_a_live_database_that_cannot_be_copied_refuses_the_restore_until_it_is_set_aside(tmp_path, databases, checked):
+    """L4, the steps of the guide («A Damaged Database»): SQLite cannot even copy the live database, so there is no safety
+    backup and the restore is rolled back, the data untouched. With the database moved out of the data directory and a new
+    one in its place, as the start makes it, the same archive is restored."""
+    instance = build(tmp_path / "instance", databases, checked)
+    database = instance.root / DATABASE_ENTRY
+    sound = database.read_bytes()
+    database.write_bytes(b"not a database any more" * 4096)
+    broken = database.read_bytes()
+    confirm(instance)
+    state = apply.apply_pending_restore(instance.root, boot=base.never_ran(apply), now=instance.applied_at)
+    assert (state.status, state.reason, state.safety_backup) == ("rolled_back", "swap_failed", None), state
+    assert database.read_bytes() == broken and files_of(instance.root) == instance.files_before and kept_names(instance.root) == [], "nothing changed"
+
+    aside = tmp_path / "damaged-database"
+    aside.mkdir()
+    for path in sorted(database.parent.glob("app.db*")):
+        path.rename(aside / path.name)
+    database.write_bytes(sound)
+    again = build(instance.root, databases, checked, rebuild=False)
+    confirm(again)
+    applied = apply.apply_pending_restore(again.root, boot=base.never_ran(apply), now=again.applied_at)
+    assert applied.status == "applied" and applied.safety_backup is not None, f"restored, the files of before in a safety backup: {applied}"
+    assert base.tree(again.root / "sqlite") == again.staged["sqlite"] and (aside / database.name).read_bytes() == broken
+    print_success("not even a copy → rolled back; set aside → restored")
 
 
 def test_without_space_for_the_safety_backup_the_restore_waits_and_nothing_changes(tmp_path, databases, checked, monkeypatch):

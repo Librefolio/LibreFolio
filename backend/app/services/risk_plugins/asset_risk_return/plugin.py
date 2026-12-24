@@ -1,4 +1,4 @@
-"""Risk against expected return, one point per holding, for the composition held today."""
+"""Risk against expected return: the whole and, in today's composition, one point per holding."""
 
 from __future__ import annotations
 
@@ -66,14 +66,18 @@ class AssetRiskReturnAnalytic(RiskAnalytic):
     different level of the panel. Naming one after the other is how a contract starts
     meaning whatever its newest field needed.
 
-    WHY ``current_composition`` ONLY. A per-asset point is a statement about the mix
-    held *now*; the historical portfolio series has no composition to decompose — it is
-    one TWRR curve. Offering this in ``historical`` would have to invent weights, and
-    the invented ones would be today's, which is this mode by another name.
+    TWO MODES (release 1.5, Trajectory). A point per holding speaks of today's composition, each on its own prices
+    (the prepared asset series, on their calendar and annualized with their factor), so a portfolio has them in
+    ``current_composition`` only. In ``historical`` it publishes the whole and nothing else, ``items`` empty: the
+    portfolio it really held, on its own series (the TWRR, on its observation days) with that series' factor, so its
+    volatility is ``historical_kpi``'s on the same request. No weight is read or made up for that answer; the fields
+    about the composition (cash, what is left out) stay today's. ``method`` names the mode asked, ``return_basis``
+    the series the pair was read on, and the metadata counts that series' observations.
 
     ⚠️ THE RETURN IS ARITHMETIC, AND THAT IS THE WHOLE GEOMETRY. See
     ``metrics.annualized_expected_return``: paired with the annualized volatility it
-    makes the slope from the risk-free intercept *identically* the Sharpe ratio, which
+    makes the slope from the risk-free intercept the Sharpe ratio — exactly at a rate of 0, closely otherwise (the
+    line takes the annual rate, the Sharpe the rate of each observation) — which
     is what licenses reading "above the line" as "better paid for the risk". It is the
     same convention the optimizer already uses, so an efficient frontier can one day be
     drawn on these axes without converting anything.
@@ -95,19 +99,26 @@ class AssetRiskReturnAnalytic(RiskAnalytic):
     # `capital_market_line_slope`, the line the page drew through it.
     # 1.5.0 (F-6 of release 1.5) — the numbers are unchanged; each holding's point also carries the
     # `capital_market_line_slope` of the line through it, at the same rate.
-    algorithm_version = "1.5.0"
+    # 1.6.0 (release 1.5, Trajectory) — answers in historical mode too: on a portfolio the whole only, on its own
+    # series. The current composition's numbers are unchanged.
+    # 1.7.0 (release 1.5, Trajectory) — a portfolio's real history counts what moved its value after the last observation of the
+    # period: the day it last moved is one too. Nothing changes where nothing moved.
+    algorithm_version = "1.8.0"
     name_i18n_key = "risk.analytics.assetRiskReturn.name"
     description_i18n_key = "risk.analytics.assetRiskReturn.description"
     output_kind = RiskOutputKind.RISK_RETURN
     # RN-17 (consultant, 17/11): the Asset Detail reads the same pair on one asset — its own risk and return, the
     # asset weighing 1, no new formula. The portfolio's numbers do not change, so no version bump.
     supported_scopes = (RiskScopeKind.ASSET, RiskScopeKind.PORTFOLIO)
-    supported_modes = (RiskMode.CURRENT_COMPOSITION,)
+    supported_modes = (RiskMode.CURRENT_COMPOSITION, RiskMode.HISTORICAL)
     params_model = AssetRiskReturnParams
     min_observations = RISK_MIN_OBSERVATIONS
 
     def compute(self, params, context):
         asset_ids = context.scope_asset_ids
+        # A point per holding speaks of today's composition: a portfolio's historical answer is the whole only.
+        if context.mode == RiskMode.HISTORICAL and context.scope_kind != RiskScopeKind.ASSET:
+            asset_ids = ()
         # One asset is its own whole: weight 1, and the primary series is its own (the service prepares no weights for it).
         weights = {asset_ids[0]: 1.0} if context.scope_kind == RiskScopeKind.ASSET and asset_ids else context.weights
         if any(asset_id not in weights for asset_id in asset_ids):
@@ -117,6 +128,9 @@ class AssetRiskReturnAnalytic(RiskAnalytic):
             )
         _dates, primary_returns = require_primary_returns(context)
         annualization = require_annualization_factor(context)
+        # The points are drawn on the prepared asset calendar, so they take its factor: on one asset in historical mode
+        # the context's one is the primary series' own.
+        asset_annualization = context.prepared_series.annualization_factor if context.prepared_series is not None else None
 
         items: list[RiskReturnItem] = []
         undefined_sharpe: list[int] = []
@@ -130,14 +144,14 @@ class AssetRiskReturnAnalytic(RiskAnalytic):
                 continue
             # On the returns and the factor the point is drawn from, so the ratio and the point are
             # one measurement: a Sharpe from another request would sit on another calendar.
-            sharpe = annualized_sharpe(returns, annualization, annual_risk_free_rate=params.risk_free_annual_rate)
-            sortino = annualized_sortino(returns, annualization, annual_target_return=params.target_annual_return)
+            sharpe = annualized_sharpe(returns, asset_annualization, annual_risk_free_rate=params.risk_free_annual_rate)
+            sortino = annualized_sortino(returns, asset_annualization, annual_target_return=params.target_annual_return)
             if sharpe is None:
                 undefined_sharpe.append(asset_id)
             if sortino is None:
                 undefined_sortino.append(asset_id)
-            volatility = annualized_volatility(returns, annualization)
-            expected_return = annualized_expected_return(returns, annualization)
+            volatility = annualized_volatility(returns, asset_annualization)
+            expected_return = annualized_expected_return(returns, asset_annualization)
             items.append(
                 RiskReturnItem(
                     asset_id=asset_id,
@@ -188,16 +202,13 @@ class AssetRiskReturnAnalytic(RiskAnalytic):
                 held_cash_weight=held_cash_weight(context),
                 items=items,
             ),
-            method="asset_risk_return_current_composition",
+            method=f"asset_risk_return_{context.mode.value}",
             warnings=tuple(warnings),
             risk_free=RiskFreeReference(
                 annual_rate=params.risk_free_annual_rate,
                 source="analytic_param",
                 currency=context.target_currency,
             ),
-            n_observations=context.prepared_series.n_observations if context.prepared_series else 0,
-            calendar_days=context.prepared_series.calendar_days if context.prepared_series else 0,
             annualization_factor=annualization,
-            coverage=context.prepared_series.calendar_coverage if context.prepared_series else 0,
             return_basis=context.primary_return_basis,
         )

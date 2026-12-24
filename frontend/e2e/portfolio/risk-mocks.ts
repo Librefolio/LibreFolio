@@ -41,6 +41,11 @@ export interface RiskRequest {
 export interface RiskMockOptions {
     unavailableVar?: boolean;
     /**
+     * The risk/return tracks over time (release 1.5, Trajectory): the catalog publishes their four layers and they are
+     * answered (`trajectoryAnswer`). Absent, the Dashboard and the broker's page draw L3 over the whole period.
+     */
+    trajectory?: boolean;
+    /**
      * Shapes the *portfolio* historical replay the way the engine answers when the
      * window's edges leave holdings out (D372). Since 24/09 the engine excludes on
      * its own every holding whose quotes do not cover the window, so there is no
@@ -117,12 +122,9 @@ export interface RiskMockOptions {
     /**
      * Gives the results carrying one of these instance ids the status named here.
      *
-     * Keyed by instance, unlike every sibling above, because one code now answers
-     * for two levels: `historical_kpi` travels in both waves — the historical one
-     * is L1's (`base-historical-historical_kpi`), the current composition's is the
-     * one L3 draws (`base-current_composition-historical_kpi`). An option keyed by
-     * code would degrade both at once, and a test asking *under which level* a
-     * measurement is disclosed could not tell the two claims apart.
+     * Keyed by instance, unlike every sibling above, because an instance id names one request of
+     * one wave (`base-<mode>-<code>`): a test asking *under which level* a measurement is disclosed
+     * degrades exactly that one.
      *
      * Each status keeps a shape that
      * `RiskAnalyticResult.validate_status_payload` (`schemas/risk/results.py`)
@@ -222,7 +224,8 @@ export const CATALOG = {
         // declarations (`risk_plugins/drawdown_summary/plugin.py`, `risk_plugins/asset_risk_return/plugin.py`): a
         // catalogue wider than the backend's would let the panel ask what the engine refuses.
         definition('drawdown_summary', ['asset', 'portfolio'], ['historical']),
-        definition('asset_risk_return', ['asset', 'portfolio'], ['current_composition']),
+        definition('asset_risk_return', ['asset', 'portfolio'], ['current_composition', 'historical']),
+        definition('yearly_returns', ['portfolio'], ['historical']),
     ],
 };
 
@@ -404,6 +407,65 @@ function holdingRelativesField(comparisonAssetId: number, options: RiskMockOptio
     return options.holdingRelatives ? {items: STUB_HOLDING_RELATIVES.filter((item) => item.asset_id !== comparisonAssetId)} : {};
 }
 
+/** The four layers of the tracks, with the scopes and modes their plugins declare (`risk_plugins/trajectory_*`). */
+export const TRAJECTORY_DEFINITIONS = [
+    definition('trajectory_positions', ['asset', 'asset_set', 'portfolio'], ['historical']),
+    definition('trajectory_ratios', ['asset', 'asset_set', 'portfolio'], ['historical']),
+    definition('trajectory_benchmark', ['asset', 'asset_set', 'portfolio'], ['historical']),
+    definition('trajectory_portfolio', ['portfolio'], ['historical']),
+];
+
+/** The instants of the mocked time bar: the last three weeks of the period, the period's end last. */
+export function trajectoryInstants(request: RiskRequest): string[] {
+    const end = Date.parse(`${request.date_range.end ?? request.date_range.start}T00:00:00Z`);
+    return [14, 7, 0].map((daysBefore) => new Date(end - daysBefore * 86_400_000).toISOString().slice(0, 10));
+}
+
+/**
+ * One layer of the tracks, invented: each figure differs by asset and by instant, so a test sees the time bar move it.
+ * The second asset has no point on the first instant: it is younger than the window then. `served` false: the layer is
+ * refused, and the page draws L3 over the whole period.
+ */
+export function trajectoryAnswer(base: Record<string, unknown>, request: RiskRequest, analytic: RiskAnalyticRequest, assetIds: readonly number[], served: boolean): Record<string, unknown> {
+    if (!served) return {...base, status: 'unavailable', output: null, error: {code: 'insufficient_history', message: 'E2E: no tracks in this fixture'}};
+
+    const instants = trajectoryInstants(request);
+    const benchmarkId = analytic.parameters?.comparison_asset_id;
+    const ids = typeof benchmarkId === 'number' && !assetIds.includes(benchmarkId) ? [...assetIds, benchmarkId] : [...assetIds];
+    const late = assetIds[1];
+    const present = (assetId: number) => instants.filter((_, index) => assetId !== late || index > 0);
+    const figure = (assetId: number, instant: string) => 0.1 + 0.02 * ids.indexOf(assetId) + 0.01 * instants.indexOf(instant);
+    const subjects = <T>(build: (assetId: number) => T) => Object.fromEntries(ids.map((assetId) => [`asset:${assetId}`, build(assetId)]));
+    const points = <T>(assetId: number, build: (value: number) => T) => Object.fromEntries(present(assetId).map((instant) => [instant, build(figure(assetId, instant))]));
+    const head = {window_days: typeof analytic.parameters?.window_days === 'number' ? analytic.parameters.window_days : 365, step_weeks: 1, calendar_id: 'e2e-calendar', instants};
+    const position = (value: number) => ({x: value, y: value / 2, x_err: 0.01, y_err: 0.05, window_return: value / 4});
+    const absent = (assetId: number) => (assetId === late ? [{reason: 'no_full_window', first: instants[0], last: instants[0]}] : []);
+
+    const output = (() => {
+        switch (analytic.analytic_code) {
+            case 'trajectory_positions':
+                return {kind: analytic.analytic_code, ...head, subjects: subjects((assetId) => ({asset_id: assetId, label: `E2E asset ${assetId}`, role: assetIds.includes(assetId) ? 'asset' : 'benchmark', points: points(assetId, position), absent: absent(assetId)}))};
+            case 'trajectory_ratios':
+                return {kind: analytic.analytic_code, ...head, subjects: subjects((assetId) => ({points: points(assetId, (value) => ({sharpe: value * 3, sortino: value * 4, capital_market_line_slope: 0.4}))}))};
+            case 'trajectory_benchmark':
+                return {kind: analytic.analytic_code, ...head, subjects: subjects((assetId) => ({points: points(assetId, (value) => ({beta: value * 5, correlation: value * 2, active_return: value / 10, tracking_error: value / 5, information_ratio: value}))}))};
+            default: {
+                const byInstant = (value: number) => Object.fromEntries(instants.map((instant) => [instant, value]));
+                const measures = (instant: string) => ({...position(0.08 + 0.01 * instants.indexOf(instant)), sharpe: 0.9, sortino: 1.1, capital_market_line_slope: 0.3});
+                return {
+                    kind: analytic.analytic_code,
+                    ...head,
+                    portfolio: {first_day: instants[0], appears_on: instants[0], longest_window_days: 1095, points: Object.fromEntries(instants.map((instant) => [instant, measures(instant)])), absent: []},
+                    subjects: Object.fromEntries(assetIds.map((assetId) => [`asset:${assetId}`, {asset_id: assetId, label: `E2E asset ${assetId}`, weights: byInstant(0.3), unvalued: []}])),
+                    cash_weights: byInstant(0.4),
+                    sold_weights: byInstant(0),
+                };
+            }
+        }
+    })();
+    return {...base, status: 'ok', output};
+}
+
 export function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options: RiskMockOptions): Record<string, unknown> {
     const base = {
         instance_id: analytic.instance_id,
@@ -436,6 +498,9 @@ export function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, o
             },
         };
     }
+
+    // The holdings of the stub are ids 1 and 2, as `asset_risk_return` answers them.
+    if (analytic.analytic_code.startsWith('trajectory_')) return trajectoryAnswer(base, request, analytic, [1, 2], options.trajectory === true);
 
     switch (analytic.analytic_code) {
         case 'historical_kpi':
@@ -596,10 +661,14 @@ export function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, o
                     capital_market_line_slope: 0.6,
                     cash_weight: 0.05,
                     ...residualFields(options),
-                    items: [
-                        {asset_id: 1, weight: 0.6, volatility: 0.152, expected_annual_return: 0.094, capital_market_line_slope: 0.62},
-                        {asset_id: 2, weight: 0.35, volatility: 0.087, expected_annual_return: 0.041, capital_market_line_slope: 0.47},
-                    ],
+                    // As the backend: in historical mode a portfolio gets the whole only, the points are today's.
+                    items:
+                        request.mode === 'historical'
+                            ? []
+                            : [
+                                  {asset_id: 1, weight: 0.6, volatility: 0.152, expected_annual_return: 0.094, capital_market_line_slope: 0.62},
+                                  {asset_id: 2, weight: 0.35, volatility: 0.087, expected_annual_return: 0.041, capital_market_line_slope: 0.47},
+                              ],
                 },
             };
         case 'historical_var': {
@@ -742,17 +811,31 @@ export function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, o
                     correlation: 0.62,
                     beta: 0.91,
                     observations: 60,
-                    // CF-6c, invented: the window of the pairs, each side's return over it (0.129 − 0.095 = the 0.034
-                    // above), and the same pairs year by year — 2026 is the year in course, not whole.
+                    // CF-6c, invented: the window of the pairs and each side's return over it (0.129 − 0.095 = the 0.034
+                    // above).
                     period_start: '2024-12-31',
                     period_end: '2026-06-30',
                     primary_cumulative_return: 0.129,
                     comparison_cumulative_return: 0.095,
-                    calendar_years: [
-                        {year: 2025, start_date: '2024-12-31', end_date: '2025-12-31', primary_return: 0.05, comparison_return: 0.03, complete: true},
-                        {year: 2026, start_date: '2025-12-31', end_date: '2026-06-30', primary_return: 0.0752, comparison_return: 0.0631, complete: false},
-                    ],
                     ...holdingRelativesField(comparisonAssetId, options),
+                },
+            };
+        }
+        case 'yearly_returns': {
+            // TJ-F7, invented: the whole life of the portfolio, whatever the period asked. 2025 is whole, 2026 is the
+            // year in course; every benchmark asked has both years.
+            const years = (first: number, second: number) => [
+                {year: 2025, start_date: '2025-01-01', end_date: '2025-12-31', period_return: first, complete: true},
+                {year: 2026, start_date: '2026-01-01', end_date: '2026-06-30', period_return: second, complete: false},
+            ];
+            const asked = (analytic.parameters?.benchmark_asset_ids ?? []) as number[];
+            return {
+                ...base,
+                status: 'ok',
+                output: {
+                    kind: 'yearly_returns',
+                    portfolio_years: analytic.parameters?.include_portfolio === false ? [] : years(0.05, 0.0752),
+                    benchmarks: asked.map((assetId) => ({asset_id: assetId, years: years(0.03, 0.0631), unavailable_reason: null})),
                 },
             };
         }
@@ -1075,7 +1158,7 @@ export async function installRiskMocks(page: Page, options: RiskMockOptions = {}
         await route.fulfill({
             status: 200,
             contentType: 'application/json',
-            body: JSON.stringify(CATALOG),
+            body: JSON.stringify(options.trajectory ? {items: [...CATALOG.items, ...TRAJECTORY_DEFINITIONS]} : CATALOG),
         });
     });
 

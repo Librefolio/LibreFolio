@@ -7,9 +7,9 @@ An administrator manages the accounts from the API. Every route below sits behin
 1. ``GET /users/account-links`` (lot UA3; it replaces ``GET /users/invites``) → ``{items}``: every account link of the
    instance — invitations, reset links, verification links, the setup link, the owner's email change —, whoever issued
    it, newest first, each exactly ``ACCOUNT_LINK_KEYS``: ``purpose``; ``state``, read revoked → used → expired → open;
-   ``revocable``, an open invitation, reset or verification link; ``user_id`` and ``username`` of the account it acts on
-   (null for an invitation); ``email``; ``grants_admin``; ``created_by_user_id`` and ``created_by_username``;
-   ``created_at``, ``expires_at``; ``used_at``, ``used_by_user_id`` and ``used_by_username`` for a used link only — the
+   ``revocable``, an open invitation, reset or verification link; ``username`` of the account it acts on (null for an
+   invitation); ``email``; ``grants_admin``; ``created_by_username``;
+   ``created_at``, ``expires_at``; ``used_at`` and ``used_by_username`` for a used link only — the
    account an invitation opened, or the link's own account —; ``revoked_at`` for a revoked one. Never its token, nor
    its hash. The usage of the instance is ``GET /users``' (point 4): ``used`` counts the active accounts plus the live
    invitations; ``max_users`` is ``LIBREFOLIO_MAX_USERS`` (null without a limit, 0 when the variable is not valid: a bad
@@ -48,7 +48,7 @@ An administrator manages the accounts from the API. Every route below sits behin
 
 Lot A6a (plan phase01Accounts §A6.1) adds:
 
-10. ``GET /users/{user_id}/deletion-preview`` → 200 ``{user_id, username, brokers_deleted: [{id, name, transactions}],
+10. ``GET /users/{user_id}/deletion-preview`` → 200 ``{username, brokers_deleted: [{id, name, transactions}],
     brokers_left: [{id, name, role}], transfers_unpaired}``, both lists by broker id, ``role`` the UserRole value: what
     deleting the account would take, by the rule ``delete_user`` applies (``BrokerService.leave_broker``); it writes
     nothing. 404 for an account that does not exist.
@@ -347,7 +347,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from secrets import token_urlsafe
-from typing import Any, Optional, Union
+from typing import Annotated, Any, Optional, Union
 from urllib.parse import parse_qs, urlparse
 
 import httpx
@@ -355,6 +355,7 @@ import pytest
 import pytest_asyncio
 import structlog
 from fastapi import FastAPI
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import delete, event, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -382,6 +383,7 @@ from backend.app.services.brokers.broker_service import BrokerService
 from backend.app.services.email import verification as email_verification
 from backend.app.utils.datetime_utils import utcnow
 from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
+from backend.test_scripts.icon_addresses import stored_icon
 from backend.test_scripts.test_db.test_autoincrement_schema import _alembic_upgrade_head
 from backend.test_scripts.test_db_config import verify_test_database
 from backend.test_scripts.test_server_helper import _TestingServerManager
@@ -413,8 +415,10 @@ BILLING_LINK = "https://billing.example.test/plans/family"
 #: An account as GET /users lists it and PATCH /users/{user_id} answers it; ``avatar_url`` is lot N69-4's (point 20), ``pending_verification`` lot E-7's (point 21), ``pending_email_change`` project 71's (point 22).
 USER_ITEM_KEYS = frozenset({"id", "username", "email", "is_active", "is_superuser", "created_at", "protected", "holds_place", "pending_setup", "pending_verification", "pending_email_change", "avatar_url"})
 INVITE_ITEM_KEYS = frozenset({"id", "grants_admin", "email", "created_at", "expires_at", "created_by_user_id"})
+#: What the invitation's listed link repeats of it. The list names the creator (``created_by_username``), never their id.
+LISTED_INVITE_KEYS = INVITE_ITEM_KEYS - {"created_by_user_id"}
 #: An account link as GET /users/account-links lists it (lot UA3): never its token nor its hash.
-ACCOUNT_LINK_KEYS = frozenset({"id", "purpose", "state", "revocable", "user_id", "username", "email", "grants_admin", "created_by_user_id", "created_by_username", "created_at", "expires_at", "used_at", "used_by_user_id", "used_by_username", "revoked_at"})
+ACCOUNT_LINK_KEYS = frozenset({"id", "purpose", "state", "revocable", "username", "email", "grants_admin", "created_by_username", "created_at", "expires_at", "used_at", "used_by_username", "revoked_at"})
 LINKS = "/users/account-links"
 USAGE_KEYS = frozenset({"used", "max_users", "billing_url"})
 ISSUED_INVITE_KEYS = frozenset({"invite", "token", "path", "url"})
@@ -560,6 +564,7 @@ def _user_item_violations(item: Any, account: _Account, *, active: bool, superus
     ``pending_setup`` is lot A7b's flag (C5), true only for the account waiting for its F02 setup (UADM-060 to UADM-064); false unless the case made one.
     ``pending_verification`` is lot E-7's flag (point 21), true only for an inactive account holding a verification link neither consumed nor revoked, live or expired (UADM-VER-01 to UADM-VER-04); false unless the case made one. ``holds_place`` is then its own: true only with a live link.
     ``avatar_url`` is lot N69-4's field (point 20), the account's avatar as its user settings store it; None — null — unless the case gave the account one (UADM-AV-01 to UADM-AV-03).
+    It is compared as its settings store it: one at an address outside the app comes served by the instance (PV-I3, ``_avatar_of``).
     """
     if not isinstance(item, dict) or set(item) != USER_ITEM_KEYS:
         return [f"{account.username}: an account must be exactly {sorted(USER_ITEM_KEYS)}, no hash and no secret: {item}"]
@@ -575,7 +580,7 @@ def _user_item_violations(item: Any, account: _Account, *, active: bool, superus
         "pending_verification": pending_verification,
         "avatar_url": avatar_url,
     }
-    found = {key: item[key] for key in expected}
+    found = {**{key: item[key] for key in expected}, "avatar_url": _avatar_of(item)}
     violations = [] if found == expected else [f"{account.username}: expected {expected}, got {found}"]
     _expect(violations, _instant(item["created_at"]) is not None, f"{account.username}: created_at is not a timestamp: {item['created_at']!r}")
     return violations
@@ -613,7 +618,7 @@ def _issued_invite_violations(issued: Any, *, grants_admin: bool, email: Optiona
 
 
 def _link_violations(item: Any, label: str, **expected: Any) -> list[str]:
-    """What is wrong with an account link as GET /users/account-links lists it: exactly its sixteen fields, these values, its timestamps, and ``used_at``/``revoked_at`` set exactly when its state says so."""
+    """What is wrong with an account link as GET /users/account-links lists it: exactly its thirteen fields, these values, its timestamps, and ``used_at``/``revoked_at`` set exactly when its state says so."""
     if not isinstance(item, dict) or set(item) != ACCOUNT_LINK_KEYS:
         return [f"{label}: a link must be exactly {sorted(ACCOUNT_LINK_KEYS)}, never its token nor its hash: {item}"]
     found = {key: item[key] for key in expected}
@@ -1071,7 +1076,7 @@ class TestInvitationsOnTheLane:
     @pytest.mark.asyncio
     @pytest.mark.parametrize(("grants_admin", "with_email"), [pytest.param(False, False, id="user-invitation"), pytest.param(True, True, id="admin-invitation-with-email")])
     async def test_an_invitation_is_listed_opens_one_account_in_its_role_then_is_used(self, lane: _LaneRows, grants_admin: bool, with_email: bool) -> None:
-        """UADM-004: POST /users/invites → 201 {invite, token, path, url}; GET /users/account-links lists its link, found by id, open and revocable, the six fields of ``invite`` as created, issued by the caller; its token registers one account through POST /auth/register, in the invitation's role; then the link is listed used by that account (no longer open, no longer revocable), its row is consumed by that account, and the same token registers nobody else (400 INVITE_INVALID)."""
+        """UADM-004: POST /users/invites → 201 {invite, token, path, url}; GET /users/account-links lists its link, found by id, open and revocable, the fields of ``invite`` but the creator's id as created, issued by the caller, by name; its token registers one account through POST /auth/register, in the invitation's role; then the link is listed used by that account (no longer open, no longer revocable), its row is consumed by that account, and the same token registers nobody else (400 INVITE_INVALID)."""
         print_section(f"UADM-004: the life of an invitation, grants_admin={grants_admin}")
         admin = await _live_admin(lane)
         email = lane.new_email("uadm_invitee") if with_email else None
@@ -1087,10 +1092,10 @@ class TestInvitationsOnTheLane:
         lane.token_ids.append(invite["id"])
         _expect(violations, issued["url"] is None or issued["url"].endswith(issued["path"]), f"url must be null or end with the path: {issued}")
         listed = await _listed(admin.cookie, LINKS, invite["id"])
-        opened = {"purpose": "invite", "user_id": None, "username": None, "created_by_username": admin.account.username, "used_by_user_id": None, "used_by_username": None}
+        opened = {"purpose": "invite", "username": None, "created_by_username": admin.account.username, "used_by_username": None}
         violations += _link_violations(listed, "the new invitation", state="open", revocable=True, **opened)
-        shared = None if listed is None else _comparable({key: listed.get(key) for key in INVITE_ITEM_KEYS})
-        _expect(violations, shared == _comparable(invite), f"GET {LINKS} must list the invitation as it was created: listed {listed}, created {invite}")
+        shared = None if listed is None else _comparable({key: listed.get(key) for key in LISTED_INVITE_KEYS})
+        _expect(violations, shared == _comparable({key: invite[key] for key in LISTED_INVITE_KEYS}), f"GET {LINKS} must list the invitation as it was created: listed {listed}, created {invite}")
         row = await _lane_token_of(token)
         _expect(violations, row is not None and row.id == invite["id"] and row.purpose == INVITE.value and row.consumed_at is None, f"the token must be the stored hash of the live invitation {invite['id']}: {row}")
         assert not violations, f"the new invitation is not what was asked:{_verdict(violations)}"
@@ -1100,7 +1105,7 @@ class TestInvitationsOnTheLane:
         assert registered.status_code == 201, f"POST /auth/register with the invitation: expected 201, got {registered.status_code} {registered.text}"
         user = registered.json()["user"]
         _expect(violations, user["is_superuser"] is grants_admin, f"the account must take the invitation's role, is_superuser={grants_admin}: {user}")
-        spent = {**opened, "used_by_user_id": user["id"], "used_by_username": user["username"]}
+        spent = {**opened, "used_by_username": user["username"]}
         violations += _link_violations(await _listed(admin.cookie, LINKS, invite["id"]), "the consumed invitation", state="used", revocable=False, **spent)
         row = await _lane_token_of(token)
         _expect(violations, row is not None and row.consumed_by_user_id == user["id"], f"the invitation must be consumed by the account it opened: {row}")
@@ -1127,7 +1132,7 @@ class TestInvitationsOnTheLane:
         violations: list[str] = []
         _expect(violations, (revoked.status_code, revoked.content) == (204, b""), f"DELETE: expected 204 with no body, got {revoked.status_code} {revoked.text}")
         listed = await _listed(admin.cookie, LINKS, invite_id)
-        violations += _link_violations(listed, "the revoked invitation", purpose="invite", state="revoked", revocable=False, created_by_user_id=admin.account.user_id, used_by_user_id=None, used_by_username=None)
+        violations += _link_violations(listed, "the revoked invitation", purpose="invite", state="revoked", revocable=False, created_by_username=admin.account.username, used_by_username=None)
         purpose, consumed_at, revoked_at = await _lane_token_state(invite_id)
         _expect(violations, revoked_at is not None and consumed_at is None, f"the row must be revoked, not consumed: consumed_at={consumed_at}, revoked_at={revoked_at}")
         _expect(violations, again.status_code == 404, f"a second DELETE: expected 404, got {again.status_code} {again.text}")
@@ -1163,7 +1168,7 @@ class TestInvitationsOnTheLane:
 
         assert response.status_code == 404, f"only an open link can be revoked: expected 404 for a {kind}, got {response.status_code} {response.text}"
         assert await _lane_token_state(issued.record.id) == before, f"the {kind} changed: {before} → {await _lane_token_state(issued.record.id)}"
-        violations = _link_violations(await _listed(admin.cookie, LINKS, issued.record.id), kind, state="used", revocable=False, used_by_user_id=holder.user_id, used_by_username=holder.username)
+        violations = _link_violations(await _listed(admin.cookie, LINKS, issued.record.id), kind, state="used", revocable=False, used_by_username=holder.username)
         assert not violations, f"the {kind} must still be listed used:{_verdict(violations)}"
         print_success(f"{kind}: 404, untouched, listed used")
 
@@ -1181,7 +1186,7 @@ class TestAccountLinksOnTheLane:
         row = await _lane_token_of(token)
         assert row is not None and row.id is not None, "Setup: the reset link must be stored"
         lane.token_ids.append(row.id)
-        link = {"purpose": "password_reset", "user_id": holder.user_id, "username": holder.username, "grants_admin": False, "created_by_user_id": admin.account.user_id, "created_by_username": admin.account.username, "used_by_user_id": None, "used_by_username": None}
+        link = {"purpose": "password_reset", "username": holder.username, "grants_admin": False, "created_by_username": admin.account.username, "used_by_username": None}
         violations = _link_violations(await _listed(admin.cookie, LINKS, row.id), "the open reset link", state="open", revocable=True, **link)
         assert not violations, f"Presence barrier: the reset link must be listed open and revocable before it is revoked:{_verdict(violations)}"
 
@@ -1202,7 +1207,7 @@ class TestAccountLinksOnTheLane:
 
     @pytest.mark.asyncio
     async def test_the_listing_carries_no_token_and_no_hash(self, lane: _LaneRows) -> None:
-        """UADM-LINK-02: an invitation (POST /users/invites) and a reset link (POST /users/{id}/password-reset-link) of this case are both listed by GET /users/account-links, each exactly its sixteen fields; the body holds neither plaintext token those routes handed out nor its SHA-256, and no item of the listing, whoever's, has a key named ``token`` or ``token_hash``.
+        """UADM-LINK-02: an invitation (POST /users/invites) and a reset link (POST /users/{id}/password-reset-link) of this case are both listed by GET /users/account-links, each exactly its thirteen fields; the body holds neither plaintext token those routes handed out nor its SHA-256, and no item of the listing, whoever's, has a key named ``token`` or ``token_hash``.
 
         The presence of both links is the barrier: a listing that missed them would hold no token either.
         """
@@ -1226,7 +1231,7 @@ class TestAccountLinksOnTheLane:
         _expect(violations, isinstance(body, dict) and set(body) == {"items"}, f"GET {LINKS} must answer exactly {{items}}: {sorted(body) if isinstance(body, dict) else body}")
         items = {item.get("id"): item for item in body.get("items", [])} if isinstance(body, dict) else {}
         violations += _link_violations(items.get(invite_id), "the invitation", purpose="invite", state="open")
-        violations += _link_violations(items.get(reset_row.id), "the reset link", purpose="password_reset", state="open", user_id=holder.user_id)
+        violations += _link_violations(items.get(reset_row.id), "the reset link", purpose="password_reset", state="open", username=holder.username)
         secrets = {"the invitation's token": invite_token, "the reset link's token": reset_token, "the invitation's hash": hash_token(invite_token), "the reset link's hash": hash_token(reset_token)}
         leaked = [name for name, secret in secrets.items() if secret in response.text]
         _expect(violations, leaked == [], f"the listing carries {leaked}")
@@ -1522,7 +1527,6 @@ class _DeletionScene:
     def preview(self) -> dict[str, Any]:
         """What GET /users/{target}/deletion-preview must answer, exactly: both lists by broker id."""
         return {
-            "user_id": self.target.account.user_id,
             "username": self.target.account.username,
             "brokers_deleted": [{"id": broker_id, "name": self.names[broker_id], "transactions": self.transactions[broker_id]} for broker_id in self.deleted],
             "brokers_left": [{"id": broker_id, "name": self.names[broker_id], "role": role} for broker_id, role in sorted(self.left.items())],
@@ -1604,7 +1608,7 @@ class TestAccountDeletionOnTheLane:
 
     @pytest.mark.asyncio
     async def test_the_preview_says_what_would_go_and_what_would_stay_and_writes_nothing(self, lane: _LaneRows) -> None:
-        """UADM-040: GET /users/{target}/deletion-preview → 200, exactly {user_id, username, brokers_deleted: [sole (3 transactions), last_owner (1)], brokers_left: [co_owned OWNER, viewed VIEWER], transfers_unpaired: 1}, both lists by id; the target, the four brokers, their grants and transactions are as before, and the target's session still works."""
+        """UADM-040: GET /users/{target}/deletion-preview → 200, exactly {username, brokers_deleted: [sole (3 transactions), last_owner (1)], brokers_left: [co_owned OWNER, viewed VIEWER], transfers_unpaired: 1}, both lists by id; the target, the four brokers, their grants and transactions are as before, and the target's session still works."""
         print_section("UADM-040: the preview of a deletion")
         scene = await _deletion_scene(lane)
         target_id = scene.target.account.user_id
@@ -2089,15 +2093,15 @@ class TestLinksAndInvitationsInProcess:
         _expect(violations, set(links.json()) == {"items"}, f"GET {LINKS} must answer exactly {{items}}, the usage is GET /users': {sorted(links.json())}")
         listed = links.json()["items"]
         items = {item["id"]: item for item in listed}
-        nobody = {"used_by_user_id": None, "used_by_username": None}
+        nobody = {"used_by_username": None}
         expected = {
-            live.json()["invite"]["id"]: ("the live invitation", {"purpose": "invite", "state": "open", "revocable": True, "user_id": None, "username": None, "created_by_user_id": root.user_id, "created_by_username": root.username, **nobody}),
+            live.json()["invite"]["id"]: ("the live invitation", {"purpose": "invite", "state": "open", "revocable": True, "username": None, "created_by_username": root.username, **nobody}),
             revoked.json()["invite"]["id"]: ("the revoked invitation", {"purpose": "invite", "state": "revoked", "revocable": False, "created_by_username": root.username, **nobody}),
-            live_by_other.record.id: ("the other administrator's live invitation", {"purpose": "invite", "state": "open", "revocable": True, "created_by_user_id": other.user_id, "created_by_username": other.username, **nobody}),
-            consumed.record.id: ("the consumed invitation", {"purpose": "invite", "state": "used", "revocable": False, "created_by_username": other.username, "used_by_user_id": member.user_id, "used_by_username": member.username}),
+            live_by_other.record.id: ("the other administrator's live invitation", {"purpose": "invite", "state": "open", "revocable": True, "created_by_username": other.username, **nobody}),
+            consumed.record.id: ("the consumed invitation", {"purpose": "invite", "state": "used", "revocable": False, "created_by_username": other.username, "used_by_username": member.username}),
             expired.record.id: ("the expired invitation", {"purpose": "invite", "state": "expired", "revocable": False, "created_by_username": other.username, **nobody}),
-            reset_open.record.id: ("the open reset link", {"purpose": "password_reset", "state": "open", "revocable": True, "user_id": member.user_id, "username": member.username, "created_by_user_id": None, "created_by_username": None, **nobody}),
-            reset_spent.id: ("the spent reset link", {"purpose": "password_reset", "state": "used", "revocable": False, "user_id": other.user_id, "username": other.username, "created_by_username": root.username, "used_by_user_id": other.user_id, "used_by_username": other.username}),
+            reset_open.record.id: ("the open reset link", {"purpose": "password_reset", "state": "open", "revocable": True, "username": member.username, "created_by_username": None, **nobody}),
+            reset_spent.id: ("the spent reset link", {"purpose": "password_reset", "state": "used", "revocable": False, "username": other.username, "created_by_username": root.username, "used_by_username": other.username}),
         }
         _expect(violations, sorted(items) == sorted(expected) and len(listed) == len(items), f"GET {LINKS} must list every link of the instance once, in every state: {[item['id'] for item in listed]}, expected {sorted(expected)}")
         for link_id, (label, fields) in expected.items():
@@ -2820,7 +2824,7 @@ class TestPayingAdministratorOtherPaths:
         private = private_head
         scene = await _a51_scene(private, monkeypatch, "managed")
         failures: list[tuple[Any, ...]] = []
-        monkeypatch.setattr(auth_api.login_throttle, "record_failure", lambda *arguments: failures.append(arguments))
+        monkeypatch.setattr(auth_api.login_throttle, "check_password", lambda *arguments: failures.append(arguments) or False)
         before = await _profile_of(private, scene.owner.user_id)
         new_email = "a51_owner_moved@example.com"
         bodies = {
@@ -4939,10 +4943,13 @@ def _linked_avatar() -> str:
 
 
 def _avatar_of(item: Any) -> Any:
-    """``avatar_url`` of an account as listed or answered; ``<missing>`` when the item lacks the field (before N69-4), ``<not listed>`` when there is no item."""
+    """``avatar_url`` of an account as listed or answered; ``<missing>`` when the item lacks the field (before N69-4), ``<not listed>`` when there is no item.
+
+    As the account's settings store it (PV-I3, Privacy): an address outside the app is answered as the one the instance serves it
+    at, and gives here its original; answered as it is, it gives a text that says so, equal to no avatar."""
     if not isinstance(item, dict):
         return "<not listed>"
-    return item.get("avatar_url", "<missing>")
+    return stored_icon(item["avatar_url"]) if "avatar_url" in item else "<missing>"
 
 
 async def _live_set_avatar(member: _Signed, avatar_url: Optional[str]) -> None:
@@ -5066,19 +5073,25 @@ class TestAccountAvatarsInProcess:
 
     # red until N69-4
     def test_admin_user_read_declares_avatar_url_null_by_default(self) -> None:
-        """UADM-AV-04: AdminUserRead declares ``avatar_url: Optional[str]``, null by default — an AdminUserRead built without it, as UADM-064 builds one, has no avatar —, and nothing else changes: its fields are exactly the ten an account is listed with."""
+        """UADM-AV-04: AdminUserRead declares ``avatar_url``, a text or null (its JSON is ``schemas icon-address``' subject), null by default — an AdminUserRead built without it, as UADM-064 builds one, has no avatar —, and nothing else changes: its fields are exactly the ten an account is listed with."""
         print_section("UADM-AV-04: AdminUserRead.avatar_url")
         declared = AdminUserRead.model_fields.get("avatar_url")
         assert declared is not None, f"AdminUserRead must declare avatar_url (lot N69-4, point 20); it declares {sorted(AdminUserRead.model_fields)}"
         built = AdminUserRead(id=1, username="built", email="built@example.com", is_active=True, is_superuser=False, created_at=utcnow(), protected=False)
 
         violations: list[str] = []
-        _expect(violations, declared.annotation == Optional[str], f"avatar_url must be an Optional[str]: {declared.annotation!r}")
+        accepted = TypeAdapter(Annotated[declared.annotation, *declared.metadata] if declared.metadata else declared.annotation)
+        for value in ("https://example.org/a.png", "/api/v1/uploads/file/3", None):
+            _expect(violations, accepted.validate_python(value) == value, f"avatar_url must take {value!r}: {declared.annotation!r}")
+        try:
+            violations.append(f"avatar_url must be a text or null: it takes a number, and reads {accepted.validate_python(5)!r}")
+        except ValidationError:
+            pass
         _expect(violations, not declared.is_required() and declared.default is None, f"avatar_url must default to null: required {declared.is_required()}, default {declared.default!r}")
         _expect(violations, getattr(built, "avatar_url", "<missing>") is None, f"an account built without it must have no avatar: {getattr(built, 'avatar_url', '<missing>')!r}")
         _expect(violations, set(AdminUserRead.model_fields) == USER_ITEM_KEYS, f"AdminUserRead must be exactly {sorted(USER_ITEM_KEYS)}: {sorted(AdminUserRead.model_fields)}")
         assert not violations, f"AdminUserRead.avatar_url broke its contract:{_verdict(violations)}"
-        print_success("an Optional[str], null by default, ten fields")
+        print_success("a text or null, null by default, ten fields")
 
 
 # ============================================================================

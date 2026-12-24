@@ -10,12 +10,16 @@ arrotondamento. Vedi [FX](../pac-allocator/fx.md) nell'allocatore PAC.
 
 ## 🧠 Strategia {: #strategy }
 
-Vengono mostrate due strategie:
+Ci sono due strategie:
 
 - **Investi soltanto**: usa la liquidità per comprare ciò che è sotto
-  l'obiettivo. Non vende nulla. È l'unica strategia disponibile oggi.
-- **Investi e vendi**: mostrata, contrassegnata come *in arrivo* e non ancora
-  selezionabile.
+  l'obiettivo. Non vende nulla.
+- **Investi e vendi**: può anche vendere, sulle route dove **Vendi** è attivo, per
+  avvicinarsi di più agli obiettivi.
+
+Per stimare le tasse sulle vendite, **Investi e vendi** ha bisogno del **Prezzo
+medio di carico** delle posizioni che può vendere, nel passaggio **Asset**, e delle
+tue regole fiscali, nel passaggio **Fisco**. Sono stime prudenti, non un calcolo fiscale.
 
 Sotto di esse scegli la **Fedeltà al target**, con le stesse cinque opzioni
 del PAC: **Attento ai costi**, **Bilanciato** (il predefinito), **Fedele al target**,
@@ -38,7 +42,7 @@ $$
     $$
 
     dove $V_i$ è il valore dell'asset $i$ dopo il piano (le unità che possiedi
-    più quelle acquistate, al prezzo di quotazione, senza commissioni né margine
+    più quelle acquistate, meno quelle vendute, al prezzo di quotazione, senza commissioni né margine
     sul prezzo), $K_c$ la liquidità rimasta nella voce di liquidità $c$, entrambi
     nella valuta di valutazione, e $N$ ciò che non finisce in nessuna riga con
     un obiettivo: liquidità senza una voce, contributi non utilizzati e il denaro
@@ -46,7 +50,8 @@ $$
     obiettivi.
 
 - $C$ sono i **Costi e commissioni**: quanto ti costa il piano, cioè commissioni,
-  spread di cambio valuta, margini sul prezzo e arrotondamento.
+  spread di cambio valuta, margini sul prezzo, tasse sulle vendite e
+  arrotondamento.
 - $\lambda$ deriva dalla fedeltà: $1/4$ per **Attento ai costi**, $1$ per
   **Bilanciato**, $4$ per **Fedele al target** e, per **Personalizzata**, il
   valore ricavato dalla cifra che scrivi. **Target prima di tutto** non ha

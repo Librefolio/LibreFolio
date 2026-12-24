@@ -12,12 +12,14 @@ Provides shared utilities for all CLI modules:
 
 import contextlib
 import hashlib
+import logging
 import os
 import re
 import secrets
 import signal
 import socket
 import subprocess
+import sys
 import threading
 import time
 from collections.abc import Iterable
@@ -78,6 +80,30 @@ def get_project_root() -> Path:
 def get_scripts_dir() -> Path:
     """Get the scripts directory."""
     return Path(__file__).parent.resolve()
+
+
+# =============================================================================
+# Output for machines
+# =============================================================================
+
+
+@contextlib.contextmanager
+def text_to_stderr(enabled: bool = True):
+    """With ``enabled``, everything printed meanwhile goes to stderr, the log lines of the modules called too: stdout is
+    left for the one JSON line. Yields the real stdout."""
+    real = sys.stdout
+    if not enabled:
+        yield real
+        return
+    moved = [handler for handler in logging.root.handlers if isinstance(handler, logging.StreamHandler) and getattr(handler, "stream", None) is real]
+    for handler in moved:
+        handler.setStream(sys.stderr)
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            yield real
+    finally:
+        for handler in moved:
+            handler.setStream(real)
 
 
 # =============================================================================
@@ -582,7 +608,8 @@ def run_server_live(cmd: list, env: Optional[dict] = None, grace_seconds: Option
         grace_seconds: How long to wait for the server once it is asked to stop; None for no limit
 
     Returns:
-        The server's exit code; 130 after a Ctrl+C, 143 after a SIGTERM; 1 when it cannot start
+        The server's exit code; 130 after a Ctrl+C, 143 after a SIGTERM, but the server's own when it says that its
+        shutdown budget ran out (75); 1 when it cannot start
     """
     full_env = os.environ.copy()
     if env:
@@ -650,7 +677,15 @@ def _supervise_server(process: subprocess.Popen, grace_seconds: Optional[float],
         time.sleep(0.05)
     if exit_code is None and received:
         exit_code = 130 if received[0] == "interrupt" else 143
-    return process.returncode if exit_code is None else exit_code
+    if exit_code is None or _ended_by_its_shutdown_budget(process.returncode):
+        return process.returncode
+    return exit_code
+
+
+def _ended_by_its_shutdown_budget(returncode: int) -> bool:
+    from backend.app.config.sleep_wake import SHUTDOWN_TIMEOUT_EXIT_STATUS  # noqa: PLC0415 — the CLI starts without the app
+
+    return returncode == SHUTDOWN_TIMEOUT_EXIT_STATUS
 
 
 def _is_docker() -> bool:

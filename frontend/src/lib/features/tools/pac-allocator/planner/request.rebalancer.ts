@@ -105,15 +105,31 @@ export function taxProblems(draft: PlannerDraft): TaxProblem[] {
             if (!amountNotNegative(draft.carriedLoss(scope, basket.key))) add('tax', 'carriedLossNegative', 'A loss you already have is an amount from 0.', basket.name);
         }
     }
-    for (const {asset, broker, position} of draft.saleRoutes) {
-        if (!amountNotNegative(positionCostBasis(position, draft.data.valuationCurrency))) add('assets', 'costBasisNegative', 'The average cost is an amount from 0.', `${asset.name} · ${broker.name}`);
+    // Once the plan sells, the server reads every average cost that travels, not only the sold positions'.
+    for (const position of requestPositions(draft)) {
+        if (!amountNotNegative(positionCostBasis(position, draft.data.valuationCurrency))) add('assets', 'costBasisNegative', 'The average cost is an amount from 0.', `${draft.asset(position.assetKey)!.name} · ${draft.broker(position.brokerKey)?.name ?? position.brokerName}`);
     }
     return found;
 }
 
-/** The `tax` section (contract §5.4), or null when the plan sells nothing. */
+/** The average cost of every position the request carries, where one is known in the plan's currency. */
+function costBases(draft: PlannerDraft, copied: Copied, manual: Manual) {
+    const currency = draft.data.valuationCurrency;
+    return requestPositions(draft).flatMap((position) => {
+        const amount = canonicalInput(positionCostBasis(position, currency));
+        if (amount === null) return [];
+        const stamp = costBasisIsManual(position, currency) ? null : position.costBasisStamp;
+        return [{holding_id: position.key, average_unit_cost: {amount, currency}, provenance_id: stamp ? copied(stamp, 'assets', position.key) : manual(position.key, '/cost', 'average cost', position.enteredAt, 'assets')}];
+    });
+}
+
+/**
+ * The `tax` section (contract §5.4). The average costs travel with both strategies: the preview counts each position's
+ * unrealized gain on them (PN-PL of release 1.5). The other facts travel only when the plan sells; null with neither.
+ */
 export function rebalancerTax(draft: PlannerDraft, copied: Copied, manual: Manual) {
-    if (draft.saleRoutes.length === 0) return null;
+    const costs = costBases(draft, copied, manual);
+    if (draft.saleRoutes.length === 0) return costs.length > 0 ? {cost_bases: costs} : null;
     const data = draft.data;
     const currency = data.valuationCurrency;
     const custom = data.tax.preset === 'custom';
@@ -150,12 +166,6 @@ export function rebalancerTax(draft: PlannerDraft, copied: Copied, manual: Manua
             ];
         }),
     );
-    const costs = draft.saleRoutes.flatMap(({position}) => {
-        const amount = canonicalInput(positionCostBasis(position, currency));
-        if (amount === null) return [];
-        const stamp = costBasisIsManual(position, currency) ? null : position.costBasisStamp;
-        return [{holding_id: position.key, average_unit_cost: {amount, currency}, provenance_id: stamp ? copied(stamp, 'assets', position.key) : manual(position.key, '/cost', 'average cost', position.enteredAt, 'assets')}];
-    });
     return {
         ...(baskets.length > 0 ? {baskets} : {}),
         assets,

@@ -179,7 +179,7 @@
             {#if brokerImmutable}
                 {@const b = brokers.find((br) => br.id === draft.broker_id)}
                 <div class="flex items-center gap-2 px-3 py-2 bg-lf-panel border border-lf-subtle rounded-lg text-sm text-lf-secondary" data-testid="tx-form-broker-readonly">
-                    <BrokerIcon brokerId={b?.id ?? null} iconUrl={b?.icon_url ?? null} portalUrl={b?.portal_url ?? null} pluginCode={b?.default_import_plugin ?? null} altText={b?.name ?? ''} size="sm" />
+                    <BrokerIcon brokerId={b?.id ?? null} iconUrl={b?.icon_url ?? null} portalIconUrl={b?.portal_icon_url ?? null} pluginCode={b?.default_import_plugin ?? null} altText={b?.name ?? ''} size="sm" />
                     <span class="font-medium">{b?.name ?? `#${draft.broker_id}`}</span>
                 </div>
             {:else}
@@ -312,8 +312,8 @@
                         {@const RoleIconC = getRoleIcon(null)}
                         <div class="flex flex-col gap-1.5 px-3 py-2 bg-lf-danger-soft border border-lf-danger-line rounded-lg text-sm text-lf-danger-on-soft" data-testid="tx-form-partner-locked">
                             <div class="flex items-center gap-1.5">
-                                {#if pInfo?.icon_url || pInfo?.portal_url || pInfo?.default_import_plugin}
-                                    <BrokerIcon brokerId={pInfo.id} iconUrl={pInfo.icon_url} portalUrl={pInfo.portal_url} pluginCode={pInfo.default_import_plugin} altText={pInfo.name ?? ''} size="sm" />
+                                {#if pInfo?.icon_url || pInfo?.portal_icon_url || pInfo?.default_import_plugin}
+                                    <BrokerIcon brokerId={pInfo.id} iconUrl={pInfo.icon_url} portalIconUrl={pInfo.portal_icon_url} pluginCode={pInfo.default_import_plugin} altText={pInfo.name ?? ''} size="sm" />
                                 {/if}
                                 <strong>{pInfo?.name ?? `#${inaccessiblePartnerBrokerId}`}</strong>
                                 <RoleIconC size={14} class="{getRoleIconColor(null)} shrink-0" />
@@ -331,7 +331,7 @@
                             {#if toInfo && toRole != null}
                                 <!-- Accessible broker (OWNER/EDITOR/VIEWER) -->
                                 {@const RoleIcon = getRoleIcon(toRole)}
-                                <BrokerIcon brokerId={toInfo.id} iconUrl={toInfo.icon_url} portalUrl={toInfo.portal_url} pluginCode={toInfo.default_import_plugin} altText={toInfo.name} size="sm" />
+                                <BrokerIcon brokerId={toInfo.id} iconUrl={toInfo.icon_url} portalIconUrl={toInfo.portal_icon_url} pluginCode={toInfo.default_import_plugin} altText={toInfo.name} size="sm" />
                                 <span class="font-medium">{toInfo.name}</span>
                                 <RoleIcon size={14} class="{getRoleIconColor(toRole)} shrink-0" />
                             {:else if toInfo && toRole == null}
@@ -339,8 +339,8 @@
                                 {@const LockIcon = getRoleIcon(null)}
                                 {@const lockColor = getRoleIconColor(null)}
                                 <div class="flex items-center gap-1.5">
-                                    {#if toInfo.icon_url || toInfo.portal_url || toInfo.default_import_plugin}
-                                        <BrokerIcon brokerId={toInfo.id} iconUrl={toInfo.icon_url} portalUrl={toInfo.portal_url} pluginCode={toInfo.default_import_plugin} altText={toInfo.name ?? ''} size="sm" />
+                                    {#if toInfo.icon_url || toInfo.portal_icon_url || toInfo.default_import_plugin}
+                                        <BrokerIcon brokerId={toInfo.id} iconUrl={toInfo.icon_url} portalIconUrl={toInfo.portal_icon_url} pluginCode={toInfo.default_import_plugin} altText={toInfo.name ?? ''} size="sm" />
                                     {/if}
                                     <strong>{toInfo.name}</strong>
                                     <LockIcon size={14} class="{lockColor} shrink-0" />

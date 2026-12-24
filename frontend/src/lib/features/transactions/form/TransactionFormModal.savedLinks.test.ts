@@ -140,6 +140,8 @@ const TYPES_WITH_CHARGE_ROLES = schemas.TXTypesResponse.parse({
         {...baseType, code: 'DEPOSIT', name: 'Deposit', description: 'Deposit', icon_slug: 'deposit', asset_mode: 'forbidden', cash_mode: 'required', quantity_mode: 'forbidden', quantity_sign: 'zero', cash_sign: 'positive', charge_role: 'parent'},
         {...baseType, code: 'FEE', name: 'Fee', description: 'Fee', icon_slug: 'fee', asset_mode: 'optional', cash_mode: 'required', quantity_mode: 'forbidden', quantity_sign: 'zero', cash_sign: 'negative', charge_role: 'charge'},
         {...baseType, code: 'TAX', name: 'Tax', description: 'Tax', icon_slug: 'tax', asset_mode: 'optional', cash_mode: 'required', quantity_mode: 'forbidden', quantity_sign: 'zero', cash_sign: 'negative', charge_role: 'charge'},
+        {...baseType, code: 'DIVIDEND', name: 'Dividend', description: 'Dividend', icon_slug: 'dividend', asset_mode: 'required', cash_mode: 'required', quantity_mode: 'forbidden', quantity_sign: 'zero', cash_sign: 'positive', event_compatible: true, charge_role: 'parent'},
+        {...baseType, code: 'INTEREST', name: 'Interest', description: 'Interest', icon_slug: 'interest', asset_mode: 'optional', cash_mode: 'required', quantity_mode: 'forbidden', quantity_sign: 'zero', cash_sign: 'positive', event_compatible: true, charge_role: 'parent'},
     ],
     event_types: [],
 });
@@ -1265,6 +1267,121 @@ describe('TransactionFormModal — the window before a saved transaction is unli
                 locale.set('en');
                 await waitLocale('en');
             }
+        });
+    });
+
+    // ---------------------------------------------------------------------------------------------------------
+    //  The linked event belongs to the asset: it goes when the asset changes, and only then
+    // ---------------------------------------------------------------------------------------------------------
+
+    describe('the linked event goes with its asset', () => {
+        const EVENT_ID = 40;
+        /** A new dividend of the asset five, linked to one of its events. */
+        const DIVIDEND = {type: 'DIVIDEND', quantity: '0', cash: {code: 'EUR', amount: '12'}, asset_event_id: EVENT_ID};
+
+        /** A new row the Bulk hands with no link to another transaction, only with its event. */
+        async function rowWithEvent(over: Row = {}) {
+            const mounted = bulkNewRow({...txRow({...DIVIDEND, ...over}), _charges: []});
+            await formSettled();
+            return mounted;
+        }
+
+        const linkedEvent = (payload: Record<string, unknown>) => payload.asset_event_id ?? null;
+
+        async function createAsset() {
+            await fireEvent.click(assetTrigger());
+            await fireEvent.click(await screen.findByTestId('tx-form-asset-create-new'));
+            await waitFor(() => expect(created.asset?.open, 'premise: the creation is open').toBe(true));
+            mergeAssets([{...ASSET_NEW, quote_base_quantity: 1, active: true}] as never);
+            (created.asset!.oncreated as (id: number) => void)(ASSET_NEW.id);
+        }
+
+        it('another asset: the link is dropped', async () => {
+            const {onPushDraft} = await rowWithEvent();
+
+            await ASSET_CHANGE.make();
+            await ASSET_CHANGE.shows.next();
+
+            noWindow();
+            const payload = await applied(onPushDraft);
+            expect(payload).toMatchObject({asset_id: ASSET_2.id});
+            expect(linkedEvent(payload)).toBeNull();
+        });
+
+        it('an asset created from the form: the link is dropped', async () => {
+            const {onPushDraft} = await rowWithEvent();
+
+            await createAsset();
+            await showsAsset(ASSET_NEW.display_name);
+
+            const payload = await applied(onPushDraft);
+            expect(payload).toMatchObject({asset_id: ASSET_NEW.id});
+            expect(linkedEvent(payload)).toBeNull();
+        });
+
+        it('the same asset chosen again: the link stays', async () => {
+            const {onPushDraft} = await rowWithEvent();
+
+            await choose(assetTrigger, ASSET.id);
+
+            const payload = await applied(onPushDraft);
+            expect(payload).toMatchObject({asset_id: ASSET.id});
+            expect(linkedEvent(payload)).toBe(EVENT_ID);
+        });
+
+        it('the first asset of a row that had none: the link stays', async () => {
+            const {onPushDraft} = await rowWithEvent({type: 'INTEREST', asset_id: null});
+
+            await ASSET_CHANGE.make();
+            await ASSET_CHANGE.shows.next();
+
+            const payload = await applied(onPushDraft);
+            expect(payload).toMatchObject({asset_id: ASSET_2.id});
+            expect(linkedEvent(payload)).toBe(EVENT_ID);
+        });
+
+        // The only way the form takes an asset away: the field has no «clear», a type with no asset does.
+        it('a type with no asset, then back to one with it: the link does not come back', async () => {
+            const {onPushDraft} = await rowWithEvent();
+
+            await choose(typeTrigger, 'DEPOSIT');
+            await showsType('DEPOSIT');
+            await choose(typeTrigger, 'DIVIDEND');
+            await showsType('DIVIDEND');
+            await ASSET_CHANGE.make();
+            await ASSET_CHANGE.shows.next();
+
+            expect(linkedEvent(await applied(onPushDraft))).toBeNull();
+        });
+
+        // A change the window holds back is not a change yet: the link follows the answer.
+        const HELD = [
+            ['another asset', () => ASSET_CHANGE.make()],
+            ['an asset created from the form', createAsset],
+        ] as const;
+
+        it.each(HELD)('%s, held by the window and confirmed: the link is dropped', async (_what, change) => {
+            const {onPushDraft} = await reopenedBuy([savedDraft(21)], DIVIDEND);
+
+            await change();
+            await windowNames([21]);
+            await answerWindow('confirm');
+            await waitFor(() => expect(rowKeys()).toEqual([]));
+
+            expect(linkedEvent(await applied(onPushDraft))).toBeNull();
+        });
+
+        it.each(HELD)('%s, refused at the window: the link stays', async (_what, change) => {
+            const {onPushDraft} = await reopenedBuy([savedDraft(21)], DIVIDEND);
+
+            await change();
+            await windowNames([21]);
+            await answerWindow('cancel');
+            await showsAsset(ASSET.display_name);
+
+            const payload = await applied(onPushDraft);
+            expect(payload).toMatchObject({asset_id: ASSET.id});
+            expect(linkedEvent(payload)).toBe(EVENT_ID);
         });
     });
 });

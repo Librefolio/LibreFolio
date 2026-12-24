@@ -15,16 +15,23 @@ The steps the test chooses, through the environment (``Z6B_APP_*``):
 - ``Z6B_APP_DIR`` (required): an existing absolute directory, the only one this app writes to;
 - ``Z6B_APP_HANGING_STEP=1``: a shutdown step that never ends, ``z6b-hanging-step``: its ``run`` returns
   ``asyncio.sleep(3600)``;
+- ``Z6B_APP_DEAF_STEP=1``: a shutdown step that holds the event loop forever, ``z6b-deaf-step``: no deadline can cut it,
+  only the watchdog ends the process;
 - ``Z6B_APP_SLEEP_STEP_SECONDS=<n>``: a shutdown step, ``z6b-sleep-step``, that sleeps n seconds, then writes
   ``sleep-step-finished``;
 - ``Z6B_APP_BLOCKED_THREAD=1``: a startup step that starts a non-daemon thread, ``z6b-blocked-thread``, blocked forever:
   the interpreter would wait for it at exit;
 - ``Z6B_APP_STUBBORN_CHILD=1``: a startup step that starts a child process ignoring SIGTERM, waits until it says so, and
   writes its pid to ``child.pid``. The child sleeps two minutes at most: it ends by itself even if both the server and
-  the test fail to end it.
+  the test fail to end it;
+- ``Z6B_APP_TOOLS=1``: the Tools of the app, on their real wiring. The ``shutdown-watchdog`` step and ``FINALLY_STEPS``
+  (``tool-executor``) are those of ``app_lifespan``, imported only then, so that a test of what an open calculation gets
+  when the server stops depends on them; the router is ``api/v1/tools.py``, for a user who needs no session; the process's
+  Tool executor, set by a startup step, has the default policy and the private Tool of ``_tools_executor_fixtures.py``.
 
 ``GET /ping`` answers the server's pid, the budget it read, whether a watchdog is installed — ``shutdown_budget._watchdog``,
-read here, the module having no function that returns it (N58) — and the names of its live threads. ``GET /slow`` writes
+read here, the module having no function that returns it (N58) —, the names of its live threads and,
+with the Tools, the identity a request names the private Tool by. ``GET /slow`` writes
 ``slow-started``, sleeps 30 s, then writes ``slow-finished`` — or ``slow-cancelled`` when it is cancelled. Logging goes
 to the console only (stdout, one JSON line per event, file logging off): the test reads it.
 
@@ -40,6 +47,7 @@ import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 from fastapi import FastAPI
@@ -56,9 +64,12 @@ from backend.app.services.platform.shutdown_budget import (
 PREFIX = "Z6B_APP_"
 FINALLY_STEP = "z6b-finally"
 HANGING_STEP = "z6b-hanging-step"
+DEAF_STEP = "z6b-deaf-step"
 SLEEP_STEP = "z6b-sleep-step"
 BLOCKED_THREAD = "z6b-blocked-thread"
 STUBBORN_CHILD_STEP = "z6b-stubborn-child"
+TOOLS_STEP = "z6b-tools"
+WATCHDOG_STEP = "shutdown-watchdog"
 SLOW_SECONDS = 30
 HANGING_SECONDS = 3600
 #: Ignores SIGTERM, says so once it does, then sleeps two minutes at most.
@@ -96,6 +107,7 @@ def _switched_on(name: str) -> bool:
 configure_logging("INFO", enable_file_logging=False)
 _restore_inherited_signals()
 APP_DIR = _app_dir()
+TOOLS = _switched_on("TOOLS")
 #: Never set: the blocked thread waits on it forever.
 _NEVER = threading.Event()
 #: The children this server started, kept so that nothing collects their ``Popen``.
@@ -124,12 +136,50 @@ async def _sleep_then_mark(seconds: float) -> None:
     _mark("sleep-step-finished")
 
 
+def _hold_the_loop() -> None:
+    _NEVER.wait()
+
+
 def _nothing() -> None:
     return None
 
 
+def _use_the_fixture_tools() -> None:
+    """The process's Tool executor is one of the private Tool; nothing else of the executor's module is touched."""
+    from backend.app.services.tools import executor  # noqa: PLC0415 — only with Z6B_APP_TOOLS
+    from backend.test_scripts.test_services._tools_executor_fixtures import FixtureRegistry  # noqa: PLC0415 — only with Z6B_APP_TOOLS
+
+    executor._executor = executor.ToolExecutor(registry_class=FixtureRegistry)
+
+
+def _tool_identity() -> dict[str, str]:
+    from backend.test_scripts.test_services._tools_executor_fixtures import FIXTURE_TOOL_CODE, FixtureRegistry  # noqa: PLC0415 — only with Z6B_APP_TOOLS
+
+    descriptor = FixtureRegistry.get_definition(FIXTURE_TOOL_CODE).descriptor
+    return {name: getattr(descriptor, name) for name in ("tool_code", "contract_version", "implementation_version", "schema_fingerprint")}
+
+
+def _watchdog_step() -> lifecycle.Step:
+    if not TOOLS:
+        return lifecycle.Step(WATCHDOG_STEP, lambda: install_shutdown_watchdog())
+    from backend.app.services.platform import app_lifespan  # noqa: PLC0415 — only with Z6B_APP_TOOLS: the other servers must not need it
+
+    (step,) = (step for step in app_lifespan.STARTUP_STEPS if step.name == WATCHDOG_STEP)
+    return step
+
+
+def _finally_steps() -> tuple[lifecycle.Step, ...]:
+    if not TOOLS:
+        return (lifecycle.Step(FINALLY_STEP, _nothing),)
+    from backend.app.services.platform import app_lifespan  # noqa: PLC0415 — only with Z6B_APP_TOOLS: the other servers must not need it
+
+    return app_lifespan.FINALLY_STEPS
+
+
 def _startup_steps() -> tuple[lifecycle.Step, ...]:
-    steps = [lifecycle.Step("shutdown-watchdog", lambda: install_shutdown_watchdog())]
+    steps = [_watchdog_step()]
+    if TOOLS:
+        steps.append(lifecycle.Step(TOOLS_STEP, _use_the_fixture_tools))
     if _switched_on("BLOCKED_THREAD"):
         steps.append(lifecycle.Step(BLOCKED_THREAD, _start_blocked_thread))
     if _switched_on("STUBBORN_CHILD"):
@@ -141,6 +191,8 @@ def _shutdown_steps() -> tuple[lifecycle.Step, ...]:
     steps = []
     if _switched_on("HANGING_STEP"):
         steps.append(lifecycle.Step(HANGING_STEP, lambda: asyncio.sleep(HANGING_SECONDS)))
+    if _switched_on("DEAF_STEP"):
+        steps.append(lifecycle.Step(DEAF_STEP, lambda: _hold_the_loop()))
     sleep_seconds = os.environ.get(f"{PREFIX}SLEEP_STEP_SECONDS", "").strip()
     if sleep_seconds:
         seconds = float(sleep_seconds)
@@ -150,7 +202,7 @@ def _shutdown_steps() -> tuple[lifecycle.Step, ...]:
 
 
 STARTUP_STEPS = _startup_steps()
-FINALLY_STEPS = (lifecycle.Step(FINALLY_STEP, _nothing),)
+FINALLY_STEPS = _finally_steps()
 SHUTDOWN_STEPS = _shutdown_steps()
 
 
@@ -165,7 +217,17 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         await lifecycle.run_shutdown_steps(SHUTDOWN_STEPS, deadline)
 
 
+def _mount_the_tools(application: FastAPI) -> None:
+    from backend.app.api.v1.auth import get_current_user  # noqa: PLC0415 — only with Z6B_APP_TOOLS
+    from backend.app.api.v1.tools import router  # noqa: PLC0415 — only with Z6B_APP_TOOLS
+
+    application.include_router(router, prefix="/api/v1")
+    application.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id=1)
+
+
 app = FastAPI(lifespan=lifespan)
+if TOOLS:
+    _mount_the_tools(app)
 
 
 @app.get("/ping")
@@ -175,6 +237,7 @@ async def ping() -> dict[str, Any]:
         "budget_seconds": shutdown_budget_seconds(),
         "watchdog": shutdown_budget._watchdog is not None,
         "threads": sorted(thread.name for thread in threading.enumerate()),
+        "tool": _tool_identity() if TOOLS else None,
     }
 
 

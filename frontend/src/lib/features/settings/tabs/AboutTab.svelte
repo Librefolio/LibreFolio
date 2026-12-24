@@ -2,6 +2,7 @@
     import {_} from '$lib/i18n';
     import {LOCALE_NAMES} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {onMount} from 'svelte';
     import {AppWindow, Check, ChevronDown, Container, Copy, ExternalLink, Github, Globe, HardDrive, Heart, Languages, Layers, Maximize2, Monitor, Scale, SunMoon, Tag} from 'lucide-svelte';
     import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
@@ -156,7 +157,7 @@
             pluginDiscoveryFailures = pluginDiagnostics as PluginDiscoveryFailureInfo[];
             installedSignals = buildInstalledSignals(assetSignals, fxSignals);
         } catch (e) {
-            console.error('Failed to load system info', e);
+            logLocalError('Failed to load system info', e);
         } finally {
             isLoading = false;
         }

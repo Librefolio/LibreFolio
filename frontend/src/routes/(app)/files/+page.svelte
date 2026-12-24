@@ -331,7 +331,7 @@
     const _brokerStoreUnsub = brokerStoreVersion.subscribe(() => {
         const list = getEditableBrokers();
         brokers = list;
-        brokerMap = new Map(list.map((b) => [b.id, {id: b.id, name: b.name, icon_url: b.icon_url ?? null, portal_url: b.portal_url ?? null, default_import_plugin: (b as any).default_import_plugin ?? null}]));
+        brokerMap = new Map(list.map((b) => [b.id, {id: b.id, name: b.name, icon_url: b.icon_url ?? null, portal_url: b.portal_url ?? null, portal_icon_url: b.portal_icon_url ?? null, default_import_plugin: (b as any).default_import_plugin ?? null}]));
     });
     onDestroy(() => _brokerStoreUnsub());
 
@@ -676,8 +676,8 @@
 </script>
 
 <div class="files-page" aria-busy={loading} data-busy={loading ? 'true' : 'false'} data-testid="files-page">
-    <header class="page-header">
-        <h1>{$t('uploads.title')}</h1>
+    <header class="page-header" data-testid="files-page-header">
+        <h1 data-testid="files-page-title">{$t('uploads.title')}</h1>
 
         <div class="header-actions">
             <!-- View mode toggle (only for static tab) -->
@@ -878,8 +878,11 @@
         overflow-x: clip;
     }
 
+    /* On a narrow screen the actions go under the title instead of past the page's edge, where they were cut off. */
     .page-header {
         display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
         justify-content: space-between;
         align-items: center;
         margin-bottom: 1.5rem;

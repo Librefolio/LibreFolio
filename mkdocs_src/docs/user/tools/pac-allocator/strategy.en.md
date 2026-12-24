@@ -44,9 +44,10 @@ So the table is not a budget the plan spends: it is the price above which the pl
     J = \lambda\,\frac{D}{R} + C
     $$
 
-    - $R$ is the **Base of the targets**: the cash you chose that can reach a Broker where it can buy.
-    - $D$ is the distance from the targets, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, with $V_i$ the value of Asset $i$
-      after the plan, $w_i$ its target and $N$ the part of the base that ends in no Asset. Values are at the quote
+    - $R$ is the **Base of the targets**: the cash you chose that can reach a Broker where it can buy, or a
+      [cash with a target](routing-targets.md#cash-as-a-target).
+    - $D$ is the distance from the targets, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, with $V_i$ the value of Asset (or
+      cash with a target) $i$ after the plan, $w_i$ its target and $N$ the part of the base that ends in none of them. Values are at the quote
       price, without fees or margin. $D/R$ is the **Distance in money** of the result.
     - $C$ is **Costs and fees**: fees, exchange spreads, price margins and rounding.
     - $\lambda$ is $1/4$ for **Cost-aware**, $1$ for **Balanced**, $4$ for **Faithful to the target**; for
@@ -77,9 +78,15 @@ A last check before the calculation:
     <img class="gallery-img" data-category="tools" data-name="pac-step-review" alt="The Review step: the summary of each step, with the Targets step flagged; the field still to complete before calculating, with a link to its step; Calculation data folded; and Calculate plan, disabled until that field is completed">
 </div>
 
+??? info "A very large scenario is refused"
+
+    A scenario past the size the tool accepts is not calculated, and the steps that show figures say so before you
+    click **Calculate plan**. Leave out some Assets or Brokers, or switch off routes you do not need. An Asset with many
+    countries and sectors weighs the most.
+
 ## ⏳ While it calculates {: #while-it-calculates }
-The planner shows **Calculation in progress** and locks the configuration. **Stop waiting** stops only the wait: the
-server may finish anyway, and that answer is discarded.
+The planner shows **Calculation in progress** and locks the configuration. **Stop the calculation**
+ends it; the configuration stays as it is.
 
 The calculation runs three searches. On a server with fewer than three usable processors they take turns, and the
 panel says which turn it is on.
@@ -96,7 +103,7 @@ When the search stops at its time limit with a plan it could not prove the best,
 what to do. When it is known, it also says how far at most the plan is from the best possible.
 
 - **Keep searching** runs one more round, from where the last one stopped and with the whole time again.
-- **This is fine** keeps the plan. During a further round this button takes the place of **Stop waiting**, and keeps
+- **This is fine** keeps the plan. During a further round this button takes the place of **Stop the calculation**, and keeps
   the plan already found.
 
 With no answer in 2 minutes, the search is closed and the plan stays. A further round can only improve the plan: you

@@ -30,9 +30,9 @@ $$
 
     Los rendimientos son los de la serie que preparó el análisis (`wealth_index` y `underwater_drawdown`, leídos por `summarize_drawdown` y `drawdown_episodes`):
 
-    - en una **cartera** o un **bróker**, el [rendimiento ponderado por tiempo](../performance-metrics/portfolio-engine/twrr.md) (TWRR) de cada día, que es neutro a los depósitos y retiros por construcción;
+    - en una **cartera**, un **bróker** o algunos de sus activos, el [rendimiento ponderado por tiempo](../performance-metrics/portfolio-engine/twrr.md) (TWRR) de cada día, que es neutro a los depósitos y retiros por construcción;
     - en un **activo**, sus rendimientos de precio, convertidos a la moneda del análisis;
-    - en una cartera restringida a algunos de sus activos, o en el modo que mide la composición de hoy, los pesos de hoy replicados sobre los rendimientos pasados de los activos — un backtest de las posiciones actuales, que el resultado declara en su `return_basis` (`current_composition_backtest`).
+    - en el modo que mide la composición de hoy, los pesos de hoy replicados sobre los rendimientos pasados de los activos — un backtest de las posiciones actuales, que el resultado declara en su `return_basis` (`current_composition_backtest`).
 
     La [caída actual](current-drawdown.md), el [índice de Ulcer](ulcer-index.md) y los cuantiles de caída recorren la misma curva.
 

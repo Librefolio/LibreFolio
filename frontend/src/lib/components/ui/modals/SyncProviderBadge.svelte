@@ -11,11 +11,14 @@
     }
 
     let {code, iconUrl}: Props = $props();
+
+    // An icon that cannot load gives way to the code, as when the source has none.
+    let failedIcon = $state<string | null>(null);
 </script>
 
 <span class="inline-flex items-center gap-0.5 px-1 py-0.5 text-[9px] font-medium rounded {PROVIDER_COLORS[code] ?? DEFAULT_PROVIDER_COLOR}" title={code}>
-    {#if iconUrl}
-        <img src={iconUrl} alt={code} class="w-3.5 h-3.5 rounded-sm object-contain" />
+    {#if iconUrl && failedIcon !== iconUrl}
+        <img src={iconUrl} alt={code} class="w-3.5 h-3.5 rounded-sm object-contain" onerror={() => (failedIcon = iconUrl)} />
     {:else}
         {code}
     {/if}

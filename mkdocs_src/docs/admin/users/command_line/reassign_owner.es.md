@@ -10,7 +10,7 @@ Para una instancia `managed` cuya dirección de propietario se confirmó por err
 - 🔑 Su contraseña deja de funcionar y sus sesiones terminan; se cancelan todos los enlaces de la cuenta, incluidos los [enlaces de restablecimiento](reset_link.md#reset-link).
 - 📧 Se envía por email un enlace de restablecimiento de contraseña a esa dirección: el propietario lo abre y elige una contraseña. El comando nunca imprime el enlace.
 
-  Si el email no puede enviarse, el enlace solo está en la advertencia *Password-reset link for the instance owner* que el comando escribe en su terminal; pásaselo al propietario o imprime otro con [`user reset-link`](reset_link.md#reset-link).
+  Si el email no puede enviarse, la advertencia en el terminal dice por qué, sin el enlace: repara el email y luego envía un enlace nuevo con [`user owner-link`](owner_link.md#owner-link).
 - ❌ Rechazado, con salida `1` y sin cambiar nada:
     - una instancia que no es `managed`: `This instance is not managed (LIBREFOLIO_PROFILE): the command is for managed instances only`;
     - `LIBREFOLIO_ADMIN_EMAIL` sin definir: `LIBREFOLIO_ADMIN_EMAIL is not set: it holds the address the owner must have`;

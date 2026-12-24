@@ -378,7 +378,9 @@
       "simulation_history_shorter_than_horizon": "La simulation projette {horizon_days} jours à partir de {history_days} jours d'historique : la bande n'est pas plus large que cet historique.",
       "simulation_excluded_short_history": "{names} : {history_days} jours d'historique, moins que l'horizon de {horizon_days} jours : hors de la simulation, son poids compte comme liquidités.",
       "simulation_mostly_excluded": "La simulation ne décrit qu'une partie de votre portefeuille ({covered, number, percent}) : le reste est exclu de la simulation.",
-      "simulation_history_start_moved": "La période choisie commence le {requested_start}, avant l'historique commun des positions : la simulation tire ses jours à partir du {used_start}."
+      "simulation_history_start_moved": "La période choisie commence le {requested_start}, avant l'historique commun des positions : la simulation tire ses jours à partir du {used_start}.",
+      "assets_excluded_zero_price": "{count, plural, one {# actif exclu} other {# actifs exclus}} du calcul : un prix enregistré à zéro — {names}. Si vous le détenez, les mesures du portefeuille comptent encore ce jour-là.",
+      "historical_replay_excluded_zero_price": "Un prix enregistré à zéro dans la fenêtre du rejeu : {names} — {treatment, select, zero_return_residual {poids compté comme liquidités à rendement nul} other {hors du rejeu}}."
     },
     "assetDetail": {
       "overviewTab": "Vue d'ensemble",
@@ -467,7 +469,7 @@
           "allUnpriced": "Tout en positions sans prix",
           "allCash": "Tout en liquidités"
         },
-        "rowsCaption": "La barre montre l'écart entre poids et risque : à droite plus de risque que de poids, à gauche moins. Les poids sont des parts du portefeuille entier.",
+        "rowsCaption": "La barre montre l'écart entre poids et risque : à droite plus de risque que de poids, à gauche moins. Les poids sont les parts d'aujourd'hui dans le portefeuille entier.",
         "correlation": {
           "title": "Lesquelles de celles-ci sont le même pari ?",
           "basis": "Mesurée sur la fenêtre historique ; les poids ci-dessus sont ceux d'aujourd'hui.",
@@ -486,12 +488,10 @@
         "activeDocs": "Ce que mesurent l'écart, la tracking error et le ratio d'information",
         "benchmark": "Comparé à",
         "perimeter": {
-          "current_composition": "sur la composition actuelle",
           "historical": "sur l'historique réel"
         },
         "scatter": {
           "title": "Risque contre rendement, actif par actif",
-          "portfolio": "Portefeuille, composition actuelle",
           "axisVolatility": "Volatilité annualisée",
           "axisReturn": "Rendement moyen annuel",
           "line": "Droite risque-rendement",
@@ -505,8 +505,9 @@
             "outsideUnpriced": "positions sans prix {share}",
             "expectedWarning": "sur un actif très volatil, celui réellement vécu est plus bas.",
             "lineBenchmark": "La droite part du taux sans risque et passe par l'indice de référence : sa pente est le ratio de Sharpe de l'indice.",
-            "priceOnly": "Le rendement vient des seuls prix : coupons et dividendes ne sont pas encore inclus.",
-            "lineDocs": "D'où vient la droite, et quel indice de référence choisir"
+            "priceOnly": "Le rendement de chaque actif vient des seuls prix : les coupons et les dividendes ne sont pas encore inclus.",
+            "lineDocs": "D'où vient la droite, et quel indice de référence choisir",
+            "outsideSold": "actifs vendus depuis {share}"
           },
           "tooltip": {
             "weight": "Poids dans le portefeuille : {share}",
@@ -514,9 +515,6 @@
             "heldBenchmark": "Référence · en portefeuille, poids {share}"
           },
           "portfolioName": "Portefeuille"
-        },
-        "rows": {
-          "kpi": "Sortino, Sharpe et volatilité"
         },
         "table": {
           "weight": "Poids",
@@ -530,15 +528,80 @@
           "trackingHint": "l'écart annuel avec la référence varie en général d'environ {spread}",
           "paid": "s'écarter de la référence a été payant",
           "notPaid": "s'écarter de la référence n'a pas été payant",
-          "caption": "Du {start} au {end}, sur la composition actuelle"
+          "caption": "Du {start} au {end}, sur l'historique réel"
         },
         "bars": {
           "title": "Rendement par année : le portefeuille et les références",
           "legend": "Séries du graphique",
           "portfolio": "Portefeuille",
-          "note": "Chaque groupe est une année civile ; une année marquée * n'est pas entière (elle commence plus tard, ou va jusqu'à aujourd'hui). Les barres du portefeuille utilisent la composition actuelle, comme le reste de cette section, et composées elles donnent l'écart ci-dessus. Les références sont les actifs marqués « Référence » ; celle choisie en haut vient en premier.",
+          "note": "Chaque groupe est une année civile, depuis que le portefeuille existe : ce graphique ne suit pas la période choisie en haut. Une année marquée * n'est pas entière (elle commence plus tard, ou va jusqu'à aujourd'hui). Les barres du portefeuille suivent le portefeuille tel que vous l'avez réellement détenu. Une référence n'a pas de barre les années où elle n'avait pas de cours. Les références sont les actifs marqués « Référence » ; celle choisie en haut vient en premier.",
           "partial": "du {start} au {end}",
-          "unavailable": "Non mesurable sur cette période"
+          "unavailable": "Non mesurable",
+          "hidden": "Les {count} dernières années sur {total} sont affichées : faites glisser le graphique pour voir les précédentes.",
+          "reason": {
+            "missing_price": "Aucun prix pendant les années du portefeuille",
+            "no_price_source": "Aucun prix n'a jamais été enregistré",
+            "missing_fx": "Il manque le taux de change vers votre devise",
+            "invalid_currency": "La devise de ses prix n'est pas valide",
+            "zero_price": "Un prix est enregistré à zéro : corrigez-le sur la page de l'actif",
+            "insufficient_history": "Trop peu de prix pour calculer un rendement"
+          }
+        },
+        "trajectory": {
+          "weightsToday": "pondérations d'aujourd'hui",
+          "weightsOn": "pondérations du {date}",
+          "window": "Fenêtre",
+          "windowHelp": "Combien de jours d'historique mesurent chaque point. Courte : elle réagit tout de suite, mais le rendement moyen relève surtout du hasard.",
+          "period": "Période",
+          "periodHelp": "La fenêtre est aussi longue que la période de la page.",
+          "custom": "Personnalisée",
+          "customAmount": "Longueur de la fenêtre",
+          "customUnit": "Unité de la fenêtre",
+          "customLimits": "De 3 mois à 3 ans.",
+          "span": {
+            "months3": "3 mois",
+            "months6": "6 mois",
+            "year1": "1 an",
+            "days": "{days} jours"
+          },
+          "measuredOn": "Mesuré au {date} · fenêtre {window} ({start} → {date})",
+          "notToday": "· ce n'est pas aujourd'hui : déplacez le curseur à droite pour les chiffres d'aujourd'hui",
+          "centre": {
+            "label": "Centre des quadrants",
+            "benchmark": "Indice de référence",
+            "portfolio": "Portefeuille",
+            "fixed": "Fixe (l'indice d'aujourd'hui)"
+          },
+          "quadrant": {
+            "efficient": "Efficacité",
+            "volatile": "Croissance volatile",
+            "defensive": "Défensif",
+            "stress": "Stress / Inefficace",
+            "stressShort": "Stress"
+          },
+          "points": "points",
+          "windowReturn": "Sur la fenêtre, il a rapporté",
+          "showAll": "Tout voir",
+          "tooltip": {
+            "portfolio": "Ce qui s'est réellement passé, jour après jour",
+            "notHeld": "Absent du portefeuille ce jour-là"
+          },
+          "notHeld": "Absent du portefeuille le {date}",
+          "weightUnknown": "En portefeuille le {date}, mais sans valeur",
+          "absent": {
+            "appears": "{name} n'a pas encore {span} de cours : il apparaît à partir du {date}.",
+            "never": "{name} n'a pas {span} de cours : il n'apparaît pas avec cette fenêtre.",
+            "too_few_observations": "{name} : trop peu de cours dans cette fenêtre.",
+            "unknown_value": "Cette fenêtre contient un jour dont la valeur est inconnue.",
+            "total_loss": "Sur cette fenêtre, le portefeuille a perdu toute sa valeur en un seul jour.",
+            "no_value": "À cette date, le portefeuille n'avait aucune valeur.",
+            "zero_price": "{name} : cette fenêtre contient un prix enregistré à zéro."
+          },
+          "stillCounted": "Il compte quand même dans le portefeuille, depuis les jours où vous le déteniez.",
+          "shortWindow": "Fenêtre courte : le mouvement vertical relève surtout du hasard. Les deux barres disent de combien.",
+          "lineBenchmark": "La droite part du taux sans risque et passe par l'indice de référence du jour ; la plus pâle est la même droite trois mois plus tôt.",
+          "linePortfolio": "La droite part du taux sans risque et passe par le portefeuille du jour ; la plus pâle est la même droite trois mois plus tôt.",
+          "unavailable": "La trajectoire n'est pas arrivée : voici les chiffres de toute la période."
         }
       },
       "l4": {
@@ -637,9 +700,10 @@
         "ratesMissingLink": "Ouvrir le Profil",
         "ratesPointsUnit": "points",
         "ratesStale": "Duration confirmée le {date}, pas à jour.",
-        "ratesStep": "Ampleur de la variation des taux"
+        "ratesStep": "Ampleur de la variation des taux",
+        "lead": "Rejeu, choc et simulation portent sur les positions que vous détenez aujourd'hui.",
+        "replayReasonZeroPrice": "Un prix enregistré à zéro sur la période"
       },
-      "backtestNotice": "Avec un sous-ensemble actif, ces chiffres sont reconstruits à partir de la composition actuelle : ils disent ce qui *se serait* passé, pas ce qui s’est réellement passé.",
       "notice": {
         "partialTitle": "Certains résultats sont partiels",
         "notesTitle": "À savoir sur ces résultats",
@@ -650,7 +714,8 @@
           "missing_fx": "{count, plural, one {# actif exclu} other {# actifs exclus}} : le taux de change vers votre devise est manquant.",
           "invalid_currency": "{count, plural, one {# actif exclu} other {# actifs exclus}} : la devise de leurs prix n'est pas valide.",
           "insufficient_history": "{count, plural, one {# actif exclu} other {# actifs exclus}} : historique insuffisant sur la période.",
-          "no_price_source": "{count, plural, one {# actif exclu} other {# actifs exclus}} : aucune source de prix n'est assignée et aucun prix n'a jamais été enregistré."
+          "no_price_source": "{count, plural, one {# actif exclu} other {# actifs exclus}} : aucune source de prix n'est assignée et aucun prix n'a jamais été enregistré.",
+          "zero_price": "{count, plural, one {# actif exclu} other {# actifs exclus}} : un prix enregistré à zéro. Si vous le détenez, les mesures du portefeuille comptent encore ce jour-là."
         }
       },
       "move": {
@@ -676,7 +741,6 @@
           "averageDrawdown": "Sous le sommet, en moyenne",
           "extremeDaysValue": "{value}× une courbe en cloche",
           "semiDeviationValue": "à la baisse {down} · sur une oscillation de {swing} sur la période",
-          "semiDeviationPerimeter": "Mesurés sur le portefeuille tel que vous l'avez détenu sur la période. Le tableau « Suis-je payé pour ce risque ? » mesure la composition actuelle : sa volatilité peut donc être différente.",
           "semiDeviationValueWithRate": "sous le taux {down} · sur une oscillation de {swing} sur la période",
           "semiDeviationBelowRate": "Le semi-écart ne compte que les jours sous le taux sans risque."
         },
@@ -697,7 +761,8 @@
         "stale_at_end": "Dernier prix le {date}, plus de {days} jours avant la fin",
         "no_price_history": "Aucun prix n'a jamais été enregistré pour cet actif",
         "missing_fx_since": "Aucun taux {pair} au début ou à la fin de la période : le premier taux enregistré date du {date}",
-        "missing_fx_none": "Aucun taux {pair} au début ou à la fin de la période : aucun taux n'est enregistré pour cette paire"
+        "missing_fx_none": "Aucun taux {pair} au début ou à la fin de la période : aucun taux n'est enregistré pour cette paire",
+        "zero_price": "Son prix du {date} est enregistré à zéro : corrigez-le pour inclure l'actif"
       },
       "levels": {
         "ineligible": "Non analysable sur la période",

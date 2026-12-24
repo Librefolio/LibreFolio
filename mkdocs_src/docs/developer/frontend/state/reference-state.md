@@ -102,11 +102,11 @@ A component that only has a partial broker (`{id, name}`) asks for its icon fiel
 `ensureBrokerIconFieldsLoaded(brokerId)`; `BrokerIcon` does so when given a `brokerId` and no icon field.
 
 - **No request by id**: the store waits for the broker list (the request in flight, or one it starts) and settles the
-  id. The list answers for every broker: an accessible one carries `icon_url`, `portal_url` and
+  id. The list answers for every broker: an accessible one carries `icon_url`, `portal_icon_url` and
   `default_import_plugin`, an inaccessible one its `icon_url`; an id it lacks is deleted or not visible to the user.
 - **Why not `GET /brokers/{id}`**: it adds nothing for a listed broker, and answers 404, with a console line, for
   another user's broker or a deleted one.
-- **At most once per cache generation** (`settledIconFieldIds`): a broker with no icon, portal URL or import plugin is
+- **At most once per cache generation** (`settledIconFieldIds`): a broker with no icon, portal icon or import plugin is
   a valid state, not missing data, so an icon effect re-run on every cache change must not ask again in a loop.
 - Calls for the same broker share one wait; many brokers share one list request. `invalidateBroker`,
   `refreshAllBrokers` and the session reset release the settled ids, and a list answer from an old session settles

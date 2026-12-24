@@ -11,6 +11,7 @@
  * reads translated text.
  */
 import {flushSync, tick} from 'svelte';
+import {get} from 'svelte/store';
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
 vi.mock('$lib/api', () => ({
@@ -20,6 +21,7 @@ vi.mock('$lib/api', () => ({
 
 import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
+import {t} from '$lib/i18n';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import ProfileHarness from '../__tests__/ProfileHarness.svelte';
 import {applyOwnedPositions, newCopyRecord, ownedAssets} from './copies';
@@ -287,16 +289,17 @@ function sellingScenario() {
 }
 
 describe('the Review of a plan that sells (F3b of project 67)', () => {
-    it('lists the average cost a sale carries, counts it, and names the tax choice', () => {
+    it('lists the average cost the request carries, counts it, and names the tax choice', () => {
         const draft = sellingScenario();
 
         const fact = snapshotFacts(draft).find((item) => item.kind === 'costBasis');
         expect(fact).toMatchObject({step: 'assets', origin: 'manual', modified: false, value: {kind: 'money', amount: '7', currency: 'EUR'}});
         expect(sectionCounts(draft).tax).toEqual({preset: 'none', brokers: 1, saleRoutes: 1});
+        // «Invest only» sells nothing: the cost still travels (the gains of the Assets step, PN-PL).
         const selling = draft.factCounts.manual;
         draft.data.policy = 'invest_only';
-        expect(selling - draft.factCounts.manual).toBe(1);
-        expect(snapshotFacts(draft).some((item) => item.kind === 'costBasis')).toBe(false);
+        expect(draft.factCounts.manual).toBe(selling);
+        expect(snapshotFacts(draft).some((item) => item.kind === 'costBasis')).toBe(true);
         expect(sectionCounts(draft).tax.saleRoutes).toBe(0);
     });
 
@@ -338,5 +341,49 @@ describe('the Review with no money to invest (PN §9.8)', () => {
         for (const button of gotos) await fireEvent.click(button);
         expect(ongoto.mock.calls).toEqual([['liquidity'], ['strategy']]);
         expect(screen.getByTestId('rebalancer-planner-calculate')).toBeDisabled();
+    });
+});
+
+describe('the Review and the average costs (PN-PL)', () => {
+    it('lists a known cost under «Invest only» too: the request carries it', () => {
+        const draft = scenario(REBALANCER_PLANNER_PROFILE);
+        draft.data.positions[0].typedCostBasis = {amount: '7', currency: 'EUR'};
+
+        expect(snapshotFacts(draft).filter((item) => item.kind === 'costBasis')).toHaveLength(1);
+    });
+});
+
+describe('the PAC’s counts of targets with a cash (PN-CASSA of release 1.5)', () => {
+    function pacWithCash(): {draft: PlannerDraft; key: string} {
+        const draft = new PlannerDraft('EUR', 'proportional', PAC_PLANNER_PROFILE);
+        const broker = draft.addManualBroker('Broker probe');
+        const item = asset(draft, 'asset:probe', 'ETF probe');
+        const key = draft.addCashEntry(broker.key, 'EUR').key;
+        draft.data.targets[item.key] = '90';
+        return {draft, key};
+    }
+
+    function targetsRow(draft: PlannerDraft): string {
+        render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: ReviewStep, childProps: {draft, problems: [], busy: false, hasResult: false, ongoto: vi.fn(), oncalculate: vi.fn(), onshowresult: vi.fn()}}});
+        flushSync();
+        return screen.getByTestId('pac-planner-review').textContent ?? '';
+    }
+
+    it('a cash with a weight is an entry with a target', () => {
+        const {draft, key} = pacWithCash();
+        draft.data.targets[key] = '10';
+
+        expect(sectionCounts(draft).targets).toEqual({entries: 2, count: 2, limited: 0});
+        expect(targetsRow(draft)).toContain(get(t)('tools.portfolioRebalancer.planner.review.targets', {values: {count: 2, total: 2}}));
+    });
+
+    it('a cash with no weight is not: the line stays the Assets’', () => {
+        const {draft, key} = pacWithCash();
+        draft.setLimit(key, 'minimum', '10');
+        for (const value of ['', '0']) {
+            draft.data.targets[key] = value;
+            expect(sectionCounts(draft).targets, value).toEqual({entries: 1, count: 1, limited: 1});
+        }
+        expect(targetsRow(draft)).toContain(get(t)('tools.pacAllocator.planner.review.targets', {values: {count: 1, total: 1}}));
     });
 });

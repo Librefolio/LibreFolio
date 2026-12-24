@@ -13,6 +13,7 @@
     import Button from '$lib/components/ui/button/Button.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import type {BackupFormat} from '$lib/api/backupDownload';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {extractErrorMessage} from '$lib/utils/trySave';
 
     interface Props {
@@ -46,7 +47,7 @@
             await onexport(format);
             onclose?.();
         } catch (e) {
-            console.error('Data export failed:', e);
+            logLocalError('Data export failed:', e);
             error = extractErrorMessage(e, $t('common.unknownError'));
         } finally {
             busy = false;

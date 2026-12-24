@@ -143,6 +143,7 @@
         stale_at_window_start: 'risk.levels.l4.replayReasonStaleAtStart',
         stale_at_window_end: 'risk.levels.l4.replayReasonStaleAtEnd',
         missing_fx: 'risk.levels.l4.replayReasonMissingFx',
+        zero_price: 'risk.levels.l4.replayReasonZeroPrice',
         manual_exclusion: 'risk.levels.l4.replayReasonManual',
     };
 
@@ -342,6 +343,7 @@
                 icon={RotateCcw}
                 size="sm"
                 compact
+                wrap
                 onclick={applySuggestion}
                 disabled={controller.replayLoading}
                 data-testid="risk-replay-suggested"

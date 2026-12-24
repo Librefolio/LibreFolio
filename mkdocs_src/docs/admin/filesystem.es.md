@@ -33,6 +33,7 @@ backend/data/
 │   │   └── 🔑 instance.key           # The instance key: back it up, never change it
 │   ├── 📋 scheduler_state.json       # Scheduled syncs: last run, pending retry
 │   ├── 🕒 data_changed.json          # When your data last changed, not part of any backup
+│   ├── 🚦 attempt_limits.sqlite3     # Recent attempts the limits count, not part of any backup
 │   └── 🎫 panel_tickets.sqlite3      # Only with a hosting panel: tickets already used
 │
 └── 🧪 test/                          # Test data (completely isolated)
@@ -55,6 +56,7 @@ backend/data/
 | ♻️ `.restore/` | Los informes de los archivos comprobados para una restauración, la restauración en espera del siguiente arranque | Restauración |
 | 📋 `scheduler_state.json` | Última ejecución y reintento pendiente de las sincronizaciones programadas | Las sincronizaciones programadas |
 | 🕒 `data_changed.json` | Cuándo cambiaron tus datos por última vez, para que un servicio de alojamiento sepa si debe copiarlos de nuevo (con su archivo de bloqueo vacío `.data_changed.lock`) | El servidor y la línea de comandos |
+| 🚦 `attempt_limits.sqlite3` | Los inicios de sesión fallidos y los correos recientes que cuentan los límites (archivo SQLite pequeño, `0600`) | El servidor, en el primer inicio de sesión o correo |
 | 🎫 `panel_tickets.sqlite3` | El registro de tickets ya aceptados de un panel de alojamiento (archivo SQLite pequeño, `0600`) | El servidor, en el primer uso de un ticket de panel |
 
 ---
@@ -134,6 +136,12 @@ Se crea la primera vez que se comprueba un archivo para una restauración, con p
 
 La copia de seguridad previa que el inicio de una restauración hace antes de reemplazar los datos es una copia de seguridad ordinaria en `backups/`, con `pre-restore` en el nombre de su carpeta, que se elimina cuando la restauración se resuelve ([El inicio tras una restauración](backup_restore/next_start.md#what-changes)).
 
+### 🚦 `attempt_limits.sqlite3` {: #attempt-limits }
+
+Los intentos en los que se basan los límites de los [inicios de sesión fallidos](configuration_accounts/login_limit.md#login-limit) y de los [correos](configuration/email.md#librefolio-smtp-max-per-hour), conservados mientras cuentan. No contiene nombres de usuario, correos ni direcciones en forma legible. No está en una [copia de seguridad](backup_restore/index.md) y una restauración no lo toca; puede quedar fuera de una copia manual.
+
+Si LibreFolio no puede usar el archivo, los límites se aplican igualmente, contados en memoria hasta que pueda, y el registro muestra una advertencia: *The file of the counted attempts cannot be used*.
+
 ### 🎫 `panel_tickets.sqlite3`
 
 Solo está presente cuando un panel de alojamiento abre tu instancia. No está en una [copia de seguridad](backup_restore/index.md) y una restauración no lo toca; puede quedar fuera de una copia manual.
@@ -170,9 +178,12 @@ Cada inicio de LibreFolio vacía `jobs/`, salvo lo que una copia de seguridad o 
 
 ### 🗄️ La carpeta de caché {: #cache }
 
-Por defecto `/tmp/librefolio-cache-<user id>/<instance>/`. `pdf-fonts/` contiene las fuentes de chino, japonés y coreano que la vista previa de PDF descarga en el primer uso; consulta [la política de seguridad de contenido](configuration_security/csp.md#csp).
+Por defecto `/tmp/librefolio-cache-<user id>/<instance>/`.
 
-LibreFolio nunca la vacía. Borrarla no hace perder nada: las fuentes se descargan de nuevo cuando un PDF las necesita. No forma parte de una [copia de seguridad](backup_restore/index.md).
+- 🔤 `pdf-fonts/`: las fuentes de chino, japonés y coreano que la vista previa de PDF descarga en el primer uso; consulta [la política de seguridad de contenido](configuration_security/csp.md#csp).
+- 🖼️ `icons/`: las copias de los iconos alojados en otros sitios (brókeres, activos, fuentes de datos, avatares), que la aplicación muestra desde aquí. LibreFolio la mantiene por debajo de 20 MB.
+
+Borrar la carpeta no hace perder nada: las fuentes y los iconos se descargan de nuevo cuando una página los necesita. No forma parte de una [copia de seguridad](backup_restore/index.md).
 
 !!! info "🐳 Con Docker"
 
@@ -219,7 +230,7 @@ flowchart LR
         C[".sqlite-tmp/"]
         B["backups/"]
         R[".restore/"]
-        T["scheduler_state.json<br/>panel_tickets.sqlite3"]
+        T["scheduler_state.json<br/>attempt_limits.sqlite3<br/>panel_tickets.sqlite3"]
     end
 ```
 
@@ -281,7 +292,7 @@ Como mínimo, haz copia de seguridad de:
 
     Guarda `secrets/` junto con la base de datos y mantén las copias tan privadas como la base de datos. Nunca cambies ni borres la clave de instancia en uso: lo que está cifrado con ella ya no se podrá leer. Cuando restaures, vuelve a poner `secrets/` con los datos antes de iniciar LibreFolio.
 
-    Solo el usuario que ejecuta LibreFolio puede abrir `secrets/`. Lo mismo ocurre con `backups/`, creada en la primera copia de seguridad, y `.restore/`, creada la primera vez que se comprueba un archivo para una restauración: LibreFolio crea ambas como `0700`, y los archivos de `backups/` como `0600`.
+    Solo el usuario que ejecuta LibreFolio puede abrir `secrets/`. Lo mismo ocurre con `backups/`, creada en el primer arranque, y `.restore/`, creada la primera vez que se comprueba un archivo para una restauración: LibreFolio crea ambas como `0700`, y los archivos de `backups/` como `0600`.
 
     Si `cp` informa de `Permission denied` en una de ellas, por ejemplo con Docker cuando tu usuario del host no es el del contenedor, copia como root y conserva los permisos: `sudo cp -a`. Borrar un archivo antiguo de `backups/` falla de la misma forma: usa `sudo rm`.
 

@@ -54,6 +54,7 @@
     import {filterOptions, firstSelectable, isSelectable, stepSelectable} from './optionFilter';
     import SelectPopover from './SelectPopover.svelte';
     import type {SelectOption} from './types';
+    import FallbackImage from '$lib/components/ui/media/FallbackImage.svelte';
 
     interface Props {
         mode: 'single' | 'multi';
@@ -205,10 +206,6 @@
 
     function rowText(asset: PickerAsset): string {
         return asset.identifier_ticker ? `${asset.identifier_ticker} · ${asset.display_name}` : asset.display_name;
-    }
-
-    function hideBrokenIcon(event: Event): void {
-        (event.currentTarget as HTMLImageElement).style.visibility = 'hidden';
     }
 
     /**
@@ -619,7 +616,7 @@
                                 <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border transition-colors {on ? 'border-lf-checked bg-lf-checked text-lf-on-checked' : 'border-lf-input bg-lf-field'}">
                                     {#if on}<Check size={12} />{/if}
                                 </span>
-                                <img src={asset.icon_url || getAssetTypeIconUrl(asset.asset_type)} alt="" class="h-4 w-4 shrink-0 object-contain" onerror={hideBrokenIcon} />
+                                <FallbackImage keepPlace sources={[asset.icon_url, getAssetTypeIconUrl(asset.asset_type)]} class="h-4 w-4 shrink-0 object-contain" />
                                 <span use:scrollOnOverflow class="{overflowScrollTextClass} min-w-0 flex-1">{asset.display_name}</span>
                                 {@render warningMark(asset, verdict)}
                                 {@render typeBadge(asset)}
@@ -639,7 +636,7 @@
                             {@const verdict = verdictOf(asset.id)}
                             <li class="flex items-start gap-2 rounded-md px-2 py-1.5 text-[13px] text-lf-muted" data-testid="{testId}-option-{asset.id}" data-level="ineligible" data-reasons={verdict?.codes.join(' ') ?? ''}>
                                 <Lock size={14} class="mt-0.5 shrink-0" />
-                                <img src={asset.icon_url || getAssetTypeIconUrl(asset.asset_type)} alt="" class="mt-0.5 h-4 w-4 shrink-0 object-contain opacity-60" onerror={hideBrokenIcon} />
+                                <FallbackImage keepPlace sources={[asset.icon_url, getAssetTypeIconUrl(asset.asset_type)]} class="mt-0.5 h-4 w-4 shrink-0 object-contain opacity-60" />
                                 <span class="min-w-0 flex-1">
                                     <span use:scrollOnOverflow class="{overflowScrollTextClass} block">{asset.display_name}</span>
                                     <span class="block text-[11px] leading-snug text-lf-warning">{verdict?.texts.join(' · ')}</span>
@@ -696,7 +693,7 @@
                             {@const icon = iconOf(current)}
                             <div class="flex min-w-0 items-center gap-2">
                                 {#if icon}
-                                    <img src={icon} alt="" class="h-4 w-4 shrink-0 rounded-sm object-contain" onerror={hideBrokenIcon} />
+                                    <FallbackImage keepPlace sources={[icon, getAssetTypeIconUrl(current.asset_type)]} class="h-4 w-4 shrink-0 rounded-sm object-contain" />
                                 {/if}
                                 <span use:scrollOnOverflow class="{overflowScrollTextClass} text-sm text-lf-primary" title={rowText(current)}>{rowText(current)}</span>
                                 {#if current.active === false}
@@ -748,7 +745,7 @@
                                         {#if asset.id === value}<Check size={12} />{/if}
                                     </span>
                                     {#if icon}
-                                        <img src={icon} alt="" class="h-4 w-4 shrink-0 rounded-sm object-contain" onerror={hideBrokenIcon} />
+                                        <FallbackImage keepPlace sources={[icon, getAssetTypeIconUrl(asset.asset_type)]} class="h-4 w-4 shrink-0 rounded-sm object-contain" />
                                     {/if}
                                     <span use:scrollOnOverflow class="{overflowScrollTextClass} min-w-0 flex-1 {asset.active === false ? 'opacity-60' : ''}" title={rowText(asset)}>{rowText(asset)}</span>
                                     {#if asset.active === false}
@@ -783,7 +780,7 @@
                                     >
                                         <Lock size={14} class="mt-0.5 shrink-0" />
                                         {#if icon}
-                                            <img src={icon} alt="" class="mt-0.5 h-4 w-4 shrink-0 object-contain opacity-60" onerror={hideBrokenIcon} />
+                                            <FallbackImage keepPlace sources={[icon, getAssetTypeIconUrl(asset.asset_type)]} class="mt-0.5 h-4 w-4 shrink-0 object-contain opacity-60" />
                                         {/if}
                                         <span class="min-w-0 flex-1">
                                             <span use:scrollOnOverflow class="{overflowScrollTextClass} block" title={rowText(asset)}>{rowText(asset)}</span>

@@ -26,6 +26,8 @@ import {api as generatedClient} from '$lib/api/generated';
 const mocks = vi.hoisted(() => ({
     operation: 'list_security_checks_api_v1_security_checks_get',
     listSecurityChecks: vi.fn().mockName('zodiosApi.list_security_checks_api_v1_security_checks_get'),
+    seenOperation: 'mark_notices_seen_api_v1_security_notices_seen_post',
+    markNoticesSeen: vi.fn().mockName('zodiosApi.mark_notices_seen_api_v1_security_notices_seen_post'),
 }));
 
 vi.mock('$lib/api', () => {
@@ -35,6 +37,7 @@ vi.mock('$lib/api', () => {
             get(_target, operation) {
                 if (typeof operation !== 'string' || operation === 'then') return undefined;
                 if (operation === mocks.operation) return mocks.listSecurityChecks;
+                if (operation === mocks.seenOperation) return mocks.markNoticesSeen;
                 return vi.fn(async () => {
                     throw new Error(`fetchSecurityChecks() reached zodiosApi.${operation}: it may only ask ${mocks.operation}`);
                 });
@@ -59,7 +62,8 @@ interface SecurityCheck {
 }
 
 interface SecurityChecksApi {
-    fetchSecurityChecks(): Promise<SecurityCheck[]>;
+    fetchSecurityChecks(): Promise<{checks: SecurityCheck[]; notices: unknown[]}>;
+    markNoticesSeen(notices: unknown[]): Promise<void>;
 }
 
 async function loadApi(): Promise<SecurityChecksApi> {
@@ -95,15 +99,18 @@ const ANSWERED: SecurityCheck[] = [
 
 beforeEach(() => {
     mocks.listSecurityChecks.mockReset();
+    mocks.markNoticesSeen.mockReset();
 });
 
 describe('fetchSecurityChecks — GET /api/v1/security/checks', () => {
     // red until A8b
-    it('asks the generated client’s list_security_checks_api_v1_security_checks_get once, and resolves to the items of its answer as they came', async () => {
+    it('asks the generated client’s list_security_checks_api_v1_security_checks_get once, and resolves to the items and the notices of its answer as they came', async () => {
         const {fetchSecurityChecks} = await loadApi();
-        mocks.listSecurityChecks.mockResolvedValueOnce({items: structuredClone(ANSWERED)});
+        const notice = {notice_id: 'storage.near_limit', tab: 'admin', section: 'memory', severity: 'warning', event: 'over'};
+        mocks.listSecurityChecks.mockResolvedValueOnce({items: structuredClone(ANSWERED), notices: [{...notice}]});
 
-        const checks = await fetchSecurityChecks();
+        const {checks, notices} = await fetchSecurityChecks();
+        expect(notices, 'the notices beside the checks (CF-7d)').toEqual([notice]);
 
         expect(mocks.listSecurityChecks).toHaveBeenCalledTimes(1);
         expect(checks, 'the platform’s order, every field, the numbers of detail still numbers').toEqual(ANSWERED);
@@ -117,11 +124,11 @@ describe('fetchSecurityChecks — GET /api/v1/security/checks', () => {
     });
 
     // red until A8b
-    it('an answer without a check is an empty list', async () => {
+    it('an answer without a check or a notice is two empty lists', async () => {
         const {fetchSecurityChecks} = await loadApi();
         mocks.listSecurityChecks.mockResolvedValueOnce({items: []});
 
-        await expect(fetchSecurityChecks()).resolves.toEqual([]);
+        await expect(fetchSecurityChecks()).resolves.toEqual({checks: [], notices: []});
         expect(mocks.listSecurityChecks).toHaveBeenCalledTimes(1);
     });
 
@@ -133,5 +140,28 @@ describe('fetchSecurityChecks — GET /api/v1/security/checks', () => {
 
         await expect(fetchSecurityChecks(), 'the store decides what a failure means: it must see the error itself').rejects.toBe(refused);
         expect(mocks.listSecurityChecks).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('markNoticesSeen — POST /api/v1/security/notices/seen (CF-7e)', () => {
+    const SEEN = {notice_id: 'storage.near_limit', tab: 'admin', section: 'memory', severity: 'warning', event: 'over'};
+
+    it('sends which notice and which occurrence, nothing else', async () => {
+        const {markNoticesSeen} = await loadApi();
+        mocks.markNoticesSeen.mockResolvedValueOnce(undefined);
+
+        await markNoticesSeen([SEEN]);
+
+        expect(mocks.markNoticesSeen.mock.calls).toEqual([[{notices: [{notice_id: 'storage.near_limit', event: 'over'}]}]]);
+        const route = generatedClient.api.find((endpoint) => endpoint.alias === mocks.seenOperation);
+        expect([route?.method, route?.path]).toEqual(['post', '/api/v1/security/notices/seen']);
+    });
+
+    it('a failure propagates', async () => {
+        const {markNoticesSeen} = await loadApi();
+        const refused = new Error('Request failed with status code 403');
+        mocks.markNoticesSeen.mockRejectedValueOnce(refused);
+
+        await expect(markNoticesSeen([SEEN])).rejects.toBe(refused);
     });
 });

@@ -11,6 +11,7 @@
  */
 
 import {zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {toasts} from '$lib/stores/app/toastStore.svelte';
 import {IDENTIFIER_TYPES} from '$lib/utils/assetTypes';
 import {getAssetProviderName} from '$lib/utils/providerHelpers';
@@ -193,7 +194,7 @@ export function createAssetComparison(deps: AssetComparisonDeps) {
             }
         } catch (e: any) {
             if (!deps.open() || deps.saving() || !deps.providerProbe.isMetadataCurrent(request)) return;
-            console.error(`Ask Provider (${scope}) failed:`, e);
+            logLocalError(`Ask Provider (${scope}) failed:`, e);
             // The probe's own limit (X-R66) says when to try again; any other failure stays generic
             toasts.error(probeRateLimitMessage(e, translate) ?? translate('common.errorOccurred'));
         } finally {

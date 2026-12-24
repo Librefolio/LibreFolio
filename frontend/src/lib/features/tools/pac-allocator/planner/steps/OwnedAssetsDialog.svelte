@@ -123,7 +123,7 @@
     {@const broker = scopeById.get(Number(option.value))}
     {#if broker}
         <span class="flex min-w-0 items-center gap-2">
-            <span class="inline-flex shrink-0 {broker.selectable ? '' : 'opacity-60'}"><BrokerIcon brokerId={broker.id} iconUrl={broker.iconUrl} portalUrl={broker.portalUrl} pluginCode={broker.pluginCode} altText="" size={16} /></span>
+            <span class="inline-flex shrink-0 {broker.selectable ? '' : 'opacity-60'}"><BrokerIcon brokerId={broker.id} iconUrl={broker.iconUrl} portalIconUrl={broker.portalIconUrl} pluginCode={broker.pluginCode} altText="" size={16} /></span>
             <span class="min-w-0">
                 <span class="flex flex-wrap items-center gap-x-2">
                     <span class="truncate">{broker.name}</span>
@@ -143,7 +143,7 @@
 {#snippet brokerSelected(option: SelectOption)}
     {@const broker = scopeById.get(Number(option.value))}
     <span class="flex min-w-0 items-center gap-2">
-        {#if broker}<BrokerIcon brokerId={broker.id} iconUrl={broker.iconUrl} portalUrl={broker.portalUrl} pluginCode={broker.pluginCode} altText="" size={16} />{/if}
+        {#if broker}<BrokerIcon brokerId={broker.id} iconUrl={broker.iconUrl} portalIconUrl={broker.portalIconUrl} pluginCode={broker.pluginCode} altText="" size={16} />{/if}
         <span class="truncate">{option.label}</span>
     </span>
 {/snippet}
@@ -220,7 +220,7 @@
                                         {@const broker = scopeById.get(brokerId)}
                                         {#if broker}
                                             <span class="inline-flex items-center gap-1 text-xs text-lf-secondary">
-                                                <BrokerIcon brokerId={broker.id} iconUrl={broker.iconUrl} portalUrl={broker.portalUrl} pluginCode={broker.pluginCode} altText="" size={16} />{broker.name}
+                                                <BrokerIcon brokerId={broker.id} iconUrl={broker.iconUrl} portalIconUrl={broker.portalIconUrl} pluginCode={broker.pluginCode} altText="" size={16} />{broker.name}
                                             </span>
                                         {/if}
                                     {/each}

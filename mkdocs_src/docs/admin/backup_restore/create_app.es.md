@@ -12,7 +12,7 @@ La tarjeta **Hacer una copia de seguridad de la instancia** crea el archivo en e
 
 1. Abre **Configuración › Administración › Copia de seguridad**, sección **Hacer una copia de seguridad de la instancia**.
 2. Elige el tipo: **Sin cifrar** (predeterminado), un simple `.zip` que cualquiera que tenga el archivo puede leer; o **Segura**, un `.lfbk` que solo tu contraseña abre y que también incluye las claves de los proveedores de datos ([Copias de seguridad seguras](secure.md#secure)).
-3. Para una copia de seguridad segura, escribe la contraseña en **Contraseña de la copia de seguridad** y de nuevo en **La misma contraseña otra vez**. El medidor bajo el primer campo enumera mientras escribes las reglas de la contraseña de una cuenta; **Crear copia de seguridad** permanece desactivado mientras los dos campos no coincidan.
+3. Para una copia de seguridad segura, escribe la contraseña en **Contraseña de la copia de seguridad** y de nuevo en **Repite la contraseña**. El medidor bajo el primer campo enumera mientras escribes las reglas de la contraseña de una cuenta; **Crear copia de seguridad** permanece desactivado mientras los dos campos no coincidan.
 4. Pulsa **Crear copia de seguridad**. Los campos de contraseña se vacían de inmediato y la tarjeta sigue la copia de seguridad fase por fase.
 5. Cuando aparezca **Copia de seguridad lista**, pulsa **Descargar**.
 
@@ -30,7 +30,8 @@ El navegador guarda `librefolio-backup-20261015-121500.zip` (fecha y hora de ini
 
 ## ⚠️ Advertencias y una copia de seguridad ya en curso {: #warnings }
 
-- ⚠️ **La copia de seguridad está completa, con advertencias**: la base de datos no superó su comprobación de integridad o tiene referencias rotas y se archivó tal como está; o algunos archivos quedaron fuera; o, en una copia de seguridad segura, la clave de instancia no se pudo usar ([Crear una copia de seguridad segura](../backup_moving.md#secure-problems)). El archivo se escribe igualmente: lee las advertencias antes de confiar en él.
+- ⚠️ **Copia completada, con avisos**: la base de datos tiene referencias rotas y se archivó tal como está; o algunos archivos quedaron fuera; o, en una copia de seguridad segura, la clave de instancia no se pudo usar ([Crear una copia de seguridad segura](../backup_moving.md#secure-problems)). El archivo se escribe igualmente: lee las advertencias antes de confiar en él.
+- 🩺 **La base de datos no superó la comprobación de integridad**, tres copias de tres: algo está dañado en la base de datos. Esta copia de seguridad no se conserva en el servidor, así que nunca ocupa el lugar de una sana. Descárgala en el plazo de una hora, antes de que LibreFolio se reinicie: puede contener tus datos más recientes. Qué hacer entonces: [Una base de datos dañada](damaged_database.md#damaged-database).
 - 🚦 **Hay otra copia de seguridad en curso**, desde la aplicación o la línea de comandos: la tarjeta lo indica; vuelve a intentarlo cuando termine.
 
 ??? info "🔄 Qué hace la tarjeta con una copia de seguridad ya en curso"

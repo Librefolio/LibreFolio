@@ -15,8 +15,8 @@ which fails the test (``pytest.fail``, never a skip) with the ``ImportError``: t
     called once, with the owner's id and an ``AsyncSession`` on the data directory's database (``expire_on_commit``
     off) and nothing else (no ``since``, no ``now``): the fake reads the owner's row through it. What it answers is
     recorded in ``restore.json`` and in the state returned: ``owner_outcome`` the outcome's value (``sent`` or
-    ``link_only``). The state has no ``owner_reset_path`` (R13 security review): A writes the link in the instance log
-    itself, so a stray ``reset_path`` on the result (the canary) is never read, copied, logged or stored.
+    ``link_only``). The state has no ``owner_reset_path`` (R13 security review): the link is never kept nor
+    logged, so a stray ``reset_path`` on the result (the canary) is never read, copied, logged or stored.
     ``OwnerAssignmentError`` (each of A's four codes): ``owner_outcome`` ``error:<CODE>``. Any other exception: logged,
     nothing recorded, the state still waiting for the next start (which calls A again and records what A answers),
     nothing raised. ``_assign_owner()`` raising ``ImportError`` (A not merged): an error logged, nothing recorded,
@@ -113,7 +113,7 @@ OWNER_SIDE_VARIABLES = ("LIBREFOLIO_ADMIN_USERNAME", "LIBREFOLIO_ADMIN_BOOTSTRAP
 OWNER_EMAIL = "owner.b51@example.com"
 OWNER_USERNAME = "b51_chosen_owner"
 #: A stray ``reset_path`` on the result of ``link_only``: the code must never read it, so it is in no file, no state, no
-#: log line. (A writes the real link in the instance log itself; this module proves the restore never touches one.)
+#: log line. (The real link is in A's email only; this module proves the restore never touches one.)
 LINK_CANARY = "/reset-password#token=b51-canary-token-never-anywhere-0123456789"
 #: The text of an unexpected failure of A's function: only its type may be logged.
 UNEXPECTED_TEXT = "b51 unexpected failure text that must not reach the log"
@@ -209,6 +209,13 @@ def a_not_merged(monkeypatch: pytest.MonkeyPatch, owner: ModuleType) -> list[str
 # =============================================================================
 # Fixtures
 # =============================================================================
+
+
+@pytest.fixture(autouse=True)
+def within_the_24_hours(monkeypatch) -> None:
+    """The hand-written states are confirmed on a fixed date: the clock of the restore stays just after it, within the 24
+    hours a confirmation is valid (``test_backup_confirmation_expiry.py`` tests its end)."""
+    monkeypatch.setattr(apply_module(), "_now", lambda: CONFIRMED_AT + timedelta(hours=1))
 
 
 @pytest.fixture

@@ -263,7 +263,7 @@ describe('ensureBrokerIconFieldsLoaded — list not loaded: wait for the list, n
 
     it.each([
         ['icon_url', {icon_url: '/api/v1/files/static/broker-icon.png'}],
-        ['portal_url', {portal_url: 'https://example.invalid'}],
+        ['portal_icon_url', {portal_icon_url: '/api/v1/files/static/portal-icon.png'}],
         ['default_import_plugin', {default_import_plugin: 'broker_generic_csv'}],
     ])('A · makes no request at all when the cached entry already has %s', async (_field, iconField) => {
         const id = nextId++;

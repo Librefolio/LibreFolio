@@ -187,6 +187,20 @@ describe('buildBulkPatch', () => {
     });
 });
 
+// PV-I4: the asset's icon comes served by the instance; typing the address it stands for changes nothing.
+describe('the icon compared by the address it stands for', () => {
+    const ORIGINAL = 'https://i.example.org/same.png';
+    const SERVED = `/api/v1/icons/${Buffer.from(ORIGINAL).toString('base64url')}.e2e`;
+
+    it('an asset whose served icon is the chosen address does not change', () => {
+        expect(buildBulkPatch([asset(1, {icon_url: SERVED})], {icon_url: ORIGINAL})).toEqual([]);
+        expect(buildBulkPatch([asset(1, {icon_url: ORIGINAL})], {icon_url: SERVED})).toEqual([]);
+        const summary = summarizeChanges([asset(1, {icon_url: SERVED})], {icon_url: ORIGINAL});
+        expect(summary.fields[0].alreadyIds).toEqual([1]);
+        expect(summary.rows, 'an asset that changes nothing has no row').toEqual([]);
+    });
+});
+
 describe('summarizeChanges', () => {
     const rows = [
         asset(1, {asset_type: 'ETF', is_benchmark: false}),

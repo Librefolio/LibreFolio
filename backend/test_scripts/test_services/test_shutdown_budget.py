@@ -2,7 +2,7 @@
 
 One variable sizes the budget. uvicorn drains the requests in flight for 3/8 of it, the lifespan's steps share what is
 left, and in a process uvicorn serves from its main thread a watchdog armed by the first SIGTERM or SIGINT ends the
-process with exit code 1 once the whole budget is spent, whatever still holds it. The contract pinned here:
+process with exit status 75 (``SHUTDOWN_TIMEOUT_EXIT_STATUS``) once the whole budget is spent, whatever still holds it. The contract pinned here:
 
 1. ``config.sleep_wake``: ``DEFAULT_SHUTDOWN_TIMEOUT_SECONDS`` 8, ``SHUTDOWN_TIMEOUT_MIN_SECONDS`` 2,
    ``SHUTDOWN_TIMEOUT_MAX_SECONDS`` 600.
@@ -32,8 +32,8 @@ process with exit code 1 once the whole budget is spent, whatever still holds it
 9. ``fire()`` runs at most once, whoever calls it: an ERROR log naming the step in progress, the live threads and the
    child processes, written before they are terminated; ``terminate_children(0.5)``; the coverage data saved only when
    ``coverage`` is already imported and ``coverage.Coverage.current()`` exists; stdout, stderr and the logging handlers
-   flushed; then ``exit(1)``, even when a step before it fails.
-10. ``install_shutdown_watchdog(*, budget_seconds=None)``: a budget of None is ``shutdown_budget_seconds()``. A budget of
+   flushed; then ``exit(75)``, even when a step before it fails.
+10. ``install_shutdown_watchdog(*, budget_seconds=None, on_signal=None)``: a budget of None is ``shutdown_budget_seconds()``. A budget of
     0, or a thread other than the main one: None, no handler changed. Otherwise SIGTERM decides: unless its handler is
     uvicorn's exit handler — ``handle_exit`` bound to a ``uvicorn.Server``, of a subclass too —, None and no handler
     changed, whatever SIGINT has. Not uvicorn's: SIG_DFL with ``signal.default_int_handler`` on SIGINT, as in pytest's
@@ -42,6 +42,10 @@ process with exit code 1 once the whole budget is spent, whatever still holds it
     watchdog, then calls the handler it replaced with ``(signum, frame)``; any other SIGINT handler is left alone. The
     watchdog returned is the one the module keeps, ``shutdown_budget._watchdog``, which ``shutdown_deadline()`` (11)
     and the child-processes step (13) read; returning None, it installs none.
+    With ``on_signal`` the wrapper then queues that call on the event loop running at the installation, which makes it
+    after the wrapper returned, once per signal; a loop closed since is no error. It is the one thing a budget of 0 still
+    wraps for: no watchdog, None returned, uvicorn's handlers run and the call queued. Where nothing is wrapped it is
+    never made.
 11. ``shutdown_deadline(*, clock=time.monotonic)``, on the monotonic clock. Once a signal armed the watchdog, its
     deadline minus ``CLEANUP_MARGIN_SECONDS``, 0.75, whatever the clock passed. Otherwise — no watchdog, or one no signal
     armed —: None with a budget of 0, else ``clock() + budget - drain``, counted afresh at each call, the clock and the
@@ -104,6 +108,7 @@ import uvicorn
 
 from backend.app.config.sleep_wake import (
     DEFAULT_SHUTDOWN_TIMEOUT_SECONDS,
+    SHUTDOWN_TIMEOUT_EXIT_STATUS,
     SHUTDOWN_TIMEOUT_MAX_SECONDS,
     SHUTDOWN_TIMEOUT_MIN_SECONDS,
     SleepWakeConfigError,
@@ -525,7 +530,7 @@ def _put_back(saved: dict[int, object]) -> None:
         signal.signal(signum, handler)
 
 
-def _install(saved: dict[int, object], stand_ins: dict[int, object], *, budget_seconds: int | None = None) -> tuple[ShutdownWatchdog | None, dict[int, object]]:
+def _install(saved: dict[int, object], stand_ins: dict[int, object], *, budget_seconds: int | None = None, on_signal: Callable[[], object] | None = None) -> tuple[ShutdownWatchdog | None, dict[int, object]]:
     """Put each stand-in on its signal, call ``install_shutdown_watchdog(budget_seconds=…)``, read the handlers it left, then put back ``saved`` — whatever happened.
 
     The stand-ins stay on the signals only while ``install_shutdown_watchdog`` looks at them: the wrappers it built are
@@ -534,7 +539,7 @@ def _install(saved: dict[int, object], stand_ins: dict[int, object], *, budget_s
     for signum, handler in stand_ins.items():
         signal.signal(signum, handler)
     try:
-        return install_shutdown_watchdog(budget_seconds=budget_seconds), _handlers()
+        return install_shutdown_watchdog(budget_seconds=budget_seconds, on_signal=on_signal), _handlers()
     finally:
         _put_back(saved)
 
@@ -652,6 +657,19 @@ def injected(monkeypatch: pytest.MonkeyPatch, effects: Effects) -> type[Shutdown
 
     monkeypatch.setattr(shutdown_budget, "ShutdownWatchdog", InjectedWatchdog)
     return InjectedWatchdog
+
+
+@pytest.fixture
+def loop() -> Iterator[asyncio.AbstractEventLoop]:
+    """An event loop of the test's own, run in the main thread by ``run_until_complete``: unlike ``asyncio.run`` it puts no handler on SIGINT."""
+    own = asyncio.new_event_loop()
+    yield own
+    own.close()
+
+
+async def _one_turn() -> None:
+    """The loop makes every call queued before this one."""
+    await asyncio.sleep(0)
 
 
 @pytest.fixture
@@ -957,7 +975,7 @@ def test_a_new_watchdog_is_not_armed(effects: Effects, started_threads: list[thr
 
 
 def test_arm_fixes_the_deadline_once_on_the_watchdog_clock(effects: Effects, started_threads: list[threading.Thread]) -> None:
-    """SDB-017 — contract 8: on a fake clock at 1000, ``arm()`` returns 1000.25 for a budget of 0.25 — the clock's time plus the budget, which ``deadline`` gives too — and starts one daemon thread, "shutdown-watchdog"; armed again once the clock moved, it changes nothing — the same deadline — and starts nothing. With the clock past the deadline, it fires: children, then exit 1."""
+    """SDB-017 — contract 8: on a fake clock at 1000, ``arm()`` returns 1000.25 for a budget of 0.25 — the clock's time plus the budget, which ``deadline`` gives too — and starts one daemon thread, "shutdown-watchdog"; armed again once the clock moved, it changes nothing — the same deadline — and starts nothing. With the clock past the deadline, it fires: children, then exit 75."""
     print_section("SDB-017: arm() on a fake clock, twice")
     clock = FakeClock()
     watchdog = _watchdog(effects, 0.25, clock=clock)
@@ -973,12 +991,12 @@ def test_arm_fixes_the_deadline_once_on_the_watchdog_clock(effects: Effects, sta
     clock.now = 1_001.0
     effects.wait_for_exit(5.0)
     _join(threads)
-    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", 1)]
+    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     print_success("deadline 1000.25, fixed once; one daemon thread")
 
 
 def test_an_armed_watchdog_fires_at_its_deadline(effects: Effects, started_threads: list[threading.Thread]) -> None:
-    """SDB-018 — contract 8: on the real monotonic clock with a budget of 0.2 s, ``arm()`` fixes the deadline 0.2 s after its call, the one ``deadline`` gives; the watchdog terminates the children once with 0.5 and exits once with 1, not before its deadline and within 2 s after it; then its thread ends."""
+    """SDB-018 — contract 8: on the real monotonic clock with a budget of 0.2 s, ``arm()`` fixes the deadline 0.2 s after its call, the one ``deadline`` gives; the watchdog terminates the children once with 0.5 and exits once with 75, not before its deadline and within 2 s after it; then its thread ends."""
     print_section("SDB-018: arm() on the real clock")
     watchdog = _watchdog(effects, 0.2)
 
@@ -990,7 +1008,7 @@ def test_an_armed_watchdog_fires_at_its_deadline(effects: Effects, started_threa
 
     effects.wait_for_exit(deadline - time.monotonic() + 2.0)
     _join(_watchdog_threads(started_threads))
-    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", 1)]
+    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     assert effects.exit_times[0] >= deadline - 0.01, f"fired {deadline - effects.exit_times[0]:.3f} s before its deadline"
     print_success(f"fired {effects.exit_times[0] - deadline:.3f} s after its deadline")
 
@@ -1018,7 +1036,7 @@ def test_arm_survives_a_signal_handler_arming_it_while_it_runs(effects: Effects,
     clock.now = 1_001.0
     effects.wait_for_exit(5.0)
     _join(_watchdog_threads(started_threads))
-    assert effects.of("exit") == [("exit", 1)]
+    assert effects.of("exit") == [("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     print_success("returned; one thread, one deadline")
 
 
@@ -1034,7 +1052,7 @@ def test_fire_runs_once_however_often_it_is_called(effects: Effects) -> None:
 
     watchdog.fire()
     watchdog.fire()
-    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", 1)]
+    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     print_success("once")
 
 
@@ -1045,14 +1063,14 @@ def test_a_watchdog_fired_early_does_not_fire_again_at_its_deadline(effects: Eff
 
     watchdog.arm()
     watchdog.fire()
-    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", 1)]
+    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     _join(_watchdog_threads(started_threads))
-    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", 1)]
+    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     print_success("one exit; the thread ended")
 
 
 def test_fire_terminates_then_saves_coverage_then_flushes_then_exits(monkeypatch: pytest.MonkeyPatch, effects: Effects) -> None:
-    """SDB-022 — contract 9: with a measurement running, ``fire()`` terminates the children with 0.5, saves the coverage data once, flushes stdout, stderr and the root logger's handlers after that, and exits with 1 as its very last act."""
+    """SDB-022 — contract 9: with a measurement running, ``fire()`` terminates the children with 0.5, saves the coverage data once, flushes stdout, stderr and the root logger's handlers after that, and exits with 75 as its very last act."""
     print_section("SDB-022: what fire() does, in order")
     watchdog = _watchdog(effects, 8)
     handler = RecordingHandler(effects.calls)
@@ -1071,7 +1089,7 @@ def test_fire_terminates_then_saves_coverage_then_flushes_then_exits(monkeypatch
     kinds = [call[0] for call in effects.calls]
     assert effects.of("terminate_children") == [("terminate_children", CHILDREN_GRACE)]
     assert effects.of("coverage.save") == [("coverage.save",)], kinds
-    assert effects.of("exit") == [("exit", 1)] and kinds[-1] == "exit", f"exit(1) is not the last thing fire() does: {kinds}"
+    assert effects.of("exit") == [("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)] and kinds[-1] == "exit", f"the exit is not the last thing fire() does: {kinds}"
     saved = kinds.index("coverage.save")
     assert kinds.index("terminate_children") < saved, f"the coverage data was saved before the children were terminated: {kinds}"
     for flush in ("stdout.flush", "stderr.flush", "handler.flush"):
@@ -1082,17 +1100,17 @@ def test_fire_terminates_then_saves_coverage_then_flushes_then_exits(monkeypatch
 
 @pytest.mark.parametrize("imported", [False, True], ids=["coverage-not-imported", "coverage-imported-not-measuring"])
 def test_fire_saves_no_coverage_unless_a_measurement_runs(monkeypatch: pytest.MonkeyPatch, effects: Effects, imported: bool) -> None:
-    """SDB-023 — contract 9: with ``coverage`` imported but no current measurement, nothing is saved; with ``coverage`` not imported, ``fire()`` does not import it. It still exits with 1."""
+    """SDB-023 — contract 9: with ``coverage`` imported but no current measurement, nothing is saved; with ``coverage`` not imported, ``fire()`` does not import it. It still exits with 75."""
     print_section(f"SDB-023: fire() with coverage {'imported, not measuring' if imported else 'not imported'}")
     if not imported:
         monkeypatch.delitem(sys.modules, "coverage")
     watchdog = _watchdog(effects, 8)
 
     watchdog.fire()
-    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", 1)]
+    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     if not imported:
         assert "coverage" not in sys.modules, "fire() imported coverage: it may only save a measurement that already runs"
-    print_success("nothing saved; exit 1")
+    print_success("nothing saved; exit 75")
 
 
 def _fail_step() -> str:
@@ -1105,7 +1123,7 @@ def _fail_terminate(timeout: float) -> list[int]:
 
 @pytest.mark.parametrize("failing", ["current_step", "terminate_children", "coverage.save"])
 def test_fire_exits_even_when_a_step_before_the_exit_fails(monkeypatch: pytest.MonkeyPatch, effects: Effects, failing: str) -> None:
-    """SDB-024 — contract 9: the exit is what the watchdog is for. Whether the step in progress cannot be read, a child cannot be terminated or the coverage data cannot be written, ``exit(1)`` still comes, once.
+    """SDB-024 — contract 9: the exit is what the watchdog is for. Whether the step in progress cannot be read, a child cannot be terminated or the coverage data cannot be written, ``exit(75)`` still comes, once.
 
     The test says nothing of what ``fire()`` does with the error besides: it may log it, or let it go after the exit.
     """
@@ -1121,8 +1139,8 @@ def test_fire_exits_even_when_a_step_before_the_exit_fails(monkeypatch: pytest.M
 
     with contextlib.suppress(Exception):
         watchdog.fire()
-    assert effects.of("exit") == [("exit", 1)], f"no exit after {failing} failed: {effects.calls}"
-    print_success("exit 1")
+    assert effects.of("exit") == [("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)], f"no exit after {failing} failed: {effects.calls}"
+    print_success("exit 75")
 
 
 PROBE_STEP = "sdb-probe-step"
@@ -1163,14 +1181,14 @@ print("RESULT_MARKER" + json.dumps({"child": child.pid, "calls": calls, "errors"
 
 
 def test_fire_logs_the_step_the_threads_and_the_children_before_terminating_them(tmp_path: Path) -> None:
-    """SDB-025 — contract 9: in a fresh interpreter with a thread "sdb-probe-worker" and a child process alive, ``fire()`` logs at ERROR the step ``current_step()`` gives, that thread's name and the child's pid, before ``terminate_children`` runs; then it exits with 1.
+    """SDB-025 — contract 9: in a fresh interpreter with a thread "sdb-probe-worker" and a child process alive, ``fire()`` logs at ERROR the step ``current_step()`` gives, that thread's name and the child's pid, before ``terminate_children`` runs; then it exits with 75.
 
     A fresh interpreter, so that the capture sees the module's logger whatever this process configured before.
     """
     print_section("SDB-025: the ERROR log of fire()")
 
     result = _probe(FIRE_LOG_PROBE, tmp_path, json.dumps({"step": PROBE_STEP, "thread": PROBE_THREAD, "child": COOPERATIVE_CHILD}))
-    assert [call[:2] for call in result["calls"]] == [["terminate_children", CHILDREN_GRACE], ["exit", 1]], result["calls"]
+    assert [call[:2] for call in result["calls"]] == [["terminate_children", CHILDREN_GRACE], ["exit", SHUTDOWN_TIMEOUT_EXIT_STATUS]], result["calls"]
     errors = result["errors"]
     assert errors, "fire() logged nothing at ERROR"
     assert result["calls"][0][2] >= 1, f"the children were terminated before the ERROR log named them: {errors}"
@@ -1218,7 +1236,7 @@ def test_the_wrapper_arms_the_watchdog_then_calls_uvicorns_handler(
 
     effects.wait_for_exit(watchdog.deadline - time.monotonic() + 3.0)
     _join(_watchdog_threads(started_threads))
-    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", 1)]
+    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     print_success("armed, then uvicorn's handle_exit(signum, None); fired at the deadline")
 
 
@@ -1378,8 +1396,155 @@ def test_a_subclass_of_uvicorns_server_counts_and_is_given_the_frame(signal_hand
     clock.now = START + 2
     effects.wait_for_exit(5.0)
     _join(_watchdog_threads(started_threads))
-    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", 1)]
+    assert effects.calls == [("terminate_children", CHILDREN_GRACE), ("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     print_success("wrapped; each handler given its signal and frame; one thread, fired")
+
+
+class NotingServer(uvicorn.Server):
+    """Its ``handle_exit`` notes that it ran, in ``events``, then is uvicorn's."""
+
+    def __init__(self, events: list[str]) -> None:
+        super().__init__(_uvicorn_config())
+        self.events = events
+
+    def handle_exit(self, sig: int, frame: types.FrameType | None) -> None:
+        self.events.append("uvicorn")
+        super().handle_exit(sig, frame)
+
+
+@pytest.mark.parametrize("signum", HANDLED_SIGNALS, ids=["SIGTERM", "SIGINT"])
+def test_the_call_of_a_signal_is_queued_last_and_made_by_the_loop(
+    monkeypatch: pytest.MonkeyPatch,
+    signal_handlers: dict[int, object],
+    injected: type[ShutdownWatchdog],
+    effects: Effects,
+    started_threads: list[threading.Thread],
+    loop: asyncio.AbstractEventLoop,
+    signum: int,
+) -> None:
+    """SDB-045 — contract 10, ``on_signal``: a wrapper arms the watchdog, runs uvicorn's handler, then only queues the call: when it returns, the call was not made; the loop makes it on its next turn. A second signal does the same again, on the watchdog already armed."""
+    print_section(f"SDB-045: the call of a {signal.Signals(signum).name}")
+    events: list[str] = []
+    clock = effects.clock = FakeClock()
+    effects.seen_at_arm = lambda: events.append("armed")
+    queue = loop.call_soon_threadsafe
+    monkeypatch.setattr(loop, "call_soon_threadsafe", lambda call, *args: (events.append("queued"), queue(call, *args)))
+    server = NotingServer(events)
+
+    def called() -> None:
+        assert asyncio.get_running_loop() is loop
+        events.append("called")
+
+    async def signalled_twice() -> ShutdownWatchdog:
+        result, wrappers = _install(signal_handlers, dict.fromkeys(HANDLED_SIGNALS, server.handle_exit), budget_seconds=1, on_signal=called)
+        watchdog = _injected(result, injected)
+        await _one_turn()
+        assert events == [], f"installing is not calling: {events}"
+        for _ in range(2):
+            events.clear()
+            wrappers[signum](signum, None)
+            assert events == ["armed", "uvicorn", "queued"], f"while the signal is handled: {events}"
+            await _one_turn()
+            assert events == ["armed", "uvicorn", "queued", "called"], f"once the loop ran: {events}"
+        return watchdog
+
+    watchdog = loop.run_until_complete(signalled_twice())
+    assert server._captured_signals == [signum, signum]
+    assert _installed_watchdog() is watchdog and len(_watchdog_threads(started_threads)) == 1
+
+    clock.now = START + 2
+    effects.wait_for_exit(5.0)
+    _join(_watchdog_threads(started_threads))
+    print_success("armed, uvicorn's handler, queued; then made by the loop; once per signal")
+
+
+def test_with_a_budget_of_0_the_call_is_made_without_a_watchdog(signal_handlers: dict[int, object], injected: type[ShutdownWatchdog], started_threads: list[threading.Thread], loop: asyncio.AbstractEventLoop) -> None:
+    """SDB-046 — contract 10, ``on_signal`` with no limit: None is returned and no watchdog installed, yet both of uvicorn's handlers are wrapped. Each still runs, the call is queued and made, no thread starts. Without ``on_signal`` nothing is wrapped: SDB-028."""
+    print_section("SDB-046: a call and a budget of 0")
+    calls: list[str] = []
+    server = _uvicorn_server()
+
+    async def signalled() -> None:
+        result, wrappers = _install(signal_handlers, dict.fromkeys(HANDLED_SIGNALS, server.handle_exit), budget_seconds=0, on_signal=lambda: calls.append("called"))
+        assert result is None and _installed_watchdog() is None
+        assert all(callable(wrapper) and wrapper != server.handle_exit for wrapper in wrappers.values()), f"not both wrapped: {wrappers}"
+        for number, signum in enumerate(HANDLED_SIGNALS, start=1):
+            wrappers[signum](signum, None)
+            assert len(calls) == number - 1, "the call was made inside the handler"
+            await _one_turn()
+            assert len(calls) == number
+
+    loop.run_until_complete(signalled())
+    assert server._captured_signals == list(HANDLED_SIGNALS), "uvicorn's handler did not run at each signal"
+    assert started_threads == [], f"threads with no limit: {started_threads}"
+    print_success("None, no thread; both handlers wrapped, the call made at each signal")
+
+
+def test_with_a_budget_of_0_the_call_leaves_a_sigint_that_is_not_uvicorns(signal_handlers: dict[int, object], injected: type[ShutdownWatchdog], loop: asyncio.AbstractEventLoop) -> None:
+    """SDB-049 — contract 10, ``on_signal`` with no limit: as with one (SDB-030), only uvicorn's handlers are wrapped. SIGTERM's is; Python's ``default_int_handler`` on SIGINT stays as it was."""
+    print_section("SDB-049: a call, a budget of 0 and another handler on SIGINT")
+    stand_ins = {signal.SIGTERM: _uvicorn_server().handle_exit, signal.SIGINT: signal.default_int_handler}
+
+    async def install() -> tuple[ShutdownWatchdog | None, dict[int, object]]:
+        return _install(signal_handlers, stand_ins, budget_seconds=0, on_signal=lambda: None)
+
+    result, after = loop.run_until_complete(install())
+    assert result is None
+    assert after[signal.SIGTERM] != stand_ins[signal.SIGTERM], "SIGTERM not wrapped"
+    assert after[signal.SIGINT] is signal.default_int_handler, f"SIGINT's handler changed: {after[signal.SIGINT]!r}"
+    print_success("SIGTERM wrapped, SIGINT left")
+
+
+@pytest.mark.parametrize("budget", [0, 1])
+@pytest.mark.parametrize("where", ["SIG_DFL", "a-function", "handle_exit-of-another-class", "off-the-main-thread"])
+def test_where_nothing_is_wrapped_the_call_is_never_made(signal_handlers: dict[int, object], injected: type[ShutdownWatchdog], loop: asyncio.AbstractEventLoop, where: str, budget: int) -> None:
+    """SDB-047 — contract 10: ``on_signal`` widens nothing but the budget of 0. With a SIGTERM handler that is not uvicorn's, or off the main thread, None, both handlers as they were — uvicorn's on SIGINT included, which then runs without the call."""
+    print_section(f"SDB-047: a call, a budget of {budget}, {where}")
+    off_the_main_thread = where == "off-the-main-thread"
+    calls: list[str] = []
+    server = _uvicorn_server()
+    stand_ins = {signal.SIGTERM: server.handle_exit if off_the_main_thread else NOT_UVICORN[where](), signal.SIGINT: server.handle_exit}
+    seen: list[tuple[object, dict[int, object]]] = []
+
+    async def install() -> None:
+        seen.append((install_shutdown_watchdog(budget_seconds=budget, on_signal=lambda: calls.append("called")), _handlers()))
+        seen[0][1][signal.SIGINT](signal.SIGINT, None)
+        await _one_turn()
+
+    for signum, handler in stand_ins.items():
+        signal.signal(signum, handler)
+    try:
+        if off_the_main_thread:
+            worker = threading.Thread(target=loop.run_until_complete, args=(install(),), name="sdb-not-main", daemon=True)
+            worker.start()
+            worker.join(5.0)
+            assert not worker.is_alive(), "install_shutdown_watchdog() did not return"
+        else:
+            loop.run_until_complete(install())
+    finally:
+        _put_back(signal_handlers)
+
+    assert seen == [(None, stand_ins)], f"something was wrapped or returned: {seen}"
+    assert _installed_watchdog() is None
+    assert server._captured_signals == [signal.SIGINT] and calls == []
+    print_success("None; nothing wrapped, nothing called")
+
+
+def test_a_signal_after_the_loop_closed_only_runs_uvicorns_handler(signal_handlers: dict[int, object], loop: asyncio.AbstractEventLoop) -> None:
+    """SDB-048 — contract 10: the loop of the installation is closed when the signal comes — a server on its way out —: nothing is left to end, so the wrapper runs uvicorn's handler and raises nothing."""
+    print_section("SDB-048: a signal after the loop closed")
+    calls: list[str] = []
+    server = _uvicorn_server()
+
+    async def install() -> dict[int, object]:
+        return _install(signal_handlers, dict.fromkeys(HANDLED_SIGNALS, server.handle_exit), budget_seconds=0, on_signal=lambda: calls.append("called"))[1]
+
+    wrappers = loop.run_until_complete(install())
+    loop.close()
+    for signum in HANDLED_SIGNALS:
+        wrappers[signum](signum, None)
+    assert server._captured_signals == list(HANDLED_SIGNALS) and calls == []
+    print_success("uvicorn's handler, no call, no error")
 
 
 # =============================================================================
@@ -1469,7 +1634,7 @@ def test_with_an_armed_watchdog_the_deadline_is_its_own_less_the_cleanup_margin(
 
     effects.wait_for_exit(watchdog.deadline - time.monotonic() + 3.0)
     _join(_watchdog_threads(started_threads))
-    assert effects.of("exit") == [("exit", 1)]
+    assert effects.of("exit") == [("exit", SHUTDOWN_TIMEOUT_EXIT_STATUS)]
     print_success("the watchdog's deadline less 0.75 s")
 
 

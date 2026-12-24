@@ -35,6 +35,63 @@ $$
 
 ---
 
+## 🛒 Un día con dinero nuevo y una compra {: #new-money-day }
+
+LibreFolio conoce un solo valor por día, el del cierre. Cuando depositas y compras el mismo día, el precio puede moverse
+entre tu compra y el cierre. Ese movimiento corresponde a todo el dinero en juego después de la compra, incluido el
+dinero nuevo.
+
+Por eso el día se corta en dos en la compra, y las dos rentabilidades se multiplican:
+
+$$
+r = \left(1 + \frac{V_1 - F - G - V_0}{V_0}\right) \times \frac{V_1}{V_1 - G} - 1
+$$
+
+* $V_0$, $V_1$ = el valor de la cartera al cierre de ayer y de hoy.
+* $F$ = el depósito neto del día.
+* $G$ = lo que ganaron las compras del día desde el precio que pagaste hasta el cierre, menos los costes del día: las
+  comisiones y los impuestos enlazados a esas compras, a un depósito o a nada, y lo que un cambio de divisa perdió frente al tipo del
+  día.
+
+!!! example "Un depósito grande junto a un saldo pequeño"
+
+    Tienes 50 € en efectivo. Hoy depositas 5.000 €, compras 50 participaciones a 100 €, y cierran a 98 €: una pérdida de
+    100 € sobre 5.050 €. Entonces $V_1 = 4\,950$, $G = -100$, y la rentabilidad del día es
+    $4\,950 / 5\,050 - 1 = -1{,}98\,\%$. Dividir la pérdida entre los 50 € del día anterior daría -200 %.
+
+En un día sin depósito neto, o cuyas compras no ganaron nada al cierre, $r$ es el simple
+$(V_1 - F - V_0) / V_0$.
+
+??? info "Lo que un solo valor por día no puede decir"
+
+    - **Qué dinero pagó.** Con un depósito y una compra el mismo día, la regla considera que la compra se hizo después del
+      depósito, aunque la haya pagado efectivo más antiguo.
+    - **El recorrido del día.** Lo que ya tenías se mide de cierre a cierre, antes de contar la compra. Si compras más de
+      una acción al precio de ayer y cierra un 2 % a la baja, la caída cuenta en las dos mitades.
+    - **Un coste antiguo.** Una comisión sin [enlace](../../../../user/transactions/linked-charges/index.md) cuenta sobre todo el dinero, aunque fuera del
+      dinero antiguo. Tienes 1.000 €, depositas 10.000 € y pagas 10 € de custodia: el día marca -0,09 %. Sin el depósito
+      marca -1 %.
+    - **Un coste enlazado a una venta o a un dividendo** cuenta con esa operación, sobre el dinero que había antes del
+      depósito.
+
+### 🌱 Un día que parte de cero {: #zero-start-day }
+
+El primer día de una cartera, o el día en que llenas una que estaba vacía, no tiene un «antes». Solo cuenta la segunda
+mitad:
+
+$$
+r = \frac{V_1}{V_1 - G} - 1
+$$
+
+!!! example "El primer día"
+
+    Depositas 5.000 € y compras 50 participaciones a 100 €; cierran a 98 €. La rentabilidad del día es
+    $4\,900 / 5\,000 - 1 = -2\,\%$, y la línea del TWRR parte de ahí, no de 0.
+
+Un día que parte por debajo de cero, con una cartera endeudada, da 0: un porcentaje de una deuda no tiene sentido.
+
+---
+
 ??? note "Ejemplo de desarrollo del TWRR"
 
     ### 🧾 1. El escenario
@@ -107,11 +164,30 @@ $$
 
 ## 🚫 Cuándo no se muestra el TWRR {: #when-no-twrr }
 
-La tarjeta de KPI y la línea de TWRR del gráfico del panel siguen la misma regla en cada día del periodo: un día tiene TWRR solo cuando se cumplen dos condiciones. Primero, el valor de la cartera en ese día es mayor que cero: una cartera que hayas vaciado —todo vendido y el efectivo retirado— o una cuyas deudas superen lo que posee no tiene una rentabilidad ponderada por tiempo que mostrar. En segundo lugar, el periodo contiene al menos un flujo externo (un depósito o un retiro): si no hay ninguno, no hay subperiodos que encadenar, así que ningún día tiene TWRR, ni siquiera con un valor positivo. Esto ocurre, por ejemplo, cuando reajustas el periodo para que comience después de tu último depósito o retiro.
+La tarjeta de KPI y la línea de TWRR del gráfico del panel siguen la misma regla: la tarjeta es el último punto de la línea.
+Un día no tiene TWRR en cuatro casos:
 
-En un día así, la tarjeta muestra `—` y la línea tiene un hueco. La tarjeta siempre muestra el último punto de la línea, por lo que una tarjeta sin TWRR se corresponde con una línea que termina en un hueco, y el [Efecto timing](timing-effect.md), que necesita el TWRR, también muestra `—`. Cuando nuevos depósitos vuelven a situar el valor por encima de cero, la línea se reanuda desde la rentabilidad que había alcanzado antes del hueco: los días a cero no añaden ganancia ni pérdida, y la cadena de subperiodos sigue capitalizando desde ahí.
+- **Tus deudas superan lo que posees**: la cartera vale menos de cero, y el porcentaje de una deuda no tiene sentido.
+- **Se perdió todo**: no queda nada sobre lo que capitalizar las rentabilidades siguientes.
+- **La cartera está vacía desde que se abrió el periodo**: nada ha producido todavía una rentabilidad.
+- **El periodo no contiene depósitos ni retiros**: por ejemplo, empieza después de tu último movimiento de ese tipo.
 
-El primer punto de la línea es la excepción: siempre es 0, el punto del que parte toda rentabilidad del periodo.
+En un día así, la tarjeta muestra `—` y la línea tiene un hueco. El [Efecto timing](timing-effect.md), que necesita el TWRR,
+también muestra `—`. La línea se reanuda cuando el valor vuelve a estar por encima de cero.
+
+### 🏁 Una cartera que has vaciado {: #emptied }
+
+Cuando vendes todo y retiras el efectivo, el dinero que sacaste dice lo que rindió el último día. Ese día tiene por tanto su
+rentabilidad, y la tarjeta y la línea se quedan en esa cifra hasta que vuelvas a depositar. Los días a cero no añaden ganancia
+ni pérdida.
+
+!!! example "Vendido por debajo del último precio"
+
+    Un año empieza con una cartera que vale 1.000 €. En noviembre vale 1.050 €; vendes todo por 980 € y los retiras. El TWRR
+    del año es −2 %, y sigue siendo −2 % en diciembre.
+
+El primer punto de la línea es siempre 0, el punto del que parte toda rentabilidad del periodo, salvo que el periodo se abra
+con un [día que parte de cero](#zero-start-day).
 
 ---
 

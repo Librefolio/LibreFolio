@@ -1,0 +1,564 @@
+"""
+The year of operations of the user «Demo» in the mock data (``demo_year.py``).
+
+The mock database holds rows made for tests: deposits of one old day, purchases of the last weeks, transfers and splits
+that make its charts jump. ``demo_year`` adds beside them a user of its own whose portfolio looks like a person's: what
+the guide's pictures and the public demo show. Everything counts back from the day of the populate, so every rule below
+has to hold **whatever day that is**.
+
+Two groups:
+
+- The list of operations, a pure function of the day and of the prices: checked on every day of more than two years,
+  against made-up markets, one of them far wilder than the mock's.
+- The database, on a few awkward days (a weekend, a month end, the 29th of February): the real populate steps run on a
+  file under ``tmp_path``, then ``populate_demo_year``. What was there before is still there, row by row; nobody else sees
+  the new brokers; the portfolio, read by the app's own service, raises no notice and has no jump.
+
+The populate and the service read the day from ``date.today()``, which reads ``time.time``: that is what a test moves.
+"""
+
+from __future__ import annotations
+
+import ast
+import asyncio
+import json
+import random
+import re
+import time
+from collections import Counter, defaultdict
+from collections.abc import Callable, Iterator
+from datetime import date, datetime, timedelta
+from datetime import time as clock_time
+from decimal import Decimal
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+# Setup test database BEFORE importing app modules
+from backend.test_scripts.test_db_config import setup_test_database
+
+setup_test_database()
+
+# populate_mock_data configures the test database again when imported and builds a lazy NullPool engine: the import opens
+# no connection. Nothing below hands it a session outside tmp_path.
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.pool import NullPool
+from sqlmodel import Session, SQLModel, create_engine, select
+
+from backend.app.db.models import Asset, AssetProfileUpdate, AssetType, Broker, BrokerUserAccess, OnboardingStatus, PriceHistory, Transaction, TransactionType, User, UserOnboardingProgress, UserRole, UserSettings
+from backend.app.schemas.broker_profile import operating_profile_text, stored_operating_profile
+from backend.app.schemas.brokers import BRCreateItem
+from backend.app.schemas.portfolio.report import PortfolioReportQuery
+from backend.app.schemas.transactions.transactions import TXCreateItem
+from backend.app.services.accounts.onboarding_service import ONBOARDING_FLOW_VERSIONS
+from backend.app.services.files import static_uploads
+from backend.app.services.financial_math.fees import calculate_fee
+from backend.app.services.portfolio.portfolio_service import PortfolioService
+from backend.app.services.transactions.transaction_service import TransactionService
+from backend.test_scripts.test_db import demo_year, populate_mock_data
+from backend.test_scripts.test_db.demo_year import Operation
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+T = TransactionType
+ZERO = Decimal("0")
+CENT = Decimal("0.01")
+
+#: Two years and more of possible populate days: every weekday and month end, and a 29th of February.
+SWEEP = [date(2026, 12, 1) + timedelta(days=n) for n in range(820)]
+ALLOWED_TAGS = {"core", "speculative", "rebalance", "long-term", "fees", "review", "giroconto"}  # KEPT_TAGS of scripts/demo/showcase.mjs
+#: Assets some tests need never priced or never bought.
+UNTOUCHED = {"NVIDIA Corporation", "Test KRW Stock", "Gold Spot Price", "BTP Italia 2028", "BTP Più Sc Fb33 EUR"}
+
+
+# =============================================================================
+# THE LIST OF OPERATIONS
+# =============================================================================
+
+
+class Market:
+    """Made-up closes: every day for a coin, the weekdays for the rest; ``swing`` is the largest daily move.
+
+    A walk of three years, kept between a quarter and two and a half times its start: the mock begins again from a fixed
+    price at every populate, and stays well inside that range.
+    """
+
+    START = {"Apple Inc.": 175, "Microsoft Corporation": 375, "Tesla, Inc.": 220, "Bitcoin": 42000, "Ethereum": 2400, "RE Loan Roma": 4800}
+
+    def __init__(self, swing: float) -> None:
+        self.closes: dict[str, dict[date, Decimal]] = {}
+        first = SWEEP[0] - timedelta(days=600)
+        for name in [*self.START, *demo_year.ETF_LAST_CLOSES]:
+            rng = random.Random(f"{name}|{swing}")
+            level = start = float(self.START.get(name, 100))
+            series = self.closes[name] = {}
+            for n in range((SWEEP[-1] - first).days + 1):
+                day = first + timedelta(days=n)
+                if day.weekday() < 5 or name in ("Bitcoin", "Ethereum"):
+                    level = min(max(level * (1 + rng.uniform(-swing, swing)), start / 4), start * 2.5)
+                    series[day] = Decimal(str(level))
+
+    def price(self, asset: str, day: date) -> Decimal:
+        return self.closes[asset][day]  # a KeyError is an operation on a day with no quote
+
+    def rate(self, day: date) -> Decimal:
+        assert day.weekday() < 5, f"no exchange rate on {day}"
+        return Decimal("1.08") + Decimal(day.toordinal() % 50) / 1000
+
+
+@pytest.fixture(scope="module", params=[0.03, 0.12], ids=["ordinary", "wild"])
+def market(request) -> Market:
+    return Market(request.param)
+
+
+@pytest.fixture(scope="module")
+def years(market: Market) -> dict[date, list[Operation]]:
+    """The operations of every day of the sweep."""
+    return {today: demo_year.demo_operations(today, market.price, market.rate) for today in SWEEP}
+
+
+def _months(first: date, last: date) -> list[tuple[int, int]]:
+    return [(n // 12, n % 12 + 1) for n in range(first.year * 12 + first.month - 1, last.year * 12 + last.month)]
+
+
+def test_the_number_of_rows_does_not_depend_on_the_day(years):
+    counts = {len(operations) for operations in years.values()}
+    assert len(counts) == 1, f"the number of operations changes with the day: {sorted(counts)}"
+    assert 70 <= counts.pop() <= 95
+
+
+def test_the_year_covers_the_last_fourteen_months_and_stops_before_today(years):
+    for today, operations in years.items():
+        days = [operation.date for operation in operations]
+        assert days == sorted(days), f"{today}: not in order of date"
+        assert today - timedelta(days=440) <= days[0] <= today - timedelta(days=395), f"{today}: starts on {days[0]}"
+        assert today - timedelta(days=15) <= days[-1] <= today, f"{today}: ends on {days[-1]}"
+
+
+def test_every_month_has_its_deposit_and_its_purchase(years):
+    for today, operations in years.items():
+        first = operations[0].date
+        last = max(operation.date for operation in operations if operation.type == T.DEPOSIT)
+        for kind in (T.DEPOSIT, T.BUY):
+            months = {(operation.date.year, operation.date.month) for operation in operations if operation.type == kind}
+            assert set(_months(first, last)) <= months, f"{today}: months without a {kind.value}: {set(_months(first, last)) - months}"
+        assert len(_months(first, last)) == 14, f"{today}: {first} → {last}"
+
+
+def test_each_trade_is_at_the_close_of_its_day(years, market):
+    for today, operations in years.items():
+        for operation in operations:
+            if operation.type not in (T.BUY, T.SELL):
+                continue
+            # price() raises KeyError on a day with no quote
+            assert operation.amount == -(operation.quantity * market.price(operation.asset, operation.date)).quantize(CENT), f"{today}: {operation}"
+
+
+def test_cash_is_never_negative_and_nothing_is_sold_short(years):
+    for today, operations in years.items():
+        cash: dict[tuple[str, str], Decimal] = defaultdict(Decimal)
+        held: dict[tuple[str, str], Decimal] = defaultdict(Decimal)
+        for operation in operations:
+            cash[operation.broker, operation.currency] += operation.amount
+            assert cash[operation.broker, operation.currency] >= 0, f"{today}: {operation} leaves {cash[operation.broker, operation.currency]}"
+            if operation.asset is not None:
+                held[operation.broker, operation.asset] += operation.quantity
+                assert held[operation.broker, operation.asset] >= 0, f"{today}: {operation}"
+
+
+def test_what_the_year_holds(years):
+    for today, operations in years.items():
+        kinds = Counter(operation.type for operation in operations)
+        assert set(kinds) == {T.DEPOSIT, T.BUY, T.SELL, T.DIVIDEND, T.INTEREST, T.FEE, T.TAX, T.FX_CONVERSION}, f"{today}: {kinds}"
+        assert kinds[T.SELL] == 2, f"{today}: {kinds}"
+        bought = {operation.asset for operation in operations if operation.type == T.BUY}
+        assert bought >= {*demo_year.ETF_LAST_CLOSES, "Bitcoin", "RE Loan Roma"}, f"{today}: {bought}"
+        assert not {operation.asset for operation in operations} & UNTOUCHED, today
+        sold = {operation.asset for operation in operations if operation.type == T.SELL}
+        final = {asset: sum(o.quantity for o in operations if o.asset == asset) for asset in sold}
+        assert sorted(quantity == 0 for quantity in final.values()) == [False, True], f"{today}: one position closed, one trimmed: {final}"
+
+
+def test_income_is_received_on_a_position_held_with_its_tax(years):
+    for today, operations in years.items():
+        for index, operation in enumerate(operations):
+            if operation.type not in (T.DIVIDEND, T.INTEREST):
+                continue
+            held = sum(o.quantity for o in operations[:index] if o.asset == operation.asset and o.broker == operation.broker)
+            assert held > 0, f"{today}: {operation} on nothing held"
+            taxes = [o for o in operations if o.parent is operation]
+            assert [o.type for o in taxes] == [T.TAX], f"{today}: {operation} has {taxes}"
+            assert ZERO < -taxes[0].amount < operation.amount, f"{today}: {taxes}"
+
+
+def test_a_charge_follows_its_parent_and_costs_what_the_profile_says(years):
+    schedules = {}
+    for broker in demo_year.DEMO_BROKERS:
+        for mode in broker["operating_profile"].order_modes if broker.get("operating_profile") else ():
+            for fee in mode.fees:
+                schedules[broker["name"], mode.currency, fee.side] = fee
+    assert schedules, "barrier: no broker of the year has a fee"
+    checked = 0
+    for today, operations in years.items():
+        for operation in operations:
+            if operation.parent is not None:
+                assert (operation.broker, operation.asset, operation.date, operation.currency) == (operation.parent.broker, operation.parent.asset, operation.parent.date, operation.parent.currency), f"{today}: {operation}"
+                assert operation.type in (T.FEE, T.TAX) and operation.amount < 0 and operation.quantity == 0
+            if operation.type not in (T.BUY, T.SELL):
+                continue
+            fee = schedules.get((operation.broker, operation.currency, "buy" if operation.type == T.BUY else "sell"))
+            charged = [-o.amount for o in operations if o.parent is operation]
+            if fee is None:
+                assert charged == [], f"{today}: {operation} pays a fee no profile has"
+                continue
+            cap = fee.variable_cap.amount.amount if fee.variable_cap.kind == "amount" else None
+            due = calculate_fee(
+                notional=abs(operation.amount),
+                fixed=Decimal(fee.fixed_fee.amount) if fee.fixed_fee else ZERO,
+                rate=Decimal(fee.rate),
+                floor=Decimal(fee.variable_floor.amount) if fee.variable_floor else ZERO,
+                cap=Decimal(cap) if cap is not None else None,
+            ).quantize(CENT)
+            assert charged == [due], f"{today}: {operation} pays {charged}, the profile says {due}"
+            checked += 1
+    assert checked > len(SWEEP), "barrier: the fees were not checked"
+
+
+def test_an_exchange_is_a_pair_at_the_rate_of_its_day(years, market):
+    for today, operations in years.items():
+        legs = [operation for operation in operations if operation.type == T.FX_CONVERSION]
+        assert legs and len(legs) % 2 == 0, today
+        for leg in legs:
+            assert leg.partner in legs and leg.partner.partner is leg and leg.partner is not leg, f"{today}: {leg}"
+            assert (leg.broker, leg.date) == (leg.partner.broker, leg.partner.date), f"{today}: {leg}"
+            if leg.amount < 0:
+                assert (leg.currency, leg.partner.currency) == ("EUR", "USD"), f"{today}: {leg}"
+                assert leg.partner.amount == (-leg.amount * market.rate(leg.date)).quantize(CENT), f"{today}: {leg}"
+
+
+def test_the_words_are_a_persons(years):
+    operations = [operation for some in years.values() for operation in some]
+    descriptions = {operation.description for operation in operations}
+    assert all(descriptions) and len(descriptions) >= 10
+    assert not [one for one in descriptions if re.search(r"\btests?\b|\bmock\b|\bfixture\b|hidden|\[|\be2e|\b20\d\d\b", one, re.IGNORECASE)]
+    tags = {tag for operation in operations for tag in (operation.tags or "").split(",") if tag}
+    assert tags and tags <= ALLOWED_TAGS
+
+
+def test_only_the_last_interest_says_the_repayment_is_late(years):
+    """The mock has the loan paid back 15 days ago and «Demo» still holds it: the interest received since says why."""
+    for today, operations in years.items():
+        interests = [operation for operation in operations if operation.type == T.INTEREST]
+        words = [operation.description for operation in interests]
+        assert words == ["Quarterly interest"] * (len(words) - 1) + ["Repayment is late: interest for the extra quarter"] and len(words) > 1, f"{today}: {words}"
+        assert interests[-1].date > today - timedelta(days=15), f"{today}: received on {interests[-1].date}, before the repayment was due"
+
+
+def test_the_app_would_accept_every_operation():
+    """``TXCreateItem``, the form's own rules on signs and on what each type needs."""
+    market = Market(0.03)
+    operations = demo_year.demo_operations(SWEEP[0], market.price, market.rate)
+    names = sorted({operation.asset for operation in operations if operation.asset})
+    for operation in operations:
+        TXCreateItem(
+            broker_id=1,
+            asset_id=names.index(operation.asset) + 1 if operation.asset else None,
+            type=operation.type,
+            date=operation.date,
+            quantity=operation.quantity,
+            cash={"code": operation.currency, "amount": operation.amount},
+            link_uuid="pair" if operation.partner else None,
+            parent_transaction_id=1 if operation.parent else None,
+            tags=(operation.tags or "").split(",") if operation.tags else None,
+            description=operation.description,
+        )
+
+
+# =============================================================================
+# THE BROKERS
+# =============================================================================
+
+
+def test_the_broker_names_are_new_and_none_holds_another():
+    """Names are unique, and some browser tests look for a piece of one."""
+    source = Path(populate_mock_data.__file__).read_text(encoding="utf-8")
+    today = set(re.findall(r'"name": "([^"]+)"', source[source.index("def populate_brokers") : source.index("def populate_broker_user_access")])) | {"Hidden Admin Broker", "Personal Account"}
+    assert len(today) >= 9, f"barrier: the names of today were not read: {today}"
+    new = [broker["name"] for broker in demo_year.DEMO_BROKERS]
+    assert len(new) == len(set(new)) == 3
+    words = {word.lower() for name in today for word in name.split()}
+    for name in new:
+        assert not {word.lower() for word in name.split()} & words, f"{name} shares a word with a broker of today"
+        assert not [other for other in today if name.lower() in other.lower() or other.lower() in name.lower()], name
+
+
+def test_two_brokers_out_of_three_say_how_they_work():
+    """The planner fills orders and fees from the profile: buying mode, fees on both sides, exchange, tax regime."""
+    profiles = [broker["operating_profile"] for broker in demo_year.DEMO_BROKERS if broker.get("operating_profile")]
+    assert len(profiles) == 2
+    for profile in profiles:
+        assert profile.order_modes and profile.tax_regime is not None and "conversion_mode" in profile.model_fields_set
+        assert stored_operating_profile(operating_profile_text(profile)) == profile
+        for mode in profile.order_modes:
+            assert sorted(fee.side for fee in mode.fees) == ["buy", "sell"], f"{mode.currency}: {mode.fees}"
+    for broker in demo_year.DEMO_BROKERS:
+        BRCreateItem.model_validate({key: value for key, value in broker.items() if key != "operating_profile"})
+        assert set(broker) <= set(Broker.model_fields), f"keys the broker does not have: {set(broker) - set(Broker.model_fields)}"
+
+
+# =============================================================================
+# THE PRICES OF THE THREE FUNDS
+# =============================================================================
+
+
+def test_the_funds_end_at_the_prices_the_gallery_shows():
+    """``OFFLINE_CURRENT_PRICES`` is the price the gallery's cards show for them: the chart has to end there."""
+    offline = (PROJECT_ROOT / "frontend/e2e/fixtures/galleryOfflineData.ts").read_text(encoding="utf-8")
+    shown = {name: (Decimal(value), currency) for name, value, currency in re.findall(r"displayName: '([^']+)', value: '([^']+)', currency: '([^']+)'", offline)}
+    assert len(demo_year.ETF_LAST_CLOSES) == 3
+    for name, close in demo_year.ETF_LAST_CLOSES.items():
+        assert shown[name][0] == close, name
+
+
+# =============================================================================
+# THE DATABASE
+# =============================================================================
+
+#: A Wednesday; a Sunday that is a month end; the 29th of February; the 1st of a month, a Saturday; a 31st of December.
+DAYS = [date(2026, 12, 23), date(2027, 1, 31), date(2028, 2, 29), date(2027, 5, 1), date(2027, 12, 31)]
+
+
+def _set_today(monkeypatch_context, day: date) -> None:
+    noon = datetime.combine(day, clock_time(12)).timestamp()
+    real, start = time.time, time.time()
+    monkeypatch_context.setattr(time, "time", lambda: noon + real() - start)
+
+
+def _rows(session: Session) -> dict[str, list[tuple]]:
+    """Every row of every table, ids included."""
+    tables = [name for (name,) in session.exec(text("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"))]
+    return {name: [tuple(row) for row in session.exec(text(f'SELECT * FROM "{name}"'))] for name in tables}  # noqa: S608 — names read from the schema
+
+
+class Seeded:
+    """One populated database: what it held before the year, and after."""
+
+    def __init__(self, path: Path, uploads: Path, today: date) -> None:
+        self.path, self.uploads, self.today = path, uploads, today
+        self.engine = create_engine(f"sqlite:///{path}", poolclass=NullPool)
+        SQLModel.metadata.create_all(self.engine)
+        with Session(self.engine) as session:
+            for step in ("populate_brokers", "populate_broker_user_access", "populate_assets", "populate_asset_provider_assignments", "populate_price_history", "populate_transactions", "populate_wac_test_transactions"):
+                getattr(populate_mock_data, step)(session)
+            for step in ("populate_asset_events", "link_transactions_to_events", "create_split_transaction", "link_mock_charges", "add_balance_safe_cash_prefunds"):
+                getattr(populate_mock_data, step)(session)
+            for step in ("date_legacy_profile_rows", "populate_profile_history", "populate_fx_rates", "populate_fx_currency_pair_sources"):
+                getattr(populate_mock_data, step)(session)
+            self.before = _rows(session)
+            demo_year.populate_demo_year(session, today)
+            session.commit()
+            self.after = _rows(session)
+
+    def session(self) -> Session:
+        return Session(self.engine)
+
+    def as_the_app_reads(self, read: Callable):
+        """``read(AsyncSession)``, run to its end on this database."""
+
+        async def run():
+            engine = create_async_engine(f"sqlite+aiosqlite:///{self.path}", poolclass=NullPool)
+            try:
+                async with AsyncSession(engine, expire_on_commit=False) as session:
+                    return await read(session)
+            finally:
+                await engine.dispose()
+
+        return asyncio.run(run())
+
+
+@pytest.fixture(scope="module", params=DAYS, ids=str)
+def seeded(request, tmp_path_factory) -> Iterator[Seeded]:
+    with pytest.MonkeyPatch.context() as patch:
+        _set_today(patch, request.param)
+        assert date.today() == request.param, "barrier: the day was not moved"
+        uploads = tmp_path_factory.mktemp("demo_uploads")
+        for module in (static_uploads, populate_mock_data):  # «Demo» gets an avatar: seeded here, never in the lane's folder
+            patch.setattr(module, "get_uploads_dir", lambda: uploads)
+        yield Seeded(tmp_path_factory.mktemp("demo_year") / "app.db", uploads, request.param)
+
+
+def _demo(session: Session) -> User:
+    return session.exec(select(User).where(User.username == demo_year.DEMO_USER["username"])).one()
+
+
+def _new_brokers(session: Session) -> list[Broker]:
+    return list(session.exec(select(Broker).where(Broker.name.in_([broker["name"] for broker in demo_year.DEMO_BROKERS]))).all())  # type: ignore[attr-defined]
+
+
+def test_the_rows_of_today_stay_as_they_are(seeded: Seeded):
+    """Same ids, same values: the simulated prices depend on the assets' ids, and the tests look for these rows. The one
+    thing that moves is the day of the three funds' first profile rows, now that they have a first price."""
+    with seeded.session() as session:
+        funds = {session.exec(select(Asset.id).where(Asset.display_name == name)).one() for name in demo_year.ETF_LAST_CLOSES}
+        columns = [row[1] for row in session.exec(text("PRAGMA table_info(asset_profile_updates)"))]
+    source, asset, read_on = (columns.index(name) for name in ("source", "asset_id", "read_on"))
+
+    def comparable(table: str, row: tuple) -> tuple:
+        if table == "asset_profile_updates" and row[source] == "legacy" and row[asset] in funds:
+            return row[:read_on] + row[read_on + 1 :]
+        return row
+
+    assert sum(map(len, seeded.before.values())) > 5000, "barrier: the mock data are not there"
+    for table, rows in seeded.before.items():
+        now = seeded.after[table][: len(rows)]
+        assert [comparable(table, row) for row in now] == [comparable(table, row) for row in rows], f"{table}: rows of today moved or changed"
+
+
+def test_nobody_else_reaches_the_new_brokers(seeded: Seeded):
+    with seeded.session() as session:
+        brokers = _new_brokers(session)
+        assert len(brokers) == 3
+        access = session.exec(select(BrokerUserAccess).where(BrokerUserAccess.broker_id.in_([broker.id for broker in brokers]))).all()  # type: ignore[attr-defined]
+        assert sorted((row.user_id, row.role, row.share_percentage) for row in access) == [(_demo(session).id, UserRole.OWNER, Decimal("1"))] * 3
+        assert len(session.exec(select(BrokerUserAccess).where(BrokerUserAccess.user_id == _demo(session).id)).all()) == 3, "Demo sees only its own"
+
+
+def test_demo_is_an_ordinary_user_past_the_guides(seeded: Seeded):
+    with seeded.session() as session:
+        demo = _demo(session)
+        assert demo.is_active and not demo.is_superuser
+        guides = {row.flow: row.status for row in session.exec(select(UserOnboardingProgress).where(UserOnboardingProgress.user_id == demo.id))}
+    assert guides == dict.fromkeys(ONBOARDING_FLOW_VERSIONS, OnboardingStatus.COMPLETED)
+
+
+def test_demo_wears_an_avatar_no_test_user_has(seeded: Seeded):
+    assert demo_year.DEMO_AVATAR not in populate_mock_data.USER_AVATARS.values()
+    with seeded.session() as session:
+        url = session.exec(select(UserSettings.avatar_url).where(UserSettings.user_id == _demo(session).id)).one()
+    stored = json.loads((seeded.uploads / f"{url.rsplit('/', 1)[1]}.json").read_text(encoding="utf-8"))
+    assert stored["original_name"] == demo_year.DEMO_AVATAR
+
+
+def test_the_funds_profile_starts_with_their_prices(seeded: Seeded):
+    """The rows an older version left are dated on the asset's first day: as for every other asset of the mock."""
+    with seeded.session() as session:
+        for name in demo_year.ETF_LAST_CLOSES:
+            fund = session.exec(select(Asset.id).where(Asset.display_name == name)).one()
+            first = session.exec(select(PriceHistory.date).where(PriceHistory.asset_id == fund).order_by(PriceHistory.date)).first()
+            dated = session.exec(select(AssetProfileUpdate.read_on).where(AssetProfileUpdate.asset_id == fund, AssetProfileUpdate.source == "legacy")).all()
+            assert dated and set(dated) == {first}, name
+
+
+def test_the_funds_have_a_price_on_every_weekday(seeded: Seeded):
+    with seeded.session() as session:
+        index = session.exec(select(PriceHistory.date).join(Asset, Asset.id == PriceHistory.asset_id).where(Asset.display_name == "MSCI World Index").order_by(PriceHistory.date)).all()
+        assert len(index) > 300, "barrier: the index has no series"
+        for name, close in demo_year.ETF_LAST_CLOSES.items():
+            fund = session.exec(select(Asset).where(Asset.display_name == name)).one()
+            prices = session.exec(select(PriceHistory).where(PriceHistory.asset_id == fund.id).order_by(PriceHistory.date)).all()
+            assert [price.date for price in prices] == index, name
+            assert prices[-1].close == close, f"{name} ends at {prices[-1].close}"
+            assert {price.currency for price in prices} == {fund.currency}, name
+        for name in UNTOUCHED - {"BTP Italia 2028", "Gold Spot Price"}:
+            assert not session.exec(select(PriceHistory.id).join(Asset, Asset.id == PriceHistory.asset_id).where(Asset.display_name == name)).all(), f"{name} must keep no price"
+
+
+def test_no_repair_deposit_is_needed(seeded: Seeded):
+    """``add_balance_safe_cash_prefunds`` adds a deposit where the cash goes below zero: it finds nothing to add."""
+    with seeded.session() as session:
+        rows = len(session.exec(select(Transaction.id)).all())
+        populate_mock_data.add_balance_safe_cash_prefunds(session)
+        assert len(session.exec(select(Transaction.id)).all()) == rows
+        ids = [broker.id for broker in _new_brokers(session)]
+
+    async def balances(session: AsyncSession) -> None:
+        for broker_id in ids:
+            await TransactionService(session)._validate_broker_balances(broker_id)
+
+    seeded.as_the_app_reads(balances)
+
+
+def test_no_transfer_split_or_bond(seeded: Seeded):
+    with seeded.session() as session:
+        ids = [broker.id for broker in _new_brokers(session)]
+        rows = session.exec(select(Transaction).where(Transaction.broker_id.in_(ids))).all()  # type: ignore[attr-defined]
+        assert len(rows) >= 70
+        assert not {row.type for row in rows} & {T.TRANSFER, T.ADJUSTMENT, T.CASH_TRANSFER, T.WITHDRAWAL}
+        types = {session.get(Asset, row.asset_id).asset_type for row in rows if row.asset_id}
+        assert AssetType.BOND not in types and {AssetType.CRYPTO, AssetType.CROWDFUND, AssetType.ETF, AssetType.STOCK} <= types
+        # An event of an asset is everybody's: some tests count the transactions linked to one
+        assert {row.asset_event_id for row in rows} == {None}
+
+
+def test_the_portfolio_the_app_shows(seeded: Seeded):
+    """No notice, a holding in every month, little cash, no jump: read from the service the Dashboard asks."""
+    with seeded.session() as session:
+        demo_id = _demo(session).id
+    query = PortfolioReportQuery(include_summary=True, include_history=True, include_allocation_history=True)
+    report = seeded.as_the_app_reads(lambda session: PortfolioService(session).get_report(user_id=demo_id, query=query))
+
+    assert report.data_quality.issues == []
+    assert report.data_quality.data_quality_status == "ok"
+
+    nav = report.summary.net_worth.amount
+    assert Decimal("27000") < nav < Decimal("35000"), nav
+    assert report.summary.cash_total.amount / nav < Decimal("0.15"), f"cash {report.summary.cash_total.amount} of {nav}"
+
+    steps = report.history
+    assert steps[-1].date == seeded.today or steps[-1].through == seeded.today
+    invested = {(day.year, day.month) for step in steps if step.market_value.amount > 0 for day in (step.date, step.through or step.date)}
+    missing = [month for month in _months(steps[0].date, seeded.today) if month not in invested]
+    assert not missing, f"months with nothing held: {missing}"
+    for previous, step in zip(steps, steps[1:], strict=False):
+        move = (1 + step.twrr) / (1 + previous.twrr) - 1
+        assert abs(move) <= Decimal("0.025"), f"{step.date}: {move:.2%}"
+
+    # Every holding has a sector (a coin has no country)
+    sectors = [step for step in report.allocation_history.sector if step.date >= steps[0].date + timedelta(days=5)]
+    assert sectors
+    assert not [step.date for step in sectors if "Unknown" in {item.name for item in step.components if item.amount}]
+
+
+def test_the_return_check_of_the_populate_reads_demo(seeded: Seeded, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture):
+    """It stops the populate on a return no portfolio has: Demo's too, or its prices could go wild unseen."""
+    monkeypatch.setattr(populate_mock_data, "get_settings", lambda: SimpleNamespace(DATABASE_URL=f"sqlite:///{seeded.path}"))
+    found = asyncio.run(populate_mock_data.validate_portfolio_math_async())
+    printed = capsys.readouterr().out
+    assert found == 0, printed
+    assert demo_year.DEMO_USER["username"] in re.findall(r"👤 (\w+)", printed), printed
+
+
+@pytest.mark.parametrize(("username", "day", "stops"), [("Demo", 3, False), ("Demo", 40, True), ("e2e_test_admin", 3, True)])
+def test_the_first_month_of_demo_does_not_stop_the_populate(seeded: Seeded, monkeypatch: pytest.MonkeyPatch, username: str, day: int, stops: bool):
+    """Demo is invested from its second day: 2 % in three days is more than 1 000 % a year, and on such a day nobody could
+    create the mock data. From the thirtieth day on, and for the admin always, such a return still stops it."""
+    start = date(2027, 1, 4)
+    line = [SimpleNamespace(date=start, annualized=ZERO), SimpleNamespace(date=start + timedelta(days=day), annualized=Decimal("12"))]
+    with seeded.session() as session:
+        wild = session.exec(select(User.id).where(User.username == username)).one()
+
+    class Service:
+        def __init__(self, _session) -> None: ...
+
+        async def get_summary(self, user_id: int):
+            return SimpleNamespace(twrr_percent=ZERO, mwrr_annualized_percent=ZERO)
+
+        async def get_history_steps(self, user_id: int, date_from: date | None, date_to: date | None):
+            return SimpleNamespace(history=[], mwrr_line=line if user_id == wild else line[:1])
+
+    monkeypatch.setattr(populate_mock_data, "get_settings", lambda: SimpleNamespace(DATABASE_URL=f"sqlite:///{seeded.path}"))
+    monkeypatch.setattr(populate_mock_data, "PortfolioService", Service)
+    assert asyncio.run(populate_mock_data.validate_portfolio_math_async()) == (1 if stops else 0)
+
+
+def test_the_populate_writes_the_year_after_everything_else():
+    """Anything written after it would take ids that depend on the year; the two checks of the populate read it."""
+    tree = ast.parse(Path(populate_mock_data.__file__).read_text(encoding="utf-8"))
+    main = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "main")
+    calls = sorted((node.lineno, node.func.id) for node in ast.walk(main) if isinstance(node, ast.Call) and isinstance(node.func, ast.Name))
+    order = [name for _, name in calls]
+    year = order.index("populate_demo_year")
+    writers = [name for name in order if name.startswith(("populate_", "create_", "link_", "date_legacy_", "add_balance", "configure_", "upload_"))]
+    assert len(writers) > 15 and writers[-1] == "populate_demo_year", writers
+    assert {"validate_all_balances_async", "validate_portfolio_math_async"} <= set(order[year:]), order[year:]

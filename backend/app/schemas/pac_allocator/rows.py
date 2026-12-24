@@ -28,7 +28,7 @@ from backend.app.schemas.pac_allocator.base import (
     ReferenceDate,
     require_unique,
 )
-from backend.app.schemas.pac_allocator.evidence import OBJECTIVE_SIGN_DOMAINS, CanonicalKeyUnit, NumericObjectiveUnit, ObjectiveCode, ObjectiveSense, objective_unit_kind
+from backend.app.schemas.pac_allocator.evidence import OBJECTIVE_SIGN_DOMAINS, CanonicalKeyUnit, NumericObjectiveUnit, ObjectiveCode, objective_unit_kind
 from backend.app.schemas.pac_allocator.exact import AvailableExactNumber, ExactFxRate, ExactMoney, ExactNumber, ExactNumberAvailability, ExactPrice, ExactRatio, available_fraction, exact_fraction, fixed_fraction, money_fraction
 from backend.app.schemas.pac_allocator.request import CurrencySpec, PlannerFundingSourceRef, RebalancerLossScopeInput
 
@@ -149,7 +149,7 @@ class RebalancerUninvestedRow(AllocationStrictModel):
     Its two parts (TL-5 of project 67, the developer's answer of 24/11): ``untargeted_cash``, the cash with no target and the
     contributions not deposited — all of ``N`` before the plan, ``N`` less the money lost after it — and ``costs``, the money
     the plan lost: zero before the plan, ``F − W`` after it. In the PAC ``costs`` is what the base lost, ``F − W`` less the
-    loss of the cash that reaches no buy (``trapped_loss``), which is outside the base (SLIP of project 67). Together they
+    loss of the cash that reaches no buy, which is outside the base (SLIP of project 67). Together they
     are the row."""
 
     before_value: ExactMoney
@@ -300,7 +300,6 @@ class PlannerBuyOrderRow(AllocationStrictModel):
     execution_margin_cost: ExactMoney
     cash_debit: PlannerPositiveMoneyInput
     fee: PlannerNonNegativeMoneyInput
-    buffer: PlannerNonNegativeMoneyInput
     explanation_keys: list[PlannerMessageKey]
     provenance_ids: Annotated[list[PlannerId], Field(min_length=1)]
 
@@ -313,8 +312,8 @@ class PlannerBuyOrderRow(AllocationStrictModel):
             raise ValueError("BUY prices must use one quote base quantity")
         if exact_fraction(self.charge_price.value) < exact_fraction(self.mid_price.value):
             raise ValueError("BUY charge price cannot be below mid price")
-        if self.fee.currency != self.cash_debit.currency or self.buffer.currency != self.cash_debit.currency:
-            raise ValueError("BUY fee and buffer must use the order currency")
+        if self.fee.currency != self.cash_debit.currency:
+            raise ValueError("BUY fee must use the order currency")
         if isinstance(self.instruction, MonetaryAmountInstruction):
             if {self.instruction.amount.currency, self.instruction.order_amount_step.currency} != {self.cash_debit.currency}:
                 raise ValueError("Monetary BUY instruction must use the order currency")
@@ -465,23 +464,13 @@ class PlannerRoundingTopUp(AllocationStrictModel):
     """Cash one ledger pool lacks because the exact replay rounds every posting against the plan (QX1-b).
 
     ``amount`` is what to add on ``broker_id`` in ``currency`` for the plan to
-    execute: the pool's negative final balance, negated. ``rounded_postings``
-    counts the pool's nonzero postings that carry a quantum (BUY debit, SELL
-    credit, fee, tax, FX credit), and bounds ``amount`` at that many minor units.
-    ``valuation_amount`` is ``amount`` in the scenario valuation currency.
+    execute: the pool's negative final balance, negated. The rounded postings
+    of the pool's own steps bound it: one minor unit for each.
     """
 
     broker_id: PlannerId
     currency: CurrencyCode
     amount: PlannerPositiveDecimal
-    rounded_postings: PlannerPositiveInteger
-    valuation_amount: ExactMoney
-
-    @model_validator(mode="after")
-    def validate_positive_valuation(self) -> PlannerRoundingTopUp:
-        if money_fraction(self.valuation_amount) <= 0:
-            raise ValueError("PAC rounding top-up valuations must be positive")
-        return self
 
 
 class PacExposurePlanRow(AllocationStrictModel):
@@ -559,16 +548,8 @@ class PlannerAccountingSummary(AllocationStrictModel):
     trapped_funding: ExactMoney
     fixed_reference: ExactMoney
     final_invested: ExactMoney
-    shortfall: ExactMoney
     free_cash: ExactMoney
-    physical_reserves: ExactMoney
-    economic_losses: ExactMoney
     rounding_delta: ExactMoney = Field(description="Raw posted-exact aggregate rounding delta.")
-    rounding_bound: ExactMoney = Field(description="One minor unit per rounded posting, in the valuation currency: each posting rounds against the plan by less than its unit.")
-    identity_delta: ExactMoney
-    trapped_loss: ExactMoney = Field(
-        description="What the cash that reaches no buy (nor, in the PAC, a cash with a weight) lost in the plan (its conversions' spread and rounding), in the valuation currency, between zero and trapped_funding. That cash is outside the base, so free cash does not pay it: shortfall = free_cash + physical_reserves + economic_losses + rounding_delta - trapped_loss."
-    )
 
 
 class PlannerCostTotals(AllocationStrictModel):
@@ -584,7 +565,6 @@ class PlannerCostTotals(AllocationStrictModel):
 class ObjectiveStageResult(AllocationStrictModel):
     objective_code: ObjectiveCode
     ordinal: PlannerPositiveInteger
-    sense: ObjectiveSense
     unit: NumericObjectiveUnit
     value: ExactNumber
 
@@ -607,12 +587,6 @@ class ObjectiveStageResult(AllocationStrictModel):
 class TieBreakResult(AllocationStrictModel):
     code: Literal["canonical_key"]
     unit: CanonicalKeyUnit
-    ordered_keys: list[PlannerId]
-
-    @model_validator(mode="after")
-    def validate_keys(self) -> TieBreakResult:
-        require_unique(self.ordered_keys, "Tie-break keys")
-        return self
 
 
 class PlannerObjectiveResults(AllocationStrictModel):
@@ -666,19 +640,18 @@ class PlannerCurrencyCash(AllocationStrictModel):
 
 class PlannerPlanAccounts(AllocationStrictModel):
     """The accounts of the plan (contract §6.1, specifica §5-§6), the same for both Tools: the wealth before (``F``: the
-    invested value plus every selected cash and contribution) and after (``W``: Assets plus spendable cash), the money lost
-    on the way, by entry, and what is left uninvested (``N``: neither in an Asset nor in a cash item)."""
+    invested value plus every selected cash and contribution) and after (``W``: Assets plus spendable cash), and the money
+    lost on the way, by entry. What is left uninvested (``N``) is the solution's ``uninvested_row``."""
 
     initial_wealth: ExactMoney
     final_wealth: ExactMoney
     money_lost: PlannerMoneyLost
-    uninvested: ExactMoney
     final_cash: ExactMoney = Field(description="All the cash at the end of the plan, in the valuation currency: ``W`` less the Assets after it — the cash items with and without a target and the contributions not deposited (TL-5 of project 67).")
     cash_by_currency: list[PlannerCurrencyCash] = Field(description="The cash at the start and at the end, one row per currency the plan holds cash in, the valuation currency first, then by code (TL-5 of project 67).")
 
     @model_validator(mode="after")
     def validate_accounts(self) -> PlannerPlanAccounts:
-        values = [self.initial_wealth, self.final_wealth, self.uninvested, self.final_cash, *(getattr(self.money_lost, name) for name in type(self.money_lost).model_fields)]
+        values = [self.initial_wealth, self.final_wealth, self.final_cash, *(getattr(self.money_lost, name) for name in type(self.money_lost).model_fields)]
         if len({money.currency for money in values}) != 1:
             raise ValueError("Plan accounts must use one currency, the valuation currency")
         if money_fraction(self.initial_wealth) < 0:
@@ -733,8 +706,8 @@ type RebalancerItemRef = Annotated[Union[RebalancerAssetItemRef, RebalancerCashI
 class RebalancerScoreSummary(AllocationStrictModel):
     """The Rebalancer's score (specifica §6, contract §6.1, §6.6), from the exact values of the published plan.
 
-    ``target_distance`` is ``D``: the squared residuals of the Asset rows and the cash items with a target plus ``N²``, in
-    the valuation currency squared. ``distance_per_wealth`` is ``D / F``. ``wealth_loss`` is ``F − W``. ``distance_weight`` is ``λ`` and
+    ``D`` is the squared residuals of the Asset rows and the cash items with a target plus ``N²``, in the valuation currency
+    squared; it is published where it is an objective stage. ``distance_per_wealth`` is ``D / F``. ``wealth_loss`` is ``F − W``. ``distance_weight`` is ``λ`` and
     ``plan_score`` is ``J = λ·D/F + (F − W)``, both null under «Target first». The largest deviation is the largest
     ``|weight − target weight|`` over the Asset rows and the cash items with a target, as a share of one, before and after the
     plan; ``largest_deviation_before_item`` and ``…_after_item`` name the item that reaches it (X14, «which entry»): the
@@ -742,7 +715,6 @@ class RebalancerScoreSummary(AllocationStrictModel):
     its target."""
 
     distance_weight: ExactNumber | None
-    target_distance: ExactNumber
     distance_per_wealth: ExactMoney
     wealth_loss: ExactMoney
     plan_score: ExactMoney | None
@@ -758,7 +730,7 @@ class RebalancerScoreSummary(AllocationStrictModel):
             raise ValueError("The distance weight and the plan score are both present (a weighted fidelity) or both absent («Target first»)")
         if self.distance_weight is not None and exact_fraction(self.distance_weight) <= 0:
             raise ValueError("The distance weight must be positive")
-        if exact_fraction(self.target_distance) < 0 or money_fraction(self.distance_per_wealth) < 0:
+        if money_fraction(self.distance_per_wealth) < 0:
             raise ValueError("The target distance cannot be negative")
         if any(not 0 <= exact_fraction(value) <= 1 for value in (self.largest_deviation_before, self.largest_deviation_after)):
             raise ValueError("A deviation of weights is between zero and one")
@@ -812,9 +784,10 @@ class RebalancerTaxReserveRow(AllocationStrictModel):
 
 class RebalancerAssetTypeTaxRow(AllocationStrictModel):
     """Gains, losses and tax of the sales, by asset type (the card «gains and losses by type»); ``asset_class`` is the
-    catalog's, null for Assets without one."""
+    composition's ``category_id`` as the request carries it (the catalogue's types are upper case, ``ETF``), so it is a
+    planner id like it; null for Assets, or parts of them, without a type."""
 
-    asset_class: PlannerCode | None
+    asset_class: PlannerId | None
     realized_gain: ExactMoney
     realized_loss: ExactMoney
     tax: ExactMoney

@@ -33,6 +33,7 @@
  * ```
  */
 
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {toasts} from '$lib/stores/app/toastStore.svelte';
 import {storageLimitMessageOfError} from '$lib/utils/files/storageLimit';
 
@@ -268,11 +269,10 @@ export async function trySave<T>(call: () => Promise<T>, options: TrySaveOptions
         if (!consumed && showToast) {
             toasts.error(message);
         }
-        // Always log to console — the ``debug`` helper in toastStore is
-        // toast-only; save errors deserve a stack-trace in DevTools even
-        // when the toast is suppressed.
-        // eslint-disable-next-line no-console
-        console.error('[trySave]', message, err);
+        // A failed API call writes nothing here: the API client has written its safe line, and the error holds the
+        // request's body. Anything else is a defect and is logged, toast or not. The label leaves `message` out: it is
+        // inside the error, and the message of a schema error quotes the values it received.
+        logLocalError(prefix ? `[trySave] ${prefix}` : '[trySave]', err);
         return {status: 'error', message, error: err, status_code};
     }
 }

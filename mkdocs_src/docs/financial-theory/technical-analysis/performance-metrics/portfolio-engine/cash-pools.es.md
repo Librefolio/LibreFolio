@@ -34,6 +34,7 @@ El gasto toma primero los rendimientos y el capital en último lugar; un retiro 
     - Una transferencia de fondos o una conversión con ambas patas en el ámbito mueve $R$ y $K$ del origen al destino sin tocar $W$. Cualquier brecha entre las dos patas —otra divisa, el tipo de otro día, otra participación— es un resultado.
     - Una pata de efectivo cuya otra pata está fuera del ámbito, o que ha perdido su pareja, mueve los pools como un DEPÓSITO o un RETIRO por su importe ([ejemplo E](#e-cash-from-outside-the-view)).
     - Un resultado de cambio sobre el efectivo en divisa extranjera va a $R_b$; una pérdida mayor que $R_b$ sale de $K_b$, como lo hace una FEE. $\mathrm{CapitalBaseline}$ no se mueve ([abajo](#exchange-result-on-foreign-cash)).
+    - Lo que ingresa una **venta en corto** va a $K_b$: se debe hasta que se recompran las unidades. La recompra lo saca de $K_b$, y solo la ganancia o la pérdida va a $R_b$.
 
 ---
 

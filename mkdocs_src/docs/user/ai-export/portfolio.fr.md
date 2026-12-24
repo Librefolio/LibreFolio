@@ -74,9 +74,18 @@ Chaque analyse de cette page répond selon la forme courte décrite dans la [vue
     - la **perte d'un mauvais mois** (niveau de confiance de 95 %, horizon de 30 jours) ;
     - les **positions qui évoluent ensemble** : les paires les plus corrélées et les moins corrélées.
 
-    Elles sont mesurées sur les positions à la date de l'export, sur les 12 mois précédant cette date, quelle que soit la période d'IA que vous choisissez.
+    Toutes couvrent les 12 mois précédant la date de l'export, quelle que soit la période d'IA que vous choisissez. Le mauvais mois apparaît deux fois :
 
-    Elles ne sont **pas les chiffres de l'[onglet Risque](../dashboard/risk/index.md)** : cet onglet suit la période du tableau de bord et mesure le mauvais mois sur l'historique réel du portefeuille, tandis que l'export applique les positions actuelles aux 12 derniers mois. Les positions dépourvues d'une série de prix exploitable sont exclues des mesures, et les données précisent lesquelles.
+    - **sur les positions actuelles**, comme si vous les aviez toujours détenues : ce qu'un mauvais mois pourrait vous coûter maintenant ;
+    - **sur l'historique du portefeuille**, avec les positions et les liquidités que vous aviez réellement chaque jour : ce que vous avez traversé.
+
+    L'IA décide d'après la première. Une position dépourvue d'une série de prix exploitable est exclue des mesures sur les positions actuelles, et les données précisent laquelle.
+
+    !!! example "Des actions achetées il y a deux mois"
+
+        Vous n'aviez presque que des liquidités, puis vous en avez placé la majeure partie en actions il y a 60 jours. Sur votre historique, le mauvais mois est une perte de 0,7 % ; sur les positions actuelles, elle est de 5,8 %.
+
+    L'[onglet Risque](../dashboard/risk/index.md) affiche celle de l'historique du portefeuille, sur la période du tableau de bord : son chiffre peut donc être différent.
 
 ??? note "🧭 Régime de marché et gestion des risques — la phase et la ligne de conduite"
 
@@ -89,7 +98,7 @@ Chaque analyse de cette page répond selon la forme courte décrite dans la [vue
     - **conserver des liquidités par étapes**, en les investissant par tranches à des niveaux fixés à l'avance ;
     - **couvrir** le groupe exposé (le choix de la couverture et de son ampleur relève des Stratégies de protection).
 
-    L'export contient les mêmes mesures de risque que les Stratégies de protection et, pour le portefeuille et chaque position, la **volatilité récente sur les 60 derniers jours** à côté de celle sur une période allant jusqu'à un an.
+    L'export contient les mêmes mesures de risque que les Stratégies de protection et la **volatilité récente sur les 60 derniers jours** à côté de celle sur une période allant jusqu'à un an : pour chaque position, et pour le portefeuille à la fois sur les positions actuelles et sur son historique. L'IA lit la phase sur les positions actuelles, car l'historique bouge aussi lorsque vous achetez, vendez ou déposez.
 
     Les niveaux de marché tels que le VIX ne sont **pas** fournis par LibreFolio : l'IA les recherche sur le web, utilisez donc un assistant capable d'effectuer des recherches. À défaut, il est demandé à l'IA de le signaler dès sa première ligne et de qualifier la phase de provisoire.
 

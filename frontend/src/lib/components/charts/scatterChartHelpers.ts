@@ -136,13 +136,16 @@ export function isPlaceable(point: RiskReturnPoint): boolean {
 /**
  * Bubble diameter for a weight, with area — not radius — proportional to it.
  *
- * A missing, non-finite or non-positive weight yields the base size rather than
- * a zero-area dot: "no weight supplied" and "a position of size zero" are
+ * The sign of a weight is a direction, not a size: a short position, a negative
+ * weight, is as large as a holding of the same weight.
+ *
+ * A missing, non-finite or zero weight yields the base size rather than a
+ * zero-area dot: "no weight supplied" and "a position of size zero" are
  * different statements, and only the second would justify an invisible point.
  */
 export function symbolSizeForWeight(weight: number | undefined): number {
-    if (weight === undefined || !Number.isFinite(weight) || weight <= 0) return MIN_SYMBOL_PX;
-    const normalized = Math.min(1, weight);
+    if (weight === undefined || !Number.isFinite(weight) || weight === 0) return MIN_SYMBOL_PX;
+    const normalized = Math.min(1, Math.abs(weight));
     return MIN_SYMBOL_PX + (MAX_SYMBOL_PX - MIN_SYMBOL_PX) * Math.sqrt(normalized);
 }
 

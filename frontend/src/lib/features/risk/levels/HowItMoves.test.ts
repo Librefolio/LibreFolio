@@ -55,8 +55,8 @@ const say = (key: string, values: Record<string, string | number> = {}) => get(_
 const norm = (value: string) => value.replace(/\s+/g, ' ').trim();
 const text = (testId: string) => norm(screen.getByTestId(testId).textContent ?? '');
 
-function mount(figures: ScopeMoveFigures | null = FIGURES, scopeValue: number | null = null, perimeterDiffers = true) {
-    return render(HowItMoves, {props: {figures, scopeValue, currency: 'EUR', perimeterDiffers}});
+function mount(figures: ScopeMoveFigures | null = FIGURES, scopeValue: number | null = null) {
+    return render(HowItMoves, {props: {figures, scopeValue, currency: 'EUR'}});
 }
 
 describe('HowItMoves — four green twins', () => {
@@ -183,41 +183,32 @@ describe('HowItMoves — the money on the value the page states', () => {
     });
 });
 
-// RN-18b (the developer's «C, ovunque»; the consultant's texts, 17/11/2026): every figure says its perimeter. On a
-// portfolio the swing beside the semi-deviation is the period's, and L3's table is on today's holdings, so their
-// volatilities can differ: the row's tooltip says so. On one asset the two are the same series: the usual help.
-describe('HowItMoves — the semi-deviation says its perimeter', () => {
+// Release 1.5 (Trajectory): the block and L3's table read one series, the portfolio as it was really held, so the
+// semi-deviation's help is what a semi-deviation is, with no word about perimeters.
+describe('HowItMoves — the help of the semi-deviation', () => {
     async function tooltipOf(row: string): Promise<string> {
         await fireEvent.click(screen.getByTestId(`${row}-help`));
         return norm(screen.getByTestId('tooltip-content').textContent ?? '');
     }
 
-    it('when L3 measures today’s holdings and the block the period, says so', async () => {
-        mount(FIGURES, null, true);
+    it('says what a semi-deviation is', async () => {
+        mount(FIGURES);
 
         expect(text('risk-move-semi-deviation-value')).toBe(say('risk.levels.move.rows.semiDeviationValue', {down: '9.8%', swing: '13.9%'}));
-        expect(await tooltipOf('risk-move-semi-deviation')).toBe(norm(say('risk.levels.move.rows.semiDeviationPerimeter')));
-    });
-
-    it('when both read one series (one asset, a backtest, L3 on the history), keeps the usual help', async () => {
-        mount(FIGURES, null, false);
-
         expect(await tooltipOf('risk-move-semi-deviation')).toBe(norm(say('risk.assetSet.levels.move.columnHelp.downsideDeviation')));
     });
 
     // RN-21 (the consultant, 17/11/2026): with a risk-free rate the semi-deviation counts the days under it, and says so.
-    it('with a rate, counts below it: the value, the perimeter tooltip and the usual help', async () => {
-        mount({...FIGURES, riskFreeRate: 0.025}, null, true);
-        expect(text('risk-move-semi-deviation-value')).toBe(say('risk.levels.move.rows.semiDeviationValueWithRate', {down: '9.8%', swing: '13.9%'}));
-        expect(await tooltipOf('risk-move-semi-deviation')).toBe(norm(`${say('risk.levels.move.rows.semiDeviationPerimeter')} ${say('risk.levels.move.rows.semiDeviationBelowRate')}`));
-        cleanup();
+    it('with a rate, counts below it: the value and the help', async () => {
+        mount({...FIGURES, riskFreeRate: 0.025});
 
-        mount({...FIGURES, riskFreeRate: 0.025}, null, false);
+        expect(text('risk-move-semi-deviation-value')).toBe(say('risk.levels.move.rows.semiDeviationValueWithRate', {down: '9.8%', swing: '13.9%'}));
         expect(await tooltipOf('risk-move-semi-deviation')).toBe(norm(say('risk.assetSet.levels.move.columnHelp.downsideDeviationWithRate')));
     });
 
     it('at a rate of 0, keeps today’s sentences', () => {
-        mount({...FIGURES, riskFreeRate: 0}, null, true);
+        mount({...FIGURES, riskFreeRate: 0});
+
         expect(text('risk-move-semi-deviation-value')).toBe(say('risk.levels.move.rows.semiDeviationValue', {down: '9.8%', swing: '13.9%'}));
     });
 });

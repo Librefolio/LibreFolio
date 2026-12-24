@@ -1,14 +1,16 @@
 """The AI Export risk evidence of the portfolio: `portfolio.risk_concentration`, `portfolio.tail_risk` (78 L8a) and
 `portfolio.correlated_pairs` (78 L8b).
 
-Covers the request the components send (today's holdings, 12 months up to the end of the period, the 95 % 30-day bad
-month, the correlation matrix, the broker filter behind its one switch), the copy of the Risk results into the payloads
+Covers the requests the components send (today's holdings and the portfolio's own history, 12 months up to the end of the
+period, the 95 % 30-day bad month, the correlation matrix, the broker filter), the copy of the Risk results into the payloads
 (figures, measured window, the holdings that shortened it, the holdings left out), the selection of the pairs (weight
 and correlation thresholds, caps, order, undefined cells), the honest statuses (a Risk refusal is `unavailable`, a
-Risk error is `failed`, never an exception), one Risk call for the three sections, the payload invariants, and the
-catalog wiring. `RiskService` is stubbed: the risk engine is reviewed and tested on its own. So is the scope's report
-the cash share is read from (78 L8c): which report, and what happens when it cannot be read. That the share equals the
-summary's to the digit, on a real book, is `test_ai_export_risk_evidence_cash_share.py`.
+Risk error is `failed`, never an exception), one Risk call per side for the three sections, the two rows of the bad
+month, neither of which stands in for the other (TJ-P3), the payload invariants, and the catalog wiring. `RiskService` is
+stubbed: the risk engine is reviewed and tested on its own. So is the scope's report the cash share is read from (78
+L8c): which report, and what happens when it cannot be read. On a real book, that the share equals the summary's to the
+digit is `test_ai_export_risk_evidence_cash_share.py`, and that the measures equal Risk's own is
+`test_ai_export_risk_evidence_real_history.py`.
 """
 
 from __future__ import annotations
@@ -20,12 +22,13 @@ from types import SimpleNamespace
 import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
+from structlog.testing import capture_logs
 
 import backend.app.services.ai_export.components.risk_evidence as risk_evidence_module
 from backend.app.db.session import get_async_engine
 from backend.app.schemas.common import DateRangeModel
 from backend.app.schemas.portfolio.data_quality import DataQualityReport
-from backend.app.schemas.risk.outputs import RiskContributionItem, RiskContributionOutput, RiskCorrelationOutput, RiskMatrixCell, RiskVarCvarOutput, RiskWorstHorizonWindow
+from backend.app.schemas.risk.outputs import RiskContributionItem, RiskContributionOutput, RiskCorrelationOutput, RiskKpiOutput, RiskMatrixCell, RiskVarCvarOutput, RiskWorstHorizonWindow
 from backend.app.schemas.risk.results import RiskAnalyticResult, RiskError, RiskExcludedAsset, RiskQueryResponse, RiskResultMetadata, RiskWarning
 from backend.app.schemas.risk.vocabulary import RiskCompositionPolicy, RiskErrorCode, RiskMode, RiskResultStatus, RiskReturnBasis, RiskValueStatus
 from backend.app.services.ai_export.analyses.catalog import build_analysis_registry
@@ -34,6 +37,7 @@ from backend.app.services.ai_export.components.resources import PORTFOLIO_REPORT
 from backend.app.services.ai_export.components.risk_evidence import (
     BAD_MONTH_SEMANTICS,
     PAIRS_MAX_HIGH,
+    PORTFOLIO_ROWS,
     REASON_CASH_UNAVAILABLE,
     REASON_RISK_ERROR,
     REASON_RISK_SHARES_UNAVAILABLE,
@@ -41,11 +45,15 @@ from backend.app.services.ai_export.components.risk_evidence import (
     CorrelatedPairRow,
     PortfolioCorrelatedPairsPayload,
     PortfolioRiskConcentrationPayload,
+    PortfolioRow,
     PortfolioTailRiskPayload,
+    RiskEvidenceShortenedBy,
     RiskEvidenceStatus,
+    TailRiskRow,
     _build_correlated_pairs,
     _build_risk_concentration,
     _build_tail_risk,
+    risk_concentration_result,
     select_correlated_pairs,
 )
 from backend.app.services.ai_export.components.types import BrokerScopeSource, BuildScope, DetailLevel, Domain, PeriodBehavior
@@ -58,6 +66,8 @@ WINDOW_START = date(2025, 11, 23)
 CONTRIBUTION_ID = "ai_export_risk_concentration"
 BAD_MONTH_ID = "ai_export_bad_month"
 CORRELATION_ID = "ai_export_correlated_pairs"
+HISTORY_BAD_MONTH_ID = "ai_export_history_bad_month"
+HISTORY_VOLATILITY_ID = "ai_export_history_volatility"
 
 
 # =============================================================================
@@ -123,7 +133,7 @@ _OWNED_BROKERS: tuple[int, ...] = (1, 2)
 """78 L10b: the whole portfolio is the owned brokers, named (an empty scope means no broker)."""
 
 
-def _scope(*, broker_scope: tuple[int, ...] | None = None) -> BuildScope:
+def _scope(*, broker_scope: tuple[int, ...] | None = None, currency: str = "EUR") -> BuildScope:
     """The whole portfolio (the owned brokers) without `broker_scope`; a filter with it."""
     return BuildScope(
         request_id="req-portfolio-risk-evidence",
@@ -132,7 +142,7 @@ def _scope(*, broker_scope: tuple[int, ...] | None = None) -> BuildScope:
         detail_level=DetailLevel.STANDARD,
         period_start=PERIOD_START,
         period_end=PERIOD_END,
-        target_currency="EUR",
+        target_currency=currency,
         broker_scope=_OWNED_BROKERS if broker_scope is None else broker_scope,
         broker_scope_source=BrokerScopeSource.OWNED if broker_scope is None else BrokerScopeSource.REQUESTED,
         owned_broker_ids=_OWNED_BROKERS,
@@ -230,6 +240,61 @@ def _both_ok(contribution: RiskContributionOutput | None = None, **kwargs) -> Ri
     )
 
 
+def _history_ok() -> RiskQueryResponse:
+    """The portfolio's own history: every figure, window and warning differs from those of today's holdings."""
+    bad_month = RiskVarCvarOutput(
+        confidence_level=0.95,
+        horizon_days=30,
+        horizon_observations=22,
+        observations=118,
+        value_at_risk=0.02,
+        conditional_value_at_risk=0.03,
+        worst_horizon=RiskWorstHorizonWindow(compounded_return=-0.04, start_date=date(2026, 7, 1), end_date=date(2026, 7, 30)),
+    )
+    volatility = RiskKpiOutput(volatility=0.11, max_drawdown=-0.08, max_drawdown_duration_days=40)
+    metadata = _metadata(analyzed_start=date(2026, 5, 4), excluded=(RiskExcludedAsset(asset_id=18, reason="missing_fx"),)).model_copy(update={"n_observations": 140, "coverage": 0.91, "composition_as_of": None, "mode": RiskMode.HISTORICAL})
+    stale = RiskWarning(code="stale_price", message="stale", details={}, degrades_result=True)
+    return RiskQueryResponse(
+        items=[
+            _result(HISTORY_BAD_MONTH_ID, "historical_var", bad_month, metadata=metadata, warnings=[stale], status=RiskResultStatus.PARTIAL),
+            _result(HISTORY_VOLATILITY_ID, "historical_kpi", volatility, metadata=metadata),
+        ]
+    )
+
+
+def _answers(*, failing: RiskMode | None = None, refusing: tuple[RiskMode, RiskErrorCode] | None = None):
+    """Risk's answer by the mode of the request: those in ``failing`` raise, those in ``refusing`` are refused with its code."""
+
+    def answer(request) -> RiskQueryResponse:
+        if request.mode is failing:
+            raise RuntimeError("engine down")
+        response = _history_ok() if request.mode is RiskMode.HISTORICAL else _both_ok()
+        if refusing is not None and request.mode is refusing[0]:
+            return RiskQueryResponse(items=[_refused(item.instance_id, item.analytic_code, refusing[1]) for item in response.items])
+        return response
+
+    return answer
+
+
+def _tail(payload: PortfolioTailRiskPayload, measured_on: PortfolioRow) -> TailRiskRow:
+    return next(row for row in payload.rows if row.measured_on is measured_on)
+
+
+_TAIL_FIGURES = (
+    "value_at_risk_loss_ratio",
+    "expected_shortfall_loss_ratio",
+    "worst_window_return_ratio",
+    "worst_window_start",
+    "worst_window_end",
+    "horizon_observations",
+    "overlapping_windows",
+    "analyzed_start",
+    "analyzed_end",
+    "n_observations",
+    "coverage_ratio",
+)
+
+
 # =============================================================================
 # The request
 # =============================================================================
@@ -238,15 +303,15 @@ def _both_ok(contribution: RiskContributionOutput | None = None, **kwargs) -> Ri
 class TestRiskRequest:
     @pytest.mark.asyncio
     async def test_one_request_today_holdings_twelve_months_and_the_bad_month(self, session):
-        _FakeRiskService.response_factory = lambda request: _both_ok()
+        _FakeRiskService.response_factory = _answers()
         context = _context(session, _scope())
 
         await _build_risk_concentration(context, {})
         await _build_tail_risk(context, {})
         await _build_correlated_pairs(context, {})
 
-        assert len(_FakeRiskService.captured) == 1, "the three sections must share one Risk call (one joint calendar, one window)"
-        call = _FakeRiskService.captured[0]
+        assert len(_FakeRiskService.captured) == 2, "one Risk call on today's holdings and one on the history, for the three sections"
+        (call,) = _asked(RiskMode.CURRENT_COMPOSITION)
         request = call["request"]
         assert call["user_id"] == 42
         assert request.mode == RiskMode.CURRENT_COMPOSITION
@@ -292,7 +357,7 @@ class TestRiskConcentration:
         assert [row.asset_id for row in payload.window_shortened_by] == [2]
         assert [(row.asset_id, row.reason) for row in payload.excluded_assets] == [(17, "no_price_source")]
         assert payload.warning_codes == ("short_history",)
-        assert (payload.portfolio_volatility_ratio, payload.cash_weight_ratio, payload.excluded_weight_ratio) == (0.18, 0.40, 0.05)
+        assert (payload.todays_holdings_volatility_ratio, payload.cash_weight_ratio, payload.excluded_weight_ratio) == (0.18, 0.40, 0.05)
         assert payload.diversification_multiple == 1.3
         assert payload.effective_number_of_assets == 2.6
         assert [(row.asset_id, row.weight_ratio, row.risk_share_ratio) for row in payload.rows] == [(1, 0.30, 0.75), (2, 0.15, 0.20), (3, 0.10, 0.05)]
@@ -308,7 +373,7 @@ class TestRiskConcentration:
         assert payload.reason_code == RiskErrorCode.INSUFFICIENT_HISTORY.value
         assert payload.message
         assert (payload.requested_start, payload.requested_end) == (WINDOW_START, PERIOD_END)
-        assert payload.rows == () and payload.portfolio_volatility_ratio is None and payload.analyzed_start is None
+        assert payload.rows == () and payload.todays_holdings_volatility_ratio is None and payload.analyzed_start is None
 
 
 class TestTrueCash:
@@ -372,32 +437,133 @@ class TestTrueCash:
 
         assert (concentration.status, concentration.reason_code) == (RiskEvidenceStatus.FAILED, REASON_CASH_UNAVAILABLE)
         assert concentration.rows == () and concentration.cash_weight_ratio is None
-        assert tail.status is RiskEvidenceStatus.OK, "the other sections do not read the report"
+        assert _tail(tail, PortfolioRow.TODAYS_HOLDINGS).status is RiskEvidenceStatus.OK, "the other sections do not read the report"
 
 
 class TestTailRisk:
+    """The bad month has two rows, the portfolio's history and today's holdings: each copies its own Risk result."""
+
     @pytest.mark.asyncio
-    async def test_copies_the_bad_month_with_its_signs_and_its_window(self, session):
-        _FakeRiskService.response_factory = lambda request: _both_ok()
+    async def test_each_row_copies_its_own_figures_and_window(self, session):
+        _FakeRiskService.response_factory = _answers()
 
         payload = await _build_tail_risk(_context(session, _scope()), {})
 
-        assert payload.status is RiskEvidenceStatus.OK
-        assert (payload.confidence_level, payload.horizon_days, payload.horizon_observations, payload.overlapping_windows) == (0.95, 30, 21, 230)
-        assert (payload.value_at_risk_loss_ratio, payload.expected_shortfall_loss_ratio) == (0.07, 0.09)
-        assert (payload.worst_window_return_ratio, payload.worst_window_start, payload.worst_window_end) == (-0.12, date(2026, 3, 2), date(2026, 3, 30))
-        assert payload.bad_month_semantics == BAD_MONTH_SEMANTICS
-        assert "overlapping" in payload.bad_month_semantics
+        assert (payload.requested_start, payload.requested_end, payload.calculation_currency) == (WINDOW_START, PERIOD_END, "EUR")
+        assert (payload.confidence_level, payload.horizon_days, payload.bad_month_semantics) == (0.95, 30, BAD_MONTH_SEMANTICS)
+        assert [row.model_dump(mode="json") for row in payload.rows] == [
+            {
+                "measured_on": "portfolio_history",
+                "status": "partial",
+                "reason_code": None,
+                "message": None,
+                "value_at_risk_loss_ratio": 0.02,
+                "expected_shortfall_loss_ratio": 0.03,
+                "worst_window_return_ratio": -0.04,
+                "worst_window_start": "2026-07-01",
+                "worst_window_end": "2026-07-30",
+                "horizon_observations": 22,
+                "overlapping_windows": 118,
+                "analyzed_start": "2026-05-04",
+                "analyzed_end": "2026-11-23",
+                "n_observations": 140,
+                "coverage_ratio": 0.91,
+                "warning_codes": ["stale_price"],
+                "window_shortened_by": [],
+                "excluded_assets": [{"asset_id": 18, "reason": "missing_fx"}],
+            },
+            {
+                "measured_on": "todays_holdings",
+                "status": "ok",
+                "reason_code": None,
+                "message": None,
+                "value_at_risk_loss_ratio": 0.07,
+                "expected_shortfall_loss_ratio": 0.09,
+                "worst_window_return_ratio": -0.12,
+                "worst_window_start": "2026-03-02",
+                "worst_window_end": "2026-03-30",
+                "horizon_observations": 21,
+                "overlapping_windows": 230,
+                "analyzed_start": "2025-11-24",
+                "analyzed_end": "2026-11-23",
+                "n_observations": 250,
+                "coverage_ratio": 0.98,
+                "warning_codes": [],
+                "window_shortened_by": [],
+                "excluded_assets": [],
+            },
+        ]
 
     @pytest.mark.asyncio
-    async def test_an_incompatible_composition_is_unavailable(self, session):
-        _FakeRiskService.response_factory = lambda request: RiskQueryResponse(items=[_refused(CONTRIBUTION_ID, "risk_contribution", RiskErrorCode.DATA_UNAVAILABLE), _refused(BAD_MONTH_ID, "historical_var", RiskErrorCode.DATA_UNAVAILABLE)])
+    @pytest.mark.parametrize(
+        ("missing", "answers", "status", "reason"),
+        [
+            # An overdraft or a leveraged composition: Risk refuses to measure today's weights.
+            (PortfolioRow.TODAYS_HOLDINGS, {"refusing": (RiskMode.CURRENT_COMPOSITION, RiskErrorCode.DATA_UNAVAILABLE)}, RiskEvidenceStatus.UNAVAILABLE, "data_unavailable"),
+            (PortfolioRow.PORTFOLIO_HISTORY, {"refusing": (RiskMode.HISTORICAL, RiskErrorCode.INSUFFICIENT_HISTORY)}, RiskEvidenceStatus.UNAVAILABLE, "insufficient_history"),
+            (PortfolioRow.TODAYS_HOLDINGS, {"failing": RiskMode.CURRENT_COMPOSITION}, RiskEvidenceStatus.FAILED, REASON_RISK_ERROR),
+            (PortfolioRow.PORTFOLIO_HISTORY, {"failing": RiskMode.HISTORICAL}, RiskEvidenceStatus.FAILED, REASON_RISK_ERROR),
+        ],
+        ids=["today refused", "history refused", "today raises", "history raises"],
+    )
+    async def test_a_row_without_a_measure_says_why_and_leaves_the_other_whole(self, session, missing, answers, status, reason):
+        _FakeRiskService.response_factory = _answers()
+        whole = await _build_tail_risk(_context(session, _scope()), {})
+        _FakeRiskService.response_factory = _answers(**answers)
 
         payload = await _build_tail_risk(_context(session, _scope()), {})
 
-        assert payload.status is RiskEvidenceStatus.UNAVAILABLE
-        assert payload.reason_code == RiskErrorCode.DATA_UNAVAILABLE.value
-        assert payload.value_at_risk_loss_ratio is None and payload.worst_window_start is None
+        row, other = _tail(payload, missing), next(row for row in payload.rows if row.measured_on is not missing)
+        assert (row.status, row.reason_code) == (status, reason)
+        assert row.message
+        assert {name: getattr(row, name) for name in _TAIL_FIGURES} == dict.fromkeys(_TAIL_FIGURES), "no figure, not the other row's"
+        assert other == _tail(whole, other.measured_on)
+
+    @pytest.mark.asyncio
+    async def test_no_loss_is_a_zero_not_a_missing_figure(self, session):
+        calm = RiskVarCvarOutput(
+            confidence_level=0.95,
+            horizon_days=30,
+            horizon_observations=21,
+            observations=230,
+            value_at_risk=0.0,
+            conditional_value_at_risk=0.0,
+            worst_horizon=RiskWorstHorizonWindow(compounded_return=0.004, start_date=date(2026, 3, 2), end_date=date(2026, 3, 30)),
+        )
+        _FakeRiskService.response_factory = lambda request: RiskQueryResponse(items=[_result(HISTORY_BAD_MONTH_ID if request.mode is RiskMode.HISTORICAL else BAD_MONTH_ID, "historical_var", calm)])
+
+        payload = await _build_tail_risk(_context(session, _scope()), {})
+
+        for row in payload.rows:
+            assert row.status is RiskEvidenceStatus.OK, row
+            assert (row.value_at_risk_loss_ratio, row.expected_shortfall_loss_ratio, row.worst_window_return_ratio) == (0.0, 0.0, 0.004)
+
+    @pytest.mark.asyncio
+    async def test_the_day_of_the_weights_and_the_holdings_that_shorten_are_todays(self, session):
+        """Even when the result on the history holds both: its start is the portfolio's own, and it has no day of weights."""
+        shortened = RiskWarning(code="short_history", message="late", details={"asset_ids": [2]}, degrades_result=False)
+        weights_of = {RiskMode.CURRENT_COMPOSITION: date(2026, 11, 20), RiskMode.HISTORICAL: date(2026, 10, 1)}
+
+        def answer(request) -> RiskQueryResponse:
+            instance_id = HISTORY_BAD_MONTH_ID if request.mode is RiskMode.HISTORICAL else BAD_MONTH_ID
+            return RiskQueryResponse(items=[_result(instance_id, "historical_var", _bad_month(), warnings=[shortened], metadata=_metadata().model_copy(update={"composition_as_of": weights_of[request.mode]}))])
+
+        _FakeRiskService.response_factory = answer
+        payload = await _build_tail_risk(_context(session, _scope()), {})
+
+        assert payload.composition_as_of == date(2026, 11, 20)
+        assert {row.measured_on: ([item.asset_id for item in row.window_shortened_by], row.warning_codes) for row in payload.rows} == {
+            PortfolioRow.PORTFOLIO_HISTORY: ([], ("short_history",)),
+            PortfolioRow.TODAYS_HOLDINGS: ([2], ("short_history",)),
+        }
+
+    @pytest.mark.asyncio
+    async def test_without_a_measure_on_todays_holdings_the_weights_are_of_the_period_end(self, session):
+        _FakeRiskService.response_factory = _answers(refusing=(RiskMode.CURRENT_COMPOSITION, RiskErrorCode.DATA_UNAVAILABLE))
+
+        payload = await _build_tail_risk(_context(session, _scope()), {})
+
+        assert payload.composition_as_of == PERIOD_END
 
 
 def _pairs(rows: tuple[CorrelatedPairRow, ...]) -> list[tuple[int, int, float]]:
@@ -572,10 +738,10 @@ class TestNeverAFailedSnapshot:
         tail = await _build_tail_risk(context, {})
         pairs = await _build_correlated_pairs(context, {})
 
-        assert len(_FakeRiskService.captured) == 1, "the failed call is memoized, not retried by the other sections"
+        assert [len(_asked(mode)) for mode in (RiskMode.CURRENT_COMPOSITION, RiskMode.HISTORICAL)] == [1, 1], "a failed call is memoized, not retried by the other sections"
+        for part in (concentration, *tail.rows, pairs):
+            assert (part.status, part.reason_code) == (RiskEvidenceStatus.FAILED, REASON_RISK_ERROR)
         for payload in (concentration, tail, pairs):
-            assert payload.status is RiskEvidenceStatus.FAILED
-            assert payload.reason_code == REASON_RISK_ERROR
             assert (payload.requested_start, payload.requested_end) == (WINDOW_START, PERIOD_END)
 
     @pytest.mark.asyncio
@@ -592,7 +758,86 @@ class TestNeverAFailedSnapshot:
         tail = await _build_tail_risk(context, {})
 
         assert (concentration.status, concentration.reason_code) == (RiskEvidenceStatus.FAILED, RiskErrorCode.EXECUTION_FAILED.value)
-        assert tail.status is RiskEvidenceStatus.OK
+        assert _tail(tail, PortfolioRow.TODAYS_HOLDINGS).status is RiskEvidenceStatus.OK
+
+
+# =============================================================================
+# The portfolio's own history (TJ-P3)
+# =============================================================================
+
+
+def _asked(mode: RiskMode) -> list[dict]:
+    return [call for call in _FakeRiskService.captured if call["request"].mode is mode]
+
+
+async def _read_history(context: BuildContext, scope: BuildScope) -> tuple[RiskAnalyticResult | None, RiskAnalyticResult | None]:
+    return await risk_evidence_module.portfolio_history_tail_result(context, scope), await risk_evidence_module.portfolio_history_volatility_result(context, scope)
+
+
+class TestPortfolioHistory:
+    """The bad month and the volatility the portfolio went through: one request of their own, beside today's weights."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("broker_scope", "asked", "currency"), [(None, [1, 2], "EUR"), ((7, 3), [3, 7], "USD")], ids=["the owned brokers", "a broker filter in dollars"])
+    async def test_one_request_for_both_figures_over_the_twelve_months(self, session, broker_scope, asked, currency):
+        _FakeRiskService.response_factory = _answers()
+        scope = _scope(broker_scope=broker_scope, currency=currency)
+
+        tail, volatility = await _read_history(_context(session, scope), scope)
+
+        assert (tail.instance_id, volatility.instance_id) == (HISTORY_BAD_MONTH_ID, HISTORY_VOLATILITY_ID)
+        assert (tail.output.value_at_risk, volatility.output.volatility) == (0.02, 0.11)
+        assert len(_FakeRiskService.captured) == 1, "the two readers share one Risk call"
+        call = _FakeRiskService.captured[0]
+        request = call["request"]
+        assert call["user_id"] == 42
+        assert (request.mode, request.composition_policy) == (RiskMode.HISTORICAL, None)
+        assert request.date_range == DateRangeModel(start=WINDOW_START, end=PERIOD_END)
+        assert request.target_currency == currency
+        assert (request.scope.broker_ids, request.scope.apply_ownership_share, request.scope.asset_ids) == (asked, True, None)
+        assert len(request.analytics) == 2
+        assert {item.instance_id: (item.analytic_code, item.parameters) for item in request.analytics} == {
+            HISTORY_BAD_MONTH_ID: ("historical_var", {"confidence_level": 0.95, "horizon_days": 30}),
+            HISTORY_VOLATILITY_ID: ("historical_kpi", {}),
+        }
+
+    @pytest.mark.asyncio
+    async def test_a_refusal_comes_back_as_risk_gave_it(self, session):
+        refused = _refused(HISTORY_BAD_MONTH_ID, "historical_var", RiskErrorCode.INSUFFICIENT_HISTORY)
+        _FakeRiskService.response_factory = lambda request: RiskQueryResponse(items=[refused, _history_ok().items[1]])
+        scope = _scope()
+
+        tail, volatility = await _read_history(_context(session, scope), scope)
+
+        assert (tail.status, tail.error.code) == (RiskResultStatus.UNAVAILABLE, RiskErrorCode.INSUFFICIENT_HISTORY)
+        assert volatility.status is RiskResultStatus.OK
+
+    @pytest.mark.asyncio
+    async def test_a_failed_history_is_none_logged_and_leaves_todays_weights_alone(self, session):
+        _FakeRiskService.response_factory = _answers(failing=RiskMode.HISTORICAL)
+        scope = _scope()
+        context = _context(session, scope)
+
+        with capture_logs() as lines:
+            history = await _read_history(context, scope)
+        concentration = await _build_risk_concentration(context, {})
+        pairs = await _build_correlated_pairs(context, {})
+
+        assert history == (None, None)
+        assert any(line["log_level"] == "warning" for line in lines), f"the error must be logged: {lines}"
+        assert len(_asked(RiskMode.HISTORICAL)) == 1, "the failed call is memoized, not retried by the second reader"
+        assert (concentration.status, pairs.status) == (RiskEvidenceStatus.OK, RiskEvidenceStatus.OK)
+
+    @pytest.mark.asyncio
+    async def test_a_failure_on_todays_weights_leaves_the_history_alone(self, session):
+        _FakeRiskService.response_factory = _answers(failing=RiskMode.CURRENT_COMPOSITION)
+        scope = _scope()
+        context = _context(session, scope)
+
+        assert await risk_concentration_result(context, scope) is None, "precondition: today's weights are not measured"
+        tail, volatility = await _read_history(context, scope)
+
+        assert (tail.output, volatility.output) == tuple(item.output for item in _history_ok().items)
 
 
 # =============================================================================
@@ -604,6 +849,23 @@ def _window(**extra) -> dict:
     return {"composition_as_of": PERIOD_END, "requested_start": WINDOW_START, "requested_end": PERIOD_END, "calculation_currency": "EUR", **extra}
 
 
+_TAIL_MEASURED = {
+    "status": RiskEvidenceStatus.OK,
+    "analyzed_start": WINDOW_START,
+    "analyzed_end": PERIOD_END,
+    "n_observations": 250,
+    "coverage_ratio": 1.0,
+    "horizon_observations": 21,
+    "overlapping_windows": 230,
+    "value_at_risk_loss_ratio": 0.07,
+    "expected_shortfall_loss_ratio": 0.09,
+}
+
+
+def _tail_row(measured_on: PortfolioRow = PortfolioRow.TODAYS_HOLDINGS, **fields) -> TailRiskRow:
+    return TailRiskRow(measured_on=measured_on, **fields)
+
+
 class TestPayloadInvariants:
     def test_an_available_section_needs_its_figures_and_window(self):
         with pytest.raises(ValueError, match="requires"):
@@ -611,26 +873,29 @@ class TestPayloadInvariants:
 
     def test_an_unavailable_section_carries_a_reason_and_no_figure(self):
         with pytest.raises(ValueError, match="reason_code"):
-            PortfolioTailRiskPayload(**_window(status=RiskEvidenceStatus.UNAVAILABLE))
+            _tail_row(status=RiskEvidenceStatus.UNAVAILABLE)
         with pytest.raises(ValueError, match="must not carry metrics"):
-            PortfolioTailRiskPayload(**_window(status=RiskEvidenceStatus.UNAVAILABLE, reason_code="insufficient_history", message="m", value_at_risk_loss_ratio=0.1))
+            _tail_row(status=RiskEvidenceStatus.UNAVAILABLE, reason_code="insufficient_history", message="m", value_at_risk_loss_ratio=0.1)
 
     def test_the_worst_window_comes_whole(self):
         with pytest.raises(ValueError, match="worst window"):
-            PortfolioTailRiskPayload(
-                **_window(
-                    status=RiskEvidenceStatus.OK,
-                    analyzed_start=WINDOW_START,
-                    analyzed_end=PERIOD_END,
-                    n_observations=250,
-                    coverage_ratio=1.0,
-                    horizon_observations=21,
-                    overlapping_windows=230,
-                    value_at_risk_loss_ratio=0.07,
-                    expected_shortfall_loss_ratio=0.09,
-                    worst_window_return_ratio=-0.1,
-                )
-            )
+            _tail_row(**_TAIL_MEASURED, worst_window_return_ratio=-0.1)
+
+    @pytest.mark.parametrize("wrong", [PORTFOLIO_ROWS[:1], PORTFOLIO_ROWS[1:], (PORTFOLIO_ROWS[0],) * 2, (*PORTFOLIO_ROWS, PORTFOLIO_ROWS[1]), PORTFOLIO_ROWS[::-1], ()], ids=["history alone", "today alone", "doubled", "one too many", "swapped", "none"])
+    def test_the_bad_month_has_its_two_rows_in_order(self, wrong):
+        def payload(rows: tuple[PortfolioRow, ...]) -> PortfolioTailRiskPayload:
+            return PortfolioTailRiskPayload(composition_as_of=PERIOD_END, requested_start=WINDOW_START, requested_end=PERIOD_END, calculation_currency="EUR", rows=tuple(_tail_row(row, **_TAIL_MEASURED) for row in rows))
+
+        assert [row.value for row in PORTFOLIO_ROWS] == ["portfolio_history", "todays_holdings"]
+        assert tuple(row.measured_on for row in payload(PORTFOLIO_ROWS).rows) == PORTFOLIO_ROWS, "precondition: the right rows are accepted"
+        with pytest.raises(ValueError, match="PORTFOLIO_ROWS"):
+            payload(wrong)
+
+    def test_no_holding_shortens_the_history(self):
+        shortened = (RiskEvidenceShortenedBy(asset_id=2),)
+        assert _tail_row(PortfolioRow.TODAYS_HOLDINGS, **_TAIL_MEASURED, window_shortened_by=shortened).window_shortened_by == shortened, "precondition: today's holdings carry it"
+        with pytest.raises(ValueError, match="belongs to todays_holdings"):
+            _tail_row(PortfolioRow.PORTFOLIO_HISTORY, **_TAIL_MEASURED, window_shortened_by=shortened)
 
     def test_a_high_pair_reaches_the_threshold(self):
         with pytest.raises(ValueError, match="min_correlation"):
@@ -648,8 +913,8 @@ class TestPayloadInvariants:
             )
 
     def test_losses_are_positive(self):
-        with pytest.raises(ValueError):
-            PortfolioTailRiskPayload(**_window(status=RiskEvidenceStatus.OK, value_at_risk_loss_ratio=-0.07))
+        with pytest.raises(ValueError, match="value_at_risk_loss_ratio"):
+            _tail_row(**{**_TAIL_MEASURED, "value_at_risk_loss_ratio": -0.07})
 
 
 # =============================================================================
@@ -664,9 +929,8 @@ class TestCatalogWiring:
         analyses = build_analysis_registry(datasets)
 
         component_ids = ("portfolio.risk_concentration", "portfolio.tail_risk", "portfolio.correlated_pairs")
-        for component_id in component_ids:
-            spec = components.get(component_id)
-            assert spec.version == 1 and spec.period_behavior is PeriodBehavior.AS_OF
+        assert [components.get(component_id).version for component_id in component_ids] == [2, 2, 1]
+        assert all(components.get(component_id).period_behavior is PeriodBehavior.AS_OF for component_id in component_ids)
         dataset = datasets.get("portfolio.risk_evidence")
         assert dataset.version == 2
         assert dataset.required_component_ids == component_ids

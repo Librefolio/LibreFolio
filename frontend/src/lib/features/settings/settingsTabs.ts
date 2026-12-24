@@ -76,6 +76,11 @@ export const SETTINGS_TAB_GROUPS: readonly SettingsTabGroup[] = [
     {id: 'administration', labelKey: 'settings.administration', icon: Shield, path: SETTINGS_GROUP_PATHS.administration, alignEnd: true},
 ];
 
+/** The checks and the notices behind the badges of the administration tabs: read before any of them is opened. */
+function loadAttention(ctx: SettingsTabContext): void {
+    if (ctx.isSuperuser) void securityChecks.ensureLoaded();
+}
+
 export const SETTINGS_TABS: readonly SettingsTab[] = [
     {id: 'profile', labelKey: 'settings.profile', icon: User, path: SETTINGS_TAB_PATHS.profile, order: 10, component: ProfileTab},
     {id: 'preferences', labelKey: 'settings.preferences', icon: Sliders, path: SETTINGS_TAB_PATHS.preferences, order: 20, component: PreferencesTab},
@@ -84,11 +89,23 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
     {id: 'about', labelKey: 'settings.about', icon: Info, path: SETTINGS_TAB_PATHS.about, order: 30, component: AboutTab},
     // Administrators only (N69-2): a user has no Administration group at all. The props keep the read-only branch of the
     // tab, no longer reached from the UI, until a cleanup.
-    {id: 'admin', labelKey: 'settings.globalSettings', icon: Settings2, path: SETTINGS_TAB_PATHS.admin, order: 100, component: GlobalSettingsTab, props: (ctx) => ({canEdit: ctx.isSuperuser}), visible: (ctx) => ctx.isSuperuser, group: 'administration'},
+    {
+        id: 'admin',
+        labelKey: 'settings.globalSettings',
+        icon: Settings2,
+        path: SETTINGS_TAB_PATHS.admin,
+        order: 100,
+        component: GlobalSettingsTab,
+        props: (ctx) => ({canEdit: ctx.isSuperuser}),
+        visible: (ctx) => ctx.isSuperuser,
+        group: 'administration',
+        badge: () => securityChecks.noticeCount('admin'),
+        prefetch: loadAttention,
+    },
     // Administrators only: the accounts (decision D-A10) and every account link (lot UA3).
     {id: 'users', labelKey: 'settings.users', icon: Users, path: SETTINGS_TAB_PATHS.users, order: 110, component: UsersTab, visible: (ctx) => ctx.isSuperuser, group: 'administration'},
     // Administrators only: the archive holds every user's data.
-    {id: 'backup', labelKey: 'backup.tab', icon: DatabaseBackup, path: SETTINGS_TAB_PATHS.backup, order: 120, component: BackupTab, visible: (ctx) => ctx.isSuperuser, group: 'administration'},
+    {id: 'backup', labelKey: 'backup.tab', icon: DatabaseBackup, path: SETTINGS_TAB_PATHS.backup, order: 120, component: BackupTab, visible: (ctx) => ctx.isSuperuser, group: 'administration', badge: () => securityChecks.noticeCount('backup'), prefetch: loadAttention},
     // Administrators only: the state of the instance's email and a test email (workstream E).
     {id: 'email', labelKey: 'email.tab.label', icon: Mail, path: SETTINGS_TAB_PATHS.email, order: 130, component: EmailSettingsTab, visible: (ctx) => ctx.isSuperuser, group: 'administration'},
     // Administrators only: the configuration checks of the instance, the badge counting what asks for attention (lot A8b).
@@ -102,9 +119,7 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
         visible: (ctx) => ctx.isSuperuser,
         group: 'administration',
         badge: () => securityChecks.attentionCount,
-        prefetch: (ctx) => {
-            if (ctx.isSuperuser) void securityChecks.ensureLoaded();
-        },
+        prefetch: loadAttention,
     },
 ];
 

@@ -184,6 +184,33 @@ describe('RoutingStep: «Allow all» and «Exclude all» act on both sides (PN, 
         expect(draft.data.sales[`asset:2|${first}`]).toBeUndefined();
     });
 
+    it('«Allow all» stays on while a route sells without buying: pressing it turns the buy on (PN §9.9)', async () => {
+        const {draft, first} = scenario(REBALANCER_PLANNER_PROFILE, 'invest_and_sell');
+        draft.data.routes[`asset:1|${first}`].enabled = false;
+        flushSync();
+        expect(allowed(first)).toBe('2');
+        expect(button(first, 'all')).not.toBeDisabled();
+
+        await fireEvent.click(button(first, 'all'));
+        flushSync();
+        expect(draft.data.routes[`asset:1|${first}`].enabled).toBe(true);
+        expect(button(first, 'all')).toBeDisabled();
+    });
+
+    it('«Invest only»: «Exclude all» stays on while a «Sell» switch is on, though no route counts as allowed', async () => {
+        const {draft, first} = scenario(REBALANCER_PLANNER_PROFILE, 'invest_only');
+        draft.data.routes[`asset:1|${first}`].enabled = false;
+        draft.data.routes[`asset:2|${first}`].enabled = false;
+        flushSync();
+        expect(allowed(first)).toBe('0');
+        expect(button(first, 'none')).not.toBeDisabled();
+
+        await fireEvent.click(button(first, 'none'));
+        flushSync();
+        expect(draft.sellChosen('asset:1', first)).toBe(false);
+        expect(button(first, 'none')).toBeDisabled();
+    });
+
     it('a route the plan only sells on counts as allowed, so «Exclude all» is still there for it', async () => {
         const {draft, first} = scenario(REBALANCER_PLANNER_PROFILE, 'invest_and_sell');
         draft.data.routes[`asset:1|${first}`].enabled = false;

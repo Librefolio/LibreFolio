@@ -29,7 +29,7 @@
     import type {DraftAsset, DraftMode, DraftRoute, PlannerDraft} from '../draft.svelte';
     import {cldrCurrencyStep} from '../format';
     import {modeFeeText, modeIncrementText, modeKindText, modeUnitText} from '../modeText';
-    import {CARD, HINT, INPUT, INPUT_ADORNMENT, LABEL_ROW, NOTICE, TOGGLE_CARD, TOGGLE_OFF, TOGGLE_ON} from '../ui';
+    import {CARD, HINT, HOLD, INPUT, INPUT_ADORNMENT, LABEL_ROW, NOTICE, TOGGLE_CARD, TOGGLE_OFF, TOGGLE_ON} from '../ui';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import HelpTip from '../shared/HelpTip.svelte';
     import PlannerBrokerIcon from '../shared/PlannerBrokerIcon.svelte';
@@ -87,6 +87,12 @@
     /** The plan can use this route: a buy, or a sale it may make. */
     function traded(route: DraftRoute): boolean {
         return route.enabled || draft.sellsOn(route.assetKey, route.brokerKey);
+    }
+
+    /** Whether writing both sides of a route would change it: the buy, or the sale of a position. */
+    function wouldChange(route: DraftRoute, enabled: boolean): boolean {
+        if (route.enabled !== enabled) return true;
+        return draft.sellablePosition(route.assetKey, route.brokerKey) !== undefined && draft.sellChosen(route.assetKey, route.brokerKey) !== enabled;
     }
 
     /** Both sides of a route at once; a sale only where there is a position to sell. */
@@ -155,8 +161,8 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2" data-testid={testId('routing-bulk', profile)}>
-                    <Button size="sm" compact label={$t('tools.pacAllocator.planner.routing.allowAll', {default: 'Allow all'})} icon={CheckCheck} disabled={allowed === routes.length} data-testid={testId('routing-all', profile)} onclick={() => setAll(routes, true)} />
-                    <Button size="sm" compact label={$t('tools.pacAllocator.planner.routing.excludeAll', {default: 'Exclude all'})} icon={Square} disabled={allowed === 0} data-testid={testId('routing-none', profile)} onclick={() => setAll(routes, false)} />
+                    <Button size="sm" compact label={$t('tools.pacAllocator.planner.routing.allowAll', {default: 'Allow all'})} icon={CheckCheck} disabled={!routes.some((route) => wouldChange(route, true))} data-testid={testId('routing-all', profile)} onclick={() => setAll(routes, true)} />
+                    <Button size="sm" compact label={$t('tools.pacAllocator.planner.routing.excludeAll', {default: 'Exclude all'})} icon={Square} disabled={!routes.some((route) => wouldChange(route, false))} data-testid={testId('routing-none', profile)} onclick={() => setAll(routes, false)} />
                     <span class="ml-auto {HINT}" data-testid={testId('routing-count', profile)} data-allowed={allowed} data-total={routes.length}>
                         {$t('tools.pacAllocator.planner.routing.allowedCount', {default: '{allowed} of {total} allowed', values: {allowed, total: routes.length}})}
                     </span>
@@ -259,6 +265,7 @@
                                             </div>
                                             <div class="relative">
                                                 <ExactDecimalInput
+                                                    {...HOLD}
                                                     id="{ids}-{route.wireId}-min-active"
                                                     bind:value={route.minimumIfActive}
                                                     step={unitStep(mode)}
@@ -281,6 +288,7 @@
                                             </div>
                                             <div class="relative">
                                                 <ExactDecimalInput
+                                                    {...HOLD}
                                                     id="{ids}-{route.wireId}-cap"
                                                     bind:value={route.cap}
                                                     step={unitStep(mode)}
@@ -304,7 +312,7 @@
                                             />
                                         </div>
                                         <div class="relative">
-                                            <ExactDecimalInput id="{ids}-{route.wireId}-margin" bind:value={route.marginPercent} step="0.01" max="100" className="{INPUT} pr-8" testid={testId('route-margin', profile)} />
+                                            <ExactDecimalInput {...HOLD} id="{ids}-{route.wireId}-margin" bind:value={route.marginPercent} step="0.01" max="100" className="{INPUT} pr-8" testid={testId('route-margin', profile)} />
                                             <span class={INPUT_ADORNMENT} aria-hidden="true">%</span>
                                         </div>
                                     </div>
@@ -319,7 +327,7 @@
                                                     })}
                                                 />
                                             </div>
-                                            <ExactDecimalInput id="{ids}-{route.wireId}-priority" bind:value={route.priority} step="1" maxFractionDigits={0} className={INPUT} testid={testId('route-priority', profile)} />
+                                            <ExactDecimalInput {...HOLD} id="{ids}-{route.wireId}-priority" bind:value={route.priority} step="1" maxFractionDigits={0} className={INPUT} testid={testId('route-priority', profile)} />
                                         </div>
                                     {/if}
                                     {#if selling}
@@ -332,6 +340,7 @@
                                                 </div>
                                                 <div class="relative">
                                                     <ExactDecimalInput
+                                                        {...HOLD}
                                                         id="{ids}-{route.wireId}-{field.side}-sale"
                                                         value={field.value}
                                                         step={unitStep(mode)}

@@ -48,7 +48,11 @@ vi.mock('$lib/stores/reference/currencyStore', () => ({
 }));
 vi.mock('$lib/stores/currencyGraphStore', () => ({fxProvidersVersion: writable(0)}));
 
+import {get} from 'svelte/store';
+import {goto} from '$app/navigation';
+import {_} from '$lib/i18n';
 import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
+import {formatDay} from '$lib/utils/core/formatAxisDate';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {clearCardInversions, setCardInverted} from '$lib/features/fx/fxCardInversionStore';
 import type {RangeDelta} from '$lib/utils/rangeChange';
@@ -224,5 +228,59 @@ describe('FxTable — Δ columns as the asset table has them (FS-B9)', () => {
         const first = shownOrder();
         await fireEvent.click(screen.getByTestId('dt-sort-deltaPct'));
         expect({first, second: shownOrder()}).toEqual({first: ['IDR-USD', 'USD-VND', 'LBP-USD'], second: ['USD-VND', 'IDR-USD', 'LBP-USD']});
+    });
+});
+
+describe('FxTable — the day the change over the range is measured from (CF-4)', () => {
+    const DIRECT_DAY = '2026-01-05';
+    /** Not what the server sends (one day for both orientations): two days show which orientation the row reads. */
+    const INVERSE_DAY = '2026-01-06';
+    const DATED = pair('GBP', 'USD', 1.34, 0.746268656716418, {direct: {abs: 0.02, pct: 1.5, referenceDate: DIRECT_DAY}, inverse: {abs: -0.011, pct: -1.48, referenceDate: INVERSE_DAY}});
+    /** A day, but no change either way: nothing to explain. */
+    const DAY_ONLY = pair('USD', 'CAD', 1.38, 0.72463768115942, {direct: {abs: null, pct: null, referenceDate: DIRECT_DAY}, inverse: {abs: null, pct: null, referenceDate: DIRECT_DAY}});
+    const sentence = (day: string) => get(_)('assets.rangeChangeSince', {values: {date: formatDay(day)}});
+
+    afterEach(() => {
+        clearCardInversions();
+    });
+
+    /** The span that carries the day in the `column` cell of the row `slug`, or null. */
+    function dayOf(table: HTMLElement, slug: string, column: 'deltaAbs' | 'deltaPct'): HTMLElement | null {
+        return table.querySelector<HTMLElement>(`tbody tr[data-row-id="${slug}"] td[data-column-id="${column}"] [data-reference-date]`);
+    }
+
+    it('both change cells name the day, to a mouse resting on them', async () => {
+        const table = await mountTable([DATED]);
+
+        for (const column of ['deltaAbs', 'deltaPct'] as const) {
+            expect(dayOf(table, 'GBP-USD', column), column).toHaveAttribute('data-reference-date', DIRECT_DAY);
+            expect(dayOf(table, 'GBP-USD', column), column).toHaveAttribute('title', sentence(DIRECT_DAY));
+        }
+    });
+
+    it('a row shown inverted names the day of the orientation it shows', async () => {
+        setCardInverted('GBP-USD', true);
+        const table = await mountTable([DATED]);
+
+        expect(dayOf(table, 'GBP-USD', 'deltaPct')).toHaveAttribute('title', sentence(INVERSE_DAY));
+    });
+
+    it('a row with no day, or with no change to show, names none', async () => {
+        const table = await mountTable([EUR_USD, DAY_ONLY]);
+
+        for (const slug of ['EUR-USD', 'USD-CAD']) {
+            for (const column of ['deltaAbs', 'deltaPct'] as const) expect(dayOf(table, slug, column), `${slug} ${column}`).toBeNull();
+        }
+    });
+
+    it('a click on the change still opens the pair: the day takes no click and no tab stop of its own', async () => {
+        const table = await mountTable([DATED]);
+        const change = dayOf(table, 'GBP-USD', 'deltaPct') as HTMLElement;
+        expect(change.closest('[role="button"], [tabindex="0"]')?.closest('td') ?? null).toBeNull();
+        vi.mocked(goto).mockClear();
+
+        await fireEvent.click(change);
+
+        expect(goto).toHaveBeenCalledTimes(1);
     });
 });

@@ -4278,3 +4278,119 @@ listing them on a line of their own; journal paths are not asked. Result in a cl
 
 ## [2026-12-15] update | Crédit Agricole securities-only cash-neutral model valid again for days with no account export
 Plugin 2.2.0 (lane K3) imports securities rows on days no account file covers with a neutral leg and the tag `no_account_cover`; the decision page `credit-agricole-securities-only-cash-neutral-brim` is partially superseded (the 28/10 note holds for the days an account file covers). Graph not rebuilt in this lane.
+
+## [2026-12-24] ingest | Release 1.5 — space of an instance, backup and restore, attempt limits, notices, hosting panel
+
+Sources: journal themes `30_spazioIstanze` and `14_cloudPanel` (only what LibreFolio's own code does), commits 10–23/12/2026,
+verified on `d08c40d29`.
+
+- New (13): [[decisions/restore-in-place-with-safety-backup]], [[decisions/work-folder-outside-the-data-directory]], [[decisions/data-changed-mark-in-a-file]], [[decisions/attempt-limits-by-the-date-in-one-file]], [[decisions/admin-notices-one-dot-per-occurrence]], [[concepts/instance-states-that-refuse-requests]], [[problems/ttl-stopped-while-the-machine-slept]], [[problems/sqlite-tmpdir-read-at-import]], [[problems/uvicorn-supervisor-drops-sigusr1]], [[problems/permission-denied-hidden-behind-connection-error]], [[entities/hosting-panel-routes]], [[entities/instance-key]], [[sources/instance-space-backup-and-panel-1-5]].
+- Updated (12): [[decisions/storage-limit-enforced]] (disk reserve, real size, peak of a restore),
+  [[decisions/restore-waits-and-restores-from-kept-backup]], [[decisions/backups-kept-in-backups-folder]] (latest sound backup,
+  damaged ones), [[features/F-073]], [[features/F-011]] (uploads in blocks), [[features/F-061]], [[features/F-062]],
+  [[entities/backup-router]], [[entities/api-router]], [[domains/email]] and [[domains/auth]] (limits shared by every process),
+  [[domains/infrastructure]] (the restore of F-073 is no longer «in progress»).
+- Decided, not built yet, marked so: the command line restarting the server after a confirmed restore; old backups removed to
+  make room for a restore.
+
+## [2026-12-24] ingest | Release 1.5: the planner (PAC allocator, Portfolio rebalancer, Tool platform)
+Sources: `Release_2/Phase_1.5/01_planner/` (plan, choices, review page, three measurement notes) and `12_plannerSplit/`; code
+claims checked on `d08c40d29`. The plan was read by theme, not every section in full.
+New (7): [[decisions/rebalancer-invest-and-sell-taxes-in-the-plan]], [[decisions/planner-pause-between-search-rounds]],
+[[decisions/pac-cash-as-a-target]], [[decisions/planner-compact-exposures-and-size-limits]],
+[[problems/scip-false-proof-three-causes]], [[problems/planner-limit-cut-plan-kept-useless-moves]],
+[[sources/release-1.5-planner-2026-12]].
+Updated: F-106, F-107, F-108 and 20 decision, problem, source and domain pages. Sentences 1.5 made false were corrected
+(the Rebalancer is no longer buy-only, a PAC cash can have a weight, the pause is delivered, two Tools in the catalogue).
+One was false before: the request limit in force is 131 072 bytes, not 256 KB.
+Paths moved to the packages `pac_allocator/models/` and `pac_allocator/normalize/`.
+Decided, not built yet: a second proof for the PAC with «Target first». Goal portfolios: postponed to 1.6.
+Graph: update queued.
+
+## [2026-12-24] ingest | Release 1.5 — portfolio engine, financial maths, risk over time, profile timeline and coupons, duplicates
+Sources: journal folders 03, 04, 10 and 23 of `Release_2/Phase_1.5/`, checked on the code of the release in preparation.
+Created: [[decisions/portfolio-risk-reads-its-own-daily-series]], [[decisions/twrr-day-with-new-money-split-at-the-purchase]],
+[[decisions/yearly-returns-over-the-portfolio-life]], [[concepts/risk-observation-days]], [[entities/risk-trajectory]],
+[[entities/coupon-calendar]], [[problems/tests-on-create-all-prove-a-schema-no-install-has]],
+[[problems/zero-price-failed-the-whole-risk-page]], and the sources [[sources/release15-trajectory-2026-12]],
+[[sources/release15-portfolio-backend-2026-12]], [[sources/release15-duplicates-2026-12]],
+[[sources/release15-profile-timeline-2026-12]].
+Superseded: [[decisions/l3-reads-current-composition]].
+Updated: F-054, F-058, F-097, F-110, F-111, F-112, F-114; [[concepts/twrr-mwrr-algorithms]],
+[[concepts/backend-only-calculations]] (the pole star of 16/12), [[concepts/single-migration-strategy]];
+[[decisions/financial-math-one-home]], [[decisions/financial-math-single-average-cost]] (short positions),
+[[decisions/profile-row-rules-one-datum-per-day]] («True from», «Correct»); [[entities/portfolio-engine]],
+[[entities/portfolio-service]], [[entities/fifo-lot-engine]], [[entities/lots-analysis-service]], [[entities/db-models]],
+[[entities/asset-profile-enrichers]].
+Rule-file rows repointed to `.claude/rules/`: [[entities/native-cash]], [[decisions/utils-leaf-functions-only]],
+[[sources/phase00-financial-math-home-2026-10]].
+Decided, not built yet: the return of the day a portfolio is emptied; the debt of an open short position in the values.
+
+## [2026-12-24] ingest | Release 1.5: broker imports, wizard, bulk editor, transactions, contract fields, defects
+- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.5/` folders `02_importPlugins`, `17_brimPlugins`, `16_importWizard`, `15_bulk`, `19_transactions`, `11_contractFields`, `27_defects`; every fact checked in the code at `d08c40d29`
+- Created: [[decisions/numbers-limited-by-significant-digits]], [[decisions/import-computed-opening-balance]], [[decisions/split-ratio-suggested-as-the-file-implies]], [[decisions/unread-contract-fields-leave-the-response]], [[concepts/compact-numbers-in-tables-full-in-copy]], [[concepts/large-modal-split-into-state-modules]], [[problems/broker-number-with-two-separators-misread]], [[problems/cost-basis-from-total-refused-by-float-digits]], [[problems/emptied-note-and-tags-came-back]], [[problems/excluded-required-field-model-cannot-reread-itself]], [[problems/import-undo-restored-row-of-previous-merge]], [[sources/release15-imports-and-transactions]], [[sources/release15-contract-fields-and-defects]]
+- Updated: [[decisions/credit-agricole-securities-only-cash-neutral-brim]], [[decisions/brim-report-sets]], [[decisions/brim-maturity-labels-by-data-origin]], [[decisions/brim-tax-refund-is-interest]], [[decisions/import-row-split-legs-sum-to-the-row]], [[decisions/linked-charge-import-linking]], [[decisions/linked-charges-child-to-parent]], [[decisions/linked-charge-lots-step-zero]], [[decisions/reward-income-in-kind]], [[decisions/api-routes-removed-without-deprecation]], [[concepts/brim-unknown-rows-listed-not-guessed]], [[concepts/brim-texts-translated-by-code]], [[concepts/import-todo-signals]], [[concepts/safe-decimal-pattern]], [[entities/import-wizard-modal]], [[entities/transaction-batch-pipeline]], [[workflows/brim-import-flow]], [[problems/equal-closes-read-back-alike-through-realdecimal]], [[problems/exact-key-tests-break-when-response-gains-a-field]], [[features/F-012]], [[features/F-013]], [[features/F-047]], [[features/F-048]], [[features/F-103]]
+- Note: release 1.5 is not out yet. Decided, not built: a permanent check on response fields without a reader
+
+## [2026-12-24] ingest | Release 1.5: the frontend — simplification, charts, tables, asset and FX pages, finishing touches
+Sources: journal folders 18, 20, 21, 22, 25, 29 and 31 of `Release_2/Phase_1.5/`, checked on the code at `d08c40d29`.
+Created: [[concepts/one-echarts-host-and-one-echarts-module]], [[concepts/one-placement-engine-for-floating-panels]],
+[[concepts/page-logic-in-state-factories]], [[decisions/chart-details-box-pinned-on-click]],
+[[decisions/first-load-weight-lazy-parts]], [[decisions/arrow-replaces-the-sign]],
+[[decisions/asset-list-filters-in-the-address]], [[problems/route-reuse-kept-the-previous-record]],
+[[problems/caught-api-error-printed-the-password]], [[problems/failed-sign-out-looked-done]],
+[[sources/release15-frontend-2026-12]].
+Updated: [[concepts/svelte5-runes]] (no old syntax left in the app), [[concepts/echarts-chart-gotchas]],
+[[concepts/dual-view-pattern]], [[concepts/editbuffer-pattern]], [[concepts/fx-range-helper-pattern]],
+[[decisions/figures-in-the-interface-language]], [[decisions/zodios-api-client]],
+[[problems/utc-today-vs-user-calendar]], [[problems/modal-layers-escape-and-backdrop]],
+[[problems/select-list-under-the-sticky-table-header]], [[problems/spa-logout-cross-user-cache-leak]], F-021, F-022, F-032,
+F-033, F-071.
+Paths of removed files repaired in every page: `AssetSelect.svelte` (now `AssetPickerPanel.svelte`) in 4 pages, the unused
+class `EditBuffer.ts` (the pattern is `DataEditor`'s row status) in 2, with the sentences that described them.
+Decided, not built yet: saving a transaction from its own form, the reads that fail in silence, the unused ECharts parts.
+Graph: update queued.
+
+## [2026-12-24] ingest | Release 1.5: privacy, AI Export, static demo, test tools, documentation tool study, way of working
+Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.5/` — `07_privacy` @ `a9ac4487`, `05_aiExport` @ `f4d839a6`,
+`24_aiExportSplit` @ `a9ac4487`, `32_staticDemo` @ `c8a5c1a3`, `13_smallLots` @ `a9ac4487`, `26_testTools` @ `a9ac4487`,
+`09_zensical` @ `0dd2b10d`; facts checked on the code at `d08c40d29`.
+Icons, update check and guide logos no longer make the browser contact other sites; AI Export has one prompt shape and lots
+in both cost methods; a static demo is built but not recorded nor published.
+Created: [[decisions/icons-served-by-the-instance]], [[decisions/frame-protection-on-by-default]],
+[[decisions/update-check-asked-by-the-server]], [[decisions/download-my-data-reimportable-files]],
+[[decisions/guide-logos-three-addresses]], [[decisions/owner-link-never-in-a-log]],
+[[decisions/static-demo-recorded-answers]], [[decisions/ai-export-lots-fifo-and-lifo-side-by-side]],
+[[decisions/docs-stay-on-material-not-zensical]], [[decisions/agent-rules-have-one-home]],
+[[concepts/heavy-tests-batched-into-trains]], [[problems/lucide-barrel-slowed-every-vitest-file]],
+[[problems/frontend-updates-that-change-timing]], [[sources/release-1-5-privacy]], [[sources/release-1-5-ai-export]],
+[[sources/release-1-5-demo-tools-method]].
+Updated (made false by 1.5): [[decisions/broker-list-visibility-non-members]], [[problems/ghcr-browser-cors-auth-flow]],
+[[problems/playwright-favicon-aborted-by-routes]], [[problems/schwab-favicon-blocked-by-orb]],
+[[decisions/broker-icon-order-dedicated-plugin-first]], [[decisions/ai-export-prompts-answer-first]],
+[[decisions/ai-export-protection-and-market-regime]], [[decisions/ai-export-versioned-snapshot-boundary]],
+[[concepts/ai-export-catalog-granularity-and-composition]], [[entities/ai-export-snapshot-service]],
+[[entities/test-runner]]. Smaller notes in the domain pages on sign-in, email and settings. Citations of the removed
+`.github` agent instructions moved to `.claude` in 19 pages.
+
+## [2026-12-24] lint | Health check after the release 1.5 ingest
+Scope: the pages the ingest had just touched and the older pages that share a subject with them, checked on the code at
+`54b291fb5`. The graph report read was the one of 2026-12-10, older than the ingest: its checks run again after the update.
+Repaired:
+- **Older pages that 1.5, or an earlier release, had made false**, about forty: risk (the two measures against a benchmark are back;
+  a single asset has no benchmark level since `1084d968d`), lots and transfers, FX digits, MWRR solver, AI Export names and
+  methods, planner proofs, the PDF preview (no CDN since 1.3), attempt limits, CI and test helpers.
+- **Links**: 63 pages nobody linked are now reached from their subject's page; the domain hubs calculations, dashboard,
+  assets, brokers, transactions, layout-settings and infrastructure lead to the 1.5 pages.
+- **Citations** of the removed agent instructions under `.github/` in 11 pages. `check_source_paths.py` now checks the paths
+  under `.claude/` and `.github/` too; a removed file may be named as «`path` (gone…)». This log and the ingest registry keep
+  the old paths: they are history.
+- **Features registered**: [[features/F-115]] risk trajectory and yearly returns, [[features/F-116]] coupon calendar,
+  [[features/F-117]] download my data, [[features/F-118]] static demo (in progress). Dead `mkdocs:` fields fixed on F-056,
+  F-104, F-109, F-111, F-112; F-113's title and text corrected.
+- `SCHEMA.md`: examples and directory tree brought to the code of today.
+Not filed: «a table scrolls inside its card»: the `design-system` skill already says it whole, with its example.
+Deferred: the list of names removed from the code before 1.4 but still written in pages was only partly gone through (most are
+told as history); the graph checks, until the graph is updated; the counts «still open after 1.4» on
+[[problems/planner-proven-plan-read-as-time-limit]], not checked against the 1.5 measurements.
+Result: 0 missing paths, 0 broken links, 0 pages without a link, 0 duplicate index rows. Graph: update queued, not run.

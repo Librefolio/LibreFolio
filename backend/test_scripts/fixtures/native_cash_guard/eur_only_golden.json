@@ -7,7 +7,6 @@
           "asset_leg": true,
           "key": "EQ@A",
           "missing": [],
-          "oversold_movement_ids": [],
           "report_currency": "EUR",
           "steps": [
             {
@@ -28,7 +27,9 @@
                 "transaction_type": "BUY"
               },
               "quantity": "10.000000",
-              "report_complete": true
+              "report_complete": true,
+              "short_covered": null,
+              "short_opened": null
             },
             {
               "asset_complete": true,
@@ -39,8 +40,8 @@
               "cost_report_change": "-493.82400000",
               "effect": "reduce",
               "movement": {
-                "cost_amount": null,
-                "cost_currency": null,
+                "cost_amount": "520.80000000",
+                "cost_currency": "EUR",
                 "date": "2091-01-07",
                 "kind": "reduction",
                 "movement_id": "tx:sell_A_EQ",
@@ -48,7 +49,9 @@
                 "transaction_type": "SELL"
               },
               "quantity": "6.000000",
-              "report_complete": true
+              "report_complete": true,
+              "short_covered": null,
+              "short_opened": null
             },
             {
               "asset_complete": true,
@@ -68,7 +71,9 @@
                 "transaction_type": "TRANSFER"
               },
               "quantity": "4.000000",
-              "report_complete": true
+              "report_complete": true,
+              "short_covered": null,
+              "short_opened": null
             }
           ],
           "unknown_cost_movement_ids": []
@@ -78,7 +83,6 @@
           "asset_leg": true,
           "key": "EQ@B",
           "missing": [],
-          "oversold_movement_ids": [],
           "report_currency": "EUR",
           "steps": [
             {
@@ -99,7 +103,9 @@
                 "transaction_type": "TRANSFER"
               },
               "quantity": "1.000000",
-              "report_complete": false
+              "report_complete": false,
+              "short_covered": null,
+              "short_opened": null
             }
           ],
           "unknown_cost_movement_ids": [
@@ -111,7 +117,6 @@
           "asset_leg": true,
           "key": "IDX@A",
           "missing": [],
-          "oversold_movement_ids": [],
           "report_currency": "EUR",
           "steps": [
             {
@@ -132,7 +137,9 @@
                 "transaction_type": "BUY"
               },
               "quantity": "100.000000",
-              "report_complete": true
+              "report_complete": true,
+              "short_covered": null,
+              "short_opened": null
             }
           ],
           "unknown_cost_movement_ids": []
@@ -142,7 +149,6 @@
           "asset_leg": true,
           "key": "MAN@B",
           "missing": [],
-          "oversold_movement_ids": [],
           "report_currency": "EUR",
           "steps": [
             {
@@ -163,7 +169,9 @@
                 "transaction_type": "BUY"
               },
               "quantity": "2.500000",
-              "report_complete": true
+              "report_complete": true,
+              "short_covered": null,
+              "short_opened": null
             }
           ],
           "unknown_cost_movement_ids": []
@@ -229,6 +237,7 @@
             "low": "0E-8",
             "open": "0E-8"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "0E-8",
@@ -309,6 +318,7 @@
             "low": "0E-11",
             "open": "0E-11"
           },
+          "purchase_gain": "0E-11",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "0E-11",
@@ -405,6 +415,7 @@
             "low": "-37.485185733746847917451670",
             "open": "-37.485185733746847917451670"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "-37.48518573374684791745167",
@@ -497,6 +508,7 @@
             "low": "-40.696685677560982654785460",
             "open": "-40.696685677560982654785460"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "-40.69668567756098265478546",
@@ -589,6 +601,7 @@
             "low": "-31.856685677560982654785460",
             "open": "-31.856685677560982654785460"
           },
+          "purchase_gain": "-3.25000000",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "-31.85668567756098265478546",
@@ -681,6 +694,7 @@
             "low": "-31.856685677560982654785460",
             "open": "-31.856685677560982654785460"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "-31.85668567756098265478546",
@@ -773,6 +787,7 @@
             "low": "15.822314322439017345214540",
             "open": "15.822314322439017345214540"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "15.82231432243901734521454",
@@ -867,6 +882,7 @@
             "low": "15.822314322439017345214540",
             "open": "15.822314322439017345214540"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "15.82231432243901734521454",
@@ -961,6 +977,7 @@
             "low": "15.822314322439017345214540",
             "open": "15.822314322439017345214540"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "15.82231432243901734521454",
@@ -1055,6 +1072,7 @@
             "low": "15.822314322439017345214540",
             "open": "15.822314322439017345214540"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "MAN"
@@ -1151,6 +1169,7 @@
             "low": "15.822314322439017345214540",
             "open": "15.822314322439017345214540"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "IDX",
@@ -1248,6 +1267,7 @@
             "low": "-184.177685677560982654785460",
             "open": "-184.177685677560982654785460"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {
             "IDR/EUR": "2091-01-04"
           },
@@ -1347,6 +1367,7 @@
             "low": "-184.177685677560982654785460",
             "open": "-184.177685677560982654785460"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {
             "IDR/EUR": "2091-01-04"
           },
@@ -1446,6 +1467,7 @@
             "low": "-184.177685677560982654785460",
             "open": "-184.177685677560982654785460"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {
             "IDR/EUR": "2091-01-04"
           },
@@ -1545,6 +1567,7 @@
             "low": "-184.177685677560982654785460",
             "open": "-184.177685677560982654785460"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {
             "IDR/EUR": "2091-01-04"
           },
@@ -1645,6 +1668,7 @@
             "low": "-314.377685677560982654785460",
             "open": "-314.377685677560982654785460"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {
             "IDR/EUR": "2091-01-04"
           },
@@ -1745,6 +1769,7 @@
             "low": "-314.377685677560982654785460",
             "open": "-314.377685677560982654785460"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {
             "IDR/EUR": "2091-01-04"
           },
@@ -1845,6 +1870,7 @@
             "low": "-307.932361328039788839928450",
             "open": "-307.932361328039788839928450"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "EQ",
@@ -1943,6 +1969,7 @@
             "low": "-307.932361328039788839928450",
             "open": "-307.932361328039788839928450"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "EQ",
@@ -2041,6 +2068,7 @@
             "low": "-241.045822782601108154094500",
             "open": "-241.045822782601108154094500"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "MAN"
@@ -2135,6 +2163,7 @@
             "low": "-241.045822782601108154094500",
             "open": "-241.045822782601108154094500"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "MAN"
@@ -2229,6 +2258,7 @@
             "low": "-245.904173661360347322720700",
             "open": "-245.904173661360347322720700"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "MAN"
@@ -2323,6 +2353,7 @@
             "low": "-245.904173661360347322720700",
             "open": "-245.904173661360347322720700"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "MAN"
@@ -2417,6 +2448,7 @@
             "low": "-245.904173661360347322720700",
             "open": "-245.904173661360347322720700"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "MAN"
@@ -2511,6 +2543,7 @@
             "low": "-245.904173661360347322720700",
             "open": "-245.904173661360347322720700"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "MAN"
@@ -2682,6 +2715,7 @@
         {
           "asset_id": "EQ",
           "broker_id": "A",
+          "buy_back": false,
           "cost": "493.82400000",
           "cost_complete": true,
           "date": "2091-01-07",
@@ -8575,7 +8609,6 @@
           "asset_leg": true,
           "key": "EQ@A",
           "missing": [],
-          "oversold_movement_ids": [],
           "report_currency": "EUR",
           "steps": [
             {
@@ -8596,7 +8629,9 @@
                 "transaction_type": "BUY"
               },
               "quantity": "10.000000",
-              "report_complete": true
+              "report_complete": true,
+              "short_covered": null,
+              "short_opened": null
             },
             {
               "asset_complete": true,
@@ -8607,8 +8642,8 @@
               "cost_report_change": "-493.82400000",
               "effect": "reduce",
               "movement": {
-                "cost_amount": null,
-                "cost_currency": null,
+                "cost_amount": "520.80000000",
+                "cost_currency": "EUR",
                 "date": "2091-01-07",
                 "kind": "reduction",
                 "movement_id": "tx:sell_A_EQ",
@@ -8616,7 +8651,9 @@
                 "transaction_type": "SELL"
               },
               "quantity": "6.000000",
-              "report_complete": true
+              "report_complete": true,
+              "short_covered": null,
+              "short_opened": null
             },
             {
               "asset_complete": true,
@@ -8636,7 +8673,9 @@
                 "transaction_type": "TRANSFER"
               },
               "quantity": "4.000000",
-              "report_complete": true
+              "report_complete": true,
+              "short_covered": null,
+              "short_opened": null
             }
           ],
           "unknown_cost_movement_ids": []
@@ -8646,7 +8685,6 @@
           "asset_leg": true,
           "key": "IDX@A",
           "missing": [],
-          "oversold_movement_ids": [],
           "report_currency": "EUR",
           "steps": [
             {
@@ -8667,7 +8705,9 @@
                 "transaction_type": "BUY"
               },
               "quantity": "100.000000",
-              "report_complete": true
+              "report_complete": true,
+              "short_covered": null,
+              "short_opened": null
             }
           ],
           "unknown_cost_movement_ids": []
@@ -8677,7 +8717,6 @@
           "asset_leg": true,
           "key": "MAN@B",
           "missing": [],
-          "oversold_movement_ids": [],
           "report_currency": "EUR",
           "steps": [
             {
@@ -8698,7 +8737,9 @@
                 "transaction_type": "BUY"
               },
               "quantity": "2.500000",
-              "report_complete": true
+              "report_complete": true,
+              "short_covered": null,
+              "short_opened": null
             }
           ],
           "unknown_cost_movement_ids": []
@@ -8774,6 +8815,7 @@
             "low": "15.822314322439017345214540",
             "open": "15.822314322439017345214540"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "15.82231432243901734521454",
@@ -8868,6 +8910,7 @@
             "low": "15.822314322439017345214540",
             "open": "15.822314322439017345214540"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [],
           "total_pnl": "15.82231432243901734521454",
@@ -8962,6 +9005,7 @@
             "low": "15.822314322439017345214540",
             "open": "15.822314322439017345214540"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "MAN"
@@ -9058,6 +9102,7 @@
             "low": "15.822314322439017345214540",
             "open": "15.822314322439017345214540"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {},
           "stale_price_asset_ids": [
             "IDX",
@@ -9155,6 +9200,7 @@
             "low": "-184.177685677560982654785460",
             "open": "-184.177685677560982654785460"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {
             "IDR/EUR": "2091-01-04"
           },
@@ -9254,6 +9300,7 @@
             "low": "-184.177685677560982654785460",
             "open": "-184.177685677560982654785460"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {
             "IDR/EUR": "2091-01-04"
           },
@@ -9353,6 +9400,7 @@
             "low": "-184.177685677560982654785460",
             "open": "-184.177685677560982654785460"
           },
+          "purchase_gain": "0",
           "stale_fx_pairs": {
             "IDR/EUR": "2091-01-04"
           },
@@ -9573,6 +9621,7 @@
         {
           "asset_id": "EQ",
           "broker_id": "A",
+          "buy_back": false,
           "cost": "493.82400000",
           "cost_complete": true,
           "date": "2091-01-07",

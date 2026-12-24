@@ -16,11 +16,13 @@ text, and each of the four handlers turns it into ``AssetRateLimitedError``
 while a 500 keeps its old handling. And the user's preferred currency (CP11a):
 the declaration of the user select ``preferred_currency``, and search keeping
 each fund's one row in that currency (👑 only on the fund's own), or the 4 rows
-in ``SUPPORTED_CURRENCIES`` order without a preference, bound or not.
+in ``SUPPORTED_CURRENCIES`` order without a preference, bound or not. And the sleep
+of the computer: a live quote or a chart from before it is asked again.
 """
 
 from __future__ import annotations
 
+import threading
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
@@ -36,6 +38,7 @@ from backend.app.services.asset_source_providers.justetf.plugin import JustETFPr
 from backend.app.services.assets.base import AssetRateLimitedError, AssetSourceError
 from backend.app.services.plugin_settings.contract import BoundSettings
 from backend.app.services.plugin_settings.fields import SettingScope, SettingType
+from backend.app.utils.runtime import cache as cache_module
 
 # Captured at import, before the autouse fixture swaps in the no-op stub, so the
 # real function's early-return can be exercised directly.
@@ -454,7 +457,7 @@ async def test_current_value_store_hit_then_chart_when_price_unusable(monkeypatc
     """A live quote already in the store is used; if it has no usable price the
     provider falls through to the daily chart quote."""
     dead_quote = SimpleNamespace(mid=None, last=None, currency="EUR", timestamp=None)
-    monkeypatch.setitem(je._live_quote_store, "IE00B4L5Y983", dead_quote)
+    monkeypatch.setitem(je._live_quote_store, "IE00B4L5Y983", je._LiveQuote.now(dead_quote))
 
     def load_live_quote_should_not_run(isin):  # store hit → must not be called
         raise AssertionError("load_live_quote called despite store hit")
@@ -466,6 +469,109 @@ async def test_current_value_store_hit_then_chart_when_price_unusable(monkeypatc
     # chart fallback supplied the price; with no latestQuoteDate, as_of stays today
     assert result.value == Decimal("55.5")
     assert result.as_of_date == date.today()
+
+
+# ── after a sleep of the computer ───────────────────────────────────────────
+
+ISIN = "IE00B4L5Y983"
+
+
+class _Clocks:
+    """The plugin's ``time``: ``awake`` moves both clocks, ``asleep`` the wall clock alone."""
+
+    def __init__(self) -> None:
+        self.awake = 1_000.0
+        self.asleep = 1_800_000_000.0
+
+    def time(self) -> float:
+        return self.awake + self.asleep
+
+    def monotonic(self) -> float:
+        return self.awake
+
+
+def _quote(mid: float) -> SimpleNamespace:
+    return SimpleNamespace(mid=mid, last=None, currency="EUR", timestamp=datetime(2026, 2, 11, 15, 30))
+
+
+@pytest.fixture
+def live(monkeypatch):
+    """A quote of 100 received by the feed's own worker, and the one-shot read answering 200: the clocks and its calls."""
+    clocks = _Clocks()
+    stop = threading.Event()
+    loads: list[str] = []
+
+    def feed(isin):
+        stop.set()  # the worker ends after this quote
+        yield _quote(100.0)
+
+    def load(isin):
+        loads.append(isin)
+        return _quote(200.0)
+
+    monkeypatch.setattr(je, "time", clocks)
+    monkeypatch.setattr(je, "_live_quote_store", {})
+    monkeypatch.setattr(je, "_live_quote_stop", stop)
+    monkeypatch.setattr(je, "iterate_live_quote", feed)
+    monkeypatch.setattr(je, "load_live_quote", load)
+    je._live_quote_worker(ISIN)
+    assert ISIN in je._live_quote_store, "barrier: the feed stored its quote"
+    return SimpleNamespace(clocks=clocks, loads=loads)
+
+
+async def _live_value() -> Decimal:
+    return (await _provider().get_current_value(ISIN, IdentifierType.ISIN, {"currency": "EUR"})).value
+
+
+@pytest.mark.asyncio
+async def test_a_live_quote_from_before_a_sleep_is_asked_again_once(live):
+    """The feed's connection died with the sleep and says nothing for a while: the quote it left is not today's price."""
+    live.clocks.asleep += 8 * 3600
+    assert await _live_value() == Decimal("200.0")
+    assert await _live_value() == Decimal("200.0")
+    assert live.loads == [ISIN], "the quote read after the sleep is kept, not asked at every call"
+
+
+@pytest.mark.asyncio
+async def test_a_live_quote_stays_good_awake_however_old(live):
+    """Outside trade hours no update comes for hours: with the computer awake, the last quote is still the price."""
+    live.clocks.awake += 8 * 3600
+    live.clocks.asleep += 30  # a clock corrected by some seconds is no sleep
+    assert await _live_value() == Decimal("100.0")
+    assert live.loads == []
+
+
+@pytest.mark.asyncio
+async def test_without_a_new_quote_after_a_sleep_the_daily_one_serves(live, monkeypatch):
+    def no_quote(isin):
+        raise TimeoutError("no gettex quote")
+
+    monkeypatch.setattr(je, "load_live_quote", no_quote)
+    monkeypatch.setattr(je, "load_raw_chart", lambda isin, ccy: {"latestQuote": {"raw": 150.0}, "latestQuoteDate": "2026-02-11"})
+    live.clocks.asleep += 8 * 3600
+    assert await _live_value() == Decimal("150.0"), "never the quote from before the sleep"
+
+
+@pytest.mark.asyncio
+async def test_the_chart_is_read_again_the_day_after_a_sleep(monkeypatch):
+    """An instance that wakes for its daily sync alone, a few seconds a day, gets each new close."""
+    clocks = _Clocks()
+    monkeypatch.setattr(cache_module, "_wall_clock", clocks.time)
+    closes = {"2026-02-10": 100.0}
+
+    def chart(isin, ccy, add_current):
+        return pd.DataFrame({"quote": list(closes.values())}, index=pd.DatetimeIndex(list(closes), name="date"))
+
+    monkeypatch.setattr(je, "load_chart", chart)
+
+    async def days() -> list[date]:
+        history = await _provider().get_history_value(ISIN, IdentifierType.ISIN, {"currency": "EUR"}, date(2026, 2, 1), date(2026, 2, 12))
+        return [point.date for point in history.prices]
+
+    assert await days() == [date(2026, 2, 10)]
+    closes["2026-02-11"] = 101.0
+    clocks.asleep += 24 * 3600
+    assert await days() == [date(2026, 2, 10), date(2026, 2, 11)]
 
 
 @pytest.mark.asyncio

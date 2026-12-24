@@ -2,8 +2,7 @@
 /**
  * The Rebalancer's Strategy step (F3a of project 67, step 10b; M29–M33, decisioni-REB §7.3).
  *
- * Two strategies as cards: «Invest only» chosen, «Invest and sell» visible but off, «coming soon» (S1: no draft produces
- * `invest_and_sell` before F3b). The target fidelity as five cards (M29): the three levels («Balanced» the default, with
+ * Two strategies as cards: «Invest only» chosen by default, «Invest and sell» to choose (F3b). The target fidelity as five cards (M29): the three levels («Balanced» the default, with
  * its badge), «Target first», «Custom». «Custom» has one field, in euros, inside its card: the most the user accepts to
  * spend for the reference row; the preview class turns them into the draft's λ on the preview's total, at once on current
  * numbers (R1-F (b) of project 67; the draft keeps λ, never the euros). Empty, zero or negative: an error on the field and
@@ -29,6 +28,7 @@ import {defaultPolicy} from '../policies';
 import {PlannerPreview, type PreviewReady} from '../preview.svelte';
 import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE} from '../profile';
 import {localProblems} from '../request';
+import {rebalancerStrategyName} from '../strategyText';
 import RebalancerStrategyStep from './RebalancerStrategyStep.svelte';
 
 beforeAll(async () => {
@@ -86,19 +86,48 @@ function chooseCustom(): Promise<boolean> {
 }
 
 describe('the Rebalancer Strategy step', () => {
-    it('«Invest only» is the strategy; «Invest and sell» is shown, off, coming soon', async () => {
+    it('«Invest only» is the strategy by default; «Invest and sell» can be chosen, and left again (F3b)', async () => {
         const {draft} = setup();
         const cards = screen.getAllByTestId('rebalancer-planner-strategy-card');
-        expect(cards.map((card) => [card.getAttribute('data-strategy'), card.getAttribute('data-selected')])).toEqual([
+        const chosen = () => cards.map((card) => [card.getAttribute('data-strategy'), card.getAttribute('data-selected')]);
+        const radio = (card: HTMLElement) => within(card).getByTestId('rebalancer-planner-strategy-radio') as HTMLInputElement;
+        expect(chosen()).toEqual([
             ['invest_only', 'true'],
             ['invest_and_sell', 'false'],
         ]);
-        const sell = within(cards[1]).getByTestId('rebalancer-planner-strategy-radio') as HTMLInputElement;
-        expect(sell.disabled).toBe(true);
-        expect(cards[1].getAttribute('data-disabled')).toBe('true');
-        expect(within(cards[1]).getByTestId('rebalancer-planner-strategies-badge')).toBeTruthy();
-        await fireEvent.click(sell);
+        expect(radio(cards[1]).disabled).toBe(false);
+        expect(cards[1].getAttribute('data-disabled')).toBe('false');
+        expect(screen.queryByTestId('rebalancer-planner-strategies-badge'), 'nothing is «coming soon»').toBeNull();
+
+        await fireEvent.click(radio(cards[1]));
+        flushSync();
+        expect(draft.data.policy).toBe('invest_and_sell');
+        expect(draft.selling).toBe(true);
+        expect(chosen()).toEqual([
+            ['invest_only', 'false'],
+            ['invest_and_sell', 'true'],
+        ]);
+
+        await fireEvent.click(radio(cards[0]));
+        flushSync();
         expect(draft.data.policy).toBe('invest_only');
+        expect(draft.selling).toBe(false);
+    });
+
+    it('the Review and the side panel name both strategies: never the contract code', () => {
+        const named = (policy: string) => rebalancerStrategyName((key) => key, policy);
+        expect(['invest_only', 'invest_and_sell'].map(named)).toEqual(['tools.portfolioRebalancer.planner.strategy.investOnly', 'tools.portfolioRebalancer.planner.strategy.investAndSell']);
+    });
+
+    it('with no money, choosing «Invest and sell» answers the step: it can sell in order to buy (PN §9.8)', async () => {
+        const {draft} = setup();
+        const stops = () => localProblems(draft).filter((problem) => problem.key.endsWith('noLiquidityInvestOnly'));
+        expect(stops()).toHaveLength(1);
+
+        await fireEvent.click(within(screen.getAllByTestId('rebalancer-planner-strategy-card')[1]).getByTestId('rebalancer-planner-strategy-radio'));
+        flushSync();
+
+        expect(stops()).toHaveLength(0);
     });
 
     it('five fidelity choices, «Balanced» the default with its badge; a choice goes to the draft', async () => {
@@ -293,6 +322,80 @@ describe('the Rebalancer Strategy step', () => {
             await pick('balanced');
             flushSync();
             expect(customCells()).toEqual([]);
+        });
+    });
+
+    // R2 (the developer, 23/12): «Personalizzata» steps with the arrows, faster when held, and the table follows at once.
+    describe('the arrows on the «Custom» field', () => {
+        function mountAt(lambda: string) {
+            const draft = new PlannerDraft('EUR', defaultPolicy(REBALANCER_PLANNER_PROFILE), REBALANCER_PLANNER_PROFILE);
+            draft.data.fidelity = {kind: 'custom', lambda};
+            const call = vi.fn();
+            const preview = new PlannerPreview({call, blocked: () => false});
+            preview.state = 'ready';
+            preview.numbers = ready();
+            render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: RebalancerStrategyStep, childProps: {draft, preview}}});
+            flushSync();
+            return {draft, call, field: screen.getByTestId('rebalancer-planner-fidelity-custom-input') as HTMLInputElement};
+        }
+
+        const press = async (field: HTMLElement, key: string, repeats = 0) => {
+            await fireEvent.keyDown(field, {key});
+            for (let index = 0; index < repeats; index += 1) await fireEvent.keyDown(field, {key, repeat: true});
+            await fireEvent.keyUp(field, {key});
+            flushSync();
+        };
+
+        it('one arrow is one euro, λ follows at once and no call is made', async () => {
+            const {draft, call, field} = mountAt('0.6');
+            await press(field, 'ArrowUp');
+            expect(field.value).toBe('61');
+            expect(draft.data.fidelity).toEqual({kind: 'custom', lambda: '0.61'});
+            expect(call).not.toHaveBeenCalled();
+        });
+
+        it('a held arrow speeds up', async () => {
+            const {draft, field} = mountAt('0.6');
+            await press(field, 'ArrowUp', 40);
+            // 60 + 41 single steps would be 101.
+            expect(Number(field.value)).toBeGreaterThan(101);
+            expect(draft.data.fidelity.kind === 'custom' && Number(draft.data.fidelity.lambda)).toBeCloseTo(Number(field.value) / 100, 10);
+        });
+
+        it('going down stops before zero; a figure below one is still typed by hand', async () => {
+            const {field} = mountAt('0.01');
+            expect(field.value).toBe('1');
+            await press(field, 'ArrowDown', 5);
+            expect(field.value).toBe('1');
+
+            await fireEvent.input(field, {target: {value: '0.5'}});
+            flushSync();
+            expect(field.getAttribute('aria-invalid')).toBe('false');
+            await press(field, 'ArrowDown');
+            expect(field.value).toBe('0.5');
+            await press(field, 'ArrowUp');
+            expect(field.value).toBe('1.5');
+        });
+
+        it('a typed minus stays a mistake, never its figure', async () => {
+            const {draft, field} = mountAt('0.6');
+            await fireEvent.input(field, {target: {value: '-5'}});
+            flushSync();
+            expect(field.value).toBe('-5');
+            expect(field.getAttribute('aria-invalid')).toBe('true');
+            expect(screen.getByTestId('rebalancer-planner-fidelity-custom-error')).toBeTruthy();
+            expect(draft.data.fidelity).toEqual({kind: 'custom', lambda: ''});
+        });
+
+        it('the same figure written another way, then tidied on leaving, keeps its λ', async () => {
+            const {draft, field} = mountAt('0.6');
+            await fireEvent.input(field, {target: {value: '60.'}});
+            flushSync();
+            expect(draft.data.fidelity).toEqual({kind: 'custom', lambda: '0.6'});
+            await fireEvent.blur(field);
+            flushSync();
+            expect(field.value).toBe('60');
+            expect(draft.data.fidelity).toEqual({kind: 'custom', lambda: '0.6'});
         });
     });
 

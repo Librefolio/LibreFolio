@@ -26,10 +26,15 @@
           "custodyHelp": "The units the Broker holds on the account, and your share of the account when it is shared.",
           "share": "your share {share}",
           "costBasis": "Average cost",
-          "costBasisHelp": "What each unit cost you on average, in the valuation currency. «Auto» is LibreFolio's figure, «Manual» is yours. “Invest and sell” uses it to estimate the tax on a sale.",
+          "costBasisHelp": "What each unit cost you on average, in the valuation currency. «Auto» is LibreFolio's figure, «Manual» is yours. It gives the unrealized gain; “Invest and sell” also uses it to estimate the tax on a sale.",
           "costBasisLabel": "Average cost of {asset} at {broker}",
           "costBasisMissing": "LibreFolio has no average cost at {broker}: write it, or the plan cannot estimate the tax on a sale.",
-          "valueHelp": "Quantity × price, in the currency of the price."
+          "valueHelp": "Quantity × price, in the currency of the price.",
+          "gain": "Unrealized gain",
+          "gainHelp": "What selling today would gain, before fees and taxes: value less average cost, in the valuation currency.",
+          "quantityCopied": "Copied from LibreFolio",
+          "quantityModified": "Changed by you. Click to go back to {quantity}, the copied quantity.",
+          "quantityRestore": "Go back to the copied quantity"
         },
         "brokers": {
           "cashOnly": "cash only",
@@ -76,7 +81,7 @@
         "summary": {
           "positionsOnly": "Positions only",
           "entries": "Entries",
-          "saleRoutes": "Sale routes"
+          "saleRoutes": "SELL routes"
         },
         "strategy": {
           "investOnly": "Invest only",
@@ -90,7 +95,6 @@
           "investOnlyHelp": "It uses the cash to buy what is below target. It sells nothing.",
           "investAndSell": "Invest and sell",
           "investAndSellHelp": "It can also sell, to get closer to the target. It estimates fees and taxes: it needs the Tax step.",
-          "comingSoon": "coming soon",
           "fidelityTitle": "Target fidelity",
           "fidelityLead": "How much putting back what is off target is worth to you.",
           "fidelityHelp": "The plan spends on fees, to put back money that is off target, at most what the table below accepts for that amount. The higher the fidelity, the more it accepts to spend.",
@@ -123,7 +127,18 @@
         "result": {
           "plan": {
             "buysAt": "Purchases on {broker}",
-            "sequenceHint": "Follow the numbers: first the deposits, transfers and currency exchanges, in the order shown, then the purchases."
+            "sequenceHint": "Follow the numbers: first the deposits, transfers and currency exchanges, in the order shown, then the purchases.",
+            "sellsAt": "Sales on {broker}",
+            "sequenceHintSales": "Follow the numbers, in the order shown: the sales come before what they pay for.",
+            "lossesFirst": "On each Broker, the sales at a loss come first.",
+            "proceeds": "Proceeds",
+            "proceedsHelp": "What the sale brings to the Broker cash, before the fee and the taxes.",
+            "gain": "Gain or loss",
+            "gainHelp": "What you gain or lose with the sale: the proceeds less the fee and what the units sold cost you, in the valuation currency. It is computed on the exact amounts, before rounding to the cent.",
+            "tax": "Tax",
+            "taxHelp": "The estimated tax on this sale, after gains and losses offset each other. The foreign withholding is apart, in the detail.",
+            "offset": "offsetting",
+            "taxCurrenciesNote": "On this Broker a loss offsets gains in more than one currency. The Broker follows its own order: it may withhold the same total from other sales than the ones shown here."
           },
           "allocation": {
             "beforeShare": "Share today",
@@ -133,7 +148,7 @@
             "targetShareHelp": "The share you chose for this entry in the Targets step, of the whole portfolio.",
             "targetValueHelp": "What the entry would be worth with exactly its target share of the whole portfolio today.",
             "finalShareHelp": "Its value after the plan, as a share of the whole portfolio today, cash included. What the plan spends on fees and taxes is in the «Costs and fees» row.",
-            "finalValueHelp": "What the entry is worth after the plan: the units you hold plus the ones bought, or the cash left.",
+            "finalValueHelp": "What the entry is worth after the plan: the units you hold plus the ones bought and less the ones sold, or the cash left.",
             "boughtHelp": "The value of what the plan buys of this Asset, at the quote price: without fees or price margin.",
             "residualHelp": "Value after the plan minus ideal value: positive if the entry ends above its share, negative if below.",
             "minimum": "Minimum",
@@ -144,7 +159,9 @@
             "untargetedCash": "Cash with no target",
             "untargetedCashHelp": "The cash with no target of its own and the contributions the plan does not deposit. Before the plan it is everything that is neither in an Asset nor in a cash entry with a target; after it, the same without the money the plan spends on costs.",
             "costs": "Costs and fees",
-            "costsHelp": "What the plan spends: fees, exchange spreads, price margins, taxes and rounding. Nothing before the plan. With the cash with no target it makes up what is not invested."
+            "costsHelp": "What the plan spends: fees, exchange spreads, price margins, taxes and rounding. Nothing before the plan. With the cash with no target it makes up what is not invested.",
+            "sold": "Value sold",
+            "soldHelp": "The value of what the plan sells of this Asset, at the market price: before fees, price margin and taxes."
           },
           "kpi": {
             "valueToday": "Worth today",
@@ -167,11 +184,13 @@
             "beforePointsItem": "before: {value} points, {item} at {weight} against {target}",
             "cashItem": "Cash {broker} {currency}",
             "finalCash": "Left in cash",
-            "finalCashHelp": "All the cash at the end of the plan, in the valuation currency: the cash entries with and without a target and the contributions not used. Under it, currency by currency and each in its own: how much there was at the start and how much is left."
+            "finalCashHelp": "All the cash at the end of the plan, in the valuation currency: the cash entries with and without a target and the contributions not used. Under it, currency by currency and each in its own: how much there was at the start and how much is left.",
+            "sells": "{count, plural, one {# sale} other {# sales}}",
+            "buys": "{count, plural, one {# purchase} other {# purchases}}"
           },
           "header": {
             "score": "Score {value}",
-            "scoreHelp": "The score the plan minimizes: λ × distance in money + costs and fees. Here λ {lambda}, distance in money {distance}, costs and fees {lost}.",
+            "scoreHelp": "How far the plan stays from your targets, plus what it costs. Lower is better: among all the plans, the calculation looks for the one with the lowest score.\n\nIt is in money ({currency}) because the distance is counted as a cost too: the most you would accept to pay to correct it, at the target fidelity chosen in Strategy. That way it can be added to the costs. What you really pay is only the costs.\n\nHere: {distance} of distance in money × {lambda} (target fidelity) + {lost} of costs and fees.",
             "distance": "Distance in money {value}",
             "distanceHelp": "How far the portfolio ends from its targets, in money: the squared gaps of every entry over the whole portfolio. «Target first» makes it as small as it can, then the costs and fees.",
             "moneyLost": "Costs and fees {value}"
@@ -186,7 +205,11 @@
               "transfer_out": "What leaves this cash for another Broker of the plan.",
               "funding_in": "The deposits of your contributions into this cash.",
               "funding_out": "Always 0 in the Rebalancer: money moves between Brokers as transfers, in their own columns.",
-              "alwaysZeroInvestOnly": "Always 0 with «Invest only»: the plan only buys."
+              "gross_sell_credit": "What the sales of the plan add to this cash, before fees and taxes.",
+              "sell_fees": "The Broker fees of those sales.",
+              "broker_withheld_tax": "The estimated tax on the sales that the Broker takes from this cash (administered regime).",
+              "foreign_withholding_tax": "What is withheld abroad on the gains, before the money arrives here.",
+              "self_reserved_tax": "The estimated tax that stays in this cash, set aside: you declare it yourself (declarative regime)."
             }
           },
           "proof": {
@@ -197,7 +220,9 @@
             "help": {
               "status": "Whether the solver closed this stage. Finished: it proved the best value. Unfinished: it stopped at the time limit, or, for a tie-break, its plan was set aside because it was no better, in exact arithmetic, on the objectives above. After a stage that stopped, the later ones only searched among plans as good as the one already found, so a gap of 0 there proves nothing."
             },
-            "fixedOrderNotApplied": "The fixed order could not be applied to this plan: an equally good plan may exist, and the same data may give a different one."
+            "fixedOrderNotApplied": "The fixed order could not be applied to this plan: an equally good plan may exist, and the same data may give a different one.",
+            "minorUnits": "{value} {count, plural, one {smallest unit} other {smallest units}}",
+            "reserveOutsideSalesHelp": "The tax set aside beyond what the sales of the same Broker and currency can owe, counted in the smallest unit of each currency (cents for the euro and the dollar)."
           },
           "badges": {
             "help": {
@@ -229,6 +254,47 @@
             "mapAbove": "Above the target",
             "mapBelow": "Below the target",
             "mapEqual": "In line with the target"
+          },
+          "text": {
+            "sellUnits": "sell {quantity} {count, plural, one {unit} other {units}}",
+            "sellAmount": "sell for {amount}"
+          },
+          "detail": {
+            "sellPrice": "Sale price",
+            "grossCredit": "Gross proceeds",
+            "costBasis": "Cost of the units sold",
+            "taxWithheld": "{amount} · withheld by the Broker",
+            "taxReserved": "{amount} · to set aside",
+            "netCredit": "Net you can spend",
+            "reason": "Reason",
+            "reasonRebalancing": "rebalancing",
+            "reasonOffset": "offsetting: a sale at a loss of an Asset that was not above its target"
+          },
+          "taxes": {
+            "title": "Taxes of the plan",
+            "estimates": "cautious estimates",
+            "disclaimer": "These are cautious estimates, not a tax calculation.",
+            "where": "Where · basket",
+            "gains": "Gains",
+            "gainsHelp": "The gains that go to this basket, less the foreign withholding, each weighted by its Asset’s rate against the basket’s. With no basket, they are not weighted.",
+            "losses": "Losses",
+            "lossesHelp": "The losses of the plan that go to this basket, weighted in the same way.",
+            "carried": "Earlier losses used",
+            "carriedHelp": "How much of the losses you already had the plan uses. They are used first.",
+            "taxable": "Taxable",
+            "taxableHelp": "What is left to tax after the losses.",
+            "tax": "Tax",
+            "taxHelp": "The taxable amount at the basket’s rate. With no basket, each gain pays its Asset’s rate.",
+            "left": "Losses left",
+            "leftHelp": "The losses the plan leaves you to offset later.",
+            "noBasket": "no basket",
+            "byType": "Gains and losses by Asset type",
+            "byTypeHelp": "Each sale is split by what its Asset is made of. The foreign withholding is not included.",
+            "noType": "No type",
+            "reserves": "To set aside",
+            "reservesHelp": "The tax that stays on the account of a Broker that withholds nothing: you pay it when you declare it.",
+            "noReserves": "Nothing to set aside.",
+            "withholdingInSales": "The foreign withholding is in the detail of each sale."
           }
         },
         "objectives": {
@@ -283,10 +349,15 @@
           "carriedTitle": "Losses you already have",
           "carriedHelp": "Losses from earlier years you can still offset.",
           "carriedDeclared": "Brokers you declare yourself (together)",
-          "noSaleRoutes": "No sale route: the plan will not sell."
+          "noSaleRoutes": "No sale route: the plan will not sell.",
+          "assetsTitle": "Rates per Asset",
+          "applyAllUnchanged": "Unchanged"
         },
         "liquidity": {
           "noMoney": "With no money to invest, the plan can only sell in order to buy: it needs the «Invest and sell» strategy (Strategy step)."
+        },
+        "busy": {
+          "snapshotSelling": "Snapshot rev. {revision} · {assets, plural, one {# Asset} other {# Assets}} · {brokers, plural, one {# operative Broker} other {# operative Brokers}} · {routes, plural, one {# BUY route} other {# BUY routes}} · {sellRoutes, plural, one {# SELL route} other {# SELL routes}} · {pairs, plural, one {# FX pair} other {# FX pairs}}"
         }
       }
     }

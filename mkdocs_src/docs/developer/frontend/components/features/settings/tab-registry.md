@@ -44,11 +44,11 @@ flowchart LR
 | `preferences` | 20 | [`PreferencesTab`](preferences.md) | everyone | — | — |
 | `plugins` | 25 | `PluginSettingsTab` | everyone | — | — |
 | `about` | 30 | [`AboutTab`](about.md#abouttab) | everyone | — | — |
-| `admin` | 100 | [`GlobalSettingsTab`](global-settings.md#globalsettingstab-admin-only) | administrators | `administration` | Label `settings.globalSettings` (*Global Settings*), icon `Settings2`; `visible: (ctx) => ctx.isSuperuser`; `props: (ctx) => ({canEdit: ctx.isSuperuser})` |
+| `admin` | 100 | [`GlobalSettingsTab`](global-settings.md#globalsettingstab-admin-only) | administrators | `administration` | Label `settings.globalSettings` (*Global Settings*), icon `Settings2`; `visible: (ctx) => ctx.isSuperuser`; `props: (ctx) => ({canEdit: ctx.isSuperuser})`; `badge: () => securityChecks.noticeCount('admin')` |
 | `users` | 110 | [`UsersTab`](users.md#userstab) | administrators | `administration` | `visible: (ctx) => ctx.isSuperuser` |
-| `backup` | 120 | `BackupTab` | administrators | `administration` | `visible: (ctx) => ctx.isSuperuser` |
+| `backup` | 120 | `BackupTab` | administrators | `administration` | `visible: (ctx) => ctx.isSuperuser`; `badge: () => securityChecks.noticeCount('backup')` |
 | `email` | 130 | `EmailSettingsTab` | administrators | `administration` | `visible: (ctx) => ctx.isSuperuser` |
-| `security` | 140 | [`SecurityTab`](security.md#securitytab) | administrators | `administration` | `visible: (ctx) => ctx.isSuperuser`; `badge: () => securityChecks.attentionCount`; `prefetch: (ctx) => { if (ctx.isSuperuser) void securityChecks.ensureLoaded(); }` |
+| `security` | 140 | [`SecurityTab`](security.md#securitytab) | administrators | `administration` | `visible: (ctx) => ctx.isSuperuser`; `badge: () => securityChecks.attentionCount` |
 
 The Global Settings tab has the id `admin`, so its address names what it holds: `/settings/admin/global`; its icon
 is `Settings2` because the group carries the `Shield`.
@@ -193,8 +193,9 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
   and shows in the group's second bar. Leave it out for a tab of the top bar.
 - **`props`**: only when the body depends on the context, as `admin` does for `canEdit`
   ([GlobalSettingsTab](global-settings.md#globalsettingstab-admin-only) says what `canEdit` changes).
-- **`badge` and `prefetch`**: only for a tab whose button counts something, `security` alone. `badge` reads a reactive
-  count synchronously, `0` until there is one.
+- **`badge` and `prefetch`**: only for a tab whose button counts something: `admin`, `backup` and `security`, which
+  share one prefetch (`securityChecks.ensureLoaded()`, for an administrator). `badge` reads a reactive count
+  synchronously, `0` until there is one.
 - `prefetch` starts what the count needs, does nothing for a context the tab is not for, and nothing again once
   loaded, as `securityChecks.ensureLoaded()` does.
 - **`alignEnd`**: one tab or one group carries it, the `administration` group; no tab does, though the page honours a
@@ -222,7 +223,9 @@ What the file checks:
 - `users`: STAB-01, hidden from a regular user; STAB-02, order 110 after `admin`, both members of the group.
 - `admin`: hidden from a regular user, shown to an administrator, its `props` `{canEdit: isSuperuser}`.
 - STAB-03 to STAB-14: the ids, the orders and the labels in the four catalogues; one group, its label, icon and
-  members; no tab with `alignEnd`; `security` the only tab with a badge and a prefetch; the bar of each context.
+  members; no tab with `alignEnd`; `admin`, `backup` and `security` the only tabs with a badge and a prefetch; the bar
+  of each context.
+- STAB-15: the badge of `admin` and of `backup` counts its own notices.
 - STAB-14: no `administration` entry nor any of its members in a regular user's bar, the entry once in an
   administrator's, `admin` its first member.
 - SBAR-01 to SBAR-05: `settingsBar()` on lists of its own.
@@ -250,4 +253,4 @@ How the file mocks the registry:
 ## 🔗 Related
 
 - 📐 **[Layout and fields](layout-and-fields.md)** — the shell and field components the tab bodies use
-- 🛡️ **[Security tab](security.md#securitytab)** — the only tab with a badge and a prefetch
+- 🛡️ **[Security tab](security.md#securitytab)** — the checks behind its badge, and the store the other badges read

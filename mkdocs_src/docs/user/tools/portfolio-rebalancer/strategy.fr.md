@@ -10,10 +10,12 @@ d'arrondi. Voir [Change](../pac-allocator/fx.md) dans l'allocateur PAC.
 
 ## 🧠 Stratégie {: #strategy }
 
-Deux stratégies sont affichées :
+Il y a deux stratégies :
 
-- **Investir seulement** : cette stratégie utilise les liquidités pour acheter ce qui est sous la cible. Elle ne vend rien. C'est la seule stratégie disponible aujourd'hui.
-- **Investir et vendre** : affichée, marquée *bientôt disponible* et non encore sélectionnable.
+- **Investir seulement** : cette stratégie utilise les liquidités pour acheter ce qui est sous la cible. Elle ne vend rien.
+- **Investir et vendre** : cette stratégie peut aussi vendre, sur les routes où **Vendre** est activé, pour se rapprocher davantage des cibles.
+
+Pour estimer les impôts sur les ventes, **Investir et vendre** a besoin du **Prix de revient moyen** des positions qu'elle peut vendre, à l'étape **Actifs**, et de vos règles fiscales, à l'étape **Fiscalité**. Ce sont des estimations prudentes, pas un calcul fiscal.
 
 En dessous, vous choisissez la **Fidélité à la cible**, avec les mêmes cinq choix que dans le PAC : **Attentif aux coûts**, **Équilibré** (par défaut), **Fidèle à la cible**, **La cible avant tout** et **Personnalisée**.
 
@@ -31,9 +33,9 @@ $$
     \qquad N = F - \sum_i V_i - \sum_c K_c
     $$
 
-    où $V_i$ est la valeur de l'actif $i$ après le plan (les unités que vous détenez plus celles achetées, au prix de cotation, hors frais et marge sur le prix), $K_c$ les liquidités laissées dans le poste de liquidités $c$, les deux dans la devise de valorisation, et $N$ ce qui ne se retrouve dans aucune ligne avec une cible : liquidités sans poste, versements non utilisés et l'argent que le plan dépense. Ainsi, dépenser de l'argent ne rapproche jamais le plan des cibles.
+    où $V_i$ est la valeur de l'actif $i$ après le plan (les unités que vous détenez plus celles achetées, moins celles vendues, au prix de cotation, hors frais et marge sur le prix), $K_c$ les liquidités laissées dans le poste de liquidités $c$, les deux dans la devise de valorisation, et $N$ ce qui ne se retrouve dans aucune ligne avec une cible : liquidités sans poste, versements non utilisés et l'argent que le plan dépense. Ainsi, dépenser de l'argent ne rapproche jamais le plan des cibles.
 
-- $C$ correspond aux **Frais et commissions** : ce que le plan vous coûte, c'est-à-dire les frais, les spreads de change, les marges sur le prix et l'arrondi.
+- $C$ correspond aux **Frais et commissions** : ce que le plan vous coûte, c'est-à-dire les frais, les spreads de change, les marges sur le prix, les impôts sur les ventes et l'arrondi.
 - $\lambda$ provient de la fidélité : $1/4$ pour **Attentif aux coûts**, $1$ pour **Équilibré**, $4$ pour **Fidèle à la cible**, et pour **Personnalisée**, la valeur calculée à partir du chiffre que vous saisissez. **La cible avant tout** n'a pas de $\lambda$ : le plan rend d'abord $D$ aussi petit que possible, puis, parmi ces plans, $C$.
 
 Le tableau **Coût maximal acceptable** convertit la fidélité en argent, comme dans le PAC, mais sur $F$ : la ligne au-dessus indique *Les chiffres valent pour votre total de* suivi de $F$. Chaque ligne correspond à une somme d'argent au mauvais endroit $d$ : la ligne **référence** est le montant rond le plus proche de $5\%$ de $F$, choisi comme dans le PAC, et les autres lignes en sont un cinquième, la moitié et le double. Chaque cellule est le maximum que le plan peut dépenser pour remettre cet argent là où les cibles le veulent :

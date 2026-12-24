@@ -18,6 +18,7 @@ import subprocess
 import sys
 import time
 from copy import deepcopy
+from dataclasses import replace
 from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
 
@@ -27,14 +28,19 @@ from structlog.testing import capture_logs
 from backend.app.schemas.pac_allocator.exact import exact_fraction
 from backend.app.schemas.pac_allocator.preview import PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER
 from backend.app.services.pac_allocator import preview as preview_module
-from backend.app.services.pac_allocator.models import FIDELITY_LEVEL_WEIGHTS
-from backend.app.services.pac_allocator.normalize import normalize_rebalancer_plan
+from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view
+from backend.app.services.pac_allocator.evaluation.reachability import fx_decision_specs
+from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index
+from backend.app.services.pac_allocator.models import FIDELITY_LEVEL_WEIGHTS, ExactPlannerScenario, ExactTransferLane
+from backend.app.services.pac_allocator.normalize import normalize_pac_plan, normalize_rebalancer_plan
 from backend.app.services.pac_allocator.planner import plan_rebalancing
 from backend.app.services.pac_allocator.preview import preview_pac_allocation, preview_rebalancing
 from backend.app.services.tool_plugins.pac_allocator.plugin import PacAllocatorTool
-from backend.app.services.tools.base import ToolExecutionContext
+from backend.app.services.tools.base import ToolExecutionContext, ToolExecutionError
 from backend.test_scripts.test_schemas.test_pac_planner_schemas import _pac_request
 from backend.test_scripts.test_services import _reb_small_requests as reb
+from backend.test_scripts.test_services import test_pac_planner_evaluator as exact
+from backend.test_scripts.test_services._pac_synthetic_requests import make
 
 
 def _money(money) -> Fraction:
@@ -649,3 +655,154 @@ def test_the_gains_of_a_large_portfolio_fit_the_byte_cap() -> None:
         assert all(row.unrealized_gain.value.value.kind == "exact_ratio" for row in result.positions) and len(result.positions) == 120
         size = len(REBALANCER_TOOL_OUTPUT_ADAPTER.dump_json(result))
         assert size < len(json.dumps({**draft, "operation": "preview"})), (result.result_state, size)
+
+
+# --------------------------------------------------------------------------
+# PN-ANTEPRIMA (release 1.5): how often the preview asks «cancelled? out of time?» (its ``checkpoint``)
+# --------------------------------------------------------------------------
+
+
+class _Questions:
+    """A checkpoint that counts the questions it is asked and, from number ``stop_at`` on, answers «stop» as the Tool's own
+    checkpoint does."""
+
+    def __init__(self, stop_at: int | None = None) -> None:
+        self.asked = 0
+        self.stop_at = stop_at
+
+    def __call__(self) -> None:
+        self.asked += 1
+        if self.stop_at is not None and self.asked >= self.stop_at:
+            raise ToolExecutionError("execution_limit", retryable=True)
+
+
+def _asked_preview(product: str, payload: dict, questions: _Questions):
+    """The preview of ``payload`` with ``questions`` as its checkpoint."""
+    adapter, preview = (PAC_TOOL_INPUT_ADAPTER, preview_pac_allocation) if product == "pac" else (REBALANCER_TOOL_INPUT_ADAPTER, preview_rebalancing)
+    return preview(adapter.validate_python({**payload, "operation": "preview"}), checkpoint=questions)
+
+
+def _elements(product: str, payload: dict) -> int:
+    """The size of the scenario the preview counts on: every row it has to read at least once."""
+    adapter, normalize = (PAC_TOOL_INPUT_ADAPTER, normalize_pac_plan) if product == "pac" else (REBALANCER_TOOL_INPUT_ADAPTER, normalize_rebalancer_plan)
+    scenario = normalize(adapter.validate_python({**payload, "operation": "preview"})).normalized
+    assert scenario is not None
+    return sum(len(rows) for rows in (scenario.assets, scenario.brokers, scenario.holdings, scenario.existing_cash, scenario.funding_routes, scenario.order_routes, scenario.target_weights, scenario.transfer_lanes))
+
+
+BROKERS = 5
+QUESTIONS_PER_ELEMENT = 60
+GRIDS = (
+    pytest.param("rebalancer", lambda assets: reb.grid(assets, BROKERS), id="invest-only"),
+    pytest.param("rebalancer", lambda assets: reb.grid(assets, BROKERS, sells=True), id="invest-and-sell"),
+    pytest.param("pac", lambda assets: make(assets, BROKERS, fixed=("1.00",) * BROKERS, cash=("1500.00",) * BROKERS), id="pac"),
+)
+
+
+@pytest.mark.parametrize("assets", [15, 30, 60])
+@pytest.mark.parametrize(("product", "build"), GRIDS)
+def test_the_preview_asks_a_few_questions_per_element(product: str, build, assets: int) -> None:
+    """The questions grow with the scenario's size, not with its square. In the Tool's worker each one polls a pipe, so their
+    number is time the user waits; counting them needs no clock.
+
+    The measure is questions per element (Assets, Brokers, holdings, cash, routes, target entries, lanes). The preview reads
+    the scenario in some twenty passes that ask once an element, so 20-26 per element is normal at any size; 60 leaves room
+    for twice as many. One reading of the whole scenario per buy route gives 490 or more at 15 Assets and 1 900 or more at 60.
+    The bound holds at five Brokers: the lanes grow with the square of the Brokers, and a search over them may ask more."""
+    payload = build(assets)
+    questions = _Questions()
+    result = _asked_preview(product, payload, questions)
+
+    assert result.result_state == "preview_ready"
+    elements = _elements(product, payload)
+    assert questions.asked <= QUESTIONS_PER_ELEMENT * elements, f"{questions.asked} questions on {elements} elements: {questions.asked / elements:.0f} each"
+
+
+@pytest.mark.parametrize("sells", [False, True], ids=["invest-only", "invest-and-sell"])
+def test_the_preview_of_a_large_portfolio_ends_inside_its_limit(sells: bool) -> None:
+    """60 Assets at 5 Brokers get their figures before the preview's soft limit, told without a clock: the time becomes a
+    number of questions, and the checkpoint answers «stop» past it, as the Tool's does when the time is over.
+
+    The soft limit is the plugin's own (4 000 ms, counted from the start of the calculation). A question costs about 10 µs, the
+    poll of a pipe, measured in the Tool's worker. The questions may take half of the limit, 200 000 of them: a chosen
+    margin, not a measure, which leaves the other half to everything else."""
+    (soft_ms,) = {policy.soft_timeout_ms for service in PacAllocatorTool().services for policy in service.operations if policy.operation == "preview"}
+    question_us = 10
+    affordable = soft_ms // 2 * 1_000 // question_us
+
+    result = _asked_preview("rebalancer", reb.grid(60, BROKERS, sells=sells), _Questions(stop_at=affordable + 1))
+
+    assert result.result_state == "preview_ready"
+
+
+@pytest.mark.parametrize("moment", ["first", "last"])
+@pytest.mark.parametrize(("product", "build"), [pytest.param("rebalancer", reb.t4, id="rebalancer"), pytest.param("pac", _pac_request, id="pac")])
+def test_a_cancelled_preview_stops_at_once(product: str, build, moment: str) -> None:
+    """Few questions, but each one counts: a «stop» at the first question or at the very last one of a whole run (counted on a
+    first run) comes out of the preview as it is, and nothing is asked after it."""
+    whole = _Questions()
+    assert _asked_preview(product, build(), whole).result_state == "preview_ready"
+    assert whole.asked > 1
+    stop_at = 1 if moment == "first" else whole.asked
+
+    questions = _Questions(stop_at=stop_at)
+    with pytest.raises(ToolExecutionError) as stopped:
+        _asked_preview(product, build(), questions)
+
+    assert stopped.value.code == "execution_limit"
+    assert questions.asked == stop_at
+
+
+def _every_pool_source_scenario() -> ExactPlannerScenario:
+    """Two Brokers that both buy a USD Asset, and one currency for each way money can be at one of them.
+
+    At the hub: EUR in cash, GBP from a contribution, CHF over a lane, JPY from a sale; also USD, the quote's own, and SEK,
+    which has a rate to EUR (every currency has one) but none to USD. At the other Broker: NOK, DKK, AUD and PLN, in the same
+    four ways."""
+    capability = exact._capability("capability:whole")
+    fees = [exact._fee(f"fee:{side}:{currency}", capability.capability_id, side, currency=currency) for side, currency in (("buy", "USD"), ("sell", "JPY"), ("sell", "PLN"))]
+    hub, other = (exact._broker(broker_id, (capability,), fees) for broker_id in ("broker:hub", "broker:other"))
+    holdings = (exact._holding("holding:jpy", "asset:jpy", hub.broker_id, exact.R(5)), exact._holding("holding:pln", "asset:pln", other.broker_id, exact.R(5)))
+
+    def route(side: str, currency: str, broker_id: str):
+        return exact._order_route(f"route:{side}:{currency}:{broker_id}", broker_id=broker_id, asset_id=f"asset:{currency.lower()}", capability=capability, fee_id=f"fee:{side}:{currency}", side=side)
+
+    def funding(currency: str, broker_id: str):
+        return exact._funding_route(f"funding:{currency}", broker_id=broker_id, source_kind="contribution", source_id=f"contribution:{currency}", amount=exact.R(20), currency=currency)
+
+    scenario = exact._scenario(
+        "scenario:every-pool-source",
+        product="rebalancer",
+        policy="invest_and_sell",
+        assets=[exact._asset(f"asset:{currency.lower()}", currency=currency) for currency in ("JPY", "PLN", "USD")],
+        brokers=(hub, other),
+        holdings=holdings,
+        existing_cash=[exact._cash(f"cash:{currency}", broker.broker_id, exact.R(50), currency=currency) for currency, broker in (("USD", hub), ("EUR", hub), ("SEK", hub), ("NOK", other))],
+        contributions=[exact._contribution(f"contribution:{currency}", exact.R(20), currency=currency) for currency in ("GBP", "DKK")],
+        funding_routes=(funding("GBP", hub.broker_id), funding("DKK", other.broker_id)),
+        order_routes=(route("buy", "USD", hub.broker_id), route("sell", "JPY", hub.broker_id), route("buy", "USD", other.broker_id), route("sell", "PLN", other.broker_id)),
+        fx_rates=[exact._fx_rate(*pair.split(), exact.R(1)) for pair in ("AUD EUR", "CHF EUR", "DKK EUR", "EUR GBP", "EUR JPY", "EUR NOK", "EUR PLN", "EUR SEK", "EUR USD", "AUD USD", "CHF USD", "DKK USD", "GBP USD", "JPY USD", "NOK USD", "PLN USD")],
+        currency_quantums=[(currency, exact.CENT) for currency in ("AUD", "CHF", "DKK", "EUR", "GBP", "JPY", "NOK", "PLN", "SEK", "USD")],
+        sell_context=exact._sell_context(holdings=holdings, asset_ids=("asset:jpy", "asset:pln"), broker_ids=(hub.broker_id, other.broker_id)),
+    )
+    lanes = (ExactTransferLane(source_broker_id=hub.broker_id, destination_broker_id=other.broker_id, currency="AUD"), ExactTransferLane(source_broker_id=other.broker_id, destination_broker_id=hub.broker_id, currency="CHF"))
+    return replace(scenario, transfer_lanes=lanes)
+
+
+def test_a_purchase_converts_only_what_its_own_broker_can_hold() -> None:
+    """Which conversions exist, whatever way they are counted: a purchase may convert a currency its own Broker can hold, from
+    cash, a funding route, a lane into it or a sale there. Never one only another Broker holds (a lane counts where it arrives,
+    not where it leaves), never the quote's own currency, never one without a direct rate to it."""
+    scenario = _every_pool_source_scenario()
+    conversions = [(spec.broker_id, spec.source_currency, spec.destination_currency) for spec in fx_decision_specs(scenario, build_scenario_index(scenario), None)]
+    assert conversions == [("broker:hub", source, "USD") for source in ("CHF", "EUR", "GBP", "JPY")] + [("broker:other", source, "USD") for source in ("AUD", "DKK", "NOK", "PLN")]
+
+
+def test_a_conversion_s_limit_counts_every_purchase_it_can_pay() -> None:
+    """The other reading of the same currencies, the plan's total resources, counts them once per purchase, not once per
+    conversion: two USD purchases at one Broker that holds 20 EUR (1 EUR = 1.25 USD, both rounded to the unit). Each purchase
+    adds half a dollar and one euro for the conversion (1.4 EUR) and two half dollars for its own two postings (0.8 EUR): 24.4
+    EUR in all, so the one conversion goes up to 24 units. It would be 23 if the two shared the conversion's margin, 21 without it."""
+    view = build_exact_policy_view(exact._shared_pair_scenario())
+    (conversion,) = [item for item in view.decisions if item.family == "fx_debit"]
+    assert conversion.upper_quanta == 24

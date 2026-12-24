@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Annotated, Literal, Union
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import ConfigDict, Field, field_validator, model_validator
 
 from backend.app.schemas.common import Currency
 from backend.app.schemas.pac_allocator.base import (
@@ -94,12 +94,31 @@ class PlannerAssetQuoteInput(AllocationStrictModel):
     provenance_id: PlannerId
 
 
-class PlannerExposureInput(AllocationStrictModel):
-    dimension: Literal["asset_type", "sector", "geography"]
+_ExposureDimension = Literal["asset_type", "sector", "geography"]
+
+
+class PlannerExposureLabelInput(AllocationStrictModel):
+    """The name of one category of one dimension, written once for every Asset that declares it."""
+
+    dimension: _ExposureDimension
     category_id: PlannerId
     label: PlannerLabel
-    weight: PlannerFixedDecimal
+
+
+class PlannerExposureInput(AllocationStrictModel):
+    """The categories one Asset declares in one dimension from one source, as two lists read side by side: ``weights[i]`` is the
+    share of ``category_ids[i]``. Their names are in ``exposure_labels``, once for the whole request."""
+
+    dimension: _ExposureDimension
     provenance_id: PlannerId
+    category_ids: list[PlannerId] = Field(min_length=1)
+    weights: list[PlannerFixedDecimal] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _one_weight_per_category(self) -> PlannerExposureInput:
+        if len(self.category_ids) != len(self.weights):
+            raise ValueError(f"exposures.{self.dimension}: {len(self.category_ids)} category_ids and {len(self.weights)} weights; give one weight per category")
+        return self
 
 
 class PlannerAssetInput(AllocationStrictModel):
@@ -107,6 +126,15 @@ class PlannerAssetInput(AllocationStrictModel):
     identity: PlannerAssetIdentity = Field(description="Nested identity assembled from the authorized flat source Asset row.")
     quote: PlannerAssetQuoteInput | None = Field(description="One complete nested Price fact or explicit absence; never a partial object built from null source fields.")
     exposures: list[PlannerExposureInput] = Field(default=[], description="Complete nested Classification facts assembled by the backend; the frontend performs no financial reconstruction.")
+
+    @field_validator("exposures")
+    @classmethod
+    def _one_group_per_dimension_and_provenance(cls, groups: list[PlannerExposureInput]) -> list[PlannerExposureInput]:
+        keys = [(group.dimension, group.provenance_id) for group in groups]
+        repeated = sorted({dimension for dimension, provenance_id in keys if keys.count((dimension, provenance_id)) > 1})
+        if repeated:
+            raise ValueError(f"exposures.{repeated[0]}: the categories of one dimension and one source go in one group")
+        return groups
 
 
 class ManualBrokerIdentity(AllocationStrictModel):
@@ -483,10 +511,37 @@ class _PlannerScenarioInputBase(AllocationStrictModel):
     )
     fx_spread_rate: PlannerFixedDecimal = Field(default="0", description="Single global adverse spread applied exactly once to every actual currency conversion; valuation always uses the official rate.")
     assets: list[PlannerAssetInput]
+    exposure_labels: list[PlannerExposureLabelInput] = Field(default=[], description="The name of every category the Assets' exposures use, once per dimension and category; a category no Asset uses is refused.")
     brokers: list[PlannerBrokerInput]
     existing_cash: list[PlannerExistingCashInput] = []
     contributions: list[PlannerContributionInput] = []
     target_weights: list[PlannerTargetEntryInput]
+
+    @field_validator("exposure_labels")
+    @classmethod
+    def _each_category_is_named_once(cls, labels: list[PlannerExposureLabelInput]) -> list[PlannerExposureLabelInput]:
+        named: set[tuple[str, str]] = set()
+        for item in labels:
+            if (item.dimension, item.category_id) in named:
+                raise ValueError(f"exposure_labels names {item.dimension} {item.category_id!r} twice")
+            named.add((item.dimension, item.category_id))
+        return labels
+
+    @model_validator(mode="after")
+    def _exposure_labels_name_exactly_the_used_categories(self) -> _PlannerScenarioInputBase:
+        # One canonical form: every category a group uses has its name, and no name is left over.
+        named = {(item.dimension, item.category_id) for item in self.exposure_labels}
+        used: set[tuple[str, str]] = set()
+        for asset in self.assets:
+            for group in asset.exposures:
+                for category_id in group.category_ids:
+                    if (group.dimension, category_id) not in named:
+                        raise ValueError(f"asset {asset.asset_id!r}, exposures.{group.dimension}: {category_id!r} has no entry in exposure_labels")
+                    used.add((group.dimension, category_id))
+        unused = sorted(named - used)
+        if unused:
+            raise ValueError(f"exposure_labels names {unused[0][0]} {unused[0][1]!r}, which no Asset uses")
+        return self
 
     @model_validator(mode="after")
     def _validate_fx_rate_pair_keys(self) -> _PlannerScenarioInputBase:
