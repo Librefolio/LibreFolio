@@ -185,7 +185,7 @@ interface RestoreApi {
     getCheck(stageId: string): Promise<RestoreStage>;
     dropCheck(stageId: string): Promise<void>;
     /** B5-1b (interface §8): `ownerUserId`, the owner's account chosen in the report, `null` when none. */
-    confirm(stageId: string, ownerUserId?: number | null): Promise<RestoreStatus>;
+    confirm(stageId: string, ownerUserId?: number | null, removableBackups?: string[]): Promise<RestoreStatus>;
     cancelPending(): Promise<void>;
     restart(): Promise<RestoreRestartAccepted>;
     probeServer(): Promise<'up' | 'down'>;
@@ -222,7 +222,7 @@ interface RestoreFlowController {
     abortUpload(): void;
     dropCheck(): Promise<void>;
     /** B5-1b (interface §8): passed to `api.confirm(stage_id, ownerUserId)` unchanged, `null` when not given. */
-    confirm(ownerUserId?: number | null): Promise<void>;
+    confirm(ownerUserId?: number | null, removableBackups?: string[]): Promise<void>;
     cancelPending(): Promise<void>;
     restartNow(): Promise<void>;
     retry(): Promise<void>;
@@ -3327,6 +3327,18 @@ describe('B-15 — a proxy refused the archive: proxy_too_large', () => {
 const OWNER_ID = 7;
 
 describe('B5-1b — confirm(ownerUserId): the owner chosen in the report goes with the confirmation', () => {
+    it('L10: the backups the restore may delete go with the confirmation; refused, the check stays, to read the list again', async () => {
+        const {controller, api, storage} = await reportShown();
+        api.confirm.mockRejectedValueOnce(refusal(409, 'backups_not_removable'));
+
+        await controller.confirm(null, ['b1', 'b2']);
+
+        expect(api.confirm.mock.calls).toEqual([[STAGE_ID, null, ['b1', 'b2']]]);
+        expect([controller.state, controller.errorCode]).toEqual(['failed', 'backups_not_removable']);
+        expect(storage.items.get(KEY), 'the check was forgotten').toBe(STAGE_ID);
+        expect(api.restart).not.toHaveBeenCalled();
+    });
+
     it.each<[string, (controller: RestoreFlowController) => Promise<void>, number | null]>([
         ['confirm(): null', (controller) => controller.confirm(), null],
         ['confirm(null): null', (controller) => controller.confirm(null), null],
