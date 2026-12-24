@@ -97,7 +97,7 @@ chiffres. Rien n'est supprimé avant votre confirmation ; **Annuler** laisse l'a
     > irréversible. Continuer ?
 
 - **Les transactions ne sont jamais supprimées.** Une transaction enregistrée sur un événement supprimé, comme un
-  dividende, reste mais perd son lien : son champ **Événement lié** est vide. Reliez-la avec
+  dividende, reste mais perd son lien : son champ **Événement Lié** est vide. Reliez-la avec
   [Relier les événements](../../transactions/relink-events.md).
 - **Les événements que vous avez ajoutés vous-même restent**, avec leurs liens.
 - Si rien ne serait perdu, ou si le décompte n'a pas pu être obtenu, le formulaire enregistre sans fenêtre.
