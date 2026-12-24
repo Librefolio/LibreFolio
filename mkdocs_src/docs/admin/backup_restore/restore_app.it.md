@@ -75,7 +75,7 @@ Quando LibreFolio risponde di nuovo, la pagina mostra l'esito.
 | --- | --- | --- |
 | ✅ **Ha funzionato** | La pagina di accesso, senza messaggi: ogni sessione è terminata | Accedi con un amministratore del backup, con la password che aveva quando è stato creato il backup |
 | ↩️ **Non è andato a buon fine** | **Il ripristino non è riuscito**, con il motivo. *I dati sono come prima: …* significa annullato, *… rimessi dal backup di sicurezza fatto prima del ripristino* quando i dati sono tornati da lì | **Torna al backup**, poi [Cosa dice Impostazioni › Amministrazione › Backup](../backup_moving.md#restore-settings-problems) |
-| ⏳ **Attende ancora** | **Il ripristino aspetta ancora**, con *LibreFolio si è riavviato, ma il ripristino non è stato applicato.* e il motivo: quell'avvio lo ha lasciato in attesa | **Torna al backup**: la scheda dice che cosa serve ([Un ripristino in attesa](#restore-waiting)) |
+| ⏳ **Attende ancora** | **Il ripristino aspetta ancora**, con *LibreFolio si è riavviato, ma il ripristino non è stato applicato.* e il motivo: quell'avvio lo ha lasciato in attesa | **Torna al backup**: la scheda dice che cosa serve ([Un ripristino in attesa](#a-restore-waiting)) |
 | ⏳ **Richiede molto tempo** | Dopo un minuto: *LibreFolio non è ancora tornato …* oppure, se non si è mai fermato, *LibreFolio non si è fermato …*, con **Torna al backup** | Avvia o riavvia LibreFolio tu stesso: il ripristino viene applicato a quell'avvio ([Cosa dice Impostazioni › Amministrazione › Backup](../backup_moving.md#restore-settings-problems)) |
 
 ??? info "🎟️ Come fa la pagina a conoscere l'esito"
@@ -88,7 +88,7 @@ Quando LibreFolio risponde di nuovo, la pagina mostra l'esito.
 
 ---
 
-## ⏳ Un ripristino in attesa {: #restore-waiting }
+## ⏳ Un ripristino in attesa {: #a-restore-waiting }
 
 Un ripristino confermato e non ancora applicato prende il posto di **Scegli un archivio…**: uno confermato dalla riga di comando, o qui quando LibreFolio non si è fermato o un avvio lo ha lasciato in attesa. La scheda dice **Un ripristino attende il prossimo avvio di LibreFolio**, con il backup, chi lo ha confermato (`cli` dalla riga di comando), quando e il motivo se un avvio lo ha lasciato in attesa.
 
