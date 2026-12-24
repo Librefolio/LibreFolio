@@ -341,6 +341,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Scénarios avec beaucoup d'actifs :** vous pouvez planifier ensemble plus d'actifs, de courtiers et de classifications, et un grand plan ne se termine plus sans résultat parce qu'il était trop volumineux à envoyer. Avec un seul courtier et sans classifications, le PAC accepte maintenant environ 310 actifs au lieu d'environ 210.
 - Quand la connexion est trop lente pour envoyer un scénario, ou qu'un calcul manque de mémoire, le message le dit maintenant et explique quoi faire.
 - Un plan ne paie plus une commission de trop quand des liquidités dépassent leur cible.
+- **Allocateur PAC : les liquidités que le plan ne peut pas déplacer n'achètent rien.** Avec ces liquidités, le plan n'achète plus un actif dont la cible est de 0 %. Si elles seules pourraient respecter un minimum ou un maximum, la page dit qu'il n'y a pas de solution avec ces limites, au lieu de s'arrêter sur une erreur.
 
 #### 🤖 Export IA
 

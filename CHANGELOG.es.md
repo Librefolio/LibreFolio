@@ -341,6 +341,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Escenarios con muchos activos:** puedes planificar a la vez más activos, brókeres y clasificaciones, y un plan grande ya no termina sin resultado por ser demasiado grande para enviarlo. Con un solo bróker y sin clasificaciones, el PAC admite ahora unos 310 activos en lugar de unos 210.
 - Cuando la conexión es demasiado lenta para enviar un escenario, o un cálculo agota la memoria, el mensaje ahora lo dice y explica qué hacer.
 - Un plan ya no paga una comisión de más cuando una liquidez supera su objetivo.
+- **Asignador PAC: la liquidez que el plan no puede mover no compra nada.** Con esa liquidez, el plan ya no compra un activo con objetivo del 0 %. Si solo ella podría cumplir un mínimo o un máximo, la página dice que no hay solución con estos límites, en lugar de detenerse con un error.
 
 #### 🤖 Exportación IA
 
