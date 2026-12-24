@@ -347,6 +347,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - «Copia cella» e «Copia riga», usate mentre una cifra si sta ancora muovendo, ora copiano il valore finale, non un numero di passaggio.
 - I calendari per scegliere una data o un intervallo di date ora restano sempre dentro lo schermo, anche sul telefono; se uno è più alto dello schermo, scorre.
 - Scegliere un mese dall'elenco di un calendario ora cambia il mese invece di chiudere il calendario, e il calendario non copre più l'elenco.
+- Sul telefono, una tabella larga senza righe ora mostra il suo messaggio: il messaggio, e l'indicatore di caricamento, restano dentro la scheda invece di finire centrati fuori dallo schermo.
 
 #### 📈 Grafici
 
