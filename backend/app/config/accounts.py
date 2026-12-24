@@ -6,6 +6,7 @@ Owner: workstream A (accounts). Read from the process environment only, never fr
 import os
 import string
 from dataclasses import dataclass
+from typing import Literal
 
 from pydantic import EmailStr, TypeAdapter, ValidationError
 
@@ -52,6 +53,30 @@ def registration_mode_override() -> str | None:
 def registration_mode_pinned() -> bool:
     """Whether ``LIBREFOLIO_REGISTRATION`` is set at all, valid or not: the global setting is then read-only."""
     return _blank_to_none("LIBREFOLIO_REGISTRATION") is not None
+
+
+PASSWORD_LOGIN_VARIABLE = "LIBREFOLIO_PASSWORD_LOGIN"
+PASSWORD_LOGIN_MODES: tuple[Literal["on", "admins", "off"], ...] = ("on", "admins", "off")
+
+
+def password_login_override() -> str | None:
+    """``LIBREFOLIO_PASSWORD_LOGIN``: who may sign in with a password, pinned by the operator (``on``, ``admins`` or ``off``).
+
+    None when unset or blank: the ``password_login`` global setting decides. Any other value raises ``ValueError``. The
+    managed profile gives it no value: a hosting provider pins it or leaves the choice to the administrator.
+    """
+    value = _blank_to_none(PASSWORD_LOGIN_VARIABLE)
+    if value is None:
+        return None
+    mode = value.lower()
+    if mode not in PASSWORD_LOGIN_MODES:
+        raise ValueError(f"{PASSWORD_LOGIN_VARIABLE}={value!r}: expected one of {', '.join(PASSWORD_LOGIN_MODES)}")
+    return mode
+
+
+def password_login_pinned() -> bool:
+    """Whether ``LIBREFOLIO_PASSWORD_LOGIN`` is set at all, valid or not: the global setting is then read-only."""
+    return _blank_to_none(PASSWORD_LOGIN_VARIABLE) is not None
 
 
 def max_users() -> int | None:
