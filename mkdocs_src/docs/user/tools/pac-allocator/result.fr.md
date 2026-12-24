@@ -1,15 +1,17 @@
 # 📊 5. Lire le résultat {: #reading-the-result }
 
 Un plan calculé s'ouvre sur un en-tête : la date du scénario, la devise de valorisation, la révision du brouillon et la
-version du backend, puis une rangée de badges. Survolez un badge, touchez-le ou placez le focus dessus pour lire sa signification.
+version du backend. Au-dessous, deux cadres résument le plan, suivis d'une rangée de badges. Survolez un badge, touchez-le ou placez le focus dessus pour lire sa signification.
 
-- **Score** est le $J$ du plan ([Stratégie](strategy.md)) ; son explication donne le $\lambda$, la
-  **Distance en argent** et les **Frais et commissions**.
+- **Qualité du plan** dit si le plan est [prouvé le meilleur, ou à quelle distance du meilleur il peut être](#proven-or-not).
+- **Score** est le $J$ du plan ([Stratégie](strategy.md)) : plus il est bas, mieux c'est. Son titre et son badge
+  l'expliquent, avec le $\lambda$, la **Distance en argent** et les **Frais et commissions**. Avec **La cible avant
+  tout**, le cadre affiche la distance et les coûts séparément.
 - Un badge compte les notes laissées par le calcul ; elles sont listées sous **Notes sur le calcul**.
 - **Modifier la configuration** vous ramène à **Récapitulatif** ; **Calculer un nouveau plan** relance le calcul.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-result" alt="Un plan calculé : l'en-tête avec ses badges de résultat, le Score et les notes, Modifier la configuration et Calculer un nouveau plan ; les Chiffres clés, avec les parties de la plupart d'entre eux et, sous Resté en liquidités, les liquidités au début et à la fin devise par devise, à côté de l'encadré Calcul ; et le tableau Allocation par ligne, avec la part cible de chaque Actif à côté de sa part finale, sa valeur idéale et sa valeur finale, puis les lignes Liquidités libres et Coûts de la base, chacune expliquée sous le tableau">
+    <img class="gallery-img" data-category="tools" data-name="pac-result" alt="Un plan calculé : l'en-tête avec les cadres Qualité du plan et Score, ses badges de résultat et les notes, Modifier la configuration et Calculer un nouveau plan ; les Chiffres clés, avec les parties de la plupart d'entre eux et, sous Resté en liquidités, les liquidités au début et à la fin devise par devise, à côté de l'encadré Calcul ; et le tableau Allocation par ligne, avec la part cible de chaque Actif à côté de sa part finale, sa valeur idéale et sa valeur finale, puis les lignes Liquidités libres et Coûts de la base, chacune expliquée sous le tableau">
 </div>
 
 ---
@@ -29,7 +31,7 @@ version du backend, puis une rangée de badges. Survolez un badge, touchez-le ou
 Pour les trois derniers résultats, rien n'est calculé. Les problèmes sont listés avec un lien vers leur étape ; **Détails**
 ajoute le code de chaque problème.
 
-### 🏅 Prouvé ou non
+### 🏅 Prouvé ou non {: #proven-or-not }
 
 Un **Plan disponible** porte l'un des deux badges :
 
@@ -41,6 +43,14 @@ Un **Plan disponible** porte l'un des deux badges :
   ne l'a pas confirmé. **Optimum local (à … près)** indique l'amélioration maximale qu'un meilleur plan pourrait apporter :
   une estimation, pas une preuve. Quand une recherche plus longue peut améliorer le plan, la page demande s'il faut
   [continuer à chercher](strategy.md#keep-searching).
+
+Dans **Qualité du plan**, une coche signale un plan prouvé. Sinon le cadre, comme le badge, passe du vert au jaune : plus le plan peut être loin du meilleur, plus il est jaune, et une barre montre où il se situe. Quand cette distance n'est pas connue, le cadre est jaune.
+
+!!! example "Optimum local à 2,00 € près"
+
+    Le meilleur plan possible devrait avoir un score inférieur à celui-ci de 2,00 € au maximum. Plus le plan est grand, plus il faut d'euros pour que la couleur devienne jaune.
+
+<!-- [Screenshot Placeholder: pac-result-margin — l'en-tête d'un plan « Optimum local à … près », avec les deux cadres et la barre de couleur] -->
 
 Chaque plan affiché a été revérifié en arithmétique décimale exacte, indépendamment du solveur : **Vérifié en Decimal**.
 Le dernier badge indique comment la recherche s'est terminée : **Terminé**, **Limite de temps** ou **Limite de nœuds**.

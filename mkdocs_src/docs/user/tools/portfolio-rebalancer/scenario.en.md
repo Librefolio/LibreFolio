@@ -75,11 +75,28 @@ Under each Asset, a **Positions** table lists them:
 - **Broker**: where you hold the position. On a shared account, a badge beside
   the name shows your share of it.
 - **Quantity**: the units the plan starts from, that is your part of what the
-  Broker holds. You can change it to simulate a different portfolio: the
-  position is then marked as modified, and LibreFolio is not changed. A
-  quantity must be a number from $0$.
+  Broker holds; an icon in the field says it was copied from LibreFolio. Change
+  it to simulate a different portfolio: the icon turns into a yellow arrow that
+  brings the copied value back, and LibreFolio is not changed. A quantity must be
+  a number from $0$.
+- **Average cost**: what each unit cost you on average, in the valuation currency,
+  named in the column's title. «Auto» is LibreFolio's figure; type your own and it
+  becomes «Manual». A cost kept in another currency leaves the field empty.
+- **Value**: quantity × price, in the currency of the price.
+- **Unrealized gain**: what selling today would gain, before fees and taxes: value
+  less average cost, in the valuation currency. When it cannot be computed, point
+  at «—» for the reason.
 - **In custody**: the units the Broker holds on the account, together with your
   share of the account when it is shared.
+
+On a narrow screen the table keeps **Broker**, **Quantity** and **Average cost**.
+With **Invest and sell**, a line under the table asks for the average cost that
+is missing on a position the plan may sell.
+
+!!! example "Value and unrealized gain"
+
+    You hold 10 units that cost you 80.00 € each, and the price is 100.00 €.
+    **Value** reads 1,000.00 € and **Unrealized gain** +200.00 €.
 
 Positions come only from LibreFolio: you cannot add one by hand. A Manual Asset,
 or an Asset you do not hold, starts from zero. Each position is valued at the
