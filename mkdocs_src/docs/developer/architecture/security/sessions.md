@@ -21,7 +21,7 @@ loads on every request.
   with `401` *Session expired or invalid*: the answer to any invalid token, so nothing tells the holder why.
 - While an account is deactivated, its cookies get *User account is disabled* first.
 - **The re-issued cookie.** Login, password change, email change and the setup of the initial administrator set the
-  cookie through one helper, `_issue_session_cookie()`: a JWT at the account's current version, lasting
+  cookie through one helper, `issue_session_cookie()`: a JWT at the account's current version, lasting
   `session_ttl_hours` (24 hours when the setting cannot be read).
 - That cookie has the same name and attributes as the login cookie, so the browser replaces the old cookie instead of
   keeping both.
@@ -245,7 +245,7 @@ With links off (`"immediate"`), the answer says `email_change: "applied"`.
   account's live reset links ([Reset links revoked with the change](#reset-links-revoked)) and sets
   `users.email_verified_at` back to `NULL`, all in the commit of the new address. The new address is not verified, and
   in this mode no flow verifies it.
-- **The cookie.** The route then sets a new session cookie through `_issue_session_cookie()`, as `change-password`
+- **The cookie.** The route then sets a new session cookie through `issue_session_cookie()`, as `change-password`
   does: the device that made the change carries on, and every other session gets `401` at its next request.
 - A username-only change ends no session, nor does a refused one.
 

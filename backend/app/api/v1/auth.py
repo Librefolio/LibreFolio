@@ -106,7 +106,7 @@ def get_session_cookie(request: Request) -> str | None:
     return request.cookies.get(SESSION_COOKIE_NAME)
 
 
-async def _session_ttl_hours(session: AsyncSession) -> int:
+async def session_ttl_hours(session: AsyncSession) -> int:
     """The session lifetime from the global settings, or 24 hours when they cannot be read."""
     try:
         return await get_session_ttl_hours(session)
@@ -115,7 +115,7 @@ async def _session_ttl_hours(session: AsyncSession) -> int:
         return 24
 
 
-def _issue_session_cookie(response: Response, http_request: Request, user: User, ttl_hours: int) -> None:
+def issue_session_cookie(response: Response, http_request: Request, user: User, ttl_hours: int) -> None:
     """Set the session cookie: a JWT of the account's current session version, lasting ``ttl_hours``."""
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
@@ -212,7 +212,7 @@ async def login(
     session.add(user)
     await session.commit()
 
-    _issue_session_cookie(response, http_request, user, await _session_ttl_hours(session))
+    issue_session_cookie(response, http_request, user, await session_ttl_hours(session))
     await asyncio.to_thread(login_throttle.record_success, request.username, address)
 
     logger.info("User logged in", user_id=user.id, username=user.username)
@@ -469,7 +469,7 @@ async def change_password(
     await user_service.revoke_pending_email_change(session, current_user.id)
     session.add(current_user)
     await session.commit()
-    _issue_session_cookie(response, http_request, current_user, await _session_ttl_hours(session))
+    issue_session_cookie(response, http_request, current_user, await session_ttl_hours(session))
 
     logger.info("Password changed, other sessions ended", user_id=current_user.id, username=current_user.username)
 
@@ -546,7 +546,7 @@ async def update_profile(
 
     if email_changes:
         # update_profile ended every session of the account with the change: this one gets a new cookie.
-        _issue_session_cookie(response, http_request, updated_user, await _session_ttl_hours(session))
+        issue_session_cookie(response, http_request, updated_user, await session_ttl_hours(session))
         logger.info("Email changed, other sessions ended", user_id=updated_user.id)
         # The notice to the old address and the confirmation to the new one (workstream E, UA2): after the answer, with a
         # session of its own; never raises.
@@ -760,7 +760,7 @@ async def setup_admin(
     session.add(user)
     await session.commit()
 
-    _issue_session_cookie(response, http_request, user, await _session_ttl_hours(session))
+    issue_session_cookie(response, http_request, user, await session_ttl_hours(session))
     logger.info("Initial administrator signed in after the setup", user_id=user.id, username=user.username)
 
     user_settings = await settings_service.get_user_settings(user.id, session)
