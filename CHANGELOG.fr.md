@@ -346,6 +346,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Un plan ne paie plus une commission de trop quand des liquidités dépassent leur cible.
 - **Allocateur PAC : les liquidités que le plan ne peut pas déplacer n'achètent rien.** Avec ces liquidités, le plan n'achète plus un actif dont la cible est de 0 %. Si elles seules pourraient respecter un minimum ou un maximum, la page dit qu'il n'y a pas de solution avec ces limites, au lieu de s'arrêter sur une erreur.
 - Les liquidités restantes à la fin du plan, sous le tableau des liquidités, comptent aussi l'argent que le plan ne peut pas utiliser : avant, le total pouvait indiquer 0 €.
+- **Des plans exactement sur une limite :** près d'un minimum ou d'un maximum, le plan pouvait acheter une part de moins ou de trop et afficher quand même « Optimum prouvé », avec un actif achetable chez plusieurs courtiers ou avec plus de 10 000 € sur un compte.
+- **Gros montants :** avec beaucoup d'argent à investir, le calcul se terminait parfois sans plan alors qu'il en existait un.
+- **Des taux de change qui concordent bien :** le planificateur pouvait refuser comme non concordants des taux enregistrés par LibreFolio, surtout avec des devises comme le yen, le won ou la roupie indonésienne. Seule la dernière décimale d'un taux enregistré était en cause. Il les accepte désormais.
+- Avec de l'argent ou des actifs dans une autre devise, l'étape Cibles disait qu'un taux de change déjà enregistré manquait : elle le lit désormais tout de suite.
 
 #### 🤖 Export IA
 
