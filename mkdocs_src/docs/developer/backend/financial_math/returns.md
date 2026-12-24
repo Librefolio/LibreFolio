@@ -20,9 +20,9 @@ The card and the line of each Dashboard return follow one rule: the line's last 
 **The rule.** No rate when the value is zero or less, or when the net invested capital up to that day is zero or
 less. The net invested capital is the first snapshot's value plus the flows after it.
 
-**A portfolio emptied to exactly 0** has a rate where its TWRR has one (`_stands_emptied()`, the one reading of the TWRR,
-the MWRR and the simple ROI): the rate solved on that day, on every day until its value moves again. The capital that must be
-positive is then all the money that came in, as for the ROI (`closed_investment_capital()`).
+**A portfolio emptied to exactly 0** has a rate where its TWRR has one (`_stands_emptied()`, the one reading of the TWRR
+and the MWRR): the rate solved on that day, on every day until its value moves again. The capital that must be
+positive is then all the money that came in, as for the ROI.
 
 **The days of the cumulative rate** (`PeriodMWRRPoint.days`) are counted here, once for the card and the line. The days at
 rest are left out: from the emptying until the portfolio is worth something again, a debt in between included. They count
@@ -164,13 +164,15 @@ Two functions turn those flows into the capital the gain is divided by:
 
 | Portfolio | Capital |
 |---|---|
-| Never emptied in the period | `net_invested_capital()`: deposits minus withdrawals, never below zero |
-| Emptied (`emptied_with_a_return()`), from that day to the end of the period | `closed_investment_capital()`: all the money that came in |
+| Never down to 0 in the period | `net_invested_capital()`: deposits minus withdrawals, never below zero |
+| Down to exactly 0 from above it, from that day to the end of the period | `closed_investment_capital()`: all the money that came in |
 
 - Money that comes back later is added to what came in, so the ROI does not jump on the day of the deposit.
-- The summary's `total_gain_loss_percent` reads `closed_investment_capital()` too, on the whole history. After an emptying
+- The summary's `total_gain_loss_percent` reads `closed_investment_capital()` too, on the whole history. After such a day
   it is therefore not `total_gain_loss / total_invested`, since `total_invested` stays the net of the deposits.
-- A portfolio that lost everything was not emptied: it keeps the net of the deposits, and its ROI is −100 %.
+- Money taken out and money lost close the investment alike. The TWRR and the MWRR tell the two apart
+  (`emptied_with_a_return()`), because they need a return for that day.
+- A day whose value is not known (`NAVSnapshot.is_known`) closes nothing, even when what is known of it is 0.
 
 `DerivedViewsBuilder.build_roi_cash_flows()` calls it on the period's inputs, and reads the whole history's when
 `date_from` falls before the first state.

@@ -55,7 +55,8 @@ retiro en el mismo día cuentan por su diferencia.
 
 - La regla vale también para un bróker, y para el ROI desde el inicio, cuyo período es todo el historial.
 - Un período que empieza después de vaciar la cartera no contiene ese día: su ROI sigue la fórmula anterior.
-- Si en cambio lo perdiste todo, el ROI es −100 %, sea lo que sea lo que hubieras retirado antes.
+- Vale también cuando lo perdiste todo. Depositas 5.000 €, retiras 900 € y pierdes el resto: el ROI es −82 %, porque 900 €
+  volvieron. Sin retiros es −100 %.
 
 ## 🎯 Cuándo usarlo
 
