@@ -219,7 +219,8 @@ class RestoreState(BaseModel):
     source_backup: str | None = None
     #: L10: the kept backups the administrator let the start remove for the safety backup, and when they did (``None``: no
     #: yes, and in a state written before); the room the last start found the restore needs on the data's volume, and what
-    #: it lacked of it (``None``: enough, or the work folder's disk); how many backups its starts removed.
+    #: it lacked of it even without the backups that may go (``None``: enough, or the work folder's disk); how many backups
+    #: its starts removed.
     allow_removing_backups: list[str] | None = None
     allowed_at: datetime | None = None
     needed_bytes: int | None = None
@@ -1146,16 +1147,42 @@ def serving_now(data_dir: Path) -> Serving:
 RestartRefusal = Literal["not_applicable", "other_data_directory", "instance_blocked", "copy_missing"]
 
 
+def allow_removing_backups(job_ids: Sequence[str], *, data_dir: Path | None = None, now: datetime | None = None) -> RestoreState:
+    """Let the next start remove the kept backups ``job_ids``, shown to the administrator just now, for the safety backup of the
+    restore that waits (L10): the state saved. ``RestoreNotPendingError`` when none waits; ``RestoreBackupsNotRemovableError``
+    as at a confirmation, always for a restore a hosting panel confirmed; ``RestoreStateUnreadableError``. Restarts nothing."""
+    data_dir, now = data_dir or get_data_dir(), now or _now()
+    waiting = read_restore(data_dir)  # without the lock first: a refusal writes nothing
+    if waiting is None or waiting.status != "pending":
+        raise RestoreNotPendingError("No restore waits for the next start")
+    with _apply_lock(data_dir):
+        state = _read_state(data_dir, now)
+        if state is None or state.status != "pending":
+            raise RestoreNotPendingError("No restore waits for the next start")
+        allowed = _check_allowed(data_dir, job_ids, state.confirmed_via, state.source_backup)
+        state = state.model_copy(update={"allow_removing_backups": allowed, "allowed_at": now if allowed else None})
+        _write_state(data_dir, state)
+    logger.warning("A waiting restore may remove kept backups for its safety backup", stage_id=state.stage_id, backups=len(allowed or ()))
+    return state
+
+
+def _restarted_from_the_command_line(state: RestoreState) -> bool:
+    """Whether the command line may ask a restart for ``state``: a restore it confirmed that no start left waiting, but for
+    ``server_running``, which asks for a restart of the whole server; or, once somebody let its backups go (L10), one of the
+    command line or of the app that a start left waiting for a reason a new start may find gone."""
+    if state.confirmed_via != "panel" and state.allow_removing_backups is not None:
+        return state.waiting in (None, "server_running", "backup_running", "no_space")
+    return state.confirmed_via == "cli" and state.waiting in (None, "server_running")
+
+
 def restart_refusal(data_dir: Path, stage_id: str, *, now: datetime | None = None) -> RestartRefusal | None:
-    """Why a restart now would not apply the restore of ``stage_id`` confirmed on the command line: everybody would be stopped for
-    nothing. ``None`` when it would. Only the command line's: a restore the hosting panel confirmed waits for the panel's own
-    restart. One a start already left waiting would only wait again, but for ``server_running``, which asks for a restart of
-    the whole server."""
+    """Why a restart the command line asks now would not apply the restore of ``stage_id``: everybody would be stopped for
+    nothing. ``None`` when it would. Never one the hosting panel confirmed: it waits for the panel's own restart."""
     try:
         state = _restore_at(data_dir, now or _now())
     except RestoreStateUnreadableError:
         return "not_applicable"
-    if state is None or state.status != "pending" or state.stage_id != stage_id or state.confirmed_via != "cli" or state.waiting not in (None, "server_running"):
+    if state is None or state.status != "pending" or state.stage_id != stage_id or not _restarted_from_the_command_line(state):
         return "not_applicable"
     if str(data_dir.resolve()) != state.data_dir:
         return "other_data_directory"
