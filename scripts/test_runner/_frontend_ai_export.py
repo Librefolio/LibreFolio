@@ -33,6 +33,7 @@ AI_EXPORT_UNIT_TEST_PATHS = (
     "src/lib/features/ai-export/__tests__/snapshotDataRendererL6.test.ts",
     "src/lib/features/ai-export/__tests__/snapshotDataRendererMethodPairs.test.ts",
     "src/lib/features/ai-export/__tests__/snapshotDataRendererS1.test.ts",
+    "src/lib/features/ai-export/__tests__/snapshotDataRendererShorts.test.ts",
     "src/lib/features/ai-export/__tests__/toolBlockFormatting.test.ts",
     "src/lib/features/ai-export/__tests__/safeSerialization.test.ts",
     "src/lib/components/charts/__tests__/timeSeriesAggregation.test.ts",

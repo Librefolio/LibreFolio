@@ -41,6 +41,7 @@ from pydantic import Field
 
 from backend.app.schemas.common import Currency, CurrencyCode, DateRangeModel, SafeDecimal, StrictModel
 from backend.app.schemas.portfolio.lots import LotAnalysisStatus
+from backend.app.schemas.portfolio.summary import PositionDirection
 from backend.app.services.ai_export.components.payloads.lot_methods import MethodPair
 
 
@@ -258,6 +259,7 @@ class AssetPositionScopeBroker(AssetComponentModel):
 
     broker_id: int
     broker_name: str
+    direction: PositionDirection | None = None  # None on every row of a table without a short (`holds_short`)
     quantity: SafeDecimal
 
 
@@ -337,6 +339,7 @@ class AssetPositionScopePayload(AssetComponentModel):
     total_quantity: SafeDecimal = Decimal("0")
     broker_count: int = 0
     portfolio_role: AssetPortfolioRoleBasis | None = None
+    short_positions_semantics: str | None = None
 
 
 # =============================================================================
@@ -393,6 +396,7 @@ class AssetBrokerPosition(AssetComponentModel):
 
     broker_id: int
     broker_name: str
+    direction: PositionDirection | None = None  # None on every row of a table without a short (`holds_short`)
     quantity: SafeDecimal
     valuation_source: AssetPositionValuationSource | None = None
     wac_per_unit: SafeDecimal | None = None
@@ -455,6 +459,7 @@ class AssetBrokerCostValuePl(AssetComponentModel):
 
     broker_id: int
     broker_name: str
+    direction: PositionDirection | None = None  # None on every row of a table without a short (`holds_short`)
     quantity: SafeDecimal
     wac_per_unit: SafeDecimal | None = None
     cost_basis: SafeDecimal | None = None
@@ -497,6 +502,7 @@ class AssetBrokerPeriodPerformance(AssetComponentModel):
 
     broker_id: int
     broker_name: str
+    direction: PositionDirection | None = None  # None on every row of a table without a short (`holds_short`)
     start_value: SafeDecimal | None = None
     end_value: SafeDecimal | None = None
     period_pnl: SafeDecimal | None = None
@@ -515,10 +521,11 @@ class AssetPerformancePayload(AssetComponentModel):
     `coverage.total_broker_count`). No return formula is recomputed here
     beyond simple aggregation over the "valued" subset - rows carrying
     `start_value`, `end_value` AND `period_pnl` together, so the aggregate
-    percent's numerator (`total_period_pnl`) and denominator
-    (`total_start_value`) subsets always match exactly by construction (see
-    `coverage`). `total_period_pnl_percent` is the house ratio on the start
-    value (`contributions.period_return_on_start`, 4 decimals), and `None`
+    percent's numerator (`total_period_pnl`) and denominator (the sizes of the
+    start values summed: an asset owned at one broker and short at another is
+    measured on both) subsets always match exactly by construction (see
+    `coverage`). `total_start_value` keeps its sign. `total_period_pnl_percent`
+    is the house ratio (`contributions.period_return_on_start`, 4 decimals), `None`
     while `coverage.is_complete` is false: a percentage of a part would read as
     the asset's. When no broker row is fully valued, totals (and the percent)
     are `None` rather than a misleading `0`.
@@ -564,6 +571,7 @@ class AssetLotDetailRow(AssetComponentModel):
 
     lot_ref: str
     opening_broker_id: int
+    direction: PositionDirection | None = None  # None on every row of a table without a short (`holds_short`)
     opening_date: Date
     opening_unit_price: SafeDecimal | None
     original_quantity: SafeDecimal
@@ -599,6 +607,7 @@ ASSET_LOT_COMMON_FIELDS: frozenset[str] = frozenset(
     {
         "lot_ref",
         "opening_broker_id",
+        "direction",
         "opening_date",
         "opening_unit_price",
         "original_quantity",
@@ -649,6 +658,7 @@ class AssetLotDetailPayload(AssetComponentModel):
     target_currency: CurrencyCode
     matching_methods: tuple[str, ...]
     cost_allocation_semantics: str
+    short_lots_semantics: str | None = None
     lot_reconstruction_status: LotAnalysisStatus
     failure_codes: tuple[str, ...] = ()
     lots: tuple[AssetLotDetailRow, ...] = ()

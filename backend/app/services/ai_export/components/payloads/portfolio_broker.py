@@ -44,7 +44,7 @@ from backend.app.schemas.common import Currency, OpenDateRangeModel, SafeDecimal
 from backend.app.schemas.portfolio.history import PortfolioHistoryPoint
 from backend.app.schemas.portfolio.lots import LotAnalysisType, LotsAnalysisMethodsResponse, LotSummarySchema
 from backend.app.schemas.portfolio.report import PortfolioReportQuery, PortfolioReportResponse
-from backend.app.schemas.portfolio.summary import AllocationItem, AssetPeriodContribution, OtherPeriodEffect, OtherPeriodEffectCode, PortfolioHolding, UnallocatedContribution
+from backend.app.schemas.portfolio.summary import AllocationItem, AssetPeriodContribution, OtherPeriodEffect, OtherPeriodEffectCode, PortfolioHolding, PositionDirection, UnallocatedContribution
 from backend.app.schemas.risk.scope import PortfolioRiskScope
 from backend.app.schemas.risk.vocabulary import RiskScopeKind
 from backend.app.services.ai_export.components.broker_scope import scope_broker_ids
@@ -60,6 +60,7 @@ from backend.app.services.ai_export.components.payloads.lot_methods import (
     reconstruction_failure_codes,
     reconstruction_status,
 )
+from backend.app.services.ai_export.components.payloads.short_positions import SHORT_LOTS_SEMANTICS, holds_short
 from backend.app.services.ai_export.components.resources import LotsResultsResource
 from backend.app.services.ai_export.components.types import BuildScope, DetailLevel, Domain, ResourceKey
 from backend.app.services.ai_export.temporal.plan import Bucket, BucketPlan
@@ -106,9 +107,11 @@ __all__ = [
     "lot_status",
     "map_allocation_slice",
     "map_contribution_row",
+    "map_contribution_rows",
     "map_effect_row",
     "map_fifo_lot_row",
     "map_position_row",
+    "map_position_rows",
     "map_unallocated_row",
     "performance_path_bucket_count",
     "resolve_accessible_broker_ids",
@@ -227,6 +230,7 @@ class PositionRow(StrictModel):
     asset_type: str
     broker_id: int | None = None
     broker_name: str | None = None
+    direction: PositionDirection | None = None  # None on every row of a table without a short (`holds_short`)
     quantity: SafeDecimal
     wac_per_unit: Currency | None = None
     unit_price: Currency | None = None  # the price as quoted, per the asset's quote_base_quantity units (EX-B2)
@@ -257,6 +261,7 @@ class ContributionRow(StrictModel):
     asset_type: str
     broker_id: int
     broker_name: str
+    direction: PositionDirection | None = None  # None on every row of a table without a short (`holds_short`)
     period_unrealized_delta: Currency | None = None
     period_realized_gain_loss: Currency | None = None
     period_income: Currency | None = None
@@ -431,14 +436,15 @@ def build_performance_bucket_rows(
 
 
 class FifoAssetSummaryRow(StrictModel):
-    """Per-asset economic FIFO summary derived from authoritative lot rows.
+    """Per-asset economic FIFO summary derived from authoritative lot rows, of the lots in one direction.
 
-    A summed amount with an unknown lot part (a missing FX rate) is `None`, never a partial sum.
+    The amounts of a short's lots are sizes, never negative, so they never sum with those of the owned ones. A summed amount with an unknown lot part (a missing FX rate) is `None`, never a partial sum.
     """
 
     asset_id: int
     asset_name: str
     asset_ticker: str | None = None
+    direction: PositionDirection
     open_lot_count: int
     partial_lot_count: int
     closed_lot_count: int
@@ -575,12 +581,13 @@ LOT_COMMON_FIELDS: frozenset[str] = frozenset({"lot_ref", "asset_id", "asset_nam
 
 
 class PairedFifoAssetSummaryRow(StrictModel):
-    """One Asset's lot summary in both matching methods (EX-B1): its summary in each method (`FifoAssetSummaryRow`),
-    paired. The original quantity and cost are the same lots' in both methods, so they appear once."""
+    """One Asset's lot summary in both matching methods (EX-B1), one row for each direction of its lots: its summary in
+    each method (`FifoAssetSummaryRow`), paired. The original quantity and cost are the same lots' in both methods, so they appear once."""
 
     asset_id: int
     asset_name: str
     asset_ticker: str | None = None
+    direction: PositionDirection | None = None  # None on every row of a table without a short lot (`holds_short`)
     original_quantity: SafeDecimal
     original_cost: Currency | None
     open_lot_count: MethodPair[int]
@@ -614,7 +621,7 @@ class PairedFifoAssetSummaryRow(StrictModel):
     has_in_transit_custody: MethodPair[bool]
 
 
-_SUMMARY_COMMON_FIELDS: frozenset[str] = frozenset({"asset_id", "asset_name", "asset_ticker", "original_quantity", "original_cost"})
+_SUMMARY_COMMON_FIELDS: frozenset[str] = frozenset({"asset_id", "asset_name", "asset_ticker", "direction", "original_quantity", "original_cost"})
 _SUMMARY_MONEY_FIELDS: frozenset[str] = frozenset({"residual_cost_basis", "cumulative_proceeds", "realized_pnl", "open_value", "unrealized_pnl", "potential_gain", "potential_loss", "total_pnl", "net_total_pnl", "income", "fees", "taxes", "orphan_income", "orphan_fees", "orphan_taxes"})
 
 
@@ -665,7 +672,7 @@ def _sum_complete_amounts(values: Sequence[Currency | None], currency_code: str 
 
 
 def summarize_fifo_asset_rows(rows: Sequence[FifoLotRow]) -> FifoAssetSummaryRow:
-    """Aggregate one Asset's public lot rows without re-deriving lot economics.
+    """Aggregate one Asset's public lot rows in one direction without re-deriving lot economics.
 
     The cost, proceeds, realized, income/fee/tax, total and net totals are `None` as soon as one lot's
     part is unknown (a missing FX rate, or no market value). Market-value totals (open value, unrealized
@@ -680,6 +687,8 @@ def summarize_fifo_asset_rows(rows: Sequence[FifoLotRow]) -> FifoAssetSummaryRow
     asset_ids = {row.asset_id for row in rows}
     if len(asset_ids) != 1:
         raise ValueError("FIFO Asset summary rows must belong to one asset")
+    if len({row.direction for row in rows}) != 1:
+        raise ValueError("FIFO Asset summary rows must have one direction")
     currency_code = _fifo_rows_currency(rows)
     open_rows = tuple(row for row in rows if row.open_quantity != 0)
     valued_open_rows = tuple(row for row in open_rows if row.open_value is not None and row.unrealized_pnl is not None)
@@ -714,6 +723,7 @@ def summarize_fifo_asset_rows(rows: Sequence[FifoLotRow]) -> FifoAssetSummaryRow
         asset_id=first.asset_id,
         asset_name=first.asset_name,
         asset_ticker=first.asset_ticker,
+        direction=cast(PositionDirection, first.direction),
         open_lot_count=sum(row.status == "OPEN" for row in rows),
         partial_lot_count=sum(row.status == "PARTIAL" for row in rows),
         closed_lot_count=sum(row.status == "CLOSED" for row in rows),
@@ -768,9 +778,13 @@ def count_unavailable_amount_lots(rows: Sequence[PairedFifoLotRow]) -> int:
 
 
 def total_fifo_residual_cost_basis(rows: Sequence[FifoAssetSummaryRow], currency_code: str) -> Currency | None:
-    """Total residual cost basis across Asset rows: `None` as soon as one Asset's part is unknown."""
+    """Total residual cost basis across Asset rows: `None` as soon as one Asset's part is unknown.
 
-    return _sum_complete_amounts([row.residual_cost_basis for row in rows], currency_code)
+    What the open shorts brought in is taken off, as in the engine's `open_cost_basis`: a short row gives it as a size.
+    """
+
+    signed = [row.residual_cost_basis if row.direction == "LONG" or row.residual_cost_basis is None else Currency(code=row.residual_cost_basis.code, amount=-row.residual_cost_basis.amount) for row in rows]
+    return _sum_complete_amounts(signed, currency_code)
 
 
 def fifo_scope_totals(rows: Sequence[FifoAssetSummaryRow], currency_code: str, *, failed_asset_count: int) -> dict[str, Any]:
@@ -871,12 +885,39 @@ def map_method_lot_rows(
 
 class LotTables(StrictModel):
     """The lot tables of a Portfolio or Broker export in both matching methods (EX-B1): the lots, sorted; one summary row
-    per Asset with exported lots; the scope totals; the Assets whose lot reconstruction FAILED (J-12)."""
+    per Asset and direction with exported lots; the scope totals; the Assets whose lot reconstruction FAILED (J-12)."""
 
     lots: list[PairedFifoLotRow]
     assets: list[PairedFifoAssetSummaryRow]
     scope_totals: dict[str, Any]
     failed_rows: list[FifoFailedReconstructionRow]
+
+    @property
+    def asset_count(self) -> int:
+        """The Assets with exported lots: one with lots in both directions has two rows and counts once."""
+        return len({row.asset_id for row in self.assets})
+
+    @property
+    def short_lots_semantics(self) -> str | None:
+        """The text on short lots, when the export holds one."""
+        return SHORT_LOTS_SEMANTICS if holds_short(self.lots) else None
+
+
+def _direction_summaries(lots: Sequence[MethodLotRows], readings: Mapping[LotMatchingMethod, Any], currency_code: str) -> list[dict[LotMatchingMethod, FifoAssetSummaryRow]]:
+    """One Asset's summaries in each method, one for each direction of its lots, the owned ones first.
+
+    What the Asset recorded when no lot was open to carry it (`orphan_*`) belongs to no direction: it is on the first
+    row, and the other says zero, never null, which would mean «not known».
+    """
+
+    summaries: list[dict[LotMatchingMethod, FifoAssetSummaryRow]] = []
+    none_here = {public: Currency(code=currency_code, amount=Decimal("0")) for public in ORPHAN_AMOUNT_FIELDS}
+    for direction in ("LONG", "SHORT"):
+        # The same in both methods: a lot is opened by the same movement (`LOT_COMMON_FIELDS`).
+        rows = [lot.rows for lot in lots if lot.rows[LOT_MATCHING_METHODS[0]].direction == direction]
+        if rows:
+            summaries.append({method: summarize_fifo_asset_rows([row[method] for row in rows]).model_copy(update=none_here if summaries else asset_orphan_amounts(readings[method], currency_code)) for method in LOT_MATCHING_METHODS})
+    return summaries
 
 
 def build_lot_tables(lots_resource: LotsResultsResource, assets_meta: Mapping[int, Any], *, cutoff: Date, currency_code: str) -> LotTables:
@@ -893,10 +934,12 @@ def build_lot_tables(lots_resource: LotsResultsResource, assets_meta: Mapping[in
         if not lots:
             continue
         readings = method_readings(lots_resource.by_asset_id[asset_id])
-        per_method = {method: summarize_fifo_asset_rows([lot.rows[method] for lot in lots]).model_copy(update=asset_orphan_amounts(readings[method], currency_code)) for method in LOT_MATCHING_METHODS}
-        for method, summary in per_method.items():
-            summaries_by_method[method].append(summary)
-        assets.append(pair_fifo_asset_summaries(per_method, currency_code))
+        for per_method in _direction_summaries(lots, readings, currency_code):
+            for method, summary in per_method.items():
+                summaries_by_method[method].append(summary)
+            assets.append(pair_fifo_asset_summaries(per_method, currency_code))
+    if not holds_short(assets):
+        assets = [row.model_copy(update={"direction": None}) for row in assets]
     return LotTables(
         lots=sort_fifo_lots(lot_pairs),
         assets=assets,
@@ -939,6 +982,7 @@ def map_position_row(
     holding: PortfolioHolding,
     *,
     currency_code: str,
+    with_direction: bool = False,
 ) -> PositionRow:
     # EX-B2 (DEC-3): the price as quoted, per quote_base_quantity units (a bond 98.70 per 100, never its value per
     # unit 0.987), as the engine marked it. A holding valued at cost has no price (J-17).
@@ -950,6 +994,7 @@ def map_position_row(
         asset_type=holding.asset_type,
         broker_id=holding.broker_id,
         broker_name=holding.broker_name,
+        direction=holding.direction if with_direction else None,
         quantity=holding.quantity,
         wac_per_unit=_currency(currency_code, holding.wac_per_unit),
         unit_price=_currency(currency_code, unit_price),
@@ -962,6 +1007,12 @@ def map_position_row(
     )
 
 
+def map_position_rows(holdings: Sequence[PortfolioHolding], *, currency_code: str) -> list[PositionRow]:
+    """The table of the positions, sorted, each with its direction when one is short."""
+    with_direction = holds_short(holdings)
+    return sort_positions([map_position_row(holding, currency_code=currency_code, with_direction=with_direction) for holding in holdings])
+
+
 def sort_positions(rows: Sequence[PositionRow]) -> list[PositionRow]:
     """Deterministic order independent of upstream ordering: (broker_id, asset_id)."""
     return sorted(rows, key=lambda row: (row.broker_id if row.broker_id is not None else -1, row.asset_id))
@@ -971,7 +1022,7 @@ def map_allocation_slice(item: AllocationItem, *, currency_code: str) -> Allocat
     return AllocationSlice(name=item.name, percent=item.value, amount=_currency_required(currency_code, item.amount), emoji=item.emoji)
 
 
-def map_contribution_row(item: AssetPeriodContribution, *, currency_code: str) -> ContributionRow:
+def map_contribution_row(item: AssetPeriodContribution, *, currency_code: str, with_direction: bool = False) -> ContributionRow:
     return ContributionRow(
         asset_id=item.asset_id,
         asset_name=item.asset_name,
@@ -979,6 +1030,7 @@ def map_contribution_row(item: AssetPeriodContribution, *, currency_code: str) -
         asset_type=item.asset_type,
         broker_id=item.broker_id,
         broker_name=item.broker_name,
+        direction=item.direction if with_direction else None,
         period_unrealized_delta=_currency(currency_code, item.period_unrealized_delta),
         period_realized_gain_loss=_currency(currency_code, item.period_realized_gain_loss),
         period_income=_currency(currency_code, item.period_income),
@@ -989,6 +1041,12 @@ def map_contribution_row(item: AssetPeriodContribution, *, currency_code: str) -
         end_value=_currency(currency_code, item.end_value),
         is_fully_sold=item.is_fully_sold,
     )
+
+
+def map_contribution_rows(items: Sequence[AssetPeriodContribution], *, currency_code: str) -> list[ContributionRow]:
+    """The table of the period rows, sorted, each with its direction when one is short."""
+    with_direction = holds_short(items)
+    return sort_contributions([map_contribution_row(item, currency_code=currency_code, with_direction=with_direction) for item in items])
 
 
 def sort_contributions(rows: Sequence[ContributionRow]) -> list[ContributionRow]:

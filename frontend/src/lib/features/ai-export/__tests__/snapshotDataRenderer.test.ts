@@ -3177,6 +3177,18 @@ describe('AI Export compact Snapshot Data renderer', () => {
                 {column: 'portfolio_weight_percent', table: 'PERIOD SUMMARY', component: 'fx.indicators'},
                 {column: 'technical_normalized_weight_percent', table: 'PERIOD SUMMARY', component: 'asset.indicators'},
                 {column: 'technical_normalized_weight_percent', table: 'PERIOD SUMMARY', component: 'fx.indicators'},
+                // SH-6: no row of the table is sold short.
+                {column: 'direction', component: 'portfolio.positions'},
+                {column: 'direction', component: 'broker.positions'},
+                {column: 'direction', component: 'asset.position_scope'},
+                {column: 'direction', component: 'asset.positions_by_broker'},
+                {column: 'direction', component: 'asset.cost_value_pl'},
+                {column: 'direction', component: 'portfolio.performance'},
+                {column: 'direction', component: 'broker.performance'},
+                {column: 'direction', component: 'asset.performance'},
+                {column: 'direction', component: 'portfolio.fifo_summary'},
+                {column: 'direction', component: 'broker.fifo_summary'},
+                {column: 'direction', component: 'asset.lot_detail'},
             ];
             // The control of a generic table: a column whose null does mean «unavailable», in the same rows.
             const UNAVAILABLE_CONTROL = {unavailable_metric: null};
@@ -3732,7 +3744,7 @@ describe('AI Export compact Snapshot Data renderer', () => {
             }
 
             // Before 79 STK-5: eleven entries (no `units`); before EX-B1: twelve (no `closing_date.fifo`/`.lifo`).
-            it('exports NULL_MEANS_NONE_COLUMNS with exactly the fourteen (column, table, component) entries of the contract', () => {
+            it('exports NULL_MEANS_NONE_COLUMNS with exactly the twenty-five (column, table, component) entries of the contract', () => {
                 const entries = exportedEntries();
 
                 // Order aside, exact: an entry more, an entry less or a changed scope is a change to the contract.

@@ -70,19 +70,18 @@ from backend.app.services.ai_export.components.payloads.portfolio_broker import 
     load_lots_results,
     load_portfolio_report,
     map_allocation_slice,
-    map_contribution_row,
+    map_contribution_rows,
     map_effect_row,
-    map_position_row,
+    map_position_rows,
     map_unallocated_row,
     performance_path_bucket_count,
-    sort_contributions,
     sort_effects,
-    sort_positions,
     sort_unallocated,
 )
 from backend.app.services.ai_export.components.payloads.portfolio_broker import (
     load_asset_metadata as _load_asset_metadata,
 )
+from backend.app.services.ai_export.components.payloads.short_positions import ShortPositionsBlock, report_rows, short_positions_block, short_positions_semantics
 from backend.app.services.ai_export.components.resources import PORTFOLIO_LOTS_RESULTS_RESOURCE, PORTFOLIO_REPORT_RESOURCE
 from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.types import BuildScope, Domain, PeriodBehavior, ResourceKey
@@ -180,8 +179,7 @@ async def _build_portfolio_positions(context: BuildContext, dependencies: Mappin
     scope = _require_portfolio_scope(context)
     report = await load_portfolio_report(context, scope, PORTFOLIO_REPORT_RESOURCE)
     summary = report.summary
-    rows = [] if summary is None else [map_position_row(holding, currency_code=scope.target_currency) for holding in summary.holdings]
-    rows = sort_positions(rows)
+    rows = [] if summary is None else map_position_rows(summary.holdings, currency_code=scope.target_currency)
     return PortfolioPositionsPayload(as_of=scope.snapshot_as_of, target_currency=scope.target_currency, position_count=len(rows), positions=rows)
 
 
@@ -206,6 +204,8 @@ class PortfolioAllocationsCashPayload(StrictModel):
     by_geography: list[AllocationSlice] = Field(default_factory=list)
     by_currency: list[CurrencyAllocationSlice] = Field(default_factory=list)
     currency_coverage: ConcentrationCoverage
+    short_positions: ShortPositionsBlock | None = None
+    short_positions_semantics: str | None = None
     position_count: int = Field(..., ge=0)
     largest_position_weight_percent: SafeDecimal | None = None
     herfindahl_index_points: SafeDecimal | None = Field(
@@ -275,6 +275,8 @@ async def _build_portfolio_allocations_cash(context: BuildContext, dependencies:
         by_geography=[map_allocation_slice(item, currency_code=currency_code) for item in summary.allocation_by_geography],
         by_currency=by_currency,
         currency_coverage=coverage,
+        short_positions=short_positions_block(summary.short_positions, currency_code=currency_code),
+        short_positions_semantics=short_positions_semantics(report_rows(report)),
         position_count=position_count,
         largest_position_weight_percent=largest,
         herfindahl_index_points=herfindahl,
@@ -371,7 +373,7 @@ async def _build_portfolio_performance(context: BuildContext, dependencies: Mapp
     summary = report.summary
     contribution = report.positions_contribution
     buckets = _build_performance_buckets(scope, report.history or [])
-    contributors = sort_contributions([map_contribution_row(item, currency_code=scope.target_currency) for item in contribution.positions]) if contribution is not None else []
+    contributors = map_contribution_rows(contribution.positions, currency_code=scope.target_currency) if contribution is not None else []
     currency_code = scope.target_currency
     return PortfolioPerformancePayload(
         period_start=scope.period_start,
@@ -543,13 +545,14 @@ async def _build_portfolio_reconciliation(context: BuildContext, dependencies: M
 
 
 class PortfolioFifoSummaryPayload(PeriodBoundedModel):
-    """`asset_count` counts the Asset rows. An Asset whose lot reconstruction FAILED has no row: it is declared in
+    """`asset_count` counts the Assets, one with owned and short lots once though it has two rows. An Asset whose lot reconstruction FAILED has no row: it is declared in
     `failed_lot_reconstructions`, and the scope totals are `None` while one is (`paired_fifo_scope_totals`). Every
     method-dependent figure is a FIFO/LIFO pair; `matching_methods` names the methods (EX-B1)."""
 
     target_currency: CurrencyCode
     matching_methods: list[str]
     cost_allocation_semantics: str
+    short_lots_semantics: str | None = None
     asset_count: int
     total_open_lots: MethodPair[int] | None
     total_partial_lots: MethodPair[int] | None
@@ -577,7 +580,8 @@ async def _build_portfolio_fifo_summary(context: BuildContext, dependencies: Map
         target_currency=scope.target_currency,
         matching_methods=matching_method_names(),
         cost_allocation_semantics="Fees and taxes are amounts deterministically allocated to lots, in each matching method. Broker-level unallocated costs are excluded and must be read from the portfolio fee/tax sections. " + ORPHAN_AMOUNTS_SEMANTICS,
-        asset_count=len(tables.assets),
+        short_lots_semantics=tables.short_lots_semantics,
+        asset_count=tables.asset_count,
         **tables.scope_totals,
         failed_reconstruction_asset_count=len(tables.failed_rows),
         failed_lot_reconstructions=tables.failed_rows,
@@ -639,7 +643,7 @@ PORTFOLIO_SUMMARY_COMPONENT = ComponentSpec(
 
 PORTFOLIO_POSITIONS_COMPONENT = ComponentSpec(
     component_id="portfolio.positions",
-    version=3,  # v2 (J-17): a holding valued at cost has no unit_price; v3 (EX-B2): unit_price is the quoted price
+    version=3,  # v2 (J-17): a holding valued at cost has no unit_price; v3 (EX-B2): unit_price is the quoted price; v3 too (SH-6): direction
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=PortfolioPositionsPayload,
     builder=_build_portfolio_positions,
@@ -648,7 +652,7 @@ PORTFOLIO_POSITIONS_COMPONENT = ComponentSpec(
 
 PORTFOLIO_ALLOCATIONS_CASH_COMPONENT = ComponentSpec(
     component_id="portfolio.allocations_cash",
-    version=4,  # v2 (MF-C2): slice percents are null when the slices sum to zero or less; v3 (78 L6 S7): the cash per broker; v4 (R7, EX-B3): the Liquidity slice is said
+    version=4,  # v2 (MF-C2): slice percents are null when the slices sum to zero or less; v3 (78 L6 S7): the cash per broker; v4 (R7, EX-B3): the Liquidity slice is said; v4 too (SH-6): owned-only currency slices, short positions
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=PortfolioAllocationsCashPayload,
     builder=_build_portfolio_allocations_cash,
@@ -669,7 +673,7 @@ PORTFOLIO_PROVENANCE_COMPONENT = ComponentSpec(
 
 PORTFOLIO_PERFORMANCE_COMPONENT = ComponentSpec(
     component_id="portfolio.performance",
-    version=2,  # v2 (TJ-P0b): the index and the return start from the period's opening, 0, not from its first point
+    version=2,  # v2 (TJ-P0b): the index and the return start from the period's opening, 0, not from its first point; v2 too (SH-6): direction
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=PortfolioPerformancePayload,
     builder=_build_portfolio_performance,
@@ -708,7 +712,8 @@ PORTFOLIO_FIFO_SUMMARY_COMPONENT = ComponentSpec(
     component_id="portfolio.fifo_summary",
     # v2 (B3b): unvalued lot amounts are null; v3 (MF-E, T-B8): open value and unrealized P&L sum the same lots, and
     # (J-12) a FAILED lot reconstruction is declared, never summed — still v3, at most +1 over v1.2.1; v4 (78 Q): the lots
-    # count the owner's share of each broker, as the positions; v5 (EX-B1): FIFO and LIFO side by side, matching_methods
+    # count the owner's share of each broker, as the positions; v5 (EX-B1): FIFO and LIFO side by side, matching_methods;
+    # v5 too (SH-6): a row per direction
     version=5,
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=PortfolioFifoSummaryPayload,

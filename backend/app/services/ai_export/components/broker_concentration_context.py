@@ -52,10 +52,12 @@ from backend.app.services.ai_export.components.payloads.portfolio_broker import 
     load_portfolio_report,
     map_allocation_slice,
 )
+from backend.app.services.ai_export.components.payloads.short_positions import ShortPositionsBlock, report_rows, short_positions_block, short_positions_semantics
 from backend.app.services.ai_export.components.resources import BROKER_REPORT_RESOURCE
 from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.types import BrokerScopeSource, BuildScope, Domain, PeriodBehavior, ResourceKey
 from backend.app.services.ai_export.dependencies import BuildContext, BuildContextScopeError, ResourceLoadError, require_scope
+from backend.app.services.financial_math.portfolio.short_positions import base_with_shorts
 from backend.app.services.financial_math.weights import concentration, percent_of, slice_percents
 
 # Whole-portfolio (unfiltered) report resource used only by the comparator. It is
@@ -121,8 +123,9 @@ class CurrencyAllocationSlice(StrictModel):
     ``currency == None`` is the explicit *unknown* bucket (positions whose native
     valuation currency could not be determined, or which carry no snapshot
     value). ``amount`` is always expressed in the report ``target_currency``;
-    ``percent`` is the slice's share of the total *valued* market value and is
-    ``None`` only when there is no valued market value to divide by.
+    ``percent`` is the slice's share of the total *valued* market value, shorts
+    included, and is ``None`` only when there is none above zero to divide by.
+    Only what is owned is in a slice.
     """
 
     currency: CurrencyCode | None = Field(None, description="Native valuation currency; None == undetermined/unknown bucket.")
@@ -132,7 +135,10 @@ class CurrencyAllocationSlice(StrictModel):
 
 
 class ConcentrationCoverage(StrictModel):
-    """Explicit covered/unknown split so undetermined-currency positions stay visible."""
+    """Explicit covered/unknown split so undetermined-currency positions stay visible.
+
+    Every count and value is of the owned positions; ``short_position_count`` counts the others, ``None`` without one.
+    """
 
     valued_market_value: Currency
     covered_market_value: Currency
@@ -140,6 +146,7 @@ class ConcentrationCoverage(StrictModel):
     position_count: int = Field(ge=0)
     covered_position_count: int = Field(ge=0)
     unknown_position_count: int = Field(ge=0)
+    short_position_count: int | None = Field(None, ge=1, description="The positions sold short, one for each asset and broker, in no other count or value of this block; None without a short")
 
 
 class BrokerConcentrationContextPayload(StrictModel):
@@ -160,6 +167,8 @@ class BrokerConcentrationContextPayload(StrictModel):
     allocation_by_geography: list[AllocationSlice] = Field(default_factory=list)
     allocation_by_currency: list[CurrencyAllocationSlice] = Field(default_factory=list)
     currency_coverage: ConcentrationCoverage
+    short_positions: ShortPositionsBlock | None = None
+    short_positions_semantics: str | None = None
     allocation_dimension_semantics: str
     currency_allocation_semantics: str
     concentration_semantics: str
@@ -175,12 +184,14 @@ def _map_slices(items: Sequence, *, currency_code: str) -> list[AllocationSlice]
 def build_currency_allocation(summary: PortfolioSummary | None, *, currency_code: str) -> tuple[list[CurrencyAllocationSlice], ConcentrationCoverage]:
     """Backend-owned native-currency allocation with an explicit unknown bucket.
 
-    Groups every holding's snapshot ``current_value`` (already in
+    Groups every owned holding's snapshot ``current_value`` (already in
     ``target_currency``) by its native valuation currency. Positions with an
     undetermined native currency, or with no snapshot value, are aggregated into
     a single ``currency == None`` unknown slice. Percentages are the slice share
     of the total *valued* market value (covered + unknown-but-valued), so they
-    sum to 100 whenever any position carries value.
+    sum to 100 whenever any position carries value. A short is in no slice, also
+    when it has no value, but what it is worth is taken off the total they
+    divide by, so with one they sum to more than 100.
     """
     zero = Currency(code=currency_code, amount=Decimal("0"))
     if summary is None:
@@ -191,7 +202,9 @@ def build_currency_allocation(summary: PortfolioSummary | None, *, currency_code
     covered_counts: dict[str, int] = {}
     unknown_amount = Decimal("0")
     unknown_count = 0
-    for holding in summary.holdings:
+    owned = [holding for holding in summary.holdings if holding.direction == "LONG"]
+    shorts = [holding for holding in summary.holdings if holding.direction == "SHORT"]
+    for holding in owned:
         native = _holding_native_currency(holding)
         value = holding.current_value
         if native is None or value is None:
@@ -206,7 +219,8 @@ def build_currency_allocation(summary: PortfolioSummary | None, *, currency_code
     valued_total = covered_total + unknown_amount
 
     # One rule for every allocation (MF-C2): the slices, the unknown bucket included, as shares of their sum.
-    percents = slice_percents({**covered_amounts, None: unknown_amount})
+    amounts = {**covered_amounts, None: unknown_amount}
+    percents = slice_percents(amounts, base=base_with_shorts(amounts.values(), {index: holding.current_value for index, holding in enumerate(shorts) if holding.current_value is not None}))
 
     slices: list[CurrencyAllocationSlice] = [
         CurrencyAllocationSlice(
@@ -234,9 +248,10 @@ def build_currency_allocation(summary: PortfolioSummary | None, *, currency_code
         valued_market_value=Currency(code=currency_code, amount=valued_total),
         covered_market_value=Currency(code=currency_code, amount=covered_total),
         unknown_market_value=Currency(code=currency_code, amount=unknown_amount),
-        position_count=len(summary.holdings),
+        position_count=len(owned),
         covered_position_count=covered_count_total,
         unknown_position_count=unknown_count,
+        short_position_count=len(shorts) or None,
     )
     return slices, coverage
 
@@ -263,6 +278,8 @@ async def _build_broker_concentration_context(context: BuildContext, dependencie
         allocation_by_geography=_map_slices(summary.allocation_by_geography if summary else (), currency_code=currency_code),
         allocation_by_currency=currency_slices,
         currency_coverage=coverage,
+        short_positions=short_positions_block(summary.short_positions if summary else None, currency_code=currency_code),
+        short_positions_semantics=short_positions_semantics(report_rows(report)),
         allocation_dimension_semantics=ALLOCATION_DIMENSION_SEMANTICS,
         currency_allocation_semantics="Currency allocation groups current position market value by native valuation currency. Cash is excluded and remains in broker cash fields.",
         concentration_semantics="Largest-position weight and HHI use position nav_weight_percent: current position value / total NAV. Cash is included in the denominator but is not itself an HHI term.",
@@ -445,7 +462,7 @@ async def _build_broker_concentration_comparison(context: BuildContext, dependen
 
 BROKER_CONCENTRATION_CONTEXT_COMPONENT = ComponentSpec(
     component_id="broker.concentration_context",
-    version=3,  # v2 (MF-C2, T-U9): null slice percents; currency shares through slice_percents; v3 (R7, EX-B3): the Liquidity slice is said
+    version=3,  # v2 (MF-C2, T-U9): null slice percents; currency shares through slice_percents; v3 (R7, EX-B3): the Liquidity slice is said; v3 too (SH-6): owned-only currency slices, short positions
     domains=frozenset({Domain.BROKER}),
     output_model=BrokerConcentrationContextPayload,
     builder=_build_broker_concentration_context,
