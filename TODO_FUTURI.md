@@ -913,6 +913,18 @@ Web Share API o download, e se la modalità privacy vale anche lì.
 - Nessun profilo salvato diventa un default silenzioso.
 - Chiusura e consolidamento non introducono short, leva, BUY+SELL dello stesso asset o vendite oltre l'inventario.
 
+### La prova persa allo spareggio «numero di operazioni» (24/12/2026)
+
+Un piano giusto a volte esce «non dimostrato». SCIP chiude lo spareggio sul numero di operazioni dichiarandone una in più di quelle
+vere (6 invece di 5); il motore vede la contraddizione e ritira la prova di tutta la ricerca. Il piano resta giusto, quindi è
+rimandato a dopo la 1.5.
+
+- **Quanto spesso:** 2 ricerche su 120, su ribilanciamenti inventati. C'è già nella 1.4.0.
+- **Come rifarlo:** nel journal, `Release_2/Phase_1.5/01_planner/notes/difetto-numero-operazioni.md`, con la richiesta pronta accanto
+  (`difetto-numero-operazioni.request.json`, dati inventati). Fallisce con tutti e tre i semi provati, in circa 2 secondi l'uno. Serve la
+  voce «Tutta la cassa» della 1.5.
+- **Da cercare:** la causa non è nota. L'indizio è l'interruttore `pool_moving`, che si sottrae nel conteggio delle operazioni.
+
 ### Riuso del solver discreto
 
 PySCIPOpt/SCIP serve il planner: valutarne il riuso solo per problemi davvero misto-interi (cardinalità, lotti minimi, costi
@@ -1170,6 +1182,26 @@ consumati.
 | `pac-analyze` nel runner | registrato su file cancellati, con `check-orphans` verde | tolto |
 
 Due di questi passavano un gate esistente: non basta chiedersi se un controllo c'è, ma da che parte guarda.
+
+## 🧹 Campi da ripulire (decisione del developer, 24/12/2026)
+
+**Data aggiunta**: 24 Dicembre 2026 · **Status**: 📋 FUTURO — quando il sistema è più stabile · **Priorità**: 🔽 Bassa
+
+Campi delle risposte dell'API che oggi né l'app né l'export per l'IA leggono da lì. Il developer ha scelto di tenerli per
+ora: a volte un campo nasce per servire dopo. Si ripuliscono tutti insieme, più avanti. Nessuna pagina li mostra, e i
+calcoli che ne usano il valore lo tengono comunque dentro il server.
+
+Già in lizza, tredici, ognuno cercato nel codice:
+
+| Dove | Campi |
+|---|---|
+| Calendario delle cedole del portafoglio | i cinque importi `*_report`, già convertiti nella valuta del report; `PortfolioCouponBond.rate_periods`; `PortfolioCouponBond.past_known` |
+| Rischio | `RiskSimulationOutput.drift_uncertainty_factor`; `RiskStressBucketAudit.exposure` |
+| Altri | `PositionSeriesPoint.pnl_percent`; `BRIMReportRole.may_start_late`; `FAProfileVoice.volatile`; `PortfolioPlannerSourceBroker.portal_url` |
+
+Un campo nuovo che nessuno legge si aggiunge a questo elenco. Prima di toglierne uno: cercarlo di nuovo, chiedere al
+developer se serve, e scriverlo fra i «Breaking changes» del CHANGELOG. L'analisi campo per campo è nel journal,
+`Release_2/Phase_1.5/11_contractFields/plan-phase1.5ContractFields.prompt.md`, lotto CF-11.
 
 ## 📏 Coverage E2E: i conteggi persi alle navigazioni piene (corsia 71, 20/11/2026)
 
