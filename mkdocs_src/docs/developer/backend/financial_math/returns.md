@@ -20,6 +20,15 @@ The card and the line of each Dashboard return follow one rule: the line's last 
 **The rule.** No rate when the value is zero or less, or when the net invested capital up to that day is zero or
 less. The net invested capital is the first snapshot's value plus the flows after it.
 
+**A portfolio emptied to exactly 0** has a rate where its TWRR has one (`_stands_emptied()`, the one reading of the TWRR,
+the MWRR and the simple ROI): the rate solved on that day, on every day until its value moves again. The capital that must be
+positive is then all the money that came in, as for the ROI (`closed_investment_capital()`).
+
+**The days of the cumulative rate** (`PeriodMWRRPoint.days`) are counted here, once for the card and the line. The days at
+rest are left out: from the emptying until the portfolio is worth something again, a debt in between included. They count
+again from the day after, when the TWRR has a base to compound on. A value that comes back without a deposit, a late
+dividend, leaves the rate where it is for that day.
+
 **A period that opens from zero** opens at `opening_value`: that day's close less its `purchase_gain`
 (`DerivedViewsBuilder.opening_value_from_zero()`), so the card and the line count the first day as the TWRR does. No rate when
 it is zero or less.
