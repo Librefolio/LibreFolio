@@ -217,6 +217,8 @@ test.describe('Profile — a new address waits for its link (project 71)', () =>
         await openProfile(page);
         const box = page.getByTestId('profile-email-pending');
         await expect(box).toBeVisible({timeout: LOAD_MS});
+        await expect(page.getByTestId('change-password-button')).toBeVisible();
+        for (const id of ['sso-account', 'profile-email-sync', 'profile-no-password']) await expect(page.getByTestId(id), 'the lane has no sign-in provider').toHaveCount(0);
 
         const text = await box.getByTestId('profile-email-pending-expires').boundingBox();
         const resend = await box.getByTestId('profile-email-pending-resend').boundingBox();

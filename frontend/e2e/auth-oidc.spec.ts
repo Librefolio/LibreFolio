@@ -14,6 +14,7 @@
  */
 import {expect, test, type Page} from './fixtures/playwright';
 import {serveInstanceConfig, type InstanceConfigStub} from './fixtures/instance-config';
+import {expectNothingOutside} from './fixtures/nothing-outside';
 
 const START_PATH = '/api/v1/auth/oidc/start';
 // The first load of the app and a whole round trip to the server, on a busy lane: deadlines, never delays.
@@ -27,19 +28,6 @@ type Mode = 'on' | 'admins' | 'off';
 
 async function serveProvider(page: Page, baseURL: string | undefined, password_login: Mode): Promise<InstanceConfigStub> {
     return serveInstanceConfig(page, {accounts: {provider: {label: LONG_LABEL, start_url: new URL(START_PATH, baseURL).href}, password_login}});
-}
-
-/** Every control and text stands inside the page, and no button cuts its word. The page hides what overflows it and keeps the space of its scrollbar, so its own scroll width tells nothing. */
-async function expectNothingOutside(page: Page): Promise<void> {
-    const outside = await page.evaluate(() => {
-        const width = document.documentElement.getBoundingClientRect().width;
-        return [...document.querySelectorAll<HTMLElement>('button, a, input, p, h1, h2, span')]
-            .filter((element) => element.checkVisibility())
-            .map((element) => ({name: element.dataset.testid ?? element.tagName, box: element.getBoundingClientRect(), cut: element.matches('button, a') && element.scrollWidth > element.clientWidth + 1}))
-            .filter(({box, cut}) => box.width > 0 && (cut || box.left < -0.5 || box.right > width + 0.5))
-            .map(({name, box}) => `${name}: ${Math.round(box.left)}-${Math.round(box.right)} of ${Math.round(width)}`);
-    });
-    expect(outside, 'controls and texts outside the page, or cut').toEqual([]);
 }
 
 // The app's service worker answers every navigation, and beside a replaced answer it hides the start of the round from Playwright.
@@ -56,7 +44,7 @@ test.describe('Signing in through a provider', () => {
                 await page.goto('/?redirect=%2Fassets');
                 await expect(page.getByTestId('login-provider')).toBeVisible({timeout: FIRST_PAINT_MS});
                 await expect(page.getByTestId('login-form')).toHaveCount(mode === 'on' ? 1 : 0);
-                await expectNothingOutside(page);
+                await expectNothingOutside(page.locator('body'));
 
                 const started = page.waitForRequest((request) => new URL(request.url()).pathname === START_PATH, {timeout: ROUND_MS});
                 await page.getByTestId('login-provider').click();
@@ -67,7 +55,7 @@ test.describe('Signing in through a provider', () => {
                 const notice = page.getByTestId('login-provider-notice');
                 await expect(notice).toHaveAttribute('data-code', /^OIDC_[A-Z_]+$/, {timeout: ROUND_MS});
                 expect(new URL(page.url()).searchParams.has('auth_error'), 'the code leaves the address').toBe(false);
-                await expectNothingOutside(page);
+                await expectNothingOutside(page.locator('body'));
 
                 await page.reload();
                 await expect(page.getByTestId('login-provider')).toBeVisible({timeout: FIRST_PAINT_MS});
@@ -88,12 +76,12 @@ test.describe('Signing in through a provider', () => {
             await page.goto('/');
             await expect(page.getByTestId('login-admin-door')).toBeVisible({timeout: FIRST_PAINT_MS});
             await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-            await expectNothingOutside(page);
+            await expectNothingOutside(page.locator('body'));
             await page.getByTestId('login-admin-door').focus();
             await page.keyboard.press('Enter');
             await expect(page.getByTestId('login-form')).toBeVisible();
             await expect(page.getByTestId('login-submit')).toBeVisible();
-            await expectNothingOutside(page);
+            await expectNothingOutside(page.locator('body'));
             expect(stub.problems).toEqual([]);
         } finally {
             await stub.dispose();
