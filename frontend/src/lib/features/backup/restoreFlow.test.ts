@@ -224,7 +224,7 @@ interface RestoreFlowController {
     /** B5-1b (interface §8): passed to `api.confirm(stage_id, ownerUserId)` unchanged, `null` when not given. */
     confirm(ownerUserId?: number | null, removableBackups?: string[]): Promise<void>;
     cancelPending(): Promise<void>;
-    restartNow(): Promise<void>;
+    restartNow(removableBackups?: string[]): Promise<void>;
     retry(): Promise<void>;
     dispose(): void;
 }
