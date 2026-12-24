@@ -64,6 +64,20 @@ it('one said again by an old card does not pass before a newer one', () => {
     expect(notices.notice).toEqual(EXAMPLE);
 });
 
+it('figures of another period are told before a line that follows the days chosen, whichever came last', () => {
+    const {notices, answer} = board();
+    answer('report', JANUARY);
+    answer('changes', {kind: 'series'});
+    expect(notices.notice).toEqual(JANUARY);
+    answer('report', null);
+    expect(notices.notice).toEqual({kind: 'series'});
+    answer('risk stress', EXAMPLE);
+    expect(notices.notice, 'any other: the most recent').toEqual(EXAMPLE);
+    answer('risk stress', null);
+    answer('changes', null);
+    expect(notices.notice).toBeNull();
+});
+
 it('one answer speaks for several families', () => {
     const {notices, answer} = board();
     notices.answered(notices.ask(), [

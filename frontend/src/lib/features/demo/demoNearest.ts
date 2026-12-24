@@ -9,6 +9,9 @@
  * of assets of the laboratory that misses fewest of those asked, then the closest numbers, then the first recorded (the
  * recorder asks with the app's own defaults first). Pure: the same question has the same answer whatever was asked before.
  *
+ * The changes of a price or a rate are never another period's: they stand beside a line that has the very days asked, and
+ * would contradict it. The recorded answer gives them its shape, and what depends on the days is empty (`emptyChanges`).
+ *
  * @module features/demo/demoNearest
  */
 
@@ -21,6 +24,8 @@ export interface Near {
     key: string;
     /** What to tell for each family the question belongs to; null where its own part is the recorded one. */
     notices: Array<readonly [family: string, notice: DemoNotice | null]>;
+    /** What of the recorded answer is true of this question too, when it is not all of it. */
+    trim?(recorded: unknown): unknown;
 }
 
 export const RISK = '/api/v1/risk/query';
@@ -28,6 +33,7 @@ export const COMPUTE = '/api/v1/tools/compute';
 export const SIGNAL_PREVIEW = '/api/v1/signals/preview';
 const PRICES = '/api/v1/assets/prices/query';
 const RATES = '/api/v1/fx/currencies/convert';
+const CHANGES = ['/api/v1/assets/prices/period-changes', '/api/v1/fx/currencies/period-changes'];
 
 /** The days of a question: `min` is «from the first day»; a change up to a day has no start. */
 interface Days {
@@ -63,11 +69,23 @@ const FROM_RANGE = (fields: Json): Days => {
 const DAYS: Readonly<Record<string, {within: Loose['within']; fields: readonly string[]; read(fields: Json): Days}>> = {
     ...Object.fromEntries(['/api/v1/portfolio/report', '/api/v1/portfolio/positions-series', ALLOCATION, LOTS, RISK, '/api/v1/risk/eligibility', '/api/v1/assets/coupons/query'].map((path) => [post(path), {within: (body: unknown) => at(body), fields: RANGE, read: FROM_RANGE}])),
     ...Object.fromEntries([PRICES, RATES, '/api/v1/assets/profile/query'].map((path) => [post(path), {within: (body: unknown) => at(body, 0), fields: RANGE, read: FROM_RANGE}])),
-    ...Object.fromEntries(
-        ['/api/v1/assets/prices/period-changes', '/api/v1/fx/currencies/period-changes'].map((path) => [post(path), {within: (body: unknown) => at(body, 0), fields: ['range_start', 'as_of'], read: ({range_start = null, as_of = null}: Json) => ({start: range_start, end: as_of}) as Days}]),
-    ),
+    ...Object.fromEntries(CHANGES.map((path) => [post(path), {within: (body: unknown) => at(body, 0), fields: ['range_start', 'as_of'], read: ({range_start = null, as_of = null}: Json) => ({start: range_start, end: as_of}) as Days}])),
     [post(PLANNER_SOURCE)]: {within: (body) => at(body), fields: ['as_of'], read: ({as_of = null}) => ({start: as_of, end: as_of}) as Days},
 };
+
+/** The routes drawn beside a daily line, which always has the days asked: the changes, and the indicators of prices and rates. */
+const BESIDE_A_LINE: ReadonlySet<string> = new Set([PRICES, RATES, ...CHANGES].map(post));
+
+/**
+ * The changes over days nobody recorded, in the shape of recorded ones: the change of the period is empty, as where a price
+ * is missing. The fixed periods count back from the last day alone: up to the day of the recording they are exact, up to
+ * another one they are empty too.
+ */
+function emptyChanges(recorded: unknown, as_of: string, recordedOn: string): unknown {
+    const empty = (period: Json) => Object.fromEntries(Object.entries(period).map(([name, value]) => [name, name.endsWith('change_ratio') ? null : value]));
+    const {items, ...rest} = recorded as Json & {items: Array<Json & {periods: Json[]}>};
+    return {...rest, items: items.map((item) => ({...item, as_of, periods: as_of === recordedOn ? item.periods : item.periods.map(empty), range_change: null, errors: []}))};
+}
 
 /** The fields typed by hand in every risk analysis, and those of each one: by code, and by method for the two stresses. */
 const RISK_RATES = ['risk_free_annual_rate', 'target_annual_return'];
@@ -251,8 +269,10 @@ export function createNearest(recorded: Iterable<string>, frame: DemoFrame): (as
             const told = parts.filter((part, index) => best.differs[index] && (part.family ?? family) === family).map(({kind}) => kind);
             // One notice a family: the numbers that are not followed first, then the filter, then the days.
             const kind = (['example', 'filter'] as const).find((one) => told.includes(one));
-            return [family, kind ? {kind} : (best.period?.notice ?? null)] as const;
+            const days = best.period && BESIDE_A_LINE.has(route) ? ({kind: 'series'} as const) : best.period?.notice;
+            return [family, kind ? {kind} : (days ?? null)] as const;
         });
-        return {key: best.key, notices};
+        const trimmed = best.period && askedDays?.end && CHANGES.map(post).includes(route) ? {trim: (recorded: unknown) => emptyChanges(recorded, askedDays.end!, frame.recordedOn)} : {};
+        return {key: best.key, notices, ...trimmed};
     };
 }
