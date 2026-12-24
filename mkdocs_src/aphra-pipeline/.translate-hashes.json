@@ -6719,7 +6719,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash"
   },
   "user/dashboard/kpi-cards.en.md": {
-    "md5": "c6324370f2cf6e7c6aa9e968ae8bf9a1",
+    "md5": "97e379432855d24a85748fa675ff41a4",
     "langs_done": [
       "es",
       "fr",
@@ -6739,7 +6739,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 305.2,
-        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
+        "stamped_at": "2026-12-23T23:17:34.980185+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -6752,7 +6752,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 312.8,
-        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
+        "stamped_at": "2026-12-23T23:17:34.980185+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -6765,7 +6765,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 370.6,
-        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
+        "stamped_at": "2026-12-23T23:17:34.980185+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7319,7 +7319,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/roi.en.md": {
-    "md5": "5d4fa63f2312ca82f69025af979754e5",
+    "md5": "73af9d7142cc232e7d01c2d83c81363c",
     "langs_done": [
       "es",
       "fr",
@@ -7337,7 +7337,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 86.1,
-        "stamped_at": "2026-12-11T01:42:33.935152+00:00",
+        "stamped_at": "2026-12-23T23:17:31.080213+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -7350,7 +7350,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 137.7,
-        "stamped_at": "2026-12-11T01:42:33.935152+00:00",
+        "stamped_at": "2026-12-23T23:17:31.080213+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -7363,7 +7363,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 545.5,
-        "stamped_at": "2026-12-11T01:42:33.935152+00:00",
+        "stamped_at": "2026-12-23T23:17:31.080213+00:00",
         "stamped_by": "translate-stamp"
       }
     },
