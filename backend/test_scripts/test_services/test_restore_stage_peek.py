@@ -4,6 +4,9 @@
   database, a wrong one does not; a username that is no active administrator of the backup is
   ``StageAdminNotFoundError``; a check without its copy (gone, never there, not an id) is ``StageCopyGoneError``. The
   database is opened immutable: nothing is written beside it.
+- Its ``reason`` (OD-R): ``no_password`` for an administrator who signs in only from a provider, ``password_login_off``
+  for the right password where nobody will use one after the restore: this instance's variable, profile and provider, with
+  the setting of the copy.
 - ``admin_avatar``: the picture an administrator's avatar URL names, among the copy's uploads; ``None`` without one, for a
   URL that is no upload of the copy, and for a link.
 - ``admin_avatar_addresses`` (A10): the active administrators' avatars set by a web address, by username; nothing for
@@ -11,7 +14,7 @@
 - The administrator's report built on them (PV-I3, Privacy): in its JSON each address is the one the instance serves it
   at, the usernames as they are, whatever an uploaded backup wrote in its database; nothing is fetched to build it.
 
-How: a copy built under ``tmp_path`` as a check leaves it, with the ``users`` and ``user_settings`` tables of the models (the avatar is a setting of the account). Isolation: pure.
+How: a copy built under ``tmp_path`` as a check leaves it, with the ``users``, ``user_settings`` and ``global_settings`` tables of the models (the avatar is a setting of the account). Isolation: pure.
 """
 
 from __future__ import annotations
@@ -23,17 +26,23 @@ from contextlib import closing
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from sqlalchemy import create_engine
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from backend.app.api.v1.backup import restore as restore_routes
-from backend.app.db.models import User, UserSettings
+from backend.app.db.models import GlobalSetting, User, UserSettings
 from backend.app.schemas.backup import RestoreStage
-from backend.app.services.accounts.auth_service import hash_password
+from backend.app.services.accounts import password_login
+from backend.app.services.accounts.auth_service import NO_PASSWORD, hash_password, unusable_password_hash
+from backend.app.services.accounts.global_settings_service import get_setting_value
+from backend.app.services.accounts.settings_service import initialize_global_settings
 from backend.app.services.platform.instance_backup import stage_peek
 from backend.app.services.platform.instance_backup.paths import stage_data_dir
+from backend.app.services.platform.instance_backup.stage_peek import PasswordCheck
 from backend.app.services.platform.instance_backup.staging import StagedBackup, StagingReport
 from backend.test_scripts.icon_addresses import icon_key_of_the_test, stored_icon  # noqa: F401 - the fixture is used by name
 from backend.test_scripts.test_utils import print_section, print_success
@@ -44,6 +53,14 @@ AVATAR_ID = "0f8fad5b-d9cb-469f-a165-70867728950e"
 
 #: bcrypt is slow on purpose: each password of the copy is hashed once for the whole file.
 _hashed = lru_cache(hash_password)
+
+
+@pytest.fixture(autouse=True)
+def this_instance(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A self-hosted instance without a provider nor a pinned rule, whatever the environment of the run says."""
+    for name in ("LIBREFOLIO_PASSWORD_LOGIN", "LIBREFOLIO_OIDC_ISSUER"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(password_login, "get_settings", lambda: SimpleNamespace(LIBREFOLIO_PROFILE="selfhosted"))
 
 
 @pytest.fixture
@@ -59,6 +76,7 @@ def data_dir(tmp_path) -> Path:
     try:
         User.__table__.create(engine)
         UserSettings.__table__.create(engine)
+        GlobalSetting.__table__.create(engine)
         when = datetime(2026, 1, 1, tzinfo=UTC)
         accounts = [
             (1, "ada_admin", "Right-Pass-123!", f"/api/v1/uploads/file/{AVATAR_ID}", True, True),
@@ -103,9 +121,9 @@ def data_dir(tmp_path) -> Path:
 
 def test_the_password_of_an_administrator_of_the_backup_matches_and_a_wrong_one_does_not(data_dir):
     print_section("verify_admin_password")
-    assert stage_peek.verify_admin_password(data_dir, STAGE, "ada_admin", "Right-Pass-123!") is True
-    assert stage_peek.verify_admin_password(data_dir, STAGE, "ada_admin", "wrong") is False
-    assert stage_peek.verify_admin_password(data_dir, STAGE, "zoe_admin", "Right-Pass-123!") is False
+    assert stage_peek.verify_admin_password(data_dir, STAGE, "ada_admin", "Right-Pass-123!") == PasswordCheck(matches=True)
+    assert stage_peek.verify_admin_password(data_dir, STAGE, "ada_admin", "wrong") == PasswordCheck(matches=False)
+    assert stage_peek.verify_admin_password(data_dir, STAGE, "zoe_admin", "Right-Pass-123!") == PasswordCheck(matches=False)
     print_success("matches only its own password")
 
 
@@ -129,13 +147,83 @@ def test_reading_the_copy_writes_nothing_beside_its_database(data_dir):
     assert sorted(path.name for path in folder.iterdir()) == before
 
 
+def _in_the_copy(data_dir: Path, statement: str, *values: str) -> None:
+    with closing(sqlite3.connect(stage_data_dir(data_dir, STAGE) / "sqlite" / "app.db")) as conn, conn:
+        conn.execute(statement, values)
+
+
+def _saved_password_login(data_dir: Path, value: str) -> None:
+    _in_the_copy(data_dir, "INSERT INTO global_settings (key, value, value_type, updated_at) VALUES ('password_login', ?, 'string', '2026-01-01 00:00:00.000000')", value)
+
+
+def test_an_administrator_without_a_password_is_told_apart_from_a_wrong_one(data_dir):
+    """OD-R: nobody could type the right password of an account born from a provider. The owner who waits for the link of a
+    restore has a password nobody knows: for them any password is just not theirs."""
+    _in_the_copy(data_dir, "UPDATE users SET hashed_password = ? WHERE username = 'ada_admin'", NO_PASSWORD)
+    _in_the_copy(data_dir, "UPDATE users SET hashed_password = ? WHERE username = 'zoe_admin'", unusable_password_hash())
+    assert stage_peek.verify_admin_password(data_dir, STAGE, "ada_admin", "Right-Pass-123!") == PasswordCheck(matches=False, reason="no_password")
+    assert stage_peek.verify_admin_password(data_dir, STAGE, "ada_admin", NO_PASSWORD) == PasswordCheck(matches=False, reason="no_password")
+    assert stage_peek.verify_admin_password(data_dir, STAGE, "zoe_admin", "Other-Pass-456!") == PasswordCheck(matches=False)
+
+
+@pytest.mark.parametrize(
+    ("saved", "variable", "issuer", "profile", "off"),
+    [
+        ("off", None, True, "selfhosted", True),
+        ("on", "off", True, "selfhosted", True),
+        ("off", "on", True, "selfhosted", False),
+        ("off", "admins", True, "selfhosted", False),
+        ("admins", None, True, "selfhosted", False),
+        (None, None, True, "selfhosted", False),
+        ("anything", None, True, "selfhosted", False),
+        ("off", None, False, "selfhosted", False),
+        ("off", None, True, "managed", False),
+    ],
+    ids=["saved-off", "variable-off", "variable-on-wins", "variable-admins-wins", "administrators-only", "never-saved", "unreadable", "no-provider", "managed"],
+)
+def test_the_right_password_that_will_open_nothing_after_the_restore_is_said(data_dir, monkeypatch, saved, variable, issuer, profile, off):
+    """OD-R: the rule that will count is this instance's variable, profile and provider with the setting of the copy. A
+    wrong password is only wrong: the rule is said about the right one."""
+    if saved is not None:
+        _saved_password_login(data_dir, saved)
+    if variable is not None:
+        monkeypatch.setenv("LIBREFOLIO_PASSWORD_LOGIN", variable)
+    if issuer:
+        monkeypatch.setenv("LIBREFOLIO_OIDC_ISSUER", "https://id.example.org")
+    monkeypatch.setattr(password_login, "get_settings", lambda: SimpleNamespace(LIBREFOLIO_PROFILE=profile))
+    problems: list[str] = []
+    monkeypatch.setattr(password_login, "_report_invalid", problems.append)
+
+    assert stage_peek.verify_admin_password(data_dir, STAGE, "ada_admin", "Right-Pass-123!") == PasswordCheck(matches=True, reason="password_login_off" if off else None)
+    assert stage_peek.verify_admin_password(data_dir, STAGE, "ada_admin", "wrong") == PasswordCheck(matches=False)
+    assert problems == [], "a setting of the backup is no problem of this instance's configuration"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("saved", [None, "on", "admins", "off"], ids=["seeded", "on", "admins", "off"])
+async def test_the_setting_of_the_copy_is_read_as_the_app_that_wrote_it_reads_it(data_dir, saved):
+    """OD-R: the copy is read with plain sqlite3, the instance with ``get_setting_value``: on a row the app seeded itself,
+    the two agree on every mode."""
+    engine = create_async_engine(f"sqlite+aiosqlite:///{stage_data_dir(data_dir, STAGE) / 'sqlite' / 'app.db'}")
+    try:
+        async with AsyncSession(engine) as session:
+            await initialize_global_settings(session)
+            if saved is not None:
+                (await session.get(GlobalSetting, "password_login")).value = saved
+            await session.commit()
+            read_by_the_app = await get_setting_value(session, "password_login")
+    finally:
+        await engine.dispose()
+    assert stage_peek._saved_password_login(stage_data_dir(data_dir, STAGE)) == read_by_the_app == (saved or "on")
+
+
 def test_the_avatar_of_an_administrator_is_the_upload_of_the_copy_its_url_names(data_dir):
     print_section("admin_avatar")
     picture = stage_peek.admin_avatar(data_dir, STAGE, "ada_admin")
     assert picture is not None and picture.name == f"{AVATAR_ID}.png"
     assert stage_peek.admin_avatar(data_dir, STAGE, "zoe_admin") is None, "a picture outside the copy is never fetched"
     assert stage_peek.admin_avatar(data_dir, STAGE, "new_admin") is None, "an account without settings has no picture"
-    assert stage_peek.verify_admin_password(data_dir, STAGE, "new_admin", "New-Pass-111!") is True
+    assert stage_peek.verify_admin_password(data_dir, STAGE, "new_admin", "New-Pass-111!").matches is True
     with pytest.raises(stage_peek.StageAdminNotFoundError):
         stage_peek.admin_avatar(data_dir, STAGE, "plain_user")
     print_success("the copy's upload, nothing else")

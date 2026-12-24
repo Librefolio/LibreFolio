@@ -8,6 +8,7 @@ Per un'istanza `managed` il cui indirizzo del proprietario è stato confermato p
 
 - 👑 L'account assume l'indirizzo di `LIBREFOLIO_ADMIN_EMAIL`, diventa un amministratore attivo e l'unico proprietario: il contrassegno di proprietario di qualsiasi altro account viene rimosso.
 - 🔑 La sua password smette di funzionare e le sue sessioni terminano; ogni link dell'account viene annullato, compresi i [link di reimpostazione](reset_link.md#reset-link).
+- 🪪 I suoi collegamenti al [provider di accesso](../../configuration_accounts/sso.md#sso) vengono eliminati: chi entrava da lì resta fuori. Il titolare può collegare di nuovo il proprio utente dal Profilo.
 - 📧 Un link di reimpostazione password viene inviato per email a quell'indirizzo: il proprietario lo apre e sceglie una password. Il comando non stampa mai il link.
 
   Se l'email non può partire, l'avviso nel terminale dice perché, senza il link: ripara l'email, poi invia un nuovo link con [`user owner-link`](owner_link.md#owner-link).

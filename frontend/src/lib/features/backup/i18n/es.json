@@ -276,6 +276,8 @@
         "button": "Verificar",
         "match": "Con esta contraseña entrarás después de la restauración.",
         "mismatch": "No es su contraseña.",
+        "noPassword": "{username} no tiene una contraseña que probar: entra con {provider}.",
+        "noPasswordRemedy": "Después de la restauración entra desde ahí, si el proveedor es el mismo. Si no, hace falta «dev.py user reset» en el servidor.",
         "failed": "No se ha podido comprobar la contraseña: inténtalo de nuevo."
       },
       "kept": {

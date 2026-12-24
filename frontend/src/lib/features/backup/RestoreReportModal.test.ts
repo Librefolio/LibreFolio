@@ -48,6 +48,7 @@ import type {Component} from 'svelte';
 import type {z} from 'zod';
 import type {schemas} from '$lib/api';
 import {cleanup, fireEvent, render, screen, waitFor, within} from '$test/component';
+import type {RestorePasswordCheck} from './backupApi';
 
 const i18n = vi.hoisted(() => ({
     /** Every key the translator was asked, in order. */
@@ -83,6 +84,10 @@ vi.mock('$lib/i18n', () => {
         saveLocalePreference: () => undefined,
     };
 });
+
+vi.mock('$lib/features/instance/instanceConfig.svelte', () => ({
+    instanceConfig: {config: {accounts: {password_login: 'on', provider: {label: 'Acme ID', start_url: 'https://app.example.org/start'}}}},
+}));
 
 // The modal sends nothing: any request would come through this client, and fails the case instead of leaving the page.
 vi.mock('$lib/api', () => {
@@ -1077,7 +1082,7 @@ describe('C9-6 — RestoreReportModal: decide later', () => {
 // =====================================================================================================================
 
 describe('C9-8 — RestoreReportModal: verify a password', () => {
-    async function tryPassword(answer: boolean | Error) {
+    async function tryPassword(answer: RestorePasswordCheck | Error) {
         const onVerify = vi.fn(() => (answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer)));
         mount(report(), {onVerify});
         const box = screen.getByTestId('restore-verify');
@@ -1090,18 +1095,29 @@ describe('C9-8 — RestoreReportModal: verify a password', () => {
     }
 
     it('a match says the restore will let them in with it; the password and the chosen administrator are what is asked', async () => {
-        const {onVerify, box} = await tryPassword(true);
+        const {onVerify, box} = await tryPassword({matches: true, reason: null});
         expect(onVerify).toHaveBeenCalledWith('operator7', 'the-password');
         expect(within(box).getByTestId('restore-verify-result')).toHaveAttribute('data-result', 'match');
         expect(within(box).getByTestId('restore-verify-result')).toHaveTextContent('backup.restore.verify.match');
     });
 
     it('a wrong password says it is not theirs; a failed check says to try again', async () => {
-        const wrong = await tryPassword(false);
+        const wrong = await tryPassword({matches: false, reason: null});
         expect(within(wrong.box).getByTestId('restore-verify-result')).toHaveAttribute('data-result', 'mismatch');
         cleanup();
         const failed = await tryPassword(new Error('no answer'));
         expect(within(failed.box).getByTestId('restore-verify-result')).toHaveAttribute('data-result', 'failed');
+    });
+
+    it('an administrator without a password: how they sign in, with the name of the provider, and what to do after the restore', async () => {
+        const {box} = await tryPassword({matches: false, reason: 'no_password'});
+        const result = within(box).getByTestId('restore-verify-result');
+        expect(result).toHaveAttribute('data-result', 'no_password');
+        expect(result).toHaveTextContent('backup.restore.verify.noPassword {"username":"operator7","provider":"Acme ID"}');
+        expect(result).toHaveTextContent('backup.restore.verify.noPasswordRemedy');
+        // Another administrator, another answer: this one goes
+        await fireEvent.change(within(box).getByTestId('restore-verify-user'), {target: {value: 'giulia.bianchi'}});
+        expect(within(box).queryByTestId('restore-verify-result')).toBeNull();
     });
 
     it('the password field is never one a browser offers to save, and nothing is offered without onVerify or when the copy is gone', () => {

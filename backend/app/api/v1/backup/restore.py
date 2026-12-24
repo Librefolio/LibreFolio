@@ -403,16 +403,17 @@ def get_restore_check(stage_id: str, admin: User = Depends(require_admin)) -> Re
     },
 )
 async def verify_restore_password(stage_id: str, body: RestoreVerifyPasswordRequest, _admin: User = Depends(require_admin)) -> RestoreVerifyPasswordAnswer:
-    """Whether a password is the one an administrator of the checked backup signs in with after the restore (C9-8): its
-    hash in the copy, compared with bcrypt in a thread. The password is never stored, logged, or sent back."""
+    """Whether a password is the one an administrator of the checked backup signs in with after the restore (C9-8), and
+    the reason when it will not let them in: its hash in the copy, compared with bcrypt in a thread. The password is never
+    stored, logged, or sent back."""
     password = body.password.get_secret_value()
     try:
-        matches = await asyncio.to_thread(stage_peek.verify_admin_password, get_data_dir(), stage_id, body.username, password)
+        check = await asyncio.to_thread(stage_peek.verify_admin_password, get_data_dir(), stage_id, body.username, password)
     except stage_peek.StageCopyGoneError:
         raise coded_http_error(status.HTTP_409_CONFLICT, "restore_stage_copy_gone", "The check has no opened copy any more") from None
     except stage_peek.StageAdminNotFoundError:
         raise coded_http_error(status.HTTP_404_NOT_FOUND, "restore_admin_not_found", "The backup has no active administrator with this username") from None
-    return RestoreVerifyPasswordAnswer(matches=matches)
+    return RestoreVerifyPasswordAnswer(matches=check.matches, reason=check.reason)
 
 
 @restore_router.get(

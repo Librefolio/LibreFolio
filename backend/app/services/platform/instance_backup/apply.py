@@ -1553,10 +1553,15 @@ def _close_owner_account(conn: sqlite3.Connection, user_id: int, unusable: str, 
     whoever prepared the backup cannot sign in as it. Its password becomes unusable; when the owner's address is set and
     no other account holds it, the account takes it and becomes an active administrator (and the instance's owner, where
     the column exists). The first start then sends the owner the link (``owner.assign_restored_owner``). Never violates
-    the unique index on the address: checked first, in the same transaction. No address in a log line."""
+    the unique index on the address: checked first, in the same transaction. No address in a log line.
+
+    Its links to a sign-in provider go with the password, whatever happens to the address: they open an account as a
+    password does, and whoever prepared the backup may have linked it to themselves. A database without them passes."""
     if conn.execute("UPDATE users SET hashed_password = ? WHERE id = ?", (unusable, user_id)).rowcount != 1:
         logger.warning("The account the owner chose is not in the restored data: nothing to close", stage_id=stage_id, user_id=user_id)
         return
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'user_identities'").fetchone() is not None:
+        conn.execute("DELETE FROM user_identities WHERE user_id = ?", (user_id,))
     assigned = False
     if owner_email is not None:
         if conn.execute("SELECT 1 FROM users WHERE id != ? AND lower(email) = lower(?) LIMIT 1", (user_id, owner_email)).fetchone():
