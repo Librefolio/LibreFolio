@@ -66,15 +66,17 @@ backend/app/services/financial_math/
 ├── weights.py               a sum of parts that may be unknown (none if one is), the sum of the parts
 │                            there (sum_absent_as_zero: a group's realized result, income and fees, a
 │                            group of holdings as the NAV counts it), a share of a total (none on a
-│                            total ≤ 0, any number type), allocation slices (none on a sum ≤ 0) and
-│                            their sums by group (amounts_by_group), gross weights, concentration
+│                            total ≤ 0, any number type), allocation slices (none on a sum ≤ 0, or on
+│                            the base given) and their sums by group (amounts_by_group), a base of parts
+│                            of either sign (sum_of_sizes), gross weights, concentration
 │                            (largest weight, HHI), N_eff, the largest deviation from targets
 ├── splits.py                stock splits in the ledger: the ADJUSTMENT rows linked to a SPLIT asset
 │                            event (one query), the ids an average-cost replay rescales, the usable-ratio
 │                            rule, the incoming adjustments without a cost that a SPLIT retype must not
 │                            orphan, the split a share change implies (exact_split_ratio)
 ├── holding_window.py        how long a position has been held at its broker: oldest open lot, a closed
-│                            position's window, its exits, the move that closed it (closing_move)
+│                            position's window, its exits, the move that closed it (closing_move);
+│                            owned or sold short
 ├── fifo/                    the lots, matched in FIFO or LIFO (the package keeps the name fifo/)
 │   ├── __init__.py          docstring only
 │   ├── models.py            input transactions, events, lots, fragments, closures, result;
@@ -92,13 +94,16 @@ backend/app/services/financial_math/
 │   ├── models.py            classified transactions, daily states, contributions, results
 │   │                        (PortfolioCalculationResult.marks: the result's AssetMarks)
 │   ├── classifier.py        ScopeAwareTransactionClassifier: internal, external, in transit
-│   ├── daily_state.py       DailyStateBuilder: the daily state vector, without I/O; a position held
-│   │                        only above the dust threshold (_is_held)
+│   ├── daily_state.py       DailyStateBuilder: the daily state vector, without I/O
 │   ├── daily_state_valuation.py  its valuation half (a mixin): rates and their change days, the days
 │   │                        to recompute, positions and foreign cash valued, the quantity in transit
 │   ├── daily_state_transfers.py  its internal transfers (a mixin): pairs, flows, value, leg capital
 │   ├── marks.py             an asset's mark on a day (marked_price, MarkedPrice) and the result's
 │   │                        price reader (AssetMarks)
+│   ├── short_positions.py   owned or sold short: when a position is open past the dust (is_open) and
+│   │                        its direction, the owned part of each asset (owned_by_asset), the shorts
+│   │                        with their total, the base of the shares with shorts, the reserved name
+│   │                        «Short» of the histories
 │   ├── allocation_parts.py  an asset's classification by country and sector as steps
 │   │                        (AssetClassification), the share of a day's value each voice gets
 │   ├── cash_pools.py        the pools a deposit, withdrawal or cash transfer draws on
