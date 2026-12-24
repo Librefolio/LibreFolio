@@ -11,7 +11,8 @@ Whatever the rules say, it never removes:
 - **the latest backup**, so an instance always keeps one;
 - **the latest sound one** (``last_backup.is_sound``: its database passed the integrity check, and it is no restore's
   safety backup), when the latest is not: the way back from a damaged database;
-- the safety backup of a restore not finished yet (``apply.protected_backup``), its way back.
+- the safety backup of a restore not finished yet (``apply.protected_backup``), its way back, and the backup that restore
+  started from (``apply.protected_source``), which the administrator starts again from.
 
 It runs after every backup, at every start, and at most once an hour in the scheduler's run (``scheduler.py``); a
 self-hosted instance starts with both rules off, a managed one with 250 MB and 30 days (``config/backup.py``). A backup
@@ -27,8 +28,10 @@ from __future__ import annotations
 
 import re
 import shutil
+import sqlite3
 import stat
 from collections.abc import Callable, Sequence
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -39,13 +42,14 @@ from sqlalchemy.exc import OperationalError
 from backend.app.db import session as db_session
 from backend.app.logging_config import get_logger
 from backend.app.services.platform.instance_backup import jobs, last_backup
-from backend.app.services.platform.instance_backup.paths import backups_dir, is_kept_name, is_plain_dir, kept_dir, kept_folder_name
+from backend.app.services.platform.instance_backup.paths import backups_dir, database_path, is_kept_name, is_plain_dir, kept_dir, kept_folder_name
 
 logger = get_logger(__name__)
 
 #: A megabyte of the size rule: 1024 × 1024 bytes, as the rest of the app counts storage.
 _MB = 1024 * 1024
-CleanupReason = Literal["age", "space"]
+#: Why a kept backup goes: one of the two rules, or the room of a restore's safety backup (``restore_room.py``).
+CleanupReason = Literal["age", "space", "restore"]
 
 
 @dataclass(frozen=True)
@@ -159,6 +163,33 @@ def read_policy() -> CleanupPolicy:
         return CleanupPolicy()
 
 
+def policy_of_data_dir(data_dir: Path, *, stopped: bool = False) -> CleanupPolicy:
+    """The clean-up rules in the database of ``data_dir``, read directly and never through the process's engine: a restore asks
+    them for the data directory it restores into, before its database is opened. As ``storage_limit.limit_of_data_dir`` does,
+    the database is opened immutable, so that nothing is written beside it, and what a server has not checkpointed yet is
+    not seen; with ``stopped`` (a start, which no server shares the data with) it is seen. Rules that cannot be read are
+    off. Never raises."""
+    try:
+        from types import SimpleNamespace  # noqa: PLC0415 — only when a restore lacks room
+
+        from backend.app.db.models import GlobalSetting  # noqa: PLC0415
+        from backend.app.schemas.settings import SETTINGS_REGISTRY  # noqa: PLC0415
+        from backend.app.services.accounts.global_settings_service import effective_stored_value  # noqa: PLC0415
+
+        database = database_path(data_dir).resolve()
+        if not database.is_file():
+            return CleanupPolicy()
+        keys = (SETTINGS_REGISTRY.global_.BACKUP_CLEANUP_MAX_MB.key, SETTINGS_REGISTRY.global_.BACKUP_CLEANUP_MAX_DAYS.key)
+        with closing(sqlite3.connect(f"{database.as_uri()}?{'mode=ro' if stopped else 'immutable=1'}", uri=True)) as connection:
+            found = connection.execute(f'SELECT key, value, updated_by_user_id FROM "{GlobalSetting.__tablename__}" WHERE key IN (?, ?)', keys).fetchall()
+        rows = {key: SimpleNamespace(value=value, updated_by_user_id=user) for key, value, user in found}
+        values = [_whole_number(effective_stored_value(key, rows.get(key)), rows.get(key)) for key in keys]  # type: ignore[arg-type]
+        return CleanupPolicy(max_mb=values[0], max_days=values[1])
+    except Exception as exc:  # noqa: BLE001 — isolation boundary: rules that cannot be read remove nothing; the cause is logged
+        logger.warning("The clean-up rules of the data directory cannot be read: a restore removes no backup by them", exc_info=exc)
+        return CleanupPolicy()
+
+
 def _whole_number(effective: str | None, row: object | None) -> int:
     """The number a setting holds, ``effective`` (a profile's value) first, then its row; 0 for anything else."""
     text = effective if effective is not None else (getattr(row, "value", None) if row is not None else None)
@@ -170,13 +201,14 @@ def _whole_number(effective: str | None, row: object | None) -> int:
 
 def _protected(data_dir: Path) -> Callable[[KeptBackup], bool]:
     """Which kept backups the clean-up never removes: the safety backup of a restore not finished yet, or every safety
-    backup when the state of the restore cannot be read or there is none (``apply.protected_backup``)."""
-    from backend.app.services.platform.instance_backup.apply import EVERY_SAFETY_BACKUP, protected_backup  # noqa: PLC0415 — apply reads this package
+    backup when the state of the restore cannot be read or there is none (``apply.protected_backup``); and the backup that
+    restore started from (``apply.protected_source``)."""
+    from backend.app.services.platform.instance_backup.apply import EVERY_SAFETY_BACKUP, protected_backup, protected_source  # noqa: PLC0415 — apply reads this package
 
-    protected = protected_backup(data_dir)
+    protected, source = protected_backup(data_dir), protected_source(data_dir)
     if protected == EVERY_SAFETY_BACKUP:
-        return lambda item: item.job.origin == last_backup.SAFETY_ORIGIN
-    return lambda item: item.folder.name == protected
+        return lambda item: item.job.origin == last_backup.SAFETY_ORIGIN or item.job.job_id == source
+    return lambda item: item.folder.name == protected or item.job.job_id == source
 
 
 def remove_stray_safety_backups(data_dir: Path) -> tuple[str, ...]:
@@ -245,15 +277,30 @@ def make_room(data_dir: Path, coming: jobs.BackupJob, size: int, missing: int, p
         policy = policy if policy is not None else read_policy()
         protected = _protected(data_dir)
         kept = [item for item in list_kept(data_dir) if not protected(item)]
-        new = KeptBackup(job=coming, folder=kept_dir(data_dir, kept_folder_name(coming.created_at, coming.origin, coming.job_id)), size=size)
-        stay = _always_kept(kept) | {new.folder}
-        plan = [(item, reason) for item, reason in plan_cleanup([*kept, new], policy, now or datetime.now(UTC)) if item.folder not in stay]
+        plan = _plan_with(data_dir, kept, coming, size, policy, now or datetime.now(UTC))
         if sum(item.size for item, _reason in plan) < missing:
             return False
         return bool(_remove(plan))
     except Exception as exc:  # noqa: BLE001 — isolation boundary: a clean-up that fails leaves the backup its own refusal
         logger.error("The clean-up of the kept backups before a new one failed", job_id=coming.job_id, exc_info=exc)
     return False
+
+
+def _plan_with(data_dir: Path, kept: Sequence[KeptBackup], coming: jobs.BackupJob, size: int, policy: CleanupPolicy, now: datetime) -> list[tuple[KeptBackup, CleanupReason]]:
+    """What the rules take among ``kept`` once ``coming`` is one of them, but never the latest nor the latest sound of ``kept``."""
+    new = KeptBackup(job=coming, folder=kept_dir(data_dir, kept_folder_name(coming.created_at, coming.origin, coming.job_id)), size=size)
+    stay = _always_kept(kept) | {new.folder}
+    return [(item, reason) for item, reason in plan_cleanup([*kept, new], policy, now) if item.folder not in stay]
+
+
+def taken_for(data_dir: Path, kept: Sequence[KeptBackup], coming: jobs.BackupJob, size: int, policy: CleanupPolicy, now: datetime) -> list[KeptBackup]:
+    """What the rules may remove among ``kept`` for the safety backup ``coming`` of ``size`` bytes (``restore_room.py``)."""
+    return [item for item, _reason in _plan_with(data_dir, kept, coming, size, policy, now)]
+
+
+def remove_for_restore(item: KeptBackup) -> bool:
+    """Remove a kept backup for the room of a restore's safety backup: whether it went."""
+    return bool(_remove([(item, "restore")]))
 
 
 def _remove(plan: Sequence[tuple[KeptBackup, CleanupReason]]) -> tuple[str, ...]:

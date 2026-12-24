@@ -26,6 +26,7 @@ import shutil
 import stat
 import threading
 import time
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -366,7 +367,7 @@ def _run_check(data_dir: Path, check: RestoreCheck, lock: _RunLock, key: Envelop
     # its upload and its copy are gone (``space_needed``).
     need: tuple[space_needed.Disk, int | None] | None = None
     try:
-        report = stage_archive(upload, data_dir, stage_id=check.stage_id, progress=progress, lock=lock, key=key, max_unpacked=max_unpacked)
+        report = stage_archive(upload, data_dir, stage_id=check.stage_id, progress=progress, lock=lock, key=key, max_unpacked=max_unpacked, may_remove=check.origin != "panel")
         if "storage_limit" in report.blockers:
             # C9-5: the space limit refuses this restore: its copy gives its room back at once; the report stays, to say why.
             drop_copy(data_dir, check.stage_id)
@@ -492,7 +493,7 @@ def remove_check(stage_id: str, *, data_dir: Path | None = None) -> None:
     _remove(data_dir, check)
 
 
-def confirm_check(stage_id: str, *, confirmed_by: str, confirmed_via: ConfirmedVia = "admin", owner_user_id: int | None = None, data_dir: Path | None = None) -> RestoreState:
+def confirm_check(stage_id: str, *, confirmed_by: str, confirmed_via: ConfirmedVia = "admin", owner_user_id: int | None = None, allow_removing_backups: Sequence[str] | None = None, data_dir: Path | None = None) -> RestoreState:
     """Confirm the restore of a finished check: the next start of the server applies its copy (``apply.py``).
 
     ``BackupPathError`` when ``.restore`` is a link or a file: the confirmation writes there, and a link is refused rather
@@ -508,7 +509,7 @@ def confirm_check(stage_id: str, *, confirmed_by: str, confirmed_via: ConfirmedV
         raise CheckRunningError("The check still runs")
     if check.status == "failed":
         raise RestoreNotRestorableError("The check refused the archive")
-    return confirm_restore(stage_id, confirmed_by=confirmed_by, confirmed_via=confirmed_via, owner_user_id=owner_user_id, data_dir=data_dir)
+    return confirm_restore(stage_id, confirmed_by=confirmed_by, confirmed_via=confirmed_via, owner_user_id=owner_user_id, allow_removing_backups=allow_removing_backups, data_dir=data_dir)
 
 
 def prune(data_dir: Path, now: datetime | None = None) -> int:

@@ -3141,6 +3141,14 @@ def services_backup_space_needed(verbose: bool = False, test_names: list = None)
     return run_command(cmd, "Backup space needed tests", verbose=verbose)
 
 
+def services_backup_restore_room(verbose: bool = False, test_names: list = None) -> bool:
+    """Test which kept backups may go for the safety backup of a restore, and who decides."""
+    print_section("Services: the room of a restore's safety backup")
+    print_info("Testing: backend/app/services/platform/instance_backup/restore_room.py, apply.py (confirm_restore, _swap), retention.py (policy_of_data_dir), backup_reminder.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_restore_room.py", test_names)
+    return run_command(cmd, "Restore room tests", verbose=verbose)
+
+
 def services_backup_last_backup(verbose: bool = False, test_names: list = None) -> bool:
     """Test the date of the last sound backup, kept after the backup is gone."""
     print_section("Services: the date of the last backup")
@@ -5966,6 +5974,16 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "backup-restore-room",
+        services_backup_restore_room,
+        name="Instance Backup Restore Room",
+        desc="L10, the room of a restore's safety backup: the forecast on the kept backups (room: nothing named; the clean-up's rules enough: nothing asked; else a yes for exactly the backups needed, the oldest first, rules off included; not even all enough), never a safety backup; the check's report names them instead of the blocker storage_limit, but for the instance's own limit and a hosting panel's restore; the yes saved with its time, refused for what is not a kept backup or from the panel; the start removes on the archive's real weight, the restored data's growth counted, only as many as needed and only when enough, never one made after the yes nor the backup the restore started from; on one disk for the work folder and the data the archive is tried first, then the backups go by the estimate and it is tried once more; not enough: rolled back allowed_backups_not_enough with a yes, waiting no_space without, nothing removed and the data as before; an approved one already gone, a start killed after the removal, one that cannot be removed, a full work folder; the reminder on at once when no sound backup is left, until the next one",
+        # PURE: every data directory, work folder, database and archive under tmp_path; alembic processes make the
+        # databases; the disks are replaced in the module. No lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "backup-last-backup",
         services_backup_last_backup,
         name="Instance Backup Last Date",
@@ -6130,7 +6148,7 @@ Note: No backend server required.
         "storage-limit",
         services_storage_limit,
         name="Storage Limit",
-        desc="Lot C8: judge (no limit or 0 never refuses, the limit inclusive, required_mb rounded up and at least 1, disk_missing_bytes the growth less the free space and never negative), problem_for_added and problem_for_total over a data directory (no or unreadable limit never a problem, the space used now in the problem, a total not summed with it), backup_estimate_bytes (the database, the uploads and the reports only), storage_limit_detail (the 507 body), and the backup started by hand (fits: starts; past the limit: the clean-up first, then it starts if it made room; still past: 507 and nothing starts; panel and cli never asked)",
+        desc="Lot C8: judge (no limit or 0 never refuses, the limit inclusive, required_mb rounded up and at least 1, disk_missing_bytes the growth less the free space and never negative), problem_for_added and problem_for_total over a data directory (no or unreadable limit never a problem, the space used now in the problem, a total not summed with it), backup_estimate_bytes (the database, the uploads, the reports and the risk scenarios, and a margin that keeps it above a real archive of many small, long-named or incompressible files), storage_limit_detail (the 507 body), and the backup started by hand (fits: starts; past the limit: the clean-up first, then it starts if it made room; still past: 507 and nothing starts; panel and cli never asked)",
         # PURE: data directories under tmp_path, read_limit and shutil.disk_usage replaced; jobs.start_backup and the clean-up
         # replaced by recorders. No lane DB, no server, no network.
         isolation="pure",

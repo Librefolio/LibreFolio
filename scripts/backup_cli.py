@@ -777,6 +777,7 @@ _ROLLBACK_REASONS = {
     "swap_failed": "its safety backup could not be made, or its folders could not be put in place",
     "stage_missing": "its checked copy was gone",
     "stage_expired": "it expired 24 hours after its confirmation, before any start applied it, and the data was not touched",
+    "allowed_backups_not_enough": "the backups it was allowed to delete were not enough to make room for the safety backup, and the data was not touched",
 }
 
 

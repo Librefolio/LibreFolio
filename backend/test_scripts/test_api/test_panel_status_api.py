@@ -1551,7 +1551,7 @@ def test_openapi_lists_owner_assignment_among_the_restore_reasons(app):
 
     values = _enum_values(reason, document)
 
-    assert {"first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired"} <= values, f"Barrier: the reasons of a rollback are documented: {reason}"
+    assert {"first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired", "allowed_backups_not_enough"} <= values, f"Barrier: the reasons of a rollback are documented: {reason}"
     assert OWNER_ASSIGNMENT in values, f"PanelRestoreSummary.reason lists {OWNER_ASSIGNMENT!r}: {sorted(values)}"
     assert any(variant == {"type": "null"} for variant in reason.get("anyOf", [])) or reason.get("default") is None, f"reason stays nullable: {reason}"
     print_success(f"reasons: {sorted(values)}")
