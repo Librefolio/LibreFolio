@@ -369,6 +369,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Los calendarios para elegir una fecha o un intervalo de fechas ahora quedan siempre dentro de la pantalla, también en el teléfono; si uno es más alto que la pantalla, se desplaza.
 - Elegir un mes en la lista de un calendario ahora cambia el mes en lugar de cerrar el calendario, y el calendario ya no tapa la lista.
 - **Tamaños en las tablas.** Al cambiar de idioma, la unidad de la columna de tamaños («MB», «Mo») cambia con él.
+- En el teléfono, una tabla ancha sin filas ahora muestra su mensaje: el mensaje, y el indicador de carga, permanecen dentro de la tarjeta en lugar de quedar centrados fuera de la pantalla.
 
 #### 📈 Gráficos
 

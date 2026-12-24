@@ -369,6 +369,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les calendriers de choix d'une date ou d'une période restent désormais toujours à l'écran, y compris sur téléphone ; si l'un d'eux est plus haut que l'écran, il défile.
 - Choisir un mois dans la liste d'un calendrier change désormais le mois au lieu de fermer le calendrier, et le calendrier ne cache plus la liste.
 - **Tailles dans les tableaux.** Après un changement de langue, l'unité de la colonne des tailles (« MB », « Mo ») change elle aussi.
+- Sur téléphone, un tableau large sans ligne affiche désormais son message : le message, comme l'indicateur de chargement, reste dans la carte au lieu d'être centré hors de l'écran.
 
 #### 📈 Graphiques
 

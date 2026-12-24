@@ -369,6 +369,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - I calendari per scegliere una data o un intervallo di date ora restano sempre dentro lo schermo, anche sul telefono; se uno è più alto dello schermo, scorre.
 - Scegliere un mese dall'elenco di un calendario ora cambia il mese invece di chiudere il calendario, e il calendario non copre più l'elenco.
 - **Dimensioni nelle tabelle.** Cambiando lingua, l'unità della colonna delle dimensioni («MB», «Mo») cambia insieme.
+- Sul telefono, una tabella larga senza righe ora mostra il suo messaggio: il messaggio, e l'indicatore di caricamento, restano dentro la scheda invece di finire centrati fuori dallo schermo.
 
 #### 📈 Grafici
 

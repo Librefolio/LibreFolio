@@ -183,6 +183,18 @@ describe('DataTable — rows and identity', () => {
         expect(screen.queryByTestId('dt-empty')).toBeNull();
     });
 
+    // Each message has a box of its own, which stays in the visible part of a table wider than its card; its place is
+    // measured in a browser (e2e/layout/datatable-mobile.spec.ts), jsdom draws no layout.
+    it('draws the empty and the loading message in the box that follows the scroll area', async () => {
+        await setupI18n();
+        const {rerender} = mount('state-box', {data: [], emptyMessage: 'NOTHING-HERE'});
+
+        expect(within(screen.getByTestId('dt-empty')).getByTestId('dt-state')).toHaveTextContent('NOTHING-HERE');
+
+        await rerender({isLoading: true});
+        expect(within(screen.getByTestId('dt-loading')).getByTestId('dt-state')).toBeInTheDocument();
+    });
+
     it('hides the loading row as soon as data arrives', async () => {
         await setupI18n();
         const {rerender} = mount('loading-to-data', {data: [], isLoading: true});
