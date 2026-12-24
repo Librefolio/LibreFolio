@@ -11,6 +11,18 @@ At startup, the `database` step of the [lifespan](../overview/startup.md#server-
 1. A missing, empty or table-less database is built from scratch.
 2. Otherwise, when the revision stored in `alembic_version` is not the head of the scripts, it runs
    `alembic upgrade head`.
+3. With an `alembic_version` that holds no row, the first creation was interrupted: `001_initial` saves each table as it
+   makes it, and the revision comes after. The database is emptied and created again, but only when nothing can be
+   lost (`_empty_if_half_made()`).
+
+**Nothing can be lost** when the only rows are settings the app seeds by itself: a key of `GLOBAL_SETTINGS_DEFAULTS`, at
+its default value and type, saved by no account. Otherwise the database stays as it is, with a warning that carries
+`what_to_do` and a `reason`: `rows` (another table has some), `settings_changed` or `unreadable`. A database with tables but no
+`alembic_version` table also stays as it is, with a warning of its own.
+
+**One process at a time.** All of this runs under the lock `app.db.migrate.lock`, beside the database
+(`_migration_lock()`). The Alembic process inherits it: if the server is killed while Alembic runs, the next start logs
+that it is waiting, and goes on when Alembic ends.
 
 The head comes from `alembic_head_revision()` (`backend/app/services/platform/readiness.py`), the reader
 [`GET /system/ready`](../security/endpoints.md#system-info-and-readiness) uses too. Right after this step come the repairs that
