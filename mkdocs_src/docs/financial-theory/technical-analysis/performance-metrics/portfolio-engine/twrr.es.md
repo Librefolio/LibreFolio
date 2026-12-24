@@ -165,15 +165,22 @@ Un día que parte por debajo de cero, con una cartera endeudada, da 0: un porcen
 ## 🚫 Cuándo no se muestra el TWRR {: #when-no-twrr }
 
 La tarjeta de KPI y la línea de TWRR del gráfico del panel siguen la misma regla: la tarjeta es el último punto de la línea.
-Un día no tiene TWRR en cuatro casos:
+Un día no tiene TWRR en cinco casos:
 
 - **Tus deudas superan lo que posees**: la cartera vale menos de cero, y el porcentaje de una deuda no tiene sentido.
 - **Se perdió todo**: no queda nada sobre lo que capitalizar las rentabilidades siguientes.
 - **La cartera está vacía desde que se abrió el periodo**: nada ha producido todavía una rentabilidad.
 - **El periodo no contiene depósitos ni retiros**: por ejemplo, empieza después de tu último movimiento de ese tipo.
+- **El valor no se conoce**: un activo no tiene precio ni coste, y el resto no vale nada.
 
 En un día así, la tarjeta muestra `—` y la línea tiene un hueco. El [Efecto timing](timing-effect.md), que necesita el TWRR,
 también muestra `—`. La línea se reanuda cuando el valor vuelve a estar por encima de cero.
+
+!!! example "Un día sin precio"
+
+    Tus 1.000 € están todos en un fondo. Lo sustituye uno nuevo, que durante un día no tiene precio y después vale 1.050 €.
+    Ese día marca `—`, y el siguiente +5 %. El dinero que metes o sacas en un día así cuenta en el primer día siguiente con un
+    valor.
 
 ### 🏁 Una cartera que has vaciado {: #emptied }
 

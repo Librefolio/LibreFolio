@@ -176,6 +176,21 @@ Two functions turn those flows into the capital the gain is divided by:
   (`emptied_with_a_return()`), because they need a return for that day.
 - A day whose value is not known (`NAVSnapshot.is_known`) closes nothing, even when what is known of it is 0.
 
+### ❔ A Day Whose Value Is Not Known {: #unknown-days }
+
+A day is an **observation** when its value is known, or when the part of it that is known is above zero
+(`is_observation()`). The TWRR and the MWRR read the observations only (`observations()`):
+
+- A day that is not one answers None. The TWRR chains the last observation to the next.
+- Money taken out in between leaves on the next observation. Money put in counts as at stake for the whole stretch.
+- A period that starts on such days is measured from its first observation.
+- The first known day at exactly zero is the day the portfolio was emptied.
+- The days of the MWRR stop on the last movement of money, even when that day is one of the unknown ones: 1 000 € in, 1 050 €
+  out on day 10 and a first known value, 0, on day 40 are +5 % over 10 days.
+
+`perimeter_returns()` reads the same rule for the whole portfolio, a broker and a slice. A slice with any part unknown is
+not known at all: its known part never counts.
+
 `DerivedViewsBuilder.build_roi_cash_flows()` calls it on the period's inputs, and reads the whole history's when
 `date_from` falls before the first state.
 

@@ -161,15 +161,21 @@ A day that starts below zero, a portfolio in debt, returns 0: a percentage of a 
 ## 🚫 When No TWRR Is Shown {: #when-no-twrr }
 
 The KPI card and the TWRR line of the Dashboard chart follow the same rule: the card is the line's last point. A day has
-no TWRR in four cases:
+no TWRR in five cases:
 
 - **Your debts exceed what you hold**: the portfolio is worth less than zero, and a percentage of a debt has no meaning.
 - **Everything was lost**: nothing is left to compound the next returns on.
 - **The portfolio has been empty since the period opened**: nothing has made a return yet.
 - **The period holds no deposit or withdrawal**: for example, it starts after your last one.
+- **The value is not known**: an asset has neither a price nor a cost, and the rest is worth nothing.
 
 On such a day the card shows `—` and the line has a gap. The [Timing Effect](timing-effect.md), which needs the TWRR, shows
 `—` too. The line resumes when the value is above zero again.
+
+!!! example "A day without a price"
+
+    Your 1,000 € are all in one fund. It is replaced by a new one, which has no price for a day, then is worth 1,050 €. That
+    day reads `—`, and the next one +5 %. Money you put in or take out on such a day counts on the next day with a value.
 
 ### 🏁 A Portfolio You Emptied {: #emptied }
 

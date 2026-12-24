@@ -124,7 +124,7 @@ first-order estimate with no convexity.
 - **Each series has its own years.** A year runs from the last close of the year before, or from where the series starts.
   `complete` is false for a year entered after its first week, left before its last one, or not over yet; and for one that
   runs from an older close, because the series was silent at the end of the year before.
-- **A year without a return is absent**, never a zero. So is a slice's year with a day whose value is not known.
+- **A year without a return is absent**, never a zero. So is a year with a day whose value is not known.
 - **A day that loses everything** makes its own year −100 %; the years after it are measured.
 - **After a time without a value** the bar starts from the day the portfolio has one again.
 

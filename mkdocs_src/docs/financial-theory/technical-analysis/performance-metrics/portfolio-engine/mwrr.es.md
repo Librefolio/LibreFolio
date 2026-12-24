@@ -205,7 +205,7 @@ Las tarjetas de KPI y la línea de MWRR del gráfico siguen la misma regla en ca
 * el valor de la cartera en ese día es mayor que cero, y
 * el período aún mantiene **capital invertido neto** en ese día: el valor con el que abrió, más los depósitos, menos los retiros realizados hasta ese día (los flujos de capital descritos anteriormente), es mayor que cero.
 
-Una cartera que has vaciado es la excepción, como se describe arriba. Después de perderlo todo, o si queda una deuda, no hay tasa.
+Una cartera que has vaciado es la excepción, como se describe arriba. Después de perderlo todo, o si queda una deuda, no hay tasa. Tampoco la tiene un día cuyo [valor no se conoce](twrr.md#when-no-twrr): los días siguientes, sí.
 
 En los demás casos no hay tasa: la tarjeta muestra `—` y la línea tiene un hueco (un punto sin valor). Después de retiros netos, el hueco comienza el día en que llevan el capital invertido neto a cero o por debajo de cero, y dura hasta que nuevos depósitos lo vuelvan a situar por encima de cero. Las tarjetas siempre muestran el último punto de la línea, por lo que una tarjeta sin MWRR se corresponde con una línea que termina en un hueco. Un día tampoco tiene MWRR cuando ninguna tasa resuelve la ecuación de flujos de efectivo: LibreFolio nunca muestra una tasa que no la resuelva.
 

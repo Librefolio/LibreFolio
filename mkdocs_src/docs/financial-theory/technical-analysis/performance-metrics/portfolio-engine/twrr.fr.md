@@ -164,15 +164,22 @@ Un jour qui part sous zéro, avec un portefeuille endetté, rend 0 : un pourcent
 ## 🚫 Quand aucun TWRR n'est affiché {: #when-no-twrr }
 
 La carte KPI et la ligne TWRR du graphique du tableau de bord suivent la même règle : la carte est le dernier point de la
-ligne. Un jour n'a pas de TWRR dans quatre cas :
+ligne. Un jour n'a pas de TWRR dans cinq cas :
 
 - **Vos dettes dépassent ce que vous détenez** : le portefeuille vaut moins de zéro, et le pourcentage d'une dette n'a pas de sens.
 - **Tout a été perdu** : il ne reste rien sur quoi capitaliser les rendements suivants.
 - **Le portefeuille est vide depuis l'ouverture de la période** : rien n'a encore produit de rendement.
 - **La période ne contient ni dépôt ni retrait** : par exemple, elle commence après votre dernier mouvement de ce type.
+- **La valeur n'est pas connue** : un actif n'a ni prix ni coût, et le reste ne vaut rien.
 
 Un tel jour, la carte affiche `—` et la ligne comporte une rupture. L'[Effet timing](timing-effect.md), qui a besoin du TWRR,
 affiche lui aussi `—`. La ligne reprend lorsque la valeur repasse au-dessus de zéro.
+
+!!! example "Un jour sans prix"
+
+    Vos 1 000 € sont tous dans un fonds. Il est remplacé par un nouveau, qui n'a pas de prix pendant un jour, puis vaut
+    1 050 €. Ce jour affiche `—`, et le suivant +5 %. L'argent que vous ajoutez ou retirez un tel jour compte le premier jour
+    suivant qui a une valeur.
 
 ### 🏁 Un portefeuille que vous avez vidé {: #emptied }
 

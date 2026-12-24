@@ -140,7 +140,8 @@ quote days are read apart, by `quote_days()`, as those of an asset sold since. F
   holdings for `correlation` and `portfolio_optimization`.
 - `slice_assets_not_held` follows the same line: a reader of the series gets it only for an asset never
   held in the range.
-- A day on which the slice's value is not known makes the series undefined: its readers answer
+- A day on which the slice's value is not known makes the series undefined, as it does for the whole portfolio
+  ([when a day is not known](../../financial_math/returns.md#unknown-days)): its readers answer
   `undefined_metric`, with the day in `details.first_unknown_day`.
 - The data-quality report is still the whole portfolio's: an old price on an asset outside the slice
   makes the slice's figures `partial`.
