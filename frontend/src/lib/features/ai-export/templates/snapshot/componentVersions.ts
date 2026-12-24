@@ -87,7 +87,8 @@ export const COMPACT_COMPONENT_VERSIONS: ReadonlyMap<string, ReadonlySet<number>
     ['asset.states_events', new Set([1, 2])],
     ['fx.states_events', new Set([1, 2])],
     // A share of a zero total is null, not 0 (covered weight; technical_indicators above); asset.performance gives no
-    // percentage while a broker is missing; the FX cash rows convert the amount itself.
+    // percentage while a broker is missing; the FX cash rows convert the amount itself, and the linked positions whose
+    // value is not known are listed apart (the prompt reads as before without one).
     ['portfolio.technical_coverage', new Set([1, 2])],
     ['broker.technical_coverage', new Set([1, 2])],
     ['portfolio.technical_breadth', new Set([1, 2])],
