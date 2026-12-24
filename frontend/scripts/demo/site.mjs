@@ -4,16 +4,16 @@ import {createServer} from 'node:http';
 import path from 'node:path';
 import {gzipSync} from 'node:zlib';
 import {DEMO_SCRIPTS, manifestScript} from './build.mjs';
+import {shownCurrencies} from './currencies.mjs';
 import {copyIcons} from './icons.mjs';
 import {shownPairs} from './pairs.mjs';
+import {CURRENCIES} from './parts.mjs';
 import {writeAnswers} from './pieces.mjs';
 import {checkPlans} from './plans.mjs';
 import {readRecording} from './recording.mjs';
 
+/** @type {Record<string, string>} */
 const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain', '.gz': 'application/gzip'};
-
-/** The one answer the site changes: the list of the pairs (`pairs.mjs`). */
-const PAIRS = 'pairs.json.gz';
 
 /**
  * Writes the site in `folder`, from nothing, and returns its manifest with the versions of the app that were recorded.
@@ -36,13 +36,14 @@ export async function writeSite({folder, app, sections, api, tools, missing = []
     // Named after its content: two sections with the same answer share its file.
     const once = new Map(Object.values(answers).map((file) => [path.basename(file), file]));
     const written = writeAnswers([...once.values()], path.join(folder, 'demo/answers'));
-    const named = Object.entries(answers).map(([key, file]) => [key, written.get(once.get(path.basename(file)))]);
-    const pairs = shownPairs(answers);
-    if (pairs !== null) {
-        writeFileSync(path.join(folder, 'demo/answers', PAIRS), gzipSync(JSON.stringify(pairs.answer), {level: 9}));
-        named.push([pairs.key, PAIRS]);
+    const named = Object.entries(answers).map(([key, file]) => [key, written.get(once.get(path.basename(file)) ?? file)]);
+    // The only answers the site changes: two lists whose other entries would lead to figures nobody recorded.
+    for (const [index, {key, answer}] of [shownPairs(answers) ?? [], shownCurrencies(answers)].flat().entries()) {
+        const name = `list-${index}.json.gz`;
+        writeFileSync(path.join(folder, 'demo/answers', name), gzipSync(JSON.stringify(answer), {level: 9}));
+        named.push([key, name]);
     }
-    const manifest = {recordedOn, periods, refusals, answers: Object.fromEntries(named)};
+    const manifest = {recordedOn, periods, currencies: CURRENCIES, refusals, answers: Object.fromEntries(named)};
     writeFileSync(path.join(folder, 'demo/manifest.js'), manifestScript(manifest));
     // A static host gives `404.html` for an address it has no file for, and must not filter the folders that begin with «_».
     copyFileSync(path.join(folder, '200.html'), path.join(folder, '404.html'));
@@ -53,11 +54,16 @@ export async function writeSite({folder, app, sections, api, tools, missing = []
     return {manifest, versions};
 }
 
-/** A plain file server, as a static host is: unknown pages get `200.html`, and `/api/` does not exist. */
+/**
+ * A plain file server, as a static host is: unknown pages get `200.html`, and `/api/` does not exist.
+ * @param {string} folder
+ * @param {number} [port] 0: any free one.
+ */
 export async function serveSite(folder, port = 0) {
+    /** @type {string[]} */
     const apiCalls = [];
     const server = createServer((request, response) => {
-        const {pathname} = new URL(request.url, 'http://demo.invalid');
+        const {pathname} = new URL(request.url ?? '/', 'http://demo.invalid');
         if (pathname.startsWith('/api/')) {
             apiCalls.push(`${request.method} ${pathname}`);
             response.writeHead(502).end();
@@ -73,9 +79,10 @@ export async function serveSite(folder, port = 0) {
         response.writeHead(200, {'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store'});
         createReadStream(file).pipe(response);
     });
-    await new Promise((done, fail) => server.once('error', fail).listen(port, '127.0.0.1', done));
+    await new Promise((done, fail) => server.once('error', fail).listen(port, '127.0.0.1', () => done(undefined)));
+    const address = /** @type {import('node:net').AddressInfo} */ (server.address());
     return {
-        origin: `http://127.0.0.1:${server.address().port}`,
+        origin: `http://127.0.0.1:${address.port}`,
         apiCalls,
         close: () => new Promise((done) => (server.closeAllConnections(), server.close(done))),
     };

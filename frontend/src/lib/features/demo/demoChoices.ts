@@ -9,7 +9,7 @@
 
 type Json = Record<string, unknown>;
 
-const PREFERENCES = '/api/v1/settings/user';
+export const PREFERENCES = '/api/v1/settings/user';
 const GUIDES = '/api/v1/settings/onboarding';
 const GUIDE_DONE = /^\/api\/v1\/settings\/onboarding\/([^/]+)(?:\/steps\/([^/]+))?\/(complete|skip)$/;
 const NEWS_SEEN = '/api/v1/auth/whats-new/seen';

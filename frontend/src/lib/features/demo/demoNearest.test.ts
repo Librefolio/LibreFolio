@@ -50,8 +50,6 @@ describe('free days', () => {
         ['/api/v1/risk/eligibility', (date_range) => ({asset_ids: [1], date_range, target_currency: 'EUR'})],
         ['/api/v1/assets/coupons/query', (date_range) => ({asset_ids: [1], date_range})],
         ['/api/v1/assets/profile/query', (date_range) => [{asset_id: 1, date_range}]],
-        ['/api/v1/assets/prices/period-changes', ({start, end}) => [{asset_id: 1, as_of: end, range_start: start}]],
-        ['/api/v1/fx/currencies/period-changes', ({start, end}) => [{base: 'EUR', quote: 'USD', as_of: end, range_start: start}]],
     ];
     const familyOf = (url: string) => (url === RISK ? `${RISK} kpi` : url);
 
@@ -89,18 +87,51 @@ describe('free days', () => {
         expect(await answer([report(since('2027-01-11', '2027-02-01'))], report(since('2027-01-12', '2027-02-01')))).toBeNull();
     });
 
-    it('the changes up to a day are not the ones since a day', async () => {
-        const url = '/api/v1/assets/prices/period-changes';
-        const change = (more: Json) => post(url, [{asset_id: 1, ...more}]);
-        const recorded = [change({as_of: END}), change({as_of: END, range_start: '2027-01-11'})];
-        expect(await answer(recorded, change({as_of: '2026-06-01'}))).toEqual({from: [0], told: {[url]: period(END)}});
-        expect(await answer(recorded, change({as_of: '2026-06-01', range_start: '2026-05-01'}))).toMatchObject({from: [1]});
-    });
-
     it('what a planner copies on another day is the copy of the recording day', async () => {
         const url = '/api/v1/portfolio/allocation-source';
         const source = (as_of: string) => post(url, {as_of, target_currency: 'EUR', requested_sections: ['assets'], broker_ids: [1], asset_ids: [1], fx_pairs: []});
         expect(await answer([source(END)], source('2026-12-24'))).toEqual({from: [0], told: {[url]: period(END)}});
+    });
+});
+
+describe('the changes of a price or a rate, on free days', () => {
+    const PERIODS = [
+        {key: '1D', days: 1, change_ratio: '0.01', inverse_change_ratio: '-0.0099'},
+        {key: '5Y', days: 1825, change_ratio: null, inverse_change_ratio: null},
+    ];
+    const EMPTY = PERIODS.map((one) => ({...one, change_ratio: null, inverse_change_ratio: null}));
+    const CASES: Array<[string, Json]> = [
+        ['/api/v1/assets/prices/period-changes', {asset_id: 1}],
+        ['/api/v1/fx/currencies/period-changes', {base: 'EUR', quote: 'USD'}],
+    ];
+    const SERIES = {kind: 'series'};
+
+    /** The answer to `ask` over changes recorded on `starts`; null when there is none. */
+    async function changes(url: string, of: Json, starts: Array<string | undefined>, ask: Json) {
+        const range = (range_start?: string) => ({...of, as_of: END, ...(range_start === undefined ? {} : {range_start})});
+        const kept = new Map(starts.map((start) => [questionKey(post(url, [range(start)])), {items: [{...range(), periods: PERIODS, range_change: start === undefined ? null : {reference_date: start, change_ratio: '0.2'}, errors: ['a warning']}]}]));
+        const found = await answerQuestion(readQuestion(post(url, [{...of, ...ask}]), FRAME), async (key) => kept.get(key), createNearest(kept.keys(), FRAME));
+        return 'missing' in found ? null : {item: (found.body as {items: Json[]}).items[0], told: found.notices.get(url)};
+    }
+
+    it.each(CASES)('%s: up to the day of the recording the columns stay, and the change of the period is empty', async (url, of) => {
+        const found = await changes(url, of, ['2027-01-11'], {as_of: END, range_start: '2027-01-20'});
+        expect(found).toEqual({item: {...of, as_of: END, periods: PERIODS, range_change: null, errors: []}, told: SERIES});
+    });
+
+    it.each(CASES)('%s: up to another day every change is empty, and no column is lost', async (url, of) => {
+        const found = await changes(url, of, ['2027-01-11'], {as_of: '2026-11-03', range_start: '2026-08-11'});
+        expect(found).toEqual({item: {...of, as_of: '2026-11-03', periods: EMPTY, range_change: null, errors: []}, told: SERIES});
+        expect((await changes(url, of, [undefined], {as_of: '2026-11-03'}))?.item, 'without a first day').toEqual(found?.item);
+    });
+
+    it.each(CASES)('%s: a ready period nobody recorded is a hole, and so is something never recorded', async (url, of) => {
+        expect(await changes(url, of, ['2027-01-11'], {as_of: END, range_start: '2026-11-11'})).toBeNull();
+        expect(await changes(url, {...of, target_currency: 'EUR'}, [], {as_of: END, range_start: '2027-01-20'})).toBeNull();
+    });
+
+    it.each(CASES)('%s: a recorded one is as it was recorded', async (url, of) => {
+        expect(await changes(url, of, ['2027-01-11'], {as_of: END, range_start: '2027-01-11'})).toMatchObject({item: {range_change: {change_ratio: '0.2'}, errors: ['a warning']}, told: null});
     });
 });
 
@@ -243,7 +274,7 @@ describe('the numbers typed by hand', () => {
     it('an indicator on free days is the one of the closest period; the prices beside it stay exact', async () => {
         const [, family, ask] = SIGNALS[0];
         const found = await answer([ask(signal({period: 14})), ask(signal({period: 14}), since('2026-11-11'))], ask(signal({period: 14}), since('2026-11-20', '2027-01-01')));
-        expect(found?.told).toEqual({[PRICES]: null, [family]: period('2026-11-11')});
+        expect(found?.told, 'the line is of the days asked: the bar must not name others').toEqual({[PRICES]: null, [family]: {kind: 'series'}});
         expect((found?.from as number[])[1]).toBe(1);
     });
 

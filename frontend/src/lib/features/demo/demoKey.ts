@@ -66,6 +66,18 @@ export function questionKey(request: DemoRequest): string {
     return `${request.method.toUpperCase()} ${pathname} ${JSON.stringify([query.sort(), meaning(request.body ?? null, UNORDERED[pathname] ?? [])])}`;
 }
 
+/** Where a question names a currency: the one of its figures, or the two of a rate. */
+const CURRENCY_FIELDS: ReadonlySet<string> = new Set(['target_currency', 'to', 'code', 'base', 'quote']);
+const isCurrency = (value: unknown): value is string => typeof value === 'string' && /^[A-Z]{3}$/.test(value);
+
+/** The currencies a question names. */
+export function currenciesIn(key: string): string[] {
+    const {query, body} = readKey(key);
+    const fields = query.map((pair): [string, unknown] => [pair.split('=', 1)[0], pair.slice(pair.indexOf('=') + 1)]);
+    const inside = (value: unknown): string[] => (value !== null && typeof value === 'object' ? Object.entries(value).flatMap(([name, entry]) => (CURRENCY_FIELDS.has(name) && isCurrency(entry) ? [entry] : inside(entry))) : []);
+    return [...inside(Object.fromEntries(fields)), ...inside(body)];
+}
+
 /** The question a name stands for: its route, its query and its body, in the order of the name. */
 export function readKey(key: string): {route: string; path: string; query: string[]; body: unknown} {
     const [method, path] = key.split(' ', 2);

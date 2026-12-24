@@ -15,6 +15,10 @@
 export type DemoNotice =
     /** The answer is the one of this recorded period, both days included: the closest to the one asked. */
     | {kind: 'period'; start: string; end: string}
+    /** The line of prices or rates has the days asked, and what is worked out over them does not: a change is empty, an indicator is the closest period's. */
+    | {kind: 'series'}
+    /** The question is in a currency the demo was not recorded in: it was refused. `currencies` are those it has. */
+    | {kind: 'currency'; currencies: readonly string[]}
     /** `filter`: what the visitor left out is still counted. `example`: the answer does not follow the numbers typed. */
     | {kind: 'filter' | 'example' | 'download' | 'signed_in'};
 
@@ -23,7 +27,7 @@ export const DEMO_NOTICE_EVENT = 'lf-demo-notice';
 
 /** `globalThis.__lfDemo`, as the bar reads it. */
 export interface DemoNotices {
-    /** The one to show: the most recent still true, or null. */
+    /** The one to show: the most recent still true, or null. A `period` still true passes before a `series`: there are figures of other days on the page. */
     readonly notice: DemoNotice | null;
     /** Takes them all away. The bar calls it when the visitor leaves a page, before the next one asks anything. */
     clearNotices(): void;
@@ -48,7 +52,9 @@ export function createNoticeBoard(changed: (notice: DemoNotice | null) => void):
     let shown: DemoNotice | null = null;
 
     function show(): void {
-        const latest = [...standing.values()].at(-1) ?? null;
+        const all = [...standing.values()];
+        const last = all.at(-1) ?? null;
+        const latest = (last?.kind === 'series' && all.filter(({kind}) => kind === 'period').at(-1)) || last;
         if (same(latest, shown)) return;
         shown = latest;
         changed(shown);

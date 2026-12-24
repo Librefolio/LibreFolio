@@ -23,7 +23,7 @@ const INDEX = 9;
 const start = computeStartDate('3M');
 const days = {start, end: TODAY};
 const portfolio = {broker_ids: BROKERS, date_range: days, target_currency: 'EUR'};
-const analytic = (code: string, parameters: object = {}) => buildRiskAnalyticRequest(code, code, parameters);
+const analytic = (code: string, parameters: Parameters<typeof buildRiskAnalyticRequest>[2] = {}) => buildRiskAnalyticRequest(code, code, parameters);
 const risk = (...analytics: Array<ReturnType<typeof analytic>>) => post('risk/query', buildRiskQueryRequest({scope: {kind: 'portfolio', broker_ids: BROKERS}, dateStart: start, dateEnd: TODAY, targetCurrency: 'EUR', mode: 'historical', analytics}));
 
 /** One question of each kind, as a page opened on three months writes it. */
