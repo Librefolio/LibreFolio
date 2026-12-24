@@ -394,7 +394,7 @@ def test_a_cash_maximum_far_below_the_cell_holds_within_a_cent() -> None:
     """Seen on «cashmax», seed 1: SCIP accepts a row within a tolerance relative to the side it sees, and the cell's own
     cash moves to that side. Here the cell holds 19 996.01 € and its maximum is 2 000 €: the row reads «decisions ≤
     −1 799 601 cents», and a cent too many passes. 1 800 units of B (17 991 € and a 5 € fee) leave 2 000.01 € in the
-    replay: the margin, taken on that side, makes the model refuse them."""
+    replay: written on two digits (``constraints/exact_rows.py``), the row refuses them."""
     scenario = cases.scenario(
         "t4-cash-maximum-far",
         holdings={"asset:a": R(5000), "asset:b": R(4800)},
@@ -422,7 +422,7 @@ def test_a_cash_maximum_far_below_the_cell_holds_within_a_cent() -> None:
 def test_a_cash_minimum_far_above_holds_within_a_cent() -> None:
     """The minimum's mirror of the case above: the cell holds 20 004.99 € and its minimum is 2 000 €, the row «decisions ≥
     −1 800 499 cents». B at 10 € in whole units and the fixed 5 € fee never round, so the model's cash is the replay's:
-    1 800 units of B leave 1 999.99 €, a cent short, within SCIP's tolerance of that side. The margin refuses them."""
+    1 800 units of B leave 1 999.99 €, a cent short, within SCIP's tolerance of that side. The row on two digits refuses them."""
     scenario = cases.scenario(
         "t4-cash-minimum-far",
         holdings={"asset:a": R(5000), "asset:b": R(4800)},
@@ -489,9 +489,9 @@ def test_a_plan_the_replay_refuses_found_first_gives_way_to_any_publishable_one(
 _ZERO_BAND_CASES = {
     # cell cash, B's price, units of B that leave exactly 2 000.00 € (B in whole units, a fixed 5 € fee), and R in cents:
     # the reserves of the cell's postings that can round (B's debit at 9.995 €; the 5 € fee never rounds)
-    "far, B never rounds": (R(2000500, 100), R(10), 1800, 0),  # 18 000 € from the bounds: the margins of lot CM, 2 cents a row
-    "far, B rounds": (R(1999600, 100), R(1999, 200), 1800, 1),  # the margins, and B's debit keeps a cent (row 6)
-    "near, B rounds": (R(220490, 100), R(1999, 200), 20, 1),  # no margin; B's cent alone
+    # Both cells hold cents, which A, bought by the euro, cannot use alone: only a plan with B ends on 2 000 €.
+    "far, B rounds": (R(2001599, 100), R(1999, 200), 1802, 1),  # 18 000 € from the bounds
+    "near, B rounds": (R(220490, 100), R(1999, 200), 20, 1),
 }
 
 
@@ -531,7 +531,7 @@ _OVERSHOOT_CODE = "allocation.cash_limit_exceeded_by_rounding"
 @pytest.mark.parametrize("case", sorted(_ZERO_BAND_CASES))
 def test_a_zero_cash_band_is_planned_on_the_wide_model_and_published(case: str, monkeypatch) -> None:
     """Lot ZB of project 67 (specification §16.16): a cash cell held to exactly 2 000 € (minimum = maximum), and a plan the
-    replay accepts. The prudent model is infeasible (its margins and reserves ask a wider band), so the wide model is
+    replay accepts. The prudent model is infeasible (the cent B's debit keeps asks a wider band), so the wide model is
     solved: its plan is published, not proven, never «infeasibility proven». Where its rounding ends the cell off 2 000 €,
     by at most R (the reserves of its postings), the plan carries the note with that miss. ``proof.py`` keeps the plan
     unproven though the wide search closed: without its rule this reads ``optimal_proven``."""
@@ -551,6 +551,20 @@ def test_a_zero_cash_band_is_planned_on_the_wide_model_and_published(case: str, 
     notes = [(issue.path.entity_id, issue.params[0].value.amount) for issue in result.issues if issue.code == _OVERSHOOT_CODE]
     assert notes == ([(f"{cases.BROKER}:EUR", f"{miss:.2f}")] if miss else [])
     assert miss <= Fraction(reserve_cents, 100), "at most R"
+    _roundtrip(result)
+
+
+def test_a_zero_cash_band_where_nothing_rounds_is_planned_at_once(monkeypatch) -> None:
+    """The same band with B at 10 €: no posting rounds, so the prudent model holds the plan, 18 000 € from its bounds, and
+    proves it (PN-MARGINE of release 1.5: with a margin on the limits it was infeasible)."""
+    from backend.app.services.pac_allocator import planner  # noqa: PLC0415
+
+    compiled = _spy_compile(monkeypatch)
+    result = planner.plan_exact_scenario(_cash_band_scenario("zero-band", R(2000500, 100), R(10), R(2000), R(2000)), solver_time_budget_seconds=10).result
+    assert compiled == [False]
+    assert (result.result_state, result.proof.kind) == ("ready_incumbent", "optimal_proven")
+    final = next(row.final_value for row in result.primary_solution.cash_rows if row.broker_id == cases.BROKER and row.currency == "EUR")
+    assert _fraction(final) == 2000
     _roundtrip(result)
 
 
@@ -664,7 +678,7 @@ def test_a_plan_the_prudent_model_holds_never_reaches_the_wide_model(monkeypatch
 
 def test_a_cash_band_no_plan_can_reach_stays_proven_infeasible_by_the_outer_model(monkeypatch) -> None:
     """The cell moves by whole euros (A by the euro, B at 10 €, the 5 € fee) and must end at exactly 2 003.50 €, 18 000 €
-    away: no plan exists. The prudent model's «infeasible» is checked on the outer model, with no margin and the reserves
+    away: no plan exists. The prudent model's «infeasible» is checked on the outer model, with the reserves
     on the side that admits every plan the replay could accept; that one is infeasible too, so the proof stands."""
     from backend.app.services.pac_allocator import planner  # noqa: PLC0415
 
@@ -729,7 +743,7 @@ def test_the_outer_model_holds_every_plan_the_replay_publishes() -> None:
 
 
 def test_a_plan_of_the_wide_model_the_replay_refuses_is_no_plan_found_never_a_failure(monkeypatch) -> None:
-    """The wide model admits plans the replay may refuse beyond a rounding (SCIP's tolerance on rows with no margin). Such a
+    """The wide model admits plans the replay may refuse beyond a rounding (SCIP's tolerance on its rows). Such a
     plan is «no plan found», not proven, its search completed: never an error, never a proof, and no note."""
     from backend.app.services.pac_allocator import planner  # noqa: PLC0415
     from backend.app.services.pac_allocator.evaluation.errors import ExactReplayRejectedError  # noqa: PLC0415

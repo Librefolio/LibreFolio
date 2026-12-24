@@ -46,7 +46,8 @@ the replay's. A single run (one seed, as a test asks) raises the replay's
 error to the Tool. One
 rejection is answered «no plan» instead: the plan the solver held for want of
 another, already refused by its own replay, when the cascade ends on it (R1-A
-of project 67, ``_refused_plan``; logged).
+of project 67, ``_refused_plan``; logged). Before that answer the search is made
+once more, finer, in the time left (``_searched_again``, release 1.5).
 
 Both functions are exported. What a plan may do is decided by its request:
 the schema refuses every route its Tool does not plan (S1), so an operation
@@ -106,7 +107,7 @@ from backend.app.services.pac_allocator.progress import ProgressReporter, report
 from backend.app.services.pac_allocator.proof import PROOF_NOT_CONFIRMED_REASON, OptimalProvenConclusion, SeededRunVote, merge_seeded_runs, seeded_margin
 from backend.app.services.pac_allocator.refinement import REFINEMENT_MINIMUM_SECONDS, REFINEMENT_SECONDS, refine_plan
 from backend.app.services.pac_allocator.seed_runs import AnsweredRun, PausedRun, SeedRounds, fresh_seeds, run_seeds
-from backend.app.services.pac_allocator.solver import DEFAULT_SOLVER_TIME_BUDGET_SECONDS, PausableSearch, score_against_bounds, solve_policy_program
+from backend.app.services.pac_allocator.solver import DEFAULT_SOLVER_TIME_BUDGET_SECONDS, PausableSearch, SolverStageError, score_against_bounds, solve_policy_program
 from backend.app.utils.runtime.errors import code_site
 
 __all__ = ["plan_pac_allocation", "plan_rebalancing"]
@@ -119,6 +120,8 @@ _REFINEMENT_GRACE_SECONDS = 3.0
 
 #: R1-A of project 67: the line of a search that ended holding only a plan the exact replay refuses (``_refused_plan``).
 REFUSED_PLAN_EVENT = "Planner held only a plan the exact replay refuses"
+#: PN-SALDO of release 1.5: the line of the search made again before that answer (``_searched_again``).
+SEARCHED_AGAIN_EVENT = "Planner searches again, finer, after a plan the exact replay refuses"
 
 
 @dataclass(frozen=True, slots=True)
@@ -341,16 +344,33 @@ def _run_round(
     budget: float,
     *,
     started: float | None = None,
+    after_a_refusal: bool = False,
 ) -> _RunOutcome | AnsweredRun | PausedRun:
     """One round of one run, in its own process: ``_single_run`` on a search that can go on while it is open. ``started``: when
-    the run did, if before this call (the first round builds the model)."""
+    the run did, if before this call (the first round builds the model). ``after_a_refusal``: the round before ended on a plan
+    the replay refuses with no time to search again (``_searched_again``), so this one starts with the finer search."""
     started = time.monotonic() if started is None else started
+    if after_a_refusal:
+        logger.warning(SEARCHED_AGAIN_EVENT, seed=seed, next_round=True)
+        search = PausableSearch(compile_policy_program(scenario, view, fine=True), seed=seed)
     solver = search.run_round(budget, progress=progress)
     found = _Search(candidate=solver.candidate, solver=solver, program=search.program)
+    finer: PausableSearch | None = None
+
+    def again(seconds: float) -> _Search:
+        nonlocal finer
+        finer = PausableSearch(compile_policy_program(scenario, view, fine=True), seed=seed)
+        solved = finer.run_round(seconds)
+        return _Search(candidate=solved.candidate, solver=solved, program=finer.program)
+
+    kept = _searched_again(scenario, view, found, again, until=started + budget, seed=seed)
+    if kept is not found:
+        search, found = finer, kept
     publish = partial(_publish_run, scenario, view, issues, None, budget, product, started=started, seed=seed)
 
     def going_on(outcome: _RunOutcome) -> _RunOutcome | PausedRun:
-        return PausedRun(outcome, partial(_run_round, scenario, view, issues, product, search, seed)) if search.open else outcome
+        following = partial(_run_round, scenario, view, issues, product, search, seed, after_a_refusal=outcome.refused and not search.program.fine)
+        return PausedRun(outcome, following) if search.open else outcome
 
     # The finished plan is the one to show, and the one the next round must beat.
     return _answered(scenario, view, found, publish, progress, budget=budget, started=started, seed=seed, show=search.show, last_word=going_on)
@@ -473,8 +493,47 @@ def _single_run(
     started = time.monotonic()
     search = _search(scenario, view, checkpoint=checkpoint, solver_time_budget_seconds=solver_time_budget_seconds, progress=progress, seed=seed)
     budget = DEFAULT_SOLVER_TIME_BUDGET_SECONDS if solver_time_budget_seconds is None else solver_time_budget_seconds
+    search = _searched_again(scenario, view, search, lambda seconds: _search(scenario, view, checkpoint=checkpoint, solver_time_budget_seconds=seconds, seed=seed, fine=True), until=started + budget, seed=seed)
     publish = partial(_publish_run, scenario, view, issues, checkpoint, solver_time_budget_seconds, product, started=started, seed=seed)
     return _answered(scenario, view, search, publish, progress, budget=budget, started=started, seed=seed, checkpoint=checkpoint)
+
+
+def _searched_again(scenario: ExactPlannerScenario, view: ExactPolicyView, found: _Search, again: Callable[[float], _Search], *, until: float, seed: int | None) -> _Search:
+    """``found``, or the same search made ``again`` with a finer tolerance, when all it holds is a plan the exact replay refuses.
+
+    PN-SALDO of release 1.5 (plan §9.74). SCIP lets a row be broken by a millionth: with 60 000 EUR to invest its best plan can
+    spend 60 000.03, and the replay rightly refuses it, though there are good plans. So the search runs once more, same model
+    and same seed (``CompiledProgram.fine``), in the time left ``until`` the run's limit. Once only, and only here: a search
+    that ends on a plan the replay accepts costs nothing more.
+
+    ``found`` stays when it is a finer search already, when no time is left, when the second search fails, and when it finds
+    nothing either. If the prudent model closes «infeasible» this time, the wide one is asked next, as always
+    (``_publish_run``), but only for a plan: a run that held one, though refused, never answers «impossible, proven». The same
+    goes for the wide model's own second search.
+    """
+    left = until - time.monotonic()
+    if found.solver.held_unpublishable_at is None or found.program.fine or left < REFINEMENT_MINIMUM_SECONDS:
+        return found
+    logger.warning(SEARCHED_AGAIN_EVENT, seed=seed, reason=_refusal(scenario, view, found), stage_ordinal=found.solver.held_unpublishable_at, wide=found.program.outer)
+    try:
+        second = again(left)
+    except SolverStageError as exc:  # a numerical failure of SCIP before any plan: the first answer stands
+        logger.warning("The finer search failed, the first one's answer stands", seed=seed, error_type=type(exc).__name__, **code_site(exc))
+        return found
+    asks_the_wide_model = second.solver.outcome == "reported_infeasible" and not found.program.outer
+    return replace(second, refused=found) if second.candidate is not None or asks_the_wide_model else found
+
+
+def _refusal(scenario: ExactPlannerScenario, view: ExactPolicyView, search: _Search) -> str | None:
+    """Why the replay refuses the plan ``search`` holds: rules, cells and pools, never amounts."""
+    try:
+        evaluation = evaluate_exact_candidate(scenario, view, search.candidate)
+        top_ups = rounding_top_ups(scenario, evaluation, tolerated=frozenset({"ENTRY_VALUE_WITHIN_LIMITS"}) if search.program.outer else frozenset())
+        if search.program.outer:
+            cash_limit_overshoots(scenario, evaluation, top_ups)
+    except ExactReplayRejectedError as exc:
+        return str(exc)
+    return None
 
 
 def _answered(
@@ -567,7 +626,10 @@ def _publish_run(
         # Lot ZB (specification §16.16): the model is prudent, so its «infeasible» says nothing about the request; the wide
         # model's does.
         budget = DEFAULT_SOLVER_TIME_BUDGET_SECONDS if solver_time_budget_seconds is None else solver_time_budget_seconds
-        outer = _search(scenario, view, checkpoint=checkpoint, solver_time_budget_seconds=max(budget - (time.monotonic() - started), budget / 10), progress=progress, outer=True, seed=seed)
+        before = time.monotonic()
+        limit = max(budget - (before - started), budget / 10)
+        outer = _search(scenario, view, checkpoint=checkpoint, solver_time_budget_seconds=limit, progress=progress, outer=True, seed=seed)
+        outer = _searched_again(scenario, view, outer, lambda seconds: _search(scenario, view, checkpoint=checkpoint, solver_time_budget_seconds=seconds, outer=True, seed=seed, fine=True), until=before + limit, seed=seed)
         if outer.candidate is not None:
             evaluation = evaluate_exact_candidate(scenario, view, outer.candidate, checkpoint=checkpoint)
             try:
@@ -588,7 +650,8 @@ def _publish_run(
                 report_phase(progress, "report")
                 published = PlanReport(result=_ready_result(scenario, view, outer, evaluation, conclusion, issue_list, top_ups, product))
                 return _RunOutcome(report=published, origin="wide", value=_first_stage_value(scenario, view, evaluation))
-        search = outer
+        # A run that held a plan, though refused, is «no plan», never «impossible» (``_searched_again``).
+        search = search.refused if outer.candidate is None and search.refused is not None else outer
     _note_solver_error(search, issue_list)
 
     if search.candidate is None:
@@ -682,6 +745,7 @@ def _search(
     progress: ProgressReporter | None = None,
     outer: bool = False,
     seed: int | None = None,
+    fine: bool = False,
 ) -> _Search:
     """Compile the view and run SCIP, the only production search engine (D-X1).
 
@@ -691,9 +755,9 @@ def _search(
     when several brokers sell the same asset (see
     ``planner_report.build_stop_reason``). SCIP's candidate stays a proposal
     until the Decimal replay accepts it, and its statuses become a proof only
-    through ``proof.conclude_with_solver``.
+    through ``proof.conclude_with_solver``. ``fine``: the search made again (``_searched_again``).
     """
-    program = compile_policy_program(scenario, view, outer=True) if outer else compile_policy_program(scenario, view)
+    program = compile_policy_program(scenario, view, **({"outer": True} if outer else {}), **({"fine": True} if fine else {}))
     solver = solve_policy_program(
         program,
         checkpoint=checkpoint,

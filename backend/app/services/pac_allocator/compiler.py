@@ -122,6 +122,9 @@ class CompiledProgram:
     outer: bool = False
     # Release 1.5: the model that proves the distance of the PAC's «Target first» again (``solver._prove_again``).
     second_proof: bool = False
+    # Release 1.5: solved with a finer tolerance, after a search that ended on a plan the replay refuses
+    # (``planner._searched_again``). The model is the same; every other model of that search is compiled as fine.
+    fine: bool = False
 
 
 def _require_supported_scope(scenario: ExactPlannerScenario) -> None:
@@ -189,13 +192,14 @@ def _create_variables(model: Model, scenario: ExactPlannerScenario, view: ExactP
     return CompiledVariables(quanta=quanta, buy_active=buy_active, funding_active=funding_active, buy_fee=buy_fee, fx_active=fx_active, pool=pool, sell_active=sell_active, sell_fee=sell_fee, asset_side=asset_side)
 
 
-def compile_policy_program(scenario: ExactPlannerScenario, view: ExactPolicyView, *, outer: bool = False, second_proof: bool = False) -> CompiledProgram:
+def compile_policy_program(scenario: ExactPlannerScenario, view: ExactPolicyView, *, outer: bool = False, second_proof: bool = False, fine: bool = False) -> CompiledProgram:
     """Build one complete SCIP model for ``scenario``/``view``: variables,
     hard constraints, and the ordered objective cascade. Never solves.
 
     The default model is prudent: the replay accepts every plan it holds. ``outer`` builds the one that holds every plan
     the replay could accept (lot ZB of project 67), whose «infeasible» alone is a proof. ``second_proof`` builds the default
-    model with its distance in finer units, for ``solver._prove_again``.
+    model with its distance in finer units, for ``solver._prove_again``. ``fine`` changes nothing here: it tells the solver
+    which tolerance to run with.
     """
     _require_supported_scope(scenario)
     facts = build_scenario_facts(scenario)
@@ -216,4 +220,5 @@ def compile_policy_program(scenario: ExactPlannerScenario, view: ExactPolicyView
         objective_inputs=objective_inputs,
         outer=outer,
         second_proof=second_proof,
+        fine=fine,
     )
