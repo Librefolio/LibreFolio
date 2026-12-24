@@ -68,6 +68,9 @@ broker page (proposal C2 of project 80, 23/11/2026). It is also a home for futur
   - Three tiles and a two-column table show it all: the % of the selection and the % of the portfolio.
 - **The matrix (class × the chosen dimension) shows the whole portfolio.** It has a Liquidity row where cash has a
   bucket, and the unattributed amounts bring its sum back to the NAV. The asset dimension has no matrix.
+- **What is sold short is in no slice, cell or band.** It stands apart, in `short_positions` and in the history's
+  `Short` series, taken out before an asset is split by sector or country. The base stays the net value, slices plus
+  shorts, so `base + outside + excluded = NAV` holds, and cells + unattributed + shorts = NAV.
 - **Filters are remembered per page**: the Dashboard keeps its own, and each broker its own. On the Dashboard card,
   the old panel stays as it was, plus a link to the tab.
 

@@ -103,7 +103,9 @@ class AssetRiskReturnAnalytic(RiskAnalytic):
     # series. The current composition's numbers are unchanged.
     # 1.7.0 (release 1.5, Trajectory) — a portfolio's real history counts what moved its value after the last observation of the
     # period: the day it last moved is one too. Nothing changes where nothing moved.
-    algorithm_version = "1.7.0"
+    # 1.10.0 (release 1.5, short positions) — with a short open, the real history's cash weights count it: its sale brought
+    # cash in, and it weighs below zero. Nothing changes without one.
+    algorithm_version = "1.10.0"
     name_i18n_key = "risk.analytics.assetRiskReturn.name"
     description_i18n_key = "risk.analytics.assetRiskReturn.description"
     output_kind = RiskOutputKind.RISK_RETURN

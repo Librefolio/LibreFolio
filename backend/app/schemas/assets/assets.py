@@ -239,8 +239,8 @@ class FAinfoResponse(StrictModel):
     tx_count_visible: int = Field(0, description="Transactions in the brokers the current user can see (any role: the rule of the transaction list)")
     # Positions open now (quantity > 0), which a transaction count cannot tell: an asset sold in
     # full still has transactions. "My assets" means held now, not traded once.
-    held_by_me: bool = Field(False, description="A positive quantity is held now in a broker the current user owns (share > 0)")
-    held_by_others: bool = Field(False, description="A positive quantity is held now in a broker the current user does not own")
+    held_by_me: bool = Field(False, description="A position is open now, owned or sold short, in a broker the current user owns (share > 0)")
+    held_by_others: bool = Field(False, description="A position is open now, owned or sold short, in a broker the current user does not own")
 
     # Identifier columns (one per IdentifierType)
     identifier_isin: Optional[str] = Field(None, description="ISIN code")

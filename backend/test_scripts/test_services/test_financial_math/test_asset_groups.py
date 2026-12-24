@@ -10,6 +10,7 @@ Pure tests — no DB, no server. Red before L1 by absence: the module does not e
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -160,6 +161,56 @@ class TestGroupHoldings:
         assert (group.quantity, group.market_value, group.gain_loss, group.wac_per_unit, group.current_price) == (row.quantity, row.market_value, row.gain_loss, row.wac_per_unit, row.current_price)
 
 
+#: 10 owned, bought at 80 and worth 100; 5 sold short elsewhere at 96, 100 to buy back.
+OWNED = holding(1, quantity=D("10"), market_value=D("1000"), cost_basis=D("800"), gain_loss=D("200"), wac_per_unit=D("80"), first_transaction=date(2025, 11, 16))
+SHORT = holding(2, quantity=D("-5"), market_value=D("-500"), cost_basis=D("-480"), gain_loss=D("-20"), wac_per_unit=D("96"), first_transaction=date(2025, 11, 16))
+
+
+class TestGroupWithAShort:
+    def test_owned_and_short_are_one_net_row_measured_on_both_bases(self):
+        """5 units worth 500, 180 gained: on 800 + 480 = 1 280 it is +14.0625 %, never +56 % of the 320 between them."""
+        group = group_holdings([OWNED, SHORT], valuation_date=END)
+        assert (group.quantity, group.market_value, group.cost_basis, group.gain_loss) == (D("5"), D("500"), D("320"), D("180"))
+        assert group.gain_loss_ratio == D("0.140625")
+        assert group.annualized_return == pytest.approx(D("0.140625"), abs=D("0.0001")), "over exactly 365 days"
+        assert group.wac_per_unit is None, "no one price tells a purchase and a sale"
+        assert group.direction == "LONG"
+
+    def test_the_days_change_is_over_the_net_value_of_the_day_before(self):
+        """Owned 990 → 1 000, short −490 → −500: nothing in all. Then owned alone moving: 20 on 500, as the card divides."""
+        still = group_holdings([replace(OWNED, change_1d=D("10"), previous_value=D("990")), replace(SHORT, change_1d=D("-10"), previous_value=D("-490"))], valuation_date=END)
+        moved = group_holdings([replace(OWNED, change_1d=D("20"), previous_value=D("980")), replace(SHORT, change_1d=D("0"), previous_value=D("-480"))], valuation_date=END)
+        assert (still.change_1d, still.change_1d_percent) == (D("0"), D("0"))
+        assert (moved.change_1d, moved.change_1d_percent) == (D("20"), D("4"))
+
+    def test_the_direction_is_the_sign_of_the_net_quantity(self):
+        three_owned = holding(1, quantity=D("3"))
+        assert group_holdings([three_owned, SHORT], valuation_date=END).direction == "SHORT"
+        assert group_holdings([holding(1, quantity=D("5")), SHORT], valuation_date=END).direction == "LONG", "a net of 0"
+
+    def test_as_many_owned_as_short_keep_their_ratio_on_the_two_bases(self):
+        """10 bought for 800, 10 sold short for 900, at 100: value 0, 200 − 100 gained on 1 700."""
+        short = holding(2, quantity=D("-10"), market_value=D("-1000"), cost_basis=D("-900"), gain_loss=D("-100"), wac_per_unit=D("90"))
+        group = group_holdings([OWNED, short], valuation_date=END)
+        assert (group.quantity, group.market_value, group.gain_loss) == (D("0"), D("0"), D("100"))
+        assert group.gain_loss_ratio == D("100") / D("1700")
+        assert group.wac_per_unit is None
+
+    def test_short_at_every_broker_has_one_average_sale_price(self):
+        """10 at 48 and 5 at 60: 780 over 15 units, 52 each; −45 lost on 780."""
+        a = holding(1, quantity=D("-10"), market_value=D("-550"), cost_basis=D("-480"), gain_loss=D("-70"), wac_per_unit=D("48"))
+        b = holding(2, quantity=D("-5"), market_value=D("-275"), cost_basis=D("-300"), gain_loss=D("25"), wac_per_unit=D("60"))
+        group = group_holdings([a, b], valuation_date=END)
+        assert group.direction == "SHORT"
+        assert group.wac_per_unit == D("52")
+        assert group.gain_loss_ratio == D("-45") / D("780")
+
+    def test_an_unknown_base_at_one_broker_leaves_the_ratio_unknown(self):
+        group = group_holdings([OWNED, holding(2, quantity=D("-5"), cost_basis=None, gain_loss=None)], valuation_date=END)
+        assert group.gain_loss_ratio is None
+        assert group.annualized_return is None
+
+
 # ─────────────────────────────────────────────────────────────── Yield on cost (Q1: the sum)
 
 
@@ -284,6 +335,43 @@ class TestGroupContributions:
         group = group_contributions([contribution(1), contribution(2, period_pnl=None, unrealized_delta=None)], date_from=date(2026, 1, 1), end=END)
         assert group.period_pnl is None
         assert group.period_pnl_percent is None
+
+
+class TestGroupContributionsWithAShort:
+    def test_the_return_is_on_the_size_of_both_start_values(self):
+        """1 000 owned and 500 short at the start: 80 gained on 1 500 = 5.33 %, never 16 % of the 500 between them."""
+        a = contribution(1, start_value=D("1000"), period_pnl=D("100"), unrealized_delta=D("100"), quantity_at_end=D("10"))
+        b = contribution(2, start_value=D("-500"), period_pnl=D("-20"), unrealized_delta=D("-20"), quantity_at_end=D("-5"), direction="SHORT")
+        group = group_contributions([a, b], date_from=date(2025, 11, 16), end=END)
+        assert (group.start_value, group.period_pnl) == (D("500"), D("80"))
+        assert group.period_pnl_percent == group.unrealized_delta_percent == D("0.0533")
+        assert group.annualized_return == pytest.approx(D("0.0533"), abs=D("0.0001")), "over exactly 365 days"
+        assert group.direction == "LONG"
+
+    def test_opened_in_the_period_it_is_annualized_on_the_size_of_both_costs(self):
+        """180 on 800 + 480 = 1 280, 14.06 %, over the 365 days from the older lot."""
+        day = date(2025, 11, 16)
+        a = contribution(1, held_at_start=False, start_value=D("0"), end_cost=D("800"), period_pnl=D("200"), oldest_open_lot=day, quantity_at_end=D("10"))
+        b = contribution(2, held_at_start=False, start_value=D("0"), end_cost=D("-480"), period_pnl=D("-20"), oldest_open_lot=day, quantity_at_end=D("-5"), direction="SHORT")
+        group = group_contributions([a, b], date_from=date(2025, 1, 1), end=END)
+        assert group.period_pnl_percent is None
+        assert group.end_cost == D("320")
+        assert group.annualized_return == pytest.approx(D("0.1406"), abs=D("0.0001"))
+
+    @pytest.mark.parametrize(("owned", "direction"), [("3", "SHORT"), ("5", "LONG"), ("7", "LONG")])
+    def test_the_direction_of_an_open_group_is_that_of_the_net_quantity(self, owned, direction):
+        a = contribution(1, quantity_at_end=D(owned))
+        b = contribution(2, quantity_at_end=D("-5"), direction="SHORT")
+        assert group_contributions([a, b], date_from=None, end=END).direction == direction
+
+    def test_a_closed_group_tells_its_last_close(self):
+        """The owned part sold in June, the short bought back in September: BUY, SHORT; 130 on 1 000 + 480 over 243 days."""
+        sold = {"held_at_end": False, "end_value": D("0"), "is_fully_sold": True, "sales": 1, "exits": 1, "opened": date(2026, 1, 1)}
+        a = contribution(1, **sold, period_pnl=D("100"), cost_sold=D("1000"), closed=date(2026, 6, 1), closed_by="SELL")
+        b = contribution(2, **sold, period_pnl=D("30"), cost_sold=D("480"), closed=date(2026, 9, 1), closed_by="BUY", direction="SHORT")
+        group = group_contributions([a, b], date_from=date(2026, 1, 1), end=END)
+        assert (group.is_fully_sold, group.closed_by, group.direction) == (True, "BUY", "SHORT")
+        assert group.annualized_return == pytest.approx((1 + D("130") / D("1480")) ** (D("365") / D("243")) - 1, abs=D("0.0005"))
 
 
 # ─────────────────────────────────────────────────────────────── Other effects (Q2: summed by kind)

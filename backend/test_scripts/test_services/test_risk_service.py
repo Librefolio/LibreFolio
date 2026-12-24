@@ -63,6 +63,7 @@ from backend.app.services.risk.plan import TRAJECTORY_ANALYTICS
 from backend.app.services.risk.registry import RiskAnalyticRegistry
 from backend.app.services.risk.results import assets_excluded_warnings, build_execution_context, dedupe_warnings, observation_days, portfolio_twrr_returns, with_warning_asset_names
 from backend.app.services.risk.scope import (
+    CompositionError,
     RiskScopeAccessError,
     RiskScopeNotFoundError,
     ScopeInputs,
@@ -653,10 +654,12 @@ async def test_portfolio_scope_reuses_one_report_for_weights_and_twrr(monkeypatc
             holdings=[
                 PortfolioHolding.model_construct(
                     asset_id=1,
+                    quantity=Decimal("1"),
                     current_value=Decimal("100"),
                 ),
                 PortfolioHolding.model_construct(
                     asset_id=2,
+                    quantity=Decimal("1"),
                     current_value=Decimal("50"),
                 ),
             ],
@@ -846,6 +849,7 @@ def slice_report(
             holdings=[
                 PortfolioHolding.model_construct(
                     asset_id=asset_id,
+                    quantity=Decimal(value),  # a price of 1: below zero for a short
                     current_value=Decimal(value),
                 )
                 for asset_id, value in holdings.items()
@@ -1371,9 +1375,127 @@ async def test_worthless_slice_fails_on_its_own_value_not_on_net_worth(monkeypat
     # even though the portfolio it comes from is worth 400.
     assert sliced.scope_value == Decimal("0")
     assert sliced.weights == {}
-    assert sliced.composition_error == "Current composition requires positive slice value"
+    assert sliced.composition_error == CompositionError("Current composition requires positive slice value")
     assert whole.scope_value == Decimal("400")
     assert whole.composition_error is None
+
+
+#: Every analytic a portfolio can be asked for on today's weights.
+ON_TODAYS_WEIGHTS = [
+    {"instance_id": "map", "analytic_code": "asset_risk_return"},
+    {"instance_id": "contribution", "analytic_code": "risk_contribution"},
+    {"instance_id": "shock", "analytic_code": "stress", "parameters": {"method": "hypothetical", "dimension": "sector", "bucket_shocks": {"Other": -0.2}}},
+    {"instance_id": "simulation", "analytic_code": "simulation"},
+    {"instance_id": "comparison", "analytic_code": "comparison", "parameters": {"comparison_asset_id": 2}},
+    {"instance_id": "kpi", "analytic_code": "historical_kpi"},
+    {"instance_id": "var", "analytic_code": "historical_var"},
+]
+
+
+async def on_todays_weights(monkeypatch, report: PortfolioReportResponse, analytics: list[dict[str, object]], **scope) -> dict[str, RiskAnalyticResult]:
+    returns = {1: [0.012, -0.004, 0.003, -0.011] * 5, 2: [-0.006, 0.009, -0.002, 0.007] * 5, 3: [0.001, 0.002, -0.015, 0.004] * 5}
+    install_portfolio_report(monkeypatch, report)
+    install_prepared_series(monkeypatch, make_prepared_set(returns))
+    items = (await RiskService(db=EmptyRowsDb()).execute(user_id=7, request=slice_request(analytics=analytics, **scope))).items
+    return {item.instance_id: item for item in items}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("cash", ["350", "-50"], ids=["cash", "overdrawn"])
+async def test_an_open_short_refuses_todays_weights_and_names_the_asset(monkeypatch, cash):
+    """Its own code and the asset, for each analytic, and before the overdraft, which names nothing."""
+    results = await on_todays_weights(monkeypatch, slice_report(holdings={1: "200", 2: "100", 3: "-50"}, cash=cash), ON_TODAYS_WEIGHTS)
+
+    for name, result in results.items():
+        assert (result.status, result.error.code, result.error.details) == (RiskResultStatus.UNAVAILABLE, RiskErrorCode.SHORT_POSITION_OPEN, {"asset_ids": [3]}), name
+
+
+@pytest.mark.asyncio
+async def test_an_overdrawn_account_refuses_todays_weights_for_what_it_is(monkeypatch):
+    """No short: each analytic says the composition cannot be weighed, none that its history is too short."""
+    results = await on_todays_weights(monkeypatch, slice_report(holdings={1: "200", 2: "100"}, cash="-50"), ON_TODAYS_WEIGHTS)
+
+    assert {name: (result.status, result.error.code) for name, result in results.items()} == dict.fromkeys(results, (RiskResultStatus.UNAVAILABLE, RiskErrorCode.DATA_UNAVAILABLE))
+
+
+@pytest.mark.asyncio
+async def test_an_owned_asset_worth_less_than_nothing_is_refused_and_is_no_short(monkeypatch):
+    """10 units at a close of −5: the weights cannot be used, but nothing was sold short."""
+    report = slice_report(holdings={1: "200", 2: "100"}, cash="350", net_worth="600")
+    report.summary.holdings.append(PortfolioHolding.model_construct(asset_id=3, quantity=Decimal("10"), current_value=Decimal("-50")))
+
+    results = await on_todays_weights(monkeypatch, report, ON_TODAYS_WEIGHTS)
+
+    assert {name: (result.status, result.error and result.error.code) for name, result in results.items()} == dict.fromkeys(results, (RiskResultStatus.UNAVAILABLE, RiskErrorCode.DATA_UNAVAILABLE))
+
+
+@pytest.mark.asyncio
+async def test_a_slice_without_the_short_answers(monkeypatch):
+    report = slice_report(holdings={1: "200", 2: "100", 3: "-50"}, cash="350")
+
+    without = await on_todays_weights(monkeypatch, report, [CONTRIBUTION], asset_ids=[1, 2])
+    alone = await on_todays_weights(monkeypatch, report, [CONTRIBUTION], asset_ids=[3])
+
+    assert without["contribution"].status == RiskResultStatus.OK
+    assert {item.asset_id: item.weight for item in without["contribution"].output.items} == pytest.approx({1: 2 / 3, 2: 1 / 3})
+    # A slice worth less than nothing: the short is still the reason
+    assert (alone["contribution"].error.code, alone["contribution"].error.details) == (RiskErrorCode.SHORT_POSITION_OPEN, {"asset_ids": [3]})
+
+
+@pytest.mark.asyncio
+async def test_the_scope_weighs_a_short_below_zero(monkeypatch):
+    """200, 100 and a short of 50 beside 350 of cash: 600, the weights and the cash make one."""
+    install_portfolio_report(monkeypatch, slice_report(holdings={1: "200", 2: "100", 3: "-50"}, cash="350"))
+    inputs = await load_scope_inputs(ForbiddenDb(), user_id=7, request=slice_request())
+
+    assert inputs.weights == pytest.approx({1: 200 / 600, 2: 100 / 600, 3: -50 / 600})
+    assert inputs.cash_weight == pytest.approx(350 / 600)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("quoted,cash_weight,excluded_weight", [(True, 0.375, 0), (False, 0.25, -0.125)], ids=["quoted", "never-quoted"])
+async def test_the_real_history_answers_with_a_short_and_calls_cash_only_what_is_cash(monkeypatch, quoted, cash_weight, excluded_weight):
+    """2 000 and 1 000 owned, 500 owed for a short, 1 500 of cash: 4 000. The cash is 37.5 %, never the 25 % left by 3 000 of
+    4 000. A short without a quote has no series: its −12.5 % is what is left out, and the three still make one."""
+    returns = {1: [0.012, -0.004, 0.003, -0.011] * 5, 2: [-0.006, 0.009, -0.002, 0.007] * 5}
+    results = await query_unpriced_holding(
+        monkeypatch,
+        analytics=[{"instance_id": "map", "analytic_code": "asset_risk_return"}, {"instance_id": "kpi", "analytic_code": "historical_kpi"}],
+        report=slice_report(holdings={1: "2000", 2: "1000", 3: "-500"}, cash="1500"),
+        prepared=make_prepared_set(returns | ({3: [0.001, 0.002, -0.015, 0.004] * 5} if quoted else {})),
+    )
+
+    assert {name: result.status for name, result in results.items()} == dict.fromkeys(results, RiskResultStatus.OK), results
+    output = results["map"].output
+    assert output.held_cash_weight == pytest.approx(0.375)
+    assert (output.cash_weight, output.excluded_weight) == pytest.approx((cash_weight, excluded_weight))
+    in_the_series = 0.5 + 0.25 + (-0.125 if quoted else 0)
+    assert in_the_series + output.held_cash_weight + output.excluded_weight == pytest.approx(1)
+
+
+@pytest.mark.asyncio
+async def test_a_short_without_a_value_is_a_short(monkeypatch):
+    report = slice_report(holdings={1: "200", 3: "-50"}, cash="350", net_worth="550")
+    report.summary.holdings[1].current_value = None
+    install_portfolio_report(monkeypatch, report)
+
+    error = (await load_scope_inputs(ForbiddenDb(), user_id=7, request=slice_request())).composition_error
+
+    assert (error.code, error.details) == (RiskErrorCode.SHORT_POSITION_OPEN, {"asset_ids": [3]})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("elsewhere,short", [("-50", False), ("-300", True)], ids=["owned-on-balance", "short-on-balance"])
+async def test_an_asset_owned_at_one_broker_and_short_at_another_counts_as_its_net(monkeypatch, elsewhere, short):
+    report = slice_report(holdings={1: "200", 2: "100"}, cash="350", net_worth=str(650 + int(elsewhere)))
+    report.summary.holdings.append(PortfolioHolding.model_construct(asset_id=1, quantity=Decimal(elsewhere), current_value=Decimal(elsewhere)))
+
+    contribution = (await on_todays_weights(monkeypatch, report, [CONTRIBUTION]))["contribution"]
+
+    if short:
+        assert (contribution.error.code, contribution.error.details) == (RiskErrorCode.SHORT_POSITION_OPEN, {"asset_ids": [1]})
+    else:
+        assert {item.asset_id: item.weight for item in contribution.output.items} == pytest.approx({1: 150 / 600, 2: 100 / 600})
 
 
 # ---------------------------------------------------------------------------
@@ -2287,7 +2409,7 @@ async def test_contribution_and_risk_return_name_the_excluded_weight_inside_cash
     # `asset_risk_return` is at 1.6.0 since it also answers in historical mode (1.5, Trajectory),
     # and at 1.7.0 since a period's last move is an observation there.
     assert results["contribution"].metadata.algorithm_version == "1.5.0"
-    assert results["risk_return"].metadata.algorithm_version == "1.7.0"
+    assert results["risk_return"].metadata.algorithm_version == "1.10.0"
 
 
 # Captured on `8e8e282c9`, before `excluded_weight` existed, from exactly the current-composition
@@ -2797,7 +2919,7 @@ async def test_the_portfolio_twrr_is_read_only_on_the_days_a_held_asset_is_quote
     # The weekdays after the baseline Monday, and the Sunday that closes the period: the value moved after the last Friday.
     assert dates == [*WEEKDAYS[1:], OBSERVATION_END] and OBSERVATION_END.weekday() == 6
     assert len(dates) == 25
-    assert context.primary_closing_day == OBSERVATION_END
+    assert context.primary_observed_days == frozenset(WEEKDAYS[1:])
     assert context.primary_return_basis == RiskReturnBasis.TWRR
     assert context.primary_baseline_date == OBSERVATION_START
     assert list(context.primary_return_dates) == dates
