@@ -42,6 +42,7 @@ pipenv run ./dev.py db check /path/to/copy/app.db
 - 🐳 **In Docker**, il percorso è all'interno del contenitore: `LibreFolio-data/` è `/app/backend/data/prod-docker`, il database è `sqlite/app.db` al suo interno.
     - `db current`, `db check` e `db currencies`: server in esecuzione, `docker compose exec librefolio python dev.py db current <path>`.
     - `db upgrade` e `db downgrade`: server fermo (`docker compose stop librefolio`), poi un contenitore usa e getta, `docker compose run --rm librefolio python dev.py db upgrade <path>` ([dettagli](../docker_advanced/commands.md#docker-exec)).
+- 🔒 Quando un server che si avvia o un altro comando sta già creando o migrando lo stesso database, `db upgrade` aspetta e poi prosegue (Ctrl+C lo interrompe); `db downgrade` rifiuta e non cambia nulla. Una copia riceve accanto a sé un file vuoto `.migrate.lock`: puoi eliminarlo quando nessun comando è in esecuzione sulla copia.
 
 ---
 
@@ -69,4 +70,4 @@ Con `LIBREFOLIO_TEST_MODE` attiva, il database eliminato e ricreato è quello di
 
 !!! warning "Tutti i dati andranno persi"
 
-    `db create-clean` elimina il database e ne crea uno vuoto. Come `db upgrade`, rifiuta di essere eseguito mentre il server è attivo. I file caricati e i report dei broker restano sul disco: [Inizializzazione e reimpostazione del database](../host_installation.md#database-reset).
+    `db create-clean` elimina il database e ne crea uno vuoto. Come `db upgrade`, rifiuta di essere eseguito mentre il server è attivo. Rifiuta anche, senza eliminare nulla, mentre un server che si avvia o un altro comando sta creando o migrando il database. I file caricati e i report dei broker restano sul disco: [Inizializzazione e reimpostazione del database](../host_installation.md#database-reset).

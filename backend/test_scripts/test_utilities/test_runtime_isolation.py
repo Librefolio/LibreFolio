@@ -1401,7 +1401,10 @@ class TestRunnerDbCreateSafety:
         assert (calls["setup"], calls["reset"], calls["unlinked"]) == ([True], [True], [test_db_path])
         assert calls["server_checks"] == [("creating a clean test database", 6199)]
         assert dict(os.environ) == environment_before
-        assert tree_snapshot(tmp_path) == tree_before
+        tree_after = tree_snapshot(tmp_path)
+        # The migration lock the runner deletes under leaves its empty file beside the database, and nothing else
+        assert tree_after.pop(test_db_path.with_name("app.db.migrate.lock").relative_to(tmp_path), b"") == b""
+        assert tree_after == tree_before
 
 
 # ── Contract 5 — lane-authenticated readiness probes (runner and helper).

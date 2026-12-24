@@ -42,6 +42,7 @@ pipenv run ./dev.py db check /path/to/copy/app.db
 - 🐳 **Dans Docker**, le chemin se trouve à l’intérieur du conteneur : `LibreFolio-data/` correspond à `/app/backend/data/prod-docker`, la base de données est `sqlite/app.db` dans ce dossier.
     - `db current`, `db check` et `db currencies` : serveur en cours d’exécution, `docker compose exec librefolio python dev.py db current <path>`.
     - `db upgrade` et `db downgrade` : serveur arrêté (`docker compose stop librefolio`), puis un conteneur ponctuel, `docker compose run --rm librefolio python dev.py db upgrade <path>` ([détails](../docker_advanced/commands.md#docker-exec)).
+- 🔒 Quand un serveur qui démarre ou une autre commande est déjà en train de créer ou de migrer la même base de données, `db upgrade` attend, puis continue (Ctrl+C l’interrompt) ; `db downgrade` refuse et ne change rien. Une copie reçoit à côté d’elle un fichier vide `.migrate.lock` : vous pouvez le supprimer dès qu’aucune commande ne s’exécute sur la copie.
 
 ---
 
@@ -69,4 +70,4 @@ Avec `LIBREFOLIO_TEST_MODE` activée, la base de données supprimée et recréé
 
 !!! warning "Toutes les données seront perdues"
 
-    `db create-clean` supprime la base de données et en crée une vide. Comme `db upgrade`, elle refuse de s’exécuter tant que le serveur est démarré. Les fichiers téléversés et les rapports de courtiers restent sur le disque : [Initialisation et réinitialisation de la base de données](../host_installation.md#database-reset).
+    `db create-clean` supprime la base de données et en crée une vide. Comme `db upgrade`, elle refuse de s’exécuter tant que le serveur est démarré. Elle refuse aussi, sans rien supprimer, tant qu’un serveur qui démarre ou une autre commande crée ou migre la base de données. Les fichiers téléversés et les rapports de courtiers restent sur le disque : [Initialisation et réinitialisation de la base de données](../host_installation.md#database-reset).

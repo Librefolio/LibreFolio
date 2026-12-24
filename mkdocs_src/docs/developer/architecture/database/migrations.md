@@ -21,8 +21,11 @@ its default value and type, saved by no account. Otherwise the database stays as
 `alembic_version` table also stays as it is, with a warning of its own.
 
 **One process at a time.** All of this runs under the lock `app.db.migrate.lock`, beside the database
-(`_migration_lock()`). The Alembic process inherits it: if the server is killed while Alembic runs, the next start logs
-that it is waiting, and goes on when Alembic ends.
+(`migration_lock()` in `backend/app/utils/runtime/migration_lock.py`). The Alembic process inherits it: if the server is
+killed while Alembic runs, the next start logs that it is waiting, and goes on when Alembic ends.
+
+`./dev.py db upgrade`, `db downgrade`, `db create-clean` and the test runner, when it deletes the test database, take the
+same lock. `db upgrade` waits for it; the others refuse and change nothing.
 
 The head comes from `alembic_head_revision()` (`backend/app/services/platform/readiness.py`), the reader
 [`GET /system/ready`](../security/endpoints.md#system-info-and-readiness) uses too. Right after this step come the repairs that

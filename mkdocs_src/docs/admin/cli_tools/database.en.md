@@ -42,6 +42,7 @@ pipenv run ./dev.py db check /path/to/copy/app.db
 - 🐳 **In Docker**, the path is inside the container: `LibreFolio-data/` is `/app/backend/data/prod-docker`, the database is `sqlite/app.db` in it.
     - `db current`, `db check` and `db currencies`: server running, `docker compose exec librefolio python dev.py db current <path>`.
     - `db upgrade` and `db downgrade`: server stopped (`docker compose stop librefolio`), then a one-off container, `docker compose run --rm librefolio python dev.py db upgrade <path>` ([details](../docker_advanced/commands.md#docker-exec)).
+- 🔒 When a starting server or another command is already creating or migrating the same database, `db upgrade` waits, then goes on (Ctrl+C stops it); `db downgrade` refuses and changes nothing. A copy gets an empty `.migrate.lock` file beside it: you can delete it once no command is running on the copy.
 
 ---
 
@@ -69,4 +70,4 @@ With `LIBREFOLIO_TEST_MODE` on, the database deleted and created again is the te
 
 !!! warning "All data will be lost"
 
-    `db create-clean` deletes the database and creates an empty one. Like `db upgrade`, it refuses to run while the server is up. Uploaded files and broker reports stay on disk: [Database Initialization & Reset](../host_installation.md#database-reset).
+    `db create-clean` deletes the database and creates an empty one. Like `db upgrade`, it refuses to run while the server is up. It also refuses, and deletes nothing, while a starting server or another command is creating or migrating the database. Uploaded files and broker reports stay on disk: [Database Initialization & Reset](../host_installation.md#database-reset).
