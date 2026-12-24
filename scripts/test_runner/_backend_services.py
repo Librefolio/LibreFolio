@@ -188,6 +188,7 @@ PAC_PLANNER_OTHER_CASH_TEST_PATH = "backend/test_scripts/test_services/test_pac_
 PAC_PLANNER_IDLE_CASH_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_idle_cash.py"
 PAC_PLANNER_LIMIT_MARGIN_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_limit_margin.py"
 PAC_PLANNER_REFUSED_PLAN_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_refused_plan.py"
+PAC_PLANNER_KEPT_CENT_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_kept_cent.py"
 PAC_PLANNER_PREVIEW_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_preview.py"
 PAC_PLANNER_REFERENCE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_reference.py"
 PAC_PLANNER_SLIP_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_slip.py"
@@ -317,6 +318,13 @@ def services_pac_planner_refused_plan(verbose: bool = False, test_names: list = 
     print_section("Services: Planner Refused Plan")
     cmd = _build_pytest_cmd(PAC_PLANNER_REFUSED_PLAN_TEST_PATH, test_names)
     return run_command(cmd, "Planner refused plan tests", verbose=verbose)
+
+
+def services_pac_planner_kept_cent(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the plans whose money is enough to the cent: found, and proven."""
+    print_section("Services: Planner Kept Cent")
+    cmd = _build_pytest_cmd(PAC_PLANNER_KEPT_CENT_TEST_PATH, test_names)
+    return run_command(cmd, "Planner kept cent tests", verbose=verbose)
 
 
 def services_pac_planner_other_cash(verbose: bool = False, test_names: list = None) -> bool:
@@ -3750,6 +3758,14 @@ Note: No backend server required.
         services_pac_planner_refused_plan,
         name="Planner Refused Plan",
         desc="A search that ends on a plan the exact replay refuses runs once more with a finer tolerance: large deposits, both Tools, the wide model, a pause, no time left",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-kept-cent",
+        services_pac_planner_kept_cent,
+        name="Planner Kept Cent",
+        desc="A plan the money pays to the cent is found and proven: purchases, exchanges, fees and sales of both Tools, one cent short, the wide model at the end of the time",
         isolation="pure",
     )
     add_test(

@@ -226,15 +226,16 @@ def test_a_published_plan_passes_every_check_of_its_schema(build) -> None:
 
 
 def test_plan_rebalancing_invest_and_sell_t3() -> None:
-    """The whole way from the request: T3 sells 413 of A, buys 372 of B and sets 30.92 aside; what was found by hand."""
+    """The whole way from the request: T3 sells 414 of A, buys 373 of B and sets 31.00 aside, to the last cent: 414 − 5 − 31 = 378
+    = 373 + 5. Found by hand; the prudent model, which keeps a cent for the tax, stops at 413 and 372."""
     result = plan_rebalancing(REBALANCER_PLAN_INPUT_ADAPTER.validate_python(reb.t2(costs={"asset-a": "0.7"}, tax_rate="0.26")))
     assert REBALANCER_PLAN_OUTPUT_ADAPTER.validate_json(REBALANCER_PLAN_OUTPUT_ADAPTER.dump_json(result), strict=True) == result
     solution = result.primary_solution
-    assert [(row.kind, row.instruction.amount.amount) for row in solution.order_rows] == [("sell", "413"), ("buy", "372")]
+    assert [(row.kind, row.instruction.amount.amount) for row in solution.order_rows] == [("sell", "414"), ("buy", "373")]
     sale, _purchase = solution.order_rows
-    assert (sale.tax.amount, sale.net_credit.amount, sale.tax_handling) == ("30.92", "377.08", "reserved")
-    assert [(row.broker_id, row.amount.amount) for row in solution.tax_reserves] == [(reb.BROKER, "30.92")]
+    assert (sale.tax.amount, sale.net_credit.amount, sale.tax_handling) == ("31", "378", "reserved")
+    assert [(row.broker_id, row.amount.amount) for row in solution.tax_reserves] == [(reb.BROKER, "31")]
     (row,) = solution.tax_basket_rows
-    assert (row.scope.kind, row.basket_id, money_fraction(row.taxable), money_fraction(row.tax)) == ("declared", None, Fraction("118.9"), Fraction("30.914"))
+    assert (row.scope.kind, row.basket_id, money_fraction(row.taxable), money_fraction(row.tax)) == ("declared", None, Fraction("119.2"), Fraction("30.992"))
     (ledger,) = solution.ledger_rows
-    assert Fraction(ledger.final_physical) - Fraction(ledger.final_spendable) == Fraction("30.92")
+    assert Fraction(ledger.final_physical) - Fraction(ledger.final_spendable) == 31
