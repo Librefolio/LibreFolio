@@ -100,6 +100,10 @@ const NULL_MEANS_NONE_FIELDS: readonly NullMeansNoneField[] = [
     {field: 'short_lots_semantics', component: 'portfolio.fifo_summary', means: 'no lot sold short'},
     {field: 'short_lots_semantics', component: 'broker.fifo_summary', means: 'no lot sold short'},
     {field: 'short_lots_semantics', component: 'asset.lot_detail', means: 'no lot sold short'},
+    // EX-F1: the linked positions whose value is not known
+    {field: 'unvalued_positions_semantics', component: 'fx.exposure_base_quote', means: 'every linked position has a value'},
+    {field: 'summary.base.unvalued_position_count', component: 'fx.exposure_base_quote', means: 'every position linked to the base currency has a value'},
+    {field: 'summary.quote.unvalued_position_count', component: 'fx.exposure_base_quote', means: 'every position linked to the quote currency has a value'},
 ];
 
 export function fieldMeansNoneWhenNull(field: string, component: string | undefined): boolean {
