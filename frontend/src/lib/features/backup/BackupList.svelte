@@ -207,24 +207,35 @@
             <Button label={$_('common.tryAgain')} icon={RefreshCw} variant="chip" tone="danger" compact onclick={() => void load()} data-testid="backup-list-retry" />
         </div>
     {:else}
-        <DataTable
-            {columns}
-            data={rows}
-            emptyMessage={$_('backup.list.empty')}
-            enableColumnVisibility={false}
-            enablePagination={rows.length > 10}
-            actionsLabel={$_('backup.list.columns.actions')}
-            enableSelection={false}
-            getRowDisplayName={(row) => row.file_name ?? row.job_id}
-            getRowId={(row) => row.job_id}
-            isLoading={listState === 'loading'}
-            {rowActions}
-            storageKey="backupList"
-            tableLayout="auto"
-        />
+        <div class="backup-table min-w-0">
+            <DataTable
+                {columns}
+                data={rows}
+                emptyMessage={$_('backup.list.empty')}
+                enableColumnVisibility={false}
+                enablePagination={rows.length > 10}
+                actionsLabel={$_('backup.list.columns.actions')}
+                enableSelection={false}
+                getRowDisplayName={(row) => row.file_name ?? row.job_id}
+                getRowId={(row) => row.job_id}
+                isLoading={listState === 'loading'}
+                {rowActions}
+                storageKey="backupList"
+                tableLayout="auto"
+            />
+        </div>
     {/if}
 </div>
 
 {#if allowRestore && restoring}
     <RestoreKeptModal jobId={restoring.job_id} createdAt={restoring.created_at} onClose={() => (restoring = null)} />
 {/if}
+
+<style>
+    /* A `DataTable` cell counts nothing towards its column's width (`max-width: 0`), so this table, whose columns follow
+       their content, squeezed them to their headers: here every cell shows its whole date and badge, and on a narrow
+       screen the table scrolls inside its card. */
+    .backup-table :global(td[data-column-id]) {
+        max-width: none;
+    }
+</style>
