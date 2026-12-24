@@ -297,17 +297,28 @@ describe('the test users', () => {
             {user_name: 'e2e_test_user2', email: 'e2e2@test.example.com'},
         ];
         expect(clean(users)).toEqual([
-            {username: 'Demo', email: 'demo@example.com'},
+            {username: 'Charlie', email: 'charlie@example.com'},
             {username: 'Alex', email: 'alex@example.com'},
             {username: 'Alice', email: 'alice@example.com'},
             {user_name: 'Robin', email: 'robin@example.com'},
         ]);
     });
 
+    /** Every account of the test database: those of the tests, and the user «Demo» of the year of operations. */
+    const seeded = () => [...`${seed}\n${year}`.matchAll(/(?:\("(e2e_[a-z0-9_]+)", |DEMO_USER = \{"username": )"([^"]+)"(?:, "email": "([^"]+)")?/g)].map((found) => (found[1] ? {username: found[1], email: found[2]} : {username: found[2], email: found[3]}));
+
     it('covers every user of the seed', () => {
-        const users = [...seed.matchAll(/\("(e2e_[a-z0-9_]+)", "([^"]+@[^"]+)"/g)].map((found) => ({username: found[1], email: found[2]}));
+        const users = seeded();
         expect(users.length).toBeGreaterThan(5);
+        expect(users).toContainEqual({username: 'Demo', email: 'demo@test.example.com'});
         expect(leftovers(clean(users))).toEqual([]);
+    });
+
+    it('gives each one a name and an address of its own, and keeps «Demo» for the user of that name', () => {
+        const users = clean(seeded());
+        expect(users).toContainEqual({username: 'Demo', email: 'demo@example.com'});
+        expect(users.filter(({username}) => username === 'Demo')).toHaveLength(1);
+        for (const field of ['username', 'email'] as const) expect(new Set(users.map((user) => user[field])).size, field).toBe(users.length);
     });
 });
 

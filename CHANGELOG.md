@@ -55,12 +55,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Portfolio rebalancer: «Invest and sell».** The plan can also sell to get closer to the target, and estimates the fees and taxes of every sale. It can start with no money to invest.
   - **Routing** step: each route has a «Minimum sale» and a «Maximum sale»; «Allow all» and «Exclude all» act on purchases and sales.
-  - **Tax**, a new step: a rate for each Asset with «Apply to all…», baskets where gains and losses offset, the foreign withholding, and the losses you already have.
+  - **Tax**, a new step: a rate and a foreign withholding for each Asset, both with «Apply to all…», baskets where gains and losses offset, and the losses you already have.
   - **Sales in the plan:** listed by Broker, in the order to place them, with proceeds, gain or loss and estimated tax. Each sale's detail shows cost, fee, foreign withholding, net amount and why it is sold.
   - **«Taxes of the plan»:** what the Brokers withhold, what to set aside, and «Gains and losses by Asset type». Gains that no loss can offset have a row of their own. The tax to set aside stays on the Broker and in the currency of the sale that causes it.
 - **Portfolio rebalancer: value, average cost and «Unrealized gain» on the Assets step.** Each position shows what it is worth and what selling it today would gain. Its «Average cost» is copied from your transactions and can be changed. Exchange rates for positions in another currency are read on this step.
 - **PAC allocator: a Broker's cash can have a target**, like an ETF: «keep 10 % in cash» is now one of the plan's weights. A cash target the plan cannot fill is refused, and the step says why.
 - **Keep searching, or keep the plan** (PAC allocator and Portfolio rebalancer). When the time runs out on a plan that is not proven the best, the plan is shown at once, with «Keep searching» and «This is fine». The plan you see is never lost; with no answer within 2 minutes, it stays.
+- **The result says how good the plan is** (PAC allocator and Portfolio rebalancer). Above the badges, «How good it is» tells whether the plan is proven the best or how much better the best one could be at most, with a colour from green to yellow, and «Score» shows the score with a tooltip that explains it. While the search runs, the waiting bar counts the seconds against the search's time limit.
+- **Portfolio rebalancer: the quantity field says where its value comes from.** An icon marks a quantity copied from LibreFolio; once you change it, a yellow arrow brings the copied value back. The currency of the average cost is in the column's title.
 - **Searches in turns:** on a server with fewer than three usable processors, the waiting panel says which turn the searches are on.
 
 #### 📈 Charts
@@ -87,6 +89,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Hosting panels see which disk lacks room.** `GET /api/v1/panel/status` gives `space_needed`: how much the data volume and the work folder must still gain for the jobs stopped for want of space, or `null`. The check of a restore sent by the panel also says whether the space limit or the disk stops it, and how much room is missing.
 - **Reminder to back up.** After 30 days without a backup, administrators see a dot on the Backup tab, again every 30 days; the tab says how old the last backup is.
 - The guide explains what to do with a damaged database.
+- **A restore can delete old backups to make room for its safety backup.** When the disk is almost full, LibreFolio lists the backups that may go, so that you can download them first, and deletes only as many as it needs, the oldest first. Without your permission, only those your clean-up limits would delete go.
 
 ### 🔄 Changed
 
@@ -155,6 +158,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🎯 Portfolio rebalancer and PAC allocator
 
 - **Tidier plans** (PAC allocator and Portfolio rebalancer): at the same score, a plan leaves out the transfers and currency conversions it does not need, also when the search stops at its time limit.
+- In the PAC allocator and the Portfolio rebalancer, holding an arrow in most number fields now changes the value faster and faster. In the Portfolio rebalancer, the «Custom» amount of the Strategy step takes the arrows too, and each position shows its broker on one line.
 
 #### 🤖 AI Export
 
@@ -210,6 +214,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A backup whose copy of the database is damaged makes the copy again, up to three times, before it warns you.
 - **A backup of a damaged database is no longer kept on the server**: you can download it for an hour, or until LibreFolio restarts. `backup create` without `--output` ends with exit code 1.
 - A new backup that does not fit on the disk of your data first deletes the old ones your clean-up limits would delete anyway, when that makes enough room.
+- When the database cannot be upgraded, the log now ends with a few plain lines: LibreFolio did not start, why, what to type when the upgrade says so, and the page of the guide. The full error stays above.
 
 ### 🐛 Fixed
 
@@ -260,6 +265,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **TWRR on a day with a deposit**: what you buy with new money no longer distorts the return of the money you already had. A deposit of 5,000 € invested at once, on an account of 50 €, could show a large gain or loss for a move of a few euros. The TWRR of some portfolios changes, on the Dashboard, in Risk Analysis, in the lots and in the AI Export.
 - **The first day counts**: the TWRR and the MWRR now include the day a portfolio starts, or the day you fill an emptied one, from the price you paid. If you deposit 5,000 €, buy at once and close the day at 4,900 €, both read −2%, where that day was left out before. On a day with a deposit, a fee or a tax with no link and the cost of a currency conversion are now spread over all the money you have that day. A day that starts with the portfolio in debt counts as 0.
 - **Cash balances:** the amount and its currency are spaced again in the Overview, on a Broker's page and on the Broker cards.
+- **The TWRR of a portfolio or broker you emptied**: when you sold everything and withdrew the cash, the card showed «—» and the line stopped the day before. Both now show the return up to that day, and stay there until you deposit again. The Risk tab counts that day too, so the return of a closed year no longer changes when you deposit again.
+- **The ROI of a portfolio or broker you emptied**: when you sold everything and withdrew the cash, the ROI read −100% if you left at a loss and 0% if you left at a gain, both for the period and beside the Total P&L. It is now your gain or loss on all the money you put in: 5,000 € in and 4,487 € out read −10.26%. A later deposit is added to that money, so the ROI no longer jumps.
+- **The MWRR of a portfolio or broker you emptied**: when you sold everything and withdrew the cash, the MWRR and the Timing effect read "—". They now keep the return you had reached, and the days the portfolio stays empty are not counted. If you put money back, the period's MWRR leaves those empty days out too, so it can read a little differently than before; the annualized one does not change.
 
 #### 📦 Assets: list, search and editing
 
@@ -302,13 +310,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Assets page's Correlation tab on a phone: the list that adds assets no longer opens partly off the screen, with its search box and names cut.
 - Risk on a phone, «What if…?»: the button that replays the period where every asset has a price now stays inside its box, on two lines when needed.
 - **The end of the period in the risk measures**: when the portfolio's value moved after the last price of what you held (a sale, interest, a fee, a new exchange rate), the measures left that move out and could show a different return from the Dashboard. They now count it. If that move is a loss of the whole capital, they show «—», as they do for any such loss.
+- **The comparison with a benchmark**: after you sold an asset, or with cash alone, some days were left out, so your return there could differ from the Dashboard, and a sale could change the beta and correlation of the months before it. Those days now count, with the benchmark at its last price. A benchmark in another currency starts from the exchange rate of the period's first day.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
 - Portfolio rebalancer: copying your positions no longer raises one unexplained tax warning per position.
 - **Stopping a calculation:** the button reads «Stop the calculation», and the page says that stopping ends the calculation, instead of saying that the server may finish anyway.
 - **Portfolio rebalancer: a false «Proven optimal».** The plan could stop short of the closest one and still read «Proven optimal», above all with «Target first» on large amounts, but also on ordinary portfolios. It now gets closer to the target; a few plans are proven less often.
-- **PAC allocator: a false «Proven optimal» on very large orders.** The plan could stop short of the best one and still read «Proven optimal». It now gets closer to the target; on these orders a plan may take longer and is proven less often.
+- **PAC allocator: a false «Proven optimal».** The plan could stop short of the best one and still read «Proven optimal»: with «Target first» also on ordinary PACs, and on very large orders. With «Target first» and orders by amount, from about €100 up, a «Proven optimal» is now confirmed by a second proof; when that proof finds a better plan, you see the better plan, as «Local optimum». A few plans are proven a little less often.
 - **Very large scenarios:** when a scenario is too large to calculate, the steps now say so, instead of saying that the calculation is not affected.
 - **When the server stops or restarts during a calculation,** the plan already shown stays, and a first calculation says that the service is not available and offers to retry. The server also stops sooner.
 - **Today's figures on large portfolios:** with many assets and brokers the steps could lose today's values, weights and gains, because their calculation ran out of time. It is now much faster. A busy server no longer makes them disappear either.
@@ -365,6 +374,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Confirming again a restore that already waits no longer says that its check expired.
 - `backup pending` says which file has the wrong owner, and the command that puts it right.
 - **Backups on a phone.** The kept backups' title stays readable and its buttons stay inside the card; the Files page's buttons are no longer cut off.
+- The space a backup needs is no longer underestimated with many small files or long file names.
 
 ### ⚠️ Breaking changes
 
@@ -411,6 +421,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The server exits with status 78 when a restore made by 1.3 or 1.4 was left half way, and touches nothing: start once the version you used before.
 - `./dev.py backup pending --recover previous` sets the unreadable state aside and moves no data.
 - In `./dev.py backup pending --json`, `safety_copy` is about the safety backup of that restore, no longer about `.restore/previous/`.
+- **`dev.py backup restore` restarts LibreFolio at once**, also with `--yes` in a script: everybody is stopped while the restore is applied. The command waits for the outcome, five minutes at most. Exit code 0 means that the restore was applied, or that LibreFolio is stopped or blocked and the restore waits for its next start; 1, that it was not applied; 6, that it is confirmed but not applied yet, and needs a look. `--yes` alone never allows deleting backups: when the safety backup may need their room, nothing is restored unless you add `--allow-removing-backups`. Before, the restore waited until you restarted LibreFolio yourself: remove that restart from your scripts, and schedule them for a moment when nobody is working. With LibreFolio stopped, the restore still waits for its next start, 24 hours at most.
 
 ## [1.4.0] - 2026-12-14
 

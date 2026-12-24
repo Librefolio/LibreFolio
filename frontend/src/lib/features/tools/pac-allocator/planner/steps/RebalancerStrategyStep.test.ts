@@ -325,6 +325,80 @@ describe('the Rebalancer Strategy step', () => {
         });
     });
 
+    // R2 (the developer, 23/12): «Personalizzata» steps with the arrows, faster when held, and the table follows at once.
+    describe('the arrows on the «Custom» field', () => {
+        function mountAt(lambda: string) {
+            const draft = new PlannerDraft('EUR', defaultPolicy(REBALANCER_PLANNER_PROFILE), REBALANCER_PLANNER_PROFILE);
+            draft.data.fidelity = {kind: 'custom', lambda};
+            const call = vi.fn();
+            const preview = new PlannerPreview({call, blocked: () => false});
+            preview.state = 'ready';
+            preview.numbers = ready();
+            render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: RebalancerStrategyStep, childProps: {draft, preview}}});
+            flushSync();
+            return {draft, call, field: screen.getByTestId('rebalancer-planner-fidelity-custom-input') as HTMLInputElement};
+        }
+
+        const press = async (field: HTMLElement, key: string, repeats = 0) => {
+            await fireEvent.keyDown(field, {key});
+            for (let index = 0; index < repeats; index += 1) await fireEvent.keyDown(field, {key, repeat: true});
+            await fireEvent.keyUp(field, {key});
+            flushSync();
+        };
+
+        it('one arrow is one euro, λ follows at once and no call is made', async () => {
+            const {draft, call, field} = mountAt('0.6');
+            await press(field, 'ArrowUp');
+            expect(field.value).toBe('61');
+            expect(draft.data.fidelity).toEqual({kind: 'custom', lambda: '0.61'});
+            expect(call).not.toHaveBeenCalled();
+        });
+
+        it('a held arrow speeds up', async () => {
+            const {draft, field} = mountAt('0.6');
+            await press(field, 'ArrowUp', 40);
+            // 60 + 41 single steps would be 101.
+            expect(Number(field.value)).toBeGreaterThan(101);
+            expect(draft.data.fidelity.kind === 'custom' && Number(draft.data.fidelity.lambda)).toBeCloseTo(Number(field.value) / 100, 10);
+        });
+
+        it('going down stops before zero; a figure below one is still typed by hand', async () => {
+            const {field} = mountAt('0.01');
+            expect(field.value).toBe('1');
+            await press(field, 'ArrowDown', 5);
+            expect(field.value).toBe('1');
+
+            await fireEvent.input(field, {target: {value: '0.5'}});
+            flushSync();
+            expect(field.getAttribute('aria-invalid')).toBe('false');
+            await press(field, 'ArrowDown');
+            expect(field.value).toBe('0.5');
+            await press(field, 'ArrowUp');
+            expect(field.value).toBe('1.5');
+        });
+
+        it('a typed minus stays a mistake, never its figure', async () => {
+            const {draft, field} = mountAt('0.6');
+            await fireEvent.input(field, {target: {value: '-5'}});
+            flushSync();
+            expect(field.value).toBe('-5');
+            expect(field.getAttribute('aria-invalid')).toBe('true');
+            expect(screen.getByTestId('rebalancer-planner-fidelity-custom-error')).toBeTruthy();
+            expect(draft.data.fidelity).toEqual({kind: 'custom', lambda: ''});
+        });
+
+        it('the same figure written another way, then tidied on leaving, keeps its λ', async () => {
+            const {draft, field} = mountAt('0.6');
+            await fireEvent.input(field, {target: {value: '60.'}});
+            flushSync();
+            expect(draft.data.fidelity).toEqual({kind: 'custom', lambda: '0.6'});
+            await fireEvent.blur(field);
+            flushSync();
+            expect(field.value).toBe('60');
+            expect(draft.data.fidelity).toEqual({kind: 'custom', lambda: '0.6'});
+        });
+    });
+
     it('without the preview total (one that cannot be counted yet) the «Custom» field is off', async () => {
         setup(null, 'error');
         await chooseCustom();

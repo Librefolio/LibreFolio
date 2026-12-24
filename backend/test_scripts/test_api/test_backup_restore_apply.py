@@ -171,6 +171,7 @@ import logging
 import os
 import re
 import secrets
+import shutil
 import signal
 import stat
 from collections.abc import Callable, Iterator
@@ -187,7 +188,7 @@ from structlog.testing import capture_logs
 
 from backend.app.api.v1 import auth
 from backend.app.api.v1.auth import SESSION_COOKIE_NAME
-from backend.app.api.v1.backup import backup_router, restore
+from backend.app.api.v1.backup import backup_router, panel_restore, restore
 from backend.app.api.v1.instance_block import ALLOWED_WHEN_BLOCKED, refuse_when_blocked
 from backend.app.config.platform import instance_blocked
 from backend.app.db.session import get_session_generator
@@ -197,6 +198,7 @@ from backend.app.services.platform.instance_backup import staging as staging_ser
 from backend.app.services.platform.instance_backup.paths import check_state_path, restore_dir, stage_data_dir, stage_dir
 from backend.app.services.platform.instance_backup.staging import STAGE_LIFETIME, StagingReport, read_report
 from backend.test_scripts.test_api import test_backup_restore as api
+from backend.test_scripts.test_services import test_backup_retention as retention_cases
 from backend.test_scripts.test_services import test_backup_staging as cases
 from backend.test_scripts.test_utils import print_section, print_success
 
@@ -240,11 +242,13 @@ TICKET_TTL = timedelta(hours=1)
 A_TICKET = re.compile(r"[A-Za-z0-9_-]{43}")
 #: The restart's answer: the restore's status and the ticket of its outcome (``RestoreRestartAccepted``).
 RESTART_FIELDS = STATUS_FIELDS | {"outcome_ticket"}
+#: L10: of a restore that cancelled itself for room, and off every other answer.
+ROOM_FIELDS = {"missing_bytes", "removed_backups"}
 TICKET_FIELDS = {"format", "sha256", "stage_id", "issued_at", "expires_at"}
 #: The outcome, and nothing more: no name, no date, no version, no path.
 OUTCOME_FIELDS = {"state", "reason", "waiting", "safety_backup_restored"}
 OUTCOME_STATES = {"pending", "in_progress", "committed", "rolled_back"}
-ROLLBACK_REASONS = ["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired"]
+ROLLBACK_REASONS = ["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired", "allowed_backups_not_enough"]
 #: The one answer to every ticket that does not open the outcome, whatever the reason.
 NOT_FOUND = {"detail": {"code": "restore_outcome_not_found", "message": "No restore outcome for this ticket"}}
 #: Another stage than the restore's.
@@ -1057,6 +1061,35 @@ async def test_the_status_of_each_phase_is_what_its_state_records(instance, phas
     print_success(f"{phase} → {body['state']}")
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("changes", "said", "gone"),
+    [
+        pytest.param({"missing_bytes": 7_000_000}, 7_000_000, None, id="none-removed"),
+        pytest.param({"missing_bytes": None}, None, None, id="not-measured"),
+        pytest.param({"missing_bytes": 7_000_000, "removed_backups": 2}, None, 2, id="some-removed"),
+        pytest.param({"missing_bytes": 7_000_000, "reason": "swap_failed"}, None, None, id="another-reason"),
+        pytest.param({"missing_bytes": 7_000_000, "status": "pending", "reason": None}, None, None, id="still-waiting"),
+    ],
+)
+async def test_a_restore_that_cancelled_itself_for_room_says_how_much_it_lacked(instance, changes, said, gone):
+    """L10: ``missing_bytes`` is in the status only of a restore that ended ``allowed_backups_not_enough`` and removed
+    nothing (its sentence says so), ``removed_backups`` when it did; otherwise the answer has no such field, and the panel's
+    never has."""
+    write_state(instance.root, "rolled_back", api.UNKNOWN_ID)
+    path = state_path(instance.root)
+    record = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps({**record, "reason": "allowed_backups_not_enough", **changes}), encoding="utf-8")
+    response = await restore_status()
+    assert response.status_code == 200, api.shown(response)
+    body = response.json()
+    assert (body.get("missing_bytes"), body.get("removed_backups")) == (said, gone) and set(body) - ROOM_FIELDS == STATUS_FIELDS, body
+    assert set(body) & ROOM_FIELDS == {name for name, value in (("missing_bytes", said), ("removed_backups", gone)) if value}, "no field without a number"
+    panel = panel_restore._panel_status(apply_module().read_restore(instance.root)).model_dump(mode="json")
+    assert not ROOM_FIELDS & set(panel), "the panel's status keeps its fields"
+    print_success(f"missing_bytes: {said}, removed_backups: {gone}")
+
+
 #: Why a start left a restore pending (contract §2; §10: another server process serves the data directory; §11, P7: the
 #: hosting provider blocked the instance).
 WAIT_REASONS = ["backup_running", "other_data_directory", "server_running", "instance_blocked", "no_space"]
@@ -1523,7 +1556,7 @@ def test_openapi_documents_the_four_routes_their_answers_and_codes():
     codes = {
         ("POST", CONFIRM): {
             "404": ["restore_stage_not_found"],
-            "409": ["restore_stage_running", "restore_not_restorable", "restore_stage_outdated", "restore_already_pending"],
+            "409": ["restore_stage_running", "restore_not_restorable", "restore_stage_outdated", "restore_already_pending", "backups_not_removable"],
             "410": ["restore_stage_expired"],
             "500": ["restore_folder_unusable", "restore_confirm_failed"],
             "507": ["backup_no_space"],
@@ -1541,7 +1574,7 @@ def test_openapi_documents_the_four_routes_their_answers_and_codes():
     drop = document["paths"][api.STAGE_ITEM]["delete"]["responses"].get("409", {}).get("description", "")
     assert "restore_pending" in drop, f"the drop of a check documents restore_pending: {drop!r}"
     schema = document["components"]["schemas"]["RestoreStatus"]
-    assert set(schema["properties"]) == STATUS_FIELDS, f"RestoreStatus has its 12 fields, upload_limit_mb included, confirmed_via (L3-2) kept off the answer since CF-7b: {sorted(schema['properties'])}"
+    assert set(schema["properties"]) == STATUS_FIELDS | ROOM_FIELDS, f"RestoreStatus has its 12 fields, upload_limit_mb included, confirmed_via (L3-2) kept off the answer since CF-7b, and the two of L10, sent only when there is one: {sorted(schema['properties'])}"
     waiting = schema["properties"]["waiting"]
     reasons = {value for option in waiting.get("anyOf", [waiting]) for value in option.get("enum", [])}
     assert reasons == set(WAIT_REASONS), f"RestoreStatus.waiting lists exactly the four reasons, instance_blocked included (§11): {waiting}"
@@ -2074,7 +2107,7 @@ def test_openapi_documents_the_outcome_its_header_its_404_and_the_ticket_of_the_
     allowed = {name: values_of(outcome[name], schemas) for name in sorted(OUTCOME_FIELDS - {"safety_backup_restored"})}
     assert allowed == {"reason": {*ROLLBACK_REASONS, None}, "state": OUTCOME_STATES, "waiting": {*WAIT_REASONS, None}}, f"the values of each field: {allowed}"
     accepted = schemas.get("RestoreRestartAccepted", {})
-    assert set(accepted.get("properties", {})) == RESTART_FIELDS and "outcome_ticket" in accepted.get("required", []), f"RestoreRestartAccepted: the status and the ticket, required: {accepted}"
+    assert set(accepted.get("properties", {})) == RESTART_FIELDS | ROOM_FIELDS and "outcome_ticket" in accepted.get("required", []), f"RestoreRestartAccepted: the status, the fields of L10 (never sent here) included, and the ticket, required: {accepted}"
     print_success("GET /outcome, its header, its 404; RestoreOutcome; RestoreRestartAccepted")
 
 
@@ -2789,6 +2822,49 @@ async def test_a_confirmation_body_with_an_unknown_key_is_422(instance, owner_ar
     print_success(f"{profile}: 422")
 
 
+@pytest.fixture
+def kept(instance) -> Iterator[Callable[..., str]]:
+    """Kept backups for the restore to name: the id of each. At the end every one is still there, whatever was confirmed
+    (only a start removes them), then they are taken away (``instance`` wants nothing outside ``.restore``)."""
+    planted: list[retention_cases.Planted] = []
+
+    def plant(days: int, origin: str = "ui") -> str:
+        planted.append(retention_cases.plant_kept(instance.root, created=datetime.now(UTC) - timedelta(days=days), origin=origin))
+        return planted[-1].job.job_id
+
+    yield plant
+    assert [item.folder.name for item in planted if not item.folder.is_dir()] == [], "a confirmation removes no backup"
+    shutil.rmtree(instance.root / "backups")
+
+
+@pytest.mark.asyncio
+async def test_a_confirmation_naming_kept_backups_records_the_yes_and_the_status_keeps_quiet(instance, kept, head_archive):
+    """L10: ``{allow_removing_backups}`` with the ids of kept backups: 202, the ids and the time of the yes in the state; the
+    answer and ``GET /status`` keep their fields."""
+    named = [kept(3), kept(9)]
+    stage_id = await checked(head_archive)
+    response = await confirm_with(stage_id, {"allow_removing_backups": named})
+    assert response.status_code == 202, api.shown(response)
+    record = json.loads(state_path(instance.root).read_text(encoding="utf-8"))
+    assert (record["allow_removing_backups"], record["allowed_at"]) == (named, record["confirmed_at"]), record
+    assert set(response.json()) == set((await restore_status()).json()) == STATUS_FIELDS, "the status gains no field"
+    print_success("the yes: recorded")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("named", ["gone", "a_safety_backup"])
+async def test_a_yes_for_what_may_not_go_is_409_and_confirms_nothing(instance, kept, head_archive, named):
+    """L10: an id of no kept backup (deleted meanwhile), or of a restore's safety backup: 409 ``backups_not_removable``, even
+    beside one that may go."""
+    good = kept(1)
+    bad = api.UNKNOWN_ID if named == "gone" else kept(1, "pre-restore")
+    stage_id = await checked(head_archive)
+    response = await confirm_with(stage_id, {"allow_removing_backups": [good, bad]})
+    assert answer_of(response)[0] == 409 and "backups_not_removable" in response.text, api.shown(response)
+    assert not os.path.lexists(state_path(instance.root)), "nothing confirmed: no state written"
+    print_success(f"{named}: 409")
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("outcome", ["sent", "link_only", "error:EMAIL_TAKEN", None])
 async def test_the_status_says_the_owner_s_outcome_never_the_id_nor_the_path(instance, outcome):
@@ -2810,8 +2886,8 @@ async def test_the_status_says_the_owner_s_outcome_never_the_id_nor_the_path(ins
 
 
 def test_openapi_documents_the_owner_s_choice():
-    """(o) B5-1: the confirmation documents its body (``RestoreConfirmRequest``, optional, ``owner_user_id`` its only
-    property), its 409s ``owner_choice_required``, ``owner_choice_invalid``, ``owner_email_not_set`` and its 400
+    """(o) B5-1: the confirmation documents its body (``RestoreConfirmRequest``, optional, ``owner_user_id`` and,
+    since L10, ``allow_removing_backups``), its 409s ``owner_choice_required``, ``owner_choice_invalid``, ``owner_email_not_set`` and its 400
     ``owner_choice_not_applicable``; ``RestoreStageReport`` has ``owner_choice``; ``RestoreStatus`` nothing of the owner."""
     document = api.restore_app().openapi()
     operation = document["paths"][CONFIRM]["post"]
@@ -2821,7 +2897,7 @@ def test_openapi_documents_the_owner_s_choice():
     body = operation.get("requestBody", {})
     assert not body.get("required", False), f"the body is optional: {body}"
     schemas = document["components"]["schemas"]
-    assert "RestoreConfirmRequest" in schemas and set(schemas["RestoreConfirmRequest"].get("properties", {})) == {"owner_user_id"}, f"RestoreConfirmRequest {{owner_user_id}}: {schemas.get('RestoreConfirmRequest')}"
+    assert "RestoreConfirmRequest" in schemas and set(schemas["RestoreConfirmRequest"].get("properties", {})) == {"owner_user_id", "allow_removing_backups"}, f"RestoreConfirmRequest {{owner_user_id, allow_removing_backups}}: {schemas.get('RestoreConfirmRequest')}"
     assert schemas["RestoreConfirmRequest"].get("additionalProperties") is False, "RestoreConfirmRequest forbids other keys"
     assert "owner_choice" in schemas["RestoreStageReport"]["properties"], f"RestoreStageReport has owner_choice: {sorted(schemas['RestoreStageReport']['properties'])}"
     assert "owner_outcome" not in schemas["RestoreStatus"]["properties"], "RestoreStatus says nothing of the owner (H's panel status is built from it)"

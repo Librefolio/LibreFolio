@@ -216,14 +216,15 @@ A minor unit (`GBp`, `minor_unit_factor()`) gets no code: pence relabelled as po
 
 The summary has no MWRR when `returns.period_mwrr()` returns none:
 
-- no net invested capital in the period — the first day's value plus the flows after it — so a portfolio younger than
-  the range still has its deposit;
-- a NAV of zero or less on the end date, or a period of zero days;
+- no net invested capital in the period: the first day's value plus the flows after it, so a portfolio younger than the
+  range still has its deposit. For a portfolio emptied to exactly 0, no money that came in;
+- a NAV below zero on the end date, a NAV of zero after a total loss, or a period of zero days;
 - no rate solves the flows' equation (`_solve_xirr` returns only a verified root).
 
 The history's MWRR points come from `returns.period_mwrr_series()`, the same rule on each day. After the first point,
-pinned to 0, a day whose NAV or net invested capital is zero or less has `null` `mwrr_annualized`/`mwrr_cumulative`: the
-chart line has a gap.
+pinned to 0, a day without a rate has `null` `mwrr_annualized`/`mwrr_cumulative`: the chart
+line has a gap. From the day a portfolio is emptied both stay at that day's rates
+([rule](../../backend/financial_math/returns.md#mwrr-rule)).
 
 The summary's MWRR is the line's last point. A `get_report()` without a summary always reports the issue.
 

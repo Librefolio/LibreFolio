@@ -16,8 +16,8 @@ from backend.app.services.financial_math.portfolio.perimeter_returns import Peri
 
 _ONE = Decimal("1")
 _ONE_DAY = timedelta(days=1)
-# Two levels closer than this are one: a converted amount leaves its rounding, never a return
-_ROUNDING = Decimal("1e-12")
+#: Two levels closer than this are one: a converted amount leaves its rounding, never a return.
+ROUNDING = Decimal("1e-12")
 
 #: The daily series from a day to the end, as ``perimeter_returns`` gives it.
 type Reader = Callable[[date], tuple[PerimeterStep, ...]]
@@ -31,6 +31,7 @@ class LevelStretch:
     through: date
     state: PerimeterState
     level: Decimal
+    emptied: bool = False  # the one day everything was taken out: it has a return, and leaves nothing
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -70,22 +71,22 @@ def closing_move(days: Sequence[date], levels: Sequence[Decimal], *, after: date
     when there is none, and ``told`` the level the returns have reached there: a baseline's own day can have moved it.
     """
     last = bisect_right(days, through) - 1
-    if last < 0 or after >= through or _same_level(levels[last], told):
+    if last < 0 or after >= through or same_level(levels[last], told):
         return None
-    while last > 0 and days[last] > after and _same_level(levels[last - 1], levels[last]):
+    while last > 0 and days[last] > after and same_level(levels[last - 1], levels[last]):
         last -= 1
     return max(days[last], after + _ONE_DAY)
 
 
-def _same_level(one: Decimal, other: Decimal) -> bool:
-    return abs(one - other) <= _ROUNDING * abs(other)
+def same_level(one: Decimal, other: Decimal) -> bool:
+    return abs(one - other) <= ROUNDING * abs(other)
 
 
 def level_chain(read: Reader, read_from: date) -> LevelChain:
     """Compound the steps, and find the days no window can hold.
 
-    A return is on the step's first day. What an empty stretch lost on its first day is not on any step: it is what the
-    cumulative return of the first day with a value says beyond that day's own.
+    A return is on the step's first day. What a stretch in debt lost on its first day is not on any step: it is what the
+    cumulative return of the first day with a value says beyond that day's own. So is a total loss.
     """
     chain = LevelChain([], [])
     steps = list(read(read_from))
@@ -128,7 +129,7 @@ def _compound(chain: LevelChain, steps: list[PerimeterStep], level: Decimal, rea
                 cumulative = steps[0].cumulative
         elif step.state is PerimeterState.EMPTY and empty_from is None:
             empty_from = len(chain.stretches)
-        chain.stretches.append(LevelStretch(step.date, step.through, step.state, level))
+        chain.stretches.append(LevelStretch(step.date, step.through, step.state, level, step.emptied))
     return level
 
 
@@ -143,8 +144,8 @@ def _known_to_the_end_from(steps: Sequence[PerimeterStep], read: Reader) -> date
 
 
 def opens_from_zero(chain: LevelChain, index: int, day: date, read: Reader) -> bool:
-    """Whether ``day`` starts from nothing and brings money in: only a day after one without a value can."""
-    stretch = chain.stretches[index]
-    if stretch.start != day or stretch.state is not PerimeterState.MEASURED or (index and chain.stretches[index - 1].state is PerimeterState.MEASURED):
+    """Whether ``day`` starts from nothing and brings money in: only a day after one that left nothing can."""
+    stretch, before = chain.stretches[index], chain.stretches[index - 1] if index else None
+    if stretch.start != day or stretch.state is not PerimeterState.MEASURED or (before is not None and before.state is PerimeterState.MEASURED and not before.emptied):
         return False
     return read(day)[0].opens_from_zero

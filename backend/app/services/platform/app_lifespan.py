@@ -47,6 +47,7 @@ from backend.app.services.platform.instance_backup.apply import apply_pending_re
 from backend.app.services.platform.instance_backup.last_backup import start_counting
 from backend.app.services.platform.instance_backup.leftovers import sweep_backup_leftovers, sweep_work_folder
 from backend.app.services.platform.instance_backup.owner import assign_restored_owner
+from backend.app.services.platform.instance_backup.restart_request import start_watching, stop_watching
 from backend.app.services.platform.instance_key_check import run_instance_key_check_at_start
 from backend.app.services.platform.lifecycle import Step, run_shutdown_steps, run_startup_steps
 from backend.app.services.platform.plugin_secrets_check import log_plugin_secrets_check
@@ -334,6 +335,8 @@ STARTUP_STEPS: tuple[Step, ...] = (
     Step("brim-parse-pool", lambda: _start_brim_parse_pool_prewarm(), skip_when=_serving_no_data),
     Step("scheduler", lambda: _start_scheduler(), skip_when=_serving_no_data),
     Step("idle-monitor", lambda: start_idle_monitor()),
+    # The restart «dev.py backup restore» asks for, to apply its restore at once: also on an instance that serves no data
+    Step("restart-requests", lambda: start_watching()),
 )
 
 #: Run in the lifespan's ``finally``: also when serving ended with an error.
@@ -342,6 +345,7 @@ FINALLY_STEPS: tuple[Step, ...] = (Step("tool-executor", lambda: shutdown_tool_e
 SHUTDOWN_STEPS: tuple[Step, ...] = (
     Step("idle-monitor", lambda: stop_idle_monitor()),
     Step("scheduler", lambda: _stop_scheduler()),
+    Step("restart-requests", lambda: stop_watching()),
     Step("providers", lambda: _shutdown_providers()),
     Step("brim-parse-pool", lambda: _shutdown_brim_parse_pool(), blocking=True),
     Step("quant-pools", lambda: shutdown_quant_worker_pools()),

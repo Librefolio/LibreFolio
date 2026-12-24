@@ -98,7 +98,7 @@ confirmas; **Cancelar** deja el activo como estaba.
     > ¿Continuar?
 
 - **Las transacciones nunca se eliminan.** Una transacción registrada contra un evento eliminado, como un dividendo, se
-  queda pero pierde su vínculo: su campo **Evento vinculado** queda vacío. Vuelve a vincularla con
+  queda pero pierde su vínculo: su campo **Evento Enlazado** queda vacío. Vuelve a vincularla con
   [Revincular eventos](../../transactions/relink-events.md).
 - **Los eventos que añadiste tú mismo se quedan**, con sus vínculos.
 - Si no se perdería nada, o no se pudo obtener el recuento, el formulario guarda sin diálogo.

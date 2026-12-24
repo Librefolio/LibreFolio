@@ -35,7 +35,7 @@ read-only scan of the other specs found no real race.
 
 - Wait for the condition you read: when an assertion reads what a route handler records, wait for the handler, not for
   the request event.
-- Classify a red before curing it — here «assumption» ([test-triage](../../../.github/skills/devpy-tools/test-triage/SKILL.md)).
+- Classify a red before curing it — here «assumption» ([test-triage](../../../.claude/skills/test-triage/SKILL.md)).
 - Left in the backlog: 49-1, the lint debt of `_frontend_broker.py`.
 
 ## Source files
@@ -43,5 +43,5 @@ read-only scan of the other specs found no real race.
 | Role | Path |
 |------|------|
 | The spec (`waitForCountedRequest`) | `frontend/e2e/assets/asset-detail.spec.ts` |
-| The triage skill | `.github/skills/devpy-tools/test-triage/SKILL.md` |
+| The triage skill | `.claude/skills/test-triage/SKILL.md` |
 | Plan 49 | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/49_requestCountRace/plan-phase00RequestCountRace.prompt.md` |

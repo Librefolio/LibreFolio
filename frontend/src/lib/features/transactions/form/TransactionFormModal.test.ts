@@ -1384,7 +1384,7 @@ describe('TransactionFormModal — a focus and a blur on the cash change nothing
 /**
  * B-48 — at most fifteen significant digits, quantity and cash (D-K3-6).
  *
- * The backend keeps at most 15 significant digits, leading and trailing zeros not counted (`precision._digit_counts`,
+ * The backend keeps at most 15 significant digits, leading and trailing zeros not counted (`significant_digits.digit_counts`,
  * refusal `significantDigitsExceeded`). The Form caps the quantity's integer digits (15) and decimals (10) apart, and the
  * cash not at all: a quantity of `999999999999999.5` and a cash of `1234567890123.456`, sixteen significant digits each,
  * pass the Form and are refused only by the server.

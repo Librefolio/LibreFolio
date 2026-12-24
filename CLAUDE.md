@@ -47,6 +47,11 @@ LibreFolio/
 - **Code in English** — comments, docstrings, variables, README
 - **Multilingual UI** — only the graphical interface in EN/IT/FR/ES
 - **Edit > Rewrite** — prefer targeted edits to avoid regressions
+- **A message another program must read: talk to its owner first** (developer decision, 24/12/2026). Before adding or
+  changing a notice, warning, code, state or field that another piece of software reads (another service, a script, a
+  plugin, another subsystem), ask whoever maintains the reader how it treats a value it does not know, and agree on the
+  meaning. Example: a backup notice that means «this backup cannot be restored» is agreed with every program that
+  chooses backups by their notices, or it may keep a backup nobody can restore
 - **Diagrams for the developer** — when a Markdown document explains a flow, a state machine or who-calls-what, draw it as a Mermaid code block: the developer's editor (MarkText) renders it
 - **One Alembic migration per release** (developer decision, 19/10/2026, confirmed 24/10/2026) — between one release and the next there is exactly one migration file, `00N_release_<x_y_z>_schema.py` (1.3: `005_release_1_3_0_schema.py`). A schema change edits that file, never a new revision. Workstreams working in parallel each edit it on their own branch; when the branches are merged, their changes are merged into that one file (never `alembic merge`, never a second head). A file inside a released tag is frozen; `db create-clean` only for fresh/test DBs. Details: `.claude/rules/backend-db.md` «Alembic Migrations»
 - **After modifying API** — run `./dev.py api sync` to regenerate TypeScript client

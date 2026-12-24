@@ -1,7 +1,7 @@
 ---
 title: "Domain: ASSETS"
 category: domain
-features: [F-024, F-025, F-026, F-027, F-028, F-029, F-030, F-031, F-032, F-033, F-034, F-035, F-036, F-095, F-114]
+features: [F-024, F-025, F-026, F-027, F-028, F-029, F-030, F-031, F-032, F-033, F-034, F-035, F-036, F-095, F-114, F-116]
 status: stable
 mkdocs: "developer/backend/assets/architecture/index.md"
 ---
@@ -46,6 +46,7 @@ The asset detail page is the richest view in LibreFolio: a full price history ch
 | [[F-036]] | Provider Comparison Modal (diff provider vs DB) | frontend | support — shows diff between provider data and stored data | documented |
 | [[F-095]] | Asset Delete — Transaction Count Link | fullstack | support — a blocked delete shows the transaction count and links to them | documented |
 | [[F-114]] | Benchmark assets (a switch that offers an asset as a comparison benchmark) | fullstack | support — `is_benchmark` flag, offered in comparison pickers | implemented |
+| [[F-116]] | Coupon calendar (a bond's payments, in its Profile tab) | fullstack | display — counted from the profile at every read (1.5) | implemented |
 
 ## Architecture at a glance
 
@@ -67,7 +68,7 @@ graph TD
     PriceDB --> Detail[F-033 Asset Detail Page]
     EventDB --> Detail
     Detail --> Chart[F-023/F-037 Signal Chart]
-    Detail --> Editor[F-071 EditBuffer<br/>click/CSV/form edit]
+    Detail --> Editor[F-071 EditBuffer pattern<br/>pending rows, bulk save]
     Detail --> Compare[F-036 Provider Comparison]
     FXGraph[F-020 FX Conversion Graph] --> SyncSvc
     PriceDB --> FIFO[F-056 FIFO]
@@ -88,6 +89,14 @@ graph TD
 - [[decisions/enricher-recognition-seeded-by-price-source]] — use the data you have, then search, then let the user edit.
 - [[decisions/asset-patch-all-or-nothing-with-validate]] — bulk asset edit saves whole or nothing, with a dry run.
 
+**Release 1.5, in preparation**
+
+- [[entities/coupon-calendar]] — when a bond pays and how much, never stored.
+- [[decisions/asset-list-filters-in-the-address]] — the filters of the Assets page live in its address.
+- [[decisions/split-ratio-suggested-as-the-file-implies]] — the ratio proposed for a split found by an import.
+- [[decisions/icons-served-by-the-instance]] — the browser never asks another site for an asset's or a broker's icon.
+- [[entities/risk-trajectory]] — risk and return over time in the lab of the Correlation tab ([[F-112]]).
+
 ## Known problems / limitations
 
 - [[problems/asset-sync-transaction-closed]] — bulk asset sync previously failed with "This transaction is closed" under concurrent commits on a shared session; resolved by per-task session isolation (three-phase pipeline).
@@ -98,6 +107,8 @@ graph TD
 - [[problems/provider-event-dated-today-not-synced]] — a sync reads the history up to yesterday, and today's point (the current value) carries no events: a provider event dated today arrives with the first sync of a later day. Open.
 - [[problems/read-join-green-by-chance-across-workers]] — tests assumed two requests meet in one server process; the
   read cache and join are per uvicorn worker. Resolved (87 B5c).
+- [[problems/route-reuse-kept-the-previous-record]] — going from one asset to another kept the first one's data. Resolved (1.5).
+- [[problems/yahoo-bars-dated-one-day-early-east-of-utc]] — bars of exchanges east of UTC were stored one day early. Resolved.
 
 ## What comes next
 
@@ -114,6 +125,12 @@ graph TD
 
 - [[connections/assets-connections]] — the dependency graph and the cross-layer handoffs of the asset features
 - [[workflows/asset-onboarding-flow]] — an asset end to end, from its database record to provider, sync and view
+
+## Where this comes from
+
+- Release 1.4: [[sources/projects-68-82-87-62-65-asset-profile-2026-12]], [[sources/project75-76-fx-and-price-sources-1-4]].
+- Release 1.5: [[sources/release15-profile-timeline-2026-12]].
+- Phase 6, 2026-04: [[sources/phase06-step2-providers]] (CSS and scheduled providers), [[sources/phase06-step4-plana]] (the detail page), [[sources/phase06-step4-planc]] (conversion and provider cache).
 
 ## Source files
 

@@ -94,6 +94,8 @@ have been filed:
 - 1.4 fixes found by project 66 in the bulk editor and the list: [[problems/bulk-reset-left-queued-pair-operations]],
   [[problems/bulk-split-half-type-lost]], [[problems/grouped-list-selection-took-only-the-page]]; the invariant behind
   them: [[concepts/bulk-queue-matches-the-grid]].
+- 1.5 fixes: [[problems/emptied-note-and-tags-came-back]], [[problems/cost-basis-from-total-refused-by-float-digits]],
+  [[problems/import-undo-restored-row-of-previous-merge]].
 
 ## What comes next
 
@@ -104,6 +106,12 @@ have been filed:
 - [[F-082]] Cash Split Transactions — represent cash from dividends as a separate CASH asset.
 - [[F-083]] Multi-File Multi-Broker Import — batch upload and parse multiple files in one workflow. *2026-11-07 lint: delivered — `documented`.*
 - [[F-084]] Transaction Gain Chart — per-asset gain/loss visualization over time.
+
+## Where this comes from
+
+- One API for all changes: [[sources/phase07-part3-api-consolidation]]; the modals round by round: [[features/F-048]].
+- Average cost on transfers: [[sources/r2-sp-a-cost-basis-wac]], [[sources/r2-sp-b-backend-tests]].
+- Release 1.5: [[sources/release15-imports-and-transactions]].
 
 ## Source files
 

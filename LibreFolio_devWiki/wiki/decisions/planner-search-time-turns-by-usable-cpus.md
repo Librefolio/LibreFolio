@@ -76,12 +76,14 @@ reverse proxy risks a silent connection that the proxy closes.
   Asset × Broker routes the plan itself is poor, and the margin («within 74 € … 20 598 €») is what shows it
   ([[decisions/planner-proof-labels-local-optimum-margin]]). Time and memory are already bounded: the search stops at
   its limit; the whole calculation's real memory grew 142 → 479 MB from the smallest to the largest request, under the
-  Tool's 1 GiB, and the platform stops a job past it; the request is capped at 256 KB and the result at 512 KB, which
-  refuses the two largest requests before the engine. Keeping 30 s was the consultant's advice, not a developer
+  Tool's 1 GiB, and the platform stops a job past it; the request and the result have a byte limit, which refuses the
+  two largest requests before the engine. *Corrected on 2026-12-24: the plugin asks for 256 KB of request, but the
+  platform clamps it to 128 KB (131 072 bytes) — [[decisions/planner-compact-exposures-and-size-limits]].* Keeping 30 s was the consultant's advice, not a developer
   decision.
 - **«Pause and resume»** (T1–T4, decided 19/11: the calculation stays alive, shows its plan, waits, resumes; a new
   calculation of the same user closes the paused one; a page that does not answer for 2 minutes closes it; a paused
-  calculation yields its place) is **not delivered**: moved to the start of 1.5.
+  calculation yields its place) was not in 1.4. *Delivered in 1.5, for both Tools:
+  [[decisions/planner-pause-between-search-rounds]].*
 - A budget for the tie-breaks (stages after the score at most `max(the score's seconds, a tenth of the limit)`) was tried
   on six requests (18/11): no plan changed, but it shortens the wait only when no run is slow on its score, and a
   result cut by it reads «time limit». Not built.

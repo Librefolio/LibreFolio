@@ -8,28 +8,44 @@ related_features: [F-004, F-037]
 # Concept: Svelte 5 Runes Convention
 
 ## Definition
-New components in LibreFolio use **Svelte 5 Runes** syntax for reactivity. The old Svelte 4 reactive syntax (`$:`, `let` + `bind:`) is deprecated and must not be used in new code.
+Every component of LibreFolio uses **Svelte 5 Runes** syntax for reactivity. The old Svelte 4 syntax (`export let`, `$:`,
+`createEventDispatcher`, `<slot>`) is not used in the app any more.
 
 ## The convention
 
 ```svelte
-<!-- ✅ Svelte 5 Runes (new components) -->
+<!-- ✅ Svelte 5 Runes -->
 let count = $state(0);
 let doubled = $derived(count * 2);
 $effect(() => {
     console.log('count changed:', count);
 });
 
-<!-- ❌ Svelte 4 (do not use in new code) -->
+<!-- ❌ Svelte 4 (do not use) -->
 let count = 0;
 $: doubled = count * 2;
 $: console.log('count changed:', count);
 ```
 
 ## Where runes are used
-- All new components created from Phase 5 onward
+- All components. The last 28 in the old syntax were migrated on 2026-12-14 (release 1.5: settings, brokers, files, media)
 - `.svelte.ts` stores use runes (e.g. `chartSettingsStore.svelte.ts`, `toastStore.svelte.ts`)
-- Older components (Phase 0–4) may still use Svelte 4 syntax — acceptable, no forced migration
+- The old syntax remains only in three test hosts, on purpose: they check that a runes component works inside a legacy
+  parent (`LegacyButtonHost`, `BrokerSharingPanelHarness`, `CurrencyAmountLegacyHost`)
+
+## What the migration taught (release 1.5)
+- **Events become callback props** (`onsave`), which receive the value directly, not a `CustomEvent` with `detail`.
+- **A leftover `on:save` on a migrated component is silent**: the component emits no events any more, and nothing warns. A
+  component and all its consumers change in the same commit; then search the consumers for `on:`.
+- **A module imported by many tests must not read the browser at import time.** `svelte/motion` and
+  `svelte/reactivity/window` call `matchMedia` when imported, which breaks jsdom: `utils/reducedMotion.ts` stays the one
+  place that asks, and a component that needs the window size binds it with `<svelte:window>`.
+- `$state.snapshot` and a JSON round trip do not give the same copy: do not swap one for the other without looking at the
+  values.
+- **An `$effect` that fills a form must not depend on the language.** The transaction form rebuilt its fields from an effect
+  that also read a translated text: changing language with the form open threw away what the user had typed. What is needed
+  once is read under `untrack` (`00b5d5f38`).
+- How large components were then split: [[concepts/page-logic-in-state-factories]].
 
 ## Known traps (filed problems)
 - An `$effect` that reads and writes the same state loops: [[problems/svelte5-effect-read-write-loop]].
@@ -68,4 +84,7 @@ Tailwind CSS 4 config lives in `app.css` via `@theme {}` — **not** `tailwind.c
 | Chart settings store (runes) | `frontend/src/lib/stores/chartSettingsStore.svelte.ts` |
 | Toast store (runes) | `frontend/src/lib/stores/app/toastStore.svelte.ts` |
 | App CSS | `frontend/src/app.css` |
+| Reduced motion, asked in one place | `frontend/src/lib/utils/reducedMotion.ts` |
+| A legacy host kept for its test | `frontend/src/lib/components/ui/button/__tests__/LegacyButtonHost.svelte` |
+| The form and its language | `frontend/src/lib/features/transactions/form/TransactionFormModal.svelte` |
 | mkdocs | `mkdocs_src/docs/developer/frontend/state/index.md` |

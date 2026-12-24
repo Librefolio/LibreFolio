@@ -28,11 +28,10 @@ from sqlalchemy import Numeric
 from sqlalchemy.types import TypeDecorator
 
 from backend.app.logging_config import get_logger
+from backend.app.services.financial_math.significant_digits import REAL_SIGNIFICANT_DIGITS
 
 logger = get_logger(__name__)
 
-#: The significant digits a double keeps for every decimal: what a REAL gives back exactly.
-REAL_SIGNIFICANT_DIGITS = 15
 #: A value with fewer decimals reads back padded to this many: the form ``Numeric(18, 6)`` gave every value before C-97.
 READ_MIN_SCALE = 6
 

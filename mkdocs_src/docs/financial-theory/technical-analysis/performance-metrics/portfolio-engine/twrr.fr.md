@@ -163,11 +163,30 @@ Un jour qui part sous zéro, avec un portefeuille endetté, rend 0 : un pourcent
 
 ## 🚫 Quand aucun TWRR n'est affiché {: #when-no-twrr }
 
-La carte KPI et la ligne TWRR du graphique du tableau de bord suivent la même règle pour chaque jour de la période : un jour donné ne présente un TWRR que lorsque deux conditions sont réunies. Premièrement, la valeur du portefeuille ce jour-là est supérieure à zéro : un portefeuille que vous avez vidé — tout a été vendu et les liquidités retirées — ou dont les dettes dépassent ce qu'il détient n'a aucun rendement pondéré par le temps à afficher. Deuxièmement, la période contient au moins un flux externe (un dépôt ou un retrait) : sans cela, il n'y a aucune sous-période à enchaîner, donc aucun jour ne présente de TWRR, même avec une valeur positive. Cela se produit, par exemple, lorsque vous redéfinissez le début de la période après votre dernier dépôt ou retrait.
+La carte KPI et la ligne TWRR du graphique du tableau de bord suivent la même règle : la carte est le dernier point de la
+ligne. Un jour n'a pas de TWRR dans quatre cas :
 
-Un tel jour, la carte affiche `—` et la ligne comporte une rupture. La carte affiche toujours le dernier point de la ligne ; ainsi, une carte sans TWRR s'accompagne d'une ligne qui se termine par une rupture, et l'[Effet timing](timing-effect.md), qui a besoin du TWRR, affiche lui aussi `—`. Lorsque de nouveaux dépôts ramènent la valeur au-dessus de zéro, la ligne reprend à partir du rendement qu'elle avait atteint avant la rupture : les jours à zéro n'ajoutent ni gain ni perte, et la chaîne des sous-périodes poursuit sa capitalisation à partir de là.
+- **Vos dettes dépassent ce que vous détenez** : le portefeuille vaut moins de zéro, et le pourcentage d'une dette n'a pas de sens.
+- **Tout a été perdu** : il ne reste rien sur quoi capitaliser les rendements suivants.
+- **Le portefeuille est vide depuis l'ouverture de la période** : rien n'a encore produit de rendement.
+- **La période ne contient ni dépôt ni retrait** : par exemple, elle commence après votre dernier mouvement de ce type.
 
-Le premier point de la ligne fait exception : il vaut toujours 0, le point de départ de chaque rendement de la période.
+Un tel jour, la carte affiche `—` et la ligne comporte une rupture. L'[Effet timing](timing-effect.md), qui a besoin du TWRR,
+affiche lui aussi `—`. La ligne reprend lorsque la valeur repasse au-dessus de zéro.
+
+### 🏁 Un portefeuille que vous avez vidé {: #emptied }
+
+Lorsque vous vendez tout et retirez les liquidités, l'argent sorti dit ce que le dernier jour a rapporté. Ce jour a donc son
+rendement, et la carte et la ligne restent à ce chiffre jusqu'à votre prochain dépôt. Les jours à zéro n'ajoutent ni gain ni
+perte.
+
+!!! example "Vendu sous le dernier prix"
+
+    Une année commence avec un portefeuille qui vaut 1 000 €. En novembre, il vaut 1 050 € ; vous vendez tout pour 980 € et
+    vous les retirez. Le TWRR de l'année est de −2 %, et il est toujours de −2 % en décembre.
+
+Le premier point de la ligne est toujours 0, le point de départ de chaque rendement de la période, sauf si la période s'ouvre
+sur un [jour qui part de zéro](#zero-start-day).
 
 ---
 

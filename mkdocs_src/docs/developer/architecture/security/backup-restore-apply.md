@@ -18,7 +18,7 @@ commit.
 stateDiagram-v2
     [*] --> pending
     pending --> pending: waiting
-    pending --> rolled_back: stage_missing, swap_failed, stage_expired
+    pending --> rolled_back: stage_missing, swap_failed, stage_expired, allowed_backups_not_enough
     pending --> applying: safety backup checked
     applying --> applied
     applied --> committed
@@ -108,8 +108,9 @@ before `data-directories` and `database`) applies a `pending` restore:
     - a backup holds its lock (`backup_running`).
 3. **It records it `rolled_back` without touching anything** when the checked copy is gone or changed (`stage_missing`),
    or when one of the four folders of the data directory is a link or a file (`swap_failed`).
-4. **It makes the safety backup** of the data as it is ([below](#backup-restore-safety-backup)). Without room for it the
-   restore waits (`no_space`); when a backup holds the lock, `backup_running`.
+4. **It makes the safety backup** of the data as it is ([below](#backup-restore-safety-backup)). Without room for it,
+   [kept backups may go](#backup-restore-room); otherwise the restore waits (`no_space`). When a backup holds the lock,
+   `backup_running`.
 5. **It writes the journal**, fsynced, before the first removal: `applying`, `mode: "replace"`, the boot, the safety
    backup, the largest session version of the live database (`session_version_before`), and for each folder of
    `SWAPPED_FOLDERS` (`sqlite`, `custom-uploads`, `broker_reports`, `scenario_catalog`) whether the live one and the
@@ -190,6 +191,8 @@ the process exits, however it ends.
   exclusively, without waiting, until the last folder is in place (`_exclusive_serving_lock()`).
 - **What it finds.** It cannot get the lock while another process serves. A process reaching `serving-lock` meanwhile
   waits until the folders are in place, so nobody reads them half replaced.
+- **Who else takes it.** The command line, for an instant, to know whether a server runs, always under `apply.lock`
+  ([The Command Line's Request](backup-restore.md#backup-restore-request)).
 - **Who serves.** A worker that uvicorn starts again beside its running siblings (after a crash, or with `SIGHUP` or
   `SIGTTIN`), or a second server on the same data directory. A pending restore then waits (`server_running`), and a
   restore that a dead start applied is not undone under such a process.
@@ -278,6 +281,37 @@ work folder is on another file system, the restored data copied in. The check an
     the 64 MiB reserve stays free on top. Past about 470 MB of data the two no longer fit: the restore is blocked at
     the check, or waits with `no_space` at the start when the data grew since.
 
+## 🧹 Room From the Kept Backups {: #backup-restore-room }
+
+`restore_room.py` decides which kept backups may go for the safety backup, and nothing else does.
+
+```mermaid
+flowchart TD
+    A["Safety backup made and weighed"] --> B{"Fits?"}
+    B -- yes --> Z["Placed in backups/"]
+    B -- no --> C{"Enough without what the<br/>clean-up's rules take?"}
+    C -- yes --> D["Oldest removed first,<br/>as many as needed"] --> Z
+    C -- no --> E{"Administrator's yes?"}
+    E -- no --> F["waiting: no_space"]
+    E -- yes --> G{"Enough without<br/>the allowed ones?"}
+    G -- yes --> D
+    G -- no --> H["rolled_back:<br/>allowed_backups_not_enough"]
+```
+
+- **The yes is a list of job ids**, `allow_removing_backups` in the state with `allowed_at`: those the report gave in
+  `backups_to_allow`, as the administrator saw them. Beside them, `room_missing` tells how sure it is that they are needed:
+  `certain`, or `possible` when only the shared disk of the work folder and the data may lack room. A backup made after `allowed_at` never goes, not even by the rules.
+- **Three are never candidates**: a safety backup, the kept backup the restore started from (`source_backup`), and
+  anything at all for a restore a hosting panel confirmed, unless an administrator allowed it.
+- **Weighed, then removed.** The check asks on an estimate, an upper bound; the start removes only once the archive
+  exists and its size is known. With the work folder on the data's disk, the archive itself may not fit: the start tries
+  it first, and only when it stopped for room do backups go by the estimate, and the archive is tried once more.
+- **The state counts them.** `removed_backups` is written before each removal, so that an interrupted start never hides
+  one; `missing_bytes` is what lacks even without all the backups that may go.
+- **Asked again while it waits.** `waiting_room()` tells which of three remedies the restore needs now
+  (`allow_removing_backups`, `free_space`, `restart`); `apply.allow_removing_backups()` adds the yes to a waiting restore.
+  Both serve `backup pending`, `--json` included (`space`).
+
 ## 🧪 Tests {: #backup-restore-apply-tests }
 
 - `./dev.py test services backup-apply` (`backend/test_scripts/test_services/test_backup_apply.py`): the state, every
@@ -285,6 +319,8 @@ work folder is on another file system, the restored data copied in. The check an
 - `./dev.py test services backup-replace` (`test_backup_replace.py`): the safety backup, the replacement killed after
   any folder, the way back, `no_space`, nothing to protect, the clean-up that spares the safety backup, the boot's
   generation, the work folder's sweep.
+- `./dev.py test services backup-restore-room` (`test_backup_restore_room.py`): what may go, the estimate, the yes, the
+  removals, one disk and two.
 - `./dev.py test services launcher` (`test_launcher.py`): the restart in place and the stops.
 
 The other restore tests are in [Restoring a Backup](backup-restore.md#backup-restore-tests).

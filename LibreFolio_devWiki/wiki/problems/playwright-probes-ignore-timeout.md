@@ -56,8 +56,9 @@ Backlog M-13, batch 19 of workstream M (2026-10-12, test-author; commit `23a9427
 
 ## Prevention
 
+- *(1.5: `becomesEnabled()` was removed on 2026-12-22, no test used it any more; `appears()` stays.)*
 - Never use `isVisible({timeout})` or `isEnabled({timeout})` as a wait. For a branch that is legitimately optional, use
-  `appears()` / `becomesEnabled()`: fast when the answer is yes, honest when it is no.
+  `appears()`: fast when the answer is yes, honest when it is no.
 - When the element **must** be there, use `expect(x).toBeVisible()` / `toBeEnabled()`: a missing shot then becomes a
   red test instead of a gap in the release.
 
@@ -138,7 +139,7 @@ Backlog M-13, batch 19 of workstream M (2026-10-12, test-author; commit `23a9427
 
 | Role | Path |
 |------|------|
-| `appears()`, `becomesEnabled()` | `frontend/e2e/fixtures/probe.ts` |
+| `appears()` | `frontend/e2e/fixtures/probe.ts` |
 | `setBrowserLocale()`, `stampDocumentLocale()`, `expectDrawnUnder()` (M-14) | `frontend/e2e/fixtures/galleryLocale.ts` |
 | `waitForSettled()` | `frontend/e2e/fixtures/app-events.ts` |
 | The gallery scenarios | `frontend/e2e/gallery.spec.ts` |
@@ -147,7 +148,7 @@ Backlog M-13, batch 19 of workstream M (2026-10-12, test-author; commit `23a9427
 | M-16 plan (workstream I) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/44_importWizardBrokerGate/plan-phase00ImportWizardBrokerGate.prompt.md` |
 | Amount formatting by the browser's locale (M-14) | `frontend/src/lib/utils/currency/currencyFormat.ts` |
 | Same `isEnabled` defect outside the gallery (M-15) | `frontend/e2e/transactions/tx-picker-pagination.spec.ts` |
-| The rule for test authors | `.github/agents/test-author.agent.md` |
-| The gallery locale rule | `.github/skills/devpy-tools/testing-frontend/SKILL.md` |
+| The rule for test authors | `.claude/agents/test-author.md` |
+| The gallery locale rule | `.claude/skills/testing-frontend/SKILL.md` |
 | Journal (§9.3, §10, §11) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/27_releaseImages/plan-phase00TranslationRound12.prompt.md` |
 | Backlog rows M-13 … M-18 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.1-1.2/BACKLOG_POST_1.2.md` |

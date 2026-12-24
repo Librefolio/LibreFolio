@@ -6,7 +6,9 @@ import inspect
 import re
 import sys
 import threading
-from collections.abc import Mapping
+from collections import Counter
+from collections.abc import Iterator, Mapping, Set
+from contextlib import contextmanager
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import ClassVar
@@ -199,8 +201,8 @@ def _resolve_claim(
     claim: object,
     service: object,
     module_name: str,
-    failed_modules: set[str],
-    collisions: set[str],
+    failed_modules: Set[str],
+    collisions: Set[str],
     namespace: str,
 ) -> ToolDefinition | ToolDiscoveryFailure:
     code = _claim_code(service)
@@ -223,6 +225,15 @@ def _resolve_claim(
         except Exception:
             reason = "invalid_descriptor"
     return ToolDiscoveryFailure(tool_code=code, filename=_safe_filename(module_name, namespace), reason=reason)
+
+
+@dataclass(frozen=True, slots=True)
+class _ClaimedServices:
+    """Every service the discovered plugins claim, before any schema is built, and what refuses one of them."""
+
+    services: tuple[tuple[str, object, object], ...]  # (module, plugin class, service)
+    failed_modules: frozenset[str]
+    collisions: frozenset[str]
 
 
 class ToolPluginRegistry(AbstractPluginRegistry):
@@ -267,43 +278,55 @@ class ToolPluginRegistry(AbstractPluginRegistry):
         with cls._lock:
             if cls._snapshot is not None:
                 return
-            if cls._discovering:
-                raise RuntimeError("Tool discovery cannot observe partial registration")
-            cls._discovering = True
-            try:
+            with cls._importing_plugins():
                 super().auto_discover()
                 cls._publish_snapshot()
-            finally:
-                cls._discovering = False
+
+    @classmethod
+    @contextmanager
+    def _importing_plugins(cls) -> Iterator[None]:
+        """While the plugins are imported and their claims read, under ``_lock``, nothing they call may read the registry."""
+        if cls._discovering:
+            raise RuntimeError("Tool discovery cannot observe partial registration")
+        cls._discovering = True
+        try:
+            yield
+        finally:
+            cls._discovering = False
+
+    @classmethod
+    def _claimed(cls) -> _ClaimedServices:
+        """The claims of every discovered plugin, expanded into services: the one reading behind the snapshot and a lone
+        definition, so that both refuse the same ones. It builds no schema."""
+        failed_modules = {failure.module_name for failure in cls._discovery_errors}
+        namespace = cls._get_module_namespace() + "."
+        failed_modules.update(module_name for module_name in cls._claims if module_name.startswith(namespace) and module_name not in sys.modules)
+        services = tuple((module_name, claim, service) for module_name, claims in sorted(cls._claims.items()) for claim in claims for service in _claimed_services(claim))
+        codes = Counter(code for _module_name, _claim, service in services if (code := _claim_code(service)) is not None)
+        return _ClaimedServices(services, frozenset(failed_modules), frozenset(code for code, claimants in codes.items() if claimants > 1))
+
+    @classmethod
+    def _resolved(cls, claimed: _ClaimedServices, module_name: str, claim: object, service: object) -> ToolDefinition | ToolDiscoveryFailure | None:
+        """The definition of one claimed service, built here; the reason it is quarantined, logged; None when withheld."""
+        entry = _resolve_claim(claim, service, module_name, claimed.failed_modules, claimed.collisions, cls._get_module_namespace())
+        if isinstance(entry, ToolDiscoveryFailure):
+            logger.warning("Tool service quarantined", tool_code=entry.tool_code, filename=entry.filename, reason=entry.reason)
+            return entry
+        # X-R44: a plugin that exists for the tests is not served outside test mode (the snapshot is built once).
+        return None if cls._withheld(entry.plugin_class) else entry
 
     @classmethod
     def _publish_snapshot(cls) -> None:
-        failed_modules = {failure.module_name for failure in cls._discovery_errors}
+        claimed = cls._claimed()
         module_namespace = cls._get_module_namespace()
-        namespace = module_namespace + "."
-        failed_modules.update(module_name for module_name in cls._claims if module_name.startswith(namespace) and module_name not in sys.modules)
-        failures = [ToolDiscoveryFailure(tool_code=None, filename=_safe_filename(module_name, module_namespace), reason="import_failed") for module_name in sorted(failed_modules)]
-        expanded: list[tuple[str, object, object]] = []
-        by_code: dict[str, list[tuple[object, object]]] = {}
-        for module_name, claims in sorted(cls._claims.items()):
-            for claim in claims:
-                for service in _claimed_services(claim):
-                    expanded.append((module_name, claim, service))
-                    code = _claim_code(service)
-                    if code is not None:
-                        by_code.setdefault(code, []).append((claim, service))
-        collisions = {code for code, claims in by_code.items() if len(claims) > 1}
+        failures = [ToolDiscoveryFailure(tool_code=None, filename=_safe_filename(module_name, module_namespace), reason="import_failed") for module_name in sorted(claimed.failed_modules)]
         definitions: dict[str, ToolDefinition] = {}
-        for module_name, claim, service in expanded:
-            entry = _resolve_claim(claim, service, module_name, failed_modules, collisions, module_namespace)
+        for module_name, claim, service in claimed.services:
+            entry = cls._resolved(claimed, module_name, claim, service)
             if isinstance(entry, ToolDefinition):
-                if cls._withheld(entry.plugin_class):
-                    # X-R44: a plugin that exists for the tests is not served outside test mode (the snapshot is built once).
-                    continue
                 definitions[entry.descriptor.tool_code] = entry
-            else:
+            elif entry is not None:
                 failures.append(entry)
-                logger.warning("Tool service quarantined", tool_code=entry.tool_code, filename=entry.filename, reason=entry.reason)
         ordered = dict(sorted(definitions.items()))
         cls._snapshot = ToolRegistrySnapshot(MappingProxyType(ordered), tuple(failures))
         setattr(cls, cls._get_storage_attribute(), {code: definition.plugin_class for code, definition in ordered.items()})
@@ -319,6 +342,24 @@ class ToolPluginRegistry(AbstractPluginRegistry):
     @classmethod
     def get_definition(cls, code: str) -> ToolDefinition | None:
         return cls.get_snapshot().definitions.get(code)
+
+    @classmethod
+    def load_definition(cls, code: str) -> ToolDefinition | None:
+        """The definition of ``code`` for a process that runs that Tool only: a worker (lot PN-AVVIO of release 1.5).
+
+        The answer is ``get_definition``'s: the plugins are discovered and their claims read in the same way, so a
+        collision, a failed module or a withheld plugin gives None here too. The schemas and the fingerprint are built for
+        ``code`` alone, a cost each job would otherwise pay for every Tool. A published snapshot answers when there is
+        one; none is published here, so the catalogue of this process stays whole.
+        """
+        with cls._lock:
+            if cls._snapshot is None:
+                with cls._importing_plugins():
+                    super().auto_discover()
+                    claimed = cls._claimed()
+                    entries = [cls._resolved(claimed, *service) for service in claimed.services if _claim_code(service[2]) == code]
+                return next((entry for entry in entries if isinstance(entry, ToolDefinition)), None)
+            return cls._snapshot.definitions.get(code)
 
     @classmethod
     def get_plugin_instance(cls, code: str, **kwargs):

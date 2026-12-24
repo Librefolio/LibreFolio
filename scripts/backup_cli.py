@@ -12,7 +12,8 @@ Usage:
     ./dev.py backup create --encrypt           A secure backup: an .lfbk only its password opens (asked twice)
     ./dev.py backup inspect ARCHIVE            Check an archive and show what it holds
     ./dev.py backup restore ARCHIVE --dry-run  Check an archive for a restore, on a copy: the instance stays as it is
-    ./dev.py backup restore ARCHIVE [--yes]    The same check, then the restore at the next start of the server
+    ./dev.py backup restore ARCHIVE [--yes]    The same check, then the restore: LibreFolio restarts at once to apply it
+                                               (stopped, it applies it at its next start)
     ./dev.py backup restore ARCHIVE --instance-key-file FILE
                                                The same, with the instance key of the installation the archive
                                                came from: its saved provider keys are re-encrypted
@@ -23,6 +24,8 @@ Usage:
     ./dev.py backup inspect|restore|decrypt ARCHIVE.tar --identity-file F
                                                A sealed backup, its password opened with the private key in F
     ./dev.py backup pending [--cancel]         The restore waiting for the next start, or the last one; --cancel drops it
+    ./dev.py backup pending --allow-removing-backups
+                                               Let it delete the kept backups it needs the room of, then restart
     ./dev.py backup pending --json             The same as one JSON line, for a machine (exit 0)
     ./dev.py backup pending --recover CHOICE   Act on it without asking: previous, cancel, owner (exit 0, 3, 4 or 5)
     ./dev.py backup --test-db create           Use the test data directory
@@ -776,7 +779,13 @@ _ROLLBACK_REASONS = {
     "swap_failed": "its safety backup could not be made, or its folders could not be put in place",
     "stage_missing": "its checked copy was gone",
     "stage_expired": "it expired 24 hours after its confirmation, before any start applied it, and the data was not touched",
+    "allowed_backups_not_enough": "the backups it was allowed to delete were not enough to make room for the safety backup, and the data was not touched",
 }
+
+
+def rollback_reason(state) -> str:
+    """Why a restore was rolled back, in words, then its code."""
+    return f"{_ROLLBACK_REASONS.get(state.reason or '', 'for a reason this LibreFolio does not know')} ({state.reason})"
 
 
 def _when(moment) -> str:
@@ -793,7 +802,7 @@ def _confirmed(args) -> bool | None:
     if not sys.stdin.isatty():
         return None
     try:
-        answer = input('   Type "restore" to restore this archive at the next start of the server: ')
+        answer = input('   Type "restore" to restore this archive now (LibreFolio, if it runs, restarts for everybody): ')
     except EOFError:
         return False
     return answer.strip() == "restore"
@@ -810,11 +819,15 @@ def _instance_blocked() -> bool:
         return True
 
 
-def _confirm(args, stage_id: str, data_dir: Path) -> bool:
-    """Ask, then confirm the restore of the checked copy for the next start; whether it waits now."""
+def _confirm(args, report, data_dir: Path) -> bool:
+    """Ask, then confirm the restore of the checked copy; whether a start applies it now. ``cmd_restore`` says what comes next."""
     from backend.app.services.platform.instance_backup.apply import RestoreStateError, confirm_restore  # noqa: PLC0415
     from backend.app.services.platform.instance_backup.paths import BackupPathError  # noqa: PLC0415
+    from scripts import backup_room  # noqa: PLC0415
 
+    allowed = backup_room.permission(args, report, data_dir)
+    if allowed is None:
+        return False
     answer = _confirmed(args)
     if answer is None:
         print("❌ No terminal to ask on: add --yes to confirm the restore. Nothing restored: the copy was removed.")
@@ -823,20 +836,46 @@ def _confirm(args, stage_id: str, data_dir: Path) -> bool:
         print("Nothing restored: the copy was removed.")
         return False
     try:
-        confirm_restore(stage_id, confirmed_by="cli", confirmed_via="cli", data_dir=data_dir)
+        confirm_restore(report.stage_id, confirmed_by="cli", confirmed_via="cli", allow_removing_backups=allowed, data_dir=data_dir)
     except RestoreStateError as exc:
         print(f"❌ {exc} ({exc.code})")
         return False
     except BackupPathError as exc:
         print(f"❌ {exc.path} is not a plain folder (a link, or a file): the restore waits in a folder of the data directory")
         return False
-    print("✅ The restore waits for the next start of the server: restart LibreFolio within 24 hours to apply it.")
+    return True
+
+
+def _apply_now(data_dir: Path, stage_id: str) -> int:
+    """What follows a confirmation: LibreFolio restarts at once and the command waits for the outcome, as in the app; or the
+    restore waits for the next start, where a restart would not apply it. The exit code."""
+    from backend.app.services.platform.instance_backup.apply import serving_now  # noqa: PLC0415 — keep dev.py's start light
+    from scripts import backup_restart  # noqa: PLC0415
+
+    serving = serving_now(data_dir)  # asked once: what follows must not find another answer
+    waits = _why_no_restart(serving)
+    if waits is None:
+        print("✅ The restore is confirmed: LibreFolio restarts now to apply it, and every session ends.")
+        _print_owner_of_confirmed(stage_id, data_dir)
+        return backup_restart.restart_and_follow(data_dir, stage_id, serving)
+    print(f"✅ The restore waits for the next start of the server{waits}")
     print("   That start replaces the database and the files, and ends every session: sign in with an administrator of the backup.")
     _print_owner_of_confirmed(stage_id, data_dir)
     print("   ./dev.py backup pending shows it; ./dev.py backup pending --cancel drops it.")
     if _instance_blocked():
-        print("⚠️  The hosting provider blocked this instance: the restore waits until it is unblocked (instance_blocked)")
-    return True
+        print(INSTANCE_BLOCKED_LINE)
+    return 0
+
+
+def _why_no_restart(serving: str) -> str | None:
+    """Why LibreFolio is not asked to restart for the restore just confirmed, as the end of the sentence that says it waits;
+    ``None`` when it is asked. The one place for such a reason: stopping everybody for a start that would only leave the
+    restore waiting helps nobody. ``serving``: ``apply.serving_now``."""
+    if _instance_blocked():
+        return ": restart LibreFolio within 24 hours to apply it."
+    if serving == "free":
+        return ", which is not running: start LibreFolio within 24 hours to apply it."
+    return None
 
 
 def _print_owner_of_confirmed(stage_id: str, data_dir: Path) -> None:
@@ -912,12 +951,23 @@ def _restore_limit() -> tuple[bool, int | None]:
 
 def cmd_restore(args) -> int:
     """Check an archive for a restore on a copy and say what a restore would do; without ``--dry-run``, then confirm the
-    restore, which the next start of the server applies."""
+    restore and restart LibreFolio to apply it (``_apply_now``): only once the check's own files are gone, the private copy
+    of a sealed backup's envelope above all, which would take the room the safety backup needs."""
+    confirmed: list[tuple[Path, str]] = []
+
+    def check(given) -> int:
+        return _check_and_confirm(given, confirmed)
+
+    sealed = _sealed_first(args, check)
+    code = check(args) if sealed is None else sealed
+    return _apply_now(*confirmed[0]) if confirmed else code
+
+
+def _check_and_confirm(args, confirmed: list[tuple[Path, str]]) -> int:
+    """The check of ``cmd_restore`` and its confirmation: the data directory and the stage of a restore confirmed are added to
+    ``confirmed``; the exit code of everything else."""
     from backend.app.services.platform.instance_backup.staging import remove_stage  # noqa: PLC0415
 
-    sealed = _sealed_first(args, cmd_restore)
-    if sealed is not None:
-        return sealed
     path = Path(args.archive).expanduser()
     if not path.is_file():
         print(f"❌ No file at {path}")
@@ -939,7 +989,9 @@ def cmd_restore(args) -> int:
         if args.dry_run:
             print("✅ The archive can be restored. Dry run: the instance was left as it is, and the copy removed.")
             return 0
-        keep = _confirm(args, report.stage_id, data_dir)
+        keep = _confirm(args, report, data_dir)
+        if keep:
+            confirmed.append((data_dir, report.stage_id))
         return 0 if keep else 1
     finally:
         if not keep:
@@ -1003,6 +1055,8 @@ def _instance_key_from_file(args) -> tuple[bool, str | None]:
         return False, None
 
 
+#: The hosting provider's block, after a confirmation and in ``dev.py backup pending``.
+INSTANCE_BLOCKED_LINE = "⚠️  The hosting provider blocked this instance: the restore waits until it is unblocked (instance_blocked)"
 #: Why a restore waits, as ``dev.py backup pending`` says it (``other_data_directory`` names the folder: apart).
 _WAITING_LINES = {
     "backup_running": "⚠️  At the last start a backup was running: the next start applies it (backup_running)",
@@ -1011,28 +1065,40 @@ _WAITING_LINES = {
 }
 
 
-def _print_restore_state(state) -> None:
+def _print_pending(data_dir: Path, state, backup: str) -> None:
+    """A restore that waits, and why the last start left it waiting. ``backup``: the backup it restores, in words."""
+    from scripts import backup_room  # noqa: PLC0415 — keep dev.py's start light
+
+    print("⏳ A restore waits for the next start of the server")
+    print(f"   {backup}; confirmed by {_safe(state.confirmed_by)} on {_when(state.confirmed_at)}")
+    if state.waiting == "other_data_directory":
+        print(f"⚠️  It was confirmed for another data directory ({_safe(state.data_dir)}): this one does not apply it (other_data_directory)")
+    elif state.waiting == "no_space" and backup_room.print_waiting(data_dir, state):
+        pass
+    elif state.waiting in _WAITING_LINES:
+        print(_WAITING_LINES[state.waiting])
+    # What the last start found, or the block read now: a restore confirmed on a blocked instance waits for the unblock.
+    # A copy of another data directory never applies it, unblocked or not: there the block says nothing.
+    if state.waiting == "instance_blocked" or (state.waiting != "other_data_directory" and _instance_blocked()):
+        print(INSTANCE_BLOCKED_LINE)
+
+
+def _print_restore_state(data_dir: Path, state) -> None:
     if state is None:
         print("ℹ️  No restore waits for the next start")
         return
+    from scripts import backup_room  # noqa: PLC0415 — keep dev.py's start light
+
     backup = f"backup made by LibreFolio {_safe(state.backup_app_version)} on {_when(state.backup_created_at)}"
     if state.status == "pending":
-        print("⏳ A restore waits for the next start of the server")
-        print(f"   {backup}; confirmed by {_safe(state.confirmed_by)} on {_when(state.confirmed_at)}")
-        if state.waiting == "other_data_directory":
-            print(f"⚠️  It was confirmed for another data directory ({_safe(state.data_dir)}): this one does not apply it (other_data_directory)")
-        elif state.waiting in _WAITING_LINES:
-            print(_WAITING_LINES[state.waiting])
-        # What the last start found, or the block read now: a restore confirmed on a blocked instance waits for the unblock.
-        # A copy of another data directory never applies it, unblocked or not: there the block says nothing.
-        if state.waiting == "instance_blocked" or (state.waiting != "other_data_directory" and _instance_blocked()):
-            print("⚠️  The hosting provider blocked this instance: the restore waits until it is unblocked (instance_blocked)")
+        _print_pending(data_dir, state, backup)
     elif state.status == "committed":
         print(f"✅ The last restore was applied on {_when(state.finished_at)}: {backup}")
         _print_owner_outcome(state)
+    elif state.status == "rolled_back" and state.reason == "allowed_backups_not_enough":
+        backup_room.print_cancelled_itself(state, last=True)
     elif state.status == "rolled_back":
-        reason = _ROLLBACK_REASONS.get(state.reason or "", "for a reason this LibreFolio does not know")
-        print(f"⚠️  The last restore was rolled back on {_when(state.finished_at)}, the data is as it was before: {reason} ({state.reason})")
+        print(f"⚠️  The last restore was rolled back on {_when(state.finished_at)}, the data is as it was before: {rollback_reason(state)}")
         if state.safety_backup_restored:
             print("   The data of before was put back from the safety backup the start made before the restore")
     elif state.mode == "swap":
@@ -1326,16 +1392,17 @@ def cmd_keygen(args) -> int:
 
 
 class _StoreTrueNotWith(argparse.Action):
-    """``store_true`` that argparse refuses beside another flag, whatever their order: the message is argparse's own
+    """``store_true`` that argparse refuses beside another option, whatever their order: the message is argparse's own
     («argument --json: not allowed with argument --cancel», exit 2). A flag cannot sit in two exclusive groups."""
 
-    def __init__(self, option_strings, dest, not_with: str, **kwargs):
+    def __init__(self, option_strings, dest, not_with: tuple[str, ...], **kwargs):
         super().__init__(option_strings, dest, nargs=0, default=False, **kwargs)
         self.not_with = not_with
 
     def __call__(self, parser, namespace, values, option_string=None):
-        if getattr(namespace, self.not_with, False):
-            parser.error(f"argument {option_string}: not allowed with argument --{self.not_with}")
+        for other in self.not_with:
+            if getattr(namespace, other, False):
+                parser.error(f"argument {option_string}: not allowed with argument --{other.replace('_', '-')}")
         setattr(namespace, self.dest, True)
 
 
@@ -1350,8 +1417,9 @@ _OWNER_LINKS = {"sent": "sent", "link_only": "not_sent"}
 
 
 def cmd_pending(args) -> int:
-    """Show the restore waiting for the next start, or the last one; ``--cancel`` drops the one waiting; ``--recover``
-    acts on it without asking; ``--json`` says it as one line for a machine."""
+    """Show the restore waiting for the next start, or the last one; ``--cancel`` drops the one waiting;
+    ``--allow-removing-backups`` lets it delete the kept backups it needs, and restarts LibreFolio; ``--recover`` acts on it
+    without asking; ``--json`` says it as one line for a machine."""
     from backend.app.services.platform.instance_backup.apply import RestoreStateUnreadableError, read_restore  # noqa: PLC0415
 
     as_json = getattr(args, "json", False)
@@ -1363,12 +1431,16 @@ def cmd_pending(args) -> int:
         return 1
     if args.cancel:
         return _cancel_pending(data_dir)
+    if args.allow_removing_backups:
+        from scripts import backup_room  # noqa: PLC0415 — keep dev.py's start light
+
+        return backup_room.allow(data_dir)
     try:
         state = read_restore(data_dir)
     except RestoreStateUnreadableError as exc:
         _print_unreadable_state(data_dir, exc)
         return 1
-    _print_restore_state(state)
+    _print_restore_state(data_dir, state)
     return 0
 
 
@@ -1396,8 +1468,9 @@ def _safety_copy(data_dir: Path, state) -> dict:
 
 def _pending_snapshot(data_dir: Path) -> dict:
     """What a machine may know of the restore: its state, why, when its backup was made, its safety backup, and the
-    choices ``--recover`` accepts now. Never a name, an email, a path or an id."""
+    choices ``--recover`` accepts now; while it waits for room, what would make it. Never a name, an email, a path or an id."""
     from backend.app.services.platform.instance_backup.apply import RestoreStateUnreadableError, read_restore  # noqa: PLC0415
+    from scripts import backup_room  # noqa: PLC0415
 
     state = problem = None
     try:
@@ -1426,6 +1499,7 @@ def _pending_snapshot(data_dir: Path) -> dict:
         "backup_created_at": _iso_z(state.backup_created_at) if state is not None else None,
         "safety_copy": _safety_copy(data_dir, state),
         "choices": choices,
+        "space": backup_room.for_machines(data_dir, state),
     }
 
 
@@ -1669,14 +1743,17 @@ Examples:
                                                What a restore would do: unpacked, upgraded and checked
                                                on a copy, then removed
   ./dev.py backup restore /mnt/nas/librefolio-backup-20261015-101500.zip
-                                               The same check, then, once you type "restore", the
-                                               restore at the next start of the server
+                                               The same check, then, once you type "restore", LibreFolio
+                                               restarts and applies it; the command says how it ended
   ./dev.py backup restore /mnt/nas/librefolio-backup-20261015-101500.zip --instance-key-file /mnt/nas/instance.key
                                                The same, the saved provider keys of an archive without
                                                its instance key re-encrypted from the old one
   ./dev.py backup decrypt backup.lfbk -o backup.zip
                                                The archive inside a secure backup, as a plain .zip
   ./dev.py backup pending --cancel             Drop the restore waiting for the next start
+  ./dev.py backup pending --allow-removing-backups
+                                               Let it delete the kept backups it needs the room of, and
+                                               restart LibreFolio to apply it
   ./dev.py backup --test-db create             Use the test data directory
 
 A relative path starts from the project root, like every path given to dev.py. A password is never an argument:
@@ -1702,10 +1779,15 @@ A relative path starts from the project root, like every path given to dev.py. A
     _identity_option(inspect)
     inspect.set_defaults(backup_func=cmd_inspect)
 
-    restore = commands.add_parser("restore", help="Restore an archive at the next start of the server, once checked on a copy (--dry-run: only the check)", allow_abbrev=False)
+    restore = commands.add_parser("restore", help="Restore an archive, once checked on a copy: LibreFolio restarts at once to apply it (--dry-run: only the check)", allow_abbrev=False)
     restore.add_argument("archive", help="The backup archive (.zip, or .lfbk for a secure backup)")
     restore.add_argument("--dry-run", action="store_true", help="Unpack the archive into a copy, upgrade and check it, report, then remove the copy; the instance is left as it is")
-    restore.add_argument("--yes", "-y", action="store_true", help='Confirm the restore without typing "restore" (needed without a terminal)')
+    restore.add_argument("--yes", "-y", action="store_true", help='Confirm the restore without typing "restore" (needed without a terminal): LibreFolio restarts at once, for everybody')
+    restore.add_argument(
+        "--allow-removing-backups",
+        action="store_true",
+        help='Let the restore delete the kept backups the check lists, if its safety backup needs their room, without typing "delete"; without it, --yes restores nothing when they may be needed',
+    )
     restore.add_argument(
         "--instance-key-file",
         metavar="FILE",
@@ -1728,13 +1810,19 @@ A relative path starts from the project root, like every path given to dev.py. A
 
     pending = commands.add_parser("pending", help="Show the restore waiting for the next start of the server, or the last one")
     pending_actions = pending.add_mutually_exclusive_group()
-    pending_actions.add_argument("--cancel", action=_StoreTrueNotWith, not_with="json", help="Drop the restore waiting for the next start, and its checked copy (not with --json: use --recover cancel)")
+    pending_actions.add_argument("--cancel", action=_StoreTrueNotWith, not_with=("json",), help="Drop the restore waiting for the next start, and its checked copy (not with --json: use --recover cancel)")
+    pending_actions.add_argument(
+        "--allow-removing-backups",
+        action=_StoreTrueNotWith,
+        not_with=("json",),
+        help="Let the restore that waits delete the kept backups its safety backup needs the room of, the ones ./dev.py backup pending lists, then restart LibreFolio at once to apply it, for everybody",
+    )
     pending_actions.add_argument(
         "--recover",
         metavar="CHOICE",
         help="Act on the restore without asking. previous: when its state cannot be read, set the state aside, moving no data (stop LibreFolio first); cancel: drop the restore waiting; owner: when the owner's account could not be set, clear the error and try again. Exit 0 done, 3 nothing to recover, 4 not valid in this state, 5 failed",
     )
-    pending.add_argument("--json", action=_StoreTrueNotWith, not_with="cancel", help="Say the state as one JSON line on stdout (nothing else there; the text goes to stderr), for a machine")
+    pending.add_argument("--json", action=_StoreTrueNotWith, not_with=("cancel", "allow_removing_backups"), help="Say the state as one JSON line on stdout (nothing else there; the text goes to stderr), for a machine")
     pending.set_defaults(backup_func=cmd_pending)
 
     parser.set_defaults(func=_dispatch)
