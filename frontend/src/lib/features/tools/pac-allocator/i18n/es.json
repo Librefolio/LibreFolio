@@ -1019,7 +1019,7 @@
           "input_limit_exceeded": "El escenario es más grande de lo que la herramienta acepta. Quita activos, rutas o filas.",
           "invalid_output": "La herramienta produjo una salida que no cumple su contrato. Se ha descartado.",
           "invalid_parameters": "El backend ha rechazado la estructura de la solicitud. No se ha ejecutado ningún cálculo.",
-          "memory_limit": "El cálculo superó el límite de memoria.",
+          "memory_limit": "El cálculo superó el límite de memoria. Quita activos o brókeres y vuelve a intentarlo.",
           "output_limit_exceeded": "El resultado es más grande de lo que la plataforma acepta.",
           "queue_full": "Hay demasiados cálculos en espera. Inténtalo de nuevo en un momento.",
           "queue_timeout": "El cálculo esperó demasiado en la cola y no se inició.",

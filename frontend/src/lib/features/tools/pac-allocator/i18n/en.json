@@ -1019,7 +1019,7 @@
           "input_limit_exceeded": "The scenario is larger than the tool accepts. Remove Assets, routes or rows.",
           "invalid_output": "The tool produced an output that does not match its contract. It was discarded.",
           "invalid_parameters": "The backend rejected the request structure. No calculation was run.",
-          "memory_limit": "The calculation exceeded the memory limit.",
+          "memory_limit": "The calculation exceeded the memory limit. Remove Assets or Brokers and try again.",
           "output_limit_exceeded": "The result is larger than the platform accepts.",
           "queue_full": "Too many calculations are waiting. Try again in a moment.",
           "queue_timeout": "The calculation waited too long in the queue and was not started.",
