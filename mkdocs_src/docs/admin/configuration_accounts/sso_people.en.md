@@ -79,13 +79,23 @@ The links belong to one provider, the one of `LIBREFOLIO_OIDC_ISSUER`. With anot
     After the change, an account without a password has no way in: yours too. A new address of the same provider counts as
     another provider.
 
-1. **Before**, in the **Users** tab, open the row of each account: it says
+1. **Open the password to everyone first**: set
+   [**Password Sign-in**](password_login.md#password-login) to **Everyone**. If `.env` fixes the choice, the setting is
+   locked: write `LIBREFOLIO_PASSWORD_LOGIN=on` there instead.
+2. In the **Users** tab, open the row of each account: it says
    [how the person signs in](../users/accounts.md#ways-in). Make sure that at least one administrator, you first of all,
    has a password.
-2. Change or remove the variables in `.env`, then restart LibreFolio.
-3. In the **Users** tab, the accounts left out have the badge **No way in**. Create a
+3. Change or remove the variables in `.env`, then restart LibreFolio.
+4. In the **Users** tab, the accounts left out have the badge **No way in**. Create a
    [link to get back in](../users/reset_links.md#way-back) for each one: with it they link the new provider, or choose a
    password.
+5. Once everybody has linked the new provider, put **Password Sign-in**, or `LIBREFOLIO_PASSWORD_LOGIN`, back to what it
+   was: step 1 left the password open to everyone. With no provider any more, there is nothing to put back.
+
+!!! warning "Step 1 matters even if you have a password"
+
+    With **Nobody** still in force and a new address, no link counts and no password works: nobody comes in, you
+    included. If you remove the provider while `.env` still says `admins` or `off`, the server does not start.
 
 If you are the one left out, get the link on the server:
 [`user reset-link`](../users/command_line/reset_link.md#reset-link).
