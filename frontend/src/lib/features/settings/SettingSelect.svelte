@@ -22,13 +22,15 @@
         loading?: boolean;
         /** Render without the standalone row padding/border — for embedding inside a padded card container. */
         embedded?: boolean;
+        /** Long options: a wider field, with its actions below it, so the label keeps its room. */
+        wide?: boolean;
         onsave?: () => void;
         onundo?: () => void;
         onreset?: () => void;
         onchange?: (value: string) => void;
     }
 
-    let {value = $bindable(''), options = [], label, hint = '', icon = null, isModified = false, isNonDefault = false, isLocked = false, isSaving = false, loading = false, embedded = false, onsave, onundo, onreset, onchange}: Props = $props();
+    let {value = $bindable(''), options = [], label, hint = '', icon = null, isModified = false, isNonDefault = false, isLocked = false, isSaving = false, loading = false, embedded = false, wide = false, onsave, onundo, onreset, onchange}: Props = $props();
 
     function handleChange(newValue: string) {
         value = newValue;
@@ -52,12 +54,13 @@
     </div>
 
     <!-- Right: Actions + Select - On mobile, full width aligned right -->
-    <div class="flex items-center gap-2 sm:space-x-3 self-end sm:self-auto">
+    <div class="flex gap-2 self-end sm:self-auto {wide ? 'flex-col-reverse items-end' : 'items-center sm:space-x-3'}">
         <SettingActions {isModified} {isNonDefault} {isLocked} {isSaving} {onsave} {onundo} {onreset} />
 
         <!-- SimpleSelect dropdown - responsive width -->
-        <div class="w-40 sm:w-48">
-            <SimpleSelect bind:value disabled={isLocked} {loading} onchange={handleChange} {options} optionTestId={(option) => `setting-select-option-${option.value}`} placeholder={$_('common.select')} />
+        <div class={wide ? 'w-60' : 'w-40 sm:w-48'}>
+            <!-- `auto`: the last row of a page has no room below, and the list would end off screen -->
+            <SimpleSelect bind:value dropdownPosition="auto" disabled={isLocked} {loading} onchange={handleChange} {options} optionTestId={(option) => `setting-select-option-${option.value}`} placeholder={$_('common.select')} />
         </div>
     </div>
 </div>
