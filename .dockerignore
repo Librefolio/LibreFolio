@@ -36,6 +36,8 @@ frontend/e2e/
 frontend/playwright-report/
 frontend/.svelte-kit/
 frontend/build-demo/
+frontend/demo-recording/
+frontend/demo-site/
 
 # IDE
 .idea/
