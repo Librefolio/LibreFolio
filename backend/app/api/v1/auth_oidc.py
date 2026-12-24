@@ -37,6 +37,7 @@ from backend.app.services.accounts import oidc_client, oidc_flow, oidc_identity,
 from backend.app.services.accounts.oidc_client import OidcProtocolError, OidcUnavailableError
 from backend.app.services.accounts.oidc_flow import Flow, FlowExpiredError, FlowKind
 from backend.app.services.accounts.oidc_identity import SignInRefusedError
+from backend.app.services.email import flows
 from backend.app.services.platform.client_address import rate_limit_address
 from backend.app.utils.datetime_utils import utcnow
 
@@ -369,10 +370,11 @@ async def callback(
         else:
             await oidc_identity.refuse_when_closed(session, identity, config)
             if flow.kind == "reset_link":
-                await oidc_linking.link_with_reset_link(session, identity, config, token=flow.reset_token, now=utcnow())
+                linked = await oidc_linking.link_with_reset_link(session, identity, config, token=flow.reset_token, now=utcnow())
+                background.add_task(flows.provider_linked_work, linked, config.button_label, engine=session.bind)
                 response = _to(_saying("/", auth_done="linked"))
             else:
-                response = await _finish_from_profile(request, session, flow, identity, config)
+                response = await _finish_from_profile(request, background, session, flow, identity, config)
     except Exception as exc:  # noqa: BLE001 — a page of the browser: every failure is a code, its cause in the log
         failed_checks = isinstance(exc, OidcProtocolError)
         begun = _begun(request)
@@ -383,7 +385,7 @@ async def callback(
     return response
 
 
-async def _finish_from_profile(request: Request, session: AsyncSession, flow: Flow, identity: oidc_client.Identity, config: OidcConfig) -> Response:
+async def _finish_from_profile(request: Request, background: BackgroundTasks, session: AsyncSession, flow: Flow, identity: oidc_client.Identity, config: OidcConfig) -> Response:
     """A round of Profile: this browser must still hold the session that began it, whose account it changes."""
     try:
         current_user = await get_current_user(request, session)
@@ -393,12 +395,14 @@ async def _finish_from_profile(request: Request, session: AsyncSession, flow: Fl
         raise SignInRefusedError("OIDC_SESSION_CHANGED")
     if flow.kind == "link":
         await oidc_linking.link(session, identity, config, user_id=flow.user_id, session_version=flow.session_version)
+        background.add_task(flows.provider_linked_work, flow.user_id, config.button_label, engine=session.bind)
         return _to(_saying(flow.landing, auth_done="linked"))
     if flow.kind != "sync":
         raise OidcProtocolError("a kind of round the return does not serve")
-    user, changed = await oidc_linking.synchronize(session, identity, config, user_id=flow.user_id, session_version=flow.session_version, now=utcnow())
-    response = _to(_saying(flow.landing, auth_done="email_updated" if changed else "email_unchanged"))
-    if changed:
+    user, previous = await oidc_linking.synchronize(session, identity, config, user_id=flow.user_id, session_version=flow.session_version, now=utcnow())
+    response = _to(_saying(flow.landing, auth_done="email_unchanged" if previous is None else "email_updated"))
+    if previous is not None:
+        background.add_task(flows.email_changed_work, user.id, previous, user.email, engine=session.bind, provider=config.button_label)
         await renew_session_cookie(response, request, user, session)
     return response
 

@@ -74,5 +74,28 @@
     "requested_subject": "Se ha pedido cambiar la dirección de correo de tu cuenta de LibreFolio",
     "requested_intro": "Alguien ha pedido cambiar la dirección de correo de tu cuenta en $instance.\n**Todavía no ha cambiado nada**: la nueva dirección debe confirmarse antes desde dentro de la cuenta.",
     "requested_advice": "Si lo pediste tú, no tienes que hacer nada.\nSi no, puede que alguien esté usando tu cuenta: **cambia tu contraseña enseguida**, lo que también anula la petición, y avisa al administrador de $instance."
+  },
+  "provider_sign_in": {
+    "subject": "Cómo entrar en LibreFolio",
+    "reason": "**Tu cuenta no puede usar una contraseña**: se entra con $provider.",
+    "remedy": "Abre LibreFolio y pulsa «Entrar con $provider».\nSi no te deja entrar, pide a un administrador de este LibreFolio un enlace para volver a entrar.",
+    "action": "Abrir LibreFolio",
+    "ignore": "Si no lo has pedido tú, ignora este correo: no ha cambiado nada."
+  },
+  "provider_linked": {
+    "subject": "Tu cuenta de LibreFolio se ha vinculado",
+    "reason": "**Tu cuenta se ha vinculado a $provider**: desde ahora también se entra con él.",
+    "remedy": "Si no has sido tú, avisa enseguida a un administrador: puede desactivar la cuenta y cerrar sus sesiones."
+  },
+  "provider_email_changed": {
+    "subject": "La dirección de correo de tu cuenta de LibreFolio ha cambiado",
+    "reason": "**La dirección de correo de tu cuenta ha cambiado**: ahora es la que tienes en $provider. Este mensaje llega a la dirección de antes.",
+    "remedy": "Si la has cambiado tú en $provider, o te han avisado, no tienes que hacer nada.\nSi no, avisa enseguida a quien gestiona $provider: puede que alguien esté usando tu usuario."
+  },
+  "no_way_in": {
+    "subject": "Cómo volver a entrar en LibreFolio",
+    "reason": "**Tu cuenta no tiene contraseña**, ni ninguna otra forma de entrar.",
+    "remedy": "Pide a un administrador de este LibreFolio un enlace para volver a entrar: tus datos siguen aquí.",
+    "ignore": "Si no lo has pedido tú, ignora este correo: no ha cambiado nada."
   }
 }
