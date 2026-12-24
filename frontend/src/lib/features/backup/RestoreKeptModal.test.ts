@@ -94,7 +94,7 @@ import * as backupApi from './backupApi';
 import RestoreKeptModal from './RestoreKeptModal.svelte';
 import {restoreSignal} from './restoreSignal.svelte';
 
-type RestoreStatus = z.infer<typeof schemas.RestoreStatus>;
+type RestoreStatus = import('./backupApi').RestoreStatus;
 type RestoreStage = z.infer<typeof schemas.RestoreStage>;
 type RestoreStageReport = z.infer<typeof schemas.RestoreStageReport>;
 
