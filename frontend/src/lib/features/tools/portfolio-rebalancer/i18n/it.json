@@ -31,7 +31,10 @@
           "costBasisMissing": "LibreFolio non ha il prezzo medio di carico di {broker}: scrivilo, oppure il piano non può stimare la tassa su una vendita.",
           "valueHelp": "Quantità × prezzo, nella valuta del prezzo.",
           "gain": "Plus latente",
-          "gainHelp": "Quanto guadagneresti vendendo oggi, prima di commissioni e tasse: valore meno costo di carico, nella valuta di valutazione."
+          "gainHelp": "Quanto guadagneresti vendendo oggi, prima di commissioni e tasse: valore meno costo di carico, nella valuta di valutazione.",
+          "quantityCopied": "Copiato da LibreFolio",
+          "quantityModified": "Modificato da te. Clicca per tornare a {quantity}, la quantità copiata.",
+          "quantityRestore": "Torna alla quantità copiata"
         },
         "brokers": {
           "cashOnly": "solo cassa",
@@ -187,7 +190,7 @@
           },
           "header": {
             "score": "Punteggio {value}",
-            "scoreHelp": "Il punteggio che il piano rende minimo: λ × distanza in denaro + costi e commissioni. Qui λ {lambda}, distanza in denaro {distance}, costi e commissioni {lost}.",
+            "scoreHelp": "Quanto il piano resta lontano dagli obiettivi, più quanto costa. Più è basso, meglio è: fra tutti i piani, il calcolo cerca quello col punteggio più basso.\n\nÈ in denaro ({currency}) perché anche la distanza è contata come una spesa: quanto accetteresti al massimo di pagare per correggerla, con la fedeltà al target scelta in Strategia. Così si può sommare ai costi. Quello che paghi davvero sono solo i costi.\n\nQui: {distance} di distanza in denaro × {lambda} (fedeltà al target) + {lost} di costi e commissioni.",
             "distance": "Distanza in denaro {value}",
             "distanceHelp": "Quanto il portafoglio finisce lontano dai suoi obiettivi, in denaro: gli scarti al quadrato di ogni voce sull’intero portafoglio. «Target prima di tutto» la rende più piccola possibile, poi i costi e le commissioni.",
             "moneyLost": "Costi e commissioni {value}"

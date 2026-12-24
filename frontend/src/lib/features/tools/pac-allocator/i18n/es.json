@@ -122,7 +122,6 @@
           "stopHint": "Detener termina el cálculo; la configuración se queda como está.",
           "title": "Cálculo en curso",
           "refreshing": "Releyendo de LibreFolio los datos copiados…",
-          "elapsed": "Esperando {elapsed} s de un máximo de {limit} s",
           "barLabel": "Tiempo de espera",
           "phase": "{phase} ({index} de {total})",
           "round": "Ronda {round} ·",
@@ -130,7 +129,9 @@
           "keptWithin": "El plan ya encontrado se queda: como máximo a {margin} del mejor. Esta ronda solo puede mejorarlo.",
           "acceptHint": "Cierra la búsqueda y conserva el plan de la ronda {round}.",
           "turnOfThree": "Búsqueda {turn} de 3 · en este ordenador las tres búsquedas se turnan",
-          "turnOfTwo": "Turno {turn} de 2 · en este ordenador las búsquedas se turnan"
+          "turnOfTwo": "Turno {turn} de 2 · en este ordenador las búsquedas se turnan",
+          "searchElapsed": "Búsqueda: {elapsed} s de un máximo de {limit}",
+          "searchDone": "Búsqueda terminada: unos segundos más para las comprobaciones"
         },
         "cash": {
           "custody": "Disponible (custodia) {amount}",
@@ -781,7 +782,6 @@
               "complete": "El resultado de abajo sigue completo y consultable.",
               "node": "El solver se detuvo en el límite de nodos con un plan válido. Puede existir uno mejor.",
               "stages": "Etapas: {finished} terminadas · {unfinished} sin terminar · ninguna brecha certificada.",
-              "time": "El solver se detuvo en el límite de tiempo con un plan válido. Puede existir uno mejor.",
               "solverError": "El solver se detuvo por un error numérico con un plan válido. Puede existir uno mejor."
             },
             "noIncumbent": {
@@ -832,6 +832,16 @@
             "costs": "Costes de la base",
             "costsHelp": "Lo que la base de los objetivos pierde en el plan: comisiones, spreads, márgenes y redondeos pagados con el dinero que el plan invierte. Lo que cuesta la liquidez que no llega a ninguna compra no está aquí. Junto con la liquidez libre forma lo no invertido.",
             "cashRowsNote": "Las filas de liquidez sin objetivo muestran toda la liquidez de cada bróker y divisa con un mínimo o un máximo, también la que está fuera de la base de los objetivos: no son partes del 100 %."
+          },
+          "quality": {
+            "title": "Calidad del plan",
+            "within": "Óptimo local con un margen de {margin}",
+            "withinText": "El mejor plan posible debería hacerlo como máximo {margin} mejor que este.",
+            "provenText": "Ningún otro plan lo hace mejor que este.",
+            "unknownText": "Es el mejor plan encontrado. Podría existir uno mejor, y no sabemos por cuánto.",
+            "scaleEnd": "{amount} o más",
+            "scoreTitle": "Puntuación",
+            "scoreText": "Cuanto más baja, mejor. Incluye {costs} de costes y comisiones; el resto es la distancia respecto a tus objetivos."
           }
         },
         "review": {
