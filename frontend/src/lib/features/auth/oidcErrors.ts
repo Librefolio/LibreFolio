@@ -63,7 +63,7 @@ export const WRONG_PASSWORD_NOTICE: OidcNotice = {tone: 'error', reason: 'auth.o
 /** The page was open while the rule on passwords changed (`PASSWORD_LOGIN_CLOSED`). */
 export const PASSWORD_CLOSED_NOTICE: OidcNotice = {tone: 'warning', reason: 'auth.oidc.passwordClosed.reason', remedy: 'auth.oidc.passwordClosed.remedy'};
 /** Something changed elsewhere while the page was open. */
-const PAGE_OUT_OF_DATE: OidcNotice = {tone: 'warning', reason: 'auth.oidc.stale.reason', remedy: 'auth.oidc.stale.remedy'};
+export const PAGE_OUT_OF_DATE: OidcNotice = {tone: 'warning', reason: 'auth.oidc.stale.reason', remedy: 'auth.oidc.stale.remedy'};
 const WRONG_ADDRESS: OidcNotice = {tone: 'warning', reason: 'auth.oidc.error.wrongAddress.reason', remedy: 'auth.oidc.error.wrongAddress.remedy'};
 
 /** The ends after which the link a round began from is still good; the others say themselves which link to use. */
@@ -113,6 +113,8 @@ export interface AuthOutcome {
     error: string | null;
     /** An administrator's link was used to link the account: it signs in with the provider from now on. */
     linked: boolean;
+    /** What `auth_done` says of a round that went well, as it is in the address: a key to look up, never a text to show. */
+    done: string | null;
     /** The round began from an invitation or an administrator's link, not from this page. */
     fromLink: boolean;
 }
@@ -125,10 +127,10 @@ export function takeAuthOutcome(url: URL, replace: (path: string) => void): Auth
     const query = new URLSearchParams(url.search);
     const error = query.get('auth_error');
     const done = query.get('auth_done');
-    if (error === null && done === null) return {error: null, linked: false, fromLink: false};
+    if (error === null && done === null) return {error: null, linked: false, done: null, fromLink: false};
     const fromLink = ['invite', 'reset_link'].includes(query.get('auth_from') ?? '');
     for (const name of ['auth_error', 'auth_done', 'auth_from']) query.delete(name);
     const rest = query.toString();
     replace(rest ? `${url.pathname}?${rest}` : url.pathname);
-    return {error, linked: error === null && done === 'linked', fromLink};
+    return {error, linked: error === null && done === 'linked', done: error === null ? done : null, fromLink};
 }

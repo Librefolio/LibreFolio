@@ -203,7 +203,21 @@ import es from '$lib/i18n/es.json';
 // --- Fixtures -------------------------------------------------------------
 
 /** `pending_setup` as `GET /users` lists it since A7b: only A-43's fixtures carry it. */
-type Account = {id: number; username: string; email: string; is_active: boolean; is_superuser: boolean; created_at: string; protected: boolean; pending_setup?: boolean};
+type Account = {
+    id: number;
+    username: string;
+    email: string;
+    is_active: boolean;
+    is_superuser: boolean;
+    created_at: string;
+    protected: boolean;
+    has_password: boolean;
+    password_allowed: boolean;
+    provider_linked: boolean;
+    provider_last_login_at?: string | null;
+    has_way_in: boolean;
+    pending_setup?: boolean;
+};
 /** `AccountLinkRead`, as `GET /users/account-links` lists it (lot UA3): never a token. */
 type Link = {
     id: number;
@@ -225,7 +239,20 @@ type Usage = {used: number; max_users?: number | null; billing_url?: string | nu
 const CREATED = '2025-03-04T09:30:00Z';
 const EXPIRES = '2026-10-22T09:30:00Z';
 
-const makeAccount = (id: number, username: string, flags: Partial<Account> = {}): Account => ({id, username, email: `${username}@example.test`, is_active: true, is_superuser: false, created_at: CREATED, protected: false, ...flags});
+const makeAccount = (id: number, username: string, flags: Partial<Account> = {}): Account => ({
+    id,
+    username,
+    email: `${username}@example.test`,
+    is_active: true,
+    is_superuser: false,
+    created_at: CREATED,
+    protected: false,
+    has_password: true,
+    password_allowed: true,
+    provider_linked: false,
+    has_way_in: true,
+    ...flags,
+});
 
 /** The signed-in administrator: their own row offers no action at all. */
 const ME = makeAccount(1, 'root_admin', {is_superuser: true});

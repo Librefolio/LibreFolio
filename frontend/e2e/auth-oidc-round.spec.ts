@@ -8,12 +8,14 @@
  * Covered, because only a browser crosses the two sites with its own cookies: the tab goes to the provider and comes back
  * signed in; an invitation is spent by the account it opened; a session that ends says why, and the same person comes
  * back to the same account; an administrator's link joins an existing account to the provider; a refusal there is
- * explained. The rules of a round are pytest's (test_services/test_oidc_identity.py, test_oidc_login.py, test_oidc_link.py).
+ * explained; Profile links an account and unlinks it, and takes a new email address. The rules of a round are pytest's (test_services/test_oidc_identity.py, test_oidc_login.py, test_oidc_link.py).
  *
  * Each test invents its people. The `people` fixture removes them afterwards, red or green, through the administrator:
  * an account opened by the provider has no password to delete itself with.
  */
 import {expect, test as base, type APIRequestContext, type Page} from './fixtures/playwright';
+import {waitForEvent} from './fixtures/app-events';
+import {skipDueFlowsExcept} from './fixtures/onboarding-accounts';
 import {TEST_ADMIN} from './fixtures/test-users';
 import {uniqueSuffix} from './fixtures/unique';
 
@@ -84,11 +86,25 @@ async function arrivedAs(page: Page): Promise<Account> {
     return body.user;
 }
 
-test('an invitation opens an account through the provider and is spent; the same person then comes back to it', async ({page, people}) => {
-    const person = people.invent('inv');
+async function invitation(people: People): Promise<string> {
     const issued = await people.admin.post(`${API}/users/invites`, {data: {grants_admin: false}});
     expect(issued.status()).toBe(201);
-    const {path} = (await issued.json()) as {path: string};
+    return ((await issued.json()) as {path: string}).path;
+}
+
+async function openProfile(page: Page): Promise<void> {
+    await skipDueFlowsExcept(page, []);
+    await page.goto('/settings/profile');
+    await profileSettled(page);
+}
+
+async function profileSettled(page: Page): Promise<void> {
+    await expect(page.getByTestId('profile-tab')).toHaveAttribute('data-busy', 'false', {timeout: ROUND_MS});
+}
+
+test('an invitation opens an account through the provider and is spent; the same person then comes back to it', async ({page, people}) => {
+    const person = people.invent('inv');
+    const path = await invitation(people);
 
     await page.goto(path);
     await expect(page.getByTestId('invite-provider')).toBeVisible({timeout: FIRST_PAINT_MS});
@@ -132,6 +148,58 @@ test("an administrator's link joins an existing account to the provider, which t
     await page.getByTestId('login-provider').click();
     await enterAs(page, person);
     expect((await arrivedAs(page)).id).toBe(user.id);
+});
+
+test('Profile links the account to the provider after its password, and unlinks it', async ({page, people}) => {
+    const person = people.invent('prf');
+    const registered = await page.request.post(`${API}/auth/register`, {data: {username: person.username, email: person.email, password: OLD_PASSWORD}});
+    expect(registered.status(), await registered.text()).toBe(201);
+    const signedIn = await page.request.post(`${API}/auth/login`, {data: {username: person.username, password: OLD_PASSWORD}});
+    expect(signedIn.status()).toBe(200);
+    await openProfile(page);
+    const row = page.getByTestId('sso-account');
+    await expect(row).toHaveAttribute('data-state', 'unlinked');
+
+    await page.getByTestId('sso-account-link').click();
+    await page.getByTestId('link-sso-password').fill('Not-The-Password1!');
+    await page.getByTestId('link-sso-continue').click();
+    await expect(page.getByTestId('link-sso-error')).toHaveAttribute('data-code', 'CURRENT_PASSWORD_INVALID', {timeout: ROUND_MS});
+    await page.getByTestId('link-sso-password').fill(OLD_PASSWORD);
+    await page.getByTestId('link-sso-continue').click();
+    await enterAs(page, person);
+
+    expect((await waitForEvent(page, 'settings.profile.sso.done', {timeout: ROUND_MS})).detail).toEqual({done: 'linked'});
+    expect(new URL(page.url()).search, 'the outcome leaves the address').toBe('');
+    await profileSettled(page);
+    await expect(row).toHaveAttribute('data-state', 'linked');
+
+    await page.getByTestId('sso-account-unlink').click();
+    await page.getByTestId('sso-unlink-dialog').waitFor();
+    await page.getByTestId('confirm-modal-confirm').click();
+    await expect(row).toHaveAttribute('data-state', 'unlinked', {timeout: ROUND_MS});
+});
+
+test('an account without a password takes its new email address from the provider, and only from its own person there', async ({page, people}) => {
+    const person = people.invent('syn');
+    const moved = {...people.invent('new'), sub: person.sub};
+    await page.goto(await invitation(people));
+    await page.getByTestId('invite-provider').click({timeout: FIRST_PAINT_MS});
+    await enterAs(page, person);
+    await arrivedAs(page);
+    await openProfile(page);
+    await expect(page.getByTestId('profile-email')).toHaveValue(person.email);
+
+    await page.getByTestId('profile-email-sync').click();
+    await enterAs(page, people.invent('oth'));
+    await expect(page.getByTestId('profile-sso-notice')).toHaveAttribute('data-code', 'OIDC_OTHER_IDENTITY', {timeout: ROUND_MS});
+    await profileSettled(page);
+    await expect(page.getByTestId('profile-email')).toHaveValue(person.email);
+
+    await page.getByTestId('profile-email-sync').click();
+    await enterAs(page, moved);
+    expect((await waitForEvent(page, 'settings.profile.sso.done', {timeout: ROUND_MS})).detail).toEqual({done: 'email_updated'});
+    await profileSettled(page);
+    await expect(page.getByTestId('profile-email')).toHaveValue(moved.email);
 });
 
 test('a refusal at the provider comes back explained, and the way in is still there', async ({page}) => {
