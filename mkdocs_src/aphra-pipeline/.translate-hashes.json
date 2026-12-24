@@ -7167,7 +7167,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.en.md": {
-    "md5": "26c5f9bf5e764747c27a8a1b5d1e96fd",
+    "md5": "1ff516bc00a815a1fe61f84c03a342af",
     "langs_done": [
       "es",
       "fr",
@@ -7185,7 +7185,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1627.8,
-        "stamped_at": "2026-12-24T00:24:29.931521+00:00",
+        "stamped_at": "2026-12-24T10:54:16.378398+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -7198,7 +7198,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 592.0,
-        "stamped_at": "2026-12-24T00:24:29.931521+00:00",
+        "stamped_at": "2026-12-24T10:54:16.378398+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -7211,7 +7211,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1380.0,
-        "stamped_at": "2026-12-24T00:24:29.931521+00:00",
+        "stamped_at": "2026-12-24T10:54:16.378398+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -7427,7 +7427,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.en.md": {
-    "md5": "348012405389e0e98b0f3d12f5e1b186",
+    "md5": "4e939d7afe56c1ba233694e44c537e92",
     "langs_done": [
       "es",
       "fr",
@@ -7445,7 +7445,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 311.1,
-        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
+        "stamped_at": "2026-12-24T10:54:16.378398+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -7458,7 +7458,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 263.6,
-        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
+        "stamped_at": "2026-12-24T10:54:16.378398+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -7471,7 +7471,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 386.3,
-        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
+        "stamped_at": "2026-12-24T10:54:16.378398+00:00",
         "stamped_by": "translate-stamp"
       }
     },
