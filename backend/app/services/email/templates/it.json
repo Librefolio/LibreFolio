@@ -74,5 +74,28 @@
     "requested_subject": "È stato chiesto di cambiare l'indirizzo email del tuo account LibreFolio",
     "requested_intro": "Qualcuno ha chiesto di cambiare l'indirizzo email del tuo account su $instance.\n**Per ora non è cambiato nulla**: il nuovo indirizzo va prima confermato da dentro l'account.",
     "requested_advice": "Se l'hai chiesto tu, non devi fare niente.\nSe no, qualcuno potrebbe usare il tuo account: **cambia subito la password**, cosa che annulla anche la richiesta, e avvisa l'amministratore di $instance."
+  },
+  "provider_sign_in": {
+    "subject": "Come entrare in LibreFolio",
+    "reason": "**Il tuo account non può usare una password**: si entra con $provider.",
+    "remedy": "Apri LibreFolio e premi «Accedi con $provider».\nSe non ti fa entrare, chiedi a un amministratore di questo LibreFolio un link per rientrare.",
+    "action": "Apri LibreFolio",
+    "ignore": "Se non l'hai chiesto tu, ignora questa email: non è cambiato niente."
+  },
+  "provider_linked": {
+    "subject": "Il tuo account LibreFolio è stato collegato",
+    "reason": "**Il tuo account è stato collegato a $provider**: da ora si entra anche con quello.",
+    "remedy": "Se non l'hai fatto tu, avvisa subito un amministratore: può disattivare l'account e chiudere le sessioni."
+  },
+  "provider_email_changed": {
+    "subject": "L'indirizzo email del tuo account LibreFolio è cambiato",
+    "reason": "**L'indirizzo email del tuo account è cambiato**: ora è quello che hai su $provider. Questo messaggio arriva all'indirizzo di prima.",
+    "remedy": "Se l'hai cambiato tu su $provider, o ti hanno avvisato, non devi fare niente.\nAltrimenti avvisa subito chi gestisce $provider: qualcuno potrebbe usare il tuo utente."
+  },
+  "no_way_in": {
+    "subject": "Come rientrare in LibreFolio",
+    "reason": "**Il tuo account non ha una password**, e nessun altro modo di entrare.",
+    "remedy": "Chiedi a un amministratore di questo LibreFolio un link per rientrare: i tuoi dati sono ancora qui.",
+    "ignore": "Se non l'hai chiesto tu, ignora questa email: non è cambiato niente."
   }
 }

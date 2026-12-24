@@ -8,7 +8,7 @@ import functools
 import secrets
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from typing import Any, Literal, Optional
 
 import bcrypt
@@ -26,8 +26,7 @@ BCRYPT_ROUNDS = 12
 
 #: What a session was opened with: a password, chosen or typed here, or a sign-in at the external provider.
 SessionOrigin = Literal["password", "provider"]
-#: How long after its sign-in a session may last when what opened it may no longer hold: the provider does not say that
-#: somebody was removed there, and a password may have been closed to its account.
+#: How long after its sign-in a session from the provider may last: it does not say that somebody was removed there.
 SHORT_SESSION = timedelta(hours=24)
 
 
@@ -143,29 +142,22 @@ _JWT_ALGORITHM: str = "HS256"
 
 @dataclass(frozen=True)
 class SessionClaims:
-    """What a valid session token says: whose session it is, of which session version of the account, when its sign-in was
-    (seconds since 1970) and where it came from."""
+    """What a valid session token says: whose session it is, of which session version of the account, when it ends
+    (seconds since 1970) and where its sign-in came from."""
 
     user_id: int
     session_version: int
-    signed_in_at: int = 0
+    expires_at: int = 0
     origin: SessionOrigin = "password"
 
-    def past_the_limit(self) -> bool:
-        """Whether its sign-in is more than ``SHORT_SESSION`` ago."""
-        return utcnow().timestamp() - self.signed_in_at > SHORT_SESSION.total_seconds()
 
-
-def session_length(ttl_hours: int, origin: SessionOrigin, signed_in_at: int | None) -> timedelta:
-    """How long a session given now lasts: ``ttl_hours``, and for one born from the sign-in provider never more than what is
-    left of ``SHORT_SESSION`` since its sign-in (``signed_in_at``, now without one)."""
+def session_length(ttl_hours: int, origin: SessionOrigin) -> timedelta:
+    """How long the session of a sign-in lasts: ``ttl_hours``, and ``SHORT_SESSION`` at most from the sign-in provider."""
     length = timedelta(hours=ttl_hours)
-    if origin != "provider":
-        return length
-    return min(length, SHORT_SESSION if signed_in_at is None else datetime.fromtimestamp(signed_in_at, UTC) + SHORT_SESSION - utcnow())
+    return min(length, SHORT_SESSION) if origin == "provider" else length
 
 
-def create_jwt_token(user_id: int, ttl_hours: int, session_version: int, *, origin: SessionOrigin = "password", signed_in_at: int | None = None) -> str:
+def create_jwt_token(user_id: int, ttl_hours: int, session_version: int, *, origin: SessionOrigin = "password", expires_at: int | None = None) -> str:
     """
     Create a signed JWT token for a user.
 
@@ -175,18 +167,17 @@ def create_jwt_token(user_id: int, ttl_hours: int, session_version: int, *, orig
         session_version: The account's current ``users.session_version``, carried as the ``sv`` claim:
             raising it ends every session issued before
         origin: What the sign-in was, carried as ``origin`` only when it was not a password
-        signed_in_at: The sign-in of a session that goes on under a new token, now for a new one: the ``iat`` claim
+        expires_at: When a session that goes on under a new token ends, in place of the length of a new one
 
     Returns:
         Encoded JWT token string (to be stored in cookie)
     """
-    length = session_length(ttl_hours, origin, signed_in_at)
     now = utcnow()
     payload = {
         "sub": str(user_id),
         "sv": session_version,
-        "iat": now if signed_in_at is None else signed_in_at,
-        "exp": now + length,
+        "iat": now,
+        "exp": now + session_length(ttl_hours, origin) if expires_at is None else expires_at,
     }
     if origin != "password":
         payload["origin"] = origin
@@ -256,7 +247,7 @@ def decode_jwt_token(token: str) -> Optional[SessionClaims]:
         logger.debug("JWT token invalid", error="the session version is not an integer")
         return None
     try:
-        return SessionClaims(user_id=int(payload["sub"]), session_version=session_version, signed_in_at=int(payload.get("iat", 0)), origin="provider" if payload.get("origin") == "provider" else "password")
+        return SessionClaims(user_id=int(payload["sub"]), session_version=session_version, expires_at=int(payload.get("exp", 0)), origin="provider" if payload.get("origin") == "provider" else "password")
     except (KeyError, TypeError, ValueError):
         logger.debug("JWT token invalid", error="no numeric subject")
         return None

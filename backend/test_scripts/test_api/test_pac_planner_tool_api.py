@@ -56,7 +56,7 @@ from backend.test_scripts.test_services import _reb_small_requests as reb
 settings = get_settings()
 API_BASE = f"http://localhost:{settings.TEST_PORT}/api/v1"
 TIMEOUT = 30.0
-# The plan operation's client deadline is 65 s (tool_plugins/pac_allocator/plugin.py):
+# The plan operation's client deadline is 66 s (tool_plugins/pac_allocator/plugin.py):
 # the transport must outwait it, or a slow worker reads as a transport error.
 COMPUTE_TIMEOUT = 70.0
 PASSWORD = "PacToolApiPass123!"

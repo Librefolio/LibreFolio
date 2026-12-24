@@ -42,7 +42,8 @@
       "componentMount": "Impossible d'ouvrir l'interface de l'outil.",
       "cleanup": "La vue de l'outil a été supprimée, mais la libération de ses ressources a signalé une erreur.",
       "sessionChanged": "Le compte a changé. Les données précédentes de l'outil ont été effacées.",
-      "stopped": "Attente interrompue. Cela ne confirme pas l'annulation sur le serveur."
+      "stopped": "Attente interrompue. Cela ne confirme pas l'annulation sur le serveur.",
+      "slowUpload": "La connexion est trop lente pour envoyer le scénario à temps. Réessayez, ou réduisez le scénario."
     },
     "metrics": {
       "title": "Durées du backend",

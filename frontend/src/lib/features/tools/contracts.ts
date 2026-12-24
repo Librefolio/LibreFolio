@@ -27,6 +27,7 @@ export type ToolClientErrorCode =
     | 'session_changed'
     | 'waiting_stopped'
     | 'transport_timeout'
+    | 'upload_timeout'
     | 'network_failed'
     | 'unexpected_transport_error'
     | 'unexpected_ui_error'
@@ -325,7 +326,7 @@ export function getToolDescriptorGeneration(descriptor: VerifiedToolDescriptor):
 /**
  * What a run of ``code`` needs before it is sent. ``clientTimeoutFor(operation)`` is how long the client waits for that
  * operation: its limit as the catalog declares it, never the platform's ceiling, which holds the longest operation of any
- * Tool (TURNI 5a of project 67: 135 s, three turns of the Rebalancer). An operation the descriptor lacks is
+ * Tool (TURNI 5a of project 67: 136 s, three turns of the Rebalancer). An operation the descriptor lacks is
  * ``operation_mismatch``. With none named, the longest of this Tool's operations: every shipped Tool's input names its
  * operation, so this is only for an input that does not.
  */
