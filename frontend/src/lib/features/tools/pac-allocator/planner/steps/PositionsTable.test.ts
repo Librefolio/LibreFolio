@@ -218,6 +218,77 @@ describe('PositionsTable', () => {
         expect(within(costCell(7)).queryByTestId('pac-planner-position-cost')).toBeNull();
         expect(within(costCell(7)).getByTestId('pac-planner-position-cost-masked').textContent).toContain(PRIVACY_PLACEHOLDER);
     });
+
+    /**
+     * PN-R2B (approved on 24/12/2026): the origin of the quantity is an icon inside the field, always in the same place,
+     * with its tooltip; a changed quantity shows a yellow arrow that brings the copied one back. The currency of the average
+     * cost is in the column's title, and both fields speed up when an arrow is held. With privacy on the quantity is the
+     * masked number alone, no icon.
+     */
+    describe('the origin of the quantity is in its field (PN-R2B)', () => {
+        const restore = (broker: number) => within(cell(broker)).queryByTestId('pac-planner-position-quantity-restore');
+        const field = (broker: number) => within(cell(broker)).getByTestId('pac-planner-position-quantity') as HTMLInputElement;
+
+        it('a copied quantity shows the icon and no button; a changed one the arrow, which restores field and draft', async () => {
+            const draft = mount();
+            expect(within(cell(8)).getByTestId('pac-planner-position-origin').getAttribute('data-origin')).toBe('copied');
+            expect(restore(8)).toBeNull();
+
+            await fireEvent.input(field(8), {target: {value: '4'}});
+            await fireEvent.blur(field(8));
+            flushSync();
+            expect(restore(8)).not.toBeNull();
+            expect(restore(7)).toBeNull();
+
+            await fireEvent.click(restore(8) as HTMLElement);
+            flushSync();
+            await tick();
+            expect(draft.positionsOf(ASSET).find((item) => item.sourceBrokerId === 8)?.quantity).toBe('6');
+            expect(field(8).value).toBe('6');
+            expect(within(cell(8)).getByTestId('pac-planner-position-origin').getAttribute('data-modified')).toBe('false');
+            expect(restore(8)).toBeNull();
+        });
+
+        it('in privacy mode the quantity is masked and no icon is drawn', async () => {
+            mount();
+            setPrivacyEnabled(true);
+            flushSync();
+            await tick();
+            expect(within(cell(8)).queryByTestId('pac-planner-position-origin')).toBeNull();
+            expect(restore(8)).toBeNull();
+            expect(within(cell(8)).getByTestId('pac-planner-position-quantity-masked').textContent).toContain(PRIVACY_PLACEHOLDER);
+        });
+
+        it('the currency of the average cost is in the column title, not beside every field', () => {
+            mountWithCost();
+            expect(screen.getByTestId('dt-header-costBasis').querySelector('.currency-code')?.textContent).toBe('EUR');
+            expect(costCell(7).querySelector('[data-currency]')).toBeNull();
+            expect(costCell(7).querySelector('.currency-code')).toBeNull();
+        });
+
+        /** The key held down: the first press, then the keyboard's repeats. */
+        async function hold(input: HTMLElement, repeats = 40): Promise<void> {
+            await fireEvent.keyDown(input, {key: 'ArrowUp'});
+            for (let index = 0; index < repeats; index += 1) await fireEvent.keyDown(input, {key: 'ArrowUp', repeat: true});
+            await fireEvent.keyUp(input, {key: 'ArrowUp'});
+            flushSync();
+        }
+
+        it('a held arrow speeds up in the quantity and in the average cost', async () => {
+            const draft = mountWithCost();
+            const quantity = () => Number(draft.positionsOf(ASSET).find((item) => item.sourceBrokerId === 7)?.quantity);
+            const cost = () => Number(draft.positionsOf(ASSET).find((item) => item.sourceBrokerId === 7)?.typedCostBasis?.amount);
+            const before = quantity();
+            await hold(field(7));
+            // 41 presses of one unit would add 41.
+            expect(quantity() - before).toBeGreaterThan(100);
+            const input = costField(7);
+            const start = Number(input.value);
+            await hold(input);
+            // 41 presses of one cent would add 0.41.
+            expect(cost() - start).toBeGreaterThan(1);
+        });
+    });
 });
 
 describe('PositionsTable: the missing average cost (F3b of project 67)', () => {
