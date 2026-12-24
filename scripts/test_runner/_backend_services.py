@@ -1503,6 +1503,15 @@ def services_oidc_login(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "Sign-in through a provider tests", verbose=verbose)
 
 
+def services_oidc_link(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-3: an account linked to the sign-in provider, unlinked, synchronised, and brought back by an administrator's link."""
+    print_section("Services: Link to a Sign-in Provider")
+    print_info("Testing: services/accounts/oidc_linking.py, api/v1/auth_oidc.py, the ways in of GET /users, forgot password")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_oidc_link.py", test_names)
+    return run_command(cmd, "Link to a sign-in provider tests", verbose=verbose)
+
+
 def services_address_probe(verbose: bool = False, test_names: list = None) -> bool:
     """Test the address probe: the signed nonce of the Invite dialog's server-address check (A6a, D-A3)."""
     print_section("Services: Address Probe")
@@ -4591,6 +4600,15 @@ Note: No backend server required.
         desc="Whole rounds on the app in process with the fake provider: session cookie and landing page, one code per refusal in /?auth_error=, a return used once and by its own browser, the limit per address, the invitation by POST, OIDC_WRONG_ADDRESS, the public configuration, no fake provider outside a test lane, today's rule of a blocked or over-limit instance",
         # PURE: a private database under tmp_path and the app in process, its session dependency overridden; the fake
         # provider answers through httpx.ASGITransport. Every variable is set with monkeypatch.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "oidc-link",
+        services_oidc_link,
+        name="Link to a Sign-in Provider (OD-3)",
+        desc="Whole rounds with the fake provider: link with the current password (a closed one too), the session that began is the one that ends, one person one account, unlink never the last way in, synchronise the address and nothing else, an administrator's link that replaces every link and is spent only when it works, no forgot-password link for a password that cannot be used, what Profile and the Users tab read, where a round ends",
+        # PURE: as oidc-login, a private database under tmp_path and the app in process; no server, no network.
         isolation="pure",
     )
     add_test(
