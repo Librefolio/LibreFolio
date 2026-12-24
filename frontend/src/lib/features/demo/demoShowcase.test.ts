@@ -207,6 +207,20 @@ describe('the suppliers', () => {
         expect(leftovers({justetf: {status: 'ok'}})).toHaveLength(1);
     });
 
+    it('stay in the list of their settings and in the one of the libraries, where the test plugins have no place', () => {
+        const label_key = 'pluginSettings.asset.borsa_italiana.label.preferred_language';
+        const settings = clean({
+            plugins: [
+                {plugin_code: 'borsa_italiana', plugin_name: 'Borsa Italiana', fields: [{label_key}]},
+                {plugin_code: 'mockprov', plugin_name: 'Mock'},
+            ],
+        });
+        expect(settings.plugins).toEqual([{plugin_code: 'borsa_italiana', plugin_name: 'Borsa Italiana', fields: [{label_key}]}]);
+        expect(leftovers(settings)).toEqual([]);
+        expect(leftovers({backend_dependencies: [{name: 'Yfinance'}]})).toEqual([]);
+        expect(leftovers({dependencies: [{name: 'Yfinance'}]})).toHaveLength(1);
+    });
+
     it("have «Simulated» listed among the asset providers, or an asset's form would show none", () => {
         const listed = [
             {code: 'yfinance', name: 'Yahoo Finance', description: 'Market prices', supports_search: true, tier: 'community'},
@@ -355,6 +369,12 @@ describe('only the words change', () => {
         const once = clean(answer);
         expect(answer).toEqual(copy);
         expect(clean(once)).toEqual(once);
+    });
+
+    it('takes no fingerprint for a word of the tests: its digits may read e2e by chance', () => {
+        const chance = ['532f773fa3eb630ac556928c61e2ee58dbb8a80fe8620d7f4880fa4c2f7ae2e9', '917bc946-1b80-4e2e-8aa8-d5a6c055587a', 'fx:EUR/USD:2027-02-11:aae2e0f1b2c3'];
+        expect(leftovers({chance})).toEqual([]);
+        expect(leftovers({value: ['e2e', 'e2e_user_abcdefabcdef', 'e2eadmin']})).toHaveLength(3);
     });
 
     it('says what is left, with where it is', () => {

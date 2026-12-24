@@ -68,6 +68,13 @@ export function cutLots(recorded: unknown, body: Json): unknown {
 
 /** The sections whose rows stand on their own. The weights of today depend on the assets asked: they are a question apart. */
 const SOURCE_SECTIONS = ['assets', 'brokers', 'holdings', 'cash_balances', 'prices', 'classifications', 'wac_contexts', 'fx_quotes'];
+/** Which sections bring a record of where the rows come from (`_build_planner_provenance`); any other record is always there. */
+const SOURCE_RECORDS: Readonly<Record<string, readonly string[]>> = {
+    'source:market-data': ['assets', 'prices', 'classifications'],
+    'source:broker-domain': ['brokers'],
+    'source:saved-fx': ['fx_quotes', 'wac_contexts'],
+    'source:runtime-wac': ['wac_contexts'],
+};
 export const SOURCE_CHOICES = ['requested_sections', 'broker_ids', 'asset_ids', 'fx_pairs'];
 
 /** Whether a planner question can be cut from the recorded whole. */
@@ -82,7 +89,7 @@ const BROKER = /(?:^|:)broker:(\d+)/;
 const PAIR = /^fx:([A-Z]{3}\/[A-Z]{3}):/;
 
 export function cutSource(recorded: unknown, body: Json): unknown {
-    const answer = recorded as Record<string, Row[]> & {snapshot: Json};
+    const answer = recorded as Record<string, Row[]>;
     const sections = body.requested_sections as string[];
     const brokers = new Set(body.broker_ids as number[]);
     const pairs = new Set(body.fx_pairs as string[]);
@@ -103,7 +110,7 @@ export function cutSource(recorded: unknown, body: Json): unknown {
     const rowsOf = (section: string) => (sections.includes(section) ? answer[section].filter((row) => inScope(row.asset_id, row.broker_id, row.fx_quote_id)) : []);
     return {
         ...answer,
-        snapshot: {...answer.snapshot, requested_sections: sections},
+        provenance: answer.provenance.filter(({provenance_id}) => SOURCE_RECORDS[provenance_id as string]?.some((name) => sections.includes(name)) ?? true),
         ...Object.fromEntries(SOURCE_SECTIONS.map((section) => [section, rowsOf(section)])),
         issues: answer.issues.filter(({path}) => {
             const {section, entity_id} = path as {section?: string; entity_id?: string};
