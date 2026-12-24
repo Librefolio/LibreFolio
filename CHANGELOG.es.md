@@ -411,6 +411,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Una instalación nueva cuyo primer arranque se interrumpe mientras crea la base de datos ya no queda inutilizable: el arranque siguiente la crea de nuevo. LibreFolio lo hace solo cuando la base de datos contiene únicamente sus propios ajustes predeterminados; si no, la deja como está, y el registro dice qué hacer.
 - Después de **Restaurar y reiniciar**, una restauración que sigue en espera lo dice, en lugar de «La restauración no se completó».
 - Cuando no se puede leer el estado de una restauración, `backup pending` muestra un comando que restaura la copia de seguridad previa tal como está.
+- En el informe de la restauración, los dos campos de **Comprueba una contraseña antes de restaurar** ahora quedan alineados cuando están uno al lado del otro.
 
 #### 🛠️ Servidor, API y línea de comandos
 

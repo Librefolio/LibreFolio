@@ -489,6 +489,7 @@ def scene(tmp_path, databases, checked, monkeypatch, *, candidates=None, **repor
     hashes = base.with_backup_passwords(database)
     base.set_versions(database, OLD_VERSIONS)
     links = plant_links(database, ADA_ID, ZOE_ID)
+    base.link_to_providers(database)
     before = base.accounts_of(database)
     assert sorted(name for name, value in base.flags_of(database).items() if value) == ["ada_admin"], "precondition: the backup marks ada only"
     assert base.versions_of(database) == OLD_VERSIONS, "precondition: the backup's session versions"
@@ -540,6 +541,7 @@ def test_the_commit_of_a_kept_owner_keeps_their_password_and_sessions_and_ends_e
     assert {row[base.OWNER_COLUMN] for row in others.values()} == {0}, "no other account is the owner"
     base.untouched_but(what.before, after, "ada_admin")
     assert revoked_links(what.database, what.links) == dict.fromkeys(what.links, True), "the one-time links are revoked, the owner's too"
+    assert base.links_of(what.database) == dict.fromkeys(after, set(base.PROVIDERS)), "OD-R: the password stays, so do the links to a provider"
     assert (apply.owner_assignment_problem(what.instance.root), apply.owner_pending(what.instance.root)) == (None, None), "nothing keeps the guard or the startup step waiting"
     lines = kept_lines(events)
     assert len(lines) == 1, f"[new] B5-1l: one line «{KEPT_LINE}»: {base.logged(events)}"
@@ -634,6 +636,7 @@ def test_when_the_account_no_longer_fits_the_rule_at_the_commit_the_owner_is_tre
     assert base.owner_line(events, what.instance.stage_id, ADA_ID) == [True], f"B5-1j's line: the account closed and assigned: {base.logged(events)}"
     assert (apply.owner_assignment_problem(what.instance.root), apply.owner_pending(what.instance.root)) == ("pending", (what.instance.stage_id, ADA_ID)), "the first start gives the link"
     assert revoked_links(what.database, what.links) == dict.fromkeys(what.links, True), "the links are revoked all the same"
+    assert base.links_of(what.database) == {name: set() if name == "ada_admin" else set(base.PROVIDERS) for name in after}, "OD-R: her links to a provider go with her password, the others' stay"
     print_success("re-check failed: B5-1j, outcome None")
 
 

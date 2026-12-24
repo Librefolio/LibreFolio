@@ -276,6 +276,10 @@
         "button": "Vérifier",
         "match": "Avec ce mot de passe, vous vous connecterez après la restauration.",
         "mismatch": "Ce n'est pas son mot de passe.",
+        "noPassword": "{username} n'a pas de mot de passe à essayer : la connexion se fait avec {provider}.",
+        "noPasswordRemedy": "Après la restauration, la connexion se fait par là, si le fournisseur est le même. Sinon, il faut un lien pour revenir : un autre administrateur le crée, ou « dev.py user reset-link » sur le serveur.",
+        "passwordLoginOff": "C'est bien son mot de passe, mais après la restauration personne ne se connecte ici avec un mot de passe.",
+        "passwordLoginOffRemedy": "La connexion se fait avec {provider}. Si cela ne fonctionne pas, seul le serveur peut la rouvrir : LIBREFOLIO_PASSWORD_LOGIN=on et un redémarrage.",
         "failed": "Le mot de passe n'a pas pu être vérifié : réessayez."
       },
       "kept": {

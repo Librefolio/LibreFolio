@@ -274,10 +274,12 @@ export function restoreFromKeptBackup(jobId: string): Promise<RestoreUpload> {
     return zodiosApi.restore_from_kept_backup_api_v1_backup_restore_upload_from_backup_post({job_id: jobId});
 }
 
+/** Whether a password is an administrator's, and the `reason` why it will not let them in after the restore. */
+export type RestorePasswordCheck = z.infer<typeof schemas.RestoreVerifyPasswordAnswer>;
+
 /** Whether `password` is the one the administrator `username` of the checked backup signs in with after it (C9-8). */
-export async function verifyRestorePassword(stageId: string, username: string, password: string): Promise<boolean> {
-    const answer = await zodiosApi.verify_restore_password_api_v1_backup_restore_stage__stage_id__verify_password_post({username, password}, {params: {stage_id: stageId}});
-    return answer.matches;
+export function verifyRestorePassword(stageId: string, username: string, password: string): Promise<RestorePasswordCheck> {
+    return zodiosApi.verify_restore_password_api_v1_backup_restore_stage__stage_id__verify_password_post({username, password}, {params: {stage_id: stageId}});
 }
 
 /** The URL of the avatar of an administrator of the checked backup, read from its opened copy (C9-10). */
