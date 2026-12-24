@@ -40,6 +40,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Clasificación en el tiempo**: la tarjeta Clasificación tiene un panel «Versiones en el tiempo», y un selector «‹ datos al … ›» sustituye al desplegable para pasar de una versión a otra.
 - **«Cierto desde» y «Corregir» en el perfil del activo**: un valor escrito a mano en «Editar los datos» puede decir desde qué día es cierto (no posterior a hoy), y el historial y la cartera lo leen desde ese día. En el historial de un dato, el menú de una fila tiene «Corregir», que cambia su valor o su día; una fila leída de una fuente queda como está, y la corrección se escribe a su lado, ese día. Una fuente que repite un valor escrito a mano se anota «Confirmado por …».
 - **La historia de un dato sobre un eje del tiempo**: la ventana que abre el reloj empieza ahora con un carril, una franja por cada periodo en que un valor fue cierto, con el valor escrito dentro, y una marca en el día desde el que es cierto, del color de quien lo escribió. El periodo de la página queda sombreado. Un clic en una fila de la tabla lleva la línea a ese día, y un clic en una marca elige su fila.
+- **Borsa Italiana completa mejor los cupones de un bono**: ahora da la fecha de devengo y, para los BTP Valore y BTP Più, el plan de cupones crecientes y la prima de fidelidad cuando el título la tiene, así el calendario de cupones muestra sus importes.
+- La guía explica el perfil de un activo en el tiempo: el día desde el que un valor es cierto, cómo corregir una fila y las versiones por fecha.
 
 #### 📉 Análisis de riesgos
 
@@ -64,6 +66,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **El resultado dice la calidad del plan** (Reequilibrador de cartera y Asignador PAC). Encima de las insignias, «Calidad del plan» indica si el plan está probado como el mejor o cuánto como máximo podría mejorarlo el mejor, con un color del verde al amarillo, y «Puntuación» muestra la puntuación con una ayuda emergente que la explica. Durante la búsqueda, la barra de espera cuenta los segundos frente al límite de tiempo de la búsqueda.
 - **Reequilibrador de cartera: el campo de la cantidad dice de dónde viene el valor.** Un icono marca una cantidad copiada de LibreFolio; si la cambias, una flecha amarilla recupera el valor copiado. La divisa del precio medio de compra está en el título de la columna.
 - **Búsquedas por turnos:** en un servidor con menos de tres procesadores utilizables, el panel de espera dice en qué turno están las búsquedas.
+- **Toda la liquidez** (Asignador PAC y Reequilibrador de cartera): en el paso «Objetivos», «Añadir liquidez» ofrece «Toda la liquidez»: un solo objetivo, un mínimo y un máximo para la liquidez que no tiene fila propia, en cualquier bróker y en cualquier divisa.
 
 #### 📈 Gráficos
 
@@ -94,8 +97,9 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Una comprobación sin espacio dice cuánto liberar.** Cuando a la carpeta de trabajo le falta espacio para comprobar un archivo, la tarjeta de restauración indica cuánto espacio liberar allí antes de comprobarlo de nuevo.
 - **Los paneles de hosting ven qué disco se queda sin espacio.** `GET /api/v1/panel/status` da `space_needed`: lo que el volumen de datos y la carpeta de trabajo aún deben ganar para los trabajos detenidos por falta de espacio, o `null`. La comprobación de una restauración enviada por el panel dice también si la detiene el límite de espacio o el disco, y cuánto espacio falta.
 - **Recordatorio de copia de seguridad.** Tras 30 días sin una copia, los administradores ven un punto en la pestaña Copia de seguridad, y de nuevo cada 30 días; la pestaña dice cuánto tiempo tiene la última copia.
-- La guía explica qué hacer con una base de datos dañada.
-- **Una restauración puede eliminar copias antiguas para hacer sitio a su copia de seguridad previa.** Si el disco está casi lleno, LibreFolio muestra las copias que podrían eliminarse, para que puedas descargarlas antes, y elimina solo las necesarias, empezando por la más antigua. Sin tu permiso solo se eliminan las que borrarían tus límites de limpieza.
+- **Base de datos dañada**: una copia de seguridad que falla por este motivo lo dice, y enlaza la página de la guía que explica qué hacer.
+- **Una restauración puede eliminar copias antiguas para hacer sitio a su copia de seguridad previa.** Si el disco está casi lleno, LibreFolio muestra las copias que podrían eliminarse, para que puedas descargarlas antes, y elimina solo las necesarias: primero las que tienen la base de datos dañada, luego las más antiguas. Sin tu permiso solo se eliminan las que borrarían tus límites de limpieza. Una restauración que quedó en espera de espacio dice en su tarjeta qué necesita ahora: cuánto espacio liberar, o qué copias tendrían que irse, para descargarlas allí mismo, con una casilla que marcar para permitirlo antes del reinicio.
+- La guía tiene una página sobre la privacidad para quien aloja LibreFolio: quién puede leer los datos, qué guarda el navegador, qué sale del servidor y cómo responder a una solicitud.
 
 ### 🔄 Cambios
 
@@ -222,6 +226,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Una copia nueva que no cabe en el disco de tus datos borra primero las antiguas que tus límites de limpieza borrarían de todos modos, cuando eso hace sitio suficiente.
 - Cuando no se puede actualizar la base de datos, el registro termina ahora con unas pocas líneas claras: LibreFolio no arrancó, por qué, qué escribir cuando la actualización lo indica y la página de la guía. El error completo queda encima.
 
+#### 🛠️ Servidor, API y línea de comandos
+
+- Los comandos de copia de seguridad, restauración y base de datos dicen primero qué ha pasado y luego qué hacer, con cada comando solo en su línea. Los colores aparecen solo en una terminal, y nunca cuando `NO_COLOR` está definida.
+
 ### 🐛 Corregido
 
 #### 📥 Importaciones de bróker
@@ -332,6 +340,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Las cifras de hoy en carteras grandes:** con muchos activos y brókeres, los pasos podían perder los valores, los pesos y las ganancias de hoy, porque su cálculo agotaba el tiempo. Ahora es mucho más rápido. Tampoco desaparecen ya cuando el servidor está ocupado.
 - **Escenarios con muchos activos:** puedes planificar a la vez más activos, brókeres y clasificaciones, y un plan grande ya no termina sin resultado por ser demasiado grande para enviarlo. Con un solo bróker y sin clasificaciones, el PAC admite ahora unos 310 activos en lugar de unos 210.
 - Cuando la conexión es demasiado lenta para enviar un escenario, o un cálculo agota la memoria, el mensaje ahora lo dice y explica qué hacer.
+- Un plan ya no paga una comisión de más cuando una liquidez supera su objetivo.
 
 #### 🤖 Exportación IA
 
@@ -350,6 +359,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - «Copiar celda» y «Copiar fila», usadas mientras una cifra aún se mueve, ahora copian su valor final, no un número de paso.
 - Los calendarios para elegir una fecha o un intervalo de fechas ahora quedan siempre dentro de la pantalla, también en el teléfono; si uno es más alto que la pantalla, se desplaza.
 - Elegir un mes en la lista de un calendario ahora cambia el mes en lugar de cerrar el calendario, y el calendario ya no tapa la lista.
+- **Tamaños en las tablas.** Al cambiar de idioma, la unidad de la columna de tamaños («MB», «Mo») cambia con él.
 
 #### 📈 Gráficos
 
@@ -388,6 +398,14 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Copias de seguridad en el teléfono.** El título de las copias conservadas sigue siendo legible y sus botones quedan dentro del recuadro; los botones de la página Archivos ya no se cortan.
 - El espacio que necesita una copia ya no se subestima cuando hay muchos archivos pequeños o nombres de archivo largos.
 - **Copias guardadas.** Las fechas y las etiquetas se leen enteras; cuando la tabla es más ancha que su tarjeta, se desplaza a los lados dentro de ella.
+- Una instalación nueva cuyo primer arranque se interrumpe mientras crea la base de datos ya no queda inutilizable: el arranque siguiente la crea de nuevo. LibreFolio lo hace solo cuando la base de datos contiene únicamente sus propios ajustes predeterminados; si no, la deja como está, y el registro dice qué hacer.
+- Después de **Restaurar y reiniciar**, una restauración que sigue en espera lo dice, en lugar de «La restauración no se completó».
+- Cuando no se puede leer el estado de una restauración, `backup pending` muestra un comando que restaura la copia de seguridad previa tal como está.
+
+#### 🛠️ Servidor, API y línea de comandos
+
+- **`./dev.py db` trabaja sobre la base de datos que indica**: con `LIBREFOLIO_TEST_MODE` activada, o con valores distintos en `.env` y en la shell, `db create-clean` podía eliminar una base de datos y volver a crear otra.
+- **Los comandos `./dev.py db` y un servidor que arranca ya no modifican a la vez la misma base de datos**: `db upgrade` espera a que termine la migración del servidor; `db downgrade` y `db create-clean` se niegan y no cambian nada.
 
 ### ⚠️ Cambios incompatibles
 
