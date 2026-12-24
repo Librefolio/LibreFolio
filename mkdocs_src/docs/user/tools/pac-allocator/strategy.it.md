@@ -39,8 +39,8 @@ Quindi la tabella non è un budget che il piano spende: è il prezzo oltre il qu
     $$
 
     - $R$ è la **Base degli obiettivi**: la liquidità che hai scelto e che può raggiungere un broker presso cui può acquistare, oppure una
-      [cassa con un obiettivo](routing-targets.md#cash-as-a-target). Con un obiettivo su
-      [**Tutta la cassa**](routing-targets.md#all-the-cash), comprende tutti i soldi che hai scelto.
+      [cassa con un obiettivo](cash-targets.md#cash-as-a-target). Con un obiettivo su
+      [**Tutta la cassa**](cash-targets.md#all-the-cash), comprende tutti i soldi che hai scelto.
     - $D$ è la distanza dagli obiettivi. Senza un obiettivo su una cassa, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, con $V_i$
       il valore dell'asset $i$ dopo il piano, $w_i$ il suo obiettivo e $N$ la parte della base che non finisce in nessun asset.
     - Con un obiettivo su una cassa, quella cassa conta come un asset, e il denaro speso in costi conta come se fosse ancora

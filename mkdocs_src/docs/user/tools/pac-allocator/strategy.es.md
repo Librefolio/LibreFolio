@@ -45,8 +45,8 @@ Así que la tabla no es un presupuesto que el plan gasta: es el precio por encim
     $$
 
     - $R$ es la **Base de los objetivos**: el efectivo que elegiste, que puede llegar a un bróker en el que pueda comprar, o a una
-      [liquidez con un objetivo](routing-targets.md#cash-as-a-target). Con un objetivo en
-      [**Toda la liquidez**](routing-targets.md#all-the-cash), es todo el dinero que elegiste.
+      [liquidez con un objetivo](cash-targets.md#cash-as-a-target). Con un objetivo en
+      [**Toda la liquidez**](cash-targets.md#all-the-cash), es todo el dinero que elegiste.
     - $D$ es la distancia a los objetivos. Sin un objetivo en una liquidez, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, donde $V_i$
       es el valor del activo $i$ después del plan, $w_i$ su objetivo y $N$ la parte de la base que no acaba en ningún activo.
     - Con un objetivo en una liquidez, esa liquidez cuenta como un activo, y el dinero gastado en costes cuenta como si

@@ -35,7 +35,7 @@ compte comme hors cible.
 
 **Toutes les liquidités**, un choix de **Ajouter des liquidités**, est une ligne unique pour toutes les
 liquidités sans cible propre : sa cible dit *gardez cette part du portefeuille en liquidités, où
-qu'elles soient*. Elle fonctionne [comme dans le PAC](../pac-allocator/routing-targets.md#all-the-cash),
+qu'elles soient*. Elle fonctionne [comme dans le PAC](../pac-allocator/cash-targets.md#all-the-cash),
 sauf que la base comprend déjà tout, donc rien ne s'y ajoute.
 
 !!! example "10 % en liquidités"
