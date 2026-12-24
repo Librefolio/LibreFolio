@@ -551,7 +551,7 @@ def node_heap_env(env: Optional[dict] = None) -> dict:
     return {**(env or {}), "NODE_OPTIONS": f"{current} --max-old-space-size={NODE_HEAP_MB}".strip()}
 
 
-def run_command_live(cmd: list, cwd: Optional[Path] = None, env: Optional[dict] = None) -> int:
+def run_command_live(cmd: list, cwd: Optional[Path] = None, env: Optional[dict] = None, pass_fds: Tuple[int, ...] = ()) -> int:
     """
     Run a command with live output (stdout/stderr to terminal).
 
@@ -559,6 +559,7 @@ def run_command_live(cmd: list, cwd: Optional[Path] = None, env: Optional[dict] 
         cmd: Command as list of strings
         cwd: Working directory
         env: Environment variables to add
+        pass_fds: Descriptors the command inherits, such as a lock it must hold as long as it runs
 
     Returns:
         Exit code
@@ -568,7 +569,7 @@ def run_command_live(cmd: list, cwd: Optional[Path] = None, env: Optional[dict] 
         full_env.update(env)
 
     try:
-        result = subprocess.run(cmd, cwd=cwd or get_project_root(), env=full_env)
+        result = subprocess.run(cmd, cwd=cwd or get_project_root(), env=full_env, pass_fds=pass_fds)
         return result.returncode
     except KeyboardInterrupt:
         print("\n" + Colors.warning("Interrupted"))

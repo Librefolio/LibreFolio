@@ -66,7 +66,7 @@ backend/data/
 ### 🗃️ `sqlite/`
 
 - 📎 `app.db-wal` y `app.db-shm`: archivos de trabajo de SQLite (modo WAL), presentes mientras se ejecuta el servidor. Nunca copies `app.db` solo mientras el servidor está en marcha.
-- 🔒 `app.db.migrate.lock`: archivo vacío usado al arrancar, para que varios workers creen o migren la base de datos de uno en uno; déjalo en su sitio.
+- 🔒 `app.db.migrate.lock`: archivo vacío usado al arrancar y por los comandos `db` que cambian la base de datos, para que un solo proceso a la vez la cree o la migre; déjalo en su sitio.
 - 🔒 `app.db.post-migration.lock`: archivo vacío usado al arrancar; déjalo en su sitio.
 - 🗑️ `app.db.pre-<fix>-<UTC time>.bak`: copia que se conserva tras un [arreglo posterior a la migración](cli_tools/post_migration_fixes.md#post-migration-fixes) fallido. Bórrala cuando ya no la necesites.
 

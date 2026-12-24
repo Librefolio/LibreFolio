@@ -6,23 +6,17 @@ logged here. ``app_lifespan.py`` runs both functions at startup; the test script
 """
 
 import contextlib
-import os
 import sqlite3
 import subprocess
 import sys
-from collections.abc import Iterator
 from pathlib import Path
-
-try:
-    import fcntl
-except ImportError:  # pragma: no cover - not POSIX
-    fcntl = None  # type: ignore[assignment]
 
 from backend.app.config import PROJECT_ROOT, get_data_dir, get_settings
 from backend.app.db.post_migration import configured_sqlite_path, run_post_migration_fixes
 from backend.app.logging_config import get_logger
 from backend.app.schemas.settings import GLOBAL_SETTINGS_DEFAULTS
 from backend.app.services.platform.readiness import alembic_head_revision
+from backend.app.utils.runtime.migration_lock import migration_lock
 from backend.app.utils.runtime.upgrade_report import NOT_STARTED, body_of, compose, failure_body, print_when_the_process_ends, split_report
 
 logger = get_logger(__name__)
@@ -44,7 +38,8 @@ def ensure_database_exists():
     emptied and created again (``_empty_if_half_made``).
 
     One process at a time: the check and the migration run under ``<db file name>.migrate.lock`` beside the database
-    (``_migration_lock``), so that several uvicorn workers starting together on a new database do not migrate it twice.
+    (``utils/runtime/migration_lock.py``), so that several uvicorn workers starting together on a new database do not migrate
+    it twice. The ``dev.py db`` commands that change the schema take the same lock.
 
     This function is used by:
     - Backend server on startup (via lifespan) — covers both `./dev.py server`
@@ -69,40 +64,12 @@ def ensure_database_exists():
         # Several workers start together (uvicorn --workers N), each running this at startup: one migrates, the others
         # wait for it, then read the revision again, find the head and migrate nothing.
         db_path.parent.mkdir(parents=True, exist_ok=True)
-        with _migration_lock(db_path) as lock_fd:
+        with migration_lock(db_path, on_wait=_log_the_wait) as lock_fd:
             _bring_to_head(db_path, lock_fd)
 
 
-@contextlib.contextmanager
-def _migration_lock(db_path: Path) -> Iterator[int | None]:
-    """Hold an exclusive lock on ``<db file name>.migrate.lock``, beside the database, until the block ends.
-
-    Taken before the database is read, so the second worker reads it only once the first has migrated it. The file stays
-    on disk: deleting it while another worker waits on it would let a third lock a new file at once. Opened with
-    ``O_NOFOLLOW`` and created ``0o600``, as the post-migration lock (Z-28): a symbolic link in its place raises
-    ``OSError`` before anything runs. Without ``fcntl`` (not POSIX) the workers are not serialised.
-
-    Yields the descriptor, for the Alembic process to inherit: a server killed outright leaves that process migrating,
-    and the next start must wait for it, not work on the database under it. No other child gets it (Python opens
-    descriptors close-on-exec). ``None`` without ``fcntl``.
-    """
-    if fcntl is None:  # pragma: no cover - not POSIX
-        yield None
-        return
-    lock_path = db_path.with_name(f"{db_path.name}.migrate.lock")
-    fd = os.open(lock_path, os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
-    try:
-        try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            logger.info("Waiting for another process to finish creating or migrating the database", lock=str(lock_path))
-            fcntl.flock(fd, fcntl.LOCK_EX)
-        try:
-            yield fd
-        finally:
-            fcntl.flock(fd, fcntl.LOCK_UN)
-    finally:
-        os.close(fd)
+def _log_the_wait(lock_path: Path) -> None:
+    logger.info("Waiting for another process to finish creating or migrating the database", lock=str(lock_path))
 
 
 def _quoted(name: str) -> str:
@@ -178,7 +145,7 @@ def _empty_if_half_made(db_path: Path) -> bool:
 def _bring_to_head(db_path: Path, lock_fd: int | None) -> None:  # noqa: C901 — sequential DB bootstrap state checks, flag-based
     """Create the schema of a missing, empty, half-made or corrupted database, or apply the migrations it lacks; nothing at head.
 
-    ``lock_fd``: the migration lock, which the Alembic process inherits (``_migration_lock``).
+    ``lock_fd``: the migration lock, which the Alembic process inherits (``migration_lock``).
     """
     needs_migration = False  # DB must be created from scratch (missing/empty/no-tables/corrupt)
     pending_migration = False  # DB exists with a schema but is behind the latest revision

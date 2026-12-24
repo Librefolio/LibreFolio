@@ -1148,7 +1148,7 @@
     }
   },
   "admin/filesystem.en.md": {
-    "md5": "caee8b62e8f84f1dc071196cb8570185",
+    "md5": "95d0a9f84c84bc86a555c1a505b698dc",
     "langs_done": [
       "es",
       "fr",
@@ -1168,7 +1168,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 207.9,
-        "stamped_at": "2026-12-23T14:34:46.508915+00:00",
+        "stamped_at": "2026-12-24T12:31:31.840489+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1181,7 +1181,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 241.2,
-        "stamped_at": "2026-12-23T14:34:46.508915+00:00",
+        "stamped_at": "2026-12-24T12:31:31.840489+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1194,7 +1194,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 233.2,
-        "stamped_at": "2026-12-23T14:34:46.508915+00:00",
+        "stamped_at": "2026-12-24T12:31:31.840489+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17571,7 +17571,7 @@
     }
   },
   "admin/cli_tools/database.en.md": {
-    "md5": "caf24a503529b22e1fb6f5ba74243e49",
+    "md5": "2d122e7c3f767e458348a513de665d8c",
     "langs_done": [
       "es",
       "fr",
@@ -17580,15 +17580,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-24T12:31:21.708115+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-24T12:31:21.708115+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-24T12:31:21.708115+00:00",
         "stamped_by": "translate-stamp"
       }
     }

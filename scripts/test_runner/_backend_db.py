@@ -5,6 +5,7 @@ Database tests: create, validate, populate, fx_rates, brim, referential integrit
 import shutil
 import sys
 
+from backend.app.utils.runtime.migration_lock import MigrationLockBusy, migration_lock
 from backend.test_scripts.test_db_config import get_test_data_dir, get_test_db_path, setup_test_database
 from scripts.cli_base import pipenv_prefix
 
@@ -95,12 +96,19 @@ def _db_create_body(verbose: bool = False) -> bool:
         print_error("Test database creation aborted — the database was left untouched")
         return False
 
-    if test_db_path.exists():
-        print_warning(f"Removing existing test database: {test_db_path}")
-        test_db_path.unlink()
-        print_success("Test database removed")
-    else:
-        print_info("No existing test database found")
+    # The lock of the migrations: never delete the file under a server that is creating it. Released before
+    # ``dev.py db upgrade`` below, which takes it itself: held here, the two would wait for each other for ever.
+    try:
+        with migration_lock(test_db_path, wait=False):
+            if test_db_path.exists():
+                print_warning(f"Removing existing test database: {test_db_path}")
+                test_db_path.unlink()
+                print_success("Test database removed")
+            else:
+                print_info("No existing test database found")
+    except MigrationLockBusy:
+        print_error("Nothing deleted: another LibreFolio process is creating or migrating this database")
+        return False
 
     # The files on disk are keyed by database ids, so they are part of the database
     # being replaced — not a separate cache that may outlive it.
@@ -267,6 +275,16 @@ def db_bootstrap_half_made(verbose: bool = False, test_names: list = None) -> bo
     return run_command(cmd, "Bootstrap half made tests", verbose=verbose)
 
 
+def db_commands_migration_lock(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that the commands that write the schema take the lock a server's start takes (release 1.5)."""
+    print_section("DB Test: Commands Migration Lock")
+    print_info("This test works on temporary data directories only: the test database is not touched")
+    print_info("Testing: with the lock taken, dev.py db upgrade waits, downgrade, create-clean and the runner's own creation refuse; Alembic inherits it; a symbolic link in its place; Ctrl+C while it waits")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_db/test_db_commands_migration_lock.py", test_names)
+    return run_command(cmd, "Commands migration lock tests", verbose=verbose)
+
+
 def db_migration_refusal_report(verbose: bool = False, test_names: list = None) -> bool:
     """Test what an operator reads last when the upgrade refuses or fails: at the server's start and at alembic upgrade."""
     print_section("DB Test: Upgrade Refusal Report")
@@ -285,6 +303,16 @@ def db_integrity_check(verbose: bool = False, test_names: list = None) -> bool:
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_db/test_db_integrity_check.py", test_names)
     return run_command(cmd, "Database integrity check tests", verbose=verbose)
+
+
+def db_commands_right_database(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that dev.py db without a path names, checks and replaces the database its commands open (release 1.5)."""
+    print_section("DB Test: Commands Right Database")
+    print_info("This test works on temporary data directories only: the test database is not touched")
+    print_info("Testing: dev.py db check, currencies, current, migrate, upgrade, downgrade and create-clean with LIBREFOLIO_TEST_MODE on and off, in the shell and in .env: the database printed, the server's port looked at, the other database left alone")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_db/test_db_commands_right_database.py", test_names)
+    return run_command(cmd, "Commands right database tests", verbose=verbose)
 
 
 def db_post_migration_orphan_pairs(verbose: bool = False, test_names: list = None) -> bool:
@@ -454,6 +482,7 @@ def db_all(verbose: bool = False) -> bool:
         "session-pragmas",  # temporary databases only too
         "bootstrap-race",  # a temporary data directory only
         "bootstrap-half-made",  # temporary data directories only
+        "commands-migration-lock",  # temporary data directories only
         "migration-refusal-report",  # temporary data directories only
         "create",
         "validate",
@@ -465,6 +494,7 @@ def db_all(verbose: bool = False) -> bool:
         "post-migration",
         "post-migration-orphan-pairs",
         "integrity-check",
+        "commands-right-database",  # temporary data directories only
         "migration-005",
         "migration-006-asset-profile",
         "migration-006-call-counters",
@@ -572,6 +602,15 @@ Note: No backend server required. Tests operate directly on test DB.
     )
     add_test(
         cat,
+        "commands-migration-lock",
+        db_commands_migration_lock,
+        name="Commands Migration Lock",
+        desc="dev.py db upgrade waits for the lock of a server that starts, downgrade and create-clean refuse without touching a byte and say what to run again, the runner's creation refuses too; their Alembic keeps the lock when dev.py is killed; each works and frees it otherwise",
+        prereq="None (temporary data directories)",
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "migration-refusal-report",
         db_migration_refusal_report,
         name="Upgrade Refusal Report",
@@ -586,6 +625,15 @@ Note: No backend server required. Tests operate directly on test DB.
         name="Database Integrity Check",
         desc="db check --integrity: integrity_check, foreign_key_check, text that is not UTF-8 named by table and rowid, the Alembic revision; exit 0/1/2; the file untouched",
         prereq="None (temporary databases)",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "commands-right-database",
+        db_commands_right_database,
+        name="Commands Right Database",
+        desc="dev.py db without a path, LIBREFOLIO_TEST_MODE on or off, the shell winning over .env: the database printed is the one the command opens, the server's port looked at is that database's, and the other database is never touched (create-clean deleted the production one)",
+        prereq="None (temporary data directories)",
         isolation="pure",
     )
     add_test(
