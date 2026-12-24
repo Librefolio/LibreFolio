@@ -1359,6 +1359,10 @@ def _dispatch_test_command_body(args):  # noqa: C901 — flat sequential step dr
     if not _apply_coverage_mode(args, coverage, resume, cov_clean_be, cov_clean_fe):
         return 1
 
+    # Only a fresh run of tests: a resumed one skips what passed, so the warnings found there still stand.
+    if not resume and args.category not in _UNTIMED_CATEGORIES:
+        _common.clear_run_warnings()
+
     result, parallel_ok, go_on = _run_passes(args, test_names, verbose)
     if not go_on:
         return 1
@@ -1463,6 +1467,10 @@ def _main_body(parser, args):  # noqa: C901 — flat sequential step driver, no 
 
     if not _apply_coverage_mode(args, coverage, resume, cov_clean_be, cov_clean_fe):
         return 1
+
+    # Only a fresh run of tests: a resumed one skips what passed, so the warnings found there still stand.
+    if not resume and args.category not in _UNTIMED_CATEGORIES:
+        _common.clear_run_warnings()
 
     result, parallel_ok, go_on = _run_passes(args, test_names, verbose)
     if not go_on:
