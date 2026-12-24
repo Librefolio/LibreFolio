@@ -11,6 +11,7 @@ share: the key of a mailbox, the address a client is counted by, and the sliding
 | `FORGOT_BY_IDENTIFIER`, `FORGOT_BY_MAILBOX` | `flows.py` | «Forgot password» requests | 3 an hour ([A Forgotten Password](flows.md#flow-forgot-limits)) |
 | `EMAIL_CHANGE_NOTICES_BY_ACCOUNT`, `EMAIL_CHANGE_NOTICES_BY_MAILBOX` | `flows.py` | The emails of a completed change | 3 an hour ([An Email Address Changes](email-change.md#flow-email-changed)) |
 | `EMAIL_CHANGE_LINKS_BY_MAILBOX`, `EMAIL_CHANGE_REQUESTED_BY_MAILBOX` | `accounts/email_change.py` | The emails of a change asked from Profile | 3 an hour ([A Change Asked from Profile](email-change.md#flow-profile-email-change)) |
+| `LINK_NOTICES_BY_MAILBOX` | `flows.py` | The notices of a link to the sign-in provider | 3 an hour ([An Account Is Linked](flows.md#flow-provider-linked)) |
 | `VERIFICATION_BY_MAILBOX` | `verification.py` | Verification emails | 3 an hour ([Sending the Link Again](verification-links.md#verification-resend)) |
 
 The per-account limits (reset links, verification links, Profile change links) count rows in the database instead, so
@@ -20,10 +21,10 @@ they hold across processes.
 
 ## 🏷️ The Key of a Mailbox {: #mailbox-key }
 
-`mailbox_budget_key(address)` (in `delivery.py`) is the key of the five per-mailbox limiters, each 3 emails an hour:
+`mailbox_budget_key(address)` (in `delivery.py`) is the key of the six per-mailbox limiters, each 3 emails an hour:
 `FORGOT_BY_MAILBOX`, `EMAIL_CHANGE_NOTICES_BY_MAILBOX`, `EMAIL_CHANGE_LINKS_BY_MAILBOX`,
-`EMAIL_CHANGE_REQUESTED_BY_MAILBOX` and `VERIFICATION_BY_MAILBOX`. The aliases of one mailbox give one key, so they
-share its budget:
+`EMAIL_CHANGE_REQUESTED_BY_MAILBOX`, `LINK_NOTICES_BY_MAILBOX` and `VERIFICATION_BY_MAILBOX`. The aliases of one
+mailbox give one key, so they share its budget:
 
 1. The address stripped and case-folded. A value without `@` stops here.
 2. Split at the last `@`, the local part cut at its first `+`, on every domain, unless nothing would be left before it.
