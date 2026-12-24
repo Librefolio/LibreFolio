@@ -41,6 +41,7 @@ AI_EXPORT_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_ai_export_drawdown_broker_scope.py",
     "backend/test_scripts/test_services/test_ai_export_export_scope.py",
     "backend/test_scripts/test_services/test_ai_export_fifo_failed_reconstruction.py",
+    "backend/test_scripts/test_services/test_ai_export_fx_missing_rates.py",
     "backend/test_scripts/test_services/test_ai_export_fx_unvalued_positions.py",
     "backend/test_scripts/test_services/test_ai_export_linked_charges.py",
     "backend/test_scripts/test_services/test_ai_export_lot_methods.py",
