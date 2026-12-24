@@ -4,7 +4,8 @@
   user's share of a shared account are facts of the copy; the share is the Broker page's badge beside the Broker's name, with
   the user's role (R1-D of project 67). Quantities are personal: masked in privacy mode
   (`formatPlannerQuantity`), the quantity field included (it shows the masked quantity until privacy is off). The average cost
-  of one unit (`PositionCostBasisCell`, F3b of project 67) is the user's to correct, and masked as the quantity is; the
+  of one unit (`PositionCostBasisCell`, F3b of project 67) is the user's to correct, masked as the quantity is, and its
+  column's title names the currency of every field (PN-R2B); the
   value (`PositionValueCell`, D3) is the quantity × the Asset's price, and the unrealized gain (`PositionGainCell`,
   PN-PL) is the server's, from the draft's preview: both masked too, on a screen wide enough. Where the plan would sell and
   there is no cost in the valuation currency, a line under the table says so.
@@ -15,6 +16,11 @@
     import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import type {ColumnDef} from '$lib/components/table/types';
+    import {currentLanguage} from '$lib/stores/app/language';
+    import {currencyStoreVersion, ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
+    import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
+    import {formatCurrencyCodeHtml} from '$lib/utils/currency/currencyFormat';
+    import {escapeHtml} from '$lib/utils/inlineMath';
     import {compareDecimal, decimalScale, fractionToPercent, roundDecimal} from '$lib/utils/core/exactDecimal';
     import {positionCostBasis, type DraftPosition, type PlannerDraft} from '../draft.svelte';
     import {formatPlannerPercentUnits, formatPlannerQuantity} from '../format';
@@ -56,6 +62,11 @@
         return formatPlannerPercentUnits(percent, decimalScale(roundDecimal(percent ?? '', 2) ?? ''));
     }
 
+    // Idempotent; until the catalogue arrives, or if it fails, the bare code is shown in the column's title.
+    $effect(() => {
+        ensureCurrenciesLoaded($currentLanguage).catch(() => undefined);
+    });
+
     const columns = $derived.by((): ColumnDef<DraftPosition>[] => [
         {
             id: 'broker',
@@ -84,20 +95,25 @@
             sortable: false,
             filterable: false,
             align: 'right',
-            width: 220,
-            minWidth: phone.current ? 150 : 200,
+            width: 170,
+            minWidth: 160,
             cell: (position) => ({type: 'custom', component: PositionQuantityCell, props: {draft, positionKey: position.key, assetLabel}}),
         },
         {
             id: 'costBasis',
-            header: () => $t(`${KEY}.costBasis`),
+            // PN-R2B: the currency of every field of the column, once, in its title.
+            header: () => `${$t(`${KEY}.costBasis`)} · ${draft.data.valuationCurrency}`,
+            headerHtml: () => {
+                void $currencyStoreVersion;
+                return sanitizeHtml(`${escapeHtml($t(`${KEY}.costBasis`))} · ${formatCurrencyCodeHtml(draft.data.valuationCurrency)}`);
+            },
             headerTooltip: () => $t(`${KEY}.costBasisHelp`),
             type: 'custom',
             sortable: false,
             filterable: false,
             align: 'right',
-            width: 330,
-            minWidth: 320,
+            width: 270,
+            minWidth: 260,
             cell: (position) => ({type: 'custom', component: PositionCostBasisCell, props: {draft, positionKey: position.key, assetLabel}}),
         },
         {
