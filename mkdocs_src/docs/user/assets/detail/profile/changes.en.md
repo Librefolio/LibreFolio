@@ -17,6 +17,8 @@ Write a value of the profile by hand, see what changed lately, and look back at 
 - **Ask** (on a row) and **Ask all** ask the asset's enrichers without saving: an empty item is filled *from the
   source*, a different one goes to **Compare with the sources**, where you choose which value to take. A value taken
   from a source is saved in that source's name, not yours.
+- **True from** is the day a value you write holds from. Left empty it means today, and it cannot be after today. A
+  value taken from a source has none: it holds from the day it is read.
 - **Save all** saves everything at once.
 
 The same window opens from the **Profile data** row of the asset form, right under the description; there **Keep the changes** hands them to the
@@ -25,9 +27,10 @@ form, which saves them with the asset.
 ## 📜 Latest changes {: #latest-changes }
 
 The **Latest changes** panel, at the bottom of the tab, is closed at first: click its title to open it. It lists the
-asset's latest changes, newest first, twenty per page (the pages are in the bar at the bottom of the table):
+asset's latest changes, the last one written first, twenty per page (the pages are in the bar at the bottom of the
+table):
 
-- **When** — the day of the change;
+- **True from** — the day the value holds from;
 - **Data** — the item;
 - **Before** and **After** — the two values, side by side; a dash when there is none. For the countries and the sectors,
   only the ones whose weight moved, the three largest moves, then how many more, and **Show the chart** opens under the
@@ -55,6 +58,8 @@ The 🕘 clock opens the **History of** window for one item. You find it on a ke
 sector distribution, the geographic distribution and the description; a click on a detail row with a value opens it
 too.
 
+- At the top, a line with one band per value, from the day it is true to the next one. The page's period is shaded.
+  Click a value to find its row in the table, or a row to find its value on the line.
 - For a **number** (a percentage, an amount, a duration…), a chart from the item's first day: a dot marks each new
   value, coloured by who gave it — a source, or a value written by hand.
 - For the **countries** and the **sectors**, a chart of one change, the newest at first; click another row of the table to
@@ -63,7 +68,8 @@ too.
   **Area** shows the whole history, stacked, as on the Dashboard. An entry has the same colour in both charts. The
   window remembers your choice in this browser.
   A share with a single country or sector has no chart.
-- Below, the same table as **Latest changes**, with every change of this one item, and the same **Forget**.
+- Below, the same table as **Latest changes**, with every change of this one item, the same **Forget**, and
+  [**Correct**](#data-history) on each row.
 - A text has the table only.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
@@ -73,6 +79,18 @@ too.
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-profile-history-map" alt="The history of the countries: the bars of the newest change, each country's weight before in grey and after in its colour, with the difference in points, and every change below" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
 </div>
+
+### ✏️ Correct a row
+
+The menu of a row, in the history window, has **Correct**: change the value, the day it is **True from**, or both, or
+turn on **Leave empty**. Then **Save**.
+
+- A row you or another person wrote is changed in place, in your name.
+- A row from a source stays as it is: your correction is a new row by hand, and it wins on that day.
+- A **Coupon schedule** row only moves its day. To write another schedule, use **Edit data**.
+
+For example, the annual cost of 0.20 % is saved as true from 10 March, but the new fee applied from 1 February:
+choose **Correct** on that row, set **True from** to 1 February and click **Save**.
 
 To write a new value, close the window and use **Edit data**.
 
