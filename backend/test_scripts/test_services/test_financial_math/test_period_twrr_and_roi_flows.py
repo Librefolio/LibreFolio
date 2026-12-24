@@ -12,6 +12,8 @@ none of them):
 * ``period_roi_cash_flows(navs, flows, date_from)``: the flows the period's simple ROI counts its capital from: the
   rebased ones (``rebase_to_period``), except when ``date_from`` precedes every snapshot — then every flow, the first
   day's deposit included (the rebase leaves it out, being inside the first NAV);
+* ``calculate_simple_roi_series(navs, flows)`` of a portfolio emptied (developer, 23/12/2026): from that day on the gain is
+  divided by all the money that came in, not by what is left of it after the withdrawals;
 * ``annualizes(days)``: the floor of ``cumulative_to_annualized`` as a predicate.
 
 Isolation: PURE — no database, no server, no network, no clock. Runs in ``./dev.py test services financial-math``;
@@ -33,6 +35,7 @@ from backend.app.services.financial_math.returns import (
     NAVSnapshot,
     PeriodTWRRPoint,
     annualizes,
+    calculate_simple_roi_series,
     calculate_twrr_series,
     period_roi_cash_flows,
     period_twrr,
@@ -156,6 +159,56 @@ class TestPeriodRoiCashFlows:
 
     def test_without_snapshots_the_rebase(self):
         assert period_roi_cash_flows([], self.FLOWS, date(2025, 3, 1)) == tuple(self.FLOWS)
+
+
+class TestRoiOfAnEmptiedPortfolio:
+    """A portfolio emptied is a closed investment: gain ÷ all the money that came in, from that day to the period's end."""
+
+    @staticmethod
+    def _line(navs, money) -> list[str]:
+        """The ROI on each day; ``money``: what came in (+) or went out (−) on a day, one flow each."""
+        days = (D1, D2, D3, D4, D5)
+        flows = [CashFlowInput(days[number - 1], -D(amount)) for number, amount in money]
+        points = calculate_simple_roi_series([NAVSnapshot(day, D(nav)) for day, nav in zip(days, navs, strict=False)], flows)
+        return [str(point.roi.normalize() + 0) for point in points]
+
+    def test_the_new_money_does_not_make_the_roi_jump(self):
+        """5 000 in, 4 487 out, 1 000 in again: −513 on 5 000, then on 6 000. On the net of the deposits it would be −1, −1 and −0.339."""
+        assert self._line(("5000", "0", "0", "1000", "1000"), [(1, "5000"), (2, "-4487"), (4, "1000")]) == ["0", "-0.1026", "-0.1026", "-0.0855", "-0.0855"]
+
+    @pytest.mark.parametrize(
+        ("navs", "money", "expected"),
+        [
+            pytest.param(("1000", "0"), [(1, "1000"), (2, "-1100")], ["0", "0.1"], id="at-a-gain"),
+            # 2 spent after everything was withdrawn: −515 on 5 000, not on the 513 left of the deposits
+            pytest.param(("5000", "0", "-2"), [(1, "5000"), (2, "-4487")], ["0", "-0.1026", "-0.103"], id="then-in-debt-by-a-fee"),
+            pytest.param(("1000", "0", "500", "0", "0"), [(1, "1000"), (2, "-900"), (3, "500"), (4, "-650")], ["0", "-0.1", "-0.066667", "0.033333", "0.033333"], id="emptied-twice"),
+            pytest.param(("1000", "0", "500", "250"), [(1, "1000"), (2, "-900"), (3, "500"), (4, "-250")], ["0", "-0.1", "-0.066667", "-0.066667"], id="refilled-then-withdrawn-in-part"),
+            # 300 out and 500 in on one day are 200 in, in whatever order they are read
+            pytest.param(("1000", "1200", "0"), [(1, "1000"), (2, "500"), (2, "-300"), (3, "-1080")], ["0", "0", "-0.1"], id="in-and-out-on-one-day"),
+            pytest.param(("1000", "1200", "0"), [(1, "1000"), (2, "-300"), (2, "500"), (3, "-1080")], ["0", "0", "-0.1"], id="out-and-in-on-one-day"),
+            pytest.param(("1000", "0", "0"), [(1, "1000")], ["0", "-1", "-1"], id="all-lost"),
+            pytest.param(("1000", "0", "500"), [(1, "1000"), (3, "500")], ["0", "-1", "-0.666667"], id="all-lost-then-money-in"),
+            # The two below are not emptied, they lost everything: the net of the deposits, as before
+            pytest.param(("1000", "600", "0"), [(1, "1000"), (2, "-400")], ["0", "0", "-1"], id="withdrawn-in-part-then-all-lost"),
+            pytest.param(("1000", "0", "500", "0"), [(1, "1000"), (3, "500"), (4, "-500")], ["0", "-1", "-0.666667", "-1"], id="all-lost-then-filled-and-emptied"),
+            pytest.param(("0", "0", "500", "550"), [(3, "500")], ["0", "0", "0", "0.1"], id="opens-on-nothing"),
+            pytest.param(("1000", "0.01", "500.01"), [(1, "1000"), (2, "-899.99"), (3, "500")], ["0", "-0.9999", "-0.166664"], id="a-cent-is-left"),
+            pytest.param(("1000", "-5", "0"), [(1, "1000"), (3, "5")], ["0", "-1.005", "-1"], id="a-debt-paid-back"),
+        ],
+    )
+    def test_what_the_gain_is_divided_by(self, navs, money, expected):
+        assert self._line(navs, money) == expected
+
+    @pytest.mark.parametrize("opens_from_zero", [False, True])
+    def test_it_starts_on_the_day_the_twrr_stands_still(self, opens_from_zero):
+        """One judgement of «emptied» for the two lines, in a period that counts its first day too: from D3 both stand still."""
+        navs = [NAVSnapshot(D1, D("1000"), D("-50")), NAVSnapshot(D2, D("1100")), NAVSnapshot(D3, D("0")), NAVSnapshot(D4, D("0"))]
+        flows = [CashFlowInput(D1, D("-1050")), CashFlowInput(D3, D("1155"))]
+        twrr = _by_date(period_twrr_series(navs, flows, opens_from_zero=opens_from_zero))
+        roi = {point.date: point.roi for point in calculate_simple_roi_series(navs, flows)}
+        assert twrr[D3] == twrr[D4] is not None
+        assert roi[D3] == roi[D4] == D("0.1")
 
 
 class TestAnnualizes:
