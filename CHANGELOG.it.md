@@ -77,6 +77,12 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Scarica i miei dati**, nel profilo: uno ZIP con le transazioni di ogni broker, i report, i prezzi, i cambi e i file caricati, tutti reimportabili.
 - **Spegni il controllo delle nuove versioni** con **Controlla se c'è una nuova versione** in Impostazioni › Amministrazione › Impostazioni Globali. Un amministratore può ancora controllare a mano dalle Note di rilascio.
 - Gli amministratori vedono un pallino su **Impostazioni**, e in Impostazioni › Amministrazione, quando c'è qualcosa da guardare: un lavoro programmato fallito 3 volte di fila, lo spazio oltre il 90 % del limite, oppure un ripristino annullato. Lo stato dello scheduler ora conta i fallimenti del lavoro che ne ha di più. Un pallino si spegne quando apri il punto che indica, solo per te, e torna solo per qualcosa di nuovo.
+- **Accesso con il tuo provider**: LibreFolio può far entrare le persone da un provider OpenID Connect come Authelia, Authentik, Keycloak, Pocket ID o Rauthy, configurato con le variabili `LIBREFOLIO_OIDC_*`.
+  - Chi è nuovo segue la modalità di registrazione e gli inviti, e puoi richiedere un gruppo.
+  - Una sessione aperta da lì dura al massimo 24 ore.
+  - Il link di un amministratore per reimpostare la password può anche collegare l'account al provider, e ogni collegamento è annunciato per email.
+  - Quando la tua email cambia sul provider, un avviso arriva all'indirizzo di prima.
+  - Su un'istanza bloccata o oltre il limite di utenti, un account collegato può ancora entrare da lì.
 
 #### 🐳 Docker, backup e documentazione
 
@@ -280,6 +286,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Pagina dell'asset**: dopo un salvataggio nell'editor dei dati che allarga il periodo, i pulsanti del periodo non tengono più acceso il preset scelto prima (per esempio «1M»), come nella pagina del cambio.
 - Quando un asset viene salvato ma i prezzi non si possono aggiornare, ora un avviso lo dice, invece del solo «salvato».
 - **I prezzi sono aggiornati dopo il sonno del computer.** Un portatile, un NAS o una macchina virtuale rimasti sospesi mostravano per un po', al risveglio, i prezzi di prima, perché il tempo di sospensione non veniva contato. Ora si rileggono alla prima richiesta.
+- **Tabella degli asset.** Il filtro di «Mov.» non copre più il titolo «Tipo», e l'etichetta del tipo si legge per intero. Anche le colonne che si possono accendere (dati di rischio, «Unità/prezzo») hanno spazio per il loro titolo.
 
 #### 💱 Tassi di cambio
 
@@ -321,7 +328,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Scenari molto grandi:** quando uno scenario è troppo grande per essere calcolato, ora i passaggi lo dicono, invece di dire che il calcolo non ne risente.
 - **Se il server si ferma o si riavvia durante un calcolo,** il piano già mostrato resta, e un primo calcolo dice che il servizio non è disponibile e propone di riprovare. Anche il server si ferma prima.
 - **Le cifre di oggi sui portafogli grandi:** con molti asset e broker i passaggi potevano perdere i valori, i pesi e i guadagni di oggi, perché il loro calcolo esauriva il tempo. Ora è molto più veloce. Non spariscono più nemmeno quando il server è occupato.
-- **Piani con molti asset:** un calcolo poteva arrivare alla fine e poi non mostrare nessun piano, perché il risultato era troppo grande. Ora il limite è il doppio.
+- **Scenari con molti asset:** puoi pianificare insieme più asset, broker e classificazioni, e un piano grande non finisce più senza risultato perché troppo grande da inviare. Con un solo broker e senza classificazioni, il PAC ora arriva a circa 310 asset invece di circa 210.
+- Quando la connessione è troppo lenta per inviare uno scenario, o un calcolo esaurisce la memoria, il messaggio ora lo dice e spiega che cosa fare.
 
 #### 🤖 AI Export
 
@@ -375,6 +383,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - `backup pending` dice quale file ha il proprietario sbagliato, e il comando che lo sistema.
 - **Backup sul telefono.** Il titolo dei backup conservati resta leggibile e i suoi pulsanti restano nel riquadro; i pulsanti della pagina File non sono più tagliati.
 - Lo spazio che serve a un backup non è più sottostimato quando ci sono molti file piccoli o nomi di file lunghi.
+- **Backup conservati.** Date ed etichette si leggono per intero; quando la tabella è più larga del suo riquadro, scorre di lato al suo interno.
 
 ### ⚠️ Modifiche incompatibili
 

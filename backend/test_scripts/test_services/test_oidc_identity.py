@@ -39,7 +39,7 @@ from backend.app.services.accounts import auth_service, oidc_flow, oidc_identity
 from backend.app.services.accounts.oidc_client import Identity, OidcProtocolError
 from backend.app.services.accounts.oidc_flow import Flow, FlowExpiredError
 from backend.app.services.accounts.oidc_identity import SignInRefusedError
-from backend.app.services.email import delivery, verification
+from backend.app.services.email import delivery, flows, verification
 from backend.app.services.platform.client_address import client_rate_key
 from backend.app.utils.datetime_utils import utcnow
 from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
@@ -379,6 +379,13 @@ async def test_a_waiting_account_comes_in_once_the_provider_verified_its_address
 
 
 @pytest.mark.asyncio
+async def test_an_address_nobody_confirmed_is_not_told_that_the_account_left_it(engine: AsyncEngine, verifying: list[int]) -> None:
+    await _arrive(engine, replace(UNVERIFIED, email="typed-wrong@zq.example.com"))
+    arrival = await _arrive(engine)
+    assert (arrival.user.email, arrival.tasks) == (CARLA.email, [])
+
+
+@pytest.mark.asyncio
 async def test_a_waiting_account_whose_place_expired_does_not_pass_the_limit(engine: AsyncEngine, verifying: list[int], monkeypatch: pytest.MonkeyPatch) -> None:
     await _arrive(engine, UNVERIFIED)
     user_id = await _waiting_id(engine)
@@ -447,6 +454,7 @@ async def test_the_address_of_an_account_without_a_password_follows_the_provider
     assert (arrival.code, user.email) == (None, CARLA.email if moves else "before@zq.example.com")
     assert user.session_version == session_before + moves, "sessions opened with the old address end"
     assert arrival.user.session_version == user.session_version, "and the new one is of this version"
+    assert arrival.tasks == ([(flows.email_changed_work, (user_id, "before@zq.example.com", CARLA.email))] if moves else []), "the mailbox it leaves is told"
 
 
 @pytest.mark.asyncio

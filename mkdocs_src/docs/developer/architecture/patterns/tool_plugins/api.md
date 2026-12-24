@@ -65,7 +65,7 @@ Transport failures are distinct from per-item results. The route rejects malform
 | `413` | Oversized input. |
 | `422` | Invalid envelope. |
 | `429` | A top-level `queue_full` execution error. |
-| `503` | Any other raised execution error, and request deadline failures. |
+| `503` | Any other raised execution error, and request deadline failures. A body that has not fully arrived in time has its own detail, `request_not_received` ([Request deadlines](isolated_execution.md#request-deadlines)). |
 
 Admission is decided once per batch, before any item task exists (`ToolExecutor._admit`):
 

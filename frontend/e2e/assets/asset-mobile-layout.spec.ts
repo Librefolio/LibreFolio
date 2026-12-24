@@ -60,6 +60,7 @@ import {TEST_USER, type Language} from '../fixtures/test-users';
 import {uniqueSuffix} from '../fixtures/unique';
 import {schemas} from '../../src/lib/api/generated';
 import {goToAssetDetailPage, goToAssetsPage, openCreateAssetModal, openEditAssetModal} from './assets-helpers';
+import {runningTransitions, tableSpills} from '../fixtures/table-spills';
 
 const API = '/api/v1';
 const ASSIGNMENTS_PATH = `${API}/assets/provider/assignments`;
@@ -143,10 +144,10 @@ test.beforeEach(async ({page}) => {
 // Seeding
 // =============================================================================
 
-/** A plain EUR stock with no provider — "manual" until a test assigns one. */
-async function createOwnedAsset(page: Page, owned: Owned, label: string): Promise<number> {
+/** A plain EUR asset with no provider — "manual" until a test assigns one. A stock unless `assetType` says otherwise. */
+async function createOwnedAsset(page: Page, owned: Owned, label: string, assetType = 'STOCK'): Promise<number> {
     const displayName = `${label} ${uniqueSuffix()}`;
-    const item = schemas.FAAssetCreateItem.parse({display_name: displayName, currency: 'EUR', asset_type: 'STOCK', active: true});
+    const item = schemas.FAAssetCreateItem.parse({display_name: displayName, currency: 'EUR', asset_type: assetType, active: true});
     const body = await jsonFrom<{results: Array<{asset_id?: number | null; display_name: string; success: boolean; message?: string}>}>(await page.request.post(`${API}/assets`, {data: [item]}), 'create the owned asset');
     const created = body.results.find((result) => result.display_name === displayName);
     if (typeof created?.asset_id === 'number') owned.assetIds.push(created.asset_id);
@@ -1234,5 +1235,54 @@ test.describe('Asset modal at phone width — the form never shows through the f
         if (!formWindow) throw new Error(`${where}: the form's window — the first scroll container from the form up — was not found: ${underFooterReport(reading)}`);
         expect(Math.abs(formWindow.bottom - formWindow.top - FORM_WINDOW_VH * reading.innerHeight), `${where}: the form's window ${formWindow.element} is 70vh tall — ${underFooterReport(reading)}`).toBeLessThanOrEqual(FORM_WINDOW_TOLERANCE_PX);
         expectNothingOfTheFormUnderTheFooter(reading, where);
+    });
+});
+
+// =============================================================================
+// Assets table — nothing spills out of its column (developer, 23/12)
+// =============================================================================
+
+/** The types whose badge is the widest in some of the four languages. */
+const WIDE_TYPES = ['CROWDFUND_REAL_ESTATE', 'ETF_REAL_ESTATE', 'ETF_COMMODITY'] as const;
+/** The columns the list hides until asked: their headers have to fit too. */
+const HIDDEN_COLUMNS = ['risk_volatility', 'risk_annualReturn', 'risk_sharpe', 'risk_sortino', 'risk_worstDay', 'risk_bestDay', 'risk_rally', 'quoteBaseQuantity'];
+const TABLE_VIEWPORTS: readonly Viewport[] = [{width: 375, height: 812}, {width: 768, height: 1024}, DESKTOP, {width: 1366, height: 768}];
+
+test.describe('Assets table — the header controls and the type badge stay inside their column', () => {
+    test('375, 768, 1280 and 1366 px, in the four languages: no header past its column, no cut badge, the page never scrolls sideways', async ({page, owned}) => {
+        test.setTimeout(120_000);
+        const token = `Widths ${uniqueSuffix()}`;
+        const ids: number[] = [];
+        for (const assetType of WIDE_TYPES) ids.push(await createOwnedAsset(page, owned, token, assetType));
+
+        await page.setViewportSize(DESKTOP);
+        await goToAssetsPage(page);
+        await page.getByTestId('view-mode-list').click();
+        await page.getByTestId('assets-search-input').fill(token);
+        const rows = page.locator('[data-testid^="assets-table-panel-"] tbody tr[data-row-id]');
+        await expect(rows, 'the search leaves the three assets of this test').toHaveCount(ids.length);
+        const panel = page.locator('[data-testid^="assets-table-panel-"]').filter({has: page.locator(`tr[data-row-id="${ids[0]}"]`)});
+
+        // Every column on: the choice is kept by user and by table, so it is written where the table reads it, then reloaded.
+        const {user} = await jsonFrom<{user: {id: number}}>(await page.request.get(`${API}/auth/me`), 'read the signed-in user');
+        const panelId = (await panel.getAttribute('data-testid'))!.replace('assets-table-panel-', '');
+        await page.evaluate(({key, value}) => localStorage.setItem(key, value), {key: `lf_${user.id}_dataTable_assetsTable-${panelId}_columnVisibilityOverrides`, value: JSON.stringify(Object.fromEntries(HIDDEN_COLUMNS.map((id) => [id, true])))});
+        await page.reload();
+        await page.getByTestId('assets-search-input').fill(token);
+        await expect(rows, 'the three assets again, after the reload').toHaveCount(ids.length, {timeout: 10_000});
+        for (const id of HIDDEN_COLUMNS) await expect(panel.getByTestId(`dt-header-${id}`), `precondition: the column ${id} is on`).toBeAttached({timeout: 10_000});
+
+        for (const lang of ['en', 'it', 'fr', 'es'] satisfies Language[]) {
+            await setLanguage(page, lang);
+            for (const viewport of TABLE_VIEWPORTS) {
+                await page.setViewportSize(viewport);
+                const where = `${lang} at ${viewport.width} px`;
+                await expect(panel.getByTestId('asset-type-badge').first(), `${where}: the badges are drawn`).toBeVisible();
+                await expect.poll(() => runningTransitions(page), {message: `${where}: the layout has settled`}).toBe(0);
+                await expect.poll(() => tableSpills(panel, ['type']), {message: `${where}: nothing spills out of its column`}).toEqual([]);
+                expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${where}: the table scrolls inside its card, never the page`).toBeLessThanOrEqual(0);
+            }
+            await page.setViewportSize(DESKTOP);
+        }
     });
 });
