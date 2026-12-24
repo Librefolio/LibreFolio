@@ -346,6 +346,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Un plan ya no paga una comisión de más cuando una liquidez supera su objetivo.
 - **Asignador PAC: la liquidez que el plan no puede mover no compra nada.** Con esa liquidez, el plan ya no compra un activo con objetivo del 0 %. Si solo ella podría cumplir un mínimo o un máximo, la página dice que no hay solución con estos límites, en lugar de detenerse con un error.
 - La liquidez que queda al final del plan, bajo la tabla de liquidez, cuenta también el dinero que el plan no puede usar: antes, el total podía decir 0 €.
+- **Planes justo en un límite:** cerca de un mínimo o de un máximo, el plan podía comprar una participación de menos o de más y mostrar igualmente «Óptimo demostrado», con un activo que se puede comprar en varios brókeres o con más de 10 000 € en una cuenta.
+- **Importes grandes:** con mucho dinero para invertir, a veces el cálculo terminaba sin un plan aunque lo hubiera.
+- **Tipos de cambio que sí son coherentes:** el planificador podía rechazar como no coherentes entre sí unos tipos guardados por LibreFolio, sobre todo con divisas como el yen, el won o la rupia indonesia. La causa era solo el último decimal de un tipo guardado. Ahora los acepta.
+- Con dinero o activos en otra divisa, el paso Objetivos decía que faltaba un tipo de cambio ya guardado: ahora lo lee de inmediato.
 
 #### 🤖 Exportación IA
 

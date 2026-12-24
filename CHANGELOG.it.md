@@ -346,6 +346,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Un piano non paga più una commissione in più quando una cassa supera il suo obiettivo.
 - **Allocatore PAC: la cassa che il piano non può spostare non compra niente.** Con quella cassa il piano non compra più un Asset con obiettivo 0 %. Se solo quella cassa potrebbe rispettare un minimo o un massimo, la pagina dice che con questi limiti non c'è soluzione, invece di fermarsi con un errore.
 - La cassa rimasta a fine piano, sotto la tabella della cassa, conta anche i soldi che il piano non può usare: prima il totale poteva dire 0 €.
+- **Piani esattamente su un limite:** vicino a un minimo o a un massimo, il piano poteva comprare una quota in meno o in più del giusto e scrivere comunque «Ottimo dimostrato», con un Asset comprabile su più broker o con più di 10.000 € su un conto.
+- **Importi grandi:** con molti soldi da investire, a volte il calcolo finiva senza un piano anche se uno c'era.
+- **Tassi di cambio che in realtà concordano:** il pianificatore poteva rifiutare come non coerenti tra loro dei tassi salvati da LibreFolio, soprattutto con valute come lo yen, il won o la rupia indonesiana. Dipendeva solo dall'ultimo decimale di un tasso salvato. Ora li accetta.
+- Con soldi o Asset in un'altra valuta, il passo Obiettivi diceva che mancava un tasso di cambio già salvato: ora lo legge subito.
 
 #### 🤖 AI Export
 
