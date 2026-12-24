@@ -54,7 +54,9 @@ export interface Seen {
 /** The index of a question of `splitComparisons`. */
 const indexOf = (body: Json): number => (body.analytics as Array<{parameters: {comparison_asset_id: number}}>)[0].parameters.comparison_asset_id;
 const pathOf = (url: string) => new URL(url, 'http://demo.invalid').pathname;
-const isRead = ({method, url}: DemoRequest) => method === 'GET' || (method === 'POST' && (READS_BY_POST.has(pathOf(url)) || pathOf(url) === `${COMPUTE}/stream`));
+/** An icon of the instance is an image: one it does not have is refused with data, and the demo asks for none. */
+const ICONS = '/api/v1/icons/';
+const isRead = ({method, url}: DemoRequest) => (method === 'GET' && !pathOf(url).startsWith(ICONS)) || (method === 'POST' && (READS_BY_POST.has(pathOf(url)) || pathOf(url) === `${COMPUTE}/stream`));
 
 /** Listens to a page, and stands between it and the suppliers. */
 export class DemoVisit {
