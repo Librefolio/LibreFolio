@@ -37,6 +37,7 @@ from backend.app.services.financial_math.fifo.models import (
     _require_id,
 )
 from backend.app.services.financial_math.income import CASH_INCOME_TYPES
+from backend.app.services.financial_math.significant_digits import REAL_SIGNIFICANT_DIGITS
 from backend.app.utils.datetime_utils import day_before
 
 # Tolerance for the split cost invariant (q*p0 = const). Division by a ratio that
@@ -51,19 +52,18 @@ _COST_INVARIANT_TOLERANCE = Decimal("0.01")
 # LIFO-1: the phase of the day's inflows (BUY, REWARD, ADJUSTMENT-in), after which a postponed departure runs
 _INFLOW_PHASE = _EVENT_PHASES["BUY"]
 
-# The significant digits a quantity keeps in the database (``REAL_SIGNIFICANT_DIGITS``): the shares of a merged reward are
-# cut at the 15th significant digit of the largest quantity they make, the rest goes to one lot, so every lot keeps a
-# quantity a transaction can hold and a sale of it can name. A quantity has no limit on its decimal places since DF-8
-# (15/12/2026): before, the shares were cut to the 10 decimal places of the column.
-_QUANTITY_SIGNIFICANT_DIGITS = 15
-
 
 def _share_quantum(largest: Decimal) -> Decimal:
-    """The unit the shares are cut to: the 15th significant digit of ``largest``, the largest quantity they make
-    (``1E-12`` for 201, ``1E-14`` for 1); 1 for a quantity of 0."""
+    """The unit the shares of a merged reward are cut to: the 15th significant digit of ``largest``, the largest quantity
+    they make (``1E-12`` for 201, ``1E-14`` for 1); 1 for a quantity of 0.
+
+    The database keeps ``REAL_SIGNIFICANT_DIGITS`` of a quantity, and the rest of the cut goes to one lot: so every lot
+    keeps a quantity a transaction can hold and a sale of it can name. A quantity has no limit on its decimal places since
+    DF-8 (15/12/2026): before, the shares were cut to the 10 decimal places of the column.
+    """
     if largest == 0:
         return Decimal(1)
-    return Decimal(1).scaleb(abs(largest).adjusted() - (_QUANTITY_SIGNIFICANT_DIGITS - 1))
+    return Decimal(1).scaleb(abs(largest).adjusted() - (REAL_SIGNIFICANT_DIGITS - 1))
 
 
 @dataclass(slots=True)
