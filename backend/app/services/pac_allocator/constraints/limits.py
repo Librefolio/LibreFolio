@@ -12,7 +12,6 @@ the constant value zero; a zero variable stands for it so a violated bound stays
 
 from __future__ import annotations
 
-import math
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
@@ -219,13 +218,6 @@ def _other_cash_terms(scenario: ExactPlannerScenario, facts: ScenarioFacts, vari
         if route.source_kind == "contribution":
             parts[route.currency].append(-1.0 * facts.currency_quantum[route.currency] * variables.quanta[exact_decision_id("funding_transfer", route.route_id)])
     return parts or {scenario.valuation_currency: []}, kept
-
-
-def _tolerance_margin(side: float) -> int:
-    """The whole units SCIP's relative tolerance can let through on a row whose side is ``side`` units: none up to 10^6,
-    ``ceil(|side| / 10^6)`` above."""
-    magnitude = abs(side)
-    return -(-math.ceil(magnitude) // _UNITS_WITH_RELATIVE_SLACK) if magnitude > _UNITS_WITH_RELATIVE_SLACK else 0
 
 
 def _several_routes_rows(model: Model, index, variables: CompiledVariables, entry: LimitEntry, bounds: ResolvedBounds, routes: list[ExactOrderRoute], current: ExactRatio) -> None:
