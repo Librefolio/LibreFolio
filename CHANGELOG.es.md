@@ -77,6 +77,12 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Descargar mis datos**, en el perfil: un ZIP con las transacciones de cada bróker, los reportes, los precios, los tipos de cambio y los archivos subidos, todos reimportables.
 - **Desactiva la búsqueda de versiones nuevas** con **Comprobar si hay una nueva versión** en Configuración › Administración › Configuración Global. Un administrador puede seguir comprobándolo a mano desde el Registro de cambios.
 - Los administradores ven un punto en **Configuración**, y en Configuración › Administración, cuando hay algo que revisar: una tarea programada que ha fallado 3 veces seguidas, el espacio por encima del 90 % de su límite o una restauración anulada. El estado del planificador cuenta ahora los fallos de la tarea que más tiene. Un punto se apaga al abrir el lugar que señala, solo para usted, y vuelve únicamente por algo nuevo.
+- **Acceso con tu proveedor**: LibreFolio puede dejar entrar a las personas desde un proveedor OpenID Connect como Authelia, Authentik, Keycloak, Pocket ID o Rauthy, configurado con las variables `LIBREFOLIO_OIDC_*`.
+  - Quien es nuevo sigue el modo de registro y las invitaciones, y puedes exigir un grupo.
+  - Una sesión abierta desde allí dura 24 horas como máximo.
+  - El enlace de un administrador para restablecer la contraseña también puede vincular la cuenta al proveedor, y cada vinculación se anuncia por correo.
+  - Cuando tu correo cambia en el proveedor, se avisa a la dirección de antes.
+  - En una instancia bloqueada o que supera su límite de usuarios, una cuenta vinculada todavía puede entrar por él.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
@@ -280,6 +286,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Página del activo**: después de un guardado en el editor de datos que amplía el período, los botones del período ya no mantienen encendido el preajuste elegido antes (por ejemplo «1M»), como en la página del tipo de cambio.
 - Cuando un activo se guarda pero no se pueden actualizar sus precios, ahora un aviso lo dice, en lugar de solo «guardado».
 - **Los precios están al día después de suspender el ordenador.** Un portátil, un NAS o una máquina virtual que había estado suspendido mostraba durante un rato, al despertar, los precios de antes, porque el tiempo de suspensión no se contaba. Ahora se vuelven a leer en la primera petición.
+- **Tabla de activos.** El filtro de «Tx» ya no tapa el título «Tipo», y la etiqueta del tipo se lee entera. Las columnas que se pueden mostrar (cifras de riesgo, «Unidades/precio») también tienen sitio para su título.
 
 #### 💱 Tipos de cambio
 
@@ -321,7 +328,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Escenarios muy grandes:** cuando un escenario es demasiado grande para calcularlo, ahora los pasos lo dicen, en lugar de decir que el cálculo no se ve afectado.
 - **Si el servidor se detiene o se reinicia durante un cálculo,** el plan ya mostrado se conserva, y un primer cálculo dice que el servicio no está disponible y propone reintentar. El servidor también se detiene antes.
 - **Las cifras de hoy en carteras grandes:** con muchos activos y brókeres, los pasos podían perder los valores, los pesos y las ganancias de hoy, porque su cálculo agotaba el tiempo. Ahora es mucho más rápido. Tampoco desaparecen ya cuando el servidor está ocupado.
-- **Planes con muchos activos:** un cálculo podía llegar al final y no mostrar ningún plan, porque el resultado era demasiado grande. Ahora el límite es el doble.
+- **Escenarios con muchos activos:** puedes planificar a la vez más activos, brókeres y clasificaciones, y un plan grande ya no termina sin resultado por ser demasiado grande para enviarlo. Con un solo bróker y sin clasificaciones, el PAC admite ahora unos 310 activos en lugar de unos 210.
+- Cuando la conexión es demasiado lenta para enviar un escenario, o un cálculo agota la memoria, el mensaje ahora lo dice y explica qué hacer.
 
 #### 🤖 Exportación IA
 
@@ -375,6 +383,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - `backup pending` dice qué archivo tiene el propietario equivocado, y el comando que lo corrige.
 - **Copias de seguridad en el teléfono.** El título de las copias conservadas sigue siendo legible y sus botones quedan dentro del recuadro; los botones de la página Archivos ya no se cortan.
 - El espacio que necesita una copia ya no se subestima cuando hay muchos archivos pequeños o nombres de archivo largos.
+- **Copias guardadas.** Las fechas y las etiquetas se leen enteras; cuando la tabla es más ancha que su tarjeta, se desplaza a los lados dentro de ella.
 
 ### ⚠️ Cambios incompatibles
 
