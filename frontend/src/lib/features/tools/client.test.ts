@@ -147,7 +147,7 @@ vi.mock('$lib/api/generated-tools', async () => {
     const progressStep = z.union([z.number().int().gte(1), z.null()]);
     const computeProgressSchema = z.object({kind: z.literal('progress'), correlation_id: z.string(), phase: z.string(), step: progressStep, total: progressStep}).strict();
     const computeRoundSchema = z.object({kind: z.literal('round'), answer_within_ms: z.number().positive(), result: wireResultSuccessSchema.extend({execution_id: z.string()})}).strict();
-    const computeClosedSchema = z.object({kind: z.literal('closed'), correlation_id: z.string(), reason: z.enum(['accepted', 'unanswered', 'yielded', 'replaced', 'memory', 'failed'])}).strict();
+    const computeClosedSchema = z.object({kind: z.literal('closed'), correlation_id: z.string(), reason: z.enum(['accepted', 'unanswered', 'yielded', 'replaced', 'memory', 'failed', 'server_stopping'])}).strict();
 
     return {
         toolTransportSchemas: {
@@ -1012,6 +1012,8 @@ describe('tools client — compute request wire contract', () => {
             },
             closed: (reason: string, of = correlationId) => send(`${JSON.stringify({kind: 'closed', correlation_id: of, reason})}\n`),
             result: (plan: unknown) => send(resultLine(request, plan)),
+            /** The body ends with no result line: the connection was cut. */
+            end: () => controller.close(),
         };
     }
 
@@ -1109,6 +1111,14 @@ describe('tools client — compute request wire contract', () => {
             await calculation.round({plan: 1}, identity);
             await expect(calculation.done).rejects.toMatchObject({kind: 'protocol', code: 'response_identity_mismatch'});
             expect(calculation.rounds).toEqual([]);
+        });
+
+        it('a connection cut after a round is still marked when `runTool` hands the error over', async () => {
+            const calculation = pausedCalculation('corr-cut');
+            await calculation.round({plan: 1});
+            await vi.waitFor(() => expect(calculation.rounds).toHaveLength(1));
+            calculation.end();
+            await expect(calculation.done).rejects.toMatchObject({kind: 'protocol', code: 'invalid_response', connectionLost: true});
         });
 
         it('forwards why this item’s calculation closed, not another’s', async () => {
