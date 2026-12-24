@@ -30,7 +30,11 @@ flowchart TD
     NI["no plan:<br/>infeasible or no incumbent"]
     OK["proof + report"]
 
-    P -- "plan" --> RP --> OK
+    Q["wide model:<br/>is any plan better?"]
+
+    P -- "plan" --> RP
+    RP -- "closed" --> Q --> OK
+    RP -- "cut by the limit" --> OK
     P -- "reported infeasible" --> W
     P -- "no plan in time" --> NI
     W -- "plan" --> RW --> OK
@@ -239,12 +243,13 @@ Every tax has **one** value in the model, from below and from above. A tax above
 cash, and the replay would refuse it. This is why the offset of a basket needs a binary, only where a loss can reach it, and
 a sale whose sign the data do not say needs another, so that it never gains and loses at once.
 
-### 🧭 The prudent model and the wide one
+### 🧭 The prudent model and the wide one {: #prudent-and-wide }
 
 - **Prudent** (the default): every plan it holds the replay accepts, thanks to the reserves above.
 - **Wide** (`outer=True`): it holds every plan the replay could accept (the reserves on the side that admits). Only its
   «infeasible» is a proof.
-- The planner solves the wide model only when the prudent one reports infeasible (`_single_run`).
+- The planner solves the wide model when the prudent one reports infeasible (`_single_run`), and asks it for a better plan
+  before it calls one [proven](solving.md#wide-question).
 
 ### 🎯 A plan exactly on a limit {: #exact-rows }
 

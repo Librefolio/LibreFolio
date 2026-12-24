@@ -19,7 +19,8 @@
 | A sale whose proceeds round down to zero | refused (`SELL_CREDIT_POSITIVE`), as a conversion that credits zero |
 | Losses that cover every gain | no tax, no posting; what is left is `loss_left`, in the basket's nominal amount |
 | A tax that several cells may pay | integer shares the plan chooses; another split with the same score is an equally good plan |
-| The last cent of a cell that pays a tax | the prudent model keeps one minor unit where the tax can round, so a plan may end a cent short of the exact best |
+| The last cent of a cell that pays a tax | the prudent model keeps one minor unit where the tax can round; the [wide model](solving.md#wide-question) is asked for the plan that uses it before one is called proven |
+| Money that is enough to the cent | the plan that uses it all, proven: the prudent model keeps a cent for each rounding, the [wide model](solving.md#wide-question) finds it |
 | Buying and selling the same Asset | never in one plan, on any Broker (`NO_ASSET_BUY_AND_SELL`) |
 | Limits that contradict each other or today's portfolio | `allocation.bound_min_above_max`, `bounds_min_sum_exceeds_reference`, `bound_max_below_current` → `invalid`; the preview lists them in `limit_problems` |
 | Funding cannot reach any Broker that buys, nor (PAC) a cash with a weight | that cash is "trapped": in the PAC it stays outside `R`, so it does not distort the target, and [buys nothing](pipeline.md#idle-cash). With a weight on all the cash nothing is trapped |
@@ -67,6 +68,8 @@ Rounding top-ups, cash limits missed by rounding, «infeasible» with limits and
 | `test_services/test_pac_planner_pac_cash.py` | `services pac-planner-pac-cash` | A weight on cash in the PAC: the two refusals, the base `R`, the result rows, the preview |
 | `test_services/test_pac_planner_idle_cash.py` | `services pac-planner-idle-cash` | [Idle cash buys nothing](pipeline.md#idle-cash): the limits it alone could honour, the roads, the deposits, the fee, every plan of small cases |
 | `test_services/test_pac_planner_refused_plan.py` | `services pac-planner-refused-plan` | [Searching again after a refusal](solving.md#search-again): large deposits, both Tools, the wide model, a pause, no time left, a second refusal |
+| `test_services/test_pac_planner_kept_cent.py` | `services pac-planner-kept-cent` | [Money that is enough to the cent](solving.md#wide-question): a purchase, an exchange, a fee, a sale, a taxed sale, at every level; the same one cent short |
+| `test_services/test_pac_planner_wide_question.py` | `services pac-planner-wide-question` | [The question before «proven»](solving.md#wide-question): when it is asked, each way it ends, the threshold, the rounds, a process killed while it asks |
 | `test_services/test_pac_planner_limit_margin.py` | `services pac-planner-limit-margin` | [A plan exactly on a limit](pipeline.md#exact-rows) wins at any amount: an ETF on two Brokers, a large cash, the idle cash, every plan of small cases of both Tools |
 | `test_services/test_pac_planner_other_cash.py` | `services pac-planner-other-cash` | «All the cash» in both Tools: the base, the checks, the row, the preview, every plan of small cases |
 | `test_services/test_pac_planner_report.py`, `test_pac_planner_wire_numbers.py` | `services pac-planner-report`, `services pac-planner-wire-numbers` | The wire projection |
