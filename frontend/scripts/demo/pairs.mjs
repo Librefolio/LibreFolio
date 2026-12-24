@@ -11,7 +11,7 @@ import {CURRENCIES} from './parts.mjs';
 const ROUTES = 'GET /api/v1/fx/providers/routes ';
 const RATES = 'POST /api/v1/fx/currencies/convert ';
 
-const open = (/** @type {string} */ file) => JSON.parse(gunzipSync(readFileSync(file)).toString('utf8'));
+export const open = (/** @type {string} */ file) => JSON.parse(gunzipSync(readFileSync(file)).toString('utf8'));
 /** One name for both directions. */
 const pairOf = (/** @type {string} */ a, /** @type {string} */ b) => [a, b].sort().join('/');
 
