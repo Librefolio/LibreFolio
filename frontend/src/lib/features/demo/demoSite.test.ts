@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {z} from 'zod';
 import {MOST_BYTES, schemaProblems, snapshotProblems, weightProblems} from '../../../../scripts/demo/checks.mjs';
+import {shownCurrencies} from '../../../../scripts/demo/currencies.mjs';
 import {shownPairs} from '../../../../scripts/demo/pairs.mjs';
 import {linksText, publishable} from '../../../../scripts/demo/publish.mjs';
 import {openSection, readRecording} from '../../../../scripts/demo/recording.mjs';
@@ -120,6 +121,37 @@ describe('the pairs of currencies the demo lists', () => {
 
     it('are left alone where the list was not recorded', () => {
         expect(shownPairs(recorded([rates('EUR', 'USD', 1)]).answers)).toBeNull();
+    });
+});
+
+describe('the currencies the demo lists', () => {
+    const LANGUAGES = ['en', 'it', 'fr', 'es'];
+    const ASSETS = '/api/v1/assets/query';
+    const listed = (language: string, ...codes: string[]) => ({items: codes.map((code) => ({code, name: `${code} in ${language}`}))});
+    const lists = LANGUAGES.map((language): [DemoRequest, unknown] => [get(`/api/v1/utilities/currencies?language=${language}`), listed(language, 'AUD', 'CHF', 'EUR', 'GBP', 'JPY', 'KRW', 'USD', 'ZAR')]);
+
+    it('are those of the recording and those of its assets, in every language', () => {
+        const recording = recorded([
+            ...lists,
+            [
+                get(ASSETS),
+                [
+                    {id: 1, currency: 'EUR'},
+                    {id: 2, currency: 'KRW'},
+                    {id: 3, currency: null},
+                ],
+            ],
+        ]);
+        const shown = shownCurrencies(recording.answers);
+        expect(shown).toHaveLength(LANGUAGES.length);
+        for (const [request] of lists) {
+            const {key} = readQuestion(request, FRAME).pieces[0];
+            expect(shown.find((one) => one.key === key)?.answer, request.url).toEqual(listed(request.url.slice(-2), 'CHF', 'EUR', 'GBP', 'JPY', 'KRW', 'USD'));
+        }
+    });
+
+    it('stay whole without the recorded assets: a flag would be missing', () => {
+        expect(shownCurrencies(recorded(lists).answers)).toEqual([]);
     });
 });
 
