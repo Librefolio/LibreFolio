@@ -341,15 +341,31 @@ class FxExposureRow(StrictModel):
         return self
 
 
-UNVALUED_POSITIONS_SEMANTICS = "Positions linked to this pair whose value is not known are listed in unvalued_positions and are in no amount and no row count. The totals of their currency are null for this reason: name these positions, and do not present the other rows as the whole exposure."
+UNVALUED_POSITIONS_SEMANTICS = (
+    "Positions linked to this pair whose value in the valuation currency is not known are listed in unvalued_positions and are in no total and no row count. " "The totals of their currency are null for this reason: name these positions, and do not present the other rows as the whole exposure."
+)
 """`unvalued_positions_semantics`: beside the exposure of a pair with a position nobody can value."""
+
+MISSING_RATE_SEMANTICS = (
+    "LibreFolio had no exchange rate to the valuation currency for the cash balances in unconverted_cash and for the positions in unvalued_positions that "
+    "have a native_amount. They are in no total and no row count, and the totals of their currency are null for this reason. Tell the user that this rate was "
+    "not available in LibreFolio, and give the native amounts. You may look the rate up on the web for the as_of date: search for the rate alone, never for "
+    "the user's amounts, give its source and its date, and keep any figure you convert with it apart from LibreFolio's own totals, which stay unknown. If you "
+    "find no source, do not convert: never use a rate from memory."
+)
+"""`missing_rate_semantics`: beside an amount known in its own currency, with no rate towards the target currency."""
 
 
 class FxUnvaluedPosition(StrictModel):
-    """One position linked to the pair whose value is not known: it has no amount, so it is no `FxExposureRow`."""
+    """One position linked to the pair whose value in the target currency is not known: it is no `FxExposureRow`.
+
+    `native_amount` is its value in `linked_currency` when only the rate is missing,
+    `None` when the price is.
+    """
 
     linkage: FxExposureLinkage
     linked_currency: str
+    native_amount: Decimal | None = None
     asset_id: int = Field(..., ge=1, strict=True)
     broker_id: int | None = Field(None, ge=1, strict=True)
 
@@ -364,6 +380,32 @@ class FxUnvaluedPosition(StrictModel):
             raise ValueError("an unvalued position cannot use CASH_CURRENCY linkage")
         return self
 
+    @field_validator("native_amount")
+    @classmethod
+    def _validate_native_amount(cls, value: Decimal | None) -> Decimal | None:
+        return None if value is None else _validate_finite_decimal(value, field_name="native_amount")
+
+
+class FxUnconvertedCash(StrictModel):
+    """One cash balance in a currency of the pair with no rate towards the target currency: it is no `FxExposureRow`."""
+
+    linked_currency: str
+    native_amount: Decimal
+    broker_id: int | None = Field(None, ge=1, strict=True)
+
+    @field_validator("linked_currency")
+    @classmethod
+    def _normalize(cls, value: str) -> str:
+        return _validate_currency(value)
+
+    @field_validator("native_amount")
+    @classmethod
+    def _validate_native_amount(cls, value: Decimal) -> Decimal:
+        value = _validate_finite_decimal(value, field_name="native_amount")
+        if value == 0:
+            raise ValueError("an unconverted cash balance must not be zero")
+        return value
+
 
 class FxExposureRole(StrEnum):
     """Which leg of the pair an exposure row's currency matches."""
@@ -376,20 +418,22 @@ class FxExposureRoleSummary(StrictModel):
     """Deterministic per-leg (base or quote) rollup of the preserved exposure rows.
 
     Every count/total is derived purely from the preserved ``rows`` (no row is
-    dropped to produce it) and from the positions without a known value beside
-    them. ``has_direct_exposure`` is the explicit boolean zero-state: ``False``
-    here means a genuinely *computed* absence of any direct exposure in that
-    currency, never "data missing" - the exposure builder always resolves the real
-    portfolio report, and a position without a value counts as exposure too.
+    dropped to produce it) and from the positions without a known value and the
+    cash without a rate beside them. ``has_direct_exposure`` is the explicit
+    boolean zero-state: ``False`` here means a genuinely *computed* absence of any
+    direct exposure in that currency, never "data missing" - the exposure builder
+    always resolves the real portfolio report, and what has no known value counts
+    as exposure too.
     ``net_target_amount`` sums the signed ``target_amount``s (a net figure that
     can be negative, e.g. a net short/negative-cash leg); ``gross_target_amount``
     sums their absolute values, so a reader can tell an offsetting net-flat leg
     from a truly empty one.
 
     ``unvalued_position_count`` is how many positions in this currency have no
-    known value: ``None``, never 0, when there is none. The two totals are ``None``
-    exactly when it is set, because the sum of the other rows would read as the
-    whole leg.
+    known value, ``unconverted_cash_count`` how many cash balances have no rate:
+    ``None``, never 0, when there is none. The two totals are ``None`` exactly when
+    one of them is set, because the sum of the other rows would read as the whole
+    leg.
     """
 
     currency: str
@@ -398,6 +442,7 @@ class FxExposureRoleSummary(StrictModel):
     cash_row_count: int = Field(..., ge=0)
     position_row_count: int = Field(..., ge=0)
     unvalued_position_count: int | None = Field(None, ge=1)
+    unconverted_cash_count: int | None = Field(None, ge=1)
     net_target_amount: Decimal | None
     gross_target_amount: Decimal | None
     has_direct_exposure: bool
@@ -426,11 +471,11 @@ class FxExposureRoleSummary(StrictModel):
     def _check_consistency(self) -> Self:
         if self.cash_row_count + self.position_row_count != self.row_count:
             raise ValueError("row_count must equal cash_row_count + position_row_count")
-        has_unvalued = self.unvalued_position_count is not None
-        if self.has_direct_exposure != (self.row_count > 0 or has_unvalued):
-            raise ValueError("has_direct_exposure must match row_count > 0 or an unvalued position")
-        if (self.net_target_amount is None) != has_unvalued or (self.gross_target_amount is None) != has_unvalued:
-            raise ValueError("the net/gross totals must be None exactly when a position has no known value")
+        has_unknown = self.unvalued_position_count is not None or self.unconverted_cash_count is not None
+        if self.has_direct_exposure != (self.row_count > 0 or has_unknown):
+            raise ValueError("has_direct_exposure must match row_count > 0, an unvalued position or unconverted cash")
+        if (self.net_target_amount is None) != has_unknown or (self.gross_target_amount is None) != has_unknown:
+            raise ValueError("the net/gross totals must be None exactly when a position or a cash balance has no known value")
         if self.net_target_amount is None or self.gross_target_amount is None:
             return self
         if self.row_count == 0:
@@ -441,12 +486,14 @@ class FxExposureRoleSummary(StrictModel):
         return self
 
 
-def _role_summary(rows: Sequence[FxExposureRow], unvalued: Sequence[FxUnvaluedPosition], *, currency: str, role: FxExposureRole) -> FxExposureRoleSummary:
+def _role_summary(rows: Sequence[FxExposureRow], unvalued: Sequence[FxUnvaluedPosition], unconverted: Sequence[FxUnconvertedCash], *, currency: str, role: FxExposureRole) -> FxExposureRoleSummary:
     normalized = normalize_currency_code(currency)
     matching = [row for row in rows if row.linked_currency == normalized]
     cash_count = sum(row.kind is FxExposureKind.CASH for row in matching)
     position_count = sum(row.kind is FxExposureKind.POSITION for row in matching)
     unvalued_count = sum(position.linked_currency == normalized for position in unvalued) or None
+    unconverted_count = sum(balance.linked_currency == normalized for balance in unconverted) or None
+    has_unknown = unvalued_count is not None or unconverted_count is not None
     net = sum((row.target_amount for row in matching), Decimal(0))
     gross = sum((abs(row.target_amount) for row in matching), Decimal(0))
     return FxExposureRoleSummary(
@@ -456,17 +503,18 @@ def _role_summary(rows: Sequence[FxExposureRow], unvalued: Sequence[FxUnvaluedPo
         cash_row_count=cash_count,
         position_row_count=position_count,
         unvalued_position_count=unvalued_count,
-        net_target_amount=None if unvalued_count else net,
-        gross_target_amount=None if unvalued_count else gross,
-        has_direct_exposure=len(matching) > 0 or unvalued_count is not None,
+        unconverted_cash_count=unconverted_count,
+        net_target_amount=None if has_unknown else net,
+        gross_target_amount=None if has_unknown else gross,
+        has_direct_exposure=len(matching) > 0 or has_unknown,
     )
 
 
 class FxExposureSummary(StrictModel):
     """Explicit base/quote exposure rollup + zero-state for ``fx.exposure_base_quote``.
 
-    Fully derived from the preserved rows and the positions without a known value
-    (see ``FxExposureBaseQuotePayload`` - the rows themselves are never removed to
+    Fully derived from the preserved rows and from what has no known value (see
+    ``FxExposureBaseQuotePayload`` - the rows themselves are never removed to
     build this). ``has_direct_quote_exposure``
     / ``has_direct_base_exposure`` make the direct-exposure zero-state explicit so
     an analysis never has to infer "no exposure" from an empty row list.
@@ -506,9 +554,18 @@ class FxExposureSummary(StrictModel):
         return self
 
     @classmethod
-    def from_rows(cls, rows: Sequence[FxExposureRow], *, base_currency: str, quote_currency: str, target_currency: str, unvalued_positions: Sequence[FxUnvaluedPosition] = ()) -> FxExposureSummary:
-        base = _role_summary(rows, unvalued_positions, currency=base_currency, role=FxExposureRole.BASE)
-        quote = _role_summary(rows, unvalued_positions, currency=quote_currency, role=FxExposureRole.QUOTE)
+    def from_rows(
+        cls,
+        rows: Sequence[FxExposureRow],
+        *,
+        base_currency: str,
+        quote_currency: str,
+        target_currency: str,
+        unvalued_positions: Sequence[FxUnvaluedPosition] = (),
+        unconverted_cash: Sequence[FxUnconvertedCash] = (),
+    ) -> FxExposureSummary:
+        base = _role_summary(rows, unvalued_positions, unconverted_cash, currency=base_currency, role=FxExposureRole.BASE)
+        quote = _role_summary(rows, unvalued_positions, unconverted_cash, currency=quote_currency, role=FxExposureRole.QUOTE)
         return cls(
             base_currency=base_currency,
             quote_currency=quote_currency,
@@ -530,13 +587,16 @@ class FxExposureBaseQuotePayload(StrictModel):
     concern outside this runtime. An empty `rows` tuple is a valid, successful
     "no direct exposure" result, not an error. A position linked to the pair whose
     value is not known is in no row: `unvalued_positions` lists it, and
-    `unvalued_positions_semantics` explains the list, `None` while it is empty. The
-    prompt then says nothing of either (`NULL_MEANS_NONE_FIELDS` of
-    `snapshot/tables.ts`). `summary` is an explicit,
+    `unvalued_positions_semantics` explains the list, `None` while it is empty. A
+    cash balance with no rate towards `target_currency` is in no row either:
+    `unconverted_cash` lists it, and `missing_rate_semantics` says what to do about
+    a rate the app does not have, for the cash and for the positions that miss only
+    that. The prompt says nothing of what is empty or `None` here
+    (`NULL_MEANS_NONE_FIELDS` of `snapshot/tables.ts`). `summary` is an explicit,
     fully-derived base/quote rollup (totals, counts, and an explicit
     `has_direct_quote_exposure`/`has_direct_base_exposure` zero-state) computed
-    from those rows and positions - it never removes or overrides any row, and is
-    recomputed on validation, as the text is, so it can never drift from them.
+    from those rows and lists - it never removes or overrides any row, and is
+    recomputed on validation, as the texts are, so it can never drift from them.
     """
 
     base_currency: str
@@ -547,6 +607,8 @@ class FxExposureBaseQuotePayload(StrictModel):
     rows: tuple[FxExposureRow, ...] = ()
     unvalued_positions: tuple[FxUnvaluedPosition, ...] = ()
     unvalued_positions_semantics: str | None = None
+    unconverted_cash: tuple[FxUnconvertedCash, ...] = ()
+    missing_rate_semantics: str | None = None
     summary: FxExposureSummary | None = None
 
     @field_validator("base_currency", "quote_currency", "target_currency")
@@ -567,13 +629,19 @@ class FxExposureBaseQuotePayload(StrictModel):
         for position in self.unvalued_positions:
             if position.linked_currency not in pair:
                 raise ValueError(f"unvalued position linked_currency {position.linked_currency!r} is not base_currency/quote_currency")
+        for balance in self.unconverted_cash:
+            if balance.linked_currency not in pair:
+                raise ValueError(f"unconverted cash linked_currency {balance.linked_currency!r} is not base_currency/quote_currency")
         self.unvalued_positions_semantics = UNVALUED_POSITIONS_SEMANTICS if self.unvalued_positions else None
-        # Always (re)derive the explicit summary from the preserved rows and the unvalued
-        # positions so the zero-state/totals can never diverge from them, whether this
+        misses_a_rate = bool(self.unconverted_cash) or any(position.native_amount is not None for position in self.unvalued_positions)
+        self.missing_rate_semantics = MISSING_RATE_SEMANTICS if misses_a_rate else None
+        # Always (re)derive the explicit summary from the preserved rows and the two lists
+        # beside them so the zero-state/totals can never diverge from them, whether this
         # payload was built fresh or re-validated from a serialized envelope.
         self.summary = FxExposureSummary.from_rows(
             self.rows,
             unvalued_positions=self.unvalued_positions,
+            unconverted_cash=self.unconverted_cash,
             base_currency=self.base_currency,
             quote_currency=self.quote_currency,
             target_currency=self.target_currency,
@@ -662,5 +730,6 @@ __all__ = [
     "FxExposureSummary",
     "FxPairIdentityPayload",
     "FxRateDirection",
+    "FxUnconvertedCash",
     "FxUnvaluedPosition",
 ]

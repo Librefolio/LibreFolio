@@ -74,6 +74,7 @@ from backend.app.services.ai_export.components.types import BrokerScopeSource, B
 from backend.app.services.ai_export.dependencies import BuildContext, RequiredComponentBuildError, ResourceLoadError, build_bucket_plan_for_scope
 from backend.app.services.fx.base import RateNotFoundError
 from backend.app.services.fx.conversion import convert_bulk
+from backend.app.services.fx.conversion_issues import FxIssueText, day_issue
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.portfolio.report import _portfolio_l2_cache
 from backend.app.services.portfolio.wac import _wac_cache
@@ -776,14 +777,66 @@ class TestExposureConversionProvenance:
 
 
 class TestExposureNoFabricatedRoute:
+    DAY = date(2025, 1, 1)
+    #: A currency no other test gives a rate to
+    TARGET = "TND"
+
+    async def _cash_context(self, session, user: User, *amounts: tuple[str, str], broker_name: str) -> tuple[BuildContext, Broker]:
+        broker = await _make_broker(session, user, name=broker_name)
+        for amount, currency in amounts:
+            await _deposit(session, broker, amount=amount, currency=currency, day=self.DAY)
+        return _context(session, _scope(user_id=user.id, owned=await _owned_ids(session, user.id), base="EUR", quote="USD", target=self.TARGET, start=self.DAY, end=self.DAY)), broker
+
     @pytest.mark.asyncio
-    async def test_missing_target_conversion_rate_propagates_as_failure(self, session, test_user):
-        broker = await _make_broker(session, test_user, name="NoRouteBroker")
-        await _deposit(session, broker, amount="1000", currency="EUR", day=date(2025, 1, 1))
-        # Deliberately no EUR/JPY FxRate row seeded.
-        scope = _scope(user_id=test_user.id, base="EUR", quote="USD", target="JPY", start=date(2025, 1, 1), end=date(2025, 1, 1))
-        context = _context(session, scope)
-        with pytest.raises(RequiredComponentBuildError):
+    async def test_cash_without_a_rate_to_the_target_is_listed_apart_and_no_route_is_made_up(self, session, test_user):
+        """1 000 EUR in an export whose currency no rate reaches: the balance is told in euro. EUR/USD is stored, and leads nowhere."""
+        stored = (await session.execute(select(FxRate.id).where((FxRate.base == self.TARGET) | (FxRate.quote == self.TARGET)))).scalars().all()
+        assert stored == [], "precondition: no rate of the target currency"
+        await _seed_rate(session, base="EUR", quote="USD", rate="1.25", day=self.DAY)
+        context, broker = await self._cash_context(session, test_user, ("1000", "EUR"), broker_name="NoRouteBroker")
+
+        payload = (await context.resolve("fx.exposure_base_quote", required=True)).payload
+
+        assert payload["rows"] == []
+        ((balance),) = payload["unconverted_cash"]
+        assert (balance["linked_currency"], Decimal(balance["native_amount"]), balance["broker_id"]) == ("EUR", Decimal("1000"), broker.id)
+        assert (await context.resolve("fx.exposure_provenance", required=True)).payload["conversions"] == []
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("results", "errors"),
+        [
+            pytest.param([None], ["the read failed"], id="a-text-that-is-no-missing-rate"),
+            pytest.param([None], [FxIssueText("an event without a rate", day_issue("event_rate_missing", "EUR", "TND", DAY))], id="an-issue-of-another-kind"),
+            pytest.param([None], [], id="no-result-and-no-reason"),
+            pytest.param([(Currency(code="TND", amount=Decimal("0")), DAY, False)], [], id="a-rate-of-zero"),
+            pytest.param([(Currency(code="USD", amount=Decimal("3")), DAY, False)], [], id="another-currency"),
+        ],
+    )
+    async def test_any_other_failure_of_the_conversion_fails_the_component(self, session, test_user, monkeypatch, results, errors):
+        """A fault, never a missing rate: told as one, a broken read would become «LibreFolio has no rate»."""
+
+        async def _convert(_session, batch, **_kwargs):
+            assert len(batch) == len(results)
+            return results, errors
+
+        monkeypatch.setattr(fx_core_module, "convert_bulk", _convert)
+        context, _broker = await self._cash_context(session, test_user, ("1000", "EUR"), broker_name="FaultBroker")
+
+        with pytest.raises(RequiredComponentBuildError) as failed:
+            await context.resolve("fx.exposure_base_quote", required=True)
+        assert "conversion" in str(failed.value) or "convert_bulk" in str(failed.value), "the conversion is what failed"
+
+    @pytest.mark.asyncio
+    async def test_a_fault_beside_a_missing_rate_fails_the_component(self, session, test_user, monkeypatch):
+        async def _convert(_session, batch, **_kwargs):
+            assert len(batch) == 2
+            return [None, None], [FxIssueText("no rate", day_issue("rate_not_found", "EUR", "TND", self.DAY)), "the read failed"]
+
+        monkeypatch.setattr(fx_core_module, "convert_bulk", _convert)
+        context, _broker = await self._cash_context(session, test_user, ("1000", "EUR"), ("1000", "USD"), broker_name="MixedBroker")
+
+        with pytest.raises(RequiredComponentBuildError, match="the read failed"):
             await context.resolve("fx.exposure_base_quote", required=True)
 
 
@@ -798,14 +851,14 @@ def _reported_holding(asset: Asset, **overrides) -> PortfolioHolding:
     return PortfolioHolding(**{**kwargs, **overrides})
 
 
-def _report_with(monkeypatch, *holdings: PortfolioHolding) -> None:
-    """The exposure components read a portfolio report holding these positions and no cash."""
+def _report_with(monkeypatch, *holdings: PortfolioHolding, cash: tuple[Currency, ...] = ()) -> None:
+    """The exposure components read a portfolio report holding these positions and this cash, of no broker in particular."""
     zero = Currency(code="EUR", amount=Decimal("0"))
 
     async def _load(_context) -> PortfolioReportResponse:
         return PortfolioReportResponse(
             metadata=PortfolioReportMetadata(target_currency="EUR", generated_at=date(2025, 1, 1)),
-            summary=PortfolioSummary(net_worth=zero, total_invested=zero, total_gain_loss=zero, total_gain_loss_percent=Decimal("0"), cash_total=zero, simple_roi_percent=Decimal("0"), holdings=list(holdings), by_broker=[]),
+            summary=PortfolioSummary(net_worth=zero, total_invested=zero, total_gain_loss=zero, total_gain_loss_percent=Decimal("0"), cash_total=zero, simple_roi_percent=Decimal("0"), holdings=list(holdings), cash_balances=list(cash), by_broker=[]),
         )
 
     monkeypatch.setattr(fx_core_module, "_load_exposure_report", _load)
@@ -830,7 +883,7 @@ class TestExposureUnvaluedPosition:
         payload = await self._payload(self._context(session, test_user))
 
         assert payload["rows"] == []
-        assert payload["unvalued_positions"] == [{"linkage": "trading_currency", "linked_currency": "USD", "asset_id": asset.id, "broker_id": 5}]
+        assert payload["unvalued_positions"] == [{"linkage": "trading_currency", "linked_currency": "USD", "native_amount": None, "asset_id": asset.id, "broker_id": 5}]
         assert payload["unvalued_positions_semantics"]
         base, quote = payload["summary"]["base"], payload["summary"]["quote"]
         assert (quote["row_count"], quote["unvalued_position_count"], quote["net_target_amount"], quote["gross_target_amount"], quote["has_direct_exposure"]) == (0, 1, None, None, True)
@@ -852,6 +905,21 @@ class TestExposureUnvaluedPosition:
         assert (position["linkage"], position["linked_currency"]) == (row["linkage"], row["linked_currency"])
 
     @pytest.mark.asyncio
+    async def test_its_own_amount_is_told_when_only_the_rate_is_missing(self, session, test_user, monkeypatch):
+        """1 000 of a bond quoted at 98 for 100: 980 dollars. The same price with no rate said to be missing tells nothing."""
+        rate_missing, not_said = await _make_asset(session, currency="USD", ticker="BONDFX", quote_base_quantity=100), await _make_asset(session, currency="USD", ticker="BONDNO", quote_base_quantity=100)
+        priced = {"quantity": Decimal("1000"), "valuation_effective_currency": "USD", "valuation_effective_unit_price": Decimal("98"), "valuation_source": "MARKET_PRICE"}
+        _report_with(monkeypatch, _reported_holding(rate_missing, missing_fx_pair="USD/EUR", **priced), _reported_holding(not_said, **priced))
+
+        payload = await self._payload(self._context(session, test_user))
+
+        amounts = {item["asset_id"]: item["native_amount"] for item in payload["unvalued_positions"]}
+        assert amounts.keys() == {rate_missing.id, not_said.id}
+        assert Decimal(amounts[rate_missing.id]) == Decimal("980")
+        assert amounts[not_said.id] is None
+        assert payload["missing_rate_semantics"]
+
+    @pytest.mark.asyncio
     async def test_the_list_does_not_follow_the_order_of_the_report(self, session, test_user, monkeypatch):
         dollars, euros = await _make_asset(session, currency="USD", ticker="ORDUSD"), await _make_asset(session, currency="EUR", ticker="ORDEUR")
         holdings = [_reported_holding(dollars, broker_id=9), _reported_holding(euros, broker_id=9), _reported_holding(dollars, broker_id=5), _reported_holding(euros)]
@@ -864,6 +932,23 @@ class TestExposureUnvaluedPosition:
         assert listed[0] == listed[1]
         assert {(item["asset_id"], item["broker_id"]) for item in listed[0]} == {(holding.asset_id, holding.broker_id) for holding in holdings}
         assert len(listed[0]) == len(holdings)
+
+    @pytest.mark.asyncio
+    async def test_the_list_of_cash_does_not_follow_the_order_of_the_report(self, session, test_user, monkeypatch):
+        async def _no_rate(_session, batch, **_kwargs):
+            return [None] * len(batch), [FxIssueText("no rate", day_issue("rate_not_found", amount.code, to, day)) for amount, to, day in batch]
+
+        monkeypatch.setattr(fx_core_module, "convert_bulk", _no_rate)
+        cash = (Currency(code="USD", amount=Decimal("40")), Currency(code="EUR", amount=Decimal("-30")))
+
+        listed = []
+        for reported in (cash, cash[::-1]):
+            _report_with(monkeypatch, cash=reported)
+            listed.append((await self._payload(self._context(session, test_user, target="TND")))["unconverted_cash"])
+
+        assert listed[0] == listed[1]
+        assert {(item["linked_currency"], Decimal(item["native_amount"]), item["broker_id"]) for item in listed[0]} == {("USD", Decimal("40"), None), ("EUR", Decimal("-30"), None)}
+        assert len(listed[0]) == len(cash)
 
     @pytest.mark.asyncio
     async def test_it_needs_no_rate_and_has_no_provenance(self, session, test_user, monkeypatch):

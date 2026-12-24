@@ -61,10 +61,10 @@ def _book(*unvalued: _Row, valued: tuple[_Row, ...] = VALUED, **currencies: str)
     return _Book([*valued, *unvalued], CLOSES if valued else {}, currencies={"D": "USD", **currencies} if valued else currencies)
 
 
-async def _export(stored: _Stored, selection: str = DATASET, *, target_currency: str = "EUR") -> AiExportSnapshotResponse:
+async def _export(stored: _Stored, selection: str = DATASET, *, pair: tuple[str, str] = ("USD", "EUR"), target_currency: str = "EUR") -> AiExportSnapshotResponse:
     service = AiExportSnapshotService(stored.db)
     request = _export_request(service, stored, "fx", selection)
-    return await service.build_snapshot(stored.user_id, request.model_copy(update={"target_currency": target_currency}))
+    return await service.build_snapshot(stored.user_id, request.model_copy(update={"base_currency": pair[0], "quote_currency": pair[1], "target_currency": target_currency}))
 
 
 def _payload(response: AiExportSnapshotResponse, component: str) -> dict:
@@ -91,7 +91,8 @@ def _unvalued_count(leg: dict) -> int | str | None:
 
 
 def _item(stored: _Stored, asset: str, currency: str, broker: str = "main") -> dict:
-    return {"asset_id": stored.assets[asset], "broker_id": stored.brokers[broker], "linked_currency": currency, "linkage": "trading_currency"}
+    """An item of ``unvalued_positions``: without a price it has no amount in its own currency either."""
+    return {"asset_id": stored.assets[asset], "broker_id": stored.brokers[broker], "linked_currency": currency, "linkage": "trading_currency", "native_amount": None}
 
 
 def _converted(response: AiExportSnapshotResponse) -> set[str]:

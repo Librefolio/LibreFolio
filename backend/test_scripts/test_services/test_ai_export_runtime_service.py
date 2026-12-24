@@ -71,6 +71,7 @@ class _RowsPayload(BaseModel):
 
 class _ExposurePayload(_RowsPayload):
     unvalued_positions: tuple[int, ...] = ()
+    unconverted_cash: tuple[int, ...] = ()
 
 
 class _PositionsPayload(BaseModel):
@@ -759,7 +760,7 @@ async def _build_exposure_impact(payload: BaseModel):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("payload", [pytest.param(_RowsPayload(), id="no-rows"), pytest.param(_ExposurePayload(), id="neither-rows-nor-unvalued-positions")])
+@pytest.mark.parametrize("payload", [pytest.param(_RowsPayload(), id="no-rows"), pytest.param(_ExposurePayload(), id="none-of-the-three-lists")])
 async def test_fx_exposure_analysis_with_empty_rows_is_not_applicable(payload):
     with pytest.raises(AiExportSelectionNotApplicableError) as exc_info:
         await _build_exposure_impact(payload)
@@ -773,10 +774,11 @@ async def test_fx_exposure_analysis_with_empty_rows_is_not_applicable(payload):
     [
         pytest.param(_ExposurePayload(rows=(1,)), id="rows"),
         pytest.param(_ExposurePayload(unvalued_positions=(1,)), id="unvalued-positions-alone"),
-        pytest.param(_ExposurePayload(rows=(1,), unvalued_positions=(2,)), id="both"),
+        pytest.param(_ExposurePayload(unconverted_cash=(1,)), id="unconverted-cash-alone"),
+        pytest.param(_ExposurePayload(rows=(1,), unvalued_positions=(2,), unconverted_cash=(3,)), id="all-three"),
     ],
 )
-async def test_fx_exposure_analysis_is_applicable_with_any_linked_position(monkeypatch, payload):
+async def test_fx_exposure_analysis_is_applicable_with_anything_linked_to_the_pair(monkeypatch, payload):
     async def _one_rate(_context) -> FxRateSeriesResource:
         return FxRateSeriesResource.from_observations([FxRateObservation(requested_date=START, actual_date=START, rate=decimal.Decimal("1.25"), backward_filled=False)])
 
