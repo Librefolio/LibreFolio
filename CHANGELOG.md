@@ -270,6 +270,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Allocation table can now be used from the keyboard: Tab reaches a row, Enter or Space opens a slice.
 - **TWRR on a day with a deposit**: what you buy with new money no longer distorts the return of the money you already had. A deposit of 5,000 € invested at once, on an account of 50 €, could show a large gain or loss for a move of a few euros. The TWRR of some portfolios changes, on the Dashboard, in Risk Analysis, in the lots and in the AI Export.
 - **The first day counts**: the TWRR and the MWRR now include the day a portfolio starts, or the day you fill an emptied one, from the price you paid. If you deposit 5,000 €, buy at once and close the day at 4,900 €, both read −2%, where that day was left out before. On a day with a deposit, a fee or a tax with no link and the cost of a currency conversion are now spread over all the money you have that day. A day that starts with the portfolio in debt counts as 0.
+- **A day without a known value no longer reads −100 %**: when what you held had neither a price nor a cost for a day, and nothing else had a value, the TWRR stayed at −100 % for the rest of the period. That day now reads «—» for the TWRR and the MWRR, and the days after it show the return you really made. Money you put in or took out in between is counted. In Risk Analysis, a period that holds such a day now says its measures are not available, instead of showing a crash that never happened, and its year has no bar.
 - **Cash balances:** the amount and its currency are spaced again in the Overview, on a Broker's page and on the Broker cards.
 - **The TWRR of a portfolio or broker you emptied**: when you sold everything and withdrew the cash, the card showed «—» and the line stopped the day before. Both now show the return up to that day, and stay there until you deposit again. The Risk tab counts that day too, so the return of a closed year no longer changes when you deposit again.
 - **The ROI of a portfolio or broker you emptied**: when you sold everything and withdrew the cash, the ROI read −100% if you left at a loss and 0% if you left at a gain, both for the period and beside the Total P&L. It is now your gain or loss on all the money you put in: 5,000 € in and 4,487 € out read −10.26%. A later deposit is added to that money, so the ROI no longer jumps.
@@ -339,6 +340,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI Export's income total counts the income it can convert, as the Dashboard does, and names the missing exchange rates.
 - AI Export lot summaries show the fees, taxes and income recorded on an asset when no lot was open.
 - A closed lot no longer shows a tiny unrealized result in the prompt.
+- AI Export of a currency pair no longer fails when a linked position has no known value: it lists that position and gives the total of its currency as not known.
+- AI Export of a currency pair no longer fails when an exchange rate is missing in the app: it gives the amounts in their own currency and tells the AI which rate is missing.
 
 #### 🖥️ Interface and accessibility
 

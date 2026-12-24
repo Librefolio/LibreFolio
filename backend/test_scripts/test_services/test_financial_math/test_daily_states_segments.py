@@ -65,6 +65,7 @@ CONTAINER_FIELDS = {
     "broker_contributions",
     "unrealized_by_currency",
     "by_asset",
+    "short_by_asset",
     "stale_fx_pairs",  # D-P4: pair -> the date of its last stored rate, a dict a quiet day copies
 }
 
@@ -120,6 +121,7 @@ def _state(day: date, seed: int) -> DailyPortfolioState:
         acquisition_funding=AcquisitionFundingContribution(from_new_capital=amount(26), from_reinvested=amount(27)),
         unrealized_by_currency={"USD": UnrealizedSplit(asset=amount(28), fx=amount(29), unsplit=amount(30))},
         by_asset={600 + seed: amount(31), 650 + seed: amount(32)},
+        short_by_asset={670 + seed: amount(-33)},
         stale_fx_pairs={"USD/EUR": day - timedelta(days=9)},
     )
 

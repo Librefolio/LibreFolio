@@ -496,9 +496,11 @@ def requires_valid_composition(
     if context.scope_kind != RiskScopeKind.PORTFOLIO:
         return False
     return plan.request.analytic_code in {
+        "asset_risk_return",
         "risk_contribution",
         "stress",
         "comparison",
+        "historical_kpi",
         "historical_var",
         "simulation",
     }

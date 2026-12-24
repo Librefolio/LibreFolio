@@ -90,8 +90,8 @@ _DIFF_SHOWN = 12
 #: The fields that name a row rather than measure it: the ids are asserted on their own, the names carry the book's tag.
 #: ``broker_ids`` (the brokers a row stands for, added with ``group_by``) holds ids too.
 _IDENTITY = {"asset_id", "broker_id", "broker_ids", "asset_name", "broker_name", "asset_ticker"}
-#: The fields MF-CB adds: excluded from the comparison with HEAD's figures (absent there).
-_NEW_FIELDS = {"closed_by", "closed_to_broker_id"}
+#: The fields added since: MF-CB's own and `direction` (SH-3 of release 1.5). Absent from HEAD's figures, so not compared.
+_NEW_FIELDS = {"closed_by", "closed_to_broker_id", "direction"}
 
 # (label, broker, asset, type, day, quantity, amount, currency)
 _BASE_ROWS = (

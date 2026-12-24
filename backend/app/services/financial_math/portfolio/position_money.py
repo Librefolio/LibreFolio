@@ -11,7 +11,7 @@ from backend.app.db.models import Transaction, TransactionType
 from backend.app.services.financial_math.average_cost import CostEffect, CostStep
 from backend.app.services.financial_math.income import CASH_INCOME_TYPES, transaction_type_code
 from backend.app.services.financial_math.portfolio.models import ClassifiedTransaction, PositionDay
-from backend.app.services.platform.data_quality_thresholds import QUANTITY_DUST_THRESHOLD
+from backend.app.services.financial_math.portfolio.short_positions import is_short
 
 _ZERO = Decimal("0")
 _CHARGE_TYPES = frozenset({TransactionType.FEE, TransactionType.TAX})
@@ -60,7 +60,7 @@ class PositionMoney:
         """Store the day of every position it moved, with its part of the day's purchase gain."""
         for position, money in self._today.items():
             asset_id, broker_id = position
-            short = quantities.get(position, _ZERO) < -QUANTITY_DUST_THRESHOLD
+            short = is_short(quantities.get(position, _ZERO))
             self.days.append(PositionDay(date=day, asset_id=asset_id, broker_id=broker_id, money=money, purchase_gain=gains.get(position, _ZERO), short=short))
         self._today = {}
 

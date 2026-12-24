@@ -48,6 +48,7 @@ from typing import Any, Literal
 
 from backend.app.schemas.common import Currency
 from backend.app.services.financial_math.fx_rates import fx_days_back
+from backend.app.services.financial_math.holding_window import arrivals_first
 from backend.app.services.fx.conversion import convert_bulk
 from backend.app.services.platform.data_quality_thresholds import QUANTITY_DUST_THRESHOLD
 
@@ -206,6 +207,18 @@ class CostStep:
         if self.cost_asset is None:
             return None
         return self.cost_asset / self.quantity if self.quantity > 0 else _ZERO
+
+    @property
+    def average_price_report(self) -> Decimal:
+        """What the open units were bought at on average, or sold at when they are short; 0 with none open."""
+        return abs(self.cost_report / self.quantity) if self.quantity else _ZERO
+
+    @property
+    def average_price_asset(self) -> Decimal | None:
+        """:attr:`average_price_report` in the asset's currency; None when the leg is off."""
+        if self.cost_asset is None:
+            return None
+        return abs(self.cost_asset / self.quantity) if self.quantity else _ZERO
 
     def cost_report_for(self, quantity: Decimal) -> Decimal:
         """Report-currency cost of ``quantity`` units of this pool."""
@@ -428,7 +441,7 @@ def _check_unique_keys(positions: Sequence[CostPosition]) -> None:
 
 
 def _ordered(movements: Sequence[CostMovement]) -> list[CostMovement]:
-    return sorted(movements, key=lambda movement: (movement.date, 0 if movement.quantity > 0 else 1))
+    return sorted(movements, key=lambda movement: (movement.date, arrivals_first(movement.quantity)))
 
 
 @dataclass(frozen=True, slots=True)

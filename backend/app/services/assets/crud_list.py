@@ -24,7 +24,7 @@ from backend.app.schemas.assets.assets import (
 )
 from backend.app.services.assets.base import AssetSourceProvider
 from backend.app.services.financial_math.ledger_totals import position_quantities
-from backend.app.services.platform.data_quality_thresholds import QUANTITY_DUST_THRESHOLD
+from backend.app.services.financial_math.portfolio.short_positions import is_open
 
 
 class AssetListMixin:
@@ -174,7 +174,7 @@ class AssetListMixin:
             holdings_stmt = select(Transaction.broker_id, Transaction.asset_id, Transaction.quantity).where(Transaction.asset_id.is_not(None))
             for broker_id, quantities in position_quantities((await session.execute(holdings_stmt)).all()).items():
                 for asset_id, quantity in quantities.items():
-                    if quantity > QUANTITY_DUST_THRESHOLD:
+                    if is_open(quantity):
                         (held_own if broker_id in own_broker_ids else held_others).add(asset_id)
 
         # Build response with identifier info

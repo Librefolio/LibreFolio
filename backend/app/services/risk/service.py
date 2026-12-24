@@ -195,8 +195,9 @@ class RiskService:
             if requires_valid_composition(plan, context) and scope_inputs.composition_error:
                 results[index] = unavailable_result(
                     plan.request,
-                    RiskErrorCode.DATA_UNAVAILABLE,
-                    scope_inputs.composition_error,
+                    scope_inputs.composition_error.code,
+                    scope_inputs.composition_error.message,
+                    details=scope_inputs.composition_error.details,
                     metadata=result_metadata(plan, context),
                     data_quality=plan_data_quality(plan, context),
                 )
