@@ -112,7 +112,7 @@ class HistoricalKpiAnalytic(RiskAnalytic):
     # the longest positive streak, gains against losses (Omega), the semi-deviation and the extreme-day ratio.
     # 2.4.0 (release 1.5, Trajectory) — a portfolio's real history counts what moved its value after the last observation of the
     # period: the day it last moved is one too. Nothing changes where nothing moved.
-    algorithm_version = "2.5.0"
+    algorithm_version = "2.6.0"
     name_i18n_key = "risk.analytics.historicalKpi.name"
     description_i18n_key = "risk.analytics.historicalKpi.description"
     output_kind = RiskOutputKind.KPI

@@ -47,6 +47,7 @@ from backend.app.services.financial_math.portfolio.models import (
 from backend.app.services.financial_math.portfolio.position_money import PositionMoney
 from backend.app.services.financial_math.portfolio.purchase_gain import DayPurchases, _part
 from backend.app.services.financial_math.price_marks import AssetPriceSeries
+from backend.app.services.financial_math.returns import unrealized_gain
 from backend.app.services.platform.data_quality_thresholds import QUANTITY_DUST_THRESHOLD
 
 
@@ -55,6 +56,11 @@ def _is_held(qty: Decimal) -> bool:
     has no value, cost, slice, frame or snapshot of its own — as the Performance rows and the position series count it —
     and its cost leaves the open cost basis, so it ends in the period's other effects."""
     return qty > QUANTITY_DUST_THRESHOLD
+
+
+def _is_open(qty: Decimal) -> bool:
+    """Whether a position is open, owned or sold short: beyond the dust, either way."""
+    return abs(qty) > QUANTITY_DUST_THRESHOLD
 
 
 def _exact(values: tuple) -> tuple:
@@ -346,7 +352,9 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
                     if tx.id in self.split_linked_tx_ids:
                         day_purchases.split(key, held_before, cumulative_qty[key])
                         continue  # split never touches cash/K/R/realized accounting
-                    day_purchases.move(tx, key, tx_qty, held_before, amount_target)
+                    # Units transferred are capital at the day's value, in and out: a transfer that opens a short gains nothing that day
+                    short_opened = step.short_opened if step is not None and tx.type != TransactionType.TRANSFER else None
+                    day_purchases.move(tx, key, tx_qty, held_before, amount_target, short_opened)
                     # Lot 41 (D2/D5): a TRANSFER leg with no internal partner is in-kind
                     # capital at market value. Not in ecf_today: the daily
                     # external_cash_flow stays cash-only, as for the in-kind ADJUSTMENT.
@@ -436,6 +444,7 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
             by_sector: dict[str, Decimal] = defaultdict(lambda: zero)
             by_geo: dict[str, Decimal] = defaultdict(lambda: zero)
             by_asset: dict[int, Decimal] = {}
+            short_by_asset: dict[int, Decimal] = {}
             frames_today = self.compute_position_frames and current >= self.date_from
             held_today: set[tuple[int, int]] = set()
             missing: set[int] = set()
@@ -457,19 +466,23 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
             unrealized_parts: dict[str, list[Decimal]] = {}
 
             for (asset_id, position_broker_id), qty in cumulative_qty.items():
-                if not _is_held(qty):
+                if not _is_open(qty):
                     continue
                 valuation = self._value_held_position(asset_id, position_broker_id, qty, current, cost_pool, compute_ohlc=self.compute_candles)
                 if valuation.market_value is not None:
                     market_value += valuation.market_value
                     market_value_by_broker[position_broker_id] += valuation.market_value
                     by_asset[asset_id] = by_asset.get(asset_id, zero) + valuation.market_value
-                    self._distribute_allocation(asset_id, current, valuation.market_value, by_type, by_sector, by_geo)
+                    # «Owned or sold short» is decided here, once, for each position: a short belongs to no type, sector or country
+                    if qty > 0:
+                        self._distribute_allocation(asset_id, current, valuation.market_value, by_type, by_sector, by_geo)
+                    else:
+                        short_by_asset[asset_id] = short_by_asset.get(asset_id, zero) + valuation.market_value
                     if self.compute_candles:
                         has_ohlc = valuation.market_value_open is not None and valuation.market_value_high is not None and valuation.market_value_low is not None
                         candle_open_sum += valuation.market_value_open if has_ohlc else valuation.market_value
-                        candle_high_sum += valuation.market_value_high if has_ohlc else valuation.market_value
-                        candle_low_sum += valuation.market_value_low if has_ohlc else valuation.market_value
+                        candle_high_sum += (valuation.market_value_high if qty > 0 else valuation.market_value_low) if has_ohlc else valuation.market_value
+                        candle_low_sum += (valuation.market_value_low if qty > 0 else valuation.market_value_high) if has_ohlc else valuation.market_value
                         candle_close_sum += valuation.market_value
                 if valuation.source == ValuationSource.MISSING:
                     missing.add(asset_id)
@@ -629,6 +642,7 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
                 by_sector=dict(by_sector),
                 by_geography=dict(by_geo),
                 by_asset=by_asset,
+                short_by_asset=short_by_asset,
                 missing_price_asset_ids=missing,
                 missing_fx_pairs=missing_fx,
                 stale_price_asset_ids=stale,
@@ -722,7 +736,7 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
         Values are compared with their exponent, so a frame holds exactly the Decimals of each of its days.
         """
         cost_complete = position_cost.report_complete if position_cost is not None else True
-        unrealized = valuation.market_value - cost_basis if valuation.market_value is not None and cost_complete else None
+        unrealized = unrealized_gain(valuation.market_value, cost_basis if cost_complete else None)
         values = (qty, valuation.market_value, cost_basis, cost_complete, valuation.source, unrealized)
         opened = open_frames.get(key)
         if opened is not None:
@@ -780,7 +794,7 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
             wac_asset = position_cost.unit_cost_asset if position_cost.asset_complete else None
 
         valuation = self._value_held_position(asset_id, broker_id, qty, dt, cost_pool)
-        unrealized = (valuation.market_value - cost_basis) if valuation.market_value is not None and cost_complete else None
+        unrealized = unrealized_gain(valuation.market_value, cost_basis if cost_complete else None)
 
         return DailyPositionState(
             date=dt,
@@ -888,7 +902,7 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
             return
         value = market_value if market_value is not None else zero
         if asset_currency == self.target_currency:
-            part[0] += value - cost_report
+            part[0] += unrealized_gain(value, cost_report)
             return
         rate = self.fx_rate_map.get((asset_currency, self.target_currency, day))
         if position_cost is None:
@@ -898,8 +912,8 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
             cost_asset = position_cost.cost_asset_for(qty)
             complete = position_cost.report_complete and position_cost.asset_complete
         if market_value is None or rate is None or cost_asset is None or not complete:
-            part[2] += value - cost_report
+            part[2] += unrealized_gain(value, cost_report)
             return
         cost_at_today_rate = cost_asset * rate
-        part[0] += market_value - cost_at_today_rate
+        part[0] += unrealized_gain(market_value, cost_at_today_rate)
         part[1] += cost_at_today_rate - cost_report
