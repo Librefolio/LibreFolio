@@ -143,8 +143,9 @@ describe('the PAC’s cash rows (PN-CASSA of release 1.5)', () => {
      * No engine answer with a weighted PAC cash is among the fixtures: a row with a weight has the Rebalancer's form (the
      * contract's union), so one is put, in memory, on the first cash cell of a PAC answer.
      */
-    function pacMounted(weighted: number): RebalancerSolution {
-        const answer = structuredClone(pacNoroad.result) as unknown as {primary_solution: {cash_rows: Array<{broker_id: string; currency: string}>}};
+    function pacMounted(weighted: number, allTheCash: object | null = null): RebalancerSolution {
+        const answer = structuredClone(pacNoroad.result) as unknown as {primary_solution: {cash_rows: Array<{broker_id: string; currency: string}>; other_cash_row: object | null}};
+        answer.primary_solution.other_cash_row = allTheCash;
         const rows = answer.primary_solution.cash_rows;
         for (let index = 0; index < weighted; index += 1) {
             rows[index] = {...structuredClone(browser.result.primary_solution.cash_rows[0]), broker_id: rows[index].broker_id, currency: rows[index].currency};
@@ -172,6 +173,12 @@ describe('the PAC’s cash rows (PN-CASSA of release 1.5)', () => {
     it('no note when every cash row has a weight: each is a part of the 100 %', () => {
         pacMounted(2);
         expect(screen.queryByTestId('pac-planner-allocation-cash-note')).toBeNull();
+    });
+
+    it('«All the cash» with limits alone brings the note too, one only (§9.68)', () => {
+        pacMounted(2, {final_value: browser.result.primary_solution.cash_rows[0].final_value, minimum: null, maximum: null});
+        expect(screen.getAllByTestId('pac-planner-allocation-cash-note')).toHaveLength(1);
+        expect(screen.queryByTestId('pac-planner-allocation-other-cash-note')).toBeNull();
     });
 });
 
