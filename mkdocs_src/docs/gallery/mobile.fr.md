@@ -536,6 +536,22 @@ Ce que ferait la restauration, vérifié sur une copie : l'archive, la base de d
     <img class="gallery-img" data-category="settings" data-name="restore-report" alt="Rapport de restauration (Admin)">
 </div>
 
+### 🧹 Rapport de restauration : sauvegardes à supprimer (Admin)
+
+Quand la sauvegarde de sécurité risque de manquer de place : les sauvegardes que la restauration peut supprimer, chacune avec son téléchargement, et la case à cocher avant la restauration.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="Rapport de restauration : sauvegardes à supprimer (Admin)">
+</div>
+
+### ⏳ Restauration en attente d'espace (Admin)
+
+Une restauration confirmée que le dernier démarrage a laissée en attente : les sauvegardes qu'elle peut supprimer pour faire de la place, et la case à cocher avant le redémarrage.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-waiting" alt="Restauration en attente d'espace (Admin)">
+</div>
+
 ### ↩️ Restauration annulée (administrateur)
 
 Si une restauration échoue, LibreFolio remet les données comme elles étaient et en explique la raison.

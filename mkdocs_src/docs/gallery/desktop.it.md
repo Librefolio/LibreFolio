@@ -524,6 +524,22 @@ Cosa farebbe il ripristino, verificato su una copia: l'archivio, il database, i 
     <img class="gallery-img" data-category="settings" data-name="restore-report" alt="Rapporto di ripristino (Admin)">
 </div>
 
+### 🧹 Rapporto di ripristino: backup da eliminare (Admin)
+
+Quando al backup di sicurezza può mancare lo spazio: i backup che il ripristino può eliminare, ognuno con il suo download, e la casella da spuntare prima del ripristino.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="Rapporto di ripristino: backup da eliminare (Admin)">
+</div>
+
+### ⏳ Ripristino in attesa di spazio (Admin)
+
+Un ripristino confermato che l'ultimo avvio ha lasciato in attesa: i backup che può eliminare per fare posto, e la casella da spuntare prima del riavvio.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="restore-waiting" alt="Ripristino in attesa di spazio (Admin)">
+</div>
+
 ### ↩️ Ripristino annullato (Admin)
 
 Se un ripristino non va a buon fine, LibreFolio rimette i dati com'erano e spiega il motivo.

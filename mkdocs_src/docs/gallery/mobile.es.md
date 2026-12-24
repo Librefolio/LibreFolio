@@ -536,6 +536,22 @@ Lo que haría la restauración, comprobado sobre una copia: el archivo, la base 
     <img class="gallery-img" data-category="settings" data-name="restore-report" alt="Informe de restauración (Admin)">
 </div>
 
+### 🧹 Informe de restauración: copias que pueden eliminarse (Admin)
+
+Cuando a la copia de seguridad previa puede faltarle espacio: las copias que la restauración puede eliminar, cada una con su descarga, y la casilla que hay que marcar antes de restaurar.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="Informe de restauración: copias que pueden eliminarse (Admin)">
+</div>
+
+### ⏳ Restauración en espera de espacio (Admin)
+
+Una restauración confirmada que el último arranque dejó en espera: las copias que puede eliminar para hacer sitio, y la casilla que hay que marcar antes de reiniciar.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-waiting" alt="Restauración en espera de espacio (Admin)">
+</div>
+
 ### ↩️ Restauración deshecha (Administrador)
 
 Si una restauración falla, LibreFolio deja los datos como estaban y explica el motivo.

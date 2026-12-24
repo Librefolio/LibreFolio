@@ -539,6 +539,22 @@ What the restore would do, checked on a copy: the archive, the database, the led
     <img class="gallery-img" data-category="settings" data-name="restore-report" alt="Restore Report (Admin)">
 </div>
 
+### 🧹 Restore Report: Backups to Delete (Admin)
+
+When the safety backup may lack room: the backups the restore may delete, each with its download, and the box to tick before the restore.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="Restore Report: Backups to Delete (Admin)">
+</div>
+
+### ⏳ Restore Waiting for Space (Admin)
+
+A confirmed restore the last start left waiting: the backups it may delete to make room, and the box to tick before the restart.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="restore-waiting" alt="Restore Waiting for Space (Admin)">
+</div>
+
 ### ↩️ Restore Rolled Back (Admin)
 
 If a restore fails, LibreFolio puts the data back as it was and says why.
