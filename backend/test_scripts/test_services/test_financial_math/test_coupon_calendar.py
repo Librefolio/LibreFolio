@@ -11,7 +11,7 @@ c. end of month and leap February anchored to the maturity;
 d. a short first coupon prorated on ACT/ACT ICMA (named or default) or on the profile's day count;
 e. step-up: the rate of the step that holds the payment day (a step's last day belongs to it); a gap leaves the amount
    empty, never the annual rate;
-f. zero coupon and at maturity: the redemption only;
+f. zero coupon and at maturity: the redemption only, and the past is known without an interest start (PF-C7);
 g. the loyalty bonus at maturity and ``income_per_100_by_day``;
 h. floating, inflation-linked, structured: known only from a history value written inside the period;
 i. no interest start: from ``today`` on, the past is not known;
@@ -281,6 +281,21 @@ def test_at_maturity_frequency_has_only_the_redemption(cc):
     )
     calendar = _build(cc, rule, date(2027, 1, 10))
     assert [o.kind for o in calendar.occurrences] == [cc.PaymentKind.REDEMPTION]
+
+
+@pytest.mark.parametrize(
+    ("coupon_type", "frequency", "past_known"),
+    [
+        pytest.param("zero_coupon", None, True, id="zero-coupon"),
+        pytest.param("zero_coupon", "semiannual", True, id="zero-coupon-with-a-frequency"),
+        pytest.param("fixed", "at_maturity", True, id="at-maturity"),
+        pytest.param("fixed", "semiannual", False, id="semiannual"),
+    ],
+)
+def test_without_an_interest_start_the_past_is_known_only_when_no_coupon_is_periodic(cc, coupon_type, frequency, past_known):
+    """A bond that pays no periodic coupon has no past coupon to miss (PF-C7)."""
+    rule = cc.CouponRule(maturity=date(2030, 3, 1), frequency=frequency, coupon_type=coupon_type, annual_rate=D("0.03"))
+    assert _build(cc, rule, date(2026, 12, 15)).past_known is past_known
 
 
 # =============================================================================
