@@ -57,6 +57,7 @@ carry a real value elsewhere is bound to its table, its component, or both:
 | `asset_ref` | any | `portfolio.income_timeline` | income not tied to an asset, such as interest on cash |
 | `units` | any | `portfolio.income_timeline` | cash income (a dividend or interest): no units received |
 | `portfolio_weight_percent`, `technical_normalized_weight_percent` | `PERIOD SUMMARY` | `asset.indicators`, `fx.indicators` | one Asset or FX pair: there is no portfolio to weigh it in |
+| `direction` | any | the eleven components of [Positions Sold Short](#positions-sold-short) | nothing in the table is sold short |
 
 `partial_reason_code` is not on the list: ENTITY STATUS shows only partial results, so a `null` there is a reason
 nobody knows, and it is named.
@@ -77,8 +78,9 @@ nobody knows, and it is named.
 
 ## 🔢 Counts in SUMMARY Rows
 
-SUMMARY rows — the payload's scalar fields outside its tables, in a `field|value` table — are never removed. So a fact
-that has to be counted rather than named belongs in a scalar field.
+SUMMARY rows — the payload's scalar fields outside its tables, in a `field|value` table — are never removed, but for the
+few whose `null` means "none here" (`NULL_MEANS_NONE_FIELDS`, the fields on shorts below). So a fact that has to be
+counted rather than named belongs in a scalar field.
 
 That is the role of `unavailable_amount_lot_count` in `asset.lot_detail`, `portfolio.fifo_lots` and
 `broker.fifo_lots`:
@@ -103,7 +105,8 @@ The FIFO summaries (`portfolio.fifo_summary`, `broker.fifo_summary`) are strict 
   from the lots analysis (`asset_orphan_*`), over the asset's whole history as the lot amounts are; `null` when its
   pool has no rate, never 0. `asset.lot_detail` gives the same three pairs, `null` whole when the reconstruction
   FAILED. One sentence says what they are, `ORPHAN_AMOUNTS_SEMANTICS` (`payloads/lot_methods.py`), at the end of each
-  payload's `cost_allocation_semantics`. Example: an asset sold whole on 3 January, then a fee of 4 € on 5 January:
+  payload's `cost_allocation_semantics`. An Asset with a row per direction has them on the first one; the other says 0,
+  since `null` would mean "not known". Example: an asset sold whole on 3 January, then a fee of 4 € on 5 January:
   `orphan_fees` 4 €, its lot row's fees unchanged.
 - Their coverage is stated in `value_coverage_status`, `valued_open_lot_count` and `unavailable_open_lot_count`.
 
@@ -118,7 +121,7 @@ held — has wrong lot figures, so the lot components declare it instead of expo
   `failed_reconstruction_asset_count`, always present, 0 included.
 - **Unknown totals.** Its part of the scope is unknown, so while one Asset failed the summaries' `total_open_lots`,
   `total_partial_lots`, `total_closed_lots` and `total_residual_cost_basis` are `null`, and `asset_count` counts the
-  rows.
+  Assets that have a row.
 - **Single Asset.** `asset.lot_detail` states `lot_reconstruction_status` (`COMPLETE`, `DEGRADED`, `FAILED`) and
   `failure_codes`; a `FAILED` reconstruction exports no lot.
 
@@ -126,6 +129,36 @@ The codes are those of the analysis' issues that carry `fails_analysis` (`analys
 [A Failed Reconstruction](../../../backend/transactions/lots_analysis_service/pipeline.md#failed-reconstruction)). The compact
 renderer prints the failed Asset by its prompt ref, in the Broker FIFO components from version 3, the Portfolio ones
 from version 4 and `asset.lot_detail` from version 5.
+
+## 📉 Positions Sold Short {: #positions-sold-short }
+
+A position sold short has a negative quantity, value and weight; its lots have sizes instead, never negative. The
+export says which is which (`components/payloads/short_positions.py`):
+
+- **`direction`** (`LONG`, `SHORT`) on the rows of the positions, the period performance and the lots: in `*.positions`,
+  `*.performance`, `*.fifo_summary`, `asset.position_scope`, `asset.positions_by_broker`, `asset.cost_value_pl` and
+  `asset.lot_detail`. It is written on every row of a table that holds a short, and is `null` on every row of the others.
+- **`short_positions`**, the total and one item per Asset, and `currency_coverage.short_position_count`, in
+  `portfolio.allocations_cash` and `broker.concentration_context`. A total nobody can value prints `null`.
+- **Two texts for the reader**: `short_positions_semantics` beside the positions, also for a short closed inside the
+  period, and `short_lots_semantics` beside the lots.
+
+**An export without a short reads as if these fields did not exist**: they are all `null`, and the renderer drops them
+without a word.
+
+What is summed, and how:
+
+- the currency slices and the rest of `currency_coverage` count what is owned; the percentages divide by the net value,
+  shorts included;
+- the lot summary has one row per Asset and direction, and `asset_count` counts the Asset once;
+- `total_residual_cost_basis` takes the `SHORT` rows off, as the engine's `open_cost_basis` does;
+- `total_period_pnl_percent` of `asset.performance` divides by the sizes of the brokers' start values.
+
+!!! example "Owned and short together"
+
+    An ETF worth 2 000 €, a share worth 1 000 €, 500 € sold short and 1 500 € of cash. The EUR slice is 3 000 €, 120 % of
+    the net 2 500 €. The costs are 1 800 € and 800 €, and the short sale brought in 480 €: the residual cost basis is
+    2 120 €.
 
 ## ⚖️ FIFO and LIFO Side by Side {: #fifo-and-lifo-side-by-side }
 
