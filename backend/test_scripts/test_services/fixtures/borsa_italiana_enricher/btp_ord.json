@@ -1,7 +1,7 @@
 {
  "source": "borsa_italiana",
  "asset": "btp_ord",
- "version": "borsa-italiana-scraping 0.3.5; dati-completi fields added with 32975fe on 2026-12-01",
+ "version": "borsa-italiana-scraping 0.3.5; dati-completi fields added with 32975fe on 2026-12-01; data_godimento added on 2026-12-24",
  "recorded_at": "2026-11-10T17:06:58",
  "calls": {
   "scheda_en": {
@@ -45,6 +45,7 @@
     "prezzo_riferimento": "109.56",
     "data_prezzo_riferimento": "2026-11-09",
     "data_primo_giorno": "2008-11-03",
+    "data_godimento": "1999-11-01",
     "settore": null,
     "capitalizzazione": null,
     "ticker": null,
@@ -95,6 +96,7 @@
     "prezzo_riferimento": "109.56",
     "data_prezzo_riferimento": "2026-11-09",
     "data_primo_giorno": "2008-11-03",
+    "data_godimento": "1999-11-01",
     "settore": null,
     "capitalizzazione": null,
     "ticker": null,
