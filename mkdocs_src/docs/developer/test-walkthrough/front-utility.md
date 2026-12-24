@@ -9,7 +9,7 @@ The actions of the category, by area. `./dev.py test front-utility --help` gives
 
 | Area | Actions |
 |------|---------|
-| Sign-in and accounts | `auth` (login, register, logout, language change), `auth-links` (the `/invite` and `/reset-password` pages), `app-start-auth`, `email-verification`, `forgot-password-email`, `profile-email-change` |
+| Sign-in and accounts | `auth` (login, register, logout, language change), `auth-links` (the `/invite` and `/reset-password` pages), `auth-oidc` and `auth-oidc-round` (sign-in through a provider), `app-start-auth`, `email-verification`, `forgot-password-email`, `profile-email-change` |
 | Settings | `settings` (user preferences, global settings), `settings-addresses`, `settings-filter-menu`, `ui-preferences`, `scheduler` |
 | Settings › Administration | `admin-users`, `registration-mode`, `security-tab`, `email-tab`, `email-send-link`, `backup` |
 | Settings › Plugins | `plugin-settings`, `plugin-calls-layout`, `plugin-call-limits` |
@@ -193,6 +193,30 @@ the category (see [Lane Settings](lanes.md#lane-settings)).
 
 **Prerequisites**: that lane, a populated DB and the test users.
 
+## 🔑 Sign-in Round (`auth-oidc-round`) {: #auth-oidc-round }
+
+Whole sign-ins in a real browser, through the lane's own [fake provider](../architecture/security/sign-in-provider.md#fake-provider):
+
+- an invitation opens an account and is spent; once its session ends, the login page says why, and the button brings
+  the same person back;
+- an administrator's link joins an existing account to the provider, which then signs it in;
+- a refusal at the provider comes back explained.
+
+`auth-oidc` covers the login page of an instance with a provider on the default lane, with the instance's answer
+replaced for that page.
+
+**Only when named, only on its own lane.** The action stops with an error, before any build, unless the lane's public
+address and issuer are its own: a test never signs in through a real provider. The error writes out the settings to
+add. It runs with one worker, since the fake provider keeps its key in one server process.
+
+```bash
+./dev.py test --test-port 6181 --data-dir /tmp/lane-o \
+  --lane-setting LIBREFOLIO_PUBLIC_URL=http://localhost:6181 \
+  --lane-setting LIBREFOLIO_OIDC_ISSUER=http://localhost:6181/test-lane/oidc \
+  --lane-setting LIBREFOLIO_OIDC_CLIENT_ID=librefolio \
+  front-utility auth-oidc-round
+```
+
 ## 🚀 Running
 
 ```bash
@@ -224,6 +248,8 @@ named on this page:
 frontend/e2e/
 ├── auth.spec.ts                  # Login, register, logout
 ├── auth-links.spec.ts            # Invitation and password-reset link pages
+├── auth-oidc.spec.ts             # The login page with a sign-in provider
+├── auth-oidc-round.spec.ts       # Whole sign-ins, on a lane with the fake provider
 ├── settings.spec.ts              # Settings tabs and profile
 ├── settings/
 │   ├── admin-users.spec.ts       # The Users tab (administrators)

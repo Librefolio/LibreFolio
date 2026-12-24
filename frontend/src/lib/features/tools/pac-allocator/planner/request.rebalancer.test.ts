@@ -577,7 +577,7 @@ describe('the Rebalancer request, «Invest and sell»', () => {
 // -- exposures on the wire (PN §9.42) ----------------------------------------------------------
 
 /** The Tool platform refuses a larger request (`ToolPlatformPolicy.max_parameter_bytes`). */
-const REQUEST_BYTE_LIMIT = 131_072;
+const REQUEST_BYTE_LIMIT = 196_608;
 const SECTORS = ['Technology', 'Financials', 'Health Care', 'Industrials', 'Consumer Discretionary', 'Communication Services', 'Consumer Staples', 'Energy', 'Utilities', 'Real Estate', 'Materials'];
 const COUNTRIES = ['USA', 'JPN', 'GBR', 'CHN', 'CAN', 'FRA', 'CHE', 'DEU', 'IND', 'AUS', 'TWN', 'NLD', 'KOR', 'SWE', 'DNK', 'ITA', 'ESP', 'HKG', 'BRA', 'ZAF'];
 

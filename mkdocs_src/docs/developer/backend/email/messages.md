@@ -24,6 +24,10 @@ part) and `html`:
 | `email_changed` | `build_email_changed_new_address()` | `language`, `instance`, `by_host=False` | Anonymous | No | [`email_changed_work()`](email-change.md#flow-email-changed) |
 | `email_change_request` | `build_email_change_request_confirmation()` | `language`, `link`, `ttl`, `instance` | Anonymous | Yes | [`email_change.request_change()`, `resend()`](email-change.md#flow-profile-email-change) |
 | `email_change_request` | `build_email_change_requested()` | `language`, `instance` | Anonymous | No | [`email_change_requested_work()`](email-change.md#flow-profile-email-change) |
+| `provider_sign_in` | `build_provider_sign_in()` | `language`, `provider`, `link`, `instance` | Anonymous | The instance's address | [`forgotten_password_work()`](flows.md#flow-forgot) |
+| `provider_linked` | `build_provider_linked()` | `language`, `provider`, `instance` | Anonymous | No | [`provider_linked_work()`](flows.md#flow-provider-linked) |
+| `provider_email_changed` | `build_provider_email_changed()` | `language`, `provider`, `instance` | Anonymous | No | [`email_changed_work()`](email-change.md#flow-email-changed) |
+| `no_way_in` | `build_no_way_in()` | `language`, `instance` | Anonymous | No | [`forgotten_password_work()`](flows.md#flow-forgot-provider) |
 
 - **The restore reset** is `password_reset` with other words (the `restore_*` keys). It tells the owner of an instance
   restored from a backup that the password was revoked after the restore, and points to «Forgot Password?» for when
@@ -41,6 +45,8 @@ part) and `html`:
 - **The notice of an email change** goes to the old address, carries no link and says only that the address changed.
   The confirmation to the new address says that it is now the account's address, with nothing of the old one. With
   `by_host`, the host of a managed instance decided the change, and the advice is to ask the host.
+- **`provider`** is the name of the sign-in provider, as its button writes it (`LIBREFOLIO_OIDC_BUTTON_LABEL`). The
+  emails that take it say nothing of the person there: no name, no address.
 - **`instance`** names the instance in the body and in the footer. The test email passes the host the request was sent
   to ([`POST /email/test`](api.md#api-test)); an email with a link passes the host of `LIBREFOLIO_PUBLIC_URL`, port
   included ([`LinksState.instance`](flows.md#links)). An email without a link passes that host too when the variable
@@ -54,7 +60,8 @@ link the instance generated itself.
 ## 🚫 No Stranger's Text {: #no-strangers-text }
 
 Some emails go to an address chosen by someone who is neither an administrator nor the operator: a password reset, an
-email verification, the two emails of a completed email change, and the two emails of a change asked from Profile.
+email verification, the two emails of a completed email change, the two emails of a change asked from Profile, and the two
+about the sign-in provider.
 None of them carries text that person chose:
 
 - **No username.** Their builders take no `username` and open with `common.greeting_anonymous`, as the invitation does.
@@ -90,7 +97,7 @@ give `it`; `de`, an empty tag or `None` give `en`. Every builder passes its `lan
 ## 🛡️ Rendering Rules
 
 - **Placeholders**: the texts use `string.Template` placeholders — `$username` (in `common.greeting` alone),
-  `$instance`, `$inviter`, `$duration` — filled with `substitute()`.
+  `$instance`, `$inviter`, `$provider`, `$duration` — filled with `substitute()`.
 - **One line per value**: before they fill a placeholder, `_render()` puts every value on one line (`_one_line()`).
   Control characters (Unicode category `Cc`) and line and paragraph separators (`Zl`, `Zp`) become spaces; the
   bidirectional embeddings, overrides and isolates (U+202A to U+202E, U+2066 to U+2069) are removed.

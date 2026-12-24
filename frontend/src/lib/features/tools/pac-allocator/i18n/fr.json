@@ -1026,7 +1026,7 @@
           "input_limit_exceeded": "Le scénario est plus grand que ce que l’outil accepte. Retirez des actifs, des routes ou des lignes.",
           "invalid_output": "L’outil a produit une sortie qui ne respecte pas son contrat. Elle a été écartée.",
           "invalid_parameters": "Le backend a rejeté la structure de la requête. Aucun calcul n’a été effectué.",
-          "memory_limit": "Le calcul a dépassé la limite de mémoire.",
+          "memory_limit": "Le calcul a dépassé la limite de mémoire. Retirez des actifs ou des courtiers et réessayez.",
           "output_limit_exceeded": "Le résultat est plus grand que ce que la plateforme accepte.",
           "queue_full": "Trop de calculs sont en attente. Réessayez dans un instant.",
           "queue_timeout": "Le calcul a attendu trop longtemps dans la file et n’a pas été lancé.",
