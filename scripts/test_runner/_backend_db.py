@@ -287,6 +287,16 @@ def db_integrity_check(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "Database integrity check tests", verbose=verbose)
 
 
+def db_commands_right_database(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that dev.py db without a path names, checks and replaces the database its commands open (release 1.5)."""
+    print_section("DB Test: Commands Right Database")
+    print_info("This test works on temporary data directories only: the test database is not touched")
+    print_info("Testing: dev.py db check, currencies, current, migrate, upgrade, downgrade and create-clean with LIBREFOLIO_TEST_MODE on and off, in the shell and in .env: the database printed, the server's port looked at, the other database left alone")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_db/test_db_commands_right_database.py", test_names)
+    return run_command(cmd, "Commands right database tests", verbose=verbose)
+
+
 def db_post_migration_orphan_pairs(verbose: bool = False, test_names: list = None) -> bool:
     """Test the post-migration fix orphan_pair_halves on temporary databases at head (N1b-2)."""
     print_section("DB Test: Post-Migration Fix — Orphan Pair Halves")
@@ -465,6 +475,7 @@ def db_all(verbose: bool = False) -> bool:
         "post-migration",
         "post-migration-orphan-pairs",
         "integrity-check",
+        "commands-right-database",  # temporary data directories only
         "migration-005",
         "migration-006-asset-profile",
         "migration-006-call-counters",
@@ -586,6 +597,15 @@ Note: No backend server required. Tests operate directly on test DB.
         name="Database Integrity Check",
         desc="db check --integrity: integrity_check, foreign_key_check, text that is not UTF-8 named by table and rowid, the Alembic revision; exit 0/1/2; the file untouched",
         prereq="None (temporary databases)",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "commands-right-database",
+        db_commands_right_database,
+        name="Commands Right Database",
+        desc="dev.py db without a path, LIBREFOLIO_TEST_MODE on or off, the shell winning over .env: the database printed is the one the command opens, the server's port looked at is that database's, and the other database is never touched (create-clean deleted the production one)",
+        prereq="None (temporary data directories)",
         isolation="pure",
     )
     add_test(

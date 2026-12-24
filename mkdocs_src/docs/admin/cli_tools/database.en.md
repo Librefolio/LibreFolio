@@ -38,7 +38,7 @@ pipenv run ./dev.py db check /path/to/copy/app.db
 
 `db upgrade` brings the database to the latest migration; `db current` prints the one it is at.
 
-- 📄 Without a path, the commands use the configured database. A path names another SQLite file: a relative one starts at the project root, whatever folder you run the command from. The file must exist, except for `db upgrade`, which creates it (folder included) and brings it up to date.
+- 📄 Without a path, the commands use the configured database: the test one when [`LIBREFOLIO_TEST_MODE`](../configuration/tool_parameters.md#librefolio-test-mode) is on. A path names another SQLite file: a relative one starts at the project root, whatever folder you run the command from. The file must exist, except for `db upgrade`, which creates it (folder included) and brings it up to date.
 - 🐳 **In Docker**, the path is inside the container: `LibreFolio-data/` is `/app/backend/data/prod-docker`, the database is `sqlite/app.db` in it.
     - `db current`, `db check` and `db currencies`: server running, `docker compose exec librefolio python dev.py db current <path>`.
     - `db upgrade` and `db downgrade`: server stopped (`docker compose stop librefolio`), then a one-off container, `docker compose run --rm librefolio python dev.py db upgrade <path>` ([details](../docker_advanced/commands.md#docker-exec)).
@@ -64,6 +64,8 @@ Adds the missing [Global Settings](../settings/index.md) with their default valu
 ```bash
 pipenv run ./dev.py db create-clean
 ```
+
+With `LIBREFOLIO_TEST_MODE` on, the database deleted and created again is the test one.
 
 !!! warning "All data will be lost"
 
