@@ -14,7 +14,8 @@ import {type JsonRecord} from './types';
 // The lot bumps of EX-B1 (`*.fifo_summary`, `*.fifo_lots`, `asset.lot_detail`) give every method-dependent field as a
 // FIFO/LIFO pair, which the generic renderer prints as adjacent columns (`methodPairs.ts`); the provenance bumps of
 // EX-B1 only change the lot methodology text. The position bumps of EX-B2 (`*.positions`, `asset.positions_by_broker`)
-// give `unit_price` as quoted, per `quote_base_quantity` units: the same payload shape.
+// give `unit_price` as quoted, per `quote_base_quantity` units: the same payload shape. The bump of SH-6
+// (`asset.position_scope`) adds the direction of each row and the text on shorts, both null without a short.
 export const COMPACT_COMPONENT_VERSIONS: ReadonlyMap<string, ReadonlySet<number>> = new Map([
     ['portfolio.provenance', new Set([1, 2, 3, 4, 5])],
     ['broker.provenance', new Set([1, 2, 3, 4, 5])],
@@ -31,7 +32,7 @@ export const COMPACT_COMPONENT_VERSIONS: ReadonlyMap<string, ReadonlySet<number>
     // EX-B4: the engine's cost basis, never WAC × quantity (v2)
     ['asset.cost_value_pl', new Set([1, 2])],
     // 78 L10b: `broker_scope_mode` names where the brokers come from, OWNED_BROKERS or REQUESTED_BROKERS.
-    ['asset.position_scope', new Set([1, 2])],
+    ['asset.position_scope', new Set([1, 2, 3])],
     ['asset.lot_detail', new Set([1, 2, 3, 4, 5, 6])],
     ['portfolio.fifo_lots', new Set([1, 2, 3, 4, 5])],
     ['broker.fifo_lots', new Set([1, 2, 3, 4])],

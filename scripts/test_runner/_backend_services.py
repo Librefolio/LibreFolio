@@ -51,6 +51,7 @@ AI_EXPORT_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_ai_export_risk_evidence_cash_share.py",
     "backend/test_scripts/test_services/test_ai_export_risk_evidence_real_history.py",
     "backend/test_scripts/test_services/test_ai_export_runtime_service.py",
+    "backend/test_scripts/test_services/test_ai_export_short_positions.py",
     "backend/test_scripts/test_services/test_ai_export_structural_invariants.py",
     "backend/test_scripts/test_services/test_ai_export_telemetry.py",
     "backend/test_scripts/test_services/test_ai_export_temporal.py",

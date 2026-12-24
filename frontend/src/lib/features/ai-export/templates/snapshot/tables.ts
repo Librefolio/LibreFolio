@@ -62,7 +62,49 @@ export const NULL_MEANS_NONE_COLUMNS: readonly NullMeansNoneColumn[] = [
     {column: 'portfolio_weight_percent', table: 'PERIOD SUMMARY', component: 'fx.indicators', means: 'one FX pair: no portfolio weight'},
     {column: 'technical_normalized_weight_percent', table: 'PERIOD SUMMARY', component: 'asset.indicators', means: 'one asset: no weight to normalize'},
     {column: 'technical_normalized_weight_percent', table: 'PERIOD SUMMARY', component: 'fx.indicators', means: 'one FX pair: no weight to normalize'},
+    // SH-6: the direction of every row, or of none
+    {column: 'direction', component: 'portfolio.positions', means: 'a table without a position sold short'},
+    {column: 'direction', component: 'broker.positions', means: 'a table without a position sold short'},
+    {column: 'direction', component: 'asset.position_scope', means: 'a table without a position sold short'},
+    {column: 'direction', component: 'asset.positions_by_broker', means: 'a table without a position sold short'},
+    {column: 'direction', component: 'asset.cost_value_pl', means: 'a table without a position sold short'},
+    {column: 'direction', component: 'portfolio.performance', means: 'a table without a position sold short'},
+    {column: 'direction', component: 'broker.performance', means: 'a table without a position sold short'},
+    {column: 'direction', component: 'asset.performance', means: 'a table without a position sold short'},
+    {column: 'direction', component: 'portfolio.fifo_summary', means: 'a table without a position sold short'},
+    {column: 'direction', component: 'broker.fifo_summary', means: 'a table without a position sold short'},
+    {column: 'direction', component: 'asset.lot_detail', means: 'a table without a position sold short'},
 ];
+
+/** A single value whose `null` means "none here". */
+interface NullMeansNoneField {
+    /** The path of the value inside the payload. */
+    readonly field: string;
+    readonly component: string;
+    /** What a null in it means. */
+    readonly means: string;
+}
+
+/**
+ * The single values whose `null` means "none" rather than "unavailable": they are left out, as the columns above. A
+ * value inside them keeps its `null`: with a short nobody can value, `short_positions.total` is unavailable and says so.
+ */
+const NULL_MEANS_NONE_FIELDS: readonly NullMeansNoneField[] = [
+    {field: 'short_positions', component: 'portfolio.allocations_cash', means: 'nothing sold short'},
+    {field: 'short_positions_semantics', component: 'portfolio.allocations_cash', means: 'nothing sold short'},
+    {field: 'currency_coverage.short_position_count', component: 'portfolio.allocations_cash', means: 'nothing sold short'},
+    {field: 'short_positions', component: 'broker.concentration_context', means: 'nothing sold short'},
+    {field: 'short_positions_semantics', component: 'broker.concentration_context', means: 'nothing sold short'},
+    {field: 'currency_coverage.short_position_count', component: 'broker.concentration_context', means: 'nothing sold short'},
+    {field: 'short_positions_semantics', component: 'asset.position_scope', means: 'nothing sold short'},
+    {field: 'short_lots_semantics', component: 'portfolio.fifo_summary', means: 'no lot sold short'},
+    {field: 'short_lots_semantics', component: 'broker.fifo_summary', means: 'no lot sold short'},
+    {field: 'short_lots_semantics', component: 'asset.lot_detail', means: 'no lot sold short'},
+];
+
+export function fieldMeansNoneWhenNull(field: string, component: string | undefined): boolean {
+    return NULL_MEANS_NONE_FIELDS.some((entry) => entry.field === field && entry.component === component);
+}
 
 /** Where a table sits, for `NULL_MEANS_NONE_COLUMNS`: its printed title and its component. */
 export interface TableContext {
