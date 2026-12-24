@@ -11,10 +11,10 @@ jobs of the API keep their state in ``backups/.jobs/<job id>/``, and build their
 data directory (``config/work_dir.py``, CLD-3b): ``<work>/jobs/backup-<job id>/``. The archives uploaded for a restore
 wait in ``<work>/jobs/upload/``, a secure one decrypted for its check in ``<work>/jobs/check-<stage id>/``, and
 ``dev.py backup inspect`` reads one in ``<work>/jobs/inspect-<random>/``. A restore unpacks and checks an archive in
-``.restore/stage/<stage id>/``, never archived either. A confirmed restore waits there too
-(``.restore/restore.json``) for the next start, which replaces the folders of ``SWAPPED_FOLDERS`` with the copy's. The page
-that asked the restart reads the outcome with a one-time ticket, whose hash waits in ``.restore/outcome-ticket.json``
-(lot B5c).
+``<work>/jobs/stage-<stage id>/`` and writes its report in ``.restore/stage/<stage id>/``, never archived either. A
+confirmed restore waits in ``.restore/restore.json`` for the next start, which replaces the folders of
+``SWAPPED_FOLDERS`` with the copy's. The page that asked the restart reads the outcome with a one-time ticket, whose hash
+waits in ``.restore/outcome-ticket.json`` (lot B5c).
 """
 
 from __future__ import annotations
@@ -151,7 +151,8 @@ def restore_dir(data_dir: Path) -> Path:
 
 
 def stages_dir(data_dir: Path) -> Path:
-    """Where archives are unpacked and checked before a restore: ``<data dir>/.restore/stage``."""
+    """Where the reports of the checks wait for a restore: ``<data dir>/.restore/stage``. The copies are in the work folder
+    (``stage_work_dir``)."""
     return restore_dir(data_dir) / STAGE_FOLDER
 
 
