@@ -40,6 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Classification over time**: the Classification card has a «Versions over time» panel, and a «‹ data as of … ›» switcher replaces the dropdown to move between versions.
 - **«True from» and «Correct» in the asset profile**: a value written by hand in «Edit data» can say the day it is true from (not after today), so the history and the portfolio read it from that day. In a data item's history, a row's menu has «Correct», which changes its value or its day; a row read from a source stays as it is, and the correction is written beside it on that day. A source that repeats a value written by hand is noted «Confirmed by …».
 - **A data item’s history on a time axis**: the window the clock opens now starts with a lane, a band for each period a value was true, with the value inside, and a mark on the day it is true from, in the colour of who wrote it. The page’s period is shaded. A click on a row of the table moves the line to that day, a click on a mark picks its row.
+- **Borsa Italiana fills more of a bond's coupons**: it now gives the interest start date and, for BTP Valore and BTP Più, the step-up coupon schedule and the loyalty bonus when the bond has one, so the coupon calendar shows their amounts.
+- The guide explains an asset's profile over time: the day a value holds from, how to correct a row, and the versions by date.
 
 #### 📉 Risk Analysis
 
@@ -60,10 +62,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **«Taxes of the plan»:** what the Brokers withhold, what to set aside, and «Gains and losses by Asset type». Gains that no loss can offset have a row of their own. The tax to set aside stays on the Broker and in the currency of the sale that causes it.
 - **Portfolio rebalancer: value, average cost and «Unrealized gain» on the Assets step.** Each position shows what it is worth and what selling it today would gain. Its «Average cost» is copied from your transactions and can be changed. Exchange rates for positions in another currency are read on this step.
 - **PAC allocator: a Broker's cash can have a target**, like an ETF: «keep 10 % in cash» is now one of the plan's weights. A cash target the plan cannot fill is refused, and the step says why.
-- **Keep searching, or keep the plan** (PAC allocator and Portfolio rebalancer). When the time runs out on a plan that is not proven the best, the plan is shown at once, with «Keep searching» and «This is fine». The plan you see is never lost; with no answer within 2 minutes, it stays.
+- **Keep searching, or keep the plan** (PAC allocator and Portfolio rebalancer). When the time runs out on a plan that is not proven the best, the plan is shown at once, with «Keep searching» and «This is fine». The plan you see is never lost; with no answer within 2 minutes, it stays. If the server is stopping, or the connection with it drops, the plan stays and the line above it says so.
 - **The result says how good the plan is** (PAC allocator and Portfolio rebalancer). Above the badges, «How good it is» tells whether the plan is proven the best or how much better the best one could be at most, with a colour from green to yellow, and «Score» shows the score with a tooltip that explains it. While the search runs, the waiting bar counts the seconds against the search's time limit.
 - **Portfolio rebalancer: the quantity field says where its value comes from.** An icon marks a quantity copied from LibreFolio; once you change it, a yellow arrow brings the copied value back. The currency of the average cost is in the column's title.
 - **Searches in turns:** on a server with fewer than three usable processors, the waiting panel says which turn the searches are on.
+- **All the cash** (PAC allocator and Portfolio rebalancer): on the «Targets» step, «Add a cash entry» offers «All the cash»: one target, one minimum and one maximum for the cash with no row of its own, on any Broker and in any currency.
 
 #### 📈 Charts
 
@@ -83,6 +86,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - An administrator's reset link can also link the account to the provider, and every link is announced by email.
   - When your email address changes at the provider, the address you had before is told.
   - On a blocked instance, or one over its user limit, a linked account still signs in through it.
+  - In **Settings › Profile** you link or unlink your account. Without a password, your email address follows the provider, and **Synchronise** updates it at once.
+  - In **Global Settings › Security**, **Password Sign-in** says who may use a password: everyone, administrators only or nobody. Before a narrower choice you see who would be left out.
+  - The **Users** tab marks who has **No way in**, and gives them a link to get back in.
 
 #### 🐳 Docker, backups and documentation
 
@@ -94,8 +100,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A check without room says how much to free.** When the work folder lacks space to check an archive, the restore card names how much space to free there before you check it again.
 - **Hosting panels see which disk lacks room.** `GET /api/v1/panel/status` gives `space_needed`: how much the data volume and the work folder must still gain for the jobs stopped for want of space, or `null`. The check of a restore sent by the panel also says whether the space limit or the disk stops it, and how much room is missing.
 - **Reminder to back up.** After 30 days without a backup, administrators see a dot on the Backup tab, again every 30 days; the tab says how old the last backup is.
-- The guide explains what to do with a damaged database.
-- **A restore can delete old backups to make room for its safety backup.** When the disk is almost full, LibreFolio lists the backups that may go, so that you can download them first, and deletes only as many as it needs, the oldest first. Without your permission, only those your clean-up limits would delete go.
+- **A damaged database**: a backup that fails because of it says so, and links the page of the guide that explains what to do.
+- **A restore can delete old backups to make room for its safety backup.** When the disk is almost full, LibreFolio lists the backups that may go, so that you can download them first, and deletes only as many as it needs: first those with a damaged database, then the oldest. Without your permission, only those your clean-up limits would delete go. A restore left waiting for room says on its card what it needs now: how much to free, or which backups would have to go, with their downloads and a box to tick to allow it before the restart.
+- The guide has a privacy page for whoever hosts LibreFolio: who can read the data, what the browser stores, what leaves the server and how to answer a request.
 
 ### 🔄 Changed
 
@@ -222,6 +229,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A new backup that does not fit on the disk of your data first deletes the old ones your clean-up limits would delete anyway, when that makes enough room.
 - When the database cannot be upgraded, the log now ends with a few plain lines: LibreFolio did not start, why, what to type when the upgrade says so, and the page of the guide. The full error stays above.
 
+#### 🛠️ Server, API and command line
+
+- The backup, restore and database commands say first what happened, then what to do, with each command alone on its line. Colours appear only on a terminal, and never when `NO_COLOR` is set.
+
 ### 🐛 Fixed
 
 #### 📥 Broker imports
@@ -270,10 +281,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Allocation table can now be used from the keyboard: Tab reaches a row, Enter or Space opens a slice.
 - **TWRR on a day with a deposit**: what you buy with new money no longer distorts the return of the money you already had. A deposit of 5,000 € invested at once, on an account of 50 €, could show a large gain or loss for a move of a few euros. The TWRR of some portfolios changes, on the Dashboard, in Risk Analysis, in the lots and in the AI Export.
 - **The first day counts**: the TWRR and the MWRR now include the day a portfolio starts, or the day you fill an emptied one, from the price you paid. If you deposit 5,000 €, buy at once and close the day at 4,900 €, both read −2%, where that day was left out before. On a day with a deposit, a fee or a tax with no link and the cost of a currency conversion are now spread over all the money you have that day. A day that starts with the portfolio in debt counts as 0.
+- **A day without a known value no longer reads −100 %**: when what you held had neither a price nor a cost for a day, and nothing else had a value, the TWRR stayed at −100 % for the rest of the period. That day now reads «—» for the TWRR and the MWRR, and the days after it show the return you really made. Money you put in or took out in between is counted. In Risk Analysis, a period that holds such a day now says its measures are not available, instead of showing a crash that never happened, and its year has no bar.
 - **Cash balances:** the amount and its currency are spaced again in the Overview, on a Broker's page and on the Broker cards.
 - **The TWRR of a portfolio or broker you emptied**: when you sold everything and withdrew the cash, the card showed «—» and the line stopped the day before. Both now show the return up to that day, and stay there until you deposit again. The Risk tab counts that day too, so the return of a closed year no longer changes when you deposit again.
 - **The ROI of a portfolio or broker you emptied**: when you sold everything and withdrew the cash, the ROI read −100% if you left at a loss and 0% if you left at a gain, both for the period and beside the Total P&L. It is now your gain or loss on all the money you put in: 5,000 € in and 4,487 € out read −10.26%. A later deposit is added to that money, so the ROI no longer jumps.
 - **The MWRR of a portfolio or broker you emptied**: when you sold everything and withdrew the cash, the MWRR and the Timing effect read "—". They now keep the return you had reached, and the days the portfolio stays empty are not counted. If you put money back, the period's MWRR leaves those empty days out too, so it can read a little differently than before; the annualized one does not change.
+- **Assets sold short are now part of the portfolio's value**: with Allow Short Selling on, the money from the sale was counted and the units you still have to buy back were not, so the net worth, the gain and the returns were too high. A short position now counts as a debt at today's price: it gains when the price falls and loses when it rises. It is a row marked «SHORT», a «Short positions» line under the pies says what is owed, the allocation history draws it below zero, and the analyses on today's weights say they cannot count it.
 
 #### 📦 Assets: list, search and editing
 
@@ -330,6 +343,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Today's figures on large portfolios:** with many assets and brokers the steps could lose today's values, weights and gains, because their calculation ran out of time. It is now much faster. A busy server no longer makes them disappear either.
 - **Scenarios with many assets:** you can plan more assets, brokers and classifications at once, and a large plan no longer ends without a result because it was too big to send. With one broker and no classifications, the PAC now takes about 310 assets instead of about 210.
 - When the connection is too slow to send a scenario, or a calculation runs out of memory, the message now says so and what to do.
+- A plan no longer pays one extra commission when a cash goes above its target.
+- **PAC allocator: cash the plan cannot move buys nothing.** It no longer buys an Asset with a 0 % target using that cash. When only that cash could meet a minimum or a maximum, the page says that there is no solution with these limits, instead of stopping with an error.
+- The cash left at the end of a plan, under the cash table, also counts the money the plan cannot use: before, the total could read 0 €.
 
 #### 🤖 AI Export
 
@@ -339,6 +355,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI Export's income total counts the income it can convert, as the Dashboard does, and names the missing exchange rates.
 - AI Export lot summaries show the fees, taxes and income recorded on an asset when no lot was open.
 - A closed lot no longer shows a tiny unrealized result in the prompt.
+- AI Export of a currency pair no longer fails when a linked position has no known value: it lists that position and gives the total of its currency as not known.
+- AI Export of a currency pair no longer fails when an exchange rate is missing in the app: it gives the amounts in their own currency and tells the AI which rate is missing.
 
 #### 🖥️ Interface and accessibility
 
@@ -346,6 +364,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - «Copy cell» and «Copy row» taken while a figure is still moving now copy its final value, not a number seen on the way.
 - The calendars that pick a date or a date range now always stay on the screen, on a phone too; if one is taller than the screen, it scrolls.
 - Choosing a month from the list in a calendar now changes the month instead of closing the calendar, and the calendar no longer covers the list.
+- **File sizes in tables.** After a language change, the unit of a size column («MB», «Mo») changes with it.
 
 #### 📈 Charts
 
@@ -370,6 +389,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When a password change failed, the app wrote the current and the new password in the browser's developer console, since 1.2.0. It no longer does. If you shared a copy of that console, change your password.
 - A broker's share chart is drawn also when an owner has an avatar taken from another site.
 - **The limit on wrong passwords holds for attempts sent at the same moment.** Many wrong passwords sent together could all be checked, past the limit of 10. Now each one counts before it is checked, at the sign-in, the password and email changes and «send the link again».
+- On a phone, the email address and the date of an account stay inside its row in the **Users** tab, and a settings list near the bottom of the page opens upwards.
 
 #### 🐳 Docker, backups and documentation
 
@@ -384,6 +404,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Backups on a phone.** The kept backups' title stays readable and its buttons stay inside the card; the Files page's buttons are no longer cut off.
 - The space a backup needs is no longer underestimated with many small files or long file names.
 - **Kept backups.** Dates and badges are shown whole; when the table is wider than its card, it scrolls sideways inside it.
+- A new installation whose very first start is interrupted while it creates the database no longer stays unusable: the next start creates it again. LibreFolio does so only when the database holds nothing but its own default settings; otherwise it leaves it as it is, and the log says what to do.
+- After **Restore and restart**, a restore that is still waiting says so, instead of «The restore did not go through».
+- When the state of a restore cannot be read, `backup pending` prints a command that restores the safety backup as it is.
+
+#### 🛠️ Server, API and command line
+
+- **`./dev.py db` works on the database it names**: with `LIBREFOLIO_TEST_MODE` on, or with `.env` and the shell set differently, `db create-clean` could delete one database and create another again.
+- **`./dev.py db` commands and a starting server no longer change the same database together**: `db upgrade` waits for the server's migration to end; `db downgrade` and `db create-clean` refuse and change nothing.
 
 ### ⚠️ Breaking changes
 

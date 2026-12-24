@@ -85,8 +85,8 @@ def _quadratic_shapes(model) -> dict[str, tuple[int, int]]:
 def test_every_square_of_the_rebalancer_distance_holds_one_variable(fidelity: dict | None) -> None:
     shapes = _quadratic_shapes(_rebalancer_model(_g5(fidelity)))
     distance = {name: shape for name, shape in shapes.items() if name.startswith("distance_epigraph:")}
-    # Seven Assets, two cash cells with a target, the uninvested row.
-    assert len(distance) == 10
+    # Seven Assets, the uninvested row with the costs in it and without, two cash cells with a target without them and with them.
+    assert len(distance) == 13
     assert {name: shape for name, shape in distance.items() if shape != (0, 1)} == {}
 
 

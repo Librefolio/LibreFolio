@@ -8,7 +8,7 @@
 
     import type {ResultHealth, ResultReason} from './levelHelpers';
     import type {LevelMetadataRow} from './levelHelpers';
-    import {translateErrorCode, translateOrRaw} from './levelHelpers';
+    import {translateErrorCode, translateOrRaw, type ErrorValues} from './levelHelpers';
     import {analyticNameKey} from './partialNotice';
     import {formatFixed} from '$lib/utils/core/formatFixed';
     import {formatPercent} from '$lib/utils/core/formatPercent';
@@ -70,6 +70,8 @@
          * difference gets back on screen.
          */
         errorCodes?: string[];
+        /** What a code's sentence is filled with, by code: `resultErrorValues`. */
+        errorValues?: Readonly<Record<string, ErrorValues>>;
         /**
          * What the level's figures were computed over.
          *
@@ -115,7 +117,7 @@
         actions?: Snippet;
     }
 
-    let {title, lead = '', level, collapsible = false, testId, health = [], reasons = [], errorCodes = [], metadata = [], children, onfirstopen, docsPath, docsLabel, actions}: Props = $props();
+    let {title, lead = '', level, collapsible = false, testId, health = [], reasons = [], errorCodes = [], errorValues = {}, metadata = [], children, onfirstopen, docsPath, docsLabel, actions}: Props = $props();
 
     /**
      * The failure sentences, recomputed on every locale change.
@@ -125,7 +127,7 @@
      * freeze the text at derivation time: correct on load, stale after a switch,
      * and stale in a way nothing turns red.
      */
-    let errorSentences = $derived(errorCodes.map((code) => ({code, text: translateErrorCode(code, $t, 'risk.errors.unknown')})));
+    let errorSentences = $derived(errorCodes.map((code) => ({code, text: translateErrorCode(code, $t, 'risk.errors.unknown', errorValues[code])})));
 
     /** `historical_var` is `historicalVar` in the catalogue; unknown codes stay raw. */
     function analyticName(code: string): string {

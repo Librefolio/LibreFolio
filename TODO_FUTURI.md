@@ -1184,32 +1184,16 @@ Non è mai capitato. Se capita oggi, la strada è il ripristino dall'ultimo back
 
 # Qualità del codice e dei test
 
-## 🔎 Gate sui campi di contratto senza consumatore
+## 🔒 Due buchi rimasti attorno alla cancellazione del database
 
-**Data aggiunta**: 21 Settembre 2026 · **Status**: 📌 NELLA 1.5, ondata 0 · **Priorità**: Media
+**Data aggiunta**: 24 Dicembre 2026 · **Status**: 📋 FUTURO · **Priorità**: 🔽 Bassa
 
-**Decisione del developer, 14/12/2026**: è il momento della «condensazione», visto che l'ondata 0 divide i file. Compito
-meccanico: una ricerca dei campi che il backend manda e nessuno legge, poi la bonifica (si tolgono, o si collegano dove
-servivano). Il controllo permanente si valuta alla fine del lavoro, quando il rumore è sparito.
+Dalla 1.5 i comandi `dev.py db` prendono lo stesso blocco che il server prende mentre migra il database. Restano due casi:
 
-**Il buco.** Un campo aggiunto al contratto backend e mai letto dal frontend non dà nessun errore, né in compilazione né in
-esecuzione: il contratto cresce e nulla lo dice.
-
-**Perché differito.** Decisione del developer del 21/09: «buona idea, ma da fare solo alla fine, quando il sistema è
-funzionante e si passa alla fase di condensazione e potenziamento». Oggi darebbe rumore su campi legittimamente non ancora
-consumati.
-
-**Cosa insegnano i casi trovati.** Il difetto è non controllare l'estremo, in tutte e due le direzioni:
-
-| Caso | Forma | Esito |
-|---|---|---|
-| `memory` in `ToolItemMetrics` | dichiarato, mai letto | trovato per caso, da un helper tipizzato in modo generico |
-| `monetary_step` | compilato dall'utente, mai letto dalla matematica | tolto con P1 |
-| `ToolDocumentation.path` | letto, mai verificato | ora coperto da `check-links` |
-| `RebalancerPolicy` | superato da `PlannerPolicy` | tolto |
-| `pac-analyze` nel runner | registrato su file cancellati, con `check-orphans` verde | tolto |
-
-Due di questi passavano un gate esistente: non basta chiedersi se un controllo c'è, ma da che parte guarda.
+- **Un server che ha finito la migrazione ma non ha ancora aperto la porta.** In quel momento non tiene più il blocco e nessuno
+  lo vede sulla porta: `db create-clean` può ancora cancellargli il database. Lo chiuderebbe il blocco sulla cartella dei dati,
+  che un server in funzione tiene già.
+- **`populate_mock_data.py --force`** cancella il database di test senza prendere il blocco. Riguarda solo chi sviluppa.
 
 ## 🧹 Campi da ripulire (decisione del developer, 24/12/2026)
 
@@ -1219,12 +1203,13 @@ Campi delle risposte dell'API che oggi né l'app né l'export per l'IA leggono d
 ora: a volte un campo nasce per servire dopo. Si ripuliscono tutti insieme, più avanti. Nessuna pagina li mostra, e i
 calcoli che ne usano il valore lo tengono comunque dentro il server.
 
-Già in lizza, tredici, ognuno cercato nel codice:
+Già in lizza, diciassette, ognuno cercato nel codice:
 
 | Dove | Campi |
 |---|---|
 | Calendario delle cedole del portafoglio | i cinque importi `*_report`, già convertiti nella valuta del report; `PortfolioCouponBond.rate_periods`; `PortfolioCouponBond.past_known` |
-| Rischio | `RiskSimulationOutput.drift_uncertainty_factor`; `RiskStressBucketAudit.exposure` |
+| Rischio | `RiskSimulationOutput.drift_uncertainty_factor`; `RiskStressBucketAudit.exposure`; `composition_policy` di `RiskHistoricalReplayAudit`, `RiskHistoricalReplayDefaults` e `RiskResultMetadata` |
+| Pianificatore | `accounting.free_cash` del risultato: la pagina ora legge `plan_accounts.final_cash`; lo usano solo i controlli del server |
 | Altri | `PositionSeriesPoint.pnl_percent`; `BRIMReportRole.may_start_late`; `FAProfileVoice.volatile`; `PortfolioPlannerSourceBroker.portal_url` |
 
 Un campo nuovo che nessuno legge si aggiunge a questo elenco. Prima di toglierne uno: cercarlo di nuovo, chiedere al

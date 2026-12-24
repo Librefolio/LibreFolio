@@ -54,12 +54,12 @@ from backend.app.services.ai_export.components.payloads.portfolio_broker import 
     count_unavailable_amount_lots,
     load_lots_results,
     load_portfolio_report,
-    map_contribution_row,
+    map_contribution_rows,
     map_effect_row,
     map_position_row,
+    map_position_rows,
     map_unallocated_row,
     performance_path_bucket_count,
-    sort_contributions,
     sort_effects,
     sort_positions,
     sort_unallocated,
@@ -169,8 +169,7 @@ async def _build_broker_positions(context: BuildContext, dependencies: Mapping[s
     scope = _require_broker_scope(context)
     report = await load_portfolio_report(context, scope, BROKER_REPORT_RESOURCE)
     summary = report.summary
-    rows = [] if summary is None else [map_position_row(holding, currency_code=scope.target_currency) for holding in summary.holdings]
-    rows = sort_positions(rows)
+    rows = [] if summary is None else map_position_rows(summary.holdings, currency_code=scope.target_currency)
     return BrokerPositionsPayload(broker_id=scope.broker_id, as_of=scope.snapshot_as_of, target_currency=scope.target_currency, position_count=len(rows), positions=rows)
 
 
@@ -353,7 +352,7 @@ async def _build_broker_performance(context: BuildContext, dependencies: Mapping
     summary = report.summary
     contribution = report.positions_contribution
     buckets = _build_performance_buckets(scope, report.history or [])
-    contributors = sort_contributions([map_contribution_row(item, currency_code=scope.target_currency) for item in contribution.positions]) if contribution is not None else []
+    contributors = map_contribution_rows(contribution.positions, currency_code=scope.target_currency) if contribution is not None else []
     currency_code = scope.target_currency
     return BrokerPerformancePayload(
         broker_id=scope.broker_id,
@@ -502,7 +501,7 @@ async def _broker_lot_tables(context: BuildContext, scope: BuildScope) -> LotTab
 
 
 class BrokerFifoSummaryPayload(PeriodBoundedModel):
-    """`asset_count` counts the Asset rows. An Asset whose lot reconstruction FAILED has no row: it is declared in
+    """`asset_count` counts the Assets, one with owned and short lots once though it has two rows. An Asset whose lot reconstruction FAILED has no row: it is declared in
     `failed_lot_reconstructions`, and the scope totals are `None` while one is (`paired_fifo_scope_totals`). Every
     method-dependent figure is a FIFO/LIFO pair; `matching_methods` names the methods (EX-B1)."""
 
@@ -510,6 +509,7 @@ class BrokerFifoSummaryPayload(PeriodBoundedModel):
     target_currency: CurrencyCode
     matching_methods: list[str]
     cost_allocation_semantics: str
+    short_lots_semantics: str | None = None
     asset_count: int
     total_open_lots: MethodPair[int] | None
     total_partial_lots: MethodPair[int] | None
@@ -531,7 +531,8 @@ async def _build_broker_fifo_summary(context: BuildContext, dependencies: Mappin
         target_currency=scope.target_currency,
         matching_methods=matching_method_names(),
         cost_allocation_semantics="Fees and taxes are amounts deterministically allocated to lots, in each matching method. Broker-level unallocated costs are excluded and must be read from broker flows/cost-efficiency evidence. " + ORPHAN_AMOUNTS_SEMANTICS,
-        asset_count=len(tables.assets),
+        short_lots_semantics=tables.short_lots_semantics,
+        asset_count=tables.asset_count,
         **tables.scope_totals,
         failed_reconstruction_asset_count=len(tables.failed_rows),
         failed_lot_reconstructions=tables.failed_rows,
@@ -587,7 +588,7 @@ BROKER_SUMMARY_COMPONENT = ComponentSpec(
 
 BROKER_POSITIONS_COMPONENT = ComponentSpec(
     component_id="broker.positions",
-    version=3,  # v2 (J-17): a holding valued at cost has no unit_price; v3 (EX-B2): unit_price is the quoted price
+    version=3,  # v2 (J-17): a holding valued at cost has no unit_price; v3 (EX-B2): unit_price is the quoted price; v3 too (SH-6): direction
     domains=frozenset({Domain.BROKER}),
     output_model=BrokerPositionsPayload,
     builder=_build_broker_positions,
@@ -617,7 +618,7 @@ BROKER_PROVENANCE_COMPONENT = ComponentSpec(
 
 BROKER_PERFORMANCE_COMPONENT = ComponentSpec(
     component_id="broker.performance",
-    version=2,  # v2 (TJ-P0b): the index and the return start from the period's opening, 0, not from its first point
+    version=2,  # v2 (TJ-P0b): the index and the return start from the period's opening, 0, not from its first point; v2 too (SH-6): direction
     domains=frozenset({Domain.BROKER}),
     output_model=BrokerPerformancePayload,
     builder=_build_broker_performance,
@@ -647,7 +648,7 @@ BROKER_FIFO_SUMMARY_COMPONENT = ComponentSpec(
     component_id="broker.fifo_summary",
     # v2 (B3b): unvalued lot amounts are null; v3 (MF-E, T-B8): open value and unrealized P&L sum the same lots, and
     # (J-12) a FAILED lot reconstruction is declared, never summed — still v3, at most +1 over v1.2.1; v4 (EX-B1): FIFO and
-    # LIFO side by side, matching_methods
+    # LIFO side by side, matching_methods; v4 too (SH-6): a row per direction
     version=4,
     domains=frozenset({Domain.BROKER}),
     output_model=BrokerFifoSummaryPayload,

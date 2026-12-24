@@ -33,8 +33,9 @@ J = \lambda\,\frac{D}{F} + C
 $$
 
 - $F$ is the total that enters the plan, the base of the targets.
-- $D$ is the distance from the targets, over every Asset, every cash entry, and
-  the part of the total that ends in neither:
+- $D$ is the distance from the targets, over every Asset, every cash entry with
+  a target, and the part of the total that ends in neither. This sum is the
+  whole rule only when no cash has a target:
 
     $$
     D = \sum_i \big(V_i - w_i\,F\big)^2 + \sum_c \big(K_c - w_c\,F\big)^2 + N^2,
@@ -44,9 +45,14 @@ $$
     where $V_i$ is the value of Asset $i$ after the plan (the units you hold
     plus those bought, minus those sold, at the quote price, without fees or price margin), $K_c$
     the cash left in cash entry $c$, both in the valuation currency, and $N$
-    what ends in no row with a target: cash without an entry, contributions not
-    used, and the money the plan spends. So spending money never brings the
-    plan closer to the targets.
+    what ends in no Asset and no cash entry with a target of its own: the other
+    cash, contributions not used, and the money the plan spends.
+
+    With a target on a cash, money the plan spends counts as if it were still in
+    cash, where it weighs most: paying a fee never brings the plan closer to the
+    targets. With a target $w$ on
+    [**All the cash**](routing-targets.md#targets), the cash with no target of its
+    own is measured from $w\,F$, not from zero.
 
 - $C$ is **Costs and fees**: what the plan costs you, that is fees, currency
   exchange spreads, price margins, the taxes on sales, and rounding.

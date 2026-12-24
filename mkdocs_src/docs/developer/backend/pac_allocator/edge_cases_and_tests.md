@@ -10,6 +10,8 @@
 | Targets not summing to one, or missing | `allocation.target_total_not_one`, `target_weight_missing`; the preview still counts on neutral weights |
 | A cash weight in the PAC beside selected cash that no road takes to a purchase, with at least one Asset that has a weight | `pac_allocator.cash_weight_trapped` → `invalid`: that cash would fill the cell over its share and the plan would buy less to make up. With weights on cash alone the plan runs: it buys nothing, and the table shows the gap of a cell it cannot empty |
 | A cash weight in the PAC that no selected money can reach, conversions included | `pac_allocator.cash_weight_unreachable` → `invalid`: the plan would buy more to make up |
+| A weight on [all the cash](pipeline.md#all-the-cash), when every place money can be in has a weight of its own | `pac_allocator.cash_weight_unreachable` on `other_cash` → `invalid`, in both Tools (`limits.other_cash_is_unreachable`). A contribution can always stay where it is, so with one the plan runs |
+| Minimums on cash entries at 0 % that together pass the maximum of all the cash | `allocation.bound_min_above_max` → `invalid`, on each of those entries and on `other_cash` |
 | The whole weight on cash in the PAC | the plan deposits and buys nothing; no exposure rows |
 | A SELL route under `invest_only` | refused at the schema: the platform answers `invalid_parameters` |
 | A sale without its rate, regime or cost | `portfolio_rebalancer.tax_data_missing`, `allocation.wac_missing` → `needs_input` |
@@ -20,7 +22,9 @@
 | The last cent of a cell that pays a tax | the prudent model keeps one minor unit where the tax can round, so a plan may end a cent short of the exact best |
 | Buying and selling the same Asset | never in one plan, on any Broker (`NO_ASSET_BUY_AND_SELL`) |
 | Limits that contradict each other or today's portfolio | `allocation.bound_min_above_max`, `bounds_min_sum_exceeds_reference`, `bound_max_below_current` → `invalid`; the preview lists them in `limit_problems` |
-| Funding cannot reach any Broker that buys, nor (PAC) a cash with a weight | that cash is "trapped": in the PAC it stays outside `R`, so it does not distort the target |
+| Funding cannot reach any Broker that buys, nor (PAC) a cash with a weight | that cash is "trapped": in the PAC it stays outside `R`, so it does not distort the target, and [buys nothing](pipeline.md#idle-cash). With a weight on all the cash nothing is trapped |
+| A limit only trapped cash could honour, such as a minimum on an ETF at 0 % sold where that cash is | `ready_infeasible` with `allocation.bounds_unsatisfiable` on the limit |
+| A cash above its target, with nowhere free to send the excess | a fee paid from it never brings the plan nearer: the [costs count where they weigh most](pipeline.md#lost-money) |
 | Source Broker equals destination Broker of a funding route | its decision is bounded at `0` |
 | An order minimum (`minimum_if_active`) above what the cash allows | that order stays at zero: the minimum applies only to an active order |
 | A limit the cash cannot meet | the prudent model reports infeasible, the wide model decides: `ready_infeasible` if SCIP proves it there, never a silent smaller order |
@@ -53,6 +57,7 @@ Rounding top-ups, cash limits missed by rounding, «infeasible» with limits and
 | `test_services/test_pac_planner_cents_outside.py` | `services pac-planner-cents-outside` | Continuous money with posting reserves |
 | `test_services/test_pac_planner_soundness.py` | `services pac-planner-soundness` | The distance's squares, one variable each |
 | `test_services/test_pac_planner_second_proof.py` | `services pac-planner-second-proof` | The PAC's second proof: the known false proofs, plans made worse on purpose, the time that ends, the pause |
+| `test_services/test_pac_planner_wasted_fee.py` | `services pac-planner-wasted-fee` | [Money lost never comes nearer](pipeline.md#lost-money): the smallest cases, every plan of small cases of both Tools, the model against the replay |
 | `test_services/test_pac_planner_plan_sequence.py` | `services pac-planner-sequence` | The order of the plan's steps |
 | `test_services/test_pac_planner_oracle.py` | `services pac-planner-oracle` | The test-only exhaustive oracle, cross-checking SCIP and the evaluator on small domains |
 | `test_services/test_pac_planner_planner.py` | `services pac-planner-service` | `plan_pac_allocation` and `plan_rebalancing` end to end, the do-nothing rule, the SCIP-import isolation |
@@ -60,6 +65,8 @@ Rounding top-ups, cash limits missed by rounding, «infeasible» with limits and
 | `test_services/test_pac_planner_reference.py` | `services pac-planner-reference` | The PAC's reference plans, frozen in a file, and the rules later plans are held to |
 | `test_services/test_pac_planner_slip.py` | `services pac-planner-slip` | The PAC planned on the common engine |
 | `test_services/test_pac_planner_pac_cash.py` | `services pac-planner-pac-cash` | A weight on cash in the PAC: the two refusals, the base `R`, the result rows, the preview |
+| `test_services/test_pac_planner_idle_cash.py` | `services pac-planner-idle-cash` | [Idle cash buys nothing](pipeline.md#idle-cash): the limits it alone could honour, the roads, the deposits, the fee, every plan of small cases |
+| `test_services/test_pac_planner_other_cash.py` | `services pac-planner-other-cash` | «All the cash» in both Tools: the base, the checks, the row, the preview, every plan of small cases |
 | `test_services/test_pac_planner_report.py`, `test_pac_planner_wire_numbers.py` | `services pac-planner-report`, `services pac-planner-wire-numbers` | The wire projection |
 | `test_api/test_pac_planner_tool_api.py` | `api pac-planner-tool` | Both services through `POST /api/v1/tools/compute`, and the failure log |
 | `test_services/test_portfolio_allocation_source.py`, `test_api/test_portfolio_api.py` | `services portfolio-allocation-source`, `api portfolio` | The planner source and its endpoint |

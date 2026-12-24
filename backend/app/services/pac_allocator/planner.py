@@ -95,7 +95,7 @@ from backend.app.services.pac_allocator.evaluation.solver_view import solver_vie
 from backend.app.services.pac_allocator.issues import cash_limit_exceeded_by_rounding_issue, solver_numerical_error_issue
 from backend.app.services.pac_allocator.models import CandidateActionVector, Checkpoint, ExactEvaluation, ExactPlannerScenario, ExactPolicyView, check_budget
 from backend.app.services.pac_allocator.normalize import normalize_pac_plan, normalize_rebalancer_plan
-from backend.app.services.pac_allocator.numeric import ExactRatio, post_ceiling
+from backend.app.services.pac_allocator.numeric import ExactRatio, post_ceiling, post_half_up
 from backend.app.services.pac_allocator.planner_composition import SolverInfeasibilityContradictedError as SolverInfeasibilityContradictedError
 from backend.app.services.pac_allocator.planner_composition import _conclude, _failure_result, _no_incumbent_result, _objective_codes, _pac_product, _Product, _ready_result, _rebalancer_product, _Search
 from backend.app.services.pac_allocator.planner_composition import _executable_steps as _executable_steps
@@ -402,6 +402,26 @@ def _margin_money(margin: Fraction, scale: Fraction, quantum: Fraction) -> Fract
     return Fraction(posted.numerator, posted.denominator)
 
 
+# The page shows a margin on a scale: a plan this share of its base below the best one sits at the end of it (release 1.5, plan
+# §9.61). 40 000 € end at 10 €.
+_MARGIN_SCALE_SHARE = Fraction(25, 100_000)
+
+
+def _margin_scale_end(base: Fraction, quantum: Fraction) -> Fraction:
+    """Where the scale of a plan's margin ends: ``_MARGIN_SCALE_SHARE`` of ``base``, to the nearest minor unit, a half up, and
+    never below one."""
+    end = base * _MARGIN_SCALE_SHARE
+    posted = post_half_up(ExactRatio(end.numerator, end.denominator), ExactRatio(quantum.numerator, quantum.denominator)).posted
+    return max(quantum, Fraction(posted.numerator, posted.denominator))
+
+
+def _proof_margin(margin: Fraction, scale: Fraction, base: Fraction, scenario: ExactPlannerScenario) -> ProofMargin:
+    unit = next(item.minor_unit for item in scenario.currency_specs if item.currency == scenario.valuation_currency)
+    quantum = Fraction(unit.numerator, unit.denominator)
+    amount, end = (format(Decimal(money.numerator) / Decimal(money.denominator), "f") for money in (_margin_money(margin, scale, quantum), _margin_scale_end(base, quantum)))
+    return ProofMargin(amount=amount, scale_end=end, currency=scenario.valuation_currency)
+
+
 def _merged_outcome(runs, scenario: ExactPlannerScenario) -> _RunOutcome:
     """Publish the run ``proof.merge_seeded_runs`` chooses, its own «proven» downgraded when no second run confirms it, and a
     plan not proven with its margin (lot MG) when two runs bound it."""
@@ -432,9 +452,8 @@ def _merged_outcome(runs, scenario: ExactPlannerScenario) -> _RunOutcome:
         return outcome
     result = chosen.result
     reason = PROOF_NOT_CONFIRMED_REASON if verdict.downgrade else result.proof.reason_code
-    quantum = next(item.minor_unit for item in scenario.currency_specs if item.currency == scenario.valuation_currency)
-    money = None if margin is None else _margin_money(margin, outcome.scale, Fraction(quantum.numerator, quantum.denominator))
-    proof = NotProvenProof(kind="not_proven", reason_code=reason, margin=None if money is None else ProofMargin(amount=format(Decimal(money.numerator) / Decimal(money.denominator), "f"), currency=scenario.valuation_currency))
+    published = None if margin is None else _proof_margin(margin, outcome.scale, result.primary_solution.weight_reference(), scenario)
+    proof = NotProvenProof(kind="not_proven", reason_code=reason, margin=published)
     return replace(outcome, report=PlanReport(result=type(result).model_validate(result.model_dump() | {"proof": proof.model_dump()}), limited_entries=chosen.limited_entries))
 
 

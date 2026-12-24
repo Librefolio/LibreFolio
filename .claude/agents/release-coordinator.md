@@ -256,7 +256,18 @@ Several coordinators and many children share one 15 GB laptop. Lanes keep the da
     | a page with gallery shots | `dev.py mkdocs gallery --filter '<its section>'` |
     | `frontend/e2e/` | `npm run check:e2e` |
     | anything in the frontend | every `*.gate.test.ts` and `src/lib/utils/privacy` (already in the full Vitest) |
+    | `backend/app/schemas/`, or the frontend code that reads an API answer | `front-utility contract-fields`, and read its warnings (below the table) |
 
+  - **The contract-fields warnings are read, not waved through** (developer decision, 24/12/2026: a warning, not a
+    block). `front-utility contract-fields` never turns a train red for what it finds. It lists them under «⚠️ Warnings
+    to look at» at the end of the run summary. Each warning is a response field nothing in the frontend reads and that
+    has no row in `frontend/scripts/contract/contract-fields.list.tsv`, or a row that no longer matches. For each one,
+    decide: **remove** the field from the answer (`exclude=True`, or out of the model if nothing reads it in process),
+    **connect** it where the user needs it, or **keep** it with a reason in the list. «needed later: <what for>» is a
+    valid reason. A field kept only until a later clean-up also gets a line in `TODO_FUTURI.md`, «🧹 Campi da
+    ripulire» (developer decision, 24/12/2026), and its row's reason is «to clean up: TODO_FUTURI.md, Campi da
+    ripulire». A stale row is deleted. When the choice is not obvious, ask the designer of the field's topic. A
+    warning is never left unread: the train's note says what was done with each.
   - every train and every release coverage passes `--log-dir <run folder>_testlog` to `dev.py test`: a red of a
     parallel pass shows only «worker N failed» in the run log, and its test and assertion are in
     `backend-parallel__worker<N>.log` there (skill `testing-backend`, «Reading a red of the parallel pass»).

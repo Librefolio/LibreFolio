@@ -26,6 +26,7 @@ import pytest
 
 from backend.app.config import planner as planner_config
 from backend.app.config.planner import planner_fixed_seeds  # the real reader: the autouse fixture replaces the module's
+from backend.app.schemas.pac_allocator.exact import money_fraction
 from backend.app.services.pac_allocator import planner, seed_runs
 from backend.app.services.pac_allocator.proof import PROOF_NOT_CONFIRMED_REASON, SeededRunVote, merge_seeded_runs, seeded_margin, seeded_runs_agree
 from backend.app.services.tool_plugins.pac_allocator import plugin as pac_plugin
@@ -640,24 +641,61 @@ def test_the_margin_is_posted_up_to_the_minor_unit_never_zero(raw: Fraction, sca
     assert planner._margin_money(raw, scale, Fraction(1, 100)) == posted
 
 
-def test_a_plan_not_confirmed_publishes_its_margin(monkeypatch) -> None:
-    """Through the planner, three runs of T4 in processes: seed 1 closes; seeds 2 and 3 are made unfinished, with lower
-    bounds of their own. The plan is seed 1's, «not confirmed», and its margin is V − the second-highest bound, in euros."""
-    import dataclasses  # noqa: PLC0415
+@pytest.mark.parametrize(
+    ("base", "minor_unit", "end"),
+    [
+        pytest.param(40_000, Fraction(1, 100), Fraction(10), id="40 000 EUR end at 10.00"),
+        pytest.param(1_000, Fraction(1, 100), Fraction(1, 4), id="1 000 EUR end at 0.25"),
+        pytest.param(1_020, Fraction(1, 100), Fraction(26, 100), id="0.255 reads 0.26"),
+        pytest.param(6_500_000, Fraction(1), Fraction(1_625), id="a currency without decimals"),
+        pytest.param(5_000, Fraction(1), Fraction(1), id="without decimals, 1.25 reads 1"),
+        pytest.param(10, Fraction(1, 100), Fraction(1, 100), id="a tiny plan ends at one minor unit"),
+    ],
+)
+def test_the_scale_of_the_margin_ends_at_a_share_of_the_plan(base: int, minor_unit: Fraction, end: Fraction) -> None:
+    """Release 1.5, plan §9.61: the page draws the margin on a scale whose end the engine publishes, 0.00025 of the base."""
+    assert planner._margin_scale_end(Fraction(base), minor_unit) == end
 
+
+def _two_unfinished(monkeypatch) -> None:
+    """Seed 1 closes; seeds 2 and 3 are made unfinished, with lower bounds of their own."""
     real = planner._single_run
 
-    def two_unfinished(scenario, view, issues, checkpoint, budget, product, progress, *, seed=None):
+    def run(scenario, view, issues, checkpoint, budget, product, progress, *, seed=None):
         outcome = real(scenario, view, issues, checkpoint, budget, product, progress, seed=seed)
         if seed == 1:
             return outcome
         offset = {2: Fraction(1, 2), 3: Fraction(1, 5)}[seed]
         return dataclasses.replace(outcome, closed=False, bound=outcome.value - offset)
 
-    monkeypatch.setattr(planner, "_single_run", two_unfinished)
+    monkeypatch.setattr(planner, "_single_run", run)
+
+
+def test_the_scale_of_the_rebalancer_s_margin_reads_the_whole_wealth(monkeypatch) -> None:
+    """10 000 € of T4 and 5 000 at a second Broker where nothing is bought and from which no money moves: the end is a share of
+    the 15 000, not of the money that reaches a purchase."""
+    base = cases.t4()
+    (broker,), (cash,) = base.brokers, base.existing_cash
+    apart = cases.money(cases.R(5_000))
+    scenario = dataclasses.replace(
+        base,
+        brokers=(broker, dataclasses.replace(broker, broker_id=cases.BROKER_Y, name=cases.BROKER_Y)),
+        existing_cash=(cash, dataclasses.replace(cash, cash_id="cash:y:eur", broker_id=cases.BROKER_Y, available=apart, selected=apart)),
+    )
+    _two_unfinished(monkeypatch)
+    result = planner.plan_exact_scenario(scenario, solver_time_budget_seconds=5, seeds=(1, 2, 3)).result
+    assert money_fraction(result.primary_solution.accounting.fixed_reference) == 10_000, "PREMISE: the 5 000 reach no purchase"
+    assert Fraction(result.proof.margin.scale_end) == Fraction(15_000) * Fraction(25, 100_000)
+
+
+def test_a_plan_not_confirmed_publishes_its_margin(monkeypatch) -> None:
+    """Through the planner, three runs of T4 in processes: seed 1 closes; seeds 2 and 3 are made unfinished, with lower
+    bounds of their own. The plan is seed 1's, «not confirmed», and its margin is V − the second-highest bound, in euros."""
+    _two_unfinished(monkeypatch)
     result = planner.plan_exact_scenario(cases.t4(), solver_time_budget_seconds=5, seeds=(1, 2, 3)).result
     assert (result.result_state, result.proof.kind, result.proof.reason_code) == ("ready_incumbent", "not_proven", PROOF_NOT_CONFIRMED_REASON)
     assert (Fraction(result.proof.margin.amount), result.proof.margin.currency) == (Fraction(20, 100), "EUR")
+    assert result.proof.margin.scale_end == "2.5", "T4 is worth 10 000 EUR"
 
 
 def test_the_pac_publishes_no_margin_even_with_a_gap() -> None:

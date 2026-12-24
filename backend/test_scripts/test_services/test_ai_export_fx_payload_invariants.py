@@ -40,6 +40,8 @@ from backend.app.services.ai_export.components.fx_payloads import (
     FxExposureSummary,
     FxPairIdentityPayload,
     FxRateDirection,
+    FxUnconvertedCash,
+    FxUnvaluedPosition,
 )
 
 AS_OF = date(2026, 4, 10)
@@ -133,6 +135,29 @@ def _position_row(**overrides) -> FxExposureRow:
     }
     kwargs.update(overrides)
     return FxExposureRow(**kwargs)
+
+
+def _unvalued(**overrides) -> FxUnvaluedPosition:
+    kwargs = {
+        "linkage": FxExposureLinkage.TRADING_CURRENCY,
+        "linked_currency": "USD",
+        "asset_id": 7,
+        "broker_id": 3,
+    }
+    kwargs.update(overrides)
+    return FxUnvaluedPosition(**kwargs)
+
+
+def _unconverted(**overrides) -> FxUnconvertedCash:
+    kwargs = {"linked_currency": "USD", "native_amount": Decimal("40"), "broker_id": 3}
+    kwargs.update(overrides)
+    return FxUnconvertedCash(**kwargs)
+
+
+def _exposure_payload(**overrides) -> FxExposureBaseQuotePayload:
+    kwargs = {"base_currency": "EUR", "quote_currency": "USD", "target_currency": "EUR", "as_of": AS_OF}
+    kwargs.update(overrides)
+    return FxExposureBaseQuotePayload(**kwargs)
 
 
 def _role_summary(**overrides) -> FxExposureRoleSummary:
@@ -510,6 +535,70 @@ def test_role_summary_rejects_a_net_larger_than_its_own_gross():
         _role_summary(net_target_amount=Decimal("-500"), gross_target_amount=Decimal("100"))
 
 
+missing_count = pytest.mark.parametrize("field", ["unvalued_position_count", "unconverted_cash_count"])
+
+
+def test_role_summary_accepts_a_leg_with_an_unvalued_position_beside_its_rows():
+    # The rows are still counted, but their sum would read as the whole leg: no total.
+    summary = _role_summary(unvalued_position_count=1, net_target_amount=None, gross_target_amount=None)
+    assert (summary.row_count, summary.unvalued_position_count, summary.has_direct_exposure) == (1, 1, True)
+    assert (summary.net_target_amount, summary.gross_target_amount) == (None, None)
+
+
+def test_role_summary_accepts_a_leg_with_unvalued_positions_alone():
+    summary = _role_summary(row_count=0, cash_row_count=0, unvalued_position_count=2, net_target_amount=None, gross_target_amount=None)
+    assert (summary.row_count, summary.unvalued_position_count, summary.has_direct_exposure) == (0, 2, True)
+
+
+def test_role_summary_accepts_a_leg_with_unconverted_cash_alone_and_beside_an_unvalued_position():
+    alone = _role_summary(row_count=0, cash_row_count=0, unconverted_cash_count=2, net_target_amount=None, gross_target_amount=None)
+    both = _role_summary(unvalued_position_count=1, unconverted_cash_count=1, net_target_amount=None, gross_target_amount=None)
+    assert (alone.row_count, alone.unvalued_position_count, alone.unconverted_cash_count, alone.has_direct_exposure) == (0, None, 2, True)
+    assert (both.row_count, both.unvalued_position_count, both.unconverted_cash_count, both.has_direct_exposure) == (1, 1, 1, True)
+
+
+def test_role_summary_has_no_count_of_what_is_missing_unless_told():
+    summary = _role_summary()
+    assert (summary.unvalued_position_count, summary.unconverted_cash_count) == (None, None)
+
+
+@missing_count
+@pytest.mark.parametrize("count", [0, -1])
+def test_role_summary_rejects_a_missing_count_below_one(field: str, count: int):
+    # None says "none here" and the prompt leaves it out; a 0 would be printed as a fact.
+    with pytest.raises(ValidationError, match=field):
+        _role_summary(**{field: count}, net_target_amount=None, gross_target_amount=None)
+
+
+@missing_count
+@pytest.mark.parametrize(
+    "totals",
+    [
+        pytest.param({}, id="both-numbers"),
+        pytest.param({"net_target_amount": None}, id="gross-a-number"),
+        pytest.param({"gross_target_amount": None}, id="net-a-number"),
+    ],
+)
+def test_role_summary_rejects_a_total_beside_what_has_no_value(field: str, totals: dict):
+    # Situation: the builder sums the rows it has and forgets what stands apart from them.
+    with pytest.raises(ValidationError, match="totals must be None"):
+        _role_summary(**{field: 1}, **totals)
+
+
+@pytest.mark.parametrize("missing", [("net_target_amount",), ("gross_target_amount",), ("net_target_amount", "gross_target_amount")], ids="+".join)
+def test_role_summary_rejects_a_missing_total_when_every_position_has_a_value(missing: tuple[str, ...]):
+    # Situation: an unknown total with nothing to explain it.
+    with pytest.raises(ValidationError, match="totals must be None"):
+        _role_summary(**dict.fromkeys(missing))
+
+
+@missing_count
+def test_role_summary_rejects_a_zero_state_flag_beside_what_has_no_value(field: str):
+    # A position without a value, or cash without a rate, is an exposure: "no exposure" would hide it.
+    with pytest.raises(ValidationError, match="has_direct_exposure must match"):
+        _role_summary(row_count=0, cash_row_count=0, **{field: 1}, net_target_amount=None, gross_target_amount=None, has_direct_exposure=False)
+
+
 # ---------------------------------------------------------------------------
 # 7. FxExposureSummary - base/quote rollup coherence
 # ---------------------------------------------------------------------------
@@ -608,6 +697,168 @@ def test_exposure_payload_rejects_a_row_in_a_third_currency():
             as_of=AS_OF,
             rows=(_cash_row(linked_currency="GBP"),),
         )
+
+
+def test_exposure_payload_with_nothing_missing_says_nothing_of_it():
+    payload = _exposure_payload(rows=(_cash_row(), _position_row()))
+    assert (payload.unvalued_positions, payload.unvalued_positions_semantics) == ((), None)
+    assert (payload.unconverted_cash, payload.missing_rate_semantics) == ((), None)
+    for leg in (payload.summary.base, payload.summary.quote):
+        assert (leg.unvalued_position_count, leg.unconverted_cash_count) == (None, None)
+    assert (payload.summary.base.net_target_amount, payload.summary.quote.net_target_amount) == (Decimal("100"), Decimal("250"))
+
+
+def test_exposure_payload_leaves_only_the_leg_of_the_unvalued_position_without_totals():
+    # EUR: 100 in cash and a position short for 30. USD: a row of 250 and two positions without a value.
+    short = _position_row(linked_currency="EUR", target_amount=Decimal("-30"), asset_id=9)
+    payload = _exposure_payload(rows=(_cash_row(), short, _position_row()), unvalued_positions=(_unvalued(), _unvalued(asset_id=8)))
+    base, quote = payload.summary.base, payload.summary.quote
+
+    assert payload.unvalued_positions_semantics
+    assert (quote.row_count, quote.cash_row_count, quote.position_row_count, quote.unvalued_position_count) == (1, 0, 1, 2)
+    assert (quote.net_target_amount, quote.gross_target_amount, quote.has_direct_exposure) == (None, None, True)
+    assert (base.row_count, base.unvalued_position_count, base.net_target_amount, base.gross_target_amount) == (2, None, Decimal("70"), Decimal("130"))
+    assert payload.summary.total_row_count == 3, "an unvalued position is no row"
+
+
+def test_exposure_payload_with_an_unvalued_position_alone_is_an_exposure():
+    summary = _exposure_payload(unvalued_positions=(_unvalued(),)).summary
+    assert (summary.total_row_count, summary.has_direct_base_exposure, summary.has_direct_quote_exposure, summary.has_any_direct_exposure) == (0, False, True, True)
+    assert (summary.base.net_target_amount, summary.base.gross_target_amount) == (Decimal("0"), Decimal("0")), "a computed zero, not an unknown"
+
+
+def test_exposure_payload_leaves_only_the_leg_of_the_unconverted_cash_without_totals():
+    payload = _exposure_payload(rows=(_cash_row(), _position_row()), unconverted_cash=(_unconverted(), _unconverted(broker_id=4, native_amount=Decimal("-5"))))
+    base, quote = payload.summary.base, payload.summary.quote
+
+    assert payload.missing_rate_semantics
+    assert payload.unvalued_positions_semantics is None, "no position is missing"
+    assert (quote.row_count, quote.cash_row_count, quote.unvalued_position_count, quote.unconverted_cash_count) == (1, 0, None, 2), "no row, so in no row count"
+    assert (quote.net_target_amount, quote.gross_target_amount, quote.has_direct_exposure) == (None, None, True)
+    assert (base.unconverted_cash_count, base.net_target_amount, base.gross_target_amount) == (None, Decimal("100"), Decimal("100"))
+    assert payload.summary.total_row_count == 2
+
+
+def test_exposure_payload_with_unconverted_cash_alone_is_an_exposure():
+    summary = _exposure_payload(unconverted_cash=(_unconverted(),)).summary
+    assert (summary.total_row_count, summary.has_direct_base_exposure, summary.has_direct_quote_exposure, summary.has_any_direct_exposure) == (0, False, True, True)
+
+
+@pytest.mark.parametrize(("native_amount", "told"), [(Decimal("250"), True), (Decimal("-250"), True), (Decimal("0"), True), (None, False)])
+def test_exposure_payload_speaks_of_a_missing_rate_only_where_an_amount_is_known(native_amount: Decimal | None, told: bool):
+    # Without a price no rate would help: telling the reader to look one up would mislead.
+    payload = _exposure_payload(unvalued_positions=(_unvalued(asset_id=8), _unvalued(native_amount=native_amount)))
+    assert payload.unvalued_positions_semantics
+    assert (payload.missing_rate_semantics is not None) is told
+
+
+def test_exposure_payload_rejects_unconverted_cash_in_a_third_currency():
+    with pytest.raises(ValidationError, match="is not base_currency/quote_currency"):
+        _exposure_payload(unconverted_cash=(_unconverted(linked_currency="GBP"),))
+
+
+def test_exposure_payload_rederives_its_summary_and_text_from_the_unconverted_cash():
+    written = _exposure_payload(unconverted_cash=(_unconverted(),))
+    listed = _exposure_payload(unconverted_cash=(_unconverted(),), summary=_exposure_summary(), missing_rate_semantics="stale")
+    emptied = _exposure_payload(summary=written.summary, missing_rate_semantics=written.missing_rate_semantics)
+
+    assert listed == written
+    assert emptied == _exposure_payload()
+
+
+def test_exposure_payload_rejects_an_unvalued_position_in_a_third_currency():
+    with pytest.raises(ValidationError, match="is not base_currency/quote_currency"):
+        _exposure_payload(unvalued_positions=(_unvalued(linked_currency="GBP"),))
+
+
+def test_exposure_payload_rederives_its_summary_and_text_from_the_unvalued_positions():
+    # A summary and a text supplied by a caller cannot survive, in either direction.
+    written = _exposure_payload(unvalued_positions=(_unvalued(),))
+    listed = _exposure_payload(unvalued_positions=(_unvalued(),), summary=_exposure_summary(), unvalued_positions_semantics="stale")
+    emptied = _exposure_payload(summary=written.summary, unvalued_positions_semantics=written.unvalued_positions_semantics)
+
+    assert listed == written
+    assert emptied == _exposure_payload()
+
+
+@pytest.mark.parametrize(
+    "missing",
+    [
+        pytest.param({}, id="nothing-missing"),
+        pytest.param({"unvalued_positions": (_unvalued(),)}, id="a-price"),
+        pytest.param({"unvalued_positions": (_unvalued(native_amount=Decimal("-250.50")),), "unconverted_cash": (_unconverted(broker_id=None),)}, id="a-rate"),
+    ],
+)
+def test_exposure_payload_survives_the_json_of_its_envelope(missing: dict):
+    # `fx.exposure_provenance` validates the serialized payload of its sibling again.
+    payload = _exposure_payload(rows=(_cash_row(),), **missing)
+    assert FxExposureBaseQuotePayload.model_validate(payload.model_dump(mode="json")) == payload
+
+
+@pytest.mark.parametrize("linkage", [FxExposureLinkage.TRADING_CURRENCY, FxExposureLinkage.VALUATION_CURRENCY])
+def test_unvalued_position_accepts_the_linkages_of_a_position(linkage: FxExposureLinkage):
+    position = _unvalued(linkage=linkage, linked_currency=" usd ", broker_id=None)
+    assert (position.linkage, position.linked_currency, position.broker_id) == (linkage, "USD", None)
+
+
+def test_unvalued_position_rejects_cash_linkage():
+    # Cash always has an amount: only a position can lack a value.
+    with pytest.raises(ValidationError, match="CASH_CURRENCY linkage"):
+        _unvalued(linkage=FxExposureLinkage.CASH_CURRENCY)
+
+
+@pytest.mark.parametrize("field", ["asset_id", "broker_id"])
+@pytest.mark.parametrize("bad_id", [0, -3, True, False])
+def test_unvalued_position_rejects_an_id_that_is_no_positive_int(field: str, bad_id: int):
+    # `True` would be read as asset or broker 1, a real one: see the same guard on the rows.
+    with pytest.raises(ValidationError, match=field):
+        _unvalued(**{field: bad_id})
+
+
+def test_unvalued_position_requires_an_asset():
+    with pytest.raises(ValidationError, match="asset_id"):
+        _unvalued(asset_id=None)
+
+
+def test_unvalued_position_has_no_native_amount_unless_told():
+    assert _unvalued().native_amount is None
+
+
+@pytest.mark.parametrize("bad", [Decimal("NaN"), Decimal("Infinity"), Decimal("-Infinity")])
+def test_an_amount_beside_the_rows_is_finite(bad: Decimal):
+    with pytest.raises(ValidationError, match="native_amount"):
+        _unvalued(native_amount=bad)
+    with pytest.raises(ValidationError, match="native_amount"):
+        _unconverted(native_amount=bad)
+
+
+def test_unconverted_cash_accepts_an_overdraft_and_no_broker():
+    balance = _unconverted(linked_currency=" usd ", native_amount=Decimal("-40"), broker_id=None)
+    assert (balance.linked_currency, balance.native_amount, balance.broker_id) == ("USD", Decimal("-40"), None)
+
+
+@pytest.mark.parametrize("empty", [Decimal("0"), Decimal("0.00"), None])
+def test_unconverted_cash_rejects_a_balance_of_nothing(empty: Decimal | None):
+    # An empty balance would leave the totals of its currency unknown for no money at all.
+    with pytest.raises(ValidationError, match="native_amount|must not be zero"):
+        _unconverted(native_amount=empty)
+
+
+@pytest.mark.parametrize("bad_id", [0, -3, True, False])
+def test_unconverted_cash_rejects_a_broker_that_is_no_positive_int(bad_id: int):
+    with pytest.raises(ValidationError, match="broker_id"):
+        _unconverted(broker_id=bad_id)
+
+
+@pytest.mark.parametrize("field", ["target_amount", "asset_id"])
+def test_unconverted_cash_has_no_place_for_a_converted_amount_or_an_asset(field: str):
+    with pytest.raises(ValidationError, match=field):
+        _unconverted(**{field: 1})
+
+
+def test_unvalued_position_has_no_place_for_a_converted_amount():
+    with pytest.raises(ValidationError, match="target_amount"):
+        _unvalued(target_amount=Decimal("0"))
 
 
 # ---------------------------------------------------------------------------

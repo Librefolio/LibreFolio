@@ -164,6 +164,24 @@ describe('a selection with no shares, or with the cash below zero', () => {
         await vi.waitFor(() => expect(screen.getByTestId('r-negative-cash').textContent).toContain('500'));
     });
 
+    it('says under the pie what the selection sold short, only in the Now view', async () => {
+        const shorts = {total: '-500.00', items: [{asset_id: 7, name: 'Short X', value: '-500.00'}]};
+        mount({view: {shorts}});
+        const note = screen.getByTestId('r-shorts');
+        expect(note.textContent).toContain('500');
+        expect(note.querySelector('[data-asset-id="7"]')?.textContent).toContain('Short X');
+        // What is owed is personal money: privacy hides the figure in place, and keeps the name.
+        setPrivacyEnabled(true);
+        await vi.waitFor(() => expect(screen.getByTestId('r-shorts').textContent).toContain(PRIVACY_PLACEHOLDER));
+        expect(screen.getByTestId('r-shorts').textContent).not.toContain('500');
+        expect(screen.getByTestId('r-shorts').textContent).toContain('Short X');
+        setPrivacyEnabled(false);
+        await vi.waitFor(() => expect(screen.getByTestId('r-shorts').textContent).toContain('500'));
+        cleanup();
+        mount({mode: 'history', view: {shorts, history: []}});
+        expect(screen.queryByTestId('r-shorts')).toBeNull();
+    });
+
     it('has no note with the cash at zero or above, and none in the History view', () => {
         mount();
         expect(screen.queryByTestId('r-negative-cash')).toBeNull();

@@ -578,7 +578,7 @@
           "header": {
             "basis": "Scénario {date} · Devise {currency} · brouillon rév. {revision} · Backend/API {version}",
             "calculateNew": "Calculer un nouveau plan",
-            "distanceHelp": "L’éloignement du plan de vos cibles à la fin, en argent : les écarts au carré de chaque actif et de chaque ligne de liquidités avec une cible sur la base des cibles, qui laisse de côté l’argent qui ne peut atteindre ni un courtier où vous pouvez acheter ni des liquidités avec une cible. «La cible avant tout» la réduit au maximum, puis les frais et commissions.",
+            "distanceHelp": "L’éloignement du plan de vos cibles à la fin, en argent : les écarts au carré de chaque actif et de chaque ligne de liquidités avec une cible sur la base des cibles, qui laisse de côté l’argent qui ne peut atteindre ni un courtier où vous pouvez acheter ni des liquidités avec une cible. «La cible avant tout» la réduit au maximum, puis les frais et commissions. Les frais comptent comme des liquidités en plus, là où ils pèsent le plus : ainsi, dépenser ne rapproche jamais.",
             "notes": "{count, plural, =0 {aucune note} one {# note} other {# notes}}",
             "title": "Plan calculé",
             "notesHelp": "Les messages que le calcul a laissés sur ce plan, avertissements ou informations. Quand il y en a, ils sont listés juste en dessous."
@@ -831,7 +831,7 @@
             "untargetedCashHelp": "Les liquidités de la base des cibles que le plan n’investit pas, versements non utilisés compris. Les liquidités qui ne peuvent atteindre aucun courtier où vous pouvez acheter ne sont pas ici.",
             "costs": "Coûts de la base",
             "costsHelp": "Ce que la base des cibles perd dans le plan : frais, spreads, marges et arrondis payés avec l’argent que le plan investit. Ce que coûtent les liquidités qui n’atteignent aucun achat n’est pas ici. Avec les liquidités libres, cela forme ce qui n’est pas investi.",
-            "cashRowsNote": "Les lignes de liquidités sans cible montrent toutes les liquidités de chaque courtier et devise avec un minimum ou un maximum, y compris celles hors de la base des cibles : elles ne font pas partie des 100 %."
+            "cashRowsNote": "Les lignes de liquidités sans cible montrent toutes les liquidités qui restent, y compris celles hors de la base des cibles. Elles ne font pas partie des 100 %, et le même argent peut apparaître dans plusieurs lignes."
           },
           "quality": {
             "title": "Qualité du plan",
@@ -1016,7 +1016,9 @@
           },
           "limitsChecking": "Vérification des limites en cours…",
           "copyNeedsCopiedAsset": "Copiez d’abord des actifs depuis LibreFolio",
-          "cashExternalUnreachable": "Un compte externe ne reçoit pas de versements : à l’étape Liquidités, choisissez l’argent qui s’y trouve déjà, ou retirez le poids."
+          "cashExternalUnreachable": "Un compte externe ne reçoit pas de versements : à l’étape Liquidités, choisissez l’argent qui s’y trouve déjà, ou retirez le poids.",
+          "otherCashHelp": "Avec un objectif ici, le PAC compte tout l’argent choisi, y compris celui qui dort là où vous ne pouvez pas acheter et celui qui reste sur le compte d’où vous versez.",
+          "otherCashUnreachable": "Aucune ligne de liquidités ne peut recevoir cette cible : chacune a déjà la sienne. Retirez-en une, ou retirez « Toutes les liquidités »."
         },
         "toolErrors": {
           "cleanup_failed": "Le calcul est terminé, mais la plateforme n’a pas pu nettoyer après lui.",
@@ -1101,7 +1103,9 @@
             "memory": "Le serveur n’a pas assez de mémoire pour un autre tour : le plan ci-dessous est la réponse.",
             "failed": "La recherche suivante s’est arrêtée sur une erreur : le plan ci-dessous reste la réponse.",
             "changed": "Recherche fermée : vous avez modifié la configuration.",
-            "reopened": "Recherche fermée : vous avez rouvert la configuration. Le plan ci-dessous reste la réponse."
+            "reopened": "Recherche fermée : vous avez rouvert la configuration. Le plan ci-dessous reste la réponse.",
+            "serverStopping": "Recherche fermée : le serveur est en train de s’arrêter. Le plan ci-dessous reste la réponse.",
+            "connectionLost": "La connexion avec le serveur a été interrompue : le plan ci-dessous reste la réponse."
           }
         }
       },

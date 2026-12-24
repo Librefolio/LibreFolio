@@ -29,11 +29,11 @@ e commissioni**.
     <img class="gallery-img" data-category="tools" data-name="pac-step-routing" alt="Il passaggio Route: per ogni broker, le sue impostazioni degli ordini, Consenti tutti, Escludi tutti e quanti asset può acquistare; sul primo broker, gli asset esclusi e uno consentito con Acquisto minimo, Acquisto massimo, Margine sul prezzo e Priorità">
 </div>
 
-## ⚖️ Obiettivi
+## ⚖️ Obiettivi {: #targets }
 
-Ripartisci i soldi che il piano può investire, la **Base degli obiettivi**, tra gli asset e le eventuali
-[casse con un obiettivo](#cash-as-a-target): un obiettivo $w_i$ per riga nella colonna **Obiettivo %**, decimali consentiti. Per il
-calcolo, gli obiettivi devono sommare esattamente al 100 %.
+Ripartisci i soldi che il piano può investire, la **Base degli obiettivi**, tra gli asset, le eventuali
+[casse con un obiettivo](cash-targets.md#cash-as-a-target) e [**Tutta la cassa**](cash-targets.md#all-the-cash): un obiettivo $w_i$ per riga nella
+colonna **Obiettivo %**, decimali consentiti. Per il calcolo, gli obiettivi devono sommare esattamente al 100 %.
 
 Tre azioni ti aiutano a raggiungerlo:
 
@@ -62,29 +62,10 @@ La colonna **Limiti** contiene un **min** e un **max** del valore di ogni asset 
 
 A differenza di un obiettivo, un limite è un vincolo rigido: il piano non termina mai sotto un minimo o sopra un massimo.
 
-### 💶 La cassa come obiettivo {: #cash-as-a-target }
+### 💶 La cassa negli obiettivi {: #cash-as-a-target }
 
-**Aggiungi una cassa** trasforma la liquidità di un broker in una valuta in una riga, come un asset. Assegnale un obiettivo per
-tenere lì una quota dei soldi, un min o un max, oppure entrambi. Senza obiettivo, la riga ha solo i suoi limiti e non conta nel
-100 %.
-
-L'obiettivo è una quota dei soldi del piano, non del tuo patrimonio. Per tenere in cassa il 10 % del tuo **patrimonio**, usa il
-[Ribilanciatore di portafoglio](../portfolio-rebalancer/index.md).
-
-!!! example "Tenere una quota in cassa"
-
-    Investi 1.000,00 EUR con obiettivi del 60 % sull'ETF A, del 30 % sull'ETF B e del 10 % sulla cassa in EUR di un broker. Con
-    prezzi che si dividono esattamente e senza costi, il piano acquista 600,00 di A e 300,00 di B, e lascia 100,00 in quella cassa.
-
-Un **Conto esterno** serve solo a pagare i broker: non riceve versamenti. Per tenere parte di un versamento nella cassa di quel
-conto, aggiungilo come **Broker manuale**.
-
-Un obiettivo su una cassa ferma il calcolo in due casi, e il messaggio nomina la cassa:
-
-- i soldi già presenti in quella cassa non hanno una route verso un acquisto: toglili dalla selezione nel passaggio Cassa,
-  aggiungi una route o rimuovi l'obiettivo;
-- nessuno dei soldi che hai scelto può entrare in quella cassa: scegli lì i soldi che ci sono già, aggiungi una route che la
-  raggiunga o rimuovi l'obiettivo.
+Una riga degli obiettivi può anche essere cassa, di un broker o ovunque si trovi:
+vedi [La cassa negli obiettivi](cash-targets.md).
 
 ### 🔍 Controlla i limiti
 
@@ -98,11 +79,6 @@ i problemi mentre digiti.
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="tools" data-name="pac-step-targets" alt="Il passaggio Obiettivi dell'allocatore PAC: la nota su cosa scrivere nella colonna Limiti; per ogni asset la sua barra di distribuzione, la sua percentuale obiettivo e i suoi campi min e max; la riga Totale al 100%; Bilancia tutto, disattivato perché gli obiettivi sono già bilanciati, Copia la distribuzione attuale e Aggiungi una cassa">
 </div>
-
-??? info "Arrotondamento e una fascia di liquidità stretta"
-
-    L'arrotondamento al centesimo può spingere una voce di liquidità con una fascia molto stretta leggermente oltre il suo limite. Una nota sul risultato
-    indica poi di quanto.
 
 ??? info "Quando Bilancia non è disponibile"
 

@@ -49,6 +49,9 @@ export interface ComputeStreamOptions {
     onClosed?: (closed: ToolClosedLine) => void;
 }
 
+/** An answer cut on its way: broken like one that cannot be read, and marked, for whoever already holds a plan. */
+const cutAnswer = () => new ToolClientError('protocol', 'invalid_response', {connectionLost: true});
+
 /** The lines of a byte stream, decoded as UTF-8 across chunk boundaries; empty lines are skipped. */
 export async function* readStreamLines(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
     const reader = body.getReader();
@@ -57,7 +60,10 @@ export async function* readStreamLines(body: ReadableStream<Uint8Array>): AsyncG
     let finished = false;
     try {
         for (;;) {
-            const {done, value} = await reader.read();
+            // Only the read itself tells a lost link: what the bytes hold is judged by the caller.
+            const {done, value} = await reader.read().catch(() => {
+                throw cutAnswer();
+            });
             if (done) break;
             buffer += decoder.decode(value, {stream: true});
             let end = buffer.indexOf('\n');
@@ -180,7 +186,8 @@ export async function postComputeStream(body: string, {signal, timeoutMs, onProg
         } catch (error) {
             throw ended() ?? (error instanceof ToolClientError ? error : new ToolClientError('protocol', 'invalid_response'));
         }
-        throw ended() ?? new ToolClientError('protocol', 'invalid_response');
+        // The result line never came.
+        throw ended() ?? cutAnswer();
     } finally {
         clearTimeout(timer);
         signal.removeEventListener('abort', stop);

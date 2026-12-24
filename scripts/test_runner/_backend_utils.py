@@ -322,6 +322,15 @@ def utils_docs_mermaid_colours(verbose: bool = False, test_names: list = None) -
     return run_command(cmd, "Docs Mermaid colours tests", verbose=verbose)
 
 
+def utils_docs_browser_storage_names(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that the privacy page for hosts lists every name the app keeps in a browser."""
+    print_section("Utils: Docs browser storage names")
+    print_info("Testing: the storage writes of frontend/src and frontend/static, the cookies of backend/app, mkdocs_src/docs/admin/privacy_for_hosts.en.md")
+    print_info("Tests: every write has a readable name (or a declared one), the scan finds the known names, a table of the page lists each of them")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_docs_browser_storage_names.py", test_names)
+    return run_command(cmd, "Docs browser storage names tests", verbose=verbose)
+
+
 def utils_release_image_contract(verbose: bool = False, test_names: list = None) -> bool:
     """Test the release.yml / Dockerfile contract that keeps the gallery's debug build out of the images."""
     print_section("Utils: Release Image Contract")
@@ -531,6 +540,15 @@ def utils_dev_port_check(verbose: bool = False, test_names: list = None) -> bool
     print_info("Tests: Linux fuser fallback through the real subprocess.run argument check, host lsof/fuser on a 127.0.0.1 listener and on a released port, a socket holding the port without listening not reported (H-12), no capture_output with stdout=/stderr= in dev.py")
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_dev_port_check.py", test_names)
     return run_command(cmd, "dev.py port check tests", verbose=verbose)
+
+
+def utils_cli_output(verbose: bool = False, test_names: list = None) -> bool:
+    """Test how the commands write: colours only on a terminal, no green for work just begun, what did not happen first."""
+    print_section("Utils: CLI output")
+    print_info("Testing: scripts/cli_base.py (Colors, print_*, check_server_running), the messages of dev.py and scripts/*.py")
+    print_info("Tests: terminal, file or pipe, NO_COLOR, text_to_stderr; no emoji twice; a running server named, no advice to kill it")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_cli_output.py", test_names)
+    return run_command(cmd, "CLI output tests", verbose=verbose)
 
 
 def utils_dev_server_interrupt(verbose: bool = False, test_names: list = None) -> bool:
@@ -976,6 +994,15 @@ Tests for utility modules and helper functions:
     )
     add_test(
         cat,
+        "docs-browser-storage-names",
+        utils_docs_browser_storage_names,
+        name="Docs browser storage names",
+        desc="every name the app keeps in a browser is in a table of admin/privacy_for_hosts.en.md: the storage writes of frontend/src (labs left out) and frontend/static, the names components save under from a prop, and the cookies of backend/app; a write whose name cannot be read from the code fails with its file and line unless declared in the test, and a declaration that matches no write fails too",
+        # Reads sources and one Markdown page: no DB, no server, no network, no writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "release-image-contract",
         utils_release_image_contract,
         name="Release Image Contract",
@@ -1223,6 +1250,15 @@ Tests for utility modules and helper functions:
         # Temporary databases and data dirs under tmp_path, free ports, dev.py and alembic
         # in subprocesses: no lane DB, no server, no network, no repo writes (db migrate
         # only ever runs its refusal, with no database at head within its reach).
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "cli-output",
+        utils_cli_output,
+        name="CLI Output",
+        desc="How the commands write (skill cli-output): colours only on a terminal, on the stream the text really goes to, none in a file or a pipe nor with NO_COLOR; work just begun has no green and no ✅; no message repeats the emoji of its helper; check_server_running says first that nothing was done and never advises to kill a process",
+        # Streams of the test, the sources of dev.py and scripts/*.py read, one child `dev.py info version`: no DB, no server.
         isolation="pure",
     )
     add_test(

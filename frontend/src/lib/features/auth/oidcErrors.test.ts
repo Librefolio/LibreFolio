@@ -165,16 +165,20 @@ describe('takeAuthOutcome', () => {
     }
 
     it('reads the code once, and keeps the page to land on', () => {
-        expect(take('/?auth_error=OIDC_DENIED&auth_from=invite&redirect=%2Fassets%3Ftab%3D1')).toEqual({outcome: {error: 'OIDC_DENIED', linked: false, fromLink: true}, replaced: ['/?redirect=%2Fassets%3Ftab%3D1']});
+        expect(take('/?auth_error=OIDC_DENIED&auth_from=invite&redirect=%2Fassets%3Ftab%3D1')).toEqual({outcome: {error: 'OIDC_DENIED', linked: false, done: null, fromLink: true}, replaced: ['/?redirect=%2Fassets%3Ftab%3D1']});
     });
 
     it('leaves the bare path when nothing else was there', () => {
         expect(take('/?auth_error=OIDC_DENIED').replaced).toEqual(['/']);
     });
 
-    it('reads auth_done=linked, and no other value of it', () => {
-        expect(take('/?auth_done=linked')).toEqual({outcome: {error: null, linked: true, fromLink: false}, replaced: ['/']});
-        expect(take('/?auth_done=other')).toEqual({outcome: {error: null, linked: false, fromLink: false}, replaced: ['/']});
+    it('knows a link from any other good end, whose value it hands on', () => {
+        expect(take('/?auth_done=linked')).toEqual({outcome: {error: null, linked: true, done: 'linked', fromLink: false}, replaced: ['/']});
+        expect(take('/?auth_done=email_updated')).toEqual({outcome: {error: null, linked: false, done: 'email_updated', fromLink: false}, replaced: ['/']});
+    });
+
+    it('an error wins over a good end', () => {
+        expect(take('/?auth_error=OIDC_DENIED&auth_done=linked').outcome).toEqual({error: 'OIDC_DENIED', linked: false, done: null, fromLink: false});
     });
 
     it('knows the two links a round can begin from, and nothing else', () => {
@@ -183,6 +187,6 @@ describe('takeAuthOutcome', () => {
     });
 
     it('touches nothing on an address without an outcome', () => {
-        expect(take('/?redirect=%2Fassets')).toEqual({outcome: {error: null, linked: false, fromLink: false}, replaced: []});
+        expect(take('/?redirect=%2Fassets')).toEqual({outcome: {error: null, linked: false, done: null, fromLink: false}, replaced: []});
     });
 });

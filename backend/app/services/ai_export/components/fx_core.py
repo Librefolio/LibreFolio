@@ -11,7 +11,9 @@ future catalog wiring can swap the placeholder builders for
 - `fx.conversion_provenance` - direction/source/backfill provenance for the
   base/quote pair itself.
 - `fx.exposure_base_quote` - every direct base/quote cash/position exposure
-  row (broker-scoped), preserved in full (no top-N).
+  row (broker-scoped), preserved in full (no top-N), and apart from the rows the
+  linked positions whose value is not known and the cash without a rate towards
+  `target_currency`.
 - `fx.exposure_provenance` - deduplicated conversion provenance for the
   exposure rows above (towards `target_currency`, possibly a third currency).
 
@@ -25,7 +27,8 @@ Design notes:
   only ever resolves a *direct* or *inverse* stored `FxRate` row (see
   `backend.app.db.models.FxRate`'s alphabetical storage invariant) and raises
   `RateNotFoundError` otherwise, so this module never fabricates a triangulated
-  route either.
+  route either. For the exposure a missing rate is missing data, told as such;
+  any other failure of a conversion still fails the component.
 - The canonical daily base->quote rate series is loaded exactly once per
   request via `backend.app.services.ai_export.components.technical_shared.
   load_fx_rate_series` (a warm-up-inclusive range, memoized under its own
@@ -74,6 +77,8 @@ from backend.app.services.ai_export.components.fx_payloads import (
     FxExposureRow,
     FxPairIdentityPayload,
     FxRateDirection,
+    FxUnconvertedCash,
+    FxUnvaluedPosition,
 )
 from backend.app.services.ai_export.components.resources import FxRateObservation, FxRateSeriesResource
 from backend.app.services.ai_export.components.spec import ComponentSpec
@@ -83,6 +88,7 @@ from backend.app.services.ai_export.dependencies import BuildContext, require_sc
 from backend.app.services.financial_math.fx_rates import implied_rate
 from backend.app.services.financial_math.valuation import compute_holding_value, normalize_quote_base_quantity
 from backend.app.services.fx.conversion import convert_bulk
+from backend.app.services.fx.conversion_issues import FxIssueText
 
 # Relative tolerance used to decide whether an independently-resolved exposure
 # rate (via `_load_exposure_conversions`/`convert_bulk`) "reconciles" with the
@@ -365,11 +371,16 @@ def _native_amount_for_holding(holding: PortfolioHolding, quote_base_quantity: i
     return quantity * price
 
 
-async def _position_candidates(context: BuildContext, summary: PortfolioSummary | None, pair: frozenset[str]) -> list[_PositionCandidate]:
+async def _position_candidates(context: BuildContext, summary: PortfolioSummary | None, pair: frozenset[str]) -> tuple[list[_PositionCandidate], list[FxUnvaluedPosition]]:
+    """The positions linked to the pair: those with a value, and those whose value is not known.
+
+    One of the latter keeps its native amount when only the rate towards the target currency is missing.
+    """
     if summary is None or not summary.holdings:
-        return []
+        return [], []
     asset_facts = await _load_asset_facts(context, [holding.asset_id for holding in summary.holdings])
     candidates: list[_PositionCandidate] = []
+    unvalued: list[FxUnvaluedPosition] = []
     for holding in summary.holdings:
         facts = asset_facts.get(holding.asset_id)
         trading_currency = facts.currency if facts is not None else None
@@ -394,7 +405,9 @@ async def _position_candidates(context: BuildContext, summary: PortfolioSummary 
             continue
 
         if holding.current_value is None:
-            raise RuntimeError(f"asset {holding.asset_id}: exposure position value unavailable (missing current_value)")
+            known_amount = native_amount if holding.missing_fx_pair is not None else None
+            unvalued.append(FxUnvaluedPosition(linkage=linkage, linked_currency=linked_currency, native_amount=known_amount, asset_id=holding.asset_id, broker_id=holding.broker_id))
+            continue
         target_amount = Decimal(str(holding.current_value))
         if not target_amount.is_finite():
             raise RuntimeError(f"asset {holding.asset_id}: exposure position value is not finite")
@@ -409,7 +422,16 @@ async def _position_candidates(context: BuildContext, summary: PortfolioSummary 
                 broker_id=holding.broker_id,
             )
         )
-    return candidates
+    return candidates, unvalued
+
+
+async def _convert_where_rated(session, batch: list[tuple[Currency, str, date]]) -> list:
+    """`convert_bulk`, with None where no rate is stored. Any other failure it collects is a fault, and is raised."""
+    results, errors = await convert_bulk(session, batch, raise_on_error=False)
+    faults = [str(error) for error in errors if not (isinstance(error, FxIssueText) and error.issue.code == "rate_not_found")]
+    if faults or sum(result is None for result in results) != len(errors) or len(results) != len(batch):
+        raise RuntimeError(f"exposure conversion failed: {'; '.join(faults) or 'a result without its reason'}")
+    return results
 
 
 async def _load_exposure_conversions(
@@ -419,6 +441,8 @@ async def _load_exposure_conversions(
     as_of: date,
 ) -> Mapping[str, _ExposureConversion]:
     """Resolves one rate-per-unit conversion per distinct `linked_currency`, memoized per request.
+
+    A currency with no stored rate towards `target_currency` is not in the answer.
 
     Identical `(linked_currencies, target_currency, as_of)` inputs (e.g. one
     call from `fx.exposure_base_quote` and one from `fx.exposure_provenance`
@@ -441,14 +465,12 @@ async def _load_exposure_conversions(
     key = ResourceKey(f"fx_core.exposure_rates::{'|'.join(to_convert)}::{target_currency}::{as_of.isoformat()}", list)
 
     async def _loader(session) -> list:
-        batch = [(Currency(code=currency, amount=Decimal(1)), target_currency, as_of) for currency in to_convert]
-        results, _errors = await convert_bulk(session, batch, raise_on_error=True)
-        return results
+        return await _convert_where_rated(session, [(Currency(code=currency, amount=Decimal(1)), target_currency, as_of) for currency in to_convert])
 
     raw_results = await context.db_resource(key, _loader)
     for currency, result in zip(to_convert, raw_results, strict=True):
         if result is None:
-            raise RuntimeError(f"convert_bulk unexpectedly returned no result for {currency}->{target_currency} on {as_of.isoformat()}")
+            continue
         converted, actual_date, backward_filled = result
         if converted.code != target_currency or converted.amount <= 0:
             raise RuntimeError(f"invalid exposure conversion result for {currency}->{target_currency} on {as_of.isoformat()}")
@@ -462,13 +484,13 @@ async def _load_exposure_conversions(
     return conversions
 
 
-async def _convert_cash_amounts(context: BuildContext, candidates: Sequence[_CashCandidate], target_currency: str, as_of: date) -> list[Decimal]:
-    """Each cash balance in the target currency, the amount itself converted by `convert_bulk`.
+async def _convert_cash_amounts(context: BuildContext, candidates: Sequence[_CashCandidate], target_currency: str, as_of: date) -> list[Decimal | None]:
+    """Each cash balance in the target currency, the amount itself converted by `convert_bulk`; None without a rate.
 
     Not `amount x rate per unit`: on a pair stored the other way round the two differ in the last digit
     (3 at 3 per unit is 1, and 3 x 0.333... is 0.999...).
     """
-    amounts = [candidate.amount for candidate in candidates]
+    amounts: list[Decimal | None] = [candidate.amount for candidate in candidates]
     pending = [(index, candidate) for index, candidate in enumerate(candidates) if candidate.linked_currency != target_currency]
     if not pending:
         return amounts
@@ -476,14 +498,10 @@ async def _convert_cash_amounts(context: BuildContext, candidates: Sequence[_Cas
     key = ResourceKey(f"fx_core.exposure_cash::{target_currency}::{as_of.isoformat()}", list)
 
     async def _loader(session) -> list:
-        batch = [(Currency(code=candidate.linked_currency, amount=candidate.amount), target_currency, as_of) for _index, candidate in pending]
-        results, _errors = await convert_bulk(session, batch, raise_on_error=True)
-        return results
+        return await _convert_where_rated(session, [(Currency(code=candidate.linked_currency, amount=candidate.amount), target_currency, as_of) for _index, candidate in pending])
 
-    for (index, candidate), result in zip(pending, await context.db_resource(key, _loader), strict=True):
-        if result is None:
-            raise RuntimeError(f"convert_bulk unexpectedly returned no result for {candidate.linked_currency}->{target_currency} on {as_of.isoformat()}")
-        amounts[index] = result[0].amount
+    for (index, _candidate), result in zip(pending, await context.db_resource(key, _loader), strict=True):
+        amounts[index] = None if result is None else result[0].amount
     return amounts
 
 
@@ -499,6 +517,15 @@ def _row_sort_key(row: FxExposureRow) -> tuple:
     )
 
 
+def _unvalued_sort_key(position: FxUnvaluedPosition) -> tuple:
+    """The order of the rows, for the positions that have none."""
+    return (position.linkage.value, position.linked_currency, position.broker_id is None, position.broker_id or 0, position.asset_id)
+
+
+def _unconverted_sort_key(balance: FxUnconvertedCash) -> tuple:
+    return (balance.linked_currency, balance.broker_id is None, balance.broker_id or 0)
+
+
 def _rate_reconciles(implied: Decimal, resolved_rate: Decimal) -> bool:
     """Whether an independently-resolved rate matches a position row's own implied rate.
 
@@ -511,6 +538,11 @@ def _rate_reconciles(implied: Decimal, resolved_rate: Decimal) -> bool:
     if resolved_rate <= 0:
         return False
     return abs(implied - resolved_rate) <= resolved_rate * _EXPOSURE_RATE_RECONCILIATION_TOLERANCE
+
+
+def _engine_valuation(as_of: date) -> FxExposureConversion:
+    """The provenance of a value taken as the portfolio valuation engine gives it, with no rate claimed."""
+    return FxExposureConversion(basis=FxExposureConversionBasis.ENGINE_VALUATION, direction=None, requested_date=as_of, effective_date=as_of, is_backward_filled=False)
 
 
 def _position_row_conversion(candidate: _PositionCandidate, resolved: _ExposureConversion) -> FxExposureConversion:
@@ -539,13 +571,7 @@ def _position_row_conversion(candidate: _PositionCandidate, resolved: _ExposureC
         rate = implied_rate(native, target)
         if rate is not None and _rate_reconciles(rate, resolved.rate_per_unit):
             return resolved.metadata
-    return FxExposureConversion(
-        basis=FxExposureConversionBasis.ENGINE_VALUATION,
-        direction=None,
-        requested_date=resolved.metadata.requested_date,
-        effective_date=resolved.metadata.requested_date,
-        is_backward_filled=False,
-    )
+    return _engine_valuation(resolved.metadata.requested_date)
 
 
 async def _build_exposure_base_quote(context: BuildContext, dependencies: Mapping[str, SectionEnvelope]) -> FxExposureBaseQuotePayload:
@@ -553,14 +579,18 @@ async def _build_exposure_base_quote(context: BuildContext, dependencies: Mappin
     report = await _load_exposure_report(context)
     pair = frozenset({scope.base_currency, scope.quote_currency})
     cash_candidates = _cash_candidates(report.summary, pair)
-    position_candidates = await _position_candidates(context, report.summary, pair)
+    position_candidates, unvalued_positions = await _position_candidates(context, report.summary, pair)
 
     linked_currencies = sorted({candidate.linked_currency for candidate in cash_candidates} | {candidate.linked_currency for candidate in position_candidates})
     conversions = await _load_exposure_conversions(context, linked_currencies, scope.target_currency, scope.snapshot_as_of)
 
     rows: list[FxExposureRow] = []
+    unconverted_cash: list[FxUnconvertedCash] = []
     cash_targets = await _convert_cash_amounts(context, cash_candidates, scope.target_currency, scope.snapshot_as_of)
     for candidate, target_amount in zip(cash_candidates, cash_targets, strict=True):
+        if target_amount is None:
+            unconverted_cash.append(FxUnconvertedCash(linked_currency=candidate.linked_currency, native_amount=candidate.amount, broker_id=candidate.broker_id))
+            continue
         conversion = conversions[candidate.linked_currency]
         rows.append(
             FxExposureRow(
@@ -575,8 +605,9 @@ async def _build_exposure_base_quote(context: BuildContext, dependencies: Mappin
             )
         )
     for candidate in position_candidates:
-        resolved = conversions[candidate.linked_currency]
-        row_conversion = _position_row_conversion(candidate, resolved)
+        resolved = conversions.get(candidate.linked_currency)
+        # Without a stored rate the engine's value still stands: it was read in another currency
+        row_conversion = _engine_valuation(scope.snapshot_as_of) if resolved is None else _position_row_conversion(candidate, resolved)
         rows.append(
             FxExposureRow(
                 kind=FxExposureKind.POSITION,
@@ -603,6 +634,8 @@ async def _build_exposure_base_quote(context: BuildContext, dependencies: Mappin
         as_of=scope.snapshot_as_of,
         broker_scope=scope.broker_scope,
         rows=tuple(sorted(rows, key=_row_sort_key)),
+        unvalued_positions=tuple(sorted(unvalued_positions, key=_unvalued_sort_key)),
+        unconverted_cash=tuple(sorted(unconverted_cash, key=_unconverted_sort_key)),
     )
 
 
@@ -617,9 +650,10 @@ async def _build_exposure_provenance(context: BuildContext, dependencies: Mappin
     base_quote_payload = FxExposureBaseQuotePayload.model_validate(base_quote_envelope.payload)
 
     # Resolve the *full* distinct-currency set present in the sibling rows -
-    # identical to what `_build_exposure_base_quote` already requested, so this
-    # hits the same memoized `db_resource` slot (no duplicate `convert_bulk`
-    # call) even though the reported `summaries` below may cover fewer currencies.
+    # identical to what `_build_exposure_base_quote` already requested, unless the
+    # cash of a currency had no rate, so this hits the same memoized `db_resource`
+    # slot (no duplicate `convert_bulk` call) even though the reported `summaries`
+    # below may cover fewer currencies.
     all_linked_currencies = sorted({row.linked_currency for row in base_quote_payload.rows})
     conversions = await _load_exposure_conversions(context, all_linked_currencies, scope.target_currency, scope.snapshot_as_of)
 

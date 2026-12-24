@@ -19,7 +19,7 @@ const STREAM_PATH = '/api/v1/tools/compute/stream';
 const ROUNDS_PATH = '/api/v1/tools/rounds/';
 
 /** The margin of the paused plans: an invented figure, the same in every case. */
-export const PAUSED_MARGIN = {amount: '4.25', currency: 'EUR'};
+export const PAUSED_MARGIN = {amount: '4.25', scale_end: '10', currency: 'EUR'};
 export const PAUSED_ANSWER_MS = 300_000;
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any

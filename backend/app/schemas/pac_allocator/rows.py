@@ -133,6 +133,31 @@ class RebalancerCashItemRow(AllocationStrictModel):
     maximum: ExactMoney | None = Field(description="The item's maximum final cash as an amount in the valuation currency; null when not set.")
 
 
+class OtherCashItemRow(AllocationStrictModel):
+    """«All the cash» with a weight (release 1.5), before, at its target and after the plan: the cash with no target of its
+    own and the contributions not deposited, on the reference (``F``; ``R`` in the PAC). It is an item of the distance, and
+    the same money as the uninvested row's ``untargeted_cash``: a table shows one of the two."""
+
+    before_value: ExactMoney
+    before_weight: ExactNumber
+    target_weight: ExactNumber
+    target_value: ExactMoney
+    final_value: ExactMoney
+    final_weight: ExactNumber
+    residual: ExactMoney
+    minimum: ExactMoney | None = Field(description="The minimum final cash as an amount in the valuation currency; null when not set.")
+    maximum: ExactMoney | None = Field(description="The maximum final cash as an amount in the valuation currency; null when not set.")
+
+
+class OtherCashEntryRow(AllocationStrictModel):
+    """«All the cash» with limits alone: the cash left with no target of its own, wherever it is, and its limits. It is not an
+    item and stays out of every sum. In the PAC it also holds the cash that reaches no purchase, which the reference leaves out."""
+
+    final_value: ExactMoney
+    minimum: ExactMoney | None = Field(description="The minimum final cash as an amount in the valuation currency; null when not set.")
+    maximum: ExactMoney | None = Field(description="The maximum final cash as an amount in the valuation currency; null when not set.")
+
+
 class RebalancerUninvestedPart(AllocationStrictModel):
     """One of the two parts of the uninvested row (TL-5 of project 67), before and after the plan, on ``F``."""
 
@@ -700,7 +725,13 @@ class RebalancerCashItemRef(AllocationStrictModel):
     currency: CurrencyCode
 
 
-type RebalancerItemRef = Annotated[Union[RebalancerAssetItemRef, RebalancerCashItemRef], Field(discriminator="kind")]
+class OtherCashItemRef(AllocationStrictModel):
+    """«All the cash» as an item of the distance (``other_cash_row`` with a weight)."""
+
+    kind: Literal["other_cash"]
+
+
+type RebalancerItemRef = Annotated[Union[RebalancerAssetItemRef, RebalancerCashItemRef, OtherCashItemRef], Field(discriminator="kind")]
 
 
 class RebalancerScoreSummary(AllocationStrictModel):

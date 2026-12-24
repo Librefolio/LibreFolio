@@ -34,6 +34,7 @@ import pytest
 from backend.app.services.platform.instance_backup import apply, paths, restart, restart_request
 from backend.test_scripts.test_utilities import test_backup_cli as cli
 from backend.test_scripts.test_utilities import test_backup_cli_restore as restore_cli
+from backend.test_scripts.test_utilities.test_cli_output import assert_shape, last_message
 from backend.test_scripts.test_utils import print_success
 from scripts import backup_cli, backup_restart
 
@@ -158,7 +159,8 @@ def test_a_restore_rolled_back_is_exit_1_with_the_reason(server, archive, capsys
     server.script = [server.attend, server.stop, server.state("applying"), server.state("rolled_back", reason="first_start_failed")]
     assert run("restore", archive, "--yes") == 1
     out = capsys.readouterr().out
-    assert "rolled back" in out and "as it was before" in out and "(first_start_failed)" in out, out
+    assert "rolled back" in out and "as it was before" in out and last_message(out)[0].endswith("(first_start_failed)"), out
+    assert_shape(last_message(out))
 
 
 @pytest.mark.parametrize("waiting", restore_cli.WAIT_REASONS)
@@ -186,6 +188,7 @@ def test_a_server_nobody_starts_again_is_said(server, archive, capsys):
     assert run("restore", archive, "--yes") == 6
     out = capsys.readouterr().out
     assert "nothing started it again" in out and "24 hours" in out, out
+    assert_shape(last_message(out))
     assert server.now < backup_restart.OUTCOME_SECONDS and status_of(server.root) == "pending"
 
 
@@ -194,7 +197,9 @@ def test_a_first_start_that_died_and_nobody_starts_again_is_exit_1(server, archi
     server.serve()
     server.script = [server.attend, server.stop, server.state(phase)]
     assert run("restore", archive, "--yes") == 1
-    assert "puts the data" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "puts the data" in out, out
+    assert_shape(last_message(out))
 
 
 def test_a_start_at_work_is_waited_for_and_never_taken_for_a_dead_one(server, archive, capsys):
@@ -220,7 +225,8 @@ def test_after_five_minutes_the_command_stops_waiting(server, archive, capsys):
     assert run("restore", archive, "--yes") == 6
     out = capsys.readouterr().out
     assert backup_restart.OUTCOME_SECONDS == 300 and 300 <= server.now < 302, server.now
-    assert "Not applied yet" in out and "backup pending says how it ended" in out and "Still being applied" not in out, out
+    assert "Not applied yet" in out and out.rstrip().endswith("\n      ./dev.py backup pending") and "Still being applied" not in out, out
+    assert_shape(last_message(out))
 
 
 def test_after_five_minutes_of_work_it_is_still_being_applied(server, archive, capsys):
@@ -229,6 +235,7 @@ def test_after_five_minutes_of_work_it_is_still_being_applied(server, archive, c
     assert run("restore", archive, "--yes") == 6
     out = capsys.readouterr().out
     assert "Still being applied" in out and "Not applied yet" not in out, out
+    assert_shape(last_message(out))
 
 
 @pytest.mark.parametrize("start_ends", [True, False])
@@ -301,7 +308,9 @@ def test_a_copy_the_server_does_not_see_is_exit_1_and_the_restore_dropped(server
     server.script = [from_another_container]
     assert run("restore", archive, "--yes") == 1
     out = capsys.readouterr().out
-    assert "where the server runs" in out and "Nothing restarted" in out and "(copy_missing)" in out, out
+    assert "where the server runs" in out and "Nothing restarted" in out and "The restore was dropped" in out, out
+    assert last_message(out)[0].endswith("(copy_missing)"), out
+    assert_shape(last_message(out))
     assert status_of(server.root) is None and cli.stages_left(server.root) == [], "another restore can be confirmed"
 
 
@@ -310,7 +319,8 @@ def test_a_server_that_sees_another_data_directory_is_exit_1(server, archive, mo
     server.script = [lambda: (server.state("pending", data_dir="/elsewhere")(), server.attend())]
     assert run("restore", archive, "--yes") == 1
     out = capsys.readouterr().out
-    assert "Nothing restarted" in out and "(other_data_directory)" in out, out
+    assert "Nothing restarted" in out and last_message(out)[0].endswith("(other_data_directory)"), out
+    assert_shape(last_message(out))
 
 
 def test_a_server_that_is_blocked_keeps_it_waiting(server, archive, monkeypatch, capsys):
@@ -336,6 +346,7 @@ def test_a_server_that_never_answers_is_left_running_and_the_request_withdrawn(s
     assert run("restore", archive, "--yes") == 6
     out = capsys.readouterr().out
     assert "did not answer" in out and "within 24 hours" in out, out
+    assert_shape(last_message(out))
     assert not request_left(server.root) and 10 <= server.now < 12 and status_of(server.root) == "pending"
 
 
@@ -375,6 +386,7 @@ def test_a_request_that_cannot_be_written_says_to_restart_by_hand(server, archiv
     assert run("restore", archive, "--yes") == 6
     out = capsys.readouterr().out
     assert "Permission denied" in out and "within 24 hours" in out, out
+    assert_shape(last_message(out))
 
 
 # =============================================================================
@@ -391,6 +403,7 @@ def test_ctrl_c_while_it_waits_undoes_nothing(server, archive, capsys):
     assert run("restore", archive, "--yes") == 130
     out = capsys.readouterr().out
     assert "goes on" in out and "backup pending" in out, out
+    assert_shape(last_message(out))
     assert status_of(server.root) == "pending" and len(cli.stages_left(server.root)) == 1
 
 
@@ -403,6 +416,7 @@ def test_ctrl_c_before_the_server_took_the_request_withdraws_it(server, archive,
     assert run("restore", archive, "--yes") == 130
     out = capsys.readouterr().out
     assert "Nothing restarts" in out and "within 24 hours" in out and "--cancel" in out, out
+    assert_shape(last_message(out))
     assert not request_left(server.root) and status_of(server.root) == "pending"
 
 

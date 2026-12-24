@@ -1690,7 +1690,7 @@ def test_registered_pac_allocator_service_is_the_v2_planner_card():
     assert descriptor.name_i18n_key == "tools.pacAllocator.name"
     assert descriptor.description_i18n_key == "tools.pacAllocator.description"
     assert descriptor.ui.model_dump(mode="json") == {"kind": "custom", "component_key": "pac-allocator", "version": "2.0.0"}
-    assert (descriptor.contract_version, descriptor.implementation_version) == ("2.1.0", "2.1.2")
+    assert (descriptor.contract_version, descriptor.implementation_version) == ("2.1.0", "2.1.4")
     assert [policy.operation for policy in descriptor.operations] == ["plan", "preview"]
 
     # The English fallback is shown whenever a catalogue misses the key: it must
@@ -1734,7 +1734,7 @@ def test_registered_portfolio_rebalancer_service_is_published():
     assert (descriptor.name_i18n_key, descriptor.description_i18n_key) == ("tools.portfolioRebalancer.name", "tools.portfolioRebalancer.description")
     assert descriptor.ui.model_dump(mode="json") == {"kind": "custom", "component_key": "portfolio-rebalancer", "version": "1.0.0"}
     assert descriptor.documentation is not None and descriptor.documentation.path == "user/tools/portfolio-rebalancer/"
-    assert (descriptor.contract_version, descriptor.implementation_version) == ("2.1.0", "2.1.2")
+    assert (descriptor.contract_version, descriptor.implementation_version) == ("2.1.0", "2.1.4")
     assert [policy.operation for policy in descriptor.operations] == ["plan", "preview"]
     assert descriptor.icon_key == "scale" and descriptor.name == "Portfolio rebalancer"
     assert [wording for wording in P1_PROTOTYPE_WORDING if wording in descriptor.description.casefold()] == []

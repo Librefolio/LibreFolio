@@ -41,7 +41,7 @@ flowchart LR
 
 ## 🧹 Quando il backup di sicurezza non ha spazio {: #safety-room }
 
-Su un disco quasi pieno, i [backup conservati sul server](kept.md#kept-backups) possono cedere il loro spazio al backup di sicurezza. L'avvio elimina solo quelli che servono, dal più vecchio, e nessuno se non basterebbe:
+Su un disco quasi pieno, i [backup conservati sul server](kept.md#kept-backups) possono cedere il loro spazio al backup di sicurezza. L'avvio elimina solo quelli che servono, prima quelli con il database danneggiato, poi dal più vecchio, e nessuno se non basterebbe:
 
 1. **I backup che la [pulizia automatica](kept.md#backup-cleanup) eliminerebbe comunque** vengono rimossi senza chiedere.
 2. **Ogni altro viene rimosso solo con il tuo permesso**, compreso l'ultimo. Lo dai prima del ripristino, su un elenco da cui puoi scaricare: nella [finestra di conferma](restore_app.md#allow-removing), o digitando `delete` per [`backup restore`](../cli_backup/restore.md#restore-allow).
@@ -50,9 +50,9 @@ Non vengono mai eliminati: il backup che stai ripristinando, e uno creato dopo c
 
 | All'avvio | Cosa succede |
 | --- | --- |
-| Nessun permesso, e serve più spazio | Non viene eliminato nulla e il ripristino attende (`no_space`): libera spazio e riavvia LibreFolio, oppure [dai il permesso adesso](../cli_backup/pending.md#pending-allow) |
+| Nessun permesso, e serve più spazio | Non viene eliminato nulla e il ripristino attende (`no_space`): libera spazio e riavvia LibreFolio, oppure dai il permesso adesso, [nella scheda del ripristino](restore_app.md#restore-waiting-room) o [dalla riga di comando](../cli_backup/pending.md#pending-allow) |
 | Con il permesso, i backup elencati bastano | Vengono rimossi i più vecchi, quanti ne servono, e il ripristino prosegue |
-| Con il permesso, non bastano nemmeno tutti | Il ripristino si annulla da solo (`allowed_backups_not_enough`): i dati restano come sono |
+| Con il permesso, non bastano nemmeno tutti, o uno non si può eliminare | Il ripristino si annulla da solo (`allowed_backups_not_enough`): i dati restano come sono |
 
 !!! warning "Potresti restare senza backup"
 

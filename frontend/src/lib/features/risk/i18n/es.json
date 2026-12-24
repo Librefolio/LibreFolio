@@ -325,7 +325,8 @@
       "resource_limit_horizon_or_sampling": "Esta simulación cuasi-Monte Carlo es demasiado grande para ejecutarse. Acorta el horizonte o elige el muestreo Monte Carlo.",
       "resource_limit_positions": "Una simulación puede incluir como máximo 100 posiciones, y esta cartera tiene más. Simula en su lugar un bróker con menos posiciones.",
       "resource_limit_period_or_assets": "Este análisis es demasiado grande para ejecutarse: estos activos abarcan demasiados días de precios. Elige un periodo más corto o menos activos.",
-      "resource_limit_horizon": "Esta simulación es demasiado grande para ejecutarse, incluso bajando las trayectorias a 1.024. Usa un horizonte más corto."
+      "resource_limit_horizon": "Esta simulación es demasiado grande para ejecutarse, incluso bajando las trayectorias a 1.024. Usa un horizonte más corto.",
+      "short_position_open": "No disponible: {count, plural, one {hay una posición corta abierta} other {hay posiciones cortas abiertas}} ({names}). Este análisis usa los pesos de hoy y no sabe contar una posición corta."
     },
     "warnings": {
       "sharpe_undefined": "Sharpe no está definido porque la volatilidad es cero.",

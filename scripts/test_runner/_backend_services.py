@@ -41,6 +41,8 @@ AI_EXPORT_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_ai_export_drawdown_broker_scope.py",
     "backend/test_scripts/test_services/test_ai_export_export_scope.py",
     "backend/test_scripts/test_services/test_ai_export_fifo_failed_reconstruction.py",
+    "backend/test_scripts/test_services/test_ai_export_fx_missing_rates.py",
+    "backend/test_scripts/test_services/test_ai_export_fx_unvalued_positions.py",
     "backend/test_scripts/test_services/test_ai_export_linked_charges.py",
     "backend/test_scripts/test_services/test_ai_export_lot_methods.py",
     "backend/test_scripts/test_services/test_ai_export_lots_ownership_share.py",
@@ -51,6 +53,7 @@ AI_EXPORT_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_ai_export_risk_evidence_cash_share.py",
     "backend/test_scripts/test_services/test_ai_export_risk_evidence_real_history.py",
     "backend/test_scripts/test_services/test_ai_export_runtime_service.py",
+    "backend/test_scripts/test_services/test_ai_export_short_positions.py",
     "backend/test_scripts/test_services/test_ai_export_structural_invariants.py",
     "backend/test_scripts/test_services/test_ai_export_telemetry.py",
     "backend/test_scripts/test_services/test_ai_export_temporal.py",
@@ -183,6 +186,9 @@ PAC_PLANNER_SEEDS_TEST_PATH = "backend/test_scripts/test_services/test_pac_plann
 PAC_PLANNER_CENTS_OUTSIDE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_cents_outside.py"
 PAC_PLANNER_SOUNDNESS_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_soundness.py"
 PAC_PLANNER_SECOND_PROOF_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_second_proof.py"
+PAC_PLANNER_WASTED_FEE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_wasted_fee.py"
+PAC_PLANNER_OTHER_CASH_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_other_cash.py"
+PAC_PLANNER_IDLE_CASH_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_idle_cash.py"
 PAC_PLANNER_PREVIEW_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_preview.py"
 PAC_PLANNER_REFERENCE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_reference.py"
 PAC_PLANNER_SLIP_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_slip.py"
@@ -284,6 +290,27 @@ def services_pac_planner_second_proof(verbose: bool = False, test_names: list = 
     print_section("Services: PAC Second Proof")
     cmd = _build_pytest_cmd(PAC_PLANNER_SECOND_PROOF_TEST_PATH, test_names)
     return run_command(cmd, "PAC second proof tests", verbose=verbose)
+
+
+def services_pac_planner_wasted_fee(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the distance with a cash that has a target: paying a cost never brings a plan nearer."""
+    print_section("Services: Planner Wasted Fee")
+    cmd = _build_pytest_cmd(PAC_PLANNER_WASTED_FEE_TEST_PATH, test_names)
+    return run_command(cmd, "Planner wasted fee tests", verbose=verbose)
+
+
+def services_pac_planner_idle_cash(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the cash of a PAC that reaches no target: the plan never buys with it."""
+    print_section("Services: Planner Idle Cash")
+    cmd = _build_pytest_cmd(PAC_PLANNER_IDLE_CASH_TEST_PATH, test_names)
+    return run_command(cmd, "Planner idle cash tests", verbose=verbose)
+
+
+def services_pac_planner_other_cash(verbose: bool = False, test_names: list = None) -> bool:
+    """Test «all the cash» as a target: the cash with no target of its own, wherever it is."""
+    print_section("Services: Planner Other Cash")
+    cmd = _build_pytest_cmd(PAC_PLANNER_OTHER_CASH_TEST_PATH, test_names)
+    return run_command(cmd, "Planner other cash tests", verbose=verbose)
 
 
 def services_pac_planner_sequence(verbose: bool = False, test_names: list = None) -> bool:
@@ -1793,9 +1820,9 @@ def services_financial_math(verbose: bool = False, test_names: list = None) -> b
     print_section("Services: Financial Math (average cost, native cash, returns, periods, ledger totals, layer boundaries)")
     print_info("Testing: backend/app/services/financial_math/ (average_cost.py, native_cash.py, returns.py, portfolio/period.py, portfolio/perimeter_returns.py, ledger_totals.py, fees.py, taxes.py; imports and packages of every module)")
     print_info(
-        "Tests: average costs and cost movements, native cash and cash movements, the first negative cash day (first_negative_cash), effective share, exchange results, rebasing and ratios, the verified MWRR root, periods and unit costs, control totals, fees, the tax on sales, the daily returns of a perimeter (the whole scope or a slice of assets), layer boundaries"
+        "Tests: average costs and cost movements, native cash and cash movements, the first negative cash day (first_negative_cash), effective share, exchange results, rebasing and ratios, the verified MWRR root, periods and unit costs, control totals, fees, the tax on sales, the daily returns of a perimeter (the whole scope or a slice of assets), the returns across days of unknown value, layer boundaries"
     )
-    print_info("Pure — convert_bulk is stubbed: no server, no shared DB (the ledger totals and the perimeter returns read private SQLite files under tmp_path)")
+    print_info("Pure — convert_bulk is stubbed: no server, no shared DB (the ledger totals, the perimeter returns and the books with days of unknown value read private SQLite files under tmp_path)")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial_math/", test_names)
     return run_command(cmd, "Financial math tests", verbose=verbose)
@@ -1979,6 +2006,16 @@ def services_portfolio_twrr_new_money(verbose: bool = False, test_names: list = 
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_portfolio_twrr_new_money.py", test_names)
     return run_command(cmd, "Portfolio TWRR and new money tests", verbose=verbose)
+
+
+def services_portfolio_short_rows(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the positions sold short in the rows, the pies, the allocation history, the filtered allocation and the chart."""
+    print_section("Services: Positions Sold Short In Rows And Pies")
+    print_info("Testing: PortfolioService (get_report, get_allocation, get_positions_series), AssetCRUDService.list_assets, AiExportSnapshotService.build_snapshot")
+    print_info("Tests: the row of a short, groups of owned units with the shorts apart, the filters, one asset owned and short, the period, transfers, unknown values, the asset list, the AI Exports (private SQLite files)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_portfolio_short_rows.py", test_names)
+    return run_command(cmd, "Positions sold short in rows and pies tests", verbose=verbose)
 
 
 def services_portfolio_twrr_zero_start(verbose: bool = False, test_names: list = None) -> bool:
@@ -3728,6 +3765,30 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "pac-planner-wasted-fee",
+        services_pac_planner_wasted_fee,
+        name="Planner Wasted Fee",
+        desc="Paying a cost never brings a plan nearer its target: the smallest cases seen, every plan of small cases of both Tools, the model against the exact replay, the cash with no road",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-other-cash",
+        services_pac_planner_other_cash,
+        name="Planner Other Cash",
+        desc="«All the cash» as a target of both Tools: the PAC's base, the checks before the calculation, the row, the preview, every plan of small cases, the limits in two currencies",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-idle-cash",
+        services_pac_planner_idle_cash,
+        name="Planner Idle Cash",
+        desc="A PAC's cash that reaches no target buys nothing: the limits it alone could honour, the roads and the deposits, a fee, every plan of small cases against the replay and both models; a Rebalancer all in cash",
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "pac-planner-sequence",
         services_pac_planner_sequence,
         name="PAC/Rebalancer Step Counter",
@@ -4842,10 +4903,10 @@ Note: No backend server required.
         "financial-math",
         services_financial_math,
         name="Financial Math",
-        desc="Average cost, native cash and its first negative day, returns and periods, the ledger control totals, the tax on sales: movements, conversions through the FX service, diagnostics; boundaries of the whole layer, the day-count primitives' one home, the annual coupon from the period coupon (COUPONS_PER_YEAR, annual_coupon_rate), the daily returns of the whole scope or of a slice of assets (perimeter_returns)",
+        desc="Average cost, native cash and its first negative day, returns and periods, the ledger control totals, the tax on sales: movements, conversions through the FX service, diagnostics; boundaries of the whole layer, the day-count primitives' one home, the annual coupon from the period coupon (COUPONS_PER_YEAR, annual_coupon_rate), the daily returns of the whole scope or of a slice of assets (perimeter_returns), the TWRR and the MWRR across days of unknown value",
         # PURE: each module's only I/O is convert_bulk, which every test replaces on its
         # module with a double; the session handed to it is None or a sentinel, or, for the
-        # ledger control totals and the perimeter returns, one on a private SQLite file under tmp_path that no other
+        # ledger control totals, the perimeter returns and the books with days of unknown value, one on a private SQLite file under tmp_path that no other
         # test reads. The layer guard only parses source files.
         isolation="pure",
     )
@@ -5031,6 +5092,15 @@ Note: No backend server required.
         services_portfolio_twrr_new_money,
         name="Portfolio TWRR And New Money",
         desc="TJ-P0b: on a day with a net inflow the return is split at the purchase, its gain from the price paid to the close less its linked FEE and TAX (same-day sale, split, FX conversion, ownership share); idle deposits, withdrawals, transfers and a first day from zero keep the old rule; the risk page reads the series on the quote days of what was held that day, cash days on those of what was held in the period, with one replay per request; a TWRR at or below -100 % makes only its readers undefined_metric",
+        # PURE: the real services on a private SQLite file per test under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "portfolio-short-rows",
+        services_portfolio_short_rows,
+        name="Positions Sold Short In Rows And Pies",
+        desc="A position sold short has a row below zero whose percentages are over the size of what its sale brought in; every slice, group and matrix cell counts owned units only, the shorts apart in short_positions and as one last history component, and the shares divide by the slices plus the shorts; base, outside and excluded always add up to the net worth under every filter; an asset owned at one broker and short at another is two rows, or one net row over both bases; the chart ends on the Performance row, bought back, crossed past zero, closed by a reward, opened or closed by a transfer; a value nobody knows is None, never 0; the asset list says a short is held; every AI Export builds with a short open",
         # PURE: the real services on a private SQLite file per test under tmp_path; no lane DB, no server, no network.
         isolation="pure",
     )
@@ -5999,7 +6069,7 @@ Note: No backend server required.
         "backup-jobs",
         services_backup_jobs,
         name="Instance Backup Jobs",
-        desc="start_backup to done in the background, job_archive, delete_job; run_backup in the calling thread; busy for both while the run lock is held; a running state with a free lock read as backup_interrupted and written down; a failed build (backup_failed) and no space (backup_no_space) end with the work files removed and the lock free, the final state on disk before the lock is released; one-hour retention of finished, dead and unreadable jobs, never links or other entries, a running job holding the lock kept; job ids never paths; state round trip, unknown keys ignored, 50 left-out entries kept; the process-local lock without fcntl; a full disk or quota during the build (ENOSPC, EDQUOT, SQLITE_FULL, through causes and contexts) ends as backup_no_space, any other failure as backup_failed; backup_in_progress (the run lock or the restore checks' lock held by anyone, read only, without fcntl the process's locks); FB-24: a backup that ends done moves to backups/<kept name> before the lock is released (same job id, run_backup answers that folder), the three readers find a job in .jobs/ or in backups/ (by the 8 digits and the state's job id, one retry if the move lands meanwhile), a kept job never expires, a failed one or keep=False stays in .jobs/ and expires after an hour, a move that fails is logged and leaves the job valid, apply_cleanup runs after each kept backup and its errors change nothing",
+        desc="start_backup to done in the background, job_archive, delete_job; run_backup in the calling thread; busy for both while the run lock is held; a running state with a free lock read as backup_interrupted and written down; a failed build (backup_failed) and no space (backup_no_space) end with the work files removed and the lock free, the final state on disk before the lock is released; one-hour retention of finished, dead and unreadable jobs, never links or other entries, a running job holding the lock kept; job ids never paths; state round trip, unknown keys ignored, 50 left-out entries kept; the process-local lock without fcntl; a full disk or quota during the build (ENOSPC, EDQUOT, SQLITE_FULL, through causes and contexts) ends as backup_no_space, a live database SQLite says is damaged (SQLITE_CORRUPT, SQLITE_NOTADB, and nothing else) as backup_database_damaged, any other failure as backup_failed; backup_in_progress (the run lock or the restore checks' lock held by anyone, read only, without fcntl the process's locks); FB-24: a backup that ends done moves to backups/<kept name> before the lock is released (same job id, run_backup answers that folder), the three readers find a job in .jobs/ or in backups/ (by the 8 digits and the state's job id, one retry if the move lands meanwhile), a kept job never expires, a failed one or keep=False stays in .jobs/ and expires after an hour, a move that fails is logged and leaves the job valid, apply_cleanup runs after each kept backup and its errors change nothing",
         # PURE: data directories under tmp_path, every call given its data_dir (jobs.get_data_dir is a guard that fails
         # the test); every background run ends, joined, inside its test. No lane DB, no server, no network.
         isolation="pure",
@@ -6093,7 +6163,7 @@ Note: No backend server required.
         "backup-restore-room",
         services_backup_restore_room,
         name="Instance Backup Restore Room",
-        desc="L10, the room of a restore's safety backup: the forecast on the kept backups (room: nothing named; the clean-up's rules enough: nothing asked; else a yes for exactly the backups needed, the oldest first, rules off included; not even all enough), never a safety backup; the check's report names them instead of the blocker storage_limit, but for the instance's own limit and a hosting panel's restore; the yes saved with its time, refused for what is not a kept backup or from the panel; the start removes on the archive's real weight, the restored data's growth counted, only as many as needed and only when enough, never one made after the yes nor the backup the restore started from; on one disk for the work folder and the data the archive is tried first, then the backups go by the estimate and it is tried once more; not enough: rolled back allowed_backups_not_enough with a yes, waiting no_space without, nothing removed and the data as before; an approved one already gone, a start killed after the removal, one that cannot be removed, a full work folder; the reminder on at once when no sound backup is left, until the next one",
+        desc="L10, the room of a restore's safety backup: the forecast on the kept backups (room: nothing named; the clean-up's rules enough: nothing asked; else a yes for exactly the backups needed, those with a damaged database first, then the oldest, rules off included; not even all enough), never a safety backup; the check's report names them instead of the blocker storage_limit, but for the instance's own limit and a hosting panel's restore; the yes saved with its time, refused for what is not a kept backup or from the panel, and when the disk filled up since the list and another would have to go; the start removes on the archive's real weight, the restored data's growth counted, only as many as needed and only when enough, never one made after the yes nor the backup the restore started from; on one disk for the work folder and the data the archive is tried first, then the backups go by the estimate and it is tried once more; not enough: rolled back allowed_backups_not_enough with a yes, waiting no_space without, nothing removed and the data as before; an approved one already gone, a start killed after the removal, one that cannot be removed (named in stuck_backups, and nothing removed when without it the others are not enough), a full work folder; the reminder on at once when no sound backup is left, until the next one",
         # PURE: every data directory, work folder, database and archive under tmp_path; alembic processes make the
         # databases; the disks are replaced in the module. No lane DB, no server, no network.
         isolation="pure",
@@ -6123,7 +6193,7 @@ Note: No backend server required.
         "backup-outcome",
         services_backup_outcome,
         name="Instance Backup Restore Outcome",
-        desc="The outcome of a restart's restore read with a one-time ticket, without a session (lot B5c): .restore/outcome-ticket.json (OUTCOME_TICKET_FILE, outcome_ticket_path), OUTCOME_TICKET_TTL one hour, OutcomeTicket frozen with its five fields only, RestoreOutcome state/reason/waiting only; issue_ticket: 43 URL-safe characters, a new one at each call, its file holding its SHA-256 and never the ticket, the stage, issued_at, expires_at an hour later, 0600, written beside then renamed, a link in its place replaced and never written through, .restore a link or a file BackupPathError, a stage id only, a second ticket replacing the first; read_outcome: the outcome of the restore of its stage (applying, applied, rolling_back in_progress; reason and waiting as recorded) until expires_at excluded, None alike for every other case (no, empty or malformed ticket, no file, a file unreadable or not a ticket, an extra key, a folder, a link never followed, another ticket compared in constant time, expired and its file removed, no restore, another stage), a wrong ticket never removing it, an expired one removed only by its own ticket; N53, one restore one ticket: every outcome, committed and rolled_back included, read again with the same answer and its file kept until expires_at; drop_ticket removes it, does nothing without one, never raises (logged), never through a link; neither a ticket nor its hash ever logged (structlog and stdlib); data_dir and now default to the configured data directory and the clock; B-41: the state may be a reader, called once and only for the ticket that opens, never for any other; B-42: a broken ticket file logged as an error once while the same failure lasts, again after it is written, removed or read, or fails otherwise, per data directory",
+        desc="The outcome of a restart's restore read with a one-time ticket, without a session (lot B5c): .restore/outcome-ticket.json (OUTCOME_TICKET_FILE, outcome_ticket_path), OUTCOME_TICKET_TTL one hour, OutcomeTicket frozen with its five fields only, RestoreOutcome state/reason/waiting and, when there is something to say, the room (L10), never which backups; issue_ticket: 43 URL-safe characters, a new one at each call, its file holding its SHA-256 and never the ticket, the stage, issued_at, expires_at an hour later, 0600, written beside then renamed, a link in its place replaced and never written through, .restore a link or a file BackupPathError, a stage id only, a second ticket replacing the first; read_outcome: the outcome of the restore of its stage (applying, applied, rolling_back in_progress; reason and waiting as recorded) until expires_at excluded, None alike for every other case (no, empty or malformed ticket, no file, a file unreadable or not a ticket, an extra key, a folder, a link never followed, another ticket compared in constant time, expired and its file removed, no restore, another stage), a wrong ticket never removing it, an expired one removed only by its own ticket; N53, one restore one ticket: every outcome, committed and rolled_back included, read again with the same answer and its file kept until expires_at; drop_ticket removes it, does nothing without one, never raises (logged), never through a link; neither a ticket nor its hash ever logged (structlog and stdlib); data_dir and now default to the configured data directory and the clock; B-41: the state may be a reader, called once and only for the ticket that opens, never for any other; B-42: a broken ticket file logged as an error once while the same failure lasts, again after it is written, removed or read, or fails otherwise, per data directory",
         # PURE: every data directory under tmp_path, with a production data directory of the test configured (which must
         # stay absent) but in the one case that configures the test's own instance; the restore's state is a model built
         # in the test. No lane DB, no server, no network.

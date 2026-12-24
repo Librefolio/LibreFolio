@@ -53,6 +53,7 @@ export function makeView(overrides: Partial<AllocationResponse> = {}): Allocatio
             {asset_id: 3, asset_class: 'BOND', amount: '22000.00', name: 'Gov Bond', ticker: null, asset_type: 'BOND', icon_url: null},
         ],
         typeFamilies: [],
+        shorts: null,
         history: null,
         matrix: null,
         ...overrides,
