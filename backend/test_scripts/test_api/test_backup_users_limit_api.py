@@ -43,7 +43,7 @@ head_archive = api.head_archive
 LIMIT_VARIABLE = "LIBREFOLIO_MAX_USERS"
 CODE = "users_over_limit"
 USERS_FIELDS = ("users_active", "users_limit", "users_over_limit")
-STORAGE_FIELDS = ("storage_limit_mb", "storage_limit_locked", "storage_required_bytes", "storage_disk_missing_bytes", "storage_reason", "safety_backup_bytes", "backups_to_allow")  # lots C8, CLD-3a, CLD-3c (the safety backup) and L10, after this one
+STORAGE_FIELDS = ("storage_limit_mb", "storage_limit_locked", "storage_required_bytes", "storage_disk_missing_bytes", "storage_reason", "safety_backup_bytes", "backups_to_allow", "room_missing")  # lots C8, CLD-3a, CLD-3c (the safety backup) and L10, after this one
 PARTS_FIELDS = ("uploads_size", "broker_reports_size")  # lot C9-10: the bar of what the backup holds
 AVATAR_FIELDS = ("administrator_avatar_addresses",)  # lot A10: the avatars set by an address
 #: The exact keys of ``RestoreStageReport`` on the wire before B5-1k2. CF-7b took five of them off the wire, kept on the
