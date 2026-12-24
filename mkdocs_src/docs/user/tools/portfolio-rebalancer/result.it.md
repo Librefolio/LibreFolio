@@ -1,9 +1,9 @@
 # 📊 4. Lettura del risultato {: #reading-the-result }
 
-Un piano calcolato si apre con la stessa intestazione del PAC: i badge degli esiti,
-il **Punteggio** con il suo $\lambda$, la **Distanza in denaro** $D/F$, e
-i **Costi e commissioni** $C$ (con **Target prima di tutto**, la distanza e i costi
-a parte), e le note. Gli esiti (**Piano disponibile** con
+Un piano calcolato si apre con la stessa intestazione del PAC: i
+[riquadri **Quanto è buono** e **Punteggio**](../pac-allocator/result.md), i badge degli esiti, il **Punteggio** con il
+suo $\lambda$, la **Distanza in denaro** $D/F$, e i **Costi e commissioni** $C$ (con **Target prima di tutto**, la
+distanza e i costi a parte), e le note. Gli esiti (**Piano disponibile** con
 **Ottimo dimostrato** o **Ottimo locale**, **Nessuna operazione**,
 **Infattibile con questi vincoli**, **Nessun piano entro i limiti**,
 **Servono altri dati**, **Input non valido**, **Scenario non supportato**) hanno
