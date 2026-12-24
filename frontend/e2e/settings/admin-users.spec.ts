@@ -683,6 +683,8 @@ test.describe('Links: a password reset, an invitation, and the address they carr
         await reset.click();
         const dialog = page.getByTestId('users-reset-dialog');
         await expect(dialog, 'The dialog opens on its confirmation: earlier links stop working').toBeVisible({timeout: UI_MS});
+        await expect(row, 'without a sign-in provider a password is a way in').toHaveAttribute('data-no-way-in', 'false');
+        await expect(dialog.getByTestId('users-reset-purpose'), 'and the link only resets it').toHaveCount(0);
 
         const since = await eventSeq(page);
         await dialog.getByTestId('users-reset-create').click();
