@@ -24,7 +24,7 @@ Las mismas tres comprobaciones están en **Configuración › Administración �
 | `LIBREFOLIO_SMTP_TLS=none with …: emails, their links and the SMTP password travel unencrypted; use starttls or tls` | `warning` | Al arrancar, con `check` establecido en `email.smtp_encryption`: `none` hacia un servidor fuera de tu red local, que la línea nombra ([Notas de seguridad](security.md#security)). |
 | `LIBREFOLIO_PUBLIC_URL is not set: emails work, but none with a link (forgotten password, invitation, reset) can go out` | `info` | Al arrancar, con `check` establecido en `email.links`: el correo funciona, pero `LIBREFOLIO_PUBLIC_URL` no está definido ([Correos con un enlace](../email_flows/public_url.md#public-url)). |
 | `LIBREFOLIO_PUBLIC_URL cannot start a link (it needs http:// or https:// and a host, with no user name, password, ? or #): no email with a link (forgotten password, invitation, reset) can go out` | `warning` | Al arrancar, con `check` establecido en `email.links`: el correo funciona, pero la variable no puede iniciar un enlace ([Correos con un enlace](../email_flows/public_url.md#public-url)). |
-| `Email sent` | `info` | El servidor aceptó un correo; `kind` indica cuál: `test`, `invite`, `password_reset`, `email_verification`, `admin_setup` (el enlace de configuración del administrador inicial), `email_changed`, `email_change_confirmation` (la nueva dirección del propietario) o `email_change_request` (un cambio solicitado desde Perfil: la confirmación y el aviso). |
+| `Email sent` | `info` | El servidor aceptó un correo; `kind` indica cuál: `test`, `invite`, `password_reset`, `email_verification`, `admin_setup` (el enlace de configuración del administrador inicial), `email_changed`, `email_change_confirmation` (la nueva dirección del propietario), `email_change_request` (un cambio solicitado desde Perfil: la confirmación y el aviso) o, con un [proveedor de acceso](../configuration_accounts/sso.md#sso), `provider_sign_in` y `no_way_in` (las respuestas a una contraseña olvidada), `provider_linked` (se vinculó una cuenta) y `provider_email_changed` (la dirección cambió allí). |
 | `Email not sent` | `warning` | El servidor rechazó el correo o no respondió: `code`, como en [Errores de envío](sending.md#sending-errors), y `detail`, la respuesta del propio servidor, la pista más precisa. |
 | `Email not sent: the hourly limit of the instance is reached` | `warning` | El límite por hora detuvo un correo; `retry_after` está en segundos. |
 | `Test email sent by an administrator` | `info` | Salió un correo de prueba, con `admin_id` y `language`. |
@@ -42,6 +42,9 @@ Las mismas tres comprobaciones están en **Configuración › Administración �
 | `Forgotten password: the mailbox had reset emails moments ago, nothing sent` | `info` | Ese buzón ya había tenido 3 correos de restablecimiento en la última hora, incluidos los que no salieron; con `user_id`. |
 | `Forgotten password: another request won the race, nothing sent` | `info` | Dos solicitudes para la cuenta al mismo tiempo: la otra envía el correo; con `user_id`. |
 | `Forgotten password: the client address had its emails moments ago, nothing sent` | `info` | La dirección del cliente ha agotado sus `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` correos (20 por defecto) en la última hora; el enlace recién creado se descarta; con `user_id`. |
+| `Forgotten password: the account cannot use a password here, told to use the sign-in provider` | `info` | Sin enlace de restablecimiento: el correo dice que entre desde el [proveedor](../configuration_accounts/sso.md#sso); con `user_id` y `language`. |
+| `Forgotten password: the account has no way in, told to ask an administrator` | `info` | La cuenta no tiene ni contraseña ni vínculo con el proveedor: el correo dice a quién preguntar; con `user_id` y `language`. |
+| `Forgotten password: the account cannot use a password here, nothing sent` | `info` | La cuenta tiene una contraseña [cerrada](../configuration_accounts/password_login.md#password-login) y ningún vínculo con el proveedor; con `user_id`. |
 | `Forgotten password: no email sent` | `warning` | El correo o `LIBREFOLIO_PUBLIC_URL` dejó de funcionar después de la respuesta, o se rechazó el correo: `reason` y `code` indican cuál. El enlace creado se revoca. |
 | `Forgotten password: the request failed` | `error` | Un error inesperado, con su tipo en `error` y nada más: ningún detalle de la solicitud llega al registro. |
 
@@ -55,6 +58,7 @@ Cada enlace de restablecimiento también deja una línea `Password reset link cr
 | `Verification email held: address limit or instance budget reached` | `info` | La dirección ya había recibido sus `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` correos (20 por defecto) en la última hora, o el límite por hora de la instancia está agotado: la cuenta espera sin su correo, y la página de inicio de sesión se lo indica a su propietario; con `user_id`. |
 | `Verification link emailed` | `info` | Salió un enlace de verificación: `user_id`, `token_id` y `language`. |
 | `Verification email: not sent` | `warning` | El correo de un alta no salió: `reason` y `code` indican por qué. La página había dicho que el correo estaba en camino: solo esta línea dice que no salió. La cuenta sigue esperando; el propietario puede solicitar el enlace de nuevo. |
+| `Email verified by the sign-in provider` | `info` | Una cuenta que esperaba su enlace entró desde el [proveedor](../configuration_accounts/sso.md#sso), que ya había verificado la dirección; con `user_id`. |
 | `Verification email: the account no longer waits, nothing sent` | `info` | Un administrador activó, desactivó o eliminó la cuenta antes de que saliera el correo; con `user_id`. |
 | `Verification email: the request failed` | `error` | Un error inesperado, con su tipo en `error` y el `user_id`, nada más. |
 | `Login refused: email not verified` | `info` | Una cuenta en espera inició sesión con la contraseña correcta; con `user_id`. |
@@ -77,6 +81,19 @@ Cada enlace de restablecimiento también deja una línea `Password reset link cr
 | `Email change notice: the account no longer exists, nothing sent` | `info` | La cuenta se eliminó antes de que saliera el correo. |
 | `Email change notice: not sent` | `warning` | El correo está configurado pero no se puede usar ahora, se alcanzó el límite por hora, una dirección no es una sola dirección simple, o el envío falló: `reason` y `code` indican cuál, y `recipient` (`previous` o `new`) cuál de los dos correos, cuando es uno de ellos. |
 | `Email change notice: the request failed` | `error` | Un error inesperado, con su tipo en `error` y el `user_id`, nada más. |
+
+**Cuenta vinculada al proveedor de acceso**
+
+El aviso que dice a una cuenta que se ha vinculado al [proveedor](../configuration_accounts/sso.md#sso). El vínculo permanece, pase lo que pase con su correo.
+
+| El registro dice | Nivel | Cuándo |
+| --- | --- | --- |
+| `Link notice sent` | `info` | El aviso salió; con `user_id` y `language`. |
+| `Link notice: email is off, nothing sent` | `info` | El correo electrónico está desactivado: nada que enviar, nada malo. |
+| `Link notice: the account no longer exists, nothing sent` | `info` | La cuenta se eliminó antes de que saliera el correo. |
+| `Link notice: the mailbox is past its limit, nothing sent` | `info` | El buzón ya recibió sus correos de la hora; con `user_id`. |
+| `Link notice: not sent` | `warning` | El correo no se puede usar ahora, o el envío falló: `reason` y `code` dicen cuál. |
+| `Link notice: the request failed` | `error` | Un error inesperado, con su tipo en `error` y el `user_id`, nada más. |
 
 Ninguna de estas líneas contiene:
 

@@ -54,6 +54,7 @@ La búsqueda de la cuenta y el envío se producen después de la respuesta: nadi
 
 - **La cuenta** se encuentra igual que la encuentra el inicio de sesión: nombre de usuario o dirección de correo electrónico. El correo va a su dirección.
 - **El enlace** sustituye a los enlaces de restablecimiento que solicitudes anteriores enviaron a la cuenta. Un enlace creado por un administrador, en cambio, nunca lo cancela una solicitud.
+- **Una cuenta que aquí no puede usar una contraseña** no recibe un enlace: si está vinculada al [proveedor de acceso](../configuration_accounts/sso.md#sso), el correo dice que entre desde allí; sin contraseña y sin vínculo, que pregunte a un administrador. Una cuenta con la contraseña [cerrada](../configuration_accounts/password_login.md#password-login) y sin vincular no recibe nada.
 
 Es seguro porque cambiar la dirección de correo de una cuenta pide la contraseña actual ([Perfil](../../user/settings/profile/email-change.md)): consulta [Notas de seguridad](../email_troubleshooting/security.md#security).
 
@@ -61,6 +62,7 @@ Es seguro porque cambiar la dirección de correo de una cuenta pide la contrase�
 
 | Estado de la instancia | Qué muestra la página |
 | --- | --- |
+| La contraseña [reservada o desactivada](../configuration_accounts/password_login.md#password-login) | **¿No consigues entrar?** en lugar de **¿Olvidaste tu contraseña?**: a quién preguntar, sin formulario. |
 | Correo electrónico **Listo** y una `LIBREFOLIO_PUBLIC_URL` utilizable | **¿Olvidaste tu contraseña?** abre el formulario para ello, sin los comandos del servidor (se quedan en [Herramientas de línea de comandos](../users/command_line/reset_lock.md#reset-a-password-or-lock-an-account)). Lo que dice el formulario: debajo de la tabla. |
 | En caso contrario, en tu propia instalación | Ese comando, abierto, bajo la advertencia: *La recuperación por correo electrónico no está disponible en esta instancia. Restablece tu contraseña desde la terminal del servidor o pide a tu administrador un enlace de restablecimiento de contraseña.* |
 | En caso contrario, en una instancia gestionada, o cuando la página no puede leer la configuración de la instancia desde el servidor | Solo el consejo: *Pide a tu administrador un enlace de restablecimiento de contraseña: puede crear uno para tu cuenta.* |
