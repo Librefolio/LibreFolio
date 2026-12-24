@@ -6,6 +6,8 @@
  * The test database itself (`populate_mock_data.py`) is not touched: the tests and the guide's pictures count on it.
  */
 
+import {siteIcon} from './icons.mjs';
+
 /** What a supplier of prices or rates reads as. One recording serves four languages, so it is not translated. */
 export const SIMULATED_SOURCE = 'Simulated';
 
@@ -210,6 +212,7 @@ function record(node, field) {
  * @returns {any}
  */
 function clean(node, field) {
+    if (siteIcon(node) !== null) return siteIcon(node);
     if (typeof node === 'string' && (EMPTIED.has(field) || node.startsWith(INSTANCE_ICON) || (LINKS.has(field) && OUTSIDE.test(node)))) return null;
     if (Array.isArray(node)) {
         const list = node.filter((entry) => !MOCKS.has(entry?.code ?? entry)).map((entry) => clean(entry, field));
@@ -274,7 +277,8 @@ export function leftovers(value, path = '', field = '', catalogue = false) {
             return [...inName, ...leftovers(entry, at, Array.isArray(value) ? field : name, own)];
         });
     }
-    if (typeof value !== 'string') return [];
+    // The name of the language a schema is written in, not a page the app opens.
+    if (typeof value !== 'string' || (field === '$schema' && value.startsWith('https://json-schema.org/'))) return [];
     const supplier = !catalogue && (SUPPLIER_WORDS.test(value) || (SOURCE_FIELD.test(field) && value.split(/^provider:|^CHAIN:|\+/).some((code) => SUPPLIERS.has(code))));
-    return supplier || value.startsWith(INSTANCE_ICON) || /https?:\/\/(?!example\.com\/)/i.test(value) || TEST_WORDS.some((pattern) => pattern.test(value)) ? [`${path}: ${value.slice(0, 120)}`] : [];
+    return supplier || value.startsWith(INSTANCE_ICON) || (/^\/demo\/icons\/|^\/api\/v1\/uploads\/file\//.test(value) && siteIcon(value) !== value) || /https?:\/\/(?!example\.com\/)/i.test(value) || TEST_WORDS.some((pattern) => pattern.test(value)) ? [`${path}: ${value.slice(0, 120)}`] : [];
 }

@@ -36,6 +36,13 @@ const RATES_ROUTE = 'POST /api/v1/fx/currencies/convert';
 const MISSING_RATE_COUNTS = /^\.fx_issues\.\d+\.(?:first_date|count)$/;
 
 /**
+ * The bars by year are recorded with every index: one without prices makes the whole answer `partial`, and the page treats
+ * it as `ok` (`benchmarkBarsRequests.svelte.ts`).
+ */
+const YEARLY_ROUTE = 'POST /api/v1/risk/query';
+const isYearlyStatus = (/** @type {any} */ a, /** @type {any} */ b) => a?.analytic_code === 'yearly_returns' && a.status === 'partial' && b?.status === 'ok';
+
+/**
  * A number in its shortest writing, exact: `10.000000` and `1E+1` are `1e1`. Null when the value is not a number.
  * @param {unknown} value
  */
@@ -87,6 +94,7 @@ export function differences(a, b, {limit = 5, route = '', asNumbers = false} = {
                 // Its time may differ, not its presence.
                 const isClock = CLOCK_FIELDS.has(name) || clockPaths.includes(path);
                 if (isClock && typeof a[name] === typeof b[name]) continue;
+                if (route === YEARLY_ROUTE && name === 'status' && isYearlyStatus(a, b)) continue;
                 look(a[name], b[name], path);
             }
         }

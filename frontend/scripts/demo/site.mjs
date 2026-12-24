@@ -1,34 +1,50 @@
-/** The static demo: the app's build, the recorded answers, and the script that puts them together. No backend. */
-import {createReadStream, cpSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync} from 'node:fs';
+/** The static demo: the app's demo build and the recorded answers, as one folder a static host can serve. No backend. */
+import {copyFileSync, cpSync, createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import path from 'node:path';
-import {answerFiles, manifestScript, prepareDemoSite} from './build.mjs';
-import {FRONTEND} from './lane.mjs';
+import {DEMO_SCRIPTS, manifestScript} from './build.mjs';
+import {copyIcons} from './icons.mjs';
+import {writeAnswers} from './pieces.mjs';
+import {checkPlans} from './plans.mjs';
+import {readRecording} from './recording.mjs';
 
-const BUILD = path.join(FRONTEND, 'build');
 const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain', '.gz': 'application/gzip'};
 
 /**
- * The build and the recording, as one site. `rewrite` is what a public demo shows in place of each answer (SD-1's
- * `showcase`), here and not while recording: a page that received rewritten codes would send them to the live app. The SD-0
- * proof passes none, as it compares the demo's text with the live one. Returns the manifest.
+ * Writes the site in `folder`, from nothing, and returns its manifest with the versions of the app that were recorded.
+ * @param {{folder: string, app: string, sections: string[], api: string, tools: Record<string, string>, missing?: string[]}} parts `app`: the demo build (`front build --demo`).
+ *   `api`: the fingerprint of the API that build was made for; another one than the recording's stops here. `tools`: the contract each of its Tools has.
+ *   `missing`: the parts the recording lacks, written in the site for whoever publishes it.
  */
-export async function writeSite(folder, {recordedOn, periods, refusals = {}, answers}, rewrite = undefined) {
-    rmSync(folder, {recursive: true, force: true});
-    mkdirSync(folder, {recursive: true});
-    cpSync(BUILD, folder, {recursive: true, filter: (file) => !file.endsWith('.map')});
+export async function writeSite({folder, app, sections, api, tools, missing = []}) {
+    const page = path.join(app, '200.html');
+    if (!existsSync(page) || !readFileSync(page, 'utf8').includes(DEMO_SCRIPTS)) throw new Error(`${app} is not a build of the demo: make one with ./dev.py front build --demo`);
+    const recording = readRecording(sections, api);
+    const {recordedOn, periods, answers, refusals, versions, api: recordedApi} = recording;
+    if (recordedApi !== api) throw new Error('The API changed after the recording: record the demo again');
+    checkPlans(recording, tools);
 
-    const recorded = answerFiles({answers, refusals}, rewrite);
+    rmSync(folder, {recursive: true, force: true});
+    cpSync(app, folder, {recursive: true, filter: (file) => !file.endsWith('.map')});
+    copyIcons(folder);
     mkdirSync(path.join(folder, 'demo/answers'), {recursive: true});
-    for (const [name, bytes] of recorded.files) writeFileSync(path.join(folder, 'demo/answers', name), bytes);
-    const manifest = {recordedOn, periods, refusals: recorded.refusals, answers: recorded.answers};
-    await prepareDemoSite(folder);
+    // Named after its content: two sections with the same answer share its file.
+    const once = new Map(Object.values(answers).map((file) => [path.basename(file), file]));
+    const written = writeAnswers([...once.values()], path.join(folder, 'demo/answers'));
+    const named = Object.entries(answers).map(([key, file]) => [key, written.get(once.get(path.basename(file)))]);
+    const manifest = {recordedOn, periods, refusals, answers: Object.fromEntries(named)};
     writeFileSync(path.join(folder, 'demo/manifest.js'), manifestScript(manifest));
-    return manifest;
+    // A static host gives `404.html` for an address it has no file for, and must not filter the folders that begin with «_».
+    copyFileSync(path.join(folder, '200.html'), path.join(folder, '404.html'));
+    writeFileSync(path.join(folder, '.nojekyll'), '');
+    // The bar reads it at every visit: whoever publishes the site writes its links there, without a new recording.
+    writeFileSync(path.join(folder, 'demo/links.json'), '{}');
+    writeFileSync(path.join(folder, 'demo/recording.json'), JSON.stringify({recordedOn, api, versions, missing}));
+    return {manifest, versions};
 }
 
 /** A plain file server, as a static host is: unknown pages get `200.html`, and `/api/` does not exist. */
-export async function serveSite(folder) {
+export async function serveSite(folder, port = 0) {
     const apiCalls = [];
     const server = createServer((request, response) => {
         const {pathname} = new URL(request.url, 'http://demo.invalid');
@@ -47,7 +63,7 @@ export async function serveSite(folder) {
         response.writeHead(200, {'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store'});
         createReadStream(file).pipe(response);
     });
-    await new Promise((done, fail) => server.once('error', fail).listen(0, '127.0.0.1', done));
+    await new Promise((done, fail) => server.once('error', fail).listen(port, '127.0.0.1', done));
     return {
         origin: `http://127.0.0.1:${server.address().port}`,
         apiCalls,

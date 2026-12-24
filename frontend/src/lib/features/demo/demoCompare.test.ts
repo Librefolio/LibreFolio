@@ -103,3 +103,12 @@ describe('the figures of two answers, however they are written', () => {
         expect(differences({v: a}, {v: b}, {asNumbers: true})).toHaveLength(1);
     });
 });
+
+it('the bars by year: one index without prices makes the whole recording partial, and only there', () => {
+    const answer = (analytic_code: string, status: string) => ({items: [{analytic_code, status}]});
+    const route = 'POST /api/v1/risk/query';
+    expect(differences(answer('yearly_returns', 'partial'), answer('yearly_returns', 'ok'), {route})).toEqual([]);
+    expect(differences(answer('yearly_returns', 'ok'), answer('yearly_returns', 'partial'), {route})).toHaveLength(1);
+    expect(differences(answer('yearly_returns', 'partial'), answer('yearly_returns', 'unavailable'), {route})).toHaveLength(1);
+    expect(differences(answer('kpi', 'partial'), answer('kpi', 'ok'), {route})).toHaveLength(1);
+});
