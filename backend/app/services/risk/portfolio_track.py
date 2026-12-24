@@ -30,8 +30,9 @@ from backend.app.services.financial_math.returns import float_price_return
 from backend.app.services.market_series import UnionAssetSeries
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS
 from backend.app.services.portfolio.portfolio_service import PortfolioService
+from backend.app.services.risk.benchmark_days import LastPrice, closes_on_edge_moves, closes_on_observed_days
 from backend.app.services.risk.eligibility import quote_days
-from backend.app.services.risk.level_chain import LevelChain, Reader, closing_move, level_chain, opens_from_zero
+from backend.app.services.risk.level_chain import LevelChain, Reader, closing_move, level_chain, opens_from_zero, same_level
 from backend.app.services.risk.results import observation_days
 from backend.app.services.risk.rolling import DatedLevels, WindowComparison, WindowPositions, WindowRatios, WindowSamples, common_day_samples, dated_windows, holding_a_day, window_comparison, window_positions, window_ratios, window_samples
 from backend.app.services.risk.scope import ScopeInputs, load_held_history
@@ -84,8 +85,9 @@ class PortfolioTrack:
     parts: tuple[TrackPart, ...]
 
     @property
-    def closing_days(self) -> tuple[date, ...]:
-        return tuple(part.closing_day for part in self.parts if part.closing_day is not None)
+    def days(self) -> frozenset[date]:
+        """Every day some window reads the portfolio on, but for those the windows open on."""
+        return frozenset(day for part in self.parts for day in part.levels.days)
 
     def positions(self) -> WindowPositions:
         return _merged([window_positions(part.samples) for part in self.parts])
@@ -93,22 +95,45 @@ class PortfolioTrack:
     def ratios(self, *, annual_risk_free_rate: float, annual_target_return: float) -> WindowRatios:
         return _merged([window_ratios(part.samples, annual_risk_free_rate=annual_risk_free_rate, annual_target_return=annual_target_return) for part in self.parts])
 
-    def against(self, benchmark: UnionAssetSeries, closings: Mapping[date, Decimal] | None = None) -> WindowComparison:
+    def against(self, benchmark: UnionAssetSeries, last_prices: Mapping[date, LastPrice] | None = None) -> WindowComparison:
         """The comparison on the days both have a value; none where the benchmark has no value to open the window on, or a price of zero in it.
 
-        ``closings``: its value on the closing days it is not quoted on."""
-        closes = {point.valuation_date: point.target_close for point in benchmark.prepared.valuations.points}
+        ``last_prices``: the benchmark's on the ``days`` it has no value of its own (``benchmark_days``)."""
+        own_closes = {point.valuation_date: point.target_close for point in benchmark.prepared.valuations.points}
         comparisons = []
         for part in self.parts:
-            samples, own_closes = part.samples, closes
-            if part.closing_day is not None and part.closing_day not in closes and part.closing_day in (closings or {}):
-                own_closes = dict(sorted({**closes, part.closing_day: closings[part.closing_day]}.items()))
-            zeros = holding_a_day(samples.windows, benchmark.zero_price_days)
-            openings = [None if zero else benchmark.reference_closes.get(baseline) for baseline, zero in zip(samples.windows.baselines, zeros, strict=True)]
-            primary, comparison = common_day_samples(samples.windows, part.levels, DatedLevels(list(own_closes), list(own_closes.values()), openings))
-            enough = primary.present & (primary.windows.counts >= RISK_MIN_OBSERVATIONS)
-            comparisons.append(window_comparison(replace(primary, present=enough), replace(comparison, present=enough)))
+            windows = part.samples.windows
+            closes = closes_on_observed_days(part.levels.days, observed=self.reading.observation_days, closes=own_closes, last_prices=last_prices or {})
+            zeros = holding_a_day(windows, benchmark.zero_price_days)
+            openings = [None if zero else benchmark.reference_closes.get(baseline) for baseline, zero in zip(windows.baselines, zeros, strict=True)]
+            for edges, rows in self._windows_by_edge_moves(part, closes, last_prices or {}).items():
+                compared = dict(sorted({**closes, **dict(edges)}.items()))
+                own_levels = replace(part.levels, opening_levels=[level if row in rows else None for row, level in enumerate(part.levels.opening_levels)])
+                primary, comparison = common_day_samples(windows, own_levels, DatedLevels(list(compared), list(compared.values()), openings))
+                enough = primary.present & (primary.windows.counts >= RISK_MIN_OBSERVATIONS)
+                comparisons.append(window_comparison(replace(primary, present=enough), replace(comparison, present=enough)))
         return _merged(comparisons)
+
+    def _windows_by_edge_moves(self, part: TrackPart, closes: Mapping[date, Decimal], last_prices: Mapping[date, LastPrice]) -> dict[tuple[tuple[date, Decimal], ...], set[int]]:
+        """The windows of a part, by what the benchmark is worth on the edge moves of each: a day that is the edge of one window is
+        inside another, where it adds no observation."""
+        days, levels, windows = part.levels.days, part.levels.levels, part.samples.windows
+        if all(day in self.reading.observation_days for day in days):
+            return {(): set(range(len(windows.instants)))}
+        moved = [index for index in range(1, len(days)) if not same_level(levels[index], levels[index - 1])]
+        shared = [index for index, day in enumerate(days) if day in closes]
+        found: dict[tuple[tuple[date, Decimal], ...], set[int]] = {}
+        for row, opening in enumerate(part.levels.opening_levels):
+            first = int(windows.first_index[row])
+            last = first + int(windows.counts[row]) - 1
+            if opening is None or last < first:
+                continue
+            # The window's first return runs from its own opening, not from the day before
+            its_moves = [*([] if same_level(levels[first], opening) else [first]), *moved[bisect_right(moved, first) : bisect_right(moved, last)]]
+            its_shared = shared[bisect_left(shared, first) : bisect_right(shared, last)]
+            edges = closes_on_edge_moves((days[its_moves[0]], days[its_moves[-1]]) if its_moves else None, (days[its_shared[0]], days[its_shared[-1]]) if its_shared else None, last_prices)
+            found.setdefault(tuple(edges.items()), set()).add(row)
+        return found or {(): set()}
 
     def last_window(self) -> tuple[date, list[date], float | None]:
         """The last instant's window: the day it opens on, its observations and their annualization factor."""

@@ -23,6 +23,7 @@ import pytest
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, computed_field
 from pydantic.dataclasses import dataclass as pydantic_dataclass
 
+from backend.app.config import is_test_mode
 from backend.app.schemas.pac_allocator.preview import PAC_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_INPUT_ADAPTER
 from backend.app.schemas.tools import ToolComputeItem, ToolDiscoveryFailure, ToolDocumentation, ToolOperationPolicy, ToolPlatformPolicy, ToolUIDescriptor
 from backend.app.services.pac_allocator.progress import PLANNER_PHASES
@@ -30,10 +31,11 @@ from backend.app.services.pac_allocator.seed_runs import RUN_COUNT, RUN_GRACE_SE
 from backend.app.services.platform.provider_registry import AbstractPluginRegistry, register_plugin
 from backend.app.services.tool_plugins.pac_allocator import plugin as pac_plugin
 from backend.app.services.tool_plugins.pac_allocator.plugin import PacAllocatorTool
+from backend.app.services.tools import registry as registry_module
 from backend.app.services.tools.base import ToolDefinitionError, ToolExecutionContext, ToolPlugin, ToolService
 from backend.app.services.tools.catalog import effective_catalog_entries, effective_descriptor, effective_operation, get_tool_catalog, operations_for
 from backend.app.services.tools.executor import ToolExecutor
-from backend.app.services.tools.registry import ToolPluginRegistry, build_tool_definition
+from backend.app.services.tools.registry import ToolDefinition, ToolPluginRegistry, ToolRegistrySnapshot, build_tool_definition
 from backend.app.services.tools.schema_export import TOOL_MANIFEST_KEY, build_tool_contracts_document
 from backend.app.services.tools.wire import MAX_SAFE_JSON_INTEGER, encode_json
 from backend.test_scripts.test_schemas.test_pac_planner_schemas import _pac_request
@@ -1127,6 +1129,218 @@ def test_snapshot_cannot_publish_during_an_import(discovery_factory):
     assert not snapshot.failures
 
 
+# ---------------------------------------------------------------------------
+# One Tool alone (lot PN-AVVIO of release 1.5): ``load_definition(code)``, the
+# worker's door. It discovers the folder as the snapshot does, so it gives the
+# snapshot's answer for that code, but builds that Tool only and publishes
+# nothing. Each case loads first and publishes after, on the same folder.
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class _LoneLoads:
+    """What ``load_definition`` answered for each code, what it built, and the snapshot published after it."""
+
+    definitions: dict[str, ToolDefinition | None]
+    built: list[object]
+    snapshot: ToolRegistrySnapshot
+
+
+def _load_definition(registry: type[ToolPluginRegistry], code: str) -> ToolDefinition | None:
+    if not hasattr(registry, "load_definition"):
+        pytest.fail("ToolPluginRegistry has no load_definition: a worker can read its Tool only by building every Tool")
+    return registry.load_definition(code)
+
+
+def _load_then_publish(monkeypatch, registry: type[ToolPluginRegistry], *codes: str) -> _LoneLoads:
+    """Each of ``codes`` alone, then the snapshot; the two must agree on every code."""
+    built: list[object] = []
+
+    def recorded_build(plugin_class, service):
+        built.append(service.tool_code)
+        return build_tool_definition(plugin_class, service)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(registry_module, "build_tool_definition", recorded_build)
+        definitions = {code: _load_definition(registry, code) for code in codes}
+    assert registry._snapshot is None, "load_definition published a snapshot"
+
+    snapshot = registry.get_snapshot()
+
+    assert registry.get_snapshot() is snapshot is registry._snapshot
+    for code, loaded in definitions.items():
+        published = snapshot.definitions.get(code)
+        assert (loaded is None) == (published is None), f"{code}: loaded alone {loaded}, published {published}"
+        if loaded is not None:
+            assert loaded.plugin_class is published.plugin_class, code
+            assert loaded.service is published.service, code
+            assert loaded.descriptor.model_dump_json() == published.descriptor.model_dump_json(), code
+    return _LoneLoads(definitions, built, snapshot)
+
+
+def _write_claim(discovery: _DiscoveryFixture, stem: str, code: str, *, service: str = "", body: str = "", after: str = "") -> str:
+    """A plugin file that claims ``code``: ``service`` goes to its service, ``body`` to its class, ``after`` below it."""
+    source = f"@register_plugin(Registry)\nclass Claimant(_PrivatePlugin):\n    services = (_private_service({code!r}{service}),)\n"
+    return discovery.write_module(stem, source + (f"    {body}\n" if body else "") + (f"{after}\n" if after else ""))
+
+
+def test_a_lone_load_builds_its_tool_only_and_answers_as_the_snapshot(monkeypatch, discovery_factory):
+    """Two files and a bundle of two services: whichever is asked, and in whichever order, only that one is built."""
+    discovery = discovery_factory()
+    _write_claim(discovery, "a_first", "private_first")
+    _write_claim(discovery, "b_second", "private_second")
+    discovery.write_module(
+        "c_bundle",
+        """
+        @register_plugin(Registry)
+        class Bundle(_PrivatePlugin):
+            services = (_private_service("private_bundled_one"), _private_service("private_bundled_two"))
+        """,
+    )
+
+    lone = _load_then_publish(monkeypatch, discovery.registry, "private_second", "private_bundled_two")
+
+    assert lone.built == ["private_second", "private_bundled_two"]
+    assert None not in lone.definitions.values()
+    assert set(lone.snapshot.definitions) == {"private_first", "private_second", "private_bundled_one", "private_bundled_two"}
+    assert not lone.snapshot.failures
+
+
+@pytest.mark.parametrize("lookup", ["", "private_other", "Private_healthy", "private-healthy", " private_healthy", "private_healthy "])
+def test_a_lone_load_of_a_code_nobody_claims_answers_nothing(lookup, monkeypatch, discovery_factory):
+    discovery = discovery_factory()
+    _write_claim(discovery, "a_healthy", "private_healthy")
+
+    lone = _load_then_publish(monkeypatch, discovery.registry, lookup)
+
+    assert lone.definitions == {lookup: None}
+    assert lone.built == []
+    assert set(lone.snapshot.definitions) == {"private_healthy"}
+
+
+@pytest.mark.parametrize("rival", ["valid", "invalid-descriptor", "failed-import"])
+@pytest.mark.parametrize("reverse", [False, True], ids=["valid-first", "rival-first"])
+def test_a_lone_load_sees_a_collision_with_any_other_claimant(reverse, rival, monkeypatch, discovery_factory):
+    """The rivals are in other files, and one of them does not even build or import: the code is nobody's all the same."""
+    discovery = discovery_factory()
+    rival_source = {"valid": {}, "invalid-descriptor": {"body": 'contract_version = "not-a-semver"'}, "failed-import": {"after": 'raise RuntimeError("PRIVATE_IMPORT_INPUT_SENTINEL")'}}[rival]
+    claims = [{}, rival_source]
+    for stem, source in zip(("a_claim", "b_claim"), reversed(claims) if reverse else claims, strict=True):
+        _write_claim(discovery, stem, "private_duplicate", **source)
+    _write_claim(discovery, "z_healthy", "private_healthy")
+
+    lone = _load_then_publish(monkeypatch, discovery.registry, "private_duplicate", "private_healthy")
+
+    assert lone.definitions["private_duplicate"] is None
+    assert lone.definitions["private_healthy"] is not None
+    assert lone.built == ["private_healthy"]
+    assert [failure.reason for failure in lone.snapshot.failures if failure.tool_code == "private_duplicate"] == ["duplicate_code", "duplicate_code"]
+
+
+def test_a_lone_load_never_serves_a_tool_whose_module_failed_to_import(monkeypatch, discovery_factory):
+    """The module registered its Tool, then raised: the claim stays, the Tool does not exist. Its sibling still loads."""
+    discovery = discovery_factory()
+    failed_module = _write_claim(discovery, "a_broken", "private_broken", after='raise RuntimeError("PRIVATE_IMPORT_INPUT_SENTINEL")')
+    _write_claim(discovery, "z_healthy", "private_healthy")
+
+    lone = _load_then_publish(monkeypatch, discovery.registry, "private_broken", "private_healthy")
+
+    assert failed_module not in sys.modules
+    assert lone.definitions["private_broken"] is None
+    assert lone.definitions["private_healthy"] is not None
+    assert ("private_broken", "import_failed") in {(failure.tool_code, failure.reason) for failure in lone.snapshot.failures}
+
+
+@pytest.mark.parametrize("bundled", [False, True], ids=["another-file", "same-plugin"])
+def test_a_lone_load_does_not_build_a_broken_sibling(bundled, monkeypatch, discovery_factory):
+    """The broken schema costs nothing until it is asked for, and then it is refused as the snapshot refuses it."""
+    discovery = discovery_factory()
+    if bundled:
+        discovery.write_module(
+            "a_bundle",
+            """
+            @register_plugin(Registry)
+            class Bundle(_PrivatePlugin):
+                services = (_private_service("private_broken", input_type=str), _private_service("private_healthy"))
+            """,
+        )
+    else:
+        _write_claim(discovery, "a_broken", "private_broken", service=", input_type=str")
+        _write_claim(discovery, "z_healthy", "private_healthy")
+
+    lone = _load_then_publish(monkeypatch, discovery.registry, "private_healthy")
+    assert lone.built == ["private_healthy"]
+    assert lone.definitions["private_healthy"] is not None
+    assert [(failure.tool_code, failure.reason) for failure in lone.snapshot.failures] == [("private_broken", "invalid_input_model")]
+
+
+def test_a_lone_load_of_a_broken_schema_answers_nothing(monkeypatch, discovery_factory):
+    discovery = discovery_factory()
+    _write_claim(discovery, "a_broken", "private_broken", service=", input_type=str")
+    _write_claim(discovery, "z_healthy", "private_healthy")
+
+    lone = _load_then_publish(monkeypatch, discovery.registry, "private_broken", "private_healthy")
+
+    assert lone.definitions["private_broken"] is None
+    assert lone.definitions["private_healthy"] is not None
+
+
+@pytest.mark.parametrize("test_mode", ["1", "0"], ids=["test-mode", "production"])
+def test_a_lone_load_withholds_a_test_only_tool_outside_test_mode(test_mode, monkeypatch, discovery_factory):
+    monkeypatch.setenv("LIBREFOLIO_TEST_MODE", test_mode)
+    assert is_test_mode() is (test_mode == "1"), "barrier: the variable decides the mode"
+    discovery = discovery_factory()
+    _write_claim(discovery, "a_double", "private_double", body="test_only = True")
+    _write_claim(discovery, "z_healthy", "private_healthy")
+
+    lone = _load_then_publish(monkeypatch, discovery.registry, "private_double", "private_healthy")
+
+    assert (lone.definitions["private_double"] is not None) is is_test_mode()
+    assert lone.definitions["private_healthy"] is not None
+    assert not lone.snapshot.failures
+
+
+def test_a_load_after_the_publication_answers_from_the_snapshot(monkeypatch, discovery_factory):
+    """The same object, nothing built again: a test registry, or a server, that published first keeps its one definition."""
+    discovery = discovery_factory()
+    _write_claim(discovery, "a_healthy", "private_healthy")
+    snapshot = discovery.registry.get_snapshot()
+
+    def forbidden_build(plugin_class, service):
+        raise AssertionError("A published snapshot must not be built again")
+
+    monkeypatch.setattr(registry_module, "build_tool_definition", forbidden_build)
+
+    assert _load_definition(discovery.registry, "private_healthy") is snapshot.definitions["private_healthy"]
+    assert _load_definition(discovery.registry, "private_other") is None
+    assert discovery.registry.get_snapshot() is snapshot
+
+
+@pytest.mark.parametrize("door", ["get_snapshot()", 'load_definition("private_reentrant")'])
+def test_nothing_reads_the_registry_while_a_lone_load_imports_the_plugins(door, monkeypatch, discovery_factory):
+    """A plugin that reads its own registry while it is imported would see the files before it only: it is refused, as during
+    the snapshot's discovery, and no partial snapshot is left behind."""
+    discovery = discovery_factory()
+    _write_claim(
+        discovery,
+        "a_reentrant",
+        "private_reentrant",
+        after=f"""
+try:
+    Registry.{door}
+except RuntimeError:
+    pass
+else:
+    raise AssertionError("A partial registry was observable during import")""",
+    )
+    _write_claim(discovery, "z_healthy", "private_healthy")
+
+    lone = _load_then_publish(monkeypatch, discovery.registry, "private_reentrant", "private_healthy")
+
+    assert set(lone.snapshot.definitions) == {"private_reentrant", "private_healthy"}
+    assert not lone.snapshot.failures
+
+
 def test_catalog_and_snapshot_do_not_construct_compute_probe_or_rediscover(discovery_factory, plugin_factory, monkeypatch):
     discovery = discovery_factory()
     plugin = plugin_factory()
@@ -1463,7 +1677,7 @@ def test_registered_pac_allocator_service_is_the_v2_planner_card():
     assert descriptor.name_i18n_key == "tools.pacAllocator.name"
     assert descriptor.description_i18n_key == "tools.pacAllocator.description"
     assert descriptor.ui.model_dump(mode="json") == {"kind": "custom", "component_key": "pac-allocator", "version": "2.0.0"}
-    assert (descriptor.contract_version, descriptor.implementation_version) == ("2.1.0", "2.1.1")
+    assert (descriptor.contract_version, descriptor.implementation_version) == ("2.1.0", "2.1.2")
     assert [policy.operation for policy in descriptor.operations] == ["plan", "preview"]
 
     # The English fallback is shown whenever a catalogue misses the key: it must
@@ -1507,7 +1721,7 @@ def test_registered_portfolio_rebalancer_service_is_published():
     assert (descriptor.name_i18n_key, descriptor.description_i18n_key) == ("tools.portfolioRebalancer.name", "tools.portfolioRebalancer.description")
     assert descriptor.ui.model_dump(mode="json") == {"kind": "custom", "component_key": "portfolio-rebalancer", "version": "1.0.0"}
     assert descriptor.documentation is not None and descriptor.documentation.path == "user/tools/portfolio-rebalancer/"
-    assert (descriptor.contract_version, descriptor.implementation_version) == ("2.1.0", "2.1.1")
+    assert (descriptor.contract_version, descriptor.implementation_version) == ("2.1.0", "2.1.2")
     assert [policy.operation for policy in descriptor.operations] == ["plan", "preview"]
     assert descriptor.icon_key == "scale" and descriptor.name == "Portfolio rebalancer"
     assert [wording for wording in P1_PROTOTYPE_WORDING if wording in descriptor.description.casefold()] == []

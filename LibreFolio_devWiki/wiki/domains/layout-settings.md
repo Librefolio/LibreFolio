@@ -1,7 +1,7 @@
 ---
 title: "Domain: LAYOUT & SETTINGS"
 category: domain
-features: [F-004, F-005, F-006, F-007, F-008, F-101, F-104, F-105, F-109]
+features: [F-004, F-005, F-006, F-007, F-008, F-101, F-104, F-105, F-109, F-117]
 status: stable
 mkdocs: "developer/frontend/styling.md"
 ---
@@ -39,6 +39,7 @@ Global settings are a distinct concept from user settings: they are admin-manage
 | [[F-104]] | Recommend LibreFolio (social share) | frontend | support — share card in About and in the donation popup | documented |
 | [[F-105]] | Guided onboarding (Welcome, intro tour, contextual guides) | fullstack | core — first-run setup and guides; the layout gate redirects to Welcome | documented |
 | [[F-109]] | In-app changelog (localized by chapter) | frontend | support — the bundled CHANGELOG in a modal, from the sidebar's version and the About tab | documented |
+| [[F-117]] | Download my data (a ZIP of the user's own data) | fullstack | support — a button in the Profile settings (1.5) | documented |
 
 ## Architecture at a glance
 
@@ -71,6 +72,15 @@ graph TD
   names no tab, so a workstream adds its tab with one entry (`id`, `order`, `visible(ctx)`, `props(ctx)`,
   `alignEnd`), and an admin-only tab is hidden from everyone else. How-to in the developer page
   `frontend/components/features/settings/tab-registry.md#tab-registry`.
+- Since 1.5 each user downloads their own data from the settings ([[decisions/download-my-data-reimportable-files]]), and
+  a global setting switches the automatic update check off ([[decisions/update-check-asked-by-the-server]]).
+- What the whole app looks like, since 1.5: [[decisions/numbers-limited-by-significant-digits]],
+  [[concepts/compact-numbers-in-tables-full-in-copy]], [[decisions/arrow-replaces-the-sign]],
+  [[decisions/chart-details-box-pinned-on-click]], [[decisions/admin-notices-one-dot-per-occurrence]] and
+  [[concepts/page-busy-refresh-button]].
+- How floating panels, charts and pages are built: [[concepts/one-placement-engine-for-floating-panels]],
+  [[concepts/one-echarts-host-and-one-echarts-module]], [[concepts/page-logic-in-state-factories]],
+  [[concepts/large-modal-split-into-state-modules]], [[decisions/first-load-weight-lazy-parts]].
 
 ## Known problems / limitations
 
@@ -81,6 +91,13 @@ graph TD
 
 - [[F-092]] Default Language/Currency for New Users — admin sets a system default that pre-fills new user preferences; small addition to the Global Settings page. *Delivered (`e11c096fd`, 2026-07-17) and documented in `admin/settings` (lint 2026-10-12).*
 - No major structural changes planned — this domain is intentionally stable as the foundation for all other domains.
+
+## Where this comes from
+
+- Release 1.4: [[sources/project85-77-ui-standards-2026-12]] (buttons, selection bar, row menu, labels).
+- Release 1.5: [[sources/release-1-5-privacy]], [[sources/release15-frontend-2026-12]].
+- Texts: [[sources/kb-08-i18n-duplicates]], [[sources/phase06-step6-i18n-polish]].
+- Small features of 2026-06: [[sources/independent-batch-2026-06-01]] (log levels, candlesticks, image cache).
 
 ## Source files
 
@@ -95,7 +112,7 @@ graph TD
 | Theme store | `frontend/src/lib/stores/app/themeStore.ts` |
 | Language store | `frontend/src/lib/stores/app/language.ts` |
 | i18n translations | `frontend/src/lib/i18n/base/{en,it,fr,es}.json` |
-| Settings page (runtime of the tab registry) | `frontend/src/routes/(app)/settings/+page.svelte` |
+| Settings page (runtime of the tab registry) | `frontend/src/routes/(app)/settings/[...path]/+page.svelte` |
 | Settings tab registry | `frontend/src/lib/features/settings/settingsTabs.ts` |
 | Settings components mkdocs | `mkdocs_src/docs/developer/frontend/components/features/settings/index.md` |
 | Global settings API | `backend/app/api/v1/settings.py` |

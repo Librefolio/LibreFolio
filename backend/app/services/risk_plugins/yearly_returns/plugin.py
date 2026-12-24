@@ -44,7 +44,7 @@ class YearlyReturnsAnalytic(RiskAnalytic):
     analytic_code = "yearly_returns"
     # 1.1.0 (release 1.5, Trajectory) — the returns do not move; a year whose value moved after its last observation ends on the
     # day of that move, no more on its own last day, unless a week and more stood still after it.
-    algorithm_version = "1.1.0"
+    algorithm_version = "1.2.0"
     name_i18n_key = "risk.analytics.yearlyReturns.name"
     description_i18n_key = "risk.analytics.yearlyReturns.description"
     output_kind = RiskOutputKind.YEARLY_RETURNS

@@ -57,6 +57,25 @@ goes further: seventeen subsystem catalogues plus a `base`, and each plugin's tr
   app, masked under «Hide amounts» (project 66 IMP-AMT). Codes without a key keep the plugin's text —
   [[sources/release14-broker-imports]].
 
+## Since 1.5: tables, suggestions, and a refusal that stays
+
+| Text | Key | Where the code is |
+|---|---|---|
+| Title of an evidence table | `importWizard.evidenceTitles.<code>` | `BRIMEvidence.title_code` |
+| A column the plugin wrote | `importWizard.evidenceColumns.<code>` | `header_codes`, one per column, `''` for a column of the file |
+| Comment under a table | `importWizard.brimEvidence.<code>` | `comment_code`, when the notice's own code is not enough |
+| Hint on how to split a row | `importWizard.brimSuggestion.<code>` | `split_suggestion_codes` in the todo's context |
+| Why an asset has a notice | `assets.modal.importNotices.reasons.<code>` | `BRIMAssetNotice.reason_code` |
+| Why a file failed to import | the refusal keys above | `error_code` and `error_context`, kept beside the file |
+
+- **A column of the file is never translated**: the user looks for it in their own file.
+- A notice whose sentence needs a value the context lacks shows the plugin's own text, not a template with a hole.
+- The refusal used to live only in the answer of the parse. It is now saved with the file (`move_to_failed`), so the
+  **Failed** badge of the files list can explain it days later, in the language of whoever reads it.
+- Danske Bank's texts are now English in the plugin. They were in Finnish, «the language of the file», which
+  left a user of any other language with no text they could read. Crédit Agricole's stay Italian in the plugin, but have
+  codes, so the interface translates them.
+
 ## Source files
 
 | Role | Path |
@@ -68,4 +87,6 @@ goes further: seventeen subsystem catalogues plus a `base`, and each plugin's tr
 | A plugin's own translations (example) | `backend/app/services/brim_providers/broker_scalable/i18n/en.json` |
 | `TestPluginTextCatalogues` | `backend/test_scripts/test_external/test_brim_providers.py` |
 | `TestWhatTheWizardWords` | `backend/test_scripts/test_external/test_brim_scalable.py` |
+| Codes on the evidence tables | `backend/app/schemas/brim.py` |
+| The saved refusal | `backend/app/services/brim/storage.py`, `frontend/src/lib/features/files/FailedStatusReason.svelte` |
 | Notice figures | `frontend/src/lib/features/transactions/resolveBrimNotice.ts`, `frontend/src/lib/utils/currency/messageFigures.ts` |

@@ -70,6 +70,6 @@ explanation (`aria-describedby`), never the whole text as the name.
 | Behaviour (`explainOnly`, `guide`, `onlongpress`) | `frontend/src/lib/components/ui/button/pressable.svelte.ts` |
 | Head help tests | `frontend/src/lib/components/table/DataTableHeaderTooltip.test.ts` |
 | Escape layers test | `frontend/src/lib/components/ui/modals/ModalBase.escapeLayers.test.ts` |
-| Rules for agents | `.github/instructions/frontend.instructions.md` («Help beside a text (R1–R5)») |
+| Rules for agents | `.claude/rules/frontend.md` («Help beside a text (R1–R5)») |
 
 Journal: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/85_buttonStandard/plan-phase02ButtonStandardStepInfoLabels.prompt.md`.

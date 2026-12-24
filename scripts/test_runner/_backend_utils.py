@@ -681,6 +681,24 @@ def utils_backup_cli_restore(verbose: bool = False, test_names: list = None) -> 
     return run_command(cmd, "Backup CLI restore tests", verbose=verbose)
 
 
+def utils_backup_cli_restart(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a restore from the command line restarts LibreFolio at once, waits for the outcome, and what it says and exits with."""
+    print_section("Utils: Backup CLI restart")
+    print_info("Testing: scripts/backup_restart.py, scripts/backup_cli.py (cmd_restore, _apply_now)")
+    print_info("Tests: no server; applied, rolled back, left waiting, nobody starts it again, five minutes; refused; not answered; Ctrl+C; pending never asks")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_backup_cli_restart.py", test_names)
+    return run_command(cmd, "Backup CLI restart tests", verbose=verbose)
+
+
+def utils_backup_cli_room(verbose: bool = False, test_names: list = None) -> bool:
+    """Test what the command line says and asks about the kept backups a restore may delete for its safety backup (L10)."""
+    print_section("Utils: Backup CLI room")
+    print_info("Testing: scripts/backup_room.py, scripts/backup_cli.py (cmd_restore, cmd_pending, backup pending --json), restore_room.waiting_room")
+    print_info("Tests: the list and the word delete; --yes with and without --allow-removing-backups; pending in each case; the permission and its restart; space")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_backup_cli_room.py", test_names)
+    return run_command(cmd, "Backup CLI room tests", verbose=verbose)
+
+
 def utils_backup_cli_users_limit(verbose: bool = False, test_names: list = None) -> bool:
     """Test the restore of a backup with more active accounts than LIBREFOLIO_MAX_USERS from the command line: one warning line, no refusal (lot B5-1k2)."""
     print_section("Utils: Backup CLI users limit")
@@ -1415,6 +1433,25 @@ Tests for utility modules and helper functions:
         # a database at the head made once by alembic in its own process, a pty or a pipe for stdin; restart.send_signal
         # and os.kill as restart sees them record and must stay unused: no lane DB, no server, no network, no writes
         # outside tmp_path.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "backup-cli-restart",
+        utils_backup_cli_restart,
+        name="Backup CLI Restart",
+        desc="scripts/backup_restart.py: a restore confirmed on the command line, --yes included, asks the running server to restart and waits for the outcome, five minutes at most. No server → waits for the next start, 0; applied 0; rolled back, cancelled, refused, a first start that died 1; confirmed and not applied yet (left waiting, nobody starts it again, not answered, five minutes in all) 6; Ctrl+C 130, nothing undone. backup pending never asks, but with --allow-removing-backups; the private copy of a sealed backup goes before the wait",
+        # Data directories under tmp_path, the server played by the test between two looks of the command (its lock, its
+        # answers, the restore's state) on a clock of the test: no server process, no signal, no lane DB, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "backup-cli-room",
+        utils_backup_cli_room,
+        name="Backup CLI Room",
+        desc="scripts/backup_room.py: the kept backups a restore may delete for its safety backup. The whole list, then the word delete; anything else, or --yes without --allow-removing-backups, confirms nothing, exit 1, the checked copy removed; the permission given holds the ids listed. backup pending says which case a waiting restore is in and what to do; --allow-removing-backups saves the permission and restarts at once, never a restore of the hosting panel, and the reason left by an earlier start is no outcome; space in --json, null when nothing waits for room",
+        # As backup-cli-restart: data directories under tmp_path, the server and the free room played by the test.
         isolation="pure",
     )
     add_test(

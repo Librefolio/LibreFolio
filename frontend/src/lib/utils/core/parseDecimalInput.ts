@@ -204,7 +204,7 @@ export const NO_DECIMAL_CAP = Number.POSITIVE_INFINITY;
 
 /**
  * The digits of a canonical decimal (the form `normalizeDecimalInput` returns) as the backend counts them
- * (`backend/app/db/precision.py`, `_digit_counts`): leading integer zeros and trailing fraction zeros are no digits of the
+ * (`backend/app/services/financial_math/significant_digits.py`, `digit_counts`): leading integer zeros and trailing fraction zeros are no digits of the
  * value, so `0.10000000000` keeps one decimal and `5.0` none (W-B64). Null for any other text. Linear: two loops, never
  * `/0+$/`, which is quadratic on a long run of zeros that does not end the text (W-B66).
  */

@@ -56,11 +56,12 @@ Il backup di un pannello di hosting non compare mai in questo elenco e la pulizi
 | **Limite di spazio totale (MB)** | Quando i backup conservati pesano di più, i più vecchi vengono eliminati finché il resto non rientra | `0` |
 | **Conserva i backup per (giorni)** | I backup più vecchi di questo numero di giorni vengono eliminati | `0` |
 
-- 🛡️ **L'ultimo backup viene sempre conservato**, qualunque cosa dicano i limiti. Lo sono anche l'ultimo con un database integro, quando l'ultimo è danneggiato o è stato fatto prima di un ripristino, e il backup di sicurezza di un ripristino non ancora concluso.
+- 🛡️ **La pulizia conserva sempre l'ultimo backup**, qualunque cosa dicano i limiti. Conserva anche l'ultimo con un database integro, quando l'ultimo è danneggiato o è stato fatto prima di un ripristino, e il backup di sicurezza di un ripristino non ancora concluso.
 - 📥 Su un disco quasi pieno, un nuovo backup può non trovare spazio. LibreFolio elimina allora prima ciò che i limiti eliminerebbero comunque, se basta; se non basta, non viene eliminato nulla e il backup fallisce ([Lo spazio che richiede un backup](space.md#backup-space)).
 - ⏰ La pulizia viene eseguita dopo ogni backup e all'avvio di LibreFolio, al massimo una volta all'ora: una modifica salvata si applica entro un'ora.
 - 🏠 **Self-hosted:** entrambi i limiti sono disattivati finché non li imposti.
 - 🔍 Vengono puliti solo i backup dell'elenco: mai gli archivi sparsi in `backups/`, un backup in corso, uno non riuscito o il backup di un pannello di hosting, che viene rimosso da solo circa un'ora dopo che è terminato. I backup della riga di comando seguono gli stessi limiti.
+- ♻️ Anche un ripristino a corto di spazio può eliminare backup conservati, compreso l'ultimo, ma solo con il tuo permesso: [Quando il backup di sicurezza non ha spazio](next_start.md#safety-room).
 
 !!! example "Un limite di 7 giorni"
 

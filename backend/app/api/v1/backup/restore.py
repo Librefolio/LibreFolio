@@ -225,6 +225,8 @@ def _report_view(report: StagingReport) -> RestoreStageReport:
         storage_disk_missing_bytes=report.storage_disk_missing_bytes,
         storage_reason=report.storage_reason,
         safety_backup_bytes=report.safety_backup_bytes,
+        backups_to_allow=report.backups_to_allow,
+        room_missing=report.room_missing,
         restorable=report.restorable,
         expires_at=report.expires_at,
         owner_choice=_owner_choice_view(report),
@@ -484,7 +486,7 @@ def _status_view(state: RestoreState | None) -> RestoreStatus:
         400: {"description": "An owner's account named on an instance that is not managed (code `owner_choice_not_applicable`): nothing confirmed"},
         404: {"description": "No check has this id, or its copy is gone (code `restore_stage_not_found`)"},
         409: {
-            "description": "The check still runs (code `restore_stage_running`); it refused the archive, or found what forbids a restore (code `restore_not_restorable`); LibreFolio was updated since the check (code `restore_stage_outdated`); or another restore waits (code `restore_already_pending`). On a managed instance (B5-1): no owner's account named (code `owner_choice_required`), one the report does not offer (code `owner_choice_invalid`), no `LIBREFOLIO_ADMIN_EMAIL` (code `owner_email_not_set`), the owner's address changed since the check (code `restore_stage_outdated`), or the backup holds two accounts on one address or one name, the owner's address as another account's name, or an administrator still waiting for its setup link while no account holds the owner's address (code `owner_conflict`)"
+            "description": "The check still runs (code `restore_stage_running`); it refused the archive, or found what forbids a restore (code `restore_not_restorable`); LibreFolio was updated since the check (code `restore_stage_outdated`); another restore waits (code `restore_already_pending`); or `allow_removing_backups` names what is not a kept backup a restore may remove, one deleted meanwhile included (code `backups_not_removable`): check the archive again. On a managed instance (B5-1): no owner's account named (code `owner_choice_required`), one the report does not offer (code `owner_choice_invalid`), no `LIBREFOLIO_ADMIN_EMAIL` (code `owner_email_not_set`), the owner's address changed since the check (code `restore_stage_outdated`), or the backup holds two accounts on one address or one name, the owner's address as another account's name, or an administrator still waiting for its setup link while no account holds the owner's address (code `owner_conflict`)"
         },
         410: {"description": "The check expired: check the archive again (code `restore_stage_expired`)"},
         500: _CONFIRM_FAILED,
@@ -498,8 +500,9 @@ def confirm_restore_check(stage_id: str, body: RestoreConfirmRequest | None = No
     is confirmed, since the state is written last and atomically (B-31). A state that cannot be read answers 500
     ``restore_state_unreadable``: a restore that may be half applied is never written over (B-32)."""
     try:
-        owner_user_id = body.owner_user_id if body is not None else None
-        return _status_view(restore_jobs.confirm_check(stage_id, confirmed_by=admin.username, owner_user_id=owner_user_id, data_dir=get_data_dir()))
+        body = body or RestoreConfirmRequest()
+        confirmed = restore_jobs.confirm_check(stage_id, confirmed_by=admin.username, owner_user_id=body.owner_user_id, allow_removing_backups=body.allow_removing_backups, data_dir=get_data_dir())
+        return _status_view(confirmed)
     except restore_jobs.CheckNotFoundError:
         raise coded_http_error(status.HTTP_404_NOT_FOUND, "restore_stage_not_found", "No check has this id") from None
     except restore_jobs.CheckRunningError:
@@ -524,9 +527,20 @@ def get_restore_status(_admin: User = Depends(require_admin)) -> RestoreStatus:
     none. A state the file system does not let be read answers 500 ``restore_state_unreadable``, never ``none``: a
     restore may wait behind it (B-32)."""
     try:
-        return _status_view(read_restore(get_data_dir()))
+        state = read_restore(get_data_dir())
     except RestoreStateUnreadableError as exc:
         raise _state_unreadable(exc) from None
+    return _status_view(state).model_copy(update=_room_of(state))
+
+
+def _room_of(state: RestoreState | None) -> dict[str, int]:
+    """L10: for a restore that cancelled itself for room, how many of the allowed backups went; when none did, what the
+    safety backup still lacked without them. For the administrators' status alone: the panel's has no such field."""
+    if state is None or state.status != "rolled_back" or state.reason != "allowed_backups_not_enough":
+        return {}
+    if state.removed_backups:
+        return {"removed_backups": state.removed_backups}
+    return {"missing_bytes": state.missing_bytes} if state.missing_bytes else {}
 
 
 @restore_router.delete("/restore/pending", status_code=status.HTTP_204_NO_CONTENT, responses={404: {"description": f"{_NOT_PENDING} (code `restore_not_pending`)"}, 500: _CANCEL_FAILED})

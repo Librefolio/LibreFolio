@@ -75,8 +75,8 @@ group).
   repeated, and only chronicle and internal names are removed.
 - **One long page with a table of contents.** Refused: the search index lands on headings and pages, and a reader of
   one subject scrolls through four.
-- **Keep the old rules in `.github/instructions/mkdocs.instructions.md`.** That file stays for Copilot; the MkDocs
-  mechanics moved into the skill, so the agents have one place to read.
+- **Keep the old rules in the MkDocs instructions.** The MkDocs mechanics moved into the skill, so the agents have one
+  place to read. (The copy kept for Copilot was removed on 21/12/2026: [[decisions/agent-rules-have-one-home]].)
 
 ## Consequences
 

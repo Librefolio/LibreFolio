@@ -37,6 +37,9 @@ const fresh: BackupReminder = {last_backup_at: AT, days_ago: 3, overdue: false};
 const late: BackupReminder = {last_backup_at: AT, days_ago: 43, overdue: true};
 const none: BackupReminder = {last_backup_at: null, days_ago: null, overdue: false};
 const noneLate: BackupReminder = {...none, overdue: true};
+// L10: a restore removed the kept backups to make room for its safety backup, however recent the last one was
+const removedAll: BackupReminder = {...fresh, overdue: true, removed_by_restore: 'all'};
+const removedSound: BackupReminder = {...removedAll, removed_by_restore: 'unsound_left'};
 
 beforeEach(() => {
     read.mockReset(); // braces: a function returned by beforeEach would run as its teardown
@@ -49,6 +52,8 @@ describe('BackupReminderLine', () => {
         ['an overdue one', late, 'backup.reminder.last(days,date:43) backup.reminder.makeNew', 'true', '43'],
         ['no backup yet', none, 'backup.reminder.never', 'false', 'never'],
         ['no backup yet, overdue', noneLate, 'backup.reminder.never backup.reminder.make', 'true', 'never'],
+        ['every backup removed by a restore', removedAll, 'backup.reminder.removedAll', 'true', '3'],
+        ['only an unsound one left by a restore', removedSound, 'backup.reminder.removedSound', 'true', '3'],
     ])('%s: its messages and its state', async (_name, answer, messages, overdue, days) => {
         read.mockResolvedValue(answer);
         render(BackupReminderLine);
