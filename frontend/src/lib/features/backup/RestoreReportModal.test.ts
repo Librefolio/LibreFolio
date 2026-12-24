@@ -1120,6 +1120,14 @@ describe('C9-8 — RestoreReportModal: verify a password', () => {
         expect(within(box).queryByTestId('restore-verify-result')).toBeNull();
     });
 
+    it('the right password that will let nobody in after the restore is not said to work', async () => {
+        const {box} = await tryPassword({matches: true, reason: 'password_login_off'});
+        const result = within(box).getByTestId('restore-verify-result');
+        expect(result).toHaveAttribute('data-result', 'password_login_off');
+        expect(result).toHaveTextContent('backup.restore.verify.passwordLoginOff');
+        expect(result).toHaveTextContent('backup.restore.verify.passwordLoginOffRemedy {"provider":"Acme ID"}');
+    });
+
     it('the password field is never one a browser offers to save, and nothing is offered without onVerify or when the copy is gone', () => {
         mount(report(), {onVerify: vi.fn()});
         expect(screen.getByTestId('restore-verify-password')).toHaveAttribute('type', 'text');
