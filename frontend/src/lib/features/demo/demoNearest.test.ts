@@ -262,20 +262,18 @@ describe('the numbers typed by hand', () => {
 describe('never the answer of another one', () => {
     const free = since('2027-01-20', '2027-02-03');
     const parameters = {comparison_asset_id: 9, risk_free_annual_rate: 0};
+    /** Beside another analysis the index is part of the question; alone it is chosen in the answer (`demoParts.test.ts`). */
+    const compared = (more: Json = {}) => [
+        {instance_id: 'c', analytic_code: 'comparison', parameters: {...parameters, ...more}},
+        {instance_id: 'k', analytic_code: 'kpi', parameters: {}},
+    ];
     const ASKED: Array<[string, (more: Json, typed?: Json) => DemoRequest, Json[]]> = [
         [REPORT, (more) => post(REPORT, {broker_ids: [1], target_currency: 'EUR', date_range: MONTH, ...more}), [{target_currency: 'USD'}, {broker_ids: [2]}, {broker_ids: [1, 2]}, {broker_ids: undefined}, {written_tomorrow: 1}, {group_by: 'asset'}]],
         [ALLOCATION, (more) => post(ALLOCATION, {broker_ids: [1], target_currency: 'EUR', dimension: 'sector', date_range: MONTH, ...more}), [{target_currency: 'USD'}, {broker_ids: [2]}, {dimension: 'type'}, {written_tomorrow: 1}]],
         [
             RISK,
-            (more) => post(RISK, {scope: {kind: 'portfolio', broker_ids: [1]}, target_currency: 'EUR', mode: 'historical', date_range: MONTH, analytics: [{instance_id: 'c', analytic_code: 'comparison', parameters}], ...more}),
-            [
-                {target_currency: 'USD'},
-                {scope: {kind: 'portfolio', broker_ids: [2]}},
-                {analytics: [{instance_id: 'c', analytic_code: 'comparison', parameters: {...parameters, comparison_asset_id: 8}}]},
-                {analytics: [{instance_id: 'c', analytic_code: 'comparison', parameters: {...parameters, comparison_asset_id: 8, risk_free_annual_rate: 0.1}}]},
-                {analytics: [{instance_id: 'c', analytic_code: 'comparison', parameters: {...parameters, written_tomorrow: 1}}]},
-                {written_tomorrow: 1},
-            ],
+            (more) => post(RISK, {scope: {kind: 'portfolio', broker_ids: [1]}, target_currency: 'EUR', mode: 'historical', date_range: MONTH, analytics: compared(), ...more}),
+            [{target_currency: 'USD'}, {scope: {kind: 'portfolio', broker_ids: [2]}}, {analytics: compared({comparison_asset_id: 8})}, {analytics: compared({comparison_asset_id: 8, risk_free_annual_rate: 0.1})}, {analytics: compared({written_tomorrow: 1})}, {written_tomorrow: 1}],
         ],
     ];
 

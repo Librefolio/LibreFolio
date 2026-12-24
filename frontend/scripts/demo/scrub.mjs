@@ -1,5 +1,7 @@
 /** What a recorded answer loses before anything reads it: the page that is recorded, the comparison and the demo see the same. */
 
+import {siteIcon} from './icons.mjs';
+
 /** Images and addresses of other sites. */
 const ICONS = new Set(['icon_url', 'portal_url', 'avatar_url']);
 /**
@@ -7,9 +9,11 @@ const ICONS = new Set(['icon_url', 'portal_url', 'avatar_url']);
  * demo's `fetch`, and the static site has nothing there.
  */
 const INSTANCE = '/api/';
+const UPLOADS = '/api/v1/uploads';
 
 /**
- * No logo, no address, no account: the demo shows generic icons and a neutral visitor.
+ * No logo, no address, no account: the demo shows its own drawings (`icons.mjs`), generic icons elsewhere and a neutral
+ * visitor. Of the uploaded files it lists the ones it has.
  * @param {string} path
  * @param {any} value
  * @returns {any}
@@ -17,12 +21,13 @@ const INSTANCE = '/api/';
 export function scrub(path, value) {
     /** @type {(node: any) => any} */
     const clean = (node) => {
-        if (typeof node === 'string') return node.startsWith(INSTANCE) ? null : node;
+        if (typeof node === 'string') return siteIcon(node) ?? (node.startsWith(INSTANCE) ? null : node);
         if (Array.isArray(node)) return node.map(clean);
         if (node === null || typeof node !== 'object') return node;
-        return Object.fromEntries(Object.entries(node).map(([name, entry]) => [name, ICONS.has(name) ? null : clean(entry)]));
+        return Object.fromEntries(Object.entries(node).map(([name, entry]) => [name, ICONS.has(name) ? siteIcon(entry) : clean(entry)]));
     };
     const answer = clean(value);
+    if (path === UPLOADS && Array.isArray(answer?.items)) answer.items = answer.items.filter((/** @type {{url: string | null}} */ {url}) => url !== null);
     if (path === '/api/v1/auth/me' && answer?.user) Object.assign(answer.user, {username: 'Demo', email: 'demo@example.com', is_superuser: false});
     return answer;
 }

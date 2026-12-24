@@ -1,6 +1,6 @@
 /**
- * Answers recorded once and given in part: the lots of an asset, what the planners copy from the portfolio, and the risk
- * laboratory's analyses of a set of assets.
+ * Answers recorded once and given in part: the lots of an asset, what the planners copy from the portfolio, the risk
+ * laboratory's analyses of a set of assets, the bars by year beside their indexes, and the comparison with an index.
  *
  * The page asks them in countless combinations (the lots ticked, the assets and brokers of a draft, the assets chosen) and
  * every row of the answer belongs to one lot, one asset or one broker: the rows asked are chosen, none is computed.
@@ -249,4 +249,93 @@ export function cutSet(recorded: unknown, body: Json, assetList: unknown): unkno
     const items = answer.items.map((result) => cutResult(result, {chosen, named: new Set([...asked, ...indexes]), names}));
     const emptyMatrix = items.some(({output}) => (output as Json | null | undefined)?.asset_ids !== undefined && ((output as Json).asset_ids as number[]).length === 0);
     return emptyMatrix ? null : {...answer, items};
+}
+
+// ---------------------------------------------------------------------------
+// The bars by year
+// ---------------------------------------------------------------------------
+
+const YEARLY = 'yearly_returns';
+/** As the route: no more indexes than these in one question. */
+const MAX_INDEXES = 20;
+const indexesOf = (body: Json): number[] => ((body.analytics as Json[])[0].parameters as {benchmark_asset_ids?: number[]} | undefined)?.benchmark_asset_ids ?? [];
+
+/** Whether the bars by year are all that is asked. The page asks the indexes it misses at that moment, in any combination. */
+export const isYearlyCut = (body: Json): boolean => Array.isArray(body.analytics) && body.analytics.length === 1 && body.analytics[0].analytic_code === YEARLY;
+
+const withParameters = (body: Json, change: (parameters: Json) => Json): Json => {
+    const [analytic] = body.analytics as Json[];
+    return {...body, analytics: [{...analytic, parameters: change((analytic.parameters ?? {}) as Json)}]};
+};
+
+/** The question without its indexes. The portfolio stays: without it the observations and the coverage change too. */
+export const yearlyName = (body: Json): Json => withParameters(body, ({benchmark_asset_ids: _indexes, ...left}) => left);
+
+/** The question with every index that can be chosen: the recorder asks it with the portfolio and without. */
+export function wholeYearlyBody(body: Json, benchmark_asset_ids: number[]): Json {
+    if (benchmark_asset_ids.length > MAX_INDEXES) throw new Error(`The bars by year take ${MAX_INDEXES} indexes at a time, and ${benchmark_asset_ids.length} can be chosen: record them in groups`);
+    return withParameters(body, (parameters) => ({...parameters, benchmark_asset_ids}));
+}
+
+/** The bars with the rows of the indexes asked: each index is read on its own, whatever stands beside it. */
+export function cutYearly(recorded: unknown, body: Json): unknown {
+    const answer = recorded as Json & {items: Row[]};
+    const asked = indexesOf(body);
+    const [result] = answer.items;
+    const output = result.output as (Json & {benchmarks: Row[]}) | null | undefined;
+    if (!output) return recorded;
+    const benchmarks = asked.map((id) => output.benchmarks.find((row) => assetId(row) === id));
+    if (benchmarks.includes(undefined)) return null;
+    // What is said of the portfolio stays, even when it names an asset that is an index too.
+    const others = new Set(output.benchmarks.map(assetId).filter((id) => !asked.includes(id)));
+    const metadata = result.metadata as Json;
+    const warnings = result.warnings as Row[] | undefined;
+    const ofOthers = (warning: Row) => warning.code === 'assets_excluded' && ((warning.details as {asset_ids?: number[]} | undefined)?.asset_ids ?? []).every((id) => others.has(id));
+    return {
+        ...answer,
+        items: [
+            {
+                ...result,
+                output: {...output, benchmarks},
+                metadata: {...metadata, params: {...(metadata.params as Json), benchmark_asset_ids: asked}, excluded_assets: (metadata.excluded_assets as Row[]).filter((row) => !others.has(assetId(row)))},
+                ...(warnings ? {warnings: warnings.filter((warning) => !ofOthers(warning))} : {}),
+            },
+        ],
+    };
+}
+
+// ---------------------------------------------------------------------------
+// The comparison with an index
+// ---------------------------------------------------------------------------
+
+const COMPARISON = 'comparison';
+
+/** Whether the comparison with one index is all that is asked: the app has one index for all its pages, and any can be chosen. */
+export const isComparisonCut = (body: Json): boolean => Array.isArray(body.analytics) && body.analytics.length === 1 && body.analytics[0].analytic_code === COMPARISON;
+
+/** The question without its index. */
+export const comparisonName = (body: Json): Json => withParameters(body, ({comparison_asset_id: _index, ...left}) => left);
+
+/** The question with every index that can be chosen, each named after itself. Never sent as it is: see `splitComparisons`. */
+export function wholeComparisonBody(body: Json, indexes: number[]): Json {
+    const [analytic] = body.analytics as Json[];
+    return {...body, analytics: indexes.map((index) => ({...analytic, instance_id: String(index), parameters: {...(analytic.parameters as Json), comparison_asset_id: index}}))};
+}
+
+/**
+ * The questions the recorder sends for `wholeComparisonBody`, one index each; null for any other body. The backend reads
+ * all the assets of a request on the days they share: beside an index that begins later, the others have other figures.
+ */
+export function splitComparisons(body: Json): Json[] | null {
+    const analytics = body.analytics as Json[] | undefined;
+    return Array.isArray(analytics) && analytics.length > 0 && analytics.every(({analytic_code}) => analytic_code === COMPARISON) ? analytics.map((analytic) => ({...body, analytics: [analytic]})) : null;
+}
+
+/** Their answers in one, as it is recorded; no items when no index can be measured. */
+export const joinComparisons = (answers: unknown[]): unknown => ({...(answers[0] as Json | undefined), items: answers.flatMap((answer) => (answer as {items: Row[]}).items)});
+
+export function cutComparison(recorded: unknown, body: Json): unknown {
+    const [{instance_id, parameters}] = body.analytics as Json[];
+    const item = (recorded as {items: Row[]}).items.find((one) => one.instance_id === String((parameters as Json).comparison_asset_id));
+    return item === undefined ? null : {...(recorded as Json), items: [{...item, instance_id}]};
 }

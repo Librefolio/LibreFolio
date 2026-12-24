@@ -249,6 +249,8 @@ describe('addresses and logos', () => {
         const links = {help_url: 'https://registers.esma.europa.eu/x', provider_help_url: '/mkdocs/user/assets/providers/justetf/', support_url: 'mailto:help@example.org', terms_url: 'https://example.org/tos', page_urls: {justetf: 'https://www.justetf.com/x'}};
         expect(clean(links)).toEqual({help_url: null, provider_help_url: '/mkdocs/user/assets/providers/justetf/', support_url: 'mailto:help@example.org', terms_url: null, page_urls: {}});
         expect(leftovers({docs_url: 'https://example.org/page'})).toHaveLength(1);
+        expect(leftovers({$schema: 'https://json-schema.org/draft/2020-12/schema'}), 'the catalogue of the Tools carries it').toEqual([]);
+        expect(leftovers({$schema: 'https://example.org/schema'})).toHaveLength(1);
         expect(leftovers({text: 'See https://example.org/page'})).toHaveLength(1);
     });
 

@@ -20,7 +20,7 @@ import {readBatch, type DemoAnswer} from './demoBatch';
 import {questionKey, type DemoFrame, type DemoRequest, type Json} from './demoKey';
 import {COMPUTE, familiesOf, RISK, type Near} from './demoNearest';
 import type {DemoNotice} from './demoNotice';
-import {cutLots, cutSet, cutSource, isSetCut, isSourceCut, LOT_CHOICES, LOTS, PLANNER_SOURCE, SOURCE_CHOICES, wholeLotsBody} from './demoParts';
+import {comparisonName, cutComparison, cutLots, cutSet, cutSource, cutYearly, isComparisonCut, isSetCut, isSourceCut, isYearlyCut, LOT_CHOICES, LOTS, PLANNER_SOURCE, SOURCE_CHOICES, wholeComparisonBody, wholeLotsBody, wholeSourceBody, wholeYearlyBody, yearlyName} from './demoParts';
 
 export type {DemoFrame, DemoRequest} from './demoKey';
 
@@ -87,6 +87,14 @@ function cutReport(recorded: unknown, body: Json): unknown {
     }
     if (!REPORT_STEP_SECTIONS.some((section) => asked(body, section))) answer.range = null;
     return answer;
+}
+
+/** Every row the positions' tables may tick: each asset in each of the brokers asked, and summed over them. */
+function wholePositionsBody(body: Json, everything: DemoEverything['positions']): Json {
+    const brokers = body.broker_ids as number[] | null | undefined;
+    const held = everything.filter(({broker_id}) => !brokers || brokers.includes(broker_id));
+    const summed = [...new Set(held.map(({asset_id}) => asset_id))].map((asset_id) => ({asset_id, broker_id: null}));
+    return {...body, positions: [...held, ...summed]};
 }
 
 const positionId = (key: unknown): string => {
@@ -162,11 +170,15 @@ function readWhole(request: DemoRequest): DemoPiece {
         // «Globale» (`group_by: asset`) is another question, not a section: it stays in the key, as the share and the currency do.
         return piece(but(Object.keys(REPORT_SECTIONS)), {...request, body: wholeReportBody(body)}, (recorded) => cutReport(recorded, body));
     }
-    // The recorder puts together the positions of every request with this name.
+    // The recorder asks it with every position (`wholePositionsBody`): it knows them, a request does not.
     if (isPost && pathname === POSITIONS) return piece(but(['positions']), request, (recorded) => cutPositions(recorded, body));
     if (isPost && pathname === LOTS) return piece(but(LOT_CHOICES), {...request, body: wholeLotsBody(body)}, (recorded) => cutLots(recorded, body));
     // The recorder asks it with every broker and pair (`demoParts.wholeSourceBody`): it knows them, a request does not.
     if (isPost && pathname === PLANNER_SOURCE && isSourceCut(body)) return piece(but(SOURCE_CHOICES), request, (recorded) => cutSource(recorded, body));
+    // The recorder asks them with every index (`demoParts.wholeYearlyBody`).
+    if (isPost && pathname === RISK && isYearlyCut(body)) return piece({...request, body: yearlyName(body)}, request, (recorded) => cutYearly(recorded, body));
+    // So is the comparison with an index (`demoParts.wholeComparisonBody`).
+    if (isPost && pathname === RISK && isComparisonCut(body)) return piece({...request, body: comparisonName(body)}, request, (recorded) => cutComparison(recorded, body));
     if (isPost && pathname === COMPUTE) return piece({...request, body: computeBody(body)}, request, (recorded) => answerCompute(recorded, body));
     // The laboratory: the recorder asks the sets as they are, and another selection is cut from the closest of them.
     const scope = (body.scope ?? {}) as Json;
@@ -176,6 +188,32 @@ function readWhole(request: DemoRequest): DemoPiece {
         return piece(all, all, (recorded) => cutTransactions(recorded, searchParams));
     }
     return piece(request);
+}
+
+/** What only the recorder knows: everything a page could name in a question that is answered in part. */
+export interface DemoEverything {
+    brokers: number[];
+    pairs: string[];
+    /** The assets the choice of an index offers. */
+    benchmarks: number[];
+    /** What «Demo» holds or held, one for each broker. */
+    positions: Array<{asset_id: number; broker_id: number}>;
+}
+
+/**
+ * The body the recorder asks for a request: whole, where the demo answers it in part. A part, recorded under the name of
+ * the whole, would leave rows out without an error.
+ */
+export function wholeBody({method, url, body}: DemoRequest, {brokers, pairs, benchmarks, positions}: DemoEverything): unknown {
+    const {pathname} = new URL(url, 'http://demo.invalid');
+    if (method.toUpperCase() !== 'POST') return body;
+    if (pathname === REPORT) return wholeReportBody(body as Json);
+    if (pathname === LOTS) return wholeLotsBody(body as Json);
+    if (pathname === POSITIONS) return wholePositionsBody(body as Json, positions);
+    if (pathname === PLANNER_SOURCE && isSourceCut(body as Json)) return wholeSourceBody(body as Json, brokers, pairs);
+    if (pathname === RISK && isYearlyCut(body as Json)) return wholeYearlyBody(body as Json, benchmarks);
+    if (pathname === RISK && isComparisonCut(body as Json)) return wholeComparisonBody(body as Json, benchmarks);
+    return body;
 }
 
 export function readQuestion(request: DemoRequest, frame: DemoFrame): DemoQuestion {
