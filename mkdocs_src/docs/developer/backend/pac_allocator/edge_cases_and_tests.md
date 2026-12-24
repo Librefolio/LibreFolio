@@ -21,6 +21,7 @@
 | Buying and selling the same Asset | never in one plan, on any Broker (`NO_ASSET_BUY_AND_SELL`) |
 | Limits that contradict each other or today's portfolio | `allocation.bound_min_above_max`, `bounds_min_sum_exceeds_reference`, `bound_max_below_current` → `invalid`; the preview lists them in `limit_problems` |
 | Funding cannot reach any Broker that buys, nor (PAC) a cash with a weight | that cash is "trapped": in the PAC it stays outside `R`, so it does not distort the target |
+| A cash above its target, with nowhere free to send the excess | a fee paid from it never brings the plan nearer: the [costs count where they weigh most](pipeline.md#lost-money) |
 | Source Broker equals destination Broker of a funding route | its decision is bounded at `0` |
 | An order minimum (`minimum_if_active`) above what the cash allows | that order stays at zero: the minimum applies only to an active order |
 | A limit the cash cannot meet | the prudent model reports infeasible, the wide model decides: `ready_infeasible` if SCIP proves it there, never a silent smaller order |
@@ -53,6 +54,7 @@ Rounding top-ups, cash limits missed by rounding, «infeasible» with limits and
 | `test_services/test_pac_planner_cents_outside.py` | `services pac-planner-cents-outside` | Continuous money with posting reserves |
 | `test_services/test_pac_planner_soundness.py` | `services pac-planner-soundness` | The distance's squares, one variable each |
 | `test_services/test_pac_planner_second_proof.py` | `services pac-planner-second-proof` | The PAC's second proof: the known false proofs, plans made worse on purpose, the time that ends, the pause |
+| `test_services/test_pac_planner_wasted_fee.py` | `services pac-planner-wasted-fee` | [Money lost never comes nearer](pipeline.md#lost-money): the smallest cases, every plan of small cases of both Tools, the model against the replay |
 | `test_services/test_pac_planner_plan_sequence.py` | `services pac-planner-sequence` | The order of the plan's steps |
 | `test_services/test_pac_planner_oracle.py` | `services pac-planner-oracle` | The test-only exhaustive oracle, cross-checking SCIP and the evaluator on small domains |
 | `test_services/test_pac_planner_planner.py` | `services pac-planner-service` | `plan_pac_allocation` and `plan_rebalancing` end to end, the do-nothing rule, the SCIP-import isolation |
