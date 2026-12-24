@@ -79,6 +79,14 @@ def plan_reference(scenario: ExactPlannerScenario, accounting: ExactAccountingEv
     return accounting.initial_wealth if scenario.product == "rebalancer" else accounting.fixed_reference
 
 
+def plan_costs(scenario: ExactPlannerScenario, accounting: ExactAccountingEvaluation) -> ExactRatio:
+    """``C``, what the plan's own money lost: ``F − W`` in the Rebalancer, whose base is all of ``F``. In the PAC the cash
+    outside the base pays its own losses (SLIP of project 67, the developer's decision (b) of 02/12/2026), so they are left
+    out: ``F − W`` less ``trapped_loss``. The «costs» of the uninvested row, and what the distance never lets shorten it
+    (``facts.rebalancer_score_of``)."""
+    return accounting.wealth_loss if scenario.product == "rebalancer" else accounting.wealth_loss - accounting.trapped_loss
+
+
 def zero_reference_share(value: ExactRatio, reference: ExactRatio) -> ExactRatio:
     """``value / reference``: the home's ``share_of``, with the planner's declared exception at a zero reference.
 

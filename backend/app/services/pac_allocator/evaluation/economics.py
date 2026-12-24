@@ -746,7 +746,8 @@ def evaluate_economic_state(
     # (``can_reach_target``) stays outside the base and is counted at its final value, so what it lost on the way (its own
     # conversions' spread and rounding) is a cost of the plan, never the free cash's. In a cell partly reachable (a route with
     # a cap) the base pays first.
-    trapped_loss = max(_EXACT_ZERO, trapped_funding - _no_road_final_value(scenario, index, final_cash, funding_sources, checkpoint))
+    no_road_value = _no_road_final_value(scenario, index, final_cash, funding_sources, checkpoint)
+    trapped_loss = max(_EXACT_ZERO, trapped_funding - no_road_value)
     free_cash = broker_spendable_cash + external_contribution_cash - trapped_funding + trapped_loss
     physical_reserves = costs.self_reserved_tax
     economic_losses = costs.buy_fees + costs.sell_fees + costs.fx_spread_loss + costs.execution_margin_loss + costs.foreign_withholding_tax + costs.broker_withheld_tax
@@ -795,6 +796,7 @@ def evaluate_economic_state(
         rounding_bound=rounding_bound,
         identity_delta=identity_delta,
         trapped_loss=trapped_loss,
+        no_road_value=no_road_value,
         initial_wealth=initial_wealth,
         final_wealth=final_wealth,
         wealth_loss=initial_wealth - final_wealth,

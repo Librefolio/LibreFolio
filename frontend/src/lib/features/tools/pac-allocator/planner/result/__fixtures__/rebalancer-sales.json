@@ -773,6 +773,7 @@
       "reason_code": "allocation.exact_proof_not_established",
       "margin": {
         "amount": "0.05",
+        "scale_end": "2.75",
         "currency": "EUR"
       }
     },

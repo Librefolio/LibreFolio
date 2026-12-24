@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from backend.app.services.pac_allocator.evaluation.economics import EconomicState, final_cash_by_cell
 from backend.app.services.pac_allocator.evaluation.errors import ExactPolicyContractError
 from backend.app.services.pac_allocator.evaluation.keys import asset_broker_key, exact_decision_id, is_quantum_multiple
-from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits
+from backend.app.services.pac_allocator.evaluation.limits import plan_costs, plan_reference, resolve_scenario_limits
 from backend.app.services.pac_allocator.evaluation.reachability import fx_decision_specs, fx_relay_groups, opposite_lane_key, opposite_lane_pairs, transfer_relay_groups
 from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, fx_rate, ledger_keys, order_prices, source_broker, to_valuation, valuation_rate_of
 from backend.app.services.pac_allocator.evaluation.tax_lines import tax_lines
@@ -597,37 +597,69 @@ def rebalancer_score(
     cash_targets: tuple[ExactCashTargetEvaluation, ...],
     accounting: ExactAccountingEvaluation,
     *,
+    costs: ExactRatio,
     reference: ExactRatio,
 ) -> dict[ExactObjectiveCode, ExactRatio]:
     """The Rebalancer's objectives (specifica §6), in exact arithmetic: the one place they are computed, read by the replay's
     objectives and by the report's score (B3 of project 67).
 
     ``D``: the squared distance of the final portfolio from the targets ``w · F``, over every Asset, every cash cell with a
-    target, and the uninvested ``N`` (target zero): the money lost stays inside ``N``, so wasting it never shortens ``D``.
+    target, and the uninvested ``N`` (target zero), which holds the money lost: wasting it never shortens ``D``
+    (``rebalancer_score_of``).
     ``C = F − W``, the money lost. ``J = λ·D/F + C`` for a weighted fidelity. A scenario worth nothing (``F = 0``) has no
     distance to scale: ``J = C``, and ``REBALANCER_NONEMPTY`` refuses the plan anyway.
 
-    Lot SLIP: ``D`` is scaled by ``reference``, ``R`` (``limits.plan_reference``), which is ``F`` in the Rebalancer.
+    Lot SLIP: ``D`` is scaled by ``reference``, ``R`` (``limits.plan_reference``), which is ``F`` in the Rebalancer; ``costs``
+    is the part of the money lost the base paid (``limits.plan_costs``).
     """
-    residuals = tuple(item.residual for item in (*assets, *cash_targets))
-    return rebalancer_score_of(fidelity, residuals, uninvested=accounting.uninvested, wealth_loss=accounting.wealth_loss, reference=reference)
+    return rebalancer_score_of(
+        fidelity,
+        tuple(item.residual for item in assets),
+        tuple(row.residual for row in cash_targets),
+        uninvested=accounting.uninvested,
+        costs=costs,
+        wealth_loss=accounting.wealth_loss,
+        reference=reference,
+    )
 
 
 def rebalancer_score_of(
     fidelity: ExactTargetFidelity | None,
-    residuals: tuple[ExactRatio, ...],
+    asset_residuals: tuple[ExactRatio, ...],
+    cash_residuals: tuple[ExactRatio, ...],
     *,
     uninvested: ExactRatio,
+    costs: ExactRatio,
     wealth_loss: ExactRatio,
     reference: ExactRatio,
 ) -> dict[ExactObjectiveCode, ExactRatio]:
-    """``rebalancer_score``'s formula on its plain parts: the residuals of the items, ``N``, ``F − W`` and ``R``. Also read by
-    the value «as the solver sees it» (``evaluation.solver_view``, row 6 of lot CR), on the same parts with continuous cash."""
-    distance = sum((item.square() for item in residuals), _EXACT_ZERO) + uninvested.square()
+    """``rebalancer_score``'s formula on its plain parts: the residuals of the items, ``N``, ``C``, ``F − W`` and ``R``. Also
+    read by the value «as the solver sees it» (``evaluation.solver_view``, row 6 of lot CR), on the same parts with continuous
+    cash."""
+    distance = sum((item.square() for item in asset_residuals), _EXACT_ZERO) + _cash_distance(cash_residuals, uninvested, costs)
     score = wealth_loss
     if fidelity is not None and fidelity.kind == "weighted" and reference > _EXACT_ZERO:
         score += fidelity.distance_weight * distance / reference
     return {"target_distance": distance, "wealth_loss": wealth_loss, "plan_score": score}
+
+
+def _cash_distance(cash_residuals: tuple[ExactRatio, ...], uninvested: ExactRatio, costs: ExactRatio) -> ExactRatio:
+    """The cash part of ``D`` (release 1.5, plan §9.60): the money lost counts as if it were still in a cash, the one where it
+    weighs most, so no plan comes nearer by paying a cost.
+
+    ``uninvested`` holds the money lost beside the cash left: ``N² + Σe²`` counts it there. With a cash above its target that
+    is too little: a fee paid from it took money from where it was in excess and put it where it weighed less. So ``D`` is the
+    largest among the ways of giving ``costs`` back: to the cash left, to a cash with a target, or to none. Whoever loses more
+    has more ways, the earlier ones included, so ``D`` never goes down; a largest among convex functions is convex, so SCIP
+    can still prove it (``objectives._cash_distance``). With no cash with a target it is ``N²``.
+    """
+    if not cash_residuals:
+        return uninvested.square()
+    left = uninvested - costs
+    squares = sum((item.square() for item in cash_residuals), _EXACT_ZERO)
+    ways = [squares + left.square(), squares + uninvested.square()]
+    ways += [squares - item.square() + (item + costs).square() + left.square() for item in cash_residuals]
+    return max(ways)
 
 
 def _operation_count(view: ExactPolicyView, quanta: Mapping[str, int], state: EconomicState) -> ExactRatio:
@@ -695,7 +727,7 @@ def objective_value_map(
     # The common score (both Tools since SLIP of project 67); a PAC view kept only by the tests
     # (``min_fragmentation``) has no fidelity and reads none of it.
     if scenario.target_fidelity is not None:
-        values |= rebalancer_score(scenario.target_fidelity, state.assets, state.cash_targets, state.accounting, reference=plan_reference(scenario, state.accounting))
+        values |= rebalancer_score(scenario.target_fidelity, state.assets, state.cash_targets, state.accounting, costs=plan_costs(scenario, state.accounting), reference=plan_reference(scenario, state.accounting))
         values["operation_count"] = _operation_count(view, quanta, state)
     expected = {item.code for item in view.objectives}
     if "reserve_outside_sales" in expected:
