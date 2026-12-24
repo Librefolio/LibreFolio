@@ -20216,11 +20216,11 @@
     }
   },
   "user/tools/portfolio-rebalancer/routing-targets.en.md": {
-    "md5": "5b56cc390a1f3864a493597e20e25dd5",
+    "md5": "02ef8b55b86e9885bea1fa4e7f22815e",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:05:46.936546+00:00",
     "analysis": "[{\"name\": \"Routing\", \"keywords\": [\"portfolio allocation routing\", \"broker asset assignment\", \"LibreFolio routing\", \"PAC allocator routing\"]}, {\"name\": \"Targets\", \"keywords\": [\"portfolio target weights\", \"allocation targets\", \"LibreFolio targets step\", \"PAC targets\"]}, {\"name\": \"Asset\", \"keywords\": [\"financial asset\", \"instrument\", \"security\", \"portfolio asset definition\"]}, {\"name\": \"Broker\", \"keywords\": [\"broker account\", \"brokerage\", \"financial intermediary\", \"LibreFolio broker\"]}, {\"name\": \"Minimum purchase\", \"keywords\": [\"minimum purchase amount\", \"order minimum\", \"PAC minimum purchase\", \"allocation constraint\"]}, {\"name\": \"Maximum purchase\", \"keywords\": [\"maximum purchase amount\", \"order cap\", \"PAC maximum purchase\", \"allocation constraint\"]}, {\"name\": \"Priority\", \"keywords\": [\"allocation priority\", \"purchase priority\", \"ranking assets\", \"PAC priority\"]}, {\"name\": \"Price margin\", \"keywords\": [\"price margin trading\", \"limit price margin\", \"order price tolerance\", \"PAC price margin\"]}, {\"name\": \"PAC\", \"keywords\": [\"PAC allocator\", \"piano di accumulo del capitale\", \"plan d'accumulation\", \"LibreFolio PAC\"]}, {\"name\": \"PAC allocator\", \"keywords\": [\"PAC allocator LibreFolio\", \"allocation module\", \"routing targets PAC\"]}, {\"name\": \"Limits column\", \"keywords\": [\"limits column\", \"minimum maximum value\", \"allocation limits table\", \"LibreFolio limits\"]}, {\"name\": \"Targets step\", \"keywords\": [\"wizard step targets\", \"LibreFolio steps\", \"allocation wizard targets\"]}, {\"name\": \"total that enters the plan\", \"keywords\": [\"total invested plan\", \"portfolio total F\", \"contributions plus cash plus positions\", \"allocation total\"]}, {\"name\": \"positions at today's price\", \"keywords\": [\"current positions market value\", \"today's price valuation\", \"portfolio positions\"]}, {\"name\": \"cash\", \"keywords\": [\"cash balance portfolio\", \"liquid funds\", \"cash entry allocation\"]}, {\"name\": \"contributions\", \"keywords\": [\"portfolio contributions\", \"deposits\", \"planned contributions\", \"PAC contributions\"]}, {\"name\": \"cash entries\", \"keywords\": [\"cash entry row\", \"cash target\", \"LibreFolio cash entry\", \"allocation cash line\"]}, {\"name\": \"Add a cash entry\", \"keywords\": [\"add cash entry button\", \"LibreFolio UI button\", \"cash row targets\"]}, {\"name\": \"target / target weight $w_i$\", \"keywords\": [\"target weight\", \"portfolio weight w_i\", \"allocation percentage\", \"sum of weights 100%\"]}, {\"name\": \"Now column\", \"keywords\": [\"current weight column\", \"now column allocation\", \"portfolio current distribution\"]}, {\"name\": \"Total row\", \"keywords\": [\"total row table\", \"sum of weights\", \"allocation total row\"]}, {\"name\": \"off target\", \"keywords\": [\"off target allocation\", \"unallocated cash\", \"money not in target\", \"portfolio drift\"]}, {\"name\": \"Balance all\", \"keywords\": [\"balance all button\", \"equalize weights\", \"normalize targets\", \"LibreFolio balance\"]}, {\"name\": \"Balance to 100%\", \"keywords\": [\"balance to 100 percent\", \"normalize to 100%\", \"target sum\"]}, {\"name\": \"selected-rows balance\", \"keywords\": [\"balance selected rows\", \"partial normalization\", \"target rows selection\"]}, {\"name\": \"Copy current distribution\", \"keywords\": [\"copy current distribution button\", \"current weights\", \"portfolio distribution copy\"]}, {\"name\": \"weighs only the Assets\", \"keywords\": [\"weigh assets\", \"assign weight\", \"distribution weighting\", \"exclude cash\"]}, {\"name\": \"hard constraint\", \"keywords\": [\"hard constraint optimization\", \"allocation constraint\", \"infeasible plan\", \"limit constraint\"]}, {\"name\": \"band (narrow band)\", \"keywords\": [\"narrow band constraint\", \"tolerance band\", \"allocation range\", \"cash limit band\"]}, {\"name\": \"rounding to the cent\", \"keywords\": [\"rounding to cent\", \"currency rounding\", \"precision allocation\", \"cent rounding\"]}, {\"name\": \"Check the limits\", \"keywords\": [\"check limits button\", \"validate constraints\", \"feasibility check\", \"LibreFolio limits check\"]}, {\"name\": \"Invest only\", \"keywords\": [\"invest only mode\", \"no sell mode\", \"buy only plan\", \"LibreFolio invest only\"]}, {\"name\": \"value at the end of the plan\", \"keywords\": [\"end of plan value\", \"projected portfolio value\", \"final allocation value\"]}, {\"name\": \"leaves no possible plan\", \"keywords\": [\"infeasible plan\", \"no solution\", \"constraint conflict\", \"allocation impossible\"]}, {\"name\": \"hold (what you already hold)\", \"keywords\": [\"current holdings\", \"existing positions\", \"portfolio holding\"]}, {\"name\": \"positions\", \"keywords\": [\"portfolio positions\", \"holdings\", \"open positions\", \"LibreFolio positions\"]}, {\"name\": \"Scenario, cash, brokers and positions\", \"keywords\": [\"scenario step\", \"cash brokers positions\", \"LibreFolio wizard step 1\"]}, {\"name\": \"Strategy and calculation\", \"keywords\": [\"strategy calculation step\", \"LibreFolio wizard step 3\", \"allocation calculation\"]}, {\"name\": \"$F$ / $w_i$ / $\\\\sum_i w_i = 100\\\\%$\", \"keywords\": [\"mathematical notation portfolio\", \"total F\", \"weight w_i\", \"sum weights\"]}, {\"name\": \"distribution\", \"keywords\": [\"portfolio distribution\", \"asset distribution\", \"allocation weights distribution\"]}]",
@@ -20235,7 +20235,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Terminologia obbligatoria — “Routing” (step del PAC allocator):** il glossario impone `Routing (PAC allocator step) → Route`, ma la traduzione mantiene “Routing” nel titolo, nel titolo di sezione e nel testo del link. Correggere:\n  - `# 🔀 2. Routing e obiettivi` → `# 🔀 2. Route e obiettivi`\n  - `## 🔀 Routing` → `## 🔀 Route`\n  - `[Routing](../pac-allocator/routing-targets.md#routing)` → `[Route](../pac-allocator/routing-targets.md#routing)`\n  L’URL e il frammento `#routing` devono restare invariati.\n\n- **Terminologia obbligatoria — “price margin”:** il glossario richiede `price margin → margine sul prezzo`. La traduzione usa `un **Margine di prezzo**`; correggere in `un **Margine sul prezzo**`.\n\n- **Terminologia/accuratezza — “route”:** `Una rotta non forza mai un acquisto` usa “rotta”, poco adatto al contesto software/finanziario, e rende “forces” in modo troppo letterale. Meglio allinearsi al lessico del glossario (`route d’ordine`, step `Route`): `Una route non impone mai un acquisto`.\n\n- **Chiarezza sintattica:** in `Qui gli obiettivi suddividono il **totale che entra nel piano**, che il passo indica nella sua prima riga...` il pronome relativo `che` può essere riferito a “piano” invece che a “totale”. Riformulare, ad esempio: `Qui gli obiettivi suddividono il **totale che entra nel piano**; il passo lo denomina nella prima riga: ...`\n\n- **Chiarezza/grammatica:** `Le righe sono gli Asset e, se aggiunte, le **voci di liquidità**.` è ambiguo. Meglio esplicitare il soggetto dell’azione: `Le righe sono gli Asset e, se le aggiungi, le **voci di liquidità**.`\n\n- **Chiarezza:** `trasforma la liquidità di un Broker in una valuta in una riga degli obiettivi` contiene due `in` consecutivi e risulta faticoso. Riformulare, ad esempio: `trasforma la liquidità di un Broker in una singola valuta in una riga degli obiettivi`.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 290.3
+        "elapsed_s": 290.3,
+        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:05:46.935854+00:00",
@@ -20246,7 +20248,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Mandatory terminology — Routing → Routes.** The glossary requires `Routes` for the PAC allocator Routing step, but the translation uses `Routage` in the headings and leaves `Routing` in English in the link text. Replace:\n   - `# 🔀 2. Routage et cibles` → `# 🔀 2. Routes et cibles`\n   - `## 🔀 Routage` → `## 🔀 Routes`\n   - `Voir [Routing](...)` → `Voir [Routes](...)`\n   This also removes the inconsistency between the French heading and the English link label.\n\n2. **Mandatory terminology — price margin → marge sur le prix.** `Marge de prix` does not match the glossary. Replace `une **Marge de prix**` with `une **Marge sur le prix**`.\n\n3. **Ambiguous pronoun in `si vous les ajoutez`.** In `Les lignes sont les Actifs et, si vous les ajoutez, les **lignes de liquidités**.`, `les` can refer to `les Actifs`, which changes the meaning. The source means “if you add cash entries”. Replace with: `Les lignes sont les Actifs et, si vous en ajoutez, les **lignes de liquidités**.` or explicitly `si vous ajoutez des lignes de liquidités`.\n\n4. **Redundant and unclear sentence about cash without an entry.** `Les liquidités sans ligne n'ont pas de ligne` repeats `ligne` and blurs the distinction between “cash entry” and “row”. Replace with something like: `Les liquidités qui n'ont pas de ligne de liquidités ne figurent pas dans le tableau` or `Les liquidités sans ligne de liquidités n'ont pas de ligne dans le tableau`.\n\n5. **Incomplete and unnatural limit sentence.** In `le plan ne se termine pas en dehors, sauf que ... indique alors de combien`, `en dehors` lacks its object and `de combien` lacks a complement. Also, `à bande très étroite` is less idiomatic than `dont la plage est très étroite`. Replace with: `le plan ne peut pas se terminer en dehors de cette limite, sauf que l'arrondi au centime peut entraîner un léger dépassement de limite pour une ligne de liquidités dont la plage est très étroite, et une note sur le résultat indique alors l'ampleur du dépassement.`\n\n6. **Grammatical and ambiguous minimum sentence.** `un minimum sur un Actif ne fait acheter le plan que s'il est supérieur...` is awkward (`fait acheter le plan`) and `s'il` is ambiguous. Replace with: `Ainsi, un minimum sur un Actif ne conduit le plan à acheter que si ce minimum est supérieur à la valeur actuelle de l'Actif, et un maximum inférieur à la valeur actuelle de l'Actif ne laisse aucun plan possible.` This makes clear that the minimum value, not the plan, is compared to the current asset value.\n\n7. **Minor clarity — cash entry becoming a target row.** `en une ligne des cibles` is understandable but unnatural. Prefer `en une ligne du tableau des cibles` to make it clear that the cash entry becomes a row in the Targets table.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 338.2
+        "elapsed_s": 338.2,
+        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:05:46.936546+00:00",
@@ -20257,12 +20261,14 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Mandatory terminology — Routing:** The glossary maps `Routing (PAC allocator step)` to `Rutas`, but the translation uses `Enrutamiento` in the title, heading, and link. Change:\n   - `# 🔀 2. Enrutamiento y objetivos` → `# 🔀 2. Rutas y objetivos`\n   - `## 🔀 Enrutamiento` → `## 🔀 Rutas`\n   - `[Enrutamiento](../pac-allocator/routing-targets.md#routing)` → `[Rutas](../pac-allocator/routing-targets.md#routing)`\n\n   The URL and anchor must remain unchanged.\n\n2. **Mandatory terminology — Price margin:** `Price margin` must be translated as `margen sobre el precio`, not `margen de precio`. Change `**margen de precio**` → `**margen sobre el precio**`.\n\n3. **Grammar/meaning:** In `el dinero que termina ni en un activo ni en una entrada de efectivo con objetivo...`, the negative `no` is missing, making the clause ungrammatical and changing the intended meaning. Correct to: `el dinero que no termina ni en un activo ni en una entrada de efectivo con objetivo cuenta como fuera de objetivo`.\n\n4. **Semantic accuracy:** `un mínimo sobre un activo hace que el plan compre solo cuando está por encima del valor del activo hoy` has an ambiguous subject; in the source, `it` refers to the minimum. Correct to: `un mínimo sobre un activo hace que el plan compre solo cuando ese mínimo está por encima del valor actual del activo`.\n\n5. **Syntax/readability:** `salvo que el redondeo al céntimo pueda empujar ligeramente más allá de su límite una entrada de efectivo con una banda muy estrecha` is hard to parse. A clearer equivalent is: `salvo que el redondeo al céntimo pueda hacer que una entrada de efectivo con una banda muy estrecha se pase ligeramente de su límite`.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 397.5
+        "elapsed_s": 397.5,
+        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
   "user/tools/pac-allocator/strategy.en.md": {
-    "md5": "833061307327e616fbd4a6f329431847",
+    "md5": "d4866067bdfe5f4d6f3ae4d0b2a3c38f",
     "langs_done": [
       "es",
       "fr",
@@ -20282,7 +20288,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 453.2,
-        "stamped_at": "2026-12-24T00:25:00.407197+00:00",
+        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -20295,7 +20301,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 549.6,
-        "stamped_at": "2026-12-24T00:25:00.407197+00:00",
+        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -20308,7 +20314,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 333.4,
-        "stamped_at": "2026-12-24T00:25:00.407197+00:00",
+        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -20636,7 +20642,7 @@
     }
   },
   "user/tools/portfolio-rebalancer/result.en.md": {
-    "md5": "f427ebd0f0ea37975889d3040b8921e7",
+    "md5": "de6e8752f56ad9b8a1879423ab7ab810",
     "langs_done": [
       "es",
       "fr",
@@ -20656,7 +20662,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 517.1,
-        "stamped_at": "2026-12-24T00:25:00.407197+00:00",
+        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -20669,7 +20675,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 291.4,
-        "stamped_at": "2026-12-24T00:25:00.407197+00:00",
+        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -20682,7 +20688,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 475.9,
-        "stamped_at": "2026-12-24T00:25:00.407197+00:00",
+        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -21706,7 +21712,7 @@
     }
   },
   "user/tools/pac-allocator/result.en.md": {
-    "md5": "2a0efaa8df80ade76378691d9b470478",
+    "md5": "6ff16efb058a56dfaeb87cbeac354d3f",
     "langs_done": [
       "es",
       "fr",
@@ -21728,7 +21734,7 @@
         "elapsed_s": 358.1,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=87, translated=90 (Δ+3)\n  L5: src=0 trn=1\n    EN: \n    TR: - Il **Punteggio** è il $J$ del piano ([Strategia](strategy.md)); la sua spiegazione riporta il $\\lambda$, la\n  L6: src=1 trn=2\n    EN: - **Score** is the plan's $J$ ([Strategy](strategy.md)); its explanation gives the $\\lambda$, the\n    TR: **Distanza in denaro** e i **Costi e commissioni**.\n  L7: src=2 trn=1\n    EN: **Distance in money** and the **Costs and fees**.\n    TR: - Un badge conta le note lasciate dal calcolo; sono elencate sotto **Note sul calcolo**.\n  L8: src=1 trn=3\n    EN: - A badge counts the notes the calculation left; they are listed under **Notes on the calculation**.\n    TR: - **Modifica configurazione** ti riporta a **Riepilogo**; **Calcola nuovo piano** esegue di nuovo il calcolo.\n  L9: src=3 trn=0\n    EN: - **Edit configuration** takes you back to **Review**; **Calculate new plan** runs the calculation again.\n    TR: \n  L20: src=0 trn=1\n    EN: |---|---|\n    TR: | **Piano disponibile** | Un piano che rispetta ogni vincolo. Un secondo badge dice quanto è buono: vedi sotto |\n  L22: src=1 trn=2\n    EN: | **No operation** | With the cash you chose, no purchase meets the constraints: the plan is to do nothing |\n    TR: | **Impossibile con questi vincoli** | Nessuna combinazione soddisfa insieme ogni vincolo rigido (**Impossibilità dimost\n  L24: src=2 trn=1\n    EN: | **No plan within the limits** | The search found no plan before its limit (**Optimality not proven**). It is not a pro\n    TR: | **Servono più dati** | Manca qualcosa. La tua bozza è intatta: aggiungi il dato mancante o rimuovi l'Asset |\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # 📊 5. Reading the result {: #reading-the-result }\n    ## 🏁 The outcome\n      ### 🏅 Proven or not\n      ### 🚧 When nothing fits\n    ## 🗂️ How a plan is laid out\n      ### 🔎 An order in detail\n    ## 🙈 Privacy mode\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-24T00:37:58.303855+00:00",
+        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -21741,7 +21747,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 579.5,
-        "stamped_at": "2026-12-24T00:37:58.303855+00:00",
+        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -21754,7 +21760,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 634.3,
-        "stamped_at": "2026-12-24T00:37:58.303855+00:00",
+        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -21898,7 +21904,7 @@
     }
   },
   "user/tools/portfolio-rebalancer/strategy.en.md": {
-    "md5": "44ec6fe79c0e67c41a5f1aacaf8949c6",
+    "md5": "f98514e6eff353af685f8a470f6c59e7",
     "langs_done": [
       "es",
       "fr",
@@ -21918,7 +21924,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 280.2,
-        "stamped_at": "2026-12-22T16:24:59.938166+00:00",
+        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -21931,7 +21937,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 590.5,
-        "stamped_at": "2026-12-22T16:24:59.938166+00:00",
+        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -21944,7 +21950,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 513.1,
-        "stamped_at": "2026-12-22T16:24:59.938166+00:00",
+        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -23272,7 +23278,7 @@
     }
   },
   "user/tools/pac-allocator/routing-targets.en.md": {
-    "md5": "0091fd8baae1e49956d8eb74583a1302",
+    "md5": "e44fa9cde69ea9aa629e8bee1fd64feb",
     "langs_done": [
       "es",
       "fr",
@@ -23292,7 +23298,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 640.9,
-        "stamped_at": "2026-12-22T17:52:18.149270+00:00",
+        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -23305,7 +23311,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 575.2,
-        "stamped_at": "2026-12-22T17:52:18.149270+00:00",
+        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -23318,7 +23324,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 267.5,
-        "stamped_at": "2026-12-22T17:52:18.149270+00:00",
+        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
         "stamped_by": "translate-stamp"
       }
     }

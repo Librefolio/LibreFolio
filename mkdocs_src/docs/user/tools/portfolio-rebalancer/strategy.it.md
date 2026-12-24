@@ -33,8 +33,10 @@ J = \lambda\,\frac{D}{F} + C
 $$
 
 - $F$ è il totale che entra nel piano, la base degli obiettivi.
-- $D$ è la distanza dagli obiettivi, su ogni asset, ogni voce di liquidità e
-  la parte del totale che non finisce né negli asset né nelle voci di liquidità:
+- $D$ è la distanza dagli obiettivi, su ogni asset, ogni voce di liquidità con
+  un obiettivo e la parte del totale che non finisce né negli asset né nelle voci
+  di liquidità. Questa somma è tutta la regola solo quando nessuna cassa ha un
+  obiettivo:
 
     $$
     D = \sum_i \big(V_i - w_i\,F\big)^2 + \sum_c \big(K_c - w_c\,F\big)^2 + N^2,
@@ -44,10 +46,15 @@ $$
     dove $V_i$ è il valore dell'asset $i$ dopo il piano (le unità che possiedi
     più quelle acquistate, meno quelle vendute, al prezzo di quotazione, senza commissioni né margine
     sul prezzo), $K_c$ la liquidità rimasta nella voce di liquidità $c$, entrambi
-    nella valuta di valutazione, e $N$ ciò che non finisce in nessuna riga con
-    un obiettivo: liquidità senza una voce, contributi non utilizzati e il denaro
-    che il piano spende. Quindi spendere denaro non avvicina mai il piano agli
-    obiettivi.
+    nella valuta di valutazione, e $N$ ciò che non finisce in nessun asset e in
+    nessuna voce di liquidità con un obiettivo proprio: l'altra liquidità, i
+    contributi non utilizzati e il denaro che il piano spende.
+
+    Con un obiettivo su una cassa, il denaro che il piano spende conta come se
+    fosse ancora in cassa, dove pesa di più: pagare una commissione non avvicina
+    mai il piano agli obiettivi. Con un obiettivo $w$ su
+    [**Tutta la cassa**](routing-targets.md#targets), la liquidità senza un
+    obiettivo proprio si misura da $w\,F$, non da zero.
 
 - $C$ sono i **Costi e commissioni**: quanto ti costa il piano, cioè commissioni,
   spread di cambio valuta, margini sul prezzo, tasse sulle vendite e
