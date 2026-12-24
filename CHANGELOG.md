@@ -347,6 +347,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - «Copy cell» and «Copy row» taken while a figure is still moving now copy its final value, not a number seen on the way.
 - The calendars that pick a date or a date range now always stay on the screen, on a phone too; if one is taller than the screen, it scrolls.
 - Choosing a month from the list in a calendar now changes the month instead of closing the calendar, and the calendar no longer covers the list.
+- On a phone, a wide table with no rows now shows its message: the message, and the loading indicator, stay inside the card instead of being centred out of sight.
 
 #### 📈 Charts
 

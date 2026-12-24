@@ -347,6 +347,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - «Copier la cellule» et «Copier la ligne», utilisées pendant qu'un chiffre bouge encore, copient désormais sa valeur finale, pas un nombre de passage.
 - Les calendriers de choix d'une date ou d'une période restent désormais toujours à l'écran, y compris sur téléphone ; si l'un d'eux est plus haut que l'écran, il défile.
 - Choisir un mois dans la liste d'un calendrier change désormais le mois au lieu de fermer le calendrier, et le calendrier ne cache plus la liste.
+- Sur téléphone, un tableau large sans ligne affiche désormais son message : le message, comme l'indicateur de chargement, reste dans la carte au lieu d'être centré hors de l'écran.
 
 #### 📈 Graphiques
 

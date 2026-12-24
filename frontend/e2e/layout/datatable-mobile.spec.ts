@@ -55,6 +55,13 @@
  * scroll area to the header and two rows, scrolls it to the bottom, and asserts every header cell, selection and
  * actions included, still sits on the area's top while the body passes under.
  *
+ * ## The empty row of a table wider than its card
+ *
+ * The empty and the loading row are one cell as wide as the whole table: centred in that cell, their message lay off
+ * a phone's screen, and the card looked broken (seen in Settings › Users, the accounts' links). The message stays in
+ * the visible part of the scroll area, at the start of the sideways scroll and at its end. The host is the
+ * Transactions table narrowed to an id no row can have: empty by construction, whatever other specs write.
+ *
  * ## Handles: published for these tests (Y7 prep, no behaviour change)
  *
  * A CSS class is no contract, so DataTable.svelte publishes the scroll area and the four pinned cells:
@@ -348,4 +355,50 @@ test.describe('DataTable at phone width: the selection and actions columns scrol
             });
         });
     }
+});
+
+/** An id no transaction can have: the table it narrows to is empty whatever the other specs write. */
+const NO_SUCH_ID = 999_999_999;
+
+/** The pieces of the empty row's text that reach outside the scroll area. Empty when the whole message is in view. */
+async function messageOutOfView(table: Locator): Promise<string[]> {
+    return table.evaluate(
+        (root, ids) => {
+            const scroll = root.querySelector(`[data-testid="${ids.scroll}"]`);
+            const cell = root.querySelector('[data-testid="dt-empty"]');
+            if (!scroll || !cell) throw new Error('No scroll area or no empty row in this table');
+            const left = scroll.getBoundingClientRect().left + scroll.clientLeft;
+            const right = left + scroll.clientWidth;
+            // The boxes of the text itself, never of the elements around it: they are what the user reads.
+            const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+            const boxes: DOMRect[] = [];
+            for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+                if (!node.textContent?.trim()) continue;
+                const range = document.createRange();
+                range.selectNodeContents(node);
+                boxes.push(...Array.from(range.getClientRects()));
+            }
+            if (boxes.length === 0) return ['the empty row draws no text'];
+            return boxes.filter((box) => box.left < left - 1 || box.right > right + 1).map((box) => `text from x=${box.left.toFixed(1)} to x=${box.right.toFixed(1)}, the scroll area from x=${left.toFixed(1)} to x=${right.toFixed(1)}`);
+        },
+        {scroll: SCROLL_AREA},
+    );
+}
+
+test.describe('DataTable at phone width: the message of an empty table stays in the visible part of its scroll area', () => {
+    test('the empty message is in view at the start of the sideways scroll and at its end', async ({page}) => {
+        await login(page, TEST_USER);
+        await expectNoOnboardingDue(page);
+        await navigateTo(page, `/transactions?id_min=${NO_SUCH_ID}&id_max=${NO_SUCH_ID}`);
+        await waitForSettled(page.getByTestId('transactions-page'), PAGE_TIMEOUT_MS);
+        const table = page.getByTestId('tx-table');
+        await expect(table.getByTestId('dt-empty')).toBeVisible({timeout: PAGE_TIMEOUT_MS});
+
+        const maxScrollLeft = await table.getByTestId(SCROLL_AREA).evaluate((element) => element.scrollWidth - element.clientWidth);
+        expect(maxScrollLeft, 'the empty table must be wider than its phone-width scroll area, or the test proves nothing').toBeGreaterThan(PX);
+        for (const left of [0, maxScrollLeft]) {
+            await scrollSideways(table, left);
+            await expect.poll(() => messageOutOfView(table), {message: `at scrollLeft ${left} the empty message must lie inside the scroll area`, timeout: GEOMETRY_TIMEOUT_MS}).toEqual([]);
+        }
+    });
 });
