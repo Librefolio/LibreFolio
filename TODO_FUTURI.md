@@ -1184,6 +1184,17 @@ Non è mai capitato. Se capita oggi, la strada è il ripristino dall'ultimo back
 
 # Qualità del codice e dei test
 
+## 🔒 Due buchi rimasti attorno alla cancellazione del database
+
+**Data aggiunta**: 24 Dicembre 2026 · **Status**: 📋 FUTURO · **Priorità**: 🔽 Bassa
+
+Dalla 1.5 i comandi `dev.py db` prendono lo stesso blocco che il server prende mentre migra il database. Restano due casi:
+
+- **Un server che ha finito la migrazione ma non ha ancora aperto la porta.** In quel momento non tiene più il blocco e nessuno
+  lo vede sulla porta: `db create-clean` può ancora cancellargli il database. Lo chiuderebbe il blocco sulla cartella dei dati,
+  che un server in funzione tiene già.
+- **`populate_mock_data.py --force`** cancella il database di test senza prendere il blocco. Riguarda solo chi sviluppa.
+
 ## 🧹 Campi da ripulire (decisione del developer, 24/12/2026)
 
 **Data aggiunta**: 24 Dicembre 2026 · **Status**: 📋 FUTURO — quando il sistema è più stabile · **Priorità**: 🔽 Bassa
