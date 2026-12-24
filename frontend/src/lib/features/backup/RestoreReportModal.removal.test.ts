@@ -8,6 +8,8 @@
  *     (`restore-allow-total`, `data-count`, `data-bytes`); a kept backup the report does not name is not listed;
  *   - `restore-confirm` needs both the word and `restore-allow-check`, in either order, and goes off again when the check is
  *     taken away; Enter in the word's field follows the same rule;
+ *   - with `room_missing: 'possible'` the check is optional, and `restore-allow-optional` says so: the word alone confirms and
+ *     sends no yes, even while the list loads or cannot be read; with the check, the ids are sent as above;
  *   - one download for each row, which hands the browser that backup and changes neither the word, nor the check, nor the
  *     report on screen;
  *   - `onConfirm(ownerUserId, ids)`: the ids of the rows on screen, read once, also through the owner's choice; one of the
@@ -75,6 +77,7 @@ function report(overrides: Partial<RestoreStageReport> = {}): RestoreStageReport
         secrets_rekeyed: 0,
         safety_backup_bytes: 4_000,
         backups_to_allow: [NEWEST, MIDDLE, OLDEST],
+        room_missing: 'certain',
         ...overrides,
     } as unknown as RestoreStageReport;
 }
@@ -189,6 +192,48 @@ describe('L10 — the list and the yes', () => {
         await listed();
         await rerender({...props, busy: true});
         expect(check()).toBeDisabled();
+    });
+});
+
+describe('L10 — the room only may lack', () => {
+    const possible = () => mount(report({room_missing: 'possible'}));
+
+    it('the word alone confirms, and no yes is sent', async () => {
+        const {onConfirm} = possible();
+        await listed();
+        expect(screen.getByTestId('restore-allow-optional')).toBeInTheDocument();
+        await type(WORD);
+        await fireEvent.click(button());
+        expect(onConfirm.mock.calls).toEqual([[null]]);
+    });
+
+    it('with the check, the ids are sent; taken away, none', async () => {
+        const {onConfirm} = possible();
+        await listed();
+        await type(WORD);
+        await fireEvent.click(check());
+        await fireEvent.click(button());
+        await fireEvent.click(check());
+        await fireEvent.click(button());
+        expect(onConfirm.mock.calls).toEqual([[null, [NEWEST, MIDDLE, OLDEST]], [null]]);
+    });
+
+    it.each<[string, () => Promise<InstanceBackupEntry[]>]>([
+        ['still loading', () => new Promise(() => undefined)],
+        ['not read', () => Promise.reject(new Error('down'))],
+    ])('the list %s: the word still confirms', async (_case, answer) => {
+        vi.mocked(listInstanceBackups).mockImplementation(answer);
+        possible();
+        await type(WORD);
+        expect(button()).toBeEnabled();
+    });
+
+    it.each(['certain', null, undefined])('%s: no such line, and the check is needed', async (room_missing) => {
+        mount(report({room_missing} as Partial<RestoreStageReport>));
+        await listed();
+        await type(WORD);
+        expect(screen.queryByTestId('restore-allow-optional')).toBeNull();
+        expect(button()).toBeDisabled();
     });
 });
 

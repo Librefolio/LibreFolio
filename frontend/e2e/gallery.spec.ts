@@ -148,7 +148,7 @@ import {GALLERY_PREMIUM_QUERY, serveGalleryPremiumSearch} from './fixtures/galle
 import {COINGECKO, GALLERY_COINGECKO_IDS, GALLERY_COINGECKO_QUERY, serveGalleryCoinGeckoSearch} from './fixtures/galleryCoinGecko';
 import {serveGalleryWhatsNew} from './fixtures/galleryWhatsNew';
 import {backToRestoreCard, rollBackRestoreOverlay, serveGalleryRestore} from './fixtures/galleryRestore';
-import {GALLERY_RESTORE_ADMINS, GALLERY_RESTORE_CHECK_ID, serveGalleryRestoreScene} from './fixtures/galleryRestoreReport';
+import {GALLERY_RESTORE_ADMINS, GALLERY_RESTORE_CHECK_ID, GALLERY_RESTORE_TO_ALLOW, serveGalleryRestoreScene} from './fixtures/galleryRestoreReport';
 import {GALLERY_RESET_LINK_PATH, GALLERY_USERS_SETUP, GALLERY_USERS_TARGET, GALLERY_USERS_UNVERIFIED, serveGalleryUsers} from './fixtures/galleryUsers';
 import {serveGalleryCacheStatus} from './fixtures/galleryCache';
 import {expectGallerySecurityServed, GALLERY_SECURITY_ATTENTION_COUNT, GALLERY_SECURITY_FINDING_IDS, gallerySecurityReads, serveGallerySecurityChecks, serveGallerySecurityFindings} from './fixtures/gallerySecurity';
@@ -488,6 +488,37 @@ async function headerAsScrolledDown(page: Page, shot: string): Promise<void> {
     await page.evaluate((y) => window.scrollTo({top: y, behavior: 'instant'}), frame.y);
     await expect(header, `${shot}: scrolled down again, the header hides`).toHaveAttribute('data-scroll-state', 'hidden');
     expect(await page.evaluate(() => window.scrollY), `${shot}: the frame is where it was`).toBe(frame.y);
+}
+
+/**
+ * Settings › Backup, then «Resume» on the finished check of galleryRestoreReport.ts: its report is open. The word to type is the
+ * language's list picked at random (RestoreReportModal, `seed`): Math.random answers 0 while the window opens, so every run
+ * shows the same word.
+ */
+async function openWaitingRestoreReport(page: Page): Promise<{card: Locator; report: Locator}> {
+    await navigateTo(page, '/settings?tab=backup');
+    await expect(page.getByTestId('settings-tab-backup')).toHaveAttribute('aria-selected', 'true', {timeout: 10_000});
+    const card = page.getByTestId('restore-card');
+    await waitForSettled(card, 15_000);
+    await expect(card, 'the check waits for a decision: the card is idle').toHaveAttribute('data-state', 'idle');
+    const held = card.locator(`[data-testid="restore-waiting-check"][data-stage-id="${GALLERY_RESTORE_CHECK_ID}"]`);
+    await expect(held, 'the finished check is listed').toHaveAttribute('data-status', 'done');
+    await freezeAnimations(page);
+    await page.evaluate(() => {
+        const own = window as unknown as {__galleryRandom?: () => number};
+        own.__galleryRandom = Math.random;
+        Math.random = () => 0;
+    });
+    await held.getByTestId('restore-waiting-resume').click();
+    const report = page.getByTestId('restore-report');
+    await expect(report).toBeVisible({timeout: 10_000});
+    await expect(card, 'the report is open').toHaveAttribute('data-state', 'report');
+    await page.evaluate(() => {
+        const own = window as unknown as {__galleryRandom?: () => number};
+        if (own.__galleryRandom) Math.random = own.__galleryRandom;
+        delete own.__galleryRandom;
+    });
+    return {card, report};
 }
 
 // Helper to run for all languages and themes
@@ -3245,9 +3276,8 @@ test.describe('Gallery Screenshots', () => {
 
         // Admin guide, Backup & Restore › Restore: «What this restore would do», the report of a checked archive — the archive,
         // the database, the ledger totals, the backup's administrators, the word to type. The check is galleryRestoreReport.ts's,
-        // finished and waiting for a decision; «Resume» opens its report. The word is the language's list picked at random
-        // (RestoreReportModal, `seed`): Math.random answers 0 while the window opens, so every run shows the same word. Closed
-        // with ✕ («I'll decide later»): nothing is confirmed, and the fixture refuses a confirmation if one ever left.
+        // finished and waiting for a decision; «Resume» opens its report. Closed with ✕ («I'll decide later»): nothing is
+        // confirmed, and the fixture refuses a confirmation if one ever left.
         test('restore report - all languages and themes', async ({page}, testInfo) => {
             const viewport = getViewport(testInfo);
             const server = await serveGalleryRestoreScene(page, 'report');
@@ -3257,28 +3287,7 @@ test.describe('Gallery Screenshots', () => {
 
             await forEachLanguageAndTheme(page, async (lang, theme) => {
                 const shot = `${viewport}/${lang}/${theme}/settings/restore-report`;
-                await navigateTo(page, '/settings?tab=backup');
-                await expect(page.getByTestId('settings-tab-backup')).toHaveAttribute('aria-selected', 'true', {timeout: 10_000});
-                const card = page.getByTestId('restore-card');
-                await waitForSettled(card, 15_000);
-                await expect(card, 'the check waits for a decision: the card is idle').toHaveAttribute('data-state', 'idle');
-                const held = card.locator(`[data-testid="restore-waiting-check"][data-stage-id="${GALLERY_RESTORE_CHECK_ID}"]`);
-                await expect(held, 'the finished check is listed').toHaveAttribute('data-status', 'done');
-                await freezeAnimations(page);
-                await page.evaluate(() => {
-                    const own = window as unknown as {__galleryRandom?: () => number};
-                    own.__galleryRandom = Math.random;
-                    Math.random = () => 0;
-                });
-                await held.getByTestId('restore-waiting-resume').click();
-                const report = page.getByTestId('restore-report');
-                await expect(report).toBeVisible({timeout: 10_000});
-                await expect(card, 'the report is open').toHaveAttribute('data-state', 'report');
-                await page.evaluate(() => {
-                    const own = window as unknown as {__galleryRandom?: () => number};
-                    if (own.__galleryRandom) Math.random = own.__galleryRandom;
-                    delete own.__galleryRandom;
-                });
+                const {card, report} = await openWaitingRestoreReport(page);
                 await expect(report.getByTestId('restore-report-backup')).toBeVisible();
                 await expect(report.getByTestId('restore-report-tables')).toBeVisible();
                 await expect(report.getByTestId('restore-report-totals'), 'the ledger totals match').toHaveAttribute('data-status', 'same');
@@ -3295,6 +3304,60 @@ test.describe('Gallery Screenshots', () => {
                 await report.getByTestId('restore-report-close').click();
                 await expect(report).toBeHidden({timeout: 5_000});
                 await expect(card, 'closed for later: the card is idle again').toHaveAttribute('data-state', 'idle', {timeout: 15_000});
+            });
+            expect(server.problems, 'nothing was uploaded, confirmed or dropped').toEqual([]);
+        });
+
+        // Admin guide, Backup & Restore › Restore › When Backups May Be Deleted: the same window when the safety backup may lack
+        // room, its end framed — the yellow box with the two backups the restore may delete, the word, the button still off.
+        // Nothing is ticked, downloaded or confirmed.
+        test('restore allow - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            const server = await serveGalleryRestoreScene(page, 'allow');
+            await serveGalleryBackupList(page);
+            await login(page, TEST_ADMIN);
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                const {card, report} = await openWaitingRestoreReport(page);
+                const box = report.getByTestId('restore-allow');
+                await expect(box, 'the kept backups are read').toHaveAttribute('data-state', 'ready', {timeout: 10_000});
+                await expect(box.getByTestId('restore-allow-row')).toHaveCount(GALLERY_RESTORE_TO_ALLOW.length);
+                await expect(box.getByTestId('restore-allow-check')).not.toBeChecked();
+                await expect(report.getByTestId('restore-confirm'), 'neither the tick nor the word: the restore is off').toBeDisabled();
+                await imagesSettled(report);
+                await parkPointer(page);
+                await report.getByTestId('restore-confirm-input').evaluate((element) => element.scrollIntoView({block: 'end', behavior: 'instant'}));
+                await expect(box.getByTestId('restore-allow-check'), 'the box and the word are framed together').toBeInViewport();
+                await screenshot(page, viewport, lang, theme, 'settings', 'restore-allow', {subject: box});
+                await report.getByTestId('restore-report-close').click();
+                await expect(report).toBeHidden({timeout: 5_000});
+                await expect(card, 'closed for later: the card is idle again').toHaveAttribute('data-state', 'idle', {timeout: 15_000});
+            });
+            expect(server.problems, 'nothing was uploaded, confirmed or dropped').toEqual([]);
+        });
+
+        // Admin guide, Backup & Restore › Restore › A Restore Waiting: the card of a restore the last start left waiting for the
+        // room of its safety backup, the two backups it may delete, the restart off. Nothing is ticked, restarted or cancelled.
+        test('restore waiting - all languages and themes', async ({page}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            const server = await serveGalleryRestoreScene(page, 'waiting');
+            await serveGalleryBackupList(page);
+            await login(page, TEST_ADMIN);
+
+            await forEachLanguageAndTheme(page, async (lang, theme) => {
+                await navigateTo(page, '/settings?tab=backup');
+                await expect(page.getByTestId('settings-tab-backup')).toHaveAttribute('aria-selected', 'true', {timeout: 10_000});
+                const card = page.getByTestId('restore-card');
+                await expect(card, 'a restore waits').toHaveAttribute('data-state', 'pending', {timeout: 15_000});
+                await expect(card.getByTestId('restore-pending')).toHaveAttribute('data-remedy', 'allow_removing_backups');
+                const box = card.getByTestId('restore-allow');
+                await expect(box, 'the kept backups are read').toHaveAttribute('data-state', 'ready', {timeout: 10_000});
+                await expect(box.getByTestId('restore-allow-row')).toHaveCount(GALLERY_RESTORE_TO_ALLOW.length);
+                await expect(card.getByTestId('restore-restart'), 'not ticked: the restart is off').toBeDisabled();
+                await freezeAnimations(page);
+                await parkPointer(page);
+                await frameTarget(page, card, `${viewport}/${lang}/${theme}/settings/restore-waiting`);
+                await screenshot(page, viewport, lang, theme, 'settings', 'restore-waiting', {subject: card});
             });
             expect(server.problems, 'nothing was uploaded, confirmed or dropped').toEqual([]);
         });

@@ -533,6 +533,15 @@ def utils_dev_port_check(verbose: bool = False, test_names: list = None) -> bool
     return run_command(cmd, "dev.py port check tests", verbose=verbose)
 
 
+def utils_cli_output(verbose: bool = False, test_names: list = None) -> bool:
+    """Test how the commands write: colours only on a terminal, no green for work just begun, what did not happen first."""
+    print_section("Utils: CLI output")
+    print_info("Testing: scripts/cli_base.py (Colors, print_*, check_server_running), the messages of dev.py and scripts/*.py")
+    print_info("Tests: terminal, file or pipe, NO_COLOR, text_to_stderr; no emoji twice; a running server named, no advice to kill it")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_cli_output.py", test_names)
+    return run_command(cmd, "CLI output tests", verbose=verbose)
+
+
 def utils_dev_server_interrupt(verbose: bool = False, test_names: list = None) -> bool:
     """Test that Ctrl+C on dev.py server waits for the server's own shutdown instead of killing it after 0.25 s, and that a SIGTERM to dev.py reaches the server (Z-10)."""
     print_section("Utils: dev.py server interrupt")
@@ -1223,6 +1232,15 @@ Tests for utility modules and helper functions:
         # Temporary databases and data dirs under tmp_path, free ports, dev.py and alembic
         # in subprocesses: no lane DB, no server, no network, no repo writes (db migrate
         # only ever runs its refusal, with no database at head within its reach).
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "cli-output",
+        utils_cli_output,
+        name="CLI Output",
+        desc="How the commands write (skill cli-output): colours only on a terminal, on the stream the text really goes to, none in a file or a pipe nor with NO_COLOR; work just begun has no green and no ✅; no message repeats the emoji of its helper; check_server_running says first that nothing was done and never advises to kill a process",
+        # Streams of the test, the sources of dev.py and scripts/*.py read, one child `dev.py info version`: no DB, no server.
         isolation="pure",
     )
     add_test(

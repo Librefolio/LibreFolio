@@ -1391,6 +1391,7 @@ def test_confirm_writes_a_pending_state_from_the_report_atomically_and_privately
         "needed_bytes": None,
         "missing_bytes": None,
         "removed_backups": 0,
+        "stuck_backups": [],
     }
     assert state.model_dump() == expected, f"the state of a confirmed restore: {state.model_dump()}"
     written = state_file(instance.root)
@@ -3481,7 +3482,7 @@ def test_finish_leaves_a_restore_that_is_not_applied_alone(tmp_path, databases, 
 #: Lot B5-1 (s) adds the owner's two fields, written at the confirmation and after the first start, not by the commit;
 #: lot B5-1d adds ``token_watermark``, written by the swap; lot CLD-3c the restore in place: ``mode``, ``safety_backup``,
 #: ``replaced``, ``safety_backup_restored``, ``session_version_before``; lot L10 the room of the safety backup:
-#: ``allow_removing_backups``, ``allowed_at``, ``needed_bytes``, ``missing_bytes``, ``removed_backups``.
+#: ``allow_removing_backups``, ``allowed_at``, ``needed_bytes``, ``missing_bytes``, ``removed_backups``, ``stuck_backups``.
 STATE_FIELDS = {
     "format",
     "status",
@@ -3514,6 +3515,7 @@ STATE_FIELDS = {
     "needed_bytes",
     "missing_bytes",
     "removed_backups",
+    "stuck_backups",
 }
 #: How SQLAlchemy stores a datetime in SQLite: UTC, no offset, always six digits of microseconds.
 SQLALCHEMY_DATETIME = "%Y-%m-%d %H:%M:%S.%f"

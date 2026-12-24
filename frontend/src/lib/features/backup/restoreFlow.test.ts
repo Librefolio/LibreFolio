@@ -161,7 +161,7 @@ vi.mock('$lib/i18n', async () => {
 
 // --- The contract (§0, §2b), written out ------------------------------------------------------------------------------
 
-type RestoreStatus = z.infer<typeof schemas.RestoreStatus>;
+type RestoreStatus = import('./backupApi').RestoreStatus;
 type RestoreStage = z.infer<typeof schemas.RestoreStage>;
 type RestoreStageReport = z.infer<typeof schemas.RestoreStageReport>;
 type RestoreUpload = z.infer<typeof schemas.RestoreUpload>;
@@ -1650,6 +1650,53 @@ describe('a restore found pending at load: restartNow() and cancelPending()', ()
         expect(controller.outcome).toBeNull();
         expect(api.probeServer).not.toHaveBeenCalled();
         expect(events()).toEqual([['backup.restore.failed', {code, what: 'restart'}]]);
+    });
+
+    it('L10: restartNow(ids): the backups the restore may delete go with the restart; without any, a restart as ever', async () => {
+        const {controller, api} = await pendingRestore({waiting: 'no_space'});
+        api.restart.mockRejectedValue(noAnswer());
+        api.status.mockResolvedValue(pending({waiting: 'no_space'}));
+
+        await controller.restartNow(['b1', 'b2']);
+        await controller.restartNow();
+
+        expect(api.restart.mock.calls).toEqual([[['b1', 'b2']], []]);
+    });
+
+    it.each(['backups_not_removable', 'restore_restart_failed'])('L10: a restart with ids refused (%s): the status read again before the card shows it, with the error', async (code) => {
+        const {controller, api, events} = await pendingRestore({waiting: 'no_space'});
+        const now = pending({waiting: 'no_space', backup_app_version: '9.9.9'});
+        api.restart.mockRejectedValueOnce(refusal(409, code));
+        api.status.mockResolvedValueOnce(now);
+
+        await controller.restartNow(['b1']);
+
+        expect(controller.status, 'the list of now').toEqual(now);
+        expect([controller.state, controller.errorCode, controller.failure, controller.outcome]).toEqual(['pending', code, 'restart', null]);
+        expect(events()).toEqual([['backup.restore.failed', {code, what: 'restart'}]]);
+        expect(api.probeServer).not.toHaveBeenCalled();
+    });
+
+    it('L10: refused, and the status cannot be read again: pending with what it had, and the error of the restart', async () => {
+        const {controller, api} = await pendingRestore({waiting: 'no_space'});
+        const before = controller.status;
+        api.restart.mockRejectedValueOnce(refusal(409, 'backups_not_removable'));
+        api.status.mockRejectedValueOnce(noAnswer());
+
+        await controller.restartNow(['b1']);
+
+        expect(controller.status).toEqual(before);
+        expect([controller.state, controller.errorCode]).toEqual(['pending', 'backups_not_removable']);
+    });
+
+    it('L10: refused, and the restore is gone meanwhile: the card as the server has it', async () => {
+        const {controller, api} = await pendingRestore({waiting: 'no_space'});
+        api.restart.mockRejectedValueOnce(refusal(409, 'backups_not_removable'));
+        api.status.mockResolvedValue(none());
+
+        await controller.restartNow(['b1']);
+
+        expect(controller.state).toBe('idle');
     });
 
     it('restartNow() refused with 409 restore_not_pending — cancelled from the command line meanwhile: failed (restart), announced, outcome null, nothing probed (the decision of 11:47)', async () => {

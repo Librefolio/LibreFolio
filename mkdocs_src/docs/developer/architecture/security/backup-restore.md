@@ -73,13 +73,19 @@ also the only one in `ALLOWED_WHEN_BLOCKED` ([Instance Block](instance-block.md#
 `waiting`: `backup_running`, `other_data_directory`, `server_running`, `instance_blocked` or `no_space` (no room for
 the safety backup). The hosting panel's views carry `waiting` and `safety_backup_restored` as they are.
 
-Two more fields are in the answer of `GET /backup/restore/status` alone, for a restore that ended
+Three more fields are in the status and in the outcome of a restart, for a restore that ended
 `allowed_backups_not_enough`: `removed_backups`, when some backups went all the same (one of them could not be deleted, or
-the estimate fell short), and otherwise `missing_bytes`, the room its safety backup still lacked. They are left out of every
-other answer, and the hosting panel's status has neither.
+the estimate fell short), and otherwise `missing_bytes`, the room its safety backup still lacked. Beside either,
+`stuck_backups` counts the allowed backups that could not be deleted; the state holds their ids. They are left out of every
+other answer, and the hosting panel's status has none of them.
+
+**`space`**, for a restore waiting with `no_space`, says what it needs now (`restore_room.told()`): `remedy`
+(`allow_removing_backups`, `free_space` or `restart`), `missing_bytes`, whether the yes was given (`allowed`) and the
+backups it is about (`backup_ids`, the newest first). It is left out when the last start could not measure the room.
 
 **`RestoreOutcome`** holds `state` (`pending`, `in_progress`, `committed` or `rolled_back`), `reason`, `waiting` and
-`safety_backup_restored` only. The route answers as often as asked until the ticket expires, a final outcome included.
+`safety_backup_restored`, and what the safety backup's room needs or lacked ([The Outcome Ticket](#backup-restore-outcome)),
+nothing else. The route answers as often as asked until the ticket expires, a final outcome included.
 
 ### ❌ Refusals and Failures {: #backup-restore-route-errors }
 
@@ -91,7 +97,7 @@ other answer, and the hosting panel's status has neither.
 | `DELETE …/stage/{stage_id}` | `409` `restore_pending` | The copy belongs to a restore not finished yet |
 | `…/confirm` | `404` `restore_stage_not_found`, `410` `restore_stage_expired` | No such check, or it expired |
 | `…/confirm` | `409` `restore_stage_running`, `restore_not_restorable`, `restore_stage_outdated`, `restore_already_pending` | The check still runs; it refused the archive or found what forbids a restore; LibreFolio was updated since the check; another restore waits |
-| `…/confirm` | `409` `backups_not_removable` | `allow_removing_backups` names what is not a kept backup a restore may delete, one deleted meanwhile included |
+| `…/confirm` | `409` `backups_not_removable` | `allow_removing_backups` names what is not a kept backup a restore may delete, one deleted meanwhile included; or the disk filled up since the check, and the room of now needs one it does not name, or more than all of them (`restore_room.outgrown`). Nothing is written, and the check still stands |
 | `…/confirm`, managed instance | `409` `owner_choice_required`, `owner_choice_invalid`, `owner_email_not_set` | No owner's account named; one the report does not offer; no `LIBREFOLIO_ADMIN_EMAIL`. Only a restore confirmed from the app answers these: the hosting panel and the command line name no account, and without the variable they confirm the restore with no owner |
 | `…/confirm`, managed instance | `409` `owner_conflict` | The backup's accounts would defeat the owner's assignment. The hosting panel's confirmation answers it too |
 | `…/confirm` | `500` `restore_folder_unusable` | `.restore` is not a plain folder ([The Restore State](backup-restore-apply.md#backup-restore-state)) |
@@ -100,6 +106,7 @@ other answer, and the hosting panel's status has neither.
 | `DELETE …/pending` | `404` `restore_not_pending` | No restore waits |
 | `DELETE …/pending` | `500` `restore_cancel_failed` | The file system fails before the restore is dropped (its lock, or removing its state): the restore still waits |
 | `…/restart` | `409` `restore_not_pending` | No restore waits |
+| `…/restart` | `409` `backups_not_removable` | `allow_removing_backups` as at `…/confirm`, and always for a restore the hosting panel confirmed. Nothing is written, no restart, the restore still waits |
 | `…/restart` | `500` `restore_restart_failed` | The ticket cannot be written, a full disk included: no restart, no ticket, the restore still waits |
 | `…/restart` | `500` `restore_folder_unusable` | `.restore` is not a plain folder: no restart, no ticket, the restore still waits |
 | `…/status`, `…/confirm`, `DELETE …/pending`, `…/restart` | `500` `restore_state_unreadable` | The file system cannot read the state ([What Cannot Be Read Is Not None](backup-restore-apply.md#backup-restore-state-unreadable)) |
@@ -171,7 +178,9 @@ drive the operator's terminal.
 A restore is applied at a start, never while the server serves.
 
 1. `POST /backup/restore/restart` answers `202` with the restore waiting and the ticket of its outcome
-   ([The Outcome Ticket](#backup-restore-outcome)).
+   ([The Outcome Ticket](#backup-restore-outcome)). Its optional body, `{"allow_removing_backups": [...]}`, is the yes for a
+   restore that waits for room, saved before the ticket: `409` `backups_not_removable` changes nothing and does not
+   restart, and a restart that fails after it leaves the yes in place.
 2. Once the answer is sent, a `BackgroundTask` calls `restart.request_restart()`, which logs a warning and signals the
    server's root process (`restart.server_pid()`, as for [the boot](backup-restore-apply.md#backup-restore-boot)):
    SIGUSR1 when that process is the launcher itself (`LIBREFOLIO_LAUNCHER_PID`), the request file and SIGTERM when it
@@ -284,8 +293,9 @@ session, the state of that restore and nothing else.
   nothing: the route removes a ticket only when its own holder presents it expired. The ticket is checked before the
   state of the restore, so a caller without the ticket of a restart not expired never makes LibreFolio read that
   state, nor log that it cannot.
-- **Nothing more.** `RestoreOutcome` holds `state`, `reason`, `waiting` and `safety_backup_restored`: no name, date,
-  version or path.
+- **Nothing more.** `RestoreOutcome` holds `state`, `reason`, `waiting` and `safety_backup_restored`, and the
+  room: `remedy` and `missing_bytes` in `space`, or the three numbers of `allowed_backups_not_enough`. No name, date,
+  version or path, and never which backups, nor whether a yes was given.
 
 **A ticket file that cannot be read.** Any well-formed ticket reaches the file without a session. So a file that cannot
 be read (a link included) or is not in its shape is logged as an error once per data directory in each server process,
