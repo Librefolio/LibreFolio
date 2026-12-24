@@ -11,7 +11,7 @@ Establece la **Divisa de valoración**: la moneda en la que se comparan y suman 
 - La fecha de referencia es siempre hoy. El planificador la vuelve a establecer antes de cada copia desde LibreFolio y antes de cada
   cálculo.
 
-## 💰 Efectivo
+## 💰 Liquidez
 
 Elige de dónde viene el dinero. Puedes combinar varias fuentes:
 
@@ -24,7 +24,7 @@ No se compra nada desde una cuenta externa ni desde una aportación: su dinero v
 **Brókeres**. Cada importe permanece en su propia moneda.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="El paso Efectivo, junto a la lista de pasos: efectivo de un bróker, con el importe a usar de lo disponible; una nueva aportación, con su importe y moneda; y una cuenta externa, con su efectivo declarado y el importe a usar">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="El paso Liquidez, junto a la lista de pasos: efectivo de un bróker, con el importe a usar de lo disponible; una nueva aportación, con su importe y moneda; y una cuenta externa, con su efectivo declarado y el importe a usar">
 </div>
 
 ## 🏦 Brókeres {: #brokers }

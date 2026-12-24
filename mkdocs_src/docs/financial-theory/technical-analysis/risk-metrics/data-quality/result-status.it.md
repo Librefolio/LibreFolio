@@ -35,8 +35,8 @@ Un risultato è `partial` quando vale **una qualsiasi** di queste condizioni:
 
 Quel report è quello delle serie utilizzate dal risultato:
 
-- **Un risultato costruito dalle serie per asset dell'ambito** — compresi i KPI, i valori di Value at Risk, il
-  drawdown e il confronto quando vengono ricalcolati a partire da quelle serie, sulla composizione corrente o su una porzione — viene
+- **Un risultato costruito dalle serie per asset dell'ambito** — compresi i KPI, i valori di Value at Risk
+  e il confronto quando vengono ricalcolati a partire da quelle serie, sulla composizione corrente — viene
   valutato in base al report della loro preparazione. Quando l'ambito è un portafoglio, quel report viene unito a quello del
   portafoglio stesso.
 - **I KPI, i valori di Value at Risk e il drawdown sul TWRR di un portafoglio** vengono valutati in base al report dei dati di origine

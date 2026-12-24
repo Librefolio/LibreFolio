@@ -617,7 +617,7 @@ BROKER_PROVENANCE_COMPONENT = ComponentSpec(
 
 BROKER_PERFORMANCE_COMPONENT = ComponentSpec(
     component_id="broker.performance",
-    version=1,
+    version=2,  # v2 (TJ-P0b): the index and the return start from the period's opening, 0, not from its first point
     domains=frozenset({Domain.BROKER}),
     output_model=BrokerPerformancePayload,
     builder=_build_broker_performance,

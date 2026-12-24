@@ -650,6 +650,19 @@ class TestEmptyPortfolioIsValidSuccess:
         assert fifo_lots_envelope.payload["lots"] == []
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize(("domain", "components"), [("portfolio", portfolio_financial.PORTFOLIO_FINANCIAL_COMPONENTS), ("broker", broker_financial.BROKER_FINANCIAL_COMPONENTS)])
+    async def test_the_two_roi_are_the_summary_s_not_a_ratio_of_the_exported_amounts(self, monkeypatch, domain, components):
+        """Emptied at a loss: 513 lost on the 5 000 that came in, while the net of the deposits is the 513 left in."""
+        scope = _scope() if domain == "portfolio" else _scope(domain=Domain.BROKER, broker_id=7, broker_scope=(7,))
+        figures = {"simple_roi_percent": Decimal("-0.0855"), "total_gain_loss_percent": Decimal("-0.1026")}
+        _patch_report(monkeypatch, _report(scope, summary=_summary(net_worth=_money(0), total_invested=_money(513), total_gain_loss=_money(-513), **figures)))
+        _patch_lots(monkeypatch, {})
+        _patch_metadata(monkeypatch)
+        payload = (await _make_context(scope, _registry(components), _make_async_session()).resolve(f"{domain}.summary", required=True)).payload
+
+        assert {name: Decimal(str(payload[name])) for name in figures} == figures
+
+    @pytest.mark.asyncio
     async def test_empty_broker_builds_successfully(self, monkeypatch):
         scope = _scope(domain=Domain.BROKER, broker_id=7, broker_scope=(7,))
         report = _report(scope, summary=_summary(holdings=[]), history=[])
@@ -1383,6 +1396,46 @@ class TestPerformanceBuckets:
         assert Decimal(third["return_percent"]) == (Decimal("1.02") / Decimal("1.01") - Decimal(1))
         assert Decimal(third["normalized_index_base_100"]) == Decimal("102")
         assert Decimal(third["return_from_first_ratio"]) == Decimal("0.02")
+
+    @pytest.mark.parametrize(
+        ("twrrs", "ratios", "indexes"),
+        [
+            # The money that opens the period buys at 100 what closes at 98: that -2 % is already in the first point
+            pytest.param(("-0.02", "-0.0102", "0.029"), ("-0.02", "-0.0102", "0.029"), ("98", "98.98", "102.9"), id="first-point-at-minus-two-percent"),
+            pytest.param((None, "-0.02", "0.029"), (None, "-0.02", "0.029"), (None, "98", "102.9"), id="no-twrr-on-the-first-day"),
+            pytest.param(("-0.02", None, "0.029"), ("-0.02", None, "0.029"), ("98", None, "102.9"), id="a-day-without-twrr"),
+            # The whole value is lost on the first day: nothing can be measured from there, but the loss itself is known
+            pytest.param(("-1", "-1", "-1"), ("-1", "-1", "-1"), ("0", "0", "0"), id="all-lost-on-the-first-day"),
+        ],
+    )
+    @pytest.mark.parametrize(
+        ("domain", "component_id", "components"),
+        [
+            pytest.param(Domain.PORTFOLIO, "portfolio.performance", portfolio_financial.PORTFOLIO_FINANCIAL_COMPONENTS, id="portfolio"),
+            pytest.param(Domain.BROKER, "broker.performance", broker_financial.BROKER_FINANCIAL_COMPONENTS, id="broker"),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_the_return_counts_from_the_opening_of_the_period(self, monkeypatch, domain, component_id, components, twrrs, ratios, indexes):
+        """TJ-P0b, version 2: the return and the index start from the period's opening, 0 and 100, not from the first TWRR
+        point, so the last bucket says what ``twrr_percent``, the card's TWRR, says in the same payload."""
+        first_day = date(2026, 1, 1)
+        broker = {"broker_id": 7, "broker_scope": (7,)} if domain is Domain.BROKER else {}
+        scope = _scope(domain=domain, period_start=first_day, period_end=first_day + timedelta(days=2), **broker)
+        history = [_history_point(first_day + timedelta(days=index), nav=1000 + index, capital_baseline=1000, total_pnl=index, twrr=twrr) for index, twrr in enumerate(twrrs)]
+        _patch_report(monkeypatch, _report(scope, summary=_summary(twrr_percent=Decimal(twrrs[-1])), history=history))
+        _patch_lots(monkeypatch, {})
+        _patch_metadata(monkeypatch)
+        context = _make_context(scope, _registry(components), _make_async_session())
+
+        envelope = await context.resolve(component_id, required=True)
+        buckets = envelope.payload["buckets"]
+
+        assert [bucket["start_date"] for bucket in buckets] == [point.date.isoformat() for point in history], "precondition: one bucket per day"
+        for field, expected in (("return_from_first_ratio", ratios), ("normalized_index_base_100", indexes)):
+            assert [None if bucket[field] is None else Decimal(bucket[field]) for bucket in buckets] == [None if value is None else Decimal(value) for value in expected], field
+        assert Decimal(buckets[-1]["return_from_first_ratio"]) == Decimal(envelope.payload["twrr_percent"])
+        assert (envelope.component_version, envelope.schema_version) == (2, 1), "another origin, the same fields"
 
 
 # =============================================================================

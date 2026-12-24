@@ -13,7 +13,8 @@
     import {ICON_BUBBLE} from '../ui';
 
     interface Props {
-        broker: DraftBroker | null | undefined;
+        /** A draft Broker, or the same three facts where only they are at hand (a position's). */
+        broker: Pick<DraftBroker, 'sourceBrokerId' | 'iconUrl' | 'fundingOnly'> | null | undefined;
         size?: number;
     }
 
@@ -28,5 +29,5 @@
 {#if broker?.fundingOnly}
     <span class={ICON_BUBBLE} style="width: {size}px; height: {size}px;"><Landmark size={Math.round(size * 0.55)} aria-hidden="true" /></span>
 {:else if broker}
-    <BrokerIcon brokerId={broker.sourceBrokerId} iconUrl={broker.iconUrl ?? info?.icon_url ?? null} portalUrl={info?.portal_url ?? null} pluginCode={info?.default_import_plugin ?? null} altText="" {size} />
+    <BrokerIcon brokerId={broker.sourceBrokerId} iconUrl={broker.iconUrl ?? info?.icon_url ?? null} portalIconUrl={info?.portal_icon_url ?? null} pluginCode={info?.default_import_plugin ?? null} altText="" {size} />
 {/if}

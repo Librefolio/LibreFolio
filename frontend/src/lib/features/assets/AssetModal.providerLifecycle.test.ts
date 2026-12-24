@@ -79,6 +79,7 @@ import type {CountryInfo} from '$lib/stores/reference/countryStore';
 import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
 import {formatDay} from '$lib/utils/core/formatAxisDate';
 import AssetModal from './AssetModal.svelte';
+import {trySave} from '$lib/utils/trySave';
 import type AssetSearchAutocomplete from './AssetSearchAutocomplete.svelte';
 import {formatResumeTime, resumesToday} from './resolveProviderError';
 import {assetProviderCatalogue} from '$lib/stores/reference/pluginCatalogues';
@@ -149,6 +150,7 @@ const mocks = vi.hoisted(() => ({
     sectors: {ensureSectorsLoaded: vi.fn(), getSectorKeys: vi.fn(), getSectorEmoji: vi.fn()},
     assets: {
         mergeAssets: vi.fn(),
+        ensureAssetsLoaded: vi.fn(),
         invalidateAfterMutation: vi.fn(),
         loadAssetCatalogue: vi.fn(),
     },
@@ -160,6 +162,12 @@ const mocks = vi.hoisted(() => ({
 const searchSelection = vi.hoisted(() => ({result: null as SearchSelection | null}));
 
 vi.mock('$lib/api', () => ({zodiosApi: mocks.api, axiosInstance: mocks.axios}));
+// The real `trySave`, watched: its result is where a case reads that the very error reached it, the console never getting
+// an API failure (FM-13a).
+vi.mock('$lib/utils/trySave', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('$lib/utils/trySave')>();
+    return {...actual, trySave: vi.fn(actual.trySave)};
+});
 vi.mock('./AssetSearchAutocomplete.svelte', async () => {
     const Harness = (await import('$test/AssetSearchSelectionHarness.svelte')).default;
     // The same harness and the same real onselect; only the RESULT may differ.
@@ -1331,7 +1339,7 @@ describe('AssetModal provider lifecycle', () => {
                 display_name: 'Saved owned security',
                 currency: 'USD',
                 asset_type: 'STOCK',
-                icon_url: null,
+                // PV-I4: no icon_url — the cache takes the icon back from the catalogue's next read.
                 quote_base_quantity: 1,
                 active: true,
                 is_benchmark: false,
@@ -2102,8 +2110,14 @@ function scheduledAssignment(): AssignmentItem[] {
 }
 
 /** An HTTP failure as a zodios (axios) call rejects with it: the axios error, its answer's `detail` as sent. */
-function apiError(status: number, detail: unknown): Error & {response: {status: number; data: {detail: unknown}}} {
-    return Object.assign(new Error(`Request failed with status code ${status}`), {response: {status, data: {detail}}});
+function apiError(status: number, detail: unknown): Error & {isAxiosError: true; response: {status: number; data: {detail: unknown}}} {
+    return Object.assign(new Error(`Request failed with status code ${status}`), {isAxiosError: true as const, response: {status, data: {detail}}});
+}
+
+/** The errors the `trySave` calls of a save ended with. */
+async function errorsReachedTrySave(): Promise<unknown[]> {
+    const results = await Promise.all(vi.mocked(trySave).mock.results.map((call) => call.value));
+    return results.flatMap((result) => (result.status === 'error' ? [result.error] : []));
 }
 
 /** The assignment's X-R49 refusal: 409, a structured detail, the server's English (totals only), the splits in its params. */
@@ -2292,10 +2306,12 @@ describe('AssetModal: a provider change refused for a split of the plan (X-R49)'
         assertTraffic();
     });
 
-    it.each<[string, () => unknown]>([
-        ['a 409 the module does not word', otherConflict],
-        ['a request that got no answer', () => new Error('Network Error')],
-    ])('guard — regenerate road, %s: as today, the generic error toast, the very error logged, no banner, and the next save asks again', async (_label, failure) => {
+    // The last column: whether the confirmation's catch writes a console line of its own. An API failure never (the API
+    // client writes its safe line, the object would carry the request); any other error still does.
+    it.each<[string, () => unknown, boolean]>([
+        ['a 409 the module does not word', otherConflict, false],
+        ['an error that is not a failed call', () => new Error('Network Error'), true],
+    ])('guard — regenerate road, %s: as today, the generic error toast, no banner, and the next save asks again', async (_label, failure, printed) => {
         const error = failure();
         const view = await regenerateAndFail(error);
 
@@ -2303,7 +2319,9 @@ describe('AssetModal: a provider change refused for a split of the plan (X-R49)'
         expect(generic, 'premise: the catalogue has common.errorOccurred').not.toBe('common.errorOccurred');
         expect(mocks.toasts.error, 'one error toast').toHaveBeenCalledTimes(1);
         expect(mocks.toasts.error, "the confirmation's own generic sentence").toHaveBeenCalledWith(generic);
-        expect(consoleError, "the confirmation's catch still receives the very error: thrown on, as before").toHaveBeenCalledWith(expect.any(String), error);
+        expect(mocks.refusals.wipeRefusalMessage.mock.calls[0]?.[0], "the confirmation's catch still receives the very error: thrown on, as before").toBe(error);
+        if (printed) expect(consoleError, 'a local failure is still logged').toHaveBeenCalledWith(expect.any(String), error);
+        else expect(consoleError.mock.calls.flat(), 'an API failure is not printed: it holds the request').not.toContain(error);
         expect(screen.queryByTestId('asset-modal-form-error'), 'no banner: the module did not word it').toBeNull();
         expectSaveStopped(view);
 
@@ -2599,7 +2617,7 @@ describe('AssetModal: removing the provider asks the dry run, then one dialog (X
         assertTraffic();
     });
 
-    it('a dry run that failed: no dialog, a console warning, and the save goes on — the server judges', async () => {
+    it('a dry run that failed: no dialog, no console line of its own, and the save goes on — the server judges', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const view = await saveWithoutProvider(
             (expectedArgs) => plan('accepted removal', routes.remove, expectedArgs, removalAccepted()),
@@ -2608,7 +2626,7 @@ describe('AssetModal: removing the provider asks the dry run, then one dialog (X
         );
 
         expectRemovalSaved(view);
-        expect(warn, 'the failure of the dry run is warned, never thrown').toHaveBeenCalled();
+        expect(warn, 'an API failure: the client writes its own line, the modal none').not.toHaveBeenCalled();
         assertTraffic();
     });
 
@@ -2653,35 +2671,40 @@ describe('AssetModal: removing the provider asks the dry run, then one dialog (X
     });
 
     it('guard — a 500 with no dialog: as today, thrown on to trySave, whose reading of it, the server detail, is the banner; the save stops', async () => {
+        vi.mocked(trySave).mockClear();
         const failure = removalServerError();
         const view = await saveWithoutProvider((expectedArgs) => planRejection('failed removal', routes.remove, expectedArgs, failure), nothingLost(ATLAS_ASSET_ID, 'remove'), 'plain');
 
         expect(screen.getByTestId('asset-modal-form-error').textContent?.trim(), "trySave's reading of a detail it can show, kept: the error is thrown on, as before").toBe(REMOVAL_FAILURE_DETAIL);
-        expect(consoleError.mock.calls.flat(), 'the very error reached trySave').toContain(failure);
+        expect(await errorsReachedTrySave(), 'the very error reached trySave').toContain(failure);
+        expect(consoleError.mock.calls.flat(), 'an API failure is not printed: it holds the request').not.toContain(failure);
         expect(mocks.toasts.error, 'inline, as today: no toast').not.toHaveBeenCalled();
         expectRemovalStopped(view);
         assertTraffic();
     });
 
     it('guard — a 409 the module does not word, with no dialog: as today, the banner reads it as «duplicate name»', async () => {
+        vi.mocked(trySave).mockClear();
         const failure = otherConflict();
         const view = await saveWithoutProvider((expectedArgs) => planRejection('failed removal', routes.remove, expectedArgs, failure), nothingLost(ATLAS_ASSET_ID, 'remove'), 'plain');
 
         const duplicateName = get(_)('assets.modal.duplicateName');
         expect(duplicateName, 'premise: the catalogue has assets.modal.duplicateName').not.toBe('assets.modal.duplicateName');
         expect(screen.getByTestId('asset-modal-form-error').textContent?.trim(), "trySave's reading of a 409, kept: the error is thrown on, as before").toBe(duplicateName);
-        expect(consoleError.mock.calls.flat(), 'the very error reached trySave').toContain(failure);
+        expect(await errorsReachedTrySave(), 'the very error reached trySave').toContain(failure);
+        expect(consoleError.mock.calls.flat(), 'an API failure is not printed: it holds the request').not.toContain(failure);
         expect(mocks.toasts.error, 'inline, as today: no toast').not.toHaveBeenCalled();
         expectRemovalStopped(view);
         assertTraffic();
     });
 
-    it('guard — a 500 after the dialog: as the confirmations do, the generic error toast and the very error logged; the next save asks again', async () => {
+    it('guard — a 500 after the dialog: as the confirmations do, the generic error toast; the next save asks again', async () => {
         const failure = removalServerError();
         const view = await saveWithoutProvider((expectedArgs) => planRejection('failed removal', routes.remove, expectedArgs, failure));
 
         expect(mocks.toasts.error, "the confirmation's own generic sentence").toHaveBeenCalledWith(get(_)('common.errorOccurred'));
-        expect(consoleError, "the confirmation's catch still receives the very error").toHaveBeenCalledWith(expect.any(String), failure);
+        expect(mocks.refusals.wipeRefusalMessage.mock.calls[0]?.[0], "the confirmation's catch still receives the very error").toBe(failure);
+        expect(consoleError.mock.calls.flat(), 'an API failure is not printed: it holds the request').not.toContain(failure);
         expect(mocks.toasts.error).toHaveBeenCalledTimes(1);
         expect(screen.queryByTestId('asset-modal-form-error'), 'no banner: the module did not word it').toBeNull();
         expectRemovalStopped(view);
@@ -2727,6 +2750,11 @@ const SYNC_DAY = '2026-06-10';
 
 function atlasSync(): unknown[] {
     return [[{asset_id: ATLAS_ASSET_ID, date_range: {start: 'resume', end: SYNC_DAY}}]];
+}
+
+/** What the server answers for that sync: one result, for the asset asked. */
+function atlasSynced() {
+    return {results: [{asset_id: ATLAS_ASSET_ID, status: 'ok'}], success_count: 1};
 }
 
 /** Change the note of the stored Atlas provider through the real field. Ends on a changed, untested provider. */
@@ -2795,7 +2823,7 @@ describe('AssetModal: a provider change asks the dry run, then one dialog by kin
 
         const patch = plan('regenerate PATCH', routes.patch, [atlasPatch()], atlasPatchAccepted());
         const assignment = plan('regenerate assignment', routes.assign, [atlasAssignment('changed note')], assignAccepted());
-        const sync = plan('regenerate sync', routes.sync, atlasSync(), {results: [], success_count: 0});
+        const sync = plan('regenerate sync', routes.sync, atlasSync(), atlasSynced());
         await confirmImpact('regenerate');
         patch.assertUnchanged();
         await patch.finish();
@@ -2821,7 +2849,7 @@ describe('AssetModal: a provider change asks the dry run, then one dialog by kin
 
         const patch = plan('switch PATCH', routes.patch, [atlasPatch()], atlasPatchAccepted());
         const assignment = plan('switch assignment', routes.assign, [beaconAssignment()], assignAccepted());
-        const sync = plan('switch sync', routes.sync, atlasSync(), {results: [], success_count: 0});
+        const sync = plan('switch sync', routes.sync, atlasSync(), atlasSynced());
         await confirmImpact('switch');
         await patch.finish();
         await assignment.finish();
@@ -2875,7 +2903,7 @@ describe('AssetModal: a provider change asks the dry run, then one dialog by kin
         const impact = typeof dryRun === 'function' ? dryRun(body) : planImpact('plain dry run', body, dryRun);
         const patch = plan('plain PATCH', routes.patch, [atlasPatch()], atlasPatchAccepted());
         const assignment = plan('plain assignment', routes.assign, [atlasAssignment('changed note')], assignAccepted());
-        const sync = plan('plain sync', routes.sync, atlasSync(), {results: [], success_count: 0});
+        const sync = plan('plain sync', routes.sync, atlasSync(), atlasSynced());
         await saveUntestedProvider();
         impact.assertUnchanged();
         await answerDryRun(impact);
@@ -2885,7 +2913,7 @@ describe('AssetModal: a provider change asks the dry run, then one dialog by kin
         await sync.finish();
 
         expectUpdated(view);
-        if (typeof dryRun === 'function') expect(warn, 'the failure is warned, never thrown').toHaveBeenCalled();
+        if (typeof dryRun === 'function') expect(warn, 'an API failure: the client writes its own line, the modal none').not.toHaveBeenCalled();
         assertTraffic();
     });
 
@@ -2996,10 +3024,10 @@ describe('AssetModal: «Ask provider» refused for too many probes (X-R66)', () 
         assertTraffic();
     });
 
-    it.each<[string, () => unknown]>([
-        ['a 429 the probe’s limiter did not send, another code', otherTooManyRequests],
-        ['a request that got no answer', () => new Error('Network Error')],
-    ])('guard — %s: as today, the generic «an error occurred», the very error logged', async (_label, failure) => {
+    it.each<[string, () => unknown, boolean]>([
+        ['a 429 the probe’s limiter did not send, another code', otherTooManyRequests, false],
+        ['an error that is not a failed call', () => new Error('Network Error'), true],
+    ])('guard — %s: as today, the generic «an error occurred»', async (_label, failure, printed) => {
         const error = failure();
         await askProviderRefused(error);
 
@@ -3007,7 +3035,8 @@ describe('AssetModal: «Ask provider» refused for too many probes (X-R66)', () 
         expect(generic, 'premise: the catalogue has common.errorOccurred').not.toBe('common.errorOccurred');
         expect(mocks.toasts.error, 'one error toast').toHaveBeenCalledTimes(1);
         expect(mocks.toasts.error, 'the generic sentence, as today').toHaveBeenCalledWith(generic);
-        expect(consoleError, 'the catch still receives the very error').toHaveBeenCalledWith(expect.any(String), error);
+        if (printed) expect(consoleError, 'a local failure is still logged').toHaveBeenCalledWith(expect.any(String), error);
+        else expect(consoleError.mock.calls.flat(), 'an API failure is not printed: it holds the request').not.toContain(error);
         expect(mocks.toasts.success).not.toHaveBeenCalled();
         expect(mocks.toasts.info).not.toHaveBeenCalled();
         assertTraffic();

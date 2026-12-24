@@ -83,7 +83,7 @@ export function createLotCells(context: LotCellsContext) {
         const open = context.isGroupOpen(row.rowId);
         const title = translateOr((key) => _(key, {values: {n: head.size}}), 'brokers.lots.rewardGroup.title', `${head.size} rewards`);
         const toggle = label(open ? 'brokers.lots.rewardGroup.close' : 'brokers.lots.rewardGroup.open', open ? 'Hide the reward lots' : 'Show the reward lots');
-        const day = (value: string): string => formatCellDate(value, 'date', {today: _('date.today') || 'Today', yesterday: _('date.yesterday') || 'Yesterday'});
+        const day = (value: string): string => formatCellDate(value, 'date');
         const dates = head.firstDate === head.lastDate ? day(head.firstDate) : `${day(head.firstDate)} → ${day(head.lastDate)}`;
         return {
             type: 'html',
@@ -92,7 +92,7 @@ export function createLotCells(context: LotCellsContext) {
         };
     }
 
-    const dayText = (value: string): string => formatCellDate(value, 'date', {today: _('date.today') || 'Today', yesterday: _('date.yesterday') || 'Yesterday'});
+    const dayText = (value: string): string => formatCellDate(value, 'date');
     const rewardTag = (): string => `<span class="rounded bg-lf-cat-index-soft px-1 text-[11px] font-medium text-lf-cat-index-on-soft" data-testid="reward-lot-tag">${escapeHtml(label('transactions.types.REWARD', 'Reward'))}</span>`;
 
     /** The date of a lot: with the reward tag on a lot a REWARD opened (the mockup of STK-2c); on a lot rewards entered, the

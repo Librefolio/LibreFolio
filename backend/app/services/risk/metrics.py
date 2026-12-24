@@ -6,6 +6,7 @@ import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
+from itertools import groupby, pairwise
 
 import numpy as np
 
@@ -15,7 +16,7 @@ from backend.app.services.risk.acquired import best_realization, best_realizatio
 ZERO_TOLERANCE = 1e-15
 """Absolute tolerance below which a dispersion statistic counts as exactly zero.
 
-Public because the vectorised rolling helpers in :mod:`backend.app.services.signals.risk_adapters`
+Public because the vectorised rolling helpers in :mod:`backend.app.services.risk.rolling`
 must test the *same* threshold on the *same* statistic. A metric is undefined when its
 denominator vanishes, and the scalar and vectorised paths have to agree on where that
 boundary lies — otherwise one of them emits a number where the other emits ``None``,
@@ -154,70 +155,76 @@ def compounded_return(returns: Sequence[float]) -> float:
     return wealth - 1.0
 
 
-_YEAR_EDGE_DAYS = 7
+YEAR_EDGE_DAYS = 7
 """The calendar days at each end of a year within which its first and last points still make it whole."""
 
 
 @dataclass(frozen=True, slots=True)
+class ReturnSpan:
+    """Simple returns that follow one another without a break: one per date, each running from the date before it, the first
+    from ``baseline``."""
+
+    baseline: date
+    dates: tuple[date, ...]
+    returns: tuple[float, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class CalendarYearReturn:
-    """One calendar year of one or more return series on the same dates.
+    """One calendar year of a return series.
 
     ``start`` is the date the year's first return runs from (the last observation before it,
-    or the baseline), ``end`` the year's last observation. ``complete`` says the year is
+    or the baseline of its span), ``end`` the year's last observation. ``complete`` says the year is
     measured from its first day to its last (CF-6c2), allowing for the market's closed days:
-    ``start`` is the close of the year before or falls in the first week of January, and
+    ``start`` falls in the last week of December before it or in the first of January, and
     ``end`` falls in the last week of December of a year that is over, followed by a later
-    observation or closed by a window that reaches 31 December.
+    observation or closed by a window that reaches 31 December. A break inside the year does
+    not count: only its two ends do.
     """
 
     year: int
     start: date
     end: date
-    returns: tuple[float, ...]
+    period_return: float
     complete: bool
 
 
-def calendar_year_returns(
-    baseline: date,
-    dates: Sequence[date],
-    series: Sequence[Sequence[float]],
-    *,
-    window_end: date,
-) -> list[CalendarYearReturn]:
-    """Compound each series' simple returns year by year (CF-6c, the yearly bars of risk level 3).
+def calendar_year_returns(spans: Sequence[ReturnSpan], *, window_end: date) -> list[CalendarYearReturn]:
+    """Compound a series' simple returns year by year (CF-6c, the yearly bars of risk level 3).
 
-    Every series holds one simple return per date, each running from the date before it (the
-    baseline for the first). A return is counted in the year of its date, so one spanning New
-    Year (29 December → 3 January) belongs to the year it ends in. Compounded, a series' yearly
-    returns give back its return over the whole window.
+    A series that stops and starts again has one span per stretch, in order: a year after a break
+    runs from the baseline of its own span, not from the last date before the break. A return is
+    counted in the year of its date, so one spanning New Year (29 December → 3 January) belongs to
+    the year it ends in. Compounded, the yearly returns give back the return over all the spans. A
+    return of −1 makes its year −1, and the next year is measured from its own first return.
     """
-    if any(len(values) != len(dates) for values in series):
-        raise ValueError("every series needs one return per date")
-    if any(later <= earlier for earlier, later in zip([baseline, *dates], dates, strict=False)):
-        raise ValueError("dates must be strictly increasing and after the baseline")
+    pieces: dict[int, list[tuple[date, date, tuple[float, ...]]]] = {}
+    previous_end: date | None = None
+    for span in spans:
+        if len(span.returns) != len(span.dates):
+            raise ValueError("every series needs one return per date")
+        if any(later <= earlier for earlier, later in pairwise([span.baseline, *span.dates])):
+            raise ValueError("dates must be strictly increasing and after the baseline")
+        if previous_end is not None and span.baseline < previous_end:
+            raise ValueError("spans must follow one another")
+        previous_end = span.dates[-1] if span.dates else span.baseline
+        starts = [span.baseline, *span.dates]
+        first = 0
+        for year, days in groupby(span.dates, key=lambda day: day.year):
+            last = first + len(list(days))
+            pieces.setdefault(year, []).append((starts[first], span.dates[last - 1], span.returns[first:last]))
+            first = last
     years: list[CalendarYearReturn] = []
-    first = 0
-    while first < len(dates):
-        year = dates[first].year
-        last = first
-        while last + 1 < len(dates) and dates[last + 1].year == year:
-            last += 1
-        start = dates[first - 1] if first > 0 else baseline
+    last_year = max(pieces, default=0)
+    for year, parts in pieces.items():
+        start, end = parts[0][0], parts[-1][1]
         # The first trading day after New Year, and the last before it, may be days away from 1 January
         # and 31 December: a week of slack at each end. A year still in course stays partial.
-        whole_start = start <= date(year, 1, _YEAR_EDGE_DAYS)
-        over = last + 1 < len(dates) or window_end >= date(year, 12, 31)
-        whole_end = dates[last] > date(year, 12, 31 - _YEAR_EDGE_DAYS) and over
-        years.append(
-            CalendarYearReturn(
-                year=year,
-                start=start,
-                end=dates[last],
-                returns=tuple(compounded_return(values[first : last + 1]) for values in series),
-                complete=whole_start and whole_end,
-            )
-        )
-        first = last + 1
+        # A series silent for longer has a bar that also holds what it did before the year: not whole either.
+        whole_start = date(year - 1, 12, 31 - YEAR_EDGE_DAYS) < start <= date(year, 1, YEAR_EDGE_DAYS)
+        over = year < last_year or window_end >= date(year, 12, 31)
+        whole_end = end > date(year, 12, 31 - YEAR_EDGE_DAYS) and over
+        years.append(CalendarYearReturn(year=year, start=start, end=end, period_return=compounded_return([value for _start, _end, returns in parts for value in returns]), complete=whole_start and whole_end))
     return years
 
 
@@ -289,6 +296,28 @@ def annualized_expected_return(
     if not values:
         raise ValueError("expected return requires at least one observation")
     return math.fsum(values) / len(values) * positive_annualization_factor(annualization_factor)
+
+
+def _observation_count(n_observations: int) -> int:
+    if n_observations < 1:
+        raise ValueError("a standard error requires at least one observation")
+    return n_observations
+
+
+def volatility_standard_error(annual_volatility: float, n_observations: int) -> float:
+    """How uncertain a volatility measured on ``n`` observations is: ``volatility / sqrt(2n)``, one standard error.
+
+    Exact for independent, normal returns; a market's fat tails make it a little optimistic.
+    """
+    return annual_volatility / math.sqrt(2 * _observation_count(n_observations))
+
+
+def expected_return_standard_error(annual_volatility: float, n_observations: int, annualization_factor: float) -> float:
+    """How uncertain :func:`annualized_expected_return` is: ``volatility / sqrt(years)``, with ``n / factor`` years observed.
+
+    It depends on how long the window is, never on how often it was observed: a short window says little about a mean.
+    """
+    return annual_volatility / math.sqrt(_observation_count(n_observations) / positive_annualization_factor(annualization_factor))
 
 
 def daily_risk_free_rate(annual_rate: float, periods_per_year: float) -> float:
@@ -1341,6 +1370,7 @@ __all__ = [
     "ObservationRun",
     "ReturnHistogram",
     "ReturnShape",
+    "ReturnSpan",
     "annualized_downside_deviation",
     "annualized_expected_return",
     "annualized_sharpe",
@@ -1356,6 +1386,7 @@ __all__ = [
     "covariance_matrix",
     "current_buy_and_hold_returns",
     "daily_risk_free_rate",
+    "expected_return_standard_error",
     "extreme_day_ratio",
     "gain_threshold",
     "historical_var_cvar",
@@ -1379,6 +1410,7 @@ __all__ = [
     "sample_variance",
     "summarize_drawdown",
     "underwater_drawdown",
+    "volatility_standard_error",
     "wealth_index",
     "worst_horizon_window",
 ]

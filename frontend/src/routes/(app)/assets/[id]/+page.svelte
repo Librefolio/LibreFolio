@@ -19,6 +19,7 @@
     import {_ as t} from '$lib/i18n';
     import {get} from 'svelte/store';
     import {zodiosApi} from '$lib/api';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {ChartLine, IdCard, Pencil, RefreshCw, Shield} from 'lucide-svelte';
     import {CloseButton} from '$lib/components/ui/button';
     import AssetDataEditorSection from '$lib/features/assets/AssetDataEditorSection.svelte';
@@ -563,6 +564,12 @@
         return last?.close != null ? Number(last.close) : null;
     });
 
+    /** The currency of `lastPrice`: its own, never the selected one, which the prices on screen may not be in yet. */
+    let lastPriceCurrency = $derived.by(() => {
+        const own = liveShown ? live.priceCurrency : chartData[chartData.length - 1]?.currency;
+        return own || displayCurrency || assetInfo?.currency || '';
+    });
+
     // The Δ over the range is the backend's (X-R59): the live quote's comes with each poll (`live.rangeDelta`), the stored
     // series' is asked here — when the asset, the range or the display currency changes, and after a reload
     // (`seriesRangeDeltaRefresh`). A Δ of another context is cleared at once: never one beside another range's price.
@@ -573,7 +580,11 @@
     let seriesRangeDeltaVersion = 0;
     let seriesRangeDeltaKey: string | null = null;
 
-    let summaryDelta = $derived.by(() => summaryRangeDelta(liveShown, live.rangeDelta, seriesRangeDelta));
+    /** The currency the Δ is asked in: the display one only when the chart is really converted (a missing pair shows native prices). */
+    let deltaCurrency = $derived.by(() => (fxConversionMissing ? assetInfo?.currency : displayCurrency || assetInfo?.currency));
+    /** The Δ and the price beside it speak of one currency and one period: not while the prices on screen are still the ones before. */
+    let deltaIsOfThePrice = $derived(lastPriceCurrency === deltaCurrency && (liveShown || chartLoad.pricesAreOfThePeriod));
+    let summaryDelta = $derived.by(() => (deltaIsOfThePrice ? summaryRangeDelta(liveShown, live.rangeDelta, seriesRangeDelta) : {abs: null, pct: null}));
     let deltaPercent = $derived(summaryDelta.pct);
     let deltaAbs = $derived(summaryDelta.abs);
 
@@ -589,7 +600,7 @@
             seriesRangeDeltaKey = key;
         } catch (requestError) {
             if (version !== seriesRangeDeltaVersion) return;
-            console.error('Failed to fetch the change of the asset over the range:', requestError);
+            logLocalError('Failed to fetch the change of the asset over the range:', requestError);
         }
     }
 
@@ -1005,7 +1016,7 @@
             // «Not found» only for the asset and the account still on the page: a session change empties the catalogue.
             if (!found && data.assetId === assetId && isClientSessionCurrent(session)) chartLoad.error = catalogueError('assetDetail.notFound');
         } catch (e: any) {
-            console.error('Failed to load asset info:', e);
+            logLocalError('Failed to load asset info:', e);
             chartLoad.error = e?.message || catalogueError('assetDetail.loadFailed');
         }
     }
@@ -1018,7 +1029,7 @@
             const items = response as any[];
             providerAssignment = items.length > 0 ? (items[0] as ProviderAssignmentFlat) : null;
         } catch (e: any) {
-            console.error('Failed to load provider assignment:', e);
+            logLocalError('Failed to load provider assignment:', e);
         } finally {
             providerAssignmentLoaded = true;
         }
@@ -1081,7 +1092,7 @@
             allConfiguredFxSlugs = [...slugSet].sort();
         } catch (e) {
             if (!current()) return;
-            console.error('Failed to load FX pair slugs:', e);
+            logLocalError('Failed to load FX pair slugs:', e);
             if (propagateError) throw e;
         }
     }
@@ -1099,7 +1110,7 @@
                 quote_base_quantity: a.quote_base_quantity ?? null,
             }));
         } catch (e) {
-            console.error('Failed to load asset list:', e);
+            logLocalError('Failed to load asset list:', e);
         }
     }
 
@@ -1114,7 +1125,7 @@
             assetEnrichers = items.length > 0 && items[0].enrichers ? {config: items[0].enrichers.config ?? {}, state: items[0].enrichers.state ?? {}, page_urls: items[0].enrichers.page_urls ?? {}} : null;
             assetEnricherCount = items.length > 0 ? Object.keys(items[0].enrichers?.config ?? {}).length : null;
         } catch (e) {
-            console.error('Failed to load the asset enrichers:', e);
+            logLocalError('Failed to load the asset enrichers:', e);
         } finally {
             enrichersLoaded = true;
         }
@@ -1577,7 +1588,7 @@
 
     <!-- Error banner (not data-quality — dismissible runtime error) -->
     {#if error}
-        <div class="bg-lf-warning-soft border border-lf-warning-line rounded-xl p-4 text-sm text-lf-warning-on-soft flex items-center gap-2">
+        <div class="bg-lf-warning-soft border border-lf-warning-line rounded-xl p-4 text-sm text-lf-warning-on-soft flex items-center gap-2" data-testid="asset-detail-error-banner">
             <span>⚠️</span> <span>{errorMessage}</span>
             <span class="ml-auto">
                 <CloseButton size="xs" tint="warning" onclick={() => (chartLoad.error = null)} />
@@ -1633,6 +1644,7 @@
             {#if assetInfo}
                 <AssetPriceSummary
                     {lastPrice}
+                    priceCurrency={lastPriceCurrency}
                     {deltaPercent}
                     {deltaAbs}
                     rangeReferenceDate={summaryDelta.referenceDate ?? null}
@@ -1891,7 +1903,7 @@
                 }}
                 onclose={() => (profileHistoryKey = null)}
             />
-            <ProfileRealignModal open={realignOpen} asset={{id: data.assetId, display_name: assetInfo.display_name, icon_url: assetInfo.icon_url}} refresh={realignRun} onclose={() => (realignOpen = false)} />
+            <ProfileRealignModal open={realignOpen} asset={{id: data.assetId, display_name: assetInfo.display_name, icon_url: assetInfo.icon_url, asset_type: assetInfo.asset_type}} refresh={realignRun} onclose={() => (realignOpen = false)} />
         {:else}
             <div class="flex min-h-48 items-center justify-center" data-testid="asset-detail-profile-loading">
                 <RefreshCw size={24} class="animate-spin text-lf-link" />

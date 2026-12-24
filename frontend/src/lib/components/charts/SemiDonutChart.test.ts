@@ -431,3 +431,40 @@ describe('SemiDonutChart — created at the screen’s density (DV, chartInitOpt
         expect(chartInstances[0].initArgs.opts).toMatchObject({renderer: 'canvas', devicePixelRatio: ratio});
     });
 });
+
+// =============================================================================
+// An avatar from another site without CORS headers (PV-I4)
+// =============================================================================
+
+describe('SemiDonutChart — an avatar the canvas may not read back', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    it('draws the donut all the same, that owner with their initial', async () => {
+        vi.stubGlobal(
+            'Image',
+            class {
+                onload: (() => void) | null = null;
+                onerror: (() => void) | null = null;
+                set src(_url: string) {
+                    queueMicrotask(() => this.onload?.());
+                }
+            },
+        );
+        const context = new Proxy({}, {get: () => () => {}});
+        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
+        // What a browser does with an image of another origin served without CORS headers.
+        const readBack = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(() => {
+            throw new DOMException('Tainted canvases may not be exported.', 'SecurityError');
+        });
+        const owner = {key: 1, name: 'Alba', percentage: 50, avatarUrl: '/api/v1/icons/aWNvbg.e2e'};
+
+        render(SemiDonutChart, {props: {data: [owner], availableLabel: AVAILABLE, height: '180px'}});
+
+        await waitFor(() => expect(chartInstances[0]?.setOptionCalls.length ?? 0, 'the donut never drew').toBeGreaterThan(0));
+        expect(readBack, 'control: the avatar was drawn on a canvas').toHaveBeenCalled();
+        expect(ownerSlices()[0].label?.formatter?.split('|')[1]?.charAt(0)).toBe('A');
+    });
+});

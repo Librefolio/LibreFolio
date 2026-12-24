@@ -6,6 +6,7 @@
 import {get} from 'svelte/store';
 import {zodiosApi} from '$lib/api';
 import {withRequestId} from '$lib/api/requestIdMessage';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {_} from '$lib/i18n';
 import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
 import {notify} from '$lib/stores/app/notify.svelte';
@@ -20,7 +21,7 @@ export async function fetchTransactionById(txId: number): Promise<TXReadItem | n
         const res = (await zodiosApi.query_transactions_api_v1_transactions_get({queries: {ids: [txId]}} as never)) as TXReadItem[];
         return (res ?? []).find((r) => r.id === txId) ?? null;
     } catch (e) {
-        console.warn('[transactions] failed to fetch highlighted transaction:', e);
+        logLocalError('[transactions] failed to fetch highlighted transaction:', e, 'warn');
         return null;
     }
 }

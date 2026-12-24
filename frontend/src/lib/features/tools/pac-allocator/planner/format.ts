@@ -200,10 +200,6 @@ export function formatPlannerPricePlain(amount: string | null | undefined, curre
     return formatPlannerMoneyPlain(amount, currencyCode, {digits, sensitivity: 'public'});
 }
 
-export function formatPlannerPriceHtml(amount: string | null | undefined, currencyCode: string, digits?: CurrencyDigits): string {
-    return formatPlannerMoneyHtml(amount, currencyCode, {digits, sensitivity: 'public'});
-}
-
 export function formatExactPricePlain(price: PlannerExactPrice, digits?: CurrencyDigits): string {
     const shown = exactDisplay(price.value);
     return formatPlannerMoneyPlain(shown.text, price.currency, {digits, approx: shown.approx, sensitivity: 'public'});
@@ -344,13 +340,15 @@ export function formatObjectiveValue(value: PlannerExactNumber, unit: PlannerObj
     if (unit.kind === 'valuation_money') return formatExactMoneyPlain({value, currency: unit.currency_code}, {digits});
     if (unit.kind === 'valuation_money_squared') return formatPlannerL2(value, unit.currency_code);
     const shown = exactDisplay(value);
-    return formatPlannerFxRate(shown.text, {approx: shown.approx});
+    const text = formatPlannerFxRate(shown.text, {approx: shown.approx});
+    return unit.kind === 'minor_units' ? maskable(text, 'personal') : text;
 }
 
 /**
  * A raw solver number (primal, dual, gap) carrying the stage unit. R14: money at the minor unit of its
  * currency, a count to two decimals; `≈` when the rounding changes the reported float. A solver float is
- * not an exact amount, so G3 does not apply: 0.004 EUR is `≈0.00`.
+ * not an exact amount, so G3 does not apply: 0.004 EUR is `≈0.00`. Minor units are money too, so masked,
+ * but not converted: they add up cells of different currencies (PN §9.37).
  */
 export function formatSolverNumber(value: string | null | undefined, unit: PlannerObjectiveUnit, digits?: CurrencyDigits): string {
     if (value === null || value === undefined) return EMPTY;
@@ -359,13 +357,20 @@ export function formatSolverNumber(value: string | null | undefined, unit: Plann
     const canonical = canonicalDecimal(value);
     if (canonical === null) return EMPTY;
     const rounded = roundDecimal(canonical, SOLVER_COUNT_DIGITS) ?? canonical;
-    return formatPlannerFxRate(rounded, {approx: rounded !== canonical});
+    const text = formatPlannerFxRate(rounded, {approx: rounded !== canonical});
+    return unit.kind === 'minor_units' ? maskable(text, 'personal') : text;
+}
+
+/** The plural count of a solver number counted in minor units: of the digits `formatSolverNumber` shows, masked with them. */
+export function solverMinorUnitsCount(value: string): number {
+    const canonical = canonicalDecimal(value);
+    return canonical === null ? NaN : plannerQuantityCount(canonicalDecimal(roundDecimal(canonical, SOLVER_COUNT_DIGITS) ?? canonical));
 }
 
 /**
  * DF-8h-0: the whole value of a solver number `formatSolverNumber` rounds (money at its minor unit, a count to two
- * decimals), for the cell's `data-copy-text`. Null when the rounding dropped no digit, and for money while privacy masks
- * it (a count is public, as `formatSolverNumber` shows it); squared money keeps its own form.
+ * decimals), for the cell's `data-copy-text`. Null when the rounding dropped no digit, and for money, minor units
+ * included, while privacy masks it (a count is public, as `formatSolverNumber` shows it); squared money keeps its own form.
  */
 export function solverNumberCopyText(value: string | null | undefined, unit: PlannerObjectiveUnit, digits?: CurrencyDigits): string | null {
     if (value === null || value === undefined) return null;
@@ -377,6 +382,7 @@ export function solverNumberCopyText(value: string | null | undefined, unit: Pla
         return roundDecimal(canonical, places) === canonical ? null : formatPlannerMoneyPlain(canonical, unit.currency_code, {digits});
     }
     if (unit.kind === 'valuation_money_squared') return null;
+    if (unit.kind === 'minor_units' && shouldMaskAmount('personal')) return null;
     return roundDecimal(canonical, SOLVER_COUNT_DIGITS) === canonical ? null : formatPlannerFxRate(canonical);
 }
 

@@ -13,12 +13,10 @@ from backend.app.services.risk.base import RiskAnalytic, RiskComputation, RiskEx
 from backend.app.services.risk.metrics import drawdown_episodes
 from backend.app.services.risk.registry import RiskAnalyticRegistry
 
-#: The label of the series the drawdown was measured on. A sliced portfolio in historical mode reads today's weights
-#: replayed over past returns (`risk/results.py`, Q-C1): neither one asset's closes nor the portfolio's TWRR, so it is
-#: named as `historical_kpi` names it. An asset's closes keep `price_only_close`, the label AI Export reads.
+#: The label of the series the drawdown was measured on, as `historical_kpi` names it: the TWRR of what was held, for a
+#: portfolio, a broker or a slice of its assets. An asset's closes keep `price_only_close`, the label AI Export reads.
 _CALCULATION_BASIS: dict[RiskReturnBasis | None, str] = {
     RiskReturnBasis.TWRR: "historical_twrr",
-    RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST: "current_composition_backtest",
     RiskReturnBasis.PRICE_ONLY: "price_only_close",
 }
 
@@ -37,7 +35,9 @@ class DrawdownSummaryAnalytic(RiskAnalytic):
     # maximum_drawdown_trough_to_peak_ratio, and remaining_to_peak_ratio is null for a total loss,
     # announced by the non-degrading warning total_loss_no_recovery.
     # 1.3.0 (RN-14) — the twins of the episode: the largest rally, dated, and «below the peak, on average» (ADD).
-    algorithm_version = "1.3.0"
+    # 1.4.0 (release 1.5, Trajectory) — a portfolio's real history counts what moved its value after the last observation of the
+    # period: the day it last moved is one too. Nothing changes where nothing moved.
+    algorithm_version = "1.5.0"
     name_i18n_key = "risk.analytics.drawdownSummary.name"
     description_i18n_key = "risk.analytics.drawdownSummary.description"
     output_kind = RiskOutputKind.DRAWDOWN

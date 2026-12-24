@@ -9,7 +9,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 ## [Unreleased]
 
-**LibreFolio 1.5**, por ahora, ordena y divide gran parte del código, y aporta el historial de valores de Crédit Agricole, calendarios de cupones en los perfiles de los bonos y en el Panel, cifras de riesgo comparadas con un índice de referencia, números compactos en las tablas y un contrato más ligero, sin los campos de las respuestas que ninguna pantalla lee. Los importadores ahora dejan fuera una fila que no pueden leer con seguridad y te lo dicen, con un enlace para avisar.
+**LibreFolio 1.5**, por ahora, ordena y divide gran parte del código, y aporta el historial de valores de Crédit Agricole, las ventas y la estimación de impuestos en el Reequilibrador de cartera, calendarios de cupones en los perfiles de los bonos y en el Panel, cifras de riesgo comparadas con un índice de referencia, números compactos en las tablas y un contrato más ligero, sin los campos de las respuestas que ninguna pantalla lee. Los importadores ahora dejan fuera una fila que no pueden leer con seguridad y te lo dicen, con un enlace para avisar.
 
 ### ✨ Añadido
 
@@ -20,6 +20,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Trade Republic: las recompensas de staking en cripto de la exportación de transacciones se importan como recompensas, valoradas al precio del archivo.
 - **Crédit Agricole**: ahora se importa el historial de valores anterior a tu exportación de la cuenta (compras, cupones, reembolsos), con los depósitos y retiradas correspondientes para que la liquidez nunca baje de cero; también se acepta una exportación solo de valores. El saldo inicial se calcula también sobre los días que ninguna exportación de la cuenta cubre. Una importación posterior no vuelve a ofrecer las filas ya importadas con la cuenta, y las patas de una fila sin cuenta se seleccionan junto con ella.
 - Asistente de importación: cuando todas las filas son anteriores a la apertura del bróker, o al inicio de su historial, el motivo aparece junto al botón «Importar».
+- **La lista de archivos dice por qué falló una importación**: un clic en la etiqueta «Fallido» de un informe del bróker muestra el motivo, en su idioma. Un informe que falló antes de la actualización muestra el mensaje del plugin en inglés.
 
 #### 🪙 Recompensas en especie (staking, airdrops)
 
@@ -27,7 +28,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 #### 📊 Panel y Asignación
 
-- **Calendario de cupones** en la pestaña «Resumen» del Panel y de la página de un bróker: los cupones de tus bonos «Por mes» (cobrados y esperados) o «Por bono», con «Cobrado en el periodo», «Esperados en los próximos 12 meses, bruto», el próximo cupón y una tabla de los días de pago con tu nominal, el esperado bruto y lo cobrado. Los bonos sin calendario aparecen con un enlace a su perfil.
+- **Calendario de cupones** en la pestaña «Resumen» del Panel y de la página de un bróker: los cupones de tus bonos «Por mes» (cobrados y esperados) o «Por bono», con «Cobrado en el periodo», «Esperados en los próximos 12 meses, bruto», el próximo cupón y una tabla de los días de pago con tu nominal, el esperado bruto y lo cobrado. Los bonos sin calendario aparecen con un enlace a su perfil. Un clic en una fila abre el perfil del bono. En el teléfono la tabla conserva sus columnas y se desplaza de lado, y el gráfico por mes se abre en los meses que siguen siendo legibles, desde el mes pasado.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -43,7 +44,30 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 📉 Análisis de riesgos
 
 - Con un índice de referencia elegido, la pestaña Riesgo muestra cómo le fue a la cartera frente a él — la diferencia en el periodo, el tracking error y el information ratio — bajo «Comparado con», y el laboratorio de activos muestra los mismos tres como columnas, un valor por activo. La peor caída ahora dice el día en que se recuperó, y los escenarios de estrés dicen de qué tratan.
-- **Rendimiento por año en la pestaña Riesgo**: bajo la tabla «¿Me están pagando por este riesgo?», unas barras colocan el rendimiento de tu cartera en cada año natural junto al de los índices, los tres primeros encendidos y cada uno activable con su insignia. La diferencia, el tracking error y el information ratio ahora están en tres recuadros, cada uno con una frase que lo lee y el periodo que cubre. Un año se marca con asterisco cuando las cotizaciones no cubren su primera o última semana, y el año en curso se muestra como parcial.
+- **Rendimiento por año en la pestaña Riesgo**: bajo la tabla «¿Me están pagando por este riesgo?», unas barras colocan el rendimiento de tu cartera en cada año natural, desde que existe, junto al de los índices; no siguen el periodo elegido arriba. Los tres primeros índices están encendidos y cada uno se activa con su insignia; cuando no caben todos los años, arrastra el gráfico para ver los anteriores. La diferencia, el tracking error y el information ratio ahora están en tres recuadros, cada uno con una frase que lo lee y el periodo que cubre. Un año incompleto se marca con asterisco.
+- **El gráfico riesgo/rendimiento en el tiempo**: el gráfico de «¿Me están pagando por este riesgo?» en la pestaña Riesgo, cartera y brókeres, ahora se lee en cualquier día de tu periodo: arrastra la barra de tiempo o pulsa ▶ para ver moverse los puntos.
+  - Cada punto se mide sobre los días que terminan en esa fecha: 3 meses, 6 meses, 1 año, todo el periodo, o una duración tuya de 3 meses a 3 años.
+  - Las dos barras de error de un punto dicen cuánta incertidumbre tienen sus cifras, cuatro cuadrantes dividen el gráfico, y una línea discontinua más tenue es la de tres meses antes.
+  - Un activo que ese día ya habías vendido, o aún no habías comprado, tiene el punto hueco y el nombre en cursiva.
+  - La pestaña Correlación de la página Activos tiene la misma barra de tiempo, las mismas ventanas y las mismas barras de error en «¿Cuánto pagó cada uno por su riesgo?».
+
+#### 🎯 Reequilibrador de cartera y Asignador PAC
+
+- **Reequilibrador de cartera: «Invertir y vender».** El plan también puede vender, para acercarse más al objetivo, y estima las comisiones y los impuestos de cada venta. Puede empezar sin dinero para invertir.
+  - Paso **Rutas**: cada ruta tiene una «Venta mínima» y una «Venta máxima»; «Permitir todo» y «Excluir todo» valen para compras y ventas.
+  - **Fiscalidad**, un paso nuevo: un tipo y una retención extranjera para cada activo, ambos con «Aplicar a todos…», cestas donde plusvalías y minusvalías se compensan y las minusvalías que ya tienes.
+  - **Las ventas en el plan:** por bróker, en el orden en que darlas, con importe obtenido, plusvalía o minusvalía e impuesto estimado. El detalle de cada venta muestra coste, comisión, retención extranjera, importe neto y por qué se vende.
+  - **«Impuestos del plan»:** lo que retienen los brókers, lo que hay que reservar, y «Plusvalías y minusvalías por tipo de activo». Las plusvalías que ninguna minusvalía puede compensar tienen una fila propia. El impuesto por reservar se queda en el bróker y en la divisa de la venta que lo genera.
+- **Reequilibrador de cartera: valor, precio medio de compra y «Plusvalía latente» en el paso Activos.** Cada posición muestra cuánto vale y cuánto ganarías vendiéndola hoy. Su «Precio medio de compra» se copia de tus transacciones y se puede cambiar. Los tipos de cambio de las posiciones en otra divisa se leen en este paso.
+- **Asignador PAC: la liquidez de un bróker puede tener un objetivo**, como un ETF: «mantener un 10 % en liquidez» es ahora uno de los pesos del plan. Un objetivo de liquidez que el plan no puede cubrir se rechaza, y el paso dice por qué.
+- **Seguir buscando, o quedarse con el plan** (Asignador PAC y Reequilibrador de cartera). Cuando se acaba el tiempo con un plan que no está demostrado como el mejor, el plan se muestra enseguida, con «Seguir buscando» y «Está bien así». El plan que ves nunca se pierde; sin respuesta en 2 minutos, se queda.
+- **El resultado dice la calidad del plan** (Reequilibrador de cartera y Asignador PAC). Encima de las insignias, «Calidad del plan» indica si el plan está probado como el mejor o cuánto como máximo podría mejorarlo el mejor, con un color del verde al amarillo, y «Puntuación» muestra la puntuación con una ayuda emergente que la explica. Durante la búsqueda, la barra de espera cuenta los segundos frente al límite de tiempo de la búsqueda.
+- **Reequilibrador de cartera: el campo de la cantidad dice de dónde viene el valor.** Un icono marca una cantidad copiada de LibreFolio; si la cambias, una flecha amarilla recupera el valor copiado. La divisa del precio medio de compra está en el título de la columna.
+- **Búsquedas por turnos:** en un servidor con menos de tres procesadores utilizables, el panel de espera dice en qué turno están las búsquedas.
+
+#### 📈 Gráficos
+
+- Gráficos: haz clic o toca un punto para fijar el cuadro de detalles. Un clic en otro punto lo mueve; otro clic en el mismo punto, un clic fuera del gráfico o Esc lo sueltan. Mientras mides entre dos puntos, sigue al ratón como antes.
 
 #### ⚙️ Ajustes, plugins y cuentas
 
@@ -52,6 +76,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Las páginas de invitación, de restablecimiento de la contraseña y de primera configuración indican cuándo caduca su enlace.
 - **Descargar mis datos**, en el perfil: un ZIP con las transacciones de cada bróker, los reportes, los precios, los tipos de cambio y los archivos subidos, todos reimportables.
 - **Desactiva la búsqueda de versiones nuevas** con **Comprobar si hay una nueva versión** en Configuración › Administración › Configuración Global. Un administrador puede seguir comprobándolo a mano desde el Registro de cambios.
+- Los administradores ven un punto en **Configuración**, y en Configuración › Administración, cuando hay algo que revisar: una tarea programada que ha fallado 3 veces seguidas, el espacio por encima del 90 % de su límite o una restauración anulada. El estado del planificador cuenta ahora los fallos de la tarea que más tiene. Un punto se apaga al abrir el lugar que señala, solo para usted, y vuelve únicamente por algo nuevo.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
@@ -62,6 +87,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Un disco casi lleno rechaza lo que lo llenaría**: con un límite de espacio o sin él, una subida de archivo, un informe del bróker, una copia de seguridad iniciada a mano o una restauración se rechazan cuando dejarían menos de 64 MB libres en el disco; el mensaje indica cuánto liberar.
 - **Una comprobación sin espacio dice cuánto liberar.** Cuando a la carpeta de trabajo le falta espacio para comprobar un archivo, la tarjeta de restauración indica cuánto espacio liberar allí antes de comprobarlo de nuevo.
 - **Los paneles de hosting ven qué disco se queda sin espacio.** `GET /api/v1/panel/status` da `space_needed`: lo que el volumen de datos y la carpeta de trabajo aún deben ganar para los trabajos detenidos por falta de espacio, o `null`. La comprobación de una restauración enviada por el panel dice también si la detiene el límite de espacio o el disco, y cuánto espacio falta.
+- **Recordatorio de copia de seguridad.** Tras 30 días sin una copia, los administradores ven un punto en la pestaña Copia de seguridad, y de nuevo cada 30 días; la pestaña dice cuánto tiempo tiene la última copia.
+- La guía explica qué hacer con una base de datos dañada.
 
 ### 🔄 Cambios
 
@@ -102,6 +129,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 📊 Panel y Asignación
 
 - En la asignación por tipo, el porcentaje de una familia se toma sobre el total de la familia, así que puede diferir en 0,01 de la suma de sus partes (66,67 % en lugar de 66,66 %).
+- El mapa del mundo de la distribución geográfica ahora pasa suavemente a los nuevos colores cuando cambian los valores, en lugar de saltar.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -121,10 +149,22 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Análisis de lotes: los marcadores de ingresos se leen igual en el gráfico de precios y en el de comparación: un color por tipo (dividendo, interés, recompensa), la fecha con su año y el importe con su signo. El gráfico de custodia nombra un lote con su año y llama «Short» a un lote corto, como los demás gráficos.
 - La ventana del historial de un lote escribe sus fechas como el resto de la aplicación, con el nombre corto del mes.
 
+#### 📉 Análisis de riesgos
+
+- «Comparado con» en la pestaña Riesgo, cartera y brókeres: la diferencia, el tracking error, el ratio de información y el rendimiento por año ahora cubren todo el periodo aunque tengas un activo cuyo primer precio cae dentro de él. Antes empezaban el día en que todos tus activos tenían un precio. Ejemplo: de enero a junio, con un ETF cotizado por primera vez el 1 de marzo, ahora empiezan el 1 de enero. La Beta y la Correlación de cada activo siguen empezando ese día posterior.
+- **La cartera se mide como la tuviste de verdad**: en «¿Me están pagando por este riesgo?» sus cifras, su beta, su correlación y las barras por año frente a un índice de referencia leen ahora su historia real, día a día, y ya no las posiciones de hoy proyectadas al pasado. La contribución al riesgo y «¿Qué pasa si…?» siguen usando las posiciones que tienes hoy.
+
+#### 🎯 Reequilibrador de cartera y Asignador PAC
+
+- **Planes más limpios** (Asignador PAC y Reequilibrador de cartera): con la misma puntuación, un plan deja fuera las transferencias y los cambios de divisa que no necesita, también cuando la búsqueda se para en su límite de tiempo.
+- En el Asignador PAC y el Reequilibrador de cartera, mantener pulsada una flecha en casi todos los campos numéricos cambia el valor cada vez más deprisa. En el Reequilibrador, el importe «Personalizada» del paso Estrategia también se cambia con las flechas, y cada posición muestra su bróker en una línea.
+
 #### 🤖 Exportación IA
 
 - Exportación IA: los análisis de bróker, activo y divisas responden primero y proponen preguntas para continuar, como los de cartera.
 - Exportación IA: las tablas de lotes muestran FIFO y LIFO en paralelo; la IA pregunta cuál usan tus normas fiscales.
+- AI Export: **Estrategias de protección** y **Régimen de mercado** dan dos veces el mal mes y la volatilidad de la cartera, sobre las posiciones actuales y sobre el historial de la cartera. Antes solo se medían las posiciones actuales. La IA decide según las posiciones actuales; tras una compra, una venta o un depósito importante, las dos cifras pueden ser muy distintas.
+- AI Export: **Reequilibrio de la cartera** y **Régimen de mercado** saben que la herramienta de reequilibrio también puede vender. La IA indica «Invertir y vender» solo si permites las ventas, y deja a la herramienta el número de participaciones y la estimación de los impuestos; los pasos que te da incluyen el paso Fiscalidad.
 
 #### 🖥️ Interfaz y accesibilidad
 
@@ -137,6 +177,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Los importes se escriben con los decimales de su divisa: ninguno para el yen japonés, tres para el dinar kuwaití, dos para el euro y el dólar. Las tablas también redondean a esos decimales. Solo cambia lo que se ve: las cifras guardadas y las copias conservan todos los dígitos.
 - En el planificador PAC, los países tienen los mismos colores que en el Panel: un país «Other» toma el color de los no clasificados.
 - Donde una flecha indica si un valor ha subido o bajado, la cifra ya no lo repite con + o −; los lectores de pantalla dicen «al alza» o «a la baja».
+- Una variación demasiado pequeña para verse, como `0,00 %`, ya no lleva flecha ni color de ganancia o pérdida.
+- Los iconos alojados en otros sitios (brókeres, activos, fuentes de datos, avatares) ahora llegan desde tu instancia; cuando uno no se puede obtener, lo sustituye un icono genérico.
 
 #### 📈 Gráficos
 
@@ -154,6 +196,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### ⚙️ Ajustes, plugins y cuentas
 
 - **Ahora es tu servidor el que busca versiones nuevas**: la aplicación en el navegador ya no contacta con GitHub.
+- **Los límites de intentos siguen el tiempo real.** Tras demasiados inicios de sesión fallidos, la espera continúa aunque el servidor esté apagado o suspendido, y un reinicio ya no la interrumpe. Los límites por hora de los correos funcionan igual. Con varios procesos del servidor, todos comparten un único recuento.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
@@ -162,6 +205,15 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Las copias de seguridad y las comprobaciones de restauración trabajan ahora en una carpeta fuera de la carpeta de datos (`LIBREFOLIO_WORK_DIR`, por defecto en la carpeta temporal del sistema), y las fuentes de los PDF se guardan en una caché fuera de ella (`LIBREFOLIO_CACHE_DIR`). El disco de datos solo contiene tus datos y las copias que conservas.
 - **Una restauración ya no necesita una segunda copia de tus datos en el disco.** El arranque que la aplica hace primero una copia de seguridad previa de los datos actuales y luego coloca las carpetas restauradas. Si se interrumpe, el arranque siguiente devuelve tus datos desde esa copia de seguridad, que se borra cuando la restauración termina. La confirmación muestra cuánto espacio ocupa; sin espacio, la restauración espera y lo dice.
 - **La imagen Docker vuelve a arrancar LibreFolio en el sitio tras una restauración**, sin detener el contenedor, también con varios workers.
+- **Instancias gestionadas: los enlaces del propietario, para confirmar su dirección y para su contraseña, nunca se escriben en el registro.** Si el correo no sale, `./dev.py user owner-link` envía un enlace nuevo sin reiniciar. `GET /api/v1/panel/status` da `owner_link`: si el enlace se envió y si ha caducado, o `null`.
+- La guía ahora muestra los logotipos de bancos, brókeres y fuentes de precios desde sus propias copias, así que abrir una página ya no contacta con sus sitios (salvo unos pocos que no permiten la copia).
+- **Una parada lenta ya no se confunde con un fallo.** Cuando el servidor no se detiene dentro de su presupuesto de apagado, también en el reinicio que aplica una restauración, ahora termina con estado de salida 75 en lugar de 1. Si un script o un supervisor lee ese estado, actualízalo; la guía los enumera todos.
+- **Una restauración confirmada vale 24 horas**: si LibreFolio no se reinicia antes, no se aplica y los datos quedan como están.
+- **Una actualización que llega mientras se aplica una restauración ya no toca los datos.** LibreFolio no arranca y dice qué hacer: inicia una vez la versión que usabas antes y luego vuelve a actualizar.
+- Una copia de seguridad cuya copia de la base de datos sale dañada la repite, hasta tres veces, antes de avisarte.
+- **La copia de una base de datos dañada ya no se conserva en el servidor**: puedes descargarla durante una hora, o hasta que LibreFolio se reinicie. `backup create` sin `--output` termina con código de salida 1.
+- Una copia nueva que no cabe en el disco de tus datos borra primero las antiguas que tus límites de limpieza borrarían de todos modos, cuando eso hace sitio suficiente.
+- Cuando no se puede actualizar la base de datos, el registro termina ahora con unas pocas líneas claras: LibreFolio no arrancó, por qué, qué escribir cuando la actualización lo indica y la página de la guía. El error completo queda encima.
 
 ### 🐛 Corregido
 
@@ -195,6 +247,9 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Pulsar Esc con la lista de eventos enlazados abierta cierra solo la lista, ya no el formulario de transacción ni el editor masivo que la contiene.
 - Cambiar de idioma con la ventana de la transacción abierta ya no borra lo que has escrito.
 - Ahora puedes vaciar la descripción o las etiquetas de una transacción guardada: siguen vacías después de guardar, en las dos filas de una transferencia o de un cambio de divisas. Antes volvían los valores antiguos.
+- El campo del evento enlazado ahora muestra el evento aunque su fecha esté lejos de la de la transacción. Si no se pueden cargar los eventos del activo, lo indica, en lugar de una lista vacía o «sin evento enlazado», y lo vuelve a intentar al abrirlo de nuevo.
+- Al cambiar el activo de una transacción nueva ahora se quita el enlace al evento del activo anterior, también cuando el cambio viene de un gasto enlazado, en lugar de conservarlo y que se rechace el guardado.
+- El recordatorio «podría ser un split» ahora vuelve cuando la fila pierde el evento enlazado.
 
 #### 🪙 Recompensas en especie (staking, airdrops)
 
@@ -206,6 +261,11 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Panel › Tus posiciones › Mapa: el valor y el peso en el NAV de un bróker o de un tipo de activo son ahora los totales de la cartera — el peso ya no es una suma de porcentajes redondeados, y se cuenta una posición con valor negativo.
 - En el teléfono, el título de la tarjeta Asignación queda en una línea: el botón «Analizar» pasa a su propia línea, debajo del título.
 - La tabla de Asignación ahora se puede usar con el teclado: Tab llega a una fila, Intro o Espacio abre una porción.
+- **TWRR el día de un depósito**: lo que compras con dinero nuevo ya no distorsiona la rentabilidad del dinero que ya tenías. Un depósito de 5.000 € invertido enseguida, en una cuenta de 50 €, podía mostrar una gran ganancia o pérdida por un movimiento de pocos euros. El TWRR de algunas carteras cambia, en el Panel, en el análisis de riesgo, en los lotes y en la exportación para IA.
+- **El primer día cuenta**: el TWRR y el MWRR incluyen ahora el día en que empieza una cartera, o el día en que llenas una que estaba vacía, a partir del precio que pagaste. Si depositas 5.000 €, compras enseguida y cierras el día en 4.900 €, los dos marcan −2 %, mientras que antes ese día quedaba fuera. En el día de un depósito, una comisión o un impuesto sin enlace y el coste de un cambio de divisa se reparten ahora entre todo el dinero que tienes ese día. Un día que empieza con la cartera endeudada cuenta como 0.
+- **Saldos de efectivo:** el importe y su divisa vuelven a estar separados por un espacio en el Resumen, la página de un bróker y las tarjetas de los brókeres.
+- **El TWRR de una cartera o de un bróker que has vaciado**: después de venderlo todo y retirar el efectivo, la tarjeta mostraba «—» y la línea se detenía el día anterior. Ahora muestran la rentabilidad hasta ese día, y se quedan ahí hasta que vuelvas a depositar. La pestaña Riesgo también cuenta ese día, así que la rentabilidad de un año cerrado ya no cambia cuando vuelves a depositar.
+- **El ROI de una cartera o de un bróker que has vaciado**: después de venderlo todo y retirar el efectivo, el ROI marcaba −100% si habías salido con pérdidas y 0% si habías salido con ganancias, tanto en el período como junto al P&L total. Ahora es tu ganancia o tu pérdida sobre todo el dinero que aportaste: 5.000 € aportados y 4.487 € retirados dan −10,26%. Un nuevo depósito se suma a ese dinero, así que el ROI ya no salta.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -216,6 +276,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Activos: la insignia Transacciones en la página de un activo, la columna «Tx» y los «N tx» de las tarjetas ahora cuentan solo las transacciones de los brókeres que puedes ver, no las de otros usuarios.
 - **Calendario de intereses**: las ventanas «Eliminar Período» y «Dividir Período» mantienen el foco del teclado dentro; Esc cierra solo esa ventana, no también la del activo que está debajo, e Intro sobre un botón pulsa ese botón en lugar de confirmar.
 - **Página del activo**: después de un guardado en el editor de datos que amplía el período, los botones del período ya no mantienen encendido el preajuste elegido antes (por ejemplo «1M»), como en la página del tipo de cambio.
+- Cuando un activo se guarda pero no se pueden actualizar sus precios, ahora un aviso lo dice, en lugar de solo «guardado».
+- **Los precios están al día después de suspender el ordenador.** Un portátil, un NAS o una máquina virtual que había estado suspendido mostraba durante un rato, al despertar, los precios de antes, porque el tiempo de suspensión no se contaba. Ahora se vuelven a leer en la primera petición.
 
 #### 💱 Tipos de cambio
 
@@ -238,10 +300,26 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - Gráfico de riesgo y rentabilidad: la línea discontinua toma ahora su tipo de partida y su pendiente de la misma respuesta que el punto por el que pasa. Con un índice de referencia que no tienes, puede partir de un tipo distinto al de antes durante un momento después de cambiar el tipo sin riesgo.
 - Análisis de riesgos, «¿Cómo se movió cada uno?»: la ratio «Ganancias / pérdidas» y los «Días extremos» usan ahora los separadores decimales y de millares de tu idioma.
+- Análisis de riesgo: la volatilidad, el ratio de Sharpe y el drawdown de una cartera leen ahora su rentabilidad en los días en que cotizaban los activos que tenías **entonces**, no solo los que tienes hoy. Una rentabilidad de −100 % o menos ya no bloquea toda la pestaña: solo faltan las cifras que la necesitan.
+- **Un activo que aún tienes con un precio a cero** ya no hace fallar toda la página de riesgos, ni los indicadores de riesgo del gráfico de un activo. Ese activo queda fuera de las medidas por activo, con el motivo, y todo lo demás responde; las medidas sobre el historial de la cartera siguen contando ese día. Un precio a cero solo puede venir de la versión 1.2 o anterior: si es un error, corrígelo en la página del activo y este vuelve a entrar.
+- **Las medidas de riesgo sobre el historial de la cartera** ya no pierden los días de un activo que aún tienes cuando queda fuera de las medidas por activo, por ejemplo porque sus últimos precios no tienen tipo de cambio a tu moneda.
+- API de riesgos: la optimización de la cartera daba un rendimiento y una volatilidad anuales incorrectos cuando los activos que tenías habían cambiado durante el periodo y cotizan en días distintos.
+- Pestaña Riesgo de un bróker sin movimientos, o solo con activos sin precio: «¿Estoy tan diversificado como creo?» indica ahora que el historial es insuficiente, en lugar de decir que el cálculo falló.
+- Pestaña Correlación de la página Activos en el teléfono: la lista para añadir activos ya no se abre en parte fuera de la pantalla, con el buscador y los nombres cortados.
+- Riesgo en el teléfono, «¿Qué pasa si…?»: el botón que repite el periodo en que todos los activos tienen precio ahora queda dentro de su recuadro, en dos líneas cuando hace falta.
+- **El final del periodo en las medidas de riesgo**: cuando el valor de la cartera se movía después del último precio de lo que tenías (una venta, intereses, una comisión, un nuevo tipo de cambio), las medidas dejaban fuera ese movimiento y podían mostrar una rentabilidad distinta de la del Panel. Ahora lo cuentan. Si ese movimiento es la pérdida de todo el capital, muestran «—», como en cualquier pérdida de ese tipo.
+- **La comparación con un índice de referencia**: después de vender un activo, o solo con efectivo, algunos días quedaban fuera. Tu rentabilidad allí podía ser distinta de la del Panel, y una venta podía cambiar la beta y la correlación de los meses anteriores. Ahora esos días cuentan, con el índice a su último precio. Un índice en otra divisa parte del tipo de cambio del primer día del periodo.
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
 - Reequilibrador de cartera: copiar tus posiciones ya no muestra un aviso fiscal sin explicación por cada una.
+- **Detener un cálculo:** el botón dice «Detener el cálculo», y la página dice que detenerlo termina el cálculo, en lugar de decir que el servidor podría terminarlo de todos modos.
+- **Reequilibrador de cartera: un «Óptimo demostrado» falso.** El plan podía pararse antes del más cercano y mostrar igualmente «Óptimo demostrado», sobre todo con «El objetivo ante todo» en importes grandes, pero también en carteras corrientes. Ahora se acerca más al objetivo; algunos planes se demuestran con menos frecuencia.
+- **Asignador PAC: un «Óptimo demostrado» falso con órdenes muy grandes.** El plan podía pararse antes del mejor y mostrar igualmente «Óptimo demostrado». Ahora se acerca más al objetivo; con estas órdenes un plan puede tardar más y se demuestra con menos frecuencia.
+- **Escenarios muy grandes:** cuando un escenario es demasiado grande para calcularlo, ahora los pasos lo dicen, en lugar de decir que el cálculo no se ve afectado.
+- **Si el servidor se detiene o se reinicia durante un cálculo,** el plan ya mostrado se conserva, y un primer cálculo dice que el servicio no está disponible y propone reintentar. El servidor también se detiene antes.
+- **Las cifras de hoy en carteras grandes:** con muchos activos y brókeres, los pasos podían perder los valores, los pesos y las ganancias de hoy, porque su cálculo agotaba el tiempo. Ahora es mucho más rápido. Tampoco desaparecen ya cuando el servidor está ocupado.
+- **Planes con muchos activos:** un cálculo podía llegar al final y no mostrar ningún plan, porque el resultado era demasiado grande. Ahora el límite es el doble.
 
 #### 🤖 Exportación IA
 
@@ -256,10 +334,14 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - Los enlaces a la guía ahora se abren en el idioma de la interfaz, incluso cuando nunca se ha elegido a mano y sigue el del navegador.
 - «Copiar celda» y «Copiar fila», usadas mientras una cifra aún se mueve, ahora copian su valor final, no un número de paso.
+- Los calendarios para elegir una fecha o un intervalo de fechas ahora quedan siempre dentro de la pantalla, también en el teléfono; si uno es más alto que la pantalla, se desplaza.
+- Elegir un mes en la lista de un calendario ahora cambia el mes en lugar de cerrar el calendario, y el calendario ya no tapa la lista.
 
 #### 📈 Gráficos
 
 - Vista en porcentaje: un gráfico cuyo primer valor es 0 ya no muestra valores brutos en el eje %; velas y señales dejan un hueco, como ya hacía la línea de precios.
+- Página del activo: cuando no se pueden cargar los precios de otro período o de otra divisa, el gráfico anterior ya no se queda en pantalla como si fuera el nuevo. La página avisa de que no se han podido cargar los precios y muestra solo lo que ya tiene del período elegido.
+- Página del activo: la divisa junto al precio es ahora siempre la del precio, también mientras se carga otra divisa o cuando falta el tipo de cambio.
 
 #### 🗂️ Archivos y almacenamiento
 
@@ -273,12 +355,23 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - La página de bienvenida y el recorrido introductorio ya no siguen un enlace de retorno manipulado hacia otro sitio.
 - Cuando el navegador se niega a guardar datos, el tema elegido ahora se aplica y se mantiene durante la visita, y tus ajustes ya no vuelven a los predeterminados.
 - Ajustes, «Acerca de»: el informe del sistema indica ahora el idioma que estás usando, aunque nunca hayas elegido uno; antes indicaba el inglés.
+- El registro del planificador ahora indica cuándo no se ha podido cargar, en lugar de parecer vacío o de seguir mostrando el periodo anterior.
+- **Un cierre de sesión fallido ya no parece correcto**: si el servidor no responde o lo rechaza, sigues conectado y un mensaje te pide que lo intentes de nuevo, en lugar de llegar al acceso y volver a entrar solo.
+- Cuando fallaba un cambio de contraseña, la aplicación escribía la contraseña actual y la nueva en la consola de desarrollo del navegador, desde la 1.2.0. Ya no lo hace. Si has compartido una copia de esa consola, cambia tu contraseña.
+- El gráfico de participaciones de un bróker se dibuja también cuando un propietario tiene un avatar tomado de otro sitio.
+- **El límite de contraseñas erróneas vale también para los intentos enviados en el mismo momento.** Muchas contraseñas erróneas enviadas a la vez podían comprobarse todas, más allá del límite de 10. Ahora cada una cuenta antes de comprobarse, en el inicio de sesión, el cambio de contraseña y de correo y el reenvío del enlace.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
 - Un corte de luz durante una copia de seguridad o una comprobación de restauración ya no deja su estado de progreso vacío o escrito a medias.
 - Un servidor arrancado con varios workers sobre una base de datos nueva ya no se detiene solo un minuto después: un worker crea la base de datos y los demás lo esperan.
 - Un comando `dev.py` ejecutado como root dentro del contenedor (`docker exec`, `fly ssh console`) ahora se ejecuta como propietario de la carpeta de datos, así los archivos que crea siguen siendo escribibles por la aplicación. `LIBREFOLIO_ALLOW_ROOT=1` mantiene root a propósito; `dev.py backup` sigue cambiando de usuario por sí solo después de leer sus archivos secretos.
+- **La suspensión por inactividad en Fly.io funciona.** Con `LIBREFOLIO_IDLE_SUSPEND_MODE=fly` la máquina nunca se suspendía: el servidor no tenía permiso para usar el socket con el que se lo pide a Fly, y el registro solo decía `connection`. Ahora la imagen da ese permiso al servidor en cada arranque. Si ya usas esta opción, actualiza la imagen y reinicia: no hay nada más que cambiar, siempre que el contenedor arranque como root, que es lo predeterminado. Donde falta el permiso, el registro ahora dice `permission_denied`. Mantén una sola instancia por cada aplicación de Fly.
+- La limpieza automática de las copias de seguridad antiguas también cuenta las horas en que el ordenador está suspendido: una instancia despierta solo unos minutos al día ya no la aplaza durante semanas.
+- La limpieza automática nunca borra la última copia con la base de datos íntegra.
+- Confirmar de nuevo una restauración que ya está en espera ya no dice que su comprobación ha caducado.
+- `backup pending` dice qué archivo tiene el propietario equivocado, y el comando que lo corrige.
+- **Copias de seguridad en el teléfono.** El título de las copias conservadas sigue siendo legible y sus botones quedan dentro del recuadro; los botones de la página Archivos ya no se cortan.
 
 ### ⚠️ Cambios incompatibles
 
@@ -313,8 +406,19 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - `POST /api/v1/portfolio/lots/analysis` rechaza `CUSTODY_HISTORY`, `PRICE_HISTORY` y `PERFORMANCE_HISTORY` con un 422, y su respuesta ya no tiene `custody_history`, `price_history` ni `performance_history`. `EVENT_HISTORY` da cada fila de custodia en `lot_events`; `MARKET_PRICE_HISTORY` da la línea de precio del activo.
 - API de activos: los campos que ninguna pantalla lee ya no están: `FAEnricherInfo.terms`; en `FAProfileChange`, `previous_user_id` y `user_id`; `FAProfileForgetResult.deleted_count`; en `FAProviderInfo`, `supports_meaningful_volume` y `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (el evento SSE `done` lo conserva); en `FAPricePoint`, `original_open`, `original_high` y `original_low`; en `FAAssetMergeResponse`, `source_asset_id` y `target_asset_id`.
 - Las respuestas de administración, ajustes y sistema ya no llevan 27 campos que ninguna pantalla lee: `required` de la elección del titular; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` y `foreign_key_violations_after` de la comprobación de una restauración; `confirmed_via` del estado de la restauración del administrador (el panel de hosting todavía los muestra); `completed_at` y `skipped_at` del onboarding; `updated_by` de los ajustes globales; `last_duration_s`, `last_items_ok`, `last_items_err` y `last_items_deferred` del estado de una tarea del planificador, y `asset_id` de los elementos de su registro; `available` de `email` en `GET /api/v1/system/instance` (`links` se queda); `reason`, `job`, `since` y `last_finished_at` de `GET /api/v1/system/price-refresh` (`state` y `last_refreshed` se quedan); `csv_delimiter` de la vista previa de un archivo; `language` de la lista de divisas.
-- Las herramientas Asignador PAC y Reequilibrador de cartera ahora sirven el contrato `2.1.0`: una solicitud que nombra `2.0.0` se rechaza; sus parámetros siguen siendo válidos.
+- Las herramientas Asignador PAC y Reequilibrador de cartera ahora sirven el contrato `2.1.0`: una solicitud que nombra `2.0.0` se rechaza; sus parámetros siguen siendo válidos, salvo `exposures`: ahora se agrupan por dimensión y fuente, y los nombres de las categorías van en `exposure_labels`. Sus resultados ya no llevan campos que ninguna pantalla lee: `deployment`, con el código `allocation.deployment_omitted`; `solution_id` y `solution_kind`; `message_key` de un aviso; `buffer` de una compra; `rounded_postings` y `valuation_amount` de un complemento por redondeo; `shortfall`, `physical_reserves`, `economic_losses`, `rounding_bound`, `identity_delta` y `trapped_loss` de `accounting`; `uninvested` de `plan_accounts`; `target_distance` del `score` del Reequilibrador de cartera; `sense`, `tolerances` y `ordered_keys` de las etapas. En `POST /api/v1/portfolio/allocation-source` tampoco están ya `requested_sections` y `source_revision` del `snapshot` de la respuesta, `allow_cash_overdraft` y `allow_asset_shorting` de un bróker, `wac_id` y `fx_evidence` de un coste medio, ni `message_key` de un aviso.
 - `POST /transactions/commit` y `/validate`: en `updates`, un campo `description` o `tags` enviado como `null` o vacío ahora borra el valor guardado; antes se ignoraba. Para conservar un valor, omite el campo. En un par vinculado, vacía las dos filas en la misma petición.
+- API de las herramientas: el código de problema `pac_allocator.cash_weight_unsupported` desaparece; `pac_allocator.cash_weight_trapped` y `pac_allocator.cash_weight_unreachable` dicen qué objetivo de liquidez rechaza el PAC. En un resultado del PAC, una entrada de `cash_rows` con un peso tiene la forma de la del Reequilibrador de cartera.
+- API de riesgos: con `asset_ids` en una cartera en modo `historical`, los KPI, el VaR, el drawdown y la comparación se miden ahora sobre lo que esos activos valían de verdad día a día, incluidos los vendidos desde entonces, y ya no sobre los pesos de hoy (`return_basis` es `twrr`). Cuando algún día no se conoce el valor de esos activos, estas cuatro medidas responden `undefined_metric` con `first_unknown_day`. `slice_assets_not_held` y `sliced_asset_ids` pueden diferir de una medida a otra.
+- API de riesgos: `asset_risk_return` responde también en modo `historical`; para una cartera devuelve solo el punto de la cartera, sin puntos de activos.
+- `POST /api/v1/ai-export/snapshot`: los componentes `portfolio.risk_concentration`, `portfolio.tail_risk` y `portfolio.recent_volatility` pasan a la versión 2. `portfolio.tail_risk` ahora tiene `rows`, una por `measured_on` (`portfolio_history`, `todays_holdings`), con las cifras, el estado y la ventana medida; `mode` desaparece. En `portfolio.risk_concentration`, `portfolio_volatility_ratio` ahora es `todays_holdings_volatility_ratio`. En `portfolio.recent_volatility`, las cuatro cifras `portfolio_*` están en `portfolio_rows`, `windows` tiene seis entradas en lugar de cuatro, y `measure` (`portfolio`, `holdings`) ahora es `measured_on` (`portfolio_history`, `todays_holdings`, `each_holding`), y `status` y `mode` desaparecen.
+- `GET /api/v1/users/account-links` ya no devuelve `user_id`, `created_by_user_id` ni `used_by_user_id` (los nombres de usuario se mantienen); la vista previa de eliminación de una cuenta ya no devuelve `user_id`; `GET /api/v1/users/over-limit` ya no devuelve `waiting_accounts`; los resultados de `DELETE /api/v1/brokers` ya no devuelven `deleted_count`.
+- API de tipos de cambio: las respuestas de `DELETE /api/v1/fx/currencies/rate` ya no incluyen `existing_count`, ni las de `POST /api/v1/fx/providers/routes` `error_count`.
+- API de importación de bróker: las respuestas sobre archivos ya no incluyen `parsed_plugin_version`; `GET /api/v1/brokers/import/plugins` ya no devuelve `plugin_version` ni `supported_extensions` de un plugin, ni `multiple` y `must_cover` de un rol de informe; el estado de los roles en la vista previa de un conjunto pierde `multiple`; un aviso sobre un activo de una lectura pierde `transaction_indexes`; una coincidencia de duplicado pierde `tx_date`, `tx_quantity`, `tx_cash_amount` y `tx_cash_currency`, y su candidato `tx_parsed`.
+- El servidor termina con estado de salida 78 cuando una restauración de la 1.3 o la 1.4 quedó a medias, y no toca nada: inicia una vez la versión que usabas antes.
+- `./dev.py backup pending --recover previous` aparta el estado ilegible y no mueve ningún dato.
+- En `./dev.py backup pending --json`, `safety_copy` se refiere a la copia de seguridad previa de esa restauración, ya no a `.restore/previous/`.
+- **`dev.py backup restore` reinicia LibreFolio de inmediato**, también con `--yes` en un script: nadie puede usarlo mientras se aplica la restauración. El comando espera el resultado, cinco minutos como máximo. El código de salida 1 indica que la restauración no se aplicó; 0, que se aplicó, o que está confirmada y aún no ha terminado. Antes, la restauración esperaba a que reiniciaras LibreFolio tú mismo: quita ese reinicio de tus scripts y prográmalos para un momento en que nadie trabaje. Con LibreFolio detenido, la restauración sigue esperando su próximo inicio, 24 horas como máximo.
 
 ## [1.4.0] - 2026-12-14
 

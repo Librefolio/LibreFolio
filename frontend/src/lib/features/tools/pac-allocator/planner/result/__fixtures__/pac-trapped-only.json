@@ -157,31 +157,21 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "STOCK",
-            "label": "STOCK",
-            "weight": "1",
-            "provenance_id": "copy:20/source:market-data"
+            "provenance_id": "copy:20/source:market-data",
+            "category_ids": ["STOCK"],
+            "weights": ["1"]
           },
           {
             "dimension": "sector",
-            "category_id": "Other",
-            "label": "Other",
-            "weight": "0.15",
-            "provenance_id": "copy:20/source:market-data"
-          },
-          {
-            "dimension": "sector",
-            "category_id": "Technology",
-            "label": "Technology",
-            "weight": "0.85",
-            "provenance_id": "copy:20/source:market-data"
+            "provenance_id": "copy:20/source:market-data",
+            "category_ids": ["Other", "Technology"],
+            "weights": ["0.15", "0.85"]
           },
           {
             "dimension": "geography",
-            "category_id": "USA",
-            "label": "USA",
-            "weight": "1",
-            "provenance_id": "copy:20/source:market-data"
+            "provenance_id": "copy:20/source:market-data",
+            "category_ids": ["USA"],
+            "weights": ["1"]
           }
         ]
       },
@@ -203,31 +193,21 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "STOCK",
-            "label": "STOCK",
-            "weight": "1",
-            "provenance_id": "copy:20/source:market-data"
+            "provenance_id": "copy:20/source:market-data",
+            "category_ids": ["STOCK"],
+            "weights": ["1"]
           },
           {
             "dimension": "sector",
-            "category_id": "Other",
-            "label": "Other",
-            "weight": "0.3",
-            "provenance_id": "copy:20/source:market-data"
-          },
-          {
-            "dimension": "sector",
-            "category_id": "Technology",
-            "label": "Technology",
-            "weight": "0.7",
-            "provenance_id": "copy:20/source:market-data"
+            "provenance_id": "copy:20/source:market-data",
+            "category_ids": ["Other", "Technology"],
+            "weights": ["0.3", "0.7"]
           },
           {
             "dimension": "geography",
-            "category_id": "USA",
-            "label": "USA",
-            "weight": "1",
-            "provenance_id": "copy:20/source:market-data"
+            "provenance_id": "copy:20/source:market-data",
+            "category_ids": ["USA"],
+            "weights": ["1"]
           }
         ]
       },
@@ -248,10 +228,9 @@
         "exposures": [
           {
             "dimension": "asset_type",
-            "category_id": "ETF",
-            "label": "ETF",
-            "weight": "1",
-            "provenance_id": "manual:manual-asset:38/exposures"
+            "provenance_id": "manual:manual-asset:38/exposures",
+            "category_ids": ["ETF"],
+            "weights": ["1"]
           }
         ]
       }
@@ -426,7 +405,34 @@
     "target_fidelity": {
       "kind": "level",
       "level": "balanced"
-    }
+    },
+    "exposure_labels": [
+      {
+        "dimension": "asset_type",
+        "category_id": "STOCK",
+        "label": "STOCK"
+      },
+      {
+        "dimension": "sector",
+        "category_id": "Other",
+        "label": "Other"
+      },
+      {
+        "dimension": "sector",
+        "category_id": "Technology",
+        "label": "Technology"
+      },
+      {
+        "dimension": "geography",
+        "category_id": "USA",
+        "label": "USA"
+      },
+      {
+        "dimension": "asset_type",
+        "category_id": "ETF",
+        "label": "ETF"
+      }
+    ]
   },
   "result": {
     "operation": "plan",
@@ -688,7 +694,6 @@
           "ordinal": 1,
           "status": "finished",
           "scope": "global",
-          "sense": "min",
           "unit": {
             "kind": "valuation_money",
             "currency_code": "EUR"
@@ -697,12 +702,6 @@
           "dual": "0",
           "absolute_gap": "0",
           "relative_gap": "0",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -727,7 +726,6 @@
           "ordinal": 2,
           "status": "finished",
           "scope": "incumbent_face",
-          "sense": "min",
           "unit": {
             "kind": "count"
           },
@@ -735,12 +733,6 @@
           "dual": "0",
           "absolute_gap": "0",
           "relative_gap": "0",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -765,7 +757,6 @@
           "ordinal": 3,
           "status": "finished",
           "scope": "incumbent_face",
-          "sense": "min",
           "unit": {
             "kind": "ordinal_penalty"
           },
@@ -773,12 +764,6 @@
           "dual": "0",
           "absolute_gap": "0",
           "relative_gap": "0",
-          "tolerances": {
-            "feasibility": "0.000001",
-            "integrality": "0.000000001",
-            "absolute_gap": "0",
-            "relative_gap": "0"
-          },
           "engine": "SCIP",
           "version": "10.0",
           "settings": [
@@ -810,8 +795,6 @@
       }
     },
     "primary_solution": {
-      "solution_id": "solution:primary",
-      "solution_kind": "primary",
       "validation": "decimal_verified",
       "asset_rows": [
         {
@@ -1311,13 +1294,6 @@
           },
           "currency": "EUR"
         },
-        "shortfall": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
         "free_cash": {
           "value": {
             "kind": "finite_decimal",
@@ -1325,42 +1301,7 @@
           },
           "currency": "EUR"
         },
-        "physical_reserves": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
-        "economic_losses": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
         "rounding_delta": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
-        "rounding_bound": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
-        "identity_delta": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
-        "trapped_loss": {
           "value": {
             "kind": "finite_decimal",
             "value": "0"
@@ -1492,13 +1433,6 @@
             "currency": "EUR"
           }
         },
-        "uninvested": {
-          "value": {
-            "kind": "finite_decimal",
-            "value": "0"
-          },
-          "currency": "EUR"
-        },
         "final_cash": {
           "value": {
             "kind": "finite_decimal",
@@ -1537,10 +1471,6 @@
         "distance_weight": {
           "kind": "finite_decimal",
           "value": "1"
-        },
-        "target_distance": {
-          "kind": "finite_decimal",
-          "value": "0"
         },
         "distance_per_wealth": {
           "value": {
@@ -1603,7 +1533,6 @@
           {
             "objective_code": "plan_score",
             "ordinal": 1,
-            "sense": "min",
             "unit": {
               "kind": "valuation_money",
               "currency_code": "EUR"
@@ -1616,7 +1545,6 @@
           {
             "objective_code": "operation_count",
             "ordinal": 2,
-            "sense": "min",
             "unit": {
               "kind": "count"
             },
@@ -1628,7 +1556,6 @@
           {
             "objective_code": "route_priority",
             "ordinal": 3,
-            "sense": "min",
             "unit": {
               "kind": "ordinal_penalty"
             },
@@ -1642,14 +1569,9 @@
           "code": "canonical_key",
           "unit": {
             "kind": "canonical_key"
-          },
-          "ordered_keys": ["funding:funding:manual-broker:6/funding:99", "buy:route:16", "buy:route:18", "buy:route:40"]
+          }
         }
       }
-    },
-    "deployment": {
-      "kind": "unavailable",
-      "reason_code": "allocation.deployment_omitted"
     }
   }
 }

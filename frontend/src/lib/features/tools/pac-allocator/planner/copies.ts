@@ -598,7 +598,7 @@ export interface RefreshPlan {
     positionKeys: string[];
 }
 
-/** The average cost enters the request with «Invest and sell» only: only then is it worth reading again. */
+/** The plan reads the average cost with «Invest and sell» only: only then is it worth reading again before a calculation. */
 function readsCostBasis(draft: PlannerDraft): boolean {
     return draft.profile.positions && draft.data.policy === 'invest_and_sell';
 }

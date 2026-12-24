@@ -25,6 +25,7 @@ import type {
     PlannerRequestCapability,
     PlannerRequestCash,
     PlannerRequestExposure,
+    PlannerRequestExposureLabel,
     PlannerRequestFeeSchedule,
     PlannerRequestFundingRoute,
     PlannerRequestOrderRoute,
@@ -401,7 +402,6 @@ export function localProblems(draft: PlannerDraft): LocalProblem[] {
 
     // Targets (control percentages, Q-C0-2)
     for (const row of draft.targetRows) {
-        if (row.kind === 'cash' && draft.profile.cashEntries !== 'full') continue;
         const value = data.targets[row.key] ?? '';
         const name = row.kind === 'asset' ? row.asset.name : `${draft.broker(row.entry.brokerKey)?.name ?? row.entry.brokerKey} · ${row.entry.currency}`;
         if (value.trim() !== '' && (canonicalInput(value) === null || decimalSign(canonicalInput(value) as string) === -1)) problems.add('targets', 'targetInvalid', 'The target is not a number from 0.', name);
@@ -441,6 +441,23 @@ const PREVIEW_TOLERATED = new Set(['targetTotalNotHundred', 'limitInvalid', 'lim
 export interface BuildOptions {
     /** `preview`: the request of the scenario preview, built from a draft still being typed (the tolerated problems pass). */
     operation?: 'plan' | 'preview';
+}
+
+/**
+ * The name of every category the Assets use, once each. Two Assets may name one category differently (one typed by hand):
+ * the first in asset id order wins, the order the backend reads the Assets in, so a result shows the same name whichever
+ * way the draft lists them. Code unit order, never `localeCompare`: the ids are ASCII and the backend sorts them so.
+ */
+function exposureLabels(assets: readonly DraftAsset[]): PlannerRequestExposureLabel[] {
+    const labels = new Map<string, PlannerRequestExposureLabel>();
+    for (const asset of [...assets].sort((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0))) {
+        for (const exposure of asset.exposures) {
+            const categoryId = toPlannerId(exposure.categoryId.trim()) as string;
+            const key = `${exposure.dimension} ${categoryId}`;
+            if (!labels.has(key)) labels.set(key, {dimension: exposure.dimension, category_id: categoryId, label: exposure.label.trim().slice(0, 128)});
+        }
+    }
+    return [...labels.values()];
 }
 
 /**
@@ -504,21 +521,22 @@ export function buildRequest(draft: PlannerDraft, now: Date = new Date(), option
         const exposureProvenance = (provenanceId: string | null): string =>
             exposuresUnchanged(asset) && provenanceId && asset.exposureStamp ? copied({copyId: asset.exposureStamp.copyId, provenanceId}, 'assets', asset.key) : manual(asset.key, '/exposures', 'manual exposures', asset.enteredAt, 'assets');
         const ticker = asset.ticker.trim() === '' ? null : asset.ticker.trim().slice(0, 128);
-        const exposures = asset.exposures.map(
-            (exposure): PlannerRequestExposure => ({
-                dimension: exposure.dimension,
-                category_id: toPlannerId(exposure.categoryId.trim()) as string,
-                label: exposure.label.trim().slice(0, 128),
-                weight: wireFraction(exposure.weightPercent) as string,
-                provenance_id: exposureProvenance(exposure.provenanceId),
-            }),
-        );
+        // One group per dimension and source; the names of the categories travel once, in `exposure_labels`.
+        const groups = new Map<string, PlannerRequestExposure>();
+        for (const exposure of asset.exposures) {
+            const provenanceId = exposureProvenance(exposure.provenanceId);
+            const key = `${exposure.dimension} ${provenanceId}`;
+            const group = groups.get(key) ?? {dimension: exposure.dimension, provenance_id: provenanceId, category_ids: [], weights: []};
+            group.category_ids.push(toPlannerId(exposure.categoryId.trim()) as string);
+            group.weights.push(wireFraction(exposure.weightPercent) as string);
+            groups.set(key, group);
+        }
         return {
             asset_id: asset.key,
             identity:
                 asset.sourceAssetId !== null ? {kind: 'domain_asset', source_asset_id: String(asset.sourceAssetId), name: asset.name.trim().slice(0, 128), ticker, asset_class: asset.assetClass} : {kind: 'manual_asset', name: asset.name.trim().slice(0, 128), ticker, asset_class: asset.assetClass},
             quote,
-            ...field('exposures', nonEmpty(exposures)),
+            ...field('exposures', nonEmpty([...groups.values()])),
         };
     });
 
@@ -659,6 +677,7 @@ export function buildRequest(draft: PlannerDraft, now: Date = new Date(), option
         ...field('fx_rates', Object.keys(fxRates).length > 0 ? fxRates : null),
         ...field('fx_spread_rate', nonZero(fxSpread)),
         assets,
+        ...field('exposure_labels', nonEmpty(exposureLabels(data.assets))),
         brokers: [...brokers, ...heldOnly],
         ...field('existing_cash', nonEmpty(existingCash)),
         ...field('contributions', nonEmpty(contributions)),
@@ -676,7 +695,7 @@ export function buildRequest(draft: PlannerDraft, now: Date = new Date(), option
                   ...field('tax', tax),
               }
             : // The PAC carries the Rebalancer's fidelity (SLIP-A2a and SLIP-C of project 67), in the same place.
-              {...head, ...field('funding_routes', nonEmpty(fundingRoutes)), target_weights: [...assetTargets, ...pacCashLimitEntries(draft)], order_routes: orderRoutes, policy: data.policy, target_fidelity: wireFidelity(data.fidelity, preview)}
+              {...head, ...field('funding_routes', nonEmpty(fundingRoutes)), target_weights: [...assetTargets, ...pacCashEntries(draft)], order_routes: orderRoutes, policy: data.policy, target_fidelity: wireFidelity(data.fidelity, preview)}
     ) as PlannerRequest;
 
     // The codec of the draft's Tool (F1 of project 67). The result views still read the resolved request as the PAC's shape
@@ -704,23 +723,17 @@ export function buildRequest(draft: PlannerDraft, now: Date = new Date(), option
 
 /** The first segment of a wire path names the step that owns it. */
 /**
- * The PAC's cash rows (F3a of project 67, step 14; U8): limits only, weight zero (contract §5.2: a weight other than zero is
- * «unsupported» there). A row with no limit says nothing and does not travel.
+ * The PAC's cash rows: the Rebalancer's entries, without those that say nothing (no weight and no limit). A PAC cash may
+ * have a weight since PN-CASSA of release 1.5; with limits alone it travels with weight zero, as before.
  */
-function pacCashLimitEntries(draft: PlannerDraft) {
-    if (draft.profile.cashEntries !== 'limits') return [];
-    const data = draft.data;
-    return data.cashEntries.flatMap((entry) => {
-        const minimum = wireLimit(data.limits[entry.key]?.minimum, data.valuationCurrency);
-        const maximum = wireLimit(data.limits[entry.key]?.maximum, data.valuationCurrency);
-        if (!minimum && !maximum) return [];
-        return [{kind: 'cash' as const, broker_id: entry.brokerKey, currency: entry.currency, weight: '0', ...(minimum ? {minimum} : {}), ...(maximum ? {maximum} : {})}];
-    });
+function pacCashEntries(draft: PlannerDraft) {
+    return cashTargetEntries(draft).filter((entry) => decimalSign(entry.weight) === 1 || entry.minimum !== undefined || entry.maximum !== undefined);
 }
 
 export function stepOfWirePath(path: readonly (string | number)[]): PlannerStep {
     switch (path[0]) {
         case 'assets':
+        case 'exposure_labels':
             return 'assets';
         case 'brokers':
         case 'funding_routes':

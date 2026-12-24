@@ -74,6 +74,15 @@ describe('PortfolioOverviewTab — cash balances', () => {
         expect(chips.map((chip) => (chip.textContent ?? '').replace(/\D/g, '').replace(/0{2}$/, ''))).toEqual(['900', '300', '20']);
     });
 
+    // The chip is a flex row: pieces of the amount put straight into it lose the spaces between them («1.234,56€🇪🇺EUR»).
+    // jsdom lays nothing out, so what is pinned is the shape that keeps the spaces: one element in the chip.
+    it('draws the amount and its currency as one piece of the chip, so their spaces survive', () => {
+        render(PortfolioOverviewTab, {props: props(snapshot([{code: 'EUR', amount: '1234.56'}])), context: hydrated()});
+        const chip = screen.getByTestId('dashboard-cash-balance');
+        expect(chip.children).toHaveLength(1);
+        expect(chip.textContent).toMatch(/\s(\S+\s)?EUR\s*$/);
+    });
+
     it('says there is none instead of drawing an empty box', () => {
         render(PortfolioOverviewTab, props(snapshot([])));
         expect(screen.queryAllByTestId('dashboard-cash-balance')).toHaveLength(0);

@@ -115,7 +115,7 @@ class DeltaBrokerProvider(BRIMProvider):
 
     @property
     def icon_url(self) -> Optional[str]:
-        return "https://www.google.com/s2/favicons?domain=delta.app&sz=64"
+        return "https://delta.app/favicon.ico"
 
     @property
     def docs_url(self) -> Optional[str]:

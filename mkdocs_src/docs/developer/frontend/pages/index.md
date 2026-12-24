@@ -336,7 +336,9 @@ The selection bar's charge actions, shared with a broker's Transactions tab and 
   About, `/settings/admin/<tab>` for the group (`global`, `users`, `backup`, `email`, `security`), and
   `/settings/admin` for its first tab. An address opens its tab from the first render, choosing a tab
   writes its address, and an unknown address or a hidden tab goes back to `/settings`, the first tab.
-- The Security tab's badge, summed on Administration, counts the security checks that need attention
+- Badges, summed on Administration, count what an administrator should look at: the security checks that need
+  attention on Security, the [notices](../../architecture/security/configuration-checks.md#admin-notices) on Global
+  Settings and Backup
 - **ProfileTab**: Avatar editing via AssetPickerModal, username and email editing, account
   deletion through `AccountDeletionDialog`
 - **PreferencesTab**: Language, currency, theme, and the Onboarding category (guide replays —

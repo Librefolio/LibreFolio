@@ -23,8 +23,7 @@ The other side of *How much can it hurt?*: the best moments of the period, and w
 - **The amount** beside the best day, the thirty good days and the largest rally is that gain applied to your net worth today; the largest rally says so, as the worst fall does.
 - **A dash says why**: a period with no gaining day has no best day, no average up day and no streak; one with no losing day has no average down day; one with no day below your risk-free rate has no gains against losses; the line under the figure gives the reason.
 - **A rally of 0.0%**, with no dates, means the portfolio never rose from a low in the period: a measured zero, not a missing figure.
-- **Volatility, annual return, Sharpe and Sortino** are in the table of [Am I Being Paid for This Risk?](paid.md), measured on the portfolio as you hold it today. This block reads the period as you lived it.
-- **The swing beside the semi-deviation** can therefore differ from that table's volatility, and its tooltip says so. On an asset's page the two are the same series.
+- **Volatility, annual return, Sharpe and Sortino** are in the table of [Am I Being Paid for This Risk?](paid.md), in its Portfolio row: the same history this block reads, the portfolio as you really held it.
 
 ---
 

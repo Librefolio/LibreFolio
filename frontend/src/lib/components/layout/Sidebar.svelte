@@ -4,6 +4,7 @@
     import {onDestroy, onMount} from 'svelte';
     import {_} from '$lib/i18n';
     import {auth} from '$lib/stores/app/auth';
+    import {securityChecks} from '$lib/features/settings/security/securityChecks.svelte';
     import {getUserStorage, setUserStorage} from '$lib/utils/storage';
     import {userSettings} from '$lib/stores/app/settings';
     import {resetNavDepth} from '$lib/stores/app/navigationStore';
@@ -81,8 +82,15 @@
     // Active item of the current path
     const activeHref = $derived(allNavItems.find((item) => currentPath === item.href || currentPath.startsWith(item.href + '/'))?.href ?? '');
 
+    // CF-7d: an administrator's things to look at mark the «Settings» entry, where the path of dots begins. The
+    // connection line below loads them.
+    const settingsAttention = $derived($auth.user?.is_superuser === true ? securityChecks.totalCount : 0);
+    const settingsSeverity = $derived(settingsAttention > 0 ? securityChecks.totalSeverity : null);
+
     // Get avatar URL safely from user settings
     const avatarUrl = $derived($userSettings?.avatar_url as string | null | undefined);
+    // An avatar that cannot load gives way to the silhouette.
+    let failedAvatar = $state<string | null>(null);
 
     async function handleLogout() {
         await auth.logout();
@@ -256,7 +264,14 @@
 						{activeHref === item.href ? 'bg-lf-bar-active text-lf-on-bar-active border-l-4 border-lf-bar-indicator' : 'text-lf-bar-text hover:bg-lf-bar-hover'}"
                         title={collapsed ? $_(item.labelKey) : ''}
                     >
-                        <Icon size={20} class="flex-shrink-0" />
+                        {#if item.href === '/settings' && settingsSeverity}
+                            <span class="relative flex shrink-0">
+                                <Icon size={20} />
+                                <span class="absolute -right-1 -top-1 h-2 w-2 rounded-full ring-2 ring-lf-bar {settingsSeverity === 'error' ? 'bg-lf-bar-danger' : 'bg-lf-bar-warning'}" data-testid="sidebar-settings-attention-dot" data-severity={settingsSeverity} aria-hidden="true"></span>
+                            </span>
+                        {:else}
+                            <Icon size={20} class="flex-shrink-0" />
+                        {/if}
                         {#if !collapsed}
                             <span class="whitespace-nowrap">{$_(item.labelKey)}</span>
                         {/if}
@@ -264,6 +279,9 @@
                             <span class="absolute left-full ml-2 px-2 py-1 bg-lf-inverse text-lf-on-inverse text-sm rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-50">
                                 {$_(item.labelKey)}
                             </span>
+                        {/if}
+                        {#if item.href === '/settings' && settingsSeverity}
+                            <span class="sr-only">{$_('settings.attention.count', {values: {count: settingsAttention}})}</span>
                         {/if}
                     </a>
                 </li>
@@ -282,8 +300,8 @@
             onclick={closeSidebar}
             title={collapsed ? $auth.user?.username || $_('settings.userPreferences') : ''}
         >
-            {#if avatarUrl}
-                <img src={avatarUrl} alt="Avatar" class="w-8 h-8 rounded-full object-cover border border-lf-bar-line flex-shrink-0" />
+            {#if avatarUrl && failedAvatar !== avatarUrl}
+                <img src={avatarUrl} alt="Avatar" class="w-8 h-8 rounded-full object-cover border border-lf-bar-line flex-shrink-0" onerror={() => (failedAvatar = avatarUrl)} />
             {:else}
                 <div class="w-8 h-8 rounded-full bg-lf-bar-active flex items-center justify-center flex-shrink-0">
                     <User size={16} class="text-lf-bar-text" />

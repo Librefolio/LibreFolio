@@ -9,6 +9,7 @@
  */
 import {untrack} from 'svelte';
 import {zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {notify} from '$lib/stores/app/notify.svelte';
 import {txStoreGet} from '$lib/features/transactions/txStore.svelte';
 import {findPromoteMatch, getTypeRule, type TransactionTypeCode} from '$lib/features/transactions/transactionTypeStore';
@@ -299,7 +300,7 @@ export function createBulkPromoteSuggest(ctx: BulkPromoteSuggestContext) {
                     ctx.suggestFromDB = result;
                     ctx.lastSuggestKey = key;
                 } catch (e) {
-                    console.warn('[promote-suggest]', e);
+                    logLocalError('[promote-suggest]', e, 'warn');
                 }
             }, 500);
         });

@@ -55,9 +55,9 @@ Pour une analyse construite à partir de cotations d'instruments, le dénominate
 - une date à laquelle rien n'a été coté, ou à laquelle les seuls prix stockés étaient des reports, n'est pas candidate ;
 - à une date où seules certaines positions ont été cotées, les autres sont reportées et restent valorisées, de sorte que la fermeture apparaît plutôt dans la mesure de fraîcheur.
 
-Pour une série de portefeuille, ce sont les **jours d'observation** du portefeuille. L'analyse ne lit le [rendement pondéré par le temps](../../performance-metrics/portfolio-engine/twrr.md) du portefeuille lui-même que les jours où au moins une position du périmètre avait une cotation propre, et enchaîne le rendement de chaque autre jour dans le suivant.
+Pour une série de portefeuille, ce sont les **jours d'observation** du portefeuille. L'analyse ne lit le [rendement pondéré par le temps](../../performance-metrics/portfolio-engine/twrr.md) du portefeuille lui-même que les jours où au moins un actif détenu ce jour-là avait une cotation propre, et enchaîne le rendement de chaque autre jour dans le suivant. Ce qui fait bouger la valeur après le dernier de ces jours, comme une vente ou un taux de change, compte au jour du dernier mouvement.
 
-Le dénominateur compte ces jours sur l'intervalle — ou chaque jour calendaire couvert, si aucune position n'avait de cotation propre.
+Le dénominateur compte ces jours sur l'intervalle — ou chaque jour calendaire couvert, si aucun actif détenu n'avait de cotation propre. Sur une période passée uniquement en liquidités, ou en actifs pas encore cotés ou qui ne le sont plus depuis plus d'une semaine, les jours où un actif que vous avez détenu pendant l'intervalle était coté comptent : le portefeuille ne bougeait pas alors que le marché était ouvert.
 
 Sur une série de portefeuille, ce chiffre est élevé par construction. L'historique du portefeuille comporte un point pour chaque jour calendaire, en reportant la dernière valeur connue là où rien n'a été coté, de sorte que le chiffre ne certifie rien sur les prix qui le sous-tendent.
 

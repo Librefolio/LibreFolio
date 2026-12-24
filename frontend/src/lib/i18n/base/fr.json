@@ -163,7 +163,8 @@
     "emailCopied": "Email copiée dans le presse-papiers",
     "play": "Lecture",
     "pause": "Pause",
-    "lastDate": "Dernière date"
+    "lastDate": "Dernière date",
+    "today": "Aujourd'hui"
   },
   "csvImport": {
     "title": "Importer des données CSV",
@@ -420,10 +421,6 @@
     "selectAllOnPage": "Tout sélectionner sur cette page",
     "selectRow": "Sélectionner la ligne",
     "toggle": "Activer ou désactiver"
-  },
-  "date": {
-    "today": "Aujourd'hui",
-    "yesterday": "Hier"
   },
   "header": {
     "privacy": {

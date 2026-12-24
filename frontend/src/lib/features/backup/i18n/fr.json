@@ -41,7 +41,7 @@
       "recheck": "Vérifier à nouveau",
       "warningsTitle": "Sauvegarde terminée, avec des avertissements",
       "warnings": {
-        "database_integrity": "La base de données a échoué au contrôle d'intégrité : elle a été archivée telle quelle.",
+        "database_integrity": "La base de données a échoué au contrôle d'intégrité, trois copies sur trois : cette sauvegarde n'est donc pas conservée sur le serveur. Vous pouvez la télécharger pendant une heure, ou jusqu'au redémarrage de LibreFolio : elle peut contenir vos données les plus récentes.",
         "foreign_key_violations": "La base de données contient des références invalides entre tables : elle a été archivée telle quelle.",
         "files_skipped": "Certains fichiers ont été exclus : liens, fichiers spéciaux, fichiers ou dossiers illisibles, ou fichiers supprimés pendant la sauvegarde.",
         "instance_key_unusable": "La clé de l'instance est inutilisable : la sauvegarde a été faite sans elle, il faudra donc saisir à nouveau les clés des fournisseurs de données après une restauration."
@@ -99,6 +99,8 @@
         "swap_interrupted": "le démarrage qui l'appliquait a été interrompu",
         "swap_failed": "sa sauvegarde de sécurité n'a pas pu être faite, ou ses dossiers n'ont pas pu être mis en place",
         "stage_missing": "son archive téléversée n'était plus là",
+        "stage_expired": "elle a expiré 24 heures après sa confirmation, avant qu'un démarrage ne l'applique, et les données n'ont pas été touchées",
+        "allowed_backups_not_enough": "les sauvegardes que vous avez acceptées ne suffisaient pas à faire de la place à la sauvegarde de sécurité, et les données n'ont pas été touchées",
         "unknown": "la raison est dans le journal du serveur"
       },
       "waiting": {
@@ -361,7 +363,7 @@
       "hintSelfhosted": "Saisissez 0 pour désactiver cette règle.",
       "hintManaged": "Saisissez au moins 1 : cette règle ne peut pas être désactivée ici.",
       "saved": "Enregistré.",
-      "latestKept": "La dernière sauvegarde est toujours conservée.",
+      "latestKept": "La dernière sauvegarde est toujours conservée, tout comme la dernière dont la base de données est intègre.",
       "errors": {
         "invalid": "Saisissez des nombres entiers d'au moins 0 ; sur une instance hébergée, la limite d'espace doit être d'au moins 1.",
         "forbidden": "Seuls les administrateurs peuvent modifier ceci.",
@@ -371,6 +373,14 @@
       "hintDays": "Saisissez 0 pour conserver les sauvegardes jusqu'à ce que vous les supprimiez.",
       "timing": "Les règles s'appliquent dans l'heure : après chaque sauvegarde et à chaque démarrage, au plus une fois par heure."
     },
-    "docsHelp": "Des copies de toute l'instance — base de données, fichiers et réglages — à télécharger, restaurer ou déplacer vers un autre serveur."
+    "docsHelp": "Des copies de toute l'instance — base de données, fichiers et réglages — à télécharger, restaurer ou déplacer vers un autre serveur.",
+    "reminder": {
+      "last": "La dernière sauvegarde remonte à {days, plural, =0 {moins d'un jour} one {# jour} other {# jours}} ({date}).",
+      "makeNew": "Faites-en une nouvelle.",
+      "never": "Aucune sauvegarde pour l'instant.",
+      "make": "Faites-en une.",
+      "removedAll": "Aucune sauvegarde sur ce serveur : la dernière restauration les a supprimées pour faire de la place. Faites-en une nouvelle.",
+      "removedSound": "Aucune sauvegarde intègre sur ce serveur : la dernière restauration a supprimé les autres pour faire de la place. Faites-en une nouvelle."
+    }
   }
 }

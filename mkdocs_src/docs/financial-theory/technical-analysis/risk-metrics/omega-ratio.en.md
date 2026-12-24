@@ -121,10 +121,10 @@ Three consequences follow, each exact:
 
 On the Risk tab the series is the historical one the «How much can it hurt?» cards read:
 
-- the time-weighted return on a portfolio or a broker;
-- the price returns on an asset;
-- today's weights replayed, on a portfolio narrowed to some of its assets — see the
-  [Max Drawdown](max-drawdown.md#formula) page.
+- the time-weighted return on a portfolio, a broker or some of its assets;
+- the price returns on an asset.
+
+See the [Max Drawdown](max-drawdown.md#formula) page.
 
 On the Correlation tab each asset is measured on its own price returns over the shared calendar of the selection.
 

@@ -4,7 +4,7 @@ L'onglet **Profil** gère votre **identité** dans LibreFolio : qui vous êtes e
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
     <img class="gallery-img" data-category="settings" data-name="profile"
-         alt="L'onglet Profil, verrouillé : les icônes crayon et livre en haut à droite, l'avatar, les champs Nom d'utilisateur et E-mail, la date de création du compte, et le bloc Sécurité avec les boutons Changer le mot de passe et Supprimer le compte">
+         alt="L'onglet Profil, verrouillé : les icônes crayon et livre en haut à droite, l'avatar, les champs Nom d'utilisateur et E-mail, la date de création du compte, et le bloc Sécurité avec les boutons Changer le mot de passe, Télécharger mes données et Supprimer le compte">
 </div>
 
 Les choix d'affichage (langue, devise, thème) se trouvent dans les **[Préférences](../preferences.md)** ; les options
@@ -64,6 +64,34 @@ Les espaces, les lettres accentuées et les signes tels que `.`, `_`, `-` ou `+`
   que LibreFolio envoie par e-mail
 - **[🔑 Changer le mot de passe](password.md){: #change-password }** — toujours disponible, aucun déverrouillage nécessaire
 - **[🗑️ Supprimer le compte](delete-account.md){: #delete-account }** — ce qui disparaît avec votre compte, et ce qui reste
+
+---
+
+## 📦 Vos données {: #your-data }
+
+**Télécharger mes données** enregistre un ZIP avec ce qui vous appartient dans cette instance. Aucun déverrouillage n'est nécessaire.
+
+1. Cliquez sur **Télécharger mes données** : le navigateur commence aussitôt à enregistrer le fichier.
+2. Ouvrez le ZIP et lisez son `README.md`, rédigé dans votre langue : il explique comment réimporter chaque fichier.
+
+| Dans le ZIP | Ce qu'il contient |
+|---|---|
+| `brokers/` | Les transactions de chaque courtier que vous pouvez voir, et les rapports d'origine des courtiers dont vous êtes propriétaire |
+| `assets/`, `fx/` | Les prix et les événements des actifs de vos transactions, et les taux de change de vos devises |
+| `files/` | Les fichiers que vous avez téléversés |
+| `account/` | Votre profil, vos paramètres et ceux de vos plugins, en lecture seule. La clé d'un plugin n'y figure jamais : il est seulement indiqué si elle est définie |
+
+Chaque fichier se réimporte séparément, ici ou dans une autre instance. Les transactions utilisent l'import
+[Generic CSV](../../transactions/import/generic-csv.md) ; les prix, les événements et les taux utilisent **Importer CSV** dans leur
+[éditeur de données](../../assets/detail/data-editor.md).
+
+Vous pouvez lancer un seul téléchargement à la fois, et un autre cinq minutes après le dernier. Avec des années de données et de nombreux
+rapports, cela peut prendre quelques minutes.
+
+??? info "Transferts entre deux courtiers"
+
+    Chaque courtier a son propre fichier : un transfert revient donc sous forme de deux lignes séparées. Importez les deux courtiers, puis reliez
+    les deux lignes grâce aux suggestions de l'[espace de travail groupé](../../transactions/bulk-workspace.md).
 
 ---
 

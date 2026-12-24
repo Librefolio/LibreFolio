@@ -55,9 +55,9 @@ Para un análisis construido a partir de cotizaciones de instrumentos, el denomi
 - una fecha en la que no se cotizó nada, o en la que los únicos precios almacenados fueron arrastres, no es candidata;
 - en una fecha en la que solo se cotizaron algunas posiciones, las demás se arrastran y siguen valoradas, así que el cierre se refleja en la medida de frescura.
 
-En el caso de una serie de cartera, el denominador son los **días de observación** de la cartera. El análisis lee la [rentabilidad ponderada por tiempo](../../performance-metrics/portfolio-engine/twrr.md) propia de la cartera solo en los días en que al menos una posición del ámbito tuvo una cotización propia, y encadena la rentabilidad de cada uno de los días restantes con la del día siguiente.
+En el caso de una serie de cartera, el denominador son los **días de observación** de la cartera. El análisis lee la [rentabilidad ponderada por tiempo](../../performance-metrics/portfolio-engine/twrr.md) propia de la cartera solo en los días en que al menos un activo mantenido ese día tuvo una cotización propia, y encadena la rentabilidad de cada uno de los días restantes con la del día siguiente. Lo que mueve el valor después del último de esos días, como una venta o un tipo de cambio, cuenta en el día del último movimiento.
 
-El denominador cuenta esos días a lo largo del intervalo —o cada día natural abarcado, si ninguna posición tuvo una cotización propia—.
+El denominador cuenta esos días a lo largo del intervalo —o cada día natural abarcado, si ningún activo mantenido tuvo una cotización propia—. En un tramo solo en efectivo, o en activos que aún no han cotizado o que llevan más de una semana sin cotizar, cuentan los días en que cotizó un activo que mantuviste en el periodo: la cartera estaba quieta con el mercado abierto.
 
 En una serie de cartera, esa cifra es alta por construcción. El historial de la cartera tiene un punto por cada día natural, arrastrando el último valor conocido cuando no se cotizó nada, así que la cifra no certifica nada sobre los precios que hay detrás.
 

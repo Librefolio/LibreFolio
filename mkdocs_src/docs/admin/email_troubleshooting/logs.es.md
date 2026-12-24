@@ -67,6 +67,7 @@ Cada enlace de restablecimiento también deja una línea `Password reset link cr
 
 | El registro dice | Nivel | Cuándo |
 | --- | --- | --- |
+| `The instance owner's link was not sent: repair the email and run user owner-link` | `warning` | En una instancia gestionada, el enlace para la nueva dirección del propietario, o para su contraseña tras una restauración, no salió: `reason` dice por qué ([Enviar de nuevo el enlace del propietario](../users/command_line/owner_link.md#owner-link)). El enlace no está en la línea. |
 | `Email change notice sent to the previous address` | `info` | El aviso fue a la dirección anterior. La línea tiene `user_id` y `language`, pero ninguna de las dos direcciones. |
 | `Email change notice sent to the new address` | `info` | La confirmación fue a la nueva dirección. La línea tiene `user_id` y `language`, pero ninguna de las dos direcciones. |
 | `Email change notice: email is off, nothing sent` | `info` | El correo está desactivado: no hay nada que enviar y nada va mal. |

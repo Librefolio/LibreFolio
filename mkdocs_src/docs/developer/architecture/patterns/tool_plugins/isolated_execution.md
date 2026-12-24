@@ -99,7 +99,7 @@ Plugin-created processes and threads are allowed only within the job's lifetime.
 - **One I/O owner per job.** Each physical job is owned by `_run_owned_job`, dispatched through `asyncio.to_thread`; its `finally` path attempts cleanup even after a successful result.
 - **One task per item.** The executor creates an independent task per batch item and gates execution through a bounded queue of lane tokens.
 - **One process per item.** Every item that reaches execution gets a distinct non-daemon spawn process, even for identical inputs. There is no coalescing or cross-user cache.
-- **Queue deadlines** use the batch's shared admission time, effective operation limits, and the request deadline. The hard job budget includes cold process startup.
+- **Queue deadlines** use the batch's shared admission time, effective operation limits, and the request deadline. The job's own deadlines are in [From when the budgets count](#budget-start).
 - **Capacity returns after cleanup.** `_job_finished` returns a lane and its admission credit only after confirmed cleanup. An unconfirmed outcome quarantines the job instead of silently recycling capacity.
 
 Each item task has an `_ItemTicket` and a registered done callback:
@@ -108,7 +108,12 @@ Each item task has an `_ItemTicket` and a registered done callback:
 - Once a job is attached to the ticket, physical cleanup owns that release, preventing a premature or double refund.
 - Queue bookkeeping also returns an acquired lane when no job was started.
 
-**Shutdown** closes admission, cancels tracked item tasks, signals owned jobs, and waits within the cleanup budget. Jobs with unconfirmed termination remain quarantined. The process-local executor reference is cleared only when its pending count reaches zero.
+### ⏹️ Shutdown {: #shutdown }
+
+A stop has two moments:
+
+1. **At the signal**, before uvicorn's drain ends, `begin_shutdown()` refuses new jobs with `service_unavailable`, closes a paused calculation with the reason `failed`, and cancels every other running job. It never cancels an item's task, so an open request, streamed or not, still answers: the last result shown, or a retryable `service_unavailable` when none was. It needs no shutdown budget (`0` included), and a further signal changes nothing.
+2. **After the drain**, `shutdown()` (the lifespan's `tool-executor` step) finishes the cleanup: it cancels the item tasks still tracked, signals the owned jobs, and waits within the cleanup budget. Jobs with unconfirmed termination remain quarantined. The process-local executor reference is cleared only when its pending count reaches zero.
 
 ### 📋 Platform defaults
 
@@ -120,8 +125,8 @@ These are the `ToolPlatformPolicy` defaults declared in `backend/app/schemas/too
 | Worker lanes per API process | 2 |
 | Pending items per API process | 8 |
 | Concurrent batches / pending items per principal | 1 / 4 (a paused calculation is not counted) |
-| Request body / response body | 1 MiB / 1,088 KiB (four 256 KiB results plus a 64 KiB envelope reserve) |
-| Parameters per item / result per item | 128 KiB / 256 KiB |
+| Request body / response body | 1 MiB / 2,112 KiB (four 512 KiB results plus a 64 KiB envelope reserve) |
+| Parameters per item / result per item | 128 KiB / 512 KiB |
 | JSON nesting depth | 32 |
 | Compute ingress / shared queue budget | 2 s / 5 s |
 | Engine budget (one claimed engine window) | 100 s |
@@ -140,6 +145,18 @@ These are the `ToolPlatformPolicy` defaults declared in `backend/app/schemas/too
 - a full batch of maximum-size items plus the envelope reserve fits both the request and the response caps.
 
 At the defaults the server bound equals the request deadline exactly (2 + 5 + 115 + 5 + 2 = 129 s). The time ceilings are sized for the longest operation a shipped Tool declares: the planner's `plan` in three turns of searches on one usable CPU ([Rows by usable CPUs](#rows-by-usable-cpus)). They are the same on every machine.
+
+### ⏲️ From when the budgets count {: #budget-start }
+
+- **The hard budget** counts from the moment the item gets its lane, so it includes the worker's start. The hard deadline is never later than what the request leaves for cleanup and response.
+- **The soft budget** counts from the start of the calculation, right before `compute`: the moment `compute_ms` starts (`_calculation_deadline` in `worker.py`).
+- **Before the calculation**, the process start, the imports, the Tool discovery and the input validation have one soft limit: the hard deadline minus the output reserve. The executor sends it as `ToolWorkerJob.soft_deadline`, and the calculation cannot pass it either.
+
+So the start has a time of its own: what the hard budget leaves over the soft budget and the output reserve. A start that takes longer eats into the calculation's time. When hard is exactly soft plus reserve, as in every row of the planner's `plan`, nothing is left over, and the whole start comes out of the soft budget.
+
+!!! example "A quick start and a slow one"
+
+    An operation has 10 s hard, 3 s soft and a 1 s output reserve, so the start has 6 s. After a 5 s start, the calculation has its whole 3 s. After an 8 s start it has 1 s, because it must stop at 9 s.
 
 ### ✂️ Clamping an operation
 
@@ -163,11 +180,11 @@ The catalogue publishes, and the executor enforces, only the clamped values.
 
 !!! example "The planner's operations after the clamp"
 
-    The `plan` and `preview` operations of both `PacAllocatorTool` services (`backend/app/services/tool_plugins/pac_allocator/plugin.py`) declare 256 KiB of parameters and 512 KiB of results. The clamp caps them at the platform's 128 KiB and 256 KiB (`max_parameter_bytes` and `max_result_bytes` in `effective_operation`).
+    The `plan` and `preview` operations of both `PacAllocatorTool` services (`backend/app/services/tool_plugins/pac_allocator/plugin.py`) declare 256 KiB of parameters and 512 KiB of results. The clamp caps the parameters at the platform's 128 KiB; the results keep their 512 KiB, which is also the platform's limit (`max_parameter_bytes` and `max_result_bytes` in `effective_operation`).
 
-    `preview` keeps the model's short time defaults. `plan` derives its time budgets from the number of search turns (`plan_policy`, table on the [planner engine](../../../backend/pac_allocator/tool_envelope.md#time-limits) page): 30 s engine, 44 s soft, 45 s hard, 59 s request, and 65 s client in one turn, up to the platform ceilings above in three.
+    `preview` declares short time budgets with room for the worker's start ([The preview's time limits](../../../backend/pac_allocator/tool_envelope.md#preview-time-limits)). `plan` derives its time budgets from the number of search turns (`plan_policy`, table on the [planner engine](../../../backend/pac_allocator/tool_envelope.md#time-limits) page): 30 s engine, 44 s soft, 45 s hard, 59 s request, and 65 s client in one turn, up to the platform ceilings above in three.
 
-    Every row has 5 s queue and cleanup, and its server bound equals its request budget, so it has no slack: a request budget one millisecond lower would make the service unavailable.
+    Every row of `plan` has 5 s queue and cleanup. The server bound of both operations equals their request budget, so there is no slack: a request budget one millisecond lower would make the service unavailable.
 
 ## ⏸️ The paused state {: #paused-state }
 
@@ -178,7 +195,7 @@ stateDiagram-v2
     [*] --> Searching
     Searching --> Paused: a round is shown
     Paused --> Searching: continue
-    Paused --> Closed: enough, 120 s,<br/>lane, new plan,<br/>memory, failure
+    Paused --> Closed: enough, 120 s,<br/>lane, new plan,<br/>memory, failure,<br/>server stop
     Searching --> Closed: near the memory limit,<br/>or a later round fails
     Searching --> Ended: the answer is final
     Closed --> [*]
@@ -197,6 +214,7 @@ stateDiagram-v2
 | The same user | They start another resumable calculation, in either planner Tool, on either compute route. | `replaced` |
 | Memory | The job goes over its limit while it waits. | `memory` |
 | The worker | It exits while it waits. | `failed` |
+| The server | It is asked to stop ([Shutdown](#shutdown)). | `failed` |
 
 - **No pause near the limit.** A round that ends with the job at `round_memory_percent` (80 %) of its memory limit or more offers no pause: the calculation closes with `memory`.
 - **Other calculations of a paused user.** A paused calculation keeps nobody busy: it is left out of the user's and the process's admission counts. So the user can still run a `preview`, which closes the pause only when no lane is free; a new plan always closes it.
@@ -206,7 +224,7 @@ stateDiagram-v2
 
 `continue` gives the calculation a whole new round. The supervisor sends the new soft and hard deadlines on the command pipe (`encode_continue`, `wire.py`); to a paused child, any other message means stop.
 
-- The soft and hard budgets of the operation start again. The new round has no process startup to pay.
+- The soft and hard budgets of the operation start again, both from the answer: the new round has no worker start.
 - The caps on progress messages and log lines start again.
 - There is no cap on the number of rounds.
 

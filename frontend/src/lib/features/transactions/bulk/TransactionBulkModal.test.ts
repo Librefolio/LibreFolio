@@ -248,6 +248,23 @@ const TYPES_RESPONSE = schemas.TXTypesResponse.parse({
             charge_role: 'parent',
         },
         {
+            code: 'DIVIDEND',
+            name: 'Dividend',
+            description: 'Dividend paid by an asset',
+            icon_slug: 'dividend',
+            doc_slug: 'dividend-interest',
+            asset_mode: 'required',
+            cash_mode: 'required',
+            quantity_mode: 'forbidden',
+            requires_link: false,
+            quantity_sign: 'zero',
+            cash_sign: 'positive',
+            event_compatible: true,
+            event_types: SERVER_EVENT_TYPES,
+            swap_group: ['INTEREST'],
+            charge_role: 'parent',
+        },
+        {
             code: 'WITHDRAWAL',
             name: 'Withdrawal',
             description: 'Remove cash from broker account',
@@ -1029,6 +1046,126 @@ describe('TransactionBulkModal — W-B87: the possible-split banner', () => {
 
         expect(screen.queryByTestId('confirm-modal-confirm'), 'nothing left to verify: no confirmation').toBeNull();
         expect(commitTransactions, 'the batch goes straight to the save').toHaveBeenCalled();
+    });
+
+    // --- the reminder waits for the field: no event, open reminder ------------------------------------------------
+
+    const SPLIT = 'W-B87 split';
+
+    /** The banner's «link to an existing event», answered by the stub with its one event. */
+    async function linkFromBanner(description: string): Promise<void> {
+        const row = bannerRowOf(description);
+        await fireEvent.click(within(row).getByTestId('possible-split-link'));
+        await fireEvent.click(within(row).getByTestId('event-picker-stub-pick'));
+        await settle();
+    }
+
+    async function onRow(description: string, action: string): Promise<void> {
+        await fireEvent.contextMenu(gridRowDescribed(description), {clientX: 10, clientY: 10});
+        await fireEvent.click(await screen.findByTestId(`context-menu-action-${action}`));
+        await settle();
+    }
+
+    /** The split row opened in its Form and applied with `over` (the Form leaves out an event the row no longer holds). */
+    async function applyFromForm(over: Record<string, unknown>): Promise<void> {
+        await onRow(SPLIT, 'edit-single');
+        const payload = {broker_id: 77, type: 'ADJUSTMENT', date: SPLIT_DATE, quantity: '0.16431924', asset_id: 101, cash: null, tags: [], description: SPLIT, ...over};
+        (formProbe().onPushDraft as (payload: Record<string, unknown>) => void)(payload);
+        flushSync();
+        await settle();
+    }
+
+    /** «Save all», answering the gate when it asks; what was sent for the row, and whether it asked. */
+    async function saveBatch(): Promise<{asked: boolean; create: Record<string, unknown>}> {
+        const {commitTransactions} = await import('$lib/features/transactions/txCommitApi');
+        const sent = vi.mocked(commitTransactions);
+        sent.mockClear();
+        await fireEvent.click(screen.getByTestId('tx-bulk-commit'));
+        await settle();
+        const confirm = screen.queryByTestId('confirm-modal-confirm');
+        if (confirm) {
+            await fireEvent.click(confirm);
+            await settle();
+        }
+        await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
+        const body = sent.mock.calls[0]?.[0] as {creates: Array<Record<string, unknown>>};
+        return {asked: confirm !== null, create: body.creates[0]};
+    }
+
+    it.each([
+        ['the Form changed the asset', {asset_id: 102}],
+        ['the user removed the event in the Form', {}],
+    ])('%s: the reminder is back, once, and the save asks again', async (_how, over) => {
+        await importIntoNewEditor([importedSplit(SPLIT, [splitTodo()])]);
+        await linkFromBanner(SPLIT);
+        expect(bannerRowIds(), 'premise: answered').toEqual([]);
+
+        await applyFromForm(over);
+
+        expect(bannerRowIds()).toEqual([rowIdOf(SPLIT)]);
+        const {asked, create} = await saveBatch();
+        expect(asked).toBe(true);
+        expect(create.asset_event_id ?? null).toBeNull();
+        expect(create, 'the reminder is not saved').not.toHaveProperty('todos');
+    });
+
+    it('linked again it goes again, and lost again it comes back as one row', async () => {
+        await importIntoNewEditor([importedSplit(SPLIT, [splitTodo()])]);
+        await linkFromBanner(SPLIT);
+        await applyFromForm({});
+        await linkFromBanner(SPLIT);
+        expect(bannerRowIds()).toEqual([]);
+        await applyFromForm({});
+
+        expect(bannerRowIds()).toEqual([rowIdOf(SPLIT)]);
+    });
+
+    it('guard: applied in the Form with its event, the row stays answered and saves the link', async () => {
+        await importIntoNewEditor([importedSplit(SPLIT, [splitTodo()])]);
+        await linkFromBanner(SPLIT);
+
+        await applyFromForm({asset_event_id: PICKED_EVENT_ID});
+
+        expect(bannerRowIds()).toEqual([]);
+        const {asked, create} = await saveBatch();
+        expect(asked, 'nothing left to verify').toBe(false);
+        expect(create.asset_event_id).toBe(PICKED_EVENT_ID);
+        expect(create).not.toHaveProperty('todos');
+    });
+
+    // An imported row is new, so closing asks whatever happened to its reminder.
+    it.each([
+        ['never linked', async () => undefined],
+        ['linked', () => linkFromBanner(SPLIT)],
+        [
+            'linked and then removed',
+            async () => {
+                await linkFromBanner(SPLIT);
+                await applyFromForm({});
+            },
+        ],
+    ])('guard: closing an imported batch asks to confirm, %s', async (_state, reach) => {
+        await importIntoNewEditor([importedSplit(SPLIT, [splitTodo()])]);
+        await reach();
+
+        await fireEvent.click(screen.getByTestId('tx-bulk-close'));
+
+        expect(await screen.findByTestId('confirm-modal-confirm')).toBeInTheDocument();
+    });
+
+    it.each([
+        ['with its reminder open', false],
+        ['already linked', true],
+    ])('guard: a clone takes the fields, never the reminder, %s', async (_state, linkFirst) => {
+        await importIntoNewEditor([importedSplit(SPLIT, [splitTodo()])]);
+        if (linkFirst) await linkFromBanner(SPLIT);
+        const before = bannerRowIds();
+        const rows = gridRows().length;
+
+        await onRow(SPLIT, 'clone');
+
+        expect(gridRows().length, 'premise: the copy is on screen').toBe(rows + 1);
+        expect(bannerRowIds()).toEqual(before);
     });
 
     // --- create the event ---------------------------------------------------------------------------------------
@@ -5396,6 +5533,41 @@ describe('TransactionBulkModal — 66 F7-c1: the charges grouped under their par
                         });
                     }
                 }
+            });
+
+            describe('a new dividend linked to an event, moved to another asset by its new charge (syncNewGroup)', () => {
+                const NEW_DIV = 'FM15f new dividend';
+                const NEW_TAX = 'FM15f new tax';
+                const EVENT_ID = 40;
+
+                /** The dividend of the asset 101 with its event, a new TAX under it; the TAX's Form is open. */
+                async function taxFormUnderLinkedDividend(): Promise<void> {
+                    await openEditor();
+                    await addRow(buyPayload({description: NEW_DIV, type: 'DIVIDEND', quantity: '0', cash: {code: 'EUR', amount: '12.000000'}, asset_event_id: EVENT_ID, _charges: [newDraft('TAX', '2', NEW_TAX)]}));
+                    expect(chargeOfCell(gridRowDescribed(NEW_TAX)), 'premise: the TAX is under the new DIVIDEND').toBe(tempIdOf(NEW_DIV));
+                    await editRow(gridRowDescribed(NEW_TAX));
+                }
+
+                it('the dividend follows to the other asset and its link to the event is not sent', async () => {
+                    await taxFormUnderLinkedDividend();
+
+                    await push(shown({asset_id: 102}));
+
+                    const body = await saveAll();
+                    const dividend = onlyCreateOf(body, 'DIVIDEND');
+                    expect(dividend.asset_id, 'premise: the group moved').toBe(102);
+                    expect(onlyCreateOf(body, 'TAX').asset_id).toBe(102);
+                    expect(dividend.asset_event_id ?? null).toBeNull();
+                });
+
+                it('guard: the TAX applied on the same asset leaves the link as it was', async () => {
+                    await taxFormUnderLinkedDividend();
+
+                    await push(shown());
+
+                    const body = await saveAll();
+                    expect(onlyCreateOf(body, 'DIVIDEND')).toMatchObject({asset_id: BUY.asset_id, asset_event_id: EVENT_ID});
+                });
             });
 
             describe('66 TL-16 point 2: a new parent whose new type drops the asset — its new charges lose it too', () => {

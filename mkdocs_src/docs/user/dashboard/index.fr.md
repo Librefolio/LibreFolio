@@ -28,6 +28,7 @@ portefeuille, comment il se comporte et où votre argent est alloué.
 | **Soldes de trésorerie** | Soldes liquides par devise chez les courtiers du périmètre. |
 | **[Graphique de croissance](charts/growth.md)** | La valeur du portefeuille dans le temps en trois vues : valeurs absolues (Abs), taux de rendement (%) et l'argent réellement gagné (P&L). |
 | **[Panneau d'allocation](charts/allocation-panel.md)** | Ce dont le portefeuille est composé, par Type, Secteur, Zone ou Actif, aujourd'hui et dans le temps. |
+| **[Calendrier des coupons](coupon-calendar.md)** | Quand vos obligations paient, combien, et ce qui a été encaissé. Seulement quand vous détenez des obligations. |
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="dashboard" data-name="main" alt="La vue d'ensemble du tableau de bord : les cartes KPI et les Soldes de trésorerie en haut, puis le graphique de croissance du portefeuille en vue Abs à côté du donut d'allocation d'actifs par type" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -150,6 +151,7 @@ quels actifs ou quelles paires sont concernés, et comment les corriger : [Banni
 
 - 💰 **[Cartes KPI](kpi-cards.md)** — Valeur nette, P&L période et Rendements expliqués
 - 📊 **[Graphiques](charts/index.md)** — Graphique de croissance et Panneau d'allocation expliqués
+- 🗓️ **[Calendrier des coupons](coupon-calendar.md)** : les coupons de vos obligations, encaissés et attendus
 - 🌡️ **[Bannière de qualité des données](data-quality.md)** — prix et taux manquants ou obsolètes, et que faire
 - 🔍 **[Positions et analyse](positions/index.md)** — Positions ouvertes, vues tableau et carte, et analyse détaillée des lots fiscaux FIFO.
 - 🥧 **[Allocation](allocation.md)** — Filtrez votre portefeuille et voyez où cette partie est exposée, par secteur, zone, type ou actif.

@@ -13,8 +13,7 @@ scope sees it, as the broker-scope Dashboard reads it (lot 41, D2 and D5):
 The partner is read for its pairing only (id, broker, asset, type, quantity and link), never for an amount or a cost,
 so nothing of the other broker enters the figures. A pair that is really missing, or does not pair back, is left as it
 is: the engine reports it. A reading is a detached copy; the scope's rows are never changed. Every reader of the
-analysis takes the same list; ``histories.build_performance_history`` moves a read leg's market value across the scope,
-as it does for a transfer whose two legs it replays.
+analysis takes the same list.
 
 The yield on cost reads the arrivals alone (``read_arrivals_at_scope_boundary``, J-51): it needs quantities only, and
 it keeps a departure's partner, because units in transit count for the broker they left.

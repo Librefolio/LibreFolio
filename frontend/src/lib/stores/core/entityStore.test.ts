@@ -144,6 +144,8 @@ describe('createEntityStore — a failed load and the console', () => {
         ['an AxiosError carrying a 404 answer', axios404],
         ['a canceled request (CanceledError, ERR_CANCELED)', canceled],
         ['a ZodiosError whose message embeds the refused answer', () => new ZodiosError(`Zodios: Invalid response from endpoint 'get /api/v1/brokers' received: {"name":"${SECRET}"}`, undefined, {name: SECRET})],
+        ['an Error whose cause is an AxiosError', () => new Error(`could not load: ${SECRET}`, {cause: axios404()})],
+        ['an Error whose originalError is an AxiosError', () => Object.assign(new Error(`could not load: ${SECRET}`), {originalError: axios404()})],
     ];
 
     for (const [what, failure] of apiFailures) {

@@ -105,4 +105,4 @@ out on 2026-10-28, `559dbe072`.)
 | Unit tests | `backend/test_scripts/test_services/test_financial_math/test_native_cash.py` |
 | Test helper for builder constructions | `backend/test_scripts/test_services/_engine_native_cash.py` |
 | Developer docs | `mkdocs_src/docs/developer/backend/transactions/wac/index.md` |
-| Layer rules | `.github/instructions/financial-math.instructions.md` |
+| Layer rules | `.claude/rules/financial-math.md` |

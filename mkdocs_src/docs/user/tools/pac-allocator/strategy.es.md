@@ -44,9 +44,10 @@ Así que la tabla no es un presupuesto que el plan gasta: es el precio por encim
     J = \lambda\,\frac{D}{R} + C
     $$
 
-    - $R$ es la **Base de los objetivos**: el efectivo que elegiste, que puede llegar a un bróker en el que pueda comprar.
-    - $D$ es la distancia a los objetivos, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, donde $V_i$ es el valor del activo $i$
-      después del plan, $w_i$ su objetivo y $N$ la parte de la base que no acaba en ningún activo. Los valores están a precio
+    - $R$ es la **Base de los objetivos**: el efectivo que elegiste, que puede llegar a un bróker en el que pueda comprar, o a una
+      [liquidez con un objetivo](routing-targets.md#cash-as-a-target).
+    - $D$ es la distancia a los objetivos, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, donde $V_i$ es el valor del activo (o de la liquidez con un objetivo) $i$
+      después del plan, $w_i$ su objetivo y $N$ la parte de la base que no acaba en ninguno de ellos. Los valores están a precio
       de cotización, sin comisiones ni margen. $D/R$ es la **Distancia en dinero** del resultado.
     - $C$ son los **Costes y comisiones**: comisiones, diferenciales de cambio, márgenes sobre el precio y redondeo.
     - $\lambda$ es $1/4$ para **Atento a los costes**, $1$ para **Equilibrado**, $4$ para **Fiel al objetivo**; para
@@ -77,9 +78,15 @@ Una última comprobación antes del cálculo:
     <img class="gallery-img" data-category="tools" data-name="pac-step-review" alt="El paso Revisión: el resumen de cada paso, con el paso Objetivos marcado; el campo que aún falta por completar antes de calcular, con un enlace a su paso; Datos del cálculo plegados; y Calcular plan, deshabilitado hasta que se complete ese campo">
 </div>
 
+??? info "Un escenario muy grande se rechaza"
+
+    Un escenario que supera el tamaño que acepta la herramienta no se calcula, y los pasos que muestran cifras lo dicen
+    antes de que hagas clic en **Calcular plan**. Quita algunos activos o brókeres, o desactiva las rutas que no
+    necesites. Un activo con muchos países y sectores es el que más pesa.
+
 ## ⏳ Mientras se calcula {: #while-it-calculates }
-El planificador muestra **Cálculo en curso** y bloquea la configuración. **Dejar de esperar** detiene solo la espera: el
-servidor puede terminar de todos modos, y esa respuesta se descarta.
+El planificador muestra **Cálculo en curso** y bloquea la configuración. **Detener el cálculo** lo
+termina; la configuración se queda como está.
 
 El cálculo ejecuta tres búsquedas. En un servidor con menos de tres procesadores utilizables se turnan, y el panel indica
 en qué turno está.
@@ -96,7 +103,7 @@ Cuando la búsqueda se detiene en su límite de tiempo con un plan que no ha pod
 muestra ese plan y pregunta qué hacer. Cuando lo sabe, indica también a qué distancia está, como máximo, del mejor posible.
 
 - **Seguir buscando** ejecuta una ronda más, desde donde se detuvo la anterior y otra vez con todo el tiempo.
-- **Está bien así** conserva el plan. Durante una ronda más, este botón ocupa el lugar de **Dejar de esperar** y conserva
+- **Está bien así** conserva el plan. Durante una ronda más, este botón ocupa el lugar de **Detener el cálculo** y conserva
   el plan ya encontrado.
 
 Sin respuesta en 2 minutos, la búsqueda se cierra y el plan se queda. Una ronda más solo puede mejorar el plan: nunca

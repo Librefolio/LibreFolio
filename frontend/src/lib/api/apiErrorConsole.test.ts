@@ -62,6 +62,7 @@ import {z} from 'zod';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {axiosInstance, zodiosApi} from './zodios-client';
 import {schemas} from './generated';
+import {axiosFailure} from '$test/consoleSecrets';
 
 vi.mock('$lib/debug', () => ({debug: {log: vi.fn(), warn: vi.fn(), error: vi.fn(), info: vi.fn(), group: vi.fn(), groupEnd: vi.fn(), time: vi.fn(), timeEnd: vi.fn()}, isDebugEnabled: () => false}));
 
@@ -78,6 +79,8 @@ interface ApiErrorConsole {
     requestIdOf(error: unknown): string | null;
     apiFailureSummary(error: unknown): Record<string, unknown> | null;
     reportApiFailure(error: unknown, level?: ConsoleLevel): void;
+    isApiError(error: unknown): boolean;
+    logLocalError(message: string, error: unknown, level?: 'error' | 'warn'): void;
 }
 
 /** A computed specifier: Vite does not resolve it when it transforms this file, so while the module is missing each case fails on its own. */
@@ -888,5 +891,87 @@ describe('through the real client (zodios-client.ts)', () => {
         }
         expectLine('503 POST /api/v1/h60/probe', {code: 'snapshot_source_failure', reason_code: 'x', component_id: 'portfolio.technical_prices', request_id: REQUEST_ID, error_type: 'KeyError'});
         expectNoCanaryPrinted([REQUEST_ID, '/api/v1/h60/probe']);
+    });
+});
+
+// =============================================================================
+//  FM-13a: a caught error that is the API's never reaches the console
+// =============================================================================
+
+describe('isApiError and logLocalError (FM-13a)', () => {
+    /** Invented: a value no console line holds by chance. */
+    const SECRET = 'Zz-secret-91!-invented';
+    const failure = () => axiosFailure(400, {detail: SECRET}, JSON.stringify({current_password: SECRET}));
+    const wrapped = () => new Error('wrapped', {cause: failure()});
+
+    async function helpers(): Promise<ApiErrorConsole> {
+        const api = await apiErrorConsole();
+        expect(typeof api.isApiError, 'apiErrorConsole.ts exports no isApiError()').toBe('function');
+        expect(typeof api.logLocalError, 'apiErrorConsole.ts exports no logLocalError()').toBe('function');
+        return api;
+    }
+
+    it.each<[string, () => unknown]>([
+        ['an AxiosError', failure],
+        ['a canceled request', () => new AxiosError('canceled', AxiosError.ERR_CANCELED)],
+        ['a ZodiosError', () => new ZodiosError(`received: ${SECRET}`)],
+        ['an Error whose cause is an AxiosError', wrapped],
+        ['an object whose originalError is an AxiosError', () => ({message: 'wrapped', originalError: failure()})],
+        ['an AxiosError wrapped twice', () => new Error('outer', {cause: wrapped()})],
+    ])('%s is the API’s: nothing is written for it', async (_label, make) => {
+        const api = await helpers();
+        const error = make();
+        expect(api.isApiError(error)).toBe(true);
+
+        api.logLocalError('[synthetic] failed', error);
+        api.logLocalError('[synthetic] failed', error, 'warn');
+
+        expect(consoleCalls()).toEqual([]);
+    });
+
+    it.each<[string, unknown]>([
+        ['an Error', new Error('boom')],
+        ['an Error with a local cause', new Error('boom', {cause: new TypeError('inner')})],
+        ['a string', 'boom'],
+        ['null', null],
+        ['undefined', undefined],
+    ])('%s is not the API’s: one line, the message and the error as they are', async (_label, error) => {
+        const api = await helpers();
+        expect(api.isApiError(error)).toBe(false);
+
+        api.logLocalError('[synthetic] failed', error);
+
+        expect(consoleCalls()).toEqual([{method: 'error', args: ['[synthetic] failed', error]}]);
+    });
+
+    it('writes a warning when asked to', async () => {
+        const api = await helpers();
+        const error = new Error('boom');
+
+        api.logLocalError('[synthetic] failed', error, 'warn');
+
+        expect(consoleCalls()).toEqual([{method: 'warn', args: ['[synthetic] failed', error]}]);
+    });
+
+    it('ends on a chain of causes that loops', async () => {
+        const api = await helpers();
+        const first = new Error('first');
+        const second = new Error('second', {cause: first});
+        first.cause = second;
+
+        expect(api.isApiError(first)).toBe(false);
+    });
+
+    it.each<[string, (zodError: unknown) => unknown]>([
+        ['a ZodError', (zodError) => zodError],
+        ['an Error whose cause is a ZodError', (zodError) => new Error(`refused: ${(zodError as Error).message}`, {cause: zodError})],
+    ])('%s of a schema read by hand: its paths and codes, never the value it received', async (_label, make) => {
+        const api = await helpers();
+        const zodError = z.object({kind: z.enum(['known'])}).safeParse({kind: SECRET}).error!;
+        expect(zodError.message, 'premise: the message of a ZodError quotes the value received').toContain(SECRET);
+
+        api.logLocalError('[synthetic] failed', make(zodError));
+
+        expect(consoleCalls()).toEqual([{method: 'error', args: ['[synthetic] failed', ['kind:invalid_enum_value']]}]);
     });
 });

@@ -147,6 +147,15 @@ def test_the_card_by_type_splits_each_sale_by_its_composition() -> None:
     assert _by_type(_rows(partial, {SELL_FUND: 10})[1]) == {"bond": (225, 0, Fraction("58.5")), None: (75, 0, Fraction("19.5"))}
 
 
+def test_the_card_by_type_keeps_the_category_ids_of_the_composition() -> None:
+    """A type is the composition's ``category_id`` as the request carries it, so the catalogue's stay upper case: an Asset of
+    one type, one of two, and the part of an Asset without one, which is null."""
+    mixed = _typed(cases.t9(), {"asset:fund": {"BOND": R(3, 5), "ETF": R(2, 5)}, "asset:stock": {"ETF": cases.ONE}})
+    assert _by_type(_rows(mixed, WHOLE)[1]) == {"BOND": (180, 0, Fraction("46.8")), "ETF": (120, 300, Fraction("31.2"))}
+    partial = _typed(cases.t9(), {"asset:fund": {"ETF": R(3, 4)}})
+    assert _by_type(_rows(partial, {SELL_FUND: 10})[1]) == {"ETF": (225, 0, Fraction("58.5")), None: (75, 0, Fraction("19.5"))}
+
+
 def test_the_tax_of_a_basket_is_split_among_the_types_by_their_gains() -> None:
     """20 gained in euros and 50 in dollars at one rate, 35 carried: half of the tax is left, split two to five."""
     scenario = _typed(two_currencies(costs={"holding:asset:a": R(8), "holding:asset:u": R(5)}, carried={(X, OTHER): R(35)}), {"asset:a": {"stock": cases.ONE}, "asset:u": {"bond": cases.ONE}})

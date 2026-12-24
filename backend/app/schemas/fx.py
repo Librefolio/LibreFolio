@@ -52,6 +52,7 @@ from backend.app.schemas.common import (
     Currency,
     DateRangeModel,
     FxConversionIssue,
+    IconAddress,
     MinStartDateRangeModel,
     SafeDecimal,
     StrictModel,
@@ -88,7 +89,7 @@ class FXProviderInfo(StrictModel):
     description_i18n: dict[str, str] = Field(default_factory=dict, description="Multilingual provider descriptions {lang_code: description}")
     warning_i18n: dict[str, str] = Field(default_factory=dict, description="Multilingual provider warnings/caveats {lang_code: warning}. Empty = no warning.")
     warning_level: Literal["info", "warning"] = Field("warning", description="How serious warning_i18n is: 'warning' (⚠️, a data limit that can mislead) or 'info' (ℹ️, a fact worth knowing)")
-    icon_url: Optional[str] = Field(None, description="Provider icon URL (hardcoded)")
+    icon_url: Optional[IconAddress] = Field(None, description="Provider icon URL (hardcoded)")
     docs_url: Optional[str] = Field(None, description="URL to documentation page for this provider")
     configured: bool = Field(True, description="False when a required setting of the plugin, or of a shared group it reads, has no value for the caller: every call would answer NOT_CONFIGURED (plan 76, N1). The same rule as the call")
     missing_settings: list[str] = Field(default_factory=list, description="The settings to set, `<group>.<field>` for a shared group's; in the managed profile a field an environment variable locks is never named (decision N2)")
@@ -371,7 +372,8 @@ class FXDeleteResult(BaseDeleteResult):
     base: str = Field(..., description="Base currency (normalized)")
     quote: str = Field(..., description="Quote currency (normalized)")
     date_range: DateRangeModel = Field(..., description="Date range deleted")
-    existing_count: int = Field(..., description="Number of rates present before deletion")
+    # In process only: what was deleted is what the answer says (deleted_count).
+    existing_count: Optional[int] = Field(default=None, exclude=True, description="Number of rates present before deletion")
     # Inherits from BaseDeleteResult:
     # - success: bool
     # - deleted_count: int (number of FX rates actually deleted)
@@ -559,7 +561,8 @@ class FXConversionRouteResult(BaseModel):
 class FXCreateRoutesResponse(BaseBulkResponse[FXConversionRouteResult]):
     """Response model for bulk route creation."""
 
-    error_count: int = Field(default=0, description="Number of failed operations")
+    # In process only: a request with a failed route answers 400 with its results, so a 201 has none to count.
+    error_count: Optional[int] = Field(default=None, exclude=True, description="Number of failed operations")
 
 
 class FXDeleteRouteItem(BaseModel):

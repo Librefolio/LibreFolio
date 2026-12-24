@@ -1,6 +1,6 @@
 import {expect, test, type Locator, type Page} from '../fixtures/playwright';
 
-import {login, navigateTo} from '../fixtures/auth-helpers';
+import {login, navigateTo, setLanguage} from '../fixtures/auth-helpers';
 import {expectChartCanvas} from '../fixtures/charts';
 import {t as catalogueText} from '../fixtures/i18n-data';
 import {TEST_USER} from '../fixtures/test-users';
@@ -1008,7 +1008,7 @@ test.describe('Risk analysis functional integration', () => {
 
         // --- L3: is the risk being paid for -----------------------------------
         // The four cards are the table's portfolio row since the developer's review of 06/10/2026.
-        // Its Sortino and Sharpe are the KPI's; its volatility is its dot's — `asset_risk_return`'s
+        // Its Sortino and Sharpe are the historical KPI's; its volatility is its dot's — `asset_risk_return`'s
         // 0.118, not the KPI's 0.142, which this stub sets apart on purpose — so the row and the
         // dot it stands for always agree.
         await expect(panel.getByTestId('risk-level-3')).toBeVisible();
@@ -1574,6 +1574,34 @@ test.describe('Risk analysis functional integration', () => {
         const endInput = period.getByTestId('date-range-input-end');
         await endInput.focus();
         await expect(endInput).toHaveValue(proposal.end);
+    });
+
+    test('on a phone, the offer of the common period stays inside its box, in every language', async ({page}) => {
+        test.setTimeout(180_000); // four languages, each on a Dashboard loaded in it
+        await installRiskMocks(page, {replayExclusions: 'partial'});
+
+        // The offer names two dates and a count: longer than a phone's box in every language (RISK-LAB-PHONE).
+        for (const language of ['en', 'it', 'fr', 'es'] as const) {
+            await page.setViewportSize({width: 1280, height: 812});
+            // The language is kept in this browser only (`librefolio-locale`): no other test sees it.
+            await setLanguage(page, language);
+            const level4 = await openLevel4(await openDashboardRisk(page));
+            const replay = level4.getByTestId('risk-replay');
+            await replay.getByTestId('risk-replay-run').click();
+            const offer = replay.getByTestId('risk-replay-excluded').getByTestId('risk-replay-suggested');
+            await expect(offer).toBeVisible({timeout: 10_000});
+
+            for (const width of [320, 390, 430]) {
+                await page.setViewportSize({width, height: 812});
+                const sticksOut = () =>
+                    offer.evaluate((button) => {
+                        const frame = button.closest('[data-testid="risk-replay-excluded"]')!.getBoundingClientRect();
+                        const own = button.getBoundingClientRect();
+                        return Math.max(frame.left - own.left, own.right - frame.right, button.scrollWidth - button.clientWidth);
+                    });
+                await expect.poll(sticksOut, {message: `${language} at ${width} px: the offer sticks out of its box`}).toBeLessThanOrEqual(0.5);
+            }
+        }
     });
 
     test('a replay with nothing left to run says so in its block, not as an error of the level', async ({page}) => {
@@ -2211,7 +2239,7 @@ test.describe('Risk analysis functional integration', () => {
      * ⚠️ TWO FAILURES IN SERIES, SO TWO ASSERTIONS. The chart has never appeared
      * on any surface, and not for one reason: the panel does not *ask* for
      * `asset_risk_return` (its controller never opts into
-     * `includeCurrentCompositionRiskReturn`, so `buildBaseAnalytics` never adds
+     * `includeRiskReturn`, so `buildBaseAnalytics` never adds
      * the code), and it does not *hand over* the wave that would carry the answer
      * (`L3RiskAdjusted` is mounted without `currentResults`, which therefore
      * defaults to `[]`, so `riskReturnResult` is null and `hasScatter` is false).
@@ -2234,7 +2262,7 @@ test.describe('Risk analysis functional integration', () => {
      * drawn — `expectChartCanvas` exists because a visible container proves
      * nothing about ECharts having painted inside it.
      */
-    test('L3 asks for the risk/return pair in the current composition wave and draws the scatter', async ({page}) => {
+    test('L3 asks for the risk/return pair in both waves and draws the scatter', async ({page}) => {
         const requests = await installRiskMocks(page);
         const panel = await openDashboardRisk(page);
 
@@ -2246,6 +2274,7 @@ test.describe('Risk analysis functional integration', () => {
         // failure as the product bug this test is aimed at — and the reader would
         // spend the afternoon in the wrong file.
         expect([...advertisedForPortfolio('current_composition')]).toContain('asset_risk_return');
+        expect([...advertisedForPortfolio('historical')]).toContain('asset_risk_return');
 
         // --- Half one: the question reaches the server -------------------------
         // Polled rather than read once: `waitForRiskLevels` already waits for both
@@ -2254,38 +2283,27 @@ test.describe('Risk analysis functional integration', () => {
         // that *were* asked for, which is the diagnosis and not merely the verdict.
         await expect.poll(() => portfolioAnalytics(requests, 'current_composition').map((analytic) => analytic.analytic_code), {timeout: 15_000}).toContain('asset_risk_return');
 
-        // The mode gate, both ways round. The analytic supports
-        // `current_composition` only — today's weights replayed over past returns
-        // — so the historical wave must not carry it. The positive half of the
-        // pair is the barrier that gives the negative its meaning: without it,
-        // "the historical wave does not ask for the scatter" would also be
-        // satisfied by a historical wave that never happened at all.
+        // Both waves (release 1.5, Trajectory): the holdings are read from today's
+        // composition, the portfolio's dot, row and line from its real series.
         const historicalCodes = portfolioAnalytics(requests, 'historical').map((analytic) => analytic.analytic_code);
         expect(historicalCodes).toContain('historical_kpi');
-        expect(historicalCodes).not.toContain('asset_risk_return');
+        expect(historicalCodes).toContain('asset_risk_return');
 
         // --- Half two: the answer reaches the chart ----------------------------
         const level3 = panel.getByTestId('risk-level-3');
         await expect(level3).toBeVisible();
 
-        // --- The perimeter actually moved, and that is not a side effect -------
-        // Asking for the current-composition wave does more than feed the scatter:
-        // it adds `historical_kpi` on that wave, and `selectKpiWave` *prefers* it.
-        // So Sortino, Sharpe, volatility and beta stop being measured over the
-        // portfolio's own history and start being measured over today's weights
-        // replayed on past returns. The two can disagree by more than half their
-        // own value.
-        //
-        // That is the designed behaviour — `L3RiskAdjusted`'s docstring argues for
-        // it — but it is a change in what the numbers *mean*, and the reason both
-        // halves of this outage survived is that nothing ever looked. A test that
-        // asserted only "the chart appears" would let the perimeter drift back to
-        // historical without a word. This is the assertion that watches it.
+        // --- The portfolio's row is read on its own series ---------------------
+        // Release 1.5 (Trajectory): Sortino, Sharpe, beta and correlation measure the portfolio as it was
+        // really held, not today's weights replayed over the past. A drift back to today's weights would
+        // leave every chart on screen, so this is the assertion that watches it.
         //
         // Read from `data-perimeter`, which the component publishes from the
         // payload's own `metadata.mode` rather than from the wave it was handed —
         // so a fixture that mislabelled its answer could not make this pass.
-        await expect(level3.getByTestId('risk-l3')).toHaveAttribute('data-perimeter', 'current_composition', {timeout: 10_000});
+        await expect(level3.getByTestId('risk-l3')).toHaveAttribute('data-perimeter', 'historical', {timeout: 10_000});
+        // And no KPI is asked over today's weights: it would answer a question nobody reads.
+        expect(portfolioAnalytics(requests, 'current_composition').map((analytic) => analytic.analytic_code)).not.toContain('historical_kpi');
 
         // Scoped to L3 rather than to the page: the section is what must contain
         // the chart, and an unscoped locator would be satisfied by a scatter
@@ -2492,8 +2510,8 @@ test.describe('Risk analysis functional integration', () => {
                 await expect(period).toHaveAttribute('data-start', '2024-12-31');
                 await expect(period).toHaveAttribute('data-end', '2026-06-30');
 
-                // The bars: the chosen benchmark's comparison draws the portfolio and the benchmark, year by year; the
-                // year in course is not whole, so its label is starred.
+                // The bars: the portfolio and the chosen benchmark over the whole life, year by year, whatever the period
+                // (`risk-mocks.ts`); the year in course is not whole, so its label is starred.
                 const bars = panel.getByTestId('risk-l3-bars');
                 await expect(bars, 'the yearly bars are not under the table').toBeVisible({timeout: 10_000});
                 await expect(bars).toHaveAttribute('data-years', '2025,2026');
@@ -2766,10 +2784,10 @@ test.describe('Risk analysis functional integration', () => {
                 const {benchmarkId, requests} = await openWithUnheldBenchmark(page);
                 owned.push(await ownedBrokerIds(page));
 
-                // The page's applied rate, as it puts it on the wire: the current composition's KPI, the wave
-                // the comparison is asked in.
-                const kpis = portfolioAnalytics(requests, 'current_composition').filter((analytic) => analytic.analytic_code === 'historical_kpi');
-                expect(kpis.length, 'premise: the current composition wave asked for its KPI').toBeGreaterThan(0);
+                // The page's applied rate, as it puts it on the wire: the historical KPI, on the series the
+                // comparison is asked on.
+                const kpis = portfolioAnalytics(requests, 'historical').filter((analytic) => analytic.analytic_code === 'historical_kpi');
+                expect(kpis.length, 'premise: the historical wave asked for its KPI').toBeGreaterThan(0);
                 const appliedRate = kpis[0].parameters?.risk_free_annual_rate;
                 expect(typeof appliedRate === 'number' && Number.isFinite(appliedRate), `premise: the KPI carries the applied risk-free rate as a number, read ${JSON.stringify(appliedRate)}`).toBe(true);
                 for (const kpi of kpis) expect(kpi.parameters, 'premise: the wave asks every KPI at one rate, its threshold the same').toEqual({risk_free_annual_rate: appliedRate, target_annual_return: appliedRate});
@@ -2777,7 +2795,9 @@ test.describe('Risk analysis functional integration', () => {
                 // The claim. Barrier first: the benchmark's row is drawn (`openWithUnheldBenchmark`), so its
                 // comparison was asked and recorded. Only the chosen benchmark's: the yearly bars (CF-6c) ask the other
                 // benchmarks too, without a rate — no bar reads it.
-                const comparisons = requests.filter((request) => portfolioOver(request, owned)).flatMap((request) => request.analytics.filter((analytic) => analytic.analytic_code === 'comparison' && Number(analytic.parameters?.comparison_asset_id) === benchmarkId));
+                const asked = requests.filter((request) => portfolioOver(request, owned) && request.analytics.some((analytic) => analytic.analytic_code === 'comparison' && Number(analytic.parameters?.comparison_asset_id) === benchmarkId));
+                expect([...new Set(asked.map((request) => request.mode))], 'the comparison is asked against the portfolio’s own series').toEqual(['historical']);
+                const comparisons = asked.flatMap((request) => request.analytics.filter((analytic) => analytic.analytic_code === 'comparison' && Number(analytic.parameters?.comparison_asset_id) === benchmarkId));
                 expect(comparisons.length, `barrier: the Dashboard's comparison is in the capture, asked over every broker the user owns (${readingsText(owned)})`).toBeGreaterThan(0);
                 for (const comparison of comparisons) {
                     expect(comparison.parameters, 'the comparison is not asked at the rates the page applies, beside its benchmark').toEqual({comparison_asset_id: benchmarkId, risk_free_annual_rate: appliedRate, target_annual_return: appliedRate});
@@ -3469,26 +3489,22 @@ test.describe('Risk analysis functional integration', () => {
     /**
      * L3 discloses what it draws (F2b).
      *
-     * L3 draws two measurements out of the current composition wave — the KPI
-     * `selectKpiWave` picks, and the risk/return scatter — but declared the
-     * *historical* KPI in their place. So the notice above the levels never named
-     * those two when they came back partial, and L3 said nothing when the scatter
-     * did not come back at all: the level disclosed a measurement it did not draw,
-     * and neither of the two it did.
+     * L3 draws the portfolio's KPI — the historical one, which L1 reads too — and
+     * the risk/return scatter, asked over today's weights. What comes back partial
+     * is named once above the levels, under the first level that shows it; what
+     * does not come back at all stays under L3.
      *
-     * Each test degrades ONE current-composition result, by instance id
-     * (`instanceStatus`): `historical_kpi` travels in both waves, and a code would
-     * degrade L1's as well. Everything else is the stub's usual answer —
+     * Each test degrades ONE result, by instance id (`instanceStatus`).
+     * Everything else is the stub's usual answer —
      * `correlation` included, which it always sends back `partial` — so every
      * count below is a count of this stub's own payload.
      *
      * Chips are read by `data-instance` and groups by `data-level`; the names are
      * translated, so no assertion reads them beyond "never a key".
      */
-    test.describe('L3 discloses the current composition measurements it draws', () => {
+    test.describe('L3 discloses the measurements it draws', () => {
         const RISK_RETURN = 'base-current_composition-asset_risk_return';
-        const L3_KPI = 'base-current_composition-historical_kpi';
-        const L1_KPI = 'base-historical-historical_kpi';
+        const KPI = 'base-historical-historical_kpi';
         const CORRELATION = 'base-historical-correlation';
 
         /** One measurement of the notice, by the instance it names. */
@@ -3522,30 +3538,22 @@ test.describe('Risk analysis functional integration', () => {
             await expect(panel.getByTestId('risk-level-3-health')).toHaveCount(0);
         });
 
-        test('a partial current composition KPI is named under L3, and the historical KPI of L1 is not', async ({page}) => {
-            await installRiskMocks(page, {instanceStatus: {[L3_KPI]: 'partial'}});
+        test('a partial KPI, read by L1 and L3 alike, is named once, under the first level that shows it', async ({page}) => {
+            await installRiskMocks(page, {instanceStatus: {[KPI]: 'partial'}});
             const panel = await openDashboardRisk(page);
 
-            // Barrier, and the premise: L3 still draws this KPI. `selectKpiWave` accepts a
-            // partial answer, so the perimeter stays the current composition's — read from
-            // the payload's own `metadata.mode` — and the Sortino on screen, the portfolio row's, is this result's.
+            // Barrier, and the premise: L3 still draws this KPI. A partial answer keeps its output, so the
+            // perimeter is read from it, and the Sortino on screen, the portfolio row's, is this result's.
             const level3 = panel.getByTestId('risk-level-3');
-            await expect(level3.getByTestId('risk-l3')).toHaveAttribute('data-perimeter', 'current_composition', {timeout: 10_000});
+            await expect(level3.getByTestId('risk-l3')).toHaveAttribute('data-perimeter', 'historical', {timeout: 10_000});
             await expect(l3PortfolioCell(level3, 'sortino')).toHaveText('1.68');
 
             const notice = panel.getByTestId('risk-partial-notice');
-            const level3Group = group(notice, '3');
-            await expect(level3Group.locator(chip(L3_KPI))).toBeVisible();
-            await expect(notice.locator(chip(L3_KPI)), 'the KPI is named more than once').toHaveCount(1);
-            // Named for what L3 shows from it (`risk.levels.l3.rows.kpi`), never by a key.
-            await expect(notice.locator(chip(L3_KPI)), 'a catalogue key reached the screen instead of a name').not.toContainText(/risk\.[a-zA-Z]+\./);
+            await expect(group(notice, '1').locator(chip(KPI))).toBeVisible();
+            await expect(notice.locator(chip(KPI)), 'the KPI is named more than once').toHaveCount(1);
+            await expect(notice.locator(chip(KPI)), 'a catalogue key reached the screen instead of a name').not.toContainText(/risk\.[a-zA-Z]+\./);
             // Two, both from the stub: its own `correlation`, always partial, and this KPI.
             await expect(notice).toHaveAttribute('data-partial-count', '2');
-
-            // The KPI L3 declares is the one it draws, not L1's historical one. The chip
-            // above is the barrier that makes this absence about L3's slice rather than
-            // about a group that had not rendered.
-            await expect(level3Group.locator(chip(L1_KPI))).toHaveCount(0);
             await expect(panel.getByTestId('risk-level-3-health')).toHaveCount(0);
         });
 
@@ -3553,8 +3561,8 @@ test.describe('Risk analysis functional integration', () => {
             await installRiskMocks(page, {instanceStatus: {[RISK_RETURN]: 'unavailable'}});
             const panel = await openDashboardRisk(page);
 
-            // Barrier: L3 rendered out of this wave — its KPI came back whole and is drawn, in the
-            // portfolio's row, which stands without the scatter's pair.
+            // Barrier: L3 rendered — its KPI came back whole and is drawn, in the portfolio's row,
+            // which stands without the holdings' risk/return answer (the one taken away here).
             const level3 = panel.getByTestId('risk-level-3');
             await expect(l3PortfolioCell(level3, 'sortino')).toHaveText('1.68', {timeout: 10_000});
 
@@ -3771,34 +3779,44 @@ test.describe('Risk analysis — the reader’s risk-free rate (RN-21)', () => {
         try {
             await chooseBenchmark(page, panel);
             const table = panel.getByTestId('risk-l3-table');
-            await expect(table.locator('thead th[data-testid="dt-header-beta"]'), 'the benchmark was never measured').toHaveCount(1, {timeout: 30_000});
+            // The precondition is a beta on screen: the column comes with the answer asked with the benchmark, after the picker
+            // has confirmed it (B29)
+            const measuredBeta = table.locator('tbody [data-testid$="-beta"][data-measured="true"]').first();
+            await expect(measuredBeta, 'the benchmark was never measured').toBeVisible({timeout: 30_000});
+            await expect(panel.getByTestId('risk-l3')).toHaveAttribute('data-state', 'ready', {timeout: 30_000});
             await expect(panel).toHaveAttribute('data-busy', 'false', {timeout: 30_000});
 
             // The benchmark's row is an added reference row when nobody holds it: the count before the change is the one to keep
             const referenceRows = await table.getAttribute('data-reference-count');
             let release: () => void = () => {};
             const held = new Promise<void>((resolve) => (release = resolve));
-            const isComparisonAt = (rate: number) => (request: import('@playwright/test').Request) => {
+            const asksAt = (code: string, rate: number) => (request: import('@playwright/test').Request) => {
                 if (request.method() !== 'POST' || !request.url().includes('/api/v1/risk/query')) return false;
                 const body = request.postDataJSON() as {analytics?: Array<{analytic_code?: string; parameters?: Record<string, unknown>}>};
-                return (body.analytics ?? []).some((analytic) => analytic.analytic_code === 'comparison' && analytic.parameters?.risk_free_annual_rate === rate);
+                return (body.analytics ?? []).some((analytic) => analytic.analytic_code === code && analytic.parameters?.risk_free_annual_rate === rate);
             };
+            // Both answers a new rate waits for are held: the comparison, and the layers of the table over time that read the rate
+            // (`trajectory_ratios`, `trajectory_portfolio`). Its beta and correlation come from `trajectory_benchmark`, which reads
+            // no rate and is not asked again: they must stay from what is held.
+            const comparisonAt = asksAt('comparison', 0.025);
+            const overTimeAt = asksAt('trajectory_ratios', 0.025);
             await page.route('**/api/v1/risk/query', async (route) => {
-                if (isComparisonAt(0.025)(route.request())) await held;
+                if (comparisonAt(route.request()) || overTimeAt(route.request())) await held;
                 await route.continue();
             });
-            const asked = page.waitForRequest(isComparisonAt(0.025), {timeout: 20_000});
+            const asked = Promise.all([page.waitForRequest(comparisonAt, {timeout: 20_000}), page.waitForRequest(overTimeAt, {timeout: 20_000})]);
 
             const field = panel.getByTestId('risk-free-rate');
             await field.fill('2.5');
             await field.press('Enter');
             await asked;
 
-            // While the new comparison is held: the eight columns and the benchmark's row are still there
+            // While the new answers are held: the eight columns and the benchmark's row are still there
+            await expect(panel.getByTestId('risk-l3'), 'the table over time is not waiting: the hold holds nothing it reads').toHaveAttribute('data-state', 'refreshing');
             await expect(table.locator('thead th[data-testid="dt-header-beta"]'), 'beta vanished while the new answer was awaited').toHaveCount(1);
             await expect(table.locator('thead th[data-testid="dt-header-correlation"]')).toHaveCount(1);
             await expect(table, 'the benchmark row vanished while the new answer was awaited').toHaveAttribute('data-reference-count', referenceRows ?? '');
-            await expect(table.locator('tbody [data-testid$="-beta"][data-measured="true"]').first(), 'no measured beta while the new answer was awaited').toBeVisible();
+            await expect(measuredBeta, 'no measured beta while the new answer was awaited').toBeVisible();
 
             release();
             await expect(panel.getByTestId('risk-l3')).toHaveAttribute('data-risk-free-rate', '0.025', {timeout: 30_000});
@@ -3926,4 +3944,56 @@ test.describe('Risk analysis — the reader’s risk-free rate (RN-21)', () => {
             expect(overflow, 'the page scrolls sideways').toBeLessThanOrEqual(0);
         });
     }
+});
+
+test.describe('Risk analysis — L3 over time (release 1.5, Trajectory)', () => {
+    // A budget, not a wait: ▶ runs for seconds before it stops by itself.
+    test.describe.configure({timeout: 90_000});
+
+    test.beforeEach(async ({page}) => {
+        await login(page, TEST_USER);
+    });
+
+    test('the time bar moves the figures, ▶ runs to the end, and a new window is one request', async ({page}) => {
+        const requests = await installRiskMocks(page, {trajectory: true});
+        const panel = await openDashboardRisk(page);
+        const tracks = () => requests.filter((request) => request.analytics.some((analytic) => analytic.analytic_code.startsWith('trajectory_')));
+        const overTime = panel.getByTestId('risk-l3');
+        await expect(overTime).toHaveAttribute('data-trajectory', 'true', {timeout: 20_000});
+        await expect(overTime).toHaveAttribute('data-state', 'ready', {timeout: 20_000});
+
+        // It opens on the last instant, where every asset has a point.
+        const timeBar = panel.getByTestId('risk-l3-time');
+        const slider = panel.getByTestId('risk-l3-time-slider');
+        const volatility = l3PortfolioCell(panel, 'volatility');
+        const blanked = l3Table(panel).locator('[data-testid="risk-l3-row-volatility"][data-absent="true"]');
+        await expect(timeBar).toHaveAttribute('data-position', '2');
+        await expect(blanked).toHaveCount(0);
+        const latest = await volatility.innerText();
+
+        // The bar moves the table's figures; an asset too young that day keeps its row, blanked.
+        await slider.press('Home');
+        await expect(timeBar).toHaveAttribute('data-position', '0');
+        await expect(volatility).not.toHaveText(latest);
+        await expect(blanked).toHaveCount(1);
+
+        // ▶ runs from there to the last instant and stops.
+        await slider.press('ArrowRight');
+        await panel.getByTestId('risk-l3-time-play').click();
+        await expect(timeBar).toHaveAttribute('data-playing', 'true');
+        await expect(timeBar).toHaveAttribute('data-playing', 'false', {timeout: 30_000});
+        await expect(timeBar).toHaveAttribute('data-position', '2');
+        await expect(volatility).toHaveText(latest);
+
+        // A new window asks every layer in one request.
+        await expect(overTime).not.toHaveAttribute('data-window-days', '91');
+        const before = tracks().length;
+        await panel.getByTestId('risk-l3-window-3m').click();
+        await expect(overTime).toHaveAttribute('data-window-days', '91', {timeout: 15_000});
+        await expect(overTime).toHaveAttribute('data-state', 'ready', {timeout: 15_000});
+        const answered = tracks().slice(before);
+        expect(answered, 'one window change, one request').toHaveLength(1);
+        expect(answered[0].analytics.map((analytic) => analytic.analytic_code)).toEqual(expect.arrayContaining(['trajectory_positions', 'trajectory_ratios', 'trajectory_portfolio']));
+        expect(answered[0].analytics.map((analytic) => analytic.parameters?.window_days)).toEqual(answered[0].analytics.map(() => 91));
+    });
 });

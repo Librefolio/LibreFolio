@@ -290,6 +290,8 @@ async def test_pair_sources_crud(test_server):
         assert response.status_code == 201, f"POST failed: {response.status_code}: {response.text}"
         create_response = FXCreateRoutesResponse(**response.json())
         assert create_response.success_count == 1, "Should create 1 source"
+        # CF-4: a request with a failed route answers 400 with its results, so a 201 has no failures to count.
+        assert "error_count" not in response.json(), "error_count is not part of the answer"
         print_success("✓ Pair source created")
 
         # 3c. Read back to verify
@@ -726,6 +728,8 @@ async def test_delete_rates(test_server):
         assert len(delete_response.results) == 1, "Should have 1 result"
 
         result = delete_response.results[0]
+        # CF-4: what was deleted is deleted_count; the number of rates found before is not part of the answer.
+        assert "existing_count" not in response.json()["results"][0], "existing_count is not part of the answer"
         assert result.success, "Deletion should succeed"
         assert result.deleted_count >= 0, "Deleted count should be non-negative"
 
@@ -1046,10 +1050,9 @@ async def _r75_post(client: httpx.AsyncClient, routes: list[dict], replace: str 
 
 
 def _r75_saved(response: httpx.Response) -> None:
-    """A POST the endpoint accepted: 201, an ``FXCreateRoutesResponse`` (the schema of before), no route refused."""
+    """A POST the endpoint accepted: 201 (a refused route answers 400 instead), with an ``FXCreateRoutesResponse``."""
     assert response.status_code == 201, f"expected 201, got {response.status_code}: {response.text[:500]}"
-    body = FXCreateRoutesResponse(**response.json())
-    assert body.error_count == 0, f"no route may be refused: {body}"
+    FXCreateRoutesResponse(**response.json())
 
 
 async def _r75_drop(client: httpx.AsyncClient, *pairs: tuple[str, str]) -> None:
@@ -1801,8 +1804,8 @@ async def test_rates_of_an_import_written_and_deleted_by_separate_days(test_serv
             deleted = FXBulkDeleteResponse(**response.json())
             in_posted = [offset < SEC9A_DAYS for offset in offsets]
             assert (deleted.total_deleted, deleted.success_count, deleted.errors) == (sum(in_posted), len(deletions), [])
-            counts = [(result.success, result.base, result.quote, result.date_range.start, result.existing_count, result.deleted_count) for result in deleted.results]
-            expected_counts = [(True, SEC9A_BASE, SEC9A_QUOTE, _sec9a_day(offset), int(stored), int(stored)) for offset, stored in zip(offsets, in_posted, strict=True)]
+            counts = [(result.success, result.base, result.quote, result.date_range.start, result.deleted_count) for result in deleted.results]
+            expected_counts = [(True, SEC9A_BASE, SEC9A_QUOTE, _sec9a_day(offset), int(stored)) for offset, stored in zip(offsets, in_posted, strict=True)]
             wrong = [(got, want) for got, want in zip(counts, expected_counts, strict=False) if got != want]
             assert len(counts) == len(deletions) and not wrong, f"{len(counts)} results for {len(deletions)} deletions; (got, expected): {wrong[:5]}"
             kept = {day: rate for day, rate in posted.items() if (day - SEC9A_DAY0).days % 2 == 1}

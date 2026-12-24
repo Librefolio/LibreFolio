@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest';
 
 import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 
-import {buildRiskReturnPoints, buildRiskReturnRows, selectKpiWave} from './l3Helpers';
+import {buildRiskReturnPoints, buildRiskReturnRows, kpiPerimeter} from './l3Helpers';
 
 /**
  * Every figure below is invented here, on purpose.
@@ -11,7 +11,7 @@ import {buildRiskReturnPoints, buildRiskReturnRows, selectKpiWave} from './l3Hel
  * relative to today and its seeding has been re-tuned more than once — so a spec
  * that asserted a number read from a live payload would be measuring the fixture
  * generator rather than this file. What is pinned here is behaviour: which wave
- * gets chosen, what the chosen perimeter is read from, and which points end up
+ * series the KPI was measured on, what that is read from, and which points end up
  * on the chart.
  */
 function kpiResult(mode: string | undefined, status: 'ok' | 'unavailable' = 'ok'): RiskAnalyticResult {
@@ -42,43 +42,21 @@ function comparisonResult(output: Record<string, unknown>): RiskAnalyticResult {
     } as unknown as RiskAnalyticResult;
 }
 
-describe('selectKpiWave', () => {
-    it('prefers the current composition, because that is the question L3 asks', () => {
-        const wave = selectKpiWave([kpiResult('current_composition')], [kpiResult('historical')]);
-        expect(wave.perimeter).toBe('current_composition');
-        expect(wave.results[0].instance_id).toBe('base-current_composition-historical_kpi');
+/** One answer standing for both bases: the holdings' (current composition) and the Portfolio's (historical). */
+function both(result: RiskAnalyticResult | null): {riskReturnResult: RiskAnalyticResult | null; portfolioReturnResult: RiskAnalyticResult | null} {
+    return {riskReturnResult: result, portfolioReturnResult: result};
+}
+
+describe('kpiPerimeter', () => {
+    it('says the portfolio’s own series when the KPI says it measured it', () => {
+        expect(kpiPerimeter([kpiResult('historical')])).toBe('historical');
     });
 
-    it('falls back to the historical wave when the backend does not offer the mode', () => {
-        // An older install, or any scope where current composition does not apply:
-        // the request is never even sent, so the current wave simply has no KPI.
-        const wave = selectKpiWave([], [kpiResult('historical')]);
-        expect(wave.perimeter).toBe('historical');
-        expect(wave.results).toHaveLength(1);
-    });
-
-    it('falls back when the current-composition KPI came back without an output', () => {
-        const wave = selectKpiWave([kpiResult('current_composition', 'unavailable')], [kpiResult('historical')]);
-        expect(wave.perimeter).toBe('historical');
-    });
-
-    it('reads the perimeter from the payload, not from which array it came out of', () => {
-        // Deliberately contradictory: a result sitting in the current wave that
-        // declares itself historical. The payload wins, because the payload is the
-        // one that knows what it measured.
-        const wave = selectKpiWave([kpiResult('historical')], []);
-        expect(wave.perimeter).toBe('historical');
-    });
-
-    it('declares nothing rather than guessing when the metadata carries no mode', () => {
-        expect(selectKpiWave([kpiResult(undefined)], []).perimeter).toBeNull();
-    });
-
-    it('has nothing to declare when neither wave measured anything', () => {
-        const historical: RiskAnalyticResult[] = [];
-        const wave = selectKpiWave([], historical);
-        expect(wave.perimeter).toBeNull();
-        expect(wave.results).toBe(historical);
+    it('declares nothing rather than guessing: no metadata, another mode, no output, no KPI', () => {
+        expect(kpiPerimeter([kpiResult(undefined)])).toBeNull();
+        expect(kpiPerimeter([kpiResult('current_composition')])).toBeNull();
+        expect(kpiPerimeter([kpiResult('historical', 'unavailable')])).toBeNull();
+        expect(kpiPerimeter([])).toBeNull();
     });
 });
 
@@ -92,15 +70,17 @@ describe('buildRiskReturnPoints', () => {
     it('draws the portfolio, every asset and the benchmark, and nothing else', () => {
         const points = buildRiskReturnPoints({
             ...base,
-            riskReturnResult: riskReturnResult({
-                portfolio_volatility: 0.06,
-                portfolio_expected_annual_return: 0.09,
-                cash_weight: 0.5,
-                items: [
-                    {asset_id: 1, weight: 0.3, volatility: 0.2, expected_annual_return: 0.15},
-                    {asset_id: 2, weight: 0.2, volatility: 0.8, expected_annual_return: -0.1},
-                ],
-            }),
+            ...both(
+                riskReturnResult({
+                    portfolio_volatility: 0.06,
+                    portfolio_expected_annual_return: 0.09,
+                    cash_weight: 0.5,
+                    items: [
+                        {asset_id: 1, weight: 0.3, volatility: 0.2, expected_annual_return: 0.15},
+                        {asset_id: 2, weight: 0.2, volatility: 0.8, expected_annual_return: -0.1},
+                    ],
+                }),
+            ),
             comparisonResult: comparisonResult({comparison_volatility: 0.17, comparison_expected_annual_return: 0.12}),
         });
 
@@ -111,12 +91,14 @@ describe('buildRiskReturnPoints', () => {
     it('sizes the portfolio as the whole of itself and the assets by their real weight', () => {
         const points = buildRiskReturnPoints({
             ...base,
-            riskReturnResult: riskReturnResult({
-                portfolio_volatility: 0.06,
-                portfolio_expected_annual_return: 0.09,
-                cash_weight: 0.5,
-                items: [{asset_id: 1, weight: 0.3, volatility: 0.2, expected_annual_return: 0.15}],
-            }),
+            ...both(
+                riskReturnResult({
+                    portfolio_volatility: 0.06,
+                    portfolio_expected_annual_return: 0.09,
+                    cash_weight: 0.5,
+                    items: [{asset_id: 1, weight: 0.3, volatility: 0.2, expected_annual_return: 0.15}],
+                }),
+            ),
             comparisonResult: null,
         });
 
@@ -133,7 +115,7 @@ describe('buildRiskReturnPoints', () => {
             cash_weight: 0.49,
             items: [{asset_id: 1, weight: 0.51, volatility: 0.2, expected_annual_return: 0.15}],
         });
-        const points = buildRiskReturnPoints({...base, riskReturnResult: result, comparisonResult: null});
+        const points = buildRiskReturnPoints({...base, ...both(result), comparisonResult: null});
 
         expect(points.every((point) => point.volatility !== 0 || point.annualReturn !== 0)).toBe(true);
     });
@@ -141,14 +123,16 @@ describe('buildRiskReturnPoints', () => {
     it('drops a point it cannot place instead of pinning it to an axis', () => {
         const points = buildRiskReturnPoints({
             ...base,
-            riskReturnResult: riskReturnResult({
-                portfolio_volatility: 0.06,
-                portfolio_expected_annual_return: 0.09,
-                items: [
-                    {asset_id: 1, weight: 0.3, volatility: 0.2, expected_annual_return: 0.15},
-                    {asset_id: 2, weight: 0.2, volatility: null, expected_annual_return: -0.1},
-                ],
-            }),
+            ...both(
+                riskReturnResult({
+                    portfolio_volatility: 0.06,
+                    portfolio_expected_annual_return: 0.09,
+                    items: [
+                        {asset_id: 1, weight: 0.3, volatility: 0.2, expected_annual_return: 0.15},
+                        {asset_id: 2, weight: 0.2, volatility: null, expected_annual_return: -0.1},
+                    ],
+                }),
+            ),
             comparisonResult: null,
         });
 
@@ -158,11 +142,13 @@ describe('buildRiskReturnPoints', () => {
     it('waits for the comparison answer before drawing a benchmark', () => {
         const points = buildRiskReturnPoints({
             ...base,
-            riskReturnResult: riskReturnResult({
-                portfolio_volatility: 0.06,
-                portfolio_expected_annual_return: 0.09,
-                items: [{asset_id: 1, weight: 0.3, volatility: 0.2, expected_annual_return: 0.15}],
-            }),
+            ...both(
+                riskReturnResult({
+                    portfolio_volatility: 0.06,
+                    portfolio_expected_annual_return: 0.09,
+                    items: [{asset_id: 1, weight: 0.3, volatility: 0.2, expected_annual_return: 0.15}],
+                }),
+            ),
             // A comparison that ran against an older backend carries beta but not the
             // reference's own risk and reward.
             comparisonResult: comparisonResult({beta: 0.2}),
@@ -175,11 +161,13 @@ describe('buildRiskReturnPoints', () => {
         const points = buildRiskReturnPoints({
             ...base,
             assetNames: {},
-            riskReturnResult: riskReturnResult({
-                portfolio_volatility: 0.06,
-                portfolio_expected_annual_return: 0.09,
-                items: [{asset_id: 7, weight: 0.3, volatility: 0.2, expected_annual_return: 0.15}],
-            }),
+            ...both(
+                riskReturnResult({
+                    portfolio_volatility: 0.06,
+                    portfolio_expected_annual_return: 0.09,
+                    items: [{asset_id: 7, weight: 0.3, volatility: 0.2, expected_annual_return: 0.15}],
+                }),
+            ),
             comparisonResult: null,
         });
 
@@ -187,7 +175,7 @@ describe('buildRiskReturnPoints', () => {
     });
 
     it('draws nothing at all when the analytic did not run', () => {
-        expect(buildRiskReturnPoints({...base, riskReturnResult: null, comparisonResult: null})).toEqual([]);
+        expect(buildRiskReturnPoints({...base, ...both(null), comparisonResult: null})).toEqual([]);
     });
 
     /**
@@ -198,14 +186,16 @@ describe('buildRiskReturnPoints', () => {
     it('draws a held benchmark once: its holding’s dot, asset-<id>, sized by its weight, in the benchmark’s role', () => {
         const points = buildRiskReturnPoints({
             ...base,
-            riskReturnResult: riskReturnResult({
-                portfolio_volatility: 0.06,
-                portfolio_expected_annual_return: 0.09,
-                items: [
-                    {asset_id: 1, weight: 0.3, volatility: 0.2, expected_annual_return: 0.15},
-                    {asset_id: 11, weight: 0.2, volatility: 0.17, expected_annual_return: 0.12},
-                ],
-            }),
+            ...both(
+                riskReturnResult({
+                    portfolio_volatility: 0.06,
+                    portfolio_expected_annual_return: 0.09,
+                    items: [
+                        {asset_id: 1, weight: 0.3, volatility: 0.2, expected_annual_return: 0.15},
+                        {asset_id: 11, weight: 0.2, volatility: 0.17, expected_annual_return: 0.12},
+                    ],
+                }),
+            ),
             // The comparison's own coordinates differ from the holding's, as they do on a real
             // calendar: the dot must sit where the holding sits.
             comparisonResult: comparisonResult({comparison_volatility: 0.16, comparison_expected_annual_return: 0.11}),
@@ -227,14 +217,14 @@ describe('buildRiskReturnPoints', () => {
             ],
         };
 
-        const unheld = buildRiskReturnPoints({...base, details, riskReturnResult: riskReturnResult(output), comparisonResult: comparisonResult({comparison_volatility: 0.17, comparison_expected_annual_return: 0.12})});
+        const unheld = buildRiskReturnPoints({...base, details, ...both(riskReturnResult(output)), comparisonResult: comparisonResult({comparison_volatility: 0.17, comparison_expected_annual_return: 0.12})});
         expect(Object.fromEntries(unheld.map((point) => [point.id, point.detail ?? null]))).toEqual({portfolio: null, 'asset-1': 'weighs 30.0%', 'asset-2': 'weighs 20.0%', benchmark: 'is the benchmark'});
 
-        const held = buildRiskReturnPoints({...base, details, riskReturnResult: riskReturnResult(output), comparisonResult: comparisonResult({comparison_asset_id: 2, comparison_volatility: 0.17, comparison_expected_annual_return: 0.12})});
+        const held = buildRiskReturnPoints({...base, details, ...both(riskReturnResult(output)), comparisonResult: comparisonResult({comparison_asset_id: 2, comparison_volatility: 0.17, comparison_expected_annual_return: 0.12})});
         expect(Object.fromEntries(held.map((point) => [point.id, point.detail ?? null]))).toEqual({portfolio: null, 'asset-1': 'weighs 30.0%', 'asset-2': 'is the benchmark, held at 20.0%'});
 
         // Without the sentences, no dot carries a line: the tooltip says what it always said.
-        const bare = buildRiskReturnPoints({...base, riskReturnResult: riskReturnResult(output), comparisonResult: comparisonResult({comparison_volatility: 0.17, comparison_expected_annual_return: 0.12})});
+        const bare = buildRiskReturnPoints({...base, ...both(riskReturnResult(output)), comparisonResult: comparisonResult({comparison_volatility: 0.17, comparison_expected_annual_return: 0.12})});
         expect(bare.filter((point) => 'detail' in point)).toEqual([]);
     });
 });
@@ -267,7 +257,7 @@ describe('buildRiskReturnPoints — the line of each dot it can run through', ()
     it('gives the portfolio the risk/return answer’s pair and the benchmark nobody holds the comparison’s', () => {
         const comparison = at(comparisonResult({comparison_volatility: 0.17, comparison_expected_annual_return: 0.12, capital_market_line_slope: 0.5}), 0.03);
 
-        const points = buildRiskReturnPoints({...base, riskReturnResult: RISK_RETURN, comparisonResult: comparison});
+        const points = buildRiskReturnPoints({...base, ...both(RISK_RETURN), comparisonResult: comparison});
 
         expect(lines(points)).toEqual({portfolio: {riskFreeRate: 0.02, slope: 0.7}, 'asset-2': undefined, benchmark: {riskFreeRate: 0.03, slope: 0.5}});
     });
@@ -275,7 +265,7 @@ describe('buildRiskReturnPoints — the line of each dot it can run through', ()
     it('gives a held benchmark the pair of its own dot, from the risk/return answer', () => {
         const comparison = at(comparisonResult({comparison_asset_id: 2, comparison_volatility: 0.81, comparison_expected_annual_return: -0.11, capital_market_line_slope: 9}), 0.03);
 
-        const points = buildRiskReturnPoints({...base, riskReturnResult: RISK_RETURN, comparisonResult: comparison});
+        const points = buildRiskReturnPoints({...base, ...both(RISK_RETURN), comparisonResult: comparison});
 
         expect(lines(points)['asset-2']).toEqual({riskFreeRate: 0.02, slope: -0.2});
     });
@@ -284,7 +274,7 @@ describe('buildRiskReturnPoints — the line of each dot it can run through', ()
         const unrated = riskReturnResult({portfolio_volatility: 0.06, portfolio_expected_annual_return: 0.09, capital_market_line_slope: 0.7, items: []});
         const comparison = at(comparisonResult({comparison_volatility: 0.17, comparison_expected_annual_return: 0.12, capital_market_line_slope: null}), 0.03);
 
-        const points = buildRiskReturnPoints({...base, riskReturnResult: unrated, comparisonResult: comparison});
+        const points = buildRiskReturnPoints({...base, ...both(unrated), comparisonResult: comparison});
 
         expect(lines(points)).toEqual({portfolio: undefined, benchmark: undefined});
     });
@@ -296,7 +286,7 @@ describe('buildRiskReturnRows', () => {
         benchmarkName: 'MSCI World',
         portfolioLabel: 'Portfolio',
     };
-    /** The KPI `selectKpiWave` picked: its volatility deliberately not the pair's. */
+    /** The portfolio's KPI: its volatility deliberately not the pair's. */
     const KPI = {sortino: 1.68, sharpe: 1.21, volatility: 0.142};
     const OUTPUT = {
         portfolio_volatility: 0.118,
@@ -311,7 +301,7 @@ describe('buildRiskReturnRows', () => {
     const UNHELD = {beta: 0.91, correlation: 0.62, comparison_volatility: 0.15, comparison_expected_annual_return: 0.058};
 
     it('opens with the portfolio: added, the whole of itself, under its own label', () => {
-        const rows = buildRiskReturnRows({...base, riskReturnResult: riskReturnResult(OUTPUT), comparisonResult: null, portfolioKpi: KPI});
+        const rows = buildRiskReturnRows({...base, ...both(riskReturnResult(OUTPUT)), comparisonResult: null, portfolioKpi: KPI});
 
         expect(rows[0]).toMatchObject({assetId: 0, name: 'Portfolio', role: 'portfolio', added: true, weight: 1});
         expect(
@@ -321,46 +311,46 @@ describe('buildRiskReturnRows', () => {
     });
 
     it('takes the portfolio’s volatility and return from its dot, its Sortino and Sharpe from the KPI, its beta and correlation from the comparison', () => {
-        const rows = buildRiskReturnRows({...base, riskReturnResult: riskReturnResult(OUTPUT), comparisonResult: comparisonResult(UNHELD), portfolioKpi: KPI});
+        const rows = buildRiskReturnRows({...base, ...both(riskReturnResult(OUTPUT)), comparisonResult: comparisonResult(UNHELD), portfolioKpi: KPI});
 
         expect(rows[0]).toMatchObject({volatility: 0.118, expectedReturn: 0.071, sortino: 1.68, sharpe: 1.21, beta: 0.91, correlation: 0.62});
     });
 
     it('without the current-composition answer, keeps the KPI’s own volatility and no return', () => {
-        const rows = buildRiskReturnRows({...base, riskReturnResult: null, comparisonResult: null, portfolioKpi: KPI});
+        const rows = buildRiskReturnRows({...base, ...both(null), comparisonResult: null, portfolioKpi: KPI});
 
         expect(rows, 'the portfolio alone: no holding was measured').toHaveLength(1);
         expect(rows[0]).toMatchObject({role: 'portfolio', volatility: 0.142, expectedReturn: null, sortino: 1.68, sharpe: 1.21});
     });
 
     it('has no portfolio row when nothing measured the portfolio', () => {
-        expect(buildRiskReturnRows({...base, riskReturnResult: null, comparisonResult: null, portfolioKpi: {sortino: null, sharpe: null, volatility: null}})).toEqual([]);
+        expect(buildRiskReturnRows({...base, ...both(null), comparisonResult: null, portfolioKpi: {sortino: null, sharpe: null, volatility: null}})).toEqual([]);
     });
 
     it('leaves the portfolio’s beta and correlation not calculated without a comparison, and unmeasured when the comparison has none', () => {
-        const without = buildRiskReturnRows({...base, riskReturnResult: riskReturnResult(OUTPUT), comparisonResult: null, portfolioKpi: KPI});
+        const without = buildRiskReturnRows({...base, ...both(riskReturnResult(OUTPUT)), comparisonResult: null, portfolioKpi: KPI});
         expect(without[0].beta, 'no comparison asked: not calculated here').toBeUndefined();
         expect(without[0].correlation).toBeUndefined();
 
-        const blank = buildRiskReturnRows({...base, riskReturnResult: riskReturnResult(OUTPUT), comparisonResult: comparisonResult({beta: null}), portfolioKpi: KPI});
+        const blank = buildRiskReturnRows({...base, ...both(riskReturnResult(OUTPUT)), comparisonResult: comparisonResult({beta: null}), portfolioKpi: KPI});
         expect(blank[0].beta, 'a comparison that measured no beta: measured, and not measurable').toBeNull();
         expect(blank[0].correlation).toBeNull();
     });
 
     it('adds a benchmark nobody holds as a row of its own, second, with no weight, from the comparison', () => {
-        const rows = buildRiskReturnRows({...base, riskReturnResult: riskReturnResult(OUTPUT), comparisonResult: comparisonResult(UNHELD), portfolioKpi: KPI});
+        const rows = buildRiskReturnRows({...base, ...both(riskReturnResult(OUTPUT)), comparisonResult: comparisonResult(UNHELD), portfolioKpi: KPI});
 
         expect(rows.map((row) => `${row.assetId}:${row.role ?? 'asset'}`)).toEqual(['0:portfolio', '11:benchmark', '1:asset', '2:asset']);
         expect(rows[1]).toMatchObject({assetId: 11, name: 'MSCI World', role: 'benchmark', added: true, isReference: true, weight: null, volatility: 0.15, expectedReturn: 0.058});
         // Its ratios are the comparison's own when it sends them, and not calculated until then.
         expect(rows[1].sortino).toBeUndefined();
         expect(rows[1].sharpe).toBeUndefined();
-        const withRatios = buildRiskReturnRows({...base, riskReturnResult: riskReturnResult(OUTPUT), comparisonResult: comparisonResult({...UNHELD, comparison_sortino: 0.52, comparison_sharpe: null}), portfolioKpi: KPI});
+        const withRatios = buildRiskReturnRows({...base, ...both(riskReturnResult(OUTPUT)), comparisonResult: comparisonResult({...UNHELD, comparison_sortino: 0.52, comparison_sharpe: null}), portfolioKpi: KPI});
         expect(withRatios[1]).toMatchObject({sortino: 0.52, sharpe: null});
     });
 
     it('names an unheld benchmark by its name, else by the panel’s, else by its id', () => {
-        const named = (benchmarkName: string | null, assetNames: Record<number, string>) => buildRiskReturnRows({...base, benchmarkName, assetNames, riskReturnResult: riskReturnResult(OUTPUT), comparisonResult: comparisonResult(UNHELD), portfolioKpi: KPI})[1].name;
+        const named = (benchmarkName: string | null, assetNames: Record<number, string>) => buildRiskReturnRows({...base, benchmarkName, assetNames, ...both(riskReturnResult(OUTPUT)), comparisonResult: comparisonResult(UNHELD), portfolioKpi: KPI})[1].name;
 
         expect(named('MSCI World', {11: 'Panel name'})).toBe('MSCI World');
         expect(named(null, {11: 'Panel name'})).toBe('Panel name');
@@ -368,7 +358,7 @@ describe('buildRiskReturnRows', () => {
     });
 
     it('marks a benchmark the reader holds on the holding’s own row, and adds none', () => {
-        const rows = buildRiskReturnRows({...base, riskReturnResult: riskReturnResult(OUTPUT), comparisonResult: comparisonResult({...UNHELD, comparison_asset_id: 2}), portfolioKpi: KPI});
+        const rows = buildRiskReturnRows({...base, ...both(riskReturnResult(OUTPUT)), comparisonResult: comparisonResult({...UNHELD, comparison_asset_id: 2}), portfolioKpi: KPI});
 
         expect(
             rows.filter((row) => row.added).map((row) => row.role),
@@ -385,16 +375,18 @@ describe('buildRiskReturnRows', () => {
     it('lists the holdings heaviest first, one without a weight last, ties by id', () => {
         const rows = buildRiskReturnRows({
             ...base,
-            riskReturnResult: riskReturnResult({
-                ...OUTPUT,
-                items: [
-                    {asset_id: 5, weight: 0.1, volatility: 0.2, expected_annual_return: 0.1},
-                    {asset_id: 8, weight: null, volatility: 0.2, expected_annual_return: 0.1},
-                    {asset_id: 4, weight: 0.4, volatility: 0.2, expected_annual_return: 0.1},
-                    {asset_id: 1, weight: 0.2, volatility: 0.2, expected_annual_return: 0.1},
-                    {asset_id: 3, weight: 0.4, volatility: 0.2, expected_annual_return: 0.1},
-                ],
-            }),
+            ...both(
+                riskReturnResult({
+                    ...OUTPUT,
+                    items: [
+                        {asset_id: 5, weight: 0.1, volatility: 0.2, expected_annual_return: 0.1},
+                        {asset_id: 8, weight: null, volatility: 0.2, expected_annual_return: 0.1},
+                        {asset_id: 4, weight: 0.4, volatility: 0.2, expected_annual_return: 0.1},
+                        {asset_id: 1, weight: 0.2, volatility: 0.2, expected_annual_return: 0.1},
+                        {asset_id: 3, weight: 0.4, volatility: 0.2, expected_annual_return: 0.1},
+                    ],
+                }),
+            ),
             comparisonResult: null,
             portfolioKpi: KPI,
         });
@@ -403,7 +395,7 @@ describe('buildRiskReturnRows', () => {
     });
 
     it('reads a holding’s figures off its item, and names one it has no name for by its id', () => {
-        const rows = buildRiskReturnRows({...base, assetNames: {1: 'Apple'}, riskReturnResult: riskReturnResult(OUTPUT), comparisonResult: null, portfolioKpi: KPI});
+        const rows = buildRiskReturnRows({...base, assetNames: {1: 'Apple'}, ...both(riskReturnResult(OUTPUT)), comparisonResult: null, portfolioKpi: KPI});
 
         expect(rows.find((row) => row.assetId === 1)).toMatchObject({name: 'Apple', weight: 0.6, volatility: 0.152, expectedReturn: 0.094});
         expect(rows.find((row) => row.assetId === 2)).toMatchObject({name: '#2', weight: 0.35, volatility: 0.087, expectedReturn: 0.041});
@@ -418,14 +410,16 @@ describe('buildRiskReturnRows', () => {
     it('tells a ratio the item does not carry from one it carries as null', () => {
         const rows = buildRiskReturnRows({
             ...base,
-            riskReturnResult: riskReturnResult({
-                ...OUTPUT,
-                items: [
-                    {asset_id: 1, weight: 0.6, volatility: 0.152, expected_annual_return: 0.094, sortino: 0.8, sharpe: null},
-                    {asset_id: 2, weight: 0.35, volatility: 0.087, expected_annual_return: 0.041},
-                    {asset_id: 3, weight: 0.01, volatility: 0.3, expected_annual_return: 0.2, sortino: undefined, sharpe: Number.NaN},
-                ],
-            }),
+            ...both(
+                riskReturnResult({
+                    ...OUTPUT,
+                    items: [
+                        {asset_id: 1, weight: 0.6, volatility: 0.152, expected_annual_return: 0.094, sortino: 0.8, sharpe: null},
+                        {asset_id: 2, weight: 0.35, volatility: 0.087, expected_annual_return: 0.041},
+                        {asset_id: 3, weight: 0.01, volatility: 0.3, expected_annual_return: 0.2, sortino: undefined, sharpe: Number.NaN},
+                    ],
+                }),
+            ),
             comparisonResult: null,
             portfolioKpi: KPI,
         });
@@ -456,7 +450,7 @@ describe('buildRiskReturnRows', () => {
     it('takes each holding’s beta and correlation from the comparison’s item for it, by asset id, never by position', () => {
         const rows = buildRiskReturnRows({
             ...base,
-            riskReturnResult: riskReturnResult(OUTPUT),
+            ...both(riskReturnResult(OUTPUT)),
             comparisonResult: comparisonResult({
                 ...UNHELD,
                 items: [
@@ -477,7 +471,7 @@ describe('buildRiskReturnRows', () => {
     it('reads a holding the list leaves out as measured and not measurable, and a flat one as 0 and null — never one as the other', () => {
         const rows = buildRiskReturnRows({
             ...base,
-            riskReturnResult: riskReturnResult({...OUTPUT, items: [...OUTPUT.items, {asset_id: 3, weight: 0.01, volatility: 0, expected_annual_return: 0}]}),
+            ...both(riskReturnResult({...OUTPUT, items: [...OUTPUT.items, {asset_id: 3, weight: 0.01, volatility: 0, expected_annual_return: 0}]})),
             comparisonResult: comparisonResult({
                 ...UNHELD,
                 items: [
@@ -499,8 +493,8 @@ describe('buildRiskReturnRows', () => {
 
     it('leaves every holding’s beta and correlation not calculated without a comparison, or with an answer from before the field', () => {
         const cases = [
-            {what: 'no comparison', rows: buildRiskReturnRows({...base, riskReturnResult: riskReturnResult(OUTPUT), comparisonResult: null, portfolioKpi: KPI})},
-            {what: 'a comparison without items', rows: buildRiskReturnRows({...base, riskReturnResult: riskReturnResult(OUTPUT), comparisonResult: comparisonResult(UNHELD), portfolioKpi: KPI})},
+            {what: 'no comparison', rows: buildRiskReturnRows({...base, ...both(riskReturnResult(OUTPUT)), comparisonResult: null, portfolioKpi: KPI})},
+            {what: 'a comparison without items', rows: buildRiskReturnRows({...base, ...both(riskReturnResult(OUTPUT)), comparisonResult: comparisonResult(UNHELD), portfolioKpi: KPI})},
         ];
         for (const {what, rows} of cases) {
             const holdings = rows.filter((row) => !row.added);
@@ -521,7 +515,7 @@ describe('buildRiskReturnRows', () => {
         // The benchmark itself is never an item (k6): held, its row is the reference, measured against nothing.
         const rows = buildRiskReturnRows({
             ...base,
-            riskReturnResult: riskReturnResult(OUTPUT),
+            ...both(riskReturnResult(OUTPUT)),
             comparisonResult: comparisonResult({...UNHELD, comparison_asset_id: 2, items: [{asset_id: 1, beta: 1.07, correlation: 0.74}]}),
             portfolioKpi: KPI,
         });
@@ -532,5 +526,58 @@ describe('buildRiskReturnRows', () => {
         expect(held, 'the held benchmark is the holding’s own row, marked as the reference').toMatchObject({role: 'benchmark', isReference: true});
         expect(held?.beta, 'the reference has no beta against itself: no value, and no blank to explain either').toBeUndefined();
         expect(held?.correlation, 'the reference has no correlation against itself').toBeUndefined();
+    });
+});
+
+/**
+ * Release 1.5 (Trajectory), one basis per row: the holdings, their weights and what is outside are today's
+ * (`asset_risk_return` in the current composition); the Portfolio's row, dot and line are its real series
+ * (the same analytic in historical mode).
+ */
+describe('one basis per row: today’s holdings, the Portfolio’s real series', () => {
+    const base = {assetNames: {1: 'Apple'}, benchmarkName: null, portfolioLabel: 'Portfolio', comparisonResult: null};
+    /** Both answers state their rate, so either could draw a line: which one does is what is asserted. */
+    const charged = (result: RiskAnalyticResult): RiskAnalyticResult => ({...result, metadata: {risk_free: {annual_rate: 0, source: 'analytic_param', currency: 'EUR'}}}) as unknown as RiskAnalyticResult;
+    const TODAY_ANSWER = riskReturnResult({
+        portfolio_volatility: 0.2,
+        portfolio_expected_annual_return: 0.02,
+        capital_market_line_slope: 0.9,
+        items: [{asset_id: 1, weight: 0.6, volatility: 0.15, expected_annual_return: 0.09}],
+    });
+    const TODAY = charged(TODAY_ANSWER);
+    const REAL_ANSWER = {
+        ...riskReturnResult({portfolio_volatility: 0.11, portfolio_expected_annual_return: 0.07, capital_market_line_slope: 0.4, items: [{asset_id: 1, weight: 0.6, volatility: 0.99, expected_annual_return: 0.99}]}),
+        instance_id: 'base-historical-asset_risk_return',
+    } as unknown as RiskAnalyticResult;
+    const REAL = charged(REAL_ANSWER);
+    const REFUSED = {analytic_code: 'asset_risk_return', instance_id: 'base-historical-asset_risk_return', status: 'unavailable', output: null} as unknown as RiskAnalyticResult;
+    const NO_KPI = {sortino: null, sharpe: null, volatility: null};
+
+    it('draws the holdings from today’s answer and the Portfolio’s dot and line from the historical one', () => {
+        const points = buildRiskReturnPoints({...base, riskReturnResult: TODAY, portfolioReturnResult: REAL});
+
+        expect(points.map((point) => [point.id, point.volatility, point.annualReturn, point.line?.slope])).toEqual([
+            ['portfolio', 0.11, 0.07, 0.4],
+            ['asset-1', 0.15, 0.09, undefined],
+        ]);
+    });
+
+    it('writes the Portfolio’s row from the historical answer, the holdings’ from today’s', () => {
+        const rows = buildRiskReturnRows({...base, riskReturnResult: TODAY, portfolioReturnResult: REAL, portfolioKpi: {sortino: 1.6, sharpe: 1.2, volatility: 0.11}});
+
+        expect(rows.map((row) => [row.role ?? 'asset', row.volatility, row.expectedReturn])).toEqual([
+            ['portfolio', 0.11, 0.07],
+            ['asset', 0.15, 0.09],
+        ]);
+    });
+
+    it('keeps the holdings when the Portfolio has too little history: its row is dashes, with no dot and no line', () => {
+        const points = buildRiskReturnPoints({...base, riskReturnResult: TODAY, portfolioReturnResult: REFUSED});
+        const rows = buildRiskReturnRows({...base, riskReturnResult: TODAY, portfolioReturnResult: REFUSED, portfolioKpi: NO_KPI});
+
+        expect(points.map((point) => point.id)).toEqual(['asset-1']);
+        expect(points.filter((point) => point.line)).toEqual([]);
+        expect(rows[0]).toMatchObject({role: 'portfolio', volatility: null, expectedReturn: null, sortino: null, sharpe: null});
+        expect(rows.slice(1).map((row) => row.assetId)).toEqual([1]);
     });
 });

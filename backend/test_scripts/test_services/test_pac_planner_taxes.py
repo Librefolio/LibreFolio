@@ -10,8 +10,11 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
+from pydantic import TypeAdapter
 
+from backend.app.schemas.pac_allocator.evidence import NumericObjectiveUnit, objective_unit_kind
 from backend.app.services.pac_allocator import models as pac_models
+from backend.app.services.pac_allocator import planner_report
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view
 from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index
 from backend.app.services.pac_allocator.evaluation.tax_lines import tax_lines
@@ -305,6 +308,17 @@ def test_a_reserve_counts_as_outside_only_beyond_what_the_sales_of_its_cell_owe(
     assert _outside(replay(scenario, only | {shares[(X, "EUR")]: 1300})) == ZERO
     held = cases.with_cash(scenario, {"USD": R(20)})
     assert _outside(replay(held, only | {_shares(held)[(X, "USD")]: 1300})) == R(1300)
+
+
+def test_the_reserve_outside_the_sales_is_counted_in_minor_units() -> None:
+    """PN §9.37: the figure is not a number of things but the smallest units of each cell's currency, added up. The wire says
+    so, so the page does not show «19760» as a bare count."""
+    units = {item.code: item.unit for item in build_exact_policy_view(two_currencies(withholding=())).objectives}
+
+    assert (units["reserve_outside_sales"].kind, units["operation_count"].kind) == ("minor_units", "count")
+    assert objective_unit_kind("reserve_outside_sales") == "minor_units"
+    assert planner_report._objective_unit(units["reserve_outside_sales"], "EUR").kind == "minor_units"
+    assert TypeAdapter(NumericObjectiveUnit).validate_python({"kind": "minor_units"}).kind == "minor_units"
 
 
 def test_only_a_declared_tax_with_a_choice_of_cells_has_the_reserve_stage() -> None:

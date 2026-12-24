@@ -116,6 +116,7 @@ from pydantic import ValidationError
 
 from backend.app.schemas.pac_allocator.evidence import InfeasibilityProvenProof, ReportedFloatingSolverEvidence
 from backend.app.schemas.pac_allocator.exact import exact_fraction
+from backend.app.schemas.pac_allocator.preview import PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER
 from backend.app.schemas.pac_allocator.results import (
     PAC_PLAN_INPUT_ADAPTER,
     PAC_PLAN_OUTPUT_ADAPTER,
@@ -130,6 +131,7 @@ from backend.app.schemas.pac_allocator.results import (
     PacPlannerUnsupportedResult,
     PlannerResultSnapshot,
 )
+from backend.app.schemas.tools import ToolPlatformPolicy
 from backend.app.services.pac_allocator import planner, rebalancer_report, seed_runs, solver
 from backend.app.services.pac_allocator.evaluation.errors import ExactEvaluatorError, ExactReplayRejectedError
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_do_nothing, evaluate_exact_candidate
@@ -138,7 +140,10 @@ from backend.app.services.pac_allocator.models import ExactCashEntry, ExactLimit
 from backend.app.services.pac_allocator.normalize import normalize_pac_plan
 from backend.app.services.pac_allocator.numeric import ExactRatio as R
 from backend.app.services.pac_allocator.planner import plan_pac_allocation, plan_rebalancing
+from backend.app.services.tools.catalog import effective_operation
 from backend.app.services.tools.executor import TOOL_PROGRESS_MESSAGE_CAP
+from backend.app.services.tools.registry import ToolPluginRegistry
+from backend.app.services.tools.wire import encode_json
 from backend.test_scripts.test_schemas.test_pac_planner_schemas import _compact_pac_request, _fixture, _pac_request
 from backend.test_scripts.test_services import _pac_reference_values as ref
 from backend.test_scripts.test_services import _reb_small_requests as reb
@@ -194,6 +199,7 @@ def _forced_min_payload() -> dict:
 def _empty_assets_payload() -> dict:
     payload = _pac_request()
     payload["assets"] = []
+    del payload["exposure_labels"]
     return payload
 
 
@@ -566,10 +572,6 @@ def test_rounding_top_up_covers_a_candidate_one_minor_unit_short(monkeypatch):
     assert [(row["broker_id"], row["currency"]) for row in top_ups] == [(_BROKER_ONE_ID, "EUR")]
     (top_up,) = top_ups
     assert Decimal(top_up["amount"]) == minor
-    assert top_up["rounded_postings"] == 1
-    valuation = top_up["valuation_amount"]
-    assert (valuation["currency"], valuation["value"]["kind"]) == ("EUR", "finite_decimal")
-    assert Decimal(valuation["value"]["value"]) == minor
 
 
 def test_a_pac_plan_of_the_wide_model_with_a_top_up_is_published_and_roundtrips(monkeypatch):
@@ -1015,7 +1017,7 @@ def _referenced_provenance(solution) -> set[str]:
 
 def test_ready_result_sequence_and_containment_properties(ready_result):
     """Global sequence uniqueness, per-section ascent, provenance containment,
-    honest deployment, and evidence that matches the search that ran — read off
+    and evidence that matches the search that ran — read off
     the live result.
 
     SCIP runs on every ready result, so the evidence is always
@@ -1028,7 +1030,6 @@ def test_ready_result_sequence_and_containment_properties(ready_result):
     assert all(not stage.objective_code.startswith("tie") for stage in evidence.stages)
     assert ready_result.stop_reason in {"completed", "time_limit", "node_limit"}
     assert ready_result.proof.kind in {"optimal_proven", "not_proven", "infeasibility_proven"}
-    assert ready_result.deployment.reason_code == "allocation.deployment_omitted"
 
     solution = ready_result.primary_solution
     sequences = _action_sequences(solution)
@@ -1284,7 +1285,6 @@ _FX_RATE_INCONSISTENT_CHF_USD = {
     "severity": "error",
     "kind": "invalid",
     "path": {"kind": "field", "section": "fx", "entity_kind": "fx_rate", "entity_id": "CHF/USD", "field": "rate"},
-    "message_key": "allocation.fx_rate_inconsistent",
     "params": [
         {"kind": "currency", "name": "destination_currency", "value": "USD"},
         {"kind": "id", "name": "pair", "value": "CHF/USD"},
@@ -1798,9 +1798,10 @@ def _exposure_total_above_one_payload() -> dict:
     """The fixture Asset with its sector exposure split 0.7 + 0.5 = 1.2."""
     payload = _pac_request()
     asset = next(row for row in payload["assets"] if row["asset_id"] == "asset-one")
-    sector = next(row for row in asset["exposures"] if row["dimension"] == "sector")
-    sector["weight"] = "0.7"
-    asset["exposures"].append({**copy.deepcopy(sector), "category_id": "tech", "label": "Tech", "weight": "0.5"})
+    sector = next(group for group in asset["exposures"] if group["dimension"] == "sector")
+    sector["category_ids"].append("tech")
+    sector["weights"] = ["0.7", "0.5"]
+    payload["exposure_labels"].append({"dimension": "sector", "category_id": "tech", "label": "Tech"})
     return payload
 
 
@@ -1815,7 +1816,6 @@ def test_exposure_total_above_one_is_an_invalid_result_not_a_failure():
             "severity": "error",
             "kind": "invalid",
             "path": {"kind": "field", "section": "assets", "entity_kind": "asset", "entity_id": "asset-one", "field": "exposures.weight"},
-            "message_key": "allocation.exposure_total_exceeds_one",
             "params": [{"kind": "text", "name": "dimension", "value": "sector"}],
         }
     ]
@@ -2100,8 +2100,7 @@ def _without_request_fingerprint_and_scip_floats(wire: dict) -> dict:
     Measured on this scenario (S1): ``snapshot.request_fingerprint`` is the only
     field that depends on how the request was written — the implicit and the
     explicit zero schedule carry different IDs, so they hash differently (plan
-    §3); ``solution_id`` is the constant ``solution:primary``. SCIP's floats are
-    compared on their own, with a tolerance.
+    §3). SCIP's floats are compared on their own, with a tolerance.
     """
     figures = copy.deepcopy(wire)
     figures["snapshot"].pop("request_fingerprint")
@@ -2607,6 +2606,22 @@ def test_progress_messages_carry_only_a_phase_and_two_counts(plan) -> None:
 # --------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize(
+    ("build", "adapter", "run"),
+    [(_pac_request, PAC_PLAN_INPUT_ADAPTER, plan_pac_allocation), (reb.t4, REBALANCER_PLAN_INPUT_ADAPTER, plan_rebalancing)],
+    ids=["pac", "rebalancer"],
+)
+def test_exposure_rows_take_their_names_from_exposure_labels(build, adapter, run) -> None:
+    """The request names a category once: the plan's exposure rows carry that name."""
+    payload = build()
+    (equity,) = [item for item in payload["exposure_labels"] if (item["dimension"], item["category_id"]) == ("asset_type", "equity")]
+    equity["label"] = "Named once for every Asset"
+
+    rows = run(adapter.validate_python(payload)).primary_solution.exposure_rows
+
+    assert {row.label for row in rows if row.dimension == "asset_type" and getattr(row, "category_id", None) == "equity"} == {"Named once for every Asset"}
+
+
 def test_rebalancer_exposure_is_on_the_whole_portfolio_with_a_cash_row() -> None:
     """T4 (A 5 000, B 4 800, cash 200, F = 10 000; buy 195 of B with a 5 EUR fee, W = 9 995): every dimension has its
     categories and exactly one ``cash`` row. Before is on F, the target on the items' weights (not renormalised), after on
@@ -2680,3 +2695,63 @@ def test_a_stage_error_before_any_plan_is_not_an_execution_failure() -> None:
     request = _validated(_fixture("pac_plan_request.stage-error-fixed-l2.2-0-0.json"))
     result = plan_pac_allocation(request, solver_time_budget_seconds=_TOOL_ENGINE_WINDOW_SECONDS)
     assert result.result_state in ("ready_incumbent", "ready_no_op", "ready_no_incumbent"), result.result_state
+
+
+# --------------------------------------------------------------------------
+# PN-LIMITI (release 1.5) — the answer's byte cap: a request the parameter cap admits gets an answer the result cap admits.
+#
+# The limits of each request leave one plan alone, an order for every Asset, so any plan the search publishes is that plan
+# and its size depends neither on the clock nor on the seeds (only the solver's own gaps change, a few bytes).
+# --------------------------------------------------------------------------
+def _pac_that_buys_every_asset() -> dict:
+    """The PAC on one Broker with 190 Assets and no composition: every Asset's minimum is its route's cap, 7 units, and the
+    cash pays them all. The routes leave out their defaults, which makes room for the minimums under the parameter cap."""
+    payload = make(190, 1, fixed=("1.00",), cash=("1000000.00",))
+    del payload["exposure_labels"]
+    for asset, entry, route in zip(payload["assets"], payload["target_weights"], payload["order_routes"], strict=True):
+        del asset["exposures"], route["minimum_if_active"], route["execution_margin_rate"]
+        route["cap"]["quantity"] = "7"
+        entry["minimum"] = amount_limit(str(7 * Decimal(asset["quote"]["amount"])))
+    return payload
+
+
+def _rebalancer_that_trades_every_asset() -> dict:
+    """The selling Rebalancer on one Broker with 82 Assets: the limits hold each Asset 10 above its value today (the first
+    four) or 10 below it (the others), in its own currency. Every second Asset is in USD, where an order moves 1 USD (0.92
+    EUR): a band of 0.30 EUR either side holds one amount."""
+    payload = reb.grid(82, 1, sells=True)
+    for index, (entry, holding) in enumerate(zip(payload["target_weights"], payload["holdings"], strict=True)):
+        final = Decimal(holding["planning_quantity"]) + (10 if index < 4 else -10)
+        band = Decimal(0)
+        if index % 2:
+            final, band = round(final / Decimal(payload["fx_rates"]["EUR/USD"]), 2), Decimal("0.30")
+        entry["minimum"], entry["maximum"] = amount_limit(str(final - band)), amount_limit(str(final + band))
+    return payload
+
+
+@pytest.mark.parametrize(
+    ("tool_code", "build", "plan", "input_adapter", "output_adapter", "ordered"),
+    [
+        pytest.param("pac_allocator", _pac_that_buys_every_asset, plan_pac_allocation, PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "7", id="pac-190-assets"),
+        pytest.param("portfolio_rebalancer", _rebalancer_that_trades_every_asset, plan_rebalancing, REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "10", id="rebalancer-sells-82-assets"),
+    ],
+)
+def test_a_plan_with_an_order_for_every_asset_fits_the_result_cap(tool_code: str, build, plan, input_adapter, output_adapter, ordered: str) -> None:
+    """A large request the platform admits gets its answer: before PN-LIMITI the user waited for the whole search and read
+    ``output_limit_exceeded``. Both caps are the shipped «plan» operation's own under the platform's, and both sizes are the
+    bytes the worker counts."""
+    declared = next(policy for policy in ToolPluginRegistry.get_definition(tool_code).descriptor.operations if policy.operation == "plan")
+    caps = effective_operation(declared, ToolPlatformPolicy())
+    payload = build()
+    request = encode_json(payload)
+    assert len(request) <= caps.max_parameter_bytes, "PREMISE: the platform admits the request"
+
+    result = plan(input_adapter.validate_json(request, strict=True), solver_time_budget_seconds=3.0)
+
+    assert result.result_state == "ready_incumbent"
+    wire = output_adapter.dump_python(result, mode="json", by_alias=True)
+    orders = {row["asset_id"]: row["instruction"] for row in wire["primary_solution"]["order_rows"]}
+    assert orders.keys() == {asset["asset_id"] for asset in payload["assets"]}, "PREMISE: an order for every Asset"
+    assert {row["quantity"] if row["kind"] == "whole_quantity" else row["amount"]["amount"] for row in orders.values()} == {ordered}, "PREMISE: the one plan the limits leave"
+    size = len(encode_json(wire))
+    assert size <= caps.max_result_bytes, f"{size} bytes of answer against a cap of {caps.max_result_bytes}"

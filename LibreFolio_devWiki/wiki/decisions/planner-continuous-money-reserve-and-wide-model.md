@@ -40,7 +40,8 @@ The third column was chosen. Shares stay whole: only **money** is continuous —
 
 **1. Continuous money with a reserve** (row 6 of lot CR, `a1cb381c8`, 16/11/2026; both Tools since SLIP). A buy's debit,
 its fee and a conversion's credit enter their cells as exact amounts, each less a **reserve of one minor unit** where the
-posting can round (`posting_reserve.py`; families `buy_debit`, `buy_fee`, `fx_credit`). A posting whose every possible
+posting can round (`posting_reserve.py`; families `buy_debit`, `buy_fee`, `fx_credit`; since 1.5
+also the postings of a sale and of its taxes). A posting whose every possible
 amount is a whole number of minor units keeps nothing back (an amount order in steps of one euro, a fixed 5 € fee). The
 exact replay still rounds each posting once, against the plan. «Proven» now means **optimal for the continuous problem**
 (developer, 16/11: «per me è già sufficiente», §16.7).

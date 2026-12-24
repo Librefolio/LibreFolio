@@ -94,5 +94,6 @@ Run an action with `./dev.py test <category> <action>` (see the `testing-backend
 - **A rounding family.** Add it to `_FAMILY_DIRECTIONS`/`_PLAN_ROUNDING` in `ledger.py` and a detector in
   `constraints/cells.py` (`_ROUNDED_FAMILY_DETECTORS`). Then add it to `_MODELLED_ROUNDED_FAMILIES` and, if it can
   round, to `posting_reserve.RESERVED_FAMILIES`, or the scenario fails closed.
-- **Timeouts.** Change `RUN_LIMIT_MS` only; every row of `plan_policy` is derived (see
-  [time limits](tool_envelope.md#time-limits)). Move extra cleanup time out of the job budget.
+- **Timeouts.** For the plan change `RUN_LIMIT_MS` only; every row of `plan_policy` is derived (see
+  [time limits](tool_envelope.md#time-limits)). Move extra cleanup time out of the job budget. The preview has
+  [its own limits](tool_envelope.md#preview-time-limits).

@@ -53,12 +53,13 @@ describe('assetListRiskRequests — one asset, the tab’s parameters', () => {
     });
 
     it('charges the rate exactly as the Risk tab’s base waves do', () => {
-        const ctx = {appliedRiskFreePercent: QUERY.riskFreePercent, hasCapability: () => true, includeDrawdownSummary: true, includeCurrentCompositionRiskReturn: true};
+        const ctx = {appliedRiskFreePercent: QUERY.riskFreePercent, hasCapability: () => true, includeDrawdownSummary: true, includeRiskReturn: true};
         const tabHistoricalKpi = buildBaseAnalytics('historical', ctx).find((item) => item.analytic_code === 'historical_kpi');
         const tabCurrent = buildBaseAnalytics('current_composition', ctx);
         const requests = assetListRiskRequests(7, QUERY, FULL);
         expect(analytic(requests.historical, 'historical_kpi')?.parameters).toEqual(tabHistoricalKpi?.parameters);
-        expect(analytic(requests.current_composition, 'historical_kpi')?.parameters).toEqual(tabCurrent.find((item) => item.analytic_code === 'historical_kpi')?.parameters);
+        // The tab reads its KPI in the historical wave only; the list's current-composition one is charged the same.
+        expect(analytic(requests.current_composition, 'historical_kpi')?.parameters).toEqual(tabHistoricalKpi?.parameters);
         expect(analytic(requests.current_composition, 'asset_risk_return')?.parameters).toEqual(tabCurrent.find((item) => item.analytic_code === 'asset_risk_return')?.parameters);
         expect(analytic(requests.historical, 'drawdown_summary')?.parameters ?? {}).toEqual({});
     });

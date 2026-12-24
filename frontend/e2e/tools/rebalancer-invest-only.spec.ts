@@ -15,8 +15,8 @@
  *
  * Asserted:
  *   1. the tool's own request, captured on the wire: strategy `invest_only`, the target fidelity «Balanced» (a level,
- *      the default, never touched), the two positions with their quantities and no cost basis (no `tax` section: the
- *      cost basis is F3b's), the broker's whole cash available and used, the targets typed;
+ *      the default, never touched), the two positions with their quantities and average costs (the only `tax` fact of an
+ *      «Invest only» request, for the gains of the Assets step), the broker's whole cash available and used, the targets typed;
  *   2. the answer, on what the seed guarantees only: a plan (`ready_incumbent`), no sell row, at least one order, every
  *      Asset at least where it started, A above its target (checked first: if not, the seed must be revised);
  *   3. the screen against the answer: per row of the allocation table (`RebalancerAllocationTable`) before, target and
@@ -321,8 +321,6 @@ test.describe('Portfolio rebalancer — «Invest only» on real data (S6)', () =
                 sent.order_routes.map((route) => route.side),
                 'buy routes only',
             ).toEqual(sent.order_routes.map(() => 'buy'));
-            expect('tax' in sent, 'no tax section, hence no cost basis: «Invest only» sells nothing').toBe(false);
-
             const sourceOf = new Map(sent.assets.map((asset) => [asset.asset_id, asset.identity.source_asset_id ?? null]));
             const brokerOf = new Map(sent.brokers.map((broker) => [broker.broker_id, broker.identity.source_broker_id ?? null]));
             const bySource = <T extends {source: string | null}>(rows: T[]): T[] => [...rows].sort((left, right) => String(left.source).localeCompare(String(right.source)));
@@ -342,6 +340,12 @@ test.describe('Portfolio rebalancer — «Invest only» on real data (S6)', () =
                 ),
                 'the two positions, with their quantities, at the broker that holds them',
             ).toEqual(bySource(assets.map((asset) => ({source: String(asset.id), broker: String(brokerId), custody: asset.units, share: 1, planning: asset.units, unit: 'asset_unit'}))));
+            const tax = (sent.tax ?? {}) as {cost_bases?: Array<{holding_id: string; average_unit_cost: WireMoney}>};
+            expect(Object.keys(tax), '«Invest only» sells nothing: no tax fact beyond the average costs').toEqual(['cost_bases']);
+            const heldBy = new Map((sent.holdings ?? []).map((holding) => [holding.holding_id, sourceOf.get(holding.asset_id) ?? null]));
+            expect(bySource((tax.cost_bases ?? []).map((row) => ({source: heldBy.get(row.holding_id) ?? null, cost: Number(row.average_unit_cost.amount), currency: row.average_unit_cost.currency}))), 'the average cost of each position, as it was bought').toEqual(
+                bySource(assets.map((asset) => ({source: String(asset.id), cost: asset.price, currency: CURRENCY}))),
+            );
             expect(
                 (sent.existing_cash ?? []).map((cash) => ({broker: brokerOf.get(cash.broker_id) ?? null, available: [Number(cash.available.amount), cash.available.currency], selected: [Number(cash.selected.amount), cash.selected.currency]})),
                 "the broker's cash: its whole balance available, and all of it to use",

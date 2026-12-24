@@ -9,7 +9,7 @@ Under test, written by H-62 and missing today:
 - ``backend.app.api.v1.instance_block.refuse_when_awaiting_restore``, a dependency of the ``/api/v1`` router right after
   ``refuse_when_blocked``, with ``INSTANCE_AWAITING_RESTORE_CODE = "instance_awaiting_restore"`` and the allowed set
   ``ALLOWED_WHEN_AWAITING_RESTORE``: the health probes, readiness, the version, the public configuration, the scheduled
-  wake-up, the panel's status, the four backup jobs of the panel and the seven routes of the panel's restore. With
+  wake-up, the sign-out, the panel's status, the four backup jobs of the panel and the seven routes of the panel's restore. With
   ``LIBREFOLIO_AWAIT_RESTORE`` on, every other ``/api/v1`` route answers 423 ``instance_awaiting_restore`` to anyone —
   registration, the first administrator's ``/auth/setup``, the login and ``/auth/me`` included. The set is pinned by
   name and route, as ``test_instance_block.py`` pins ``ALLOWED_WHEN_BLOCKED``.
@@ -125,6 +125,7 @@ ALLOWED_WHEN_AWAITING_RESTORE_ROUTES = {
     "backend.app.api.v1.backup.panel_restore.restart_panel_restore": ("POST", "/api/v1/backup/panel/restore/restart"),
     "backend.app.api.v1.backup.panel_restore.get_panel_restore_status": ("GET", "/api/v1/backup/panel/restore/status"),
     "backend.app.api.v1.backup.panel_restore.cancel_panel_pending_restore": ("DELETE", "/api/v1/backup/panel/restore/pending"),
+    "backend.app.api.v1.auth.logout": ("POST", "/api/v1/auth/logout"),
 }
 
 #: The routes under /api/v1 no router dependency reaches: the API documentation (``test_instance_block.py`` pins them).
@@ -151,10 +152,12 @@ PANEL_ENVIRONMENT = tuple(name for variable in (STATUS_TOKEN_VARIABLE, WAKE_TOKE
 #: CL-9: and ``owner_language`` (``en``, ``it``, ``fr``, ``es`` or null: the owner's language): ten keys.
 #: CLD-14: and ``data_changed_at`` (a UTC datetime or null: when the data last changed): eleven keys.
 #: CLD-3d: and ``space_needed`` (the room each disk still needs for the jobs stopped for want of space, or null): twelve.
-PANEL_STATUS_KEYS = frozenset({"admin_setup", "setup_expires_at", "mode", "restore", "users_used", "users_limit", "owner_email_change", "instance_key", "users_over_limit", "owner_language", "data_changed_at", "space_needed"})
+#: CLD-6: and ``owner_link`` (whether the owner's pending link was emailed and whether it expired, or null): thirteen.
+PANEL_STATUS_KEYS = frozenset({"admin_setup", "setup_expires_at", "mode", "restore", "users_used", "users_limit", "owner_email_change", "instance_key", "users_over_limit", "owner_language", "data_changed_at", "space_needed", "owner_link"})
 PANEL_RESTORE_KEYS = frozenset({"state", "reason", "waiting", "backup_created_at", "stage_id"})
 STAGE_ID = "0123456789abcdef0123456789abcdef"
 BACKUP_CREATED_AT = datetime(2026, 10, 23, 3, 0, 12, tzinfo=UTC)
+CONFIRMED_AT = datetime(2026, 10, 23, 3, 10, tzinfo=UTC)
 #: Whoever confirmed a restore: a canary, never in the panel's status.
 CONFIRMED_BY = "h62canary_confirmer"
 
@@ -162,7 +165,7 @@ CONFIRMED_BY = "h62canary_confirmer"
 #: the panel status's ``restore`` for each (contract L3 §10, option A).
 UNREADABLE_REASONS = ("io", "not_a_file", "invalid")
 #: The reasons of a rolled-back restore (``RestoreStatus.reason``), which ``PanelRestoreSummary.reason`` keeps taking.
-ROLLBACK_REASONS = ("first_start_failed", "swap_interrupted", "swap_failed", "stage_missing")
+ROLLBACK_REASONS = ("first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired", "allowed_backups_not_enough")
 UNREADABLE_STATE = "unreadable"
 
 
@@ -197,6 +200,13 @@ def h62(module: str, name: str) -> Any:
 # =============================================================================
 # THE APP IN PROCESS, ON A PRIVATE DATABASE
 # =============================================================================
+
+
+@pytest.fixture(autouse=True)
+def within_the_24_hours(monkeypatch) -> None:
+    """The hand-written states are confirmed on a fixed date: the clock of the restore stays just after it, within the 24
+    hours a confirmation is valid (``test_backup_confirmation_expiry.py`` tests its end)."""
+    monkeypatch.setattr(apply_module, "_now", lambda: CONFIRMED_AT + timedelta(hours=1))
 
 
 @pytest.fixture(scope="module")
@@ -323,7 +333,7 @@ def write_state(root: Path, status: str, *, waiting: str | None = None) -> None:
         status=status,
         stage_id=STAGE_ID,
         data_dir=str(root.resolve()),
-        confirmed_at=datetime(2026, 10, 23, 2, 0, tzinfo=UTC),
+        confirmed_at=CONFIRMED_AT,
         confirmed_by=CONFIRMED_BY,
         backup_created_at=BACKUP_CREATED_AT,
         backup_app_version="v1.3.0",
@@ -488,6 +498,25 @@ async def test_in_the_mode_the_allowed_routes_never_answer_the_mode(instance):
     assert wrong == {}, f"an allowed route answered the mode's refusal: {wrong}"
     public = {name: answers[name][0] for name in ("backend.app.api.v1.system.health.health_check", "backend.app.api.v1.system.ready.get_readiness", "backend.app.api.v1.system.info.get_system_info", "backend.app.api.v1.system.instance.get_instance_config")}
     assert public == dict.fromkeys(public, 200), f"health, readiness, version and configuration answer 200 in the mode: {public}"
+
+
+@pytest.mark.asyncio
+async def test_in_the_mode_a_signed_in_browser_signs_out_and_loses_its_cookie(instance):
+    """Only the answer to ``POST /auth/logout`` removes the session cookie (it is HttpOnly): in the mode it answers 200
+    and clears it, so a browser signed in before the mode does not keep the session for afterwards. Barriers: outside the
+    mode the session reads ``/auth/me``; in the mode a user route is 423 for it."""
+    session = await signed_in(instance)
+    me = await send(instance, "GET", f"{API_V1_PREFIX}/auth/me", headers=session)
+    assert me.status_code == 200, f"Barrier: outside the mode the session reads /auth/me: {shown(me)}"
+    instance.switches(awaiting=True)
+    barrier = await send(instance, "GET", f"{API_V1_PREFIX}/brokers", headers=session)
+    assert code(barrier) == (423, AWAITING_CODE), f"Barrier: a user route is 423 in the mode: {shown(barrier)}"
+
+    response = await send(instance, "POST", f"{API_V1_PREFIX}/auth/logout", headers=session)
+
+    assert response.status_code == 200, f"POST /auth/logout in the mode: {shown(response)}"
+    cleared = [header for header in response.headers.get_list("set-cookie") if header.startswith(f"{SESSION_COOKIE_NAME}=")]
+    assert len(cleared) == 1 and "max-age=0" in cleared[0].lower(), f"the logout must clear the session cookie: {response.headers.get_list('set-cookie')}"
 
 
 @pytest.mark.asyncio

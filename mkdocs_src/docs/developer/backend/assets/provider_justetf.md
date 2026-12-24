@@ -89,7 +89,11 @@ The JustETF provider maintains persistent **WebSocket connections** to the Gette
 - The worker does not retry forever: when the library raises `TimeoutError` (an ETF with no gettex quotes), the thread
   stops without reconnecting. `get_current_value()` treats a `TimeoutError` from `load_live_quote()` as «no live
   price» and falls through to the daily `latestQuote`.
-- Prices are stored in a module-level `_live_quote_store` dictionary.
+- Prices are stored in a module-level `_live_quote_store` dictionary, each with the time it came (`_LiveQuote`).
+- **A quote does not expire with age**: outside trade hours no update comes, and the last one is still the price.
+- **A quote from before a sleep of the computer is read again** with `load_live_quote()`, and kept. The connection may
+  have died with the sleep, and the feed notices only later. The sleep shows as the wall clock going further than the
+  monotonic one, by more than `_SLEEP_GAP_SECONDS` (60 s).
 - **`get_current_value()`** (EUR only): ensures the persistent feed first (`_ensure_live_feed`), then reads `_live_quote_store`, falling back to a one-shot `load_live_quote()`.
 - **`shutdown_live_feeds()`** stops all daemon threads (called from the provider's `shutdown()` method at app teardown).
 

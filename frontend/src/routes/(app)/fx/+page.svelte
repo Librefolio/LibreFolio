@@ -47,6 +47,7 @@
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {withRequestId} from '$lib/api/requestIdMessage';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {getCurrencyGraph} from '$lib/stores/currencyGraphStore';
     import {loadAssetCatalogue, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
@@ -336,7 +337,7 @@
             });
         } catch (e: any) {
             if (!current()) return;
-            console.error('Failed to load pair sources:', e);
+            logLocalError('Failed to load pair sources:', e);
             // A soft reload throws nothing away: a list on screen stays, and wave 2 below asks the rates of its pairs.
             const keepList = opts?.soft === true && pairs.length > 0;
             if (!keepList) error = e?.message || $_('fx.loadFailed');
@@ -637,7 +638,7 @@
                 return;
             }
             toasts.error(get(_)('fx.sync.toastFailed', {values: {pair: slug.replace('-', '/')}}));
-            console.error('Sync failed for', slug, e);
+            logLocalError(`Sync failed for ${slug}`, e);
             pairs[idx] = {...pairs[idx], loading: false};
         }
     }

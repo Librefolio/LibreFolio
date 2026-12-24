@@ -183,3 +183,52 @@ describe('RiskLevelsPanel — the sync completion source contracts', () => {
         expect(panelTag).not.toMatch(/\bonsynced\s*=/);
     });
 });
+
+// Release 1.5 (Trajectory): on a portfolio the level reads two risk/return answers — today's holdings, and the Portfolio on
+// its real series. Both are the level's, so what either of them says is said under it.
+describe('RiskLevelsPanel — L3 on a portfolio reads the holdings from today and the Portfolio from its history', () => {
+    const answer = <Rest extends Record<string, unknown>>(instanceId: string, analyticCode: string, rest: Rest) => ({instance_id: instanceId, analytic_code: analyticCode, status: 'ok', ...rest});
+    const holdings = answer('base-current_composition-asset_risk_return', 'asset_risk_return', {output: {kind: 'risk_return', portfolio_volatility: 0.2, portfolio_expected_annual_return: 0.02, cash_weight: 0, items: [{asset_id: 1, weight: 1, volatility: 0.15, expected_annual_return: 0.09}]}});
+    const respond = (historical: unknown[]) => queryRisk.mockImplementation(async (request: {mode: string}) => ({items: request.mode === 'historical' ? historical : [holdings]}));
+    const l3Rows = () => [...screen.getByTestId('risk-l3').querySelectorAll<HTMLElement>('tbody tr[data-row-id]')].map((row) => row.dataset.rowId);
+
+    it('shows under level 3 a note the historical risk/return answer carries', async () => {
+        const note = 'Synthetic sentence about the portfolio’s own history.';
+        respond([answer('base-historical-asset_risk_return', 'asset_risk_return', {output: {kind: 'risk_return', portfolio_volatility: 0.11, portfolio_expected_annual_return: 0.07, items: []}, warnings: [{code: 'synthetic_history_note', message: note, degrades_result: false}]})]);
+        mountPanel({kind: 'portfolio'} as RiskScope);
+
+        await waitFor(() => expect(screen.getByTestId('risk-levels-panel').textContent).toContain(note));
+    });
+
+    // Both answers are asked for the same holdings, so a problem of a holding can mark both partial. The historical one
+    // publishes no holding of its own.
+    const whole = {...holdings.output, items: []};
+    const partialPair = (instanceId: string, messages: string[]) =>
+        answer(instanceId, 'asset_risk_return', {status: 'partial', output: instanceId.includes('historical') ? whole : holdings.output, warnings: messages.map((message) => ({code: 'synthetic_holding_note', message, degrades_result: true}))});
+    const HOLDING_NOTE = 'Synthetic sentence about one holding’s prices.';
+    const PORTFOLIO_NOTE = 'Synthetic sentence about the portfolio’s own series.';
+    const chips = () => screen.queryAllByTestId('risk-partial-measurement').map((chip) => chip.dataset.instance);
+
+    it.each([
+        {case: 'a holding’s problem is said once, and does not name the portfolio', historical: [HOLDING_NOTE], expected: ['base-current_composition-asset_risk_return'], sentences: 1},
+        {case: 'a problem the portfolio has alone still names it', historical: [HOLDING_NOTE, PORTFOLIO_NOTE], expected: ['base-historical-asset_risk_return', 'base-current_composition-asset_risk_return'], sentences: 2},
+    ])('$case', async ({historical, expected, sentences}) => {
+        const current = partialPair('base-current_composition-asset_risk_return', [HOLDING_NOTE]);
+        queryRisk.mockImplementation(async (request: {mode: string}) => ({items: request.mode === 'historical' ? [partialPair('base-historical-asset_risk_return', historical)] : [current]}));
+        mountPanel({kind: 'portfolio'} as RiskScope);
+
+        await waitFor(() => expect(chips()).toContain('base-current_composition-asset_risk_return'));
+        await waitFor(() => expect(screen.getAllByTestId('risk-partial-reason')).toHaveLength(sentences));
+        await waitFor(() => expect(chips()).toEqual(expected));
+        for (const chip of screen.getAllByTestId('risk-partial-measurement')) expect(chip.textContent, 'a catalogue key reached the screen').not.toContain('risk.');
+    });
+
+    it('a historical answer refused for too little history keeps the holdings’ rows and says why under level 3', async () => {
+        // The pair alone is refused here, so the reason on screen is its own, not the KPI's.
+        respond([{instance_id: 'base-historical-asset_risk_return', analytic_code: 'asset_risk_return', status: 'unavailable', output: null, error: {code: 'insufficient_history'}}]);
+        mountPanel({kind: 'portfolio'} as RiskScope);
+
+        await waitFor(() => expect(l3Rows()).toEqual(['ref-portfolio', '1']));
+        await waitFor(() => expect(screen.getAllByTestId('risk-level-3-error').map((entry) => entry.dataset.code)).toEqual(['insufficient_history']));
+    });
+});

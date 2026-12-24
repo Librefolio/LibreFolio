@@ -4,6 +4,7 @@
  * Static: written from the repository — its code, its documentation, its committed audits — and from values observed
  * once, each with its source; nothing here is fetched when the gallery runs.
  */
+import {instanceIcon} from './instanceIcons';
 
 // ---------------------------------------------------------------------------
 // POST /api/v1/assets/prices/current — the Assets pages' live-price poll
@@ -21,10 +22,11 @@ export interface OfflineCurrentPrice {
 
 /**
  * The assets the populate seeds with a provider and no price history (populate_mock_data.py,
- * `populate_asset_provider_assignments`): their cards and table rows draw only what the live poll answers. The
- * values are the ones the real poll returned on the lane on 2026-10-08 at 12:49 UTC — what it wrote into the test
- * database then, under `provider:justetf`, `provider:css_scraper` and `provider:scheduled_investment`. The guard
- * dates them today, as the real poll dates a fresh quote.
+ * `populate_asset_provider_assignments`): their cards and table rows draw only what the live poll answers. The values
+ * are simulated: invented figures, not quotations, so that neither the guide's pictures nor the public demo publish a
+ * market price. The last one was never a quotation: it is what the invented schedule of `BTP Italia 2028` is worth on
+ * 2026-10-08. `source` stays the provider the real poll asks, as the app shows it; the demo hides it
+ * (`scripts/demo/showcase.mjs`). The guard dates them today, as the real poll dates a fresh quote.
  *
  * Every other asset is left out of the answer, which the pages read as "no live value": the seeded ones (Apple,
  * Microsoft, Tesla, Bitcoin, Ethereum, the two loans, the two indices) then show the last close of their seeded
@@ -32,11 +34,11 @@ export interface OfflineCurrentPrice {
  * no price at all (NVIDIA, the KRW stock) show none.
  */
 export const OFFLINE_CURRENT_PRICES: readonly OfflineCurrentPrice[] = [
-    {displayName: 'Amundi Core MSCI World UCITS ETF Acc', value: '164.73', currency: 'EUR', source: 'provider:justetf'},
-    {displayName: 'Amundi MSCI Semiconductors UCITS ETF Acc', value: '121.71', currency: 'EUR', source: 'provider:justetf'},
-    {displayName: 'iShares Core MSCI World UCITS ETF USD (Acc)', value: '146.47', currency: 'USD', source: 'provider:justetf'},
-    {displayName: 'BTP Più Sc Fb33 EUR', value: '94.40', currency: 'EUR', source: 'provider:css_scraper'},
-    {displayName: 'Gold Spot Price', value: '4116.60', currency: 'USD', source: 'provider:css_scraper'},
+    {displayName: 'Amundi Core MSCI World UCITS ETF Acc', value: '152.40', currency: 'EUR', source: 'provider:justetf'},
+    {displayName: 'Amundi MSCI Semiconductors UCITS ETF Acc', value: '98.75', currency: 'EUR', source: 'provider:justetf'},
+    {displayName: 'iShares Core MSCI World UCITS ETF USD (Acc)', value: '118.30', currency: 'USD', source: 'provider:justetf'},
+    {displayName: 'BTP Più Sc Fb33 EUR', value: '101.20', currency: 'EUR', source: 'provider:css_scraper'},
+    {displayName: 'Gold Spot Price', value: '2850.00', currency: 'USD', source: 'provider:css_scraper'},
     {displayName: 'BTP Italia 2028', value: '10956.03', currency: 'EUR', source: 'provider:scheduled_investment'},
 ];
 
@@ -93,7 +95,7 @@ export const OFFLINE_FX_PROVIDERS: readonly OfflineFxProvider[] = [
             es: 'Banco de Inglaterra — publica tipos de cambio spot diarios para 20+ monedas contra GBP. Actualizado cada día hábil. Un dato por día.',
         },
         warning_i18n: {},
-        icon_url: 'https://www.bankofengland.co.uk/favicon.svg?ver=2c06d',
+        icon_url: instanceIcon('https://www.bankofengland.co.uk/favicon.svg?ver=2c06d'),
         docs_url: '/mkdocs/user/fx/providers/boe/',
     },
     {
@@ -110,7 +112,7 @@ export const OFFLINE_FX_PROVIDERS: readonly OfflineFxProvider[] = [
             es: 'Banco Central Europeo — publica tipos de cambio de referencia diarios para 30+ monedas contra EUR. Actualizado cada día hábil alrededor de las 16:00 CET. Un dato por día.',
         },
         warning_i18n: {},
-        icon_url: 'https://www.ecb.europa.eu/favicon-32.png',
+        icon_url: instanceIcon('https://www.ecb.europa.eu/favicon-32.png'),
         docs_url: '/mkdocs/user/fx/providers/ecb/',
     },
     {
@@ -133,7 +135,7 @@ export const OFFLINE_FX_PROVIDERS: readonly OfflineFxProvider[] = [
             es: 'Los tipos FED son diarios: un valor por cada día hábil de EE. UU. La Reserva Federal los publica una vez por semana, los lunes, con los días de la semana anterior: el último tipo FED puede tener hasta unos 10 días.',
         },
         warning_level: 'info',
-        icon_url: 'https://fred.stlouisfed.org/favicon.ico',
+        icon_url: instanceIcon('https://fred.stlouisfed.org/favicon.ico'),
         docs_url: '/mkdocs/user/fx/providers/fed/',
     },
     {
@@ -156,7 +158,7 @@ export const OFFLINE_FX_PROVIDERS: readonly OfflineFxProvider[] = [
             fr: "La BNS ne fournit que des moyennes mensuelles (une valeur par mois, le 1er). Dans les chaînes de conversion, les taux ne sont calculés que les jours où TOUS les fournisseurs ont des données — les jours sans données BNS n'auront pas de taux de chaîne.",
             es: 'El BNS solo proporciona promedios mensuales (un valor por mes, el 1°). En las cadenas de conversión, los tipos se calculan solo en fechas donde TODOS los proveedores tienen datos — los días sin datos del BNS no tendrán tipo de cadena.',
         },
-        icon_url: 'https://data.snb.ch/favicon.ico',
+        icon_url: instanceIcon('https://data.snb.ch/favicon.ico'),
         docs_url: '/mkdocs/user/fx/providers/snb/',
     },
 ];

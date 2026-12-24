@@ -1,0 +1,449 @@
+/** demoBackend: the `fetch` of the static demo, over an invented recording and a spy in the place of the network. */
+import {gzipSync} from 'node:zlib';
+import {describe, expect, it, vi} from 'vitest';
+import {schemas} from '$lib/api/generated';
+import {createDemoBackend, type DemoManifest} from './demoBackend';
+import type {DemoNotice} from './demoNotice';
+import {readQuestion, type DemoFrame, type DemoRequest} from './demoQuestion';
+
+const ORIGIN = 'https://demo.example';
+const REPORT = '/api/v1/portfolio/report';
+const PREFERENCES = '/api/v1/settings/user';
+const CATALOG = '/api/v1/risk/scenario-catalog';
+const FILES = '/demo/answers/';
+
+const RECORDING: DemoFrame = {
+    recordedOn: '2027-02-11',
+    periods: [{name: '1M', start: '2027-01-11'}],
+};
+/** What the recorder calls a request made on the day of the recording. */
+const recordedKey = (method: string, url: string, body: unknown = null) => readQuestion({method, url, body} satisfies DemoRequest, RECORDING).pieces[0].key;
+
+const REPORT_AT_RECORDING = {broker_ids: [1, 2], date_range: {start: '2027-01-11', end: '2027-02-11'}};
+/** The same card, as a phone asks it. */
+const REPORT_AGAIN = {broker_ids: [2, 1], date_range: {start: '2027-01-11', end: '2027-02-11'}, max_points: 300};
+
+const CONTENT: Record<string, unknown> = {
+    'report.json': {metadata: {as_of: '2027-02-11'}, range: {start: '2027-01-11', end: '2027-02-11'}, summary: {net: '100.00'}, history: [{date: '2027-02-11'}], mwrr_line: [], allocation_history: {}, cost_history: {}},
+    'preferences.json': {theme: 'light', language: 'en', updated_at: '2027-02-11T10:00:00Z'},
+    'catalog.json': {scenarios: [{id: 'crisis', start: '2008-09-15', end: '2009-03-09'}]},
+    'brokers.json': [{id: 1, opened_on: '2026-02-11'}],
+    'login.json': {ok: true},
+};
+const MANIFEST: DemoManifest = {
+    recordedOn: RECORDING.recordedOn,
+    periods: [...RECORDING.periods],
+    answers: {
+        [recordedKey('POST', REPORT, REPORT_AT_RECORDING)]: 'report.json',
+        [recordedKey('GET', PREFERENCES)]: 'preferences.json',
+        [recordedKey('GET', CATALOG)]: 'catalog.json',
+        [recordedKey('GET', '/api/v1/brokers')]: 'brokers.json',
+        [recordedKey('POST', '/api/v1/auth/login', {})]: 'login.json',
+    },
+};
+
+const NATIVE = 'from the network';
+/** Serves the recorded files and answers anything else with `NATIVE`. */
+const serve = async (input: RequestInfo | URL): Promise<Response> => {
+    const name = String(input).startsWith(FILES) ? String(input).slice(FILES.length) : null;
+    if (name === null) return new Response(NATIVE);
+    return name in CONTENT ? Response.json(CONTENT[name]) : new Response('', {status: 404});
+};
+
+function demo({visitorToday = '2027-03-31', manifest = MANIFEST, language = 'en', respond = serve as typeof fetch} = {}) {
+    const nativeFetch = vi.fn<typeof fetch>(respond);
+    const told: Array<DemoNotice | null> = [];
+    const backend = createDemoBackend({manifest, visitorToday, origin: ORIGIN, nativeFetch, filesPath: FILES, language: () => language, onNotice: (notice) => told.push(notice)});
+    return {...backend, nativeFetch, told};
+}
+
+const sent = (method: string, body?: unknown): RequestInit => ({method, ...(body === undefined ? {} : {body: JSON.stringify(body)})});
+const refusalCode = async (response: Response) => ((await response.json()) as {detail: {code: string}}).detail.code;
+
+describe('a recorded read', () => {
+    it('is cut to what was asked, its days the recorded ones', async () => {
+        const {fetch, log, nativeFetch, told} = demo();
+        const response = await fetch(REPORT, sent('POST', {...REPORT_AGAIN, include_summary: false}));
+        expect(response.status).toBe(200);
+        expect(response.headers.get('content-type')).toContain('application/json');
+        expect(await response.json()).toMatchObject({
+            metadata: {as_of: '2027-02-11'},
+            range: {start: '2027-01-11', end: '2027-02-11'},
+            history: [{date: '2027-02-11'}],
+            summary: null,
+            cost_history: null,
+        });
+        expect(nativeFetch.mock.calls).toEqual([[`${FILES}report.json`]]);
+        expect(log).toEqual([{outcome: 'recorded', method: 'POST', url: REPORT}]);
+        expect(told).toEqual([]);
+    });
+
+    it.each(['2027-02-10', '2027-02-11', '2027-03-31', '2028-03-17'])('is the same whatever day the visitor comes: %s', async (visitorToday) => {
+        expect(await (await demo({visitorToday}).fetch('/api/v1/brokers')).json()).toEqual(CONTENT['brokers.json']);
+    });
+
+    it.each([
+        {form: 'a string', input: () => '/api/v1/brokers'},
+        {form: 'a whole address', input: () => `${ORIGIN}/api/v1/brokers`},
+        {form: 'a URL', input: () => new URL('/api/v1/brokers', ORIGIN)},
+        {form: 'a Request', input: () => new Request(`${ORIGIN}/api/v1/brokers`)},
+    ])('answers $form', async ({input}) => {
+        const response = await demo().fetch(input());
+        expect(await response.json()).toEqual([{id: 1, opened_on: '2026-02-11'}]);
+    });
+
+    it('reads the JSON body of a Request object', async () => {
+        const {fetch, log} = demo();
+        const response = await fetch(new Request(ORIGIN + REPORT, sent('POST', {...REPORT_AGAIN, include_history: false})));
+        expect(response.status).toBe(200);
+        expect(await response.json()).toMatchObject({summary: {net: '100.00'}, history: null});
+        expect(log).toEqual([{outcome: 'recorded', method: 'POST', url: REPORT}]);
+    });
+
+    it('does not depend on the width of the screen', async () => {
+        const {fetch} = demo();
+        const [phone, desktop, unsized] = await Promise.all([120, 1400, undefined].map(async (max_points) => (await fetch(REPORT, sent('POST', {...REPORT_AGAIN, max_points}))).json()));
+        expect(phone).toEqual(desktop);
+        expect(phone).toEqual(unsized);
+    });
+
+    it('that the live app refused is refused in the same words', async () => {
+        const url = '/api/v1/risk/eligibility';
+        const body = {detail: {code: 'TOO_SHORT', first_day: '2027-02-04'}};
+        const {fetch, log} = demo({manifest: {...MANIFEST, refusals: {[recordedKey('POST', url, {asset_ids: [1]})]: {status: 422, body}}}});
+        const response = await fetch(url, sent('POST', {asset_ids: [1]}));
+        expect(response.status).toBe(422);
+        expect(await response.json()).toEqual({detail: {code: 'TOO_SHORT', first_day: '2027-02-04'}});
+        expect(log).toEqual([{outcome: 'recorded', method: 'POST', url}]);
+    });
+
+    it('that the live app refused is still refused where a closest answer exists, and takes the notice away', async () => {
+        const days = {start: '2027-01-15', end: '2027-02-11'};
+        const refusals = {[recordedKey('POST', REPORT, {...REPORT_AT_RECORDING, date_range: days})]: {status: 422, body: {detail: 'too short'}}};
+        const {fetch, told} = demo({manifest: {...MANIFEST, refusals}});
+        await fetch(REPORT, sent('POST', {...REPORT_AGAIN, date_range: {...days, start: '2027-01-14'}}));
+        expect(told).toHaveLength(1);
+        const response = await fetch(REPORT, sent('POST', {...REPORT_AGAIN, date_range: days}));
+        expect(response.status).toBe(422);
+        expect(told.at(-1)).toBeNull();
+    });
+
+    it.each([
+        {form: 'compressed', bytes: (text: string) => gzipSync(text)},
+        {form: 'already opened by the host', bytes: (text: string) => Buffer.from(text)},
+    ])('is read from a file $form', async ({bytes}) => {
+        const {fetch} = demo({respond: async () => new Response(new Uint8Array(bytes('{"name":"Città €"}')))});
+        expect(await (await fetch('/api/v1/brokers')).json()).toEqual({name: 'Città €'});
+    });
+});
+
+describe('a question nobody recorded', () => {
+    it('is refused and logged with its key, never answered with another one', async () => {
+        const {fetch, log, nativeFetch} = demo();
+        const response = await fetch(REPORT, sent('POST', {...REPORT_AGAIN, target_currency: 'USD'}));
+        expect(response.status).toBe(404);
+        expect(await refusalCode(response)).toBe('demo_not_recorded');
+        // The key the recorder would give it, so that the log says what to record.
+        expect(log).toEqual([{outcome: 'unknown', method: 'POST', url: REPORT, key: recordedKey('POST', REPORT, {...REPORT_AT_RECORDING, target_currency: 'USD'})}]);
+        expect(nativeFetch).not.toHaveBeenCalled();
+    });
+
+    it('by GET, logs the address as it was asked', async () => {
+        const {fetch, log} = demo();
+        const response = await fetch('/api/v1/brokers?archived=true');
+        expect(response.status).toBe(404);
+        expect(log).toEqual([{outcome: 'unknown', method: 'GET', url: '/api/v1/brokers?archived=true', key: recordedKey('GET', '/api/v1/brokers?archived=true')}]);
+    });
+
+    it('is refused when only a part of it was recorded', async () => {
+        const url = '/api/v1/portfolio/positions-series';
+        const manifest = {...MANIFEST, answers: {[recordedKey('POST', url, {positions: []})]: 'positions.json'}};
+        const nativeFetch = vi.fn<typeof fetch>(async () => Response.json({series: [{key: {asset_id: 1, broker_id: 1}}]}));
+        const {fetch, log} = createDemoBackend({manifest, visitorToday: '2027-03-31', origin: ORIGIN, nativeFetch, filesPath: FILES});
+        const ask = (...assets: number[]) => fetch(url, sent('POST', {positions: assets.map((asset_id) => ({asset_id, broker_id: 1}))}));
+        expect((await ask(1)).status).toBe(200);
+        const missing = await ask(1, 2);
+        expect(missing.status).toBe(404);
+        expect(await refusalCode(missing)).toBe('demo_not_recorded');
+        expect(log.map(({outcome}) => outcome)).toEqual(['recorded', 'unknown']);
+    });
+});
+
+describe('the closest answer', () => {
+    const free = {...REPORT_AGAIN, date_range: {start: '2027-01-20', end: '2027-02-03'}};
+    const PERIOD = {kind: 'period', start: '2027-01-11', end: '2027-02-11'};
+
+    it('to a question on free days is handed out, told to the bar and written in the log', async () => {
+        const {board, fetch, log, told} = demo();
+        const response = await fetch(REPORT, sent('POST', free));
+        expect(await response.json()).toMatchObject({range: {start: '2027-01-11', end: '2027-02-11'}});
+        expect(board.notice).toEqual(PERIOD);
+        expect(told).toEqual([PERIOD]);
+        expect(log).toEqual([{outcome: 'nearest', method: 'POST', url: REPORT, notices: [PERIOD]}]);
+    });
+
+    it('stops being told with an exact one of the same family, not with another card’s', async () => {
+        const {board, fetch, told} = demo();
+        await fetch(REPORT, sent('POST', free));
+        await fetch('/api/v1/brokers');
+        expect(board.notice).toEqual(PERIOD);
+        await fetch(REPORT, sent('POST', REPORT_AGAIN));
+        expect(board.notice).toBeNull();
+        expect(told).toEqual([PERIOD, null]);
+    });
+
+    it('that comes late does not speak over the question after it', async () => {
+        const file = Promise.withResolvers<Response>();
+        const second = {...MANIFEST, answers: {...MANIFEST.answers, [recordedKey('POST', REPORT, {...REPORT_AT_RECORDING, date_range: {start: '2026-11-11', end: '2027-02-11'}})]: 'slow.json'}};
+        const {board, fetch} = demo({manifest: second, respond: async (input) => (String(input).endsWith('slow.json') ? file.promise : serve(input))});
+        const late = fetch(REPORT, sent('POST', {...REPORT_AGAIN, date_range: {start: '2026-11-12', end: '2027-02-03'}}));
+        await fetch(REPORT, sent('POST', REPORT_AGAIN));
+        file.resolve(Response.json(CONTENT['report.json']));
+        expect((await late).status).toBe(200);
+        expect(board.notice).toBeNull();
+    });
+});
+
+describe('a refusal', () => {
+    it.each([
+        ['it', 'Nella demo non si salva', 'Non disponibile nella demo'],
+        ['it-IT', 'Nella demo non si salva', 'Non disponibile nella demo'],
+        ['en', 'Nothing is saved in the demo', 'Not available in the demo'],
+        ['fr', 'Rien n’est enregistré dans la démo', 'Indisponible dans la démo'],
+        ['es', 'En la demo no se guarda nada', 'No disponible en la demo'],
+        ['de', 'Nothing is saved in the demo', 'Not available in the demo'],
+        ['constructor', 'Nothing is saved in the demo', 'Not available in the demo'],
+    ])('speaks the language of the visitor: %s', async (language, save, missing) => {
+        const {fetch} = demo({language});
+        const message = async (response: Response) => ((await response.json()) as {detail: {message: string}}).detail.message;
+        expect(await message(await fetch('/api/v1/brokers', sent('POST', {})))).toBe(save);
+        expect(await message(await fetch('/api/v1/brokers/99'))).toBe(missing);
+    });
+
+    it('to sign out keeps the visitor inside and tells the bar', async () => {
+        const {board, fetch} = demo();
+        const response = await fetch('/api/v1/auth/logout', sent('POST'));
+        expect([response.status, await refusalCode(response)]).toEqual([403, 'demo_read_only']);
+        expect(board.notice).toEqual({kind: 'signed_in'});
+    });
+
+    it.each(['/api/v1/backup/asset/1/prices?format=csv', '/api/v1/backup/fx/EUR/USD/rates?format=json'])('to export a file tells the bar: %s', async (url) => {
+        const {board, fetch, log} = demo();
+        expect((await fetch(url)).status).toBe(403);
+        expect(board.notice).toEqual({kind: 'download'});
+        expect(log).toEqual([{outcome: 'refused', method: 'GET', url}]);
+    });
+
+    it('of an ordinary write tells the bar nothing: the form says it', async () => {
+        const {fetch, told} = demo();
+        await fetch('/api/v1/brokers', sent('POST', {}));
+        expect(told).toEqual([]);
+    });
+});
+
+describe('a calculation', () => {
+    const url = '/api/v1/tools/compute';
+    const batch = (id: string, parameters: unknown, more = {}) => ({request_id: `r-${id}`, items: [{correlation_id: `c-${id}`, tool_code: 'planner', contract_version: '2', implementation_version: '3', schema_fingerprint: 'f', parameters, ...more}]});
+    const PLAN = {request_id: 'r-recorded', results: [{correlation_id: 'c-recorded', tool_code: 'planner', status: 'success', execution_id: 'e', result: {orders: [1], note: 'c-recorded'}}], metrics: {}, success_count: 1};
+    const recording = {...MANIFEST, answers: {[recordedKey('POST', url, batch('recorded', {operation: 'plan', target: 1}))]: 'plan.json'}};
+    const tool = () => demo({manifest: recording, respond: async () => Response.json(PLAN)});
+    const mine = (id: string) => ({...PLAN, request_id: `r-${id}`, results: [{...PLAN.results[0], correlation_id: `c-${id}`}]});
+    const linesOf = async (response: Response) =>
+        (await response.text())
+            .split('\n')
+            .filter(Boolean)
+            .map((line) => JSON.parse(line) as {kind: string});
+
+    it('gives the recorded plan under the numbers of the request, and rewrites nothing else', async () => {
+        const {board, fetch} = tool();
+        expect(await (await fetch(url, sent('POST', batch('a', {operation: 'plan', target: 1})))).json()).toEqual(mine('a'));
+        expect(board.notice).toBeNull();
+        expect(await (await fetch(url, sent('POST', batch('b', {operation: 'plan', target: 99})))).json()).toEqual(mine('b'));
+        expect(board.notice).toEqual({kind: 'example'});
+    });
+
+    it.each(['', '?pausable=true'])('line by line%s, says it is running and ends with the result, never with a pause', async (query) => {
+        const {fetch, log} = tool();
+        const response = await fetch(`${url}/stream${query}`, sent('POST', batch('s', {operation: 'plan', target: 99})));
+        expect(response.headers.get('content-type')).toContain('ndjson');
+        expect(await linesOf(response)).toEqual([
+            {kind: 'progress', correlation_id: 'c-s', phase: 'demo', step: null, total: null},
+            {kind: 'result', response: mine('s')},
+        ]);
+        expect(log).toEqual([expect.objectContaining({outcome: 'nearest', url: `${url}/stream${query}`})]);
+    });
+
+    it('of an operation or a version nobody recorded is refused, and so is an answer to a pause', async () => {
+        const {fetch} = tool();
+        for (const body of [batch('x', {operation: 'explain'}), batch('x', {operation: 'plan'}, {contract_version: '9'})]) for (const path of [url, `${url}/stream`]) expect(await refusalCode(await fetch(path, sent('POST', body)))).toBe('demo_not_recorded');
+        expect(await refusalCode(await fetch('/api/v1/tools/rounds/e', sent('POST', {answer: 'continue'})))).toBe('demo_read_only');
+    });
+});
+
+describe('a write', () => {
+    it.each([
+        ['POST', '/api/v1/brokers'],
+        ['PATCH', '/api/v1/assets'],
+        ['DELETE', '/api/v1/transactions?ids=1'],
+        ['PUT', '/api/v1/settings/global'],
+        ['PATCH', PREFERENCES],
+        ['DELETE', '/api/v1/brokers'],
+        ['POST', '/api/v1/auth/logout'],
+        ['POST', '/api/v1/transactions/commit'],
+        ['POST', '/api/v1/tools/rounds/1'],
+        ['POST', '/api/v1/brokers/import/upload'],
+        ['POST', '/api/v1/written/tomorrow'],
+        ['POST', '/api/v1/users/1/onboarding/reset'],
+    ])('%s %s is refused', async (method, url) => {
+        const {fetch, log, nativeFetch} = demo();
+        const response = await fetch(url, sent(method, {name: 'invented'}));
+        expect(response.status).toBe(403);
+        expect(await refusalCode(response)).toBe('demo_read_only');
+        expect(log).toEqual([{outcome: 'refused', method, url}]);
+        expect(nativeFetch).not.toHaveBeenCalled();
+    });
+
+    it('is refused even when an answer was recorded for it', async () => {
+        const {fetch, nativeFetch} = demo();
+        expect((await fetch('/api/v1/auth/login', sent('POST', {}))).status).toBe(403);
+        expect(nativeFetch).not.toHaveBeenCalled();
+    });
+
+    it('of a preference is accepted, and the next read shows it', async () => {
+        const {fetch, log} = demo();
+        const written = await fetch(PREFERENCES, sent('PUT', {theme: 'dark'}));
+        expect(written.status).toBe(200);
+        expect(await written.json()).toEqual({theme: 'dark', language: 'en', updated_at: '2027-02-11T10:00:00Z'});
+        await fetch(PREFERENCES, sent('PUT', {language: 'it'}));
+        expect(await (await fetch(PREFERENCES)).json()).toEqual({theme: 'dark', language: 'it', updated_at: '2027-02-11T10:00:00Z'});
+        expect(log).toEqual([
+            {outcome: 'accepted', method: 'PUT', url: PREFERENCES},
+            {outcome: 'accepted', method: 'PUT', url: PREFERENCES},
+            {outcome: 'recorded', method: 'GET', url: PREFERENCES},
+        ]);
+    });
+
+    it('of a preference stays in its own page', async () => {
+        await demo().fetch(PREFERENCES, sent('PUT', {theme: 'dark'}));
+        expect(await (await demo().fetch(PREFERENCES)).json()).toMatchObject({theme: 'light'});
+    });
+
+    it('of a preference is refused when no preferences were recorded', async () => {
+        const {fetch} = demo({manifest: {...MANIFEST, answers: {}}});
+        expect((await fetch(PREFERENCES, sent('PUT', {theme: 'dark'}))).status).toBe(403);
+    });
+});
+
+/** The shapes the generated client knows: a quiet answer it refuses would be an error on the page. */
+const SCHEMAS: Record<string, {parse(answer: unknown): unknown}> = {
+    '/api/v1/assets/prices/sync': schemas.FABulkRefreshResponse,
+    '/api/v1/fx/currencies/sync': schemas.FXSyncBulkResponse,
+    '/api/v1/assets/profile/refresh': schemas.FAProfileRefreshResponse,
+    '/api/v1/transactions/validate': schemas.TXBatchResponse,
+};
+
+it.each([
+    {method: 'POST', url: '/api/v1/assets/prices/current', body: {asset_ids: [1, 2]}, answer: {results: [], success_count: 0, errors: []}},
+    {method: 'POST', url: '/api/v1/assets/prices/current?range_start=2027-02-22', body: {asset_ids: [1]}, answer: {results: [], success_count: 0, errors: []}},
+    {
+        method: 'POST',
+        url: '/api/v1/assets/prices/sync',
+        body: [{asset_id: 4, date_range: {start: 'resume', end: '2027-02-11'}}],
+        answer: {results: [{asset_id: 4, status: 'ok', points_fetched: 0, points_changed: 0, errors: [], inserted_count: 0, updated_count: 0, events_fetched: 0, events_changed: 0}], success_count: 1, errors: [], date_range: null, total_points_changed: 0},
+    },
+    {
+        method: 'POST',
+        url: '/api/v1/fx/currencies/sync',
+        body: {pairs: ['EUR-USD'], start: 'min', end: '2027-02-11'},
+        answer: {results: [{pair: 'EUR-USD', status: 'ok', points_fetched: 0, points_changed: 0, errors: []}], success_count: 1, errors: [], date_range: {start: 'min', end: '2027-02-11'}, total_points_changed: 0},
+    },
+    {method: 'POST', url: '/api/v1/assets/profile/refresh', body: [4], answer: {results: [{asset_id: 4, written: [], outcomes: [], error: null, enrichers_read: 0}]}},
+    {method: 'POST', url: '/api/v1/transactions/validate', body: {creates: [{quantity: '3'}]}, answer: {results: [], success_count: 0, errors: [], committed: false, issues: [], warnings: [], wac_results: null}},
+    {method: 'GET', url: '/api/v1/system/price-refresh', answer: {state: 'idle', last_refreshed: false}},
+    {method: 'GET', url: '/api/v1/system/latest-release?manual=true', answer: {status: 'disabled', version: null, tag: null, url: null, name: null}},
+])('$method $url hears that there is nothing new, in the words of the backend', async ({method, url, body, answer}) => {
+    const {fetch, log, nativeFetch} = demo();
+    const response = await fetch(url, sent(method, body));
+    expect(response.status).toBe(200);
+    const heard = await response.json();
+    expect(heard).toEqual(answer);
+    expect(() => SCHEMAS[url.split('?')[0]]?.parse(heard)).not.toThrow();
+    expect(log).toEqual([{outcome: 'quiet', method, url}]);
+    expect(nativeFetch).not.toHaveBeenCalled();
+});
+
+describe('a request outside the API', () => {
+    it.each([
+        {form: 'a string', input: () => 'https://elsewhere.example/api/v1/brokers'},
+        {form: 'a URL', input: () => new URL('https://elsewhere.example/font.woff2')},
+        {form: 'a Request', input: () => new Request('https://elsewhere.example/hook', {method: 'POST', body: '{}'})},
+        {form: 'the same host on another port', input: () => `${ORIGIN}:8443/api/v1/brokers`},
+        {form: 'an address without its scheme', input: () => '//elsewhere.example/api/v1/brokers'},
+    ])('to another site never leaves: $form', async ({input}) => {
+        const {fetch, log, nativeFetch} = demo();
+        await expect(fetch(input())).rejects.toBeInstanceOf(TypeError);
+        expect(nativeFetch).not.toHaveBeenCalled();
+        expect(log).toEqual([expect.objectContaining({outcome: 'external', url: expect.stringContaining('example')})]);
+    });
+
+    it.each(['/data/world.json', `${ORIGIN}/data/world.json`, '/apiary.json', 'data:application/json,{}', 'blob:https://demo.example/0-1'])('goes to the real fetch, as it was asked: %s', async (input) => {
+        const {fetch, log, nativeFetch} = demo();
+        const init = {headers: {accept: 'application/json'}};
+        expect(await (await fetch(input, init)).text()).toBe(NATIVE);
+        expect(nativeFetch.mock.calls).toEqual([[input, init]]);
+        expect(log).toEqual([]);
+    });
+});
+
+describe('an aborted request', () => {
+    it('rejects before anything is read', async () => {
+        const {fetch, log, nativeFetch} = demo();
+        const signal = AbortSignal.abort();
+        await expect(fetch('/api/v1/brokers', {signal})).rejects.toMatchObject({name: 'AbortError'});
+        await expect(fetch(new Request(`${ORIGIN}/api/v1/brokers`, {signal}))).rejects.toMatchObject({name: 'AbortError'});
+        expect(nativeFetch).not.toHaveBeenCalled();
+        expect(log).toEqual([]);
+    });
+
+    it('rejects when it is aborted while the file is on its way', async () => {
+        const {fetch, nativeFetch} = demo();
+        const file = Promise.withResolvers<Response>();
+        nativeFetch.mockReturnValueOnce(file.promise);
+        const controller = new AbortController();
+        const asked = fetch('/api/v1/brokers', {signal: controller.signal});
+        await vi.waitFor(() => expect(nativeFetch).toHaveBeenCalledOnce());
+        controller.abort();
+        file.resolve(Response.json(CONTENT['brokers.json']));
+        await expect(asked).rejects.toMatchObject({name: 'AbortError'});
+        // The file is good for the next question.
+        expect((await fetch('/api/v1/brokers')).status).toBe(200);
+        expect(nativeFetch).toHaveBeenCalledOnce();
+    });
+});
+
+describe('a recorded file', () => {
+    const summary = sent('POST', {...REPORT_AGAIN, include_history: false, include_allocation_history: false});
+    const history = sent('POST', {...REPORT_AGAIN, max_points: 40, include_summary: false});
+
+    it('is read once for two questions asked together, and for a later one', async () => {
+        const {fetch, nativeFetch} = demo();
+        const [first, second] = await Promise.all([fetch(REPORT, summary), fetch(REPORT, history)]);
+        expect(await first.json()).toMatchObject({summary: {net: '100.00'}, history: null, range: null});
+        expect(await second.json()).toMatchObject({summary: null, history: [{date: '2027-02-11'}]});
+        // Cut from the recording every time, never from the last answer.
+        expect(await (await fetch(REPORT, history)).json()).toMatchObject({history: [{date: '2027-02-11'}]});
+        expect(nativeFetch).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+        {failure: 'the network is down', fail: () => Promise.reject(new TypeError('Failed to fetch'))},
+        {failure: 'the site answers an error', fail: () => Promise.resolve(new Response('', {status: 503}))},
+    ])('is read again after a read that failed because $failure', async ({fail}) => {
+        const {fetch, nativeFetch} = demo();
+        nativeFetch.mockImplementationOnce(fail);
+        await expect(fetch('/api/v1/brokers')).rejects.toBeInstanceOf(TypeError);
+        expect((await fetch('/api/v1/brokers')).status).toBe(200);
+        expect((await fetch('/api/v1/brokers')).status).toBe(200);
+        expect(nativeFetch).toHaveBeenCalledTimes(2);
+    });
+});

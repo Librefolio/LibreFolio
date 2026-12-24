@@ -29,6 +29,7 @@ Cada posición dejada fuera lleva exactamente un motivo:
 | Sin precio reciente al comenzar el periodo | Se cotizó antes de la ventana, pero no en los siete días anteriores a su comienzo: un hueco en un historial más antiguo, o un ritmo disperso como un NAV mensual. |
 | Sin precio reciente al final del periodo | Ningún precio en los últimos siete días de la ventana. Las cotizaciones se leen solo hasta el final de la ventana, así que un hueco y una exclusión de cotización se ven iguales allí y comparten este motivo. |
 | Sin tipo de cambio a su moneda | Ningún tipo de cambio desde su divisa a la moneda en la que se expresa el análisis. |
+| Precio a cero en el periodo | Una cotización dentro de la ventana, o aquella de la que parte, es cero: a partir de ella no se puede calcular un rendimiento. |
 | Excluida por usted | El lector la dejó fuera a mano, cuando es posible — véase [Proxies](#proxies). |
 
 ---

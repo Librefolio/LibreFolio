@@ -18,7 +18,7 @@ import {utcMs} from './dateOnly';
 export interface RangeDelta {
     abs: number | null;
     pct: number | null;
-    /** The day the change is measured from (`YYYY-MM-DD`), when the server says one: an asset's only (CF-2). */
+    /** The day the change is measured from (`YYYY-MM-DD`), when the server says one (CF-2 for an asset, CF-4 for a pair). */
     referenceDate?: string;
 }
 
@@ -86,22 +86,27 @@ function fieldsOf(raw: unknown): Record<string, unknown> | null {
     return raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
 }
 
+/** The change with the day it is measured from, `range_change.reference_date`, when the answer says one. */
+function since(delta: RangeDelta, fields: Record<string, unknown>): RangeDelta {
+    return typeof fields.reference_date === 'string' ? {...delta, referenceDate: fields.reference_date} : delta;
+}
+
 /** An asset's `range_change` (`{reference_date, change_abs, change_ratio}`) as the page shows it; no change for a missing one. */
 export function assetRangeDelta(raw: unknown): RangeDelta {
     const fields = fieldsOf(raw);
     if (!fields) return {abs: null, pct: null};
-    const delta = deltaOf(fields.change_abs, fields.change_ratio);
-    return typeof fields.reference_date === 'string' ? {...delta, referenceDate: fields.reference_date} : delta;
+    return since(deltaOf(fields.change_abs, fields.change_ratio), fields);
 }
 
 /**
  * A pair's `range_change` both ways, each from its own fields: `direct` (quote per base) from `change_abs` and
- * `change_ratio`, `inverse` (the pair shown inverted) from `inverse_change_abs` and `inverse_change_ratio`.
+ * `change_ratio`, `inverse` (the pair shown inverted) from `inverse_change_abs` and `inverse_change_ratio`. Both are
+ * measured from the same day.
  */
 export function fxRangeDeltas(raw: unknown): {direct: RangeDelta; inverse: RangeDelta} {
     const fields = fieldsOf(raw);
     if (!fields) return {direct: {abs: null, pct: null}, inverse: {abs: null, pct: null}};
-    return {direct: deltaOf(fields.change_abs, fields.change_ratio), inverse: deltaOf(fields.inverse_change_abs, fields.inverse_change_ratio)};
+    return {direct: since(deltaOf(fields.change_abs, fields.change_ratio), fields), inverse: since(deltaOf(fields.inverse_change_abs, fields.inverse_change_ratio), fields)};
 }
 
 /** The identity of a range for the range-Δ ledger: both its days. */

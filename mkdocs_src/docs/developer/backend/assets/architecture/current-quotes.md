@@ -149,8 +149,10 @@ both run in the same `gather`.
 
 ### 🏷️ The group stamp
 
-Whether a group must be read is decided by its stamp alone. A read leaves `(expiry, members, notes)`: the cache keys it
-covered, and the reasons of the quotes the price columns refused, which a sync within the stamp still reports.
+Whether a group must be read is decided by its stamp alone. A read leaves `(read at, expiry, members, notes)`: the cache
+keys it covered, and the reasons of the quotes the price columns refused, which a sync within the stamp still reports.
+Stamps are on the wall clock, like the [cached quotes](../../../architecture/settings_cache.md): the time the computer
+sleeps counts. A stamp whose read is still to come, after a clock set back, does not count.
 
 - **Within the stamp**, a member without a cached quote (left out of the answer, answered with its own error, refused by
   the price columns) is served from the database without a call.

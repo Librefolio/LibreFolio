@@ -445,16 +445,13 @@ test.describe('Dashboard page cache (R2 / N, phase 1)', () => {
             await expect(periodPnlHero(page), 'the KPIs show a skeleton while the refresh is held').toBeVisible({timeout: 10_000});
             expect(await heroAtFirstSight(page), 'the KPI is not the cached figure on its first frame (a skeleton, or a count from zero)').toBe(noted);
 
-            // …and the cached risk cards, one refresh per question at most.
+            // …and the cached risk cards, one refresh per question at most. A question is its whole body: two of them share a
+            // mode — the levels' historical wave and the chart through time (release 1.5, Trajectory).
             await page.getByTestId('dashboard-tab-risk').click();
             const riskPanel = page.getByTestId('risk-levels-panel');
             await expect(riskPanel.getByTestId('risk-l1-cards'), 'the risk levels show a skeleton while their refresh is held').toBeVisible({timeout: 10_000});
             await expect(riskPanel.getByTestId('risk-l1-loading')).toHaveCount(0);
-            const modes = traffic.riskQueries.slice(before.riskQueries).map((body) => body.mode ?? '(no mode)');
-            expect(
-                modes.filter((mode, index) => modes.indexOf(mode) !== index),
-                `a risk question was asked more than once (${modes.join(', ')})`,
-            ).toEqual([]);
+            expect(repeated(traffic.riskQueries.slice(before.riskQueries)), 'a risk question was asked more than once').toEqual([]);
 
             gate.release();
             await waitForSettled(dashboard(page), PAGE_TIMEOUT);

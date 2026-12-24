@@ -16,6 +16,7 @@ from backend.app.schemas.prices import (
 )
 from backend.app.services import market_series
 from backend.app.services.assets.manager import AssetSourceManager
+from backend.app.services.fx.stretch_conversion import rate_not_found_error
 from backend.app.services.market_series import prepare_asset_series_set
 from backend.app.services.platform.data_quality_thresholds import STALE_PRICE_THRESHOLD_DAYS
 from backend.test_scripts.fixtures.risk.held import held
@@ -757,7 +758,7 @@ def dense_asset(asset_id: int, observations: dict[date, str], *, usd: dict[date,
     """The result the price query gives today: one point per calendar day from the first observation, the last close carried.
 
     ``observations`` are the closes in the asset's own currency (EUR, or USD when ``usd`` gives the rates by the day they
-    start: the rate of a day is the last one on or before it). A day before the first rate has the native close unconverted."""
+    start: the rate of a day is the last one on or before it). A day before the first rate, and a close of zero, have the native close unconverted."""
     prices: list[FAPricePoint] = []
     last_day = max(observations)
     for day in every_calendar_day(max(first, min(observations)), max(last_day, R1_END)):
@@ -772,6 +773,9 @@ def dense_asset(asset_id: int, observations: dict[date, str], *, usd: dict[date,
         rates = [d for d in usd if d <= day]
         if not rates:
             prices.append(FAPricePoint(date=day, close=close, currency="USD", source_plugin_key=source))
+            continue
+        if not close:
+            prices.append(native_point(day, "0", effective_price_date=priced_on, source=source).model_copy(update={"currency": "USD"}))
             continue
         rate_day = max(rates)
         prices.append(converted_point(day, native_close=str(close), target_close=str(close * Decimal(usd[rate_day])), effective_price_date=priced_on, fx_rate_date=rate_day, source=source))
@@ -898,3 +902,22 @@ class TestThePreparationFromReadingsIsTheDensePreparation:
 
         assert r1_prepare(results, requested_range=one_day)[1] == r1_prepare(results, requested_range=one_day)[0]
         assert r1_prepare([])[1] == r1_prepare([])[0]
+
+
+@pytest.mark.parametrize("prepare_name", ["prepare_asset_series_set_from_readings", "prepare_union_calendar_series"])
+def test_each_prepared_series_carries_the_errors_of_its_own_reading(prepare_name):
+    """Its own, and only the texts: a missing rate is data quality, not a warning. The set lists them all."""
+    days = quotes(weekdays(date(2026, 2, 27), R1_END))
+    missing_rate = rate_not_found_error(0, "USD", "EUR", R1_START)
+    errors = {1: ["first source: two rows skipped", missing_rate], 2: [], 3: ["third source: slow answer"]}
+    readings = [DenseReading(dense_asset(asset_id, days).model_copy(update={"errors": texts})) for asset_id, texts in errors.items()]
+    # The last reading has no price: its errors belong to no series.
+    readings.append(DenseReading(FAPriceQueryResult(asset_id=4, prices=[], errors=["fourth source: no answer"])))
+
+    prepared = getattr(market_series, prepare_name)(readings, requested_range=R1_RANGE, target_currency="EUR")
+
+    series = [getattr(item, "prepared", item) for item in prepared.series]
+    expected = {1: ["first source: two rows skipped"], 2: [], 3: ["third source: slow answer"]}
+    assert {item.valuations.asset_id: item.valuations.warnings for item in series} == expected
+    assert {item.returns.asset_id: item.returns.warnings for item in series} == expected
+    assert {"first source: two rows skipped", "third source: slow answer", "fourth source: no answer"} <= set(prepared.warnings)

@@ -250,6 +250,7 @@ plugins:
             "📊 Dashboard": "📊 Dashboard"
             Positions & Analysis: Posizioni & Analisi
             Growth Chart: Grafico della crescita
+            Coupon Calendar: Calendario delle cedole
             Data Quality Banner: "Banner di qualità dei dati"
             P&L View: Vista P&L
             Allocation Panel: "Pannello di allocazione"
@@ -353,6 +354,7 @@ plugins:
             "Send a Password-Reset Link": "Inviare un link di reimpostazione"
             "A New Setup Link": "Un nuovo link di configurazione"
             "Change an Account's Email": "Cambiare l'email di un account"
+            "Send the Owner's Link Again": "Inviare di nuovo il link del proprietario"
             "Give the Instance Back to Its Owner": "Restituire l'istanza al proprietario"
             "Administrator Rights": "Diritti di amministratore"
             "Restart a User's Guides": "Riavviare le guide di un utente"
@@ -406,6 +408,7 @@ plugins:
             "Backups": "Backup"
             "Sealed Backups": "Backup sigillati"
             "Moving and Troubleshooting": "Trasloco e risoluzione dei problemi"
+            "A Damaged Database": "Un database danneggiato"
             # The nav labels of the cli_backup folder
             "Create an Archive": "Creare un archivio"
             "A Secure Archive": "Un archivio sicuro"
@@ -774,6 +777,7 @@ plugins:
             "📊 Dashboard": "📊 Tableau de Bord"
             Positions & Analysis: Positions & Analyse
             Growth Chart: Graphique de croissance
+            Coupon Calendar: Calendrier des coupons
             Data Quality Banner: "Bannière de qualité des données"
             P&L View: Vue P&L
             Allocation Panel: "Panneau de l'allocation"
@@ -878,6 +882,7 @@ plugins:
             "Send a Password-Reset Link": "Envoyer un lien de réinitialisation"
             "A New Setup Link": "Un nouveau lien de configuration"
             "Change an Account's Email": "Changer l'e-mail d'un compte"
+            "Send the Owner's Link Again": "Renvoyer le lien du propriétaire"
             "Give the Instance Back to Its Owner": "Rendre l'instance à son propriétaire"
             "Administrator Rights": "Droits d'administrateur"
             "Restart a User's Guides": "Redémarrer les guides d'un utilisateur"
@@ -931,6 +936,7 @@ plugins:
             "Backups": "Sauvegardes"
             "Sealed Backups": "Sauvegardes scellées"
             "Moving and Troubleshooting": "Déménagement et dépannage"
+            "A Damaged Database": "Une base de données endommagée"
             # The nav labels of the cli_backup folder
             "Create an Archive": "Créer une archive"
             "A Secure Archive": "Une archive sécurisée"
@@ -1299,6 +1305,7 @@ plugins:
             "📊 Dashboard": "📊 Panel"
             Positions & Analysis: Posiciones y Análisis
             Growth Chart: Gráfico de crecimiento
+            Coupon Calendar: Calendario de cupones
             Data Quality Banner: "Banner de calidad de datos"
             P&L View: Vista P&L
             Allocation Panel: "Panel de asignación"
@@ -1403,6 +1410,7 @@ plugins:
             "Send a Password-Reset Link": "Enviar un enlace de restablecimiento"
             "A New Setup Link": "Un nuevo enlace de configuración"
             "Change an Account's Email": "Cambiar el email de una cuenta"
+            "Send the Owner's Link Again": "Enviar de nuevo el enlace del propietario"
             "Give the Instance Back to Its Owner": "Devolver la instancia a su propietario"
             "Administrator Rights": "Derechos de administrador"
             "Restart a User's Guides": "Reiniciar las guías de un usuario"
@@ -1456,6 +1464,7 @@ plugins:
             "Backups": "Copias de seguridad"
             "Sealed Backups": "Copias selladas"
             "Moving and Troubleshooting": "Traslado y solución de problemas"
+            "A Damaged Database": "Una base de datos dañada"
             # The nav labels of the cli_backup folder
             "Create an Archive": "Crear un archivo"
             "A Secure Archive": "Un archivo seguro"
@@ -1677,6 +1686,8 @@ extra_javascript:
   - javascripts/site-lang-selector.js
   # Gallery image loader - auto-resolves screenshot paths on any page
   - javascripts/gallery-img-loader.js
+  # Bank and broker logos: the guide's own copy, then the public guide's, then the real site (hooks/guide_logos.py)
+  - javascripts/logo-fallback.js
   # Anchors that moved when the long admin pages were split (DOC-1): old addresses with an anchor reach the new page
   - javascripts/moved-anchors.js
   # Buy Me a Coffee widget + header button
@@ -1709,6 +1720,7 @@ nav:
               - Growth Chart: user/dashboard/charts/growth.md
               - P&L View: user/dashboard/charts/pnl.md
               - Allocation Panel: user/dashboard/charts/allocation-panel.md
+          - Coupon Calendar: user/dashboard/coupon-calendar.md
           - Data Quality Banner: user/dashboard/data-quality.md
           - Positions & Analysis:
               - Overview: user/dashboard/positions/index.md
@@ -2024,6 +2036,7 @@ nav:
                   - Send a Password-Reset Link: admin/users/command_line/reset_link.md
                   - A New Setup Link: admin/users/command_line/setup_link.md
                   - Change an Account's Email: admin/users/command_line/set_email.md
+                  - Send the Owner's Link Again: admin/users/command_line/owner_link.md
                   - Give the Instance Back to Its Owner: admin/users/command_line/reassign_owner.md
                   - Administrator Rights: admin/users/command_line/admin_rights.md
                   - Restart a User's Guides: admin/users/command_line/reset_onboarding.md
@@ -2067,6 +2080,7 @@ nav:
                   - Copies off the Server: admin/backup_restore/off_server.md
               - The Instance Key: admin/backup_restore/instance_key.md
               - Moving and Troubleshooting: admin/backup_moving.md
+              - A Damaged Database: admin/backup_restore/damaged_database.md
           - Filesystem Structure: admin/filesystem.md
   - 📚 Financial Theory:
       - Overview: financial-theory/index.md
@@ -2318,6 +2332,7 @@ nav:
                   - Logs and Output: developer/architecture/security/logs-and-output.md
                   - Response Headers: developer/architecture/security/response-headers.md
                   - Third-Party Files: developer/architecture/security/response-headers-third-party.md
+                  - Icons Served by the Instance: developer/architecture/security/icons.md
                   - HTTPS and Deployment: developer/architecture/security/deployment.md
               - Users & Roles: developer/architecture/users_and_brokers.md
               - 🔐 Access Control & User Admin:
@@ -2811,6 +2826,7 @@ hooks:
   - hooks/search_language_split.py
   - hooks/developer_english_only.py
   - hooks/shared_nav.py
+  - hooks/guide_logos.py  # logos of banks and brokers from the guide's own copies; before the minifier
   - hooks/minify_html.py
 
 extra_css:

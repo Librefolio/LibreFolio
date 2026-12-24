@@ -60,6 +60,17 @@ export interface RiskReturnRow extends AssetSetTableRow {
      * and only moves up and takes the tint.
      */
     added?: boolean;
+    // The fields below are the moving table's (release 1.5, Trajectory): a row is one instant of the time bar.
+    /** Why this subject has no point on the instant: the row fades and each measure's dash says it. */
+    blank?: string;
+    /** Not held that day: the name in italics, the weight's dash says so. */
+    notHeld?: string;
+    /** Held that day without a value: the weight's dash says so. */
+    weightUnknown?: string;
+    /** What the columns sort by instead of what they show: the table keeps its order while the time bar moves. */
+    sortBy?: Readonly<Record<string, number | null>>;
+    /** The instant the figures belong to: a figure of another instant is a jump, never a movement. */
+    stamp?: string;
 }
 
 /** The table's id for a row: an asset's id, or `ref-portfolio` / `ref-<assetId>` for an added reference. */
@@ -145,6 +156,8 @@ export interface RiskReturnCapabilities {
 export interface RiskReturnOutside {
     cash: number | null;
     unpriced: number | null;
+    /** Assets held that day and sold since (the moving chart only). */
+    sold?: number | null;
 }
 
 /** One line of the notes under the chart. */
@@ -163,8 +176,8 @@ function present(share: number | null | undefined): boolean {
 }
 
 /** Whether the "not plotted" line has anything to say, and what. */
-export function outsideParts(outside: RiskReturnOutside | null | undefined): {cash: boolean; unpriced: boolean} {
-    return {cash: present(outside?.cash), unpriced: present(outside?.unpriced)};
+export function outsideParts(outside: RiskReturnOutside | null | undefined): {cash: boolean; unpriced: boolean; sold: boolean} {
+    return {cash: present(outside?.cash), unpriced: present(outside?.unpriced), sold: present(outside?.sold)};
 }
 
 /**
@@ -184,7 +197,7 @@ export function outsideParts(outside: RiskReturnOutside | null | undefined): {ca
 export function riskReturnNotes({lineAnchor, capabilities, outside}: RiskReturnNotesInput): RiskReturnNote[] {
     const parts = outsideParts(outside);
     const notes: RiskReturnNote[] = [];
-    if (parts.cash || parts.unpriced) notes.push('outside');
+    if (parts.cash || parts.unpriced || parts.sold) notes.push('outside');
     if (lineAnchor !== null) notes.push('above');
     // TODO(total-return): the returns are price-only today — coupons and dividends received are not in
     // them (developer's review of 06/10/2026: «mettiamolo nei todo futuri e anche in un todo nel codice

@@ -25,6 +25,8 @@ import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
 import {PlannerDraft, type DraftAsset} from '../draft.svelte';
 import {formatExactMoneyPlain, formatExactPercent, formatPlannerMoneyPlain, formatPlannerPercentUnits} from '../format';
+import {presentIssue} from '../issues';
+import {listIssue} from '../labels';
 import {PlannerPreview, type PreviewReady} from '../preview.svelte';
 import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE, type PlannerProfile} from '../profile';
 import {STEP_TITLE_CONTEXT, StepTitleSlot} from '../shell/stepTitle.svelte';
@@ -100,8 +102,8 @@ function previewWith(state: PlannerPreview['state'], numbers: PreviewReady | nul
     return preview;
 }
 
-function mount(profile: PlannerProfile | null, draft: PlannerDraft, preview: PlannerPreview | null): void {
-    render(ProfileHarness, {props: {profile, child: TargetsStep, childProps: {draft, accountGeneration: 0, preview}}});
+function mount(profile: PlannerProfile | null, draft: PlannerDraft, preview: PlannerPreview | null, ongoto?: (step: string) => void): void {
+    render(ProfileHarness, {props: {profile, child: TargetsStep, childProps: {draft, accountGeneration: 0, preview, ongoto}}});
     flushSync();
 }
 
@@ -131,6 +133,18 @@ describe('the Targets step and the preview', () => {
         expect(screen.getByTestId('rebalancer-planner-targets-intro').textContent).not.toContain(formatExactMoneyPlain(TOTAL));
         expect(screen.getAllByTestId('rebalancer-planner-target-now').every((cell) => cell.textContent?.trim() === '')).toBe(true);
         expect(screen.getByTestId('rebalancer-planner-targets-preview-reason').getAttribute('data-reason')).toBe('unavailable');
+    });
+
+    it.each([
+        ['PAC', PAC_PLANNER_PROFILE, 'pac-planner'],
+        ['Rebalancer', REBALANCER_PLANNER_PROFILE, 'rebalancer-planner'],
+    ] as const)('%s: a scenario past the size limit is told in the words of the calculation (PN §9.30)', (_tool, profile, prefix) => {
+        const {draft} = scenario(profile);
+        mount(profile, draft, previewWith('error', null, 'input_limit_exceeded'));
+
+        const line = screen.getByTestId(`${prefix}-targets-preview-reason`).textContent?.trim();
+        expect(line).toBe(get(t)('tools.pacAllocator.planner.toolErrors.input_limit_exceeded'));
+        expect(line, '«the calculation is not affected» would be false').not.toBe(get(t)('tools.pacAllocator.planner.targets.previewUnavailable'));
     });
 
     it('the limits hint shows the preview total, PAC included', () => {
@@ -297,7 +311,7 @@ describe('the Targets step and the preview', () => {
         // «Ho messo un minimo che era più di tutto il capitale disponibile, mi aspettavo già in 6 un banner» (§2 n. 2).
         /** One of the preview's cross checks of the limits, on `assetKey`'s target entry (contract 2.0.0, a field path). */
         function limitProblem(code: string, assetKey: string, field: 'minimum' | 'maximum' = 'minimum') {
-            return {code, severity: 'error', kind: 'invalid', path: {kind: 'field', section: 'targets', entity_kind: 'asset', entity_id: assetKey, field}, message_key: code, params: []} as unknown as PreviewReady['limit_problems'][number];
+            return {code, severity: 'error', kind: 'invalid', path: {kind: 'field', section: 'targets', entity_kind: 'asset', entity_id: assetKey, field}, params: []} as unknown as PreviewReady['limit_problems'][number];
         }
         const box = (prefix: string) => screen.queryByTestId(`${prefix}-targets-limits-problems`);
         const lines = (prefix: string, key: string) => screen.queryAllByTestId(`${prefix}-targets-limits-problem`).filter((line) => line.getAttribute('data-key') === key);
@@ -601,13 +615,14 @@ describe('the limits check at once (TL-4 of project 67, the testlist of 21/11, r
         expect(screen.queryByTestId('pac-planner-targets-limits-problems')).toBeNull();
     });
 
-    it('the summary row says the cash without an entry today (P-24): under «Now», under the names on a phone; never in the PAC', () => {
+    it('the summary row says the cash without an entry today (P-24) beside «Total», on any screen; never in the PAC', () => {
         const otherCash = formatExactPercent({kind: 'finite_decimal', value: '0.12'}, 1);
         const {draft, brokerKey} = scenario(REBALANCER_PLANNER_PROFILE);
         mount(REBALANCER_PLANNER_PROFILE, draft, previewWith('ready', ready(brokerKey)));
         const line = screen.getByTestId('rebalancer-planner-targets-now-other-cash');
         expect(line.textContent).toBe(get(t)('tools.portfolioRebalancer.planner.targets.nowOtherCash', {values: {weight: otherCash}}));
-        expect(line.closest('[data-testid="dt-footer-now"]')).not.toBeNull();
+        // R2 (the developer, 23/12): beside «Total», on one line where the column has room; under «Now» it wrapped five times.
+        expect(line.closest('[data-testid="dt-footer-asset"]')).not.toBeNull();
         cleanup();
 
         asPhone();
@@ -669,5 +684,77 @@ describe('the limits check at once (TL-4 of project 67, the testlist of 21/11, r
         mount(REBALANCER_PLANNER_PROFILE, draft, previewWith('ready', ready(brokerKey)));
         expect(screen.getByTestId('rebalancer-planner-targets-limits-problems')).toBeTruthy();
         expect(appeared().length).toBe(again);
+    });
+});
+
+describe('a cash weight the preview refuses (PN-CASSA of release 1.5)', () => {
+    const UNREACHABLE = 'pac_allocator.cash_weight_unreachable';
+    const EXTERNAL_KEY = 'tools.pacAllocator.planner.targets.cashExternalUnreachable';
+    const refusalPath = (brokerKey: string) => ({kind: 'field', section: 'targets', entity_kind: 'cash', entity_id: `${brokerKey}:EUR`, field: 'weight'});
+    const refusal = (brokerKey: string) => ({code: UNREACHABLE, severity: 'error', kind: 'invalid', path: refusalPath(brokerKey), params: []});
+
+    /** A weight of 10 on the cash of an external account where nothing is chosen. */
+    function externalScenario() {
+        const {draft} = scenario(PAC_PLANNER_PROFILE);
+        const cash = draft.addManualAccount({name: 'Savings probe', currency: 'EUR', available: '100', selected: '0'});
+        draft.data.targets[draft.addCashEntry(cash.brokerKey, 'EUR').key] = '10';
+        return {draft, brokerKey: cash.brokerKey};
+    }
+
+    it('on an external account: a sentence that asks only what can be done there, with «Go to Cash»', async () => {
+        const {draft} = externalScenario();
+        // The path as the backend writes it (`test_pac_planner_pac_cash.py`): the cash named by the request's own row.
+        const call = vi.fn(async (request: Record<string, unknown>) => {
+            const cash = (request.target_weights as {kind: string; broker_id: string; currency: string}[]).find((entry) => entry.kind === 'cash')!;
+            const path = {kind: 'field', section: 'targets', entity_kind: 'cash', entity_id: `${cash.broker_id}:${cash.currency}`, field: 'weight'};
+            return {kind: 'answer' as const, result: {operation: 'preview', result_state: 'preview_invalid', availability: 'invalid', issues: [{code: UNREACHABLE, severity: 'error', kind: 'invalid', path, params: []}]}};
+        });
+        const preview = new PlannerPreview({call, blocked: () => false});
+        const ongoto = vi.fn();
+        mount(null, draft, preview, ongoto);
+        preview.schedule(draft);
+
+        const reason = await screen.findByTestId('pac-planner-targets-preview-reason', {}, {timeout: 3_000});
+
+        const sentence = get(t)(EXTERNAL_KEY);
+        expect(sentence).not.toBe(EXTERNAL_KEY);
+        expect(reason.textContent).toContain(sentence);
+        expect(reason.textContent).not.toContain(get(t)(`tools.pacAllocator.planner.issues.${UNREACHABLE}`));
+        const go = screen.getByTestId('pac-planner-targets-preview-goto');
+        expect(go.getAttribute('data-goto')).toBe('liquidity');
+        await fireEvent.click(go);
+        expect(ongoto).toHaveBeenCalledWith('liquidity');
+    });
+
+    it('in the list of a refused plan: the same sentence, with «Go to» Cash and Targets', () => {
+        const external = externalScenario();
+        const listed = listIssue(presentIssue(refusal(external.brokerKey) as never, external.draft));
+        expect(listed).toMatchObject({key: EXTERNAL_KEY, step: 'targets', otherSteps: ['liquidity']});
+
+        // On a Broker a route can be added: the code's own sentence, and one «Go to».
+        const {draft, brokerKey} = scenario(PAC_PLANNER_PROFILE);
+        draft.data.targets[draft.addCashEntry(brokerKey, 'EUR').key] = '10';
+        const own = listIssue(presentIssue(refusal(brokerKey) as never, draft));
+        expect(own.key).toBe(`tools.pacAllocator.planner.issues.${UNREACHABLE}`);
+        expect(own.otherSteps).toBeUndefined();
+    });
+
+    it.each(['pac_allocator.cash_weight_trapped', 'pac_allocator.cash_weight_unreachable'])('%s: the reason names the cash, as «this cash» asks', async (code) => {
+        const {draft, brokerKey} = scenario(PAC_PLANNER_PROFILE);
+        draft.data.targets[draft.addCashEntry(brokerKey, 'EUR').key] = '10';
+        const path = {kind: 'field', section: 'targets', entity_kind: 'cash', entity_id: `${brokerKey}:EUR`, field: 'weight'};
+        const call = vi.fn(async () => ({kind: 'answer' as const, result: {operation: 'preview', result_state: 'preview_invalid', availability: 'invalid', issues: [{code, severity: 'error', kind: 'invalid', path, params: []}]}}));
+        const preview = new PlannerPreview({call, blocked: () => false});
+        mount(null, draft, preview);
+        preview.schedule(draft);
+
+        const reason = await screen.findByTestId('pac-planner-targets-preview-reason', {}, {timeout: 3_000});
+
+        expect(reason.getAttribute('data-reason')).toBe(code);
+        const sentence = get(t)(`tools.pacAllocator.planner.issues.${code}`);
+        expect(sentence).not.toBe(`tools.pacAllocator.planner.issues.${code}`);
+        expect(reason.textContent).toContain('Broker probe · EUR');
+        expect(screen.queryByTestId('pac-planner-targets-preview-goto'), 'the sentence of a Broker sends nowhere').toBeNull();
+        expect(reason.textContent).toContain(sentence);
     });
 });

@@ -30,7 +30,7 @@ import type {ResultReason} from './levelHelpers';
 import RiskPartialNotice from './RiskPartialNotice.svelte';
 
 const CATALOGUES = {en, it: itCatalogue, fr, es};
-const SHORT_REASONS = ['missing_price', 'missing_fx', 'invalid_currency', 'insufficient_history', 'no_price_source'] as const;
+const SHORT_REASONS = ['missing_price', 'missing_fx', 'invalid_currency', 'insufficient_history', 'no_price_source', 'zero_price'] as const;
 const shortKey = (reason: string) => `risk.levels.notice.excluded.${reason}`;
 
 const LONG = 'Synthetic backend sentence: 2 assets excluded from the calculation, no market prices — Invented A, Invented B.';

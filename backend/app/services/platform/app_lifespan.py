@@ -39,11 +39,14 @@ from backend.app.services.files.static_uploads import seed_default_avatars
 from backend.app.services.files.upload_leftovers import sweep_upload_leftovers
 from backend.app.services.financial_math.portfolio.engine import shutdown_engine_executor
 from backend.app.services.fx.registry import FXProviderRegistry
+from backend.app.services.icons.service import shutdown_icons
 from backend.app.services.platform.config_audit import log_configuration_audit
 from backend.app.services.platform.database_bootstrap import ensure_database_exists, run_post_migration_fixes_at_startup
 from backend.app.services.platform.instance_backup.apply import apply_pending_restore, finish_pending_restore, hold_serving_lock
+from backend.app.services.platform.instance_backup.last_backup import start_counting
 from backend.app.services.platform.instance_backup.leftovers import sweep_backup_leftovers, sweep_work_folder
 from backend.app.services.platform.instance_backup.owner import assign_restored_owner
+from backend.app.services.platform.instance_backup.restart_request import start_watching, stop_watching
 from backend.app.services.platform.instance_key_check import run_instance_key_check_at_start
 from backend.app.services.platform.lifecycle import Step, run_shutdown_steps, run_startup_steps
 from backend.app.services.platform.plugin_secrets_check import log_plugin_secrets_check
@@ -60,7 +63,7 @@ from backend.app.services.risk.scenario_catalog import (
 )
 from backend.app.services.signals.registry import SignalPluginRegistry
 from backend.app.services.signals.runtime import validate_signal_runtime
-from backend.app.services.tools.executor import shutdown_tool_executor
+from backend.app.services.tools.executor import begin_tool_shutdown, shutdown_tool_executor
 from backend.app.services.tools.registry import ToolPluginRegistry
 from backend.app.services.transactions.lone_transfer_legs import convert_lone_giving_legs_at_startup
 from backend.app.utils.runtime.cache import close_all_caches
@@ -262,8 +265,9 @@ async def _assign_restored_owner() -> None:
 #: empty database. B-33: so does an instance whose restore state cannot be read, which also skips the repairs of the
 #: data (``skip_when=restore_interrupted``). The database, the restore's own steps and the idle monitor still run.
 STARTUP_STEPS: tuple[Step, ...] = (
-    # First: from here on a SIGTERM or a SIGINT starts the shutdown budget (only under uvicorn's own signal handlers)
-    Step("shutdown-watchdog", lambda: install_shutdown_watchdog()),
+    # First: from here on a SIGTERM or a SIGINT starts the shutdown budget (only under uvicorn's own signal handlers), and
+    # ends the Tools' open calculations at once: the step tool-executor comes after uvicorn has cut their requests
+    Step("shutdown-watchdog", lambda: install_shutdown_watchdog(on_signal=begin_tool_shutdown)),
     Step("announce", lambda: _announce()),
     Step("configuration-checks", lambda: _check_configuration()),
     Step("signal-plugins", lambda: _load_signal_plugins()),
@@ -309,6 +313,8 @@ STARTUP_STEPS: tuple[Step, ...] = (
     # What runs killed outright left in clear: a check's decrypted archive, an inspect's folder, a backup's work files
     # (B-23, N66). Once the restore is settled; it never raises: after restore-commit, a step that raises stops every start
     Step("backup-leftovers", lambda: asyncio.to_thread(sweep_backup_leftovers)),
+    # The first start that finds no date of the last backup writes now: the reminder counts from there. It never raises
+    Step("last-backup", lambda: asyncio.to_thread(start_counting, get_data_dir())),
     # The uploads a run killed outright left half written (UP-1); it never raises, for the same reason
     Step("upload-leftovers", lambda: asyncio.to_thread(sweep_upload_leftovers)),
     # The check value of the instance key: written on the first start, a mismatch said in the log, a deliberate change
@@ -326,6 +332,8 @@ STARTUP_STEPS: tuple[Step, ...] = (
     Step("brim-parse-pool", lambda: _start_brim_parse_pool_prewarm(), skip_when=_serving_no_data),
     Step("scheduler", lambda: _start_scheduler(), skip_when=_serving_no_data),
     Step("idle-monitor", lambda: start_idle_monitor()),
+    # The restart «dev.py backup restore» asks for, to apply its restore at once: also on an instance that serves no data
+    Step("restart-requests", lambda: start_watching()),
 )
 
 #: Run in the lifespan's ``finally``: also when serving ended with an error.
@@ -334,11 +342,14 @@ FINALLY_STEPS: tuple[Step, ...] = (Step("tool-executor", lambda: shutdown_tool_e
 SHUTDOWN_STEPS: tuple[Step, ...] = (
     Step("idle-monitor", lambda: stop_idle_monitor()),
     Step("scheduler", lambda: _stop_scheduler()),
+    Step("restart-requests", lambda: stop_watching()),
     Step("providers", lambda: _shutdown_providers()),
     Step("brim-parse-pool", lambda: _shutdown_brim_parse_pool(), blocking=True),
     Step("quant-pools", lambda: shutdown_quant_worker_pools()),
     # The portfolio replay's threads: a queued replay is cancelled, never waited for (MF-J45a)
     Step("portfolio-engine", lambda: shutdown_engine_executor()),
+    # The icons' fetches are cancelled, and a name being resolved is not waited for (PV-I2)
+    Step("icons", lambda: shutdown_icons()),
     # Never waits for a holiday build in progress: its process is ended at once
     Step("market-holidays", lambda: shutdown_market_holidays()),
     # Close all TTL caches (stop timer wheel threads for clean exit)

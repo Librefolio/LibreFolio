@@ -57,8 +57,9 @@ From top to bottom:
 3. **Data** — one card per key figure. Annual cost, fund size, market capitalisation, gross yield, modified duration
    and annual coupon also draw a small chart of their values over the period.
 4. **Details** — the groups listed [above](#what-the-profile-holds).
-5. **Latest changes** — a panel, closed at first ([below](changes.md#latest-changes)).
-6. **Asset enrichers** — the asset's enrichers in their order, each with a link to its page on the source, to check a value
+5. **[Coupons](#coupons)**, on a bond only: when it pays, and how much.
+6. **Latest changes** — a panel, closed at first ([below](changes.md#latest-changes)).
+7. **Asset enrichers** — the asset's enrichers in their order, each with a link to its page on the source, to check a value
    against the source by eye. Not shown when the asset has no enricher.
 
 Good to know:
@@ -68,6 +69,49 @@ Good to know:
 - Fund size, market capitalisation, yields, duration and accrued interest change at every read. When a source has not
   confirmed one of them for more than 30 days, it shows *Confirmed on …, not up to date* under the value.
 - A **dot** on the **Profile** tab means the asset has no enricher: nothing keeps its profile up to date.
+
+## 🎟️ The coupons of a bond {: #coupons }
+
+On an asset of type **Bond**, the **Coupons** card says when the bond pays and how much per 100 of nominal, from the
+start of the page's period to maturity.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-profile-coupons" data-carousel-interval="6000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-profile-coupons" data-title="Fixed coupon" alt="The Coupons card of a fixed-rate bond: the next coupon with its day and its amount per 100, the interest start, maturity, frequency, type and day count, the chart with the Rate and Coupons lanes, and the table of the payment days, each at 2.00 per 100">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-profile-coupons-floating" data-title="Floating coupon" alt="The Coupons card of a floating-rate bond: the next coupon at 1.90 per 100, the later ones to be fixed, and the loyalty bonus of 0.80 on the last payment day">
+</div>
+
+Click a coupon in the chart to find its row in the table, or a row to find its coupon in the chart.
+
+!!! example "What 2.00 per 100 means"
+
+    Whoever holds 1,000 of nominal receives 20.00 at each payment, before taxes.
+
+Good to know:
+
+- A coupon marked *paid* is one whose payment day has passed. Whether the money reached **you** is on the Dashboard, in
+  the [Coupon calendar](../../../dashboard/coupon-calendar.md) of the bonds you hold.
+- *To be fixed* means the date is known and the amount is not yet, as for the later coupons of a floating bond.
+- The card reads **today's** profile, whatever the period. The period only decides from which day the table starts, and
+  from which day *next* and the days are counted.
+
+### 🧩 The data the calendar needs {: #coupons-missing }
+
+When something is missing, the card names it, with an **Edit data** button beside it to [write it by
+hand](changes.md#edit-data). For a listed bond, an [enricher](enrichers.md) may fill it for you.
+
+| Data | What it gives |
+|------|---------------|
+| **Maturity** and **Coupon frequency** | The payment days. Without them there is no calendar. A **Zero coupon** bond needs the maturity alone. |
+| **Interest start date** | The coupons already paid. Without it, the calendar starts from today, or from the end of the period if that comes first. |
+| **Coupon type** | How the amounts are read. Without it, the days are there and the amounts are not. |
+| **Annual coupon** or **Coupon per period** | The amount of a **Fixed** coupon. |
+| **Coupon schedule** | The amounts of a **Step-up** coupon, one rate per stretch. |
+| **Coupon per period**, updated at each period | The amount of a **Floating**, **Inflation-linked** or **Structured** coupon. A period with no value stays *to be fixed*. |
+| **Loyalty bonus** | A second amount on the last payment day. |
+
+A **Zero coupon** bond, or one that pays **At maturity**, has no coupons to list: the chart shows its maturity only.
+
+---
 
 ## 🔌 Where the data comes from {: #where-from }
 

@@ -19,9 +19,10 @@
     import {draftAssetFromInfo, domainAssetKey, isIndexAssetClass, setPriceManual} from '../copies';
     import {compareDecimal} from '$lib/utils/core/exactDecimal';
     import {EXPOSURE_DIMENSIONS, type DraftAsset, type DraftExposure, type ExposureDimension, type PlannerDraft, type RemovalImpact} from '../draft.svelte';
+    import {previewReasonKey} from '../issues';
     import {formatPlannerDate, formatPlannerPercentUnits, formatPlannerPlainDecimal, formatPlannerPricePlain, plannerPlainDecimalCount} from '../format';
     import {DIMENSION_FALLBACKS} from '../labels';
-    import {BADGE, HINT, INPUT, NOTICE} from '../ui';
+    import {BADGE, HINT, HOLD, INPUT, NOTICE} from '../ui';
     import AutoManualToggle from '../shared/AutoManualToggle.svelte';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import HelpTip from '../shared/HelpTip.svelte';
@@ -30,6 +31,8 @@
     import AssetEditor from './AssetEditor.svelte';
     import OwnedAssetsDialog from './OwnedAssetsDialog.svelte';
     import PositionsTable from './PositionsTable.svelte';
+    import {FxRateReader} from '../fxRead.svelte';
+    import type {PlannerPreview} from '../preview.svelte';
     import {getPlannerProfile, testId} from '../profile';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
@@ -43,14 +46,39 @@
     interface Props {
         draft: PlannerDraft;
         accountGeneration: number;
+        /** The draft's preview: the Rebalancer's positions show its gains; none in a mount without the shell. */
+        preview?: PlannerPreview | null;
     }
 
-    let {draft, accountGeneration}: Props = $props();
+    let {draft, accountGeneration, preview = null}: Props = $props();
 
     // The Rebalancer's reader also copies the user's positions in an Asset added by search (Q-F3a-5a).
     const reader = new AddedAssetFacts({positions: profile.positions});
     const labels = new CategoryLabels();
     onDestroy(() => reader.stop());
+
+    // A position in another currency needs a rate for its gain: the pending ones are read here with the FX step's reader
+    // (PN §9.10), which remembers them for that step. The Rebalancer only: the PAC has no positions.
+    const rates = profile.positions ? new FxRateReader() : null;
+    onDestroy(() => rates?.stop());
+    /** Pairs asked while the step is open: a failed read is repeated by «Retry», or along with a new pair, never on its own. */
+    const askedRates = new Set<string>();
+    $effect(() => {
+        if (!rates) return;
+        const pending = rates.pending(draft);
+        const required = draft.requiredPairs;
+        untrack(() => {
+            // A pair no longer needed may come back: it is asked again then.
+            for (const pair of askedRates) if (!required.includes(pair)) askedRates.delete(pair);
+            if (pending.every((pair) => askedRates.has(pair))) return;
+            // Every pending pair travels: a new read drops the error, so the failed ones must be in it.
+            for (const pair of pending) askedRates.add(pair);
+            void rates.read(draft, pending, accountGeneration);
+        });
+    });
+    const busy = $derived(reader.busy || (rates?.busy ?? false));
+    /** The read that could not be made, shown with its «Retry»: the Assets' first, then the rates'. */
+    const failed = $derived(reader.error ? reader : rates?.error ? rates : null);
     let owning = $state(false);
     let editing = $state<{key: string | null} | null>(null);
     let removal = $state<{key: string; name: string; impact: RemovalImpact} | null>(null);
@@ -165,7 +193,7 @@
     }
 </script>
 
-<div class="space-y-4" data-testid={testId('assets', profile)} aria-busy={reader.busy} data-busy={reader.busy ? 'true' : 'false'}>
+<div class="space-y-4" data-testid={testId('assets', profile)} aria-busy={busy} data-busy={busy ? 'true' : 'false'}>
     <!-- N6 (F3a of project 67, both Tools): on a phone the search takes the whole row, the two buttons go under it, half and half. -->
     <div class="flex flex-wrap items-center gap-2">
         <div class="flex w-full items-center gap-1 sm:w-auto">
@@ -187,14 +215,14 @@
         </div>
     </div>
 
-    {#if reader.error}
+    {#if failed?.error}
         <div class="{NOTICE.warning} flex flex-wrap items-start justify-between gap-2" role="alert" data-testid={testId('assets-price-error', profile)}>
-            <p>{$t(reader.error.key, {default: reader.error.fallback})}</p>
+            <p>{$t(failed.error.key, {default: failed.error.fallback})}</p>
             <div class="flex shrink-0 gap-3">
-                {#if reader.canRetry}
-                    <Button variant="link" label={$t('common.retry', {default: 'Retry'})} data-testid={testId('assets-read-retry', profile)} onclick={() => reader.retry(draft, accountGeneration)} />
+                {#if failed.canRetry}
+                    <Button variant="link" label={$t('common.retry', {default: 'Retry'})} data-testid={testId('assets-read-retry', profile)} onclick={() => failed.retry(draft, accountGeneration)} />
                 {/if}
-                <Button variant="link" label={$t('common.close', {default: 'Close'})} data-testid={testId('assets-price-error-dismiss', profile)} onclick={() => reader.dismiss()} />
+                <Button variant="link" label={$t('common.close', {default: 'Close'})} data-testid={testId('assets-price-error-dismiss', profile)} onclick={() => failed.dismiss()} />
             </div>
         </div>
     {/if}
@@ -253,7 +281,15 @@
                             {#if asset.priceManual && asset.price}
                                 <span class="flex flex-wrap items-center gap-2" data-testid={testId('asset-price-manual', profile)}>
                                     <span class="w-36">
-                                        <ExactDecimalInput value={asset.price.amount} step="0.01" className={INPUT} ariaLabel={$t('tools.pacAllocator.planner.assetEditor.price', {default: 'Price'})} testid={testId('asset-price-input', profile)} onchange={(value) => setPriceAmount(asset, value)} />
+                                        <ExactDecimalInput
+                                            {...HOLD}
+                                            value={asset.price.amount}
+                                            step="0.01"
+                                            className={INPUT}
+                                            ariaLabel={$t('tools.pacAllocator.planner.assetEditor.price', {default: 'Price'})}
+                                            testid={testId('asset-price-input', profile)}
+                                            onchange={(value) => setPriceAmount(asset, value)}
+                                        />
                                     </span>
                                     <CurrencyCode code={asset.price.currency} />
                                     <span class={HINT}>{unitsText(asset.price)}</span>
@@ -335,11 +371,22 @@
                         </dd>
                     </dl>
                     {#if profile.positions}
-                        <PositionsTable {draft} assetKey={asset.key} assetLabel={title(asset)} />
+                        <PositionsTable {draft} {preview} {rates} assetKey={asset.key} assetLabel={title(asset)} />
                     {/if}
                 </section>
             {/snippet}
         </OrderableList>
+    {/if}
+
+    <!-- PN §9.6: with no gain at all on screen, the preview says why, in the Targets step's words. -->
+    {#if profile.positions && preview?.state === 'error' && preview.reason && preview.positions === null && draft.data.positions.length > 0}
+        <p class={HINT} role="status" data-testid={testId('assets-preview-reason', profile)} data-reason={preview.reason}>
+            {preview.reason === 'incomplete'
+                ? $t('tools.pacAllocator.planner.targets.previewIncomplete')
+                : preview.reason === 'unavailable'
+                  ? $t('tools.pacAllocator.planner.targets.previewUnavailable')
+                  : $t(previewReasonKey(preview.reason), {default: $t('tools.pacAllocator.planner.targets.previewUnavailable')})}
+        </p>
     {/if}
 
     {#if draft.data.assets.length === 0}

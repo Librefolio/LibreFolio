@@ -163,7 +163,8 @@
     "emailCopied": "Email copied to clipboard",
     "play": "Play",
     "pause": "Pause",
-    "lastDate": "Last date"
+    "lastDate": "Last date",
+    "today": "Today"
   },
   "csvImport": {
     "title": "Import CSV Data",
@@ -420,10 +421,6 @@
     "selectAllOnPage": "Select all on this page",
     "selectRow": "Select row",
     "toggle": "Toggle"
-  },
-  "date": {
-    "today": "Today",
-    "yesterday": "Yesterday"
   },
   "header": {
     "privacy": {

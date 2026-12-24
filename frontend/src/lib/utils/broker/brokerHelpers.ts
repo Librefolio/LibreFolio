@@ -4,7 +4,7 @@
  * Priority for all icon lookups (matches `brokerIconChain.svelte.ts`):
  *  1. icon_url — explicitly uploaded by the user (most reliable)
  *  2. default_import_plugin → cached plugin icon, when the plugin is made for a broker
- *  3. portal_url → origin + `/favicon.ico` (external heuristic)
+ *  3. portal_icon_url — the portal site's icon, served by the instance
  *  4. default_import_plugin → cached plugin icon, when the plugin is a generic fallback
  *     (`isFallbackPlugin`: the generic CSV's icon is the same for every broker)
  *  5. caller UI fallback (usually system briefcase icon)
@@ -25,9 +25,13 @@ import {iconSvg} from '$lib/utils/icons/iconSvg';
 /** Minimal shape for broker icon resolution (subset of BrokerLike). */
 export interface BrokerIconSource {
     icon_url?: string | null;
-    portal_url?: string | null;
+    /** The portal's icon, served by the instance (`portal_icon_url` of the API). Never built from `portal_url`. */
+    portal_icon_url: string | null;
     default_import_plugin?: string | null;
 }
+
+/** What the helpers read: a cached record, which may not carry every field yet. */
+export type BrokerIconRecord = Omit<BrokerIconSource, 'portal_icon_url'> & {portal_icon_url?: string | null};
 
 export type BrokerIconExhaustedAction = 'hide' | 'show-next-sibling';
 
@@ -48,7 +52,7 @@ export interface BrokerIconHtmlOptions {
 interface PluginIcons {
     from: unknown;
     icons: Map<string, string>;
-    /** Generic fallback plugins (`isFallbackPlugin`): their icon comes after the portal's favicon. */
+    /** Generic fallback plugins (`isFallbackPlugin`): their icon comes after the portal's icon. */
     fallbacks: Set<string>;
 }
 
@@ -108,7 +112,7 @@ export function normalizeBrokerIconField(value: unknown): string | null {
     return null;
 }
 
-function getBrokerSourceById(brokerId: number, brokers: Map<number, BrokerIconSource> | ReadonlyArray<BrokerLike>): BrokerIconSource | undefined {
+function getBrokerSourceById(brokerId: number, brokers: Map<number, BrokerIconRecord> | ReadonlyArray<BrokerLike>): BrokerIconRecord | undefined {
     if (brokers instanceof Map) {
         return brokers.get(brokerId);
     }
@@ -122,32 +126,41 @@ function buildBriefcaseFallbackHtml({width = 16, height = 16, className, style, 
 }
 
 /**
+ * The icon of a portal typed and not saved yet, for the preview of the broker form: the one place the browser asks a
+ * portal's site (PV-I4). A saved portal has `portal_icon_url`, served by the instance.
+ */
+export function typedPortalIconUrl(portalUrl: string | null | undefined): string | null {
+    const value = normalizeBrokerIconField(portalUrl);
+    if (!value) return null;
+    try {
+        const url = new URL(value);
+        return url.protocol === 'https:' || url.protocol === 'http:' ? `${url.origin}/favicon.ico` : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
  * Build the ordered list of candidate icon URLs for a broker.
  * Priority matches the reactive chain in `brokerIconChain.svelte.ts`:
  *   1. icon_url (custom, most reliable)
  *   2. default_import_plugin → cached plugin icon, when the plugin is made for a broker
- *   3. portal_url/favicon.ico (external heuristic)
+ *   3. portal_icon_url (the portal site's icon, served by the instance)
  *   4. default_import_plugin → cached plugin icon, when the plugin is a generic fallback
  *
  * For non-reactive contexts (inline HTML renderers). For full fallback
  * chain with load-error retry use `createBrokerIconChain` in components.
  */
-export function getBrokerIconCandidates(broker: BrokerIconSource | null | undefined): string[] {
+export function getBrokerIconCandidates(broker: BrokerIconRecord | null | undefined): string[] {
     if (!broker) return [];
     const urls: string[] = [];
     const iconUrl = normalizeBrokerIconField(broker.icon_url);
-    const portalUrl = normalizeBrokerIconField(broker.portal_url);
+    const portalIconUrl = normalizeBrokerIconField(broker.portal_icon_url);
     const pluginIcon = getPluginIconUrl(broker.default_import_plugin);
     const genericPlugin = isFallbackPluginCode(broker.default_import_plugin);
     if (iconUrl) urls.push(iconUrl);
     if (pluginIcon && !genericPlugin) urls.push(pluginIcon);
-    if (portalUrl) {
-        try {
-            urls.push(new URL(portalUrl).origin + '/favicon.ico');
-        } catch {
-            /* invalid URL — skip */
-        }
-    }
+    if (portalIconUrl) urls.push(portalIconUrl);
     if (pluginIcon && genericPlugin) urls.push(pluginIcon);
     return urls;
 }
@@ -157,7 +170,7 @@ export function getBrokerIconCandidates(broker: BrokerIconSource | null | undefi
  *
  * Accepts both `Map<number, BrokerIconSource>` and `ReadonlyArray<BrokerLike>`.
  */
-export function getBrokerIconCandidatesById(brokerId: number, brokers: Map<number, BrokerIconSource> | ReadonlyArray<BrokerLike>): string[] {
+export function getBrokerIconCandidatesById(brokerId: number, brokers: Map<number, BrokerIconRecord> | ReadonlyArray<BrokerLike>): string[] {
     return getBrokerIconCandidates(getBrokerSourceById(brokerId, brokers));
 }
 
@@ -169,7 +182,7 @@ export function getBrokerIconCandidatesById(brokerId: number, brokers: Map<numbe
  * Components that support multi-URL fallback should use `getBrokerIconCandidates()`
  * and `BrokerIcon.svelte` instead, which handle load errors reactively.
  */
-export function getBrokerIconUrl(broker: BrokerIconSource | null | undefined): string | null {
+export function getBrokerIconUrl(broker: BrokerIconRecord | null | undefined): string | null {
     const candidates = getBrokerIconCandidates(broker);
     return candidates[0] ?? null;
 }
@@ -179,7 +192,7 @@ export function getBrokerIconUrl(broker: BrokerIconSource | null | undefined): s
  *
  * Accepts both `Map<number, BrokerIconSource>` and `ReadonlyArray<BrokerLike>`.
  */
-export function getBrokerIconUrlById(brokerId: number, brokers: Map<number, BrokerIconSource> | ReadonlyArray<BrokerLike>): string | null {
+export function getBrokerIconUrlById(brokerId: number, brokers: Map<number, BrokerIconRecord> | ReadonlyArray<BrokerLike>): string | null {
     return getBrokerIconCandidatesById(brokerId, brokers)[0] ?? null;
 }
 
@@ -187,7 +200,7 @@ export function getBrokerIconUrlById(brokerId: number, brokers: Map<number, Brok
  * Build chained `<img>` HTML for raw-HTML contexts (tooltips, HtmlCell).
  * Uses the same ordered candidate list as the reactive Svelte components.
  */
-export function getBrokerIconImgHtml(broker: BrokerIconSource | null | undefined, {width = 16, height = 16, className, style, alt = '', referrerPolicy = 'no-referrer', onExhausted = 'hide'}: BrokerIconHtmlOptions = {}): string {
+export function getBrokerIconImgHtml(broker: BrokerIconRecord | null | undefined, {width = 16, height = 16, className, style, alt = '', referrerPolicy = 'no-referrer', onExhausted = 'hide'}: BrokerIconHtmlOptions = {}): string {
     const candidates = getBrokerIconCandidates(broker);
     if (candidates.length === 0) return '';
     const attrs = [
@@ -209,7 +222,7 @@ export function getBrokerIconImgHtml(broker: BrokerIconSource | null | undefined
  * Build broker icon HTML with a hidden briefcase fallback sibling.
  * Useful in raw-HTML contexts that still need the full 4-step chain.
  */
-export function getBrokerIconHtml(broker: BrokerIconSource | null | undefined, options: BrokerIconHtmlOptions = {}): string {
+export function getBrokerIconHtml(broker: BrokerIconRecord | null | undefined, options: BrokerIconHtmlOptions = {}): string {
     const imgHtml = getBrokerIconImgHtml(broker, {...options, onExhausted: 'show-next-sibling'});
     if (!imgHtml) {
         return buildBriefcaseFallbackHtml({...options, visible: true});
@@ -217,10 +230,6 @@ export function getBrokerIconHtml(broker: BrokerIconSource | null | undefined, o
     return imgHtml + buildBriefcaseFallbackHtml(options);
 }
 
-export function getBrokerIconImgHtmlById(brokerId: number, brokers: Map<number, BrokerIconSource> | ReadonlyArray<BrokerLike>, options: BrokerIconHtmlOptions = {}): string {
-    return getBrokerIconImgHtml(getBrokerSourceById(brokerId, brokers), options);
-}
-
-export function getBrokerIconHtmlById(brokerId: number, brokers: Map<number, BrokerIconSource> | ReadonlyArray<BrokerLike>, options: BrokerIconHtmlOptions = {}): string {
+export function getBrokerIconHtmlById(brokerId: number, brokers: Map<number, BrokerIconRecord> | ReadonlyArray<BrokerLike>, options: BrokerIconHtmlOptions = {}): string {
     return getBrokerIconHtml(getBrokerSourceById(brokerId, brokers), options);
 }

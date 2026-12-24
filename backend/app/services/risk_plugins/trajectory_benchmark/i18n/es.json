@@ -1,0 +1,10 @@
+{
+  "risk": {
+    "analytics": {
+      "trajectoryBenchmark": {
+        "name": "Trayectoria: frente al índice de referencia",
+        "description": "Beta, correlación y diferencia de rentabilidad de cada activo frente a un índice de referencia, en cada fecha del periodo."
+      }
+    }
+  }
+}

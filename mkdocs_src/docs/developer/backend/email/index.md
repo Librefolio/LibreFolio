@@ -63,6 +63,7 @@ flowchart LR
 | `services/email/verification.py` | Email verification at sign-up |
 | `backend/app/api/v1/email.py`, `backend/app/schemas/email.py` | The `/api/v1/email/*` routes and their models; `EmailInstanceConfig` |
 | `backend/app/utils/runtime/rate_window.py` | `SlidingWindowLimiter` and `RateDecision` |
+| `backend/app/services/platform/attempt_store.py` | `StoredWindowLimiter`, whose counts outlive the process, and `one_decision()` |
 | `frontend/src/lib/features/email/` | The Email tab, «Send by email», the «forgot password» form, the verification page and notice |
 | `frontend/src/routes/verify-email/+page.svelte` | The page of a verification link |
 

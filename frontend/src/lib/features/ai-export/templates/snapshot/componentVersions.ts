@@ -37,6 +37,9 @@ export const COMPACT_COMPONENT_VERSIONS: ReadonlyMap<string, ReadonlySet<number>
     ['broker.fifo_lots', new Set([1, 2, 3, 4])],
     ['portfolio.fifo_summary', new Set([1, 2, 3, 4, 5])],
     ['broker.fifo_summary', new Set([1, 2, 3, 4])],
+    // TJ-P0b: the performance rows start from the period's opening, 0, same fields (v2)
+    ['portfolio.performance', new Set([1, 2])],
+    ['broker.performance', new Set([1, 2])],
     ['portfolio.reconciliation', new Set([1, 2])],
     ['broker.reconciliation', new Set([1, 2])],
     // DEC-7 (EX-B3): the income total is native cash's, also when partial, with the missing pairs (v4)
@@ -46,6 +49,11 @@ export const COMPACT_COMPONENT_VERSIONS: ReadonlyMap<string, ReadonlySet<number>
     ['broker.drawdown_summary', new Set([1, 2])],
     ['asset.drawdown_summary', new Set([1, 2])],
     ['portfolio.asset_drawdown_snapshot', new Set([1, 2])],
+    // TJ-P3: the portfolio's bad month and volatility are rows, `portfolio_history` and `todays_holdings`, and the risk
+    // concentration names its volatility after today's holdings. Only v2: v1's field names have no public name any more.
+    ['portfolio.risk_concentration', new Set([2])],
+    ['portfolio.tail_risk', new Set([2])],
+    ['portfolio.recent_volatility', new Set([2])],
     // The allocation bump (MF-C2) only lets a slice percent be null; the concentration bump (T-U9) moves two shares
     // through the one percentage formula and splits the reason code of an unavailable comparison.
     // 78 L6 S7: the cash per broker (v3); S1: the per-asset volatility in the two asset market contexts (v2); the FX summary's

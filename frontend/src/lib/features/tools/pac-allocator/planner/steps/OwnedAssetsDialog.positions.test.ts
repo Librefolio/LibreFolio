@@ -17,7 +17,7 @@ vi.mock('$lib/api', () => ({
     axiosInstance: {get: vi.fn(), post: vi.fn()},
 }));
 vi.mock('../scope', () => ({
-    loadCopyScope: vi.fn(async () => [{id: 7, name: 'Broker probe', role: 'OWNER', share: null, active: true, selectable: true, iconUrl: null, portalUrl: null, pluginCode: null}]),
+    loadCopyScope: vi.fn(async () => [{id: 7, name: 'Broker probe', role: 'OWNER', share: null, active: true, selectable: true, iconUrl: null, portalIconUrl: null, pluginCode: null}]),
     selectableIds: (scope: {id: number; selectable: boolean}[]) => scope.filter((broker) => broker.selectable).map((broker) => broker.id),
 }));
 
@@ -52,8 +52,6 @@ function response() {
                 ownership_share: '1',
                 observed_currencies: ['EUR'],
                 active: true,
-                allow_cash_overdraft: false,
-                allow_asset_shorting: false,
                 operating_profile_status: 'not_available',
                 operating_profile: null,
                 provenance_id: 'source:broker-domain',

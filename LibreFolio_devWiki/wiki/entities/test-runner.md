@@ -13,6 +13,8 @@ related:
   - problems/registered-but-unreachable-test-actions
   - problems/env-var-injection-point-duplicated
   - decisions/test-runner-refuses-test-names-it-cannot-apply
+  - problems/lucide-barrel-slowed-every-vitest-file
+  - problems/frontend-updates-that-change-timing
 ---
 
 # Test Runner
@@ -37,7 +39,7 @@ It is infrastructure used every working day, and it is the single place where
 
 ## Location
 
-`scripts/test_runner/` — **31 Python modules, ~19 300 lines** on 2026-11-07 (30 / ~9 500 on 2026-09-01), flat layout.
+`scripts/test_runner/` — **31 Python modules, ~25 600 lines** on 2026-12-24 (~19 300 on 2026-11-07, 30 / ~9 500 on 2026-09-01), flat layout.
 There is **no** subpackage: no `actions/`, no `suites/`, no `providers/`.
 
 ```
@@ -105,8 +107,8 @@ category is two edits: a module with a `populate_registry`, and a line in
 
 ### Actions are declared with `add_test()`
 
-Each category module builds its dict by calling `_common.add_test()` — **695 call
-sites across the package** on 2026-11-07 (250 on 2026-09-01). The signature is the real contract of the runner:
+Each category module builds its dict by calling `_common.add_test()` — **about 950 call
+sites across the package** on 2026-12-24 (695 on 2026-11-07, 250 on 2026-09-01). The signature is the real contract of the runner:
 
 ```python
 add_test(category, action, func, *, test_names=True, name, desc,
@@ -186,6 +188,8 @@ and does not say so ([[concepts/silent-no-op-option]]):
 | 2026-08 (P8) | Parallel execution model: isolation classes, scheduler, executor — see [[sources/p8-runner-parallel-architecture]] |
 | 2026-08-29 | `check-orphans` rewritten to prove reachability; `all` lists derived from the registry |
 | 2026-09-01 | **This page rewritten from the code**; the previous description was fabricated |
+| 2026-12-23 | The runner prepares the server with `dev.py server --test --build-only` before it starts it, so a missing build no longer eats the startup timeout; it stops at once when Vitest or Playwright is not installed in `frontend/node_modules`, and never falls back to `npx` |
+| 2026-12-23 | Three gates over the whole frontend: file names that differ only by letter case, a caught error printed by hand (it may hold private data), an i18n key written in the code that no catalogue holds |
 
 ## Source files
 

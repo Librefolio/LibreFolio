@@ -35,6 +35,10 @@ mutations.
 A new store with user data registers with the client session's reset; a cache key that holds user data includes the
 user.
 
+## See also
+
+- [[problems/failed-sign-out-looked-done]] — the other half: a sign-out that failed used to look done (1.5)
+
 ## Source files
 
 | Role | Path |

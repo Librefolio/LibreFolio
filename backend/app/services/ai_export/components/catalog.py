@@ -105,7 +105,7 @@ _PORTFOLIO_COMPONENTS: tuple[ComponentSpec, ...] = (
     _component(Domain.PORTFOLIO, "positions", "All portfolio positions", version=3, period_behavior=PeriodBehavior.AS_OF),
     _component(Domain.PORTFOLIO, "allocations_cash", "Allocations and cash", version=4, dependencies=("portfolio.positions",), period_behavior=PeriodBehavior.AS_OF),
     _component(Domain.PORTFOLIO, "provenance", "Semantics and provenance", version=5, period_behavior=PeriodBehavior.NONE),
-    _component(Domain.PORTFOLIO, "performance", "Portfolio performance and contributors", period_behavior=PeriodBehavior.WINDOWED),
+    _component(Domain.PORTFOLIO, "performance", "Portfolio performance and contributors", version=2, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "flows_income", "Flows and income", version=2, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "fees_taxes", "Fees and taxes", version=2, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "reconciliation", "Reconciliation", version=2, dependencies=("portfolio.flows_income",), period_behavior=PeriodBehavior.WINDOWED),
@@ -120,12 +120,14 @@ _PORTFOLIO_COMPONENTS: tuple[ComponentSpec, ...] = (
     _component(Domain.PORTFOLIO, "fifo_lots", "Lots, open, partial and closed (FIFO and LIFO)", version=5, dependencies=("portfolio.fifo_summary",), period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "drawdown_summary", "Portfolio drawdown context", version=3, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.PORTFOLIO, "income_timeline", "Realized income timeline evidence", version=4, period_behavior=PeriodBehavior.WINDOWED),
-    # 78 L8a: the risk evidence of today's holdings over their own 12-month window (`risk_evidence.py`)
-    _component(Domain.PORTFOLIO, "risk_concentration", "Risk concentration of today's holdings", period_behavior=PeriodBehavior.AS_OF),
-    _component(Domain.PORTFOLIO, "tail_risk", "Bad-month loss of today's holdings", period_behavior=PeriodBehavior.AS_OF),
+    # 78 L8a: the risk evidence over its own 12-month window (`risk_evidence.py`); the bad month (v2) has two rows, on the
+    # portfolio's history and on today's holdings; the risk concentration (v2) names its volatility after today's holdings
+    _component(Domain.PORTFOLIO, "risk_concentration", "Risk concentration of today's holdings", version=2, period_behavior=PeriodBehavior.AS_OF),
+    _component(Domain.PORTFOLIO, "tail_risk", "Bad-month loss of the portfolio's history and of today's holdings", version=2, period_behavior=PeriodBehavior.AS_OF),
     _component(Domain.PORTFOLIO, "correlated_pairs", "Pairs of today's holdings that move together", period_behavior=PeriodBehavior.AS_OF),
-    # 78 R4: the recent volatility beside the long one, of the portfolio and of each holding (`recent_volatility.py`)
-    _component(Domain.PORTFOLIO, "recent_volatility", "Recent volatility of today's holdings beside a long window", period_behavior=PeriodBehavior.AS_OF),
+    # 78 R4: the recent volatility beside the long one, of the portfolio (v2: on its history and on today's holdings) and
+    # of each holding (`recent_volatility.py`)
+    _component(Domain.PORTFOLIO, "recent_volatility", "Recent volatility of the portfolio and of its holdings beside a long window", version=2, period_behavior=PeriodBehavior.AS_OF),
 )
 
 # -- Broker ---------------------------------------------------------------------
@@ -135,7 +137,7 @@ _BROKER_COMPONENTS: tuple[ComponentSpec, ...] = (
     _component(Domain.BROKER, "positions", "All broker positions", version=3, period_behavior=PeriodBehavior.AS_OF),
     _component(Domain.BROKER, "allocation_concentration", "Allocation and concentration", dependencies=("broker.positions",), period_behavior=PeriodBehavior.AS_OF),
     _component(Domain.BROKER, "provenance", "Semantics and provenance", version=5, period_behavior=PeriodBehavior.NONE),
-    _component(Domain.BROKER, "performance", "Broker performance and contributors", period_behavior=PeriodBehavior.WINDOWED),
+    _component(Domain.BROKER, "performance", "Broker performance and contributors", version=2, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.BROKER, "flows_income_costs", "Flows, income and costs", version=2, period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.BROKER, "reconciliation", "Reconciliation", version=2, dependencies=("broker.flows_income_costs",), period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.BROKER, "technical_prices", "Prices and returns (broker-scoped)", version=2, period_behavior=PeriodBehavior.AGGREGATED, aggregator=_OHLC_BUCKET_AGGREGATOR),

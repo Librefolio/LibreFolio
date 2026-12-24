@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -24,6 +24,8 @@ from backend.app.api.v1.risk import (
 from backend.app.config import set_test_mode
 from backend.app.db.models import Asset, AssetType, Broker, BrokerUserAccess, PriceHistory, Transaction, TransactionType, User, UserRole, UserSettings
 from backend.app.db.session import get_async_engine
+from backend.app.schemas.common import DateRangeModel
+from backend.app.schemas.portfolio.data_quality import DataQualityReport
 from backend.app.schemas.risk.outputs import (
     RiskAssetSetDrawdownOutput,
     RiskAssetSetVarCvarOutput,
@@ -37,8 +39,11 @@ from backend.app.schemas.risk.outputs import (
     RiskStressImpact,
     RiskStressOutput,
     RiskVarCvarOutput,
+    RiskYearlyBenchmark,
+    RiskYearlyReturn,
+    RiskYearlyReturnsOutput,
 )
-from backend.app.schemas.risk.results import RiskAnalyticResult, RiskError, RiskHistoricalReplayAudit, RiskQueryResponse, RiskWarning
+from backend.app.schemas.risk.results import RiskAnalyticResult, RiskError, RiskExcludedAsset, RiskHistoricalReplayAudit, RiskQueryResponse, RiskResultMetadata, RiskWarning
 from backend.app.schemas.risk.scenarios import (
     RiskGeographyGroupDefinition,
     RiskHistoricalReplayDefaults,
@@ -54,7 +59,7 @@ from backend.app.schemas.risk.scenarios import (
     RiskScenarioCatalogWarning,
 )
 from backend.app.schemas.risk.scope import RiskCatalogDefinition
-from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskHistoricalReplayExclusionReason, RiskResultStatus
+from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskHistoricalReplayExclusionReason, RiskResultStatus, RiskReturnBasis
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS, STALE_PRICE_THRESHOLD_DAYS
 from backend.app.services.risk.quant.workers import (
     shutdown_quant_worker_pools,
@@ -180,6 +185,13 @@ async def test_risk_catalog_requires_auth_and_lists_plugins():
             "risk_contribution",
             "simulation",
             "stress",
+            # TJ-B3 and TJ-B4: the four layers of the trajectory, on one list of instants.
+            "trajectory_benchmark",
+            "trajectory_portfolio",
+            "trajectory_positions",
+            "trajectory_ratios",
+            # TJ-B7: the returns by calendar year over the portfolio's whole life.
+            "yearly_returns",
         ]
         historical_kpi = next(item for item in response.json()["items"] if item["analytic_code"] == "historical_kpi")
         assert historical_kpi["supported_scopes"] == ["asset", "portfolio"]
@@ -187,6 +199,8 @@ async def test_risk_catalog_requires_auth_and_lists_plugins():
         # today's composition replayed. L3 needs the second so its Sharpe, Sortino and
         # beta share one perimeter; `method` and `return_basis` keep the two apart.
         assert historical_kpi["supported_modes"] == ["historical", "current_composition"]
+        yearly_returns = next(item for item in response.json()["items"] if item["analytic_code"] == "yearly_returns")
+        assert (yearly_returns["supported_scopes"], yearly_returns["supported_modes"]) == (["portfolio"], ["historical"])
 
 
 @pytest.mark.asyncio
@@ -332,6 +346,68 @@ async def test_risk_query_accepts_typed_historical_replay_options():
         {"asset_id": 1, "proxy_asset_id": 8},
     ]
     assert parameters["excluded_assets"] == [2]
+
+
+@pytest.mark.asyncio
+async def test_risk_query_answers_the_returns_by_calendar_year():
+    """The wire of ``yearly_returns``: each series with its own years, and the reason of a benchmark that has none."""
+    service = AsyncMock(spec=RiskService)
+    service.execute.return_value = RiskQueryResponse(
+        items=[
+            RiskAnalyticResult(
+                instance_id="years",
+                analytic_code="yearly_returns",
+                status=RiskResultStatus.PARTIAL,
+                output=RiskYearlyReturnsOutput(
+                    portfolio_years=[
+                        RiskYearlyReturn(year=2024, start_date=date(2024, 6, 14), end_date=date(2024, 12, 31), period_return=0.05, complete=False),
+                        RiskYearlyReturn(year=2025, start_date=date(2024, 12, 31), end_date=date(2025, 12, 31), period_return=-1.0, complete=True),
+                    ],
+                    benchmarks=[
+                        RiskYearlyBenchmark(asset_id=7, years=[RiskYearlyReturn(year=2025, start_date=date(2025, 1, 3), end_date=date(2025, 12, 30), period_return=0.125, complete=True)]),
+                        RiskYearlyBenchmark(asset_id=8, years=[], unavailable_reason="missing_fx"),
+                    ],
+                ),
+                metadata=RiskResultMetadata(
+                    analyzed_range=DateRangeModel(start=date(2024, 6, 14), end=date(2025, 12, 31)),
+                    n_observations=400,
+                    calendar_days=565,
+                    annualization_factor=400 * 365 / 565,
+                    coverage=1,
+                    currency="EUR",
+                    return_basis=RiskReturnBasis.TWRR,
+                    excluded_assets=[RiskExcludedAsset(asset_id=8, reason="missing_fx")],
+                    algorithm_version="1.0.0",
+                    computed_at=datetime(2026, 1, 2, tzinfo=UTC),
+                ),
+                data_quality=DataQualityReport(),
+            )
+        ]
+    )
+    payload = query_payload() | {
+        "scope": {"kind": "portfolio"},
+        "analytics": [{"instance_id": "years", "analytic_code": "yearly_returns", "parameters": {"benchmark_asset_ids": [7, 8], "include_portfolio": True}}],
+    }
+
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app_with_service(service, authenticated=True)), base_url="http://test") as client:
+        response = await client.post(f"{API_BASE}/query", json=payload)
+
+    assert response.status_code == 200, response.text
+    (item,) = response.json()["items"]
+    assert item["output"] == {
+        "kind": "yearly_returns",
+        "portfolio_years": [
+            {"year": 2024, "start_date": "2024-06-14", "end_date": "2024-12-31", "period_return": 0.05, "complete": False},
+            {"year": 2025, "start_date": "2024-12-31", "end_date": "2025-12-31", "period_return": -1.0, "complete": True},
+        ],
+        "benchmarks": [
+            {"asset_id": 7, "years": [{"year": 2025, "start_date": "2025-01-03", "end_date": "2025-12-30", "period_return": 0.125, "complete": True}], "unavailable_reason": None},
+            {"asset_id": 8, "years": [], "unavailable_reason": "missing_fx"},
+        ],
+    }
+    assert [(excluded["asset_id"], excluded["reason"]) for excluded in item["metadata"]["excluded_assets"]] == [(8, "missing_fx")]
+    (asked,) = service.execute.await_args.kwargs["request"].analytics
+    assert (asked.analytic_code, asked.parameters) == ("yearly_returns", {"benchmark_asset_ids": [7, 8], "include_portfolio": True})
 
 
 @pytest.mark.asyncio
@@ -749,6 +825,60 @@ async def test_portfolio_optimization_supports_all_scopes_and_strategies():
     invalid_item = invalid.json()["items"][0]
     assert invalid_item["status"] == "unavailable"
     assert invalid_item["error"]["code"] == "invalid_parameters"
+
+
+async def store_empty_broker(marker: str) -> dict[str, int]:
+    """A user of its own, owning one broker without a single transaction; the ids."""
+    async with AsyncSession(get_async_engine(), expire_on_commit=False) as session:
+        user = User(username=f"risk_empty_{marker}", email=f"risk_empty_{marker}@test.com", hashed_password="fakehash", is_active=True)
+        broker = Broker(name=f"Risk empty {marker}")
+        session.add_all([user, broker])
+        await session.flush()
+        session.add(BrokerUserAccess(broker_id=broker.id, user_id=user.id, role=UserRole.OWNER, share_percentage=Decimal("1")))
+        await session.commit()
+        return {"user": user.id, "broker": broker.id}
+
+
+async def delete_empty_broker(book: dict[str, int]) -> None:
+    async with AsyncSession(get_async_engine(), expire_on_commit=False) as session:
+        await session.execute(delete(BrokerUserAccess).where(BrokerUserAccess.broker_id == book["broker"]))
+        await session.execute(delete(Broker).where(Broker.id == book["broker"]))
+        await session.execute(delete(UserSettings).where(UserSettings.user_id == book["user"]))
+        await session.execute(delete(User).where(User.id == book["user"]))
+        await session.commit()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", [{"mode": "current_composition", "composition_policy": "current_buy_and_hold"}, {"mode": "historical"}], ids=["todays-holdings", "history"])
+async def test_correlation_of_a_broker_without_movements_is_unavailable_not_failed(mode):
+    set_test_mode(True)
+    book = await store_empty_broker(uuid4().hex[:10])
+
+    app = FastAPI()
+    app.include_router(router, prefix="/api/v1")
+
+    async def current_user():
+        return SimpleNamespace(id=book["user"])
+
+    app.dependency_overrides[get_current_user] = current_user
+    payload = {
+        "scope": {"kind": "portfolio", "broker_ids": [book["broker"]]},
+        "date_range": {"start": OPTIMIZATION_START.isoformat(), "end": OPTIMIZATION_END.isoformat()},
+        "target_currency": "EUR",
+        "analytics": [{"instance_id": "matrix", "analytic_code": "correlation"}],
+        **mode,
+    }
+    try:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post(f"{API_BASE}/query", json=payload)
+    finally:
+        await delete_empty_broker(book)
+
+    assert response.status_code == 200, response.text
+    (item,) = response.json()["items"]
+    assert item["error"] is not None, item["status"]
+    assert (item["status"], item["error"]["code"]) == ("unavailable", "insufficient_history"), item["error"]
+    assert item["output"] is None
 
 
 @pytest.mark.asyncio

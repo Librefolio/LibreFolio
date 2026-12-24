@@ -6,8 +6,9 @@ it in place. Two things an administrator may ask of it before confirming:
 - ``verify_admin_password``: whether a password is the one an administrator of the backup signs in with after the
   restore. The hash is read from the copy's database and compared with bcrypt, never logged, kept or sent back.
 - ``admin_avatar``: the avatar picture of an administrator of the backup, read from the copy's uploaded files.
-- ``admin_avatar_addresses``: the avatars of the backup's administrators set by an address on another site, which the
-  browser shows as it is (A10): the server never fetches them.
+- ``admin_avatar_addresses``: the avatars of the backup's administrators set by an address on another site (A10).
+  Nothing is fetched here: the report's JSON signs them, and the instance gets a picture only when the page asks for it,
+  through the guard of ``services/icons`` (PV-I3).
 
 Both read the copy only, never the live data, and never through a link. The database is opened read-only and immutable:
 nothing is written beside it. A copy that is gone (dropped, expired, or given back because of the space limit) is
@@ -30,7 +31,7 @@ logger = get_logger(__name__)
 #: A file id of the uploads (a UUID), as the avatar URL of an account names it: ``/api/v1/uploads/file/<id>``.
 _UPLOAD_URL = re.compile(r"^/api/v1/uploads/(?:file/)?([0-9a-fA-F-]{8,64})(?:[/?].*)?$")
 _EXTENSION = re.compile(r"^\.[A-Za-z0-9]{1,8}$")
-#: An avatar set by address (A10): a web address on another site, shown by the browser as it is, never fetched here.
+#: An avatar set by address (A10): a web address on another site, given as the copy holds it, never fetched here.
 _ADDRESS = re.compile(r"^https?://[^\s\"'<>\\]+$", re.IGNORECASE)
 
 
@@ -93,9 +94,9 @@ def admin_avatar(data_dir: Path, stage_id: str, username: str) -> Path | None:
 
 def admin_avatar_addresses(data_dir: Path, stage_id: str) -> dict[str, str]:
     """The avatars of the backup's active administrators that are an address on another site (``http(s)://``), by
-    username (A10, T-16): the page shows them as the app shows any avatar set by address. The server never fetches
-    them; an uploaded avatar is served by ``admin_avatar``. ``{}`` for a check without its copy, or one whose database
-    cannot be read: the report then shows the initials, as for an account without an avatar."""
+    username, as the copy holds them (A10, T-16): the page shows them as the app shows any avatar set by address, served
+    by the instance. An uploaded avatar is served by ``admin_avatar``. ``{}`` for a check without its copy, or one whose
+    database cannot be read: the report then shows the initials, as for an account without an avatar."""
     try:
         database = (_copy(data_dir, stage_id) / DATABASE_ENTRY).resolve()
         with closing(sqlite3.connect(f"{database.as_uri()}?immutable=1", uri=True)) as conn:

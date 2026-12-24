@@ -13,12 +13,16 @@ The card and the line of each Dashboard return follow one rule: the line's last 
 |---|---|---|
 | MWRR | `period_mwrr()`, `period_mwrr_series()` | `calculate_mwrr()`, `calculate_mwrr_series()` |
 | TWRR | `period_twrr()`, `period_twrr_series()` | `calculate_twrr()`, `calculate_twrr_series()` |
-| Simple ROI | its capital from `period_roi_cash_flows()` | `calculate_simple_roi()`, `calculate_simple_roi_series()` |
+| Simple ROI | `period_simple_roi()`, `calculate_simple_roi_series()`, on the flows of `period_roi_cash_flows()` | `calculate_simple_roi()` |
 
 ### 📐 MWRR {: #mwrr-rule }
 
 **The rule.** No rate when the value is zero or less, or when the net invested capital up to that day is zero or
 less. The net invested capital is the first snapshot's value plus the flows after it.
+
+**A period that opens from zero** opens at `opening_value`: that day's close less its `purchase_gain`
+(`DerivedViewsBuilder.opening_value_from_zero()`), so the card and the line count the first day as the TWRR does. No rate when
+it is zero or less.
 
 **The solve.** Every point of `calculate_mwrr_series()` is the single solve ending on its snapshot, from one starting
 guess. The series gives each point that rate bit for bit, and is faster on long histories:
@@ -54,13 +58,89 @@ guess. The series gives each point that rate bit for bit, and is faster on long 
 
 ### ⏱️ TWRR {: #twrr-rule }
 
-`period_twrr_series()` is `calculate_twrr_series()` with `None` (`PeriodTWRRPoint.twrr`) wherever the snapshot's NAV is
-zero or less: an emptied portfolio has no time-weighted return, as it has no MWRR.
+`period_twrr_series()` rounds the points of `calculate_twrr_period_series()`, with `None` (`PeriodTWRRPoint.twrr`) where there
+is no return to show.
+What a value of exactly zero shows depends on how it got there:
 
-- The chain keeps compounding through those points (a sub-period starting from 0 returns 0), so after a refill the
-  line shows its TWRR again.
+| The value goes to zero | The Dashboard | `perimeter_returns()` |
+|---|---|---|
+| Everything taken out (`emptied_with_a_return()`) | the return up to that day, still until money comes back | `MEASURED` that day, `EMPTY` after it |
+| Everything lost, that day or before | `None` | `EMPTY` |
+| A debt paid back, or a period that opens on nothing | `None` | `EMPTY` |
+
+- `emptied_with_a_return()` is the one test both read. It is on the unrounded returns, and on exactly 0: below zero there
+  is never a return.
+- The MWRR has none at zero either way ([its rule](#mwrr-rule)).
+- The chain keeps compounding through every point (from 0 without new money it returns 0), so after a refill the line
+  goes on from where it stood.
 - `period_twrr()` is the series' last point, the card.
 - The series is empty without two snapshots or without flows.
+
+**A day with new money and purchases.** `_sub_period_return()` holds the one formula of a sub-period, for the Dashboard
+and the risk page ([the theory](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#new-money-day)).
+
+- Each snapshot carries `NAVSnapshot.purchase_gain`: what the day's purchases gained by the close, minus the day's
+  costs linked to them, to a deposit or to nothing and the slip of its conversions. The replay computes it
+  (`portfolio/purchase_gain.py`, `DailyPortfolioState.purchase_gain`).
+- It counts only with a net inflow. Without one, or with a gain of 0, the plain expression runs unchanged.
+- Units bought and sold the same day count at the sale's price. An asset valued at its cost has a gain of 0. A purchase
+  that closes a short leaves its units out.
+- A charge linked to a sale, an income or a withdrawal follows it: outside the gain, unless the units sold were bought that day.
+- A sub-period that starts from exactly 0 with a net inflow has the second half alone. `opens_from_zero`
+  (`DerivedViewsBuilder.opens_from_zero()`) says it of the period's first snapshot, which then has a point of its own.
+- A sub-period that starts below 0 returns 0.
+
+### 🧭 The Series of a Perimeter {: #perimeter-returns }
+
+`perimeter_returns(result, slice_asset_ids=…, date_from=…, date_to=…)` (`portfolio/perimeter_returns.py`) gives the
+daily returns of the whole portfolio, of a broker, or of a **slice**: some of its assets. The historical risk reads it.
+
+```mermaid
+flowchart LR
+    R[One engine run] --> S[Daily states]
+    R --> M[position_days<br/>money of each asset]
+    S --> P[perimeter_returns]
+    M --> P
+    P --> K[Risk, historical mode]
+```
+
+- The formula is the TWRR's, unrounded. For a whole scope the points are the report's before rounding.
+- The run replays from the first movement, so a series may start before the requested period at no extra cost.
+- The result is in steps: `date` … `through`, with the return of `date` and the cumulative one.
+- The first step holds the level the series starts from, 0. When that day starts from zero with money put in,
+  `opens_from_zero` is true and the level 0 is that of the day before.
+
+**What a slice counts.** A slice has no cash, so a purchase is money that comes in from outside
+(`portfolio/position_money.py`).
+
+| Movement | In the slice |
+|---|---|
+| Purchase, sale | money in, money out |
+| Dividend, interest | money out: it is the slice's gain |
+| Fee or tax with an asset, its own or that of the movement it is linked to | money in that leaves no value; in `purchase_gain` too when the portfolio counts it there |
+| Fee with no asset, slip of a conversion | nothing |
+| Reward, split, units removed | no money |
+| Units added with a cost, transfer with the outside | the value the capital counts them at |
+| Units in transit between two brokers of the scope | they stay in the slice |
+
+So a slice of every asset is not the portfolio, unless that one holds no cash and pays no cost without an asset.
+
+!!! example "A dividend"
+
+    A slice is worth 1,000 EUR. A share pays 20 EUR and falls by as much. The day returns
+    (980 + 20 − 1,000) / 1,000 = **0 %**.
+
+**The state of a step.**
+
+| `PerimeterState` | When | Return |
+|---|---|---|
+| `MEASURED` | worth more than zero, every part with a value; or the day everything was taken out, a step of its own with `emptied` | yes |
+| `EMPTY` | worth zero or less | none |
+| `UNKNOWN` | a slice only: an asset held without a value at one broker at least, or a short position open (the replay gives it no value) | none |
+
+- The first day after unknown ones counts the whole stretch. Money put in during it counts as at stake from its start.
+- A movement whose money has no exchange rate leaves the slice `UNKNOWN` from that day on.
+- A whole scope is never `UNKNOWN`: an asset without a value counts zero, and the data-quality report names it.
 
 ### 💶 The Simple ROI's Capital {: #roi-cash-flows }
 
@@ -70,6 +150,18 @@ capital from, card and line alike: the period's flows (`rebase_to_period()`).
 The one exception is a `date_from` before every snapshot. There the rebase would leave out the first day's flows —
 they are inside the first NAV, which the TWRR and the MWRR start from — and the ROI would see no capital. That period
 holds the whole history, so its capital is every flow, as with no `date_from`.
+
+Two functions turn those flows into the capital the gain is divided by:
+
+| Portfolio | Capital |
+|---|---|
+| Never emptied in the period | `net_invested_capital()`: deposits minus withdrawals, never below zero |
+| Emptied (`emptied_with_a_return()`), from that day to the end of the period | `closed_investment_capital()`: all the money that came in |
+
+- Money that comes back later is added to what came in, so the ROI does not jump on the day of the deposit.
+- The summary's `total_gain_loss_percent` reads `closed_investment_capital()` too, on the whole history. After an emptying
+  it is therefore not `total_gain_loss / total_invested`, since `total_invested` stays the net of the deposits.
+- A portfolio that lost everything was not emptied: it keeps the net of the deposits, and its ROI is −100 %.
 
 `DerivedViewsBuilder.build_roi_cash_flows()` calls it on the period's inputs, and reads the whole history's when
 `date_from` falls before the first state.

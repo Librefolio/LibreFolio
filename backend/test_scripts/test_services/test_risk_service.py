@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import statistics
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import date, timedelta
@@ -18,7 +19,6 @@ from backend.app.db.base import SQLModel  # every model, for create_all
 from backend.app.db.models import Asset, AssetProfileUpdate, AssetType
 from backend.app.schemas.common import Currency, DateRangeModel, DateSpan
 from backend.app.schemas.portfolio.data_quality import DataQualityExcludedAsset, DataQualityExclusionReason, DataQualityReport, DataQualityStatus, MissingPriceAsset, StalePriceAsset
-from backend.app.schemas.portfolio.history import PortfolioHistoryPoint
 from backend.app.schemas.portfolio.report import PortfolioReportResponse
 from backend.app.schemas.portfolio.summary import PortfolioHolding, PortfolioSummary
 from backend.app.schemas.risk.outputs import RiskKpiOutput, RiskSimulationBandPoint, RiskSimulationOutput
@@ -38,9 +38,11 @@ from backend.app.schemas.risk.vocabulary import (
     RiskSimulationDriftEstimator,
     RiskSimulationProcess,
     RiskSimulationRegime,
+    RiskValueStatus,
 )
 from backend.app.schemas.wac import WACMissingPairInfo
 from backend.app.services.assets.profile.catalogue import normalize_value
+from backend.app.services.financial_math.portfolio.perimeter_returns import PerimeterState, PerimeterStep
 from backend.app.services.platform.data_quality_thresholds import REPLAY_EXCLUDED_WEIGHT_WARNING_SHARE, STALE_PRICE_THRESHOLD_DAYS
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.risk import replay as risk_replay_module
@@ -55,10 +57,11 @@ from backend.app.services.risk.base import (
     RiskUnavailableError,
 )
 from backend.app.services.risk.data_quality import data_quality_warnings
-from backend.app.services.risk.eligibility import PriceWindowFacts
+from backend.app.services.risk.eligibility import PriceWindowFacts, first_useful_day
 from backend.app.services.risk.metrics import annualized_sharpe, annualized_sortino, beta, pearson_correlation
+from backend.app.services.risk.plan import TRAJECTORY_ANALYTICS
 from backend.app.services.risk.registry import RiskAnalyticRegistry
-from backend.app.services.risk.results import assets_excluded_warnings, build_execution_context, dedupe_warnings, portfolio_twrr_returns, with_warning_asset_names
+from backend.app.services.risk.results import assets_excluded_warnings, build_execution_context, dedupe_warnings, observation_days, portfolio_twrr_returns, with_warning_asset_names
 from backend.app.services.risk.scope import (
     RiskScopeAccessError,
     RiskScopeNotFoundError,
@@ -67,7 +70,7 @@ from backend.app.services.risk.scope import (
     scope_reference,
 )
 from backend.app.services.risk.service import RiskService
-from backend.app.services.risk.simulation_window import first_useful_day, simulation_participants, simulation_window
+from backend.app.services.risk.simulation_window import simulation_participants, simulation_window
 from backend.app.services.risk_plugins.simulation.plugin import SimulationAnalytic
 from backend.app.utils.date_range_limits import MAX_BULK_ITEM_DAYS
 from backend.app.utils.datetime_utils import latest_range_end
@@ -658,25 +661,10 @@ async def test_portfolio_scope_reuses_one_report_for_weights_and_twrr(monkeypatc
                 ),
             ],
         ),
-        history=[
-            PortfolioHistoryPoint.model_construct(
-                date=date(2026, 1, 1),
-                through=date(2026, 1, 1),
-                twrr=Decimal("0"),
-            ),
-            PortfolioHistoryPoint.model_construct(
-                date=date(2026, 1, 2),
-                through=date(2026, 1, 2),
-                twrr=Decimal("0.1"),
-            ),
-            PortfolioHistoryPoint.model_construct(
-                date=date(2026, 1, 3),
-                through=date(2026, 1, 3),
-                twrr=Decimal("0.045"),
-            ),
-        ],
+        history=[],
         data_quality=DataQualityReport(),
     )
+    series = twrr_series(twrr_history([0.1, -0.05]))
     calls = {"report": 0}
 
     async def fake_get_report(_self, *, user_id, query):
@@ -688,6 +676,7 @@ async def test_portfolio_scope_reuses_one_report_for_weights_and_twrr(monkeypatc
         return report
 
     monkeypatch.setattr(PortfolioService, "get_report", fake_get_report)
+    held_history = install_held_history(monkeypatch, series)
     db = object()
 
     async def fake_accessible_broker_ids(_db, _user_id):
@@ -717,9 +706,12 @@ async def test_portfolio_scope_reuses_one_report_for_weights_and_twrr(monkeypatc
         user_id=7,
         request=request,
     )
-    baseline, dates, returns, calendar_days, annualization, coverage = portfolio_twrr_returns(report)
+    baseline, dates, returns, calendar_days, annualization, coverage = portfolio_twrr_returns(inputs.held_history.series)
 
     assert calls["report"] == 1
+    # What was held is asked once, with the report's own arguments.
+    assert held_history == [{"user_id": 7, "broker_ids": None, "apply_ownership_share": request.scope.apply_ownership_share, "held_at_end": (1, 2), "slice_asset_ids": ()}]
+    assert inputs.held_history.spans == {1: ((date(2026, 1, 1), date(2026, 1, 3)),), 2: ((date(2026, 1, 1), date(2026, 1, 3)),)}
     assert inputs.weights == pytest.approx({1: 0.5, 2: 0.25})
     assert inputs.cash_weight == pytest.approx(0.25)
     assert inputs.broker_ids == (3, 5)
@@ -827,7 +819,9 @@ class ForbiddenDb:
     the portfolio report, never by querying ``Asset``: the report is what the
     broker-access check already filtered. A direct asset lookup would hand back
     rows no broker of the user holds, so any DB access here is a contract
-    violation rather than an implementation detail.
+    violation rather than an implementation detail. What the portfolio held over the
+    period (historical mode) does read the engine and the prices of the assets sold
+    since: it is stubbed beside the report (`install_held_history`).
     """
 
     def __getattr__(self, name: str):
@@ -840,9 +834,8 @@ def slice_report(
     cash: str = "0",
     in_transit: str = "0",
     net_worth: str | None = None,
-    twrr: list[tuple[date, Decimal]] | None = None,
 ) -> PortfolioReportResponse:
-    """Build the portfolio report the risk scope reads, with explicit money."""
+    """Build the portfolio report the risk scope reads, with explicit money. The returns are not read from it: see `install_held_history`."""
     holdings_total = sum((Decimal(value) for value in holdings.values()), Decimal("0"))
     total = Decimal(net_worth) if net_worth is not None else holdings_total + Decimal(cash)
     return PortfolioReportResponse.model_construct(
@@ -858,7 +851,7 @@ def slice_report(
                 for asset_id, value in holdings.items()
             ],
         ),
-        history=[PortfolioHistoryPoint.model_construct(date=point_date, through=point_date, twrr=value) for point_date, value in (twrr or [])],
+        history=[],
         data_quality=DataQualityReport(),
     )
 
@@ -877,14 +870,52 @@ def twrr_history(
     return points
 
 
+def twrr_steps(*steps: tuple[date, date, str | Decimal | None]) -> tuple[PerimeterStep, ...]:
+    """The portfolio's own series in steps: ``(date, through, cumulative return)``, None where it is worth nothing."""
+    series: list[PerimeterStep] = []
+    level = Decimal("0")
+    for first, last, value in steps:
+        cumulative = None if value is None else Decimal(value)
+        series.append(PerimeterStep(date=first, through=last, state=PerimeterState.EMPTY if cumulative is None else PerimeterState.MEASURED, period_return=None if cumulative is None else (1 + cumulative) / (1 + level) - 1, cumulative=cumulative))
+        level = level if cumulative is None else cumulative
+    return tuple(series)
+
+
+def twrr_series(points: list[tuple[date, Decimal]]) -> tuple[PerimeterStep, ...]:
+    """The same, a step a day."""
+    return twrr_steps(*((day, day, value) for day, value in points))
+
+
+def install_held_history(monkeypatch, series: tuple[PerimeterStep, ...] = (), slice_series: tuple[PerimeterStep, ...] | None = None) -> list[dict[str, object]]:
+    """The past these tests tell: each asset asked held for the whole period, none sold since, and the returns of `series`, or
+    of `slice_series` for a slice when it has its own. Each is quoted from one end of the period to the other, as the prepared
+    series these tests serve.
+
+    Returns the calls, each with what was asked. Every historical portfolio scope asks, but one of trajectory layers alone.
+    """
+    calls: list[dict[str, object]] = []
+
+    async def fake_load_held_history(_db, *, request, **asked):
+        calls.append(asked)
+        period = (request.date_range.start, request.date_range.end)
+        held = asked["held_at_end"]
+        own = slice_series if asked["slice_asset_ids"] and slice_series is not None else series
+        return risk_scope_module.HeldHistory(spans=dict.fromkeys(held, (period,)), held_in_range=tuple(sorted(held)), quoted_spans=dict.fromkeys(held, period), opens_from_zero=bool(own) and own[0].opens_from_zero, series=own)
+
+    monkeypatch.setattr(risk_scope_module, "load_held_history", fake_load_held_history)
+    return calls
+
+
 def install_portfolio_report(
     monkeypatch,
     report: PortfolioReportResponse,
     *,
     accessible_broker_ids: tuple[int, ...] = (3, 5),
+    series: tuple[PerimeterStep, ...] = (),
+    slice_series: tuple[PerimeterStep, ...] | None = None,
 ) -> dict[str, object]:
-    """Serve one fixed report and record how the scope asked for it."""
-    calls: dict[str, object] = {"report": 0, "broker_ids": []}
+    """Serve one fixed report, its holdings held for the whole period with the returns of `series` (a slice's: `slice_series`), and record how the scope asked for them."""
+    calls: dict[str, object] = {"report": 0, "broker_ids": [], "held_history": install_held_history(monkeypatch, series, slice_series)}
 
     async def fake_get_report(_self, *, user_id, query):
         calls["report"] = int(calls["report"]) + 1
@@ -980,7 +1011,7 @@ async def test_portfolio_slice_renormalizes_weights_and_scope_value_to_the_slice
 @pytest.mark.asyncio
 async def test_unsliced_portfolio_scope_keeps_net_worth_denominator_and_cash_residual(monkeypatch):
     db = ForbiddenDb()
-    install_portfolio_report(
+    calls = install_portfolio_report(
         monkeypatch,
         slice_report(
             holdings={1: "100", 2: "300", 3: "100"},
@@ -994,6 +1025,9 @@ async def test_unsliced_portfolio_scope_keeps_net_worth_denominator_and_cash_res
         request=slice_request(),
     )
 
+    # Today's composition needs no past.
+    assert calls["held_history"] == []
+    assert inputs.held_history is None
     assert inputs.slice_asset_ids == ()
     assert inputs.requested_asset_ids == (1, 2, 3)
     assert inputs.scope_value == Decimal("600")
@@ -1147,15 +1181,17 @@ async def test_portfolio_slice_changes_the_current_composition_result(monkeypatc
 
 
 @pytest.mark.asyncio
-async def test_portfolio_slice_changes_the_historical_result_and_leaves_twrr(monkeypatch):
+async def test_a_portfolio_slice_has_a_historical_result_of_its_own(monkeypatch):
     service = RiskService(db=ForbiddenDb())
+    slice_returns = [0.011, -0.003, 0.002, -0.009] * 5
     install_portfolio_report(
         monkeypatch,
         slice_report(
             holdings={1: "100", 2: "300"},
             cash="100",
-            twrr=twrr_history([0.004, -0.002, 0.006, -0.005] * 5),
         ),
+        series=twrr_series(twrr_history([0.004, -0.002, 0.006, -0.005] * 5)),
+        slice_series=twrr_series(twrr_history(slice_returns)),
     )
     install_prepared_series(
         monkeypatch,
@@ -1177,16 +1213,12 @@ async def test_portfolio_slice_changes_the_historical_result_and_leaves_twrr(mon
 
     assert whole.status == RiskResultStatus.OK
     assert sliced.status == RiskResultStatus.OK
-    # Unsliced keeps the portfolio TWRR; a slice cannot be filtered out of it.
-    assert whole.metadata.return_basis == RiskReturnBasis.TWRR
-    assert whole.metadata.method == "historical_twrr"
-    assert sliced.metadata.return_basis == RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST
-    # `method` names the series, not the requested mode. A slice asked for in
-    # `historical` cannot be filtered out of the report's TWRR, so the backend rebuilds
-    # it from today's weights — the basis above has always said so, and the method now
-    # agrees instead of calling a backtest "close returns". Two identical series may not
-    # carry different method names just because they were reached through different modes.
-    assert sliced.metadata.method == "current_composition_backtest"
+    # Both are what was really held, day by day, and `method` and the basis name the same series.
+    for result in (whole, sliced):
+        assert result.metadata.return_basis == RiskReturnBasis.TWRR
+        assert result.metadata.method == "historical_twrr"
+    # Twenty daily returns over twenty days: the factor is 365. Asset 1 alone, on its prices, would give another figure.
+    assert sliced.output.volatility == pytest.approx(statistics.stdev(slice_returns) * math.sqrt(365), rel=1e-9)
     assert sliced.output.volatility != pytest.approx(whole.output.volatility)
     assert sliced.metadata.sliced_asset_ids == [1]
     assert whole.metadata.sliced_asset_ids is None
@@ -1195,52 +1227,53 @@ async def test_portfolio_slice_changes_the_historical_result_and_leaves_twrr(mon
 
 
 @pytest.mark.asyncio
-async def test_sliced_historical_context_replays_the_slice_instead_of_portfolio_twrr(monkeypatch):
+async def test_a_sliced_historical_context_reads_the_returns_of_the_slice(monkeypatch):
+    """The scope asks for the past of every asset picked, 77 included, which the report does not hold; its weights stay on
+    the ones it holds."""
     asset_returns = {
         1: [0.012, -0.004, 0.003],
         2: [-0.006, 0.009, -0.002],
     }
-    report = slice_report(
-        holdings={1: "100", 2: "300"},
-        cash="100",
-        twrr=twrr_history([0.004, -0.002, 0.006]),
-    )
+    portfolio_returns, slice_returns = [0.004, -0.002, 0.006], [0.011, -0.003, 0.002]
     db = ForbiddenDb()
-    install_portfolio_report(monkeypatch, report)
+    calls = install_portfolio_report(monkeypatch, slice_report(holdings={1: "100", 2: "300"}, cash="100"), series=twrr_series(twrr_history(portfolio_returns)), slice_series=twrr_series(twrr_history(slice_returns)))
     prepared = make_prepared_set(asset_returns)
 
-    whole_request = slice_request(mode="historical")
-    sliced_request = slice_request(mode="historical", asset_ids=[1])
-    full_slice_request = slice_request(mode="historical", asset_ids=[1, 2])
-    whole_context = build_execution_context(
-        request=whole_request,
-        scope_inputs=await load_scope_inputs(db, user_id=7, request=whole_request),
-        prepared=prepared,
-    )
-    sliced_context = build_execution_context(
-        request=sliced_request,
-        scope_inputs=await load_scope_inputs(db, user_id=7, request=sliced_request),
-        prepared=prepared,
-    )
-    full_slice_context = build_execution_context(
-        request=full_slice_request,
-        scope_inputs=await load_scope_inputs(db, user_id=7, request=full_slice_request),
-        prepared=prepared,
-    )
-    twrr_returns = portfolio_twrr_returns(report)[2]
+    contexts = {}
+    for name, asset_ids in (("whole", None), ("one", [1, 77]), ("every", [1, 2])):
+        request = slice_request(mode="historical", asset_ids=asset_ids)
+        contexts[name] = build_execution_context(request=request, scope_inputs=await load_scope_inputs(db, user_id=7, request=request), prepared=prepared)
 
-    assert whole_context.primary_return_basis == RiskReturnBasis.TWRR
-    assert whole_context.primary_returns == pytest.approx(twrr_returns)
-    assert sliced_context.primary_return_basis == RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST
-    assert sliced_context.primary_returns == pytest.approx(tuple(asset_returns[1]))
-    assert sliced_context.primary_returns != pytest.approx(twrr_returns)
-    assert sliced_context.sliced_asset_ids == (1,)
-    assert whole_context.sliced_asset_ids == ()
-    # Even a slice that names every held asset stays off TWRR: it renormalizes cash
-    # away, so the portfolio's own TWRR no longer describes what it holds. The basis
-    # names the series it did consume, so the UI never has to infer the backtest.
-    assert full_slice_context.primary_return_basis == RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST
-    assert full_slice_context.primary_returns != pytest.approx(twrr_returns)
+    assert [(asked["held_at_end"], asked["slice_asset_ids"]) for asked in calls["held_history"]] == [((1, 2), ()), ((1,), (1, 77)), ((1, 2), (1, 2))]
+    assert {context.primary_return_basis for context in contexts.values()} == {RiskReturnBasis.TWRR}
+    assert contexts["whole"].primary_returns == pytest.approx(portfolio_returns)
+    # Naming every asset held is still a slice: the cash is not in it.
+    assert contexts["one"].primary_returns == contexts["every"].primary_returns == pytest.approx(slice_returns)
+    assert {name: context.sliced_asset_ids for name, context in contexts.items()} == {"whole": (), "one": (1,), "every": (1, 2)}
+    assert {name: context.series_sliced_asset_ids for name, context in contexts.items()} == {"whole": (), "one": (1,), "every": (1, 2)}
+    assert contexts["one"].weights == {1: 1.0}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("asset_ids", [None, [1]], ids=["whole", "slice"])
+@pytest.mark.parametrize(
+    ("analytics", "asked"),
+    [
+        *(pytest.param([code], 0, id=code) for code in sorted(TRAJECTORY_ANALYTICS)),
+        pytest.param(sorted(TRAJECTORY_ANALYTICS), 0, id="every-layer"),
+        pytest.param([*sorted(TRAJECTORY_ANALYTICS), "drawdown_summary"], 1, id="beside-a-reader-of-the-twrr"),
+        pytest.param(["drawdown_summary"], 1, id="a-reader-of-the-twrr"),
+    ],
+)
+async def test_a_request_of_trajectory_layers_alone_does_not_ask_what_was_held(monkeypatch, analytics, asked, asset_ids):
+    """The layers read the prices of the assets, never the returns of what was held: the engine is not run for them."""
+    calls = install_portfolio_report(monkeypatch, slice_report(holdings={1: "100", 2: "300"}), series=twrr_series(twrr_history([0.004, -0.002])))
+
+    inputs = await load_scope_inputs(ForbiddenDb(), user_id=7, request=slice_request(mode="historical", asset_ids=asset_ids, analytics=[{"instance_id": code, "analytic_code": code} for code in analytics]))
+
+    assert (calls["report"], inputs.requested_asset_ids) == (1, (1, 2) if asset_ids is None else (1,)), "precondition: the scope is loaded all the same"
+    assert len(calls["held_history"]) == asked
+    assert (inputs.held_history is not None) == bool(asked)
 
 
 @pytest.mark.asyncio
@@ -1462,6 +1495,7 @@ def test_excluded_assets_get_one_warning_per_reason_with_its_own_key():
             RiskExcludedAsset(asset_id=1, reason="missing_price"),
             RiskExcludedAsset(asset_id=5, reason="invalid_currency"),
             RiskExcludedAsset(asset_id=4, reason="insufficient_history"),
+            RiskExcludedAsset(asset_id=6, reason="zero_price"),
         )
     )
 
@@ -1474,6 +1508,7 @@ def test_excluded_assets_get_one_warning_per_reason_with_its_own_key():
         "missing_fx": ("risk.warnings.assets_excluded_missing_fx", [2]),
         "invalid_currency": ("risk.warnings.assets_excluded_invalid_currency", [5]),
         "insufficient_history": ("risk.warnings.assets_excluded_insufficient_history", [4]),
+        "zero_price": ("risk.warnings.assets_excluded_zero_price", [6]),
     }
     assert assets_excluded_warnings(()) == []
 
@@ -1553,18 +1588,11 @@ def test_every_data_quality_cause_together_gets_one_warning_each_and_no_generic_
     assert by_cause["incomplete_dates"].message_params == {"count": 3}
 
 
-def _steps_report(*steps: tuple[date, date, str | None]) -> PortfolioReportResponse:
-    """A report whose history is steps: ``(date, through, cumulative twrr)``."""
-    report = slice_report(holdings={1: "100"})
-    report.history = [PortfolioHistoryPoint.model_construct(date=first, through=last, twrr=None if twrr is None else Decimal(twrr)) for first, last, twrr in steps]
-    return report
-
-
 def test_the_portfolio_twrr_reads_a_step_on_every_day_it_holds():
     """D-P4: a step holds its cumulative TWRR from ``date`` to ``through``; the returns are those of the daily history the steps
     stand for, on the observation days and on every calendar day alike."""
-    steps = _steps_report((date(2026, 1, 1), date(2026, 1, 3), "0"), (date(2026, 1, 4), date(2026, 1, 6), "0.1"), (date(2026, 1, 7), date(2026, 1, 7), "0.045"))
-    daily = slice_report(holdings={1: "100"}, twrr=[(date(2026, 1, day), Decimal(value)) for day, value in ((1, "0"), (2, "0"), (3, "0"), (4, "0.1"), (5, "0.1"), (6, "0.1"), (7, "0.045"))])
+    steps = twrr_steps((date(2026, 1, 1), date(2026, 1, 3), "0"), (date(2026, 1, 4), date(2026, 1, 6), "0.1"), (date(2026, 1, 7), date(2026, 1, 7), "0.045"))
+    daily = twrr_series([(date(2026, 1, day), Decimal(value)) for day, value in ((1, "0"), (2, "0"), (3, "0"), (4, "0.1"), (5, "0.1"), (6, "0.1"), (7, "0.045"))])
 
     assert portfolio_twrr_returns(steps) == portfolio_twrr_returns(daily)
     observed = {date(2026, 1, 3), date(2026, 1, 5), date(2026, 1, 7)}
@@ -1576,7 +1604,7 @@ def test_the_portfolio_twrr_reads_a_step_on_every_day_it_holds():
 
 
 def test_the_portfolio_twrr_skips_the_steps_that_have_none_and_starts_at_the_first_that_has_one():
-    steps = _steps_report((date(2026, 1, 1), date(2026, 1, 2), None), (date(2026, 1, 3), date(2026, 1, 4), "0"), (date(2026, 1, 5), date(2026, 1, 6), "0.02"))
+    steps = twrr_steps((date(2026, 1, 1), date(2026, 1, 2), None), (date(2026, 1, 3), date(2026, 1, 4), "0"), (date(2026, 1, 5), date(2026, 1, 6), "0.02"))
 
     baseline, dates, returns, calendar_days, _annualization, _coverage = portfolio_twrr_returns(steps, {date(2026, 1, 2), date(2026, 1, 5), date(2026, 1, 6)})
 
@@ -1586,9 +1614,65 @@ def test_the_portfolio_twrr_skips_the_steps_that_have_none_and_starts_at_the_fir
     assert calendar_days == 3
 
 
+@pytest.mark.parametrize("unknown_on", [(1,), (3,), (5,), (3, 5)], ids=["first", "in-the-middle", "last", "twice"])
+@pytest.mark.parametrize("observed", [frozenset(), frozenset({date(2026, 1, 2), date(2026, 1, 4), date(2026, 1, 6)})], ids=["every-day", "observation-days"])
+def test_a_day_whose_value_nobody_knows_leaves_no_return_to_read(unknown_on, observed):
+    """Wherever it is in the period, quoted or not: that day had a return. The answer names the first one."""
+    steps = [PerimeterStep(date=step.date, through=step.through, state=PerimeterState.UNKNOWN, period_return=None, cumulative=None) if step.date.day in unknown_on else step for step in twrr_steps(*((date(2026, 1, day), date(2026, 1, day + 1), "0.01") for day in (1, 3, 5)))]
+    with pytest.raises(RiskUnavailableError) as refused:
+        portfolio_twrr_returns(steps, observed)
+    assert (refused.value.code, refused.value.details) == (RiskErrorCode.UNDEFINED_METRIC, {"first_unknown_day": date(2026, 1, unknown_on[0]).isoformat()})
+
+
+def test_the_portfolio_twrr_goes_on_across_the_days_it_was_worth_nothing():
+    """Unlike an unknown day, a day with nothing held had no return: +10 %, emptied, then from 1.10 to 1.21."""
+    steps = twrr_steps((date(2026, 1, 1), date(2026, 1, 1), "0"), (date(2026, 1, 2), date(2026, 1, 2), "0.1"), (date(2026, 1, 3), date(2026, 1, 5), None), (date(2026, 1, 6), date(2026, 1, 6), "0.21"))
+    for observed in (frozenset(), frozenset({date(2026, 1, 2), date(2026, 1, 4), date(2026, 1, 6)})):
+        _baseline, dates, returns, *_rest = portfolio_twrr_returns(steps, observed)
+        assert dates == (date(2026, 1, 2), date(2026, 1, 6))
+        assert returns == pytest.approx((0.1, 0.1))
+
+
+def _january(*days: int) -> frozenset[date]:
+    return frozenset(date(2026, 1, day) for day in days)
+
+
+@pytest.mark.parametrize(
+    ("quotes", "quoted_spans", "held", "expected"),
+    [
+        # 1 is held from the 1st to the 31st; the period goes from the 10th to the 25th
+        pytest.param({1: range(1, 32)}, {1: (1, 31)}, {1: (1, 31)}, range(10, 26), id="the-quotes-around-the-period-are-not-its-days"),
+        # 2, never held in the period, says when the market was open: 1 may have moved until it is stale, on the 23rd
+        pytest.param({1: (5, 15), 2: range(1, 32)}, {1: (5, 15)}, {1: (1, 31)}, (15, 23, 24, 25), id="held-back-from-a-quote-before-the-period"),
+        pytest.param({1: (15,), 2: range(1, 32)}, {1: (15, 15)}, {1: (1, 31)}, (*range(10, 16), 23, 24, 25), id="its-first-quote-ever-is-in-the-period"),
+        pytest.param({1: (), 2: range(1, 32)}, {1: (1, 2)}, {1: (1, 31)}, range(10, 26), id="stale-when-the-period-starts"),
+        pytest.param({1: (), 2: range(1, 32)}, {1: (1, 4)}, {1: (1, 31)}, range(12, 26), id="stale-on-the-third-day-of-the-period"),
+        pytest.param({1: (), 2: range(1, 32)}, {}, {1: (1, 31)}, range(10, 26), id="never-quoted"),
+        pytest.param({1: (5, 15), 2: range(1, 32)}, {1: (5, 15)}, {1: (1, 12)}, range(13, 26), id="held-back-while-it-was-held"),
+        # The slice of 1: 2 is not passed, and only the quote of 1 is left
+        pytest.param({1: (5, 15)}, {1: (5, 15)}, {1: (1, 31)}, (15,), id="a-slice-alone"),
+        pytest.param({}, {}, {1: (1, 31)}, (), id="no-quote-at-all"),
+    ],
+)
+def test_the_days_a_return_is_read_on(quotes, quoted_spans, held, expected):
+    """Days of January 2026, an asset held over one span. A quote is stale from the eighth day after it."""
+
+    def span(days: tuple[int, int]) -> tuple[date, date]:
+        return date(2026, 1, days[0]), date(2026, 1, days[1])
+
+    observed = observation_days(
+        {asset_id: _january(*days) for asset_id, days in quotes.items()},
+        {asset_id: span(days) for asset_id, days in quoted_spans.items()},
+        {asset_id: (span(days),) for asset_id, days in held.items()},
+        date_from=date(2026, 1, 10),
+        date_to=date(2026, 1, 25),
+    )
+    assert observed == _january(*expected)
+
+
 def test_a_history_with_a_step_of_seven_centuries_is_read_on_the_observation_days_alone():
     """The year-1 typo: the observed days are read by a lookup in the steps, never a walk of the calendar."""
-    steps = _steps_report((date(1, 1, 3), date(2020, 1, 1), "0"), (date(2020, 1, 2), date(2026, 1, 1), "0.05"))
+    steps = twrr_steps((date(1, 1, 3), date(2020, 1, 1), "0"), (date(2020, 1, 2), date(2026, 1, 1), "0.05"))
 
     baseline, dates, returns, _calendar_days, _annualization, _coverage = portfolio_twrr_returns(steps, {date(2020, 1, 2), date(2025, 6, 2)})
 
@@ -1676,13 +1760,13 @@ async def test_warning_names_issue_no_query_when_no_warning_needs_them():
 # «Partial» only where the number lost something (developer's decision of 29/09/2026)
 #
 # A holding that nothing prices is excluded from the per-asset series. In portfolio historical mode
-# the primary series is the portfolio TWRR, which already values that holding at its last trade
-# price. Each analytic declares the series it reads (`RiskAnalytic.series_inputs`):
+# the primary series is the TWRR of the portfolio, or of its slice, which already values that holding
+# at its last trade price. Each analytic declares the series it reads (`RiskAnalytic.series_inputs`):
 #   PRIMARY (KPI, VaR, drawdown) reads the TWRR alone — it inherits no exclusion of the scope and is
 #     judged on the portfolio's own data quality;
 #   PRIMARY_AND_BENCHMARK (comparison) inherits no exclusion either, but its benchmark is prepared on
 #     the joint calendar of the scope, so the per-asset data quality stays its own;
-#   SCOPE_ASSETS (correlation, the current-composition backtest, a slice…) keeps everything.
+#   SCOPE_ASSETS (correlation, and every reader in the current-composition backtest) keeps everything.
 # ---------------------------------------------------------------------------
 
 UNPRICED_ASSET_ID = 3
@@ -1788,14 +1872,13 @@ def unpriced_holding_report(data_quality: DataQualityReport | None = None) -> Po
     report = slice_report(
         holdings={1: "300", 2: "100", UNPRICED_ASSET_ID: "100"},
         cash="100",
-        twrr=twrr_history(PORTFOLIO_TWRR_RETURNS),
     )
     return report if data_quality is None else report.model_copy(update={"data_quality": data_quality})
 
 
 def priced_portfolio_report(**money: str) -> PortfolioReportResponse:
     """A portfolio of priced holdings only (300 and 200), 100 in cash unless told otherwise."""
-    return slice_report(holdings={1: "300", 2: "200"}, **({"cash": "100"} | money), twrr=twrr_history(PORTFOLIO_TWRR_RETURNS))
+    return slice_report(holdings={1: "300", 2: "200"}, **({"cash": "100"} | money))
 
 
 def prepared_with(data_quality: DataQualityReport) -> PreparedAssetSeriesSet:
@@ -1823,9 +1906,9 @@ async def query_unpriced_holding(
     prepared: PreparedAssetSeriesSet | None = None,
     db: EmptyRowsDb | None = None,
 ) -> dict[str, RiskAnalyticResult]:
-    """Run one portfolio request over the unpriced-holding fixture; results keyed by instance."""
+    """Run one portfolio request over the unpriced-holding fixture, whose returns are PORTFOLIO_TWRR_RETURNS; results keyed by instance."""
     service = RiskService(db=db if db is not None else EmptyRowsDb())
-    install_portfolio_report(monkeypatch, report if report is not None else unpriced_holding_report())
+    install_portfolio_report(monkeypatch, report if report is not None else unpriced_holding_report(), series=twrr_series(twrr_history(PORTFOLIO_TWRR_RETURNS)))
     install_prepared_series(monkeypatch, prepared if prepared is not None else prepared_without())
     request = slice_request(
         mode=mode,
@@ -2019,33 +2102,36 @@ async def test_on_the_current_composition_every_result_keeps_the_exclusion(monke
 
 
 @pytest.mark.asyncio
-async def test_a_sliced_portfolio_keeps_the_exclusion_in_historical_mode(monkeypatch):
-    """A slice cannot be cut out of the TWRR (K4), so historical mode replays it from the per-asset series."""
-    results = await query_unpriced_holding(monkeypatch, asset_ids=[1, UNPRICED_ASSET_ID], analytics=list(TWRR_READERS.values()))
+async def test_a_sliced_portfolio_does_not_inherit_the_exclusion_in_historical_mode(monkeypatch):
+    """The slice's own series values the holding nothing prices, as the portfolio's does."""
+    results = await query_unpriced_holding(monkeypatch, asset_ids=[1, UNPRICED_ASSET_ID], analytics=[*TWRR_READERS.values(), CORRELATION])
+    assert_the_exclusion_is_real(results.pop("correlation"))
 
     assert set(results) == set(TWRR_READERS)
     for instance_id, result in results.items():
         assert result.output is not None, (instance_id, result.error)
-        assert result.metadata.return_basis == RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST, instance_id
-        assert result.status == RiskResultStatus.PARTIAL, instance_id
-        assert exclusion_ids(result) == [UNPRICED_ASSET_ID], instance_id
-        assert "assets_excluded" in warning_codes(result), instance_id
+        assert result.metadata.return_basis == RiskReturnBasis.TWRR, instance_id
+        assert result.status == RiskResultStatus.OK, (instance_id, warning_codes(result))
+        assert exclusion_ids(result) == [], instance_id
+        assert result.metadata.sliced_asset_ids == [1, UNPRICED_ASSET_ID], instance_id
 
 
 @pytest.mark.parametrize("instance_id", list(TWRR_READERS))
 @pytest.mark.asyncio
 async def test_a_sliced_historical_result_is_judged_on_the_series_it_consumed(monkeypatch, instance_id):
-    """The other half of the generalized rule: the portfolio's data quality follows the basis, not the mode.
+    """The data quality follows the basis, not the mode: the same slice on its own series does not carry the entry of the
+    holding without prices, and replayed at today's weights it does."""
+    analytics = [reader for name, reader in TWRR_READERS.items() if name != "drawdown"]
+    unusable = {}
+    for mode, asked in (("historical", list(TWRR_READERS.values())), ("current_composition", analytics)):
+        results = await query_unpriced_holding(monkeypatch, mode=mode, asset_ids=[1, UNPRICED_ASSET_ID], analytics=asked)
+        if instance_id in results:
+            result = results[instance_id]
+            unusable[result.metadata.return_basis] = {item.asset_id for item in result.data_quality.unusable_assets}
 
-    KPI and VaR used to take the portfolio's report whenever the mode was historical, sliced or not.
-    A slice is replayed from the per-asset series, so that report alone hides the holding the replay
-    lost.
-    """
-    results = await query_unpriced_holding(monkeypatch, asset_ids=[1, UNPRICED_ASSET_ID], analytics=list(TWRR_READERS.values()))
-
-    result = results[instance_id]
-    assert result.metadata.return_basis == RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST
-    assert UNPRICED_ASSET_ID in {item.asset_id for item in result.data_quality.unusable_assets}
+    # The drawdown is a measure of the historical mode alone
+    replayed = {} if instance_id == "drawdown" else {RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST: {UNPRICED_ASSET_ID}}
+    assert unusable == {RiskReturnBasis.TWRR: set(), **replayed}
 
 
 # `excluded_weight`: Σ weights of the scope assets left without a series. `cash_weight` keeps its
@@ -2198,8 +2284,10 @@ async def test_contribution_and_risk_return_name_the_excluded_weight_inside_cash
     # `asset_risk_return` is at 1.2.0 since k6 (06/10/2026), which adds each point's own Sharpe and Sortino.
     # `risk_contribution` is at 1.3.0 since RN-15 (16/11/2026): N_eff weighs the priced positions on themselves.
     # F-6 of 1.5: both add what the page derived — `risk_contribution` 1.5.0, `asset_risk_return` 1.5.0.
+    # `asset_risk_return` is at 1.6.0 since it also answers in historical mode (1.5, Trajectory),
+    # and at 1.7.0 since a period's last move is an observation there.
     assert results["contribution"].metadata.algorithm_version == "1.5.0"
-    assert results["risk_return"].metadata.algorithm_version == "1.5.0"
+    assert results["risk_return"].metadata.algorithm_version == "1.8.0"
 
 
 # Captured on `8e8e282c9`, before `excluded_weight` existed, from exactly the current-composition
@@ -2332,7 +2420,7 @@ async def test_comparison_measures_each_priced_holding_of_today_but_not_the_held
     In `current_composition` every holding sits on the request's joint calendar with the benchmark, so
     each pairing is the date match and each figure the plain metric of the two series.
     """
-    report = slice_report(holdings={1: "300", 2: "100", UNPRICED_ASSET_ID: "100", BENCHMARK_ASSET_ID: "50"}, cash="50", twrr=twrr_history(PORTFOLIO_TWRR_RETURNS))
+    report = slice_report(holdings={1: "300", 2: "100", UNPRICED_ASSET_ID: "100", BENCHMARK_ASSET_ID: "50"}, cash="50")
 
     results = await query_unpriced_holding(monkeypatch, mode="current_composition", analytics=[TWRR_READERS["comparison"], CONTRIBUTION], report=report)
 
@@ -2458,6 +2546,7 @@ async def test_a_missing_price_is_qualified_by_one_statement_that_asks_both_fact
     [
         pytest.param(DataQualityExclusionReason.MISSING_FX, "missing_fx", id="missing-fx"),
         pytest.param(DataQualityExclusionReason.INVALID_CURRENCY, "invalid_currency", id="invalid-currency"),
+        pytest.param(DataQualityExclusionReason.ZERO_PRICE, "zero_price", id="zero-price"),
         pytest.param(None, "insufficient_history", id="no-return-series"),
     ],
 )
@@ -2473,20 +2562,183 @@ async def test_only_a_missing_price_can_become_a_missing_price_source(monkeypatc
 
 
 # ---------------------------------------------------------------------------
-# The portfolio TWRR is read on observation days (developer's decision of 30/09/2026)
+# The correlation of a scope without any series: there is nothing to correlate, which is a property of the data and not a
+# failure. It answers as the analytics beside it do. With one series or more it always answers with the matrix.
+# ---------------------------------------------------------------------------
+
+#: What preparing no asset, or assets without a usable series, gives.
+NO_SERIES = PreparedAssetSeriesSet(requested_range=DateRangeModel(start=date(2026, 1, 1), end=date(2026, 1, 21)), target_currency="EUR", fx_fingerprint="0" * 64)
+
+
+def assert_no_series_to_correlate(correlation: RiskAnalyticResult) -> None:
+    """Unavailable for want of observations, with the minimum the analytic declares, and no output."""
+    assert correlation.error is not None, correlation.status
+    assert (correlation.status, correlation.error.code) == (RiskResultStatus.UNAVAILABLE, RiskErrorCode.INSUFFICIENT_HISTORY), correlation.error
+    assert correlation.error.details == {"observations": 0, "required": RiskAnalyticRegistry.get_plugin("correlation").min_observations}
+    assert correlation.output is None
+
+
+@pytest.mark.parametrize(
+    ("mode", "sibling"),
+    [
+        pytest.param("current_composition", CONTRIBUTION, id="todays-holdings"),
+        pytest.param("historical", TWRR_READERS["kpi"], id="history"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_the_correlation_of_a_portfolio_without_holdings_is_unavailable_as_its_siblings_are(monkeypatch, mode, sibling):
+    install_portfolio_report(monkeypatch, slice_report(holdings={}))
+    install_prepared_series(monkeypatch, NO_SERIES)
+
+    response = await RiskService(db=EmptyRowsDb()).execute(user_id=7, request=slice_request(mode=mode, analytics=[CORRELATION, sibling]))
+
+    correlation, beside = response.items
+    assert (beside.status, beside.error.code) == (RiskResultStatus.UNAVAILABLE, RiskErrorCode.INSUFFICIENT_HISTORY), "precondition: the analytic beside it is refused for its history"
+    assert_no_series_to_correlate(correlation)
+
+
+@pytest.mark.parametrize("mode", ["current_composition", "historical"])
+@pytest.mark.asyncio
+async def test_a_benchmark_beside_an_empty_portfolio_is_no_series_of_it(monkeypatch, mode):
+    """The comparison brings the benchmark's series into the prepared set; the correlation counts those of the scope."""
+    prepared = make_prepared_set({BENCHMARK_ASSET_ID: PRICED_RETURNS[BENCHMARK_ASSET_ID]})
+    assert prepared.n_observations >= RiskAnalyticRegistry.get_plugin("correlation").min_observations, "precondition: the benchmark alone would pass the minimum"
+    install_portfolio_report(monkeypatch, slice_report(holdings={}))
+    install_prepared_series(monkeypatch, prepared)
+
+    response = await RiskService(db=EmptyRowsDb()).execute(user_id=7, request=slice_request(mode=mode, analytics=[TWRR_READERS["comparison"], CORRELATION]))
+
+    assert_no_series_to_correlate(response.items[1])
+
+
+def asset_set_request(asset_ids: list[int], analytics: list[dict[str, object]]) -> RiskQueryRequest:
+    return RiskQueryRequest.model_validate(
+        {
+            "scope": {"kind": "asset_set", "asset_ids": asset_ids},
+            "date_range": {"start": "2026-01-01", "end": "2026-01-21"},
+            "target_currency": "EUR",
+            "mode": "historical",
+            "analytics": analytics,
+        }
+    )
+
+
+@pytest.mark.asyncio
+async def test_the_correlation_of_a_set_of_assets_without_series_is_unavailable(monkeypatch):
+    install_prepared_series(monkeypatch, NO_SERIES)
+
+    response = await RiskService(db=EmptyRowsDb()).execute(user_id=7, request=asset_set_request([1, 2], [CORRELATION, {"instance_id": "kpi", "analytic_code": "asset_set_kpi"}]))
+
+    correlation, beside = response.items
+    assert (beside.status, beside.error.code) == (RiskResultStatus.UNAVAILABLE, RiskErrorCode.INSUFFICIENT_HISTORY), "precondition: the analytic beside it is refused for its history"
+    assert_no_series_to_correlate(correlation)
+
+
+@pytest.mark.asyncio
+async def test_a_series_too_short_to_correlate_keeps_its_matrix(monkeypatch):
+    """One observation, fewer than any minimum: the matrix says so in its cell, the request is not refused."""
+    install_prepared_series(monkeypatch, make_prepared_set({1: [0.01]}))
+
+    response = await RiskService(db=EmptyRowsDb()).execute(user_id=7, request=asset_set_request([1], [CORRELATION]))
+
+    (correlation,) = response.items
+    assert correlation.error is None and correlation.output is not None, correlation.error
+    assert [(cell.row_asset_id, cell.column_asset_id, cell.value, cell.observations, cell.status) for cell in correlation.output.cells] == [(1, 1, None, 1, RiskValueStatus.INSUFFICIENT)]
+    assert "insufficient_pair_history" in warning_codes(correlation)
+
+
+# ---------------------------------------------------------------------------
+# The contributions to risk of a portfolio without any series of its own: nothing carries risk, so nothing is measured. A
+# comparison in the same request brings the benchmark's series into the prepared set, which is not the portfolio's.
+# ---------------------------------------------------------------------------
+
+BENCHMARK_ALONE = {BENCHMARK_ASSET_ID: PRICED_RETURNS[BENCHMARK_ASSET_ID]}
+
+
+async def query_contribution(monkeypatch, *, report: PortfolioReportResponse, prepared: PreparedAssetSeriesSet, compared: bool) -> RiskAnalyticResult:
+    """`risk_contribution` over today's holdings, alone or with a comparison before it in the same request."""
+    results = await query_unpriced_holding(monkeypatch, mode="current_composition", analytics=[TWRR_READERS["comparison"], CONTRIBUTION] if compared else [CONTRIBUTION], report=report, prepared=prepared)
+    return results["contribution"]
+
+
+def assert_too_few_observations_to_contribute(contribution: RiskAnalyticResult, observations: int) -> None:
+    """Unavailable, with the observations counted and the minimum the analytic declares, and no output."""
+    assert contribution.error is not None, (contribution.status, contribution.output)
+    assert (contribution.status, contribution.error.code) == (RiskResultStatus.UNAVAILABLE, RiskErrorCode.INSUFFICIENT_HISTORY), contribution.error
+    assert contribution.error.details == {"observations": observations, "required": RiskAnalyticRegistry.get_plugin("risk_contribution").min_observations}
+    assert contribution.output is None
+
+
+@pytest.mark.asyncio
+async def test_an_empty_portfolio_has_no_contributions_whatever_it_is_compared_with(monkeypatch):
+    prepared = make_prepared_set(BENCHMARK_ALONE)
+    assert prepared.n_observations >= RiskAnalyticRegistry.get_plugin("risk_contribution").min_observations, "precondition: the benchmark alone would pass the minimum"
+
+    contribution = await query_contribution(monkeypatch, report=slice_report(holdings={}), prepared=prepared, compared=True)
+
+    assert_too_few_observations_to_contribute(contribution, 0)
+
+
+@pytest.mark.asyncio
+async def test_a_portfolio_of_one_unpriced_holding_has_no_contributions_and_still_names_it(monkeypatch):
+    """The answer beside a comparison is the one without it: the same refusal, the same holding left out."""
+    report = slice_report(holdings={UNPRICED_ASSET_ID: "100"})
+    missing = DataQualityReport(unusable_assets=[DataQualityExcludedAsset(asset_id=UNPRICED_ASSET_ID, reason=DataQualityExclusionReason.MISSING_PRICE)])
+
+    alone = await query_contribution(monkeypatch, report=report, prepared=NO_SERIES.model_copy(update={"data_quality": missing}), compared=False)
+    compared = await query_contribution(monkeypatch, report=report, prepared=make_prepared_set(BENCHMARK_ALONE).model_copy(update={"data_quality": missing}), compared=True)
+
+    assert_too_few_observations_to_contribute(alone, 0)
+    assert exclusion_ids(alone) == [UNPRICED_ASSET_ID], "precondition: without a comparison the refusal names the holding"
+    assert_too_few_observations_to_contribute(compared, 0)
+    assert compared.metadata.excluded_assets == alone.metadata.excluded_assets
+    assert compared.warnings == alone.warnings
+    assert compared.data_quality.unusable_assets == alone.data_quality.unusable_assets
+
+
+@pytest.mark.asyncio
+async def test_a_comparison_leaves_the_contributions_of_the_holdings_as_they_are(monkeypatch):
+    """One holding, on the calendar of its benchmark."""
+    report, held = slice_report(holdings={1: "300"}, cash="100"), {1: PRICED_RETURNS[1]}
+
+    alone = await query_contribution(monkeypatch, report=report, prepared=make_prepared_set(held), compared=False)
+    compared = await query_contribution(monkeypatch, report=report, prepared=make_prepared_set(held | BENCHMARK_ALONE), compared=True)
+
+    assert (compared.status, [item.asset_id for item in compared.output.items]) == (RiskResultStatus.OK, [1]), compared.error
+    assert compared.output.portfolio_volatility > 0
+    said = {"metadata": {"computed_at"}}
+    assert compared.model_dump(exclude=said) == alone.model_dump(exclude=said)
+
+
+@pytest.mark.asyncio
+async def test_a_holding_with_a_short_series_is_held_to_the_minimum_beside_a_comparison(monkeypatch):
+    returns = {asset_id: PRICED_RETURNS[asset_id][:5] for asset_id in (1, BENCHMARK_ASSET_ID)}
+
+    contribution = await query_contribution(monkeypatch, report=slice_report(holdings={1: "300"}, cash="100"), prepared=make_prepared_set(returns), compared=True)
+
+    assert_too_few_observations_to_contribute(contribution, 5)
+
+
+# ---------------------------------------------------------------------------
+# The portfolio TWRR is read on observation days (decisions of 30/09/2026 and 22/12/2026)
 #
-# The TWRR has a point every calendar day by construction. It is read only on the days at least one
-# held scope asset has a genuine quote — the union of their `quote_dates` — and the return between two
-# consecutive observation days is chain-linked from the cumulative TWRR, so none of it is lost. A
-# benchmark's quotes do not count. Without any held quote date (only unpriced holdings, or synthetic
-# series built without quote dates) the TWRR keeps every calendar day, as before.
+# The TWRR has a point every calendar day by construction. It is read only on the days an asset held
+# that day has a genuine quote and, on a day in cash alone, on the days an asset held at some time in the
+# period has one; the return between two consecutive observation days is chain-linked from the cumulative
+# TWRR, so none of it is lost. What moved the value after the last observation day is told on the day it last
+# moved, one more observation (23/12/2026). In these tests every holding is held for the whole period
+# (`install_held_history`), so the days are the union of the holdings' `quote_dates`; purchases, sales and
+# cash days are in `test_portfolio_twrr_new_money.py`. A benchmark's quotes do not count. Without any held
+# quote date (only unpriced holdings, or synthetic series built without quote dates) the TWRR keeps every
+# calendar day, as before.
 # ---------------------------------------------------------------------------
 
 OBSERVATION_START = date(2026, 1, 5)  # a Monday: the TWRR baseline, and itself a quote date
 OBSERVATION_SPAN = 34  # to Sunday 8 February: five weeks
 OBSERVATION_END = OBSERVATION_START + timedelta(days=OBSERVATION_SPAN)
 # The TWRR moves every calendar day, weekends included, so a reading that drops a day instead of
-# chain-linking across it loses something measurable.
+# chain-linking across it loses something measurable. It moves on the last Sunday too, after the last weekday:
+# an ordinary book does not (`test_risk_closing_move.py`).
 DAILY_TWRR = [round(0.003 * math.sin(index * 0.9) + 0.0004, 10) for index in range(OBSERVATION_SPAN)]
 EVERY_DAY = [OBSERVATION_START + timedelta(days=offset) for offset in range(OBSERVATION_SPAN + 1)]
 WEEKDAYS = [day for day in EVERY_DAY if day.weekday() < 5]
@@ -2504,9 +2756,11 @@ def with_quote_dates(prepared: PreparedAssetSeriesSet, quote_dates: dict[int, li
 
 
 def twrr_read_on(observation_days: list[date]) -> tuple[list[date], list[float]]:
-    """The TWRR read on `observation_days` after the baseline: dates, and chain-linked period returns."""
+    """The TWRR read on `observation_days` after the baseline, and on the last day it moved after them, if it did: dates, and
+    chain-linked period returns."""
     cumulative = {point_date: float(value) for point_date, value in twrr_history(DAILY_TWRR, start=OBSERVATION_START)}
     days = [OBSERVATION_START, *[day for day in observation_days if day > OBSERVATION_START]]
+    days += [day for day in EVERY_DAY if day > days[-1] and cumulative[day] != cumulative[day - timedelta(days=1)]][-1:]
     return days[1:], [(1 + cumulative[current]) / (1 + cumulative[previous]) - 1 for previous, current in zip(days, days[1:], strict=False)]
 
 
@@ -2517,7 +2771,7 @@ async def observe_the_portfolio_twrr(
     prepared: PreparedAssetSeriesSet,
     analytics: tuple[dict[str, object], ...] = (SPY,),
 ) -> tuple[RiskExecutionContext, dict[str, RiskAnalyticResult]]:
-    """One historical request on the whole portfolio: the context the spy saw, and the results by instance."""
+    """One historical request on the whole portfolio, its holdings held for the whole period: the context the spy saw, and the results by instance."""
     seen = install_context_spy(monkeypatch)
 
     async def no_holiday_table() -> frozenset[date]:
@@ -2526,7 +2780,7 @@ async def observe_the_portfolio_twrr(
     # Never the real build here: these tests are about what the service does with the quote dates.
     monkeypatch.setattr(risk_service_module, "ensure_market_holidays", no_holiday_table, raising=False)
     service = RiskService(db=EmptyRowsDb())
-    install_portfolio_report(monkeypatch, slice_report(holdings=holdings, cash="100", twrr=twrr_history(DAILY_TWRR, start=OBSERVATION_START)))
+    install_portfolio_report(monkeypatch, slice_report(holdings=holdings, cash="100"), series=twrr_series(twrr_history(DAILY_TWRR, start=OBSERVATION_START)))
     install_prepared_series(monkeypatch, prepared)
     response = await service.execute(user_id=7, request=slice_request(mode="historical", analytics=list(analytics), start=OBSERVATION_START, end=OBSERVATION_END))
     (context,) = seen
@@ -2540,28 +2794,31 @@ async def test_the_portfolio_twrr_is_read_only_on_the_days_a_held_asset_is_quote
     context, results = await observe_the_portfolio_twrr(monkeypatch, holdings={1: "300", 2: "200"}, prepared=prepared, analytics=(SPY, TWRR_READERS["kpi"]))
 
     dates, returns = twrr_read_on(WEEKDAYS)
-    assert len(dates) == 24  # the weekdays after the baseline Monday
+    # The weekdays after the baseline Monday, and the Sunday that closes the period: the value moved after the last Friday.
+    assert dates == [*WEEKDAYS[1:], OBSERVATION_END] and OBSERVATION_END.weekday() == 6
+    assert len(dates) == 25
+    assert context.primary_observed_days == frozenset(WEEKDAYS[1:])
     assert context.primary_return_basis == RiskReturnBasis.TWRR
     assert context.primary_baseline_date == OBSERVATION_START
     assert list(context.primary_return_dates) == dates
     # Monday's return spans the weekend: (1 + cumulative on Monday) / (1 + cumulative on Friday) − 1.
     assert dates[dates.index(date(2026, 1, 12)) - 1] == date(2026, 1, 9)
     assert list(context.primary_returns) == pytest.approx(returns, rel=1e-12, abs=1e-15)
-    # Chain-linked, the TWRR stays exact: the returns compound to its growth up to the last observation.
+    # Chain-linked, the TWRR stays exact: the returns compound to its growth over the whole period, to its last day.
     cumulative = dict(twrr_history(DAILY_TWRR, start=OBSERVATION_START))
-    assert math.prod(1 + value for value in context.primary_returns) == pytest.approx((1 + float(cumulative[date(2026, 2, 6)])) / (1 + float(cumulative[OBSERVATION_START])), rel=1e-12)
-    assert context.n_observations == 24
-    assert context.calendar_days == 32  # Monday 5 January to Friday 6 February
-    assert context.annualization_factor == pytest.approx(24 * 365 / 32)
-    # Observations over observation days — not over calendar days, which would read 24/32.
+    assert math.prod(1 + value for value in context.primary_returns) == pytest.approx((1 + float(cumulative[OBSERVATION_END])) / (1 + float(cumulative[OBSERVATION_START])), rel=1e-12)
+    assert context.n_observations == len(dates)
+    assert context.calendar_days == OBSERVATION_SPAN  # Monday 5 January to Sunday 8 February
+    assert context.annualization_factor == pytest.approx(len(dates) * 365 / OBSERVATION_SPAN)
+    # Observations over observation days, the closing one included — not over calendar days, which would read 25/34.
     assert context.coverage == pytest.approx(1.0)
 
     kpi = results["kpi"]
     assert kpi.output is not None, kpi.error
-    assert kpi.metadata.n_observations == 24
-    assert kpi.metadata.annualization_factor == pytest.approx(24 * 365 / 32)
+    assert kpi.metadata.n_observations == len(dates)
+    assert kpi.metadata.annualization_factor == pytest.approx(len(dates) * 365 / OBSERVATION_SPAN)
     assert kpi.metadata.coverage == pytest.approx(1.0)
-    assert kpi.metadata.analyzed_range == DateRangeModel(start=date(2026, 1, 6), end=date(2026, 2, 6))
+    assert kpi.metadata.analyzed_range == DateRangeModel(start=date(2026, 1, 6), end=OBSERVATION_END)
 
 
 @pytest.mark.asyncio
@@ -2575,12 +2832,14 @@ async def test_a_benchmark_quote_does_not_make_an_observation_day(monkeypatch):
 
     context, _results = await observe_the_portfolio_twrr(monkeypatch, holdings={1: "300", 2: "200"}, prepared=prepared, analytics=(SPY, TWRR_READERS["comparison"]))
 
-    # Neither the benchmark's weekends nor its Wednesday are observations: Thursday chain-links from Tuesday.
+    # Neither the benchmark's weekends nor its Wednesday are observations: Thursday chain-links from Tuesday. The last
+    # Sunday is one because the portfolio's own value moved on it: the benchmark is quoted on the Saturday before too.
     dates, returns = twrr_read_on(held_days)
     assert held_holiday not in context.primary_return_dates
+    assert [day for day in context.primary_return_dates if day.weekday() > 4] == [OBSERVATION_END]
     assert list(context.primary_return_dates) == dates
     assert list(context.primary_returns) == pytest.approx(returns, rel=1e-12, abs=1e-15)
-    assert context.annualization_factor == pytest.approx(23 * 365 / 32)
+    assert context.annualization_factor == pytest.approx(len(dates) * 365 / OBSERVATION_SPAN)
 
 
 @pytest.mark.asyncio
@@ -2778,8 +3037,8 @@ async def test_the_first_twrr_point_is_the_baseline_even_on_a_day_nothing_held_i
     assert list(context.primary_return_dates) == dates
     assert dates[0] == date(2026, 1, 6)
     assert list(context.primary_returns) == pytest.approx(returns, rel=1e-12, abs=1e-15)
-    assert context.n_observations == 24
-    assert context.calendar_days == 32  # Monday 5 January to Friday 6 February
+    assert context.n_observations == len(dates) == len(held_days) + 1  # and the Sunday the value last moved on
+    assert context.calendar_days == OBSERVATION_SPAN
 
 
 # --------------------------------------------------------------------------- #

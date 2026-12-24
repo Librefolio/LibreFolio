@@ -61,7 +61,7 @@ snapshot and provenance, assets, brokers, holdings (Rebalancer only), cash, cont
 routes, FX rates, targets, current portfolio (Rebalancer only), FX pair closure, FX coherence. In the Rebalancer the
 funding routes it validates are the generated deposits (`_rebalancer_deposits`).
 
-Every finding is a `PlannerIssue` with a code from a closed taxonomy: 80 codes, `PlannerIssueCode` in
+Every finding is a `PlannerIssue` with a code from a closed taxonomy: 79 codes, `PlannerIssueCode` in
 `schemas/pac_allocator/base.py`; a module-level check in `issues.py` fails the import if the count changes. Issues are
 de-duplicated and sorted canonically (`canonicalize_issues`). The **availability** is the strongest error kind present:
 
@@ -322,6 +322,5 @@ The tie-breaks:
 ??? info "Other objective codes in the exact domain"
 
     `ExactObjectiveCode` also holds `fixed_l2`, `shortfall`, `explicit_cost`, `active_order_rows` and others, used by
-    the `min_fragmentation` and `deployment` branches of `references._objective_codes`. Neither branch is reachable
-    from the wire: the PAC request accepts only `policy: "proportional"`, the planner always builds the `primary` view,
-    and the compiler refuses anything else.
+    the `min_fragmentation` branch of `references._objective_codes`. The branch is not reachable from the wire: the PAC
+    request accepts only `policy: "proportional"`, and the compiler refuses anything else.

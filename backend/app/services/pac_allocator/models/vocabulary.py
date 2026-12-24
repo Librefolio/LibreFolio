@@ -18,8 +18,8 @@ type ConstraintEnforcement = Literal["normalizer", "exact_only", "solver_and_exa
 type ObjectiveSense = Literal["min"]
 type DecisionFamily = Literal["funding_transfer", "fx_debit", "buy_quantum", "sell_quantum", "broker_transfer", "tax_share"]
 type DecisionMode = Literal["disabled", "mutable", "frozen_exact", "additive_only"]
-type ExactPolicyPurpose = Literal["primary", "deployment"]
-type ExactUnitKind = Literal["boolean", "count", "ratio", "asset_quantity", "native_money", "valuation_money", "valuation_money_squared", "ordinal_penalty", "canonical_key"]
+type ExactPolicyPurpose = Literal["primary"]
+type ExactUnitKind = Literal["boolean", "count", "ratio", "asset_quantity", "native_money", "valuation_money", "valuation_money_squared", "ordinal_penalty", "minor_units", "canonical_key"]
 type ExactObjectiveCode = Literal[
     "fixed_l2",
     "shortfall",
@@ -31,10 +31,8 @@ type ExactObjectiveCode = Literal[
     # Only where a declared tax may be set aside in more than one cell (plan §9.16 of release 1.5).
     "reserve_outside_sales",
     "explicit_cost",
-    "incremental_cost",
     "split_asset_count",
     "active_order_rows",
-    "incremental_order_rows",
     "route_priority",
 ]
 type ExactConstraintCode = Literal[

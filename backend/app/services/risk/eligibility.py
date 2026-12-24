@@ -18,21 +18,22 @@ analysis, the span where every chosen asset is quoted; for a replay, the part of
 where the assets its edges exclude are priced. Both are proposals, verified on a second reading of
 the facts before they are offered, and never applied on their own.
 
-The rules are pure; `load_price_window_facts` is the only function that touches the database.
+The rules are pure; `load_price_window_facts` and `quote_days` read the prices.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, timedelta
+from itertools import batched
 from typing import AbstractSet, Iterable, Mapping, Optional, Sequence
 
-from sqlalchemy import and_, case, func, not_, or_, select
+from sqlalchemy import Subquery, and_, case, func, not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.db.models import Asset, FxRate, PriceHistory
 from backend.app.db.precision import usable_fx_rate_bounds
-from backend.app.schemas.common import Currency
+from backend.app.schemas.common import Currency, DateRangeModel
 from backend.app.schemas.risk.vocabulary import RiskEligibilityLevel, RiskEligibilityReason, RiskHistoricalReplayExclusionReason
 from backend.app.services.fx.conversion import convert_bulk
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS, STALE_PRICE_THRESHOLD_DAYS
@@ -55,6 +56,8 @@ class PriceWindowFacts:
     """Latest quote strictly before the window start — the price a replay would start from."""
     quotes_in_window: int
     """Quotes dated inside the window, both ends included."""
+    zero_price_date: Optional[date] = None
+    """The first quote that is not above zero, among those inside the window and the one it starts from: no return can be computed from it."""
     fx_available: bool = True
     """Whether the asset's currency converts into the target currency at both ends of the window."""
     first_quote_in_window: Optional[date] = None
@@ -90,6 +93,8 @@ def analysis_eligibility(facts: PriceWindowFacts, window_start: date, window_end
         blocking.append(RiskEligibilityReason.TOO_FEW_QUOTES)
     if not facts.fx_available:
         blocking.append(RiskEligibilityReason.MISSING_FX)
+    if facts.zero_price_date is not None:
+        blocking.append(RiskEligibilityReason.ZERO_PRICE)
     if blocking:
         return RiskEligibilityLevel.INELIGIBLE, tuple(blocking)
 
@@ -130,6 +135,8 @@ def replay_coverage(facts: PriceWindowFacts, window_start: date, window_end: dat
     the start, not a late starter. Covered at the end: a last quote no older than the threshold; the
     facts stop at the window end, so a gap and a delisting share one neutral reason.
     """
+    if facts.zero_price_date is not None:
+        return RiskHistoricalReplayExclusionReason.ZERO_PRICE
     if not facts.fx_available:
         return RiskHistoricalReplayExclusionReason.MISSING_FX
     has_quote_near_window = facts.quotes_in_window > 0 or (facts.last_quote_before_start is not None and _days(window_start, facts.last_quote_before_start) <= STALE_PRICE_THRESHOLD_DAYS)
@@ -224,6 +231,65 @@ def suggested_replay_range(
     return (start, end), tuple(edge)
 
 
+def first_useful_day(first_quote: Optional[date], first_rate: Optional[date]) -> Optional[date]:
+    """A holding's first day a calculation can use (RN-16b, point 1): the later of its first price and its first rate
+    into the page's currency, when it needs one. None for a holding never quoted."""
+    if first_quote is None:
+        return None
+    return first_quote if first_rate is None else max(first_quote, first_rate)
+
+
+def _stored_quotes(asset_ids: Sequence[int], last_day: date, market_holidays: AbstractSet[date], *, same_currency: bool = False) -> Subquery:
+    """The stored rows of ``asset_ids`` that are quotes: a row on a weekend or one of the ``market_holidays`` up to
+    ``last_day`` that repeats the close before it is a carry (`market_calendar.is_market_closed_repeat`). With
+    ``same_currency`` only a close in the currency of the one before repeats it, as in the series preparation."""
+    in_order = {"partition_by": PriceHistory.asset_id, "order_by": PriceHistory.date}
+    ordered = (
+        select(
+            PriceHistory.asset_id.label("asset_id"),
+            PriceHistory.date.label("date"),
+            PriceHistory.close.label("close"),
+            PriceHistory.currency.label("currency"),
+            func.lag(PriceHistory.close).over(**in_order).label("previous_close"),
+            func.lag(PriceHistory.currency).over(**in_order).label("previous_currency"),
+        )
+        .where(PriceHistory.asset_id.in_(asset_ids))
+        .subquery("ordered")
+    )
+    closed_day = func.strftime("%w", ordered.c.date).in_(("0", "6"))
+    holidays = sorted(day for day in market_holidays if day <= last_day)
+    if holidays:
+        closed_day = or_(closed_day, ordered.c.date.in_(holidays))
+    carry = and_(closed_day, ordered.c.previous_close.is_not(None), ordered.c.close == ordered.c.previous_close)
+    if same_currency:
+        carry = and_(carry, ordered.c.currency == ordered.c.previous_currency)
+    return select(ordered.c.asset_id, ordered.c.date, ordered.c.close, ordered.c.currency).where(not_(carry)).subquery("quotes")
+
+
+# A block of ten years of daily rows is about 130 000 of them: enough assets to save the queries, few enough to hold at once.
+_QUOTE_DAYS_BLOCK = 50
+
+
+async def quote_days(session: AsyncSession, *, asset_ids: Sequence[int], date_range: DateRangeModel, target_currency: str, market_holidays: AbstractSet[date] = frozenset()) -> dict[int, frozenset[date]]:
+    """The days of ``date_range`` on which each asset has a quote that converts into ``target_currency``, the assets read
+    together, :data:`_QUOTE_DAYS_BLOCK` at a time: the ``quote_dates`` the series preparation gives each of them, for a caller that needs no value.
+    Unlike it, an asset it leaves out keeps the days that convert, and a close of zero is a quote like any other."""
+    last_day = date_range.end or date_range.start
+    days: dict[int, frozenset[date]] = {}
+    first_rate: dict[str, Optional[date]] = {}
+    for ids in batched(sorted(set(asset_ids)), _QUOTE_DAYS_BLOCK, strict=False):
+        quotes = _stored_quotes(ids, last_day, market_holidays, same_currency=True)
+        rows = (await session.execute(select(quotes.c.asset_id, quotes.c.date, quotes.c.currency).where(quotes.c.date >= date_range.start, quotes.c.date <= last_day))).all()
+        currencies = {currency for _id, _day, currency in rows} - first_rate.keys()
+        first_rate |= await first_fx_rate_dates(session, currencies=currencies, target_currency=target_currency)
+        own: dict[int, set[date]] = {asset_id: set() for asset_id in ids}
+        for asset_id, day, currency in rows:
+            if currency == target_currency or ((first := first_rate.get(currency)) is not None and first <= day):
+                own[asset_id].add(day)
+        days |= {asset_id: frozenset(found) for asset_id, found in own.items()}
+    return days
+
+
 async def load_price_window_facts(
     session: AsyncSession,
     *,
@@ -242,14 +308,7 @@ async def load_price_window_facts(
     if not ids:
         return {}
 
-    previous_close = func.lag(PriceHistory.close).over(partition_by=PriceHistory.asset_id, order_by=PriceHistory.date)
-    ordered = select(PriceHistory.asset_id.label("asset_id"), PriceHistory.date.label("date"), PriceHistory.close.label("close"), previous_close.label("previous_close")).where(PriceHistory.asset_id.in_(ids)).subquery("ordered")
-    closed_day = func.strftime("%w", ordered.c.date).in_(("0", "6"))
-    holidays = sorted(day for day in market_holidays if day <= window_end)
-    if holidays:
-        closed_day = or_(closed_day, ordered.c.date.in_(holidays))
-    carry = and_(closed_day, ordered.c.previous_close.is_not(None), ordered.c.close == ordered.c.previous_close)
-    quotes = select(ordered.c.asset_id, ordered.c.date).where(not_(carry)).subquery("quotes")
+    quotes = _stored_quotes(ids, window_end, market_holidays)
 
     up_to_end = quotes.c.date <= window_end
     in_window = and_(quotes.c.date >= window_start, up_to_end)
@@ -264,10 +323,12 @@ async def load_price_window_facts(
                 func.min(case((in_window, quotes.c.date))),
                 func.min(quotes.c.date),
                 func.max(quotes.c.date),
+                func.max(case((and_(quotes.c.date < window_start, quotes.c.close <= 0), quotes.c.date))),
+                func.min(case((and_(in_window, quotes.c.close <= 0), quotes.c.date))),
             ).group_by(quotes.c.asset_id)
         )
     ).all()
-    by_asset = {asset_id: (first, last, before, int(count or 0), first_in, first_ever, last_ever) for asset_id, first, last, before, count, first_in, first_ever, last_ever in rows}
+    by_asset = {asset_id: (first, last, before, int(count or 0), first_in, first_ever, last_ever, zero_before, zero_in) for asset_id, first, last, before, count, first_in, first_ever, last_ever, zero_before, zero_in in rows}
 
     currencies = dict((await session.execute(select(Asset.id, Asset.currency).where(Asset.id.in_(ids)))).all())
     fx_ok: dict[str, bool] = {}
@@ -281,13 +342,14 @@ async def load_price_window_facts(
 
     facts: dict[int, PriceWindowFacts] = {}
     for asset_id in ids:
-        first, last, before, count, first_in, first_ever, last_ever = by_asset.get(asset_id, (None, None, None, 0, None, None, None))
+        first, last, before, count, first_in, first_ever, last_ever, zero_before, zero_in = by_asset.get(asset_id, (None, None, None, 0, None, None, None, None, None))
         currency = currencies.get(asset_id)
         facts[asset_id] = PriceWindowFacts(
             first_quote=first,
             last_quote=last,
             last_quote_before_start=before,
             quotes_in_window=count,
+            zero_price_date=before if before is not None and zero_before == before else zero_in,
             fx_available=True if not currency or currency == target_currency else fx_ok.get(currency, False),
             first_quote_in_window=first_in,
             first_quote_ever=first_ever,

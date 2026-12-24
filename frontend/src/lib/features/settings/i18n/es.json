@@ -170,7 +170,8 @@
           "deferred": "Aplazado: proveedor en pausa",
           "retryAt": "Reintento a las {time}",
           "profileRead": "Lectura de perfiles",
-          "voicesWritten": "{count, plural, one {# campo del perfil escrito} other {# campos del perfil escritos}}"
+          "voicesWritten": "{count, plural, one {# campo del perfil escrito} other {# campos del perfil escritos}}",
+          "loadFailed": "No se ha podido cargar el registro."
         },
         "status": {
           "title": "Estado del Planificador",
@@ -505,6 +506,10 @@
       "running": "Ya hay una descarga de tus datos en curso.",
       "recent": "Acabas de descargar tus datos. Podrás repetirlo dentro de {minutes} min.",
       "failed": "No se pudo iniciar la descarga. Inténtalo de nuevo."
+    },
+    "attention": {
+      "count": "{count, plural, one {# cosa que revisar} other {# cosas que revisar}}",
+      "dot": "Algo que revisar"
     }
   }
 }

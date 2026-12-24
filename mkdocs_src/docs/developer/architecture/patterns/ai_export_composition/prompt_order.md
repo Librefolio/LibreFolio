@@ -100,9 +100,11 @@ For each tool, the block gives its name, «When to use it», one numbered list a
 
 - **The list.** Its first three points are the way to the tool (open LibreFolio, Tools in the sidebar, the tool's
   card), the rest its inputs step by step.
-- **Shared steps.** The two tools share the planner, so the same nine steps and their names. A label not yet stable in
-  the tool (the rebalancer's Targets and Brokers steps, its custom fidelity value) is described by its role instead of
-  quoted.
+- **Shared steps.** The two tools share the planner, so the same nine steps and their names; the Portfolio
+  rebalancer adds «Tax» between Strategy and Review, which the planner shows only with «Invest and sell». A label not
+  yet stable in the tool (the rebalancer's Targets step and its custom fidelity value) is described by its role instead
+  of quoted. A unit test (`__tests__/promptRenderer.librefolioTool.test.ts`) pins each guide's steps to the tool's
+  profile, and the rebalancer's strategies to its contract.
 - **Quoted labels.** Every label of the tool is the tool's own i18n key (`tools.pacAllocator.planner.steps.*`,
   `…review.calculate`…), quoted, so a label that changes in the tool changes in the prompt.
 - **Sentences around them.** The AI Export writes only the sentences around the labels (`aiExport.tool.*`), whose

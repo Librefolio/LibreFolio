@@ -18,7 +18,7 @@ commit.
 stateDiagram-v2
     [*] --> pending
     pending --> pending: waiting
-    pending --> rolled_back: stage_missing, swap_failed
+    pending --> rolled_back: stage_missing, swap_failed, stage_expired
     pending --> applying: safety backup checked
     applying --> applied
     applied --> committed
@@ -39,12 +39,15 @@ stateDiagram-v2
 - **Checked strictly.** A state is used only in the shape this LibreFolio writes: the journal may name only the four
   replaced folders, the stage id must be 32 lowercase hexadecimal digits, and the safety backup must be a kept folder
   name of `backups/` with a plain `.zip` name and a SHA-256 (`SafetyBackupRef`). So nothing read from a file of the data
-  directory becomes a path outside the restore. Any other state is ignored, with an error logged.
+  directory becomes a path outside the restore. Any other state is `invalid`
+  ([below](#backup-restore-state-unreadable)).
 - **One at a time.** While a restore is not finished (`pending`, `applying`, `applied`, `rolling_back`), another one is
   refused (`restore_already_pending`). Its checked copy is never dropped nor pruned, however old
   (`restore_jobs.remove_check`, `prune`, `sweep_work_folder`), and its safety backup is never taken by the clean-up of
   the kept backups (`protected_backup`, read by `retention.apply_cleanup`). When the state cannot be read, or
   there is none, `protected_backup` answers `EVERY_SAFETY_BACKUP`, and no `pre-restore` backup is removed.
+- **The same stage confirmed again** is `restore_already_pending` before anything else is looked at, since a check
+  expires before its confirmation does. The hosting panel gets `202` with the status.
 - **A safety backup nobody names goes at the start.** A start killed between its safety backup and the journal, or a
   restore settled without removing its own, leaves a `pre-restore` backup no state names. The start's sweep removes it
   (`retention.remove_stray_safety_backups`), but only once the state says a restore was settled (`committed` or
@@ -55,18 +58,37 @@ stateDiagram-v2
   after the other. An ordinary start, with no restore, only finds that the state file does not exist: it creates no
   folder and no lock file.
 
+### ⏰ Valid 24 Hours {: #backup-restore-expiry }
+
+A restore still `pending` 24 hours after its confirmation (`CONFIRMATION_LIFETIME`) reads as `rolled_back`,
+`stage_expired`: applied days later, it would replace data written since.
+
+- **One reader decides.** `_read_state` gives that answer, so the routes, the command line and the start agree, and
+  another restore can be confirmed at once. Only the next start writes it, whatever the restore waited for, a block
+  included.
+- **One date.** The restore finished 24 hours after its confirmation, not when somebody looked: the notice about it is
+  one event.
+- **An hour of grace for its files.** `protected_stage` and `protected_backup` keep the copy and the safety backups one
+  hour more (`_EXPIRY_GRACE`), for a start that began just before the end.
+
 ### 🚫 What Cannot Be Read Is Not None {: #backup-restore-state-unreadable }
 
-A state the file system cannot read is reported, never read as none: `EACCES` or `EPERM` on the file or on the search
-of `.restore/`, `EIO`, a link swapped in as it is opened.
+Only a missing file means that there is no restore. A state that is there and cannot be used is reported, with its
+`reason`:
+
+- `io`: the file system refuses it (`EACCES` or `EPERM` on the file or on the search of `.restore/`, `EIO`);
+- `not_a_file`: a link, a folder or a FIFO stands in its place, never followed nor opened;
+- `invalid`: its content does not validate.
+
+How the callers take it:
 
 - **Who raises.** `_read_state` logs the error and raises `RestoreStateUnreadableError`, `restore_state_unreadable`,
-  whose `reason` is the system's words, never a path. It goes through `read_restore`, `cancel_restore`,
+  whose `detail` is the system's words, never a path. It goes through `read_restore`, `cancel_restore`,
   `prepare_restart` and `confirm_restore`: a `500` on the routes, exit `1` in `backup pending` and `backup restore`.
 - **Read before the lock.** `cancel_restore` reads the state strictly before its lock, as `prepare_restart` does.
-- **Still none.** A link or a folder in the file's place, or a content that does not validate, reads as none, as above.
 - **Callers that read it as none**, the error logged: the startup steps (`apply_pending_restore`,
-  `finish_pending_restore`), so a start applies nothing and goes on with the data as it is; the pruning
+  `finish_pending_restore`), so a start applies nothing and goes on, serving no data
+  ([Restore interrupted](instance-block.md#restore-interrupted)); the pruning
   (`protected_stage`); and the outcome route, which reads the state only for the ticket of a restart not expired, so
   no other caller makes LibreFolio read it nor log the error.
 
@@ -75,23 +97,25 @@ of `.restore/`, `EIO`, a link swapped in as it is opened.
 The startup step `pending-restore` (`app_lifespan.STARTUP_STEPS`, after `tool-catalog`, `sqlite-tmp` and `work-folders`,
 before `data-directories` and `database`) applies a `pending` restore:
 
-1. **It leaves it waiting**, with `waiting` recorded, in this order when:
+1. **It records it `rolled_back`, `stage_expired`**, before anything else, when it was confirmed 24 hours ago or more
+   ([above](#backup-restore-expiry)).
+2. **It leaves it waiting**, with `waiting` recorded, in this order when:
     - the data directory's real path is not the one the restore was confirmed for (`other_data_directory`: a copy of
       the data directory);
     - the hosting provider blocks the instance (`instance_blocked`: `LIBREFOLIO_BLOCKED`, read at each start; a value
       that cannot be read counts as blocked);
     - another server process serves the data directory (`server_running`, see below);
     - a backup holds its lock (`backup_running`).
-2. **It records it `rolled_back` without touching anything** when the checked copy is gone or changed (`stage_missing`),
+3. **It records it `rolled_back` without touching anything** when the checked copy is gone or changed (`stage_missing`),
    or when one of the four folders of the data directory is a link or a file (`swap_failed`).
-3. **It makes the safety backup** of the data as it is ([below](#backup-restore-safety-backup)). Without room for it the
+4. **It makes the safety backup** of the data as it is ([below](#backup-restore-safety-backup)). Without room for it the
    restore waits (`no_space`); when a backup holds the lock, `backup_running`.
-4. **It writes the journal**, fsynced, before the first removal: `applying`, `mode: "replace"`, the boot, the safety
+5. **It writes the journal**, fsynced, before the first removal: `applying`, `mode: "replace"`, the boot, the safety
    backup, the largest session version of the live database (`session_version_before`), and for each folder of
    `SWAPPED_FOLDERS` (`sqlite`, `custom-uploads`, `broker_reports`, `scenario_catalog`) whether the live one and the
    copy's exist, and the live one's mode. A journal that cannot be written removes the safety backup; the restore
    still waits.
-5. **It replaces each folder**, in that order (`replace.replace_folder`): the live one removed, then the copy's put in
+6. **It replaces each folder**, in that order (`replace.replace_folder`): the live one removed, then the copy's put in
    its place with the mode the live one had. Each folder done is added to `replaced`, for the log. Then `applied`.
 
 `secrets/`, `logs/`, `scheduler_state.json`, `backups/` and anything else in the data directory are never touched.
@@ -113,13 +137,16 @@ An `OSError` during the run rolls back at once (`swap_failed`), and the start go
   restore never changes the instance key). It is made before anything serves, so no write falls between it and the run.
 - **Everything carried, or nothing done.** Before it is made, `_unprotected()` lists what a backup would not carry: a
   folder that is a link or a file, a file of `sqlite/` that is not the database's own (`app.db*`), what `collect_files`
-  skips; files without a database count too. Any of them → `rolled_back`, `swap_failed`, nothing moved.
+  skips. Any of them → `rolled_back`, `swap_failed`, nothing moved.
 - **Read back before the first removal.** The archive's SHA-256 must be the one its job recorded, every entry must
   match its manifest (`archive.check_archive(verify=True)`), and the manifest must hold exactly the files of now. A
   backup that does not hold is removed, and the restore is rolled back (`swap_failed`) with the data untouched.
-- **Nothing to protect, no backup** (`replace.nothing_to_protect()`): a data directory with no database and no file in
-  the four folders, or an instance awaiting its first restore (`LIBREFOLIO_AWAIT_RESTORE`) whose database holds no
+- **Nothing to protect, no backup** (`replace.nothing_to_protect()`): a data directory with no database, whatever files
+  it holds (they are replaced without a backup, and a warning in the log says so), or an instance awaiting its first restore (`LIBREFOLIO_AWAIT_RESTORE`) whose database holds no
   account, or none at all. A value of the variable or a database that cannot be read protects.
+- **A damaged database.** One that SQLite still copies gives a safety backup with the warning `database_integrity`, kept
+  all the same. One it cannot copy gives none: `rolled_back`, `swap_failed`, and the administrator sets it aside
+  ([A Damaged Database](../../../admin/backup_restore/damaged_database.md#damaged-aside)).
 - **Deleted once settled** (`remove_safety_backup`, from `_remove_leftovers`): after the commit, and after a rollback
   once the data is back. A removal that fails is a warning, and the backup stays in the list.
 
@@ -163,6 +190,8 @@ the process exits, however it ends.
   exclusively, without waiting, until the last folder is in place (`_exclusive_serving_lock()`).
 - **What it finds.** It cannot get the lock while another process serves. A process reaching `serving-lock` meanwhile
   waits until the folders are in place, so nobody reads them half replaced.
+- **Who else takes it.** The command line, for an instant, to know whether a server runs, always under `apply.lock`
+  ([The Command Line's Request](backup-restore.md#backup-restore-request)).
 - **Who serves.** A worker that uvicorn starts again beside its running siblings (after a crash, or with `SIGHUP` or
   `SIGTTIN`), or a second server on the same data directory. A pending restore then waits (`server_running`), and a
   restore that a dead start applied is not undone under such a process.
@@ -202,13 +231,28 @@ A safety backup that cannot be put back raises `RestoreApplyError` (`restore_app
 data could not be put back from the safety backup, and LibreFolio does not start on it*. The start stops, the state
 stays `rolling_back`, and every later start tries again: mixed data is never served.
 
-??? info "A restore an earlier version left half applied"
+### 🕰️ A Restore an Earlier Version Left Half Way {: #backup-restore-earlier }
 
-    A state without `mode`, or with `mode: "swap"`, comes from an earlier LibreFolio, which renamed the live folders
-    into `.restore/previous/`. Its rollback still runs from the files: whatever stands in the data directory goes to
-    `.restore/failed/`, and the folder in `.restore/previous/` comes back. Its commit reads the session version of
-    before from `.restore/previous/sqlite/app.db`. `backup pending --recover previous`
-    ([`recover_unreadable_restore`](#backup-restore-state-unreadable)) reads only that folder too.
+LibreFolio 1.3 and 1.4 renamed the live folders into `.restore/previous/`. Their state has no `mode`, which reads as
+`swap`. This version does not undo those renames: a start would migrate, or create, a database that is not whole.
+`earlier_restore.find()` (`backend/app/services/platform/instance_backup/earlier_restore.py`) recognises the case and
+writes nothing:
+
+| It finds | The start |
+|----------|-----------|
+| `mode` `swap` with `applying`, `applied` or `rolling_back` | Stops |
+| A state that cannot be read, and a folder of the data in `.restore/previous/` | Stops |
+| Neither the state nor `.restore/previous/` can be read | Stops: data of before cannot be ruled out |
+| A state that cannot be read, and no data in `.restore/previous/` | Goes on, serving no data ([Restore interrupted](instance-block.md#restore-interrupted)) |
+| `mode` `swap` with `pending` | Applies it in place, as one of its own |
+| `committed` or `rolled_back`, whatever `.restore/previous/` holds | Goes on: the folder is a leftover |
+
+- **The launcher asks first**, before uvicorn: it prints the message on the standard error and exits with **78**
+  (`EXIT_STATUS`, `EX_CONFIG`), the port never opened. An exception of a startup step cannot give that code: uvicorn
+  turns it into 3.
+- **Asked again** by `pending-restore`, for a server started without the launcher, and by `recover_unreadable_restore()`:
+  `RestoreOfEarlierVersionError`, a `RestoreApplyError`, before any lock.
+- **A check that fails** never keeps the server from starting: the launcher says so and goes on, and the step decides.
 
 ## ⏱️ How Long, and How Much Room {: #backup-restore-measures }
 

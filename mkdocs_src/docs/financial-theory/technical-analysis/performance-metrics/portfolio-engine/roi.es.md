@@ -35,6 +35,28 @@ donde $t_0$ es el último día del historial que sea igual o anterior al inicio 
 
 Cuando el período comienza **antes del primer día de la cartera**, no hay un valor con el que abrir el período, y los flujos de ese primer día —el primer depósito— quedarían fuera de la suma. Entonces el período abarca todo el historial, por lo que su capital es cada flujo, incluido el primer depósito: el ROI es el mismo que sin ninguna fecha de inicio, en la tarjeta y en cada punto de la línea.
 
+### 🏁 Una cartera que has vaciado {: #emptied }
+
+Cuando vendes todo y retiras el efectivo, la inversión queda cerrada. Lo que queda de los depósitos tras los retiros ya no
+mide nada, así que desde ese día la ganancia o la pérdida se divide entre **todo el dinero que entró**:
+
+$$
+\mathrm{ROI}(t)=
+\frac{\mathrm{NAV}(t)+\mathrm{MoneyOut}(t)-\mathrm{MoneyIn}(t)}{\mathrm{MoneyIn}(t)}
+$$
+
+El dinero que entró es el valor con el que se abre el período más sus depósitos; el que salió, sus retiros. Un depósito y un
+retiro en el mismo día cuentan por su diferencia.
+
+!!! example "Vaciada con pérdidas y después un nuevo depósito"
+
+    Depositas 5.000 €, vendes todo y retiras 4.487 €: has perdido 513 € y el ROI es −10,26 %. Más tarde depositas otros
+    1.000 €. La pérdida sigue siendo de 513 €, ahora sobre 6.000 €: el ROI es −8,55 %.
+
+- La regla vale también para un bróker, y para el ROI desde el inicio, cuyo período es todo el historial.
+- Un período que empieza después de vaciar la cartera no contiene ese día: su ROI sigue la fórmula anterior.
+- Si en cambio lo perdiste todo, el ROI es −100 %, sea lo que sea lo que hubieras retirado antes.
+
 ## 🎯 Cuándo usarlo
 
 - Para leer la ganancia/pérdida principal de la cartera frente al capital económico aportado.

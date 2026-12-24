@@ -5,8 +5,8 @@
  * subject at each instant; this file only says where to draw it. `scatterTrajectoryOption.ts` turns the answer into an
  * ECharts option, `ScatterChart.svelte` draws it.
  *
- * ⚠️ FRONTEND EXCEPTION — THE DRAWING BETWEEN TWO INSTANTS (the only one of this chart). While the reader moves the time
- * bar the dot slides: its place, its size, its uncertainty bars and the slope of its line are MIXED from the two
+ * @financial-math-exception THE DRAWING BETWEEN TWO INSTANTS, the only one of this chart. While the reader moves the
+ * time bar the dot slides: its place, its size, its uncertainty bars and the slope of its line are MIXED from the two
  * neighbouring instants ({@link drawnAt}). It is drawing only: every figure written on screen belongs to one published
  * instant, the nearest ({@link nearestInstant}, {@link sampleAt}). No measure is worked out here — the line through a dot
  * is the slope the backend published, never (return − rate) ÷ volatility.
@@ -124,12 +124,12 @@ export function drawnAt(subject: TrajectorySubject, dates: readonly string[], po
     };
 }
 
-/** An asset below this share of the portfolio is not held. */
+/** An asset below this share of the portfolio, long or short (a negative weight), is not held. */
 const HELD_FROM = 0.001;
 
 /** Whether a dot is filled: only an asset can be «not held that day», and only where the perimeter has weights. */
 export function isHeld(role: RiskReturnRole, weight: number | null | undefined): boolean {
-    return role !== 'asset' || weight === undefined || (weight ?? 0) > HELD_FROM;
+    return role !== 'asset' || weight === undefined || Math.abs(weight ?? 0) > HELD_FROM;
 }
 
 /** The smallest of these steps that cuts `span` in at most `parts`. */

@@ -1,6 +1,6 @@
 """
 ``dev.py backup pending --json`` and ``backup pending --recover <choice>`` (workstream B, lot B5-2; interface
-``B-b52-interface.md``; requester: the cloud coordinator, ``lfc istanza recupera``). Selector: ``utils backup-cli-recover``.
+``B-b52-interface.md``). Selector: ``utils backup-cli-recover``.
 
 Written before the code (red until lot B5-2 lands): ``--json`` does not exist, and ``--recover`` is still a bare flag
 that takes no argument, so argparse refuses what the tests give it and each test fails on its own with that message.
@@ -11,9 +11,8 @@ codes already on a ❌ line (``restore_nothing_to_recover``, ``restore_in_use``,
     other byte. Keys, always present: ``state`` (``none``, ``pending``, ``in_progress``, ``committed``, ``rolled_back``,
     ``unreadable``), ``reason`` (the rollback reason of ``rolled_back``, the unreadable reason ``io`` / ``not_a_file`` /
     ``invalid`` of ``unreadable``, else ``null``), ``waiting``, ``backup_created_at`` (ISO 8601 UTC with ``Z``;
-    ``null`` for ``none`` and ``unreadable``), ``safety_copy`` (``{"present", "at"}``: ``.restore/previous/`` a plain
-    folder holding one of the swapped folders; ``at`` the readable state's ``applied_at``, else the modification time of
-    ``previous/``) and ``choices`` (``[]``, ``["cancel"]`` for ``pending``, ``["previous"]`` for ``unreadable``). Exit 0
+    ``null`` for ``none`` and ``unreadable``), ``safety_copy`` (``{"present", "at"}``: whether the safety backup
+    the readable state names is still kept, and when it was made; ``.restore/previous/`` never counts) and ``choices`` (``[]``, ``["cancel"]`` for ``pending``, ``["previous"]`` for ``unreadable``). Exit 0
     whenever the line was printed, an unreadable state included; nothing is written to the data directory. The log lines
     of the modules the command calls (the unreadable state logs an error; the standard output is where a logging handler
     of the application writes) never reach standard output.
@@ -22,11 +21,11 @@ codes already on a ❌ line (``restore_nothing_to_recover``, ``restore_in_use``,
 (c) A data directory that is missing, or is no folder: standard output stays empty, the cause is on standard error, exit
     5. Usage errors are argparse's (exit 2): ``--json`` with ``--cancel``, ``--recover`` without an argument,
     ``--recover`` with ``--cancel``. The choice word is not an argparse ``choices``: an unknown word is exit 4.
-(d) ``--recover previous``: with an unreadable state (each reason) exit 0, the data of before back, the state kept
-    aside; run again, exit 3 and the data directory byte for byte as the first run left it. A readable state: exit 4;
+(d) ``--recover previous``: with an unreadable state (each reason) exit 0, the state kept aside, no data moved; with
+    data an earlier version left in ``.restore/previous/``, exit 5 ``restore_apply_failed`` and nothing touched; run again, exit 3 and the data directory byte for byte as the first run left it. A readable state: exit 4;
     none: exit 3; an unknown word: exit 4 whatever the state; ``--recover cancel`` on a pending restore: exit 0, dropped
     with its copy, again exit 3; on an unreadable state exit 4; a server serving the data directory: exit 5, nothing
-    moved; a move that fails, or an ``OSError``: exit 5, nothing claimed done. It never asks anything.
+    moved; an ``OSError``: exit 5, nothing claimed done. It never asks anything.
 (e) With ``--json``, one line again: the state AFTER the action, ``recover`` = ``{"choice", "done"}``, and ``error``
     (``nothing_to_recover``, ``choice_not_valid``, ``restore_in_use``, ``restore_apply_failed``, ``failed``) when the exit
     code is not 0. One more key, ``owner_link``, belongs to ``--recover owner`` alone (see (g)). (f) Without ``--json`` the
@@ -41,14 +40,14 @@ codes already on a ❌ line (``restore_nothing_to_recover``, ``restore_in_use``,
     ``restore_in_use``; ``OSError``/``BackupPathError``: exit 5 ``failed``. Offered: the outcome is cleared; a server
     serves the data directory: nothing else, A not called, exit 0 and one ✅ line; nobody serves: the step runs at once
     (A's function played by a fake behind ``owner._assign_owner``): outcome recorded (``sent`` or ``link_only``), not
-    ``error:`` -> exit 0 and the lines ``_print_owner_outcome`` prints for it (R13: for ``link_only`` one ⚠️ line saying
-    the link is in the instance log, never a link, a path or a token anywhere: the fake result carries a stray
+    ``error:`` -> exit 0 and the lines ``_print_owner_outcome`` prints for it (R13: for ``link_only`` one ⚠️ line naming
+    ``user owner-link``, never a link, a path or a token anywhere: the fake result carries a stray
     ``reset_path`` canary and a stale state may carry an ``owner_reset_path`` key, neither reaches the state file, the
     output or the log); ``error:`` again ->
     exit 5 ``owner_assignment_failed`` and a ❌ line with the code; nothing recorded (A missing, a transient failure) ->
     exit 0 and a ⏳ line. With ``--json`` one line that names no code, name, address, id or link, and the log lines of the
     modules never reach standard output.
-    Lot CL-12 (agreed with the cloud team; written RED before it): the line also has a top-level ``owner_link``, ``sent``
+    Lot CL-12 (written RED before it): the line also has a top-level ``owner_link``, ``sent``
     when the outcome recorded is ``sent`` and ``not_sent`` when it is ``link_only`` (that word never reaches the line),
     present only when this very command set the owner's account, exit 0 either way. Absent, not null, everywhere else: a
     server serving, A refusing again, nothing recorded, the account set by someone else meanwhile, exit 3 or 4, ``--recover
@@ -72,6 +71,7 @@ import json
 import logging
 import os
 import re
+import shutil
 import sys
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager, nullcontext
@@ -98,6 +98,7 @@ app_version = cli.app_version
 no_restart = base.no_restart
 no_inherited_block = base.no_inherited_block
 no_inherited_restore_limit = base.no_inherited_restore_limit
+within_the_24_hours = base.within_the_24_hours
 
 #: The keys of the line, always present (interface, ``backup pending --json``).
 KEYS = {"state", "reason", "waiting", "backup_created_at", "safety_copy", "choices"}
@@ -112,8 +113,6 @@ CANARY_STAGE = "5ca1ab1e0000000000000000c0ffee77"
 CANARIES = (CANARY_USER, CANARY_FOLDER, CANARY_STAGE)
 assert len(CANARY_STAGE) == 32
 ISO_UTC = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z")
-#: The time the modification time of ``.restore/previous/`` is set to: whole seconds.
-PREVIOUS_AT = datetime(2026, 10, 22, 10, 0, 0, tzinfo=UTC)
 
 
 # =============================================================================
@@ -216,12 +215,6 @@ def instance(tmp_path: Path, monkeypatch, name: str = "instance") -> Path:
     return cli.point_at(monkeypatch, cli.make_data_dir(tmp_path / name))
 
 
-def previous_at(root: Path, moment: datetime = PREVIOUS_AT) -> None:
-    """The modification time of ``.restore/previous/`` set to ``moment`` (whole seconds)."""
-    stamp = moment.timestamp()
-    os.utime(restore_dir(root) / "previous", (stamp, stamp))
-
-
 @contextmanager
 def serving(root: Path) -> Iterator[None]:
     """A server serving the data directory: its serving lock held by this process, through a descriptor of its own, as
@@ -266,6 +259,7 @@ STATES = [
     pytest.param(_status("rolled_back", reason="swap_interrupted"), "rolled_back", "swap_interrupted", True, id="rolled_back-swap_interrupted"),
     pytest.param(_status("rolled_back", reason="swap_failed"), "rolled_back", "swap_failed", True, id="rolled_back-swap_failed"),
     pytest.param(_status("rolled_back", reason="stage_missing"), "rolled_back", "stage_missing", True, id="rolled_back-stage_missing"),
+    pytest.param(_status("rolled_back", reason="stage_expired"), "rolled_back", "stage_expired", True, id="rolled_back-stage_expired"),
     pytest.param(_unreadable("io"), "unreadable", "io", False, id="unreadable-io"),
     pytest.param(_unreadable("not_a_file"), "unreadable", "not_a_file", False, id="unreadable-not_a_file"),
     pytest.param(_unreadable("invalid"), "unreadable", "invalid", False, id="unreadable-invalid"),
@@ -389,6 +383,7 @@ def _no_previous(root: Path, elsewhere: Path) -> None:
 
 NO_SAFETY_COPY = [
     pytest.param(_no_previous, id="no-previous"),
+    pytest.param(_previous_with("sqlite", "custom-uploads"), id="data-an-earlier-version-set-aside"),
     pytest.param(_previous_empty, id="empty"),
     pytest.param(_previous_with_a_note_only, id="no-swapped-folder"),
     pytest.param(_previous_a_link, id="a-link-to-a-folder-holding-sqlite"),
@@ -398,8 +393,8 @@ NO_SAFETY_COPY = [
 
 @pytest.mark.parametrize("arrange", NO_SAFETY_COPY)
 @pytest.mark.parametrize("state", [_none, _status("pending"), _unreadable("invalid")], ids=["none", "pending", "unreadable"])
-def test_safety_copy_is_absent_unless_previous_is_a_plain_folder_holding_a_swapped_folder(tmp_path, monkeypatch, capsys, arrange, state):
-    """(a) ``{"present": false, "at": null}``: no ``previous/``, an empty one, one with no swapped folder, a link, a file."""
+def test_safety_copy_is_absent_whatever_previous_holds(tmp_path, monkeypatch, capsys, arrange, state):
+    """(a) ``{"present": false, "at": null}`` with a state that names no safety backup: ``previous/`` never counts."""
     root = instance(tmp_path, monkeypatch)
     state(monkeypatch, root)
     arrange(root, tmp_path / "elsewhere")
@@ -408,32 +403,28 @@ def test_safety_copy_is_absent_unless_previous_is_a_plain_folder_holding_a_swapp
     print_success("safety_copy absent")
 
 
-@pytest.mark.parametrize("names", [("sqlite",), ("custom-uploads", "broker_reports"), ("scenario_catalog",)], ids=["sqlite", "two-folders", "scenario_catalog"])
-@pytest.mark.parametrize("state", [_none, _status("pending"), _unreadable("invalid"), _unreadable("not_a_file")], ids=["none", "pending", "unreadable-invalid", "unreadable-not_a_file"])
-def test_safety_copy_is_present_with_the_modification_time_of_previous(tmp_path, monkeypatch, capsys, names, state):
-    """(a) With no readable ``applied_at``: ``present`` and ``at`` the modification time of ``.restore/previous/``, in UTC,
-    whole seconds, ``Z``."""
-    root = instance(tmp_path, monkeypatch)
-    state(monkeypatch, root)
-    base.previous_holding(root, *names)
-    previous_at(root)
-    line = the_line(go(capsys, "pending", "--json"))
-    assert line["safety_copy"]["present"] is True and instant(line["safety_copy"]["at"]) == PREVIOUS_AT, f"present, at the folder's modification time {PREVIOUS_AT}: {line}"
-    assert set(line["safety_copy"]) == {"present", "at"}, f"safety_copy is {{present, at}}: {line}"
-    print_success(f"safety_copy {names}: present, at the folder's time")
+@pytest.mark.parametrize("status", ["applying", "applied", "rolling_back", "committed", "rolled_back"])
+@pytest.mark.parametrize("kept", ["its-own", "another-restore's", "none"])
+def test_safety_copy_is_the_safety_backup_the_state_names(tmp_path, monkeypatch, capsys, status, kept):
+    """(a) Present only while the safety backup of the very restore the line is about is kept in ``backups/``: ``at`` is when
+    it was made. One of an older restore does not count, nor does a name whose folder is gone."""
+    from backend.app.services.platform.instance_backup import jobs, replace  # noqa: PLC0415
 
-
-@pytest.mark.parametrize("status", ["applied", "committed"])
-def test_safety_copy_takes_the_applied_at_of_a_readable_state(tmp_path, monkeypatch, capsys, status):
-    """(a) ``at``: the readable state's ``applied_at`` (the folder's modification time is another moment)."""
     root = instance(tmp_path, monkeypatch)
-    base.write_state(root, status)
-    base.previous_holding(root, "sqlite")
-    previous_at(root)
+    safety = replace.make_safety_backup(root)
+    named = safety if kept != "another-restore's" else safety.model_copy(update={"folder": safety.folder[:-8] + "0123abcd"})
+    if kept == "none":
+        shutil.rmtree(root / "backups" / safety.folder)
+    base.write_state(root, status, mode="replace", safety_backup=named)
     line = the_line(go(capsys, "pending", "--json"))
-    applied = base.FINISHED_AT - timedelta(minutes=5)
-    assert line["safety_copy"]["present"] is True and instant(line["safety_copy"]["at"]) == applied, f"at the state's applied_at {applied}, not {PREVIOUS_AT}: {line}"
-    print_success(f"{status}: at = applied_at")
+    assert line["state"] != "unreadable", f"precondition: the state is read: {line}"
+    copy = line["safety_copy"]
+    if kept == "its-own":
+        made = jobs._read_state(root / "backups" / safety.folder).created_at.replace(microsecond=0)
+        assert copy["present"] is True and instant(copy["at"]) == made, f"present, made at {made}: {copy}"
+    else:
+        assert copy == {"present": False, "at": None}, f"{kept}: {copy}"
+    print_success(f"{status}, {kept}: {copy}")
 
 
 # =============================================================================
@@ -463,7 +454,6 @@ def test_recover_json_names_neither_the_administrator_nor_the_data_directory_nor
     root = instance(tmp_path, monkeypatch, CANARY_FOLDER)
     if choice == "previous":
         canary_state("invalid")(monkeypatch, root)
-        base.previous_holding(root, "custom-uploads")
     else:
         (stage_data_dir(root, CANARY_STAGE) / "sqlite").mkdir(mode=0o700, parents=True)
         stage_dir(root, CANARY_STAGE).mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -510,7 +500,6 @@ def test_log_lines_of_the_modules_never_reach_standard_output(tmp_path, monkeypa
     handler writing to standard output must not put them before the line: standard output is that one line alone."""
     root = instance(tmp_path, monkeypatch)
     base.unreadable_as(monkeypatch, root, "invalid")
-    base.previous_holding(root, "custom-uploads")
     with logs_to_stdout() as handler:
         # Control: this handler would show the log line of the module on standard output.
         base.apply_module().restore_state_problem(root)
@@ -545,7 +534,6 @@ def test_a_fifo_where_the_state_should_be_is_never_opened(tmp_path):
     data = cli.make_data_dir(tmp_path / "instance").resolve()
     base.state_path(data).parent.mkdir(mode=0o700, parents=True)
     os.mkfifo(base.state_path(data))
-    base.previous_holding(data, "custom-uploads")
     env = cli.child_env(data)
     shown = cli.script("pending", "--json", env=env, cwd=tmp_path)
     assert shown.returncode == 0, f"pending --json: exit 0: exit {shown.returncode}\n{shown.stdout[-cli.TAIL:]}{shown.stderr[-cli.TAIL:]}"
@@ -674,7 +662,8 @@ class Case:
 
 NOT_VALID = "choice_not_valid"
 CASES = [
-    pytest.param(Case(unreadable_with_previous, "previous", 0, None, "none"), id="previous-on-unreadable"),
+    pytest.param(Case(_unreadable("invalid"), "previous", 0, None, "none"), id="previous-on-unreadable"),
+    pytest.param(Case(unreadable_with_previous, "previous", 5, "restore_apply_failed", "unreadable", word="restore_apply_failed"), id="previous-with-data-an-earlier-version-set-aside"),
     pytest.param(Case(none_with_previous, "previous", 3, "nothing_to_recover", "none", word="restore_nothing_to_recover"), id="previous-on-none"),
     pytest.param(Case(pending_and_previous, "previous", 4, NOT_VALID, "pending"), id="previous-on-pending"),
     pytest.param(Case(applying_with_previous, "previous", 4, NOT_VALID, "in_progress"), id="previous-on-applying"),
@@ -686,23 +675,20 @@ CASES = [
     pytest.param(Case(pending_with_a_copy, "cancel", 0, None, "none"), id="cancel-on-pending"),
     pytest.param(Case(_none, "cancel", 3, "nothing_to_recover", "none"), id="cancel-on-none"),
     pytest.param(Case(unreadable_with_previous, "cancel", 4, NOT_VALID, "unreadable"), id="cancel-on-unreadable"),
-    pytest.param(Case(unreadable_with_previous, "previous", 5, "restore_in_use", "unreadable", serve=True, word="restore_in_use"), id="previous-while-served"),
-    pytest.param(Case(unreadable_with_previous, "previous", 5, "restore_apply_failed", "unreadable", fail="move", word="restore_apply_failed"), id="previous-move-fails"),
+    pytest.param(Case(_unreadable("invalid"), "previous", 5, "restore_in_use", "unreadable", serve=True, word="restore_in_use"), id="previous-while-served"),
     pytest.param(Case(unreadable_with_previous, "previous", 5, "failed", "unreadable", fail="recover"), id="previous-oserror"),
     pytest.param(Case(pending_with_a_copy, "cancel", 5, "failed", "pending", fail="cancel"), id="cancel-oserror"),
 ]
 
 
 def make_it_fail(monkeypatch, what: str | None) -> None:
-    """A move of the recovery that fails (``OSError``), or the whole recovery or cancel raising an ``OSError``."""
+    """The recovery or the cancel raising an ``OSError``."""
     apply = base.apply_module()
 
     def refused(*args: Any, **kwargs: Any) -> None:
         raise OSError(errno.EIO, os.strerror(errno.EIO))
 
-    if what == "move":
-        monkeypatch.setattr(apply, "_move", refused)
-    elif what == "recover":
+    if what == "recover":
         monkeypatch.setattr(apply, "recover_unreadable_restore", refused)
     elif what == "cancel":
         monkeypatch.setattr(apply, "cancel_restore", refused)
@@ -739,31 +725,27 @@ def test_recover_exits_with_the_code_of_the_interface_with_or_without_json(tmp_p
             assert ran.refused and not any(line.startswith("✅") for line in ran.lines), f"not done: a ❌ line, no ✅ (nothing is claimed done): {ran.out}"
             if case.word:
                 assert case.word in " ".join(ran.refused), f"today's code {case.word} stays on the ❌ line: {ran.refused}"
-    if case.code != 0 and case.fail != "move":
+    if case.code != 0:
         assert base.everything(root) == before, "a refused or failed recovery changes nothing"
     print_success(f"{case.choice}: exit {case.code}, {'json' if as_json else 'human'}")
 
 
 @pytest.mark.parametrize("as_json", [False, True], ids=["human", "json"])
 @pytest.mark.parametrize("reason", base.REASONS)
-def test_recover_previous_puts_the_data_of_before_back_and_a_second_run_changes_nothing(tmp_path, monkeypatch, capsys, reason, as_json):
-    """(d) With an unreadable state (each reason): exit 0; each folder of ``previous/`` back in place, its live one in
-    ``.restore/failed/``, the others as they were; the state kept aside as ``restore.json.unreadable-<UTC>``. Run again:
-    exit 3 and the data directory, ``.restore`` included, byte for byte as the first run left it."""
+def test_recover_previous_sets_the_state_aside_and_a_second_run_changes_nothing(tmp_path, monkeypatch, capsys, reason, as_json):
+    """(d) With an unreadable state (each reason): exit 0; the live folders as they were; the state kept aside as
+    ``restore.json.unreadable-<UTC>``. Run again: exit 3 and the data directory, ``.restore`` included, byte for byte as
+    the first run left it."""
     root = instance(tmp_path, monkeypatch)
     base.unreadable_as(monkeypatch, root, reason)
     state = None if reason == "not_a_file" else base.state_path(root).read_bytes()
-    base.previous_holding(root, "custom-uploads", "broker_reports")
     live_before = {name: base.files_below(root / name) for name in base.SWAPPED}
     flags = ("--json",) if as_json else ()
     first = go(capsys, "pending", *flags, "--recover", "previous")
     assert first.code == 0, f"--recover previous on an unreadable state ({reason}): exit 0: exit {first.code}\n{first.out}{first.err}"
     if as_json:
         assert (the_line(first)["state"], the_line(first)["recover"]) == ("none", {"choice": "previous", "done": True}), f"the state after is none: {first.out}"
-    for name in ("custom-uploads", "broker_reports"):
-        assert base.files_below(root / name) == {"before.bin": base.BEFORE[name][f"{name}/before.bin"]}, f"{name}: the data of before back in place"
-        assert base.files_below(restore_dir(root) / "failed" / name) == live_before[name], f"{name}: the live one in .restore/failed/"
-    assert {name: base.files_below(root / name) for name in ("sqlite", "scenario_catalog")} == {name: live_before[name] for name in ("sqlite", "scenario_catalog")}, "the folders previous/ did not hold, as they were"
+    assert {name: base.files_below(root / name) for name in base.SWAPPED} == live_before, "the data as it was"
     kept = [path for path in restore_dir(root).iterdir() if re.fullmatch(r"restore\.json\.unreadable-\d{8}T\d{6}Z", path.name)]
     assert not os.path.lexists(base.state_path(root)) and len(kept) == 1, f"the state renamed: {sorted(path.name for path in restore_dir(root).iterdir())}"
     if state is not None:
@@ -775,7 +757,7 @@ def test_recover_previous_puts_the_data_of_before_back_and_a_second_run_changes_
     if as_json:
         line = the_line(second)
         assert (line["state"], line["recover"], line["error"]) == ("none", {"choice": "previous", "done": False}, "nothing_to_recover"), f"the second line: {line}"
-    print_success(f"{reason}: back, then exit 3 and nothing changed")
+    print_success(f"{reason}: set aside, then exit 3 and nothing changed")
 
 
 @pytest.mark.parametrize("as_json", [False, True], ids=["human", "json"])
@@ -799,25 +781,6 @@ def test_recover_cancel_drops_a_pending_restore_with_its_copy_and_a_second_run_c
     print_success("cancel: dropped with its copy, then exit 3")
 
 
-def test_recover_previous_moves_nothing_when_the_move_fails_and_claims_nothing(tmp_path, monkeypatch, capsys):
-    """(d) A move that fails (``OSError``): exit 5, ``restore_apply_failed``; the state is still unreadable and still there,
-    not kept aside; the live folders are as they were; and the next run, once the fault is gone, still recovers."""
-    root = instance(tmp_path, monkeypatch)
-    unreadable_with_previous(monkeypatch, root)
-    state = base.state_path(root).read_bytes()
-    live_before = {name: base.files_below(root / name) for name in base.SWAPPED}
-    with monkeypatch.context() as broken:
-        make_it_fail(broken, "move")
-        failed = go(capsys, "pending", "--json", "--recover", "previous")
-    line = the_line(failed)
-    assert (failed.code, line["state"], line["error"], line["recover"]["done"]) == (5, "unreadable", "restore_apply_failed", False), f"exit 5, still unreadable, not done: {failed.out}"
-    assert base.state_path(root).read_bytes() == state and not [path for path in restore_dir(root).iterdir() if "unreadable-" in path.name], "the state is where it was, not kept aside"
-    assert {name: base.files_below(root / name) for name in base.SWAPPED} == live_before, "the live folders are as they were"
-    again = go(capsys, "pending", "--json", "--recover", "previous")
-    assert (again.code, the_line(again)["state"]) == (0, "none"), f"the fault gone, the next run recovers: exit {again.code}: {again.out}"
-    print_success("move fails: exit 5, state kept, the next run recovers")
-
-
 # =============================================================================
 # (g) B5-1b §9.2: --recover owner
 # =============================================================================
@@ -828,8 +791,8 @@ APPLY_MODULE = "backend.app.services.platform.instance_backup.apply"
 OWNER_ID = 4217
 OWNER_EMAIL = "owner.b51c@example.com"
 #: A stray ``reset_path`` on A's ``link_only`` result and the value of a stale ``owner_reset_path`` key in a state file
-#: of an older LibreFolio: a canary that must reach no state file, no standard stream and no log line (A writes the real
-#: link in the instance log itself).
+#: of an older LibreFolio: a canary that must reach no state file, no standard stream and no log line (the real link is
+#: in A's email only).
 LINK_CANARY = "/reset-password#token=b51c-canary-0123456789abcdef"
 #: The owner's chosen-account codes that must never reach the line.
 FAILED_CODE = "EMAIL_TAKEN"
@@ -1114,7 +1077,7 @@ def text_of(ran: Ran, as_json: bool) -> str:
 def test_recover_owner_clears_the_outcome_and_assigns_the_owner_at_once_when_nobody_serves(tmp_path, monkeypatch, capsys, caplog, outcome, as_json):
     """(g) §9.2: nobody serves the data directory: the outcome is cleared, A's function called once for the chosen account,
     its outcome recorded, exit 0 and the lines ``_print_owner_outcome`` prints for it — for ``link_only`` the ⚠️ line that
-    says the link is in the instance log, never a link: the stray ``reset_path`` of A's result is in no stream, no log
+    names ``user owner-link``, never a link: the stray ``reset_path`` of A's result is in no stream, no log
     line and no state file. A ``--json`` line: committed, no reason, no choice left, ``recover`` done, and ``owner_link``
     ``sent`` or ``not_sent`` (CL-12; exit 0 also when no email went). The human text does not say the key."""
     print_section(f"(g) B5-1b --recover owner: {outcome.value}")
@@ -1136,7 +1099,7 @@ def test_recover_owner_clears_the_outcome_and_assigns_the_owner_at_once_when_nob
     assert LINK_CANARY not in caplog.text, "no link in any log line"
     if outcome is Outcome.LINK_ONLY:
         warned = [line for line in said_lines if line.startswith("⚠️")]
-        assert len(warned) == 1 and "log" in warned[0].lower(), f"link_only: one ⚠️ line that sends to the instance log: {said_lines}"
+        assert len(warned) == 1 and "user owner-link" in warned[0], f"link_only: one ⚠️ line that names the command: {said_lines}"
     if as_json:
         line = the_line(ran)
         assert (line["state"], line["reason"], line["choices"], line["recover"]) == ("committed", None, [], {"choice": "owner", "done": True}), f"the line: {line}"
@@ -1178,17 +1141,18 @@ def test_recover_owner_clears_the_failed_outcome_of_a_command_line_or_panel_rest
     print_success(f"via {via}: recovered")
 
 
-def test_the_link_only_line_sends_to_the_instance_log_and_prints_no_link(capsys):
+def test_the_link_only_line_names_the_command_that_sends_the_link_and_prints_no_link(capsys):
     """(g) R13: the ``link_only`` line of ``_print_owner_outcome`` is one ⚠️ line that says the account is set, no email
-    could be sent and the link is in the instance log: no link, path or token, even when the state object still carries
+    could be sent and ``user owner-link`` sends the link (OD-C6): no link, path or token, even when the state object still carries
     an ``owner_reset_path`` attribute (a stale one is never read)."""
     capsys.readouterr()
     backup_cli._print_owner_outcome(SimpleNamespace(owner_user_id=OWNER_ID, owner_outcome="link_only", owner_reset_path=LINK_CANARY))
     out = capsys.readouterr().out
     lines = [line for line in out.splitlines() if line.strip()]
-    assert len(lines) == 1 and lines[0].startswith("⚠️") and "log" in lines[0].lower(), f"[new] R13: one ⚠️ line that names the instance log: {out!r}"
+    assert len(lines) == 1 and lines[0].startswith("⚠️") and "./dev.py user owner-link" in lines[0], f"one ⚠️ line that names the command: {out!r}"
+    assert " log" not in lines[0].lower(), f"OD-C6: the link is in no log, and the line does not send there: {out!r}"
     assert LINK_CANARY not in out and "reset-password" not in out, f"no link, no path: {out!r}"
-    print_success("link_only: one ⚠️ line, the log, no link")
+    print_success("link_only: one ⚠️ line, the command, no link")
 
 
 @pytest.mark.parametrize("outcome", ["already_issued", "already_done"])

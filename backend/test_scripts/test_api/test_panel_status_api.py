@@ -56,9 +56,13 @@ CLD-14 (last section, DC-1 to DC-5): ``data_changed_at``, the eleventh key: the 
 data directory, aware and in UTC, or null when there is none to read; red until the route answers it. That the route
 never moves the mark, on a real database: ``test_services/test_data_mark_outside.py`` (p7).
 
-CLD-3d (last section, SN-1 to SN-3): ``space_needed``, the twelfth key: the room each disk must still gain for the jobs
+CLD-3d (SN-1 to SN-3): ``space_needed``, the twelfth key: the room each disk must still gain for the jobs
 stopped for want of space, ``{volume_bytes, work_dir_bytes, measured_at}``, or null when no job lacks any. How the needs
 are recorded: ``test_services/test_backup_space_needed.py``.
+
+CLD-6 (last section, OL-1 to OL-6): ``owner_link``, the thirteenth key: whether the owner's pending link (a new address to
+confirm, or the password after a restore) was emailed and whether it expired, or null when none waits. What counts as
+pending: ``test_services/test_owner_link.py``.
 
 Red today: ``backend/app/api/v1/panel.py`` does not exist. R1-01 to R1-05 fail on their first step, installing the
 stand-in in the route's module; R1-06 and R1-07 on the OpenAPI document, which has no ``GET /api/v1/panel/status``.
@@ -147,8 +151,10 @@ BLOCKED_ANSWER = {"detail": {"code": "instance_blocked", "message": "This instan
 #: CLD-14 adds ``data_changed_at`` (an aware UTC datetime or null, always in the answer: when the data last changed): the
 #: eleventh key, red until CLD-14. Its own cases are their section.
 #: CLD-3d adds ``space_needed`` (an object or null, always in the answer: the room the jobs stopped for want of space still
-#: need, per disk): the twelfth key, red until CLD-3d. Its own cases are the last section.
-ANSWER_KEYS = {"admin_setup", "setup_expires_at", "mode", "restore", "users_used", "users_limit", "owner_email_change", "instance_key", "users_over_limit", "owner_language", "data_changed_at", "space_needed"}
+#: need, per disk): the twelfth key, red until CLD-3d. Its own cases are their section.
+#: CLD-6 adds ``owner_link`` (an object or null, always in the answer: the state of the owner's pending link, never the link
+#: nor an address): the thirteenth key, red until CLD-6. Its own cases are the last section.
+ANSWER_KEYS = {"admin_setup", "setup_expires_at", "mode", "restore", "users_used", "users_limit", "owner_email_change", "instance_key", "users_over_limit", "owner_language", "data_changed_at", "space_needed", "owner_link"}
 SETUP_STATES = ("none", "pending", "done", "expired")
 
 #: The OpenAPI document: the route's responses, exactly; its one tag; the scheme of its token.
@@ -179,6 +185,7 @@ STRAY_DATE = datetime(2026, 10, 17, 6, 5, 0, tzinfo=UTC)
 #: H5-8: and no limit, so the accounts cannot outnumber it: ``users_over_limit`` false.
 #: CLD-14: and no mark in this test's data directory (``in_process`` checks it): ``data_changed_at`` null.
 #: CLD-3d: and no job stopped for want of space: ``space_needed`` null.
+#: CLD-6: and no link the owner is expected to open: ``owner_link`` null.
 PENDING_ANSWER = {
     "admin_setup": "pending",
     "setup_expires_at": SETUP_EXPIRES_AT,
@@ -192,6 +199,7 @@ PENDING_ANSWER = {
     "owner_language": None,
     "data_changed_at": None,
     "space_needed": None,
+    "owner_link": None,
 }
 
 #: Logged through a logger of this file inside the capture first: a capture that sees nothing proves nothing.
@@ -596,6 +604,7 @@ async def test_the_status_answers_the_setup_state_and_the_expiry_of_a_pending_se
         "owner_language": None,
         "data_changed_at": None,
         "space_needed": None,
+        "owner_link": None,
     }, f"the setup {state}, its status holding {held.isoformat()}: expected admin_setup {state!r} and setup_expires_at {answered.isoformat() if answered else None} (ISO 8601 with the UTC offset, for pending only), got {response.text}"
     assert len(reader.calls) == 1, f"admin_setup_status is called once per request: {reader.calls}"
     call = reader.calls[0]
@@ -1040,19 +1049,19 @@ async def test_the_status_gives_the_state_of_the_owners_email_change(in_process,
 
 # red today: the answer has no owner_email_change
 @pytest.mark.asyncio
-async def test_the_owner_key_is_present_in_every_mode_and_the_answer_keeps_its_twelve_keys(in_process, monkeypatch):
+async def test_the_owner_key_is_present_in_every_mode_and_the_answer_keeps_its_thirteen_keys(in_process, monkeypatch):
     """R1-14 (H5-4): the key is in the answer whatever the instance does: the default (nothing waits, real function on an empty
-    database: null), the awaiting-restore mode, and an unreadable restore; the answer holds exactly ``ANSWER_KEYS``, twelve keys (H5-8, CL-9, CLD-14, CLD-3d)."""
-    print_section("R1-14: owner_email_change always present, twelve keys")
-    assert len(ANSWER_KEYS) == 12, "Barrier: ANSWER_KEYS is the twelve keys of the contract (H5-8, CL-9, CLD-14, CLD-3d)"
+    database: null), the awaiting-restore mode, and an unreadable restore; the answer holds exactly ``ANSWER_KEYS``, thirteen keys (H5-8, CL-9, CLD-14, CLD-3d, CLD-6)."""
+    print_section("R1-14: owner_email_change always present, thirteen keys")
+    assert len(ANSWER_KEYS) == 13, "Barrier: ANSWER_KEYS is the thirteen keys of the contract (H5-8, CL-9, CLD-14, CLD-3d, CLD-6)"
 
     response, body = await _status_body(in_process, monkeypatch)
-    assert set(body) == ANSWER_KEYS and body[OWNER_KEY] is None, f"default: exactly the twelve keys, {OWNER_KEY} null (an empty database, no managed profile): {response.text}"
+    assert set(body) == ANSWER_KEYS and body[OWNER_KEY] is None, f"default: exactly the thirteen keys, {OWNER_KEY} null (an empty database, no managed profile): {response.text}"
 
     monkeypatch.setenv("LIBREFOLIO_AWAIT_RESTORE", "1")
     response, body = await _status_body(in_process, monkeypatch)
     assert body.get("mode") == "awaiting_restore", f"Barrier: the mode is awaiting_restore: {response.text}"
-    assert set(body) == ANSWER_KEYS and body[OWNER_KEY] is None, f"awaiting restore: exactly the twelve keys: {response.text}"
+    assert set(body) == ANSWER_KEYS and body[OWNER_KEY] is None, f"awaiting restore: exactly the thirteen keys: {response.text}"
 
     def unreadable(_root: Any) -> Any:
         raise restore_apply.RestoreStateUnreadableError("invalid")
@@ -1061,8 +1070,8 @@ async def test_the_owner_key_is_present_in_every_mode_and_the_answer_keeps_its_t
     monkeypatch.setattr(restore_apply, "read_restore", unreadable)
     response, body = await _status_body(in_process, monkeypatch)
     assert (body.get("restore") or {}).get("state") == "unreadable", f"Barrier: the restore is unreadable: {response.text}"
-    assert set(body) == ANSWER_KEYS and body[OWNER_KEY] is None, f"unreadable restore: exactly the twelve keys: {response.text}"
-    print_success("twelve keys in every mode")
+    assert set(body) == ANSWER_KEYS and body[OWNER_KEY] is None, f"unreadable restore: exactly the thirteen keys: {response.text}"
+    print_success("thirteen keys in every mode")
 
 
 # red today: the answer has no owner_email_change, so the barrier on it fails
@@ -1127,7 +1136,8 @@ async def test_the_owner_change_does_not_change_the_other_answers_or_the_refusal
         "owner_language": None,
         "data_changed_at": None,
         "space_needed": None,
-    }, f"the whole answer, blocked change (twelve keys): {response.text}"
+        "owner_link": None,
+    }, f"the whole answer, blocked change (thirteen keys): {response.text}"
 
     calls = len(stand_in.sessions)
     refused = await _send(in_process.app, "GET", STATUS_PATH, None)
@@ -1359,7 +1369,10 @@ def test_openapi_documents_users_over_limit_as_a_required_boolean_after_instance
     assert schema.get("description"), f"{OVER_KEY} is described: {schema}"
     order = list(properties)
     assert order[order.index("instance_key") + 1] == OVER_KEY, f"{OVER_KEY} is declared right after instance_key: {order}"
-    assert set(order[order.index("instance_key") + 1 :]) - {DATA_CHANGED_KEY, "space_needed"} == {OVER_KEY, OWNER_LANGUAGE_KEY}, f"CL-9: after instance_key only {OVER_KEY}, {OWNER_LANGUAGE_KEY} and, wherever they are, {DATA_CHANGED_KEY} and space_needed (CLD-3d): {order}"
+    assert set(order[order.index("instance_key") + 1 :]) - {DATA_CHANGED_KEY, "space_needed", LINK_KEY} == {
+        OVER_KEY,
+        OWNER_LANGUAGE_KEY,
+    }, f"CL-9: after instance_key only {OVER_KEY}, {OWNER_LANGUAGE_KEY} and, wherever they are, {DATA_CHANGED_KEY}, space_needed (CLD-3d) and {LINK_KEY} (CLD-6): {order}"
     print_success("users_over_limit: boolean, required, right after instance_key")
 
 
@@ -1538,7 +1551,7 @@ def test_openapi_lists_owner_assignment_among_the_restore_reasons(app):
 
     values = _enum_values(reason, document)
 
-    assert {"first_start_failed", "swap_interrupted", "swap_failed", "stage_missing"} <= values, f"Barrier: the reasons of a rollback are documented: {reason}"
+    assert {"first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired", "allowed_backups_not_enough"} <= values, f"Barrier: the reasons of a rollback are documented: {reason}"
     assert OWNER_ASSIGNMENT in values, f"PanelRestoreSummary.reason lists {OWNER_ASSIGNMENT!r}: {sorted(values)}"
     assert any(variant == {"type": "null"} for variant in reason.get("anyOf", [])) or reason.get("default") is None, f"reason stays nullable: {reason}"
     print_success(f"reasons: {sorted(values)}")
@@ -1878,3 +1891,110 @@ def test_openapi_documents_space_needed_as_a_nullable_object_of_three_fields(app
     assert set(component.get("properties", {})) == SPACE_KEYS and set(component.get("required", [])) == SPACE_KEYS, f"PanelSpaceNeeded: {component}"
     assert component.get("additionalProperties") is False, f"PanelSpaceNeeded forbids any other property: {component}"
     print_success("PanelSpaceNeeded | null")
+
+
+# =============================================================================
+# CLD-6 — owner_link: whether the link the owner is expected to open was emailed, and whether it expired
+# =============================================================================
+
+LINK_KEY = "owner_link"
+LINK_KEYS = {"purpose", "sent", "expires_at", "expired"}
+LINK_OLD_EMAIL = "cld6-old-owner@canary.example"
+LINK_NEW_EMAIL = "cld6-new-owner@canary.example"
+LINK_USERNAME = "cld6-owner-username-canary"
+
+
+async def _owner_with_a_link(session: AsyncSession, monkeypatch: pytest.MonkeyPatch, purpose: str, *, sent: bool, expired: bool) -> tuple[str, datetime]:
+    """A managed instance whose owner has a pending link: a change of address the host started, or the password link of a
+    restore. The plaintext token, which nothing may show, and the expiry stored."""
+    monkeypatch.setenv("LIBREFOLIO_PROFILE", "managed")
+    monkeypatch.setenv("LIBREFOLIO_ADMIN_EMAIL", LINK_NEW_EMAIL)
+    changing = purpose == "email_change"
+    owner = User(username=LINK_USERNAME, email=LINK_OLD_EMAIL if changing else LINK_NEW_EMAIL, hashed_password="x", is_superuser=True, is_active=True, is_instance_owner=True)
+    session.add(owner)
+    await session.commit()
+    issued_at = utcnow() - (timedelta(days=8) if expired else timedelta(minutes=1))
+    kind = AccountTokenPurpose.EMAIL_CHANGE if changing else AccountTokenPurpose.PASSWORD_RESET
+    with capture_logs():
+        issued = await token_service.issue_token(session, kind, user_id=owner.id, email=LINK_NEW_EMAIL, ttl=timedelta(days=7), now=issued_at)
+    if sent:
+        await token_service.mark_sent(session, issued.record.id, now=issued_at)
+    await session.commit()
+    return issued.token, issued_at + timedelta(days=7)
+
+
+@pytest.mark.asyncio
+async def test_owner_link_is_null_while_no_link_waits_for_the_owner(in_process, monkeypatch):
+    """OL-1 (CLD-6): null on an instance that is not managed, and on a managed one whose owner has nothing to open."""
+    print_section("OL-1: owner_link null")
+    response, body = await _status_body(in_process, monkeypatch)
+    assert LINK_KEY in body and body[LINK_KEY] is None, f"not managed: {LINK_KEY} null: {response.text}"
+
+    monkeypatch.setenv("LIBREFOLIO_PROFILE", "managed")
+    monkeypatch.setenv("LIBREFOLIO_ADMIN_EMAIL", LINK_NEW_EMAIL)
+    in_process.session.add(User(username=LINK_USERNAME, email=LINK_NEW_EMAIL, hashed_password="x", is_superuser=True, is_active=True, is_instance_owner=True))
+    await in_process.session.commit()
+    response, body = await _status_body(in_process, monkeypatch)
+    assert LINK_KEY in body and body[LINK_KEY] is None, f"managed, nothing pending: {LINK_KEY} null: {response.text}"
+    print_success("null")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("purpose", ["email_change", "reset"])
+@pytest.mark.parametrize(("sent", "expired"), [(True, False), (False, False), (True, True), (False, True)], ids=["sent", "not-sent", "sent-expired", "not-sent-expired"])
+async def test_owner_link_says_whether_the_link_was_sent_and_whether_it_expired(in_process, monkeypatch, purpose, sent, expired):
+    """OL-2, OL-3 (CLD-6): for the two links of the owner, exactly the four fields, with the expiry stored, in UTC; and
+    nothing in the answer or in the lines the request writes holds the token, an address or the owner's name."""
+    print_section(f"OL-2: owner_link {purpose}, sent {sent}, expired {expired}")
+    token, expires_at = await _owner_with_a_link(in_process.session, monkeypatch, purpose, sent=sent, expired=expired)
+    with capture_logs(processors=[merge_contextvars]) as lines:
+        response, body = await _status_body(in_process, monkeypatch)
+    link = body.get(LINK_KEY)
+    assert isinstance(link, dict) and set(link) == LINK_KEYS, f"{LINK_KEY} holds exactly {sorted(LINK_KEYS)}: {response.text}"
+    assert (link["purpose"], link["sent"], link["expired"]) == (purpose, sent, expired), f"the state of the link: {response.text}"
+    assert _utc_instant(link["expires_at"]) == expires_at, f"expires_at is the stored expiry, in UTC: {response.text}"
+    shown = _everything_shown(response) + repr(lines)
+    assert [secret for secret in (token, LINK_OLD_EMAIL, LINK_NEW_EMAIL, LINK_USERNAME) if secret in shown] == [], f"the link, an address or the name of the owner is shown: {shown}"
+    print_success(f"{purpose}: sent {sent}, expired {expired}, nothing personal")
+
+
+@pytest.mark.asyncio
+async def test_owner_link_is_null_once_the_link_was_used(in_process, monkeypatch):
+    """OL-4 (CLD-6): the password link of a restore, spent, waits for nobody: null at the next request."""
+    print_section("OL-4: owner_link after the link was used")
+    token, _expires_at = await _owner_with_a_link(in_process.session, monkeypatch, "reset", sent=True, expired=False)
+    _response, body = await _status_body(in_process, monkeypatch)
+    assert body.get(LINK_KEY), "Barrier: the link waits before it is used"
+    with capture_logs():
+        await token_service.consume_token(in_process.session, token, AccountTokenPurpose.PASSWORD_RESET)
+    await in_process.session.commit()
+    response, body = await _status_body(in_process, monkeypatch)
+    assert LINK_KEY in body and body[LINK_KEY] is None, f"used: {LINK_KEY} null: {response.text}"
+    print_success("null once used")
+
+
+@pytest.mark.asyncio
+async def test_owner_link_leaves_owner_email_change_as_it_was(in_process, monkeypatch):
+    """OL-5 (CLD-6): beside the new field, ``owner_email_change`` still says ``pending`` for a change whose link expired."""
+    print_section("OL-5: owner_email_change beside owner_link")
+    await _owner_with_a_link(in_process.session, monkeypatch, "email_change", sent=False, expired=True)
+    response, body = await _status_body(in_process, monkeypatch)
+    assert body.get(OWNER_KEY) == "pending" and (body.get(LINK_KEY) or {}).get("expired") is True, f"pending, and its link expired: {response.text}"
+    print_success("pending; link expired")
+
+
+def test_openapi_documents_owner_link_as_a_nullable_object_of_four_fields(app):
+    """OL-6 (CLD-6): in the document, ``owner_link`` is ``PanelOwnerLink`` or null; that object has exactly its four required
+    fields and forbids any other; the description says what null means and names the command that sends the link again."""
+    print_section("OL-6: owner_link in the OpenAPI document")
+    schemas = app.openapi().get("components", {}).get("schemas", {})
+    schema = schemas.get("PanelStatusResponse", {}).get("properties", {}).get(LINK_KEY, {})
+    variants = schema.get("anyOf", [])
+    assert {"type": "null"} in variants and {"$ref": "#/components/schemas/PanelOwnerLink"} in variants, f"{LINK_KEY} is PanelOwnerLink or null: {schema}"
+    description = schema.get("description") or ""
+    assert re.search(r"(?i)\bnull\b", description) and "user owner-link" in description, f"the description says what null means and names the command: {description!r}"
+    component = schemas.get("PanelOwnerLink", {})
+    assert set(component.get("properties", {})) == LINK_KEYS and set(component.get("required", [])) == LINK_KEYS, f"PanelOwnerLink: {component}"
+    assert component.get("additionalProperties") is False, f"PanelOwnerLink forbids any other property: {component}"
+    assert sorted(component["properties"]["purpose"].get("enum", [])) == ["email_change", "reset"], f"the two purposes: {component}"
+    print_success("PanelOwnerLink | null")

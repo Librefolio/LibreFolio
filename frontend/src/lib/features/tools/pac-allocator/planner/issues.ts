@@ -26,6 +26,8 @@ export interface PresentedIssue {
     messageKey: string;
     fallback: string;
     values: Record<string, string>;
+    /** Steps to offer a «Go to» for, besides `step`. */
+    otherSteps?: readonly PlannerStep[];
 }
 
 type AnyIssue = PlannerIssue | SourceIssue;
@@ -167,10 +169,34 @@ export function issueMessageKey(code: string, text: 'pac' | 'rebalancer' = 'pac'
     return `tools.pacAllocator.planner.issues.${code}`;
 }
 
+/**
+ * The sentence of a preview that gave no figures, by the code that says why. A scenario past the Tool's size limit is the
+ * platform's refusal and «Calculate» meets it too, so it gets the run's words: «the calculation is not affected» would be
+ * false (PN §9.30).
+ */
+export function previewReasonKey(reason: string): string {
+    return reason === 'input_limit_exceeded' ? `${TOOL_ERROR_KEY_PREFIX}.${reason}` : issueMessageKey(reason);
+}
+
+/** The sentence of a weight no money can reach, when its cash is on an external account. */
+export const EXTERNAL_CASH_KEY = 'tools.pacAllocator.planner.targets.cashExternalUnreachable';
+
+/**
+ * A refused weight on the cash of an external account (plan §9.14 of release 1.5): the account receives no contribution, so
+ * «add a route», which the code's own sentence asks, cannot be done there. Same code, another sentence, chosen by the page.
+ */
+export function isExternalCashRefusal(draft: PlannerDraft, code: string, entity: {kind: string; id: string} | null): boolean {
+    if (code !== 'pac_allocator.cash_weight_unreachable' || entity?.kind !== 'cash') return false;
+    // The cash is a row's key, or a target entry «<broker key>:CURRENCY».
+    const brokerKey = draft.cashRow(entity.id)?.brokerKey ?? entity.id.slice(0, entity.id.lastIndexOf(':'));
+    return draft.broker(brokerKey)?.fundingOnly === true;
+}
+
 export function presentIssue(issue: AnyIssue, draft: PlannerDraft, ids?: RequestIdMap, text: 'pac' | 'rebalancer' = 'pac'): PresentedIssue {
     const entity = pathEntity(issue.path);
     const values = issueParamValues(issue);
     values.code = issue.code;
+    const external = isExternalCashRefusal(draft, issue.code, entity);
     return {
         id: `${issue.code}|${JSON.stringify(issue.path)}|${JSON.stringify(issue.params)}`,
         code: issue.code,
@@ -180,9 +206,11 @@ export function presentIssue(issue: AnyIssue, draft: PlannerDraft, ids?: Request
         step: TAX_CODES.has(issue.code) && issueStep(issue.path) !== 'assets' ? 'tax' : issueStep(issue.path),
         entity: entityLabel(draft, entity, ids),
         field: pathField(issue.path),
-        messageKey: issueMessageKey(issue.code, text),
+        messageKey: external ? EXTERNAL_CASH_KEY : issueMessageKey(issue.code, text),
         fallback: 'The backend reported an issue ({code}).',
         values,
+        // There the money to choose is in the Cash step; the weight stays on the issue's own step.
+        ...(external ? {otherSteps: ['liquidity' as const]} : {}),
     };
 }
 

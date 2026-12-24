@@ -60,6 +60,15 @@ export async function listInstanceBackups(): Promise<InstanceBackupEntry[]> {
     return answer.items as unknown as InstanceBackupEntry[];
 }
 
+/** How old the last sound backup is (L7), one no longer kept included: the server's days and verdict. */
+export type BackupReminder = {last_backup_at: string | null; days_ago: number | null; overdue: boolean; removed_by_restore?: 'all' | 'unsound_left' | null};
+
+/** `null` while the server cannot read the date of the last backup. */
+export async function getBackupReminder(): Promise<BackupReminder | null> {
+    const answer = await zodiosApi.list_instance_backups_api_v1_backup_instance_jobs_get();
+    return (answer.backup_reminder ?? null) as BackupReminder | null;
+}
+
 /** How a backup is protected: sealed for a hosting panel, with its maker's password, or not at all. */
 export function backupKind(entry: {encrypted?: boolean; sealed?: boolean}): BackupKind {
     if (entry.sealed) return 'sealed';

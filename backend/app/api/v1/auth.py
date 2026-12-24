@@ -6,6 +6,7 @@ Provides login, logout, and JWT-based session management.
 
 import asyncio
 import math
+from collections.abc import Callable
 from typing import Literal, NoReturn
 
 import structlog
@@ -38,7 +39,7 @@ from backend.app.schemas.auth import (
     WhatsNewRead,
 )
 from backend.app.schemas.users import AccountDeletionPreviewRead, BrokerAccessItemRead, BrokerDeletionItemRead
-from backend.app.services.accounts import address_probe, bootstrap_admin_service, email_change, login_throttle, password_policy, registration_service, settings_service, token_service, user_service, whats_new_service
+from backend.app.services.accounts import address_probe, bootstrap_admin_service, email_change, login_throttle, password_login, password_policy, registration_service, settings_service, token_service, user_service, whats_new_service
 from backend.app.services.accounts.auth_service import (
     create_jwt_token,
     decode_jwt_token,
@@ -173,7 +174,7 @@ async def login(
     """
     # Too many failures for this identifier from this address, or from this address: refused before the account is even looked up (F15)
     address = rate_limit_address(http_request)
-    _refuse_too_many_failures(request.username, address)
+    await _refuse_too_many_failures(request.username, address)
 
     # Try to find user by username or email
     user = await user_service.get_user_by_username_or_email(session, request.username)
@@ -181,12 +182,17 @@ async def login(
     # The password comes first, whatever the account: a wrong one gets the same 401 for an unknown,
     # an active or a disabled account, and an unknown one still costs a bcrypt check (dummy hash),
     # so neither the answer nor its timing tells which accounts exist.
-    password_ok = await asyncio.to_thread(verify_password_or_dummy, request.password, user.hashed_password if user else None)
+    # A password its account may not use here (LIBREFOLIO_PASSWORD_LOGIN, password_login) is a wrong one, after the same
+    # check and counted the same: the answer never tells who is an administrator.
+    hashed_password = user.hashed_password if user else None
+    allowed = await password_login.password_allowed(session, is_superuser=user is not None and user.is_superuser)
+    password_ok = await _check_password(request.username, address, lambda: verify_password_or_dummy(request.password, hashed_password) and allowed)
     if not password_ok or user is None:
-        login_throttle.record_failure(request.username, address)
         # Never what was typed: the field takes an email too, and no address goes in the log (workstream E's rule).
         if user is None:
             logger.warning("Login failed: user not found")
+        elif not allowed:
+            logger.warning("Login failed: this account may not sign in with a password", user_id=user.id)
         else:
             logger.warning("Login failed: wrong password", user_id=user.id)
         raise HTTPException(status_code=401, detail="Invalid credentials")
@@ -207,7 +213,7 @@ async def login(
     await session.commit()
 
     _issue_session_cookie(response, http_request, user, await _session_ttl_hours(session))
-    login_throttle.record_success(request.username, address)
+    await asyncio.to_thread(login_throttle.record_success, request.username, address)
 
     logger.info("User logged in", user_id=user.id, username=user.username)
 
@@ -275,21 +281,42 @@ _REGISTRATION_REFUSALS: dict[str, int] = {
     # A new username against its rules, by the service's code (A-21a, A-47): over HTTP the @, since the request schema
     # answers a length outside 3–50 with 422 first
     "USERNAME_INVALID": 400,
+    # The account would be born with a password it could not use (password_login)
+    password_login.PASSWORD_LOGIN_CLOSED: 403,
 }
 
 
-def _refuse_too_many_failures(identifier: str, address: str | None) -> None:
+async def _refuse_closed_password(session: AsyncSession, user: User) -> None:
+    """403 ``PASSWORD_LOGIN_CLOSED`` when the account may not use a password here: it cannot set one either."""
+    if not await password_login.password_allowed(session, is_superuser=user.is_superuser):
+        raise HTTPException(status_code=403, detail={"error_code": password_login.PASSWORD_LOGIN_CLOSED, "message": password_login.PASSWORD_LOGIN_CLOSED_MESSAGE})
+
+
+async def _refuse_too_many_failures(identifier: str, address: str | None) -> None:
     """429 ``TOO_MANY_ATTEMPTS`` with ``Retry-After`` once the failed checks of a password reach their limit (F15).
 
     Before any password is checked, and the same whether an account matches ``identifier`` or not.
     """
-    refused = login_throttle.refusal(identifier, address)
+    refused = await asyncio.to_thread(login_throttle.refusal, identifier, address)
     if refused is not None:
-        raise HTTPException(
-            status_code=429,
-            detail={"error_code": "TOO_MANY_ATTEMPTS", "message": "Too many failed attempts: try again later"},
-            headers={"Retry-After": str(max(1, math.ceil(refused.retry_after)))},
-        )
+        raise _too_many_attempts(refused.retry_after)
+
+
+async def _check_password(identifier: str, address: str | None, verify: Callable[[], bool]) -> bool:
+    """Whether ``verify()`` finds the password right, the attempt counted before it: the same 429 when attempts sent
+    together took the last places since ``_refuse_too_many_failures``."""
+    try:
+        return await asyncio.to_thread(login_throttle.check_password, identifier, address, verify)
+    except login_throttle.TooManyAttemptsError as exc:
+        raise _too_many_attempts(exc.retry_after) from None
+
+
+def _too_many_attempts(retry_after: float) -> HTTPException:
+    return HTTPException(
+        status_code=429,
+        detail={"error_code": "TOO_MANY_ATTEMPTS", "message": "Too many failed attempts: try again later"},
+        headers={"Retry-After": str(max(1, math.ceil(retry_after)))},
+    )
 
 
 def _refuse_weak_password(password: str) -> None:
@@ -385,9 +412,15 @@ async def reset_password_with_link(request: PasswordResetRequest, session: Async
     """
     Spend a password-reset link: the new password is set and every session of the account ends.
 
-    A link that is not valid — used, expired, revoked, unknown, or of another purpose — changes nothing.
+    A link that is not valid — used, expired, revoked, unknown, or of another purpose — changes nothing. Neither does a
+    valid one whose account may not use a password here: 403 ``PASSWORD_LOGIN_CLOSED``, and the link stays valid.
     """
     _refuse_weak_password(request.new_password)
+    inspection = await token_service.inspect_token(session, request.token, AccountTokenPurpose.PASSWORD_RESET)
+    if inspection.status == token_service.TokenStatus.VALID and inspection.record is not None and inspection.record.user_id is not None:
+        owner = await user_service.get_user_by_id(session, inspection.record.user_id)
+        if owner is not None:
+            await _refuse_closed_password(session, owner)
     user = await user_service.complete_password_reset(session, request.token, request.new_password)
     if user is None:
         raise HTTPException(status_code=400, detail={"error_code": "TOKEN_INVALID", "message": "This password-reset link is not valid"})
@@ -406,19 +439,21 @@ async def change_password(
     Change password for the currently authenticated user.
 
     Requires the current password for verification. Every other session of the account ends; this one
-    receives a new session cookie in the response, and carries on.
+    receives a new session cookie in the response, and carries on. 403 ``PASSWORD_LOGIN_CLOSED`` when the account may not
+    use a password here.
     """
+    await _refuse_closed_password(session, current_user)
     # The current password is guessed no faster here than at the sign-in: the account's username from this address, the same limit (F15)
     address = rate_limit_address(http_request)
-    _refuse_too_many_failures(current_user.username, address)
+    await _refuse_too_many_failures(current_user.username, address)
     _refuse_weak_password(request.new_password)
 
     # Verify current password
-    if not await asyncio.to_thread(verify_password, request.current_password, current_user.hashed_password):
-        login_throttle.record_failure(current_user.username, address)
+    hashed_password = current_user.hashed_password
+    if not await _check_password(current_user.username, address, lambda: verify_password(request.current_password, hashed_password)):
         logger.warning("Password change failed: wrong current password", user_id=current_user.id)
         raise HTTPException(status_code=400, detail="Current password is incorrect")
-    login_throttle.record_success(current_user.username, address)
+    await asyncio.to_thread(login_throttle.record_success, current_user.username, address)
 
     # Check new password is different
     if request.current_password == request.new_password:
@@ -489,12 +524,12 @@ async def update_profile(
             raise HTTPException(status_code=400, detail={"error_code": "CURRENT_PASSWORD_REQUIRED", "message": "Changing the email needs the current password"})
         # The same limit as the sign-in, under the account's username from this address (F15)
         address = rate_limit_address(http_request)
-        _refuse_too_many_failures(current_user.username, address)
-        if not await asyncio.to_thread(verify_password, request.current_password, current_user.hashed_password):
-            login_throttle.record_failure(current_user.username, address)
+        await _refuse_too_many_failures(current_user.username, address)
+        current_password, hashed_password = request.current_password, current_user.hashed_password
+        if not await _check_password(current_user.username, address, lambda: verify_password(current_password, hashed_password)):
             logger.warning("Email change refused: wrong current password", user_id=current_user.id)
             raise HTTPException(status_code=400, detail={"error_code": "CURRENT_PASSWORD_INVALID", "message": "Current password is incorrect"})
-        login_throttle.record_success(current_user.username, address)
+        await asyncio.to_thread(login_throttle.record_success, current_user.username, address)
         if await email_change.verification_mode() == "verified":
             return await _ask_for_email_change(request, current_user, old_email, background, session)
 

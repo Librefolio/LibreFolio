@@ -107,7 +107,8 @@ class PortfolioHistoryMixin:
             return engine_facts.HistorySteps(range=None, history=[], mwrr_line=[])
         start, end = window
 
-        # The first point pins the TWRR to 0, so the day after it may differ from it even when nothing happens
+        # The first point's TWRR has a rule of its own (0, or the return of a day from zero), so the day after it may differ
+        # from it even when nothing happens
         pins = (start + timedelta(days=1),) if start < end else ()
 
         # ── TWRR and ROI on the days a step may start (a quiet day keeps both) ──
@@ -119,17 +120,18 @@ class PortfolioHistoryMixin:
         twrr_map: dict[date_type, Decimal | None] = {}
         roi_map: dict[date_type, Decimal] = {}
         if period_nav_snapshots and period_cash_flows:
-            # The card's rules at every point (MF-K3): no TWRR at a value at or below zero; the ROI's capital from the
-            # first day with capital when the range starts before the portfolio
-            twrr_map = {pt.date: pt.twrr for pt in period_twrr_series(period_nav_snapshots, period_cash_flows)}
+            # The card's rules at every point (MF-K3): an emptied portfolio keeps its TWRR, one in debt has none; the ROI's
+            # capital from the first day with capital when the range starts before the portfolio
+            twrr_map = {pt.date: pt.twrr for pt in period_twrr_series(period_nav_snapshots, period_cash_flows, opens_from_zero=views.opens_from_zero(date_from))}
             roi_map = {pt.date: pt.roi for pt in calculate_simple_roi_series(period_nav_snapshots, list(views.build_roi_cash_flows(date_from, nav_snapshots, cash_flows, days=performance_days)))}
 
         # First point pinned to 0% for the TWRR (and the MWRR line): period-relative returns measured from inception are
-        # 0 at the period start by definition. ROI is NOT pinned — it is an absolute ratio (NAV − net_invested)/net_invested,
+        # 0 at the period start by definition, unless the period opens from zero: then the first day's own return, from the
+        # price paid, is the TWRR's first point. ROI is NOT pinned — it is an absolute ratio (NAV − net_invested)/net_invested,
         # so on the very first day it must already reflect any seeded cost-vs-market gap (e.g. an in-kind succession
         # seeded above/below market shows its day-1 gain/loss instead of a flat 0).
         def metrics(day: date_type) -> dict[str, Decimal | None]:
-            return {"twrr": Decimal("0") if day == start else twrr_map.get(day), "roi": roi_map.get(day)}
+            return {"twrr": (twrr_map.get(day) or Decimal("0")) if day == start else twrr_map.get(day), "roi": roi_map.get(day)}
 
         history_dicts = views.build_history(start, end, metrics=metrics, extra_days=pins)
         # The chart's two figures, derived from the step's own values (so no step is split or merged by them): the TWRR on an
@@ -153,7 +155,7 @@ class PortfolioHistoryMixin:
         mwrr_map: dict[date_type, Decimal | None] = {}
         if period_nav_snapshots and period_cash_flows:
             # The same rule as the card, at every point (D-MF5): no rate where the card would have none.
-            mwrr_series = await asyncio.to_thread(period_mwrr_series, period_nav_snapshots, period_cash_flows)
+            mwrr_series = await asyncio.to_thread(period_mwrr_series, period_nav_snapshots, period_cash_flows, opening_value=views.opening_value_from_zero(date_from))
             mwrr_map = {pt.date: pt.mwrr for pt in mwrr_series}
         period_start = period_nav_snapshots[0].date if period_nav_snapshots else None
         line: list[MwrrLinePoint] = []

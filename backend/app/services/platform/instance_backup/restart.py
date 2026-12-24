@@ -1,7 +1,7 @@
 """Starting the server again so that a confirmed restore is applied (lot B3; in place since CLD-3c).
 
-A restore is applied at a start, never while the server serves (``apply.py``). ``POST /backup/restore/restart`` asks the
-server to stop: SIGTERM to its root process — uvicorn's master when it runs workers (it stops them), otherwise the
+A restore is applied at a start, never while the server serves (``apply.py``). ``POST /backup/restore/restart``, or the
+request ``dev.py backup restore`` leaves (``restart_request.py``), asks the server to stop: SIGTERM to its root process — uvicorn's master when it runs workers (it stops them), otherwise the
 server's own process — and the shutdown budget of workstream Z does the rest (``shutdown_budget.py``). What starts it
 again is outside LibreFolio: Docker with ``restart: unless-stopped`` (both compose files), systemd with
 ``Restart=always``, a hosting provider. Without one, the server stays stopped until someone starts it, and the restore is
@@ -39,6 +39,12 @@ def server_pid() -> int:
     if parent is not None and parent.pid is not None and parent.is_alive():
         return parent.pid
     return os.getpid()
+
+
+def restarts_in_place() -> bool:
+    """Whether ``request_restart`` starts the server again in the same process (under the launcher); otherwise it stops it, and
+    whatever supervises it starts it again."""
+    return hasattr(signal, "SIGUSR1") and launcher_pid() == server_pid()
 
 
 def _create_request(request: Path) -> None:

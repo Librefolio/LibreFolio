@@ -76,6 +76,16 @@ rischio sulla 1.2».
   on prices over 1,000, and since M's batch 28 (`b6ee99781`, train 70) it expects the figure as the shot's locale
   writes it — [[problems/gallery-price-guard-expected-tofixed-text]].
 
+### Release 1.5 — the currency's own decimals, and the arrow
+
+- **An amount is written with its currency's decimals** (`2c7a1a183`): none for the yen, three for the Kuwaiti dinar, two
+  otherwise. One function answers, `cldrCurrencyDigits`, from the browser's own data (CLDR through `Intl`), and every
+  formatter reads it; a table rounds to them too. Keeping the digits of the value was rejected: it left `JPY 2,345.5` in a
+  table. Side effect accepted: CLDR gives no decimals to the forint, the rupiah and a few others as well. Only the screen
+  changes; stored figures and copies keep every digit ([[concepts/compact-numbers-in-tables-full-in-copy]]).
+- **Short figures of axes, sliders and tooltips** come from one formatter in the interface language (`formatCompactNumber`).
+- **Beside an arrow a figure has no sign**, and the rounded figure decides the direction: [[decisions/arrow-replaces-the-sign]].
+
 ## Source files
 
 | Role | Path |
@@ -83,6 +93,7 @@ rischio sulla 1.2».
 | The single source | `frontend/src/lib/stores/app/uiLocale.ts` |
 | The localized `toFixed` (`formatFixed`) and `formatExactDecimal` | `frontend/src/lib/utils/core/formatFixed.ts` |
 | Amounts | `frontend/src/lib/utils/currency/currencyFormat.ts` |
+| Decimals of a currency | `frontend/src/lib/utils/currency/currencyDigits.ts` |
 | Dates | `frontend/src/lib/utils/core/formatDateTime.ts` |
 | The en-GB rule, tested | `frontend/src/lib/stores/app/uiLocale.test.ts` |
 | The what-if signals' tracked catalogue (T-EN2) | `frontend/src/lib/features/signals/ChartSignal.ts` |

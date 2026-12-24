@@ -378,7 +378,9 @@
       "simulation_history_shorter_than_horizon": "La simulazione proietta {horizon_days} giorni da {history_days} giorni di storia: la banda è larga quanto quella storia, non di più.",
       "simulation_excluded_short_history": "{names}: {history_days} giorni di storia, meno dell'orizzonte di {horizon_days} giorni: fuori dalla simulazione, il suo peso conta come liquidità.",
       "simulation_mostly_excluded": "La simulazione descrive solo una parte del tuo portafoglio ({covered, number, percent}): il resto è escluso dalla simulazione.",
-      "simulation_history_start_moved": "Il periodo scelto comincia il {requested_start}, prima della storia comune delle posizioni: la simulazione pesca i giorni dal {used_start}."
+      "simulation_history_start_moved": "Il periodo scelto comincia il {requested_start}, prima della storia comune delle posizioni: la simulazione pesca i giorni dal {used_start}.",
+      "assets_excluded_zero_price": "{count, plural, one {# asset escluso} other {# asset esclusi}} dal calcolo: un prezzo salvato a zero — {names}. Se lo possiedi, le misure del Portafoglio contano ancora quel giorno.",
+      "historical_replay_excluded_zero_price": "Un prezzo salvato a zero nella finestra del replay: {names} — {treatment, select, zero_return_residual {peso contato come liquidità a rendimento zero} other {fuori dal replay}}."
     },
     "assetDetail": {
       "overviewTab": "Panoramica",
@@ -467,7 +469,7 @@
           "allUnpriced": "Tutto in posizioni senza prezzo",
           "allCash": "Tutto in liquidità"
         },
-        "rowsCaption": "La barra mostra lo scarto fra peso e rischio: a destra più rischio che peso, a sinistra meno. I pesi sono quote del portafoglio intero.",
+        "rowsCaption": "La barra mostra lo scarto fra peso e rischio: a destra più rischio che peso, a sinistra meno. I pesi sono le quote di oggi sul portafoglio intero.",
         "correlation": {
           "title": "Quali di queste sono la stessa scommessa?",
           "basis": "Misurata sulla finestra storica; i pesi qui sopra sono quelli di oggi.",
@@ -486,12 +488,10 @@
         "activeDocs": "Cosa misurano la differenza, il tracking error e l'information ratio",
         "benchmark": "Confrontato con",
         "perimeter": {
-          "current_composition": "sulla composizione attuale",
           "historical": "sullo storico reale"
         },
         "scatter": {
           "title": "Rischio contro rendimento, asset per asset",
-          "portfolio": "Portafoglio, composizione di oggi",
           "axisVolatility": "Volatilità annualizzata",
           "axisReturn": "Rendimento medio annuo",
           "line": "Retta rischio-rendimento",
@@ -505,8 +505,9 @@
             "outsideUnpriced": "posizioni senza prezzi {share}",
             "expectedWarning": "su un asset molto volatile, quello vissuto davvero è più basso.",
             "lineBenchmark": "La retta parte dal tasso senza rischio e passa per il benchmark: la sua pendenza è lo Sharpe del benchmark.",
-            "priceOnly": "Il rendimento viene dai soli prezzi: cedole e dividendi non sono ancora inclusi.",
-            "lineDocs": "Da dove nasce la retta, e quale benchmark scegliere"
+            "priceOnly": "Il rendimento di ogni asset viene dai soli prezzi: cedole e dividendi non sono ancora inclusi.",
+            "lineDocs": "Da dove nasce la retta, e quale benchmark scegliere",
+            "outsideSold": "asset poi venduti {share}"
           },
           "tooltip": {
             "weight": "Peso nel portafoglio: {share}",
@@ -514,9 +515,6 @@
             "heldBenchmark": "Benchmark · in portafoglio, peso {share}"
           },
           "portfolioName": "Portafoglio"
-        },
-        "rows": {
-          "kpi": "Sortino, Sharpe e volatilità"
         },
         "table": {
           "weight": "Peso",
@@ -530,15 +528,80 @@
           "trackingHint": "di solito lo scarto annuo dal benchmark oscilla di circa {spread}",
           "paid": "scostarsi dal benchmark è stato ripagato",
           "notPaid": "scostarsi dal benchmark non è stato ripagato",
-          "caption": "Dal {start} al {end}, sulla composizione attuale"
+          "caption": "Dal {start} al {end}, sullo storico reale"
         },
         "bars": {
           "title": "Rendimento per anno: il portafoglio e i benchmark",
           "legend": "Serie del grafico",
           "portfolio": "Portafoglio",
-          "note": "Ogni gruppo è un anno solare; un anno segnato * non è intero (comincia più tardi, o arriva a oggi). Le barre del portafoglio usano la composizione attuale, come il resto del riquadro, e composte danno la differenza qui sopra. I benchmark sono gli asset marcati «benchmark»; quello scelto in alto è il primo.",
+          "note": "Ogni gruppo è un anno solare, da quando il portafoglio esiste: questo grafico non segue il periodo scelto in alto. Un anno segnato * non è intero (comincia più tardi, o arriva a oggi). Le barre del portafoglio seguono il portafoglio come l'hai avuto davvero. Un benchmark non ha barra negli anni in cui non aveva prezzi. I benchmark sono gli asset marcati «benchmark»; quello scelto in alto è il primo.",
           "partial": "dal {start} al {end}",
-          "unavailable": "Non misurabile su questo periodo"
+          "unavailable": "Non misurabile",
+          "hidden": "Mostrati gli ultimi {count} anni di {total}: trascina il grafico per vedere i precedenti.",
+          "reason": {
+            "missing_price": "Nessun prezzo negli anni del portafoglio",
+            "no_price_source": "Nessun prezzo mai registrato",
+            "missing_fx": "Manca il cambio verso la tua valuta",
+            "invalid_currency": "La valuta dei suoi prezzi non è valida",
+            "zero_price": "C'è un prezzo salvato a zero: correggilo nella pagina dell'asset",
+            "insufficient_history": "Troppo pochi prezzi per calcolare un rendimento"
+          }
+        },
+        "trajectory": {
+          "weightsToday": "pesi di oggi",
+          "weightsOn": "pesi del {date}",
+          "window": "Finestra",
+          "windowHelp": "Quanti giorni di storia misurano ogni punto. Corta: reagisce subito, ma il rendimento medio è in gran parte caso.",
+          "period": "Periodo",
+          "periodHelp": "La finestra è lunga quanto il periodo della pagina.",
+          "custom": "Personalizzato",
+          "customAmount": "Lunghezza della finestra",
+          "customUnit": "Unità della finestra",
+          "customLimits": "Da 3 mesi a 3 anni.",
+          "span": {
+            "months3": "3 mesi",
+            "months6": "6 mesi",
+            "year1": "1 anno",
+            "days": "{days} giorni"
+          },
+          "measuredOn": "Misurato al {date} · finestra {window} ({start} → {date})",
+          "notToday": "· non è oggi: sposta lo slider a destra per i numeri di oggi",
+          "centre": {
+            "label": "Centro quadranti",
+            "benchmark": "Benchmark",
+            "portfolio": "Portafoglio",
+            "fixed": "Fisso (benchmark di oggi)"
+          },
+          "quadrant": {
+            "efficient": "Efficienza",
+            "volatile": "Crescita volatile",
+            "defensive": "Difensivo",
+            "stress": "Stress / Inefficiente",
+            "stressShort": "Stress"
+          },
+          "points": "punti",
+          "windowReturn": "Nella finestra ha reso",
+          "showAll": "Vedi tutto",
+          "tooltip": {
+            "portfolio": "Come è andato davvero, giorno per giorno",
+            "notHeld": "Non in portafoglio quel giorno"
+          },
+          "notHeld": "Non in portafoglio il {date}",
+          "weightUnknown": "In portafoglio il {date}, ma senza un valore",
+          "absent": {
+            "appears": "{name} non ha ancora {span} di prezzi: compare dal {date}.",
+            "never": "{name} non ha ancora {span} di prezzi: con questa finestra non compare.",
+            "too_few_observations": "{name}: troppo poche quotazioni in questa finestra.",
+            "unknown_value": "In questa finestra c'è un giorno di cui non si conosce il valore.",
+            "total_loss": "In questa finestra il portafoglio ha perso tutto il suo valore in un giorno.",
+            "no_value": "In questa data il portafoglio non aveva valore.",
+            "zero_price": "{name}: in questa finestra c'è un prezzo salvato a zero."
+          },
+          "stillCounted": "Nel Portafoglio conta lo stesso, dai giorni in cui lo avevi.",
+          "shortWindow": "Finestra corta: lo spostamento in verticale è in gran parte caso. Le due barrette dicono quanto.",
+          "lineBenchmark": "La retta parte dal tasso privo di rischio e passa per il benchmark del giorno; quella più chiara è la stessa retta tre mesi prima.",
+          "linePortfolio": "La retta parte dal tasso privo di rischio e passa per il portafoglio del giorno; quella più chiara è la stessa retta tre mesi prima.",
+          "unavailable": "La traiettoria non è arrivata: questi sono i numeri dell'intero periodo."
         }
       },
       "l4": {
@@ -637,9 +700,10 @@
         "ratesMissingLink": "Apri il Profilo",
         "ratesPointsUnit": "punti",
         "ratesStale": "Duration confermata il {date}, non aggiornata.",
-        "ratesStep": "Ampiezza della variazione dei tassi"
+        "ratesStep": "Ampiezza della variazione dei tassi",
+        "lead": "Replay, shock e simulazione lavorano sulle posizioni che hai oggi.",
+        "replayReasonZeroPrice": "Un prezzo salvato a zero nel periodo"
       },
-      "backtestNotice": "Con una fetta attiva, questi numeri sono ricostruiti sulla composizione di oggi: dicono come *sarebbe* andata, non come è andata davvero.",
       "notice": {
         "partialTitle": "Alcuni risultati sono parziali",
         "notesTitle": "Da sapere su questi risultati",
@@ -650,7 +714,8 @@
           "missing_fx": "{count, plural, one {# asset escluso} other {# asset esclusi}}: manca il cambio verso la tua valuta.",
           "invalid_currency": "{count, plural, one {# asset escluso} other {# asset esclusi}}: la valuta dei prezzi non è valida.",
           "insufficient_history": "{count, plural, one {# asset escluso} other {# asset esclusi}}: storico insufficiente nel periodo.",
-          "no_price_source": "{count, plural, one {# asset escluso} other {# asset esclusi}}: nessuna fonte di prezzo assegnata e nessun prezzo mai registrato."
+          "no_price_source": "{count, plural, one {# asset escluso} other {# asset esclusi}}: nessuna fonte di prezzo assegnata e nessun prezzo mai registrato.",
+          "zero_price": "{count, plural, one {# asset escluso} other {# asset esclusi}}: un prezzo salvato a zero. Se lo possiedi, le misure del Portafoglio contano ancora quel giorno."
         }
       },
       "move": {
@@ -676,7 +741,6 @@
           "averageDrawdown": "Sotto il massimo, in media",
           "extremeDaysValue": "{value}× una campana",
           "semiDeviationValue": "verso il basso {down} · su un'oscillazione di {swing} nel periodo",
-          "semiDeviationPerimeter": "Misurate sul portafoglio come l'hai avuto nel periodo. La tabella \"Sto venendo pagato per questo rischio?\" misura la composizione di oggi: per questo la sua volatilità può essere diversa.",
           "semiDeviationValueWithRate": "sotto il tasso {down} · su un'oscillazione di {swing} nel periodo",
           "semiDeviationBelowRate": "La semi-deviazione conta solo i giorni sotto il tasso privo di rischio."
         },
@@ -697,7 +761,8 @@
         "stale_at_end": "Ultimo prezzo il {date}, più di {days} giorni prima della fine",
         "no_price_history": "Nessun prezzo mai registrato per questo asset",
         "missing_fx_since": "Nessun cambio {pair} all'inizio o alla fine del periodo: il primo cambio salvato è del {date}",
-        "missing_fx_none": "Nessun cambio {pair} all'inizio o alla fine del periodo: per questa coppia non è salvato alcun cambio"
+        "missing_fx_none": "Nessun cambio {pair} all'inizio o alla fine del periodo: per questa coppia non è salvato alcun cambio",
+        "zero_price": "Ha un prezzo salvato a zero il {date}: correggilo per includere l'asset"
       },
       "levels": {
         "ineligible": "Non analizzabile nel periodo",

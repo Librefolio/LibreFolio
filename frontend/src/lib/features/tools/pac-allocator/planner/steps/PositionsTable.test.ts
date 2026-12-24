@@ -22,7 +22,8 @@ import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
 import {PlannerDraft, type DraftAsset, type DraftPosition, type DraftPrice} from '../draft.svelte';
 import {REBALANCER_PLANNER_PROFILE} from '../profile';
 import {fractionToPercent} from '$lib/utils/core/exactDecimal';
-import {formatPlannerMoneyPlain, formatPlannerPercentUnits, formatPlannerQuantity} from '../format';
+import {formatExactMoneyPlain, formatPlannerMoneyPlain, formatPlannerPercentUnits, formatPlannerQuantity} from '../format';
+import {PlannerPreview} from '../preview.svelte';
 import PositionsTable from './PositionsTable.svelte';
 
 beforeAll(async () => {
@@ -118,11 +119,11 @@ describe('PositionsTable', () => {
         const badges = screen.getAllByTestId('pac-planner-position-quota');
         expect(badges.map((badge) => badge.getAttribute('data-position-key'))).toEqual(['holding:asset:11:broker:8']);
         expect(badges[0].getAttribute('data-role')).toBe('EDITOR');
-        expect(badges[0].textContent).toContain(formatPlannerPercentUnits(fractionToPercent('0.5')));
+        expect(badges[0].textContent).toContain(formatPlannerPercentUnits(fractionToPercent('0.5'), 0));
         expect(badges[0].querySelector('svg')).not.toBeNull();
         // The custody column says the units only: the share is the badge's.
         const custody = screen.getAllByText(formatPlannerQuantity('12'), {exact: false});
-        expect(custody.every((node) => !node.textContent?.includes(formatPlannerPercentUnits(fractionToPercent('0.5'))))).toBe(true);
+        expect(custody.every((node) => !node.textContent?.includes(formatPlannerPercentUnits(fractionToPercent('0.5'), 0)))).toBe(true);
     });
 
     it('a share with no role shows its percentage alone, never a crown', () => {
@@ -132,8 +133,38 @@ describe('PositionsTable', () => {
         flushSync();
         const badge = screen.getByTestId('pac-planner-position-quota');
         expect(badge.hasAttribute('data-role')).toBe(false);
-        expect(badge.textContent).toContain(formatPlannerPercentUnits(fractionToPercent('0.5')));
+        expect(badge.textContent).toContain(formatPlannerPercentUnits(fractionToPercent('0.5'), 0));
         expect(badge.querySelector('svg')).toBeNull();
+    });
+
+    // R2 (the developer, 23/12): «30%», «33,33%», never a useless «,00».
+    it.each([
+        ['0.3', 0],
+        ['0.335', 1],
+        ['0.333333', 2],
+    ])('a share of %s shows the decimals it needs (%i)', (share, digits) => {
+        const draft = new PlannerDraft('EUR', 'proportional');
+        draft.data.positions.push(position(8, '12', share, '6'));
+        render(PositionsTable, {draft, assetKey: ASSET, assetLabel: 'Apple'});
+        flushSync();
+        expect(screen.getByTestId('pac-planner-position-quota').textContent?.trim()).toBe(formatPlannerPercentUnits(fractionToPercent(share), digits));
+    });
+
+    // R2: icon, share badge and the scrolling name, on one line (the line itself is the gallery's to show).
+    it("the Broker cell holds the Broker's icon, the share badge and its name, in this order, without wrapping", () => {
+        // No Broker in the draft: the position's own facts draw the icon (a Broker removed from the step keeps its positions).
+        const draft = new PlannerDraft('EUR', 'proportional');
+        const name = 'A Broker with a very long name';
+        draft.data.positions.push({...position(8, '12', '0.5', '6'), brokerName: name});
+        render(PositionsTable, {draft, assetKey: ASSET, assetLabel: 'Apple'});
+        flushSync();
+        const box = screen.getByTestId('pac-planner-position-broker');
+        const parts = [within(box).getByTestId('pac-planner-position-broker-icon'), within(box).getByTestId('pac-planner-position-quota'), within(box).getByTestId('pac-planner-position-broker-name')];
+        expect(parts[0].compareDocumentPosition(parts[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(parts[1].compareDocumentPosition(parts[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(parts[2].textContent?.trim()).toBe(name);
+        expect(parts[0].childElementCount).toBeGreaterThan(0);
+        expect(box.classList.contains('flex-wrap')).toBe(false);
     });
 
     it('nothing is shown for an Asset without positions', () => {
@@ -186,6 +217,77 @@ describe('PositionsTable', () => {
 
         expect(within(costCell(7)).queryByTestId('pac-planner-position-cost')).toBeNull();
         expect(within(costCell(7)).getByTestId('pac-planner-position-cost-masked').textContent).toContain(PRIVACY_PLACEHOLDER);
+    });
+
+    /**
+     * PN-R2B (approved on 24/12/2026): the origin of the quantity is an icon inside the field, always in the same place,
+     * with its tooltip; a changed quantity shows a yellow arrow that brings the copied one back. The currency of the average
+     * cost is in the column's title, and both fields speed up when an arrow is held. With privacy on the quantity is the
+     * masked number alone, no icon.
+     */
+    describe('the origin of the quantity is in its field (PN-R2B)', () => {
+        const restore = (broker: number) => within(cell(broker)).queryByTestId('pac-planner-position-quantity-restore');
+        const field = (broker: number) => within(cell(broker)).getByTestId('pac-planner-position-quantity') as HTMLInputElement;
+
+        it('a copied quantity shows the icon and no button; a changed one the arrow, which restores field and draft', async () => {
+            const draft = mount();
+            expect(within(cell(8)).getByTestId('pac-planner-position-origin').getAttribute('data-origin')).toBe('copied');
+            expect(restore(8)).toBeNull();
+
+            await fireEvent.input(field(8), {target: {value: '4'}});
+            await fireEvent.blur(field(8));
+            flushSync();
+            expect(restore(8)).not.toBeNull();
+            expect(restore(7)).toBeNull();
+
+            await fireEvent.click(restore(8) as HTMLElement);
+            flushSync();
+            await tick();
+            expect(draft.positionsOf(ASSET).find((item) => item.sourceBrokerId === 8)?.quantity).toBe('6');
+            expect(field(8).value).toBe('6');
+            expect(within(cell(8)).getByTestId('pac-planner-position-origin').getAttribute('data-modified')).toBe('false');
+            expect(restore(8)).toBeNull();
+        });
+
+        it('in privacy mode the quantity is masked and no icon is drawn', async () => {
+            mount();
+            setPrivacyEnabled(true);
+            flushSync();
+            await tick();
+            expect(within(cell(8)).queryByTestId('pac-planner-position-origin')).toBeNull();
+            expect(restore(8)).toBeNull();
+            expect(within(cell(8)).getByTestId('pac-planner-position-quantity-masked').textContent).toContain(PRIVACY_PLACEHOLDER);
+        });
+
+        it('the currency of the average cost is in the column title, not beside every field', () => {
+            mountWithCost();
+            expect(screen.getByTestId('dt-header-costBasis').querySelector('.currency-code')?.textContent).toBe('EUR');
+            expect(costCell(7).querySelector('[data-currency]')).toBeNull();
+            expect(costCell(7).querySelector('.currency-code')).toBeNull();
+        });
+
+        /** The key held down: the first press, then the keyboard's repeats. */
+        async function hold(input: HTMLElement, repeats = 40): Promise<void> {
+            await fireEvent.keyDown(input, {key: 'ArrowUp'});
+            for (let index = 0; index < repeats; index += 1) await fireEvent.keyDown(input, {key: 'ArrowUp', repeat: true});
+            await fireEvent.keyUp(input, {key: 'ArrowUp'});
+            flushSync();
+        }
+
+        it('a held arrow speeds up in the quantity and in the average cost', async () => {
+            const draft = mountWithCost();
+            const quantity = () => Number(draft.positionsOf(ASSET).find((item) => item.sourceBrokerId === 7)?.quantity);
+            const cost = () => Number(draft.positionsOf(ASSET).find((item) => item.sourceBrokerId === 7)?.typedCostBasis?.amount);
+            const before = quantity();
+            await hold(field(7));
+            // 41 presses of one unit would add 41.
+            expect(quantity() - before).toBeGreaterThan(100);
+            const input = costField(7);
+            const start = Number(input.value);
+            await hold(input);
+            // 41 presses of one cent would add 0.41.
+            expect(cost() - start).toBeGreaterThan(1);
+        });
     });
 });
 
@@ -318,5 +420,68 @@ describe('PositionsTable: the value of a position (F3b of project 67, D3)', () =
         flushSync();
         await tick();
         expect(value().textContent).toContain(usd('6323.2'));
+    });
+});
+
+describe('PositionsTable: the unrealized gain (PN-PL)', () => {
+    const key = (broker: number) => `holding:asset:11:broker:${broker}`;
+    const money = (value: string) => ({value: {kind: 'finite_decimal' as const, value}, currency: 'EUR'});
+    const gain = (broker: number) => screen.getAllByTestId('rebalancer-planner-position-gain').find((item) => item.getAttribute('data-position-key') === key(broker)) as HTMLElement;
+
+    function withPreview(): PlannerPreview {
+        const draft = new PlannerDraft('EUR', 'invest_only', REBALANCER_PLANNER_PROFILE);
+        draft.data.positions.push(position(7, '20', '1', '20'), position(8, '3', '1', '3'));
+        const preview = new PlannerPreview({call: vi.fn(), blocked: () => false});
+        render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: PositionsTable, childProps: {draft, assetKey: ASSET, assetLabel: 'Apple', preview}}});
+        flushSync();
+        return preview;
+    }
+
+    function answer(preview: PlannerPreview, ...rows: Record<string, unknown>[]): void {
+        preview.positions = rows as never;
+        preview.state = 'ready';
+        flushSync();
+    }
+
+    it("shows the server's figure, signed and in its colour; «—» before an answer", () => {
+        const preview = withPreview();
+        expect(gain(7).textContent?.trim()).toBe('—');
+
+        answer(preview, {holding_id: key(7), unrealized_gain: {kind: 'available', value: money('1427.834')}}, {holding_id: key(8), unrealized_gain: {kind: 'available', value: money('-3.5')}});
+
+        expect(gain(7).textContent?.trim()).toBe(formatExactMoneyPlain(money('1427.834'), {signed: true}));
+        expect(gain(7).textContent).toContain('+');
+        expect(gain(7).className).toContain('text-lf-gain');
+        expect(gain(8).textContent?.trim()).toBe(formatExactMoneyPlain(money('-3.5'), {signed: true}));
+        expect(gain(8).className).toContain('text-lf-loss');
+    });
+
+    it('«—» with its reason when the server has no figure', () => {
+        const preview = withPreview();
+        answer(preview, {holding_id: key(7), unrealized_gain: {kind: 'unavailable', reason: 'allocation.fx_rate_missing'}});
+
+        expect(gain(7).getAttribute('data-reason')).toBe('allocation.fx_rate_missing');
+        expect(within(gain(7)).getByRole('button').textContent?.trim()).toBe('—');
+        // A row the answer does not name has no figure and no reason.
+        expect(gain(8).textContent?.trim()).toBe('—');
+        expect(gain(8).getAttribute('data-reason')).toBeNull();
+    });
+
+    it('is muted while a newer draft waits, and masked in privacy mode', () => {
+        const preview = withPreview();
+        answer(preview, {holding_id: key(7), unrealized_gain: {kind: 'available', value: money('1427.834')}});
+
+        preview.state = 'waiting';
+        flushSync();
+        expect(gain(7).getAttribute('data-stale')).toBe('true');
+        expect(gain(7).className).toContain('text-lf-muted');
+
+        setPrivacyEnabled(true);
+        flushSync();
+        expect(gain(7).textContent).toContain(PRIVACY_PLACEHOLDER);
+        expect(gain(7).textContent).not.toContain('427');
+        setPrivacyEnabled(false);
+        flushSync();
+        expect(gain(7).textContent).toContain('427');
     });
 });

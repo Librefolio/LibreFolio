@@ -1110,6 +1110,38 @@ definitivo; e un bisogno reale di più processi.
 float. Se mai si fa: una `SafeORJSONResponse` che passa da `jsonable_encoder` prima di `orjson.dumps()`, con test di output
 identico sugli endpoint `SafeDecimal` e un benchmark su dati reali.
 
+## 🩺 Database vivo danneggiato — accorgersene e non perdere il backup sano (23/12/2026)
+
+Non è mai capitato. Se capita oggi, la strada è il ripristino dall'ultimo backup sano: i passi sono nella guida,
+«A Damaged Database» (`mkdocs_src/docs/admin/backup_restore/damaged_database.en.md`).
+
+### Contesto
+
+- SQLite si accorge di una parte guasta del file solo quando la legge. Il file intero viene riletto in tre momenti:
+  a ogni avvio (dentro le correzioni dopo le migrazioni), a ogni backup (sulla copia) e a comando
+  (`./dev.py db check --integrity`).
+- **All'avvio il risultato resta nel log.** Se il controllo non passa, le correzioni si saltano e il server parte
+  lo stesso: l'amministratore non vede niente nell'app.
+- **Non c'è un controllo a orario.** I backup partono solo quando qualcuno li chiede: un server che nessuno
+  riavvia può portarsi dietro il guasto a lungo.
+- **Dalla 1.5 i backup sani sono protetti.** La pulizia non toglie mai l'ultimo backup senza l'avviso
+  `database_integrity`, e un backup nuovo che porta quell'avviso non viene tenuto.
+- LibreFolio non ripara un database: le correzioni dell'avvio si fermano apposta davanti a un file che non passa il
+  controllo.
+
+### Azione futura
+
+1. **Il controllo dell'avvio, quando non passa, lo dice all'amministratore nell'app.** Un campo nell'API e un
+   avviso in quattro lingue; mezza giornata o una. Chi ospita l'istanza per altri può volerlo leggere anche da fuori.
+
+### Cosa non fare
+
+- **Nessuna riparazione automatica.** Rifare gli indici non perde niente; il recupero di una tabella guasta salva
+  solo quello che riesce a leggere e lascia fuori il resto in silenzio. Per un registro di movimenti vuol dire conti
+  sbagliati senza nessun errore.
+- **Nessun ripristino automatico.** Tornare a un backup perde quello che è stato inserito dopo: lo decide una
+  persona.
+
 # Qualità del codice e dei test
 
 ## 🔎 Gate sui campi di contratto senza consumatore

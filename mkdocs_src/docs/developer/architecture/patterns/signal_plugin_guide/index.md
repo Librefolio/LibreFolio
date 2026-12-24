@@ -115,11 +115,14 @@ Module paths below are relative to `backend/app/services/`.
     `signals/risk_adapters.py`:
 
     - reads the prepared returns and the annualization factor from the execution context;
-    - computes rolling volatility, Sharpe, beta, semi-deviation and Omega with vectorised passes. The last two sum
-      each window afresh, so a window without a loss is an exact zero by construction;
-    - keeps the loop versions as the reference that `test_risk_metrics_oracle.py` checks them against;
     - warns about mathematically undefined windows (`undefined_metric_window`), and builds a line or area output from
       its `SignalOutputSpec`.
+
+    The rolling calculations are in `backend/app/services/risk/rolling.py`:
+
+    - volatility, Sharpe, beta, semi-deviation and Omega, each in one vectorised pass. The last two sum each window
+      afresh, so a window without a loss is an exact zero by construction;
+    - the loop versions, kept as the reference that `test_risk_metrics_oracle.py` checks them against.
 
 !!! important "Plugins do not load data"
 

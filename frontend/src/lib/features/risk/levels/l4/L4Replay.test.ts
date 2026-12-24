@@ -229,6 +229,7 @@ const REASON_KEYS: Readonly<Record<string, string>> = {
     stale_at_window_start: `${L4}.replayReasonStaleAtStart`,
     stale_at_window_end: `${L4}.replayReasonStaleAtEnd`,
     missing_fx: `${L4}.replayReasonMissingFx`,
+    zero_price: `${L4}.replayReasonZeroPrice`,
     manual_exclusion: `${L4}.replayReasonManual`,
 };
 /** A reason the block does not know is still a reason, said in general terms. */
@@ -272,6 +273,7 @@ const EXCLUSION_WARNING_KEYS: Record<ExclusionReason, string> = {
     stale_at_window_start: 'risk.warnings.historical_replay_excluded_stale_at_start',
     stale_at_window_end: 'risk.warnings.historical_replay_excluded_stale_at_end',
     missing_fx: 'risk.warnings.historical_replay_excluded_missing_fx',
+    zero_price: 'risk.warnings.historical_replay_excluded_zero_price',
 };
 
 /** Declared against the tornado's sort (the worse bar second), so the rendered order proves the payload was parsed and sorted rather than echoed. */
@@ -1206,7 +1208,15 @@ describe('L4Replay — what the replay left out', () => {
         // is not the block's: listing them as they come fails here.
         const result = replayed(
             'portfolio',
-            audit([residual(11, 'manual_exclusion', 0.03125), residual(UNNAMED, 'no_prices_in_window', 0.0625), residual(16, 'starts_after_window_start', 0.03125), residual(15, 'stale_at_window_start', 0.0625), residual(13, 'stale_at_window_end', 0.03125), residual(12, 'missing_fx', 0.0625)]),
+            audit([
+                residual(11, 'manual_exclusion', 0.03125),
+                residual(UNNAMED, 'no_prices_in_window', 0.0625),
+                residual(16, 'starts_after_window_start', 0.03125),
+                residual(15, 'stale_at_window_start', 0.0625),
+                residual(13, 'stale_at_window_end', 0.03125),
+                residual(12, 'missing_fx', 0.0625),
+                residual(17, 'zero_price', 0.03125),
+            ]),
         );
         mount('portfolio', result);
         const exclusions = exclusionsOf(result);

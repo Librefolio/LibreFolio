@@ -20,6 +20,8 @@ import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatExactDecimal} from '$lib/utils/core/formatFixed';
 import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
 import {formatMessageFigures, type MessageFigures} from '$lib/utils/currency/messageFigures';
+import {getBrokerIconHtml} from '$lib/utils/broker/brokerHelpers';
+import {assetIconFallbackAttributes} from '$lib/utils/icons/genericIcon';
 
 /**
  * Mapping of Pydantic built-in error types to i18n keys.
@@ -190,7 +192,7 @@ export function resolveIssueMessage(issue: ResolvableIssue, t: (key: string, opt
         const broker = ctx.brokers.find((b) => b.id === rawParams.brokerId);
         const brokerIconHtml = ctx.getBrokerIconHtml?.(rawParams.brokerId) ?? null;
         const iconUrl = brokerIconHtml ? null : ctx.getBrokerIconUrl?.(rawParams.brokerId);
-        const brokerIcon = brokerIconHtml ?? (iconUrl ? `<img src="${escapeHtml(iconUrl)}" alt="" width="16" height="16" style="display:inline;vertical-align:middle;margin-right:2px" data-hide-on-error="display">` : '');
+        const brokerIcon = brokerIconHtml ?? (iconUrl ? getBrokerIconHtml({icon_url: iconUrl}, {width: 16, height: 16, style: 'display:inline;vertical-align:middle;margin-right:2px'}) : '');
         enriched.brokerName = broker ? `${brokerIcon}${escapeHtml(broker.name)}` : `Broker #${rawParams.brokerId}`;
     } else if (rawParams.brokerId != null) {
         enriched.brokerName = `Broker #${rawParams.brokerId}`;
@@ -201,7 +203,7 @@ export function resolveIssueMessage(issue: ResolvableIssue, t: (key: string, opt
         const asset = ctx.assets.find((a) => a.id === rawParams.assetId);
         if (asset) {
             const iconSrc = asset.icon_url ?? getAssetTypeIconUrl(asset.asset_type);
-            const assetIcon = `<img src="${escapeHtml(iconSrc)}" alt="" width="16" height="16" style="display:inline;vertical-align:middle;margin-right:2px" data-hide-on-error="display">`;
+            const assetIcon = `<img src="${escapeHtml(iconSrc)}" alt="" width="16" height="16" style="display:inline;vertical-align:middle;margin-right:2px"${assetIconFallbackAttributes(!!asset.icon_url, asset.asset_type)}>`;
             enriched.assetName = `${assetIcon}${escapeHtml(asset.display_name)}`;
         } else {
             enriched.assetName = `Asset #${rawParams.assetId}`;

@@ -158,11 +158,11 @@
         },
         "risk_evidence": {
           "display": "Éléments de Risque du Portefeuille",
-          "description": "Mesures de risque déterministes sur les positions actuelles, sur une fenêtre allant jusqu'à 12 mois qui ne dépend pas de la période IA : où le risque se concentre, la perte d'un mauvais mois et les paires de positions qui évoluent ensemble, avec fenêtre mesurée, couverture et exclusions."
+          "description": "Mesures de risque déterministes sur une fenêtre allant jusqu'à 12 mois qui ne dépend pas de la période IA : sur les positions actuelles, où le risque se concentre et les paires qui évoluent ensemble ; la perte d'un mauvais mois à la fois sur les positions actuelles et sur l'historique réel du portefeuille. Avec fenêtre mesurée, couverture et exclusions."
         },
         "volatility_evidence": {
           "display": "Éléments de Volatilité du Portefeuille",
-          "description": "La volatilité récente du portefeuille et de chacune des positions actuelles à côté de celle d'une longue fenêtre allant jusqu'à 12 mois, toutes deux annualisées par le moteur de risque, avec l'intervalle mesuré et les observations de chaque fenêtre et les cotations des positions."
+          "description": "La volatilité récente à côté de celle d'une longue fenêtre allant jusqu'à 12 mois, toutes deux annualisées par le moteur de risque : pour le portefeuille, sur les positions actuelles et sur son historique réel ; pour chacune des positions actuelles, sur ses propres prix. Avec l'intervalle mesuré et les observations de chaque fenêtre, et les cotations des positions."
         }
       },
       "broker": {
@@ -220,7 +220,7 @@
         "steps": {
           "scenario": "la {currency}, dans laquelle les montants sont comparés et résumés.",
           "liquidity": "d’où vient l’argent : {contribution} avec le montant de la mensualité, {fromBrokers} pour les liquidités déjà présentes chez les courtiers, ou {external}. Les sources peuvent se combiner.",
-          "brokers": "les courtiers chez lesquels le plan peut acheter, avec leurs frais et leurs modes d’ordre. LibreFolio ne les enregistre pas : c’est l’utilisateur qui les saisit.",
+          "brokers": "les courtiers chez lesquels le plan peut acheter, avec leurs frais et leurs modes d’ordre. {copyBroker} reprend ce que LibreFolio a enregistré pour un courtier : l’utilisateur le vérifie et complète ce qui manque.",
           "assets": "les actifs que le plan peut acheter. Le prix {auto} est le dernier prix enregistré dans LibreFolio.",
           "routing": "quel courtier peut acheter quel actif (en général {allowAll}).",
           "targets": "le pourcentage de ce versement pour chaque actif. Le total doit faire 100 %.",
@@ -231,19 +231,20 @@
         "returns": "les ordres à saisir, courtier par courtier (en unités ou en montant), les coûts, l’argent qui reste non investi et, pour chaque actif, le poids atteint à côté de sa cible. C’est une simulation : aucun ordre n’est envoyé."
       },
       "portfolioRebalancer": {
-        "when": "pour rapprocher de ses cibles un portefeuille déjà investi. Il part de ce que l’utilisateur détient aujourd’hui, plus les liquidités qu’il choisit. Aujourd’hui il achète seulement : il ne vend rien.",
+        "when": "pour rapprocher de ses cibles un portefeuille déjà investi. Il part de ce que l’utilisateur détient aujourd’hui, plus les liquidités qu’il choisit. Il peut seulement acheter ou, si l’utilisateur le choisit, vendre aussi, en estimant les frais et les impôts.",
         "steps": {
           "scenario": "la {currency}, dans laquelle les montants sont comparés et résumés.",
-          "liquidity": "les liquidités que le plan peut utiliser : {fromBrokers} pour les liquidités déjà présentes chez les courtiers, {contribution} pour de l’argent nouveau, ou {external}. Les sources peuvent se combiner.",
-          "brokers": "les courtiers chez lesquels le plan peut acheter, avec leurs frais et la façon dont chacun prend les ordres. LibreFolio ne les enregistre pas : c’est l’utilisateur qui les saisit.",
-          "assets": "les actifs du plan. Sous chaque actif, le tableau {positions} montre ce que l’utilisateur en détient, courtier par courtier, tel que LibreFolio l’enregistre aujourd’hui : le plan part de ces quantités. Le prix {auto} est le dernier prix enregistré dans LibreFolio.",
-          "routing": "quel courtier peut acheter quel actif (en général {allowAll}).",
+          "liquidity": "les liquidités que le plan peut utiliser : {fromBrokers} pour les liquidités déjà présentes chez les courtiers, {contribution} pour de l’argent nouveau, ou {external}. Les sources peuvent se combiner. L’étape ne peut rester vide qu’avec {investAndSell}.",
+          "brokers": "les courtiers chez lesquels le plan peut acheter ou vendre, avec leurs frais et la façon dont chacun prend les ordres. {copyBroker} reprend ce que LibreFolio a enregistré pour un courtier : l’utilisateur le vérifie et complète ce qui manque. Un courtier laissé de côté garde ses positions telles quelles.",
+          "assets": "les actifs du plan. Sous chaque actif, le tableau {positions} montre ce que l’utilisateur en détient, courtier par courtier, tel que LibreFolio l’enregistre aujourd’hui : le plan part de ces quantités, et leur {costBasis} donne le gain ou la perte d’une vente. Le prix {auto} est le dernier prix enregistré dans LibreFolio.",
+          "routing": "quel courtier peut acheter et vendre quel actif (en général {allowAll}). Pour une position que l’utilisateur ne veut pas vendre, {sell} est désactivé.",
           "targets": "le poids cible de chaque actif et des liquidités, en pourcentage du total qui entre dans le plan : les positions d’aujourd’hui plus les liquidités choisies.",
           "fx": "n’apparaît que si des taux de change sont nécessaires. Chaque taux reste en général sur {auto}, le dernier enregistré dans LibreFolio. Quand un courtier peut payer un actif avec des liquidités dans une autre devise, il y a aussi le spread de conversion : un pourcentage de chaque montant converti, qui part de 0.",
-          "strategy": "{investOnly} : il achète avec les liquidités ce qui est sous la cible et ne vend rien. Puis la {fidelity}, c’est-à-dire ce que vaut le fait de se rapprocher de la cible par rapport à ce que cela coûte : {costAware} dépense peu pour se rapprocher, {balanced} se situe entre les deux, {faithful} se rapproche même si cela coûte plus, {targetFirst} atteint d’abord le portefeuille le plus proche possible et ne réduit les coûts qu’ensuite. Une valeur personnalisée est aussi possible.",
-          "review": "une dernière vérification, puis {calculate}."
+          "strategy": "{investOnly} : il achète avec les liquidités ce qui est sous la cible et ne vend rien, donc il ne réduit pas ce qui est au-dessus de la cible. {investAndSell} : il peut aussi vendre pour se rapprocher de la cible, et compte les frais et les impôts. Puis la {fidelity}, c’est-à-dire ce que vaut le fait de se rapprocher de la cible par rapport à ce que cela coûte : {costAware} dépense peu pour se rapprocher, {balanced} se situe entre les deux, {faithful} se rapproche même si cela coûte plus, {targetFirst} atteint d’abord le portefeuille le plus proche possible et ne réduit les coûts qu’ensuite. Une valeur personnalisée est aussi possible.",
+          "review": "une dernière vérification, puis {calculate}.",
+          "tax": "n’apparaît qu’avec {investAndSell}. L’utilisateur saisit les règles de son pays : pour chaque courtier, qui paie l’impôt ; pour chaque actif, le taux et l’éventuelle retenue étrangère ; comment gains et pertes se compensent, avec les pertes qu’il a déjà. Le taux déjà rempli n’est qu’une valeur de départ : l’utilisateur le vérifie."
         },
-        "returns": "chaque actif et chaque poste de liquidités avant le plan, à sa cible et après, en montant et en pourcentage ; les étapes dans l’ordre où les exécuter ; l’argent que le plan perd, poste par poste. C’est une simulation : aucun ordre n’est envoyé."
+        "returns": "chaque actif et chaque poste de liquidités avant le plan, à sa cible et après, en montant et en pourcentage ; les étapes dans l’ordre où les exécuter ; l’argent que le plan perd, poste par poste, avec les impôts estimés sur les ventes. C’est une simulation : aucun ordre n’est envoyé."
       },
       "shortIntro": "Pour passer de la voie choisie aux chiffres, LibreFolio propose ces outils et cette analyse. Indiquez à l’utilisateur, sous le nom écrit ici, seulement celui dont la voie choisie a besoin ; si elle n’en a besoin d’aucun, n’en indiquez aucun.",
       "analysisPointer": {

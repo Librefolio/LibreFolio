@@ -202,12 +202,12 @@ class TestNothingLeftExcludedWeight:
             scope_kind=scope_kind,
             scope_asset_ids=tuple(NOTHING_LEFT_REASONS),
             weights=NOTHING_LEFT_WEIGHTS,
-            cash_weight=0.13,
-            manual=(6,),
+            cash_weight=0.06,
+            manual=(7,),
             auto={asset_id: reason for asset_id, reason in NOTHING_LEFT_REASONS.items() if reason != Reason.MANUAL_EXCLUSION},
         )
         with pytest.raises(RiskUnavailableError) as exc_info:
-            replay(context, excluded_assets=[6])
+            replay(context, excluded_assets=[7])
         details = exc_info.value.details
         listed = [item["weight"] for item in details["excluded_assets"] if item["weight"] is not None]
         assert details["excluded_weight_total"] == (sum(listed) if listed else None)
@@ -361,8 +361,8 @@ class TestCapitalMarketLineSlope:
 
 def test_the_versions_move_with_the_payload():
     """A cached result without the new fields is not served again: results and worker caches key on the version."""
-    assert AssetRiskReturnAnalytic.algorithm_version == "1.5.0"
-    assert ComparisonAnalytic.algorithm_version == "1.4.0"
+    assert AssetRiskReturnAnalytic.algorithm_version == "1.8.0"
+    assert ComparisonAnalytic.algorithm_version == "1.9.0"
     assert AssetSetComparisonAnalytic.algorithm_version == "1.3.0"
     assert AssetSetRiskReturnAnalytic.algorithm_version == "1.1.0"
     assert simulation_plugin.SimulationAnalytic.algorithm_version == "5.1.0-bootstrap-quantlib-1.43"

@@ -29,6 +29,7 @@
     import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
     import {eventSaveErrorMessage} from '$lib/features/transactions/events/eventSaveError';
     import {rejectedMessage, saveErrorText, type Rejection} from '$lib/api/writeRefusal';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {_ as t, locale} from '$lib/i18n';
     import {getEventTypeOptions, EVENT_TYPES_ALL} from '$lib/features/transactions/events/eventTypes';
     import {generateUUID} from '$lib/utils/core/uuid';
@@ -492,7 +493,7 @@
 
             onsave?.(expandedRange);
         } catch (e: any) {
-            console.error('Failed to save asset data:', e);
+            logLocalError('Failed to save asset data:', e);
             // X-R46: what the server refused, in the interface language when coded; never Axios's «Request failed …».
             // The events' refusal arrives as an Error already worded by eventSaveErrorMessage, and keeps its text.
             const msg = saveErrorText(e, $t);

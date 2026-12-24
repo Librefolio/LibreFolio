@@ -2,14 +2,15 @@
   Step «Strategia» of both Tools (F3a of project 67, step 10b; M29–M33, decisioni-REB §7.3; mockup screen 6). The PAC
   shows it since SLIP-C of project 67 (the developer's S1: «il passo Strategia, come il Ribilanciatore»).
 
-  The strategies as cards. The Rebalancer: «Invest only», the only one before F3b (S1), and «Invest and sell», shown off,
-  «coming soon». The PAC: the strategies of its contract («Proportional»), with no «Invest and sell»: a Tool without
-  positions has nothing to sell.
+  The strategies as cards. The Rebalancer: «Invest only», the default, and «Invest and sell» (F3b): with the second the
+  sales travel and the Tax step appears. The PAC: the strategies of its contract («Proportional»), with no «Invest and
+  sell»: a Tool without positions has nothing to sell.
   The target fidelity as five cards: the three levels («Balanced» the default), «Target first», «Custom». «Custom» has one
   field in euros, inside its card: the most the user accepts to spend for the reference row of the table. The preview
   class turns the euros into the draft's λ on the preview's total (`acceptableCost.ts`, R1-F (b) of project 67): at once
   when its numbers are current, with no call. The draft keeps λ, never the euros, so a new total gives other euros back
-  for the same λ (§7.3). Another choice keeps the last λ aside (`customLambdaMemory`, TL-1): the table's «Custom» column
+  for the same λ (§7.3). The field is `ExactDecimalInput` (R2 of release 1.5): an arrow is one euro, faster when held,
+  and going down stops at 1, since zero is a mistake here; a smaller figure is typed by hand. Another choice keeps the last λ aside (`customLambdaMemory`, TL-1): the table's «Custom» column
   stays for comparison, and «Custom» chosen again finds its figure, even after leaving the step. An empty, zero or negative field is an error on the field and a local problem of the step.
   Without the preview's total (one that cannot be counted yet) the field is off and the table's line says why. No figure
   is computed in this component.
@@ -20,8 +21,9 @@
 <script lang="ts">
     import {t} from '$lib/i18n';
     import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
+    import ExactDecimalInput from '$lib/components/ui/input/ExactDecimalInput.svelte';
     import {isPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
-    import {canonicalDecimal, canonicalInput, decimalSign} from '$lib/utils/core/exactDecimal';
+    import {canonicalDecimal, canonicalInput, compareDecimal, decimalSign} from '$lib/utils/core/exactDecimal';
     import type {DraftFidelity, PlannerDraft} from '../draft.svelte';
     import {cldrCurrencyDigits, exactMoneyDisplay, formatExactMoneyPlain, formatPlannerMoneyPlain} from '../format';
     import type {PlannerPreview} from '../preview.svelte';
@@ -30,7 +32,7 @@
     import {fidelityName, rebalancerStrategyName, strategyName} from '../strategyText';
     import ChoiceCards from '$lib/features/brokers/profile/ChoiceCards.svelte';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
-    import {INPUT, SECTION_TITLE} from '../ui';
+    import {HOLD, INPUT, SECTION_TITLE} from '../ui';
     import FidelityTable from './FidelityTable.svelte';
     import {domId, getPlannerProfile, testId} from '../profile';
 
@@ -70,6 +72,9 @@
         return value !== null && decimalSign(value) === 1;
     }
 
+    /** Where the arrows stop going down: at 1, or at a smaller figure typed by hand, which stays valid. */
+    const floor = $derived(positive(fieldText) && compareDecimal(canonicalInput(fieldText) ?? '', '1') === -1 ? (canonicalInput(fieldText) as string) : '1');
+
     function choose(next: Choice): void {
         if (next === chosen) return;
         if (next === 'custom') {
@@ -86,7 +91,11 @@
     }
 
     function typeEuros(text: string): void {
+        // The same figure written another way (the field tidies it on leaving) is no new figure: its λ stays.
+        const figure = canonicalInput(text);
+        const same = figure !== null && figure === canonicalInput(fieldText);
         typed = text;
+        if (same) return;
         // The draft's λ belongs to the figure converted: a new figure has none until it is converted (at once on a current
         // total), so a calculation never runs on the λ of an older figure (a problem of the step meanwhile).
         draft.data.fidelity = {kind: 'custom', lambda: ''};
@@ -116,8 +125,7 @@
         profile.positions
             ? [
                   {value: 'invest_only', label: rebalancerStrategyName($t, 'invest_only'), description: $t(`${S}.investOnlyHelp`)},
-                  // Off until F3b (S1): shown, never chosen.
-                  {value: 'invest_and_sell', label: $t(`${S}.investAndSell`), description: $t(`${S}.investAndSellHelp`), disabled: true, badge: $t(`${S}.comingSoon`)},
+                  {value: 'invest_and_sell', label: rebalancerStrategyName($t, 'invest_and_sell'), description: $t(`${S}.investAndSellHelp`)},
               ]
             : contractPolicies(profile).map((policy) => ({value: policy, label: strategyName($t, policy, false), description: pacPolicyNote(policy)})),
     );
@@ -153,15 +161,12 @@
             name={domId('strategy-group', profile)}
             legend={$t('tools.pacAllocator.planner.steps.strategy')}
             options={strategies}
-            value={profile.positions ? 'invest_only' : draft.data.policy}
+            value={draft.data.policy}
             testid={testId('strategies', profile)}
             cardTestid={testId('strategy-card', profile)}
             radioTestid={testId('strategy-radio', profile)}
             valueAttribute="strategy"
-            onchange={(policy: string) => {
-                // The Rebalancer: «Invest only» is the only strategy before F3b, nothing to change. The PAC: its policy.
-                if (!profile.positions) draft.data.policy = policy;
-            }}
+            onchange={(policy: string) => (draft.data.policy = policy)}
         />
     </div>
 
@@ -200,17 +205,21 @@
                         <!-- The figure derives from the user's total: masked, as the table's; editable again once privacy is off. -->
                         <span class="font-mono text-lf-primary" data-testid={testId('fidelity-custom-masked', profile)}>{formatPlannerMoneyPlain(fieldText || null, draft.data.valuationCurrency)}</span>
                     {:else}
-                        <input
-                            type="text"
-                            inputmode="decimal"
-                            class="{INPUT} min-w-0 flex-1 text-right aria-invalid:border-lf-danger"
-                            value={fieldText}
-                            disabled={!reference}
-                            aria-invalid={fieldInvalid ? 'true' : 'false'}
-                            aria-label={$t(`${S}.customLabel`)}
-                            data-testid={testId('fidelity-custom-input', profile)}
-                            oninput={(event) => typeEuros(event.currentTarget.value)}
-                        />
+                        <span class="min-w-0 flex-1">
+                            <ExactDecimalInput
+                                value={fieldText}
+                                step="1"
+                                min={floor}
+                                allowNegative
+                                {...HOLD}
+                                disabled={!reference}
+                                externalInvalid={fieldInvalid}
+                                className="{INPUT} text-right"
+                                ariaLabel={$t(`${S}.customLabel`)}
+                                testid={testId('fidelity-custom-input', profile)}
+                                onchange={typeEuros}
+                            />
+                        </span>
                         <!-- G6-5: the field's unit in the project's form, `€ 🇪🇺 EUR`. -->
                         <span class="shrink-0 text-xs text-lf-muted"><CurrencyCode code={draft.data.valuationCurrency} testid={testId('fidelity-custom-unit', profile)} /></span>
                     {/if}

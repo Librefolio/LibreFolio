@@ -6,7 +6,7 @@
  * adds them to the store, as it does with the partners. The contract:
  *   - a row not in the store is added, and `txStoreGet(id)` then finds it;
  *   - a row whose id is already in the store is NOT replaced: the page's own row wins;
- *   - the version (`txStoreGetVersion`) moves only when something was added — read as a delta, never as a value;
+ *   - rows that are all there already, or no rows, change nothing (who is told of a change: `txStoreReactivity.svelte.test.ts`);
  *   - a later `txStoreSetAll` replaces the whole map, so the extras are gone.
  *
  * The store is module-level state: every case starts from `txStoreSetAll` with its own rows and ends with
@@ -15,7 +15,7 @@
  */
 import {afterEach, describe, expect, it} from 'vitest';
 import * as txStore from './txStore.svelte';
-import {txStoreGet, txStoreGetAll, txStoreGetVersion, txStoreInvalidate, txStoreSetAll} from './txStore.svelte';
+import {txStoreGet, txStoreGetAll, txStoreInvalidate, txStoreSetAll} from './txStore.svelte';
 import type {TXReadItem} from './types';
 
 /** The function under test, or a failure naming it while it is missing. */
@@ -74,24 +74,14 @@ describe('txStoreAddExtras (66 F6)', () => {
         expect(txStoreGet(TAX.id), 'the new one is added all the same').toEqual(TAX);
     });
 
-    it('moves the version when something is added', () => {
-        txStoreSetAll([PARENT], []);
-        const before = txStoreGetVersion();
-
-        addExtras([FEE]);
-
-        expect(txStoreGetVersion()).toBeGreaterThan(before);
-    });
-
-    it('does not move the version when nothing is added: every row already there, or none given', () => {
+    it('keeps the same rows when nothing is added: every row already there, or none given', () => {
         txStoreSetAll([PARENT, FEE], []);
-        const before = txStoreGetVersion();
 
         addExtras([{...FEE, description: 'extra: a copy'}]);
-        expect(txStoreGetVersion(), 'only ids already in the store').toBe(before);
+        expect(txStoreGetAll(), 'only ids already in the store').toEqual([PARENT, FEE]);
 
         addExtras([]);
-        expect(txStoreGetVersion(), 'an empty list').toBe(before);
+        expect(txStoreGetAll(), 'an empty list').toEqual([PARENT, FEE]);
     });
 
     it('a later txStoreSetAll replaces the whole map: the extras are gone', () => {

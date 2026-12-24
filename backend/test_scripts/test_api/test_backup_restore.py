@@ -1155,7 +1155,7 @@ async def test_a_check_that_fails_otherwise_ends_failed_with_its_code(instance, 
     the upload is removed in any case, and the lock its request took is let go. ``stage_archive`` is replaced: it raises,
     and, as it does with a lock it was given, leaves the lock to its caller."""
 
-    def stage_archive(archive_path: Path, data_dir: Path, *, stage_id=None, progress=None, lock=None, key=None, instance_key=None, max_unpacked=None) -> None:
+    def stage_archive(archive_path: Path, data_dir: Path, *, stage_id=None, progress=None, lock=None, key=None, instance_key=None, max_unpacked=None, may_remove=True) -> None:
         raise error(data_dir)
 
     monkeypatch.setattr(restore_jobs, "stage_archive", stage_archive)

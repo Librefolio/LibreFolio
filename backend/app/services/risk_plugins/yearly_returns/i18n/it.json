@@ -1,0 +1,10 @@
+{
+  "risk": {
+    "analytics": {
+      "yearlyReturns": {
+        "name": "Rendimenti per anno",
+        "description": "Quanto ha reso il portafoglio in ogni anno solare di tutta la sua vita, con i benchmark accanto."
+      }
+    }
+  }
+}

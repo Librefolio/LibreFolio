@@ -33,6 +33,7 @@ backend/data/
 │   │   └── 🔑 instance.key           # The instance key: back it up, never change it
 │   ├── 📋 scheduler_state.json       # Scheduled syncs: last run, pending retry
 │   ├── 🕒 data_changed.json          # When your data last changed, not part of any backup
+│   ├── 🚦 attempt_limits.sqlite3     # Recent attempts the limits count, not part of any backup
 │   └── 🎫 panel_tickets.sqlite3      # Only with a hosting panel: tickets already used
 │
 └── 🧪 test/                          # Test data (completely isolated)
@@ -55,6 +56,7 @@ backend/data/
 | ♻️ `.restore/` | The reports of the archives checked for a restore, the restore waiting for the next start | Restore |
 | 📋 `scheduler_state.json` | Last run and pending retry of the scheduled syncs | The scheduled syncs |
 | 🕒 `data_changed.json` | When your data last changed, so that a hosting service knows whether to copy it again (with its empty lock file `.data_changed.lock`) | The server and the command line |
+| 🚦 `attempt_limits.sqlite3` | The recent failed sign-ins and emails that the limits count (small SQLite file, `0600`) | The server, at the first sign-in or email |
 | 🎫 `panel_tickets.sqlite3` | A hosting panel's registry of the tickets it has already accepted (small SQLite file, `0600`) | The server, on first use of a panel ticket |
 
 ---
@@ -134,6 +136,12 @@ Created the first time an archive is checked for a restore, as `0700`. It holds 
 
 The safety backup the start of a restore makes before it replaces the data is an ordinary backup in `backups/`, `pre-restore` in its folder name, deleted once the restore is settled ([The Start After a Restore](backup_restore/next_start.md#what-changes)).
 
+### 🚦 `attempt_limits.sqlite3` {: #attempt-limits }
+
+The attempts behind the limits on [failed sign-ins](configuration_accounts/login_limit.md#login-limit) and on [emails](configuration/email.md#librefolio-smtp-max-per-hour), kept until they no longer count. It holds no username, email or address in readable form. It is not in a [backup](backup_restore/index.md) and a restore does not touch it; it can be left out of a manual copy.
+
+If LibreFolio cannot use the file, the limits still hold, counted in memory until it can, and the log has a warning: *The file of the counted attempts cannot be used*.
+
 ### 🎫 `panel_tickets.sqlite3`
 
 Present only when a hosting panel opens your instance. It is not in a [backup](backup_restore/index.md) and a restore does not touch it; it can be left out of a manual copy.
@@ -170,9 +178,12 @@ Every start of LibreFolio empties `jobs/`, except what a running backup or check
 
 ### 🗄️ The Cache Folder {: #cache }
 
-Default `/tmp/librefolio-cache-<user id>/<instance>/`. `pdf-fonts/` holds the Chinese, Japanese and Korean fonts the PDF preview downloads at first use, see [The Content-Security-Policy](configuration_security/csp.md#csp).
+Default `/tmp/librefolio-cache-<user id>/<instance>/`.
 
-LibreFolio never empties it. Deleting it loses nothing: the fonts are downloaded again when a PDF needs them. It is not part of a [backup](backup_restore/index.md).
+- 🔤 `pdf-fonts/`: the Chinese, Japanese and Korean fonts the PDF preview downloads at first use, see [The Content-Security-Policy](configuration_security/csp.md#csp).
+- 🖼️ `icons/`: copies of the icons kept on other sites (brokers, assets, data sources, avatars), which the app shows from here. LibreFolio keeps it within 20 MB.
+
+Deleting the folder loses nothing: fonts and icons are downloaded again when a page needs them. It is not part of a [backup](backup_restore/index.md).
 
 !!! info "🐳 With Docker"
 
@@ -219,7 +230,7 @@ flowchart LR
         C[".sqlite-tmp/"]
         B["backups/"]
         R[".restore/"]
-        T["scheduler_state.json<br/>panel_tickets.sqlite3"]
+        T["scheduler_state.json<br/>attempt_limits.sqlite3<br/>panel_tickets.sqlite3"]
     end
 ```
 
@@ -281,7 +292,7 @@ At minimum, back up:
 
     Save `secrets/` together with the database and keep the copies as private as the database. Never change or delete the instance key in use: what is encrypted with it can no longer be read. When you restore, put `secrets/` back with the data before you start LibreFolio.
 
-    Only the user that runs LibreFolio can open `secrets/`. The same goes for `backups/`, created at the first backup, and `.restore/`, created the first time an archive is checked for a restore: LibreFolio creates both as `0700`, and the archives in `backups/` as `0600`.
+    Only the user that runs LibreFolio can open `secrets/`. The same goes for `backups/`, created at the first start, and `.restore/`, created the first time an archive is checked for a restore: LibreFolio creates both as `0700`, and the archives in `backups/` as `0600`.
 
     If `cp` reports `Permission denied` in one of them, for example with Docker when your host user is not the container's, copy as root and keep the permissions: `sudo cp -a`. Deleting an old archive from `backups/` fails the same way: use `sudo rm`.
 

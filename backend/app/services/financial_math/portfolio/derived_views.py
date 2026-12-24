@@ -21,7 +21,7 @@ from backend.app.services.financial_math.average_cost import (
 )
 from backend.app.services.financial_math.portfolio.data_quality import build_data_quality_report
 from backend.app.services.financial_math.portfolio.models import ClassifiedTransaction, DailyPortfolioState, DailyStates
-from backend.app.services.financial_math.returns import CashFlowInput, NAVSnapshot, period_roi_cash_flows
+from backend.app.services.financial_math.returns import CashFlowInput, NAVSnapshot, closed_investment_capital, flows_by_snapshot_date, period_roi_cash_flows
 from backend.app.services.financial_math.series_steps import steps_from_rows
 from backend.app.services.financial_math.weights import amounts_by_group, slice_percents
 from backend.app.utils.asset.sector import sector_emoji
@@ -50,6 +50,7 @@ def build_cost_positions(
             asset_currency=asset_currencies.get(tx.asset_id, target_currency),
             split_linked=tx.id in split_linked_tx_ids,
             share=ctxn.share,
+            paired_tx=ctxn.paired_tx,
         )
         if movement is not None:
             movements[(tx.asset_id, tx.broker_id)].append(movement)
@@ -389,7 +390,7 @@ class DerivedViewsBuilder:
             return self._sparse_performance_inputs(date_from, days)
         prev_baseline = Decimal("0")
         states = self._window(self._opening_day(date_from), None) if date_from is not None else list(self.daily_states)
-        nav_snapshots = [NAVSnapshot(date=s.date, nav=s.nav_value) for s in states]
+        nav_snapshots = [NAVSnapshot(date=s.date, nav=s.nav_value, purchase_gain=s.purchase_gain) for s in states]
         if date_from is not None and states:
             # The opening state: its baseline is where the period's flows start from
             prev_baseline = states[0].cumulative_external_cash_flow
@@ -418,6 +419,14 @@ class DerivedViewsBuilder:
             nav_snapshots, cash_flows = self.build_performance_inputs(None, days=days)
         return period_roi_cash_flows(nav_snapshots, cash_flows, date_from)
 
+    def closed_capital_since_the_start(self) -> Decimal | None:
+        """What the ROI since the start divides by once the scope was emptied (:func:`returns.closed_investment_capital` on its
+        whole history), None when it never was. The history is read only when some day of it is worth exactly 0."""
+        states = (segment.state for segment in self.daily_states.segments) if isinstance(self.daily_states, DailyStates) else self.daily_states
+        if not any(state.nav_value == 0 for state in states):
+            return None
+        return closed_investment_capital(*self.build_performance_inputs())[-1]
+
     def _sparse_performance_inputs(self, date_from: date_type | None, days: Iterable[date_type] | None) -> tuple[list, list]:
         """:meth:`build_performance_inputs` on the engine's DailyStates: the snapshots of the opening day and of ``days``
         after it (default: every segment start and the last day), the flows of the segment starts (D-P4)."""
@@ -434,6 +443,9 @@ class DerivedViewsBuilder:
         else:
             snapshot_days.update(day for day in days if opening < day <= last)
         nav_snapshots = [NAVSnapshot(date=day, nav=states.segment_at(day).state.nav_value) for day in sorted(snapshot_days)]
+        # A day's purchase gain counts where the money that paid for it does: on the first snapshot on or after its day
+        gains = flows_by_snapshot_date(nav_snapshots, (CashFlowInput(date=segment.start, amount=segment.state.purchase_gain) for segment in segments[opening_index:] if segment.start >= opening and segment.state.purchase_gain))
+        nav_snapshots = [snapshot._replace(purchase_gain=gains[snapshot.date]) if snapshot.date in gains else snapshot for snapshot in nav_snapshots]
         # The opening state's baseline is where the period's flows start from; without date_from the first day's own
         # baseline is its flow
         prev_baseline = segments[opening_index].state.cumulative_external_cash_flow if date_from is not None else Decimal("0")
@@ -444,6 +456,31 @@ class DerivedViewsBuilder:
             if delta != 0:
                 cash_flows.append(CashFlowInput(date=segment.start, amount=-delta))
         return nav_snapshots, cash_flows
+
+    def opens_from_zero(self, date_from: date_type | None = None) -> bool:
+        """True when the period's opening day started from nothing and brought money in: the portfolio was worth exactly 0
+        the day before, or had no day before. Its TWRR counts that day from the price paid
+        (:func:`returns.calculate_twrr_period_series`), whatever day the period was asked from."""
+        if not self.daily_states:
+            return False
+        index = self._opening_index(date_from)
+        state = self.daily_states[index]
+        before = self.daily_states[index - 1] if index else None
+        value_before, capital_before = (before.nav_value, before.cumulative_external_cash_flow) if before is not None else (Decimal("0"), Decimal("0"))
+        return value_before == 0 and state.cumulative_external_cash_flow > capital_before
+
+    def opening_value_from_zero(self, date_from: date_type | None = None) -> Decimal | None:
+        """What the money of a period that :meth:`opens_from_zero` was put to work at: the opening day's close less that day's
+        gain (``DayPurchases``), so that its MWRR counts the first day as its TWRR does (``returns.period_mwrr``). None for
+        any other period, which opens at its first value."""
+        if not self.opens_from_zero(date_from):
+            return None
+        opening = self.daily_states[self._opening_index(date_from)]
+        return opening.nav_value - opening.purchase_gain
+
+    def _opening_index(self, date_from: date_type | None) -> int:
+        """The position of the period's opening day: the last one on or before ``date_from``, the first without one."""
+        return max(self._bisect_right(date_from) - 1, 0) if date_from is not None else 0
 
     def _opening_day(self, date_from: date_type) -> date_type:
         """The day of the period's opening state: the last one on or before ``date_from``, else the first."""
