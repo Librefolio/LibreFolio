@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {z} from 'zod';
 import {MOST_BYTES, schemaProblems, snapshotProblems, weightProblems} from '../../../../scripts/demo/checks.mjs';
+import {shownPairs} from '../../../../scripts/demo/pairs.mjs';
 import {linksText, publishable} from '../../../../scripts/demo/publish.mjs';
 import {openSection, readRecording} from '../../../../scripts/demo/recording.mjs';
 import type {DemoRequest} from './demoKey';
@@ -85,6 +86,40 @@ describe("the gallery's snapshot", () => {
         if (!existsSync(file)) return;
         const real = JSON.parse(readFileSync(file, 'utf8'));
         expect(snapshotProblems(recorded([[ask, {summary: {net_worth: real.summary.net_worth}, history: real.history}]]), real)).toHaveLength(1);
+    });
+});
+
+describe('the pairs of currencies the demo lists', () => {
+    const ROUTES = '/api/v1/fx/providers/routes';
+    const rates = (code: string, to: string, days: number, more: object = {}): [DemoRequest, unknown] => [
+        post('/api/v1/fx/currencies/convert', [{from_amount: {code, amount: '1'}, to, date_range: {start: 'min', end: FRAME.recordedOn}, ...more}]),
+        {results: Array.from({length: days}, () => ({request_index: 0, conversion_date: FRAME.recordedOn})), errors: [], fx_issues: [], samples: [], signal_results: [{signals: [{}]}]},
+    ];
+    const listed = (...pairs: string[]) => ({items: pairs.map((pair) => ({base: pair.slice(0, 3), quote: pair.slice(4), priority: 1}))});
+
+    it('are those with a rate, whichever way it was asked; one nobody asked stays', () => {
+        const recording = recorded([[get(ROUTES), listed('EUR/USD', 'EUR/JPY', 'CHF/EUR', 'EUR/GBP')], rates('EUR', 'USD', 2), rates('EUR', 'JPY', 0), rates('EUR', 'CHF', 1)]);
+        expect(shownPairs(recording.answers)?.answer).toEqual(listed('EUR/USD', 'CHF/EUR', 'EUR/GBP'));
+    });
+
+    it('are between the currencies the demo is recorded in: the menus offer what they reach', () => {
+        const recording = recorded([[get(ROUTES), listed('EUR/USD', 'AUD/EUR')], rates('EUR', 'USD', 1), rates('AUD', 'EUR', 1)]);
+        expect(shownPairs(recording.answers)?.answer).toEqual(listed('EUR/USD'));
+    });
+
+    it('do not lose one for an indicator, which has no rates of its own', () => {
+        const signals = [{signal_code: 'EMA', instance_id: 'a', params: {}}];
+        const both = readQuestion(rates('EUR', 'USD', 0, {signals})[0], FRAME).pieces;
+        expect(both, 'the series and the indicator').toHaveLength(2);
+        const section = openSection(folder, {...FRAME, api: 'abc', version: 'v1', database: `${FRAME.recordedOn}T10:00:00`, whole: (ask: DemoRequest) => ask.body});
+        section.keep(readQuestion(get(ROUTES), FRAME).pieces[0], listed('EUR/USD'), 'backend');
+        section.keep(both[1], {signals: [{}]}, 'backend');
+        section.close();
+        expect(shownPairs(readRecording([folder]).answers)?.answer).toEqual(listed('EUR/USD'));
+    });
+
+    it('are left alone where the list was not recorded', () => {
+        expect(shownPairs(recorded([rates('EUR', 'USD', 1)]).answers)).toBeNull();
     });
 });
 

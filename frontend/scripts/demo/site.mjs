@@ -2,13 +2,18 @@
 import {copyFileSync, cpSync, createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import path from 'node:path';
+import {gzipSync} from 'node:zlib';
 import {DEMO_SCRIPTS, manifestScript} from './build.mjs';
 import {copyIcons} from './icons.mjs';
+import {shownPairs} from './pairs.mjs';
 import {writeAnswers} from './pieces.mjs';
 import {checkPlans} from './plans.mjs';
 import {readRecording} from './recording.mjs';
 
 const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain', '.gz': 'application/gzip'};
+
+/** The one answer the site changes: the list of the pairs (`pairs.mjs`). */
+const PAIRS = 'pairs.json.gz';
 
 /**
  * Writes the site in `folder`, from nothing, and returns its manifest with the versions of the app that were recorded.
@@ -32,6 +37,11 @@ export async function writeSite({folder, app, sections, api, tools, missing = []
     const once = new Map(Object.values(answers).map((file) => [path.basename(file), file]));
     const written = writeAnswers([...once.values()], path.join(folder, 'demo/answers'));
     const named = Object.entries(answers).map(([key, file]) => [key, written.get(once.get(path.basename(file)))]);
+    const pairs = shownPairs(answers);
+    if (pairs !== null) {
+        writeFileSync(path.join(folder, 'demo/answers', PAIRS), gzipSync(JSON.stringify(pairs.answer), {level: 9}));
+        named.push([pairs.key, PAIRS]);
+    }
     const manifest = {recordedOn, periods, refusals, answers: Object.fromEntries(named)};
     writeFileSync(path.join(folder, 'demo/manifest.js'), manifestScript(manifest));
     // A static host gives `404.html` for an address it has no file for, and must not filter the folders that begin with «_».
