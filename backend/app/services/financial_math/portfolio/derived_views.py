@@ -22,7 +22,7 @@ from backend.app.services.financial_math.average_cost import (
 from backend.app.services.financial_math.portfolio.data_quality import build_data_quality_report
 from backend.app.services.financial_math.portfolio.models import ClassifiedTransaction, DailyPortfolioState, DailyStates
 from backend.app.services.financial_math.portfolio.short_positions import SHORT, ShortPositions, base_with_shorts, owned_by_asset, short_positions
-from backend.app.services.financial_math.returns import CashFlowInput, NAVSnapshot, closed_investment_capital, flows_by_snapshot_date, period_roi_cash_flows
+from backend.app.services.financial_math.returns import CashFlowInput, NAVSnapshot, closed_investment_capital, flows_by_snapshot_date, is_observation, period_roi_cash_flows
 from backend.app.services.financial_math.series_steps import steps_from_rows
 from backend.app.services.financial_math.weights import amounts_by_group, percent_of, slice_percents
 from backend.app.utils.asset.sector import sector_emoji
@@ -471,13 +471,15 @@ class DerivedViewsBuilder:
 
     def opens_from_zero(self, date_from: date_type | None = None) -> bool:
         """True when the period's opening day started from nothing and brought money in: the portfolio was worth exactly 0
-        the day before, or had no day before. Its TWRR counts that day from the price paid
+        the day before, or had no day before; a day before whose value is not known says neither. Its TWRR counts that day from the price paid
         (:func:`returns.calculate_twrr_period_series`), whatever day the period was asked from."""
         if not self.daily_states:
             return False
         index = self._opening_index(date_from)
         state = self.daily_states[index]
         before = self.daily_states[index - 1] if index else None
+        if before is not None and not is_observation(before.nav_value, before.nav_complete):
+            return False
         value_before, capital_before = (before.nav_value, before.cumulative_external_cash_flow) if before is not None else (Decimal("0"), Decimal("0"))
         return value_before == 0 and state.cumulative_external_cash_flow > capital_before
 
@@ -489,6 +491,10 @@ class DerivedViewsBuilder:
             return None
         opening = self.daily_states[self._opening_index(date_from)]
         return opening.nav_value - opening.purchase_gain
+
+    def first_observation(self, start: date_type, end: date_type) -> date_type | None:
+        """The day the returns of a period are measured from: its first one whose value is known (``returns.is_observation``)."""
+        return next((day for day, state in self._change_rows(start, end) if is_observation(state.nav_value, state.nav_complete)), None)
 
     def _opening_index(self, date_from: date_type | None) -> int:
         """The position of the period's opening day: the last one on or before ``date_from``, the first without one."""

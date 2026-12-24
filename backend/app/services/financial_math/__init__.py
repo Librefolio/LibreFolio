@@ -38,7 +38,8 @@ Modules:
 * ``returns`` — simple ROI, TWRR and MWRR, as point values and daily series (the
   Dashboard's MWRR rule, one for the card and every point of the line, in
   ``period_mwrr`` and ``period_mwrr_series``, its TWRR rule in ``period_twrr`` and
-  ``period_twrr_series``, and the flows its simple ROI counts as capital), the conversion between cumulative and annualized returns, a period's start (rebasing), the
+  ``period_twrr_series``, the days whose value is not known and the chain across them in
+  ``is_observation`` and ``observations``, and the flows its simple ROI counts as capital), the conversion between cumulative and annualized returns, a period's start (rebasing), the
   net return of a holding, a gain or loss as a fraction of its base (of one holding or a
   group), a change as a fraction of its base (and a holding's one-day change in percent), the timing effect (MWRR −
   TWRR), the gain or loss a
