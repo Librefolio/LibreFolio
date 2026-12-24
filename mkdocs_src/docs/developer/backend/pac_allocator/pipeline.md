@@ -87,8 +87,8 @@ its maximum, minimums summing beyond the reference, or a maximum below today's v
 
 Checks worth knowing before touching the contracts:
 
-- **Targets**: every Asset needs a weight, each in `[0, 1]`; the weights of every entry (Assets, and in the Rebalancer
-  the cash entries) sum to exactly one (`allocation.target_weight_missing`, `target_weight_out_of_range`,
+- **Targets**: every Asset needs a weight, each in `[0, 1]`; the weights of every entry (Assets, cash
+  entries, all the cash) sum to exactly one (`allocation.target_weight_missing`, `target_weight_out_of_range`,
   `target_total_not_one`).
 - **Money to invest**: with no selected cash and no contribution at all, `allocation.no_selected_funding` (`missing`,
   hence `needs_input`).
@@ -169,7 +169,7 @@ The rows the model writes (`constraints.compile_hard_constraints`):
 | `ORDER_MIN_IF_ACTIVE` | `orders.py` | the route's measure is zero or at least its active floor (a `buy_active` or `sell_active` binary) |
 | fee epigraph | `fees.py` | linearizes the fee `fixed + clamp(rate·notional, floor, cap)`; a `fee_capped` binary exists where the cap can bind |
 | `FX_NO_RELAY` | `fx.py` | on a Broker, a currency either receives conversions or gives them, never both |
-| `ENTRY_VALUE_WITHIN_LIMITS` | `limits.py` | the final value of an Asset or of a cash cell between its resolved limits |
+| `ENTRY_VALUE_WITHIN_LIMITS` | `limits.py` | the final value of an Asset, of a cash cell or of [all the cash](#all-the-cash) between its resolved limits |
 | the cash rule (Rebalancer) | `pool.py` | see below |
 
 Caps, quantization and disabled decisions are variable bounds. Every Big-M is derived from a route's own bounds, never
@@ -308,6 +308,25 @@ cash that reaches nothing pays its own losses, and they stay out: `K` is the «c
     | two | 490, 390 over | 10 | 400² + 390² + 10² = 312 200 | 400² + 400² = 320 000 |
 
     Without the rule two orders look nearer. With it the two are equal, and the money lost decides: one order.
+
+### 🏦 All the cash {: #all-the-cash }
+
+An [`other_cash`](contract.md#other-cash) entry gives a target `G = w · R` to the cash with no target of its own
+(`ExactPlannerScenario.other_cash`). In the formulas above `N − G` takes the place of `N`, and `H − G` that of `H`
+(`facts._cash_distance`).
+
+- **Alone**, with no weighted cash entry beside it, the cash part of `D` is `max(N − G, G − H)²`: money lost counts as cash
+  that is missing. SCIP reads it as one variable above two linear rows, and one square.
+- **In the PAC a weight here makes every selected euro the plan's** (`reachability.can_reach_target`,
+  `source_reachability`): `R` is `F`, with the cash that reaches no purchase and the contributions no route takes, and
+  nothing is «trapped». With limits alone `R` stays as it was.
+- **A limit** (`constraints/limits._other_cash_rows`) is one row over the cells with no target and the contributions not
+  deposited. In one currency it counts whole minor units, like a cell's. In several it is a sum at the official rates, held
+  inward by twice SCIP's tolerance; only a maximum of zero is exact there too, as one row per currency.
+- **Before the calculation** (`limits.py`): of the minimums inside it and its own only the larger counts in the sum, and the
+  minimums inside cannot pass its maximum.
+
+Without the entry nothing of this is in the model.
 
 ### 🔢 The distance in SCIP
 
