@@ -275,7 +275,7 @@ def _limit_constraint_refs(
                 code="ENTRY_VALUE_WITHIN_LIMITS",
                 key=entry.key,
                 scope="asset" if entry.kind == "asset" else "cash",
-                entity_refs=entity_refs(("asset", entry.asset_id)) if entry.kind == "asset" else entity_refs(("broker", entry.broker_id), ("currency", entry.currency)),
+                entity_refs=entity_refs(("broker", entry.broker_id), ("currency", entry.currency)) if entry.kind == "cash" else entity_refs((entry.kind, entry.entity_id)),
                 unit=valuation_unit,
                 bound_source="limits of the entry, resolved on the reference",
             )

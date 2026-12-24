@@ -18,7 +18,7 @@ from backend.app.schemas.pac_allocator.evidence import (
 from backend.app.schemas.pac_allocator.exact import ExactMoney, available_fraction, exact_fraction, fixed_fraction, money_fraction, validate_weight_availability
 from backend.app.schemas.pac_allocator.issues import PlannerIssue
 from backend.app.schemas.pac_allocator.request import PacPlannerRequest, PlannerProvenance, RebalancerFidelityInput, RebalancerPlannerRequest
-from backend.app.schemas.pac_allocator.rows import PacExposurePlanRow, PlannerCatalogs, PlannerScenarioBasis, PlannerSellOrderRow, RebalancerAssetPlanRow, RebalancerCashItemRow, RebalancerExposurePlanRow, RebalancerUnavailableWeight
+from backend.app.schemas.pac_allocator.rows import OtherCashItemRow, PacExposurePlanRow, PlannerCatalogs, PlannerScenarioBasis, PlannerSellOrderRow, RebalancerAssetPlanRow, RebalancerCashItemRow, RebalancerExposurePlanRow, RebalancerUnavailableWeight
 from backend.app.schemas.pac_allocator.solutions import (
     PacIncumbentSolution,
     PacNoOpSolution,
@@ -94,7 +94,7 @@ def _cost_total(solution: PlannerPlanSolution) -> Fraction:
     return sum((money_fraction(getattr(solution.costs, name)) for name in type(solution.costs).model_fields), Fraction())
 
 
-def _validate_rebalancer_item_row(row: RebalancerAssetPlanRow | RebalancerCashItemRow, wealth: Fraction) -> None:
+def _validate_rebalancer_item_row(row: RebalancerAssetPlanRow | RebalancerCashItemRow | OtherCashItemRow, wealth: Fraction) -> None:
     """One item, on ``F``: its target is its weight of ``F``, its weights its values over ``F``, its residual final less target."""
     target_weight = exact_fraction(row.target_weight)
     if not 0 <= target_weight <= 1:
@@ -130,9 +130,11 @@ def _largest_deviation_item(rows: list, weight: str) -> tuple | None:
 
 
 def _item_key(item) -> tuple:
-    """An Asset or cash item, a row or a reference, as ``("asset", id)`` or ``("cash", Broker, currency)``."""
+    """An Asset or cash item, a row or a reference, as ``("asset", id)``, ``("cash", Broker, currency)`` or ``("other_cash",)``."""
     if getattr(item, "kind", None) == "asset" or hasattr(item, "asset_id"):
         return ("asset", item.asset_id)
+    if not hasattr(item, "broker_id"):
+        return ("other_cash",)
     return ("cash", item.broker_id, item.currency)
 
 
@@ -142,31 +144,35 @@ def _validate_rebalancer_items(solution: PlannerPlanSolution) -> None:
 
     The items of the distance are the Asset rows and the cash rows with a target weight; a cash row with only a limit sits
     inside the uninvested row, as in the exact replay. The items and the uninvested row add up to ``R`` before and after the
-    plan; the target weights of the items sum to one. ``D`` is the sum of the squared residuals of the items plus ``N²``; the
-    largest deviation is read off the same items (X14: the cash rows with a target). Final invested may be zero (contract §3).
+    plan; the target weights of the items sum to one. ``D`` is the sum of the squared residuals of the items plus ``N²``, the
+    money lost counted where it weighs most (``_cash_distance``); the largest deviation is read off the same items (X14: the cash rows with a target). Final invested may be zero (contract §3).
     """
     accounting = solution.accounting
     wealth = solution.weight_reference()
     if wealth < 0 or (wealth == 0 and not _nothing_on_a_zero_reference(solution)):
         raise ValueError(f"A ready {solution._LABEL} plan starts from a positive wealth")
     # A PAC cash with limits alone has a row of its own form (SLIP-0 §5.2.2): it is not an item.
-    for row in [*solution.asset_rows, *(row for row in solution.cash_rows if isinstance(row, RebalancerCashItemRow))]:
+    other = [row for row in (solution.other_cash_row,) if isinstance(row, OtherCashItemRow)]
+    for row in [*solution.asset_rows, *(row for row in solution.cash_rows if isinstance(row, RebalancerCashItemRow)), *other]:
         _validate_rebalancer_item_row(row, wealth)
-    items: list[RebalancerAssetPlanRow | RebalancerCashItemRow] = [*solution.asset_rows, *_distance_cash_rows(solution)]
+    own_items: list[RebalancerAssetPlanRow | RebalancerCashItemRow] = [*solution.asset_rows, *_distance_cash_rows(solution)]
+    # «All the cash» is the uninvested row's cash seen as an item: it counts in the weights, never twice in the values.
+    items = [*own_items, *other]
     if sum((exact_fraction(row.target_weight) for row in items), Fraction()) != 1:
         raise ValueError("The target weights of the Assets and the cash items must sum to one")
     if sum((money_fraction(row.before_value) for row in solution.asset_rows), Fraction()) != money_fraction(accounting.current_invested):
         raise ValueError("Rebalancer before values must sum to current invested value")
     if sum((money_fraction(row.final_value) for row in solution.asset_rows), Fraction()) != money_fraction(accounting.final_invested):
         raise ValueError("Asset final values must sum to final invested value")
-    _validate_rebalancer_uninvested(solution, items, wealth)
+    _validate_rebalancer_uninvested(solution, own_items, wealth)
+    _validate_other_cash(solution)
     _validate_rebalancer_score(solution, items, wealth)
 
 
 def _nothing_on_a_zero_reference(solution: PlannerPlanSolution) -> bool:
     """``R = 0`` (the PAC with nothing reachable: nothing selected, or every selected cash trapped; SLIP-0 §5.2.2). A weight is
     read by ``weight × R = value``: so every value of an item and of the uninvested row must be 0, and its weight is 0 too."""
-    rows = [*solution.asset_rows, *(row for row in solution.cash_rows if isinstance(row, RebalancerCashItemRow)), solution.uninvested_row]
+    rows = [*solution.asset_rows, *(row for row in (*solution.cash_rows, solution.other_cash_row) if isinstance(row, (RebalancerCashItemRow, OtherCashItemRow))), solution.uninvested_row]
     values = [getattr(row, field) for row in rows for field in ("before_value", "final_value", "target_value") if hasattr(row, field)]
     weights = [getattr(row, field) for row in rows for field in ("before_weight", "final_weight")]
     return all(money_fraction(value) == 0 for value in values) and all(exact_fraction(weight) == 0 for weight in weights)
@@ -191,15 +197,48 @@ def _validate_rebalancer_uninvested(solution: PlannerPlanSolution, items: list, 
         raise ValueError("The uninvested row's costs cannot be below zero")
 
 
+def _validate_other_cash(solution: PlannerPlanSolution) -> None:
+    """«All the cash» after the plan is the plan's cash less the cash with a target of its own. With a weight it is also the
+    uninvested row's cash, before and after: in the PAC a weight takes every selected money into the reference."""
+    row = solution.other_cash_row
+    if row is None:
+        return
+    own = sum((money_fraction(item.final_value) for item in _distance_cash_rows(solution)), Fraction())
+    if money_fraction(row.final_value) != money_fraction(solution.plan_accounts.final_cash) - own:
+        raise ValueError("All the cash must be the cash at the end less the cash with a target of its own")
+    if isinstance(row, OtherCashItemRow):
+        untargeted = solution.uninvested_row.untargeted_cash
+        if any(money_fraction(getattr(row, field)) != money_fraction(getattr(untargeted, field)) for field in ("before_value", "final_value")):
+            raise ValueError("All the cash with a weight must be the uninvested row's cash with no target")
+
+
+def _cash_distance(solution: PlannerPlanSolution) -> Fraction:
+    """The cash part of ``D``, read off the published rows (release 1.5, plan §9.60; the engine's own is
+    ``evaluation.facts._cash_distance``): the largest among the ways of giving the row's «costs» back, to the cash with no
+    target, to a cash with one, or to none, so that a plan never comes nearer by paying a cost. The cash with no target is
+    measured from «all the cash»'s target where it has one."""
+    residuals = [money_fraction(row.residual) for row in _distance_cash_rows(solution)]
+    uninvested = money_fraction(solution.uninvested_row.final_value)
+    other = isinstance(solution.other_cash_row, OtherCashItemRow)
+    if other:
+        uninvested -= money_fraction(solution.other_cash_row.target_value)
+    if not residuals and not other:
+        return uninvested**2
+    costs = money_fraction(solution.uninvested_row.costs.final_value)
+    left = uninvested - costs
+    ways = [[*residuals, left], [*residuals, uninvested]]
+    ways += [[*residuals[:at], residuals[at] + costs, *residuals[at + 1 :], left] for at in range(len(residuals))]
+    return max(sum((value**2 for value in way), Fraction()) for way in ways)
+
+
 def _validate_rebalancer_score(solution: PlannerPlanSolution, items: list, wealth: Fraction) -> None:
     """``D``, ``D/F``, the money lost, the largest deviations and the published stages, all read off the items."""
     accounts = solution.plan_accounts
-    uninvested = solution.uninvested_row
     score = solution.score
-    distance = sum((money_fraction(row.residual) ** 2 for row in items), Fraction()) + money_fraction(uninvested.final_value) ** 2
+    distance = sum((money_fraction(row.residual) ** 2 for row in solution.asset_rows), Fraction()) + _cash_distance(solution)
     # D/R; at R = 0 every item and N are 0 (``_nothing_on_a_zero_reference``), so D is 0 and so is D/R.
     if money_fraction(score.distance_per_wealth) != (distance / wealth if wealth else Fraction()):
-        raise ValueError("The distance per wealth must be the squared residuals of the items plus the uninvested squared, over the reference")
+        raise ValueError("The distance per wealth must be the squared residuals of the items plus the uninvested squared, its costs counted where they weigh most, over the reference")
     # The money lost stays on F in both Tools (SLIP-0 §5.2.1): the cash that cannot leave is in F and in W, and cancels.
     if money_fraction(score.wealth_loss) != money_fraction(accounts.initial_wealth) - money_fraction(accounts.final_wealth):
         raise ValueError("The score's money lost must equal the initial less the final wealth")
@@ -281,7 +320,7 @@ def _validate_rebalancer_exposure(solution: RebalancerPlanSolution, valuation_cu
         dimensions[row.dimension].append(row)
     initial = money_fraction(solution.plan_accounts.initial_wealth)
     final = _topped_up_wealth(solution, valuation_currency)
-    cash_target = sum((exact_fraction(row.target_weight) for row in solution.cash_rows), Fraction())
+    cash_target = sum((exact_fraction(row.target_weight) for row in (*solution.cash_rows, solution.other_cash_row) if isinstance(row, (RebalancerCashItemRow, OtherCashItemRow))), Fraction())
     cash_before = None if initial == 0 else (initial - money_fraction(solution.accounting.current_invested)) / initial
     cash_after = None if final == 0 else (final - money_fraction(solution.accounting.final_invested)) / final
     for dimension, rows in dimensions.items():
@@ -303,7 +342,8 @@ def _limit_row_money(solution: PlannerPlanSolution) -> list:
     """The amounts of a solution's limit rows (Asset minimum and maximum, cash item values and limits): all in the valuation currency."""
     amounts = [money for row in solution.asset_rows for money in (row.minimum, row.maximum)]
     item_fields, limit_fields = ("before_value", "target_value", "final_value", "residual", "minimum", "maximum"), ("final_value", "minimum", "maximum")
-    amounts += [getattr(row, name) for row in solution.cash_rows for name in (item_fields if isinstance(row, RebalancerCashItemRow) else limit_fields)]
+    cash_rows = [row for row in (*solution.cash_rows, solution.other_cash_row) if row is not None]
+    amounts += [getattr(row, name) for row in cash_rows for name in (item_fields if isinstance(row, (RebalancerCashItemRow, OtherCashItemRow)) else limit_fields)]
     return [money for money in amounts if money is not None]
 
 

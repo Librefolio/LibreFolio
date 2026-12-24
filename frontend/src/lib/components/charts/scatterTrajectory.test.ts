@@ -95,6 +95,11 @@ describe('between two instants (the drawing only)', () => {
         expect(isHeld('asset', 0.2)).toBe(true);
         expect(isHeld('benchmark', null)).toBe(true);
     });
+
+    it('counts a short position, a negative weight, as held, and its dust as not held', () => {
+        expect(isHeld('asset', -0.2)).toBe(true);
+        expect(isHeld('asset', -0.0005)).toBe(false);
+    });
 });
 
 describe('the axes, fixed for the whole window', () => {

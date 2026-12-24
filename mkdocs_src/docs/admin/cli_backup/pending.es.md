@@ -47,7 +47,7 @@ Cuando un inicio encontró una restauración en espera sin aplicarla, una línea
 | `swap_interrupted` | `the start that applied it was interrupted` | Nada: un inicio se detuvo mientras reemplazaba los datos, y el siguiente los devolvió desde la copia de seguridad previa |
 | `swap_failed` | `its safety backup could not be made, or its folders could not be put in place` | No se pudo hacer la copia de seguridad previa, o una carpeta no se colocó en su sitio. Haz que las cuatro carpetas sean carpetas reales del directorio de datos, ni enlaces ni montajes separados, con solo archivos de LibreFolio; el registro de ese inicio tiene la causa |
 | `stage_missing` | `its checked copy was gone` | La copia en la [carpeta de trabajo](../filesystem.md#work-folder) se eliminó o cambió, por ejemplo por un contenedor recreado: vuelve a comprobar la copia de seguridad |
-| `stage_expired` | `it expired 24 hours after its confirmation, before any start applied it, and the data was not touched` | Ejecuta `backup restore` de nuevo y luego reinicia LibreFolio antes de 24 horas |
+| `stage_expired` | `it expired 24 hours after its confirmation, before any start applied it, and the data was not touched` | Ejecuta `backup restore` de nuevo |
 
 Una reversión también elimina los datos restaurados, la copia y la copia de seguridad previa: para volver a intentarlo, ejecuta `backup restore` de nuevo. Si incluso volver a los datos anteriores falla (disco, permisos, una copia de seguridad previa modificada en el disco), LibreFolio no arranca: el registro contiene `The data could not be put back from the safety backup, and LibreFolio does not start on it`, y cada inicio lo intenta de nuevo.
 

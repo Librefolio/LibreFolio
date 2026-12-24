@@ -5,9 +5,9 @@
  * the numbers typed by hand. `LOOSE` lists them, route by route. A question is compared without them, and every other
  * field must be equal: a currency, a broker, a benchmark, a field written tomorrow never get another one's answer.
  *
- * Among the recorded questions that are equal in the rest: the closest start wins, then the longest period, then the
- * closest numbers, then the first recorded (the recorder asks with the app's own defaults first). Pure: the same question
- * has the same answer whatever was asked before.
+ * Among the recorded questions that are equal in the rest: the closest start wins, then the longest period, then the set
+ * of assets of the laboratory that misses fewest of those asked, then the closest numbers, then the first recorded (the
+ * recorder asks with the app's own defaults first). Pure: the same question has the same answer whatever was asked before.
  *
  * @module features/demo/demoNearest
  */
@@ -15,7 +15,7 @@
 import {daysBetween} from '$lib/utils/dateOnly';
 import {ALLOCATION, questionKey, readKey, type DemoFrame, type DemoRequest, type Json} from './demoKey';
 import type {DemoNotice} from './demoNotice';
-import {LOTS, PLANNER_SOURCE} from './demoParts';
+import {isSetCut, LOTS, PLANNER_SOURCE} from './demoParts';
 
 export interface Near {
     key: string;
@@ -42,6 +42,8 @@ interface Loose {
     fields: readonly string[];
     /** How far the recorded fields are from the ones asked; null when they are no answer. Zero where it does not matter. */
     distance?(asked: Json, recorded: Json): number | null;
+    /** How many of the things asked the recorded one does not hold at all: it counts before the numbers. */
+    lacks?(asked: Json, recorded: Json): number;
     /** The families this part speaks for, when they are fewer than the question's. */
     family?: string;
 }
@@ -99,6 +101,12 @@ const riskCode = (analytic: Json | undefined): string => {
 };
 const count = (value: unknown): number => (Array.isArray(value) ? value.length : 0);
 
+/** The assets asked that a recorded set does not have. */
+function missingAssets(asked: Json, recorded: Json): number {
+    const has = new Set((recorded.asset_ids ?? []) as number[]);
+    return ((asked.asset_ids ?? []) as number[]).filter((id) => !has.has(id)).length;
+}
+
 /** The parameters of an indicator but the other asset it is measured against: that one is a benchmark. */
 const typedParams = (params: Json | undefined): string[] => Object.keys(params ?? {}).filter((name) => !/asset_ids?$/.test(name));
 
@@ -111,7 +119,8 @@ function looseParts(route: string, body: unknown): Loose[] {
             parts.push({kind: 'filter', within: (one) => at(one), fields: ['exclude_asset_ids', 'exclude_buckets'], distance: (_asked, recorded) => (Object.values(recorded).some((list) => count(list) > 0) ? null : 0)});
             break;
         case post(RISK): {
-            if (at(body, 'scope')?.kind === 'asset_set') parts.push({kind: 'example', within: (one) => at(one, 'scope'), fields: ['asset_ids']});
+            // Another set answers for this one only where every analysis has a row for each asset (`demoParts.cutSet`).
+            if (at(body, 'scope')?.kind === 'asset_set' && isSetCut((body as Json).analytics)) parts.push({kind: 'example', within: (one) => at(one, 'scope'), fields: ['asset_ids'], lacks: missingAssets});
             const analytics = (body as {analytics?: Json[]} | null)?.analytics ?? [];
             analytics.forEach((analytic, index) => {
                 const code = riskCode(analytic);
@@ -231,10 +240,11 @@ export function createNearest(recorded: Iterable<string>, frame: DemoFrame): (as
             const period = askedDays && differs[0] ? (ready ? null : periodDistance(askedDays, days.read(loose[0]), frame)) : undefined;
             const distances = parts.map(({distance}, index) => (distance ? distance(asked[index], loose[index]) : 0));
             if (period === null || distances.includes(null)) return [];
-            return [{key, differs, period, values: (distances as number[]).reduce((sum, one) => sum + one, 0)}];
+            const lacking = parts.reduce((sum, {lacks}, index) => sum + (lacks ? lacks(asked[index], loose[index]) : 0), 0);
+            return [{key, differs, period, lacking, values: (distances as number[]).reduce((sum, one) => sum + one, 0)}];
         });
         // The sort is stable: what is equal in everything stays in the order of the recording.
-        const [best] = near.sort((a, b) => (a.period?.days ?? 0) - (b.period?.days ?? 0) || (b.period?.length ?? 0) - (a.period?.length ?? 0) || a.values - b.values);
+        const [best] = near.sort((a, b) => (a.period?.days ?? 0) - (b.period?.days ?? 0) || (b.period?.length ?? 0) - (a.period?.length ?? 0) || a.lacking - b.lacking || a.values - b.values);
         if (!best) return null;
 
         const notices = familiesOf(key).map((family) => {

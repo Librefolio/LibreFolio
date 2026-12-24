@@ -35,7 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from backend.app.db.models import AccountToken, AccountTokenPurpose, User
 from backend.app.db.session import get_async_engine
 from backend.app.schemas.settings import SETTINGS_REGISTRY
-from backend.app.services.accounts import login_throttle, token_service, user_service
+from backend.app.services.accounts import login_throttle, password_login, token_service, user_service
 from backend.app.services.accounts.auth_service import verify_password_or_dummy
 from backend.app.services.accounts.global_settings_service import get_setting_value
 from backend.app.services.email import delivery
@@ -440,10 +440,12 @@ async def resend_verification(session: AsyncSession, *, identifier: str, passwor
         raise EmailRateLimitedError(refused.retry_after)
     user = await user_service.get_user_by_username_or_email(session, identifier)
     hashed_password = user.hashed_password if user else None
+    # As at the sign-in: a password its account may not use is a wrong one, after the same check
+    allowed = await password_login.password_allowed(session, is_superuser=user is not None and user.is_superuser)
     # Counted before the check, given back if it is right; an unknown identifier counts as a wrong password does: the
     # count tells nothing of who has an account.
     try:
-        password_ok = await asyncio.to_thread(login_throttle.check_password, identifier, address, lambda: verify_password_or_dummy(password, hashed_password))
+        password_ok = await asyncio.to_thread(login_throttle.check_password, identifier, address, lambda: verify_password_or_dummy(password, hashed_password) and allowed)
     except login_throttle.TooManyAttemptsError as exc:
         raise EmailRateLimitedError(exc.retry_after) from None
     if not password_ok or user is None:

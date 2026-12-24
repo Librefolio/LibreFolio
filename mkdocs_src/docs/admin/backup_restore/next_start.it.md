@@ -1,6 +1,6 @@
 # 🔄 L'avvio dopo un ripristino {: #next-start }
 
-Un ripristino confermato attende il prossimo avvio di LibreFolio, dall'app come dalla riga di comando. Quell'avvio fa prima un backup di sicurezza dei dati così come sono, poi sostituisce i dati, e conserva il ripristino solo se si completa: fino ad allora il backup di sicurezza contiene i dati precedenti.
+Un ripristino confermato viene applicato da un avvio di LibreFolio, quello richiesto da **Ripristina e riavvia** o da `backup restore`. Quell'avvio fa prima un backup di sicurezza dei dati così come sono, poi sostituisce i dati, e conserva il ripristino solo se si completa: fino ad allora il backup di sicurezza contiene i dati precedenti.
 
 ```mermaid
 flowchart LR
@@ -45,7 +45,7 @@ flowchart LR
 
 ## 🔌 Chi riavvia LibreFolio {: #supervisors }
 
-**Ripristina e riavvia**, in Impostazioni › Amministrazione › Backup, riavvia LibreFolio da solo nell'immagine Docker: lo stesso processo riparte, e il container non viene riavviato. Dopo un ripristino confermato dalla riga di comando, riavvii LibreFolio tu stesso ([Ripristinare un archivio](../cli_backup/restore.md#backup-restore)).
+**Ripristina e riavvia**, in Impostazioni › Amministrazione › Backup, e [`backup restore`](../cli_backup/restore.md#backup-restore) dalla riga di comando riavviano LibreFolio da soli, nell'immagine Docker e con `dev.py server`: lo stesso processo riparte, e il container non viene riavviato.
 
 Un primo avvio che fallisce termina LibreFolio: ciò che lo supervisiona lo avvia di nuovo, e quell'avvio rimette i dati precedenti.
 
@@ -57,7 +57,7 @@ Un primo avvio che fallisce termina LibreFolio: ciò che lo supervisiona lo avvi
 
 !!! warning "🔁 Un server avviato direttamente con uvicorn"
 
-    Un server che avvii tu stesso con `uvicorn`, non tramite l'immagine, si limita a fermarsi con **Ripristina e riavvia**. Il suo supervisore deve avviarlo anche dopo un arresto pulito: `on-failure` no.
+    Un server che avvii tu stesso con `uvicorn`, non tramite l'immagine, si limita a fermarsi con **Ripristina e riavvia** o `backup restore`. Il suo supervisore deve avviarlo anche dopo un arresto pulito: `on-failure` no.
 
 ---
 

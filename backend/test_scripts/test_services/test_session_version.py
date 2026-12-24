@@ -401,12 +401,17 @@ UNTRUSTED_TOKENS: dict[str, Callable[[], str]] = {
     "empty": lambda: "",
     "without-sub": lambda: _sign({claim: value for claim, value in _payload(7, sv=0).items() if claim != "sub"}),
     "sub-not-a-number": lambda: _sign({**_payload(7, sv=0), "sub": "seven"}),
+    # OD-1 (sign-in through a provider, 1.5): a token of this instance made for something else, whatever it is for
+    "made-for-the-provider-round-trip": lambda: _sign({**_payload(7, sv=0), "purpose": "oidc_flow"}),
+    "with-an-empty-purpose": lambda: _sign({**_payload(7, sv=0), "purpose": ""}),
+    "with-a-null-purpose": lambda: _sign({**_payload(7, sv=0), "purpose": None}),
 }
 
 
 @pytest.mark.parametrize("case", list(UNTRUSTED_TOKENS))
 def test_a_token_that_cannot_be_trusted_decodes_to_none_and_never_raises(case: str) -> None:
-    """Contract 3: expired, signed by another key, tampered (another user in the payload), unsigned (alg none), no token at all, without ``sub``, or with a ``sub`` that is no number: None, and no exception escapes.
+    """Contract 3: expired, signed by another key, tampered (another user in the payload), unsigned (alg none), no token at all, without ``sub``, with a ``sub`` that is no number, or made for another purpose (a ``purpose`` claim, OD-1): None, and
+    no exception escapes.
 
     GUARD, green today and after — but for sub-not-a-number, NEW, red today: ``int("seven")`` raises ValueError out of
     decode_jwt_token. Barrier: the same claims, signed with this instance's key, decode.

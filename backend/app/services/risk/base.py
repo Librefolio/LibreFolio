@@ -7,6 +7,7 @@ import inspect
 import re
 from abc import ABC
 from collections.abc import Mapping
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -23,6 +24,7 @@ from backend.app.schemas.risk.results import RiskExcludedAsset, RiskHistoricalRe
 from backend.app.schemas.risk.scope import RiskCatalogDefinition
 from backend.app.schemas.risk.series import PreparedAssetSeries, PreparedAssetSeriesSet, RiskFreeReference
 from backend.app.schemas.risk.vocabulary import RiskCompositionPolicy, RiskErrorCode, RiskHistoricalReplayExclusionReason, RiskMode, RiskOutputKind, RiskReturnBasis, RiskSamplingStrategy, RiskScopeKind
+from backend.app.services.risk.benchmark_days import LastPrice
 
 if TYPE_CHECKING:
     from backend.app.services.risk.trajectory import Trajectory  # it reads this module's contract
@@ -188,10 +190,11 @@ class RiskExecutionContext:
     yearly: Optional[YearlyReadings] = None
     # Why the scope has no primary series, when it cannot have one: the analytics that read it answer with this
     primary_series_error: Optional[RiskUnavailableError] = None
-    # The last day of the primary series when nothing held was quoted on it: the value moved after the last observation
-    primary_closing_day: Optional[date] = None
-    # The value of each comparison benchmark on that day, for the ones not quoted on it either
-    benchmark_closings: Mapping[int, Decimal] = field(default_factory=dict)
+    # On the TWRR basis, the days of the primary series on which something held was quoted. The others: the day its value last
+    # moved after them, or every calendar day when nothing held was quoted at all
+    primary_observed_days: AbstractSet[date] = frozenset()
+    # Beside that series, the last price of each comparison benchmark on the days it has no value of its own (``benchmark_days``)
+    benchmark_last_prices: Mapping[int, Mapping[date, LastPrice]] = field(default_factory=dict)
 
     @property
     def n_observations(self) -> int:

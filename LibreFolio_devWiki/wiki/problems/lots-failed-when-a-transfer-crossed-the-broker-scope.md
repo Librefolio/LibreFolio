@@ -30,7 +30,8 @@ Backlog J-10; fixed by workstream J on 17/10/2026 (night decision N76).
 `LotsAnalysisService` hands the FIFO engine the scope's rows only (`_load_transactions`). The engine pairs a TRANSFER
 with its partner by `related_transaction_id` inside that list (`FifoLotEngine._resolve_transfer_pair`). A partner at a
 broker outside the scope is not there, so the pair is "missing", a quantitative failure that fails the whole asset.
-Only `PERFORMANCE_HISTORY` already re-ran over every accessible broker.
+Only `PERFORMANCE_HISTORY` already re-ran over every accessible broker. *(1.5: that analysis was removed, nothing read it —
+[[decisions/portfolio-risk-reads-its-own-daily-series]]; the «performance» line of the solution below went with it.)*
 
 ## Solution
 

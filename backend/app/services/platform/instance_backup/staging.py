@@ -12,8 +12,8 @@ The steps, each refusing with a stable ``code`` (``StagingError``):
    hand is not restored from here (decision 42: it is put back by pointing the server at it). Every entry is checked
    before a byte is written: the manifest lists it, it is a plain file (no folder, link or encrypted entry), its name
    is unique even ignoring case, its size is the manifest's, and the whole fits in the free space.
-2. **Unpacked.** Each entry is written below ``.restore/stage/<id>/data/`` into a new file — never through a link,
-   never over another — and its SHA-256 compared with the manifest's as it is written.
+2. **Unpacked.** Each entry is written into a new file of the copy, in the work folder (``paths.stage_work_dir``) — never
+   through a link, never over another — and its SHA-256 compared with the manifest's as it is written.
 3. **The revision decides**, the manifest's, which the copy's ``alembic_version`` must confirm. Unknown to this
    LibreFolio's migrations, so newer, most likely: refused, update LibreFolio first — never a downgrade. The app's
    head: restored as it is. Older: ``alembic upgrade head`` on the copy, in a process of its own. The post-migration
@@ -94,6 +94,7 @@ from backend.app.services.platform.instance_key import INSTANCE_KEY_MIN_LENGTH, 
 from backend.app.services.platform.storage_limit import problem_after_restore, safety_backup_estimate
 from backend.app.services.platform.stored_currencies import find_stored_currency_findings
 from backend.app.services.plugin_settings.crypto import SUBKEY_LENGTH, SUBKEY_PURPOSE, count_unreadable_secrets, rekey_plugin_secrets, settings_subkey
+from backend.app.utils.runtime.upgrade_report import split_report
 
 logger = get_logger(__name__)
 
@@ -267,6 +268,13 @@ class StagingReport(BaseModel):
     #: CLD-3c: about how large the safety backup of the data of now will be (``storage_limit.safety_backup_estimate``); 0
     #: when there is nothing to protect, and in a report written before.
     safety_backup_bytes: int = Field(default=0, ge=0)
+    #: L10: the id of the kept backup the archive is, or is a copy of (``restore_room.source_of``); ``None``: of none, and in
+    #: a report written before.
+    source_backup: str | None = None
+    #: L10: the ids of the kept backups the start may have to remove for the safety backup, the newest first: only the
+    #: administrator's yes lets it. Empty when it has room, when the clean-up's rules are enough, with the blocker
+    #: ``storage_limit``, and in a report written before.
+    backups_to_allow: list[str] = []
     warnings: list[str]
     blockers: list[str]
 
@@ -280,7 +288,7 @@ def new_stage_id() -> str:
     return uuid4().hex
 
 
-def stage_archive(archive_path: Path, data_dir: Path, *, stage_id: str | None = None, progress: StageProgress | None = None, lock: _RunLock | None = None, key: EnvelopeKey | None = None, instance_key: str | None = None, max_unpacked: int | None = None) -> StagingReport:
+def stage_archive(archive_path: Path, data_dir: Path, *, stage_id: str | None = None, progress: StageProgress | None = None, lock: _RunLock | None = None, key: EnvelopeKey | None = None, instance_key: str | None = None, max_unpacked: int | None = None, may_remove: bool = True) -> StagingReport:
     """Check the archive at ``archive_path`` for a restore into ``data_dir``, on a copy, and return the report.
 
     ``key``: the key of a secure backup (``envelope.unlock``); without it, such an archive is refused
@@ -289,9 +297,11 @@ def stage_archive(archive_path: Path, data_dir: Path, *, stage_id: str | None = 
     are re-encrypted from it with this instance's key; the archive's own key wins. Not a key: ``StagingError``
     ``instance_key_invalid``, before anything is created, its text in no message. ``max_unpacked``: the most bytes the
     archive may unpack to (``LIBREFOLIO_BACKUP_MAX_RESTORE_MB``, B-35; ``None``: no limit); above it, ``StagingError``
-    ``unpacked_too_large`` before anything is unpacked.
+    ``unpacked_too_large`` before anything is unpacked. ``may_remove=False``: a check of a hosting panel, whose restore
+    removes no kept backup (``with_storage_limit``).
 
-    The copy and its report stay in ``.restore/stage/<stage id>/``; on any refusal nothing of them is left. One archive
+    The copy stays in the work folder (``paths.stage_work_dir``), its report in ``.restore/stage/<stage id>/``; on any
+    refusal nothing of them is left. One archive
     is checked at a time: ``StagingBusyError`` while another is. ``StagingError`` says why an archive is refused; an
     ``sqlite3`` error while the copy's database is read or checked is ``database_damaged`` (B-43), never raised as such.
     The one read that refuses nothing, of the copy's stored currency codes (E-19b1), only warns: when it fails, the
@@ -312,7 +322,7 @@ def stage_archive(archive_path: Path, data_dir: Path, *, stage_id: str | None = 
         root = stage_dir(data_dir, stage_id)
         root.mkdir(mode=0o700)
         try:
-            report = _stage(archive_path, root, stage_id, progress if progress is not None else _no_progress, key, instance_key, max_unpacked, data_dir=data_dir)
+            report = _stage(archive_path, root, stage_id, progress if progress is not None else _no_progress, key, instance_key, max_unpacked, data_dir=data_dir, may_remove=may_remove)
         except BaseException:
             shutil.rmtree(root, ignore_errors=True)
             _remove_work_copy(data_dir, stage_id)
@@ -406,9 +416,12 @@ def _refuse_unusable_instance_key(instance_key: str | None) -> None:
         raise StagingError("instance_key_invalid", f"The instance key given is too short: an instance key has at least {INSTANCE_KEY_MIN_LENGTH} characters") from None
 
 
-def _stage(archive_path: Path, root: Path, stage_id: str, progress: StageProgress, key: EnvelopeKey | None = None, instance_key: str | None = None, max_unpacked: int | None = None, *, data_dir: Path | None = None) -> StagingReport:
+def _stage(archive_path: Path, root: Path, stage_id: str, progress: StageProgress, key: EnvelopeKey | None = None, instance_key: str | None = None, max_unpacked: int | None = None, *, data_dir: Path | None = None, may_remove: bool = True) -> StagingReport:
     # CLD-3c: the copy is unpacked in the work folder, the report stays in ``root`` on the data directory.
     data_root = ensure_stage_work_dir(data_dir, stage_id) if data_dir is not None else root / STAGE_DATA_FOLDER
+    from backend.app.services.platform.instance_backup import restore_room  # noqa: PLC0415 — it reads the jobs, which this module's readers load first
+
+    source_backup = restore_room.source_of(archive_path, data_dir) if data_dir is not None else None
     encrypted = is_envelope(archive_path)
     if encrypted:
         work = ensure_check_work_dir(data_dir, stage_id) if data_dir is not None else root
@@ -471,10 +484,11 @@ def _stage(archive_path: Path, root: Path, stage_id: str, progress: StageProgres
             "users_limit": users_limit,
             "users_over_limit": users_over_limit,
             "owner_marks": owner_marks,
+            "source_backup": source_backup,
             "warnings": _with_users_warning(report.warnings, users_over_limit),
         }
     )
-    report = with_storage_limit(report, data_dir)
+    report = with_storage_limit(report, data_dir, may_remove=may_remove)
     _write_report(root, report)
     return report
 
@@ -722,7 +736,7 @@ def _upgrade(database: Path) -> None:
         logger.error("The upgrade of a restore copy could not start", error=str(exc))
         raise StagingError("upgrade_failed", "The upgrade of the copy could not start") from None
     if result.returncode != 0:
-        logger.error("The upgrade of a restore copy failed", returncode=result.returncode, stderr=result.stderr[-4000:])
+        logger.error("The upgrade of a restore copy failed", returncode=result.returncode, stderr=split_report(result.stderr)[0][-4000:])  # its report is about the live database
         raise StagingError("upgrade_failed", "The upgrade of the copy failed: the log of the server has the details")
 
 
@@ -1101,15 +1115,25 @@ def _report(
     )
 
 
-def with_storage_limit(report: StagingReport, data_dir: Path | None = None) -> StagingReport:
+def with_storage_limit(report: StagingReport, data_dir: Path | None = None, *, may_remove: bool = True) -> StagingReport:
     """``report`` with the space limit applied (C8), and the room of the disk (CLD-3a). The limit in force, when there is
     one, is recorded (``storage_limit_mb``, and whether its provider fixes it): the confirmation asks again from it, without
     the database. When the data after the restore (the copy's database and files, and what stays) would pass it, or leave
     the disk less free than its reserve, the blocker ``storage_limit``, its reason and the numbers for the message are
-    added. Without a limit and with room, the report as it is. Never raises: a measure or a limit that cannot be read is no
+    added; but a disk the kept backups can make room on is no blocker: those that need the administrator's yes are named
+    instead (L10, ``restore_room.settle``; ``may_remove=False``: a check of a hosting panel, whose restore removes none).
+    Without a limit and with room, the report as it is. Never raises: a measure or a limit that cannot be read is no
     blocker."""
+    from backend.app.services.platform.instance_backup import restore_room  # noqa: PLC0415 — it reads the jobs, which this module's readers load first
+
+    data_dir = data_dir or get_data_dir()
     limit_mb, locked, problem = problem_after_restore(report.database_size + report.files_size, data_dir=data_dir, restored_database_bytes=report.database_size)
-    update: dict[str, object] = {"safety_backup_bytes": safety_backup_estimate(data_dir or get_data_dir())}
+    safety = safety_backup_estimate(data_dir)
+    tight = restore_room.tight_on_one_disk(data_dir, report.database_size + report.files_size, restored_database_bytes=report.database_size)
+    problem, to_allow = restore_room.settle(problem, data_dir, size=safety, may_remove=may_remove, tight=tight, source=report.source_backup)
+    update: dict[str, object] = {"safety_backup_bytes": safety}
+    if to_allow:
+        update["backups_to_allow"] = list(to_allow)
     if limit_mb is not None:
         update.update({"storage_limit_mb": limit_mb, "storage_limit_locked": locked})
     if problem is not None:

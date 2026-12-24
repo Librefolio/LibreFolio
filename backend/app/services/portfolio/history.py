@@ -120,8 +120,8 @@ class PortfolioHistoryMixin:
         twrr_map: dict[date_type, Decimal | None] = {}
         roi_map: dict[date_type, Decimal] = {}
         if period_nav_snapshots and period_cash_flows:
-            # The card's rules at every point (MF-K3): no TWRR at a value at or below zero; the ROI's capital from the
-            # first day with capital when the range starts before the portfolio
+            # The card's rules at every point (MF-K3): an emptied portfolio keeps its TWRR, one in debt has none; the ROI's
+            # capital from the first day with capital when the range starts before the portfolio
             twrr_map = {pt.date: pt.twrr for pt in period_twrr_series(period_nav_snapshots, period_cash_flows, opens_from_zero=views.opens_from_zero(date_from))}
             roi_map = {pt.date: pt.roi for pt in calculate_simple_roi_series(period_nav_snapshots, list(views.build_roi_cash_flows(date_from, nav_snapshots, cash_flows, days=performance_days)))}
 

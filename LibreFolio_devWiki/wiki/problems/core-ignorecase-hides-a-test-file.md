@@ -25,6 +25,7 @@ The repository had `core.ignorecase=true`, the value Git writes when a repositor
 
 ## Prevention
 - On a case-sensitive filesystem (Linux, Docker) keep `core.ignorecase=false`; check it with `git config core.ignorecase`.
-- Never name two files in one folder with names that differ only by case.
+- Never name two files in one folder with names that differ only by case. Since 1.5 a gate checks it
+  (`frontend/src/caseOnlyNames.gate.test.ts`).
 - When a category is green alone and red in the consolidated run, compare the file list of the branch with the
   merged tree before looking for a race.

@@ -2287,7 +2287,7 @@ async def test_contribution_and_risk_return_name_the_excluded_weight_inside_cash
     # `asset_risk_return` is at 1.6.0 since it also answers in historical mode (1.5, Trajectory),
     # and at 1.7.0 since a period's last move is an observation there.
     assert results["contribution"].metadata.algorithm_version == "1.5.0"
-    assert results["risk_return"].metadata.algorithm_version == "1.7.0"
+    assert results["risk_return"].metadata.algorithm_version == "1.8.0"
 
 
 # Captured on `8e8e282c9`, before `excluded_weight` existed, from exactly the current-composition
@@ -2797,7 +2797,7 @@ async def test_the_portfolio_twrr_is_read_only_on_the_days_a_held_asset_is_quote
     # The weekdays after the baseline Monday, and the Sunday that closes the period: the value moved after the last Friday.
     assert dates == [*WEEKDAYS[1:], OBSERVATION_END] and OBSERVATION_END.weekday() == 6
     assert len(dates) == 25
-    assert context.primary_closing_day == OBSERVATION_END
+    assert context.primary_observed_days == frozenset(WEEKDAYS[1:])
     assert context.primary_return_basis == RiskReturnBasis.TWRR
     assert context.primary_baseline_date == OBSERVATION_START
     assert list(context.primary_return_dates) == dates

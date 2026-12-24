@@ -11,6 +11,9 @@ who reads that state finds the date. From the app, the command line or the hosti
 Beside that date is the one the count starts from while there is no backup yet: the first start that finds no file writes
 now (the startup step ``last-backup``), on a new instance as on one just upgraded, whatever backups it keeps.
 
+A third date is there while a restore left the instance without a sound backup (lot L10): it removed the others to make
+room for its safety backup. The next sound backup takes it away.
+
 The file is in ``backups/``, which is never archived and which a restore never replaces: a restore on the same machine
 does not take the date back. On a new machine there is none, and the count starts there.
 
@@ -53,6 +56,9 @@ class LastBackup:
     counting_since: datetime
     #: When the last sound backup was completed; ``None``: never since then.
     sound_at: datetime | None
+    #: L10: when a restore removed kept backups and left no sound one; ``None``: none did since the last sound backup, and in
+    #: a file written before.
+    removed_by_restore_at: datetime | None = None
 
 
 def is_sound(origin: BackupOrigin, warnings: Sequence[str]) -> bool:
@@ -84,12 +90,20 @@ def recorded(data_dir: Path, origin: BackupOrigin, finished_at: datetime, warnin
         yield
         return
     known = read(data_dir) or LastBackup(counting_since=finished_at, sound_at=None)
-    _write(data_dir, replace(known, sound_at=finished_at))
+    _write(data_dir, replace(known, sound_at=finished_at, removed_by_restore_at=None))
     try:
         yield
     except BaseException:
         _write(data_dir, known)
         raise
+
+
+def removed_by_restore(data_dir: Path, at: datetime) -> None:
+    """Record that a restore removed kept backups at ``at`` and left no sound one (L10): once, until the next sound backup.
+    Never raises."""
+    known = read(data_dir) or LastBackup(counting_since=at, sound_at=None)
+    if known.removed_by_restore_at is None:
+        _write(data_dir, replace(known, removed_by_restore_at=at))
 
 
 def read(data_dir: Path) -> LastBackup | None:
@@ -105,7 +119,7 @@ def read(data_dir: Path) -> LastBackup | None:
 
 
 def _write(data_dir: Path, last: LastBackup) -> None:
-    document = {"counting_since": last.counting_since.isoformat(), "sound_at": last.sound_at.isoformat() if last.sound_at else None}
+    document = {"counting_since": last.counting_since.isoformat(), "sound_at": last.sound_at.isoformat() if last.sound_at else None, "removed_by_restore_at": last.removed_by_restore_at.isoformat() if last.removed_by_restore_at else None}
     try:
         ensure_private_dir(backups_dir(data_dir), data_dir)
         write_private_atomic(last_backup_path(data_dir), json.dumps(document))
@@ -119,8 +133,12 @@ def _read_file(data_dir: Path) -> LastBackup:
     document = json.loads(read_regular_file(last_backup_path(data_dir), limit=_MAX_FILE_BYTES).decode("utf-8"))
     if not isinstance(document, dict):
         raise ValueError("the date of the last backup is not a JSON object")
-    sound_at = document["sound_at"]
-    return LastBackup(counting_since=_moment(document["counting_since"]), sound_at=None if sound_at is None else _moment(sound_at))
+    sound_at, removed_at = document["sound_at"], document.get("removed_by_restore_at")
+    return LastBackup(
+        counting_since=_moment(document["counting_since"]),
+        sound_at=None if sound_at is None else _moment(sound_at),
+        removed_by_restore_at=None if removed_at is None else _moment(removed_at),
+    )
 
 
 def _moment(text: object) -> datetime:

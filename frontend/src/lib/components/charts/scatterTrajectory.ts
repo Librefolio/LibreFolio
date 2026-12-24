@@ -124,12 +124,12 @@ export function drawnAt(subject: TrajectorySubject, dates: readonly string[], po
     };
 }
 
-/** An asset below this share of the portfolio is not held. */
+/** An asset below this share of the portfolio, long or short (a negative weight), is not held. */
 const HELD_FROM = 0.001;
 
 /** Whether a dot is filled: only an asset can be «not held that day», and only where the perimeter has weights. */
 export function isHeld(role: RiskReturnRole, weight: number | null | undefined): boolean {
-    return role !== 'asset' || weight === undefined || (weight ?? 0) > HELD_FROM;
+    return role !== 'asset' || weight === undefined || Math.abs(weight ?? 0) > HELD_FROM;
 }
 
 /** The smallest of these steps that cuts `span` in at most `parts`. */

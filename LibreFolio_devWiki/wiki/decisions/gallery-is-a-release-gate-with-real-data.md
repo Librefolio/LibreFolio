@@ -9,6 +9,7 @@ related:
   - features/F-074
   - concepts/ci-release-pipeline
   - problems/playwright-favicon-aborted-by-routes
+  - decisions/static-demo-recorded-answers
   - problems/playwright-probes-ignore-timeout
   - problems/gallery-price-guard-expected-tofixed-text
   - problems/release-images-shipped-debug-frontend

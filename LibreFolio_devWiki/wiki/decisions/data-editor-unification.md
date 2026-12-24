@@ -29,6 +29,9 @@ Phase 6 Part B identified that FX rate editing and Asset price editing had grown
 - `ErasableNumberCell.svelte` — optional OHLC fields: NULL → "not set" placeholder; eraser sends `-1` sentinel
 - `index.ts` — barrel export
 
+> *2026-12-24 lint — what changed since:* the eraser sends the word `'clear'`, never `-1`. `GapRow`, `TableRow` and the barrel file are gone: a row is a `DataRow`
+> with a `RowStatus`, and that is the whole model ([[concepts/editbuffer-pattern]], [[features/F-071]]).
+
 ### Domain wrappers
 - `FxDataEditorSection.svelte` — wraps DataEditor for FX rate rows
 - `AssetDataEditorSection.svelte` — 2-tab orchestrator (Prices tab + Events tab) using DataEditor for each

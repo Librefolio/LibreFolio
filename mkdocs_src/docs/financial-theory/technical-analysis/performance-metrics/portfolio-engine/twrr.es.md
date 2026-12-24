@@ -164,11 +164,30 @@ Un día que parte por debajo de cero, con una cartera endeudada, da 0: un porcen
 
 ## 🚫 Cuándo no se muestra el TWRR {: #when-no-twrr }
 
-La tarjeta de KPI y la línea de TWRR del gráfico del panel siguen la misma regla en cada día del periodo: un día tiene TWRR solo cuando se cumplen dos condiciones. Primero, el valor de la cartera en ese día es mayor que cero: una cartera que hayas vaciado —todo vendido y el efectivo retirado— o una cuyas deudas superen lo que posee no tiene una rentabilidad ponderada por tiempo que mostrar. En segundo lugar, el periodo contiene al menos un flujo externo (un depósito o un retiro): si no hay ninguno, no hay subperiodos que encadenar, así que ningún día tiene TWRR, ni siquiera con un valor positivo. Esto ocurre, por ejemplo, cuando reajustas el periodo para que comience después de tu último depósito o retiro.
+La tarjeta de KPI y la línea de TWRR del gráfico del panel siguen la misma regla: la tarjeta es el último punto de la línea.
+Un día no tiene TWRR en cuatro casos:
 
-En un día así, la tarjeta muestra `—` y la línea tiene un hueco. La tarjeta siempre muestra el último punto de la línea, por lo que una tarjeta sin TWRR se corresponde con una línea que termina en un hueco, y el [Efecto timing](timing-effect.md), que necesita el TWRR, también muestra `—`. Cuando nuevos depósitos vuelven a situar el valor por encima de cero, la línea se reanuda desde la rentabilidad que había alcanzado antes del hueco: los días a cero no añaden ganancia ni pérdida, y la cadena de subperiodos sigue capitalizando desde ahí.
+- **Tus deudas superan lo que posees**: la cartera vale menos de cero, y el porcentaje de una deuda no tiene sentido.
+- **Se perdió todo**: no queda nada sobre lo que capitalizar las rentabilidades siguientes.
+- **La cartera está vacía desde que se abrió el periodo**: nada ha producido todavía una rentabilidad.
+- **El periodo no contiene depósitos ni retiros**: por ejemplo, empieza después de tu último movimiento de ese tipo.
 
-El primer punto de la línea es la excepción: siempre es 0, el punto del que parte toda rentabilidad del periodo.
+En un día así, la tarjeta muestra `—` y la línea tiene un hueco. El [Efecto timing](timing-effect.md), que necesita el TWRR,
+también muestra `—`. La línea se reanuda cuando el valor vuelve a estar por encima de cero.
+
+### 🏁 Una cartera que has vaciado {: #emptied }
+
+Cuando vendes todo y retiras el efectivo, el dinero que sacaste dice lo que rindió el último día. Ese día tiene por tanto su
+rentabilidad, y la tarjeta y la línea se quedan en esa cifra hasta que vuelvas a depositar. Los días a cero no añaden ganancia
+ni pérdida.
+
+!!! example "Vendido por debajo del último precio"
+
+    Un año empieza con una cartera que vale 1.000 €. En noviembre vale 1.050 €; vendes todo por 980 € y los retiras. El TWRR
+    del año es −2 %, y sigue siendo −2 % en diciembre.
+
+El primer punto de la línea es siempre 0, el punto del que parte toda rentabilidad del periodo, salvo que el periodo se abra
+con un [día que parte de cero](#zero-start-day).
 
 ---
 

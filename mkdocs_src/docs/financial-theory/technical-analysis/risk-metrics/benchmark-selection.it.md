@@ -74,7 +74,9 @@ Due serie raramente coprono esattamente le stesse date, quindi il confronto è c
 
 Un benchmark quotato nei giorni che la serie primaria salta — un crypto-asset nel fine settimana, accanto a un portafoglio letto nei suoi [giorni di osservazione](data-quality/alignment.md#coverage) — conserva quei movimenti.
 
-Alla fine può aggiungersi un giorno: quello dell'[ultimo movimento](data-quality/alignment.md#coverage) del valore del portafoglio dopo il suo ultimo giorno di osservazione. Un benchmark non quotato quel giorno conta al suo ultimo prezzo, se ha al massimo 7 giorni.
+Nei giorni di osservazione del portafoglio un benchmark non quotato conta al suo ultimo prezzo, al tasso di cambio del giorno. Così i giorni confrontati non dipendono da ciò che hai venduto dopo.
+
+Alla fine può aggiungersi un giorno: quello dell'[ultimo movimento](data-quality/alignment.md#coverage) del valore del portafoglio dopo il suo ultimo giorno di osservazione. Anche lì il benchmark conta al suo ultimo prezzo, se ha al massimo 7 giorni.
 
 Tre conseguenze sono pubblicate insieme al risultato.
 

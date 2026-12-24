@@ -209,7 +209,7 @@ negative (0 for a gift or the new shares of a split): below 0, the batch refuses
 - **Where it is called.** `broker_intesa/plugin.py` on the patrimonio seed's per-unit cost;
   `broker_credit_agricole/_booking.py` on the per-unit cost of a bond received by succession, its price divided by
   100; `_brim_io.py` on a reward's per-unit value from the file's total (`reward_unit_value()`) and on the ratio a
-  split row suggests (`split_ratio_hint()`).
+  split row suggests (`possible_split_todo()`, through `exact_split_ratio()` of `financial_math/splits.py`).
 - **An exponent past ±100 is refused while parsing.** `Currency` itself refuses an amount whose exponent
   (`Decimal.adjusted()`) is outside ±100, whoever builds it (`check_decimal_exponent()` in
   `backend/app/schemas/common.py`). A plugin that builds such a `Currency` fails while it parses (pydantic's

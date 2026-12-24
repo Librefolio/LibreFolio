@@ -28,7 +28,7 @@ from backend.app.config.accounts import max_users as configured_max_users
 from backend.app.db.models import AccountToken, AccountTokenPurpose, User
 from backend.app.db.session import begin_writes
 from backend.app.schemas.settings import SETTINGS_REGISTRY
-from backend.app.services.accounts import token_service, user_service
+from backend.app.services.accounts import password_login, token_service, user_service
 from backend.app.services.accounts.global_settings_service import get_setting_value
 from backend.app.utils.datetime_utils import utcnow
 
@@ -243,9 +243,14 @@ async def register_user(
     inactive, with a token that holds its place, and the caller schedules the email (``verification_required`` in the
     answer). With the option on and no email with a link able to go, the registration is refused with
     ``EMAIL_VERIFICATION_UNAVAILABLE``.
+
+    The account is born with a password: one that could not use it is refused with ``PASSWORD_LOGIN_CLOSED``.
     """
     moment = now or utcnow()
     first, invited, grants_admin = await _admission(session, invite_token, moment)
+    # Before anything is written: a refused invitation is not spent, and opens the account from the provider instead
+    if not await password_login.password_allowed(session, is_superuser=grants_admin):
+        raise RegistrationError(password_login.PASSWORD_LOGIN_CLOSED, password_login.PASSWORD_LOGIN_CLOSED_MESSAGE)
 
     user, error = await user_service.create_user(session, username, email, password, is_superuser=grants_admin, commit=False, reserve_owner_address=True)
     if user is None:

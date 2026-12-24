@@ -146,8 +146,7 @@ zero in the days it is measured on refuses it.
 
 The bars compounded give the portfolio's TWRR since its first day. A year's bar is the return of a period that starts on
 31 December of the year before: a period that starts on 1 January opens on that day's close, and leaves its return out.
-Both close the same way ([The Closing Day](request_flow.md#closing-day)). They differ in one case: a portfolio emptied on the
-day of a sale, after the last quote, and funded again the year after. The bar knows the return of that day, the period does not.
+Both close the same way ([The Closing Day](request_flow.md#closing-day)), the day everything was taken out included.
 
 ### 🛤️ The Trajectory {: #trajectory }
 
@@ -199,8 +198,12 @@ the same observation days, the same [closing day](request_flow.md#closing-day) a
 `historical_kpi` on that period. `beta` and the
 other comparison measures are those of `comparison`: neither waits for the first price of every asset
 ([The Benchmark](request_flow.md#benchmark-from-the-beginning)).
-One case differs: when the benchmark's own first price falls inside the window, the point has no
-comparison, while `comparison` starts from that price.
+Two cases differ:
+
+- when the benchmark's own first price falls inside the window, the point has no comparison, while
+  `comparison` starts from that price;
+- in a window with months of cash alone, the point also reads the days on which an asset bought after
+  the window was quoted. Its measures can differ slightly from the period's.
 
 - **Its days are its own**: those on which something held was quoted (`observation_days()`), not
   the union calendar. `calendar_id` is still that of the assets, so that the layers can be joined.
@@ -218,7 +221,7 @@ Beyond the two reasons of an asset, a point may be missing (`absent`) for three 
 
 | Reason | What happened |
 |---|---|
-| `no_value` | the portfolio is worth nothing on that date |
+| `no_value` | the portfolio is worth nothing on that date; the day everything was taken out still has its point, with `null` weights |
 | `unknown_value` | a day of the window has a value nobody knows: only in a slice |
 | `total_loss` | a day of the window lost everything, and nothing compounds on zero |
 

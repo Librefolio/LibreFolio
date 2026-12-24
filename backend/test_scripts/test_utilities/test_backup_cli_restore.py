@@ -725,7 +725,7 @@ def test_pending_prints_no_control_character_from_a_state(tmp_path, monkeypatch,
     print_success("pending: control characters shown as ?")
 
 
-@pytest.mark.parametrize("reason", ["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired"])
+@pytest.mark.parametrize("reason", ["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired", "allowed_backups_not_enough"])
 def test_pending_ends_the_reason_line_of_a_rolled_back_restore_with_its_code(tmp_path, monkeypatch, capsys, reason):
     root = instance(tmp_path, monkeypatch)
     write_state(root, "rolled_back", reason=reason)

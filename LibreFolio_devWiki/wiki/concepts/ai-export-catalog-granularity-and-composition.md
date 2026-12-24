@@ -2,15 +2,16 @@
 title: "AI Export catalog granularity and composition"
 category: concept
 date: 2026-08-04
-updated: 2026-08-05
+updated: 2026-12-24
 mkdocs: "developer/architecture/patterns/ai_export_composition/index.md"
-tags: [ai-export, composition, datasets, analyses, ux, granularity, prices, all-data]
+tags: [ai-export, composition, datasets, analyses, ux, granularity, prices]
 related:
   - decisions/ai-export-versioned-snapshot-boundary
   - decisions/ai-export-prompt-catalog
   - decisions/ai-export-technical-series-and-density-contract
   - entities/ai-export-snapshot-service
   - sources/phase00-ai-export-backend-snapshot
+  - sources/release-1-5-ai-export
 ---
 
 # Concept: AI Export catalog granularity and composition
@@ -21,14 +22,19 @@ The released AI Export V1 catalog is a modular composition system with **67 reus
 components**, **40 internal datasets**, **8 public Export Data choices**, and
 **11 public Request Analysis choices** across Portfolio, Broker, Asset, and FX (1.4: 72 components, 42 internal
 datasets, 8 public Export Data, 13 Request Analysis — the two risk analyses added by project 78,
-[[decisions/ai-export-protection-and-market-regime]]).
+[[decisions/ai-export-protection-and-market-regime]]; 1.5: 69 components, 12 datasets of which 8 public, 13 analyses).
 Analyses request only facts material to the task, components build once per
 request, and internal projections remain available for composition without
 exposing implementation-level fragmentation in the UI.
 
 The public catalog deliberately presents one general and one detailed data
-export per domain. Granular legacy datasets remain internal, and direct requests
-for their IDs fail closed.
+export per domain. Direct requests for an internal dataset fail closed.
+
+**Release 1.5 removed 30 internal datasets nobody read** (and three components only they used). They had been kept as
+«available for composition», but an analysis composes components, not datasets, so they cost a version, a test and a
+line in the documentation each, for no reader. Four internal datasets remain, each required by an analysis: the lots of a
+portfolio and of a broker, the risk evidence and the volatility evidence. The lesson: a building block with no reader is
+not a reserve, it is dead code with a contract.
 
 ## Where It Applies
 
@@ -85,7 +91,7 @@ The word “price” currently covers three different facts:
 These values can be related without being interchangeable. UI labels and future
 documentation should state which one is present instead of using “price” alone.
 
-## `all_data` Semantics
+## `all_data` semantics (historical: removed in 1.5)
 
 `*.all_data` is not the union of every visible menu choice. It is the deduplicated
 union of each domain's **canonical complete source datasets**:
@@ -113,8 +119,7 @@ only:
 - a detailed historical export;
 - one task-specific Analysis.
 
-The backend still composes granular projections internally, but internal
-dataset IDs are not public API choices. Data exports contain facts only;
+Internal dataset IDs are not public API choices. Data exports contain facts only;
 Analyses add an objective, response contract, user questions and recommendations
 for a second public export.
 
@@ -145,7 +150,7 @@ were reread; all 66 are `OPTIMAL`.
 | Discovery/report | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/01_signalMigration/02_aiExport/report-phase00AiExportUiPromptCatalogExplainedV1.md` |
 | Final audit and closure | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/01_signalMigration/02_aiExport/report-phase00AiExportFinalAuditAndClosureV1.md` |
 | Developer composition overview | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition/index.md` |
-| Dataset catalog and `all_data` unions | `backend/app/services/ai_export/datasets/catalog.py`, `backend/app/services/ai_export/datasets/spec.py` |
+| Dataset catalog | `backend/app/services/ai_export/datasets/catalog.py`, `backend/app/services/ai_export/datasets/spec.py` |
 | Analysis composition | `backend/app/services/ai_export/analyses/catalog.py`, `backend/app/services/ai_export/analyses/spec.py` |
 | Component catalog | `backend/app/services/ai_export/components/catalog.py` |
 | Portfolio/Broker component builders | `backend/app/services/ai_export/components/portfolio_broker_registry.py` |

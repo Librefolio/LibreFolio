@@ -2,7 +2,7 @@
 title: "Portfolio Engine"
 category: entity
 type: service
-updated: 2026-10-12
+updated: 2026-12-24
 tags: [backend, portfolio, engine, pipeline, daily-state, nav, twrr, mwrr, scope-aware, wac, fifo, inline-wac, 3-pool, pre-frame, blob-cache, average-cost, financial-math, native-cash, internal-transfers]
 related:
   - entities/portfolio-service
@@ -55,6 +55,12 @@ The core computational layer of the LibreFolio portfolio system. Accepts raw tra
 > them, read from the daily states), `contributions.py` (a position's figures in the Dashboard's Performance table, R4
 > MF-A) and `position_series.py` (a position's P&L and base as steps, J5-1 #48, D-P4). On 2026-11-07 `daily_state.py`
 > has 1 614 lines and `engine.py` 694.
+
+> *2026-12-24 (release 1.5):* `daily_state.py` was cut again (905 lines, with `daily_state_valuation.py` and
+> `daily_state_transfers.py`); `engine.py` has 767. New modules: `perimeter_returns.py`, `position_money.py`,
+> `purchase_gain.py`, `held_spans.py`, `weights_on_dates.py` (the portfolio's own series, read by Risk:
+> [[decisions/portfolio-risk-reads-its-own-daily-series]]), `marks.py`, `cash_pools.py`, `allocation_view.py`,
+> `allocation_parts.py`, `asset_groups.py`.
 
 Until 2026-10-12 it was one file, `backend/app/services/portfolio_engine.py` (2 714 lines on 2026-10-07, 2 872 before
 the move). Workstream T moved it with a rename commit (`5dcfdec4f`, so `git log --follow` on `engine.py` still reaches
@@ -324,6 +330,9 @@ S    = broker_ids selected by the dashboard filter (S ⊆ V(u))
 - ~~**Pre-frame has no daily states**: you cannot extract chart points for dates before t0 from a single run.~~ *2026-11-07 lint:* the pre-frame was removed on 2026-10-17 (`2ad9a43b2`); states are still emitted only from `date_from`.
 - **`position_states_end` is the date-aware holdings snapshot**: computed by the engine exactly at `date_to`. `PortfolioService.get_summary()` reads this directly (see [[concepts/holdings-performance-panel]]) — the older "get_summary() wiring incomplete" gap is resolved as of commit `35c2740c4` (2026-07-06).
 - **No reconciliation with [[entities/fifo-lot-engine]]'s per-lot fee/tax/income figures**: as of the FIFO v4 FEE/TAX work (2026-07-22), asset-linked costs/income are allocated per-lot inside the FIFO engine, while this engine still computes its own independent fee/tax/income accumulators for portfolio-level (assetless, `asset_id = null`) amounts. Cross-engine runtime reconciliation and new pre-share absolute accumulators were **deliberately deferred**, not implemented — this file has two existing accumulator paths and share-application logic scattered across multiple call sites, judged too risky to touch in the same release. No displayed value changes as a result, but the two engines' totals are not currently cross-checked against each other. See [[decisions/fifo-v4-validation-and-scope]]. *Update 2026-10-11: the engine's own income/fee accumulators are gone (B13, lot 41 F) and the share rule has one copy (`effective_share()`); period income and costs now come from the native cash's flows. The cross-check with the FIFO engine's per-lot figures is still not done.*
+- **Prices from the anchor (1.5, `060d106cf`):** the engine reads each asset's prices, as columns, from its last close on or
+  before the day before its first movement, and a quote makes a day worth computing only from that movement on: figures must
+  not depend on an asset not held yet. The fingerprint of the cache still reads every row.
 - **Day order (2026-11-24, STK1-1):** `daily_state.py` replays a day's cash income first, then additions, reductions
   and the other rows. The lot engine has its own, different order (`_EVENT_PHASES`). See
   [[problems/same-day-income-counted-as-new-capital]].
@@ -345,6 +354,8 @@ S    = broker_ids selected by the dashboard filter (S ⊆ V(u))
 | 2026-10-11 (`23cbffea9`) | **Lot 41, F**: `native_cash` step 10c and required builder argument; foreign cash revalued on rate-change days (k2); B13 accumulators removed; `effective_share()`. See [[decisions/native-cash-daily-revaluation]], [[problems/foreign-cash-never-revalued]]. |
 | 2026-10-12 (`5dcfdec4f`, `94901d98a`) | **T-1**: moved to `financial_math/portfolio/engine.py` by a rename commit, then cut into six modules; `build_data_quality_report` a function, one public `normalize_fx_pair_slug`. See [[decisions/financial-math-one-home]]. |
 | 2026-10-17 (`2ad9a43b2`) | **MF-J1**: one daily replay, no pre-frame (recorded by the 2026-11-07 lint). |
+| 2026-12-14 (`272165145`, `060d106cf`) | Release 1.5: daily state split by theme; prices read from each asset's anchor. |
+| 2026-12-22 (`7e339d44f`) | Release 1.5: `NAVSnapshot.purchase_gain`, what the day's purchases gained, for the return of a day with new money — [[decisions/twrr-day-with-new-money-split-at-the-purchase]]. |
 
 ## Source files
 
@@ -377,3 +388,4 @@ S    = broker_ids selected by the dashboard filter (S ⊆ V(u))
 | Developer docs (the layer, the engine step by step) | `mkdocs_src/docs/developer/backend/financial_math/index.md` |
 | Math spec | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/portfolio_engine_architecture_v2.md` |
 | Architecture state | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_2/portfolio_engine/ARCHITECTURE_CURRENT_STATE.md` |
+| The perimeter's own series (1.5) | `backend/app/services/financial_math/portfolio/perimeter_returns.py`, `backend/app/services/financial_math/portfolio/purchase_gain.py` |

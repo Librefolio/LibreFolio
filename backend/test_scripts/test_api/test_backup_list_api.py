@@ -592,7 +592,7 @@ async def test_the_list_says_how_old_the_last_sound_backup_is(instance):
 
     assert await reminder() is None
     last_backup.start_counting(instance.data)
-    assert await reminder() == {"last_backup_at": None, "days_ago": None, "overdue": False}
+    assert await reminder() == {"last_backup_at": None, "days_ago": None, "overdue": False, "removed_by_restore": None}
 
     await start(instance, "ui")
     fresh = await reminder()

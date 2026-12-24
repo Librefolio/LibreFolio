@@ -77,7 +77,7 @@ member sits two imports away, and `transactions.fields.cash_code`, built from th
 was dead in fact — its group was replaced in `89f0c401d` — and only a per-key check could tell: the tool
 rightly refuses to call an unnamed member of a narrow family dead. It was removed with the batch.
 `AgeLabel.svelte` went with its keys; `onboardingTourSurfaces.svelte.ts` and `stores/core/EditBuffer.ts`
-are unreferenced too, but read no key (knip backlog).
+are unreferenced too, but read no key (knip backlog; `EditBuffer.ts` was removed in 1.5).
 
 ## Lesson
 
@@ -94,5 +94,5 @@ hides.
 | Evidence engine | `scripts/i18n_usage.py` |
 | CLI and report | `frontend/scripts/i18n-audit.py` |
 | Gate (PURE) | `backend/test_scripts/test_utilities/test_i18n_usage_gate.py` |
-| Skill (rules for contributors) | `.github/skills/devpy-tools/devpy-i18n/SKILL.md` |
+| Skill (rules for contributors) | `.claude/skills/devpy-i18n/SKILL.md` |
 | Plan (§5, Appendix A) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/29_i18nAudit/plan-phase00I18nAudit.prompt.md` |

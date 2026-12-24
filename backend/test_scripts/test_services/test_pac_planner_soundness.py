@@ -24,7 +24,9 @@ Three guards:
   separator, the PAC when its largest order counts ``solver.LARGE_ORDER_STEPS`` steps or more: a guard of its own holds both
   sides of that number. Two more Rebalancer cases are ordinary sales of a few thousand euros, each with a cause of its own: a
   square bounded by a line that lost its variable (``taxed-sale-balanced``, a guard of its own), and a relaxation valued
-  above its optimum because the distance was too small a number (``sale-target-first``, ``objectives._DISTANCE_UNITS``).
+  above its optimum because the distance was too small a number (``sale-target-first``, ``objectives._DISTANCE_UNITS``). The
+  PAC meets this last one on ordinary amounts too, and has a second proof for what the units leave
+  (``test_pac_planner_second_proof.py``).
 """
 
 from __future__ import annotations
@@ -83,8 +85,8 @@ def _quadratic_shapes(model) -> dict[str, tuple[int, int]]:
 def test_every_square_of_the_rebalancer_distance_holds_one_variable(fidelity: dict | None) -> None:
     shapes = _quadratic_shapes(_rebalancer_model(_g5(fidelity)))
     distance = {name: shape for name, shape in shapes.items() if name.startswith("distance_epigraph:")}
-    # Seven Assets, two cash cells with a target, the uninvested row.
-    assert len(distance) == 10
+    # Seven Assets, the uninvested row with the costs in it and without, two cash cells with a target without them and with them.
+    assert len(distance) == 13
     assert {name: shape for name, shape in distance.items() if shape != (0, 1)} == {}
 
 
@@ -280,12 +282,14 @@ def test_no_line_through_two_whole_numbers_bounds_a_square_of_the_rebalancer(fid
     assert secants.count == 0
 
 
-@pytest.mark.parametrize("fidelity", [pytest.param(BALANCED, id="balanced"), pytest.param({"kind": "target_first"}, id="target-first")])
-def test_the_pac_keeps_its_model_and_its_settings(fidelity: dict) -> None:
-    """The PAC shares the Rebalancer's objective, not its two cures of release 1.5: none was measured on it."""
+@pytest.mark.parametrize(("fidelity", "units"), [pytest.param(BALANCED, 1, id="balanced"), pytest.param({"kind": "target_first"}, 1000, id="target-first")])
+def test_the_pac_takes_the_units_of_the_rebalancer_and_not_its_other_cures(fidelity: dict, units: int) -> None:
+    """The PAC counts its «Target first» distance in thousandths, as the Rebalancer does, when its orders
+    are large, as here. It keeps the convex handler and the
+    residuals as they are: the mark was not measured on it, and a whole search without the handler loses proofs."""
     payload = _pac_in_cents(("0.34", "0.56"), ("68550", "7150"), rate="0.0019", fidelity=fidelity)
     program = compile_policy_program(scenario := normalize_pac_plan(PacPlannerRequest.model_validate(payload)).normalized, build_exact_policy_view(scenario))
-    assert program.objective_stages[0].units == 1
+    assert program.objective_stages[0].units == units
     secants = _Secants()
     program.model.includeEventhdlr(secants, "secants", "counts the convex handler's secants")
     solve_policy_program(program, seed=1, time_budget_seconds=1.5)

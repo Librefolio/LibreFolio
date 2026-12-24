@@ -2001,6 +2001,7 @@ _SHARED_INPUT_SCHEMA_DEFAULTS: dict[str, dict[str, Any]] = {
     "PlannerFundingRouteInput": {"priority": 0, "transfer_cap": None},
     "PlannerAssetTargetInput": {"minimum": None, "maximum": None},
     "PlannerCashTargetInput": {"minimum": None, "maximum": None},
+    "PlannerOtherCashTargetInput": {"minimum": None, "maximum": None},
     "PacOrderRouteInput": _BUY_ROUTE_SCHEMA_DEFAULTS,
 }
 INPUT_SCHEMA_DEFAULT_CASES = (
@@ -4070,17 +4071,19 @@ def test_no_op_results_forbid_actions_costs_and_portfolio_changes(product: str, 
 # PN §9.42 (release 1.5) moves both: the request's exposures travel as groups, each category named once in ``exposure_labels``.
 # CF-9 (release 1.5) moves both: the result no longer carries the figures no page reads (the solution's id and kind, the deployment,
 # the solver's sense and tolerances, the accounting's derived figures, the top-ups' postings and value, the issues' message key).
+# PN §9.61 (release 1.5) moves both: the margin of an unproven plan carries ``scale_end``, the end of the scale it is read on.
+# PN §9.59 (release 1.5) moves both: «all the cash», an entry of kind ``other_cash`` in the request, its row and its reference in the result.
 PLANNER_FULL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param(
         PAC_PLAN_INPUT_ADAPTER,
         PAC_PLAN_OUTPUT_ADAPTER,
-        "b6b3b8cea2750578e8b7cdf3fff3a23abb7afeb0dd0875ab26556c30fb0b65b5",
+        "b37891bd3cc9807a761b2531fc4ce4c1b0382929f1bc30dfe8fc09e365e5dca6",
         id="pac",
     ),
     pytest.param(
         REBALANCER_PLAN_INPUT_ADAPTER,
         REBALANCER_PLAN_OUTPUT_ADAPTER,
-        "7633e83dd41bab1cb3fb54752736c2eb72450d807c97d32395c2b3b662f768b5",
+        "da37529883368cc06e645a0378a96a56cc8d1e172163ff64b0894ba106eff317",
         id="rebalancer",
     ),
 )
@@ -4542,7 +4545,7 @@ def _cash_in_a_currency_before_the_valuation(payload: JsonObject) -> None:
 REBALANCER_RESULT_REJECTION_CASES = (
     pytest.param(_medium_mutated(_set(("primary_solution", "plan_accounts", "money_lost", "broker_withheld_tax"), _money("1.42"))), "The money lost, by entry, must sum to the initial less the final wealth", id="money-lost-off-by-a-cent"),
     pytest.param(_medium_mutated(_set(("primary_solution", "score", "plan_score"), _money("2.27"))), "The plan score must equal λ·D/F plus the money lost", id="plan-score"),
-    pytest.param(_medium_mutated(lambda payload: _set_distance_per_wealth(payload, Fraction("0.84"))), "The distance per wealth must be the squared residuals of the items plus the uninvested squared, over the reference", id="distance-per-wealth"),
+    pytest.param(_medium_mutated(lambda payload: _set_distance_per_wealth(payload, Fraction("0.84"))), "The distance per wealth must be the squared residuals of the items plus the uninvested squared, its costs counted where they weigh most, over the reference", id="distance-per-wealth"),
     pytest.param(_medium_mutated(_set(("primary_solution", "score", "largest_deviation_after"), _finite("0.04"))), "The largest deviation must be read off the items' weights", id="largest-deviation"),
     # X14, «which entry»: after the plan asset-c is 5 points off, the furthest; naming another item, an item that is not one of
     # the distance (a cash cell with no target, the uninvested row has no reference at all), or none, is refused.
@@ -4629,7 +4632,7 @@ def test_limit_only_cash_row_sits_inside_the_uninvested_row() -> None:
 
     counted_twice = _medium_with_a_limit_only_cash_row()
     _set_distance_per_wealth(counted_twice, Fraction("0.3137245"))  # (5² + 5² + 3.57²) / 200: the row as an item
-    _reject_because(REBALANCER_PLAN_OUTPUT_ADAPTER, counted_twice, "The distance per wealth must be the squared residuals of the items plus the uninvested squared, over the reference")
+    _reject_because(REBALANCER_PLAN_OUTPUT_ADAPTER, counted_twice, "The distance per wealth must be the squared residuals of the items plus the uninvested squared, its costs counted where they weigh most, over the reference")
 
 
 def _medium_target_first() -> JsonObject:
@@ -4825,9 +4828,11 @@ def test_a_fixed_order_may_be_not_applied_after_a_rejected_named_tie_break() -> 
 # PN §9.42 (release 1.5) moves both: the request's exposures travel as groups, each category named once in ``exposure_labels``.
 # CF-9 (release 1.5) moves both: the result no longer carries the figures no page reads (the solution's id and kind, the deployment,
 # the solver's sense and tolerances, the accounting's derived figures, the top-ups' postings and value, the issues' message key).
+# PN §9.61 (release 1.5) moves both: the margin of an unproven plan carries ``scale_end``, the end of the scale it is read on.
+# PN §9.59 (release 1.5) moves both: «all the cash», an entry of kind ``other_cash`` in the request, its row and its reference in the result.
 TOOL_SCHEMA_FINGERPRINT_CASES = (
-    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "d123219efff26ad12aa65cf0f94cbafe45200238e66d1b0cc696c892a9d700d8", id="pac"),
-    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "236bd81fb636bc7c1bbfa3de7086e8cb231c84eab187db4bb047768f54063008", id="rebalancer"),
+    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "26cc135bf3794cd325b795236ee02721fc4f78de361135f06e2ddca4d1b3e71a", id="pac"),
+    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "65b8f180fd7c1e5936a615c55f2a62008c818ab2ea08cc6dd698b9a2d31af030", id="rebalancer"),
 )
 
 
@@ -5003,14 +5008,17 @@ def _not_proven_browser(margin: dict | None) -> dict:
 def test_a_plan_not_proven_carries_its_margin_in_the_valuation_currency() -> None:
     """Lot MG: «ottimo locale (entro X)». A positive amount in the valuation currency, beside a published plan; none for a
     plan of the wide model, never zero, never in another currency, never without a plan."""
-    REBALANCER_TOOL_OUTPUT_ADAPTER.validate_python(_not_proven_browser({"amount": "0.14", "currency": "EUR"}))
+    REBALANCER_TOOL_OUTPUT_ADAPTER.validate_python(_not_proven_browser({"amount": "0.14", "scale_end": "2.5", "currency": "EUR"}))
     REBALANCER_TOOL_OUTPUT_ADAPTER.validate_python(_not_proven_browser(None))
     with pytest.raises(ValidationError, match="valuation currency"):
-        REBALANCER_TOOL_OUTPUT_ADAPTER.validate_python(_not_proven_browser({"amount": "0.14", "currency": "USD"}))
+        REBALANCER_TOOL_OUTPUT_ADAPTER.validate_python(_not_proven_browser({"amount": "0.14", "scale_end": "2.5", "currency": "USD"}))
     with pytest.raises(ValidationError):
-        REBALANCER_TOOL_OUTPUT_ADAPTER.validate_python(_not_proven_browser({"amount": "0", "currency": "EUR"}))
+        REBALANCER_TOOL_OUTPUT_ADAPTER.validate_python(_not_proven_browser({"amount": "0", "scale_end": "2.5", "currency": "EUR"}))
+    for no_end in ({}, {"scale_end": "0"}):
+        with pytest.raises(ValidationError, match="scale_end"):
+            REBALANCER_TOOL_OUTPUT_ADAPTER.validate_python(_not_proven_browser({"amount": "0.14", "currency": "EUR"} | no_end))
     with pytest.raises(ValidationError, match="wide model"):
-        NotProvenProof.model_validate({"kind": "not_proven", "reason_code": "allocation.limits_leave_no_rounding_room", "margin": {"amount": "0.01", "currency": "EUR"}})
+        NotProvenProof.model_validate({"kind": "not_proven", "reason_code": "allocation.limits_leave_no_rounding_room", "margin": {"amount": "0.01", "scale_end": "2.5", "currency": "EUR"}})
 
 
 def test_a_result_without_a_plan_carries_no_margin() -> None:
@@ -5021,7 +5029,7 @@ def test_a_result_without_a_plan_carries_no_margin() -> None:
     result = planner.plan_exact_scenario(cases.t4(), solver_time_budget_seconds=0.0).result
     assert result.result_state == "ready_no_incumbent", "PREMISE: no plan in no time"
     data = json.loads(REBALANCER_TOOL_OUTPUT_ADAPTER.dump_json(result))
-    data["proof"]["margin"] = {"amount": "0.01", "currency": "EUR"}
+    data["proof"]["margin"] = {"amount": "0.01", "scale_end": "2.5", "currency": "EUR"}
     with pytest.raises(ValidationError, match="published plan"):
         REBALANCER_TOOL_OUTPUT_ADAPTER.validate_python(data)
 
@@ -5033,9 +5041,9 @@ def test_the_pac_carries_a_margin_as_the_rebalancer() -> None:
     result = _pac_no_op_result()
     currency = result["scenario_basis"]["valuation_currency"]
     assert result["proof"]["kind"] == "not_proven", "PREMISE: a plan not proven"
-    result["proof"]["margin"] = {"amount": "0.01", "currency": currency}
+    result["proof"]["margin"] = {"amount": "0.01", "scale_end": "2.5", "currency": currency}
     PAC_PLAN_OUTPUT_ADAPTER.validate_python(result)
-    result["proof"]["margin"] = {"amount": "0.01", "currency": "USD"}
+    result["proof"]["margin"] = {"amount": "0.01", "scale_end": "2.5", "currency": "USD"}
     with pytest.raises(ValidationError, match="valuation currency"):
         PAC_PLAN_OUTPUT_ADAPTER.validate_python(result)
 

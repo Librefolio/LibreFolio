@@ -48,7 +48,8 @@ invalidate(): void                                         // after commit/delet
 > prefix — `txStoreSetAll`, `txStoreGet`, `txStoreGetAll`, `txStoreGetFiltered`, `txStoreCanEdit`, `txStoreInvalidate`,
 > plus `txStoreGetVersion` and `txStoreCount` (~90 LOC). `getPartner()` was removed in `52ddafdd2` (2026-09-03, audit 08
 > wave): partners are found through `related_transaction_id` and `txStoreGet`. The store also serves the broker page's
-> Transactions tab, not only the transactions page.
+> Transactions tab, not only the transactions page. *1.5:* `txStoreGetFiltered` and `txStoreGetVersion` are gone, unused;
+> `txStoreAddExtras` adds rows from outside the loaded page.
 
 ## WorkspaceIntent Pattern
 

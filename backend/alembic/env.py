@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 # Import SQLModel base and config
 from backend.app.config import get_settings
 from backend.app.db.base import SQLModel
+from backend.app.utils.runtime.upgrade_report import NOT_UPGRADED, body_of, compose, print_when_the_process_ends
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -120,4 +121,10 @@ def run_migrations_online() -> None:
 if context.is_offline_mode():
     run_migrations_offline()
 else:
-    run_migrations_online()
+    try:
+        run_migrations_online()
+    except Exception as error:
+        # The command line only (``cmd``): a caller in the same process gets the exception and reports it itself.
+        if getattr(config.cmd_opts, "cmd", None) is not None:
+            print_when_the_process_ends(compose(NOT_UPGRADED, body_of(error)))
+        raise

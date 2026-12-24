@@ -133,8 +133,8 @@ elif point == "writing-safety-backup":
 elif point == "safety-backup-made":
     real_make_safety_backup = replace.make_safety_backup
 
-    def make_safety_backup(data_dir):
-        ref = real_make_safety_backup(data_dir)
+    def make_safety_backup(data_dir, **options):
+        ref = real_make_safety_backup(data_dir, **options)
         die(f"safety backup made: {ref.folder}/{ref.file_name}")
 
     replace.make_safety_backup = make_safety_backup

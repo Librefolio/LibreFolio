@@ -3,12 +3,14 @@ title: "The space limit is enforced: what it refuses and what it never stops"
 category: decision
 status: resolved
 date: 2026-11-06
-tags: [backup, storage, files, restore, limits, release-1.3]
+tags: [backup, storage, files, restore, limits, release-1.3, release-1.5]
 related:
   - decisions/backups-kept-in-backups-folder
   - decisions/restore-waits-and-restores-from-kept-backup
   - entities/backup-router
   - features/F-073
+  - decisions/work-folder-outside-the-data-directory
+  - decisions/restore-in-place-with-safety-backup
   - problems/exact-key-tests-break-when-response-gains-a-field
 ---
 
@@ -40,7 +42,7 @@ backups, the rest). 0 = no limit, and nothing changes.
 | An upload, a broker report (a combined report too) | refused when it would take the data past the limit |
 | A backup started by hand | the backup clean-up runs first; refused if still past the limit |
 | A backup of the hosting panel, or of the command line (`dev.py backup create`) | always made; the clean-up runs after it |
-| A restore | refused when what it leaves would pass the limit |
+| A restore | refused when what it leaves would pass the limit; since 1.5 also when the disk cannot hold its peak (below) |
 | Transactions, prices, the database | never stopped: the app would stop working |
 
 Two rows were decided by the coordinator, not asked: the command-line backup counts as an automatic one (the guide
@@ -60,6 +62,26 @@ reports follow the report rule (they write new bytes).
 - **A limit that cannot be read is no limit**, as before: `read_limit` never raises.
 - **Over the limit the bar keeps every part**, with a tick at the limit and red stripes past it (`LinkedStackedBar`,
   shared with the PAC allocator); a restore under way is a part of its own (C9-4, C9-7).
+
+## The disk reserve (1.5, 21/12/2026)
+
+In 1.3 the free space of the disk was only a number in the message. Without a limit, or with one larger than the disk, an
+upload could fill the volume, and SQLite cannot write on a full disk. Now LibreFolio always keeps **64 MiB free on the disk
+of the data**, with a limit or without one:
+
+- **What the limit refuses, the reserve refuses too**, when the addition would leave less. The same 507 says which of the two in
+  `reason` (`limit` or `disk`), and `limit_mb` may be null. The message asks for room on the disk and does not offer the
+  settings: a higher limit would not help.
+- **A fixed amount** (developer, 21/12). The first idea, 256 MB or 5 % of the disk, was dropped: on a small volume it refuses
+  well below the limit, on a large one far too early.
+- **A backup is judged on its real size.** Only the limit judges the estimate, before a manual backup starts. The archive is
+  built in the work folder ([[decisions/work-folder-outside-the-data-directory]]) and the disk is asked for its true size
+  once it is finished. The estimate, not compressed, stopped backups that would have fitted.
+- **A restore is judged twice**: the limit on what stays at the end, the disk on the highest point on the way, which is the
+  safety backup plus what the database and the files grow by ([[decisions/restore-in-place-with-safety-backup]]). A copy
+  that will be renamed takes no new room and is not counted.
+- **Never stopped by either**: transactions, prices, the database. A restore already confirmed is not judged again, but its
+  start waits when the safety backup finds no room (`no_space`).
 
 ## Consequences
 
@@ -81,6 +103,7 @@ reports follow the report rule (they write new bytes).
 | Role | Path |
 |------|------|
 | The rule, the estimate, the restore judgement | `backend/app/services/platform/storage_limit.py` |
+| The room for a finished backup | `backend/app/services/platform/instance_backup/jobs.py`, `backend/app/services/platform/instance_backup/retention.py` |
 | What the data directory takes | `backend/app/services/platform/storage_usage.py` |
 | Upload refusal | `backend/app/api/v1/uploads.py` |
 | Broker report refusal | `backend/app/api/v1/brokers/`, `backend/app/services/brim/brim_report_sets.py` |
@@ -89,4 +112,4 @@ reports follow the report rule (they write new bytes).
 | Frontend refusal message | `frontend/src/lib/components/ui/feedback/StorageLimitRefusal.svelte`, `frontend/src/lib/utils/files/storageLimit.ts` |
 | The bar (tick and stripes) | `frontend/src/lib/components/ui/display/LinkedStackedBar.svelte`, `frontend/src/lib/features/files/StorageBar.svelte` |
 | Tests | `backend/test_scripts/test_services/test_storage_limit.py`, `backend/test_scripts/test_api/test_storage_limit_api.py` |
-| Admin guide | `mkdocs_src/docs/admin/backup_restore/index.en.md`, `mkdocs_src/docs/admin/configuration/index.en.md` |
+| Admin guide | `mkdocs_src/docs/admin/backup_restore/space.en.md`, `mkdocs_src/docs/admin/configuration/index.en.md` |

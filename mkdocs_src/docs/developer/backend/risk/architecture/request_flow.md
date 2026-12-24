@@ -158,8 +158,7 @@ another day (a sale, interest, a fee, an exchange rate) is told by the next obse
 - It adds one day at most, and only at the end. When nothing moved, it adds nothing.
 - One function serves the measures of a period, each window of the trajectory and each year of the returns by year. The returns
   therefore compound to the Dashboard's TWRR.
-- In a comparison, a benchmark not quoted on that day counts at its last price, with the day's exchange rate
-  (`closes_on_days()`, in `risk/scope.py`). A price older than 7 days does not count: the comparison ends before that day.
+- In a comparison it is one of the days [the benchmark stands at its last price](#benchmark-last-price).
 
 !!! example "A sale after the last quote"
 
@@ -185,6 +184,36 @@ measured from 1 January; `items`, one row per holding, from 1 March.
   report of those days is merged with the set's.
 - A holding with fewer pairs than `min_observations` has no row.
 - Every other scope and mode keeps the joint calendar, where the primary series lives too.
+
+#### Its Last Price, on the Portfolio's Days {: #benchmark-last-price }
+
+The portfolio is read on the days something it held **that day** was quoted. The benchmark's prepared series has a value on
+the days it is quoted, or an asset held **at the end** of the period is. So on a day quoted only by an asset sold since, one
+side has a value and the other has none.
+
+There the benchmark stands at its last price, with the exchange rate of the day (`risk/benchmark_days.py`):
+
+| Day | How old the price may be |
+|---|---|
+| The one the portfolio's returns start from | any age |
+| Every observation day (`observation_days()`): above all, a day something held that day was quoted | any age, as beside an asset still held |
+| The first day the value moved, when it is no observation day and it comes before every shared day | any age |
+| The last day the value moved, when it is no observation day and it comes after every shared day | at most 7 days |
+
+- **A sale changes nothing before it.** Beta, correlation and the information ratio of the earlier months are the same,
+  whether the asset is sold on the last day or kept.
+- The portfolio's return inside the comparison is the Dashboard's TWRR. The exception is a last move after a benchmark's
+  price went stale: the comparison ends before it.
+- The last two rows matter to a portfolio of cash alone, whose returns are read on every calendar day: a value on each would
+  add weekends on which neither side moved.
+- A benchmark first quoted inside the period enters from its first price.
+- The service reads these prices once per benchmark (`last_prices_on()`, in `risk/scope.py`), and the trajectory does the same
+  for its windows. `items` keeps the joint calendar.
+
+!!! example "Sold on a Saturday"
+
+    A crypto-asset is sold on Saturday and the period ends on Sunday. The benchmark, an index, is last quoted on Friday: it
+    stands at that price on the Saturday, and the comparison tells what the sale made.
 
 ### 🚦 The Observation Gate {: #observation-gate }
 

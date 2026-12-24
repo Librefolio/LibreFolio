@@ -72,7 +72,7 @@ def list_instance_backups(_admin: User = Depends(require_admin)) -> InstanceBack
     ``backup_reminder`` says how old the last sound backup is, one no longer kept included. Administrators only."""
     data_dir = get_data_dir()
     due = read_reminder(data_dir)
-    reminder = None if due is None else InstanceBackupReminder(last_backup_at=due.last_backup_at, days_ago=due.days_ago, overdue=due.overdue)
+    reminder = None if due is None else InstanceBackupReminder(last_backup_at=due.last_backup_at, days_ago=due.days_ago, overdue=due.overdue, removed_by_restore=due.removed_by_restore)
     return InstanceBackupList(items=[job_views.entry_view(item.job) for item in retention.list_kept(data_dir)], backup_reminder=reminder)
 
 

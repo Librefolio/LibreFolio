@@ -9,6 +9,7 @@ related:
   - decisions/pac-scip-searches-exact-replay-certifies
   - decisions/pac-lexicographic-fixed-l2-objective
   - problems/pac-tool-error-instead-of-plan
+  - problems/scip-false-proof-three-causes
   - sources/phase00-pac-implementation-2026-10
 ---
 

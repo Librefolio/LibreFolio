@@ -100,6 +100,7 @@
         "swap_failed": "il backup di sicurezza non è stato possibile, oppure le sue cartelle non hanno potuto essere messe al loro posto",
         "stage_missing": "il suo archivio caricato non c'era più",
         "stage_expired": "è scaduto 24 ore dopo la conferma, prima che un avvio lo applicasse, e i dati non sono stati toccati",
+        "allowed_backups_not_enough": "i backup che hai approvato non bastavano a fare posto al backup di sicurezza, e i dati non sono stati toccati",
         "unknown": "il motivo è nel log del server"
       },
       "waiting": {
@@ -377,7 +378,9 @@
       "last": "L'ultimo backup è di {days, plural, =0 {meno di un giorno} one {# giorno} other {# giorni}} fa ({date}).",
       "makeNew": "Fanne uno nuovo.",
       "never": "Nessun backup ancora.",
-      "make": "Fanne uno."
+      "make": "Fanne uno.",
+      "removedAll": "Nessun backup su questo server: l'ultimo ripristino li ha cancellati per fare posto. Fanne uno nuovo.",
+      "removedSound": "Nessun backup integro su questo server: l'ultimo ripristino ha cancellato gli altri per fare posto. Fanne uno nuovo."
     }
   }
 }

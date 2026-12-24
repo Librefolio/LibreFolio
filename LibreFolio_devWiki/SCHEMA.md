@@ -36,6 +36,8 @@ LibreFolio_devWiki/
     ├── features/          # One page per feature (F-NNN.md) + registry.md
     ├── connections/       # Cross-feature dependency and relationship maps
     ├── workflows/         # End-to-end user/system workflows
+    ├── domains/           # One hub per product area: what it does, its features, decisions and problems
+    ├── entities/          # Services, components, modules and routes, one page each
     ├── decisions/         # Architectural and technical decisions
     ├── concepts/          # Patterns, approaches, principles, techniques
     ├── problems/          # Problems encountered and solved
@@ -297,7 +299,7 @@ $(cat graphify-out/.graphify_python) -m graphify query "how does FX rate sync wo
 $(cat graphify-out/.graphify_python) -m graphify path "FX Provider Registry" "FIFO Runtime" graphify-out/graph.json
 
 # Explain a specific node
-$(cat graphify-out/.graphify_python) -m graphify explain "EditBuffer" graphify-out/graph.json
+$(cat graphify-out/.graphify_python) -m graphify explain "TimeSeriesStore" graphify-out/graph.json
 
 # Incremental update after adding new wiki pages or ingesting new plans:
 # from the repository root, scan path ".", output through GRAPHIFY_OUT
@@ -335,7 +337,7 @@ plans have since left the graph (they live outside the repository root), and the
 - `FX & Asset Overview` (C0, n=52) — FX pair management, asset overview
 - `Financial Instruments` (C1, n=49) — ETF, bonds, commodities, stocks
 - `Phase 6 Provider Forms` (C2, n=48) — dynamic params_schema, provider registry UI
-- `Asset Detail & Providers` (C3, n=43) — EditBuffer, scheduled investment, charts
+- `Asset Detail & Providers` (C3, n=43) — data editor, scheduled investment, charts
 - `Roadmap Plans 07-10` (C4, n=42) — transactions, scheduler, dashboard, polish
 - `FX Provider Registry` (C5, n=36) — F-015/016/017, provider autodiscovery
 - `Bugs & Problem Solutions` (C6, n=36) — all wiki/problems/ pages

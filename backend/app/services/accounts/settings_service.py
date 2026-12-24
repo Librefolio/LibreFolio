@@ -27,7 +27,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.config import get_settings
-from backend.app.config.accounts import registration_mode_pinned
+from backend.app.config.accounts import PASSWORD_LOGIN_VARIABLE, password_login_pinned, registration_mode_pinned
 from backend.app.config.backup import STORAGE_LIMIT_VARIABLE, storage_limit_pinned
 from backend.app.db.models import GlobalSetting, UserSettings
 from backend.app.db.session import begin_writes
@@ -42,6 +42,7 @@ from backend.app.schemas.settings import (
     UserSettingsUpdate,
     validate_global_setting_value,
 )
+from backend.app.services.accounts import password_login
 from backend.app.services.accounts.global_settings_service import effective_stored_value, get_setting_value, update_check_pinned
 from backend.app.utils.datetime_utils import utcnow
 
@@ -265,8 +266,15 @@ async def update_user_settings(user_id: int, updates: UserSettingsUpdate, sessio
 # ============================================================================
 
 
+def _hidden(key: str) -> bool:
+    """Whether a setting does not exist for now: who may use a password, while no sign-in provider is configured."""
+    return key == SETTINGS_REGISTRY.global_.PASSWORD_LOGIN.key and password_login.configured_issuer() is None
+
+
 async def get_global_setting(key: str, session: AsyncSession) -> Optional[GlobalSettingRead]:
-    """Get a single global setting by key."""
+    """Get a single global setting by key; None for one that does not exist, or not for now (``_hidden``)."""
+    if _hidden(key):
+        return None
     result = await session.execute(select(GlobalSetting).where(GlobalSetting.key == key))
     setting = result.scalar_one_or_none()
     if setting:
@@ -282,7 +290,7 @@ async def get_global_setting(key: str, session: AsyncSession) -> Optional[Global
 
 
 async def get_all_global_settings(session: AsyncSession) -> list[GlobalSettingRead]:
-    """Get all global settings."""
+    """Get all global settings, but those that do not exist for now (``_hidden``)."""
     result = await session.execute(select(GlobalSetting))
     settings = result.scalars().all()
     return [
@@ -295,6 +303,7 @@ async def get_all_global_settings(session: AsyncSession) -> list[GlobalSettingRe
             updated_by=s.updated_by_user_id,
         )
         for s in settings
+        if not _hidden(s.key)
     ]
 
 
@@ -319,6 +328,7 @@ class GlobalSettingLockedError(PermissionError):
 # then stays as it is.
 _PINNED_BY_ENV: dict[str, tuple[str, Callable[[], bool]]] = {
     "registration_mode": ("LIBREFOLIO_REGISTRATION", registration_mode_pinned),
+    "password_login": (PASSWORD_LOGIN_VARIABLE, password_login_pinned),
     "storage_limit_mb": (STORAGE_LIMIT_VARIABLE, storage_limit_pinned),
     "update_check_enabled": ("LIBREFOLIO_PROFILE", update_check_pinned),
 }
@@ -326,7 +336,8 @@ _PINNED_BY_ENV: dict[str, tuple[str, Callable[[], bool]]] = {
 
 class GlobalSettingUnavailableError(RuntimeError):
     """A bulk update turns on a setting the instance cannot honour now; ``code`` says why (workstream E: email
-    verification needs an email with a link able to go out, ``EMAIL_VERIFICATION_UNAVAILABLE``)."""
+    verification needs an email with a link able to go out, ``EMAIL_VERIFICATION_UNAVAILABLE``; ``password_login`` has the
+    codes of ``password_login.choice_refusal``)."""
 
     def __init__(self, key: str, code: str) -> None:
         super().__init__(f"Setting '{key}' cannot be turned on now: {code}")
@@ -358,6 +369,18 @@ async def _refuse_what_cannot_turn_on(rows: dict[str, GlobalSetting], keys: list
                 raise GlobalSettingUnavailableError(key, exc.code) from None
 
 
+async def _refuse_a_closed_door(session: AsyncSession, rows: dict[str, GlobalSetting], keys: list[str], stored_values: list[str], user_id: int) -> None:
+    """``GlobalSettingUnavailableError`` for a ``password_login`` that would leave no sure way in (``choice_refusal``).
+
+    The value already saved may be sent again, so a bulk save saves the rest, but not ``off`` on a managed instance."""
+    key = SETTINGS_REGISTRY.global_.PASSWORD_LOGIN.key
+    for name, stored in zip(keys, stored_values, strict=True):
+        if name == key and (stored != rows[key].value or (stored == "off" and get_settings().LIBREFOLIO_PROFILE == "managed")):
+            refusal = await password_login.choice_refusal(session, stored, user_id)
+            if refusal is not None:
+                raise GlobalSettingUnavailableError(key, refusal)
+
+
 def _refused_by_profile(key: str, stored: str) -> str | None:
     """Why the active profile refuses a valid value, or ``None``: a managed instance cannot switch off the space limit of
     its kept backups (FB-24), since its volume is fixed. The age may be switched off."""
@@ -387,14 +410,14 @@ async def update_global_settings(items: Sequence[tuple[str, str]], user_id: int,
 
     Unknown keys are checked first (GlobalSettingNotFoundError), then every value against its type and
     constraint (GlobalSettingValueError, listing every refusal), then whether a setting turned on can be honoured now
-    (GlobalSettingUnavailableError: email verification, off to on, needs an email with a link able to go out). Only
-    then are the values written, in one commit. Returns one entry per item, in request order.
+    (GlobalSettingUnavailableError: email verification, off to on, needs an email with a link able to go out; a new
+    password_login must leave a sure way in). Only then are the values written, in one commit. Returns one entry per item, in request order.
     """
     keys = [key for key, _value in items]
     result = await session.execute(select(GlobalSetting).where(GlobalSetting.key.in_(keys)))  # type: ignore[attr-defined]
     rows = {row.key: row for row in result.scalars()}
     for key in keys:
-        if key not in rows:
+        if key not in rows or _hidden(key):
             raise GlobalSettingNotFoundError(key)
     for key in keys:
         if key in _PINNED_BY_ENV and _PINNED_BY_ENV[key][1]():
@@ -404,6 +427,7 @@ async def update_global_settings(items: Sequence[tuple[str, str]], user_id: int,
     if errors:
         raise GlobalSettingValueError(errors)
     await _refuse_what_cannot_turn_on(rows, keys, stored_values)
+    await _refuse_a_closed_door(session, rows, keys, stored_values, user_id)
 
     now = utcnow()
     for key, stored in zip(keys, stored_values, strict=True):

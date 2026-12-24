@@ -650,6 +650,19 @@ class TestEmptyPortfolioIsValidSuccess:
         assert fifo_lots_envelope.payload["lots"] == []
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize(("domain", "components"), [("portfolio", portfolio_financial.PORTFOLIO_FINANCIAL_COMPONENTS), ("broker", broker_financial.BROKER_FINANCIAL_COMPONENTS)])
+    async def test_the_two_roi_are_the_summary_s_not_a_ratio_of_the_exported_amounts(self, monkeypatch, domain, components):
+        """Emptied at a loss: 513 lost on the 5 000 that came in, while the net of the deposits is the 513 left in."""
+        scope = _scope() if domain == "portfolio" else _scope(domain=Domain.BROKER, broker_id=7, broker_scope=(7,))
+        figures = {"simple_roi_percent": Decimal("-0.0855"), "total_gain_loss_percent": Decimal("-0.1026")}
+        _patch_report(monkeypatch, _report(scope, summary=_summary(net_worth=_money(0), total_invested=_money(513), total_gain_loss=_money(-513), **figures)))
+        _patch_lots(monkeypatch, {})
+        _patch_metadata(monkeypatch)
+        payload = (await _make_context(scope, _registry(components), _make_async_session()).resolve(f"{domain}.summary", required=True)).payload
+
+        assert {name: Decimal(str(payload[name])) for name in figures} == figures
+
+    @pytest.mark.asyncio
     async def test_empty_broker_builds_successfully(self, monkeypatch):
         scope = _scope(domain=Domain.BROKER, broker_id=7, broker_scope=(7,))
         report = _report(scope, summary=_summary(holdings=[]), history=[])

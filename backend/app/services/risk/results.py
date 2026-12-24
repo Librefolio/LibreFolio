@@ -350,7 +350,7 @@ def build_execution_context(
     calendar_days = prepared.calendar_days
     coverage = prepared.calendar_coverage
     primary_series_error: Optional[RiskUnavailableError] = None
-    primary_closing_day: Optional[date] = None
+    primary_observed_days: frozenset[date] = frozenset()
 
     series_sliced_asset_ids: tuple[int, ...] = ()
 
@@ -365,8 +365,7 @@ def build_execution_context(
             primary_series_error = exc
             twrr = (None, (), (), 0, None, 0.0)
         primary_baseline_date, primary_return_dates, primary_returns, calendar_days, annualization_factor, coverage = twrr
-        if observed and primary_return_dates and primary_return_dates[-1] not in observed:
-            primary_closing_day = primary_return_dates[-1]
+        primary_observed_days = observed.intersection(primary_return_dates)
         primary_return_basis = RiskReturnBasis.TWRR
         if scope_inputs.slice_asset_ids and scope_inputs.held_history is not None:
             series_sliced_asset_ids = tuple(sorted({*scope_inputs.slice_asset_ids, *scope_inputs.held_history.held_in_range}))
@@ -435,7 +434,7 @@ def build_execution_context(
         broker_ids=scope_inputs.broker_ids,
         composition_as_of=scope_inputs.composition_as_of,
         primary_series_error=primary_series_error,
-        primary_closing_day=primary_closing_day,
+        primary_observed_days=primary_observed_days,
         sliced_asset_ids=scope_inputs.slice_asset_ids,
         series_sliced_asset_ids=series_sliced_asset_ids,
     )

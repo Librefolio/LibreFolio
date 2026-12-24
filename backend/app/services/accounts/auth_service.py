@@ -50,15 +50,29 @@ def unusable_password_hash() -> str:
     """A password hash that no password produces: the bcrypt hash of a random secret nobody ever sees (as the initial
     administrator waiting for its setup gets), of the cost every password gets.
 
-    A real hash, not a marker: a sign-in attempt costs what it costs for any account. Synchronous and slow on purpose
-    (bcrypt): an async caller runs it with ``asyncio.to_thread``.
+    For an account that will have a password through a link: the initial administrator before its setup, an owner after
+    a restore. It counts as having one (``has_password``). An account that signs in only through a provider holds
+    ``NO_PASSWORD`` instead. Synchronous and slow on purpose (bcrypt): an async caller runs it with ``asyncio.to_thread``.
     """
     return hash_password(secrets.token_urlsafe(32))
+
+
+#: What ``users.hashed_password`` holds for an account without a password, born from an external sign-in provider (plan
+#: 06_oidcAccess of 1.5): not a bcrypt hash, so no password opens it. Whoever sets a password overwrites it.
+NO_PASSWORD = "!oidc"
+
+
+def has_password(hashed_password: str) -> bool:
+    """Whether the account has a password. The one reader of the marker; an unusable hash counts as a password."""
+    return not hashed_password.startswith("!")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """
     Verify a password against its hash.
+
+    An account without a password (``NO_PASSWORD``) costs the same bcrypt check, against the dummy hash, and the answer
+    is False: neither the time nor the log tells which accounts have none.
 
     Args:
         plain_password: Plain text password to verify
@@ -67,6 +81,9 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     Returns:
         True if password matches, False otherwise
     """
+    if not has_password(hashed_password):
+        verify_password(plain_password, _dummy_password_hash())
+        return False
     try:
         password_bytes = plain_password.encode("utf-8")[:72]
         hashed_bytes = hashed_password.encode("utf-8")
@@ -154,6 +171,9 @@ def decode_jwt_token(token: str) -> Optional[SessionClaims]:
     """
     Decode and validate a JWT token.
 
+    Only a session is a session: a token with a ``purpose`` claim, whatever it says, was signed here for something else
+    (the round trip to a sign-in provider) and is refused.
+
     A token without the ``sv`` claim was issued before session versions existed: it belongs to session
     version 0, so the upgrade signs nobody out.
 
@@ -170,6 +190,9 @@ def decode_jwt_token(token: str) -> Optional[SessionClaims]:
         return None
     except jwt.InvalidTokenError as e:
         logger.debug("JWT token invalid", error=str(e))
+        return None
+    if "purpose" in payload:
+        logger.debug("JWT token invalid", error="made for another purpose")
         return None
     session_version = payload.get("sv", 0)
     # bool is an int in Python: a token saying "sv": true is malformed, not version 1.

@@ -143,6 +143,10 @@ stripped by `_REWARD_VALUE_NOTE_RE`), otherwise **possible** (selected). The use
 - Linked to the reward work, a defect of the cash split was found and fixed:
   [[problems/same-day-income-counted-as-new-capital]].
 
+> *2026-12-24:* since 1.5 a Reward can also be the **parent** of a fee or a tax
+> ([[decisions/linked-charges-child-to-parent]]), and the Trade Republic importer books the crypto staking deliveries as
+> rewards, at the price in the file.
+
 ## Source files
 
 | Role | Path |

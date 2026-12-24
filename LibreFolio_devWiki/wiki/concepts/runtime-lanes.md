@@ -2,7 +2,7 @@
 title: "Runtime lanes: one port and one data directory per parallel server or test run"
 category: concept
 tags: [cli, devpy, testing, parallelism, isolation, worktrees, data-dir, ports, agents]
-related: [entities/devpy-cli, features/F-063, features/F-064, decisions/port-6040-scheme, decisions/prod-test-data-separation, concepts/test-isolation-classes, concepts/silent-no-op-option, sources/phase00-parallel-runtime-isolation-2026-09]
+related: [entities/devpy-cli, features/F-063, features/F-064, decisions/port-6040-scheme, decisions/prod-test-data-separation, concepts/test-isolation-classes, concepts/silent-no-op-option, concepts/heavy-tests-batched-into-trains, sources/phase00-parallel-runtime-isolation-2026-09]
 ---
 
 # Concept: runtime lanes
@@ -46,6 +46,8 @@ in the plans' headers). Isolation *between tests of one run* is a different laye
 
 ## Worktrees and trains
 
+Why the heavy tests are not run by each lane but once per train: [[concepts/heavy-tests-batched-into-trains]].
+
 A lane isolates ports and data; the worktree still shares Git with the trains. A fast-forward by the coordinator is
 refused over a file the workstream has modified locally and the target also changes — the way past it without a Git
 write: [[problems/fast-forward-blocked-by-a-dirty-file]].
@@ -59,5 +61,5 @@ write: [[problems/fast-forward-blocked-by-a-dirty-file]].
 | `test --test-port --data-dir` | `scripts/test_runner/_cli.py` |
 | `validate_test_data_dir` | `backend/app/config/__init__.py` |
 | Tests (propagation, guards, readiness, ownership) | `backend/test_scripts/test_utilities/test_runtime_isolation.py` |
-| Skill note on `PIPENV_CUSTOM_VENV_NAME` | `.github/skills/devpy-tools/devpy/SKILL.md` |
+| Skill note on `PIPENV_CUSTOM_VENV_NAME` | `.claude/skills/devpy/SKILL.md` |
 | Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/15_parallelRuntimeIsolation/plan-phase00ParallelRuntimeIsolation.prompt.md` |
