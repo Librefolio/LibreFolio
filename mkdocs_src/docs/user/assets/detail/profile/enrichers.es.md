@@ -17,10 +17,10 @@ lista que dé un valor; si esa fuente no responde, el dato pasa al siguiente.
 
 ```mermaid
 flowchart LR
-    E["Enriquecedores<br/>(in order)"] --> R["Weekly read<br/>or Realign"]
-    R --> P["Profile<br/>(with its history)"]
-    H["Edit data<br/>(by hand)"] --> P
-    P --> T["Profile tab"]
+    E["Enriquecedores<br/>(en orden)"] --> R["Lectura semanal<br/>o Realinear"]
+    R --> P["Perfil<br/>(con su historial)"]
+    H["Editar los datos<br/>(a mano)"] --> P
+    P --> T["Pestaña Perfil"]
 ```
 
 !!! tip "✍️ Un valor que corriges a mano"

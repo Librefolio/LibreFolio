@@ -16,10 +16,10 @@ Un asset può avere più arricchitori, **in ordine**: l'ordine è la loro priori
 
 ```mermaid
 flowchart LR
-    E["Enrichers<br/>(in order)"] --> R["Weekly read<br/>or Realign"]
-    R --> P["Profile<br/>(with its history)"]
-    H["Edit data<br/>(by hand)"] --> P
-    P --> T["Profile tab"]
+    E["Arricchitori<br/>(in ordine)"] --> R["Lettura settimanale<br/>o Riallinea"]
+    R --> P["Profilo<br/>(con la sua storia)"]
+    H["Modifica i dati<br/>(a mano)"] --> P
+    P --> T["Scheda Profilo"]
 ```
 
 !!! tip "✍️ Un valore che correggi a mano"

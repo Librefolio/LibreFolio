@@ -16,10 +16,10 @@ Un actif peut avoir plusieurs enrichisseurs, **dans l'ordre** : l'ordre est leur
 
 ```mermaid
 flowchart LR
-    E["Enrichers<br/>(in order)"] --> R["Weekly read<br/>or Realign"]
-    R --> P["Profile<br/>(with its history)"]
-    H["Edit data<br/>(by hand)"] --> P
-    P --> T["Profile tab"]
+    E["Enrichisseurs<br/>(dans l'ordre)"] --> R["Lecture hebdomadaire<br/>ou Réaligner"]
+    R --> P["Profil<br/>(avec son historique)"]
+    H["Modifier les données<br/>(à la main)"] --> P
+    P --> T["Onglet Profil"]
 ```
 
 !!! tip "✍️ Une valeur que vous corrigez à la main"
