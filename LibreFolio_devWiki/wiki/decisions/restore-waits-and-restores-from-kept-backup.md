@@ -3,10 +3,12 @@ title: "A restore can wait, can start from a kept backup, and can check a passwo
 category: decision
 status: resolved
 date: 2026-11-07
-tags: [backup, restore, security, storage, release-1.3]
+tags: [backup, restore, security, storage, release-1.3, release-1.5]
 related:
   - decisions/storage-limit-enforced
   - decisions/backups-kept-in-backups-folder
+  - decisions/restore-in-place-with-safety-backup
+  - decisions/work-folder-outside-the-data-directory
   - entities/backup-router
   - features/F-073
 ---
@@ -52,6 +54,15 @@ only an administrator can ask; the one rule that stays is the app-wide one, a pa
   backup holds (database, files, reports: the report fields `uploads_size` and `broker_reports_size`), drawn with the
   same bar component. Names stay text, for screen readers.
 - Before an archive is uploaded, the window says how much space checking it takes.
+
+## What 1.5 changed
+
+- **A check that waits lives in the work folder**, no longer in the data directory
+  ([[decisions/work-folder-outside-the-data-directory]]): it takes no room from the data. A start empties that folder of what is
+  not running, so a check **not confirmed** is lost at a restart, and a confirmed one is lost if the container is recreated
+  (`stage_missing`).
+- **A confirmation lasts 24 hours.** After it the archive is checked and confirmed again.
+- **How a confirmed restore is applied changed**: [[decisions/restore-in-place-with-safety-backup]].
 
 ## Consequences
 

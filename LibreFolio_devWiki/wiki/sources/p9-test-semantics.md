@@ -56,5 +56,5 @@ P9 repeatedly refused to accept a green as evidence. Two habits carried it:
 |------|------|
 | Cache wrapper | `backend/app/utils/runtime/cache.py` |
 | Consolidation and chunking | `scripts/test_runner/_consolidate.py` |
-| Triage protocol | `.github/skills/devpy-tools/test-triage/SKILL.md` |
+| Triage protocol | `.claude/skills/test-triage/SKILL.md` |
 | Original plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/07_coverageAndConsolidationCampaign/plan-p9-test-semantics-COMPLETO.md` |

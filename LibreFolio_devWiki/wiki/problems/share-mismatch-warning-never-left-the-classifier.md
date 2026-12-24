@@ -43,7 +43,8 @@ Two defects, one on top of the other:
   - an INFO issue `TRANSFER_SHARE_MISMATCH` (`dataQuality.transferShareMismatch`, `{count}`, group
     `transfer_share_mismatch`, no CTA), counting the pairs complete by `period_to`. A pair before `period_from` counts
     too, since its result is in the cumulative figures;
-  - one `share_mismatch_warnings` line per pair;
+  - one `share_mismatch_warnings` line per pair (since 1.5 it stays inside the server: the response carries the issue only —
+    [[decisions/unread-contract-fields-leave-the-response]]);
   - the status doesn't change.
 - **Both `PortfolioService` builders** pass them on. The Dashboard banner renders the issue by key, with no UI code.
 - **AI Export**: unaffected. It carries no data-quality codes, only `data_quality_status`.

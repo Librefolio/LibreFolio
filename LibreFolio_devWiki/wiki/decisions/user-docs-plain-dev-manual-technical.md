@@ -74,8 +74,8 @@ translated.
 
 | Role | Path |
 |------|------|
-| Writer agent | `.github/agents/docs-writer.agent.md` |
-| Doc rules for agents | `.github/instructions/mkdocs.instructions.md` |
+| Writer agent | `.claude/agents/docs-writer.md` |
+| Doc rules for agents | `.claude/rules/mkdocs.md` |
 | User page simplified (Tools) | `mkdocs_src/docs/user/tools/index.en.md` |
 | New developer page (risk subsystem) | `mkdocs_src/docs/developer/backend/risk/architecture/index.md` |
 | New developer page (Risk UI) | `mkdocs_src/docs/developer/frontend/components/features/risk-lab/index.md` |

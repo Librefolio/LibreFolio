@@ -111,7 +111,8 @@ elsewhere in the app) — the Signals panel header was the user's own suggestion
 ruled out.
 
 A new shared `AiExportMenu.svelte` component (trigger button + `fixed`-positioned, viewport-clamped
-dropdown via the existing `getFixedDropdownPosition` helper) replaced 2 near-duplicated dropdown
+dropdown via the positioning helper of the time; since 1.5 every floating panel uses one engine,
+[[concepts/one-placement-engine-for-floating-panels]]) replaced 2 near-duplicated dropdown
 implementations (dashboard + broker detail — the broker-detail one was actually the less robust of the
 two, using `absolute` positioning that could clip inside `overflow-hidden` ancestors) and is now reused
 a third time on the asset detail page.
