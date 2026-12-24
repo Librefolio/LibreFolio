@@ -41,7 +41,7 @@
       "recheck": "Check again",
       "warningsTitle": "The backup is complete, with warnings",
       "warnings": {
-        "database_integrity": "The database failed its integrity check: it was archived as it is.",
+        "database_integrity": "The database failed its integrity check, three copies out of three, so this backup is not kept on the server. You can download it for an hour, or until LibreFolio restarts: it may hold your latest data.",
         "foreign_key_violations": "The database has broken references between tables: it was archived as it is.",
         "files_skipped": "Some files were left out: links, special files, files or folders that could not be read, or files removed during the backup.",
         "instance_key_unusable": "The instance key cannot be used: the backup was made without it, so the keys of the data providers must be entered again after a restore."
@@ -99,6 +99,10 @@
         "swap_interrupted": "the start that applied it was interrupted",
         "swap_failed": "its safety backup could not be made, or its folders could not be put in place",
         "stage_missing": "its uploaded archive was gone",
+        "stage_expired": "it expired 24 hours after its confirmation, before any start applied it, and the data was not touched",
+        "allowed_backups_not_enough": "the backups you allowed were not enough to make room for the safety backup, and the data was not touched",
+        "allowed_backups_not_enough_missing": "the backups you allowed were not enough to make room for the safety backup, {missing} more were needed; none of them was deleted",
+        "allowed_backups_not_enough_removed": "the backups you allowed were not enough to make room for the safety backup; {removed, plural, one {# of them was deleted} other {# of them were deleted}}, and the data was not touched",
         "unknown": "the reason is in the server's log"
       },
       "waiting": {
@@ -162,6 +166,11 @@
         "word": "restore",
         "instruction": "To restore this archive, type this word. LibreFolio then restarts, and its start applies the restore:",
         "safetyBackup": "Before it replaces the data, the start makes a safety backup of the data of now (at most {size}): if the restore does not go through, the data is put back from it. It is deleted once the restore is settled; to keep the data of now, make a backup first.",
+        "allow": {
+          "notice": "To make room for the safety backup, all the backups listed below may be deleted: download them now if you need them.",
+          "total": "{count, plural, one {# backup} other {# backups}}, {size} in all",
+          "check": "I understand: the backups listed may be deleted"
+        },
         "label": "Confirmation word",
         "button": "Restore and restart",
         "words": "garden window orange planet silver pencil bridge candle forest harbor island kitchen ladder market meadow mirror morning pepper pocket rabbit school shadow spring summer ticket tomato travel valley village winter yellow basket button castle dinner flower guitar jacket letter marble monkey parrot puzzle rocket sunset thunder tunnel violin wallet notebook umbrella mountain chocolate butterfly strawberry blanket pillow lantern compass"
@@ -222,6 +231,7 @@
         "restore_stage_expired": "The check is too old: check the archive again.",
         "restore_stage_outdated": "LibreFolio was updated, or the owner's address changed, since the check: check the archive again.",
         "restore_not_restorable": "This archive cannot be restored.",
+        "backups_not_removable": "The list of backups changed while you were reading it, so nothing was confirmed. Try again and read the list once more.",
         "restore_already_pending": "Another restore already waits for the next start.",
         "restore_not_pending": "No restore waits for the next start.",
         "restore_pending": "A restore waits to apply this copy: cancel it first.",
@@ -361,7 +371,7 @@
       "hintSelfhosted": "Enter 0 to switch this rule off.",
       "hintManaged": "Enter at least 1: this rule cannot be switched off here.",
       "saved": "Saved.",
-      "latestKept": "The latest backup is always kept.",
+      "latestKept": "The latest backup is always kept, and so is the latest one whose database is sound.",
       "errors": {
         "invalid": "Enter whole numbers of 0 or more; on a hosted instance the size limit must be at least 1.",
         "forbidden": "Only administrators can change this.",
@@ -371,6 +381,14 @@
       "hintDays": "Enter 0 to keep backups until you delete them.",
       "timing": "The rules apply within an hour: after every backup and at every start, at most once an hour."
     },
-    "docsHelp": "Copies of the whole instance — database, files and settings — to download, restore or move to another server."
+    "docsHelp": "Copies of the whole instance — database, files and settings — to download, restore or move to another server.",
+    "reminder": {
+      "last": "The last backup is {days, plural, =0 {less than a day} one {# day} other {# days}} old ({date}).",
+      "makeNew": "Make a new one.",
+      "never": "No backup yet.",
+      "make": "Make one.",
+      "removedAll": "No backup on this server: the last restore deleted them to make room. Make a new one.",
+      "removedSound": "No sound backup on this server: the last restore deleted the others to make room. Make a new one."
+    }
   }
 }

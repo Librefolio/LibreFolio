@@ -2,15 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-
-from backend.app.services.pac_allocator.evaluation.errors import ExactPolicyContractError
-from backend.app.services.pac_allocator.evaluation.keys import broker_transfer_key, candidate_quanta, entity_refs, exact_decision_id, floor_units
+from backend.app.services.pac_allocator.evaluation.keys import broker_transfer_key, entity_refs, exact_decision_id, floor_units
 from backend.app.services.pac_allocator.evaluation.reachability import broker_cash_currencies, buy_pool_currencies, fx_decision_specs
 from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, order_prices, sell_quantity_bound, source_broker, source_selected, to_valuation
 from backend.app.services.pac_allocator.evaluation.tax_lines import tax_lines
 from backend.app.services.pac_allocator.models import (
-    CandidateActionVector,
     Checkpoint,
     DecisionFamily,
     EntityRef,
@@ -289,24 +285,3 @@ def expected_decision_rows(
         check_budget(checkpoint)
         rows.extend((share.decision_id, "tax_share", entity_refs(("broker", share.broker_id), ("currency", share.currency), *((("tax_basket", charge.baskets[0].basket_id),) if charge.withheld else ()))) for share in charge.shares)
     return tuple(sorted(rows, key=lambda item: item[0]))
-
-
-def validated_baseline_quanta(
-    *,
-    baseline: CandidateActionVector | None,
-    expected_ids: tuple[str, ...],
-    upper_bounds: Mapping[str, int],
-    required: bool,
-) -> dict[str, int]:
-    if baseline is None:
-        if required:
-            raise ExactPolicyContractError("this policy purpose requires a complete baseline candidate")
-        return dict.fromkeys(expected_ids, 0)
-    baseline_ids = tuple(sorted(item.decision_id for item in baseline.decisions))
-    if baseline_ids != expected_ids:
-        raise ExactPolicyContractError("baseline candidate must contain every expected decision " "exactly once")
-    values = candidate_quanta(baseline)
-    for decision_id, value in values.items():
-        if isinstance(value, bool) or not isinstance(value, int) or value < 0 or value > upper_bounds[decision_id]:
-            raise ExactPolicyContractError(f"baseline decision {decision_id} lies outside its finite domain")
-    return values

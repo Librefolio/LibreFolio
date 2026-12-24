@@ -18,13 +18,15 @@ reads it; the switch itself and its configuration check are pinned in ``test_acc
    address refuse her from that address only. Without an address only the identifier's limit applies, one count for
    every request without an address, apart from every pair. An address counts under ``client_rate_key(address)``
    (workstream H): an IPv6 client by its /64, in the pair too.
-4. ``record_failure(identifier, address)``: one failure in each limit, the address's only with an address. A failure
-   while a limit refuses is not counted there: knocking never moves the unlock. Whether it counts in the other limit
-   is left unpinned: at the API a refused attempt never reaches the password check, so it records no failure at all.
+4. ``check_password(identifier, address, verify) -> bool``: the attempt counts in each limit, the address's only with an
+   address, before ``verify()`` runs. ``verify()`` False: False, and the attempt stays counted. True: True, and it is given
+   back, that attempt alone. An error of ``verify()`` leaves as it is, the attempt given back. When either limit is full
+   already, ``TooManyAttemptsError`` with the longer wait: ``verify()`` does not run and nothing is counted in either:
+   knocking never moves the unlock.
 5. ``record_success(identifier, address)``: forgets the failures of that pair, never those of the identifier from
    another address, nor the address's.
 6. ``LIBREFOLIO_LOGIN_LIMIT=off`` (any case, spaces around): ``refusal()`` is ``None`` whatever happened and
-   ``record_failure()`` records nothing, so once the limit is back on, nothing done while it was off counts. Failures
+   ``check_password()`` only runs ``verify()``, so once the limit is back on, nothing done while it was off counts. Failures
    recorded before a switch-off are not cleared by it: they expire with their window, and that is left unpinned.
 
 Points 2, 4 and 6 follow the owner's answers of 17/10 (6, 5 and 3).
@@ -62,7 +64,7 @@ from backend.test_scripts.test_utils import print_section, print_success
 
 THROTTLE_MODULE = "backend.app.services.accounts.login_throttle"
 #: The names lot A8a adds in ``login_throttle``, and A-63 (f)'s key of a pair.
-THROTTLE_NAMES = ("LOGIN_BY_IDENTIFIER", "LOGIN_BY_ADDRESS", "identifier_key", "failure_key", "refusal", "record_failure", "record_success")
+THROTTLE_NAMES = ("LOGIN_BY_IDENTIFIER", "LOGIN_BY_ADDRESS", "identifier_key", "failure_key", "refusal", "check_password", "record_success")
 LOGIN_LIMIT_VARIABLE = "LIBREFOLIO_LOGIN_LIMIT"
 
 #: The contract's limits: 10 failures per identifier and 50 per client address, in any 15 minutes.
@@ -153,18 +155,27 @@ def _set_login_limit(monkeypatch: pytest.MonkeyPatch, value: str | None) -> None
         monkeypatch.setenv(LOGIN_LIMIT_VARIABLE, value)
 
 
+def _fail(throttle: ModuleType, identifier: str, address: str | None) -> bool:
+    """A wrong password for ``identifier`` from ``address``: whether it was checked, not refused before."""
+    try:
+        assert throttle.check_password(identifier, address, lambda: False) is False
+    except throttle.TooManyAttemptsError:
+        return False
+    return True
+
+
 def _fail_as(throttle: ModuleType, limits: Limits, identifier: str, address: str | None, count: int, *, first_at: float = START, step: float = 0.0) -> None:
     """``count`` failures of ``identifier`` from ``address``, the first at ``first_at``, then one every ``step`` seconds."""
     for k in range(count):
         limits.clock.now = first_at + k * step
-        throttle.record_failure(identifier, address)
+        _fail(throttle, identifier, address)
 
 
 def _fail_from(throttle: ModuleType, limits: Limits, address: str | None, count: int, *, first_at: float = START, step: float = 0.0, prefix: str = "user") -> None:
     """``count`` failures from ``address``, one for each identifier ``{prefix}-0``, ``{prefix}-1``…, timed as ``_fail_as``: no identifier nears its own limit."""
     for k in range(count):
         limits.clock.now = first_at + k * step
-        throttle.record_failure(f"{prefix}-{k}", address)
+        _fail(throttle, f"{prefix}-{k}", address)
 
 
 def _assert_refused(decision: object, retry_after: float, scene: str) -> None:
@@ -248,10 +259,10 @@ def test_ten_failures_of_an_identifier_refuse_it_from_their_address_only(limits:
 
     for failure in range(1, IDENTIFIER_LIMIT):
         limits.clock.now = START + 10 * (failure - 1)
-        throttle.record_failure("alice", ADDRESS)
+        _fail(throttle, "alice", ADDRESS)
         assert throttle.refusal("alice", ADDRESS) is None, f"after {failure} failure(s) alice must still be allowed: the limit is {IDENTIFIER_LIMIT}"
     limits.clock.now = START + 90
-    throttle.record_failure("alice", ADDRESS)
+    _fail(throttle, "alice", ADDRESS)
 
     _assert_refused(throttle.refusal("alice", ADDRESS), 810.0, "ten failures of alice from her address, asked from it")
     for address in (OTHER_ADDRESS, None):
@@ -272,7 +283,7 @@ def test_refusal_only_looks_and_never_counts(limits: Limits) -> None:
 
     _fail_as(throttle, limits, "alice", ADDRESS, IDENTIFIER_LIMIT - 1)
     assert throttle.refusal("alice", ADDRESS) is None, "nine failures: allowed, so the looks before them counted nothing"
-    throttle.record_failure("alice", ADDRESS)
+    _fail(throttle, "alice", ADDRESS)
     for _ in range(3 * ADDRESS_LIMIT):
         _assert_refused(throttle.refusal("alice", ADDRESS), FULL_WAIT, "ten failures at one instant, asked again and again")
     assert limits.by_identifier.count(throttle.failure_key("alice", ADDRESS)) == IDENTIFIER_LIMIT, "asking while refused counted a failure"
@@ -287,7 +298,7 @@ def test_the_identifier_limit_counts_each_address_on_its_own(limits: Limits) -> 
     addresses = [f"192.0.2.{k}" for k in range(1, IDENTIFIER_LIMIT + 1)]
 
     for address in addresses:
-        throttle.record_failure("alice", address)
+        _fail(throttle, "alice", address)
 
     assert [limits.by_identifier.count(throttle.failure_key("alice", address)) for address in addresses] == [1] * IDENTIFIER_LIMIT, "each address must count alice's failure under its own pair"
     refused = [address for address in [*addresses, OTHER_ADDRESS, None] if throttle.refusal("alice", address) is not None]
@@ -304,7 +315,7 @@ def test_every_function_keys_the_identifier_by_identifier_key(limits: Limits) ->
     spellings = [" Alice ", "ALICE", "alice", "\tAlice\n", "aLiCe"]
 
     for failure in range(IDENTIFIER_LIMIT):
-        throttle.record_failure(spellings[failure % len(spellings)], None)
+        _fail(throttle, spellings[failure % len(spellings)], None)
 
     assert throttle.failure_key("alice", None) == throttle.identifier_key("alice"), "without an address the key is the identifier's own"
     assert (len(limits.by_identifier), limits.by_identifier.count(throttle.identifier_key("alice"))) == (1, IDENTIFIER_LIMIT), "five spellings of alice must be one key holding her ten failures"
@@ -317,7 +328,7 @@ def test_every_function_keys_the_identifier_by_identifier_key(limits: Limits) ->
     assert throttle.refusal("émile", None) is None, "émile is another identifier than Émile: only A–Z folds (P18)"
 
     for failure in range(IDENTIFIER_LIMIT):
-        throttle.record_failure(spellings[failure % len(spellings)], ADDRESS)
+        _fail(throttle, spellings[failure % len(spellings)], ADDRESS)
     assert limits.by_identifier.count(throttle.failure_key("ALICE", ADDRESS)) == IDENTIFIER_LIMIT, "five spellings of alice from one address must be one pair holding her ten failures"
     _assert_refused(throttle.refusal("aLICE", ADDRESS), FULL_WAIT, "ten failures under five spellings from one address, asked as 'aLICE'")
     print_success("one identifier, whatever its spelling")
@@ -332,7 +343,7 @@ def test_fifty_failures_from_one_address_refuse_a_new_identifier_there_and_nowhe
     assert throttle.refusal("newcomer", ADDRESS) is None, "forty-nine failures from the address: still allowed"
 
     limits.clock.now = START + ADDRESS_LIMIT - 1
-    throttle.record_failure(f"user-{ADDRESS_LIMIT - 1}", ADDRESS)
+    _fail(throttle, f"user-{ADDRESS_LIMIT - 1}", ADDRESS)
 
     _assert_refused(throttle.refusal("newcomer", ADDRESS), 851.0, "fifty failures from the address, a newcomer there")
     assert throttle.refusal("newcomer", OTHER_ADDRESS) is None, "another address is not refused for this one's failures"
@@ -353,7 +364,7 @@ def test_an_ipv6_client_counts_by_its_64(limits: Limits) -> None:
     throttle = limits.throttle()
 
     for k, address in enumerate(SAME_64):
-        throttle.record_failure(f"user-{k}", address)
+        _fail(throttle, f"user-{k}", address)
 
     _assert_refused(throttle.refusal("newcomer", SAME_64_NEWCOMER), FULL_WAIT, "fifty failures from fifty addresses of one /64, a newcomer from another address of it")
     assert throttle.refusal("newcomer", NEXT_64) is None, "the next /64 is another client"
@@ -367,7 +378,7 @@ def test_without_an_address_only_the_identifier_limit_applies(limits: Limits) ->
     throttle = limits.throttle()
 
     _fail_from(throttle, limits, None, ADDRESS_LIMIT + 10, prefix="anonymous")
-    assert len(limits.by_address) == 0, f"record_failure() without an address counted under {len(limits.by_address)} address key(s)"
+    assert len(limits.by_address) == 0, f"check_password() without an address counted under {len(limits.by_address)} address key(s)"
     assert throttle.refusal("newcomer", None) is None, "sixty failures without an address are nobody's address"
 
     _fail_from(throttle, limits, ADDRESS, ADDRESS_LIMIT)
@@ -430,7 +441,7 @@ def test_knocking_on_a_refused_identifier_never_moves_its_unlock(limits: Limits)
 
     for knock in range(1, 81):
         limits.clock.now = START + 90 + 10 * knock
-        throttle.record_failure("alice", None)
+        _fail(throttle, "alice", None)
         _assert_refused(throttle.refusal("alice", None), unlock - limits.clock.now, f"knock {knock}, at START + {limits.clock.now - START:.0f}")
 
     assert limits.by_identifier.count(throttle.failure_key("alice", None)) == IDENTIFIER_LIMIT, "a failure while refused was counted"
@@ -449,7 +460,7 @@ def test_knocking_from_a_refused_address_never_moves_its_unlock(limits: Limits) 
 
     for knock in range(1, 43):
         limits.clock.now = START + 49 + 20 * knock
-        throttle.record_failure(f"knocker-{knock}", ADDRESS)
+        _fail(throttle, f"knocker-{knock}", ADDRESS)
         _assert_refused(throttle.refusal("newcomer", ADDRESS), unlock - limits.clock.now, f"knock {knock}, at START + {limits.clock.now - START:.0f}")
 
     assert limits.by_address.count(client_rate_key(ADDRESS)) == ADDRESS_LIMIT, "a failure from a refused address was counted there"
@@ -472,7 +483,7 @@ def test_after_the_window_the_identifier_is_allowed_again_from_zero(limits: Limi
 
     _fail_as(throttle, limits, "alice", ADDRESS, IDENTIFIER_LIMIT - 1, first_at=START + WINDOW_SECONDS)
     assert throttle.refusal("alice", ADDRESS) is None, "nine failures in the new window: allowed"
-    throttle.record_failure("alice", ADDRESS)
+    _fail(throttle, "alice", ADDRESS)
     _assert_refused(throttle.refusal("alice", ADDRESS), FULL_WAIT, "ten failures in the new window")
     print_success("allowed again after 15 minutes, counting from zero")
 
@@ -493,9 +504,9 @@ def test_a_success_forgets_the_identifiers_failures(limits: Limits) -> None:
     throttle.record_success("alice", ADDRESS)
 
     for failure in range(1, IDENTIFIER_LIMIT):
-        throttle.record_failure("alice", ADDRESS)
+        _fail(throttle, "alice", ADDRESS)
         assert throttle.refusal("alice", ADDRESS) is None, f"{failure} failure(s) since the success, {IDENTIFIER_LIMIT - 1 + failure} in all: the success must have forgotten the nine before it"
-    throttle.record_failure("alice", ADDRESS)
+    _fail(throttle, "alice", ADDRESS)
     _assert_refused(throttle.refusal("alice", ADDRESS), FULL_WAIT, "ten failures since the success")
     print_success("refused only after ten new failures")
 
@@ -534,7 +545,7 @@ def test_a_success_forgets_its_own_pair_and_no_other(limits: Limits) -> None:
     assert limits.by_identifier.count(throttle.failure_key("alice", OTHER_ADDRESS)) == 0, "the success must forget its own pair's nine failures"
     _fail_as(throttle, limits, "alice", OTHER_ADDRESS, IDENTIFIER_LIMIT - 1)
     assert throttle.refusal("alice", OTHER_ADDRESS) is None, "nine failures since the success: allowed — had it forgotten nothing, there would be eighteen"
-    throttle.record_failure("alice", OTHER_ADDRESS)
+    _fail(throttle, "alice", OTHER_ADDRESS)
     _assert_refused(throttle.refusal("alice", OTHER_ADDRESS), FULL_WAIT, "ten failures since the success, from its address")
     print_success("its own pair forgotten, the other kept")
 
@@ -546,11 +557,65 @@ def test_an_ipv6_client_pairs_by_its_64(limits: Limits) -> None:
     throttle = limits.throttle()
 
     for address in SAME_64[:IDENTIFIER_LIMIT]:
-        throttle.record_failure("alice", address)
+        _fail(throttle, "alice", address)
 
     _assert_refused(throttle.refusal("alice", SAME_64_NEWCOMER), FULL_WAIT, "ten failures from ten addresses of one /64, alice from another address of it")
     assert throttle.refusal("alice", NEXT_64) is None, "the next /64 is another client: its pair holds nothing"
     print_success("one /64, one pair")
+
+
+# =============================================================================
+# CHECK_PASSWORD (contract 4)
+# =============================================================================
+
+
+def test_an_attempt_counts_before_its_check_and_only_a_wrong_password_keeps_it(limits: Limits) -> None:
+    """LT-023 — contract 4: while ``verify()`` runs, the attempt is on both counts already; a wrong password leaves it there, the right one and an error take it back, and no other failure of the same moment with it."""
+    print_section("LT-023: counted first, given back unless wrong")
+    throttle = limits.throttle()
+    pair, address_key = throttle.failure_key("alice", ADDRESS), client_rate_key(ADDRESS)
+    seen: list[tuple[int, int]] = []
+
+    def counts() -> tuple[int, int]:
+        return limits.by_identifier.count(pair), limits.by_address.count(address_key)
+
+    def verify(answer: bool) -> bool:
+        seen.append(counts())
+        return answer
+
+    def broken() -> bool:
+        seen.append(counts())
+        raise RuntimeError("the check broke")
+
+    for _ in range(3):
+        assert throttle.check_password("alice", ADDRESS, lambda: verify(False)) is False
+    assert (seen, counts()) == ([(1, 1), (2, 2), (3, 3)], (3, 3))
+    assert throttle.check_password("alice", ADDRESS, lambda: verify(True)) is True
+    assert (seen[-1], counts()) == ((4, 4), (3, 3)), "the right password takes back its own attempt, not the three failures"
+    with pytest.raises(RuntimeError, match="the check broke"):
+        throttle.check_password("alice", ADDRESS, broken)
+    assert (seen[-1], counts()) == ((4, 4), (3, 3)), "an error is not a wrong password"
+    print_success("three failures kept, nothing else")
+
+
+@pytest.mark.parametrize("full", ["pair", "address"])
+def test_an_attempt_over_a_limit_checks_and_counts_nothing(limits: Limits, full: str) -> None:
+    """LT-024 — contract 4: with either limit full, ``TooManyAttemptsError`` with its wait; ``verify()`` does not run, and the limit with room does not count the attempt."""
+    print_section(f"LT-024: the {full} is full")
+    throttle = limits.throttle()
+    pair, address_key = throttle.failure_key("alice", ADDRESS), client_rate_key(ADDRESS)
+    limiter, key, limit = (limits.by_identifier, pair, IDENTIFIER_LIMIT) if full == "pair" else (limits.by_address, address_key, ADDRESS_LIMIT)
+    for _ in range(limit):
+        limiter.hit(key)
+    limits.clock.now = START + 100
+    before = (limits.by_identifier.count(pair), limits.by_address.count(address_key))
+
+    with pytest.raises(throttle.TooManyAttemptsError) as refused:
+        throttle.check_password("alice", ADDRESS, lambda: pytest.fail("the password was checked"))
+
+    assert refused.value.retry_after == FULL_WAIT - 100
+    assert (limits.by_identifier.count(pair), limits.by_address.count(address_key)) == before
+    print_success("refused, nothing counted")
 
 
 # =============================================================================
@@ -560,7 +625,7 @@ def test_an_ipv6_client_pairs_by_its_64(limits: Limits) -> None:
 
 # red until A8a
 def test_the_functions_read_the_module_limiters_at_call_time(limits: Limits) -> None:
-    """LT-017 — contract 1: once the module's two limiters are replaced, ``record_failure`` counts in the replacements — the identifier under ``failure_key``, the address under ``client_rate_key`` — and not in the limiters the module shipped with; ``refusal`` reads the replacement (filled directly, it refuses); ``record_success`` empties it."""
+    """LT-017 — contract 1: once the module's two limiters are replaced, ``check_password`` counts in the replacements — the identifier under ``failure_key``, the address under ``client_rate_key`` — and not in the limiters the module shipped with; ``refusal`` reads the replacement (filled directly, it refuses); ``record_success`` empties it."""
     print_section("LT-017: the limiters read at call time")
     shipped = _throttle_module()
     identifier, address = "lt-017 Call-Time", "192.0.2.117"
@@ -569,10 +634,10 @@ def test_the_functions_read_the_module_limiters_at_call_time(limits: Limits) -> 
     shipped_counts = (shipped_limiters[0].count(key), shipped_limiters[1].count(address_key))
     throttle = limits.throttle()
 
-    throttle.record_failure(identifier, address)
+    _fail(throttle, identifier, address)
 
-    assert (limits.by_identifier.count(key), limits.by_address.count(address_key)) == (1, 1), "record_failure() must count in the limiters the module holds now"
-    assert (shipped_limiters[0].count(key), shipped_limiters[1].count(address_key)) == shipped_counts, "record_failure() counted in the limiters the module shipped with"
+    assert (limits.by_identifier.count(key), limits.by_address.count(address_key)) == (1, 1), "check_password() must count in the limiters the module holds now"
+    assert (shipped_limiters[0].count(key), shipped_limiters[1].count(address_key)) == shipped_counts, "check_password() counted in the limiters the module shipped with"
     for _ in range(IDENTIFIER_LIMIT - 1):
         limits.by_identifier.hit(key)
     _assert_refused(throttle.refusal(identifier, address), FULL_WAIT, "the replacement, filled directly")
@@ -615,7 +680,7 @@ def test_failures_while_off_record_nothing_and_count_for_nothing_once_on_again(l
     _fail_as(throttle, limits, "alice", ADDRESS, 2 * IDENTIFIER_LIMIT)
     _fail_from(throttle, limits, ADDRESS, ADDRESS_LIMIT)
 
-    assert (len(limits.by_identifier), len(limits.by_address)) == (0, 0), f"LIBREFOLIO_LOGIN_LIMIT=off: record_failure() recorded {len(limits.by_identifier)} identifier key(s) and {len(limits.by_address)} address key(s)"
+    assert (len(limits.by_identifier), len(limits.by_address)) == (0, 0), f"LIBREFOLIO_LOGIN_LIMIT=off: check_password() recorded {len(limits.by_identifier)} identifier key(s) and {len(limits.by_address)} address key(s)"
     assert throttle.refusal("alice", ADDRESS) is None, "off: nobody refused"
 
     _set_login_limit(monkeypatch, back_on)
@@ -623,7 +688,7 @@ def test_failures_while_off_record_nothing_and_count_for_nothing_once_on_again(l
     assert throttle.refusal("alice", ADDRESS) is None, "back on: what happened while off must not count"
     _fail_as(throttle, limits, "alice", ADDRESS, IDENTIFIER_LIMIT - 1)
     assert throttle.refusal("alice", ADDRESS) is None, "back on: nine failures, still allowed"
-    throttle.record_failure("alice", ADDRESS)
+    _fail(throttle, "alice", ADDRESS)
     _assert_refused(throttle.refusal("alice", ADDRESS), FULL_WAIT, "back on: the tenth failure")
     print_success("off counted nothing; back on, the limit works")
 

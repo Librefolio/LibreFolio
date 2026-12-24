@@ -67,6 +67,21 @@ def _eur(node: dict) -> Fraction:
     return _num(node)
 
 
+def _trapped_loss(wire: dict) -> Fraction:
+    """What the cash that reaches no buy lost in a PAC plan: the money lost by the whole plan less what the base paid, the
+    uninvested row's «costs». The engine keeps the figure for itself; the result publishes the two it is the difference of.
+    In the Rebalancer the difference is zero whatever that cash lost: its base is all of ``F``."""
+    solution = wire["primary_solution"]
+    return _eur(solution["score"]["wealth_loss"]) - _eur(solution["uninvested_row"]["costs"]["final_value"])
+
+
+def _squared_distance(solution: dict) -> Fraction:
+    """``D``, recounted from the rows: the squared gap of every Asset from its target, and the uninvested value, squared (the
+    PAC has no cash with a target)."""
+    gaps = sum(((_eur(row["final_value"]) - _eur(row["target_value"])) ** 2 for row in solution["asset_rows"]), Fraction(0))
+    return gaps + _eur(solution["uninvested_row"]["final_value"]) ** 2
+
+
 def _funding(wire: dict) -> dict[str, Fraction]:
     """The amount each declared route carries, by route id, in its own currency (a decimal of the wire)."""
     return {row["funding_route_id"]: Fraction(row["amount"]["amount"]) for row in wire["primary_solution"]["funding_actions"]}
@@ -111,8 +126,7 @@ def test_stranded_cash_keeps_weights_and_distance_on_the_reference(stranded):
         assert _eur(row["target_value"]) == _num(row["target_weight"]) * _STRANDED_R, row["asset_id"]
         assert _eur(row["before_value"]) == 0, row["asset_id"]
     assert _eur(solution["uninvested_row"]["before_value"]) == _STRANDED_R
-    score = solution["score"]
-    assert _eur(score["distance_per_wealth"]) == _num(score["target_distance"]) / _STRANDED_R
+    assert _eur(solution["score"]["distance_per_wealth"]) == _squared_distance(solution) / _STRANDED_R
 
 
 def test_stranded_cash_keeps_the_money_lost_on_the_initial_wealth(stranded):
@@ -126,13 +140,13 @@ def test_stranded_cash_keeps_the_money_lost_on_the_initial_wealth(stranded):
 
 
 def test_stranded_cash_is_not_uninvested(stranded):
-    """SLIP-0 §5.2.1: the uninvested value is ``R`` less the invested value, the accounting's shortfall; the cash with no
+    """SLIP-0 §5.2.1: the uninvested value is ``R`` less the invested value, in the row as in the accounting; the cash with no
     target after the plan is the accounting's free cash. The trapped cash is in neither."""
     solution = stranded["primary_solution"]
     accounting = solution["accounting"]
     invested = sum((_eur(row["final_value"]) for row in solution["asset_rows"]), Fraction(0))
-    assert _eur(solution["plan_accounts"]["uninvested"]) == _STRANDED_R - invested
-    assert _eur(solution["plan_accounts"]["uninvested"]) == _eur(accounting["shortfall"])
+    assert _eur(accounting["final_invested"]) == invested
+    assert _eur(solution["uninvested_row"]["final_value"]) == _STRANDED_R - invested
     assert _eur(solution["uninvested_row"]["untargeted_cash"]["final_value"]) == _eur(accounting["free_cash"])
 
 
@@ -150,12 +164,11 @@ def test_the_score_is_recounted_from_the_rows(name):
     solution = wire["primary_solution"]
     reference = _eur(solution["accounting"]["fixed_reference"])
     accounts = solution["plan_accounts"]
-    squares = sum(((_eur(row["final_value"]) - _eur(row["target_value"])) ** 2 for row in solution["asset_rows"]), Fraction(0))
-    uninvested = _eur(accounts["uninvested"])
+    distance = _squared_distance(solution)
     lost = _eur(accounts["initial_wealth"]) - _eur(accounts["final_wealth"])
     weight = Fraction(str(FIDELITY_LEVEL_WEIGHTS["balanced"]))
-    assert _num(solution["score"]["target_distance"]) == squares + uninvested**2
-    assert _eur(solution["score"]["plan_score"]) == weight * (squares + uninvested**2) / reference + lost
+    assert _eur(solution["score"]["distance_per_wealth"]) == distance / reference
+    assert _eur(solution["score"]["plan_score"]) == weight * distance / reference + lost
 
 
 @pytest.mark.parametrize("name", ["min", "slip-cost"])
@@ -401,21 +414,20 @@ def _noroad_loss(wire: dict, rate: Fraction) -> Fraction:
 
 
 def _assert_noroad_accounts(wire: dict, *, rebalancer: bool = False) -> None:
-    """The accounts of a plan with cash that reaches no buy: its loss lies between zero and that cash, the uninvested row's
-    «costs» is the money the base lost (``F − W − trapped_loss`` in the PAC; ``F − W`` in the Rebalancer, whose base is all of
-    ``F``), and what is left of it is the free cash."""
+    """The accounts of a plan with cash that reaches no buy: in the PAC its loss lies between zero and that cash,
+    the uninvested row's «costs» is the money the base lost, and what is left of the row is the free cash. In the Rebalancer,
+    whose base is all of ``F``, «costs» is the whole money lost."""
     solution = wire["primary_solution"]
     accounting = solution["accounting"]
-    loss = _eur(accounting["trapped_loss"])
-    assert 0 <= loss <= _eur(accounting["trapped_funding"])
-    lost = _eur(solution["score"]["wealth_loss"])
     costs = _eur(solution["uninvested_row"]["costs"]["final_value"])
-    assert costs == (lost if rebalancer else lost - loss)
     assert costs >= 0
-    if not rebalancer:
+    if rebalancer:
+        assert costs == _eur(solution["score"]["wealth_loss"])
+    else:
+        assert 0 <= _trapped_loss(wire) <= _eur(accounting["trapped_funding"])
         assert _eur(solution["uninvested_row"]["untargeted_cash"]["final_value"]) == _eur(accounting["free_cash"])
         # The PAC's «Not invested» in two parts (the coordinator's form A, 02/12): the free cash and what the base lost.
-        assert _eur(accounting["shortfall"]) == _eur(accounting["free_cash"]) + costs
+        assert _eur(accounting["fixed_reference"]) - _eur(accounting["final_invested"]) == _eur(accounting["free_cash"]) + costs
 
 
 # The nine drafts by hand of REB's note: (fixture, spread, contribution) → orders, broker 2's conversion debit, free cash. In
@@ -445,7 +457,7 @@ def test_cash_with_no_road_pays_its_own_conversion(name, spread, contribution, o
     assert [(broker_id, source) for broker_id, source, _credit in _conversions(wire)] == [("broker:2", debit)]
     accounting = wire["primary_solution"]["accounting"]
     assert _eur(accounting["free_cash"]) == free
-    assert _eur(accounting["trapped_loss"]) == _noroad_loss(wire, _NOROAD_RATE[name]) > 0
+    assert _trapped_loss(wire) == _noroad_loss(wire, _NOROAD_RATE[name]) > 0
     assert _eur(wire["primary_solution"]["uninvested_row"]["costs"]["final_value"]) == 0
     _assert_noroad_accounts(wire)
 
@@ -470,7 +482,7 @@ def test_a_large_contribution_buys_as_before_and_pays_only_its_own_costs(name, c
     wire = _plan(_noroad(name, contribution=contribution, spread=_SPREAD))
     assert (wire["result_state"], wire["proof"]["kind"]) == ("ready_incumbent", "optimal_proven")
     assert _orders(wire) == orders
-    loss = _eur(wire["primary_solution"]["accounting"]["trapped_loss"])
+    loss = _trapped_loss(wire)
     assert loss == _noroad_loss(wire, _NOROAD_RATE[name]) > 0
     assert _cents(_eur(wire["primary_solution"]["accounting"]["free_cash"])) == Fraction(free)
     assert _cents(_eur(wire["primary_solution"]["uninvested_row"]["costs"]["final_value"])) == Fraction(costs)
@@ -501,7 +513,7 @@ def _minimum_at_bank(currency: str) -> dict:
 )
 def test_cash_with_no_road_travels_its_route_and_pays_only_its_own_conversion(currency, conversions, moved):
     """The minimum sits on the bank, which buys nothing: broker 2's cash travels its route to the bank and, for dollars,
-    converts there. The cash with no road pays that conversion alone (``trapped_loss`` is the bank's conversion, the base's
+    converts there. The cash with no road pays that conversion alone (its loss is the bank's conversion, the base's
     «costs» are zero); in euros it converts nothing and loses nothing. The contribution buys as before and keeps its 47.60 €
     (REB's form of 02/12, «fatto quando» 4)."""
     wire = _plan(_minimum_at_bank(currency))
@@ -512,7 +524,7 @@ def test_cash_with_no_road_travels_its_route_and_pays_only_its_own_conversion(cu
     accounting = wire["primary_solution"]["accounting"]
     rate = _NOROAD_RATE["slip-noroad-min"]
     lost_at_bank = sum((debit - credit / rate for broker_id, debit, credit in _conversions(wire) if broker_id == _BANK), Fraction(0))
-    assert _eur(accounting["trapped_loss"]) == lost_at_bank
+    assert _trapped_loss(wire) == lost_at_bank
     assert (lost_at_bank > 0) == (currency == "USD")
     assert _eur(accounting["free_cash"]) == Fraction("47.6")
     assert _eur(wire["primary_solution"]["uninvested_row"]["costs"]["final_value"]) == 0
@@ -569,7 +581,7 @@ def test_a_capped_route_leaves_the_rest_of_the_cell_with_no_road_last_to_lose(co
     assert [(broker_id, debit) for broker_id, debit, _credit in _conversions(wire)] == [("broker:1", Fraction("259.54")), ("broker:2", Fraction("40.22"))]
     accounting = wire["primary_solution"]["accounting"]
     assert _eur(accounting["trapped_funding"]) == 1500
-    loss = _eur(accounting["trapped_loss"])
+    loss = _trapped_loss(wire)
     assert loss == (_noroad_loss(wire, _NOROAD_RATE["slip-noroad-min"]) if trapped_pays else 0)
     assert _cents(_eur(accounting["free_cash"])) == Fraction(free)
     assert _cents(_eur(wire["primary_solution"]["uninvested_row"]["costs"]["final_value"])) == Fraction(costs)
@@ -594,7 +606,7 @@ def test_cash_with_no_road_and_no_limit_is_left_alone(contribution, state, order
     assert (wire["result_state"], wire["proof"]["kind"]) == (state, "optimal_proven")
     assert _orders(wire) == orders
     assert _conversions(wire) == []
-    assert _eur(wire["primary_solution"]["accounting"]["trapped_loss"]) == 0
+    assert _trapped_loss(wire) == 0
     _assert_noroad_accounts(wire)
 
 
@@ -607,7 +619,7 @@ def test_a_contribution_with_no_route_is_not_a_loss():
     assert (wire["result_state"], wire["proof"]["kind"]) == ("ready_no_op", "optimal_proven")
     accounting = wire["primary_solution"]["accounting"]
     assert _eur(accounting["trapped_funding"]) == 2100
-    assert _eur(accounting["trapped_loss"]) == 0
+    assert _trapped_loss(wire) == 0
     _assert_noroad_accounts(wire)
 
 
@@ -641,7 +653,7 @@ def test_a_top_up_and_the_loss_of_cash_with_no_road_in_one_plan(spread):
     """Both at once (the case left over from the lot «cassa senza strada»): the plan buys one unit of each Asset with the
     0.01 € top-up, as case Y, not proven for the rounding room; broker 2's conversion loses its own spread and rounding; and
     the accounts close to the cent. The free cash is −0.01 €, the cent the top-up brings, the base's «costs» are that
-    cent, and «Not invested» is zero: ``shortfall = free_cash + costs``."""
+    cent, and «Not invested» is zero: the reference is all invested."""
     wire = _plan(_noroad_top_up(spread))
     assert (wire["result_state"], wire["proof"]["kind"], wire["proof"]["reason_code"]) == ("ready_incumbent", "not_proven", "allocation.limits_leave_no_rounding_room")
     assert _orders(wire) == [("route:40", "1"), ("route:41", "1")]
@@ -649,10 +661,10 @@ def test_a_top_up_and_the_loss_of_cash_with_no_road_in_one_plan(spread):
     assert [(row["broker_id"], row["currency"], row["amount"]) for row in solution["rounding_top_ups"]] == [("broker:1", "EUR", "0.01")]
     assert [(broker_id, debit) for broker_id, debit, _credit in _conversions(wire)] == [("broker:2", Fraction(1000))]
     accounting = solution["accounting"]
-    assert _eur(accounting["trapped_loss"]) == _noroad_loss(wire, _RATE) > 0
+    assert _trapped_loss(wire) == _noroad_loss(wire, _RATE) > 0
     assert _eur(accounting["free_cash"]) == Fraction("-0.01")
     assert _eur(solution["uninvested_row"]["costs"]["final_value"]) == Fraction("0.01")
-    assert _eur(accounting["shortfall"]) == 0
+    assert _eur(accounting["fixed_reference"]) == _eur(accounting["final_invested"])
     _assert_noroad_accounts(wire)
 
 

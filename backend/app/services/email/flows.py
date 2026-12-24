@@ -21,14 +21,14 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from backend.app.db.models import AccountToken, AccountTokenPurpose, User, UserSettings
 from backend.app.db.session import get_async_engine
 from backend.app.schemas.settings import SETTINGS_REGISTRY
-from backend.app.services.accounts import token_service, user_service
+from backend.app.services.accounts import password_login, token_service, user_service
 from backend.app.services.accounts.global_settings_service import get_setting_value
 from backend.app.services.email import delivery
 from backend.app.services.email.delivery import EmailError, EmailRateLimitedError, EmailUnavailableError, send_email
 from backend.app.services.email.links import email_link, links_state, require_links
 from backend.app.services.email.messages import EmailContent, build_email_changed, build_email_changed_new_address, build_invite, build_password_reset, build_test_message, email_language, supported_email_language
+from backend.app.services.platform.attempt_store import StoredWindowLimiter, one_decision
 from backend.app.utils.datetime_utils import ensure_utc, utcnow
-from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
 
 logger = structlog.get_logger(__name__)
 
@@ -43,10 +43,10 @@ _PURPOSES: dict[str, AccountTokenPurpose] = {"invite": AccountTokenPurpose.INVIT
 # ``LIBREFOLIO_CLIENT_IP_HEADER`` names it, otherwise the connection's, which follows ``X-Forwarded-For`` only from the
 # proxies uvicorn trusts (``FORWARDED_ALLOW_IPS``).
 #: «Forgot password», per identifier as written (case-insensitive): 3 requests an hour, whether an account matches or not.
-FORGOT_BY_IDENTIFIER = SlidingWindowLimiter(3, 60 * 60)
+FORGOT_BY_IDENTIFIER = StoredWindowLimiter("forgot.identifier", 3, 60 * 60)
 #: «Forgot password», per recipient mailbox (``delivery.mailbox_budget_key()``: the aliases of one mailbox count
 #: together): 3 emails an hour, whatever account they are for — several accounts may give the same mailbox.
-FORGOT_BY_MAILBOX = SlidingWindowLimiter(3, 60 * 60)
+FORGOT_BY_MAILBOX = StoredWindowLimiter("forgot.mailbox", 3, 60 * 60)
 #: Per account, counted on its reset links: at most one email every 5 minutes, and 3 an hour; past them, in silence.
 RESET_EMAIL_MIN_INTERVAL = timedelta(minutes=5)
 RESET_EMAILS_PER_HOUR = 3
@@ -54,8 +54,8 @@ RESET_EMAILS_PER_HOUR = 3
 #: per account, and 3 emails an hour per recipient mailbox (``delivery.mailbox_budget_key()``). Without them, an account
 #: could point its email at any address, change it again, and so have the instance write to that address as often as the
 #: hourly budget allows. Counted on what went out: a change with at least one email sent, an email sent to that mailbox.
-EMAIL_CHANGE_NOTICES_BY_ACCOUNT = SlidingWindowLimiter(3, 60 * 60)
-EMAIL_CHANGE_NOTICES_BY_MAILBOX = SlidingWindowLimiter(3, 60 * 60)
+EMAIL_CHANGE_NOTICES_BY_ACCOUNT = StoredWindowLimiter("change-notice.account", 3, 60 * 60)
+EMAIL_CHANGE_NOTICES_BY_MAILBOX = StoredWindowLimiter("change-notice.mailbox", 3, 60 * 60)
 
 
 class EmailAccountInactiveError(EmailError):
@@ -202,17 +202,22 @@ async def admit_forgotten_password(address: str | None, identifier: str) -> None
     # recorded). Without an address (a unix socket), the address counter does not apply: one shared count would let a
     # single client block the feature for everyone; the limits per identifier and per account, and the hourly budget,
     # still do.
-    budget = delivery.budget_status(state.max_per_hour)
     identifier_key = identifier.strip().casefold()
-    by_address = delivery.address_budget_peek(address)
-    if not by_address.allowed:
-        # The wait is the longest of the counters that stop the request (a peek: this request does not count there)
-        raise EmailRateLimitedError(delivery.longest_wait(by_address, FORGOT_BY_IDENTIFIER.peek(identifier_key), budget))
-    by_identifier = FORGOT_BY_IDENTIFIER.hit(identifier_key)
-    if not by_identifier.allowed:
-        raise EmailRateLimitedError(delivery.longest_wait(by_identifier, budget))
-    if not budget.allowed:
-        raise EmailRateLimitedError(budget.retry_after)
+
+    def wait() -> float | None:
+        budget = delivery.budget_status(state.max_per_hour)
+        by_address = delivery.address_budget_peek(address)
+        if not by_address.allowed:
+            # The wait is the longest of the counters that stop the request (a peek: this request does not count there)
+            return delivery.longest_wait(by_address, FORGOT_BY_IDENTIFIER.peek(identifier_key), budget)
+        by_identifier = FORGOT_BY_IDENTIFIER.hit(identifier_key)
+        if not by_identifier.allowed:
+            return delivery.longest_wait(by_identifier, budget)
+        return None if budget.allowed else budget.retry_after
+
+    retry_after = await asyncio.to_thread(one_decision, wait)
+    if retry_after is not None:
+        raise EmailRateLimitedError(retry_after)
 
 
 async def _recent_resets(session: AsyncSession, user_id: int, now: datetime) -> list[datetime]:
@@ -262,7 +267,7 @@ async def forgotten_password_work(identifier: str, *, engine: AsyncEngine | None
     """The work of a «forgot password» request, after its answer: a reset link by email to the account, if there is one.
 
     Runs in the background with a session of its own. It looks the account up as the login does; an unknown or
-    inactive account, an account past its limits or holding an administrator's live reset link, a mailbox past its
+    inactive account, one that cannot use a password (it has none, or ``password_login`` closes it), one past its limits or holding an administrator's live reset link, a mailbox past its
     limit, a configuration changed meanwhile or a refused email end it in silence, logged without the identifier. The
     link is created only once the email can go out (configuration, links and hourly budget checked again), and revoked
     when the email does not go out after all. ``address`` is the client's: once every check has admitted the email, just
@@ -279,17 +284,20 @@ async def forgotten_password_work(identifier: str, *, engine: AsyncEngine | None
             # Read now: a rollback expires ``user``, and an async session cannot reload it inside a log call.
             user_id = user.id
             moment = now or utcnow()
-            held_back = await _held_back(session, user_id, moment)
+            if password_login.password_opens(user, (await password_login.password_login_state(session)).mode):
+                held_back = await _held_back(session, user.id, moment)
+            else:
+                held_back = "Forgotten password: the account cannot use a password here, nothing sent"
             if held_back is not None:
                 logger.info(held_back, user_id=user_id)
                 return
             # Checked again now, since the answer went out: nothing is created when the email cannot go.
             state = await require_email()
             links = require_links()
-            if not delivery.budget_status(state.max_per_hour).allowed:
+            if not (await asyncio.to_thread(delivery.budget_status, state.max_per_hour)).allowed:
                 logger.warning("Forgotten password: the hourly limit of the instance is reached, nothing sent", user_id=user_id)
                 return
-            if not FORGOT_BY_MAILBOX.hit(delivery.mailbox_budget_key(user.email)).allowed:
+            if not (await asyncio.to_thread(FORGOT_BY_MAILBOX.hit, delivery.mailbox_budget_key(user.email))).allowed:
                 logger.info("Forgotten password: the mailbox had reset emails moments ago, nothing sent", user_id=user_id)
                 return
             issued = await user_service.create_password_reset(session, user, now=moment)
@@ -300,7 +308,7 @@ async def forgotten_password_work(identifier: str, *, engine: AsyncEngine | None
                 await session.rollback()
                 logger.info("Forgotten password: another request won the race, nothing sent", user_id=user_id)
                 return
-            if not delivery.address_budget_hit(address).allowed:
+            if not (await asyncio.to_thread(delivery.address_budget_hit, address)).allowed:
                 await session.rollback()
                 logger.info("Forgotten password: the client address had its emails moments ago, nothing sent", user_id=user_id)
                 return
@@ -368,7 +376,7 @@ async def email_changed_work(user_id: int, old_address: str, new_address: str, *
                 logger.info("Email change notice: the account no longer exists, nothing sent", user_id=user_id)
                 return
             await require_email()
-            if not EMAIL_CHANGE_NOTICES_BY_ACCOUNT.peek(user_id).allowed:
+            if not (await asyncio.to_thread(EMAIL_CHANGE_NOTICES_BY_ACCOUNT.peek, user_id)).allowed:
                 logger.info("Email change notice: past its limits, nothing sent", user_id=user_id)
                 return
             language = await account_language(session, user_id)
@@ -380,7 +388,7 @@ async def email_changed_work(user_id: int, old_address: str, new_address: str, *
         )
         sent = [await _send_change_email(user_id, side, address, content) for side, address, content in emails]
         if any(sent):
-            EMAIL_CHANGE_NOTICES_BY_ACCOUNT.hit(user_id)
+            await asyncio.to_thread(EMAIL_CHANGE_NOTICES_BY_ACCOUNT.hit, user_id)
     except (EmailError, ValueError) as exc:
         logger.warning("Email change notice: not sent", user_id=user_id, reason=type(exc).__name__, code=getattr(exc, "code", None))
     except Exception as exc:  # noqa: BLE001 — a background task has nobody to raise to: log and end
@@ -401,7 +409,7 @@ async def _send_change_email(user_id: int, side: Literal["previous", "new"], add
     The mailbox's own limit is checked first; a refusal of email is logged and swallowed, so the other email still goes.
     """
     mailbox = delivery.mailbox_budget_key(address)
-    if not EMAIL_CHANGE_NOTICES_BY_MAILBOX.peek(mailbox).allowed:
+    if not (await asyncio.to_thread(EMAIL_CHANGE_NOTICES_BY_MAILBOX.peek, mailbox)).allowed:
         logger.info(_CHANGE_LOG[side]["held"], user_id=user_id)
         return False
     try:
@@ -409,6 +417,6 @@ async def _send_change_email(user_id: int, side: Literal["previous", "new"], add
     except (EmailError, ValueError) as exc:
         logger.warning("Email change notice: not sent", user_id=user_id, recipient=side, reason=type(exc).__name__, code=getattr(exc, "code", None))
         return False
-    EMAIL_CHANGE_NOTICES_BY_MAILBOX.hit(mailbox)
+    await asyncio.to_thread(EMAIL_CHANGE_NOTICES_BY_MAILBOX.hit, mailbox)
     logger.info(_CHANGE_LOG[side]["sent"], user_id=user_id, language=content.language)
     return True

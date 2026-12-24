@@ -91,6 +91,20 @@ Cliquez sur **Administration** : cela ouvre **Paramètres globaux** et une secon
 - 🔢 Un nombre sur **Sécurité**, répété sur **Administration**, compte les erreurs et les avertissements des [contrôles de sécurité](security_tab.md#security-tab).
 - 📱 Sur un téléphone, les onglets n'affichent que leurs icônes ; le titre de la page nomme l'onglet ouvert.
 
+### 🟠 Points et nombres : quoi regarder {: #attention }
+
+Sans message, LibreFolio signale quelques points qu'un administrateur devrait regarder : un point ou un nombre sur **Paramètres** dans la barre latérale, puis sur l'onglet et sur la section à ouvrir.
+
+| Ce qui s'est passé | Où regarder |
+|---|---|
+| Une tâche des données de marché a échoué trois fois de suite ou plus | **Paramètres Globaux** › **Tâche de mise à jour** |
+| L'espace utilisé dépasse 90 % de sa limite | **Paramètres Globaux** › **Mémoire** |
+| Une restauration a été annulée | **Sauvegarde** |
+
+- 👁️ Ouvrez cet endroit et ses points s'éteignent, pour vous, sur tous vos appareils. Les autres administrateurs gardent les leurs.
+- 🔁 Ils reviennent pour du nouveau : une autre restauration annulée, des échecs qui recommencent après une exécution réussie, ou l'espace de nouveau au-dessus du seuil après être passé dessous.
+- 🛡️ Le nombre des contrôles de sécurité est différent : il reste tant qu'ils ne sont pas résolus.
+
 ---
 
 ## 🔗 Voir aussi {: #related }

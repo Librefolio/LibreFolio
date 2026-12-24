@@ -41,7 +41,7 @@ After Round 6 Plans A/B/B1/B23, the transactions frontend had accumulated 5 cate
 - **Eliminated**: `link_uuid` generation (partners resolved via `related_transaction_id` from DB)
 - **Eliminated**: manual `markEdited()` calls (status derived from diff)
 - **Eliminated**: `mergePairedRows()` complexity (partners from `txStore.getPartner()`; *2026-11-07 lint:* `txStore.svelte.ts`
-  exports no `getPartner` today — `txStoreGet`, `txStoreGetAll`, `txStoreGetFiltered` and the version helpers)
+  exports no `getPartner` today — `txStoreGet` and `txStoreGetAll`; the filter and version helpers left in 1.5)
 - **Enabled**: Piano D (Split/Promote) can be implemented as 1 new WorkspaceIntent + ~50 LOC
 - **Execution order updated**: in master plan, old "Piano C" (Split/Promote) → "Piano D", txStore inserted as new "Piano C" prerequisite
 

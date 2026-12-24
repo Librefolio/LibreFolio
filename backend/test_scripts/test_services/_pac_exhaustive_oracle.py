@@ -86,7 +86,7 @@ def _decision_value_range(access: DecisionAccess) -> tuple[int, ...]:
     """Return every quanta value the oracle must try for one decision.
 
     `disabled` and `frozen_exact` decisions are already fixed by the policy
-    view (e.g. a `deployment` view freezes funding/FX/SELL) — trying any
+    view (a SELL of an `invest_only` scenario is closed at zero) — trying any
     other value would only manufacture `CANDIDATE_*` contract conflicts, so
     the oracle enumerates a single point for them instead of the full
     `[lower_quanta, upper_quanta]` span that `mutable`/`additive_only`

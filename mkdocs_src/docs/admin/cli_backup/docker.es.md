@@ -3,22 +3,19 @@
 **Dónde: terminal del servidor, carpeta de `docker-compose.yml`.** El comando se ejecuta dentro del contenedor, donde el directorio de datos es `/app/backend/data/prod-docker`.
 
 ```bash
-# Write an archive: on the host, it appears in its own folder of ./LibreFolio-data/backups/
+# Escribe un archivo: en el host aparece en su propia carpeta de ./LibreFolio-data/backups/
 docker compose exec librefolio python dev.py backup create
 
-# Check it, with its path inside the container
+# Compruébalo, con su ruta dentro del contenedor
 docker compose exec librefolio python dev.py backup inspect /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip
 
-# Try a restore of it on a copy: the instance stays as it is
+# Prueba a restaurarlo en una copia: la instancia queda como está
 docker compose exec librefolio python dev.py backup restore /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip --dry-run
 
-# Restore it: the same check, then type "restore" to confirm
+# Restáuralo: la misma comprobación y luego escribe "restore" para confirmar. LibreFolio se reinicia y lo aplica
 docker compose exec librefolio python dev.py backup restore /app/backend/data/prod-docker/backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip
 
-# Restart the container: its start applies the restore
-docker compose restart librefolio
-
-# Then see how it went
+# Mira cómo fue la última restauración, siempre que lo necesites
 docker compose exec librefolio python dev.py backup pending
 ```
 
@@ -39,6 +36,7 @@ Resultado: como en el host; la copia de seguridad de `backup create` está en un
 
 - 🔏 [Archivo sellado](sealed.md#backup-sealed), sin terminal: `docker compose exec -T librefolio python dev.py backup create --sealed` lee `LIBREFOLIO_BACKUP_RECIPIENTS` del entorno del contenedor, que `env_file: .env` rellena; tras un cambio de `.env`, `docker compose up -d` recrea el contenedor.
 - 🗝️ Para abrir uno en el contenedor, da a `--identity-file` una ruta dentro de él; mejor, ábrelo en tu equipo, donde está la clave privada ([Abrir una copia de seguridad sellada](../backup_sealed.md#sealed-open)).
-- 🔁 Después de un primer inicio que falla con los datos restaurados, el contenedor se reinicia solo (`restart: unless-stopped`, en ambos archivos compose que distribuye LibreFolio), y ese inicio devuelve los datos a su estado anterior.
+- 🔁 Después de un primer inicio que falla con los datos restaurados, el contenedor se reinicia solo (`restart: unless-stopped`, en ambos archivos compose que distribuye LibreFolio), y ese inicio devuelve los datos a su estado anterior, desde la copia de seguridad previa.
+- ♻️ Una restauración en espera del próximo inicio conserva su copia comprobada dentro del contenedor: aplícala con `docker compose restart librefolio`, nunca con `docker compose down` ni con un `up -d` que recree el contenedor.
 - 🔒 En el host, las copias de seguridad pertenecen al usuario del contenedor, y solo ese usuario las lee: con otro usuario del host, cópialas con `sudo cp -a`.
 - 💻 Desde una copia del código fuente, `./dev.py docker exec backup create` hace lo mismo.

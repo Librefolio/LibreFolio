@@ -506,6 +506,10 @@
       "running": "A download of your data is already in progress.",
       "recent": "You have just downloaded your data. You can do it again in {minutes} min.",
       "failed": "The download could not start. Try again."
+    },
+    "attention": {
+      "count": "{count, plural, one {# thing to look at} other {# things to look at}}",
+      "dot": "Something to look at"
     }
   }
 }

@@ -1,15 +1,18 @@
 # 📊 5. Reading the result {: #reading-the-result }
 
 A calculated plan opens with a header: the scenario date, the valuation currency, the draft revision and the backend
-version, then a row of badges. Point at a badge, tap it or focus it to read what it means.
+version. Under them, two boxes sum the plan up, followed by a row of badges. Point at a badge, tap it or focus it to
+read what it means.
 
-- **Score** is the plan's $J$ ([Strategy](strategy.md)); its explanation gives the $\lambda$, the
-  **Distance in money** and the **Costs and fees**.
+- **How good it is** says whether the plan is [proven the best, or how far it may be from the best](#proven-or-not).
+- **Score** is the plan's $J$ ([Strategy](strategy.md)): lower is better. Its title and its badge explain it, with the
+  $\lambda$, the **Distance in money** and the **Costs and fees**. With **Target first**, the box shows the distance and
+  the costs apart.
 - A badge counts the notes the calculation left; they are listed under **Notes on the calculation**.
 - **Edit configuration** takes you back to **Review**; **Calculate new plan** runs the calculation again.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-result" alt="A calculated plan: the header with its outcome badges, the Score and the notes, Edit configuration and Calculate new plan; the Key figures, with the parts of most of them and, under Left in cash, the cash at the start and at the end currency by currency, beside the Calculation box; and the Allocation per entry table, with each Asset's target share beside its final share, its ideal value and its final value, then the Free cash and Costs of the base rows, each explained below the table">
+    <img class="gallery-img" data-category="tools" data-name="pac-result" alt="A calculated plan: the header with the How good it is and Score boxes, its outcome badges and notes, Edit configuration and Calculate new plan; the Key figures, with the parts of most of them and, under Left in cash, the cash at the start and at the end currency by currency, beside the Calculation box; and the Allocation per entry table, with each Asset's target share beside its final share, its ideal value and its final value, then the Free cash and Costs of the base rows, each explained below the table">
 </div>
 
 ---
@@ -29,7 +32,7 @@ version, then a row of badges. Point at a badge, tap it or focus it to read what
 For the last three outcomes nothing is calculated. The problems are listed with a link to their step; **Details**
 adds the code of each problem.
 
-### 🏅 Proven or not
+### 🏅 Proven or not {: #proven-or-not }
 
 A **Plan available** carries one of two badges:
 
@@ -40,12 +43,23 @@ A **Plan available** carries one of two badges:
   an estimate, not a proof. When more searching can improve the plan, the page asks whether to
   [keep searching](strategy.md#keep-searching).
 
+In **How good it is**, a tick marks a proven plan. Otherwise the box, like the badge, goes from green to yellow the
+further the plan may be from the best, and a bar shows where it stands. When that distance is not known, the box is
+yellow.
+
+!!! example "Local optimum within 2.00 €"
+
+    The best possible plan should score at most 2.00 € less than this one. The larger the plan, the more euros it takes
+    to turn the colour yellow.
+
+<!-- [Screenshot Placeholder: pac-result-margin — the header of a plan «Local optimum within …», with the two boxes and the colour bar] -->
+
 Every plan shown has been checked again in exact decimal arithmetic, apart from the solver: **Verified in Decimal**.
 The last badge tells how the search ended: **Completed**, **Time limit** or **Node limit**.
 
 ??? info "Notices on a plan"
 
-    - When the search stopped at a limit, or on a numerical error inside the solver, a notice says a better plan may
+    - When the search stopped at the node limit, or on a numerical error inside the solver, a notice says a better plan may
       exist. When only a tie-break was stopped, it says an equally good plan may exist.
     - If rounding leaves a Broker slightly short, a notice says how much more cash that Broker needs.
     - With amounts of around ten billion units of a currency or more, the solver can lose precision: the tool may stop

@@ -398,7 +398,7 @@ const STAGE_ID = 'fedcba9876543210fedcba9876543210';
 /** A ticket as the server makes it (`secrets.token_urlsafe(32)`): URL-safe, so nothing would stop it from riding in a URL. */
 const TICKET = 'kq8Z3vR-wT0yN5mB_xH2cL7pJ4sF9dG1eA6uK0iO3rY';
 
-const ROLLBACK_REASONS: RollbackReason[] = ['first_start_failed', 'swap_interrupted', 'swap_failed', 'stage_missing'];
+const ROLLBACK_REASONS: RollbackReason[] = ['first_start_failed', 'swap_interrupted', 'swap_failed', 'stage_missing', 'stage_expired', 'allowed_backups_not_enough'];
 const WAITING_REASONS: WaitingReason[] = ['backup_running', 'other_data_directory', 'server_running', 'instance_blocked'];
 
 function restoreStatus(overrides: Partial<RestoreStatus> = {}): RestoreStatus {
@@ -523,7 +523,17 @@ describe('the restore requests (B5b §1)', () => {
         expect(touchedBesides(CONFIRM)).toEqual([]);
     });
 
-    it('confirmRestore with an owner: the body replayed on the generated client is the JSON {"owner_user_id": 7}', async () => {
+    it('confirmRestore with the backups the restore may delete (L10): their ids in the body; an empty list is no yes at all', async () => {
+        zodios[CONFIRM].mockResolvedValue(restoreStatus({state: 'pending', stage_id: STAGE_ID}));
+        await backupApiModule.confirmRestore(STAGE_ID, 7, ['b1', 'b2']);
+        await backupApiModule.confirmRestore(STAGE_ID, null, []);
+
+        const bodies = zodios[CONFIRM].mock.calls.map(([body]: unknown[]) => body);
+        expect(bodies[0]).toStrictEqual({owner_user_id: 7, allow_removing_backups: ['b1', 'b2']});
+        expect(bodies[1]).toStrictEqual({owner_user_id: null});
+    });
+
+    it('confirmRestore with an owner: the body replay on the generated client is the JSON {"owner_user_id": 7}', async () => {
         zodios[CONFIRM].mockResolvedValue(undefined);
         await restore('confirmRestore')(STAGE_ID, 7);
         const passed = argumentsOf(CONFIRM);

@@ -53,8 +53,6 @@ function brokerResponse() {
                 ownership_share: '1',
                 observed_currencies: ['EUR'],
                 active: true,
-                allow_cash_overdraft: false,
-                allow_asset_shorting: false,
                 operating_profile_status: 'available',
                 operating_profile: PROFILE,
                 provenance_id: 'source:broker-domain',
@@ -175,7 +173,6 @@ describe('a Broker with positions only', () => {
                 severity: 'error',
                 path: {kind: 'field', section: 'brokers', entity_kind: 'broker', entity_id: 'broker:9', field: 'operating_profile_status'},
                 params: [],
-                message_key: 'allocation.broker_execution_profile_unsupported',
             } as never,
         ];
         allocationSource.mockResolvedValue(response);

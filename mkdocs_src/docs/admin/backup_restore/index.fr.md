@@ -66,6 +66,7 @@ Sur une instance hébergée par quelqu'un d'autre, la ligne de commande se trouv
 
 - 📏 Archives plus volumineuses que ce que l'installation accepte : [Limites de taille d'une restauration](restore_limits.md#restore-upload-limit).
 - 🔄 Ce que fait le démarrage après la confirmation, et qui redémarre LibreFolio : [Le démarrage après une restauration](next_start.md#next-start).
+- 🩺 La base de données de cette installation est endommagée : [Une base de données endommagée](damaged_database.md#damaged-database).
 - 🏠 Déménager vers une autre installation, et ce que signifie chaque refus : [Déplacement et dépannage](../backup_moving.md).
 
 ---

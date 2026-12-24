@@ -64,7 +64,7 @@ un desdoblamiento.
 !!! example "Un dividendo abonado dos días después"
 
     Tu bróker abonó el dividendo el **12 de marzo**; el evento tiene fecha **10 de marzo**. La fila está en **Sin evento**, con el evento *por crear*. Para usar en su lugar el evento del 10 de marzo, abre la transacción y elígelo tú mismo
-    en **Evento vinculado** ([Formulario de transacción](form.md)).
+    en **Evento Enlazado** ([Formulario de transacción](form.md)).
 
 ---
 

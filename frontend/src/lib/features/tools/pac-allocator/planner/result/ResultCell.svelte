@@ -27,7 +27,7 @@
     import {PiggyBank} from 'lucide-svelte';
     import AssetNameCell from '../shared/AssetNameCell.svelte';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
-    import MarqueeName from '../shared/MarqueeName.svelte';
+    import MarqueeName from '$lib/components/ui/display/MarqueeName.svelte';
     import PlannerBrokerIcon from '../shared/PlannerBrokerIcon.svelte';
     import {exactMoneyCopyText, formatExactMoneyPlain, formatExactPercent, formatPlannerMoneyPlain, solverNumberCopyText} from '../format';
     import {BADGE, ICON_BUBBLE, STEP_NUMBER} from '../ui';

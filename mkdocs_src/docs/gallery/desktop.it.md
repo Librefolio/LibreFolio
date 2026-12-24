@@ -138,6 +138,15 @@ Ripartizione per tipo, settore e area geografica — snapshot attuale o evoluzio
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-history" data-title="📊 Per area geografica (storico)" alt="Allocazione per area geografica — Storico">
 </div>
 
+### 🗓️ Calendario delle cedole
+
+Quando pagano le tue obbligazioni e quanto: una barra per ogni mese, o una linea per ogni obbligazione, sopra la tabella dei giorni di pagamento.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-desktop-coupons" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="coupons-months" data-title="📊 Per mese" alt="Calendario delle cedole per mese">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="coupons-bonds" data-title="📏 Per obbligazione" alt="Calendario delle cedole per obbligazione">
+</div>
+
 ### 🥧 Scheda Allocazione
 
 La scheda Allocazione: la base del 100% e ciò che resta fuori, la ciambella con la sua tabella delle fette, i filtri che scelgono cosa conta e la matrice classe per settore.
@@ -965,8 +974,18 @@ Strumento di misurazione click-to-click per differenze di prezzo, variazioni per
 
 Grafico a torta della distribuzione settoriale e mappa mondiale dell'allocazione geografica per asset con metadati ricchi.
 
-<div class="screenshot-container">
-    <img class="gallery-img" data-category="assets" data-name="detail-classification" alt="Classificazione dettaglio asset">
+<div class="lf-screenshot-carousel" data-carousel="carousel-desktop-classification" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-classification" data-title="🗂️ Classificazione" alt="Classificazione dettaglio asset">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-classification-timeline" data-title="🕘 Versioni nel tempo" alt="Classificazione dell'asset: versioni nel tempo">
+</div>
+
+### 🎟️ Cedole di un'obbligazione
+
+Quando paga un'obbligazione e quanto per 100 di nominale, nella sua scheda Profilo.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-desktop-profile-coupons" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-profile-coupons" data-title="🎟️ Cedola fissa" alt="Cedole di un'obbligazione a tasso fisso">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-profile-coupons-floating" data-title="🌊 Cedola variabile" alt="Cedole di un'obbligazione a tasso variabile">
 </div>
 
 ### 🧪 Arricchitori degli asset
@@ -1173,6 +1192,12 @@ Lo stesso blocco, sul grafico e sulla barra del tempo che lo muove.
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="dashboard" data-name="risk-paid-time" alt="⚖️ Sono pagato per questo rischio? — nel tempo">
+</div>
+
+Gli anni del portafoglio accanto ai benchmark, sotto la tabella: un gruppo di barre per ogni anno solare da quando il portafoglio esiste.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-bars" alt="⚖️ Sono pagato per questo rischio? — rendimento per anno">
 </div>
 
 ### 🔮 E se…?

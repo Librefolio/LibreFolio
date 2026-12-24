@@ -246,8 +246,10 @@ CASES = {
     "from-zero-on-an-observed-day": Case(_Book([_deposit(30, "5000"), _buy(30, "A", "40", "4100")], {"A": A}), YOUNG, opens=(30, 29)),
     "from-zero-on-a-day-not-observed": Case(_Book([_deposit(33, "5000"), _buy(33, "A", "40", "4100")], {"A": A}), YOUNG, opens=(33, 33)),
     "from-zero-in-cash": Case(_Book([_deposit(30, "5000"), _buy(37, "A", "40", "4100")], {"A": A}), YOUNG, opens=(30, 30)),
-    "emptied-then-refilled": Case(_Book([*EMPTIED, _deposit(78, "9000"), _buy(78, "B", "150", "7900", name="B")], {"A": A, "B": B}), (None, NO_VALUE, TOO_FEW, None), opens=(78, 77)),
+    "emptied-then-refilled": Case(_Book([*EMPTIED, _deposit(79, "9000"), _buy(79, "B", "150", "7900", name="B")], {"A": A, "B": B}), (None, NO_VALUE, TOO_FEW, None), opens=(79, 78)),
     "refilled-on-a-day-not-observed": Case(_Book([*EMPTIED, _deposit(82, "9000"), _buy(82, "B", "150", "7900", name="B")], {"A": A, "B": B}), (None, NO_VALUE, TOO_FEW, None), opens=(82, 82)),
+    # Emptied on day 64: the day after is one that starts from zero, and quoted
+    "refilled-the-day-after": Case(_Book([*EMPTIED, _deposit(65, "9000"), _buy(65, "B", "150", "7900", name="B")], {"A": A, "B": B}), FULL, opens=(65, 64)),
     "in-debt-then-above-it": Case(_Book(ON_CREDIT, {"A": quoted(1, **at("40", 64, 69))}), (None, NO_VALUE, TOTAL_LOSS, None)),
     "refilled-from-debt": Case(_Book([*ON_CREDIT, *REFILL], {"A": quoted(1, **at("40", 64, 69)), "B": B}), (None, NO_VALUE, TOTAL_LOSS, None)),
     "total-loss-then-above-it": Case(_Book(ON_CREDIT, {"A": quoted(1, **at("50", 64, 69))}), (None, NO_VALUE, TOTAL_LOSS, None)),
@@ -634,7 +636,7 @@ def test_what_the_layer_declares():
 
     assert plugin.supported_scopes == (RiskScopeKind.PORTFOLIO,)
     assert plugin.supported_modes == (RiskMode.HISTORICAL,)
-    assert (plugin.output_kind, plugin.min_observations, plugin.algorithm_version) == (LAYER, RISK_MIN_OBSERVATIONS, "1.0.0")
+    assert (plugin.output_kind, plugin.min_observations, plugin.algorithm_version) == (LAYER, RISK_MIN_OBSERVATIONS, "1.3.0")
     assert (plugin.name_i18n_key, plugin.description_i18n_key) == ("risk.analytics.trajectoryPortfolio.name", "risk.analytics.trajectoryPortfolio.description")
 
 

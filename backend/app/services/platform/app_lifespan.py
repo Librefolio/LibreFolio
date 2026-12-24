@@ -27,6 +27,7 @@ from backend.app.db.session import get_async_engine
 from backend.app.logging_config import get_logger
 from backend.app.services.accounts.bootstrap_admin_service import startup_admin_bootstrap
 from backend.app.services.accounts.instance_owner import startup_owner_sync
+from backend.app.services.accounts.oidc_identity import warn_open_to_the_provider
 from backend.app.services.accounts.settings_service import initialize_global_settings
 from backend.app.services.assets.market_calendar import shutdown_market_holidays, start_market_holiday_prewarm
 from backend.app.services.assets.registry import AssetProviderRegistry
@@ -43,8 +44,10 @@ from backend.app.services.icons.service import shutdown_icons
 from backend.app.services.platform.config_audit import log_configuration_audit
 from backend.app.services.platform.database_bootstrap import ensure_database_exists, run_post_migration_fixes_at_startup
 from backend.app.services.platform.instance_backup.apply import apply_pending_restore, finish_pending_restore, hold_serving_lock
+from backend.app.services.platform.instance_backup.last_backup import start_counting
 from backend.app.services.platform.instance_backup.leftovers import sweep_backup_leftovers, sweep_work_folder
 from backend.app.services.platform.instance_backup.owner import assign_restored_owner
+from backend.app.services.platform.instance_backup.restart_request import start_watching, stop_watching
 from backend.app.services.platform.instance_key_check import run_instance_key_check_at_start
 from backend.app.services.platform.lifecycle import Step, run_shutdown_steps, run_startup_steps
 from backend.app.services.platform.plugin_secrets_check import log_plugin_secrets_check
@@ -182,6 +185,8 @@ async def _initialize_global_settings():
         created = await initialize_global_settings(session)
         if created > 0:
             logger.info(f"Initialized {created} global setting(s)")
+        # The registration mode may be the saved one: only now can the start say who the sign-in provider lets in
+        await warn_open_to_the_provider(session)
 
 
 async def _prewarm_provider_caches():
@@ -311,6 +316,8 @@ STARTUP_STEPS: tuple[Step, ...] = (
     # What runs killed outright left in clear: a check's decrypted archive, an inspect's folder, a backup's work files
     # (B-23, N66). Once the restore is settled; it never raises: after restore-commit, a step that raises stops every start
     Step("backup-leftovers", lambda: asyncio.to_thread(sweep_backup_leftovers)),
+    # The first start that finds no date of the last backup writes now: the reminder counts from there. It never raises
+    Step("last-backup", lambda: asyncio.to_thread(start_counting, get_data_dir())),
     # The uploads a run killed outright left half written (UP-1); it never raises, for the same reason
     Step("upload-leftovers", lambda: asyncio.to_thread(sweep_upload_leftovers)),
     # The check value of the instance key: written on the first start, a mismatch said in the log, a deliberate change
@@ -328,6 +335,8 @@ STARTUP_STEPS: tuple[Step, ...] = (
     Step("brim-parse-pool", lambda: _start_brim_parse_pool_prewarm(), skip_when=_serving_no_data),
     Step("scheduler", lambda: _start_scheduler(), skip_when=_serving_no_data),
     Step("idle-monitor", lambda: start_idle_monitor()),
+    # The restart «dev.py backup restore» asks for, to apply its restore at once: also on an instance that serves no data
+    Step("restart-requests", lambda: start_watching()),
 )
 
 #: Run in the lifespan's ``finally``: also when serving ended with an error.
@@ -336,6 +345,7 @@ FINALLY_STEPS: tuple[Step, ...] = (Step("tool-executor", lambda: shutdown_tool_e
 SHUTDOWN_STEPS: tuple[Step, ...] = (
     Step("idle-monitor", lambda: stop_idle_monitor()),
     Step("scheduler", lambda: _stop_scheduler()),
+    Step("restart-requests", lambda: stop_watching()),
     Step("providers", lambda: _shutdown_providers()),
     Step("brim-parse-pool", lambda: _shutdown_brim_parse_pool(), blocking=True),
     Step("quant-pools", lambda: shutdown_quant_worker_pools()),

@@ -231,7 +231,7 @@ vi.mock('$lib/features/plugin-settings/PluginSettingsTab.svelte', () => ({defaul
 // A8b: the real registry imports the Security tab and the security checks' store; unmocked, they would reach the API
 // client and the stores. Neither exists yet: a mock of a path nobody imports changes nothing.
 vi.mock('$lib/features/settings/security/SecurityTab.svelte', () => ({default: mocks.realBodies.security}));
-vi.mock('$lib/features/settings/security/securityChecks.svelte', () => ({securityChecks: {attentionCount: 0, ensureLoaded: async () => undefined}}));
+vi.mock('$lib/features/settings/security/securityChecks.svelte', () => ({securityChecks: {attentionCount: 0, noticeCount: () => 0, hasNotice: () => false, ensureLoaded: async () => undefined}}));
 vi.mock('$app/stores', () => ({page: {subscribe: mocks.page.subscribe}}));
 vi.mock('$app/navigation', () => ({goto: mocks.goto}));
 vi.mock('$lib/stores/app/auth', () => ({auth: {subscribe: mocks.auth.subscribe}}));

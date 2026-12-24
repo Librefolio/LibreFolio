@@ -45,20 +45,28 @@
 </script>
 
 <section class="space-y-4 rounded-xl border border-lf-subtle bg-lf-panel p-4 text-lf-primary sm:p-5" data-testid="backups-section" data-open={open ? 'true' : 'false'}>
-    <header class="flex items-start gap-3">
-        <HardDrive class="mt-0.5 shrink-0 text-lf-secondary" size={22} aria-hidden="true" />
-        <div class="min-w-0 flex-1 space-y-1">
-            <h3 class="text-base font-semibold text-lf-primary">{$_('backup.list.title')}</h3>
-            <p class="text-sm text-lf-secondary">{$_('backup.list.description')}</p>
+    <!-- On a narrow card the buttons go under the title, which keeps a readable width (basis-56); the toggle and the
+         guide's icon stay together. -->
+    <header class="flex flex-wrap items-start gap-3" data-testid="backups-section-header">
+        <div class="flex min-w-0 flex-1 basis-56 items-start gap-3">
+            <HardDrive class="mt-0.5 shrink-0 text-lf-secondary" size={22} aria-hidden="true" />
+            <div class="min-w-0 flex-1 space-y-1">
+                <h3 class="text-base font-semibold text-lf-primary" data-testid="backups-section-title">{$_('backup.list.title')}</h3>
+                <p class="text-sm text-lf-secondary">{$_('backup.list.description')}</p>
+            </div>
         </div>
-        {#if open}
-            <!-- C9-3: a backup made from the command line is not announced to this page: «Refresh» reads the list again. -->
-            <Button label={$_('backup.list.refresh')} icon={RefreshCw} compact onclick={notifyBackupListChanged} data-testid="backups-section-refresh" />
-        {/if}
-        {#if collapsible}
-            <Button label={open ? $_('backup.list.hide') : $_('backup.list.show')} compact expanded={open} onclick={toggle} data-testid="backups-section-toggle" />
-        {/if}
-        <DocsLink path="admin/backup_restore/" label={$_('backup.docsHelp')} icon="book" size={16} testId="backups-docs" />
+        <div class="flex flex-wrap items-start gap-3">
+            {#if open}
+                <!-- C9-3: a backup made from the command line is not announced to this page: «Refresh» reads the list again. -->
+                <Button label={$_('backup.list.refresh')} icon={RefreshCw} compact onclick={notifyBackupListChanged} data-testid="backups-section-refresh" />
+            {/if}
+            <div class="flex items-start gap-3">
+                {#if collapsible}
+                    <Button label={open ? $_('backup.list.hide') : $_('backup.list.show')} compact expanded={open} onclick={toggle} data-testid="backups-section-toggle" />
+                {/if}
+                <DocsLink path="admin/backup_restore/" label={$_('backup.docsHelp')} icon="book" size={16} testId="backups-docs" />
+            </div>
+        </div>
     </header>
 
     {#if open}

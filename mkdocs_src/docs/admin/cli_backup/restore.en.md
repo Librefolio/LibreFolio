@@ -5,35 +5,61 @@
 1. **Run the command.**
 
     ```bash
-    # Check the archive on a copy, then restore it at the next start of the server
+    # Check the archive on a copy, then restart LibreFolio to restore it
     pipenv run ./dev.py backup restore /mnt/nas/librefolio/librefolio-backup-20261015-121500.zip
     ```
 
     Result: the same check on a copy and the same report as [Try a Restore on a Copy](dry_run.md#backup-restore-dry-run); if the archive can be restored, the question:
 
     ```text
-       Type "restore" to restore this archive at the next start of the server:
+       Type "restore" to restore this archive now (LibreFolio, if it runs, restarts for everybody):
     ```
 
-2. **Type `restore`**, in lower case; spaces around it do not count. Anything else, `Restore` or an empty line included, ends with `Nothing restored: the copy was removed.` and exit code `1`.
+2. **Type `restore`**, in lower case; spaces around it do not count. Anything else, `Restore` or an empty line included, ends with `Nothing restored: the copy was removed.` and exit code `1`. When backups kept on the server may be deleted, the command asks for [the word `delete`](#restore-allow) first.
 
-    Result, exit code `0`:
+    Result: LibreFolio restarts and applies the restore, and the command waits for the outcome, five minutes at most.
 
     ```text
-    ✅ The restore waits for the next start of the server: restart LibreFolio to apply it.
-       That start replaces the database and the files, and ends every session: sign in with an administrator of the backup.
-       ./dev.py backup pending shows it; ./dev.py backup pending --cancel drops it.
+    ✅ The restore is confirmed: LibreFolio restarts now to apply it, and every session ends.
+       … waiting for the server to stop
+       … the server is starting again
+    ✅ The restore was applied. Sign in with an administrator of the backup.
     ```
 
-    Nothing has changed yet: the server keeps running on its data, and the checked copy waits in the [work folder](../filesystem.md#work-folder), `jobs/stage-<id>/`, however long it takes, as long as the work folder keeps it.
+3. **Sign in** with an administrator of the backup.
 
-3. **Restart LibreFolio** when it suits you: stop the whole server, then [start it again](../cli_tools/server.md#start-the-server); with Docker, `docker compose restart librefolio` ([Back Up with Docker](docker.md#backup-docker)). If the server is stopped, its next start applies the restore.
+!!! warning "Everybody is stopped for the time of the restart"
 
-    Result: that start applies the restore before it reads any data (below).
+    From the confirmation to the end of the restore nobody can use LibreFolio, and what was entered after the backup is replaced. Choose the moment before you type `restore`, or before you schedule a script with `--yes`.
 
-    !!! warning "A restart that empties the work folder loses the copy"
+---
 
-        A container recreated (`docker compose down`, an `up -d` after an update) or a reboot with the work folder in RAM removes the checked copy: the start leaves the data as it is and records the rollback with `stage_missing`. Run `backup restore` again.
+## 🏁 How It Ends {: #restore-outcomes }
+
+The last line says how the restore ended, and the exit code tells a script:
+
+| The command says | Exit code | What to do |
+| --- | --- | --- |
+| `✅ The restore was applied` | `0` | Sign in with an administrator of the backup |
+| `⚠️ The restore was rolled back …`, with the reason | `1` | The data is as it was before: [the reasons](pending.md#backup-pending) |
+| `⚠️ The restore cancelled itself …`, `(allowed_backups_not_enough)` | `1` | The backups you allowed deleting were not enough: free the space the command names, then restore again |
+| `❌ The start that applied the restore did not complete, and nothing started LibreFolio again` | `1` | Start LibreFolio: that start puts the data of before back |
+| `⚠️ The restore was cancelled meanwhile` | `1` | Nothing: an administrator cancelled it, and the data stays as it is |
+| `❌ The server does not see the checked copy`, `(copy_missing)`, or `knows this data directory by another path`, `(other_data_directory)` | `1` | Nothing restarted. Run the command where the server runs, in the same container |
+| `✅ The restore waits for the next start of the server, which is not running` | `0` | Start LibreFolio within 24 hours |
+| `⚠️ The server stopped and nothing started it again` | `6` | Start LibreFolio within 24 hours |
+| `⚠️ The server did not answer`, or `could not be asked to restart` | `6` | Restart the whole server within 24 hours |
+| `⏳ A restore waits for the next start of the server`, with a reason | `6` | The start could not apply it: [why it waits](pending.md#backup-pending) |
+| `⚠️ The hosting provider blocked this instance`, `(instance_blocked)` | `0` | Nothing restarted: the restore waits until the instance is unblocked |
+| `⚠️ Not applied yet` or `⚠️ Still being applied`, after five minutes | `6` | Follow it with `backup pending` |
+
+In a script, `6` means confirmed but not applied yet: do not restore again, look at `backup pending --json`. With LibreFolio stopped or blocked when you confirm, the code is `0`.
+
+Until a start applies it, a restore changes nothing: the checked copy waits in the [work folder](../filesystem.md#work-folder), `jobs/stage-<id>/`, and `backup pending --cancel` drops it. To restart the whole server by yourself: `docker compose restart librefolio`, or stop it and [start it again](../cli_tools/server.md#start-the-server).
+
+!!! warning "A restart that empties the work folder loses the copy"
+
+    A container recreated (`docker compose down`, an `up -d` after an update) or a reboot with the work folder in RAM removes the checked copy: the start leaves the data as it is and records the rollback with `stage_missing`. Run `backup restore` again.
 
 ---
 
@@ -47,9 +73,34 @@ The check only, and the instance is left as it is: [Try a Restore on a Copy](dry
 
 ### `--yes`, `-y` {: #restore-yes }
 
-Confirms without asking. Without a terminal, for example in a script, it is required: otherwise `❌ No terminal to ask on: add --yes to confirm the restore. Nothing restored: the copy was removed.`, exit code `1`.
+Confirms without asking, and LibreFolio restarts at once, in a script too. Without a terminal, for example in a script, it is required: otherwise `❌ No terminal to ask on: add --yes to confirm the restore. Nothing restored: the copy was removed.`, exit code `1`.
+
+It does not allow deleting backups: that needs the option below.
 
 **Default**: off: the command asks you to type `restore`.
+
+### `--allow-removing-backups` {: #restore-allow }
+
+Lets the restore delete backups kept on the server, if its safety backup needs their room. It matters only when the check finds that this room may be needed. Without the option, the command lists them and asks:
+
+```text
+⚠️  These 2 backups may be deleted (77.0 MB)
+   Before it restores, LibreFolio makes a safety backup of the data of now: it may need their room.
+
+   In /app/backend/data/prod-docker/backups:
+     • 2026-10-15 09:41 UTC   46.0 MB   librefolio-backup-20261015-094100-ui-8c1f2a90
+     • 2026-10-08 22:00 UTC   31.0 MB   librefolio-backup-20261008-220000-cli-41d7be03
+
+👉 Do you need any of them? Copy them elsewhere before you answer.
+
+   Type "delete" to allow it, or press Enter to stop here:
+```
+
+Anything but `delete` restores nothing and deletes nothing, exit code `1`. So does `--yes` without this option, which prints the same list.
+
+Only as many as needed go, the oldest first: [When the Safety Backup Has No Room](../backup_restore/next_start.md#safety-room).
+
+**Default**: off: the command asks you to type `delete`.
 
 ### `--password-file FILE`, `--password-stdin` {: #restore-password }
 
@@ -78,7 +129,7 @@ stateDiagram-v2
     state "Rolled back" as RolledBack
     [*] --> Checked: backup restore
     Checked --> [*]: not confirmed, copy removed
-    Checked --> Waiting: restore
+    Checked --> Waiting: restore, LibreFolio restarts
     Waiting --> [*]: backup pending --cancel
     Waiting --> Replaced: start of the whole server, after its safety backup
     Replaced --> Completed: the first start completes
@@ -93,7 +144,7 @@ Until the first start on the restored data completes, the data of before waits i
     - The other process is a worker that uvicorn starts again beside its siblings, with `--workers`, or a second server on the same directory.
     - A start that finds the restore applied by another server still running, or by another start, stops instead of serving data whose restore is not completed.
 2. 🛟 **The safety backup.** A backup of the data as it is, in `backups/` (**Before a restore** in the list, `pre-restore` in its folder name), without a password, read back and checked before anything is removed.
-    - Without room for it on the disk, the restore waits (`no_space`): free space, then restart.
+    - Without room for it on the disk, old backups may go, those you allowed included; otherwise the restore waits (`no_space`): [When the Safety Backup Has No Room](../backup_restore/next_start.md#safety-room).
     - A data directory that never held data has nothing to protect, and gets none.
 3. 🔀 **The data replaced.** The instance's `sqlite/`, `custom-uploads/`, `broker_reports/` and `scenario_catalog/` are removed one by one and replaced by those of the copy: a rename when the copy is on the same disk, otherwise a copy written and synced to disk first, then renamed.
 4. 🔒 **What stays.** `secrets/`, `logs/`, `scheduler_state.json` and `backups/` are not touched: the instance keeps its [instance key](../configuration_secrets/instance_key.md#instance-key), its logs and its archives.
@@ -118,6 +169,7 @@ Until the first start on the restored data completes, the data of before waits i
 - ❓ It stops there too when it cannot read the state of the restore, because it cannot tell whether one waits: `❌ The state of the restore cannot be read: <reason> (restore_state_unreadable)`, exit code `1`, nothing checked.
 - ❌ If the confirmation is refused, the command prints one line with a code, removes the copy and exits with `1`: `restore_stage_outdated` (LibreFolio updated between the check and the confirmation), `restore_stage_expired` (question waiting more than 24 hours), `restore_already_pending` (another restore confirmed meanwhile). Run the command again; after `restore_stage_outdated`, check the archive again.
 - 🔗 Keep the four folders real folders of the data directory, neither links nor mounted on their own, holding only LibreFolio's files. A folder that is a link, a link inside one, or a file in `sqlite/` that is not the database's own cannot go in the safety backup: the start leaves the data as it is and records the rollback with `swap_failed`.
+- ⌛ `Ctrl+C` while the command waits undoes nothing, and the command exits with `130`. If LibreFolio is already restarting, the restore goes on, and `backup pending` says how it ended; otherwise nothing restarts, and the restore waits for the next start.
 - 💽 The start needs room for the safety backup, at most the size of the database and the files; with the work folder on another disk, also for the restored data copied in. The check blocks a restore that would not fit ([The Disk Reserve](../backup_restore/space.md#disk-reserve)).
 - 🗃️ To keep the data of before, make a backup before you confirm: the safety backup is deleted once the restore is settled.
 - 🗝️ The restore keeps this installation's instance key. The check re-encrypts with it the saved secrets of an archive of another installation, when it knows their key:

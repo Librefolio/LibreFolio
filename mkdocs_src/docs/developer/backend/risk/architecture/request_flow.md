@@ -86,13 +86,13 @@ bounds its window itself ([Replay Coverage](data_quality.md#replay-coverage)).
 4. **Composition errors.** Negative asset values, a scope value that is not positive, or holdings
    worth more than the scope (negative cash) are recorded as a composition error.
 5. **Existence check.** A scope asset id that does not exist → **404**. A benchmark named by
-   `comparison_asset_id` that does not exist only makes its own analytic `invalid_parameters`.
+   `comparison_asset_id` or `benchmark_asset_ids` that does not exist only makes its own analytic `invalid_parameters`.
 6. **One preparation.** The market holiday table is awaited once. The prices of the scope assets
    **plus every comparison benchmark of the request** are read one asset at a time as observed
    prices (`PriceQueryOperations.observed_prices()`, from the day before the start) and handed to
    `prepare_asset_series_set_from_readings()` (`prepare_asset_series_set()` only for an empty
    scope), which converts them to the target currency and aligns them on one joint calendar.
-   A request that asks for trajectory layers alone skips this reading: they never use it.
+   A request that asks only for trajectory layers or `yearly_returns` skips this reading: they never use it.
 7. **One set for all.** Every analytic reads that set, benchmark included, so their figures are
    commensurable. One exception, [the benchmark of a portfolio's real history](#benchmark-from-the-beginning).
 8. **Execution context** (`build_execution_context()` in `risk/results.py`). A frozen, DB-free
@@ -107,7 +107,8 @@ bounds its window itself ([Replay Coverage](data_quality.md#replay-coverage)).
     ([The Simulation Window](quant_workers.md#simulation-window)). The trajectory layers get a
     context of their own from `TrajectoryContexts` (`risk/trajectory.py`), one preparation for all
     the layers with the same window and assets; the portfolio's own layer also reads what was held,
-    from one window before the period. Then the observation gate refuses with
+    from one window before the period. `yearly_returns` gets its own from `yearly_context()`
+    (`risk/yearly.py`), over the portfolio's whole life. Then the observation gate refuses with
     `insufficient_history` any analytic below its `min_observations`.
 11. **Execution.** `await analytic.execute(params, context)`: `compute()` in a worker thread, or
     a job in a spawn worker pool ([Compute or Execute](plugin_contract.md#compute-or-execute)).
@@ -148,6 +149,27 @@ Each analytic declares the series it reads in `series_inputs`: `PRIMARY` (`histo
 own (the TWRR already values every holding). So they do not inherit the scope's exclusions, and
 their data-quality report is the one of the series they actually consumed.
 
+### 🔚 The Closing Day {: #closing-day }
+
+A portfolio's returns are read on its observation days, those on which something it held was quoted. What moves the value on
+another day (a sale, interest, a fee, an exchange rate) is told by the next observation. After the last one there is none, so
+`closing_move()`, in `risk/level_chain.py`, adds a day: **the last one on which the value moved**, up to the end.
+
+- It adds one day at most, and only at the end. When nothing moved, it adds nothing.
+- One function serves the measures of a period, each window of the trajectory and each year of the returns by year. The returns
+  therefore compound to the Dashboard's TWRR.
+- In a comparison it is one of the days [the benchmark stands at its last price](#benchmark-last-price).
+
+!!! example "A sale after the last quote"
+
+    A bond is quoted for the last time on 4 November and sold on the 9th, at another price; the cash stays to the end of the
+    year. The last return is dated 9 November. The weeks of still cash after it add no observation.
+
+!!! info "Another move takes the day with it"
+
+    One cent of interest on 15 December makes that the closing day: the return hardly changes, but it now spans the months
+    before it too, and the annualized measures with it.
+
 ### 🏁 The Benchmark of a Portfolio's Real History {: #benchmark-from-the-beginning }
 
 The joint calendar starts on the first day every asset has a price. The TWRR does not wait for it, so
@@ -163,6 +185,36 @@ measured from 1 January; `items`, one row per holding, from 1 March.
 - A holding with fewer pairs than `min_observations` has no row.
 - Every other scope and mode keeps the joint calendar, where the primary series lives too.
 
+#### Its Last Price, on the Portfolio's Days {: #benchmark-last-price }
+
+The portfolio is read on the days something it held **that day** was quoted. The benchmark's prepared series has a value on
+the days it is quoted, or an asset held **at the end** of the period is. So on a day quoted only by an asset sold since, one
+side has a value and the other has none.
+
+There the benchmark stands at its last price, with the exchange rate of the day (`risk/benchmark_days.py`):
+
+| Day | How old the price may be |
+|---|---|
+| The one the portfolio's returns start from | any age |
+| Every observation day (`observation_days()`): above all, a day something held that day was quoted | any age, as beside an asset still held |
+| The first day the value moved, when it is no observation day and it comes before every shared day | any age |
+| The last day the value moved, when it is no observation day and it comes after every shared day | at most 7 days |
+
+- **A sale changes nothing before it.** Beta, correlation and the information ratio of the earlier months are the same,
+  whether the asset is sold on the last day or kept.
+- The portfolio's return inside the comparison is the Dashboard's TWRR. The exception is a last move after a benchmark's
+  price went stale: the comparison ends before it.
+- The last two rows matter to a portfolio of cash alone, whose returns are read on every calendar day: a value on each would
+  add weekends on which neither side moved.
+- A benchmark first quoted inside the period enters from its first price.
+- The service reads these prices once per benchmark (`last_prices_on()`, in `risk/scope.py`), and the trajectory does the same
+  for its windows. `items` keeps the joint calendar.
+
+!!! example "Sold on a Saturday"
+
+    A crypto-asset is sold on Saturday and the period ends on Sunday. The benchmark, an index, is last quoted on Friday: it
+    stands at that price on the Saturday, and the comparison tells what the sale made.
+
 ### 🚦 The Observation Gate {: #observation-gate }
 
 `available_observations()`, in `risk/results.py`, decides what is counted against `min_observations`:
@@ -174,6 +226,8 @@ measured from 1 January; `items`, one row per holding, from 1 March.
 - `rate_shock` is not gated: it reads no return series;
 - the `trajectory_*` analytics are not gated here: the floor holds for each window
   ([The Trajectory](plugin_contract.md#trajectory));
+- `yearly_returns` is not gated here: one return is enough for a bar
+  ([The Returns by Year](plugin_contract.md#yearly-returns));
 - `risk_contribution`, `portfolio_optimization` and the five `asset_set_*` analytics count the
   prepared set's observations. On a scope with no usable series, `risk_contribution` counts zero:
   the set may still hold the series of a benchmark in the same request;

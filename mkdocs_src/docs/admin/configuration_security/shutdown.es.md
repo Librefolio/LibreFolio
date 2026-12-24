@@ -37,7 +37,7 @@ En este orden:
 2. **El trabajo propio del servidor**: las sincronizaciones programadas, los procesos worker, las cachés… se detienen
    uno tras otro, cada uno dentro del tiempo restante. El último paso termina los procesos hijos que aún se ejecutan
    (importaciones de bróker, simulaciones de riesgo, Herramientas): ninguno sobrevive al servidor.
-3. **Presupuesto agotado**: si algo todavía retiene el servidor, termina de todos modos con estado de salida 1, y el
+3. **Presupuesto agotado**: si algo todavía retiene el servidor, termina de todos modos con [estado de salida 75](#exit-status), y el
    registro dice qué seguía ejecutándose: `Shutdown budget exhausted: ending the process`.
 
 !!! warning "🐳 Da al contenedor más tiempo que el presupuesto"
@@ -58,3 +58,35 @@ En este orden:
 
 `./dev.py server` mantiene ese margen por sí mismo: después de un Ctrl+C espera hasta el presupuesto más 2 segundos y
 luego termina el servidor ([Iniciar el servidor](../cli_tools/server.md#start-the-server)).
+
+## 🚦 Estado de salida {: #exit-status }
+
+El código con el que termina el proceso del servidor, o su contenedor.
+`docker inspect -f '{{.State.ExitCode}}' librefolio` lo muestra.
+
+| Estado de salida | Qué ha pasado |
+| --- | --- |
+| `143` | Detenido a tiempo por SIGTERM: `docker stop`, `docker compose down` |
+| `130` | Detenido a tiempo por SIGINT: Ctrl+C |
+| `0` | Detenido con varios procesos del servidor (`--workers`) |
+| `75` | Se agotó el presupuesto de apagado, en una parada o en el reinicio que aplica una restauración. No hay nada roto: vuelve a iniciarlo |
+| `78` | El servidor no arrancó y no cambió nada: [una versión anterior dejó una restauración a medias](#exit-78). Volver a iniciarlo da la misma respuesta |
+| `3`, `1` | El servidor no pudo iniciarse: el registro dice por qué |
+| `137` | Matado: el contenedor tenía menos tiempo que el presupuesto, o se agotó la memoria |
+
+??? info "78: una restauración que una versión anterior dejó a medias"
+
+    <span id="exit-78"></span>LibreFolio se actualizó mientras se estaba aplicando una restauración. Solo la versión que empezó la restauración puede terminarla, así que la nueva se detiene antes de abrir el puerto o tocar los datos. El registro del contenedor dice de qué caso se trata:
+
+    | El mensaje dice | Qué hacer |
+    | --- | --- |
+    | *A restore made by an earlier version stopped half way* | 1. Inicia una vez la versión que usabas antes: pone los datos en orden.<br>2. Actualiza de nuevo |
+    | *The state of a restore cannot be read …, and … holds data that an earlier version set aside* | 1. Vuelve a la versión que usabas antes y mantén LibreFolio detenido.<br>2. Ejecuta su [`backup pending --recover previous`](../cli_backup/pending.md#backup-pending-unreadable).<br>3. Inícialo una vez y luego actualiza de nuevo |
+    | *… nor can …, which may hold data that an earlier version set aside* | Devuelve la carpeta `.restore/` de los datos al usuario que ejecuta LibreFolio y vuelve a iniciar |
+
+    Con `restart: unless-stopped`, Docker sigue iniciando el contenedor una y otra vez: detenlo con `docker compose stop` mientras trabajas.
+
+??? info "Con varios procesos del servidor"
+
+    Cada proceso tiene su propio presupuesto. El que lo agota se termina solo: el servidor se detiene igualmente con `0`,
+    y solo el registro dice `Shutdown budget exhausted: ending the process`.

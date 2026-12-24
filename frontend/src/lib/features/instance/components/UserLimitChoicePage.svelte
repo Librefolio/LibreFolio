@@ -17,7 +17,7 @@
     import {userLimit} from '../userLimit.svelte';
 
     type Row = {id: number; username: string; email: string; is_superuser: boolean; protected?: 'owner' | 'you' | ('owner' | 'you' | null)[] | null; owned_brokers_alone: number};
-    type Choice = {over_limit: boolean; active: number; max_users?: number | (number | null)[] | null; live_invites: number; waiting_accounts: number; max_keep: number; users: Row[]};
+    type Choice = {over_limit: boolean; active: number; max_users?: number | (number | null)[] | null; live_invites: number; max_keep: number; users: Row[]};
 
     interface Props {
         onlogout: () => void;

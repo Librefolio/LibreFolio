@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -33,10 +33,12 @@ from backend.app.services.financial_math.portfolio.held_spans import asset_held_
 from backend.app.services.financial_math.portfolio.perimeter_returns import PerimeterStep, perimeter_returns
 from backend.app.services.financial_math.weights import share_of
 from backend.app.services.market_series import days_before_the_joint_calendar, prepare_asset_series_set, prepare_asset_series_set_from_readings, series_from_the_beginning
+from backend.app.services.platform.data_quality_thresholds import is_stale
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.risk.base import RiskAssetClassification, resource_limit_error
+from backend.app.services.risk.benchmark_days import LastPrice
 from backend.app.services.risk.eligibility import first_useful_day, load_price_window_facts, quote_days
-from backend.app.services.risk.plan import TRAJECTORY_ANALYTICS
+from backend.app.services.risk.plan import OWN_DAYS_ANALYTICS
 from backend.app.services.risk.scenario_catalog import get_loaded_risk_scenario_catalog
 from backend.app.utils.date_range_limits import range_span_floor
 from backend.app.utils.datetime_utils import latest_range_end
@@ -284,9 +286,9 @@ async def load_scope_inputs(  # noqa: C901 — scope-variant dispatch + sequenti
         )
 
     held_history: Optional[HeldHistory] = None
-    # The trajectory's layers read the prices of the assets, never the portfolio's own returns
-    only_trajectory = all(analytic.analytic_code in TRAJECTORY_ANALYTICS for analytic in request.analytics)
-    if request.mode == RiskMode.HISTORICAL and not only_trajectory:
+    # The trajectory's layers and the yearly returns load the history they read themselves
+    only_own_days = all(analytic.analytic_code in OWN_DAYS_ANALYTICS for analytic in request.analytics)
+    if request.mode == RiskMode.HISTORICAL and not only_own_days:
         # Every asset picked for the slice, not only the ones held at the end: one sold since is part of what the slice did
         held_history = await load_held_history(
             db,
@@ -498,6 +500,24 @@ async def read_observed_prices(db: AsyncSession, *, asset_ids: tuple[int, ...], 
             )
         readings.append(reading)
     return readings
+
+
+async def last_prices_on(db: AsyncSession, *, asset_id: int, days: Collection[date], target_currency: str) -> dict[date, LastPrice]:
+    """What an asset was worth on ``days`` it may not be quoted on: its last price, at the exchange rate of the day.
+
+    The caller decides what to make of a stale one. No entry before its first price, or without a rate.
+    """
+    if not days:
+        return {}
+    (reading,) = await read_observed_prices(db, asset_ids=(asset_id,), date_range=DateRangeModel(start=min(days), end=max(days)), target_currency=target_currency)
+    prices: dict[date, LastPrice] = {}
+    for day in days:
+        point = reading.point_on(day)
+        if point is None or point.currency != target_currency or point.close <= 0:
+            continue
+        quoted_on = point.backward_fill_info.actual_rate_date if point.backward_fill_info is not None else day
+        prices[day] = LastPrice(point.close, stale=is_stale(quoted_on, day))
+    return prices
 
 
 async def load_held_history(db: AsyncSession, *, user_id: int, broker_ids: Optional[list[int]], apply_ownership_share: bool, request: RiskQueryRequest, held_at_end: tuple[int, ...], slice_asset_ids: tuple[int, ...] = (), read_from: Optional[date] = None) -> HeldHistory:

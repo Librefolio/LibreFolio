@@ -24,6 +24,7 @@ Every action is run as `./dev.py test db <action>`. The registry is in `scripts/
 | `brim` | BRIM asset candidate search and duplicate detection |
 | `brim-bulk` | Bulk candidate search matches the per-asset one |
 | `populate-reset` | `populate --force` empties `broker_reports` under the deleted database's data dir, nothing else |
+| `demo-year` | The year of operations of the mock user "Demo": its rules on every day, the other users' rows unchanged, the figures the Dashboard shows |
 | `autoincrement-schema` | A fresh schema, the models and `create_all` give AUTOINCREMENT exactly to the census tables (`AUTOINCREMENT_TABLES` in `backend/app/db/post_migration/autoincrement.py`) |
 | `post-migration-event-types` | Post-migration fix for `event_types` (corrected or deleted rows, dry run, rollback) |
 | `post-migration` | Ordered fixes after `alembic upgrade head` (AUTOINCREMENT conversion, orphan broker folders, run lock) |
@@ -36,6 +37,7 @@ Every action is run as `./dev.py test db <action>`. The registry is in `scripts/
 | `migration-006-broker-profile` | Migration 006, broker operating profile step (`brokers.operating_profile`) |
 | `migration-007-adjusted-close` | Migration 007, drop of `price_history.adjusted_close` |
 | `migration-007-token-sent-at` | Migration 007, `account_tokens.sent_at` |
+| `migration-007-user-identities` | Migration 007, table `user_identities` |
 | `models-match-migrations` | `create_all` builds every table as the migrations do: types, foreign keys with `ON DELETE`, CHECKs, server defaults |
 | `session-pragmas` | SQLite session pragmas set on every engine (`db/session.py`) |
 | `asset-merge` | Folds a duplicate asset into another (FK migration policies) |
@@ -44,7 +46,7 @@ Every action is run as `./dev.py test db <action>`. The registry is in `scripts/
 | `model-validators` | Pydantic/SQLModel field validators |
 | `all` | Runs all database tests in order |
 
-The migration, post-migration, `integrity-check`, `session-pragmas`, `populate-reset` and `autoincrement-schema` tests
+The migration, post-migration, `integrity-check`, `session-pragmas`, `populate-reset`, `demo-year` and `autoincrement-schema` tests
 use private temporary databases or folders, so they need no prepared database.
 
 ## 🚀 Running

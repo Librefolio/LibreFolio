@@ -477,12 +477,13 @@ def _wac_result(*, source_currency: str, rate_used: Decimal) -> WACPreviewResult
     )
 
 
-async def _wac_evidence(monkeypatch, *, source_currency: str, stored_rate: Decimal, rate_used: Decimal):
+async def _wac_context(monkeypatch, *, source_currency: str, stored_rate: Decimal, rate_used: Decimal):
     """Drive ``build_planner_wac_contexts`` on one holding: the WAC runtime and the saved-row reader replaced, the session
-    a bare object that nothing reads. Returns the one evidence line."""
+    a bare object that nothing reads. Returns the one cost context and the codes of the issues beside it."""
     base, quote, _inverted = normalized_fx_pair(source_currency, "EUR")
     monkeypatch.setattr(wac_module, "compute_wac_iterative", AsyncMock(return_value=_wac_result(source_currency=source_currency, rate_used=rate_used)))
     monkeypatch.setattr(source_wac, "_load_wac_fx_rows", AsyncMock(return_value={(base, quote, ON): SimpleNamespace(rate=stored_rate, source="MANUAL_WAC_FX")}))
+    issues = []
     rows = await source_wac.build_planner_wac_contexts(
         object(),
         holding_rows=[(7, 11, Decimal("2"))],
@@ -490,37 +491,40 @@ async def _wac_evidence(monkeypatch, *, source_currency: str, stored_rate: Decim
         assets_by_id={11: SimpleNamespace(currency=source_currency)},
         as_of=date(2026, 9, 15),
         target_currency="EUR",
-        issues=[],
+        issues=issues,
     )
     (row,) = rows
-    (evidence,) = row.fx_evidence
-    return evidence
+    return row, [issue.code for issue in issues]
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(("source_currency", "inverted"), [("USD", True), ("CHF", False)])
-async def test_the_wac_evidence_orients_the_saved_rate_with_the_house(monkeypatch, source_currency, inverted):
-    """USD → EUR reads the stored EUR/USD row inverted, CHF → EUR the stored CHF/EUR row as it is."""
+@pytest.mark.parametrize("source_currency", ["USD", "CHF"])
+async def test_the_wac_check_orients_the_saved_rate_with_the_house(monkeypatch, source_currency):
+    """USD → EUR reads the stored EUR/USD row inverted, CHF → EUR the stored CHF/EUR row as it is: the cost that used that
+    direction is copied, the one that used the other way round is not."""
     calls = _record_oriented_rate(monkeypatch, source_wac)
     stored = Decimal("1.0823456789")
     directed_today = _wac_saved_directed_rate_today(stored, source_currency, "EUR")
 
-    evidence = await _wac_evidence(monkeypatch, source_currency=source_currency, stored_rate=stored, rate_used=directed_today)
+    row, codes = await _wac_context(monkeypatch, source_currency=source_currency, stored_rate=stored, rate_used=directed_today)
 
     assert calls == [(stored, source_currency, "EUR")]
-    assert (evidence.status, evidence.inverted, str(evidence.rate)) == ("available", inverted, str(directed_today))
+    assert (row.unit_cost, codes) == (Decimal("80.0000"), [])
+
+    row, codes = await _wac_context(monkeypatch, source_currency=source_currency, stored_rate=stored, rate_used=1 / directed_today)
+    assert (row.unit_cost, codes) == (None, ["allocation.wac_fx_missing"])
 
 
 @pytest.mark.asyncio
-async def test_the_wac_evidence_answers_with_the_rate_the_house_returns(monkeypatch):
+async def test_the_wac_check_compares_the_rate_the_house_returns(monkeypatch):
     """The house answers a marker; the cost used that marker, the saved row says otherwise: only a site that takes the
     house's answer finds them matching."""
     marker = Decimal("0.123456789")
     _record_oriented_rate(monkeypatch, source_wac, answer=marker)
 
-    evidence = await _wac_evidence(monkeypatch, source_currency="USD", stored_rate=Decimal("1.0823456789"), rate_used=marker)
+    row, codes = await _wac_context(monkeypatch, source_currency="USD", stored_rate=Decimal("1.0823456789"), rate_used=marker)
 
-    assert (evidence.status, evidence.rate) == ("available", marker)
+    assert (row.unit_cost, codes) == (Decimal("80.0000"), [])
 
 
 # =============================================================================

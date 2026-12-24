@@ -18,7 +18,7 @@ SCIP is the only production search engine, and its own status is the proof
   candidate that is not SCIP's.
 
 A ``solver_status`` proof means what SCIP means by ``optimal`` and
-``infeasible``: within the tolerances the wire evidence publishes
+``infeasible``: within the tolerances SCIP ran with
 (``numerics/feastol``, ``limits/gap``). It never vouches for a number:
 every published figure is re-derived in exact arithmetic by
 ``evaluate_exact_candidate``, and a candidate the replay rejects is never

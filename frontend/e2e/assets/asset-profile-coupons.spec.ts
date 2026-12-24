@@ -10,7 +10,8 @@
  *   first payment after today, a click on a row chooses it on the chart, the second click chooses nothing;
  * - a loyalty bonus written by hand in «Modifica i dati» appears on the maturity's row, as a second part;
  * - a bond without a frequency: the card says what is missing and its button opens the profile window;
- * - a zero coupon: no rows, only the maturity.
+ * - a zero coupon: no rows, only the maturity;
+ * - on a phone no header or body cell of the table cuts its content, and the table scrolls sideways inside its card.
  */
 import type {Locator, Page} from '@playwright/test';
 import {expect, test} from '../fixtures/playwright';
@@ -18,6 +19,7 @@ import {login} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
 import {uniqueToken} from '../fixtures/unique';
 import {daysAgoIso} from '../fixtures/dates';
+import {measureTableCells} from '../fixtures/tableCells';
 import {API_BASE, goToAssetDetailPage} from './assets-helpers';
 
 /** Creates a bond with `profile` over the API; returns its id. The caller deletes it. */
@@ -66,7 +68,6 @@ test.describe('The «Cedole» card of a bond’s profile (plan PF, PF-C4)', () =
             const nextDays = Number(await table.getByTestId(`coupon-calendar-days-${nextId}`).getAttribute('data-days'));
             expect(nextDays, 'the next payment is today or later').toBeGreaterThanOrEqual(0);
             await expect(calendar.getByTestId('coupon-calendar-next-days')).toHaveAttribute('data-days', String(nextDays));
-            await expect(table.getByTestId(`coupon-calendar-state-${nextId}`)).toHaveAttribute('data-state', 'expected');
             await expect(table.getByTestId(`coupon-calendar-per100-${nextId}`)).toHaveAttribute('data-known', 'true');
 
             // A click on a row chooses it on the chart; the second click chooses nothing
@@ -146,6 +147,30 @@ test.describe('The «Cedole» card of a bond’s profile (plan PF, PF-C4)', () =
             await expect(calendar.getByTestId('coupon-calendar-zero')).toBeVisible();
             await expect(calendar.locator('tr[data-row-id]')).toHaveCount(0);
             await expect(calendar.getByTestId('coupon-calendar-chart')).toBeVisible();
+        } finally {
+            await page.request.delete(`${API_BASE}/assets?asset_ids=${assetId}`);
+        }
+    });
+
+    test('on a phone no cell of the table cuts its content, and the table scrolls inside its card', async ({page}) => {
+        test.setTimeout(60_000);
+        const assetId = await createBond(page, 'phone', fixedProfile());
+        try {
+            // Before the bond's page mounts: it lays itself out for the phone
+            await page.setViewportSize({width: 375, height: 800});
+            const card = await openCard(page, assetId);
+            await expect(card).toHaveAttribute('data-status', 'ready', {timeout: 15_000});
+            await expect(card).toHaveAttribute('data-busy', 'false');
+            const table = card.getByTestId('coupon-calendar-table');
+            await expect(table.locator(`tbody tr[data-row-id^="${assetId}:"]`).first()).toBeVisible();
+
+            const measured = await measureTableCells(table);
+
+            const columns = ['date', 'days', 'period', 'per100'];
+            expect(measured.headers).toEqual(columns);
+            expect(Object.keys(measured.cells).sort()).toEqual([...columns].sort());
+            expect(measured.cut).toEqual([]);
+            expect(measured.scrollerOverflow, 'the table is wider than its card and scrolls').toBeGreaterThan(0);
         } finally {
             await page.request.delete(`${API_BASE}/assets?asset_ids=${assetId}`);
         }

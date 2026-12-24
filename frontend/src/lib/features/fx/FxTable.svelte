@@ -25,6 +25,8 @@
     import {floatDecimalText} from '$lib/utils/core/formatFixed';
     import {formatCompactNumberHtml} from '$lib/utils/core/quantityHtml';
     import {formatPercent} from '$lib/utils/core/formatPercent';
+    import {formatDay} from '$lib/utils/core/formatAxisDate';
+    import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {marketDeltaClass} from '$lib/theme/toneClasses';
 
     // =========================================================================
@@ -130,6 +132,16 @@
         return text === null ? '—' : formatCompactNumberHtml(text, {showSign});
     }
 
+    /**
+     * A change over the range as a cell, naming the day it is measured from to a mouse resting on it: a `title`, so
+     * that a click or a tap stays the row's and opens the pair. No day without a change to explain.
+     */
+    function rangeChangeHtml(delta: RangeDelta, value: number | null, text: string): string {
+        const day = value === null ? undefined : delta.referenceDate;
+        const since = day ? ` title="${escapeHtml($t('assets.rangeChangeSince', {values: {date: formatDay(day)}}))}" data-reference-date="${escapeHtml(day)}"` : '';
+        return `<span class="font-mono ${marketDeltaClass(value)}"${since}>${text}</span>`;
+    }
+
     // Provider chain rendering — constants & helpers from $lib/utils/fxSync
 
     function providerChainHtml(row: FxRow): string {
@@ -213,7 +225,7 @@
                 header: () => $t('measure.table.deltaAbs'),
                 cell: (row) => {
                     const d = getDelta(row);
-                    return {type: 'html', html: `<span class="font-mono ${marketDeltaClass(d.abs)}">${compactNumberHtml(d.abs, true)}</span>`};
+                    return {type: 'html', html: rangeChangeHtml(d, d.abs, compactNumberHtml(d.abs, true))};
                 },
                 type: 'number',
                 getValue: (row) => getDelta(row).abs,
@@ -225,7 +237,7 @@
                 header: () => $t('measure.table.deltaPct'),
                 cell: (row) => {
                     const d = getDelta(row);
-                    return {type: 'html', html: `<span class="font-mono ${marketDeltaClass(d.pct)}">${formatPercent(d.pct)}</span>`};
+                    return {type: 'html', html: rangeChangeHtml(d, d.pct, formatPercent(d.pct))};
                 },
                 type: 'number',
                 getValue: (row) => getDelta(row).pct,

@@ -290,6 +290,8 @@ def test_registry_discovers_all_deterministic_analytics():
         "trajectory_portfolio",
         "trajectory_positions",
         "trajectory_ratios",
+        # TJ-B7: the returns by calendar year over the portfolio's whole life.
+        "yearly_returns",
     ]
 
 
@@ -298,7 +300,7 @@ def test_registry_discovers_all_deterministic_analytics():
 # the service does not hand them the scope's exclusions; comparison keeps the per-asset data quality,
 # because its benchmark is prepared on the scope's joint calendar. A new analytic reads the scope's
 # assets unless it says otherwise.
-PRIMARY_READERS = frozenset({"historical_kpi", "historical_var", "drawdown_summary"})
+PRIMARY_READERS = frozenset({"historical_kpi", "historical_var", "drawdown_summary", "yearly_returns"})
 PRIMARY_AND_BENCHMARK_READERS = frozenset({"comparison"})
 
 
@@ -447,7 +449,8 @@ def test_drawdown_summary_trough_to_peak_gain_is_a_new_algorithm_version():
     # 1.2.0 (CP-13a, developer's decision P19): the payload gains maximum_drawdown_trough_to_peak_ratio, and a total
     # loss publishes remaining_to_peak_ratio as null instead of failing the computation. Every number 1.1.0 published
     # is unchanged. 1.3.0 (RN-14): the largest rally and the average drawdown join the payload (tested above).
-    assert DrawdownSummaryAnalytic.algorithm_version == "1.3.0"
+    # 1.4.0: on a portfolio's real history, the day the value last moved after the last observation is one too.
+    assert DrawdownSummaryAnalytic.algorithm_version == "1.5.0"
 
 
 @pytest.mark.parametrize(
@@ -634,7 +637,9 @@ def test_asset_risk_return_registers_canonical_capabilities():
     assert AssetRiskReturnAnalytic.min_observations == 20
     # 1.2.0 (k6, 06/10/2026): every point also states its own Sharpe and Sortino, charged at the
     # request's risk-free rate and target. 1.3.0 (F-6 of 1.5): the payload adds `held_cash_weight`.
-    assert AssetRiskReturnAnalytic.algorithm_version == "1.6.0"  # 1.6.0 the historical mode; before, F-6 of 1.5: held cash and the line's slope
+    # 1.5.0 (F-6 of 1.5): held cash and the line's slope. 1.6.0: the historical mode. 1.7.0: there, the day the value last moved
+    # after the last observation is one too.
+    assert AssetRiskReturnAnalytic.algorithm_version == "1.8.0"
     assert AssetRiskReturnAnalytic.name_i18n_key == "risk.analytics.assetRiskReturn.name"
 
 
@@ -1116,9 +1121,9 @@ def test_comparison_compounds_the_benchmark_moves_inside_each_primary_span():
 
 # What k6 adds to the comparison payload (06/10/2026). Every other field is one comparison published before
 # k6, and the date-match pin below holds them to the bit; the three k6 fields have tests of their own.
-# CF-6c (15/12/2026) adds the window of the pairs, both period returns and the calendar years, pinned by
-# `test_comparison_bars_of_each_calendar_year_compound_back_to_the_difference`.
-CF6C_COMPARISON_FIELDS = {"period_start", "period_end", "primary_cumulative_return", "comparison_cumulative_return", "calendar_years"}
+# CF-6c (15/12/2026) adds the window of the pairs and both period returns, pinned by
+# `test_comparison_states_the_window_of_its_pairs_and_both_returns_over_it`.
+CF6C_COMPARISON_FIELDS = {"period_start", "period_end", "primary_cumulative_return", "comparison_cumulative_return"}
 # F-6 of 1.5 adds the slope of the line through the reference, pinned in `test_risk_derived_figures.py`.
 F6_COMPARISON_FIELDS = {"capital_market_line_slope"}
 K6_COMPARISON_FIELDS = {"comparison_sharpe", "comparison_sortino", "items"} | CF6C_COMPARISON_FIELDS | F6_COMPARISON_FIELDS
@@ -1260,10 +1265,13 @@ def test_comparison_compounds_both_series_across_a_primary_date_the_benchmark_la
 def test_each_change_of_the_comparison_is_a_new_algorithm_version():
     # 1.1.0 paired the two series by span. 1.2.0 (k6, 06/10/2026) adds the benchmark's own Sharpe and
     # Sortino and, on a portfolio scope, one beta and correlation per holding. 1.3.0 (CF-6c, 15/12/2026)
-    # adds the window of the pairs, both cumulative returns over it and the return of each calendar year.
+    # adds the window of the pairs and both cumulative returns over it.
     # 1.4.0 (F-6 of 1.5) adds the slope of the line through the benchmark. 1.5.0 (TJ-B5 of 1.5) reads the benchmark of a
     # portfolio's real history from the beginning of the period, and gives no holding under the observations of the whole.
-    assert ComparisonAnalytic.algorithm_version == "1.5.0"
+    # 1.6.0 (TJ-B7 of 1.5) loses the returns of each calendar year: `yearly_returns` gives them.
+    # 1.7.0: on a portfolio's real history, the day the value last moved after the last observation is one too, for both sides.
+    # 1.8.0: there, the benchmark stands at its last price wherever an asset held that day was quoted, one sold since included.
+    assert ComparisonAnalytic.algorithm_version == "1.9.0"
 
 
 # CF-6c: a window across New Year, the primary and the benchmark on the same dates (invented figures).
@@ -1287,32 +1295,23 @@ def years_context(window_end: date) -> RiskExecutionContext:
     )
 
 
-def test_comparison_bars_of_each_calendar_year_compound_back_to_the_difference():
-    """CF-6c: the yearly bars and the two period returns are read on the very pairs of the Difference."""
+def test_comparison_states_the_window_of_its_pairs_and_both_returns_over_it():
+    """CF-6c: the two period returns are read on the very pairs of the Difference, whatever the request's end."""
+    for window_end in (YEARS_DATES[-1], date(2026, 12, 31)):
+        output = ComparisonAnalytic().compute(ComparisonParams(comparison_asset_id=COMPARISON_BENCHMARK_ID), years_context(window_end)).output
+
+        assert (output.period_start, output.period_end) == (YEARS_BASELINE, YEARS_DATES[-1])
+        assert output.primary_cumulative_return == pytest.approx(math.prod(1 + value for value in YEARS_PRIMARY) - 1, rel=1e-12)
+        assert output.comparison_cumulative_return == pytest.approx(math.prod(1 + value for value in YEARS_BENCHMARK) - 1, rel=1e-12)
+        assert output.primary_cumulative_return - output.comparison_cumulative_return == pytest.approx(output.active_return, rel=1e-12)
+
+
+def test_comparison_no_longer_gives_the_returns_of_each_calendar_year():
+    """TJ-B7: across New Year too. ``yearly_returns`` gives them, over the portfolio's whole life."""
     output = ComparisonAnalytic().compute(ComparisonParams(comparison_asset_id=COMPARISON_BENCHMARK_ID), years_context(YEARS_DATES[-1])).output
 
-    assert (output.period_start, output.period_end) == (YEARS_BASELINE, YEARS_DATES[-1])
-    assert output.primary_cumulative_return == pytest.approx(math.prod(1 + value for value in YEARS_PRIMARY) - 1, rel=1e-12)
-    assert output.comparison_cumulative_return == pytest.approx(math.prod(1 + value for value in YEARS_BENCHMARK) - 1, rel=1e-12)
-    assert output.primary_cumulative_return - output.comparison_cumulative_return == pytest.approx(output.active_return, rel=1e-12)
-
-    assert [year.year for year in output.calendar_years] == [2025, 2026]
-    # Entered on 28 November, 2025 misses its first eleven months; 2026 stops at the end of February.
-    assert [year.complete for year in output.calendar_years] == [False, False]
-    assert (output.calendar_years[0].start_date, output.calendar_years[-1].end_date) == (YEARS_BASELINE, YEARS_DATES[-1])
-    in_2025 = [index for index, day in enumerate(YEARS_DATES) if day.year == 2025]
-    assert output.calendar_years[0].primary_return == pytest.approx(math.prod(1 + YEARS_PRIMARY[index] for index in in_2025) - 1, rel=1e-12)
-    assert output.calendar_years[0].comparison_return == pytest.approx(math.prod(1 + YEARS_BENCHMARK[index] for index in in_2025) - 1, rel=1e-12)
-    # Compounded, the bars give each side's period return, so their gap is the Difference above.
-    primary_bars = math.prod(1 + year.primary_return for year in output.calendar_years) - 1
-    comparison_bars = math.prod(1 + year.comparison_return for year in output.calendar_years) - 1
-    assert primary_bars - comparison_bars == pytest.approx(output.active_return, rel=1e-12)
-
-
-def test_comparison_year_is_whole_only_when_its_points_reach_both_ends():
-    """CF-6c2: a window that reaches 31 December does not make a year whole whose quotes stop in February."""
-    closed = ComparisonAnalytic().compute(ComparisonParams(comparison_asset_id=COMPARISON_BENCHMARK_ID), years_context(date(2026, 12, 31))).output
-    assert [year.complete for year in closed.calendar_years] == [False, False]  # entered on 28 November; quotes to 26 February
+    assert "calendar_years" not in output.model_dump()
+    assert "calendar_years" not in RiskComparisonOutput.model_json_schema(mode="serialization")["properties"]
 
 
 # --------------------------------------------------------------------------- #
@@ -2774,7 +2773,8 @@ def test_historical_var_sturges_fallback_is_a_new_algorithm_version():
     # (pinned in test_risk_metrics_oracle.py, block (f)); VaR and CVaR do not move. 3.0.0 made
     # the horizon calendar days, compounded over the observations they hold (tested above).
     # 3.3.0 (RN-14): the best window it lived through (`best_horizon`), the twin of the worst; VaR and CVaR do not move.
-    assert HistoricalVarAnalytic.algorithm_version == "3.3.0"
+    # 3.4.0: on a portfolio's real history, the day the value last moved after the last observation is one too.
+    assert HistoricalVarAnalytic.algorithm_version == "3.5.0"
 
 
 # ---------------------------------------------------------------------------
@@ -3816,7 +3816,7 @@ def test_historical_kpi_publishes_the_shape_of_the_days_of_its_series():
     shape = return_shape(returns, context.annualization_factor, annual_target_return=0.02)
     dates = context.primary_return_dates
 
-    assert HistoricalKpiAnalytic.algorithm_version == "2.3.0"
+    assert HistoricalKpiAnalytic.algorithm_version == "2.5.0"
     assert output.best_realization == shape.best_realization
     assert output.best_realization_date == dates[shape.best_realization_index]
     assert output.positive_observation_share == shape.positive_observation_share
@@ -3904,7 +3904,7 @@ def test_drawdown_summary_publishes_the_largest_rally_with_its_dates_and_the_ave
     rally = largest_rally(wealth_index(_RALLY_RETURNS))
     wealth_dates = (context.primary_baseline_date, *context.primary_return_dates)
 
-    assert DrawdownSummaryAnalytic.algorithm_version == "1.3.0"
+    assert DrawdownSummaryAnalytic.algorithm_version == "1.5.0"
     assert rally.gain > 0
     assert output.largest_rally == pytest.approx(rally.gain, rel=1e-12)
     assert output.largest_rally_start_date == wealth_dates[rally.trough_index]

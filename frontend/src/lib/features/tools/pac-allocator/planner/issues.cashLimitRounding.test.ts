@@ -40,7 +40,6 @@ function overshoot(): {draft: PlannerDraft; issue: PlannerIssue} {
         severity: 'warning',
         kind: 'constraint',
         path: {kind: 'entity', section: 'targets', entity_kind: 'cash', entity_id: `${broker.key}:EUR`},
-        message_key: CODE,
         params: [{kind: 'money', name: 'exceeded_by', value: {amount: '0.01', currency: 'EUR'}}],
     } as unknown as PlannerIssue;
     return {draft, issue};

@@ -222,7 +222,7 @@ pipenv run ./dev.py backup inspect librefolio-backup-<date>-<time>.tar --identit
 # Can this installation restore it? A restore tried on a copy
 pipenv run ./dev.py backup restore librefolio-backup-<date>-<time>.tar --identity-file ~/librefolio-backup-key.txt --dry-run
 
-# Restore it at the next start of the server
+# Restore it: LibreFolio restarts to apply it
 pipenv run ./dev.py backup restore librefolio-backup-<date>-<time>.tar --identity-file ~/librefolio-backup-key.txt
 
 # The plain zip inside, to use by hand

@@ -9,13 +9,15 @@ import {schemas} from '$lib/api/generated';
 import {KEPT_SOURCES, KEPT_TAGS, leftovers, showcase, SUPPLIERS} from '../../../../scripts/demo/showcase.mjs';
 
 const repository = (path: string) => new URL(`../../../../../${path}`, import.meta.url);
-const seed = readFileSync(repository('backend/test_scripts/test_db/populate_mock_data.py'), 'utf8');
+/** The seed is two files: the rows made for the tests, and the year of operations of the user «Demo». */
+const [seed, year] = ['populate_mock_data.py', 'demo_year.py'].map((file) => readFileSync(repository(`backend/test_scripts/test_db/${file}`), 'utf8'));
+const written = `${seed}\n${year}`;
 
 /** Every literal the seed gives a name, a description or a note. */
-const seeded = (key: string) => [...seed.matchAll(new RegExp(`(?<![\\w])${key}"?\\s*[=:]\\s*"((?:[^"\\\\]|\\\\.)*)"`, 'g'))].map((found) => found[1]);
+const seeded = (key: string) => [...written.matchAll(new RegExp(`(?<![\\w])${key}"?\\s*[=:]\\s*"((?:[^"\\\\]|\\\\.)*)"`, 'g'))].map((found) => found[1]);
 const NAMES = [...seeded('display_name'), ...seeded('name')];
 const TEXTS = [...seeded('description'), ...seeded('short_description'), ...seeded('notes')];
-const SEEDED_TAGS = [...seed.matchAll(/(?<![\w])tags="([^"]*)"/g), ...seed.matchAll(/auto_tags\.append\("([^"]*)"\)/g)].flatMap((found) => found[1].split(','));
+const SEEDED_TAGS = [...written.matchAll(/(?<![\w])tags="([^"]*)"/g), ...seed.matchAll(/auto_tags\.append\("([^"]*)"\)/g)].flatMap((found) => found[1].split(','));
 
 const clean = <T>(value: T): T => showcase(value) as T;
 
@@ -25,6 +27,19 @@ describe('the seed, as the demo shows it', () => {
         expect(NAMES).toContain('Test KRW Stock');
         expect(TEXTS).toContain('2:1 forward split (test marker)');
         expect(SEEDED_TAGS).toContain('wac-test');
+    });
+
+    it('is read in both its files: the year writes a name, texts and tags where they are looked for', () => {
+        expect(NAMES).toContain('Harbourlane Savings');
+        expect(TEXTS).toEqual(expect.arrayContaining(['Monthly savings', 'Order commission', 'Tax withheld on the interest', 'Trimmed: it weighed too much']));
+        expect([...year.matchAll(/(?<![\w])tags="([^"]*)"/g)].length).toBeGreaterThan(10);
+    });
+
+    it('needs no change where a person could have written it: the year reads the same in the demo', () => {
+        const words = [...year.matchAll(/(?<![\w])(?:description|name)"?\s*[=:]\s*"([^"]*)"/g)].map((found) => found[1]);
+        expect(words.length).toBeGreaterThan(25);
+        expect(words.map((description) => clean({broker_id: 1, quantity: '1', description}).description)).toEqual(words);
+        expect(words.map((display_name) => clean({display_name}).display_name)).toEqual(words);
     });
 
     it('has no test name left in any name', () => {
@@ -282,17 +297,28 @@ describe('the test users', () => {
             {user_name: 'e2e_test_user2', email: 'e2e2@test.example.com'},
         ];
         expect(clean(users)).toEqual([
-            {username: 'Demo', email: 'demo@example.com'},
+            {username: 'Charlie', email: 'charlie@example.com'},
             {username: 'Alex', email: 'alex@example.com'},
             {username: 'Alice', email: 'alice@example.com'},
             {user_name: 'Robin', email: 'robin@example.com'},
         ]);
     });
 
+    /** Every account of the test database: those of the tests, and the user «Demo» of the year of operations. */
+    const seeded = () => [...`${seed}\n${year}`.matchAll(/(?:\("(e2e_[a-z0-9_]+)", |DEMO_USER = \{"username": )"([^"]+)"(?:, "email": "([^"]+)")?/g)].map((found) => (found[1] ? {username: found[1], email: found[2]} : {username: found[2], email: found[3]}));
+
     it('covers every user of the seed', () => {
-        const users = [...seed.matchAll(/\("(e2e_[a-z0-9_]+)", "([^"]+@[^"]+)"/g)].map((found) => ({username: found[1], email: found[2]}));
+        const users = seeded();
         expect(users.length).toBeGreaterThan(5);
+        expect(users).toContainEqual({username: 'Demo', email: 'demo@test.example.com'});
         expect(leftovers(clean(users))).toEqual([]);
+    });
+
+    it('gives each one a name and an address of its own, and keeps «Demo» for the user of that name', () => {
+        const users = clean(seeded());
+        expect(users).toContainEqual({username: 'Demo', email: 'demo@example.com'});
+        expect(users.filter(({username}) => username === 'Demo')).toHaveLength(1);
+        for (const field of ['username', 'email'] as const) expect(new Set(users.map((user) => user[field])).size, field).toBe(users.length);
     });
 });
 

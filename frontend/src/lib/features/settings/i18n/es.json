@@ -506,6 +506,10 @@
       "running": "Ya hay una descarga de tus datos en curso.",
       "recent": "Acabas de descargar tus datos. Podrás repetirlo dentro de {minutes} min.",
       "failed": "No se pudo iniciar la descarga. Inténtalo de nuevo."
+    },
+    "attention": {
+      "count": "{count, plural, one {# cosa que revisar} other {# cosas que revisar}}",
+      "dot": "Algo que revisar"
     }
   }
 }

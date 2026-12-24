@@ -20,6 +20,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Trade Republic: i premi di staking in cripto dell'export delle transazioni si importano come premi, valutati al prezzo del file.
 - **Crédit Agricole**: ora si importa lo storico dei titoli precedente al tuo export del conto (acquisti, cedole, rimborsi), con depositi e prelievi corrispondenti perché la liquidità non scenda mai sotto zero; si accetta anche un export dei soli titoli. Il saldo iniziale si calcola anche sui giorni che nessun export del conto copre. Un'importazione successiva non ripropone le righe già importate con il conto, e le gambe di una riga senza conto si selezionano insieme a essa.
 - Procedura guidata di importazione: quando tutte le righe sono precedenti all'apertura del broker, o all'inizio della sua storia, il motivo compare accanto al pulsante «Importa».
+- **L'elenco dei file dice perché un'importazione è fallita**: un clic sul badge «Fallito» di un report del broker mostra il motivo, nella tua lingua. Un report fallito prima dell'aggiornamento mostra il messaggio del plugin in inglese.
 
 #### 🪙 Premi in natura (staking, airdrop)
 
@@ -27,7 +28,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 #### 📊 Dashboard e Allocazione
 
-- **Calendario delle cedole** nella scheda «Panoramica» della Dashboard e della pagina di un broker: le cedole delle tue obbligazioni «Per mese» (incassate e attese) o «Per obbligazione», con «Incassato nel periodo», «Attesi nei prossimi 12 mesi, lordo», la prossima cedola e una tabella dei giorni di pagamento con il tuo nominale, l'atteso lordo e l'incassato. Le obbligazioni senza calendario sono elencate con un link al loro profilo.
+- **Calendario delle cedole** nella scheda «Panoramica» della Dashboard e della pagina di un broker: le cedole delle tue obbligazioni «Per mese» (incassate e attese) o «Per obbligazione», con «Incassato nel periodo», «Attesi nei prossimi 12 mesi, lordo», la prossima cedola e una tabella dei giorni di pagamento con il tuo nominale, l'atteso lordo e l'incassato. Le obbligazioni senza calendario sono elencate con un link al loro profilo. Un clic su una riga apre il profilo dell'obbligazione. Sul telefono la tabella tiene le sue colonne e scorre di lato, e il grafico per mese si apre sui mesi che restano leggibili, a partire dal mese scorso.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -43,7 +44,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 📉 Analisi del rischio
 
 - Con un benchmark scelto, la scheda Rischio mostra come è andato il portafoglio rispetto a esso — la differenza nel periodo, il tracking error e l'information ratio — sotto «Confrontato con», e il laboratorio degli asset mostra gli stessi tre come colonne, un valore per asset. Il calo peggiore ora dice il giorno in cui è stato recuperato, e gli scenari di stress dicono di che cosa parlano.
-- **Rendimento per anno nella scheda Rischio**: sotto la tabella «Sto venendo pagato per questo rischio?», delle barre affiancano il rendimento del tuo portafoglio in ogni anno solare a quello dei benchmark, i primi tre accesi e ognuno attivabile dal suo badge. La differenza, il tracking error e l'information ratio ora stanno in tre riquadri, ciascuno con una frase che lo legge e il periodo che copre. Un anno è segnato con l'asterisco quando le quotazioni mancano della sua prima o ultima settimana, e l'anno in corso è mostrato come parziale.
+- **Rendimento per anno nella scheda Rischio**: sotto la tabella «Sto venendo pagato per questo rischio?», delle barre affiancano il rendimento del tuo portafoglio in ogni anno solare, da quando esiste, a quello dei benchmark; non seguono il periodo scelto in alto. I primi tre benchmark sono accesi e ognuno si attiva dal suo badge; quando gli anni non stanno tutti, trascina il grafico per vedere i precedenti. La differenza, il tracking error e l'information ratio ora stanno in tre riquadri, ciascuno con una frase che lo legge e il periodo che copre. Un anno non intero è segnato con l'asterisco.
 - **Il grafico rischio/rendimento nel tempo**: il grafico di «Sto venendo pagato per questo rischio?» nella scheda Rischio, portafoglio e broker, ora si legge in qualunque giorno del tuo periodo: trascina la barra del tempo o premi ▶ per vedere i pallini muoversi.
   - Ogni pallino è misurato sui giorni che finiscono in quella data: 3 mesi, 6 mesi, 1 anno, tutto il periodo, o una lunghezza tua da 3 mesi a 3 anni.
   - Le due barre d'errore di un pallino dicono quanto sono incerte le sue cifre, quattro quadranti dividono il grafico, e una linea tratteggiata più tenue è quella di tre mesi prima.
@@ -54,12 +55,14 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - **Ribilanciatore: «Investi e vendi».** Il piano può anche vendere, per avvicinarsi di più all'obiettivo, e stima le commissioni e le tasse di ogni vendita. Può partire anche senza denaro da investire.
   - Passo **Route**: ogni rotta ha una «Vendita minima» e una «Vendita massima»; «Consenti tutti» ed «Escludi tutti» valgono per acquisti e vendite.
-  - **Fisco**, un passo nuovo: un'aliquota per ogni Asset con «Applica a tutti…», i panieri in cui plus e minus si compensano, la ritenuta estera e le minus che hai già.
+  - **Fisco**, un passo nuovo: un'aliquota e una ritenuta estera per ogni Asset, entrambe con «Applica a tutti…», i panieri in cui plus e minus si compensano e le minus che hai già.
   - **Le vendite nel piano:** elencate per Broker, nell'ordine in cui darle, con incasso, plus o minus e tassa stimata. Il dettaglio di ogni vendita mostra costo, commissione, ritenuta estera, netto e perché si vende.
   - **«Tasse del piano»:** quanto trattengono i Broker, quanto mettere da parte, e «Plus e minus per tipo di Asset». Le plus che nessuna minus può compensare hanno una riga tutta loro. La tassa da mettere da parte resta sul Broker e nella valuta della vendita che la genera.
 - **Ribilanciatore: valore, prezzo medio di carico e «Plus latente» al passo Asset.** Ogni posizione mostra quanto vale e quanto guadagneresti vendendola oggi. Il suo «Prezzo medio di carico» è copiato dalle tue transazioni e si può cambiare. I cambi delle posizioni in un'altra valuta si leggono in questo passo.
 - **Allocatore PAC: la cassa di un Broker può avere un obiettivo**, come un ETF: «tieni il 10 % in cassa» è ora uno dei pesi del piano. Un obiettivo di cassa che il piano non può riempire è rifiutato, e il passo dice perché.
 - **Continua a cercare, o tieni il piano** (Allocatore PAC e Ribilanciatore). Quando il tempo finisce su un piano non dimostrato il migliore, il piano si vede subito, con «Continua a cercare» e «Va bene così». Il piano che vedi non si perde mai; senza risposta entro 2 minuti, resta quello.
+- **Il risultato dice quanto è buono il piano** (Allocatore PAC e Ribilanciatore). Sopra le etichette, «Quanto è buono» dice se il piano è dimostrato il migliore o di quanto al massimo potrebbe fare meglio il migliore, con un colore dal verde al giallo, e «Punteggio» mostra il punteggio con un suggerimento che lo spiega. Durante la ricerca, la barra di attesa conta i secondi sul limite di tempo della ricerca.
+- **Ribilanciatore: il campo della quantità dice da dove viene il valore.** Un'icona segna una quantità copiata da LibreFolio; se la cambi, una freccia gialla riporta il valore copiato. La valuta del prezzo medio di carico è nel titolo della colonna.
 - **Ricerche a turno:** su un server con meno di tre processori utilizzabili, il pannello d'attesa dice a quale turno sono le ricerche.
 
 #### 📈 Grafici
@@ -73,6 +76,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Le pagine di invito, di reimpostazione della password e di primo accesso dicono quando scade il loro link.
 - **Scarica i miei dati**, nel profilo: uno ZIP con le transazioni di ogni broker, i report, i prezzi, i cambi e i file caricati, tutti reimportabili.
 - **Spegni il controllo delle nuove versioni** con **Controlla se c'è una nuova versione** in Impostazioni › Amministrazione › Impostazioni Globali. Un amministratore può ancora controllare a mano dalle Note di rilascio.
+- Gli amministratori vedono un pallino su **Impostazioni**, e in Impostazioni › Amministrazione, quando c'è qualcosa da guardare: un lavoro programmato fallito 3 volte di fila, lo spazio oltre il 90 % del limite, oppure un ripristino annullato. Lo stato dello scheduler ora conta i fallimenti del lavoro che ne ha di più. Un pallino si spegne quando apri il punto che indica, solo per te, e torna solo per qualcosa di nuovo.
 
 #### 🐳 Docker, backup e documentazione
 
@@ -83,6 +87,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Un disco quasi pieno rifiuta ciò che lo riempirebbe**: con un limite di spazio o senza, un caricamento, un report del broker, un backup avviato a mano o un ripristino vengono rifiutati quando lascerebbero meno di 64 MB liberi sul disco; il messaggio dice quanto liberare.
 - **Un controllo senza spazio dice quanto liberare.** Quando nella cartella di lavoro manca lo spazio per controllare un archivio, la scheda del ripristino dice quanto spazio liberare lì prima di controllarlo di nuovo.
 - **I pannelli di hosting vedono quale disco è a corto di spazio.** `GET /api/v1/panel/status` dà `space_needed`: quanto devono ancora guadagnare il volume dei dati e la cartella di lavoro per i lavori fermati per mancanza di spazio, oppure `null`. Il controllo di un ripristino inviato dal pannello dice anche se lo ferma il limite di spazio o il disco, e quanto spazio manca.
+- **Promemoria del backup.** Dopo 30 giorni senza un backup gli amministratori vedono un puntino sulla scheda Backup, e di nuovo ogni 30 giorni; la scheda dice quanto è vecchio l'ultimo backup.
+- La guida spiega cosa fare con un database danneggiato.
+- **Un ripristino può cancellare vecchi backup per fare posto al suo backup di sicurezza.** Se il disco è quasi pieno, LibreFolio elenca i backup che potrebbero andare via, così puoi scaricarli prima, e cancella solo quelli che servono, dal più vecchio. Senza il tuo permesso vanno via solo quelli che i tuoi limiti di pulizia cancellerebbero.
 
 ### 🔄 Modifiche
 
@@ -151,12 +158,14 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🎯 Ribilanciatore e Allocatore PAC
 
 - **Piani più ordinati** (Allocatore PAC e Ribilanciatore): a parità di punteggio, un piano lascia fuori i trasferimenti e i cambi che non gli servono, anche quando la ricerca si ferma al suo limite di tempo.
+- Nell'Allocatore PAC e nel Ribilanciatore, tenendo premuta una freccia in quasi tutti i campi numerici il valore cambia sempre più in fretta. Nel Ribilanciatore anche l'importo «Personalizzata» del passo Strategia si cambia con le frecce, e ogni posizione mostra il suo broker su una riga.
 
 #### 🤖 AI Export
 
 - AI Export: le analisi di broker, asset e valute rispondono subito e propongono domande di seguito, come quelle di portafoglio.
 - AI Export: le tabelle dei lotti mostrano FIFO e LIFO affiancati; l'IA chiede quale dei due usano le tue regole fiscali.
 - AI Export: **Strategie di protezione** e **Regime di mercato** danno due volte il mese negativo e la volatilità del portafoglio, sulle posizioni di oggi e sulla storia del portafoglio. Prima erano misurate solo le posizioni di oggi. L'IA decide sulle posizioni di oggi; dopo un acquisto, una vendita o un versamento importante le due cifre possono essere molto diverse.
+- AI Export: **Ribilanciamento portafoglio** e **Regime di mercato** sanno che il Ribilanciatore può anche vendere. L'IA indica «Investi e vendi» solo se consenti le vendite, e lascia allo strumento il numero di quote e la stima delle tasse; i passi che ti dà comprendono il passo Fisco.
 
 #### 🖥️ Interfaccia e accessibilità
 
@@ -188,6 +197,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### ⚙️ Impostazioni, plugin e account
 
 - **È il tuo server a cercare le nuove versioni**: l'app nel browser non contatta più GitHub.
+- **I limiti sui tentativi seguono il tempo reale.** Dopo troppi accessi sbagliati l'attesa continua anche a server spento o sospeso, e un riavvio non la interrompe più. I limiti orari sulle email funzionano allo stesso modo. Con più processi del server, il conteggio è uno solo per tutti.
 
 #### 🐳 Docker, backup e documentazione
 
@@ -198,6 +208,13 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **L'immagine Docker fa ripartire LibreFolio sul posto dopo un ripristino**, senza fermare il container, anche con più worker.
 - **Istanze gestite: i link del proprietario, per la conferma dell'indirizzo e per la password, non finiscono mai nel log.** Se l'email non parte, `./dev.py user owner-link` manda un nuovo link senza riavvio. `GET /api/v1/panel/status` dà `owner_link`: se il link è stato inviato e se è scaduto, oppure `null`.
 - La guida ora mostra i loghi di banche, broker e fonti dei prezzi da copie sue, quindi aprire una pagina non contatta più i loro siti (tranne pochi che non permettono la copia).
+- **Un arresto lento non viene più scambiato per un guasto.** Quando il server non si ferma entro il budget di arresto, anche nel riavvio che applica un ripristino, ora termina con stato di uscita 75 invece di 1. Se uno script o un supervisore legge quello stato, aggiornalo; la guida li elenca tutti.
+- **Un ripristino confermato vale 24 ore**: se LibreFolio non viene riavviato entro quel tempo, non viene applicato e i dati restano come sono.
+- **Un aggiornamento arrivato mentre si applica un ripristino non tocca più i dati.** LibreFolio non parte e dice cosa fare: avvia una volta la versione che usavi prima, poi aggiorna di nuovo.
+- Un backup la cui copia del database risulta danneggiata rifà la copia, fino a tre volte, prima di avvisarti.
+- **Il backup di un database danneggiato non resta più sul server**: puoi scaricarlo per un'ora, o finché LibreFolio non si riavvia. `backup create` senza `--output` termina con codice di uscita 1.
+- Un backup nuovo che non ci sta sul disco dei tuoi dati prima cancella i vecchi che i limiti della tua pulizia cancellerebbero comunque, quando questo fa abbastanza posto.
+- Quando il database non può essere aggiornato, il log ora termina con poche righe chiare: LibreFolio non si è avviato, perché, che cosa digitare quando l'aggiornamento lo indica, e la pagina della guida. L'errore completo resta sopra.
 
 ### 🐛 Corretto
 
@@ -248,6 +265,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **TWRR nel giorno di un deposito**: quello che compri con denaro nuovo non falsa più il rendimento del denaro che avevi già. Un deposito di 5.000 € investito subito, su un conto di 50 €, poteva mostrare un forte guadagno o una forte perdita per un movimento di pochi euro. Il TWRR di alcuni portafogli cambia, nella Dashboard, nell'analisi del rischio, nei lotti e nell'esportazione AI.
 - **Il primo giorno conta**: TWRR e MWRR comprendono ora il giorno in cui un portafoglio comincia, o quello in cui ne riempi uno svuotato, a partire dal prezzo che hai pagato. Se depositi 5.000 €, compri subito e chiudi il giorno a 4.900 €, segnano tutti e due −2%, mentre prima quel giorno restava fuori. Nel giorno di un deposito, una commissione o un'imposta senza collegamento e il costo di un cambio di valuta si dividono ora su tutto il denaro che hai quel giorno. Un giorno che comincia con il portafoglio in debito conta 0.
 - **Saldi di cassa:** l'importo e la sua valuta sono di nuovo separati da uno spazio nella Panoramica, nella pagina di un Broker e nelle schede dei Broker.
+- **Il TWRR di un portafoglio o di un broker svuotato**: dopo aver venduto tutto e prelevato la liquidità, la scheda mostrava «—» e la linea si fermava al giorno prima. Ora mostrano il rendimento fino a quel giorno, e restano lì finché non depositi di nuovo. Anche la scheda Rischio conta quel giorno, quindi il rendimento di un anno chiuso non cambia più quando depositi di nuovo.
+- **Il ROI di un portafoglio o di un broker svuotato**: dopo aver venduto tutto e prelevato la liquidità, il ROI segnava −100% se eri uscito in perdita e 0% se eri uscito in guadagno, sia per il periodo sia accanto al P&L totale. Ora è il tuo guadagno o la tua perdita su tutto il denaro che hai versato: 5.000 € versati e 4.487 € prelevati danno −10,26%. Un nuovo deposito si aggiunge a quel denaro, quindi il ROI non salta più.
+- **Il MWRR di un portafoglio o di un broker svuotato**: dopo aver venduto tutto e prelevato la liquidità, il MWRR e l'Effetto timing segnavano "—". Ora restano al rendimento che avevi raggiunto, e i giorni in cui il portafoglio è vuoto non contano. Se rimetti denaro, anche il MWRR del periodo lascia fuori quei giorni vuoti, quindi può essere un po' diverso da prima; quello annualizzato non cambia.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -287,15 +307,21 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Le misure di rischio sulla storia del portafoglio** non perdono più i giorni di un asset che possiedi ancora quando resta fuori dalle misure sui singoli asset, per esempio perché i suoi ultimi prezzi non hanno un cambio verso la tua valuta.
 - API del rischio: l'ottimizzazione del portafoglio dava un rendimento e una volatilità annui sbagliati quando gli asset posseduti erano cambiati durante il periodo e sono quotati in giorni diversi.
 - Scheda Rischio di un broker senza movimenti, o con soli asset senza prezzo: «Sono diversificato come credo?» ora dice che lo storico è insufficiente, invece di dire che il calcolo non è riuscito.
+- Scheda Correlazione della pagina Asset sul telefono: l'elenco per aggiungere asset non si apre più in parte fuori dallo schermo, con la ricerca e i nomi tagliati.
+- Rischio sul telefono, «Cosa succede se…?»: il bottone che rigioca il periodo in cui tutti gli asset hanno un prezzo ora resta dentro il suo riquadro, su due righe quando serve.
+- **La fine del periodo nelle misure di rischio**: quando il valore del portafoglio si muoveva dopo l'ultimo prezzo di quello che possedevi (una vendita, un interesse, una commissione, un nuovo tasso di cambio), le misure lasciavano fuori quel movimento e potevano mostrare un rendimento diverso dalla Dashboard. Ora lo contano. Se quel movimento è la perdita di tutto il capitale mostrano «—», come per ogni perdita di questo tipo.
+- **Il confronto con un benchmark**: dopo la vendita di un asset, o con sola liquidità, alcuni giorni restavano fuori. Il tuo rendimento lì poteva essere diverso dalla Dashboard, e una vendita poteva cambiare beta e correlazione dei mesi precedenti. Ora quei giorni contano, con il benchmark al suo ultimo prezzo. Un benchmark in un'altra valuta parte dal tasso di cambio del primo giorno del periodo.
 
 #### 🎯 Ribilanciatore e Allocatore PAC
 
 - Ribilanciatore: copiare le tue posizioni non mostra più un avviso fiscale senza spiegazione per ogni posizione.
 - **Fermare un calcolo:** il pulsante dice «Interrompi il calcolo», e la pagina dice che fermarlo chiude il calcolo, invece di dire che il server potrebbe finirlo comunque.
 - **Ribilanciatore: un «Ottimo dimostrato» falso.** Il piano poteva fermarsi prima di quello più vicino e scrivere comunque «Ottimo dimostrato», soprattutto con «Target prima di tutto» sugli importi grandi, ma anche su portafogli normali. Ora si avvicina di più all'obiettivo; alcuni piani sono dimostrati meno spesso.
-- **Allocatore PAC: un «Ottimo dimostrato» falso con ordini molto grandi.** Il piano poteva fermarsi prima del migliore e scrivere comunque «Ottimo dimostrato». Ora si avvicina di più all'obiettivo; con questi ordini un piano può richiedere più tempo ed è dimostrato meno spesso.
+- **Allocatore PAC: un «Ottimo dimostrato» falso.** Il piano poteva fermarsi prima del migliore e scrivere comunque «Ottimo dimostrato»: con «Target prima di tutto» anche su PAC normali, e con ordini molto grandi. Con «Target prima di tutto» e ordini per importo, da circa 100 € in su, un «Ottimo dimostrato» è ora confermato da una seconda prova; se questa trova un piano migliore, vedi quello, come «Ottimo locale». Alcuni piani sono dimostrati un po' meno spesso.
 - **Scenari molto grandi:** quando uno scenario è troppo grande per essere calcolato, ora i passaggi lo dicono, invece di dire che il calcolo non ne risente.
 - **Se il server si ferma o si riavvia durante un calcolo,** il piano già mostrato resta, e un primo calcolo dice che il servizio non è disponibile e propone di riprovare. Anche il server si ferma prima.
+- **Le cifre di oggi sui portafogli grandi:** con molti asset e broker i passaggi potevano perdere i valori, i pesi e i guadagni di oggi, perché il loro calcolo esauriva il tempo. Ora è molto più veloce. Non spariscono più nemmeno quando il server è occupato.
+- **Piani con molti asset:** un calcolo poteva arrivare alla fine e poi non mostrare nessun piano, perché il risultato era troppo grande. Ora il limite è il doppio.
 
 #### 🤖 AI Export
 
@@ -335,6 +361,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Un'uscita non riuscita non sembra più riuscita**: se il server non risponde o rifiuta, resti connesso e un messaggio ti chiede di riprovare, invece di arrivare alla pagina di accesso e rientrare da solo.
 - Quando un cambio password falliva, l'app scriveva la password attuale e quella nuova nella console per sviluppatori del browser, dalla 1.2.0. Ora non lo fa più. Se hai condiviso una copia di quella console, cambia la password.
 - Il grafico delle quote di un broker si disegna anche quando un proprietario ha un avatar preso da un altro sito.
+- **Il limite sulle password errate vale anche per i tentativi inviati nello stesso momento.** Molte password errate inviate insieme potevano essere controllate tutte, oltre il limite di 10. Ora ognuna conta prima del controllo, all'accesso, nel cambio di password e di email e in «invia di nuovo il link».
 
 #### 🐳 Docker, backup e documentazione
 
@@ -343,6 +370,11 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Un comando `dev.py` lanciato come root dentro il container (`docker exec`, `fly ssh console`) ora gira come proprietario della cartella dei dati, così i file che crea restano scrivibili dall'app. `LIBREFOLIO_ALLOW_ROOT=1` mantiene root di proposito; `dev.py backup` continua a cambiare utente da sé dopo aver letto i suoi file segreti.
 - **La sospensione per inattività su Fly.io funziona.** Con `LIBREFOLIO_IDLE_SUSPEND_MODE=fly` la macchina non si sospendeva mai: il server non aveva il permesso di usare il socket con cui lo chiede a Fly, e il log diceva solo `connection`. Ora l'immagine dà quel permesso al server a ogni avvio. Se usi già questa opzione, aggiorna l'immagine e riavvia: non c'è altro da cambiare, purché il container parta come root, che è l'impostazione predefinita. Dove il permesso manca, il log ora dice `permission_denied`. Tieni una sola istanza per ogni app Fly.
 - La pulizia automatica dei vecchi backup conta anche le ore in cui il computer dorme: un'istanza sveglia solo pochi minuti al giorno non la rimanda più per settimane.
+- La pulizia automatica non cancella mai l'ultimo backup con il database integro.
+- Confermare di nuovo un ripristino già in attesa non dice più che la sua verifica è scaduta.
+- `backup pending` dice quale file ha il proprietario sbagliato, e il comando che lo sistema.
+- **Backup sul telefono.** Il titolo dei backup conservati resta leggibile e i suoi pulsanti restano nel riquadro; i pulsanti della pagina File non sono più tagliati.
+- Lo spazio che serve a un backup non è più sottostimato quando ci sono molti file piccoli o nomi di file lunghi.
 
 ### ⚠️ Modifiche incompatibili
 
@@ -377,12 +409,19 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - `POST /api/v1/portfolio/lots/analysis` rifiuta `CUSTODY_HISTORY`, `PRICE_HISTORY` e `PERFORMANCE_HISTORY` con un 422, e la risposta non ha più `custody_history`, `price_history` né `performance_history`. `EVENT_HISTORY` dà ogni riga di custodia in `lot_events`; `MARKET_PRICE_HISTORY` dà la linea del prezzo dell'asset.
 - API degli asset: i campi che nessuna schermata legge non ci sono più: `FAEnricherInfo.terms`; in `FAProfileChange`, `previous_user_id` e `user_id`; `FAProfileForgetResult.deleted_count`; in `FAProviderInfo`, `supports_meaningful_volume` e `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (l'evento SSE `done` lo mantiene); in `FAPricePoint`, `original_open`, `original_high` e `original_low`; in `FAAssetMergeResponse`, `source_asset_id` e `target_asset_id`.
 - Le risposte di amministrazione, impostazioni e sistema non portano più 27 campi che nessuna schermata legge: `required` della scelta del titolare; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` e `foreign_key_violations_after` del controllo di un ripristino; `confirmed_via` dello stato del ripristino dell'admin (il pannello di hosting li mostra ancora); `completed_at` e `skipped_at` dell'onboarding; `updated_by` delle impostazioni globali; `last_duration_s`, `last_items_ok`, `last_items_err` e `last_items_deferred` dello stato di un lavoro dello scheduler, e `asset_id` delle voci del suo log; `available` di `email` in `GET /api/v1/system/instance` (resta `links`); `reason`, `job`, `since` e `last_finished_at` di `GET /api/v1/system/price-refresh` (restano `state` e `last_refreshed`); `csv_delimiter` dell'anteprima di un file; `language` dell'elenco delle valute.
-- Gli strumenti Allocatore PAC e Ribilanciatore ora servono il contratto `2.1.0`: una richiesta che nomina `2.0.0` è rifiutata; i suoi parametri restano validi.
+- Gli strumenti Allocatore PAC e Ribilanciatore ora servono il contratto `2.1.0`: una richiesta che nomina `2.0.0` è rifiutata; i suoi parametri restano validi, tranne `exposures`: ora sono raggruppate per dimensione e fonte, e i nomi delle categorie vanno in `exposure_labels`. I loro risultati non portano più campi che nessuna schermata legge: `deployment`, con il codice `allocation.deployment_omitted`; `solution_id` e `solution_kind`; `message_key` di un avviso; `buffer` di un acquisto; `rounded_postings` e `valuation_amount` di un'integrazione per arrotondamento; `shortfall`, `physical_reserves`, `economic_losses`, `rounding_bound`, `identity_delta` e `trapped_loss` di `accounting`; `uninvested` di `plan_accounts`; `target_distance` dello `score` del Ribilanciatore; `sense`, `tolerances` e `ordered_keys` degli stadi. In `POST /api/v1/portfolio/allocation-source` non ci sono più nemmeno `requested_sections` e `source_revision` dello `snapshot` della risposta, `allow_cash_overdraft` e `allow_asset_shorting` di un broker, `wac_id` e `fx_evidence` di un costo medio, e `message_key` di un avviso.
 - `POST /transactions/commit` e `/validate`: in `updates`, un campo `description` o `tags` mandato `null` o vuoto ora cancella il valore salvato; prima era ignorato. Per tenere un valore, ometti il campo. In una coppia collegata, svuota le due righe nella stessa richiesta.
 - API degli strumenti: il codice di problema `pac_allocator.cash_weight_unsupported` non esiste più; `pac_allocator.cash_weight_trapped` e `pac_allocator.cash_weight_unreachable` dicono quale obiettivo di cassa il PAC rifiuta. In un risultato del PAC, una voce di `cash_rows` con un peso ha la forma di quella del Ribilanciatore.
 - API del rischio: con `asset_ids` su un portafoglio in modalità `historical`, KPI, VaR, drawdown e confronto sono ora misurati su quanto valevano davvero quegli asset giorno per giorno, compresi quelli venduti nel frattempo, e non più sui pesi di oggi (`return_basis` è `twrr`). Quando in qualche giorno il valore di quegli asset non è noto, queste quattro misure rispondono `undefined_metric` con `first_unknown_day`. `slice_assets_not_held` e `sliced_asset_ids` possono essere diversi da una misura all'altra.
 - API del rischio: `asset_risk_return` risponde anche in modalità `historical`; per un portafoglio restituisce solo il punto del portafoglio, senza punti degli asset.
 - `POST /api/v1/ai-export/snapshot`: i componenti `portfolio.risk_concentration`, `portfolio.tail_risk` e `portfolio.recent_volatility` passano alla versione 2. `portfolio.tail_risk` ora ha `rows`, una per `measured_on` (`portfolio_history`, `todays_holdings`), con le cifre, lo stato e la finestra misurata; `mode` non c'è più. In `portfolio.risk_concentration`, `portfolio_volatility_ratio` ora è `todays_holdings_volatility_ratio`. In `portfolio.recent_volatility`, le quattro cifre `portfolio_*` sono in `portfolio_rows`, `windows` ha sei voci e non più quattro, e `measure` (`portfolio`, `holdings`) ora è `measured_on` (`portfolio_history`, `todays_holdings`, `each_holding`), e `status` e `mode` non ci sono più.
+- `GET /api/v1/users/account-links` non restituisce più `user_id`, `created_by_user_id` e `used_by_user_id` (i nomi utente restano); l'anteprima di cancellazione di un account non restituisce più `user_id`; `GET /api/v1/users/over-limit` non restituisce più `waiting_accounts`; i risultati di `DELETE /api/v1/brokers` non restituiscono più `deleted_count`.
+- API dei cambi: le risposte di `DELETE /api/v1/fx/currencies/rate` non contengono più `existing_count`, e quelle di `POST /api/v1/fx/providers/routes` non contengono più `error_count`.
+- API di importazione dai broker: le risposte sui file non contengono più `parsed_plugin_version`; `GET /api/v1/brokers/import/plugins` non restituisce più `plugin_version` e `supported_extensions` di un plugin, né `multiple` e `must_cover` di un ruolo di report; lo stato dei ruoli nell'anteprima di un set perde `multiple`; un avviso sugli asset di una lettura perde `transaction_indexes`; una corrispondenza di duplicato perde `tx_date`, `tx_quantity`, `tx_cash_amount` e `tx_cash_currency`, e il suo candidato `tx_parsed`.
+- Il server termina con stato di uscita 78 quando un ripristino della 1.3 o della 1.4 è rimasto a metà, e non tocca niente: avvia una volta la versione che usavi prima.
+- `./dev.py backup pending --recover previous` mette da parte lo stato illeggibile e non sposta nessun dato.
+- In `./dev.py backup pending --json`, `safety_copy` riguarda il backup di sicurezza di quel ripristino, non più `.restore/previous/`.
+- **`dev.py backup restore` riavvia subito LibreFolio**, anche con `--yes` in uno script: tutti restano fermi mentre il ripristino viene applicato. Il comando attende l'esito, al massimo cinque minuti. Il codice di uscita 0 dice che il ripristino è stato applicato, o che LibreFolio è fermo o bloccato e il ripristino attende il suo prossimo avvio; 1 che non è stato applicato; 6 che è confermato ma non ancora applicato, e va controllato. `--yes` da solo non permette mai di cancellare backup: se al backup di sicurezza può servire il loro spazio, non viene ripristinato niente, a meno di aggiungere `--allow-removing-backups`. Prima il ripristino aspettava che riavviassi tu LibreFolio: togli quel riavvio dai tuoi script e pianificali per un momento in cui nessuno lavora. Con LibreFolio fermo, il ripristino attende ancora il suo prossimo avvio, al massimo 24 ore.
 
 ## [1.4.0] - 2026-12-14
 

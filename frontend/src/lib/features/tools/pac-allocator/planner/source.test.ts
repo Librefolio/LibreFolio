@@ -135,8 +135,6 @@ describe('fetchPlannerSource — the broker operating profile (P3 of project 67,
             ownership_share: '1',
             observed_currencies: ['EUR'],
             active: true,
-            allow_cash_overdraft: false,
-            allow_asset_shorting: false,
             operating_profile_status: 'available',
             operating_profile: PROFILE,
             provenance_id: 'source:broker-domain',
@@ -201,7 +199,6 @@ describe('fetchPlannerSource — positions (F3a of project 67, step 4)', () => {
     /** One served WAC row: the average cost of the position, in the currency asked for. */
     function wacRow(unitCost: string | null) {
         return {
-            wac_id: 'wac:asset:11:broker:7:2026-09-15:EUR',
             holding_id: 'holding:asset:11:broker:7',
             asset_id: 'asset:11',
             broker_id: 'broker:7',
@@ -209,7 +206,6 @@ describe('fetchPlannerSource — positions (F3a of project 67, step 4)', () => {
             unit_cost: unitCost,
             target_currency: 'EUR',
             as_of: '2026-09-15',
-            fx_evidence: [],
             provenance_id: 'source:portfolio-wac',
         };
     }

@@ -7,6 +7,7 @@ import inspect
 import re
 from abc import ABC
 from collections.abc import Mapping
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -23,9 +24,11 @@ from backend.app.schemas.risk.results import RiskExcludedAsset, RiskHistoricalRe
 from backend.app.schemas.risk.scope import RiskCatalogDefinition
 from backend.app.schemas.risk.series import PreparedAssetSeries, PreparedAssetSeriesSet, RiskFreeReference
 from backend.app.schemas.risk.vocabulary import RiskCompositionPolicy, RiskErrorCode, RiskHistoricalReplayExclusionReason, RiskMode, RiskOutputKind, RiskReturnBasis, RiskSamplingStrategy, RiskScopeKind
+from backend.app.services.risk.benchmark_days import LastPrice
 
 if TYPE_CHECKING:
     from backend.app.services.risk.trajectory import Trajectory  # it reads this module's contract
+    from backend.app.services.risk.yearly import YearlyReadings  # so does this
 
 _ANALYTIC_CODE_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -183,8 +186,15 @@ class RiskExecutionContext:
     geography_groups: Mapping[str, frozenset[str]] = field(default_factory=dict)
     # The tracks of the trajectory layers, on their own calendar and from before the period; None for every other analytic.
     trajectory: Optional[Trajectory] = None
+    # The whole life of the portfolio and of the benchmarks beside it, for the returns by calendar year alone
+    yearly: Optional[YearlyReadings] = None
     # Why the scope has no primary series, when it cannot have one: the analytics that read it answer with this
     primary_series_error: Optional[RiskUnavailableError] = None
+    # On the TWRR basis, the days of the primary series on which something held was quoted. The others: the day its value last
+    # moved after them, or every calendar day when nothing held was quoted at all
+    primary_observed_days: AbstractSet[date] = frozenset()
+    # Beside that series, the last price of each comparison benchmark on the days it has no value of its own (``benchmark_days``)
+    benchmark_last_prices: Mapping[int, Mapping[date, LastPrice]] = field(default_factory=dict)
 
     @property
     def n_observations(self) -> int:

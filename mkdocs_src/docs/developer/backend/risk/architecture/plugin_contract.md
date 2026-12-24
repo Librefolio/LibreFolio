@@ -82,6 +82,7 @@ registry described in [Registry Pattern](../../../architecture/patterns/registry
 | `trajectory_ratios` | `trajectory_ratios` | asset, asset_set, portfolio | historical | 20 per window | the tracks |
 | `trajectory_benchmark` | `trajectory_benchmark` | asset, asset_set, portfolio | historical | 20 per window | the tracks |
 | `trajectory_portfolio` | `trajectory_portfolio` | portfolio | historical | 20 per window | the tracks |
+| `yearly_returns` | `yearly_returns` | portfolio | historical | one return | the portfolio's whole life |
 
 "20" is `RISK_MIN_OBSERVATIONS`. `stress` covers two methods: `hypothetical` (bucket shocks along
 one dimension) and `historical_replay` (a crisis window, with proxies and exclusions). The five
@@ -106,6 +107,46 @@ first-order estimate with no convexity.
   (`available_observations()` answers `None`).
 - **Without a duration** the answer is `data_unavailable` with
   `details.reason = "no_modified_duration"`, never a zero.
+
+### 📊 The Returns by Year {: #yearly-returns }
+
+`yearly_returns` gives the return of each calendar year, for the portfolio (all of it, some brokers or a slice) and for up to
+20 benchmarks beside it. `risk/yearly.py` reads the series; `calendar_year_returns()` in `risk/metrics.py` compounds them.
+
+| Parameter | What it does | Default |
+|---|---|---|
+| `benchmark_asset_ids` | the benchmarks, each read alone on its own prices | none |
+| `include_portfolio` | `false` leaves `portfolio_years` empty: for a benchmark added to bars already on screen | `true` |
+
+- **`date_range.start` never changes the answer.** The portfolio is read from its first day with a value. Send the start of the
+  period on screen: the engine then finds the run it already has, instead of computing another one.
+- **`date_range.end`** is the last day a bar can reach. The bar ends on the last day that tells something of its year.
+- **Each series has its own years.** A year runs from the last close of the year before, or from where the series starts.
+  `complete` is false for a year entered after its first week, left before its last one, or not over yet; and for one that
+  runs from an older close, because the series was silent at the end of the year before.
+- **A year without a return is absent**, never a zero. So is a slice's year with a day whose value is not known.
+- **A day that loses everything** makes its own year −100 %; the years after it are measured.
+- **After a time without a value** the bar starts from the day the portfolio has one again.
+
+!!! example "Emptied and started again"
+
+    You sell everything in November 2022 and buy again on 4 March 2024. 2022 ends in November, 2023 has no bar, 2024 runs from
+    4 March: 2022 and 2024 are partial.
+
+**A benchmark is measured on the same span as the portfolio.** `benchmark_windows()` is the one place that decides it:
+
+- In a year the portfolio's bar starts late or ends early, the benchmark's bar has the same start or end. In the example above
+  it runs from 4 March in 2024.
+- A gap in the middle of a year cuts nothing. In a year without a bar of the portfolio, the benchmark has its whole year.
+- It has no year before the portfolio's first one or after its last one, and it ends at its own last price.
+
+A benchmark has either its `years` or an `unavailable_reason`, the word a risk result uses for an excluded
+asset; the others still answer. Prices or rates that start late only leave the years before them without a bar; one price of
+zero in the days it is measured on refuses it.
+
+The bars compounded give the portfolio's TWRR since its first day. A year's bar is the return of a period that starts on
+31 December of the year before: a period that starts on 1 January opens on that day's close, and leaves its return out.
+Both close the same way ([The Closing Day](request_flow.md#closing-day)), the day everything was taken out included.
 
 ### 🛤️ The Trajectory {: #trajectory }
 
@@ -153,11 +194,16 @@ the assets and today's weights: a purchase from cash moves the weights, not the 
 calculation is in `risk/portfolio_track.py`.
 
 **Every point is the historical measures of the period its window covers**: the same first day,
-the same observation days and the same returns as `historical_kpi` on that period. `beta` and the
+the same observation days, the same [closing day](request_flow.md#closing-day) and the same returns as
+`historical_kpi` on that period. `beta` and the
 other comparison measures are those of `comparison`: neither waits for the first price of every asset
 ([The Benchmark](request_flow.md#benchmark-from-the-beginning)).
-One case differs: when the benchmark's own first price falls inside the window, the point has no
-comparison, while `comparison` starts from that price.
+Two cases differ:
+
+- when the benchmark's own first price falls inside the window, the point has no comparison, while
+  `comparison` starts from that price;
+- in a window with months of cash alone, the point also reads the days on which an asset bought after
+  the window was quoted. Its measures can differ slightly from the period's.
 
 - **Its days are its own**: those on which something held was quoted (`observation_days()`), not
   the union calendar. `calendar_id` is still that of the assets, so that the layers can be joined.
@@ -175,7 +221,7 @@ Beyond the two reasons of an asset, a point may be missing (`absent`) for three 
 
 | Reason | What happened |
 |---|---|
-| `no_value` | the portfolio is worth nothing on that date |
+| `no_value` | the portfolio is worth nothing on that date; the day everything was taken out still has its point, with `null` weights |
 | `unknown_value` | a day of the window has a value nobody knows: only in a slice |
 | `total_loss` | a day of the window lost everything, and nothing compounds on zero |
 

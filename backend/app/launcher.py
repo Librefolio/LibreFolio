@@ -22,6 +22,12 @@ that rebuilds the machine's disk at every restart, a restart of the machine woul
   socket with ``--workers``, which would hold the port. A descriptor it was started with (``--fd``) stays.
 - A start that fails (uvicorn's ``SystemExit`` with a code that is not 0) is never started again: the launcher exits
   with that code, and whatever supervises the server decides.
+- **A restore an earlier version left half way** (``instance_backup/earlier_restore.py``): before uvicorn, so before
+  anything of the data directory is touched and without opening the port, the launcher prints what to do on the standard
+  error and exits with 78 (``earlier_restore.EXIT_STATUS``). With ``--workers`` too.
+- A shutdown that outlasts its budget, a stop's or a restart's, ends this process from uvicorn's side with status 75
+  (``shutdown_budget.ShutdownWatchdog``): nothing starts again. With ``--workers`` it ends the worker alone, and the
+  launcher goes on as above.
 
 uvicorn restores the signal handlers it found once it served, then raises again each signal it caught, so the
 launcher's handlers are installed before uvicorn runs, and see those signals. ``LIBREFOLIO_LAUNCHER_PID`` tells the
@@ -41,6 +47,7 @@ from pathlib import Path
 from types import FrameType
 
 from backend.app.config.platform import BOOT_GENERATION_VARIABLE, LAUNCHER_PID_VARIABLE, RESTART_REQUEST_VARIABLE, boot_generation, restart_request_path
+from backend.app.services.platform.instance_backup import earlier_restore
 
 
 class _Launcher:
@@ -92,6 +99,23 @@ def _run_uvicorn(arguments: Sequence[str]) -> int:
     except SystemExit as exc:
         return exc.code if isinstance(exc.code, int) else (0 if exc.code is None else 1)
     return 0
+
+
+def _left_half_way() -> str | None:
+    """What to say when an earlier version left a restore half way on the data directory (``earlier_restore.find``): this
+    start must stop. ``None`` otherwise, or when the check itself fails: the start then finds by itself what is wrong, and
+    its step ``pending-restore`` asks again."""
+    from backend.app.config import get_data_dir  # noqa: PLC0415 — imports no sqlite3
+    from backend.app.config.work_dir import point_sqlite_tmp_dir  # noqa: PLC0415
+
+    try:
+        data_dir = get_data_dir()
+        point_sqlite_tmp_dir(data_dir)  # as main.py: before anything loads sqlite3, which the check may
+        found = earlier_restore.find(data_dir)
+    except Exception as exc:  # noqa: BLE001 — isolation boundary: a check that fails never keeps the server from starting
+        print(f"The launcher could not look for a restore of an earlier version: {type(exc).__name__}", file=sys.stderr, flush=True)
+        return None
+    return found.message if found is not None else None
 
 
 def _start_again(generation: int) -> None:
@@ -146,6 +170,10 @@ def _is_open(descriptor: int) -> bool:
 def main(arguments: Sequence[str] | None = None, *, run: Callable[[Sequence[str]], int] = _run_uvicorn, start_again: Callable[[int], None] = _start_again) -> int:
     """Run the server, start it again in place after a SIGUSR1, exit after a SIGTERM or a SIGINT; the exit code."""
     arguments = sys.argv[1:] if arguments is None else arguments
+    stop = _left_half_way()
+    if stop is not None:
+        print(f"❌ {stop}", file=sys.stderr, flush=True)
+        return earlier_restore.EXIT_STATUS
     if not hasattr(signal, "SIGUSR1"):
         # No SIGUSR1 (Windows): no restart in place. The server runs as it would without the launcher, which it does not
         # name as its root process, so a restore's restart stops it and whatever supervises it starts it again.

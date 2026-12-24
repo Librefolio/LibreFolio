@@ -54,24 +54,33 @@
       "exposures": [
         {
           "dimension": "asset_type",
-          "category_id": "equity",
-          "label": "Equity",
-          "weight": "1",
-          "provenance_id": "prov-market"
+          "provenance_id": "prov-market",
+          "category_ids": [
+            "equity"
+          ],
+          "weights": [
+            "1"
+          ]
         },
         {
           "dimension": "sector",
-          "category_id": "sector-a",
-          "label": "Sector A",
-          "weight": "1",
-          "provenance_id": "prov-market"
+          "provenance_id": "prov-market",
+          "category_ids": [
+            "sector-a"
+          ],
+          "weights": [
+            "1"
+          ]
         },
         {
           "dimension": "geography",
-          "category_id": "unknown",
-          "label": "Unknown",
-          "weight": "1",
-          "provenance_id": "prov-market"
+          "provenance_id": "prov-market",
+          "category_ids": [
+            "unknown"
+          ],
+          "weights": [
+            "1"
+          ]
         }
       ]
     },
@@ -93,24 +102,33 @@
       "exposures": [
         {
           "dimension": "asset_type",
-          "category_id": "equity",
-          "label": "Equity",
-          "weight": "1",
-          "provenance_id": "prov-market"
+          "provenance_id": "prov-market",
+          "category_ids": [
+            "equity"
+          ],
+          "weights": [
+            "1"
+          ]
         },
         {
           "dimension": "sector",
-          "category_id": "sector-b",
-          "label": "Sector B",
-          "weight": "1",
-          "provenance_id": "prov-market"
+          "provenance_id": "prov-market",
+          "category_ids": [
+            "sector-b"
+          ],
+          "weights": [
+            "1"
+          ]
         },
         {
           "dimension": "geography",
-          "category_id": "unknown",
-          "label": "Unknown",
-          "weight": "1",
-          "provenance_id": "prov-market"
+          "provenance_id": "prov-market",
+          "category_ids": [
+            "unknown"
+          ],
+          "weights": [
+            "1"
+          ]
         }
       ]
     },
@@ -132,24 +150,33 @@
       "exposures": [
         {
           "dimension": "asset_type",
-          "category_id": "equity",
-          "label": "Equity",
-          "weight": "1",
-          "provenance_id": "prov-market"
+          "provenance_id": "prov-market",
+          "category_ids": [
+            "equity"
+          ],
+          "weights": [
+            "1"
+          ]
         },
         {
           "dimension": "sector",
-          "category_id": "sector-c",
-          "label": "Sector C",
-          "weight": "1",
-          "provenance_id": "prov-market"
+          "provenance_id": "prov-market",
+          "category_ids": [
+            "sector-c"
+          ],
+          "weights": [
+            "1"
+          ]
         },
         {
           "dimension": "geography",
-          "category_id": "unknown",
-          "label": "Unknown",
-          "weight": "1",
-          "provenance_id": "prov-market"
+          "provenance_id": "prov-market",
+          "category_ids": [
+            "unknown"
+          ],
+          "weights": [
+            "1"
+          ]
         }
       ]
     },
@@ -170,26 +197,67 @@
       "exposures": [
         {
           "dimension": "asset_type",
-          "category_id": "equity",
-          "label": "Equity",
-          "weight": "1",
-          "provenance_id": "prov-manual"
+          "provenance_id": "prov-manual",
+          "category_ids": [
+            "equity"
+          ],
+          "weights": [
+            "1"
+          ]
         },
         {
           "dimension": "sector",
-          "category_id": "sector-d",
-          "label": "Sector D",
-          "weight": "1",
-          "provenance_id": "prov-manual"
+          "provenance_id": "prov-manual",
+          "category_ids": [
+            "sector-d"
+          ],
+          "weights": [
+            "1"
+          ]
         },
         {
           "dimension": "geography",
-          "category_id": "unknown",
-          "label": "Unknown",
-          "weight": "1",
-          "provenance_id": "prov-manual"
+          "provenance_id": "prov-manual",
+          "category_ids": [
+            "unknown"
+          ],
+          "weights": [
+            "1"
+          ]
         }
       ]
+    }
+  ],
+  "exposure_labels": [
+    {
+      "dimension": "asset_type",
+      "category_id": "equity",
+      "label": "Equity"
+    },
+    {
+      "dimension": "sector",
+      "category_id": "sector-a",
+      "label": "Sector A"
+    },
+    {
+      "dimension": "geography",
+      "category_id": "unknown",
+      "label": "Unknown"
+    },
+    {
+      "dimension": "sector",
+      "category_id": "sector-b",
+      "label": "Sector B"
+    },
+    {
+      "dimension": "sector",
+      "category_id": "sector-c",
+      "label": "Sector C"
+    },
+    {
+      "dimension": "sector",
+      "category_id": "sector-d",
+      "label": "Sector D"
     }
   ],
   "brokers": [

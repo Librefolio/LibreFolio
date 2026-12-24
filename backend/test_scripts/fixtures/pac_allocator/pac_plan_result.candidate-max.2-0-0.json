@@ -230,7 +230,6 @@
         "ordinal": 1,
         "status": "finished",
         "scope": "global",
-        "sense": "min",
         "unit": {
           "kind": "valuation_money",
           "currency_code": "EUR"
@@ -239,12 +238,6 @@
         "dual": "0",
         "absolute_gap": "0",
         "relative_gap": "0",
-        "tolerances": {
-          "feasibility": "0.000001",
-          "integrality": "0.000000001",
-          "absolute_gap": "0",
-          "relative_gap": "0"
-        },
         "engine": "SCIP",
         "version": "10.0",
         "settings": [
@@ -261,7 +254,6 @@
         "ordinal": 2,
         "status": "finished",
         "scope": "incumbent_face",
-        "sense": "min",
         "unit": {
           "kind": "count"
         },
@@ -269,12 +261,6 @@
         "dual": "0",
         "absolute_gap": "0",
         "relative_gap": "0",
-        "tolerances": {
-          "feasibility": "0.000001",
-          "integrality": "0.000000001",
-          "absolute_gap": "0",
-          "relative_gap": "0"
-        },
         "engine": "SCIP",
         "version": "10.0",
         "settings": [
@@ -291,7 +277,6 @@
         "ordinal": 3,
         "status": "finished",
         "scope": "incumbent_face",
-        "sense": "min",
         "unit": {
           "kind": "ordinal_penalty"
         },
@@ -299,12 +284,6 @@
         "dual": "0",
         "absolute_gap": "0",
         "relative_gap": "0",
-        "tolerances": {
-          "feasibility": "0.000001",
-          "integrality": "0.000000001",
-          "absolute_gap": "0",
-          "relative_gap": "0"
-        },
         "engine": "SCIP",
         "version": "10.0",
         "settings": [
@@ -325,13 +304,10 @@
         "kind": "section",
         "section": "liquidity"
       },
-      "message_key": "tools.allocation.issues.zeroSelectedFunding",
       "params": []
     }
   ],
   "primary_solution": {
-    "solution_id": "solution-pac-candidate-max-primary",
-    "solution_kind": "primary",
     "validation": "decimal_verified",
     "asset_rows": [
       {
@@ -1548,13 +1524,6 @@
         },
         "currency": "EUR"
       },
-      "shortfall": {
-        "value": {
-          "kind": "finite_decimal",
-          "value": "0"
-        },
-        "currency": "EUR"
-      },
       "free_cash": {
         "value": {
           "kind": "finite_decimal",
@@ -1562,42 +1531,7 @@
         },
         "currency": "EUR"
       },
-      "physical_reserves": {
-        "value": {
-          "kind": "finite_decimal",
-          "value": "0"
-        },
-        "currency": "EUR"
-      },
-      "economic_losses": {
-        "value": {
-          "kind": "finite_decimal",
-          "value": "0"
-        },
-        "currency": "EUR"
-      },
       "rounding_delta": {
-        "value": {
-          "kind": "finite_decimal",
-          "value": "0"
-        },
-        "currency": "EUR"
-      },
-      "rounding_bound": {
-        "value": {
-          "kind": "finite_decimal",
-          "value": "0"
-        },
-        "currency": "EUR"
-      },
-      "identity_delta": {
-        "value": {
-          "kind": "finite_decimal",
-          "value": "0"
-        },
-        "currency": "EUR"
-      },
-      "trapped_loss": {
         "value": {
           "kind": "finite_decimal",
           "value": "0"
@@ -1729,13 +1663,6 @@
           "currency": "EUR"
         }
       },
-      "uninvested": {
-        "value": {
-          "kind": "finite_decimal",
-          "value": "0"
-        },
-        "currency": "EUR"
-      },
       "final_cash": {
         "value": {
           "kind": "finite_decimal",
@@ -1749,10 +1676,6 @@
       "distance_weight": {
         "kind": "finite_decimal",
         "value": "1"
-      },
-      "target_distance": {
-        "kind": "finite_decimal",
-        "value": "0"
       },
       "distance_per_wealth": {
         "value": {
@@ -1815,7 +1738,6 @@
         {
           "objective_code": "plan_score",
           "ordinal": 1,
-          "sense": "min",
           "unit": {
             "kind": "valuation_money",
             "currency_code": "EUR"
@@ -1828,7 +1750,6 @@
         {
           "objective_code": "operation_count",
           "ordinal": 2,
-          "sense": "min",
           "unit": {
             "kind": "count"
           },
@@ -1840,7 +1761,6 @@
         {
           "objective_code": "route_priority",
           "ordinal": 3,
-          "sense": "min",
           "unit": {
             "kind": "ordinal_penalty"
           },
@@ -1854,13 +1774,8 @@
         "code": "canonical_key",
         "unit": {
           "kind": "canonical_key"
-        },
-        "ordered_keys": []
+        }
       }
     }
-  },
-  "deployment": {
-    "kind": "coincident",
-    "reason_code": "allocation.no_actions_selected"
   }
 }

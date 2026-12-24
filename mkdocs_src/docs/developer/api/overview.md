@@ -97,18 +97,20 @@ schema degrades to `unknown`. The deliberate exceptions are endpoints that retur
   ([How a file is served](../architecture/security/endpoints.md#file-serving));
 - a handful of `dict` returns.
 
-### 2. New discriminated-union members register in `fix-openapi-discriminators.mjs`
+### 2. Discriminated unions are repaired from the OpenAPI document
 
 Pydantic discriminated unions (`Annotated[A | B, Field(discriminator="kind")]`) generate correct OpenAPI, but
-`openapi-zod-client` exports each member as `const Member: z.ZodType<Member> = …`. That annotation **hides the
-`ZodObject` methods** that `z.discriminatedUnion` needs, and the client fails to compile.
+`openapi-zod-client` writes each member as `const Member: z.ZodType<Member> = …`, which hides the `ZodObject` methods
+`z.discriminatedUnion` needs, and writes a tag with a default as optional.
 
-`frontend/scripts/fix-openapi-discriminators.mjs` strips the annotation for the schemas listed in its
-`discriminatedSchemas`, letting TypeScript infer the concrete type while keeping the exported alias. It **throws** if
-a listed schema is not found exactly once, so a stale entry fails loud.
+`frontend/scripts/fix-openapi-discriminators.mjs` reads every `discriminator` of `openapi.json`: its members lose the
+annotation, and a defaulted tag becomes a required literal. A new union or member needs no edit.
 
-> When you add a member to a discriminated union, add its schema name to `discriminatedSchemas` in
-> `frontend/scripts/fix-openapi-discriminators.mjs`, then re-run `./dev.py api sync`.
+It then reads the client back. A `z.discriminatedUnion` option that is still annotated, optionally tagged or
+`.partial()` (a model with no required field) **stops `api sync`**, naming the schema.
+
+The one list left in the script, `INFERRED_SCHEMAS`, holds schemas outside every union whose exported type loses the
+fields of a map (`{}`).
 
 ### 3. Discriminator fields carry an explicit `enum`
 

@@ -33,6 +33,7 @@ backend/data/
 │   │   └── 🔑 instance.key           # The instance key: back it up, never change it
 │   ├── 📋 scheduler_state.json       # Scheduled syncs: last run, pending retry
 │   ├── 🕒 data_changed.json          # When your data last changed, not part of any backup
+│   ├── 🚦 attempt_limits.sqlite3     # Recent attempts the limits count, not part of any backup
 │   └── 🎫 panel_tickets.sqlite3      # Only with a hosting panel: tickets already used
 │
 └── 🧪 test/                          # Test data (completely isolated)
@@ -55,6 +56,7 @@ backend/data/
 | ♻️ `.restore/` | I rapporti degli archivi controllati per un ripristino, il ripristino in attesa del prossimo avvio | Il ripristino |
 | 📋 `scheduler_state.json` | Ultima esecuzione e nuovo tentativo in sospeso delle sincronizzazioni pianificate | Le sincronizzazioni pianificate |
 | 🕒 `data_changed.json` | Quando i tuoi dati sono cambiati l'ultima volta, così che un servizio di hosting sappia se copiarli di nuovo (con il suo file di lock vuoto `.data_changed.lock`) | Il server e la riga di comando |
+| 🚦 `attempt_limits.sqlite3` | Gli accessi falliti e le email recenti che i limiti contano (piccolo file SQLite, `0600`) | Il server, al primo accesso o alla prima email |
 | 🎫 `panel_tickets.sqlite3` | Il registro dei ticket già accettati da un pannello di hosting (piccolo file SQLite, `0600`) | Il server, al primo uso di un ticket del pannello |
 
 ---
@@ -133,6 +135,12 @@ Una riga scritta durante una richiesta porta il suo `request_id`; quando qualcos
 Creata la prima volta che un archivio viene controllato per un ripristino, con permessi `0700`. Contiene i rapporti degli archivi controllati e il ripristino confermato per il prossimo avvio; le copie aperte sono nella [cartella di lavoro](#work-folder). Non fa mai parte di un [backup](backup_restore/index.md): lasciala stare.
 
 Il backup di sicurezza che l'avvio di un ripristino fa prima di sostituire i dati è un normale backup in `backups/`, con `pre-restore` nel nome della sua cartella, eliminato una volta concluso il ripristino ([L'avvio dopo un ripristino](backup_restore/next_start.md#what-changes)).
+
+### 🚦 `attempt_limits.sqlite3` {: #attempt-limits }
+
+I tentativi su cui si basano i limiti sugli [accessi falliti](configuration_accounts/login_limit.md#login-limit) e sulle [email](configuration/email.md#librefolio-smtp-max-per-hour), conservati finché contano. Non contiene nomi utente, email o indirizzi in forma leggibile. Non è in un [backup](backup_restore/index.md) e un ripristino non lo tocca; può essere escluso da una copia manuale.
+
+Se LibreFolio non può usare il file, i limiti valgono comunque, contati in memoria finché non ci riesce, e il log contiene un avviso: *The file of the counted attempts cannot be used*.
 
 ### 🎫 `panel_tickets.sqlite3`
 
@@ -222,7 +230,7 @@ flowchart LR
         C[".sqlite-tmp/"]
         B["backups/"]
         R[".restore/"]
-        T["scheduler_state.json<br/>panel_tickets.sqlite3"]
+        T["scheduler_state.json<br/>attempt_limits.sqlite3<br/>panel_tickets.sqlite3"]
     end
 ```
 
@@ -284,7 +292,7 @@ Come minimo, esegui il backup di:
 
     Salva `secrets/` insieme al database e conserva le copie private quanto il database. Non modificare né eliminare mai la chiave dell'istanza in uso: ciò che è cifrato con essa non può più essere letto. Quando ripristini, rimetti `secrets/` insieme ai dati prima di avviare LibreFolio.
 
-    Solo l'utente che esegue LibreFolio può aprire `secrets/`. Lo stesso vale per `backups/`, creata al primo backup, e `.restore/`, creata la prima volta che un archivio viene controllato per un ripristino: LibreFolio le crea entrambe con permessi `0700`, e gli archivi in `backups/` con permessi `0600`.
+    Solo l'utente che esegue LibreFolio può aprire `secrets/`. Lo stesso vale per `backups/`, creata al primo avvio, e `.restore/`, creata la prima volta che un archivio viene controllato per un ripristino: LibreFolio le crea entrambe con permessi `0700`, e gli archivi in `backups/` con permessi `0600`.
 
     Se `cp` segnala `Permission denied` in una di esse, per esempio con Docker quando il tuo utente host non è quello del container, copia come root e mantieni i permessi: `sudo cp -a`. Eliminare un vecchio archivio da `backups/` fallisce allo stesso modo: usa `sudo rm`.
 

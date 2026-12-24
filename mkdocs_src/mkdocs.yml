@@ -250,6 +250,7 @@ plugins:
             "📊 Dashboard": "📊 Dashboard"
             Positions & Analysis: Posizioni & Analisi
             Growth Chart: Grafico della crescita
+            Coupon Calendar: Calendario delle cedole
             Data Quality Banner: "Banner di qualità dei dati"
             P&L View: Vista P&L
             Allocation Panel: "Pannello di allocazione"
@@ -407,6 +408,7 @@ plugins:
             "Backups": "Backup"
             "Sealed Backups": "Backup sigillati"
             "Moving and Troubleshooting": "Trasloco e risoluzione dei problemi"
+            "A Damaged Database": "Un database danneggiato"
             # The nav labels of the cli_backup folder
             "Create an Archive": "Creare un archivio"
             "A Secure Archive": "Un archivio sicuro"
@@ -775,6 +777,7 @@ plugins:
             "📊 Dashboard": "📊 Tableau de Bord"
             Positions & Analysis: Positions & Analyse
             Growth Chart: Graphique de croissance
+            Coupon Calendar: Calendrier des coupons
             Data Quality Banner: "Bannière de qualité des données"
             P&L View: Vue P&L
             Allocation Panel: "Panneau de l'allocation"
@@ -933,6 +936,7 @@ plugins:
             "Backups": "Sauvegardes"
             "Sealed Backups": "Sauvegardes scellées"
             "Moving and Troubleshooting": "Déménagement et dépannage"
+            "A Damaged Database": "Une base de données endommagée"
             # The nav labels of the cli_backup folder
             "Create an Archive": "Créer une archive"
             "A Secure Archive": "Une archive sécurisée"
@@ -1301,6 +1305,7 @@ plugins:
             "📊 Dashboard": "📊 Panel"
             Positions & Analysis: Posiciones y Análisis
             Growth Chart: Gráfico de crecimiento
+            Coupon Calendar: Calendario de cupones
             Data Quality Banner: "Banner de calidad de datos"
             P&L View: Vista P&L
             Allocation Panel: "Panel de asignación"
@@ -1459,6 +1464,7 @@ plugins:
             "Backups": "Copias de seguridad"
             "Sealed Backups": "Copias selladas"
             "Moving and Troubleshooting": "Traslado y solución de problemas"
+            "A Damaged Database": "Una base de datos dañada"
             # The nav labels of the cli_backup folder
             "Create an Archive": "Crear un archivo"
             "A Secure Archive": "Un archivo seguro"
@@ -1714,6 +1720,7 @@ nav:
               - Growth Chart: user/dashboard/charts/growth.md
               - P&L View: user/dashboard/charts/pnl.md
               - Allocation Panel: user/dashboard/charts/allocation-panel.md
+          - Coupon Calendar: user/dashboard/coupon-calendar.md
           - Data Quality Banner: user/dashboard/data-quality.md
           - Positions & Analysis:
               - Overview: user/dashboard/positions/index.md
@@ -2073,6 +2080,7 @@ nav:
                   - Copies off the Server: admin/backup_restore/off_server.md
               - The Instance Key: admin/backup_restore/instance_key.md
               - Moving and Troubleshooting: admin/backup_moving.md
+              - A Damaged Database: admin/backup_restore/damaged_database.md
           - Filesystem Structure: admin/filesystem.md
   - 📚 Financial Theory:
       - Overview: financial-theory/index.md
@@ -2304,6 +2312,7 @@ nav:
               - Security & Authentication:
                   - Overview: developer/architecture/security/index.md
                   - Sign-in and the Session Cookie: developer/architecture/security/sign-in.md
+                  - Sign-in through an External Provider: developer/architecture/security/sign-in-provider.md
                   - Sessions and the Email Address: developer/architecture/security/sessions.md
                   - Passwords and the Sign-in Limit: developer/architecture/security/passwords.md
                   - Single-use Account Tokens: developer/architecture/security/account-tokens.md

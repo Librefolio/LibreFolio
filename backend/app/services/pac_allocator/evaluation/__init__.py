@@ -15,6 +15,6 @@ Modules:
 * ``references`` — the constraint and objective catalogue of a policy view.
 * ``economics`` — the economic replay of a candidate, posted to the broker ledgers.
 * ``facts`` — the constraint facts and objective values of a replayed candidate.
-* ``policy`` — purpose checks, baseline state, decision access, tie breaks and SELL gates.
+* ``policy`` — decision access, SELL gates, tie breaks and the default view id.
 * ``candidates`` — contract checks of a candidate against its policy view.
 """

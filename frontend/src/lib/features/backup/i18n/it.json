@@ -41,7 +41,7 @@
       "recheck": "Controlla di nuovo",
       "warningsTitle": "Backup completato, con avvisi",
       "warnings": {
-        "database_integrity": "Il database non ha superato il controllo d'integrità: è stato archiviato così com'è.",
+        "database_integrity": "Il database non ha superato il controllo d'integrità, tre copie su tre, quindi questo backup non resta sul server. Puoi scaricarlo per un'ora, o finché LibreFolio non si riavvia: può contenere i tuoi dati più recenti.",
         "foreign_key_violations": "Il database ha riferimenti non validi fra le tabelle: è stato archiviato così com'è.",
         "files_skipped": "Alcuni file sono stati esclusi: collegamenti, file speciali, file o cartelle illeggibili, o file eliminati durante il backup.",
         "instance_key_unusable": "La chiave dell'istanza non è utilizzabile: il backup è stato fatto senza, quindi dopo un ripristino le chiavi dei fornitori di dati vanno reinserite."
@@ -99,6 +99,10 @@
         "swap_interrupted": "l'avvio che lo applicava è stato interrotto",
         "swap_failed": "il backup di sicurezza non è stato possibile, oppure le sue cartelle non hanno potuto essere messe al loro posto",
         "stage_missing": "il suo archivio caricato non c'era più",
+        "stage_expired": "è scaduto 24 ore dopo la conferma, prima che un avvio lo applicasse, e i dati non sono stati toccati",
+        "allowed_backups_not_enough": "i backup che hai approvato non bastavano a fare posto al backup di sicurezza, e i dati non sono stati toccati",
+        "allowed_backups_not_enough_missing": "i backup che hai approvato non bastavano a fare posto al backup di sicurezza, mancavano altri {missing}; non ne è stato cancellato nessuno",
+        "allowed_backups_not_enough_removed": "i backup che hai approvato non bastavano a fare posto al backup di sicurezza; {removed, plural, one {ne è stato cancellato #} other {ne sono stati cancellati #}}, e i dati non sono stati toccati",
         "unknown": "il motivo è nel log del server"
       },
       "waiting": {
@@ -162,6 +166,11 @@
         "word": "ripristina",
         "instruction": "Per ripristinare questo archivio, scrivi questa parola. Poi LibreFolio si riavvia e il suo avvio applica il ripristino:",
         "safetyBackup": "Prima di sostituire i dati, l'avvio fa un backup di sicurezza dei dati attuali (al massimo {size}): se il ripristino non va a buon fine, i dati vengono rimessi da lì. Viene cancellato quando il ripristino è concluso; per tenere i dati attuali, fai prima un backup.",
+        "allow": {
+          "notice": "Per fare posto al backup di sicurezza potrebbero essere cancellati tutti i backup elencati qui sotto: scaricali ora se ti servono.",
+          "total": "{count, plural, one {# backup} other {# backup}}, {size} in tutto",
+          "check": "Ho capito: i backup elencati possono essere cancellati"
+        },
         "label": "Parola di conferma",
         "button": "Ripristina e riavvia",
         "words": "giardino finestra arancia pianeta argento matita candela foresta cucina scaletta mercato specchio mattina numero coniglio scuola primavera estate biglietto pomodoro viaggio villaggio inverno giallo cestino bottone castello girasole chitarra giacca lettera scimmia pappagallo tramonto temporale galleria violino borsetta montagna farfalla ombrello lampada quaderno tavolo cuscino battello stella cammino nuvola sorriso"
@@ -222,6 +231,7 @@
         "restore_stage_expired": "Il controllo è troppo vecchio: controlla di nuovo l'archivio.",
         "restore_stage_outdated": "LibreFolio è stato aggiornato, o l'indirizzo del titolare è cambiato, dopo il controllo: controlla di nuovo l'archivio.",
         "restore_not_restorable": "Questo archivio non può essere ripristinato.",
+        "backups_not_removable": "L'elenco dei backup è cambiato mentre lo leggevi, quindi non è stato confermato nulla. Riprova e guarda di nuovo l'elenco.",
         "restore_already_pending": "Un altro ripristino attende già il prossimo avvio.",
         "restore_not_pending": "Nessun ripristino attende il prossimo avvio.",
         "restore_pending": "Un ripristino attende di applicare questa copia: annullalo prima.",
@@ -361,7 +371,7 @@
       "hintSelfhosted": "Inserisci 0 per spegnere questa regola.",
       "hintManaged": "Inserisci almeno 1: qui questa regola non si può spegnere.",
       "saved": "Salvato.",
-      "latestKept": "L'ultimo backup resta sempre.",
+      "latestKept": "L'ultimo backup resta sempre, e anche l'ultimo con il database integro.",
       "errors": {
         "invalid": "Inserisci numeri interi da 0 in su; su un'istanza ospitata il limite di spazio deve essere almeno 1.",
         "forbidden": "Solo gli amministratori possono cambiarlo.",
@@ -371,6 +381,14 @@
       "hintDays": "Inserisci 0 per tenere i backup finché non li elimini.",
       "timing": "Le regole si applicano entro un'ora: dopo ogni backup e a ogni avvio, al massimo una volta l'ora."
     },
-    "docsHelp": "Copie dell'intera istanza — database, file e impostazioni — da scaricare, ripristinare o spostare su un altro server."
+    "docsHelp": "Copie dell'intera istanza — database, file e impostazioni — da scaricare, ripristinare o spostare su un altro server.",
+    "reminder": {
+      "last": "L'ultimo backup è di {days, plural, =0 {meno di un giorno} one {# giorno} other {# giorni}} fa ({date}).",
+      "makeNew": "Fanne uno nuovo.",
+      "never": "Nessun backup ancora.",
+      "make": "Fanne uno.",
+      "removedAll": "Nessun backup su questo server: l'ultimo ripristino li ha cancellati per fare posto. Fanne uno nuovo.",
+      "removedSound": "Nessun backup integro su questo server: l'ultimo ripristino ha cancellato gli altri per fare posto. Fanne uno nuovo."
+    }
   }
 }

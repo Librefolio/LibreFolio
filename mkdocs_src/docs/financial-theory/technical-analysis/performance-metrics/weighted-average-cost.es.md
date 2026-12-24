@@ -9,7 +9,7 @@ Responde a la pregunta: _«En promedio, ¿cuánto pagué por unidad de este acti
 !!! info "Otros nombres"
 
     - **PMC** — Prezzo Medio di Carico (Italia)
-    - **ACB** — Average Cost Basis (Canadá, EE. UU.)
+    - **ACB** — Adjusted Cost Base (Canadá), Average Cost Basis (EE. UU.)
     - **CMP** — Coût Moyen Pondéré (Francia)
 
 ## 🧮 Fórmula
@@ -55,7 +55,7 @@ Cuando varias transacciones ocurren en la misma fecha:
 ### 🔻 Agotamiento del pool
 
 - Cuando la cantidad llega a 0, la última reducción toma **todo** el coste restante, por lo que el coste total se conserva exactamente; el pool se reinicia desde cero y una compra posterior abre un pool nuevo y completo
-- Una reducción mayor que el pool se limita a la cantidad disponible
+- Las unidades vendidas por encima de las que se tienen abren una **posición corta**: la cantidad y el coste pasan a ser negativos, y el coste es lo que esa venta ingresó. Una compra posterior cierra primero la posición corta, y solo las unidades restantes entran en el pool
 
 ## 📝 Ejemplos prácticos
 

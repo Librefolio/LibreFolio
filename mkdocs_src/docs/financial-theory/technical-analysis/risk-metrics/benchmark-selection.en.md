@@ -99,6 +99,12 @@ since the primary's previous date — compounded into one.
 A benchmark quoted on days the primary skips — a crypto-asset at the weekend, beside a portfolio read on its
 [observation days](data-quality/alignment.md#coverage) — keeps those moves.
 
+On the portfolio's observation days a benchmark that is not quoted counts at its last price, with the exchange rate of the
+day. So the days compared do not depend on what you sold later.
+
+One day may be added at the end: the [last move](data-quality/alignment.md#coverage) of the portfolio's value after its last
+observation day. The benchmark's last price counts there too, if it is at most 7 days old.
+
 Three consequences are published with the result.
 
 **A minimum applies.** Below 20 shared observations the comparison is not computed: the result comes back unavailable

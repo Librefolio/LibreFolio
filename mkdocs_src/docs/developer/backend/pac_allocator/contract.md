@@ -13,7 +13,8 @@ The common fields (`_PlannerScenarioInputBase`):
 |---|---|
 | `operation` | `"plan"` or `"preview"` |
 | `snapshot`, `as_of`, `valuation_currency`, `provenance` | scenario identity, reference date, the currency in which amounts are compared, and the provenance records every fact points to |
-| `assets[]` | identity, `quote` (`amount`, `currency`, `quote_base_quantity`, or `null`), optional `exposures` |
+| `assets[]` | identity, `quote` (`amount`, `currency`, `quote_base_quantity`, or `null`), optional `exposures`: one group per dimension and source (`dimension`, `provenance_id`, `category_ids[]`, `weights[]`) |
+| `exposure_labels[]` | the name of each category the Assets use (`dimension`, `category_id`, `label`), once each |
 | `brokers[]` | identity, `capabilities` (`whole_quantity` with `quantity_step`, or `monetary_amount` with `order_amount_step`), `fee_schedules` (`fixed_fee`, `rate`, `variable_floor`, `variable_cap`), `conversion_mode` (`manual` or `automatic`) |
 | `existing_cash[]`, `contributions[]` | what can be spent: cash on a Broker (`available`, `selected`) and new money |
 | `target_weights[]` | entries of kind `asset` (`asset_id`, `weight`) or `cash` (`broker_id`, `currency`, `weight`), each with an optional `minimum` and `maximum`: an `amount` in the valuation currency or a `share` of `R` |
@@ -30,6 +31,10 @@ Per Tool:
 | `holdings[]` | absent | custody quantity, economic share, planning quantity, unit |
 | `tax` | absent | `RebalancerTaxInput` (baskets, rates, regimes, carried losses, cost bases); the plan reads it only when a SELL route exists: then the rate, the regime and the cost of everything it may sell are required. The preview reads the cost bases with both strategies, for each position's unrealized gain |
 
+- **Exposures are grouped** so that the request stays small: a category's name is written once, not on every Asset.
+  `weights[i]` goes with `category_ids[i]`. A category without a name, a name no Asset uses and a second group for the
+  same dimension and source are refused; a category listed twice in one dimension is the typed issue
+  `allocation.duplicate_id`.
 - **`conversion_mode`** changes only how the plan is presented: numbered steps the user performs, or conversions the
   Broker performs when the orders execute. It changes no figure.
 - **The wire is compact**: defaults live in the schema as `Field(default=…)`, and the normalizer and evaluator see the
@@ -72,8 +77,8 @@ A sale's row carries its own `foreign_withholding_tax` and `tax`. Its `explanati
 `portfolio_rebalancer.tax_offset_across_currencies` where a Broker that withholds offset a loss against gains in several
 currencies: which gain paid less is the plan's choice, and the Broker may make another.
 
-`deployment` is always `unavailable` (`allocation.deployment_omitted`): no second "deploy the remainder" optimization
-runs.
+What the engine keeps to itself is not in the result: the shortfall, the reserves, the losses, the rounding bound and the
+remainder of the accounting identity stay in `ExactAccountingEvaluation` (`models/outcome.py`), which checks them.
 
 `stop_reason` is `completed` when no stage stopped on a limit, otherwise `time_limit` or `node_limit`
 (`planner_report.build_stop_reason`).

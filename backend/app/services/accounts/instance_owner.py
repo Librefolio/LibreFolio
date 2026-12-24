@@ -700,7 +700,7 @@ async def _cannot_send() -> Optional[OwnerLinkReason]:
         require_links()
     except EmailError as exc:
         return _failure_reason(exc)
-    return None if budget_status(state.max_per_hour).allowed else OwnerLinkReason.RATE_LIMITED
+    return None if (await asyncio.to_thread(budget_status, state.max_per_hour)).allowed else OwnerLinkReason.RATE_LIMITED
 
 
 async def resend_owner_link(session: AsyncSession, *, now: Optional[datetime] = None) -> OwnerLinkResend:

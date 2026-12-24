@@ -10,8 +10,8 @@ La scheda **Ripristina un archivio**, sotto **Backup dell'istanza**, rimette un 
 2. **Digita la password**, per un backup protetto: la finestra la chiede prima di inviare qualsiasi cosa. Compila il campo **Password del backup** e fai clic su **Controlla il backup**. Una password errata risponde *Password sbagliata, oppure il file è stato modificato: riscrivi la password.*; l'archivio resta sul server e il tentativo successivo non lo invia di nuovo. **Annulla** scarta il file.
 3. **Lascia che venga controllato.** Il server controlla l'archivio su una copia, come fa `backup restore --dry-run` ([Controlla un backup](check.md#check)), fase per fase. **Interrompi il controllo** lo scarta; un controllo ancora in corso viene scartato non appena termina.
 4. **Leggi il report**, nella finestra **Cosa farebbe questo ripristino** ([di seguito](#what-the-report-says)). Chiudere la finestra, durante il controllo o dopo, conserva il controllo per dopo.
-5. **Digita la parola.** La finestra mostra una parola reale, scelta a caso, da 6 a 10 lettere nella lingua dell'interfaccia: digitala a mano, poiché il campo rifiuta il testo incollato e trascinato. Per un archivio che non può essere ripristinato non compaiono né la parola né **Ripristina e riavvia**: solo il pulsante per scartarlo.
-6. **Ripristina e riavvia.** LibreFolio si ferma subito, per tutti, e una finestra copre la pagina: **LibreFolio si sta riavviando**. Qualunque processo che supervisiona LibreFolio lo avvia di nuovo, e quell'avvio applica il ripristino ([L'avvio dopo un ripristino](next_start.md#next-start)).
+5. **Digita la parola.** La finestra mostra una parola reale, scelta a caso, da 6 a 10 lettere nella lingua dell'interfaccia: digitala a mano, poiché il campo rifiuta il testo incollato e trascinato. Sopra di essa, quando ci sono dati da proteggere, la finestra indica lo spazio massimo che il backup di sicurezza dell'avvio occupa. Per un archivio che non può essere ripristinato non compaiono né la parola né **Ripristina e riavvia**: solo il pulsante per scartarlo. Se la finestra elenca backup da eliminare, [spunta anche la casella](#allow-removing).
+6. **Ripristina e riavvia.** LibreFolio si riavvia subito, per tutti, e una finestra copre la pagina: **LibreFolio si sta riavviando**. Quell'avvio fa il backup di sicurezza, poi applica il ripristino ([L'avvio dopo un ripristino](next_start.md#next-start)).
 
 !!! tip "🗃️ Ripristina un backup che il server conserva"
 
@@ -44,6 +44,15 @@ Il controllo viene eseguito su una copia e non cambia nulla: la finestra mostra 
 
 Sotto il report: **Scarta questo archivio** scarta il controllo e la sua copia, nulla viene ripristinato. **Ci penso dopo** chiude la finestra e conserva il controllo: la scheda mostra *Un ripristino attende la tua decisione fino a …*, con **Riprendi**, che riapre lo stesso report, e **Scarta**, da qualsiasi scheda o dispositivo di un amministratore.
 
+### 🧹 Quando i backup possono essere eliminati {: #allow-removing }
+
+Se al server può mancare lo spazio per il backup di sicurezza, un riquadro giallo sopra la parola elenca i backup conservati sul server che il ripristino può eliminare.
+
+1. **Scarica** quelli che ti servono, dalla loro riga.
+2. Spunta **Ho capito: i backup elencati possono essere cancellati**. **Ripristina e riavvia** richiede sia la spunta sia la parola.
+
+Il ripristino elimina solo quanti ne servono, dal più vecchio ([Quando il backup di sicurezza non ha spazio](next_start.md#safety-room)).
+
 ---
 
 ## 🏁 Com'è andata
@@ -58,7 +67,7 @@ Quando LibreFolio risponde di nuovo, la pagina mostra l'esito.
 | Esito | Cosa vedi | Cosa fare |
 | --- | --- | --- |
 | ✅ **Ha funzionato** | La pagina di accesso, senza messaggi: ogni sessione è terminata | Accedi con un amministratore del backup, con la password che aveva quando è stato creato il backup |
-| ↩️ **Non è andato a buon fine** | **Il ripristino non è riuscito**, con il motivo. *I dati sono come prima: …* significa annullato; *LibreFolio si è riavviato, ma il ripristino non è stato applicato.* significa che un avvio lo ha lasciato in attesa | **Torna al backup**, poi [Cosa dice Impostazioni › Amministrazione › Backup](../backup_moving.md#restore-settings-problems) |
+| ↩️ **Non è andato a buon fine** | **Il ripristino non è riuscito**, con il motivo. *I dati sono come prima: …* significa annullato, *… rimessi dal backup di sicurezza fatto prima del ripristino* quando i dati sono tornati da lì; *LibreFolio si è riavviato, ma il ripristino non è stato applicato.* significa che un avvio lo ha lasciato in attesa | **Torna al backup**, poi [Cosa dice Impostazioni › Amministrazione › Backup](../backup_moving.md#restore-settings-problems) |
 | ⏳ **Richiede molto tempo** | Dopo un minuto: *LibreFolio non è ancora tornato …* oppure, se non si è mai fermato, *LibreFolio non si è fermato …*, con **Torna al backup** | Avvia o riavvia LibreFolio tu stesso: il ripristino viene applicato a quell'avvio ([Cosa dice Impostazioni › Amministrazione › Backup](../backup_moving.md#restore-settings-problems)) |
 
 ??? info "🎟️ Come fa la pagina a conoscere l'esito"
@@ -75,9 +84,11 @@ Quando LibreFolio risponde di nuovo, la pagina mostra l'esito.
 
 Un ripristino confermato e non ancora applicato prende il posto di **Scegli un archivio…**: uno confermato dalla riga di comando, o qui quando LibreFolio non si è fermato o un avvio lo ha lasciato in attesa. La scheda dice **Un ripristino attende il prossimo avvio di LibreFolio**, con il backup, chi lo ha confermato (`cli` dalla riga di comando), quando e il motivo se un avvio lo ha lasciato in attesa.
 
+Attende al massimo 24 ore dalla conferma, e solo nello stesso container: dopo, oppure in un container ricreato nel frattempo, nessun avvio lo applica e i dati restano come sono ([L'avvio dopo un ripristino](next_start.md#next-start)).
+
 | Pulsante | Cosa fa |
 | --- | --- |
-| **Riavvia ora e ripristina** | Ferma LibreFolio, come fa **Ripristina e riavvia**; la pagina lo attende allo stesso modo |
+| **Riavvia ora e ripristina** | Riavvia LibreFolio, come fa **Ripristina e riavvia**; la pagina lo attende allo stesso modo |
 | **Annulla il ripristino** | Lo scarta con la sua copia controllata, come fa `backup pending --cancel`: i dati restano come sono |
 
 Mentre un avvio applica il ripristino, la scheda dice *Un avvio di LibreFolio sta applicando il ripristino.*
@@ -88,11 +99,12 @@ Mentre un avvio applica il ripristino, la scheda dice *Un avvio di LibreFolio st
 
 - 👑 **Un controllo alla volta**, ovunque sia iniziato: qui, in un'altra scheda o sulla riga di comando (*Un altro archivio è in controllo: riprova quando finisce.*).
 - 🔄 **Ricaricare la pagina continua a seguire** il controllo e il report, e qualsiasi altra scheda o dispositivo di un amministratore li riprende dalla scheda Backup. Dopo 24 ore la conferma risponde *Il controllo è troppo vecchio: controlla di nuovo l'archivio.*
+- ⏻ **Un riavvio di LibreFolio scarta un controllo non ancora confermato**, con la sua copia: controlla di nuovo l'archivio. Un ripristino confermato conserva la sua copia fino al suo avvio.
 - 📏 **Limiti di dimensione.** Se l'installazione limita la dimensione degli archivi, la scheda lo dice (*Archivi fino a 500 MB.*) e rifiuta un file più grande prima di inviare qualsiasi cosa: [Limiti di dimensione del ripristino](restore_limits.md#restore-upload-limit).
-- 💽 **Spazio sul disco** per l'archivio, la sua copia durante il controllo e, per un backup protetto, l'archivio decifrato: quanto, in [Controlla un backup](check.md#compare). Sia l'archivio sia la sua copia decompressa contano ai fini del [limite di spazio](space.md#space-used) finché il ripristino non termina o viene abbandonato.
+- 💽 **Spazio sul disco** della [cartella di lavoro](../filesystem.md#work-folder) per l'archivio, la sua copia durante il controllo e, per un backup protetto, l'archivio decifrato: quanto, in [Controlla un backup](check.md#compare). Un controllo che si ferma per mancanza di spazio dice quanto liberare lì. Il controllo blocca anche un ripristino il cui avvio non troverebbe spazio per il suo backup di sicurezza ([L'avvio dopo un ripristino](next_start.md#what-changes)).
 - 🔑 **La password** di un backup protetto va al server solo con la richiesta che avvia il controllo, che la prova subito: mai memorizzata, scritta nel log o restituita. Il campo si svuota non appena la invii.
 - ❌ **Un rifiuto** dell'upload, del controllo o della conferma, o un server che non risponde, viene mostrato sulla scheda con il motivo. **Riprova** legge di nuovo lo stato del ripristino; per inviare di nuovo un archivio, **Scegli un archivio…** ([Il controllo rifiuta l'archivio](../backup_moving.md#check-refused)).
-- 🖥️ **Nulla riavvia LibreFolio**, ad esempio un'installazione host avviata a mano: [avvia il server](../cli_tools/server.md#start-the-server) tu stesso una volta che si è fermato; la pagina lo attende ([Chi avvia di nuovo LibreFolio](next_start.md#supervisors)).
+- 🖥️ **Un server avviato direttamente con uvicorn** si limita a fermarsi: [avvia il server](../cli_tools/server.md#start-the-server) tu stesso una volta che si è fermato; la pagina lo attende ([Chi avvia di nuovo LibreFolio](next_start.md#supervisors)).
 
 ---
 

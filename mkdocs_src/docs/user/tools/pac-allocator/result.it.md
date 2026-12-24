@@ -1,14 +1,16 @@
 # 📊 5. Leggere il risultato {: #reading-the-result }
 
-Un piano calcolato si apre con un'intestazione: la data dello scenario, la valuta di valutazione, la revisione della bozza e la versione del backend, poi una riga di badge. Passa il puntatore su un badge, toccalo o portagli il focus per leggere cosa significa.
+Un piano calcolato si apre con un'intestazione: la data dello scenario, la valuta di valutazione, la revisione della bozza e la versione del backend. Sotto, due riquadri riassumono il piano, seguiti da una riga di badge. Passa il puntatore su un badge, toccalo o portagli il focus per leggere cosa significa.
 
-- Il **Punteggio** è il $J$ del piano ([Strategia](strategy.md)); la sua spiegazione riporta il $\lambda$, la
-  **Distanza in denaro** e i **Costi e commissioni**.
+- **Quanto è buono** dice se il piano è [dimostrato il migliore, o quanto può essere lontano dal migliore](#proven-or-not).
+- Il **Punteggio** è il $J$ del piano ([Strategia](strategy.md)): più è basso, meglio è. Lo spiegano il suo titolo e il
+  suo badge, con il $\lambda$, la **Distanza in denaro** e i **Costi e commissioni**. Con **Target prima di tutto** il
+  riquadro mostra distanza e costi separati.
 - Un badge conta le note lasciate dal calcolo; sono elencate sotto **Note sul calcolo**.
 - **Modifica configurazione** ti riporta a **Riepilogo**; **Calcola nuovo piano** esegue di nuovo il calcolo.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-result" alt="Un piano calcolato: l'intestazione con i suoi badge di esito, il Punteggio e le note, Modifica configurazione e Calcola nuovo piano; le Cifre chiave, con le parti della maggior parte di esse e, sotto Rimasto in cassa, la liquidità all'inizio e alla fine valuta per valuta, accanto al riquadro Calcolo; e la tabella Allocazione per voce, con la quota obiettivo di ogni Asset accanto alla sua quota finale, il suo valore ideale e il suo valore finale, poi le righe Cassa libera e Costi della base, ciascuna spiegata sotto la tabella">
+    <img class="gallery-img" data-category="tools" data-name="pac-result" alt="Un piano calcolato: l'intestazione con i riquadri Quanto è buono e Punteggio, i badge di esito e le note, Modifica configurazione e Calcola nuovo piano; le Cifre chiave, con le parti della maggior parte di esse e, sotto Rimasto in cassa, la liquidità all'inizio e alla fine valuta per valuta, accanto al riquadro Calcolo; e la tabella Allocazione per voce, con la quota obiettivo di ogni Asset accanto alla sua quota finale, il suo valore ideale e il suo valore finale, poi le righe Cassa libera e Costi della base, ciascuna spiegata sotto la tabella">
 </div>
 
 ---
@@ -28,7 +30,7 @@ Un piano calcolato si apre con un'intestazione: la data dello scenario, la valut
 Per gli ultimi tre esiti non viene calcolato nulla. I problemi sono elencati con un link al loro passaggio; **Dettagli**
 aggiunge il codice di ogni problema.
 
-### 🏅 Dimostrato o no
+### 🏅 Dimostrato o no {: #proven-or-not }
 
 Un **Piano disponibile** porta uno di due badge:
 
@@ -37,12 +39,20 @@ Un **Piano disponibile** porta uno di due badge:
   una stima, non una dimostrazione. Quando un'altra ricerca può migliorare il piano, la pagina chiede se
   [continuare a cercare](strategy.md#keep-searching).
 
+In **Quanto è buono**, una spunta segna un piano dimostrato. Altrimenti il riquadro, come il badge, va dal verde al giallo: più il piano può essere lontano dal migliore, più è giallo, e una barra mostra a che punto è. Quando quella distanza non è nota, il riquadro è giallo.
+
+!!! example "Ottimo locale entro 2,00 €"
+
+    Il miglior piano possibile dovrebbe avere un punteggio inferiore a questo di 2,00 € al massimo. Più il piano è grande, più euro servono perché il colore diventi giallo.
+
+<!-- [Screenshot Placeholder: pac-result-margin — l'intestazione di un piano «Ottimo locale entro …», con i due riquadri e la barra di colore] -->
+
 Ogni piano mostrato è stato ricontrollato in aritmetica decimale esatta, a parte il solver: **Verificato in Decimal**.
 L'ultimo badge dice come è terminata la ricerca: **Completato**, **Limite di tempo** o **Limite di nodi**.
 
 ??? info "Avvisi su un piano"
 
-    - Quando la ricerca si è fermata a un limite, o per un errore numerico all'interno del solver, un avviso dice che potrebbe
+    - Quando la ricerca si è fermata al limite di nodi, o per un errore numerico all'interno del solver, un avviso dice che potrebbe
       esistere un piano migliore. Quando l'arresto ha riguardato solo uno spareggio, l'avviso dice che potrebbe esistere un piano ugualmente buono.
     - Se l'arrotondamento lascia un Broker leggermente a corto, un avviso dice quanta liquidità in più serve a quel Broker.
     - Con importi pari a circa dieci miliardi di unità di una valuta o più, il solver può perdere precisione: lo strumento può fermarsi

@@ -32,7 +32,7 @@ from backend.app.schemas.pac_allocator.results import (
     RebalancerPlannerReadyNoOpResult,
     RebalancerPlannerUnsupportedResult,
 )
-from backend.app.schemas.pac_allocator.solutions import DeploymentUnavailable, PacIncumbentSolution, PacNoOpSolution, RebalancerIncumbentSolution, RebalancerNoOpSolution
+from backend.app.schemas.pac_allocator.solutions import PacIncumbentSolution, PacNoOpSolution, RebalancerIncumbentSolution, RebalancerNoOpSolution
 from backend.app.services.pac_allocator import plan_sequence, rebalancer_report, tax_report
 from backend.app.services.pac_allocator import planner_report as report
 from backend.app.services.pac_allocator.compiler import CompiledProgram
@@ -44,14 +44,6 @@ from backend.app.services.pac_allocator.models import CandidateActionVector, Exa
 from backend.app.services.pac_allocator.progress import ProgressReporter, report_phase
 from backend.app.services.pac_allocator.proof import InfeasibilityProvenConclusion, OptimalProvenConclusion, PlanConclusion, SolverStatusWitnessFacts, UnprovenConclusion, conclude_with_solver
 from backend.app.services.pac_allocator.solver import SolverRunResult
-
-_PRIMARY_SOLUTION_ID = "solution:primary"
-
-# Phase-1 deployment answer. `deployment_omitted` states "we did not compute
-# this", which is true: no second deploy-the-remainder optimization runs here.
-# `primary_is_deployment` would assert an equivalence never established, which
-# would be a claim rather than a report.
-_DEPLOYMENT = DeploymentUnavailable(kind="unavailable", reason_code="allocation.deployment_omitted")
 
 
 class SolverInfeasibilityContradictedError(ExactEvaluatorError):
@@ -132,8 +124,8 @@ def _ready_result(
     # mutually exclusive shapes over the same projected rows rather than one
     # being convertible into the other.
     if product.is_no_op(evaluation):
-        return product.no_op(result_state="ready_no_op", outcome="no_op", proof=proof, primary_solution=product.no_op_solution(**parts), deployment=_DEPLOYMENT, **common)
-    return product.incumbent(result_state="ready_incumbent", outcome="incumbent_found", proof=proof, primary_solution=product.incumbent_solution(**parts), deployment=_DEPLOYMENT, **common)
+        return product.no_op(result_state="ready_no_op", outcome="no_op", proof=proof, primary_solution=product.no_op_solution(**parts), **common)
+    return product.incumbent(result_state="ready_incumbent", outcome="incumbent_found", proof=proof, primary_solution=product.incumbent_solution(**parts), **common)
 
 
 def _no_incumbent_result(scenario: ExactPlannerScenario, view: ExactPolicyView, search: _Search, issues: list[PlannerIssue], product: _Product, progress: ProgressReporter | None = None):
@@ -221,7 +213,7 @@ def _solution_parts(scenario: ExactPlannerScenario, view: ExactPolicyView, evalu
     PAC the cash items on ``R``, the rows of the cash with limits alone, and the invested value (SLIP-0 §5.2.1, §5.2.2)."""
     sequence = report._SequenceAllocator()
     ledger_rows = report.build_ledger_rows(evaluation)
-    top_up_rows = report.build_rounding_top_ups(scenario, top_ups)
+    top_up_rows = report.build_rounding_top_ups(top_ups)
     funding_actions = report.build_funding_actions(scenario, evaluation, sequence)
     transfers = rebalancer_report.build_transfers(evaluation, sequence)
     conversions = report.build_conversions(scenario, evaluation, sequence)
@@ -230,8 +222,6 @@ def _solution_parts(scenario: ExactPlannerScenario, view: ExactPolicyView, evalu
     order_rows = report.build_order_rows(scenario, evaluation, sequence, orders=orders, sale_keys=sale_keys)
     funding_actions, transfers, conversions, order_rows = _executable_steps(scenario, ledger_rows, top_up_rows, funding_actions, transfers, conversions, order_rows)
     return {
-        "solution_id": _PRIMARY_SOLUTION_ID,
-        "solution_kind": "primary",
         "validation": "decimal_verified",
         "asset_rows": rebalancer_report.build_rebalancer_asset_rows(scenario, evaluation),
         "cash_rows": cash_rows,

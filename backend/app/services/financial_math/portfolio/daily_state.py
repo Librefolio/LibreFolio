@@ -14,11 +14,12 @@ from backend.app.services.financial_math.average_cost import (
     AverageCost,
     CostEffect,
     CostStep,
+    ShortCovered,
 )
 from backend.app.services.financial_math.income import CASH_INCOME_TYPES, transaction_type_code
 from backend.app.services.financial_math.native_cash import NativeCash
 from backend.app.services.financial_math.portfolio.allocation_parts import AssetClassification
-from backend.app.services.financial_math.portfolio.cash_pools import _is_linked_cash_arrival
+from backend.app.services.financial_math.portfolio.cash_pools import _is_linked_cash_arrival, _result_pools
 from backend.app.services.financial_math.portfolio.daily_state_transfers import DailyStateTransfersMixin
 from backend.app.services.financial_math.portfolio.daily_state_valuation import DailyStateValuationMixin
 from backend.app.services.financial_math.portfolio.marks import AssetMarks
@@ -44,7 +45,7 @@ from backend.app.services.financial_math.portfolio.models import (
     ValuationSource,
 )
 from backend.app.services.financial_math.portfolio.position_money import PositionMoney
-from backend.app.services.financial_math.portfolio.purchase_gain import DayPurchases
+from backend.app.services.financial_math.portfolio.purchase_gain import DayPurchases, _part
 from backend.app.services.financial_math.price_marks import AssetPriceSeries
 from backend.app.services.platform.data_quality_thresholds import QUANTITY_DUST_THRESHOLD
 
@@ -246,6 +247,7 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
         cost_pool: dict[tuple[int, int], CostStep] = {}
         # 3-pool: per-broker K and R, global W
         K: dict[int, Decimal] = defaultdict(lambda: zero)  # capital pool per broker
+        owed: dict[tuple[int, int], Decimal] = defaultdict(lambda: zero)  # what K holds of a position's open short: its sales' cash
         R: dict[int, Decimal] = defaultdict(lambda: zero)  # returns pool per broker
         W: Decimal = zero  # withdrawn returns (global, exits system)
         # J2: the K/R split of each linked cash departure, by its transaction id, until its arrival takes it up.
@@ -361,36 +363,59 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
                                 asset_id=tx.asset_id,
                                 date=tx.date,
                                 capital=transfer_capital,
-                                cost=step.cost_report_change if step is not None else zero,
+                                cost=step.moved_cost_report if step is not None else zero,
                             )
                         )
                     if tx.quantity > 0:
+                        covered = step.short_covered if step is not None else None
+                        if covered is not None:
+                            realized_sales.append(self._realized_buy_back(ctxn, covered))
                         # In-kind ADJUSTMENT-in (priced, no cash): capital contribution.
                         # Add the cost it brings into the pool to the capital baseline so total
                         # P&L excludes it (opening equity, not profit). See _is_capital_adjustment.
                         if step is not None and step.effect == CostEffect.ADD and self._is_capital_adjustment(tx):
-                            cumulative_ecf += step.cost_report_change
-                            cumulative_ecf_by_broker[bid] += step.cost_report_change
+                            cumulative_ecf += step.moved_cost_report
+                            cumulative_ecf_by_broker[bid] += step.moved_cost_report
+                        if covered is not None:
+                            # The cash the short sale put in K leaves it, and what is left of it once the units are paid is a
+                            # result: the pools follow the cash, so a short no cash came from (a transfer's, an adjustment's)
+                            # is paid as a purchase is, returns first
+                            released = _part(owed[key], covered.quantity, -previous.quantity)
+                            owed[key] -= released
+                            if amount_target is not None:
+                                # Only the units left are a purchase, for the pool rule below
+                                paid_back = _part(amount_target, covered.quantity, tx_qty)
+                                amount_target -= paid_back
+                                K[bid] -= released
+                                _result_pools(bid, released - paid_back, K, R)
+                            elif released and covered.complete:
+                                # Brought in kind: no cash moves, so what the units cost stays in K
+                                K[bid] -= released - covered.cost_report
+                                _result_pools(bid, released - covered.cost_report, K, R)
                     else:
                         # Reduction: the historical cost the pool gave up, in target currency
                         sell_cb_target = -step.cost_report_change if step is not None else zero
-                        if tx.type == TransactionType.SELL:
-                            realized_sales.append(self._realized_sale(ctxn, tx_qty, sell_cb_target, previous))
+                        opened = step.short_opened if step is not None else None
+                        # Of the units going out, those held: the ones sold beyond them open a short, which realizes nothing
+                        held_qty = tx_qty if opened is None else tx_qty + opened.quantity
+                        leaves_held = opened is None or held_qty != zero
+                        if tx.type == TransactionType.SELL and leaves_held:
+                            realized_sales.append(self._realized_sale(ctxn, tx_qty, held_qty, sell_cb_target, previous))
 
                         # ADJUSTMENT-out (N78-1, the developer's decision of 21/10/2026): it has no value, whatever cost
                         # basis the row holds. No capital leaves, so no flow for the returns either; its units leave at 0,
                         # and the historical cost the pool gives up is realized as a loss, as the lots close them.
-                        if tx.type == TransactionType.ADJUSTMENT and step is not None:
-                            realized_sales.append(self._realized_disposal(ctxn, tx_qty, sell_cb_target, previous, zero))
+                        if tx.type == TransactionType.ADJUSTMENT and step is not None and leaves_held:
+                            realized_sales.append(self._realized_disposal(ctxn, held_qty, sell_cb_target, previous, zero))
 
-                        # 3-pool per-broker: SELL → K[bid] += cost_basis, R[bid] += gain
+                        # 3-pool per-broker: SELL → K[bid] += cost_basis, R[bid] += gain. What units sold short brought in
+                        # is no gain: it is owed until they are bought back, so it waits in K
                         if amount_target is not None:
-                            gain = amount_target - sell_cb_target
-                            K[bid] += sell_cb_target
-                            R[bid] += gain
-                            if R[bid] < zero:
-                                K[bid] += R[bid]
-                                R[bid] = zero
+                            short_cash = zero if opened is None else _part(amount_target, opened.quantity, -tx_qty)
+                            if short_cash:
+                                owed[key] += short_cash
+                            K[bid] += sell_cb_target + short_cash
+                            _result_pools(bid, amount_target - sell_cb_target - short_cash, K, R)
 
                         continue  # skip the generic 3-pool rules below
 
@@ -799,14 +824,31 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
         self._cost_cursor[key] = index + 1
         return step
 
-    def _realized_sale(self, ctxn: ClassifiedTransaction, tx_qty: Decimal, cost: Decimal, previous: CostStep | None) -> RealizedSale:
-        """A SELL with its proceeds converted at its date and the historical cost it took from the pool."""
+    def _realized_sale(self, ctxn: ClassifiedTransaction, tx_qty: Decimal, held_qty: Decimal, cost: Decimal, previous: CostStep | None) -> RealizedSale:
+        """The units held a SELL gave up (``held_qty`` of its ``tx_qty``): their part of its proceeds, converted at its date,
+        and the historical cost they took from the pool."""
         tx = ctxn.tx
         proceeds: Decimal | None = Decimal("0")
         if tx.amount:
             converted = self._convert_movement(abs(tx.amount), tx.currency or self.target_currency, tx.date)
-            proceeds = converted * ctxn.share if converted is not None else None
-        return self._realized_disposal(ctxn, tx_qty, cost, previous, proceeds)
+            proceeds = _part(converted * ctxn.share, held_qty, tx_qty) if converted is not None else None
+        return self._realized_disposal(ctxn, held_qty, cost, previous, proceeds)
+
+    @staticmethod
+    def _realized_buy_back(ctxn: ClassifiedTransaction, covered: ShortCovered) -> RealizedSale:
+        """What buying back a short realized: the basis its sale had brought in, against what the units cost now."""
+        tx = ctxn.tx
+        return RealizedSale(
+            transaction_id=tx.id,
+            asset_id=tx.asset_id,
+            broker_id=tx.broker_id,
+            date=tx.date,
+            quantity=covered.quantity,
+            proceeds=covered.proceeds_report,
+            cost=covered.cost_report if covered.cost_report is not None else Decimal("0"),
+            cost_complete=covered.complete,
+            buy_back=True,
+        )
 
     def _realized_disposal(self, ctxn: ClassifiedTransaction, tx_qty: Decimal, cost: Decimal, previous: CostStep | None, proceeds: Decimal | None) -> RealizedSale:
         """A disposal the engine replays: its proceeds (None when they could not be converted) against the historical cost it took from the pool."""

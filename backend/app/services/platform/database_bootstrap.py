@@ -22,6 +22,7 @@ from backend.app.config import PROJECT_ROOT, get_data_dir, get_settings
 from backend.app.db.post_migration import configured_sqlite_path, run_post_migration_fixes
 from backend.app.logging_config import get_logger
 from backend.app.services.platform.readiness import alembic_head_revision
+from backend.app.utils.runtime.upgrade_report import NOT_STARTED, body_of, compose, failure_body, print_when_the_process_ends, split_report
 
 logger = get_logger(__name__)
 
@@ -172,11 +173,16 @@ def _bring_to_head(db_path: Path) -> None:  # noqa: C901 — sequential DB boots
             if result.returncode == 0:
                 logger.info("Database schema is up to date")
             else:
-                logger.error("Failed to apply database migrations", stderr=result.stderr)
+                output, body = split_report(result.stderr)
+                logger.error("Failed to apply database migrations", stderr=output)
+                # An upgrade that failed before its own report: the last line it wrote is all there is.
+                last_line = output.strip().rpartition("\n")[2]
+                print_when_the_process_ends(compose(NOT_STARTED, body or failure_body(last_line)))
                 sys.exit(1)
 
         except Exception as e:
             logger.exception("Error applying database migrations", error=str(e))
+            print_when_the_process_ends(compose(NOT_STARTED, body_of(e)))
             sys.exit(1)
 
 

@@ -70,7 +70,8 @@ Later accounts get their rows as `pending` on the first progress read, so a new 
 **Test accounts.** On a fresh test database the migration runs before the E2E users exist, so
 `_grandfather_onboarding_for_test_users` (`backend/test_scripts/test_db/populate_mock_data.py`) marks the canonical
 users — among them `e2e_test_admin` and `e2e_test_empty`, which the gallery logs in with — `completed` on every flow
-and step, at its current version.
+and step, at its current version. `demo_year.py` does the same for `Demo`, the user whose portfolio the gallery's
+Dashboard, broker and transaction shots show.
 
 Guide specs never walk them: `frontend/e2e/fixtures/onboarding-accounts.ts` registers a disposable account, takes it
 through the real Welcome, closes the intro scene, skips over the API every due flow except the ones under test, and
