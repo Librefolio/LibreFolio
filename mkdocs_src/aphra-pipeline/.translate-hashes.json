@@ -23884,7 +23884,7 @@
     }
   },
   "user/assets/detail/profile/index.en.md": {
-    "md5": "1aac5d63f9d426465280c53b26e25506",
+    "md5": "6e093f7737f459335a068e9d7457f78b",
     "langs_done": [
       "es",
       "fr",
@@ -23904,7 +23904,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 469.8,
-        "stamped_at": "2026-12-24T00:26:33.094760+00:00",
+        "stamped_at": "2026-12-24T18:43:24.687740+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -23917,7 +23917,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 513.9,
-        "stamped_at": "2026-12-24T00:26:33.094760+00:00",
+        "stamped_at": "2026-12-24T18:43:24.687740+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -23930,7 +23930,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 333.2,
-        "stamped_at": "2026-12-24T00:26:33.094760+00:00",
+        "stamped_at": "2026-12-24T18:43:24.687740+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -24218,7 +24218,7 @@
     }
   },
   "user/assets/detail/profile/enrichers.en.md": {
-    "md5": "f76eb6d18ac36046f31a18c795dbe7f2",
+    "md5": "4106d4388de1ccfadd8d1c77c4a0f2a2",
     "langs_done": [
       "es",
       "fr",
@@ -24238,7 +24238,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=55, translated=56 (Δ+1)\n  L3: src=1 trn=0\n    EN: An **enricher** is a source that reads an asset's profile from a website or a public register. LibreFolio ships five:\n    TR: \n  L4: src=0 trn=1\n    EN: \n    TR: Un **enricher** è una fonte che legge il profilo di un asset da un sito web o da un registro pubblico. LibreFolio ne inc\n  L13: src=1 trn=0\n    EN: An asset can have several enrichers, **in order**: the order is their priority. For each item, the first enricher in\n    TR: \n  L14: src=0 trn=1\n    EN: the list that gives a value wins it; if that source does not answer, the item goes to the next one.\n    TR: Un asset può avere più enricher, **in ordine**: l'ordine è la loro priorità. Per ogni voce vince il valore del primo enr\n  L32: src=2 trn=0\n    EN: In the asset form ([Create & Edit](../../create-edit/index.md)), the **Enrichers** button sits beside **Ask Provider**, \n    TR: \n  L33: src=1 trn=2\n    EN: number of enrichers chosen. It opens the **Asset enrichers** window:\n    TR: Nel modulo dell'asset ([Crea e modifica](../../create-edit/index.md)), il pulsante **Enricher** si trova accanto a **Chi\n  L34: src=0 trn=1\n    EN: \n    TR: riporta il numero di enricher scelti. Apre la finestra **Enricher dell'asset**:\n  L35: src=2 trn=0\n    EN: - **Enrichers chosen** — the list, in its order. Drag a row to move it (arrows on a phone); **#1** is the first to be\n    TR: \n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # 🔌 Enrichers: where the data comes from {: #enrichers }\n    ## 🧩 Choose the enrichers {: #choose-enrichers }\n      ### 🔎 Recognized on opening {: #enrichers-recognize }\n      ### 🌐 Search online {: #enrichers-search-online }\n    ## 🕐 When the profile is read {: #when-read }\n    ## 🔗 Related",
         "structural_issues": 1,
         "elapsed_s": 429.7,
-        "stamped_at": "2026-12-16T12:08:01.722496+00:00",
+        "stamped_at": "2026-12-24T18:43:24.687740+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -24253,7 +24253,7 @@
         "elapsed_s": 273.8,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=55, translated=57 (Δ+2)\n  L13: src=1 trn=2\n    EN: An asset can have several enrichers, **in order**: the order is their priority. For each item, the first enricher in\n    TR: Un actif peut avoir plusieurs enrichisseurs, **dans un ordre précis** : cet ordre **définit leur priorité**. Pour chaque\n  L29: src=0 trn=3\n    EN: \n    TR: Dans le formulaire de l'actif ([Créer et modifier](../../create-edit/index.md)), le bouton **Enrichisseurs** se trouve à\n  L31: src=0 trn=2\n    EN: \n    TR: - **Enrichisseurs choisis** — la liste, dans son ordre. Faites glisser une ligne pour la déplacer (flèches sur téléphone\n  L32: src=2 trn=5\n    EN: In the asset form ([Create & Edit](../../create-edit/index.md)), the **Enrichers** button sits beside **Ask Provider**, \n    TR: - Ouvrez une ligne (✏️, **Modifier la liaison**) pour **Rechercher sur** cette source, définir le **Type d'identifiant**\n  L33: src=1 trn=2\n    EN: number of enrichers chosen. It opens the **Asset enrichers** window:\n    TR: - **Afficher les autres enrichisseurs** liste ceux qui ne figurent pas dans la liste, avec la raison (*retiré par vous*,\n  L34: src=0 trn=1\n    EN: \n    TR: - **Utiliser ces enrichisseurs** renvoie la liste au formulaire de l'actif. Rien n'est enregistré tant que vous n'avez p\n  L35: src=2 trn=0\n    EN: - **Enrichers chosen** — the list, in its order. Drag a row to move it (arrows on a phone); **#1** is the first to be\n    TR: \n  L38: src=3 trn=0\n    EN: - Open a row (✏️, **Change the binding**) to **Search on** that source, set the **Identifier type** and the\n    TR: </div>\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # 🔌 Enrichers: where the data comes from {: #enrichers }\n    ## 🧩 Choose the enrichers {: #choose-enrichers }\n      ### 🔎 Recognized on opening {: #enrichers-recognize }\n      ### 🌐 Search online {: #enrichers-search-online }\n    ## 🕐 When the profile is read {: #when-read }\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-16T12:08:01.722496+00:00",
+        "stamped_at": "2026-12-24T18:43:24.687740+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -24266,7 +24266,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 400.4,
-        "stamped_at": "2026-12-16T12:08:01.722496+00:00",
+        "stamped_at": "2026-12-24T18:43:24.687740+00:00",
         "stamped_by": "translate-stamp"
       }
     }
