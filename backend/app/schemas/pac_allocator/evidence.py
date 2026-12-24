@@ -187,6 +187,7 @@ class ProofMargin(AllocationStrictModel):
     valuation currency, rounded up to its minor unit (never zero)."""
 
     amount: PlannerPositiveDecimal
+    scale_end: PlannerPositiveDecimal = Field(description="Where a scale for the amount ends, in the same currency: 0.00025 of the plan's base (F in the Rebalancer, fixed_reference in the PAC), to the minor unit, at least one.")
     currency: CurrencyCode
 
 

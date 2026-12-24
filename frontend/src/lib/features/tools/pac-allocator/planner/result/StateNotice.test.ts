@@ -461,3 +461,16 @@ describe('a search stopped at the time limit shows no notice (PN-R2B)', () => {
         expect(notice).toHaveAttribute('data-scope', 'search');
     });
 });
+
+describe('StateNotice and «All the cash» (release 1.5)', () => {
+    it.each([
+        [false, 'tools.portfolioRebalancer.planner.targets.otherCash'],
+        [true, 'tools.portfolioRebalancer.planner.targets.otherCashRest'],
+    ])('the limits banner names it (rest: %s)', async (rest, key) => {
+        await mount(infeasible(), [{kind: 'other_cash', id: 'other_cash', brokerId: null, currency: null, rest, minimum: {kind: 'share', share: '0.35'}, maximum: null}]);
+
+        const [row] = limitRows();
+        expect(row.getAttribute('data-kind')).toBe('other_cash');
+        expect(row).toHaveTextContent(get(t)(key));
+    });
+});

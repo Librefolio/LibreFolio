@@ -64,7 +64,12 @@
             "percent": "Una percentuale: «35%» vuol dire il 35% del totale che entra nel piano.",
             "percentTotal": "Una percentuale: «35%» vuol dire il 35% del totale che entra nel piano, {total}."
           },
-          "nowOtherCash": "di cui cassa senza voce: {weight}"
+          "nowOtherCash": "di cui cassa senza voce: {weight}",
+          "otherCash": "Tutta la cassa",
+          "otherCashRest": "Cassa · tutto il resto",
+          "otherCashAny": "qualsiasi broker e valuta",
+          "otherCashChoice": "qualsiasi broker, qualsiasi valuta",
+          "otherCashIncluded": "compresa in «Tutta la cassa»"
         },
         "removal": {
           "cashEntry": "Cassa degli obiettivi {broker} · {currency}"
@@ -161,7 +166,8 @@
             "costs": "Costi e commissioni",
             "costsHelp": "Ciò che il piano spende: commissioni, spread dei cambi, margini di prezzo, tasse e arrotondamenti. Nulla prima del piano. Insieme alla cassa senza obiettivo fa ciò che non è investito.",
             "sold": "Valore venduto",
-            "soldHelp": "Il valore di ciò che il piano vende di questo Asset, al prezzo di quotazione: prima di commissioni, margine sul prezzo e tasse."
+            "soldHelp": "Il valore di ciò che il piano vende di questo Asset, al prezzo di quotazione: prima di commissioni, margine sul prezzo e tasse.",
+            "otherCashNote": "“{name}” ripete “{untargeted}”, per confrontarla con i tuoi limiti: non si somma al 100 %."
           },
           "kpi": {
             "valueToday": "Vale oggi",
@@ -192,7 +198,7 @@
             "score": "Punteggio {value}",
             "scoreHelp": "Quanto il piano resta lontano dagli obiettivi, più quanto costa. Più è basso, meglio è: fra tutti i piani, il calcolo cerca quello col punteggio più basso.\n\nÈ in denaro ({currency}) perché anche la distanza è contata come una spesa: quanto accetteresti al massimo di pagare per correggerla, con la fedeltà al target scelta in Strategia. Così si può sommare ai costi. Quello che paghi davvero sono solo i costi.\n\nQui: {distance} di distanza in denaro × {lambda} (fedeltà al target) + {lost} di costi e commissioni.",
             "distance": "Distanza in denaro {value}",
-            "distanceHelp": "Quanto il portafoglio finisce lontano dai suoi obiettivi, in denaro: gli scarti al quadrato di ogni voce sull’intero portafoglio. «Target prima di tutto» la rende più piccola possibile, poi i costi e le commissioni.",
+            "distanceHelp": "Quanto il portafoglio finisce lontano dai suoi obiettivi, in denaro: gli scarti al quadrato di ogni voce sull’intero portafoglio. «Target prima di tutto» la rende più piccola possibile, poi i costi e le commissioni. I costi contano come cassa in più, dove pesano di più: così spendere non avvicina mai.",
             "moneyLost": "Costi e commissioni {value}"
           },
           "ledger": {
