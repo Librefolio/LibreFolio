@@ -124,7 +124,8 @@
       "missingWac": "Il prezzo medio di carico (PMC) non è disponibile.",
       "nonPositiveWac": "Il prezzo medio di carico (PMC) è nullo o negativo.",
       "missingFxDetails": "Manca il cambio {pair} necessario per il calcolo alla data {date}.",
-      "negativeNetIncome": "Le rettifiche superano i proventi dell'ultimo anno."
+      "negativeNetIncome": "Le rettifiche superano i proventi dell'ultimo anno.",
+      "shortPosition": "Una posizione allo scoperto non incassa dividendi né interessi."
     },
     "yieldOnCostValue": "Rendimento sul costo",
     "yieldOnCostPeriod": "Periodo",
@@ -183,6 +184,8 @@
     "incomeInterest": "Interessi",
     "incomeRewards": "Premi",
     "barPeriod": "Periodo di ogni barra",
-    "positionsMode": "Dati delle posizioni"
+    "positionsMode": "Dati delle posizioni",
+    "allocationShorts": "Scoperti: {amount}",
+    "allocationShortsSeries": "Scoperti"
   }
 }

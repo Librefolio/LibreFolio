@@ -187,7 +187,8 @@
         .map((action) => ({...action, visible: (row: AllocationRow) => assetOf(row) !== null}));
 
     const rowClass = (row: AllocationRow): string => (row.kind === 'excluded' ? 'text-lf-muted' : row.kind === 'detail' ? 'bg-lf-panel text-lf-secondary' : row.expandable ? 'cursor-pointer' : '');
-    const hint = $derived(view.base_share_of_portfolio == null ? $_('allocation.table.hintNoShare') : $_('allocation.table.hint', {values: {share: percent(view.base_share_of_portfolio)}}));
+    // With something sold short the slices' shares divide by the slices plus its total, so the columns alone pass 100.
+    const hint = $derived(view.base_share_of_portfolio == null ? $_('allocation.table.hintNoShare') : $_(view.shorts ? 'allocation.table.hintShorts' : 'allocation.table.hint', {values: {share: percent(view.base_share_of_portfolio)}}));
 </script>
 
 <div data-testid={testId} data-dimension={view.dimension} aria-label={$_('allocation.table.label')} bind:this={wrapper}>

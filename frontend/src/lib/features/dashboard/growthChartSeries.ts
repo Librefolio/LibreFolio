@@ -390,11 +390,15 @@ function buildSeries(context: GrowthSeriesContext, isDark: boolean, seriesData: 
     const {viewMode, pnlSubmode, eurLabels, pnlLabels, pctSeries} = context;
     if (viewMode === 'eur') {
         const cc = (key: keyof typeof COLORS) => COLORS[key][isDark ? 'dark' : 'light'];
+        // The stack's top is cost plus cash. A cost below zero (more sold short than owned) needs the cash to stand on it:
+        // the same-sign default would restart the cash from zero and draw a top that is neither.
+        const stackStrategy = seriesData[0].data.some((point) => Number(point.value[1]) < 0) ? ('all' as const) : ('samesign' as const);
         return [
             {
                 name: eurLabels.bookAssetLike,
                 type: 'line',
                 stack: 'bookValue',
+                stackStrategy,
                 data: seriesData[0].data,
                 smooth: false,
                 symbol: 'none',
@@ -407,6 +411,7 @@ function buildSeries(context: GrowthSeriesContext, isDark: boolean, seriesData: 
                 name: eurLabels.cashContributed,
                 type: 'line',
                 stack: 'bookValue',
+                stackStrategy,
                 data: seriesData[1].data,
                 smooth: false,
                 symbol: 'none',
@@ -419,6 +424,7 @@ function buildSeries(context: GrowthSeriesContext, isDark: boolean, seriesData: 
                 name: eurLabels.cashGenerated,
                 type: 'line',
                 stack: 'bookValue',
+                stackStrategy,
                 data: seriesData[2].data,
                 smooth: false,
                 symbol: 'none',

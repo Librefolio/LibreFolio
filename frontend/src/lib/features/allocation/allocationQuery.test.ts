@@ -86,6 +86,7 @@ describe('normalizeAllocation', () => {
             base_share_of_portfolio: null,
             slices: [],
             typeFamilies: [],
+            shorts: null,
             outside: {amount: '60.00', by_class: []},
             excluded: {amount: '0.00', by_bucket: [], by_asset: [], unattributable: []},
             classes: [],
