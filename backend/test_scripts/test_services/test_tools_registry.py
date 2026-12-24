@@ -1441,15 +1441,15 @@ def test_effective_policy_only_lowers_limits_and_reserves_output_time():
     assert effective.model_dump(mode="json") == {
         "operation": "inspect",
         "deterministic": False,
-        "max_parameter_bytes": 131_072,
-        "max_result_bytes": 524_288,
+        "max_parameter_bytes": 196_608,
+        "max_result_bytes": 786_432,
         "queue_timeout_ms": 5_000,
         "engine_timeout_ms": 100_000,
         "job_timeout_ms": 115_000,
         "soft_timeout_ms": 114_000,
         "cleanup_timeout_ms": 5_000,
-        "request_timeout_ms": 129_000,
-        "client_timeout_ms": 135_000,
+        "request_timeout_ms": 130_000,
+        "client_timeout_ms": 136_000,
         "memory_limit_bytes": 1_073_741_824,
         "progress_phases": [],
     }
@@ -1509,8 +1509,8 @@ def test_a_job_reads_the_same_cpu_row_as_the_catalog(plugin_factory, cpus):
     assert executor._operation(item, snapshot) == catalog
 
 
-_TODAY_S_PLAN_LIMITS = {"queue_timeout_ms": 5_000, "engine_timeout_ms": 30_000, "job_timeout_ms": 45_000, "soft_timeout_ms": 44_000, "cleanup_timeout_ms": 5_000, "request_timeout_ms": 59_000, "client_timeout_ms": 65_000}
-_TODAY_S_PREVIEW_LIMITS = {"queue_timeout_ms": 5_000, "engine_timeout_ms": 4_000, "job_timeout_ms": 15_000, "soft_timeout_ms": 4_000, "cleanup_timeout_ms": 2_000, "request_timeout_ms": 26_000, "client_timeout_ms": 32_000}
+_TODAY_S_PLAN_LIMITS = {"queue_timeout_ms": 5_000, "engine_timeout_ms": 30_000, "job_timeout_ms": 45_000, "soft_timeout_ms": 44_000, "cleanup_timeout_ms": 5_000, "request_timeout_ms": 60_000, "client_timeout_ms": 66_000}
+_TODAY_S_PREVIEW_LIMITS = {"queue_timeout_ms": 5_000, "engine_timeout_ms": 4_000, "job_timeout_ms": 15_000, "soft_timeout_ms": 4_000, "cleanup_timeout_ms": 2_000, "request_timeout_ms": 27_000, "client_timeout_ms": 33_000}
 
 
 @pytest.mark.parametrize("tool_code", ["pac_allocator", "portfolio_rebalancer"])
@@ -1525,9 +1525,9 @@ def test_raising_the_platform_ceilings_moves_no_shipped_operation(tool_code):
 
 
 _TURN_ROWS = {
-    1: {"engine_timeout_ms": 100_000, "soft_timeout_ms": 114_000, "job_timeout_ms": 115_000, "request_timeout_ms": 129_000, "client_timeout_ms": 135_000},
-    2: {"engine_timeout_ms": 65_000, "soft_timeout_ms": 79_000, "job_timeout_ms": 80_000, "request_timeout_ms": 94_000, "client_timeout_ms": 100_000},
-    3: {"engine_timeout_ms": 30_000, "soft_timeout_ms": 44_000, "job_timeout_ms": 45_000, "request_timeout_ms": 59_000, "client_timeout_ms": 65_000},
+    1: {"engine_timeout_ms": 100_000, "soft_timeout_ms": 114_000, "job_timeout_ms": 115_000, "request_timeout_ms": 130_000, "client_timeout_ms": 136_000},
+    2: {"engine_timeout_ms": 65_000, "soft_timeout_ms": 79_000, "job_timeout_ms": 80_000, "request_timeout_ms": 95_000, "client_timeout_ms": 101_000},
+    3: {"engine_timeout_ms": 30_000, "soft_timeout_ms": 44_000, "job_timeout_ms": 45_000, "request_timeout_ms": 60_000, "client_timeout_ms": 66_000},
 }
 
 
@@ -1536,13 +1536,13 @@ def test_both_plan_limits_follow_the_turns(cpus):
     """TURNI step 4 (the plan's ``test_rebalancer_plan_limits_follow_the_turns``): each Tool's plan takes the row of the
     CPUs counted, three turns on one, two on two, one from three up; the platform lowers no time of any row. The PAC since
     SLIP of project 67 (S4: three searches, T7 retired — and with it the coordinator's condition of 21/11 that the PAC kept
-    30 / 44 / 45 / 59 / 65 s on every machine). Both previews keep theirs."""
+    the one-turn row on every machine). Both previews keep theirs."""
     rows = {}
     for tool_code in ("pac_allocator", "portfolio_rebalancer"):
         definition = ToolPluginRegistry.get_definition(tool_code)
         chosen = {operation.operation: operation for operation in operations_for(definition, cpus)}
         for name, declared in chosen.items():
-            # The platform lowers no time of any row (the byte caps are the platform's own, as before the turns).
+            # The platform lowers no time of any row (nor a byte cap: the test below).
             assert effective_operation(declared, ToolPlatformPolicy()).model_dump(include=set(_TIMES)) == declared.model_dump(include=set(_TIMES)), (tool_code, name)
         rows[tool_code] = chosen
     times = list(_TURN_ROWS[3])
@@ -1551,6 +1551,19 @@ def test_both_plan_limits_follow_the_turns(cpus):
         assert rows[tool_code]["plan"].model_dump(include=set(times)) == expected, tool_code
     for tool_code in rows:
         assert rows[tool_code]["preview"].model_dump(include=set(_TODAY_S_PREVIEW_LIMITS)) == _TODAY_S_PREVIEW_LIMITS
+
+
+@pytest.mark.parametrize("tool_code", ["pac_allocator", "portfolio_rebalancer"])
+@pytest.mark.parametrize("cpus", [None, 1, 2, 3])
+def test_the_planner_s_operations_declare_the_platform_s_byte_caps_on_every_row(tool_code, cpus):
+    """PN-LIMITI of release 1.5: the smaller of the operation's cap and the platform's holds, and nothing says which one it
+    was. Each operation declares the platform's own caps, so an answer the platform has room for is never refused, and no
+    larger number is declared than the one that holds."""
+    expected = {"plan": (196_608, 786_432), "preview": (196_608, 786_432)}
+    chosen = operations_for(ToolPluginRegistry.get_definition(tool_code), cpus)
+    effective = [effective_operation(operation, ToolPlatformPolicy()) for operation in chosen]
+    for stage, operations in (("declared", chosen), ("effective", effective)):
+        assert {operation.operation: (operation.max_parameter_bytes, operation.max_result_bytes) for operation in operations} == expected, stage
 
 
 @pytest.mark.parametrize("tool_code", ["pac_allocator", "portfolio_rebalancer"])

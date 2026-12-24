@@ -775,13 +775,24 @@ def test_observed_item_durations_are_strict_nonnegative_integers(phase, value):
         ("soft_timeout_ms", 114_000),
         ("output_reserve_ms", 1_000),
         ("cleanup_timeout_ms", 5_000),
-        ("request_timeout_ms", 129_000),
-        ("client_timeout_ms", 135_000),
+        ("ingress_timeout_ms", 3_000),
+        ("request_timeout_ms", 130_000),
+        ("client_timeout_ms", 136_000),
         ("memory_limit_bytes", 1_073_741_824),
     ],
 )
 def test_platform_policy_exposes_long_operation_ceilings(field, ceiling):
     assert getattr(ToolPlatformPolicy(), field) == ceiling
+
+
+def test_platform_byte_caps_hold_a_full_batch_of_the_largest_items():
+    """PN-LIMITI of release 1.5: what one item may send and get back, and the whole request and response around a batch. The
+    response is an exact fit, a full batch of the largest results and the envelope; the request keeps room past its own."""
+    policy = ToolPlatformPolicy()
+    caps = {name: getattr(policy, name) for name in ("max_parameter_bytes", "max_result_bytes", "max_request_bytes", "max_response_bytes")}
+    assert caps == {"max_parameter_bytes": 196_608, "max_result_bytes": 786_432, "max_request_bytes": 1_048_576, "max_response_bytes": 3_211_264}
+    assert policy.max_batch_items * policy.max_result_bytes + policy.envelope_reserve_bytes == policy.max_response_bytes
+    assert policy.max_batch_items * policy.max_parameter_bytes + policy.envelope_reserve_bytes <= policy.max_request_bytes
 
 
 def test_platform_ceilings_hold_three_turns():
@@ -799,7 +810,7 @@ def test_platform_ceilings_hold_three_turns():
     assert policy.soft_timeout_ms - (window_ms + grace_ms) >= 44_000 - 38_000, "the margin of today's tightest case"
     assert policy.soft_timeout_ms + policy.output_reserve_ms == policy.job_timeout_ms
     assert policy.ingress_timeout_ms + policy.queue_timeout_ms + policy.job_timeout_ms + policy.cleanup_timeout_ms + policy.response_reserve_ms == policy.request_timeout_ms
-    assert policy.client_timeout_ms - policy.request_timeout_ms == 65_000 - 59_000, "today's transport time after the server's deadline"
+    assert policy.client_timeout_ms - policy.request_timeout_ms == 66_000 - 60_000, "today's transport time after the server's deadline"
 
 
 def test_platform_policy_accepts_exact_envelope_and_deadline_boundaries():

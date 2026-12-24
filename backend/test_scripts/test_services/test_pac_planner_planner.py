@@ -2694,9 +2694,9 @@ def test_a_stage_error_before_any_plan_is_not_an_execution_failure() -> None:
 # and its size depends neither on the clock nor on the seeds (only the solver's own gaps change, a few bytes).
 # --------------------------------------------------------------------------
 def _pac_that_buys_every_asset() -> dict:
-    """The PAC on one Broker with 190 Assets and no composition: every Asset's minimum is its route's cap, 7 units, and the
+    """The PAC on one Broker with 299 Assets and no composition: every Asset's minimum is its route's cap, 7 units, and the
     cash pays them all. The routes leave out their defaults, which makes room for the minimums under the parameter cap."""
-    payload = make(190, 1, fixed=("1.00",), cash=("1000000.00",))
+    payload = make(299, 1, fixed=("1.00",), cash=("2500000.00",))
     for asset, entry, route in zip(payload["assets"], payload["target_weights"], payload["order_routes"], strict=True):
         del asset["exposures"], route["minimum_if_active"], route["execution_margin_rate"]
         route["cap"]["quantity"] = "7"
@@ -2705,10 +2705,10 @@ def _pac_that_buys_every_asset() -> dict:
 
 
 def _rebalancer_that_trades_every_asset() -> dict:
-    """The selling Rebalancer on one Broker with 82 Assets: the limits hold each Asset 10 above its value today (the first
+    """The selling Rebalancer on one Broker with 136 Assets: the limits hold each Asset 10 above its value today (the first
     four) or 10 below it (the others), in its own currency. Every second Asset is in USD, where an order moves 1 USD (0.92
     EUR): a band of 0.30 EUR either side holds one amount."""
-    payload = reb.grid(82, 1, sells=True)
+    payload = reb.grid(136, 1, sells=True)
     for index, (entry, holding) in enumerate(zip(payload["target_weights"], payload["holdings"], strict=True)):
         final = Decimal(holding["planning_quantity"]) + (10 if index < 4 else -10)
         band = Decimal(0)
@@ -2721,8 +2721,8 @@ def _rebalancer_that_trades_every_asset() -> dict:
 @pytest.mark.parametrize(
     ("tool_code", "build", "plan", "input_adapter", "output_adapter", "ordered"),
     [
-        pytest.param("pac_allocator", _pac_that_buys_every_asset, plan_pac_allocation, PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "7", id="pac-190-assets"),
-        pytest.param("portfolio_rebalancer", _rebalancer_that_trades_every_asset, plan_rebalancing, REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "10", id="rebalancer-sells-82-assets"),
+        pytest.param("pac_allocator", _pac_that_buys_every_asset, plan_pac_allocation, PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "7", id="pac-299-assets"),
+        pytest.param("portfolio_rebalancer", _rebalancer_that_trades_every_asset, plan_rebalancing, REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "10", id="rebalancer-sells-136-assets"),
     ],
 )
 def test_a_plan_with_an_order_for_every_asset_fits_the_result_cap(tool_code: str, build, plan, input_adapter, output_adapter, ordered: str) -> None:

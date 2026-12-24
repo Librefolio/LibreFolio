@@ -17852,7 +17852,7 @@
     }
   },
   "admin/connection_proxy/per_proxy.en.md": {
-    "md5": "c2b4c9d4d29289af7d92dc79decac4d5",
+    "md5": "ae7975cc1bd15afb5611b86a2edfb3db",
     "langs_done": [
       "es",
       "fr",
@@ -17861,15 +17861,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-15T19:19:07.779690+00:00",
+        "stamped_at": "2026-12-24T09:40:42.613378+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-15T19:19:07.779690+00:00",
+        "stamped_at": "2026-12-24T09:40:42.613378+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-15T19:19:07.779690+00:00",
+        "stamped_at": "2026-12-24T09:40:42.613378+00:00",
         "stamped_by": "translate-stamp"
       }
     }

@@ -46,7 +46,7 @@ from backend.test_scripts.test_server_helper import TEST_SERVER_PLANNER_SEEDS, _
 settings = get_settings()
 API_BASE = f"http://localhost:{settings.TEST_PORT}/api/v1"
 TIMEOUT = 30.0
-# The plan operation's client deadline is 65 s (tool_plugins/pac_allocator/plugin.py): the transport must outwait it.
+# The plan operation's client deadline is 66 s (tool_plugins/pac_allocator/plugin.py): the transport must outwait it.
 COMPUTE_TIMEOUT = 70.0
 PASSWORD = "PlannerE2ePass123!"
 SOLE_ADMIN_DELETE_DETAIL = {"error_code": "LAST_ADMIN", "message": "Cannot delete account: you are the last active administrator"}
