@@ -51,6 +51,7 @@ type ExactConstraintCode = Literal[
     "FX_NO_RELAY",
     "TRANSFER_NO_RELAY",
     "ENTRY_VALUE_WITHIN_LIMITS",
+    "IDLE_CASH_KEPT",
     "ORDER_QUANTIZED",
     "ORDER_MIN_IF_ACTIVE",
     "ORDER_CAP",

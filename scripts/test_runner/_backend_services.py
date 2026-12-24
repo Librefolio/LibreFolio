@@ -188,6 +188,7 @@ PAC_PLANNER_SOUNDNESS_TEST_PATH = "backend/test_scripts/test_services/test_pac_p
 PAC_PLANNER_SECOND_PROOF_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_second_proof.py"
 PAC_PLANNER_WASTED_FEE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_wasted_fee.py"
 PAC_PLANNER_OTHER_CASH_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_other_cash.py"
+PAC_PLANNER_IDLE_CASH_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_idle_cash.py"
 PAC_PLANNER_PREVIEW_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_preview.py"
 PAC_PLANNER_REFERENCE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_reference.py"
 PAC_PLANNER_SLIP_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_slip.py"
@@ -296,6 +297,13 @@ def services_pac_planner_wasted_fee(verbose: bool = False, test_names: list = No
     print_section("Services: Planner Wasted Fee")
     cmd = _build_pytest_cmd(PAC_PLANNER_WASTED_FEE_TEST_PATH, test_names)
     return run_command(cmd, "Planner wasted fee tests", verbose=verbose)
+
+
+def services_pac_planner_idle_cash(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the cash of a PAC that reaches no target: the plan never buys with it."""
+    print_section("Services: Planner Idle Cash")
+    cmd = _build_pytest_cmd(PAC_PLANNER_IDLE_CASH_TEST_PATH, test_names)
+    return run_command(cmd, "Planner idle cash tests", verbose=verbose)
 
 
 def services_pac_planner_other_cash(verbose: bool = False, test_names: list = None) -> bool:
@@ -3769,6 +3777,14 @@ Note: No backend server required.
         services_pac_planner_other_cash,
         name="Planner Other Cash",
         desc="«All the cash» as a target of both Tools: the PAC's base, the checks before the calculation, the row, the preview, every plan of small cases, the limits in two currencies",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-idle-cash",
+        services_pac_planner_idle_cash,
+        name="Planner Idle Cash",
+        desc="A PAC's cash that reaches no target buys nothing: the limits it alone could honour, the roads and the deposits, a fee, every plan of small cases against the replay and both models; a Rebalancer all in cash",
         isolation="pure",
     )
     add_test(

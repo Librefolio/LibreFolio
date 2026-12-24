@@ -3088,9 +3088,9 @@ def test_a_shortfall_stage_is_the_reference_less_the_final_invested_value() -> N
 # The loss of the cash that reaches no buy is not published. In the PAC, whose base leaves that cash out, it is the money lost
 # less the uninvested row's costs, and it must close the accounting identity. In the Rebalancer the base is all of ``F``: the
 # row's costs are the whole money lost, so that loss is what closes the identity. In both it lies between zero and that cash,
-# and within the money lost.
+# and in the PAC, where that cash buys nothing, within the money lost.
 
-_TRAPPED_LOSS_MESSAGE = "The loss of the cash that reaches no buy must lie between zero and that cash, and within the money lost"
+_TRAPPED_LOSS_MESSAGE = "The loss of the cash that reaches no buy must lie between zero and that cash, and in the PAC within the money lost"
 _CENT = Fraction(1, 100)
 
 
@@ -3224,7 +3224,7 @@ _NO_ROAD_LOSSES = (
     pytest.param(lambda lost: (Fraction(0), Fraction(0)), True, id="no-trapped-cash"),
     pytest.param(lambda lost: (Fraction(900), -_CENT), False, id="below-zero"),
     pytest.param(lambda lost: (lost - _CENT, lost), False, id="above-the-trapped-cash"),
-    pytest.param(lambda lost: (Fraction(900), lost + _CENT), False, id="above-the-money-lost"),
+    pytest.param(lambda lost: (Fraction(900), lost + _CENT), True, id="more-than-the-money-lost"),
     pytest.param(lambda lost: (Fraction(0), _CENT), False, id="no-trapped-cash-a-cent-over"),
     pytest.param(lambda lost: (Fraction(0), -_CENT), False, id="no-trapped-cash-a-cent-short"),
 )
@@ -3232,7 +3232,8 @@ _NO_ROAD_LOSSES = (
 
 @pytest.mark.parametrize(("figures", "accepted"), _NO_ROAD_LOSSES)
 def test_the_rebalancers_identity_asks_a_loss_the_trapped_cash_can_pay(rebalancer_with_no_road: JsonObject, figures: Callable[[Fraction], tuple[Fraction, Fraction]], accepted: bool) -> None:
-    """Between zero, the trapped cash and the money lost, all three included; with no trapped cash the identity is exact."""
+    """Between zero and the trapped cash, both included; with no trapped cash the identity is exact. More than the money lost is
+    a purchase paid with that cash, which a limit can ask of the Rebalancer (§9.67 of release 1.5); the PAC's never is."""
     payload = deepcopy(rebalancer_with_no_road)
     trapped, loss = figures(_lost_in_the_plan(payload))
     _asking_a_loss(payload, trapped=trapped, loss=loss)

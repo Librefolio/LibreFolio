@@ -9,7 +9,7 @@ imports go one way: ``planner`` imports this module, never the reverse.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from fractions import Fraction
 
@@ -147,6 +147,9 @@ def _no_incumbent_result(scenario: ExactPlannerScenario, view: ExactPolicyView, 
     when the solver held it for want of another (R1-A, ``_refused_plan``);
     otherwise it is published with its rounding top-ups, or the run raises
     ``ExactReplayRejectedError`` (a failed run, on the seeded path).
+
+    With no plan there is no score to say how the fixed order ended, or which tie-break the exact comparison refused: the
+    stop reason is read from the published stages alone (``_told_by_its_stages``).
     """
     evaluation = evaluate_do_nothing(scenario, view)
     conclusion = _conclude(view, search, published=None)
@@ -157,11 +160,18 @@ def _no_incumbent_result(scenario: ExactPlannerScenario, view: ExactPolicyView, 
         # M20: a proven «no solution» with limits in the request names every entry that carries one; no second search says which is the cause.
         issues = [*issues, *(bounds_unsatisfiable_issue(entry.kind, entry.entity_id) for entry in limited_entries(scenario))]
     report_phase(progress, "report")
-    common = _common_ready_fields(scenario, view, search, evaluation, issues, product)
+    common = _common_ready_fields(scenario, view, replace(search, solver=_told_by_its_stages(view, search.solver)), evaluation, issues, product)
     if isinstance(conclusion, InfeasibilityProvenConclusion):
         return product.infeasible(result_state="ready_infeasible", outcome="infeasible_proven", proof=_wire_infeasibility(conclusion), **common)
 
     return product.no_incumbent(result_state="ready_no_incumbent", outcome="no_incumbent", proof=NotProvenProof(kind="not_proven", reason_code=UnprovenConclusion().reason_code), **common)
+
+
+def _told_by_its_stages(view: ExactPolicyView, run: SolverRunResult) -> SolverRunResult:
+    """``run`` as a result with no plan can tell it (plan §9.67 of release 1.5): without the stages of the fixed order, which
+    are not published, and with a refused tie-break ``finished``, since SCIP closed it and no limit stopped it."""
+    published = {objective.code for objective in view.objectives}
+    return replace(run, stages=tuple(replace(stage, status="finished", rejected=False) if stage.rejected else stage for stage in run.stages if stage.objective_code in published))
 
 
 def _common_ready_fields(scenario, view, search: _Search, evaluation: ExactEvaluation, issues: list[PlannerIssue], product: _Product) -> dict:

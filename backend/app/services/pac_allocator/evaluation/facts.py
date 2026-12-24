@@ -8,8 +8,9 @@ from dataclasses import dataclass
 
 from backend.app.services.pac_allocator.evaluation.economics import EconomicState, final_cash_by_cell
 from backend.app.services.pac_allocator.evaluation.errors import ExactPolicyContractError
+from backend.app.services.pac_allocator.evaluation.idle_cash import idle_groups
 from backend.app.services.pac_allocator.evaluation.keys import asset_broker_key, exact_decision_id, is_quantum_multiple
-from backend.app.services.pac_allocator.evaluation.limits import plan_costs, plan_reference, resolve_scenario_limits
+from backend.app.services.pac_allocator.evaluation.limits import plan_costs, plan_reference, resolve_scenario_limits, uninvested_reference
 from backend.app.services.pac_allocator.evaluation.reachability import fx_decision_specs, fx_relay_groups, opposite_lane_key, opposite_lane_pairs, transfer_relay_groups
 from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, fx_rate, ledger_keys, order_prices, source_broker, to_valuation, valuation_rate_of
 from backend.app.services.pac_allocator.evaluation.tax_lines import tax_lines
@@ -293,6 +294,27 @@ def _limit_constraint_facts(
     return facts
 
 
+def _idle_cash_constraint_facts(*, scenario: ExactPlannerScenario, index: ScenarioIndex, state: EconomicState, checkpoint: Checkpoint | None) -> dict[str, _ConstraintFact]:
+    """``IDLE_CASH_KEPT``: what is left of the plan's money beside each group of idle cash, on the posted amounts, never below
+    zero (``idle_cash``). Below, that much of a purchase was paid with cash that is not the plan's."""
+    facts: dict[str, _ConstraintFact] = {}
+    moved: dict[str, ExactRatio] = defaultdict(lambda: _EXACT_ZERO) | {item.route_id: item.amount for item in state.funding_transfers}
+    paid = {item.route_id: item.posted_cash_amount + item.posted_fee for item in state.orders if item.side == "buy"}
+    converted = {item.decision_id: item for item in state.fx}
+    for group in idle_groups(scenario, index, checkpoint):
+        check_budget(checkpoint)
+        flows = [*group.own]
+        flows += [(route.currency, moved[route.route_id]) for route in group.funding_in]
+        flows += [(route.currency, -moved[route.route_id]) for route in group.funding_out]
+        flows += [(item.currency, max(_EXACT_ZERO, sum((moved[route_id] for route_id in item.route_ids), _EXACT_ZERO) - item.idle)) for item in group.split]
+        flows += [(index.assets[route.asset_id].quote.price.currency, -paid[route.route_id]) for route in group.buys if route.route_id in paid]
+        flows += [(spec.destination_currency, converted[spec.decision_id].posted_destination_credit) for spec in group.fx_in if spec.decision_id in converted]
+        flows += [(spec.source_currency, -converted[spec.decision_id].source_debit) for spec in group.fx_out if spec.decision_id in converted]
+        left = sum((to_valuation(index, amount, currency) for currency, amount in flows), _EXACT_ZERO)
+        facts[_constraint_id("IDLE_CASH_KEPT", group.key)] = _ConstraintFact(value=left, lower_bound=_EXACT_ZERO, upper_bound=None, satisfied=left >= _EXACT_ZERO)
+    return facts
+
+
 def _order_route_constraint_facts(
     *,
     route: ExactOrderRoute,
@@ -507,7 +529,7 @@ def _global_constraint_facts(  # noqa: C901 — flat sequential global facts, ea
             actual_sell_postings.add(item.posting_id)
     sell_posted_once = len(posting_ids) == len(set(posting_ids)) and expected_sell_postings == actual_sell_postings
     facts[_constraint_id("SELL_POSTED_ONCE", "global")] = _bool_fact(sell_posted_once)
-    rounding_within = abs(state.accounting.rounding_adjustment) <= state.accounting.rounding_bound and state.accounting.shortfall >= -state.accounting.rounding_bound
+    rounding_within = abs(state.accounting.rounding_adjustment) <= state.accounting.rounding_bound and uninvested_reference(scenario, state.accounting) >= -state.accounting.rounding_bound
     facts[_constraint_id("ROUNDING_BOUND", "global")] = _ConstraintFact(
         value=abs(state.accounting.rounding_adjustment),
         lower_bound=_EXACT_ZERO,
@@ -570,6 +592,7 @@ def constraint_facts(
     facts.update(_transfer_relay_constraint_facts(scenario=scenario, index=index, quanta=quanta, checkpoint=checkpoint))
     facts.update(_opposite_lane_constraint_facts(scenario=scenario, quanta=quanta, checkpoint=checkpoint))
     facts.update(_limit_constraint_facts(scenario=scenario, index=index, state=state, checkpoint=checkpoint))
+    facts.update(_idle_cash_constraint_facts(scenario=scenario, index=index, state=state, checkpoint=checkpoint))
     facts.update(
         _order_constraint_facts(
             scenario,
