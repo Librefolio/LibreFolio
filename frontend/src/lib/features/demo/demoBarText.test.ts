@@ -77,8 +77,26 @@ describe('a period that is not in the demo', () => {
     });
 });
 
+it.each<[Language, string, string]>([
+    ['it', 'Questo periodo non è nella demo.', 'Prezzi e cambi seguono i giorni scelti; variazioni e indicatori no.'],
+    ['en', 'This period is not in the demo.', 'Prices and rates follow the days you chose; changes and indicators do not.'],
+    ['fr', 'Cette période n’est pas dans la démo.', 'Les prix et les taux suivent les jours choisis ; les variations et les indicateurs, non.'],
+    ['es', 'Este periodo no está en la demo.', 'Los precios y los tipos de cambio siguen los días elegidos; las variaciones y los indicadores, no.'],
+])('%s: beside a line of the days chosen, no other period is named', async (language, title, body) => {
+    expect(await written(language, {kind: 'series'}, '2027-02-11')).toEqual([title, body]);
+});
+
+it.each<[Language, string, string]>([
+    ['it', 'Questa valuta non è nella demo.', 'Puoi usare: EUR, USD, GBP.'],
+    ['en', 'This currency is not in the demo.', 'You can use: EUR, USD, GBP.'],
+    ['fr', 'Cette devise n’est pas dans la démo.', 'Vous pouvez utiliser : EUR, USD, GBP.'],
+    ['es', 'Esta moneda no está en la demo.', 'Puedes usar: EUR, USD, GBP.'],
+])('%s: a currency that is not in the demo, with those that are', async (language, title, body) => {
+    expect(await written(language, {kind: 'currency', currencies: ['EUR', 'USD', 'GBP']}, '2027-02-11')).toEqual([title, body]);
+});
+
 describe('what else the demo does not do', () => {
-    it.each<[Exclude<DemoNotice['kind'], 'period'>, string, string]>([
+    it.each<['filter' | 'example' | 'download' | 'signed_in', string, string]>([
         ['filter', 'Questo filtro non è nella demo.', 'Le voci escluse sono ancora contate.'],
         ['example', 'Numeri di esempio.', 'La demo non ricalcola: il risultato è registrato e non segue i valori scritti.'],
         ['download', 'Nella demo non si scarica.', 'Nell’app installata il file arriva sul tuo computer.'],
