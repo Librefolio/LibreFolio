@@ -45,7 +45,7 @@ The last badge tells how the search ended: **Completed**, **Time limit** or **No
 
 ??? info "Notices on a plan"
 
-    - When the search stopped at a limit, or on a numerical error inside the solver, a notice says a better plan may
+    - When the search stopped at the node limit, or on a numerical error inside the solver, a notice says a better plan may
       exist. When only a tie-break was stopped, it says an equally good plan may exist.
     - If rounding leaves a Broker slightly short, a notice says how much more cash that Broker needs.
     - With amounts of around ten billion units of a currency or more, the solver can lose precision: the tool may stop

@@ -47,7 +47,7 @@ Le dernier badge indique comment la recherche s'est terminée : **Terminé**, **
 
 ??? info "Avertissements sur un plan"
 
-    - Lorsque la recherche s'est arrêtée sur une limite, ou sur une erreur numérique interne au solveur, un avertissement
+    - Lorsque la recherche s'est arrêtée sur la limite de nœuds, ou sur une erreur numérique interne au solveur, un avertissement
       indique qu'un meilleur plan peut exister. Lorsque seul un critère de départage a été interrompu, il indique qu'un plan
       tout aussi bon peut exister.
     - Si les arrondis laissent un Courtier légèrement à court, un avertissement indique de combien de liquidités
