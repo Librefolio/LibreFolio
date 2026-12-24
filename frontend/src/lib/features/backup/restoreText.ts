@@ -2,6 +2,7 @@
  * The restore's codes, as whole i18n keys (lot B5b): every key written out, so that the completeness test of the four
  * catalogues reads them all, and an unknown code falls back to a generic sentence instead of showing a key.
  */
+import type {RestoreSpace} from './backupApi';
 
 /** The rollback reasons of a restore (`RestoreStatus.reason`). */
 export const REASON_KEYS: Record<string, string> = {
