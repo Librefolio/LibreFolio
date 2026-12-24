@@ -1516,7 +1516,7 @@ test.describe('Gallery Screenshots', () => {
 
                 const card = page.getByTestId('portfolio-coupons');
                 await expect(card, 'the coupon card from the served section').toBeVisible({timeout: 15_000});
-                await expect(card.locator('[data-testid^="portfolio-coupons-next-pill-"]'), 'the table opened on the next coupon').toBeVisible({timeout: 10_000});
+                await expect(card.locator('[data-testid^="portfolio-coupons-next-pill-"]').first(), 'the table opened on the next coupon').toBeVisible({timeout: 10_000});
                 for (const [form, shot] of [
                     ['months', 'coupons-months'],
                     ['bonds', 'coupons-bonds'],
