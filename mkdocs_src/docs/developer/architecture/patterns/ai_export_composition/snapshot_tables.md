@@ -79,7 +79,7 @@ nobody knows, and it is named.
 ## 🔢 Counts in SUMMARY Rows
 
 SUMMARY rows — the payload's scalar fields outside its tables, in a `field|value` table — are never removed, but for the
-few whose `null` means "none here" (`NULL_MEANS_NONE_FIELDS`: the fields on shorts and on positions without a value, below). So a fact that has to be
+few whose `null` means "none here" (`NULL_MEANS_NONE_FIELDS`: the fields on shorts and on an FX exposure without a value, below). So a fact that has to be
 counted rather than named belongs in a scalar field.
 
 That is the role of `unavailable_amount_lot_count` in `asset.lot_detail`, `portfolio.fifo_lots` and
@@ -162,23 +162,36 @@ What is summed, and how:
 
 ## 💱 FX Exposure Without a Value {: #fx-exposure-without-a-value }
 
-A position linked to the pair may have no known value, such as one that arrived without a price. The export comes out
-and says what is missing (`fx.exposure_base_quote`, `components/fx_payloads.py`):
+Part of what links the user to a pair may have no known value in the export's currency: a position that arrived without
+a price, or an amount whose exchange rate is not in the app. The export comes out and says what is missing
+(`fx.exposure_base_quote`, `components/fx_payloads.py`):
 
-- **`unvalued_positions`** lists these positions: asset, broker, currency and kind of link. They are in no row of `rows`
-  and in no row count, owned or sold short.
-- **The totals of their currency are `null`** in the summary, since the sum of the other rows would read as the whole.
-  `unvalued_position_count` says how many they are, and the other currency keeps its totals.
+- **`unvalued_positions`** lists the positions, owned or sold short: asset, broker, currency and kind of link.
+  `native_amount` is there when only the rate is missing, `null` when the price is.
+- **`unconverted_cash`** lists the cash balances without a rate: broker, currency and amount in that currency.
+- **Neither is in `rows`** or in a row count. The totals of their currency are `null` in the summary, since the sum of
+  the other rows would read as the whole. `unvalued_position_count` and `unconverted_cash_count` say how many they are,
+  and the other currency keeps its totals.
 - **`has_direct_exposure` stays true**, and *FX Exposure Impact* is offered even when they are the only link.
-- **A text for the reader**, `unvalued_positions_semantics`.
+- **Two texts for the reader**: `unvalued_positions_semantics`, and `missing_rate_semantics` for the amounts that miss
+  only a rate. The AI tells the user, and may look the rate up with its source and date, apart from the totals.
 
-When every position has a value the prompt says nothing of this: the text and the counts are `null`, the list is empty.
-A value that is not a finite number still stops the export: it is a fault, not missing data.
+A position can have a value although the currency it is linked to has no rate: it is priced in another one. Its row
+stays, with the `engine_valuation` basis, and `fx.exposure_provenance` does not list that rate.
+
+When nothing is missing the prompt says nothing of this: the texts and the counts are `null`, the lists are empty. Only a
+missing rate or price is missing data. A value that is not a finite number, or a conversion that fails for another
+reason, still stops the export.
 
 !!! example "One of two USD positions has no price"
 
     On EUR/USD, a USD share is worth 800 € and a USD bond has no price; EUR cash is 500 €. The USD totals are `null`, with
     one position listed; the EUR totals are 500 €.
+
+!!! example "No rate for the pounds"
+
+    On GBP/USD, with the app in euro and no EUR/GBP rate, 1 000 pounds of cash are in `unconverted_cash`, and the GBP totals
+    are `null`. The USD totals are in euro as usual.
 
 ## ⚖️ FIFO and LIFO Side by Side {: #fifo-and-lifo-side-by-side }
 

@@ -324,6 +324,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Los resúmenes de lotes de la Exportación IA muestran las comisiones, impuestos e ingresos registrados en un activo cuando no había ningún lote abierto.
 - Un lote cerrado ya no muestra en el prompt un mínimo resultado no realizado.
 - La Exportación IA de un par de divisas ya no falla cuando una posición vinculada no tiene un valor conocido: enumera esa posición y da el total de su divisa como no conocido.
+- La Exportación IA de un par de divisas ya no falla cuando falta un tipo de cambio en la aplicación: da los importes en su propia divisa e indica a la IA qué tipo falta.
 
 #### 🖥️ Interfaz y accesibilidad
 
