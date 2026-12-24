@@ -8,6 +8,7 @@
 import type {ToolClientError} from '../../contracts';
 import {formatPlannerMoneyPlain, formatPlannerPlainDecimal} from './format';
 import {type PlannerDraft} from './draft.svelte';
+import {hasOwnCashTarget, otherCashName} from './otherCash';
 import type {RequestIdMap} from './request';
 import type {PlannerSource, SourceIssue} from './source';
 import type {PlannerIssue, PlannerStep} from './types';
@@ -107,6 +108,8 @@ export function entityLabel(draft: PlannerDraft, entity: {kind: string; id: stri
             if (!position) return entity.id;
             return `${draft.asset(position.assetKey)?.name ?? position.assetKey} · ${draft.broker(position.brokerKey)?.name ?? position.brokerName}`;
         }
+        case 'other_cash':
+            return otherCashName(hasOwnCashTarget(draft));
         case 'contribution':
             return draft.contribution(entity.id)?.label || entity.id;
         case 'funding_route': {
@@ -192,6 +195,13 @@ export function isExternalCashRefusal(draft: PlannerDraft, code: string, entity:
     return draft.broker(brokerKey)?.fundingOnly === true;
 }
 
+/** The sentence of a weight on «All the cash» that no money can take: the same code as a cash's, another sentence. */
+export const OTHER_CASH_UNREACHABLE_KEY = 'tools.pacAllocator.planner.targets.otherCashUnreachable';
+
+export function isOtherCashRefusal(code: string, entity: {kind: string} | null): boolean {
+    return code === 'pac_allocator.cash_weight_unreachable' && entity?.kind === 'other_cash';
+}
+
 export function presentIssue(issue: AnyIssue, draft: PlannerDraft, ids?: RequestIdMap, text: 'pac' | 'rebalancer' = 'pac'): PresentedIssue {
     const entity = pathEntity(issue.path);
     const values = issueParamValues(issue);
@@ -206,7 +216,7 @@ export function presentIssue(issue: AnyIssue, draft: PlannerDraft, ids?: Request
         step: TAX_CODES.has(issue.code) && issueStep(issue.path) !== 'assets' ? 'tax' : issueStep(issue.path),
         entity: entityLabel(draft, entity, ids),
         field: pathField(issue.path),
-        messageKey: external ? EXTERNAL_CASH_KEY : issueMessageKey(issue.code, text),
+        messageKey: external ? EXTERNAL_CASH_KEY : isOtherCashRefusal(issue.code, entity) ? OTHER_CASH_UNREACHABLE_KEY : issueMessageKey(issue.code, text),
         fallback: 'The backend reported an issue ({code}).',
         values,
         // There the money to choose is in the Cash step; the weight stays on the issue's own step.
