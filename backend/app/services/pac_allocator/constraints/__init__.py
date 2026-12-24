@@ -167,7 +167,7 @@ def compile_hard_constraints(
     add_limit_constraints(model, scenario, facts, variables, cells, limits, reserves_by_cell, outer=outer, held=held)
     add_move_activity_constraints(model, variables)
     add_side_constraints(model, scenario, variables)
-    add_inventory_constraints(model, scenario, variables, outer=outer)
+    add_inventory_constraints(model, scenario, variables)
     return cells
 
 

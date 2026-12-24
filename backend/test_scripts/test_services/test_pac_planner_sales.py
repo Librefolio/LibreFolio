@@ -306,9 +306,26 @@ def test_inventory_row_adds_every_sell_route_of_a_pair_in_quantity(build, steps:
     assert 30 in seen and max(seen) > 30
 
 
+def test_a_holding_of_millions_of_shares_can_be_sold_whole_by_two_routes() -> None:
+    """3 000 000 shares, above what SCIP compares exactly in one row: all of them can go, and not one more. With a target of
+    zero the plan sells every one, and the 30 on the other Broker."""
+    base = _two_routes_on_one_holding(second="units", steps=(cases.ONE, cases.ONE))
+    held = {"custody_quantity": R(3_000_000), "economic_quantity": R(3_000_000), "planning_quantity": R(3_000_000)}
+    scenario = replace(base, holdings=tuple(replace(item, **held) if (item.asset_id, item.broker_id) == (A, base.brokers[0].broker_id) else item for item in base.holdings))
+    for over in (-1, 0, 1):
+        quanta = {SELL_A: 1_500_000, SELL_A_SECOND: 1_500_000 + over}
+        accepted = replay(scenario, quanta).feasible
+        assert accepted is (over <= 0)
+        assert holds(scenario, quanta) == accepted == holds(scenario, quanta, outer=True), over
+
+    goal = replace(scenario, target_weights=tuple(replace(item, weight=R(0) if item.asset_id == A else R(1)) for item in scenario.target_weights))
+    _view, _result, _evaluation, plan = solve(goal)
+    assert (plan.get(SELL_A, 0) + plan.get(SELL_A_SECOND, 0), plan[SELL_A_ON_Y], plan[BUY_B]) == (3_000_000, 30, 3_000_030)
+
+
 def test_two_routes_by_amount_on_a_repeating_price_never_sell_more_than_the_holding() -> None:
-    """A at 3 EUR sold by the euro: a third of a share an order step, so the row in shares is not whole. What the prudent model
-    holds the replay accepts; what the replay accepts the wide model holds."""
+    """A at 3 EUR sold by the euro: a third of a share an order step, so the row in shares is not whole. The models hold the
+    plans the replay accepts and no other."""
     base = _two_routes_on_one_holding()
     scenario = replace(base, assets=tuple(replace(asset, quote=replace(asset.quote, price=cases.money(R(3)))) if asset.asset_id == A else asset for asset in base.assets))
     scenario = replace(scenario, brokers=tuple(replace(broker, capabilities=tuple(replace(item, order_step=cases.ONE) for item in broker.capabilities)) for broker in scenario.brokers))
@@ -316,8 +333,7 @@ def test_two_routes_by_amount_on_a_repeating_price_never_sell_more_than_the_hold
         quanta = {SELL_A: units, SELL_A_SECOND: euros}
         accepted = replay(scenario, quanta).feasible
         assert accepted is (3 * units + euros <= 90), quanta
-        assert not holds(scenario, quanta) or accepted, quanta
-        assert not accepted or holds(scenario, quanta, outer=True), quanta
+        assert holds(scenario, quanta) == accepted == holds(scenario, quanta, outer=True), quanta
 
 
 def test_buy_or_sell_binary_only_for_assets_with_both_sides() -> None:

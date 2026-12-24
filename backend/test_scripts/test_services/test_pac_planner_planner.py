@@ -2362,7 +2362,7 @@ def test_planner_solves_once_and_checks_a_prudent_infeasible_once_on_the_wide_mo
 def test_a_pac_plan_of_the_wide_model_is_published_not_proven_and_roundtrips(monkeypatch):
     """Lot ZB of project 67 on the PAC: when the prudent model closes infeasible, the PAC's plan of the wide model is
     published, not proven, and the result survives the PAC's output union strictly. The prudent model is made infeasible
-    here by one row, so the wide one (the same scenario, with no margin) holds the plan the PAC would have published."""
+    here by one row, so the wide one (the same scenario, without that row) holds the plan the PAC would have published."""
     real_compile = planner.compile_policy_program
     compiled = []
 
