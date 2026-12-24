@@ -2,6 +2,10 @@
 
 La tua email è il mezzo con cui è possibile recuperare il tuo account, quindi per un nuovo indirizzo serve la tua password attuale. Quando la tua istanza può inviare email con link, attende anche che sia tu a confermarlo dal nuovo indirizzo.
 
+??? info "Entri solo da un provider"
+
+    Senza una password di LibreFolio, la tua email arriva dal provider: la cambi lì ([Account SSO](sso.md#email-and-password)).
+
 ---
 
 ## 🔑 Digita il nuovo indirizzo e la tua password {: #type-password }

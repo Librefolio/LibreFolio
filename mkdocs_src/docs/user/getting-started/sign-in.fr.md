@@ -26,6 +26,16 @@ de connexion, une ligne affiche les [mentions légales](../settings/about/index.
 
 ---
 
+## 🪪 S'il y a un bouton « Se connecter avec … » {: #provider }
+
+Votre administrateur a relié LibreFolio à un fournisseur de connexion : avec ce bouton, vous entrez avec le compte que vous y avez, sans mot de passe LibreFolio. S'il est seul sur la page, c'est le seul moyen d'entrer.
+
+- ⏳ Vous restez connecté 24 heures au plus, puis vous appuyez de nouveau sur le bouton.
+- 🔗 **Vous avez déjà un compte ici ?** Connectez-vous une fois avec votre mot de passe, puis associez-le depuis votre Profil : [Compte SSO](../settings/profile/sso.md#link).
+- 🆘 **Il ne vous laisse pas entrer ?** La page dit pourquoi et à qui demander. Si vous n'y avez plus d'utilisateur, ou en avez un nouveau, un administrateur de LibreFolio vous donne un [lien pour revenir](#password-reset-link) : vos données sont toujours là.
+
+---
+
 ## 📧 Si vous avez oublié votre mot de passe {: #forgot-password }
 
 Sur la page de connexion, cliquez sur **Mot de passe oublié ?**. Lorsque votre instance peut envoyer des e-mails, la page affiche un
@@ -62,6 +72,8 @@ e-mail.
   qu'il a été retiré, demandez-en un nouveau : chaque nouveau lien retire ceux envoyés avant lui.
 - 🚪 La définition du nouveau mot de passe déconnecte votre compte sur tous les appareils : reconnectez-vous avec le nouveau
   mot de passe sur chacun d'eux.
+- 🪪 Si la page s'appelle **Revenir dans LibreFolio**, vous pouvez aussi associer votre utilisateur du fournisseur avec son
+  bouton, ou seulement cela : aucun mot de passe n'est alors nécessaire.
 
 ---
 

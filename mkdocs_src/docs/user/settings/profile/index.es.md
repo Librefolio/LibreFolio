@@ -62,7 +62,8 @@ Los espacios, las letras acentuadas y los signos como `.`, `_`, `-` o `+` están
 - **[📧 Cambiar tu correo electrónico](email-change.md){: #email-change }** — la contraseña que solicita y cómo
   [✅ confirmar la nueva dirección](email-change.md#email-change-verified){: #email-change-verified } desde el enlace
   que envía LibreFolio por correo
-- **[🔑 Cambiar contraseña](password.md){: #change-password }** — siempre disponible, no requiere desbloqueo
+- **[🔑 Cambiar contraseña](password.md){: #change-password }** — no requiere desbloqueo
+- **[🪪 Cuenta SSO](sso.md){: #sso-account }** — entrar desde el proveedor de tu administrador, si lo hay
 - **[🗑️ Eliminar cuenta](delete-account.md){: #delete-account }** — qué se elimina con tu cuenta y qué se conserva
 
 ---

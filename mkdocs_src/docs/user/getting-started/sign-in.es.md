@@ -26,6 +26,16 @@ las páginas de inicio de sesión, una línea contiene el [aviso legal](../setti
 
 ---
 
+## 🪪 Si hay un botón «Entrar con …» {: #provider }
+
+Tu administrador ha conectado LibreFolio a un proveedor de acceso: con ese botón entras con la cuenta que tienes allí, sin una contraseña de LibreFolio. Si es lo único que hay en la página, es la única forma de entrar.
+
+- ⏳ Permaneces dentro 24 horas como máximo; después pulsas de nuevo el botón.
+- 🔗 **¿Ya tienes una cuenta aquí?** Entra una vez con tu contraseña y vincúlala desde tu Perfil: [Cuenta SSO](../settings/profile/sso.md#link).
+- 🆘 **¿No te deja entrar?** La página dice por qué y a quién preguntar. Si ya no tienes un usuario allí, o tienes uno nuevo, un administrador de LibreFolio te da un [enlace para volver a entrar](#password-reset-link): tus datos siguen aquí.
+
+---
+
 ## 📧 Si has olvidado tu contraseña {: #forgot-password }
 
 En la página de inicio de sesión, haz clic en **¿Olvidaste tu contraseña?**. Cuando tu instancia puede enviar correos electrónicos, la página tiene un formulario en la parte superior:
@@ -51,6 +61,7 @@ Tu administrador también puede enviarte un enlace para que elijas una nueva con
 
 - ⏱️ El enlace funciona una sola vez, durante 30 minutos. Si la página indica que ha caducado, que ya se ha usado o que se ha retirado, pide uno nuevo: cada enlace nuevo retira los enviados antes.
 - 🚪 Al establecer la nueva contraseña, se cierra la sesión de tu cuenta en todos los dispositivos: vuelve a iniciar sesión con la nueva contraseña en cada uno.
+- 🪪 Si la página se llama **Volver a entrar en LibreFolio**, también puedes vincular tu usuario del proveedor con su botón, o solo eso: entonces no hace falta una contraseña.
 
 ---
 

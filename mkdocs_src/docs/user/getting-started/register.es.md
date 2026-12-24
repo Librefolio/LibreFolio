@@ -50,6 +50,8 @@ con un botón **Crear tu cuenta**).
 - 🔒 En cuanto se abre la página, la barra de direcciones pierde la parte secreta del enlace. Conserva el mensaje: si la página dice
   que el enlace está incompleto, vuelve a abrirlo desde allí.
 - 🚪 Si la página dice que el registro está deshabilitado, el administrador ha cerrado los registros por ahora: pide ayuda a tu administrador.
+- 🪪 Si la página tiene un botón con el nombre de un proveedor de acceso, púlsalo para usar la cuenta que tienes allí: no eliges
+  contraseña, y tu dirección de correo es la del proveedor.
 - 📬 Si la instancia te pide que confirmes tu correo electrónico, hazlo antes de iniciar sesión ([más abajo](#verify-email)).
 
 ---
