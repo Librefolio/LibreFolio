@@ -40,6 +40,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Classificazione nel tempo**: la card Classificazione ha un pannello «Versioni nel tempo», e uno scambiatore «‹ dati al … ›» sostituisce la tendina per passare da una versione all'altra.
 - **«Vero dal» e «Correggi» nel profilo dell'asset**: un valore scritto a mano in «Modifica i dati» può dire da quale giorno è vero (non oltre oggi), così la storia e il portafoglio lo leggono da quel giorno. Nella storia di un dato, il menu di una riga ha «Correggi», che ne cambia il valore o il giorno; una riga letta da una fonte resta com'è, e la correzione è scritta accanto, quel giorno. Una fonte che ripete un valore scritto a mano è annotata «Confermato da …».
 - **La storia di un dato sull’asse del tempo**: la finestra che si apre dall’orologio comincia ora con una corsia, una fascia per ogni periodo in cui un valore è stato vero, col valore scritto dentro, e un segno nel giorno da cui è vero, nel colore di chi l’ha scritto. Il periodo della pagina è ombreggiato. Il clic su una riga della tabella porta la linea a quel giorno, il clic su un segno sceglie la sua riga.
+- **Borsa Italiana riempie meglio le cedole di un'obbligazione**: ora dà la data di godimento e, per BTP Valore e BTP Più, il piano delle cedole crescenti e il premio fedeltà quando il titolo ne ha uno, così il calendario delle cedole ne mostra gli importi.
+- La guida spiega il profilo di un asset nel tempo: il giorno da cui un valore è vero, come correggere una riga e le versioni per data.
 
 #### 📉 Analisi del rischio
 
@@ -64,6 +66,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Il risultato dice quanto è buono il piano** (Allocatore PAC e Ribilanciatore). Sopra le etichette, «Quanto è buono» dice se il piano è dimostrato il migliore o di quanto al massimo potrebbe fare meglio il migliore, con un colore dal verde al giallo, e «Punteggio» mostra il punteggio con un suggerimento che lo spiega. Durante la ricerca, la barra di attesa conta i secondi sul limite di tempo della ricerca.
 - **Ribilanciatore: il campo della quantità dice da dove viene il valore.** Un'icona segna una quantità copiata da LibreFolio; se la cambi, una freccia gialla riporta il valore copiato. La valuta del prezzo medio di carico è nel titolo della colonna.
 - **Ricerche a turno:** su un server con meno di tre processori utilizzabili, il pannello d'attesa dice a quale turno sono le ricerche.
+- **Tutta la cassa** (Allocatore PAC e Ribilanciatore): nel passo «Obiettivi», «Aggiungi una cassa» propone «Tutta la cassa»: un solo obiettivo, un minimo e un massimo per la cassa che non ha una riga sua, su qualsiasi Broker e in qualsiasi valuta.
 
 #### 📈 Grafici
 
@@ -94,8 +97,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Un controllo senza spazio dice quanto liberare.** Quando nella cartella di lavoro manca lo spazio per controllare un archivio, la scheda del ripristino dice quanto spazio liberare lì prima di controllarlo di nuovo.
 - **I pannelli di hosting vedono quale disco è a corto di spazio.** `GET /api/v1/panel/status` dà `space_needed`: quanto devono ancora guadagnare il volume dei dati e la cartella di lavoro per i lavori fermati per mancanza di spazio, oppure `null`. Il controllo di un ripristino inviato dal pannello dice anche se lo ferma il limite di spazio o il disco, e quanto spazio manca.
 - **Promemoria del backup.** Dopo 30 giorni senza un backup gli amministratori vedono un puntino sulla scheda Backup, e di nuovo ogni 30 giorni; la scheda dice quanto è vecchio l'ultimo backup.
-- La guida spiega cosa fare con un database danneggiato.
-- **Un ripristino può cancellare vecchi backup per fare posto al suo backup di sicurezza.** Se il disco è quasi pieno, LibreFolio elenca i backup che potrebbero andare via, così puoi scaricarli prima, e cancella solo quelli che servono, dal più vecchio. Senza il tuo permesso vanno via solo quelli che i tuoi limiti di pulizia cancellerebbero.
+- **Database danneggiato**: un backup che fallisce per questo motivo lo dice, e porta alla pagina della guida che spiega che cosa fare.
+- **Un ripristino può cancellare vecchi backup per fare posto al suo backup di sicurezza.** Se il disco è quasi pieno, LibreFolio elenca i backup che potrebbero andare via, così puoi scaricarli prima, e cancella solo quelli che servono: prima quelli con il database danneggiato, poi i più vecchi. Senza il tuo permesso vanno via solo quelli che i tuoi limiti di pulizia cancellerebbero. Un ripristino rimasto in attesa di spazio dice nella sua scheda che cosa serve ora: quanto spazio liberare, oppure quali backup dovrebbero andare via, da scaricare lì stesso, con una casella da spuntare per permetterlo prima del riavvio.
+- La guida ha una pagina sulla privacy per chi ospita LibreFolio: chi può leggere i dati, che cosa conserva il browser, che cosa esce dal server e come rispondere a una richiesta.
 
 ### 🔄 Modifiche
 
@@ -222,6 +226,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Un backup nuovo che non ci sta sul disco dei tuoi dati prima cancella i vecchi che i limiti della tua pulizia cancellerebbero comunque, quando questo fa abbastanza posto.
 - Quando il database non può essere aggiornato, il log ora termina con poche righe chiare: LibreFolio non si è avviato, perché, che cosa digitare quando l'aggiornamento lo indica, e la pagina della guida. L'errore completo resta sopra.
 
+#### 🛠️ Server, API e riga di comando
+
+- I comandi di backup, ripristino e database dicono prima che cosa è successo, poi che cosa fare, con ogni comando da solo sulla sua riga. I colori compaiono solo in un terminale, e mai quando `NO_COLOR` è impostata.
+
 ### 🐛 Corretto
 
 #### 📥 Importazioni dai broker
@@ -332,6 +340,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Le cifre di oggi sui portafogli grandi:** con molti asset e broker i passaggi potevano perdere i valori, i pesi e i guadagni di oggi, perché il loro calcolo esauriva il tempo. Ora è molto più veloce. Non spariscono più nemmeno quando il server è occupato.
 - **Scenari con molti asset:** puoi pianificare insieme più asset, broker e classificazioni, e un piano grande non finisce più senza risultato perché troppo grande da inviare. Con un solo broker e senza classificazioni, il PAC ora arriva a circa 310 asset invece di circa 210.
 - Quando la connessione è troppo lenta per inviare uno scenario, o un calcolo esaurisce la memoria, il messaggio ora lo dice e spiega che cosa fare.
+- Un piano non paga più una commissione in più quando una cassa supera il suo obiettivo.
 
 #### 🤖 AI Export
 
@@ -350,6 +359,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - «Copia cella» e «Copia riga», usate mentre una cifra si sta ancora muovendo, ora copiano il valore finale, non un numero di passaggio.
 - I calendari per scegliere una data o un intervallo di date ora restano sempre dentro lo schermo, anche sul telefono; se uno è più alto dello schermo, scorre.
 - Scegliere un mese dall'elenco di un calendario ora cambia il mese invece di chiudere il calendario, e il calendario non copre più l'elenco.
+- **Dimensioni nelle tabelle.** Cambiando lingua, l'unità della colonna delle dimensioni («MB», «Mo») cambia insieme.
 
 #### 📈 Grafici
 
@@ -388,6 +398,14 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Backup sul telefono.** Il titolo dei backup conservati resta leggibile e i suoi pulsanti restano nel riquadro; i pulsanti della pagina File non sono più tagliati.
 - Lo spazio che serve a un backup non è più sottostimato quando ci sono molti file piccoli o nomi di file lunghi.
 - **Backup conservati.** Date ed etichette si leggono per intero; quando la tabella è più larga del suo riquadro, scorre di lato al suo interno.
+- Una nuova installazione il cui primissimo avvio viene interrotto mentre crea il database non resta più inutilizzabile: l'avvio successivo lo crea di nuovo. LibreFolio lo fa solo quando il database contiene soltanto le proprie impostazioni predefinite; altrimenti lo lascia com'è, e il log dice cosa fare.
+- Dopo **Ripristina e riavvia**, un ripristino che è ancora in attesa lo dice, invece di «Il ripristino non è riuscito».
+- Quando lo stato di un ripristino non si può leggere, `backup pending` scrive un comando che ripristina il backup di sicurezza così com'è.
+
+#### 🛠️ Server, API e riga di comando
+
+- **`./dev.py db` lavora sul database che indica**: con `LIBREFOLIO_TEST_MODE` attiva, o con `.env` e shell impostati in modo diverso, `db create-clean` poteva eliminare un database e ricrearne un altro.
+- **I comandi `./dev.py db` e un server che si avvia non modificano più insieme lo stesso database**: `db upgrade` aspetta la fine della migrazione del server; `db downgrade` e `db create-clean` rifiutano e non cambiano nulla.
 
 ### ⚠️ Modifiche incompatibili
 
