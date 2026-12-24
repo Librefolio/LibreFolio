@@ -647,6 +647,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/table/tablePopoverPlacement.test.ts",
             "src/lib/components/table/DataTable.test.ts",
             "src/lib/components/table/DataTable.dateAmountCells.test.ts",
+            "src/lib/components/table/DataTable.sizeCells.test.ts",
             "src/lib/components/table/DataTableToolbar.test.ts",
             "src/lib/components/table/DataTable.rowOrder.test.ts",
             "src/lib/components/table/DataTable.rowDetail.test.ts",
