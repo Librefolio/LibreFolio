@@ -133,7 +133,7 @@ const HEADER_HIDE_SLACK = 8;
 /** Data reads of the planner: one `POST /portfolio/allocation-source` over the admin's Brokers, a database read that takes well under a second on a quiet lane. */
 const READ_TIMEOUT = 20_000;
 /**
- * The calculation: the copied facts read again, then `POST /tools/…` to the solver. The tool's own contract waits at most 65 s
+ * The calculation: the copied facts read again, then `POST /tools/…` to the solver. The tool's own contract waits at most 66 s
  * (backend tool_plugins/pac_allocator/plugin.py, `client_timeout_ms`); past that the planner shows its own error, which the state
  * assertion then names. The engine needs milliseconds for a draft this size.
  */

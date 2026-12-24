@@ -77,6 +77,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Download my data**, in the profile: a ZIP with the transactions of every broker, the reports, the prices, the exchange rates and the files you uploaded, all of which can be imported again.
 - **Turn off the check for new versions** with **Check for a new version** in Settings › Administration › Global Settings. An administrator can still check by hand from the changelog.
 - Administrators see a dot on **Settings**, and in Settings › Administration, when something needs a look: a scheduled job that failed 3 times in a row, the space above 90 % of its limit, or a restore that was rolled back. The status of the scheduler now counts the failures of whichever job fails the most. A dot goes off once you open the place it points to, for you only, and comes back only for something new.
+- **Sign in with your own provider**: LibreFolio can let people in through an OpenID Connect provider such as Authelia, Authentik, Keycloak, Pocket ID or Rauthy, set up with the `LIBREFOLIO_OIDC_*` variables.
+  - New people follow the registration mode and the invitations, and you can ask for a group.
+  - A session opened there lasts 24 hours at most.
+  - An administrator's reset link can also link the account to the provider, and every link is announced by email.
+  - When your email address changes at the provider, the address you had before is told.
+  - On a blocked instance, or one over its user limit, a linked account still signs in through it.
 
 #### 🐳 Docker, backups and documentation
 
@@ -280,6 +286,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Asset page**: after a save in the data editor widens the period, the period buttons no longer keep the preset chosen before (for example «1M») lit, as on the exchange-rate page.
 - When an asset is saved but its prices cannot be updated, a warning now says so instead of only «saved».
 - **Prices are up to date after the computer sleeps.** A laptop, a NAS or a virtual machine that was suspended showed the prices of before the sleep for a while after waking, because the time asleep was not counted. They are now read again at the first request.
+- **Assets table.** The «Tx» filter no longer covers the «Type» title, and the type badge is shown whole. The columns you can switch on (risk figures, «Units/quote») have room for their titles too.
 
 #### 💱 Exchange rates
 
@@ -321,7 +328,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Very large scenarios:** when a scenario is too large to calculate, the steps now say so, instead of saying that the calculation is not affected.
 - **When the server stops or restarts during a calculation,** the plan already shown stays, and a first calculation says that the service is not available and offers to retry. The server also stops sooner.
 - **Today's figures on large portfolios:** with many assets and brokers the steps could lose today's values, weights and gains, because their calculation ran out of time. It is now much faster. A busy server no longer makes them disappear either.
-- **Plans with many assets:** a calculation could run to the end and then show no plan, because the result was too large. The limit is now twice as high.
+- **Scenarios with many assets:** you can plan more assets, brokers and classifications at once, and a large plan no longer ends without a result because it was too big to send. With one broker and no classifications, the PAC now takes about 310 assets instead of about 210.
+- When the connection is too slow to send a scenario, or a calculation runs out of memory, the message now says so and what to do.
 
 #### 🤖 AI Export
 
@@ -375,6 +383,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `backup pending` says which file has the wrong owner, and the command that puts it right.
 - **Backups on a phone.** The kept backups' title stays readable and its buttons stay inside the card; the Files page's buttons are no longer cut off.
 - The space a backup needs is no longer underestimated with many small files or long file names.
+- **Kept backups.** Dates and badges are shown whole; when the table is wider than its card, it scrolls sideways inside it.
 
 ### ⚠️ Breaking changes
 

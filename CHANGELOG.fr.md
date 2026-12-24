@@ -77,6 +77,12 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Télécharger mes données**, dans le profil : un ZIP avec les transactions de chaque courtier, les rapports, les prix, les taux de change et les fichiers téléversés, tous réimportables.
 - **Désactivez la recherche de nouvelles versions** avec **Vérifier s'il existe une nouvelle version** dans Paramètres › Administration › Paramètres Globaux. Un administrateur peut toujours vérifier à la main depuis le Journal des modifications.
 - Les administrateurs voient un point sur **Paramètres**, et dans Paramètres › Administration, quand quelque chose est à vérifier : une tâche planifiée qui a échoué 3 fois de suite, l'espace au-delà de 90 % de sa limite, ou une restauration annulée. L'état du planificateur compte désormais les échecs de la tâche qui en a le plus. Un point s'éteint quand vous ouvrez l'endroit qu'il indique, pour vous seulement, et ne revient que pour du nouveau.
+- **Connexion avec votre fournisseur** : LibreFolio peut laisser entrer les personnes par un fournisseur OpenID Connect comme Authelia, Authentik, Keycloak, Pocket ID ou Rauthy, configuré avec les variables `LIBREFOLIO_OIDC_*`.
+  - Les nouveaux suivent le mode d'inscription et les invitations, et vous pouvez exiger un groupe.
+  - Une session ouverte par ce moyen dure au plus 24 heures.
+  - Le lien de réinitialisation d'un administrateur peut aussi associer le compte au fournisseur, et chaque association est annoncée par e-mail.
+  - Quand votre adresse e-mail change chez le fournisseur, l'adresse d'avant est prévenue.
+  - Sur une instance bloquée ou au-delà de sa limite d'utilisateurs, un compte associé peut encore se connecter par lui.
 
 #### 🐳 Docker, sauvegardes et documentation
 
@@ -280,6 +286,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Page de l'actif** : après un enregistrement dans l'éditeur de données qui élargit la période, les boutons de période ne gardent plus allumé le préréglage choisi avant (par exemple « 1M »), comme sur la page du taux de change.
 - Quand un actif est enregistré mais que ses prix ne peuvent pas être mis à jour, un avertissement le signale désormais, au lieu du seul « enregistré ».
 - **Les prix sont à jour après la mise en veille de l'ordinateur.** Un ordinateur portable, un NAS ou une machine virtuelle mis en veille affichait pendant un moment, au réveil, les prix d'avant, car le temps de veille n'était pas compté. Ils sont maintenant relus à la première demande.
+- **Tableau des actifs.** Le filtre de «Tx» ne recouvre plus le titre «Type», et l'étiquette du type s'affiche en entier. Les colonnes que l'on peut afficher (mesures de risque, «Unités/cotation») ont aussi la place pour leur titre.
 
 #### 💱 Taux de change
 
@@ -321,7 +328,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Scénarios très grands :** lorsqu'un scénario est trop grand pour être calculé, les étapes l'indiquent désormais, au lieu de dire que le calcul n'est pas affecté.
 - **Si le serveur s'arrête ou redémarre pendant un calcul,** le plan déjà affiché reste, et un premier calcul indique que le service n'est pas disponible et propose de réessayer. Le serveur s'arrête aussi plus vite.
 - **Les chiffres du jour sur les grands portefeuilles :** avec beaucoup d'actifs et de courtiers, les étapes pouvaient perdre les valeurs, les poids et les gains du jour, car leur calcul dépassait le temps prévu. Il est maintenant bien plus rapide. Un serveur occupé ne les fait plus disparaître non plus.
-- **Plans avec beaucoup d'actifs :** un calcul pouvait aller jusqu'au bout sans afficher de plan, car le résultat était trop grand. La limite est maintenant doublée.
+- **Scénarios avec beaucoup d'actifs :** vous pouvez planifier ensemble plus d'actifs, de courtiers et de classifications, et un grand plan ne se termine plus sans résultat parce qu'il était trop volumineux à envoyer. Avec un seul courtier et sans classifications, le PAC accepte maintenant environ 310 actifs au lieu d'environ 210.
+- Quand la connexion est trop lente pour envoyer un scénario, ou qu'un calcul manque de mémoire, le message le dit maintenant et explique quoi faire.
 
 #### 🤖 Export IA
 
@@ -375,6 +383,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - `backup pending` dit quel fichier a le mauvais propriétaire, et la commande qui le corrige.
 - **Sauvegardes sur téléphone.** Le titre des sauvegardes conservées reste lisible et ses boutons restent dans le cadre ; les boutons de la page Fichiers ne sont plus coupés.
 - L'espace nécessaire à une sauvegarde n'est plus sous-estimé avec beaucoup de petits fichiers ou des noms de fichiers longs.
+- **Sauvegardes conservées.** Les dates et les étiquettes s'affichent en entier ; quand le tableau est plus large que sa carte, il défile latéralement à l'intérieur.
 
 ### ⚠️ Changements incompatibles
 

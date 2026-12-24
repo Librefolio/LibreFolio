@@ -2,7 +2,7 @@
 
 Each kind of email has a builder (``build_password_reset``, ``build_password_reset_after_restore``, ``build_invite``, ``build_verification``,
 ``build_admin_setup``, ``build_test_message``, ``build_email_changed``, ``build_email_changed_new_address``, ``build_email_change_confirmation``,
-``build_email_change_request_confirmation``, ``build_email_change_requested``) that returns an ``EmailContent``: a subject, a plain-text part and an
+``build_email_change_request_confirmation``, ``build_email_change_requested``, ``build_provider_sign_in``, ``build_no_way_in``, ``build_provider_linked``, ``build_provider_email_changed``) that returns an ``EmailContent``: a subject, a plain-text part and an
 HTML part, in the language asked for (``email_language``: an unknown one is English). The texts live in
 ``templates/<language>.json``, one file per language with the same keys and the same ``$placeholders``; the HTML layout
 in ``templates/layout.html``, whose green header shows the logo (``templates/logo.png``, attached inline by ``compose_message``). Every value that comes from a person — a user name, the name of the instance, who sent an
@@ -52,6 +52,10 @@ class EmailKind(StrEnum):
     EMAIL_CHANGED = "email_changed"
     EMAIL_CHANGE_CONFIRMATION = "email_change_confirmation"
     EMAIL_CHANGE_REQUEST = "email_change_request"
+    PROVIDER_SIGN_IN = "provider_sign_in"
+    PROVIDER_LINKED = "provider_linked"
+    PROVIDER_EMAIL_CHANGED = "provider_email_changed"
+    NO_WAY_IN = "no_way_in"
 
 
 @dataclass(frozen=True)
@@ -299,6 +303,33 @@ def build_email_change_requested(*, language: str | None, instance: str) -> Emai
     lang = email_language(language)
     values = {"instance": instance}
     return _render(EmailKind.EMAIL_CHANGE_REQUEST, lang, greeting="greeting_anonymous", before=["requested_intro"], after=["requested_advice"], values=values, subject_key="requested_subject")
+
+
+def build_provider_sign_in(*, language: str | None, provider: str, link: str, instance: str) -> EmailContent:
+    """The answer to «forgot password» for an account that cannot use one here and signs in with ``provider``: how to get
+    in, and whom to ask. ``link`` is the instance's own address: it opens no account. No user name (N62)."""
+    values = {"provider": provider, "instance": instance}
+    return _render(EmailKind.PROVIDER_SIGN_IN, email_language(language), greeting="greeting_anonymous", before=["reason", "remedy"], after=["ignore"], values=values, link=_checked_link(link))
+
+
+def build_provider_linked(*, language: str | None, provider: str, instance: str) -> EmailContent:
+    """The notice that an account was linked to ``provider``, to its own address: whoever did not do it knows whom to
+    tell. No link, no user name and nothing of the person at the provider (N62)."""
+    values = {"provider": provider, "instance": instance}
+    return _render(EmailKind.PROVIDER_LINKED, email_language(language), greeting="greeting_anonymous", before=["reason", "remedy"], after=[], values=values)
+
+
+def build_provider_email_changed(*, language: str | None, provider: str, instance: str) -> EmailContent:
+    """The notice to the address an account had before it took the one of ``provider``: whoever did not expect it knows whom
+    to tell. Nothing of the new address, no link, no user name (N62)."""
+    values = {"provider": provider, "instance": instance}
+    return _render(EmailKind.PROVIDER_EMAIL_CHANGED, email_language(language), greeting="greeting_anonymous", before=["reason", "remedy"], after=[], values=values)
+
+
+def build_no_way_in(*, language: str | None, instance: str) -> EmailContent:
+    """The answer to «forgot password» for an account without a password and without a provider to sign in with: whom to
+    ask. No link, since none would open it, and no user name (N62)."""
+    return _render(EmailKind.NO_WAY_IN, email_language(language), greeting="greeting_anonymous", before=["reason", "remedy", "ignore"], after=[], values={"instance": instance})
 
 
 class EmailRecipientError(ValueError):
