@@ -2312,6 +2312,7 @@ nav:
               - Security & Authentication:
                   - Overview: developer/architecture/security/index.md
                   - Sign-in and the Session Cookie: developer/architecture/security/sign-in.md
+                  - Sign-in through an External Provider: developer/architecture/security/sign-in-provider.md
                   - Sessions and the Email Address: developer/architecture/security/sessions.md
                   - Passwords and the Sign-in Limit: developer/architecture/security/passwords.md
                   - Single-use Account Tokens: developer/architecture/security/account-tokens.md

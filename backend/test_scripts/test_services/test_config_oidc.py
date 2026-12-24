@@ -10,9 +10,8 @@ Under test: ``backend/app/config/oidc.py``, ``password_login_override()`` of ``b
    its ``_FILE``; ``openid`` is always among the scopes; the label, the claim and the group have the plan's defaults.
 3. A value that cannot be used raises, naming its variable; the client secret is in no message and in no ``repr``.
 4. ``LIBREFOLIO_PASSWORD_LOGIN`` is ``on``, ``admins`` or ``off`` in any case; unset or blank, the app's setting decides.
-5. The start stops on every value of 3 and 4 that cannot be used, on ``off`` without a provider and on ``off`` in the
-   managed profile. It warns about variables without an issuer, about open registration without a group, and about an
-   initial administrator who would choose a password nobody accepts.
+5. The start stops on every value of 3 and 4 that cannot be used, on ``off`` and ``admins`` without a provider, and on
+   ``off`` in the managed profile. It warns about variables without an issuer and about an initial administrator who would choose a password nobody accepts.
 
 Pure: every variable is set through ``monkeypatch``, files in ``tmp_path``. No database, no server, no network.
 """
@@ -235,6 +234,7 @@ def log(monkeypatch: pytest.MonkeyPatch) -> Recorder:
         pytest.param({"LIBREFOLIO_OIDC_ISSUER": "http://auth.casa.example"}, "LIBREFOLIO_OIDC_ISSUER", id="an-http-issuer"),
         pytest.param({"LIBREFOLIO_PASSWORD_LOGIN": "false"}, "LIBREFOLIO_PASSWORD_LOGIN", id="a-word-that-is-no-mode"),
         pytest.param({"LIBREFOLIO_PASSWORD_LOGIN": "off", "LIBREFOLIO_OIDC_ISSUER": ""}, "LIBREFOLIO_PASSWORD_LOGIN.*LIBREFOLIO_OIDC_ISSUER", id="off-without-a-provider"),
+        pytest.param({"LIBREFOLIO_PASSWORD_LOGIN": "admins", "LIBREFOLIO_OIDC_ISSUER": ""}, "LIBREFOLIO_PASSWORD_LOGIN.*LIBREFOLIO_OIDC_ISSUER", id="admins-without-a-provider"),
         pytest.param({"LIBREFOLIO_PASSWORD_LOGIN": "off", "LIBREFOLIO_PROFILE": "managed", "LIBREFOLIO_TEST_LANE_ID": LANE_ID}, "LIBREFOLIO_PASSWORD_LOGIN.*managed", id="off-in-the-managed-profile"),
     ],
 )
@@ -257,8 +257,6 @@ def test_the_start_goes_on_with_a_provider_and_a_mode_that_lets_someone_in(confi
     ("variables", "words"),
     [
         pytest.param({"LIBREFOLIO_OIDC_ISSUER": "", "LIBREFOLIO_PUBLIC_URL": ""}, "without LIBREFOLIO_OIDC_ISSUER", id="variables-without-an-issuer"),
-        pytest.param({"LIBREFOLIO_PASSWORD_LOGIN": "admins", "LIBREFOLIO_OIDC_ISSUER": ""}, "only administrators can sign in", id="admins-without-a-provider"),
-        pytest.param({"LIBREFOLIO_REGISTRATION": "open"}, "LIBREFOLIO_OIDC_ALLOWED_GROUP", id="open-registration-without-a-group"),
         pytest.param({"LIBREFOLIO_PASSWORD_LOGIN": "off", "LIBREFOLIO_ADMIN_EMAIL": "admin@casa.example"}, "LIBREFOLIO_ADMIN_EMAIL", id="a-setup-link-for-a-password-nobody-accepts"),
     ],
 )

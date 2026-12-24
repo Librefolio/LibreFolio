@@ -14,9 +14,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.api import account_protection
 from backend.app.api.v1.auth import deletion_preview_read, get_current_user
 from backend.app.api.v1.settings import require_admin
-from backend.app.db.models import AccountToken, AccountTokenPurpose, User
+from backend.app.db.models import AccountToken, AccountTokenPurpose, User, UserIdentity
 from backend.app.db.session import begin_writes, get_session_generator
 from backend.app.logging_config import get_logger
+from backend.app.schemas.settings import PasswordLoginMode
 from backend.app.schemas.users import (
     AccountDeletionPreviewRead,
     AccountLinkListResponse,
@@ -38,7 +39,8 @@ from backend.app.schemas.users import (
     UserSearchResponse,
     UserUsageRead,
 )
-from backend.app.services.accounts import account_links, address_probe, email_change, registration_service, token_service, user_limit_service, user_service
+from backend.app.services.accounts import account_links, address_probe, email_change, password_login, registration_service, token_service, user_limit_service, user_service
+from backend.app.services.accounts.auth_service import has_password
 from backend.app.services.accounts.onboarding_service import reset_onboarding_progress
 from backend.app.services.accounts.registration_service import RegistrationError
 from backend.app.services.accounts.user_service import search_users
@@ -104,6 +106,8 @@ def _admin_user_read(
     pending_verification: bool = False,
     pending_email_change: bool = False,
     avatar_url: Optional[str] = None,
+    link: Optional[UserIdentity],
+    password_mode: PasswordLoginMode,
 ) -> AdminUserRead:
     return AdminUserRead(
         id=user.id,
@@ -118,6 +122,11 @@ def _admin_user_read(
         pending_verification=pending_verification,
         pending_email_change=pending_email_change,
         avatar_url=avatar_url,
+        has_password=has_password(user.hashed_password),
+        password_allowed=password_login.may_use_password(password_mode, is_superuser=user.is_superuser),
+        provider_linked=link is not None,
+        provider_last_login_at=link.last_login_at if link is not None else None,
+        has_way_in=link is not None or password_login.password_opens(user, password_mode),
     )
 
 
@@ -267,8 +276,24 @@ async def list_accounts(admin: Annotated[User, Depends(require_admin)], session:
     avatars = await user_service.avatar_urls(session, [user.id for user in users])
     # The profile and the owner's address, read once for the whole list (A-63 (c)): not once per row
     protection = await asyncio.to_thread(user_service.protection_context)
+    # How each account may come in: its link to the sign-in provider, and who may use a password
+    links = await password_login.links_to_provider(session, [user.id for user in users])
+    mode = (await password_login.password_login_state(session)).mode
     return AdminUserListResponse(
-        items=[_admin_user_read(user, protection=protection, holds_place=user.id in holders, pending_setup=user.id in pending, pending_verification=user.id in waiting, pending_email_change=user.id in changing, avatar_url=avatars.get(user.id)) for user in users],
+        items=[
+            _admin_user_read(
+                user,
+                protection=protection,
+                holds_place=user.id in holders,
+                pending_setup=user.id in pending,
+                pending_verification=user.id in waiting,
+                pending_email_change=user.id in changing,
+                avatar_url=avatars.get(user.id),
+                link=links.get(user.id),
+                password_mode=mode,
+            )
+            for user in users
+        ],
         usage=_usage_read(await registration_service.user_usage(session)),
     )
 
@@ -333,6 +358,8 @@ async def update_account(user_id: int, request: AdminUserUpdateRequest, admin: A
         pending_verification=await email_verification.awaiting_verification(session, user),
         pending_email_change=await email_change.pending(session, user.id) is not None,
         avatar_url=avatars.get(user.id),
+        link=(await password_login.links_to_provider(session, [user.id])).get(user.id),
+        password_mode=(await password_login.password_login_state(session)).mode,
     )
 
 
