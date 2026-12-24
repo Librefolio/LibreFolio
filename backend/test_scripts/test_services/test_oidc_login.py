@@ -250,6 +250,15 @@ async def test_an_invitation_opens_the_account_and_its_token_is_in_no_address(br
 
 
 @pytest.mark.asyncio
+async def test_a_failed_round_says_it_came_from_an_invitation(browser: httpx.AsyncClient, provider: httpx.ASGITransport, invitation: str) -> None:
+    """«Try again» on the login page would not use the invitation: the page has to know. A plain sign-in says nothing."""
+    begun = await browser.post(INVITE, json={"invite_token": invitation})
+    back = await browser.get(await at_the_provider(provider, begun.json()["authorization_url"], CARLA, "deny"))
+    assert back.headers["location"] == "/?auth_error=OIDC_DENIED&auth_from=invite"
+    assert (await _round(browser, provider, decision="deny")).headers["location"] == "/?auth_error=OIDC_DENIED"
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("origin", "status"),
     [(None, 200), ("null", 200), (HOME, 200), ("http://LIBREFOLIO.test:80", 200), ("http://192.0.2.5:6040", 409), ("https://librefolio.test", 409), ("http://librefolio.test:99999", 409)],

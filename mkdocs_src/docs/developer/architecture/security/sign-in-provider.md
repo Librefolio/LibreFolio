@@ -109,11 +109,13 @@ One callback serves five kinds of round. The kind is in the signed cookie, and a
 | Round | Begins with | Its proof | Ends on |
 |---|---|---|---|
 | Sign in | `GET /auth/oidc/start` | the ticket | the page asked for, or `/?auth_error=` |
-| Invitation | `POST /auth/oidc/invite` | the invitation | the same |
+| Invitation | `POST /auth/oidc/invite` | the invitation | the same, with `auth_from=invite` beside the error |
 | Link | `POST /auth/oidc/link` | the current password | the page it began from, with `auth_done=linked` or `auth_error=` |
 | Synchronise | `POST /auth/oidc/sync` | the session | the same, with `auth_done=email_updated` or `email_unchanged` |
-| Administrator's link | `POST /auth/oidc/reset-link` | the reset link | `/?auth_done=linked` or `/?auth_error=` |
+| Administrator's link | `POST /auth/oidc/reset-link` | the reset link | `/?auth_done=linked`, or `/?auth_error=` with `auth_from=reset_link` |
 
+- **Why `auth_from`.** The button of the login page begins a plain sign-in, which does not use the link. The page can so
+  tell the person to open their link again. It names the kind of round, never the token.
 - **Why the password.** A stolen session could otherwise add a door that stays open after the password is changed. A
   password that no longer signs in here still counts: it says who somebody is.
 - **The same session at both ends.** The cookie names the account and its session version. Another account, a sign-out
