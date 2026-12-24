@@ -92,9 +92,10 @@ import {join} from 'node:path';
 import {schemas} from '../../src/lib/api/generated';
 import {expect, test, type APIRequestContext, type Locator, type Page, type Request as PageRequest} from '../fixtures/playwright';
 import {eventSeq, waitForEvent} from '../fixtures/app-events';
-import {login, navigateTo} from '../fixtures/auth-helpers';
+import {login, navigateTo, setLanguage} from '../fixtures/auth-helpers';
 import {openSettingsTab} from '../fixtures/settings-tabs';
-import {TEST_ADMIN, TEST_USER} from '../fixtures/test-users';
+import {type Language, TEST_ADMIN, TEST_USER} from '../fixtures/test-users';
+import {runningTransitions, tableSpills} from '../fixtures/table-spills';
 
 const BACKUP_API = '/api/v1/backup/instance';
 /** Where the card keeps the id of the job it follows: `BACKUP_JOB_STORAGE_KEY` of `backupJob.svelte.ts`. */
@@ -1663,5 +1664,64 @@ restoreTest.describe('Settings › Backup — a restore of the instance', () => 
         if (again.status() === 202) lane.checks.add(schemas.RestoreStage.parse(await again.json()).stage_id);
         expect(again.status(), `${CHECK_CALL} of that upload again`).toBe(404);
         expect(await errorCode(again), 'the upload went with its check').toBe('backup_upload_not_found');
+    });
+});
+
+// ---------------------------------------------------------------------------
+// The kept backups' table on a narrow screen (developer, 23/12)
+// ---------------------------------------------------------------------------
+
+/** Rows with the longest of each column: the labels of a backup from before a restore, sealed for two people. */
+const WIDE_ROWS = [
+    {origin: 'pre-restore', sealed: true, sealed_recipients: ['anna', 'marco']},
+    {origin: 'panel', sealed: false, encrypted: true},
+    {origin: 'cli', sealed: false, encrypted: false},
+] as const;
+
+test.describe('Settings › Backup — the kept backups on any width', () => {
+    test('FBKP-110: at 375, 768, 1280 and 1366 px, in the four languages, no date or badge of the table is cut', async ({page}) => {
+        test.setTimeout(120_000); // sixteen looks at the table
+        // The list is served here, never read: the rows with the longest labels are not ones the lane can be asked to hold.
+        const items = WIDE_ROWS.map((row, index) => ({
+            job_id: `${index}`.repeat(32),
+            status: 'done',
+            done_bytes: 1,
+            total_bytes: 1,
+            created_at: '2026-09-28T23:45:00Z',
+            file_name: `librefolio-backup-20260928-23450${index}.zip`,
+            file_size: 123_456_789,
+            content_bytes: 987_654_321,
+            file_sha256: `${index}`.repeat(64),
+            encrypted: true,
+            ...row,
+        }));
+        const answer = schemas.InstanceBackupList.parse({items});
+        await page.route(
+            (url) => url.pathname === `${BACKUP_API}/jobs`,
+            (route) => (route.request().method() === 'GET' ? route.fulfill({status: 200, json: answer}) : route.fallback()),
+        );
+        await openBackupTab(page);
+        const section = page.getByTestId('backups-section');
+        if ((await section.getAttribute('data-open')) === 'false') await page.getByTestId('backups-section-toggle').click();
+        const list = page.getByTestId('backup-list');
+        await expect(list).toHaveAttribute('data-state', 'ready', {timeout: PAGE_MS});
+        await expect(list.locator('tbody tr[data-row-id]')).toHaveCount(WIDE_ROWS.length);
+
+        for (const lang of ['en', 'it', 'fr', 'es'] satisfies Language[]) {
+            await setLanguage(page, lang);
+            for (const viewport of [
+                {width: 375, height: 812},
+                {width: 768, height: 1024},
+                {width: 1280, height: 720},
+                {width: 1366, height: 768},
+            ]) {
+                await page.setViewportSize(viewport);
+                const where = `${lang} at ${viewport.width} px`;
+                await expect.poll(() => runningTransitions(page), {message: `${where}: the layout has settled`}).toBe(0);
+                await expect.poll(() => tableSpills(list, ['date', 'origin', 'kind', 'size', 'restored', 'sha256']), {message: `${where}: every cell shows its whole content`}).toEqual([]);
+                expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${where}: the table scrolls inside its card, never the page`).toBeLessThanOrEqual(0);
+            }
+            await page.setViewportSize({width: 1280, height: 720});
+        }
     });
 });
