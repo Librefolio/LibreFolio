@@ -225,6 +225,20 @@ describe('ResetLinkDialog — the link step', () => {
         expect(event.toast).toEqual(expect.objectContaining({variant: expect.any(String), message: expect.any(String)}));
     });
 
+    it.each([
+        ['reset', 'resetLinkCreated'],
+        ['choose', 'backLinkCreated'],
+        ['closed', 'backLinkCreated'],
+        ['stranded', 'backLinkCreated'],
+    ] as const)('RST-C-08: the toast names the link the administrator asked for (%s)', async (purpose, key) => {
+        mount({purpose});
+
+        await confirmCreate();
+
+        await waitFor(() => expect(notified('accounts.reset-link.created')).toHaveLength(1));
+        expect(notified('accounts.reset-link.created')[0].toast?.message).toContain(`settings.usersTab.toasts.${key}`);
+    });
+
     it('RST-C-05: close, on the link step, closes the dialog', async () => {
         const {onClose} = mount();
         await confirmCreate();

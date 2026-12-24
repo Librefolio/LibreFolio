@@ -364,8 +364,9 @@
       "toasts": {
         "signedOut": "{username} is signed out everywhere.",
         "guidesRestarted": "The guides of {username} start again.",
-        "resetLinkCreated": "Link created for {username}.",
-        "setupCancelled": "The setup link of {username} no longer works."
+        "resetLinkCreated": "Reset link created for {username}.",
+        "setupCancelled": "The setup link of {username} no longer works.",
+        "backLinkCreated": "Link created for {username}."
       },
       "pendingSetupHint": "This administrator account activates through its setup link. If the link is lost, run «dev.py user setup-link» on the server, or ask your hosting provider.",
       "pendingVerificationHint": "Its owner has not opened the verification link yet: signing in offers to send a new one. Reactivate lets the account in at once, without the email.",

@@ -364,8 +364,9 @@
       "toasts": {
         "signedOut": "Se han cerrado todas las sesiones de {username}.",
         "guidesRestarted": "Las guías de {username} empiezan de nuevo.",
-        "resetLinkCreated": "Enlace creado para {username}.",
-        "setupCancelled": "El enlace de configuración de {username} ya no funciona."
+        "resetLinkCreated": "Enlace de restablecimiento creado para {username}.",
+        "setupCancelled": "El enlace de configuración de {username} ya no funciona.",
+        "backLinkCreated": "Enlace creado para {username}."
       },
       "pendingSetupHint": "Esta cuenta de administrador se activa con su enlace de configuración. Si el enlace se ha perdido, ejecuta «dev.py user setup-link» en el servidor o pídelo a tu proveedor.",
       "pendingVerificationHint": "Su titular aún no ha abierto el enlace de verificación: al iniciar sesión puede pedir uno nuevo. Reactivar le deja entrar de inmediato, sin el correo.",

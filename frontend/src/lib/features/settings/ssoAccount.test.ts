@@ -94,8 +94,9 @@ describe('profileAccess', () => {
     });
 
     it('the address follows the provider only when the server says so', () => {
-        // The owner of a managed instance, whose address the host keeps
-        expect(access({...ONLY_SSO, can_sync: false}).email).toBe('own');
+        // The owner of a managed instance, whose address the host keeps: a change would ask for a password they do not have
+        expect(access({...ONLY_SSO, can_sync: false}).email).toBe('host');
+        expect(access({...LINKED, can_sync: false}).email).toBe('own');
     });
 
     it.each([true, false])('neither a password nor a link: amber once, nothing to press (password allowed: %s)', (password_allowed) => {
