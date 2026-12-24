@@ -26,14 +26,16 @@ J = \lambda\,\frac{D}{F} + C
 $$
 
 - $F$ est le total qui entre dans le plan, la base des cibles.
-- $D$ est la distance aux cibles, sur chaque actif, chaque poste de liquidités et la part du total qui ne se retrouve ni dans l'un ni dans l'autre :
+- $D$ est la distance aux cibles, sur chaque actif, chaque poste de liquidités avec une cible et la part du total qui ne se retrouve ni dans l'un ni dans l'autre. Cette somme n'est toute la règle que lorsqu'aucun poste de liquidités n'a de cible :
 
     $$
     D = \sum_i \big(V_i - w_i\,F\big)^2 + \sum_c \big(K_c - w_c\,F\big)^2 + N^2,
     \qquad N = F - \sum_i V_i - \sum_c K_c
     $$
 
-    où $V_i$ est la valeur de l'actif $i$ après le plan (les unités que vous détenez plus celles achetées, moins celles vendues, au prix de cotation, hors frais et marge sur le prix), $K_c$ les liquidités laissées dans le poste de liquidités $c$, les deux dans la devise de valorisation, et $N$ ce qui ne se retrouve dans aucune ligne avec une cible : liquidités sans poste, versements non utilisés et l'argent que le plan dépense. Ainsi, dépenser de l'argent ne rapproche jamais le plan des cibles.
+    où $V_i$ est la valeur de l'actif $i$ après le plan (les unités que vous détenez plus celles achetées, moins celles vendues, au prix de cotation, hors frais et marge sur le prix), $K_c$ les liquidités laissées dans le poste de liquidités $c$, les deux dans la devise de valorisation, et $N$ ce qui ne se retrouve dans aucun actif ni dans aucun poste de liquidités avec une cible propre : les autres liquidités, les versements non utilisés et l'argent que le plan dépense.
+
+    Avec une cible sur des liquidités, l'argent que le plan dépense compte comme s'il était encore en liquidités, là où il pèse le plus : payer des frais ne rapproche jamais le plan des cibles. Avec une cible $w$ sur [**Toutes les liquidités**](routing-targets.md#targets), les liquidités sans cible propre sont mesurées à partir de $w\,F$, et non de zéro.
 
 - $C$ correspond aux **Frais et commissions** : ce que le plan vous coûte, c'est-à-dire les frais, les spreads de change, les marges sur le prix, les impôts sur les ventes et l'arrondi.
 - $\lambda$ provient de la fidélité : $1/4$ pour **Attentif aux coûts**, $1$ pour **Équilibré**, $4$ pour **Fidèle à la cible**, et pour **Personnalisée**, la valeur calculée à partir du chiffre que vous saisissez. **La cible avant tout** n'a pas de $\lambda$ : le plan rend d'abord $D$ aussi petit que possible, puis, parmi ces plans, $C$.
