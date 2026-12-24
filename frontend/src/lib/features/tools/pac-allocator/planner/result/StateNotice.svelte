@@ -4,7 +4,7 @@
     import {formatExactMoneyPlain, formatPlannerMoneyPlain, formatPlannerPercent, type CurrencyDigits} from '../format';
     import type {PlannerReadyResult, PlannerRoundingTopUp, PlannerStep} from '../types';
     import {HINT, NOTICE} from '../ui';
-    import {fixedOrderNotApplied, NO_PLAN_COMPLETED, type LimitedEntry, type PlannerResolvedLimit, type ResultNames} from './model';
+    import {exactSign, fixedOrderNotApplied, NO_PLAN_COMPLETED, type LimitedEntry, type PlannerResolvedLimit, type ResultNames} from './model';
     import {getPlannerProfile, testId} from '../profile';
     import {isTieBreak} from '../policies';
 
@@ -44,6 +44,11 @@
     const topUps: PlannerRoundingTopUp[] = $derived('primary_solution' in result ? result.primary_solution.rounding_top_ups : []);
     /** An amount limit is wealth (masked with privacy on); a share is a percentage, public. */
     const limitValue = (limit: PlannerResolvedLimit) => (limit.kind === 'amount' ? formatPlannerMoneyPlain(limit.amount.amount, limit.amount.currency, {digits}) : formatPlannerPercent(limit.share));
+    /**
+     * The chosen cash the plan cannot reach, said under a «no solution» (§9.67, release 1.5): the PAC's only. The
+     * Rebalancer's figure can be above zero with all the cash inside the plan, where the sentence would be false.
+     */
+    const trappedCash = $derived(profile.text === 'pac' && result.result_state === 'ready_infeasible' && exactSign(result.scenario_basis.trapped_funding.value) === 1 ? result.scenario_basis.trapped_funding : null);
     const entryName = (entry: LimitedEntry) => {
         if (entry.kind === 'asset') return names.asset(entry.id);
         if (entry.kind === 'other_cash') return entry.rest ? $t('tools.portfolioRebalancer.planner.targets.otherCashRest') : $t('tools.portfolioRebalancer.planner.targets.otherCash');
@@ -126,6 +131,14 @@
                 </ul>
             </div>
             <p class={HINT}>{$t(`${KEY}.infeasible.note`, {default: 'The interface does not choose which constraint to relax: it lists them. No partial plan is shown as valid.'})}</p>
+        {/if}
+        {#if trappedCash}
+            <p data-testid={testId('state-trapped', profile)}>
+                {$t(`${KEY}.infeasible.trappedCash`, {
+                    default: '{amount} of the selected cash cannot be reached by the plan: no route takes it to an Asset or to a cash with a target above 0 %. To use it, add a route on the Cash step.',
+                    values: {amount: formatExactMoneyPlain(trappedCash, {digits})},
+                })}
+            </p>
         {/if}
         <Button label={$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})} data-testid={testId('state-edit', profile)} onclick={onedit} />
     </div>
