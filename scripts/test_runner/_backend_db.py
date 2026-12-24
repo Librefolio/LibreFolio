@@ -140,7 +140,7 @@ def db_populate(verbose: bool = False, force: bool = False, clean: bool = False,
     print_section("Database Mock Data Population")
     print_info(f"This test operates on: {get_test_db_path()}")
     print_info("The backend server is NOT used in this test")
-    print_info("⚠️  Populating MOCK DATA for testing purposes")
+    print_warning("Populating MOCK DATA for testing purposes")
 
     if force:
         print_warning("--force flag detected: Will DELETE existing data")
