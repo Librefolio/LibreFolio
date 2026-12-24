@@ -89,7 +89,7 @@ El planificador muestra **Cálculo en curso** y bloquea la configuración. **Det
 termina; la configuración se queda como está.
 
 El cálculo ejecuta tres búsquedas. En un servidor con menos de tres procesadores utilizables se turnan, y el panel indica
-en qué turno está.
+en qué turno está. Mientras buscan, su barra cuenta los segundos frente a su límite de tiempo; antes y después solo se mueve.
 
 Si cambias el borrador después de obtener un resultado, aparece un banner de **Resultado no actualizado**: las cifras anteriores siguen siendo legibles,
 pero ya no describen el borrador.

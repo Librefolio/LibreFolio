@@ -86,8 +86,9 @@ broker page (proposal C2 of project 80, 23/11/2026). It is also a home for futur
   dimension of the same view; the engine does not load them yet.
 - Still open after the merge: FR and ES translations at the end of the release, and the lane backlog ALF-1…ALF-8.
   The tab's filters became two-level and its layout changed after the testlist (project 86) —
-  [[decisions/allocation-tab-layout-and-pointing]]. On the code on 10/12, ALF-1 is still open (`BrokerForm.svelte`
-  keeps its own toggle with `on:click`); the other ALF items were not traced one by one.
+  [[decisions/allocation-tab-layout-and-pointing]]. On the code on 10/12, ALF-1 was still open (`BrokerForm.svelte`
+  kept its own toggle with `on:click`); the other ALF items were not traced one by one. *1.5: ALF-1 closed, the form uses the
+  shared `Switch`.*
 
 ## Source files
 

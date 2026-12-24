@@ -10,7 +10,7 @@ La scheda **Ripristina un archivio**, sotto **Backup dell'istanza**, rimette un 
 2. **Digita la password**, per un backup protetto: la finestra la chiede prima di inviare qualsiasi cosa. Compila il campo **Password del backup** e fai clic su **Controlla il backup**. Una password errata risponde *Password sbagliata, oppure il file è stato modificato: riscrivi la password.*; l'archivio resta sul server e il tentativo successivo non lo invia di nuovo. **Annulla** scarta il file.
 3. **Lascia che venga controllato.** Il server controlla l'archivio su una copia, come fa `backup restore --dry-run` ([Controlla un backup](check.md#check)), fase per fase. **Interrompi il controllo** lo scarta; un controllo ancora in corso viene scartato non appena termina.
 4. **Leggi il report**, nella finestra **Cosa farebbe questo ripristino** ([di seguito](#what-the-report-says)). Chiudere la finestra, durante il controllo o dopo, conserva il controllo per dopo.
-5. **Digita la parola.** La finestra mostra una parola reale, scelta a caso, da 6 a 10 lettere nella lingua dell'interfaccia: digitala a mano, poiché il campo rifiuta il testo incollato e trascinato. Sopra di essa, quando ci sono dati da proteggere, la finestra indica lo spazio massimo che il backup di sicurezza dell'avvio occupa. Per un archivio che non può essere ripristinato non compaiono né la parola né **Ripristina e riavvia**: solo il pulsante per scartarlo.
+5. **Digita la parola.** La finestra mostra una parola reale, scelta a caso, da 6 a 10 lettere nella lingua dell'interfaccia: digitala a mano, poiché il campo rifiuta il testo incollato e trascinato. Sopra di essa, quando ci sono dati da proteggere, la finestra indica lo spazio massimo che il backup di sicurezza dell'avvio occupa. Per un archivio che non può essere ripristinato non compaiono né la parola né **Ripristina e riavvia**: solo il pulsante per scartarlo. Se la finestra elenca backup da eliminare, [spunta anche la casella](#allow-removing).
 6. **Ripristina e riavvia.** LibreFolio si riavvia subito, per tutti, e una finestra copre la pagina: **LibreFolio si sta riavviando**. Quell'avvio fa il backup di sicurezza, poi applica il ripristino ([L'avvio dopo un ripristino](next_start.md#next-start)).
 
 !!! tip "🗃️ Ripristina un backup che il server conserva"
@@ -43,6 +43,15 @@ Il controllo viene eseguito su una copia e non cambia nulla: la finestra mostra 
 - ⏰ **Per quanto tempo** viene conservato l'archivio caricato: 24 ore dopo il controllo.
 
 Sotto il report: **Scarta questo archivio** scarta il controllo e la sua copia, nulla viene ripristinato. **Ci penso dopo** chiude la finestra e conserva il controllo: la scheda mostra *Un ripristino attende la tua decisione fino a …*, con **Riprendi**, che riapre lo stesso report, e **Scarta**, da qualsiasi scheda o dispositivo di un amministratore.
+
+### 🧹 Quando i backup possono essere eliminati {: #allow-removing }
+
+Se al server può mancare lo spazio per il backup di sicurezza, un riquadro giallo sopra la parola elenca i backup conservati sul server che il ripristino può eliminare.
+
+1. **Scarica** quelli che ti servono, dalla loro riga.
+2. Spunta **Ho capito: i backup elencati possono essere cancellati**. **Ripristina e riavvia** richiede sia la spunta sia la parola.
+
+Il ripristino elimina solo quanti ne servono, dal più vecchio ([Quando il backup di sicurezza non ha spazio](next_start.md#safety-room)).
 
 ---
 

@@ -18,15 +18,30 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
+from backend.app.config.oidc import oidc_config
 from backend.app.db.models import AccountToken, AccountTokenPurpose, User, UserSettings
 from backend.app.db.session import get_async_engine
 from backend.app.schemas.settings import SETTINGS_REGISTRY
-from backend.app.services.accounts import token_service, user_service
+from backend.app.services.accounts import password_login, token_service, user_service
+from backend.app.services.accounts.auth_service import has_password
 from backend.app.services.accounts.global_settings_service import get_setting_value
 from backend.app.services.email import delivery
 from backend.app.services.email.delivery import EmailError, EmailRateLimitedError, EmailUnavailableError, send_email
 from backend.app.services.email.links import email_link, links_state, require_links
-from backend.app.services.email.messages import EmailContent, build_email_changed, build_email_changed_new_address, build_invite, build_password_reset, build_test_message, email_language, supported_email_language
+from backend.app.services.email.messages import (
+    EmailContent,
+    build_email_changed,
+    build_email_changed_new_address,
+    build_invite,
+    build_no_way_in,
+    build_password_reset,
+    build_provider_email_changed,
+    build_provider_linked,
+    build_provider_sign_in,
+    build_test_message,
+    email_language,
+    supported_email_language,
+)
 from backend.app.services.platform.attempt_store import StoredWindowLimiter, one_decision
 from backend.app.utils.datetime_utils import ensure_utc, utcnow
 
@@ -56,6 +71,9 @@ RESET_EMAILS_PER_HOUR = 3
 #: hourly budget allows. Counted on what went out: a change with at least one email sent, an email sent to that mailbox.
 EMAIL_CHANGE_NOTICES_BY_ACCOUNT = StoredWindowLimiter("change-notice.account", 3, 60 * 60)
 EMAIL_CHANGE_NOTICES_BY_MAILBOX = StoredWindowLimiter("change-notice.mailbox", 3, 60 * 60)
+
+#: The notices of a link to the sign-in provider: 3 an hour per mailbox, so linking and unlinking fills nobody's.
+LINK_NOTICES_BY_MAILBOX = StoredWindowLimiter("link-notice.mailbox", 3, 60 * 60)
 
 
 class EmailAccountInactiveError(EmailError):
@@ -263,17 +281,57 @@ def _reset_race_lost(created: list[datetime], moment: datetime) -> bool:
     return len(created) > RESET_EMAILS_PER_HOUR or sum(value > moment - RESET_EMAIL_MIN_INTERVAL for value in created) > 1
 
 
+async def _may_send_now(user: User, max_per_hour: int) -> bool:
+    """Whether the instance's hourly budget and the mailbox's own limit let one more «forgot password» email go; the mailbox's
+    unit is spent."""
+    if not (await asyncio.to_thread(delivery.budget_status, max_per_hour)).allowed:
+        logger.warning("Forgotten password: the hourly limit of the instance is reached, nothing sent", user_id=user.id)
+        return False
+    if not (await asyncio.to_thread(FORGOT_BY_MAILBOX.hit, delivery.mailbox_budget_key(user.email))).allowed:
+        logger.info("Forgotten password: the mailbox had reset emails moments ago, nothing sent", user_id=user.id)
+        return False
+    return True
+
+
+async def _send_the_way_in(session: AsyncSession, user: User, address: str | None) -> None:
+    """The «forgot password» email of an account that cannot use a password: that it signs in with today's provider, when it is
+    linked to it, or whom to ask, when it has no password and no link. An account with a password that is closed to it, and no
+    link, gets nothing. It makes no link and revokes none."""
+    config = await asyncio.to_thread(oidc_config)
+    linked = config is not None and user.id in await password_login.links_to_provider(session, [user.id])
+    if not linked and has_password(user.hashed_password):
+        logger.info("Forgotten password: the account cannot use a password here, nothing sent", user_id=user.id)
+        return
+    state = await require_email()
+    links = require_links()
+    if not await _may_send_now(user, state.max_per_hour):
+        return
+    if not (await asyncio.to_thread(delivery.address_budget_hit, address)).allowed:
+        logger.info("Forgotten password: the client address had its emails moments ago, nothing sent", user_id=user.id)
+        return
+    language = await account_language(session, user.id)
+    if linked:
+        content = build_provider_sign_in(language=language, provider=config.button_label, link=f"{links.base}/", instance=links.instance)
+        done = "Forgotten password: the account cannot use a password here, told to use the sign-in provider"
+    else:
+        content = build_no_way_in(language=language, instance=links.instance)
+        done = "Forgotten password: the account has no way in, told to ask an administrator"
+    await send_email(content, to=user.email, user_id=user.id)
+    logger.info(done, user_id=user.id, language=language)
+
+
 async def forgotten_password_work(identifier: str, *, engine: AsyncEngine | None = None, now: datetime | None = None, address: str | None = None) -> None:
     """The work of a «forgot password» request, after its answer: a reset link by email to the account, if there is one.
 
     Runs in the background with a session of its own. It looks the account up as the login does; an unknown or
-    inactive account, an account past its limits or holding an administrator's live reset link, a mailbox past its
+    inactive account, one past its limits or holding an administrator's live reset link, a mailbox past its
     limit, a configuration changed meanwhile or a refused email end it in silence, logged without the identifier. The
     link is created only once the email can go out (configuration, links and hourly budget checked again), and revoked
     when the email does not go out after all. ``address`` is the client's: once every check has admitted the email, just
     before the commit, the work spends a unit of that address's counter (``delivery.ADDRESS_BUDGET``); if the counter
     filled meanwhile, nothing is sent and nothing is kept. Only an email that goes is counted, and the answer to the
-    request never depends on it. Never raises.
+    request never depends on it. An account that cannot use a password (it has none, or ``password_login`` closes it) gets no
+    link but its way in instead (``_send_the_way_in``). Never raises.
     """
     try:
         async with AsyncSession(engine or get_async_engine(), expire_on_commit=False) as session:
@@ -283,6 +341,9 @@ async def forgotten_password_work(identifier: str, *, engine: AsyncEngine | None
                 return
             # Read now: a rollback expires ``user``, and an async session cannot reload it inside a log call.
             user_id = user.id
+            if not password_login.password_opens(user, (await password_login.password_login_state(session)).mode):
+                await _send_the_way_in(session, user, address)
+                return
             moment = now or utcnow()
             held_back = await _held_back(session, user_id, moment)
             if held_back is not None:
@@ -291,11 +352,7 @@ async def forgotten_password_work(identifier: str, *, engine: AsyncEngine | None
             # Checked again now, since the answer went out: nothing is created when the email cannot go.
             state = await require_email()
             links = require_links()
-            if not (await asyncio.to_thread(delivery.budget_status, state.max_per_hour)).allowed:
-                logger.warning("Forgotten password: the hourly limit of the instance is reached, nothing sent", user_id=user_id)
-                return
-            if not (await asyncio.to_thread(FORGOT_BY_MAILBOX.hit, delivery.mailbox_budget_key(user.email))).allowed:
-                logger.info("Forgotten password: the mailbox had reset emails moments ago, nothing sent", user_id=user_id)
+            if not await _may_send_now(user, state.max_per_hour):
                 return
             issued = await user_service.create_password_reset(session, user, now=moment)
             # Counted again inside the write transaction, the new link included: of two requests that passed the first
@@ -340,7 +397,7 @@ async def forgotten_password_work(identifier: str, *, engine: AsyncEngine | None
 INSTANCE_FALLBACK = "LibreFolio"
 
 
-async def email_changed_work(user_id: int, old_address: str, new_address: str, *, engine: AsyncEngine | None = None, by_host: bool = False) -> None:
+async def email_changed_work(user_id: int, old_address: str, new_address: str, *, engine: AsyncEngine | None = None, by_host: bool = False, provider: str | None = None) -> None:
     """The two emails of a completed change of address, after the answer, with a session of its own (UA2).
 
     The change is complete when this runs: at once for a change made in Profile, at the click on the link for the
@@ -351,7 +408,10 @@ async def email_changed_work(user_id: int, old_address: str, new_address: str, *
     - to the address it has now: the confirmation that it is the account's address now
       (``build_email_changed_new_address``), with nothing of the old one.
 
-    Neither carries a link, so ``LIBREFOLIO_PUBLIC_URL`` is not needed: the instance is named by it when set, else
+    When the address followed the sign-in provider (``provider``, its name), only the address the account had is told
+    (``build_provider_email_changed``): whoever changed it did so there.
+
+    None carries a link, so ``LIBREFOLIO_PUBLIC_URL`` is not needed: the instance is named by it when set, else
     «LibreFolio». Nothing goes when the addresses are the same (``user_service.same_email()``, the one rule of decision
     P18: A–Z in any case), email is off (an ``info`` line, not a warning: the self-hosted default), the account is gone,
     email cannot be used now, or the account had 3 changes with emails in the hour (``EMAIL_CHANGE_NOTICES_BY_ACCOUNT``,
@@ -379,10 +439,14 @@ async def email_changed_work(user_id: int, old_address: str, new_address: str, *
             language = await account_language(session, user_id)
         links = links_state()
         instance = links.instance if links.ready else INSTANCE_FALLBACK
-        emails = (
-            ("previous", old_address, build_email_changed(language=language, instance=instance, by_host=by_host)),
-            ("new", new_address, build_email_changed_new_address(language=language, instance=instance, by_host=by_host)),
-        )
+        emails: list[tuple[Literal["previous", "new"], str, EmailContent]]
+        if provider is not None:
+            emails = [("previous", old_address, build_provider_email_changed(language=language, provider=provider, instance=instance))]
+        else:
+            emails = [
+                ("previous", old_address, build_email_changed(language=language, instance=instance, by_host=by_host)),
+                ("new", new_address, build_email_changed_new_address(language=language, instance=instance, by_host=by_host)),
+            ]
         sent = [await _send_change_email(user_id, side, address, content) for side, address, content in emails]
         if any(sent):
             await asyncio.to_thread(EMAIL_CHANGE_NOTICES_BY_ACCOUNT.hit, user_id)
@@ -417,3 +481,31 @@ async def _send_change_email(user_id: int, side: Literal["previous", "new"], add
     await asyncio.to_thread(EMAIL_CHANGE_NOTICES_BY_MAILBOX.hit, mailbox)
     logger.info(_CHANGE_LOG[side]["sent"], user_id=user_id, language=content.language)
     return True
+
+
+async def provider_linked_work(user_id: int, provider: str, *, engine: AsyncEngine | None = None) -> None:
+    """The notice of a link to the sign-in provider ``provider``, after the answer, with a session of its own: to the
+    account's address, whoever made the link and from wherever. The link stands whatever happens here. Never raises."""
+    try:
+        # Email off is the default of a self-hosted instance, not a fault: no warning for it.
+        if not (await asyncio.to_thread(delivery.email_config_state)).configured:
+            logger.info("Link notice: email is off, nothing sent", user_id=user_id)
+            return
+        async with AsyncSession(engine or get_async_engine(), expire_on_commit=False) as session:
+            user = await user_service.get_user_by_id(session, user_id)
+            if user is None:
+                logger.info("Link notice: the account no longer exists, nothing sent", user_id=user_id)
+                return
+            await require_email()
+            language = await account_language(session, user_id)
+        if not (await asyncio.to_thread(LINK_NOTICES_BY_MAILBOX.hit, delivery.mailbox_budget_key(user.email))).allowed:
+            logger.info("Link notice: the mailbox is past its limit, nothing sent", user_id=user_id)
+            return
+        links = links_state()
+        await send_email(build_provider_linked(language=language, provider=provider, instance=links.instance if links.ready else INSTANCE_FALLBACK), to=user.email, user_id=user_id)
+        logger.info("Link notice sent", user_id=user_id, language=language)
+    except (EmailError, ValueError) as exc:
+        logger.warning("Link notice: not sent", user_id=user_id, reason=type(exc).__name__, code=getattr(exc, "code", None))
+    except Exception as exc:  # noqa: BLE001 — a background task has nobody to raise to: log and end
+        # No traceback: a database error would print its SQL parameters.
+        logger.error("Link notice: the request failed", user_id=user_id, error=type(exc).__name__)

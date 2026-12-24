@@ -23,7 +23,7 @@ Il modulo transazione aggiunge o modifica una transazione — o una coppia colle
 
 1. Scegli il **Tipo**, poi il **Broker** se non è già impostato.
 2. Compila la sezione **Obbligatori**: la **Data**, l'**Asset** e la sua quantità quando il tipo ne prevede una, e l'importo in denaro.
-3. Apri **Opzionali** per i **Tag**, una **Descrizione** o, per dividendi, interessi e rettifiche, un **Evento collegato**.
+3. Apri **Opzionali** per i **Tag**, una **Descrizione** o, per dividendi, interessi e rettifiche, un **Evento Collegato**.
 4. Fai clic su **Applica** per inserire la riga nel workspace; **Salva tutto** nel workspace la salva.
 
 Alcune regole rendono l'inserimento rapido:
@@ -32,7 +32,7 @@ Alcune regole rendono l'inserimento rapido:
 - **Digita numeri positivi** — il modulo aggiunge il segno meno dove escono denaro o unità: il pagamento di un acquisto, le unità di una vendita, un prelievo, una commissione, un'imposta. Solo la quantità di una **Rettifica** accetta un segno: positiva aggiunge unità, negativa le rimuove.
 - **Controlli durante la compilazione** — una volta compilati i campi obbligatori, il modulo verifica l'inserimento rispetto al tuo registro e alle altre righe del workspace ed elenca eventuali problemi in alto. Un valore che non riesce a leggere, o con il segno sbagliato, diventa rosso e **Applica** resta in attesa: vedi [Valida ora](#validate-now).
 - **Broker o asset mancanti?** — **Crea nuovo** nell'elenco dei broker, o **Nuovo asset** nell'elenco degli asset, crea l'elemento senza uscire dal modulo.
-- **Evento mancante?** — **+ Nuovo evento** nel campo **Evento collegato** crea l'evento dell'asset e lo collega. Se l'asset ha già un evento di quel tipo in quella data, la finestra mostra quello, che non viene mai sovrascritto: usalo, oppure modificalo se lo hai inserito manualmente ([Nuovo evento da una transazione](../assets/detail/events.md#new-event)).
+- **Evento mancante?** — **+ Nuovo evento** nel campo **Evento Collegato** crea l'evento dell'asset e lo collega. Se l'asset ha già un evento di quel tipo in quella data, la finestra mostra quello, che non viene mai sovrascritto: usalo, oppure modificalo se lo hai inserito manualmente ([Nuovo evento da una transazione](../assets/detail/events.md#new-event)).
 
 ??? info "📅 Date che il modulo rifiuta o mette in dubbio"
 

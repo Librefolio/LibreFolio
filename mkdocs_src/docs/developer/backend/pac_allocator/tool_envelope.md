@@ -8,7 +8,7 @@ How the two planner services sit on the Tool platform. The generic transport (ex
 ## 🧰 Two services, two operations {: #tool-envelope }
 
 `PacAllocatorTool` (`tool_plugins/pac_allocator/plugin.py`) declares two `ToolService`s on one plugin, so both share its
-`contract_version` (`2.1.0`) and `implementation_version` (`2.1.1`):
+`contract_version` (`2.1.0`) and `implementation_version` (`2.1.2`):
 
 | | `pac_allocator` | `portfolio_rebalancer` |
 |---|---|---|
@@ -17,9 +17,11 @@ How the two planner services sit on the Tool platform. The generic transport (ex
 | UI | `component_key="pac-allocator"`, version `2.0.0` | `component_key="portfolio-rebalancer"`, version `1.0.0` |
 | Documentation | `user/tools/pac-allocator/` | `user/tools/portfolio-rebalancer/` |
 
-Each service answers two operations, `plan` and `preview`. Both are declared `pure`, with no deduplication, 262 144
-bytes of parameters and 512 KiB of result. The platform clamps the byte limits to its own (see
-[Tool plugins](../../architecture/patterns/tool_plugins/index.md)).
+Each service answers two operations, `plan` and `preview`. Both are declared `pure`, with no deduplication, 192 KiB
+of parameters and 768 KiB of result: exactly the platform's limits (see
+[Supervisor and budgets](../../architecture/patterns/tool_plugins/isolated_execution.md#supervisor-and-budgets)). The
+result limit is at least 3.4 times the parameter limit, because a PAC with an order for every Asset answers with about
+3.4 times its request's bytes.
 
 - **`plan`**: the optimization. Its limits come from `plan_policy(turns)`, below. It is declared **not**
   `deterministic`: every request draws fresh seeds (see [Seeded runs](solving.md#seeded-runs)). Among plans that reach
@@ -49,9 +51,9 @@ client   = request + 6 000
 
 | Usable CPUs | `T` | `engine_timeout_ms` | `soft_timeout_ms` | `job_timeout_ms` | `request_timeout_ms` | `client_timeout_ms` |
 |---|---|---|---|---|---|---|
-| 3 or more | 1 | 30 000 | 44 000 | 45 000 | 59 000 | 65 000 |
-| 2 | 2 | 65 000 | 79 000 | 80 000 | 94 000 | 100 000 |
-| 1 | 3 | 100 000 | 114 000 | 115 000 | 129 000 | 135 000 |
+| 3 or more | 1 | 30 000 | 44 000 | 45 000 | 60 000 | 66 000 |
+| 2 | 2 | 65 000 | 79 000 | 80 000 | 95 000 | 101 000 |
+| 1 | 3 | 100 000 | 114 000 | 115 000 | 130 000 | 136 000 |
 
 `queue_timeout_ms` and `cleanup_timeout_ms` are 5 000 in every row.
 
@@ -79,8 +81,8 @@ The preview calculates for at most 4 s, and the worker may take 10 s to start be
 ```text
 soft     = engine                                                                     =  4 000
 job      = start 10 000 + soft + output_reserve 1 000                                 = 15 000
-request  = ingress 2 000 + queue 5 000 + job + cleanup 2 000 + response_reserve 2 000 = 26 000
-client   = request + 6 000                                                            = 32 000
+request  = ingress 3 000 + queue 5 000 + job + cleanup 2 000 + response_reserve 2 000 = 27 000
+client   = request + 6 000                                                            = 33 000
 ```
 
 - **Why the start has its own time.** On a busy server the worker's start alone takes 2 to 4 s, at every scenario size.

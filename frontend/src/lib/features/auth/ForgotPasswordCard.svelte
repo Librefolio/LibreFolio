@@ -1,17 +1,21 @@
 <script lang="ts">
     import {onMount} from 'svelte';
-    import {AlertTriangle, ArrowLeft, Terminal, UserCog} from 'lucide-svelte';
+    import {AlertTriangle, ArrowLeft, LogIn, Terminal, UserCog} from 'lucide-svelte';
     import {_} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
     import ForgotPasswordEmailForm from '$lib/features/email/ForgotPasswordEmailForm.svelte';
     import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
     import {managedConfirmed} from '$lib/features/instance/profile';
+    import {signInDoor} from './signInDoor';
 
     interface Props {
         ongotoLogin?: () => void;
     }
 
     let {ongotoLogin}: Props = $props();
+
+    // Where not everyone may use a password there is nothing to reset: the card says whom to ask instead
+    const door = $derived(signInDoor(instanceConfig.config));
 
     // Workstream E: with an email with a link able to go out, the reset link comes by email and the card shows no server
     // commands — the administrator's guide keeps them (developer's decision, 09/11/2026, lot UA1; it replaces the closed
@@ -63,7 +67,20 @@
             </div>
         {/snippet}
 
-        {#if instanceConfig.config.email?.links}
+        {#snippet providerPanel(Icon: typeof LogIn, reason: string, remedy: string)}
+            <div class="bg-lf-panel rounded-lg p-4 flex items-start space-x-3 text-sm text-lf-secondary" data-testid="forgot-provider">
+                <Icon class="text-lf-muted flex-shrink-0 mt-0.5" size={18} />
+                <div class="space-y-1 min-w-0">
+                    <p class="font-medium text-lf-primary">{reason}</p>
+                    <p>{remedy}</p>
+                </div>
+            </div>
+        {/snippet}
+
+        {#if door.mode !== 'on'}
+            <h1 class="text-center text-lg font-bold text-lf-primary">{$_('auth.oidc.cantEnter')}</h1>
+            {@render providerPanel(UserCog, $_('auth.oidc.help.reason', {values: {provider: door.label}}), $_('auth.oidc.help.remedy', {values: {provider: door.label}}))}
+        {:else if instanceConfig.config.email?.links}
             <!-- Reset link by email (workstream E) -->
             <ForgotPasswordEmailForm />
 
@@ -92,7 +109,11 @@
             </div>
         {/if}
 
-        <!-- Back to Login Button -->
-        <Button label={$_('auth.backToLogin')} icon={ArrowLeft} variant="primary" size="lg" onclick={() => ongotoLogin?.()} data-testid="forgot-back-to-login" />
+        {#if door.mode === 'on' && door.provider}
+            {@render providerPanel(LogIn, $_('auth.oidc.forgot.reason', {values: {provider: door.label}}), $_('auth.oidc.forgot.remedy', {values: {provider: door.label}}))}
+        {/if}
+
+        <!-- Back to Login Button: secondary beside the form of an instance with a provider (the approved mockup) -->
+        <Button label={$_('auth.backToLogin')} icon={ArrowLeft} variant={door.mode === 'on' && door.provider ? 'secondary' : 'primary'} size="lg" onclick={() => ongotoLogin?.()} data-testid="forgot-back-to-login" />
     </div>
 </div>

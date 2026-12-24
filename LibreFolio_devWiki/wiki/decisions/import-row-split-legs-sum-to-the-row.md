@@ -60,9 +60,12 @@ deduced. The gap only decides when the question is asked.
   basis, which is where `FEE` keeps it.
 - Amounts are subtracted in **fixed point**: in floating point `50683.13 - 50018.11` is `665.0199999999968`, and a leg
   that does not recompose the statement is exactly what the function exists to prevent.
+  *Since 1.5* the subtraction works on the exact text (`BigInt`), with no limit on the decimals, and is declared as a
+  frontend exception to «one home for financial math»: the remainder changes while the user types.
 - The importers give **hints read from the file** (`split_suggestions`, Crédit Agricole and Danske Bank). The most
   important prevents a real error: when the file already records charge rows near the trade date, splitting them out
-  of the trade again would count them twice.
+  of the trade again would count them twice. *Since 1.5* each hint has a code, so it is read in the interface's language
+  ([[concepts/brim-texts-translated-by-code]]).
 - The cash-versus-nominal finding moved from a notice to a **warning on the `BUY`'s cash field**: a finding the user can
   resolve belongs where it is resolved.
 
@@ -83,6 +86,6 @@ deduced. The gap only decides when the question is asked.
 | Split tests | `frontend/src/lib/features/transactions/import/splitRowCharges.test.ts` |
 | Repair step | `frontend/src/lib/features/transactions/import/FixFlaggedStep.svelte` |
 | Hints, Crédit Agricole (since plugin 2.0.0, `d0be8c7f2`) | `backend/app/services/brim_providers/broker_credit_agricole/_booking.py` |
-| Hints, Danske Bank | `backend/app/services/brim_providers/broker_danske_bank/plugin.py` |
+| Hints, Danske Bank | `backend/app/services/brim_providers/broker_danske_bank/_parse.py` |
 | `INTEREST` cash rule | `backend/app/schemas/transactions/transactions.py` |
 | Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/06_betaTestingReportAndFixing/plan-phase00BrimCreditAgricoleTrades.prompt.md` |

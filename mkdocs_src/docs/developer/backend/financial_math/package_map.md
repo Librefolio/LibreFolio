@@ -70,6 +70,9 @@ backend/app/services/financial_math/
 │                            the base given) and their sums by group (amounts_by_group), a base of parts
 │                            of either sign (sum_of_sizes), gross weights, concentration
 │                            (largest weight, HHI), N_eff, the largest deviation from targets
+├── significant_digits.py    the 15 significant digits a stored decimal keeps (REAL_SIGNIFICANT_DIGITS), the
+│                            half-even rounding to them (round_to_significant), the count of a value's
+│                            digits (digit_counts); standard library only, read by db/ too
 ├── splits.py                stock splits in the ledger: the ADJUSTMENT rows linked to a SPLIT asset
 │                            event (one query), the ids an average-cost replay rescales, the usable-ratio
 │                            rule, the incoming adjustments without a cost that a SPLIT retype must not

@@ -2,9 +2,9 @@
 /**
  * BusyPanel — the waiting panel of the PAC allocator (P4a, lot P9).
  *
- * While the solver works the user sees a bar that fills with the time that passes against the timeout the client already knows
- * (`client_timeout_ms`): a measure of the wait, never of the work (the solver reports no progress). Without a known limit, or while the
- * copied data is read again, the bar only moves. The clock is faked: the bar is read through its ARIA values and its `data-mode`.
+ * While the solver searches the user sees a bar that fills with the time of the search against its limit (PN-R2B); before and
+ * after it the bar only moves. It measures the wait, never the work done. The clock is faked: the bar is read through its ARIA
+ * values and its `data-mode`.
  */
 import {flushSync} from 'svelte';
 import {get} from 'svelte/store';
@@ -39,45 +39,83 @@ afterEach(() => {
 
 const bar = () => screen.getByTestId('pac-planner-busy-bar');
 
+/**
+ * PN-R2B (approved on 24/12/2026): the bar fills only while the search runs, against the engine's limit
+ * (`engine_timeout_ms`: 30 s with three CPUs or more, longer when the searches take turns), counted from the moment the
+ * search phase begins. Before and after, it moves without numbers. `client_timeout_ms` is the page's own limit and is
+ * not shown. The second round counts the same way.
+ */
+const SEARCH = {engineTimeoutMs: 30_000, onstop: () => {}, progressPhases: ['validate', 'model', 'search', 'verify', 'report']};
+const elapsed = () => screen.queryByTestId('pac-planner-busy-elapsed');
+
 describe('BusyPanel bar', () => {
-    it('starts empty against the known timeout', () => {
-        render(BusyPanel, {timeoutMs: 60_000, onstop: () => {}});
-        expect(bar().getAttribute('data-mode')).toBe('elapsed');
-        expect(bar().getAttribute('aria-valuemin')).toBe('0');
-        expect(bar().getAttribute('aria-valuemax')).toBe('60');
-        expect(bar().getAttribute('aria-valuenow')).toBe('0');
+    it('only moves before the search: no figure, no text', () => {
+        render(BusyPanel, {...SEARCH, progressPhase: 'model'});
+        expect(bar().getAttribute('data-mode')).toBe('indeterminate');
+        expect(bar().hasAttribute('aria-valuenow')).toBe(false);
+        expect(elapsed()).toBeNull();
     });
 
-    it('follows the time that passes', () => {
-        render(BusyPanel, {timeoutMs: 60_000, onstop: () => {}});
+    it('counts the search from the moment its phase begins, against the engine limit', async () => {
+        const view = render(BusyPanel, {...SEARCH, progressPhase: 'validate'});
+        vi.advanceTimersByTime(8_000);
+        await view.rerender({...SEARCH, progressPhase: 'search'});
+        flushSync();
+        expect(bar().getAttribute('data-mode')).toBe('elapsed');
+        expect(bar().getAttribute('aria-valuemin')).toBe('0');
+        expect(bar().getAttribute('aria-valuemax')).toBe('30');
+        expect(bar().getAttribute('aria-valuenow')).toBe('0');
         vi.advanceTimersByTime(15_000);
         flushSync();
         expect(bar().getAttribute('aria-valuenow')).toBe('15');
-        expect((bar() as HTMLProgressElement).position).toBe(0.25);
+        expect((bar() as HTMLProgressElement).position).toBe(0.5);
+        expect(elapsed()?.getAttribute('data-stage')).toBe('search');
+        expect(elapsed()?.textContent).toContain('15');
+        expect(elapsed()?.textContent).toContain('30');
     });
 
     it('stops at the limit and never overflows', () => {
-        render(BusyPanel, {timeoutMs: 10_000, onstop: () => {}});
+        render(BusyPanel, {...SEARCH, engineTimeoutMs: 10_000, progressPhase: 'search'});
         vi.advanceTimersByTime(40_000);
         flushSync();
         expect(bar().getAttribute('aria-valuenow')).toBe('10');
         expect((bar() as HTMLProgressElement).position).toBe(1);
     });
 
-    it('only moves when the limit is unknown', () => {
-        render(BusyPanel, {timeoutMs: null, onstop: () => {}});
+    it('after the search it moves again, and says the search is over without a number', async () => {
+        const view = render(BusyPanel, {...SEARCH, progressPhase: 'search'});
+        await view.rerender({...SEARCH, progressPhase: 'verify'});
+        flushSync();
         expect(bar().getAttribute('data-mode')).toBe('indeterminate');
-        expect(bar().hasAttribute('aria-valuenow')).toBe(false);
-        expect(screen.queryByTestId('pac-planner-busy-elapsed')).toBeNull();
+        expect(elapsed()?.getAttribute('data-stage')).toBe('done');
+        expect(elapsed()?.textContent).not.toMatch(/\d/);
     });
 
-    it('only moves while the copied data is read again, whatever the timeout', () => {
-        render(BusyPanel, {phase: 'refresh', timeoutMs: 60_000, onstop: () => {}});
+    it('a further round counts its own search from zero', async () => {
+        const view = render(BusyPanel, {...SEARCH, progressPhase: 'search', round: 1});
+        vi.advanceTimersByTime(20_000);
+        flushSync();
+        await view.rerender({...SEARCH, progressPhase: 'search', round: 2});
+        flushSync();
+        expect(bar().getAttribute('aria-valuenow')).toBe('0');
+        vi.advanceTimersByTime(6_000);
+        flushSync();
+        expect(bar().getAttribute('aria-valuenow')).toBe('6');
+    });
+
+    it('only moves when the limit is unknown', () => {
+        render(BusyPanel, {...SEARCH, engineTimeoutMs: null, progressPhase: 'search'});
+        expect(bar().getAttribute('data-mode')).toBe('indeterminate');
+        expect(elapsed()).toBeNull();
+    });
+
+    it('only moves while the copied data is read again, whatever the limit', () => {
+        render(BusyPanel, {...SEARCH, phase: 'refresh', progressPhase: 'search'});
         expect(bar().getAttribute('data-mode')).toBe('indeterminate');
     });
 
     it('stops its timer when the panel goes away', () => {
-        const {unmount} = render(BusyPanel, {timeoutMs: 60_000, onstop: () => {}});
+        const {unmount} = render(BusyPanel, {...SEARCH, progressPhase: 'search'});
         expect(vi.getTimerCount()).toBeGreaterThan(0);
         unmount();
         expect(vi.getTimerCount()).toBe(0);
@@ -91,34 +129,34 @@ const phase = () => screen.queryByTestId('pac-planner-busy-phase');
 
 describe('BusyPanel phases', () => {
     it('busy panel shows the phase label and its position', () => {
-        render(BusyPanel, {timeoutMs: 60_000, onstop: () => {}, progressPhases: PHASES, progressPhase: 'search'});
+        render(BusyPanel, {engineTimeoutMs: 60_000, onstop: () => {}, progressPhases: PHASES, progressPhase: 'search'});
         const label = phase();
         expect(label).not.toBeNull();
         expect([label?.dataset.progressPhase, label?.dataset.progressIndex, label?.dataset.progressTotal]).toEqual(['search', '3', '5']);
-        // The bar stays the bar of the time waited: no fill by phase (no percentage, M11).
+        // The bar fills with the time of the search, never by phase (no percentage, M11).
         expect(bar().getAttribute('data-mode')).toBe('elapsed');
     });
 
     it("busy panel without phases is today's panel", () => {
-        const today = render(BusyPanel, {timeoutMs: 60_000, onstop: () => {}});
+        const today = render(BusyPanel, {engineTimeoutMs: 60_000, onstop: () => {}});
         const html = today.container.innerHTML;
         expect(phase()).toBeNull();
         today.unmount();
-        const empty = render(BusyPanel, {timeoutMs: 60_000, onstop: () => {}, progressPhases: [], progressPhase: null});
+        const empty = render(BusyPanel, {engineTimeoutMs: 60_000, onstop: () => {}, progressPhases: [], progressPhase: null});
         expect(empty.container.innerHTML).toBe(html);
         empty.unmount();
         // A phase without a declared list (a Tool without phases) changes nothing either.
-        const undeclared = render(BusyPanel, {timeoutMs: 60_000, onstop: () => {}, progressPhases: [], progressPhase: 'search'});
+        const undeclared = render(BusyPanel, {engineTimeoutMs: 60_000, onstop: () => {}, progressPhases: [], progressPhase: 'search'});
         expect(undeclared.container.innerHTML).toBe(html);
     });
 
     it('an unknown phase is ignored', async () => {
-        const view = render(BusyPanel, {timeoutMs: 60_000, onstop: () => {}, progressPhases: PHASES, progressPhase: 'model'});
+        const view = render(BusyPanel, {engineTimeoutMs: 60_000, onstop: () => {}, progressPhases: PHASES, progressPhase: 'model'});
         expect(phase()?.dataset.progressIndex).toBe('2');
-        await view.rerender({timeoutMs: 60_000, onstop: () => {}, progressPhases: PHASES, progressPhase: 'mystery'});
+        await view.rerender({engineTimeoutMs: 60_000, onstop: () => {}, progressPhases: PHASES, progressPhase: 'mystery'});
         flushSync();
         expect([phase()?.dataset.progressPhase, phase()?.dataset.progressIndex]).toEqual(['model', '2']);
-        await view.rerender({timeoutMs: 60_000, onstop: () => {}, progressPhases: PHASES, progressPhase: 'report'});
+        await view.rerender({engineTimeoutMs: 60_000, onstop: () => {}, progressPhases: PHASES, progressPhase: 'report'});
         flushSync();
         expect([phase()?.dataset.progressPhase, phase()?.dataset.progressIndex]).toEqual(['report', '5']);
     });
@@ -136,7 +174,7 @@ function keptPlan(margin: {amount: string; currency: string} | null): PlannerRea
     return result as unknown as PlannerReadyResult;
 }
 
-const BASE = {timeoutMs: 60_000, onstop: () => {}};
+const BASE = {engineTimeoutMs: 60_000, onstop: () => {}};
 const MARGIN = {amount: '4.25', currency: 'EUR'};
 const text = (id: string) => screen.queryByTestId(`pac-planner-${id}`)?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
 
@@ -249,7 +287,7 @@ describe('BusyPanel snapshot line', () => {
 
     function lineFor(sellRoutes: number): string | undefined {
         const built = {revision: 7, counts: {...counts, sellRoutes}, resolved: {target_fidelity: {kind: 'level', level: 'balanced'}}} as unknown as BuiltRequest;
-        render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: BusyPanel, childProps: {built, timeoutMs: null, onstop: () => {}}}});
+        render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: BusyPanel, childProps: {built, engineTimeoutMs: null, onstop: () => {}}}});
         return screen.getByTestId('rebalancer-planner-busy-snapshot').textContent?.trim();
     }
 

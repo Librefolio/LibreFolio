@@ -1,6 +1,6 @@
 # 🔄 L'avvio dopo un ripristino {: #next-start }
 
-Un ripristino confermato attende il prossimo avvio di LibreFolio, dall'app come dalla riga di comando. Quell'avvio fa prima un backup di sicurezza dei dati così come sono, poi sostituisce i dati, e conserva il ripristino solo se si completa: fino ad allora il backup di sicurezza contiene i dati precedenti.
+Un ripristino confermato viene applicato da un avvio di LibreFolio, quello richiesto da **Ripristina e riavvia** o da `backup restore`. Quell'avvio fa prima un backup di sicurezza dei dati così come sono, poi sostituisce i dati, e conserva il ripristino solo se si completa: fino ad allora il backup di sicurezza contiene i dati precedenti.
 
 ```mermaid
 flowchart LR
@@ -33,19 +33,40 @@ flowchart LR
 
     I dati occupano 400 MB e, una volta verificato l'archivio, il disco ha 600 MB liberi. L'avvio richiede spazio per il backup di sicurezza, al massimo 400 MB, più i 64 MB che LibreFolio tiene sempre liberi: 464 MB, che bastano. Con 400 MB liberi non basterebbero, e la verifica blocca il ripristino ([La riserva del disco](space.md#disk-reserve)).
 
-??? info "💽 Nessuno spazio per il backup di sicurezza all'avvio"
-
-    Se il disco si è riempito dopo la verifica, l'avvio lascia i dati come sono e il ripristino attende: la scheda dice che non c'è abbastanza spazio libero per il backup di sicurezza (`no_space` in `backup pending --json`). Libera spazio, poi riavvia LibreFolio.
-
 ??? info "👤 Un account in attesa della verifica email"
 
     Smette di attendere: quando il suo proprietario chiede alla pagina di accesso un nuovo link, la pagina risponde che l'account è disabilitato. Un amministratore lo riattiva con **Riattiva** ([Cosa fa ogni azione](../users/accounts.md#actions)) o lo elimina ([Eliminare un account](../users/delete.md#delete)) così che il suo proprietario si registri di nuovo.
 
 ---
 
+## 🧹 Quando il backup di sicurezza non ha spazio {: #safety-room }
+
+Su un disco quasi pieno, i [backup conservati sul server](kept.md#kept-backups) possono cedere il loro spazio al backup di sicurezza. L'avvio elimina solo quelli che servono, dal più vecchio, e nessuno se non basterebbe:
+
+1. **I backup che la [pulizia automatica](kept.md#backup-cleanup) eliminerebbe comunque** vengono rimossi senza chiedere.
+2. **Ogni altro viene rimosso solo con il tuo permesso**, compreso l'ultimo. Lo dai prima del ripristino, su un elenco da cui puoi scaricare: nella [finestra di conferma](restore_app.md#allow-removing), o digitando `delete` per [`backup restore`](../cli_backup/restore.md#restore-allow).
+
+Non vengono mai eliminati: il backup che stai ripristinando, e uno creato dopo che hai dato il permesso.
+
+| All'avvio | Cosa succede |
+| --- | --- |
+| Nessun permesso, e serve più spazio | Non viene eliminato nulla e il ripristino attende (`no_space`): libera spazio e riavvia LibreFolio, oppure [dai il permesso adesso](../cli_backup/pending.md#pending-allow) |
+| Con il permesso, i backup elencati bastano | Vengono rimossi i più vecchi, quanti ne servono, e il ripristino prosegue |
+| Con il permesso, non bastano nemmeno tutti | Il ripristino si annulla da solo (`allowed_backups_not_enough`): i dati restano come sono |
+
+!!! warning "Potresti restare senza backup"
+
+    Dopo un ripristino che li ha eliminati, **Impostazioni › Amministrazione › Backup** ti dice che sul server non resta alcun backup, o nessuno integro: creane subito uno nuovo.
+
+!!! example "Due vecchi backup per un ripristino"
+
+    Il backup di sicurezza pesa 400 MB e il disco ha 200 MB liberi; 64 MB devono restare liberi. Tre backup conservati pesano 150 MB ciascuno, e hai consentito di eliminarli. L'avvio elimina i due più vecchi: 500 MB sono liberi, abbastanza per 464. Il terzo resta.
+
+---
+
 ## 🔌 Chi riavvia LibreFolio {: #supervisors }
 
-**Ripristina e riavvia**, in Impostazioni › Amministrazione › Backup, riavvia LibreFolio da solo nell'immagine Docker: lo stesso processo riparte, e il container non viene riavviato. Dopo un ripristino confermato dalla riga di comando, riavvii LibreFolio tu stesso ([Ripristinare un archivio](../cli_backup/restore.md#backup-restore)).
+**Ripristina e riavvia**, in Impostazioni › Amministrazione › Backup, e [`backup restore`](../cli_backup/restore.md#backup-restore) dalla riga di comando riavviano LibreFolio da soli, nell'immagine Docker e con `dev.py server`: lo stesso processo riparte, e il container non viene riavviato.
 
 Un primo avvio che fallisce termina LibreFolio: ciò che lo supervisiona lo avvia di nuovo, e quell'avvio rimette i dati precedenti.
 
@@ -57,7 +78,7 @@ Un primo avvio che fallisce termina LibreFolio: ciò che lo supervisiona lo avvi
 
 !!! warning "🔁 Un server avviato direttamente con uvicorn"
 
-    Un server che avvii tu stesso con `uvicorn`, non tramite l'immagine, si limita a fermarsi con **Ripristina e riavvia**. Il suo supervisore deve avviarlo anche dopo un arresto pulito: `on-failure` no.
+    Un server che avvii tu stesso con `uvicorn`, non tramite l'immagine, si limita a fermarsi con **Ripristina e riavvia** o `backup restore`. Il suo supervisore deve avviarlo anche dopo un arresto pulito: `on-failure` no.
 
 ---
 

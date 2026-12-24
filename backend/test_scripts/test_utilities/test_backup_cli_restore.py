@@ -725,7 +725,7 @@ def test_pending_prints_no_control_character_from_a_state(tmp_path, monkeypatch,
     print_success("pending: control characters shown as ?")
 
 
-@pytest.mark.parametrize("reason", ["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired"])
+@pytest.mark.parametrize("reason", ["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired", "allowed_backups_not_enough"])
 def test_pending_ends_the_reason_line_of_a_rolled_back_restore_with_its_code(tmp_path, monkeypatch, capsys, reason):
     root = instance(tmp_path, monkeypatch)
     write_state(root, "rolled_back", reason=reason)
@@ -2139,7 +2139,7 @@ def test_confirm_prints_the_refusal_of_an_owner_conflict_as_one_line_and_returns
         raise apply.RestoreOwnerConflictError(f"The backup cannot give the owner their account: duplicate_email. Remove the duplicate, {MAKE_A_NEW_BACKUP} and check it again")
 
     monkeypatch.setattr(apply, "confirm_restore", refuse)
-    answered = backup_cli._confirm(argparse.Namespace(yes=True), "0123456789abcdef0123456789abcdef", root)
+    answered = backup_cli._confirm(argparse.Namespace(yes=True, allow_removing_backups=False), SimpleNamespace(stage_id="0123456789abcdef0123456789abcdef", backups_to_allow=[]), root)
     out = capsys.readouterr().out
     assert answered is False, "not confirmed"
     lines = [line for line in out.splitlines() if line.strip()]

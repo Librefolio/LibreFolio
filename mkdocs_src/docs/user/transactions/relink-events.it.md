@@ -68,7 +68,7 @@ uno split.
 
     Il tuo broker ha accreditato il dividendo il **12 marzo**; l'evento è datato **10 marzo**. La riga si trova in **Senza
     evento**, con l'evento *da creare*. Per usare invece l'evento del 10 marzo, apri la transazione e sceglilo tu stesso
-    in **Evento collegato** ([Modulo transazione](form.md)).
+    in **Evento Collegato** ([Modulo transazione](form.md)).
 
 ---
 

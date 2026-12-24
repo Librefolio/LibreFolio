@@ -466,6 +466,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/auth/authFlash.test.ts",
             "src/lib/features/auth/linkToken.test.ts",
             "src/lib/features/auth/registrationErrors.test.ts",
+            "src/lib/features/auth/oidcErrors.test.ts",
             "src/lib/features/auth/passwordRules.test.ts",
             "src/lib/features/auth/emailCase.test.ts",
             "src/lib/features/auth/localHost.test.ts",
@@ -506,6 +507,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/backup/restoreI18n.test.ts",
             "src/lib/features/backup/restoreText.nonIso.test.ts",
             "src/lib/features/backup/restoreText.usersOverLimit.test.ts",
+            "src/lib/features/backup/restoreText.backupsToAllow.test.ts",
             "src/lib/features/signals/__tests__/registry.test.ts",
             "src/lib/features/signals/__tests__/syntheticSignals.test.ts",
             "src/lib/features/signals/__tests__/syntheticSignals.languageSwitch.test.ts",
@@ -840,7 +842,11 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/auth/ResetPasswordCard.test.ts",
             "src/lib/features/auth/SetupCard.test.ts",
             "src/routes/page.authFlash.test.ts",
+            "src/routes/page.provider.test.ts",
+            "src/lib/stores/app/providerSession.test.ts",
             "src/routes/invite/page.test.ts",
+            "src/routes/invite/page.provider.test.ts",
+            "src/routes/reset-password/page.provider.test.ts",
             "src/routes/errorPage.test.ts",
             "src/routes/reset-password/page.test.ts",
             "src/routes/setup/page.test.ts",
@@ -1065,6 +1071,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/backup/RestoreCard.test.ts",
             "src/lib/features/backup/RestoreKeptModal.test.ts",
             "src/lib/features/backup/RestoreReportModal.test.ts",
+            "src/lib/features/backup/RestoreReportModal.removal.test.ts",
             "src/lib/features/backup/OwnerChoiceModal.test.ts",
             "src/lib/features/backup/RestartOverlay.test.ts",
             "src/lib/components/ui/PreferenceSourceBadge.test.ts",
@@ -1202,6 +1209,43 @@ def front_auth_links(verbose: bool = False, ui: bool = False, headed: bool = Fal
     if not _ensure_test_users():
         return False
     return _run_playwright("auth-links.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_auth_oidc(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the login page of an instance with a sign-in provider (release 1.5, lot OD-4)."""
+    print_section("Frontend Sign-in Provider Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("auth-oidc.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def _provider_round_refusal() -> str | None:
+    """Why this lane cannot run the round through the fake provider, or None: its own address, its own provider, one server process."""
+    lane = f"http://localhost:{os.environ.get('TEST_PORT', '6041')}"
+    issuer = f"{lane}/test-lane/oidc"
+    wrong = [f"--lane-setting {name}={value}" for name, value in (("LIBREFOLIO_PUBLIC_URL", lane), ("LIBREFOLIO_OIDC_ISSUER", issuer)) if os.environ.get(name) != value]
+    if not os.environ.get("LIBREFOLIO_OIDC_CLIENT_ID"):
+        wrong.append("--lane-setting LIBREFOLIO_OIDC_CLIENT_ID=librefolio")
+    if wrong:
+        return f"auth-oidc-round signs in through this lane's own fake provider, and no other: run it with {' '.join(wrong)}"
+    if getattr(_common, "_E2E_WORKERS", 1) > 1:
+        return "auth-oidc-round needs --workers 1: the fake provider keeps its key in one server process"
+    return None
+
+
+def front_auth_oidc_round(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run whole sign-ins through the lane's fake provider (release 1.5, lot OD-4), on a lane started with its three settings."""
+    print_section("Frontend Sign-in Round Tests (lane with a provider)")
+    if refusal := _provider_round_refusal():
+        print_error(refusal)
+        return False
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("auth-oidc-round.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
 def front_admin_users(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
@@ -2012,6 +2056,25 @@ def populate_registry(registry: dict) -> None:
         desc="The account link pages (accounts lot A5b), on invitations and reset links an administrator issues over the API: the token, in the fragment, leaves the address bar on load; an invitation with an address prefills it (editable), its registration carries the token, ends on the login page with login-success and signs in as an ordinary member, and the same link then reads consumed; an admin invitation shows its notice; revoked and unknown tokens say so; a page without a token reads missing and sends no inspection; a reset link names its account and takes a new password, after which only the new one signs in; link-status-goto-login leads to /; served registration_mode invite (page only) a valid invitation still opens the registration, served disabled it reads closed; every pending invitation revoked and every account self-deleted after each test. The setup page of the initial administrator (A7b), /setup, with a link it cannot use: an unknown token leaves the address bar, is inspected for admin_setup, reads unknown with its own hint and stays on /setup (no-referrer); no token, or a token in the query, reads missing and sends no inspection",
         prereq="Test users created (e2e_test_admin an administrator); registration_mode open on the lane",
         tests="auth-links.spec.ts",
+    )
+    add_test(
+        cat,
+        "auth-oidc",
+        front_auth_oidc,
+        name="Sign-in Provider Tests",
+        desc="The login page where a sign-in provider is configured (release 1.5), each page served its own instance: for the three rules on passwords the button leaves the app for the real server, and the page that comes back explains its code once, out of the address; the administrators' form opens by keyboard; nothing overflows a phone",
+        prereq="Test users created; the lane has no provider",
+        tests="auth-oidc.spec.ts",
+    )
+    add_test(
+        cat,
+        "auth-oidc-round",
+        front_auth_oidc_round,
+        name="Sign-in Round (lane with a provider)",
+        desc="Whole sign-ins through the lane's own fake provider (release 1.5): an invitation opens an account and is spent, the ended session says why and the button brings the same person back; an administrator's link joins an existing account to the provider, which then signs it in; a refusal at the provider is explained. Refused on a lane whose public address and issuer are not its own",
+        prereq="--lane-setting LIBREFOLIO_PUBLIC_URL, LIBREFOLIO_OIDC_ISSUER and LIBREFOLIO_OIDC_CLIENT_ID (the refusal writes them out); --workers 1; test users",
+        tests="auth-oidc-round.spec.ts",
+        named_only=True,  # refused on the default lane, which has no provider
     )
     add_test(
         cat,

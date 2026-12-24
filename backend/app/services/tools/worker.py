@@ -256,7 +256,7 @@ def _calculation_deadline(job: ToolWorkerJob, started: float) -> float:
 
 
 def _job_definition(job: ToolWorkerJob, registry_class: type[ToolPluginRegistry]) -> ToolDefinition:
-    definition = registry_class.get_definition(job.tool_code)
+    definition = registry_class.load_definition(job.tool_code)
     if definition is None:
         raise ToolExecutionError("tool_unavailable")
     descriptor = definition.descriptor

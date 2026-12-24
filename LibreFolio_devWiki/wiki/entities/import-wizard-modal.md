@@ -7,6 +7,8 @@ related:
   - decisions/brim-broker-scoped
   - decisions/brim-parser-only
   - decisions/import-wizard-v5-paradigm
+  - concepts/large-modal-split-into-state-modules
+  - problems/import-undo-restored-row-of-previous-merge
   - concepts/import-todo-signals
   - features/F-012
   - features/F-048
@@ -76,6 +78,23 @@ PendingFileEntry[]
 
 Each merged row retains a stable wizard index and source-file id. Each bulk-editor row
 then receives its own stable `tempId`; display sorting never replaces either identity.
+
+## Release 1.5: where the state lives, and what the wizard now says
+
+The modal's script went from more than five thousand lines to about a thousand. `ImportWizardModal.svelte` keeps the
+merged rows and the merge; every other job has a module beside it, listed in the developer guide «Where the wizard's
+state lives». The method: [[concepts/large-modal-split-into-state-modules]].
+
+- **Import is off, and the footer says why**: unresolved assets, every row before the broker's opening or
+  before the history already held, nothing selected, or duplicates. A button that was off without a word probably explains a report
+  that «the import freezes»: the freeze itself was never reproduced.
+- **A row and its neutral leg are ticked together** (`importNeutralLegs.ts`), and rows an earlier import already holds
+  are listed as such and not offered ([[decisions/import-computed-opening-balance]]).
+- **A failed file explains itself**: the reason is saved with the file and shown by the files list too
+  ([[concepts/brim-texts-translated-by-code]]).
+- Quantities and amounts are compact in the review and in the duplicates, whole in the compare window
+  ([[concepts/compact-numbers-in-tables-full-in-copy]]).
+- An asset is chosen with the same picker as elsewhere, with its filters by type and currency.
 
 ## File and Parser Contract
 
@@ -211,6 +230,7 @@ transaction payload; the wizard never commits directly.
 | 2026-09-09 | Group E reconciliation: full asset edit loading, omission/null-safe classification PATCH, parent-relative nested modals, explicit first-asset resolution, refreshed final duplicate checks, guarded bulk handoff, and stable E7/E8 bulk diagnostics/display ordering. |
 | 2026-09-14 | The contextual Import guide (`import_guide`, step-managed, [[features/F-105]]): the wizard reports its step (`startImportAt()`, then `setStep()`) and anchors each step's forward button; the hand-off to the editor (today `handOffToEditor()`, also reached from the gap-fix step since 2026-10-01) arms `import.bulk` in the bulk editor, where only **Save All** is highlighted and the user's save stays independent of **Finish guide** — [[decisions/onboarding-guide-observes-never-acts]]. The first-mount CTA was measured mid-transition until Round 4 — [[problems/coachmark-measured-mid-modal-transition]]. |
 | 2026-09-28 | Workstream K step 9: DB-colliding rows never default keepers (C1), resolver choices carried across rechecks (C2) — [[sources/phase00-taxonomy-select-2026-10]]. |
+| 2026-12-24 | Release 1.5 in preparation: state split into modules, reasons shown when Import is off, linked neutral legs, saved refusals; an undo after a new merge no longer restores another row — [[problems/import-undo-restored-row-of-previous-merge]]. Source: [[sources/release15-imports-and-transactions]]. |
 
 ## Source files
 
@@ -234,5 +254,6 @@ transaction payload; the wizard never commits directly.
 | Bulk handoff, stable drafts, and display sorting | `frontend/src/lib/features/transactions/bulk/TransactionBulkModal.svelte` |
 | Bulk issue mapping and chronological comparator | `frontend/src/lib/features/transactions/bulk/bulkDisplay.ts` |
 | Sorted visible-row navigation | `frontend/src/lib/components/table/DataTable.svelte` |
+| Where the state lives, notices, rows not offered (developer guide) | `mkdocs_src/docs/developer/frontend/components/features/import-wizard/modules.md`, `mkdocs_src/docs/developer/frontend/components/features/import-wizard/notices.md`, `mkdocs_src/docs/developer/frontend/components/features/import-wizard/review-rows.md` |
 | Import wizard developer guide | `mkdocs_src/docs/developer/frontend/components/features/import-wizard.md` |
 | Generic CSV developer guide | `mkdocs_src/docs/developer/backend/brim/generic_csv.md` |

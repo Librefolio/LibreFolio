@@ -35,9 +35,9 @@ the solver's own budget for one search, set to 30 s by the developer. Every othe
     request  = ingress + queue + job + cleanup + response
     client   = request + 6 000                today's transport time
 
-    T = 1:  30 000 / 44 000 / 45 000 / 59 000 /  65 000   3+ usable CPUs
-    T = 2:  65 000 / 79 000 / 80 000 / 94 000 / 100 000   2 usable CPUs
-    T = 3: 100 000 /114 000 /115 000 /129 000 / 135 000   1 usable CPU (the platform's ceilings)
+    T = 1:  30 000 / 44 000 / 45 000 / 60 000 /  66 000   3+ usable CPUs
+    T = 2:  65 000 / 79 000 / 80 000 / 95 000 / 101 000   2 usable CPUs
+    T = 3: 100 000 /114 000 /115 000 /130 000 / 136 000   1 usable CPU (the platform's ceilings)
 
 Both Tools run three searches (the PAC since SLIP of project 67, which retired T7, «the PAC stays one search») and declare
 their row by the machine's usable CPUs (``operations_by_usable_cpus``); the platform picks it once, when it builds its
@@ -85,7 +85,9 @@ from backend.app.utils.runtime.errors import code_site
 
 logger = get_logger(__name__)
 
-_PLAN_RESULT_BYTES = 512 * 1024
+#: The platform's own caps, declared as they are: a larger number here would be lowered without a word.
+_PARAMETER_BYTES = 192 * 1024
+_PLAN_RESULT_BYTES = 768 * 1024
 
 #: The engine failures whose message the log carries, as ``reason`` (R1-B of project 67, the developer's rule of 20/11/2026).
 #: A closed list, matched by exact type: a class enters only once every place that raises it has been read, and its
@@ -106,7 +108,7 @@ _POST_ENGINE_RESERVE_MS = 2_000
 RUN_LIMIT_MS = 30_000
 #: Past the runs' window: the last run's grace, the model built before the runs, the replay. Today's 44 s − 30 s.
 _PAST_WINDOW_MS = 14_000
-#: Past the server's deadline: the transport back to the page. Today's 65 s − 59 s.
+#: Past the server's deadline: the transport back to the page. Today's 66 s − 60 s.
 _TRANSPORT_MS = 6_000
 _QUEUE_MS = 5_000
 _CLEANUP_MS = 5_000
@@ -131,7 +133,7 @@ def plan_policy(turns: int, *, run_limit_ms: int = RUN_LIMIT_MS, grace_ms: int =
         deduplication="none",
         # Lot PN-P2 of release 1.5, both Tools: a plan not proven the best may go on for another round, with this row's limits.
         resumable=True,
-        max_parameter_bytes=262_144,
+        max_parameter_bytes=_PARAMETER_BYTES,
         max_result_bytes=_PLAN_RESULT_BYTES,
         queue_timeout_ms=_QUEUE_MS,
         engine_timeout_ms=window,
@@ -168,7 +170,7 @@ _PREVIEW_POLICY = ToolOperationPolicy(
     pure=True,
     deterministic=True,
     deduplication="none",
-    max_parameter_bytes=262_144,
+    max_parameter_bytes=_PARAMETER_BYTES,
     max_result_bytes=_PLAN_RESULT_BYTES,
     queue_timeout_ms=_QUEUE_MS,
     engine_timeout_ms=_PREVIEW_SOFT_MS,
@@ -217,7 +219,7 @@ def _log_engine_failure(exc: Exception, execution_id: str) -> None:
 @register_plugin(ToolPluginRegistry)
 class PacAllocatorTool(ToolPlugin):
     contract_version = "2.1.0"
-    implementation_version = "2.1.1"
+    implementation_version = "2.1.2"
 
     services = (
         ToolService(

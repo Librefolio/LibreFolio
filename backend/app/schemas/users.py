@@ -62,6 +62,11 @@ class AdminUserRead(StrictModel):
     )
     pending_email_change: bool = Field(default=False, description="A change of address asked from Profile waits for its link: the address is not the account's yet, and the link can be revoked in the account links")
     avatar_url: Optional[IconAddress] = Field(default=None, description="The account's avatar from its user settings (an uploaded image or an address); null without one (N69-4)")
+    has_password: bool = Field(default=True, description="False for an account that only comes in from the sign-in provider")
+    password_allowed: bool = Field(default=True, description="Whether the account may use a password here (the password_login setting)")
+    provider_linked: bool = Field(default=False, description="Linked to today's sign-in provider: a link to an earlier one does not count")
+    provider_last_login_at: Optional[UTCDateTime] = Field(default=None, description="The last sign-in from the provider; null when there was none")
+    has_way_in: bool = Field(default=True, description="False when the account, active or not, has neither a password it may use nor a link to the provider: a reset link brings it back")
 
 
 class AdminUserListResponse(BaseListResponse[AdminUserRead]):
