@@ -1036,7 +1036,7 @@ def _parallel_for_scope(args, scope: str, workers: int, verbose: bool) -> tuple:
     assume = bool(getattr(args, "assume_scoped", False)) and len(classes) > 1
     p = plan(scope, workers, classes=classes, assume_scoped=assume)
     if p["errors"]:
-        print_warning(f"⚠️  Inventory incomplete, running serially: {sorted(p['errors'])}")
+        print_warning(f"Inventory incomplete, running serially: {sorted(p['errors'])}")
         return True, set()
     if len(p["groups"]) <= 1 or not p["parallel_paths"]:
         return True, set()
@@ -1256,15 +1256,15 @@ def _finish_coverage(success: bool) -> int:
         print()
         print_header("Coverage Report Summary")
         if success:
-            print_success("✅ All tests passed with coverage tracking!")
+            print_success("All tests passed with coverage tracking!")
         else:
-            print_warning("⚠️  Some tests failed, but coverage was still tracked")
+            print_warning("Some tests failed, but coverage was still tracked")
 
         is_front = _common._COVERAGE_SOURCE == "frontend"
         is_all = _common._COVERAGE_SOURCE is None
 
         print()
-        print(f"{Colors.GREEN}📊 Generating final coverage report...{Colors.NC}")
+        print("⏳ Generating final coverage report...")
         print()
         finalized = _finalize_coverage(is_front, is_all) if _common._COVERAGE_PY else None
         if _common._COVERAGE_JS:
