@@ -10,6 +10,9 @@
   with a weight is the Rebalancer's row (PN-CASSA of release 1.5); a cash with limits alone publishes its value and limits
   only (`PacCashEntryRow`): every other cell of its reads «—», and a line under the table says such rows are not parts of
   the 100 %. Where a text holds for one Tool only, each Tool has its own help.
+  «All the cash» (release 1.5) has a row after the cash entries: with a target it takes the place of «Cassa senza
+  obiettivo», the same money; with limits alone it shows its final value and limits, «—» elsewhere, and a line under the
+  table says why it is not a part of the 100 % (§9.68: the PAC's line about its cash rows, the Rebalancer's own).
 -->
 <script lang="ts">
     import {MediaQuery} from 'svelte/reactivity';
@@ -21,7 +24,7 @@
     import type {PlannerExactMoney, PlannerExactNumber, PlannerNumberAvailability, PlannerSolution, RebalancerAssetRow, RebalancerCashRow, RebalancerSolution, RebalancerUninvestedRow} from '../types';
     import {HINT} from '../ui';
     import ResultCell, {type ResultCellContent} from './ResultCell.svelte';
-    import {allocationRows, exactSign, isUninvestedPart, UNINVESTED_PARTS, weightScale, type AllocationRow, type ResultNames} from './model';
+    import {allocationRows, exactSign, hasOwnCashRowTarget, isUninvestedPart, weightScale, type AllocationRow, type ResultNames} from './model';
     import TableColumns from '../shared/TableColumns.svelte';
     import {getPlannerProfile, storageKey, testId} from '../profile';
 
@@ -46,6 +49,12 @@
     const limited = $derived(rows.some((entry) => !isUninvestedPart(entry) && (entry.row.minimum != null || entry.row.maximum != null)));
     /** «Value sold» exists only when the plan sells (PN-F4b of release 1.5). */
     const sells = $derived(rows.some((entry) => entry.kind === 'asset' && entry.row.sell_mid_value != null && exactSign(entry.row.sell_mid_value.value) !== 0));
+    /** The parts the table has a row for, each with its line underneath. */
+    const parts = $derived(rows.filter(isUninvestedPart).map((entry) => entry.kind));
+    /** A cash row with limits alone, a Broker's (the PAC's) or «All the cash»: it is not a part of the 100 %. */
+    const limitsOnlyCash = $derived(rows.some((entry) => (entry.kind === 'cash' || entry.kind === 'other_cash') && !('target_weight' in entry.row)));
+    /** «All the cash», or what is left of it when another cash has a target of its own. */
+    const otherCashLabel = $derived(hasOwnCashRowTarget(solution.cash_rows) ? $t('tools.portfolioRebalancer.planner.targets.otherCashRest') : $t('tools.portfolioRebalancer.planner.targets.otherCash'));
     const scale = $derived(weightScale(rows.flatMap((entry) => (isUninvestedPart(entry) ? [entry.row.final_weight] : [fields(entry).target_weight, fields(entry).final_weight]))));
     /** The two parts' names and helps (TL-5 of project 67). */
     const PART_KEYS = {untargeted_cash: 'untargetedCash', costs: 'costs'} as const;
@@ -90,6 +99,7 @@
     function item(entry: AllocationRow): ResultCellContent {
         if (entry.kind === 'asset') return {type: 'asset', assetId: entry.row.asset_id, label: assetLabel(entry.row.asset_id), asset: draft.asset(entry.row.asset_id) ?? null, testid: testId('allocation-item', profile)};
         if (entry.kind === 'cash') return {type: 'broker', brokerId: entry.row.broker_id, label: names.broker(entry.row.broker_id), broker: draft.broker(entry.row.broker_id) ?? null, currency: entry.row.currency, testid: testId('allocation-item', profile)};
+        if (entry.kind === 'other_cash') return {type: 'otherCash', label: otherCashLabel, testid: testId('allocation-item', profile)};
         return {type: 'label', text: partName(PART_KEYS[entry.kind]), testid: testId('allocation-item', profile), attrs: {'data-kind': entry.kind}};
     }
 
@@ -248,13 +258,16 @@
         enableContextMenu={false}
         tableLayout="auto"
     />
-    {#each UNINVESTED_PARTS as part (part)}
+    {#each parts as part (part)}
         <p class={HINT} data-testid={testId('allocation-uninvested-note', profile)} data-kind={part}>
             <span class="font-medium">{partName(PART_KEYS[part])}:</span>
             {help(PART_KEYS[part])}
         </p>
     {/each}
-    {#if pac && rows.some((entry) => entry.kind === 'cash' && !('target_weight' in entry.row))}
+    {#if pac && limitsOnlyCash}
         <p class={HINT} data-testid={testId('allocation-cash-note', profile)}>{$t('tools.pacAllocator.planner.result.allocation.cashRowsNote')}</p>
+    {:else if !pac && rows.some((entry) => entry.kind === 'other_cash' && !('target_weight' in entry.row))}
+        <!-- The Rebalancer's cash entries all have a weight: with limits alone only «All the cash» is outside the 100 %. -->
+        <p class={HINT} data-testid={testId('allocation-other-cash-note', profile)}>{$t(`${R}.otherCashNote`, {values: {name: otherCashLabel, untargeted: partName(PART_KEYS.untargeted_cash)}})}</p>
     {/if}
 </div>
