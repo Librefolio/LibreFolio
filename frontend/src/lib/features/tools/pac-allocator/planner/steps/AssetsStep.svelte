@@ -60,22 +60,10 @@
     // A position in another currency needs a rate for its gain: the pending ones are read here with the FX step's reader
     // (PN §9.10), which remembers them for that step. The Rebalancer only: the PAC has no positions.
     const rates = profile.positions ? new FxRateReader() : null;
-    onDestroy(() => rates?.stop());
-    /** Pairs asked while the step is open: a failed read is repeated by «Retry», or along with a new pair, never on its own. */
-    const askedRates = new Set<string>();
-    $effect(() => {
-        if (!rates) return;
-        const pending = rates.pending(draft);
-        const required = draft.requiredPairs;
-        untrack(() => {
-            // A pair no longer needed may come back: it is asked again then.
-            for (const pair of askedRates) if (!required.includes(pair)) askedRates.delete(pair);
-            if (pending.every((pair) => askedRates.has(pair))) return;
-            // Every pending pair travels: a new read drops the error, so the failed ones must be in it.
-            for (const pair of pending) askedRates.add(pair);
-            void rates.read(draft, pending, accountGeneration);
-        });
-    });
+    rates?.follow(
+        () => draft,
+        () => accountGeneration,
+    );
     const busy = $derived(reader.busy || (rates?.busy ?? false));
     /** The read that could not be made, shown with its «Retry»: the Assets' first, then the rates'. */
     const failed = $derived(reader.error ? reader : rates?.error ? rates : null);
