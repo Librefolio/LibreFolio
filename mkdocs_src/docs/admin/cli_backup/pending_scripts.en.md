@@ -7,11 +7,20 @@ A script, or a machine that reaches the server over `ssh`, reads the state with 
 | Key | Value |
 | --- | --- |
 | `state` | `none`, `pending`, `in_progress`, `committed`, `rolled_back` or `unreadable` |
-| `reason` | The rollback reason of a `rolled_back` state (`first_start_failed`, `swap_interrupted`, `swap_failed`, `stage_missing`, `stage_expired`), `owner_assignment` for a `committed` state whose owner's account failed, or `io`, `not_a_file`, `invalid` for an `unreadable` one; `null` otherwise |
+| `reason` | The rollback reason of a `rolled_back` state (`first_start_failed`, `swap_interrupted`, `swap_failed`, `stage_missing`, `stage_expired`, `allowed_backups_not_enough`), `owner_assignment` for a `committed` state whose owner's account failed, or `io`, `not_a_file`, `invalid` for an `unreadable` one; `null` otherwise |
 | `waiting` | Why a start did not apply a restore that waits: `backup_running`, `other_data_directory`, `server_running`, `instance_blocked`, `no_space` (no room for the safety backup), or `null` |
 | `backup_created_at` | When the backup of the restore was made, as `2026-10-23T03:00:12Z` (UTC); `null` with no state, or an unreadable one |
 | `safety_copy` | `{"present": true, "at": "<date>Z"}` while the safety backup of this very restore is kept, `at` being when it was made; otherwise `{"present": false, "at": null}`. With `unreadable`, `false` means that it is not known: look for a `pre-restore` backup in `backups/` |
 | `choices` | The words `--recover` accepts now, in the table below |
+| `space` | With `"waiting":"no_space"`, what the restore needs now, in the table below; `null` otherwise, and when it cannot be measured |
+
+**`space`.** An object with three keys: `remedy`, in the table below; `missing_bytes`, how much to free for the next start to apply the restore with no other permission, `0` with `restart`; `backups`, how many kept backups the permission lets the restore delete, or would let it.
+
+| `remedy` | It means | What to do |
+| --- | --- | --- |
+| `allow_removing_backups` | Deleting kept backups would make room, and nobody allowed it | `backup pending --allow-removing-backups`, or free some space and restart |
+| `free_space` | Not even that would be enough | Free `missing_bytes`, then restart |
+| `restart` | There is room now, or what may go is enough | Restart LibreFolio |
 
 After a `--recover`, the line describes the state **after** it and adds `recover`, `{"choice": "<word>", "done": true}` or `false`, and, with an exit code other than `0`, `error`, the word of the exit-code table.
 
@@ -32,8 +41,9 @@ The key is absent when the account is set at the next start, and when the recove
 | `unreadable` | The state cannot be read: [An Unreadable Restore State](pending.md#backup-pending-unreadable) | `previous` |
 
 ```json
-{"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"]}
-{"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"]}
+{"state":"unreadable","reason":"invalid","waiting":null,"backup_created_at":null,"safety_copy":{"present":false,"at":null},"choices":["previous"],"space":null}
+{"state":"pending","reason":null,"waiting":"server_running","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":null}
+{"state":"pending","reason":null,"waiting":"no_space","backup_created_at":"2026-10-22T21:30:05Z","safety_copy":{"present":false,"at":null},"choices":["cancel"],"space":{"remedy":"allow_removing_backups","missing_bytes":220623667,"backups":4}}
 ```
 
 The line never holds a username, an email, a path or an identifier: who confirmed, the data directory and the checked copy are not in it.
@@ -47,7 +57,7 @@ The line never holds a username, an email, a path or an identifier: who confirme
 | Exit | When | `error` in the line |
 | --- | --- | --- |
 | `0` | Done: the state was set aside, or the restore waiting was dropped | none |
-| `2` | A usage error: `--recover` without a choice, `--recover` with `--cancel`, or `--json` with `--cancel` (use `--recover cancel`) | none: the line is not written |
+| `2` | A usage error: `--recover` without a choice, `--recover` with `--cancel`, or `--json` with `--cancel` (use `--recover cancel`) or with `--allow-removing-backups` | none: the line is not written |
 | `3` | Nothing to recover: no restore state, or the choice was already done | `nothing_to_recover` |
 | `4` | The choice is not valid in this state, such as `previous` while the state can be read, `cancel` while it cannot, or a word that is not a choice: nothing changes | `choice_not_valid` |
 | `5` | It failed: LibreFolio is running on this data directory (`restore_in_use`), an earlier version left data in `.restore/previous/`, and nothing was touched (`restore_apply_failed`: [what to do](../configuration_security/shutdown.md#exit-78)), the restore cannot be dropped (`failed`): nothing is claimed done. With a missing data directory, `5` too, but no line: stdout empty, stderr says why | `restore_in_use`, `restore_apply_failed` or `failed` |
