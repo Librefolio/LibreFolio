@@ -55,9 +55,20 @@ _QUADRATIC_ROW_TOLERANCE = 1e-6
 # «Target first» minimizes D/F, a small number (0.012 on an ordinary portfolio) spread over orders of 100 000 steps of a cent.
 # SCIP solves its relaxations up to 1e-7 per step (numerics/dualfeastol): written as it is, one came back «optimal» at 0.0131
 # when its optimum was 0, and became a false lower bound (release 1.5). In thousandths the same tolerance weighs a thousand
-# times less. Tightening the tolerance instead slowed every other plan, and SCIP 10.0 filled the log with warnings. The PAC
-# shares the objective but keeps D/R as it is: no false bound of this kind was seen there, and the factor was not measured.
+# times less. Tightening the tolerance instead slowed every other plan, and SCIP 10.0 filled the log with warnings.
+# Ordinary PACs, 900 to 3 000 € in cents, closed on a worse plan the same way, by 1.24 € at most (23/12/2026): they count in
+# thousandths too, from ``FINE_DISTANCE_STEPS`` up.
 _DISTANCE_UNITS = 1000
+
+# From this many steps of its largest order up, a PAC «Target first» counts its distance in thousandths and proves it twice
+# (``proves_distance_twice``). Below, as with orders in whole shares, no search was seen closing on a worse plan, and the
+# second proof would only cost: 2 ETFs on two Brokers, one deposit of 3 000 € in whole shares, went from 11 to 21 s.
+FINE_DISTANCE_STEPS = 10_000
+
+# The PAC's second proof (``solver._prove_again``) counts finer still. In thousandths three searches of the PAC still closed on
+# a worse plan, by up to 0.14 €. This factor for the whole search, instead, lost too many proofs: ten ETFs on one Broker at
+# 3 000 € closed 2 times of 40 in 8 s, against 39.
+_SECOND_PROOF_UNITS = 100_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,7 +77,8 @@ class ObjectiveStage:
 
     ``scale``: SCIP minimizes ``scale ×`` the exact value of the view's objective (D2 of the step-2 plan of project 67): the
     Rebalancer's ``plan_score`` is ``J`` in euros at scale 1 (``λ·D/F + C``), and «Target first»'s ``target_distance`` is
-    ``D`` at scale ``1000/F`` (lot S1: the residuals are written over ``√F``; ``_DISTANCE_UNITS``; the PAC's stays ``1/R``).
+    ``D`` at scale ``1000/F`` (lot S1: the residuals are written over ``√F``; ``_DISTANCE_UNITS``; ``1/R`` in a PAC of small
+    orders).
     ``band``: how far below the truth the stage's
     value may sit because of its quadratic rows, in SCIP's units (D3). ``integral``: the expression takes only whole values,
     so it is pinned exactly. ``tie_break``: a plan found at this stage replaces the best one only if the objectives before
@@ -220,14 +232,26 @@ def _over(wealth: Fraction) -> Fraction:
     return 1 / wealth if wealth > 0 else Fraction(1)
 
 
-def _rebalancer_cascade(model: Model, scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables, inputs: ObjectiveInputs, view: ExactPolicyView, cells: dict) -> list[ObjectiveStage]:
+def largest_order_steps(view: ExactPolicyView) -> int:
+    """The steps of the largest purchase the plan may make: whole units, or cents when it is placed by amount."""
+    return max((access.upper_quanta for access in view.decisions if access.family == "buy_quantum"), default=0)
+
+
+def proves_distance_twice(scenario: ExactPlannerScenario, view: ExactPolicyView) -> bool:
+    """Whether the request is a PAC «Target first» with orders of ``FINE_DISTANCE_STEPS`` or more: its distance is counted in
+    thousandths and, once closed, proven again (``solver._prove_again``). One rule for both, since neither is enough alone."""
+    fidelity = scenario.target_fidelity
+    return scenario.product == "pac" and fidelity is not None and fidelity.kind == "target_first" and largest_order_steps(view) >= FINE_DISTANCE_STEPS
+
+
+def _rebalancer_cascade(model: Model, scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables, inputs: ObjectiveInputs, view: ExactPolicyView, cells: dict, *, second_proof: bool = False) -> list[ObjectiveStage]:
     """The Rebalancer's cascade (B2 of project 67), in the order of the view: one score, or the «Target first» chain, then
     the tie-breaks, which choose only among plans no worse on what precedes them (D4)."""
     parts = _rebalancer_parts(model, scenario, facts, variables, inputs, cells)
     fidelity = inputs.fidelity
     if fidelity is not None and fidelity.kind == "target_first":
-        # SCIP minimizes D/F (lot S1), in thousandths for the Rebalancer; the exact value of the stage is D.
-        units = _DISTANCE_UNITS if scenario.product == "rebalancer" else 1
+        # SCIP minimizes D/F (lot S1), in the units its tolerances need; the exact value of the stage is D.
+        units = _SECOND_PROOF_UNITS if second_proof else _DISTANCE_UNITS if scenario.product == "rebalancer" or proves_distance_twice(scenario, view) else 1
         stages = [
             ObjectiveStage(code="target_distance", expression=units * parts.distance, scale=units * _over(inputs.reference), band=units * parts.distance_rows * _QUADRATIC_ROW_TOLERANCE, units=units),
             ObjectiveStage(code="wealth_loss", expression=parts.wealth_loss),
@@ -256,8 +280,11 @@ def build_objective_cascade(
     inputs: ObjectiveInputs,
     view: ExactPolicyView,
     cells: dict | None = None,
+    *,
+    second_proof: bool = False,
 ) -> list[ObjectiveStage]:
     """Return the complete ordered cascade of the ``primary`` view, the same for both Tools (SLIP of project 67): the score
-    or the «Target first» chain, the tie-breaks, then the canonical tie-break vector.
+    or the «Target first» chain, the tie-breaks, then the canonical tie-break vector. ``second_proof`` counts the distance in
+    the finer units of ``_SECOND_PROOF_UNITS``.
     """
-    return _rebalancer_cascade(model, scenario, facts, variables, inputs, view, cells or {})
+    return _rebalancer_cascade(model, scenario, facts, variables, inputs, view, cells or {}, second_proof=second_proof)
