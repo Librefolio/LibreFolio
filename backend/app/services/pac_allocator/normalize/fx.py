@@ -100,11 +100,13 @@ class _FxRules(_NormalizerBase):
 
         A BUY conversion from pool currency c into quote currency q is worth
         ``rate(c→q)·(1−spread)·rate(q→V)`` in the valuation currency V; above
-        ``rate(c→V)`` it would create value. Rates are stored with ten
-        decimals, so three coherent rates can miss the triangle by their
-        storage error: the check tolerates the first-order relative error of
-        the product, ``β = h·(1/R₁ + 1/R₂ + 1/R₃)`` over the three stored
-        values, with h half a unit of the tenth decimal. Inside that band the
+        ``rate(c→V)`` it would create value. A stored rate keeps 15
+        significant digits (ten decimals in a row stored before DF-8), so
+        three coherent rates can miss the triangle by their storage error: the
+        check tolerates the first-order relative error of the product,
+        ``β = h·(1/R₁ + 1/R₂ + 1/R₃) + 3·u`` over the three stored values,
+        with h half a unit of the tenth decimal and u one unit of the 15th
+        significant digit, ``10⁻¹⁴`` of a rate. Inside that band the
         evaluator plans the conversion at the triangle
         (``calculate_planning_fx_rate``), so it creates no value either. The
         checked conversions are exactly those ``validate_fx_pair_closure``
