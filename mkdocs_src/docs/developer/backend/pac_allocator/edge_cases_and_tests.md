@@ -22,7 +22,8 @@
 | The last cent of a cell that pays a tax | the prudent model keeps one minor unit where the tax can round, so a plan may end a cent short of the exact best |
 | Buying and selling the same Asset | never in one plan, on any Broker (`NO_ASSET_BUY_AND_SELL`) |
 | Limits that contradict each other or today's portfolio | `allocation.bound_min_above_max`, `bounds_min_sum_exceeds_reference`, `bound_max_below_current` → `invalid`; the preview lists them in `limit_problems` |
-| Funding cannot reach any Broker that buys, nor (PAC) a cash with a weight | that cash is "trapped": in the PAC it stays outside `R`, so it does not distort the target. With a weight on all the cash nothing is trapped |
+| Funding cannot reach any Broker that buys, nor (PAC) a cash with a weight | that cash is "trapped": in the PAC it stays outside `R`, so it does not distort the target, and [buys nothing](pipeline.md#idle-cash). With a weight on all the cash nothing is trapped |
+| A limit only trapped cash could honour, such as a minimum on an ETF at 0 % sold where that cash is | `ready_infeasible` with `allocation.bounds_unsatisfiable` on the limit |
 | A cash above its target, with nowhere free to send the excess | a fee paid from it never brings the plan nearer: the [costs count where they weigh most](pipeline.md#lost-money) |
 | Source Broker equals destination Broker of a funding route | its decision is bounded at `0` |
 | An order minimum (`minimum_if_active`) above what the cash allows | that order stays at zero: the minimum applies only to an active order |
@@ -64,6 +65,7 @@ Rounding top-ups, cash limits missed by rounding, «infeasible» with limits and
 | `test_services/test_pac_planner_reference.py` | `services pac-planner-reference` | The PAC's reference plans, frozen in a file, and the rules later plans are held to |
 | `test_services/test_pac_planner_slip.py` | `services pac-planner-slip` | The PAC planned on the common engine |
 | `test_services/test_pac_planner_pac_cash.py` | `services pac-planner-pac-cash` | A weight on cash in the PAC: the two refusals, the base `R`, the result rows, the preview |
+| `test_services/test_pac_planner_idle_cash.py` | `services pac-planner-idle-cash` | [Idle cash buys nothing](pipeline.md#idle-cash): the limits it alone could honour, the roads, the deposits, the fee, every plan of small cases |
 | `test_services/test_pac_planner_other_cash.py` | `services pac-planner-other-cash` | «All the cash» in both Tools: the base, the checks, the row, the preview, every plan of small cases |
 | `test_services/test_pac_planner_report.py`, `test_pac_planner_wire_numbers.py` | `services pac-planner-report`, `services pac-planner-wire-numbers` | The wire projection |
 | `test_api/test_pac_planner_tool_api.py` | `api pac-planner-tool` | Both services through `POST /api/v1/tools/compute`, and the failure log |
