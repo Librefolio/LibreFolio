@@ -325,12 +325,12 @@ def calculate_planning_fx_rate(
 
     Each valuation rate is valuation-currency units per unit of its currency,
     so their ratio is the rate of the round trip through the valuation
-    currency. Stored rates carry ten decimals, and the normalizer tolerates a
-    cross rate just above that triangle by the error of that storage; at the
-    raw rate such a conversion would create value. The cap removes it. The
-    result equals ``calculate_effective_fx_rate`` when either currency is the
-    valuation currency or the rates agree, and the approved rate stays the
-    published spot.
+    currency. A stored rate keeps 15 significant digits (ten decimals in an old
+    row), and the normalizer tolerates a cross rate just above that triangle by
+    the error of that storage; at the raw rate such a conversion would create
+    value. The cap removes it. The result equals ``calculate_effective_fx_rate``
+    when either currency is the valuation currency or the rates agree, and the
+    approved rate stays the published spot.
     """
     effective_rate = calculate_effective_fx_rate(
         approved_rate=approved_rate,
