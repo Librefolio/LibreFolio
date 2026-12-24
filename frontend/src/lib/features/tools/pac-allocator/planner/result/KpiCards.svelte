@@ -22,7 +22,7 @@
     import {formatExactMoneyPlain, formatExactPercent, formatExactPoints, type CurrencyDigits} from '../format';
     import type {PlannerExactMoney, PlannerReadyResult, PlannerSolution, RebalancerSolution} from '../types';
     import {BADGE, CARD, HINT, SECTION_TITLE} from '../ui';
-    import {exactSign, planBuys, planSells, resultNames, solverSetting} from './model';
+    import {exactSign, planBuys, planSells, resultNames, solverSetting, hasOwnCashRowTarget} from './model';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {getPlannerProfile, testId} from '../profile';
     import {isTieBreak} from '../policies';
@@ -84,8 +84,12 @@
             const row = rebalancer.asset_rows.find((item) => item.asset_id === ref.asset_id);
             return row ? {row, label: names.asset(ref.asset_id)} : null;
         }
-        // «All the cash»: this page sends no such entry yet, so no answer names it.
-        if (ref.kind === 'other_cash') return null;
+        if (ref.kind === 'other_cash') {
+            // Only with a target is «All the cash» an item of the distance, so only then can it be named here.
+            const row = rebalancer.other_cash_row;
+            if (!row || !('target_weight' in row)) return null;
+            return {row, label: hasOwnCashRowTarget(rebalancer.cash_rows) ? $t('tools.portfolioRebalancer.planner.targets.otherCashRest') : $t('tools.portfolioRebalancer.planner.targets.otherCash')};
+        }
         const row = rebalancer.cash_rows.find((item) => item.broker_id === ref.broker_id && item.currency === ref.currency);
         return row ? {row, label: $t(`${R}.cashItem`, {values: {broker: names.broker(ref.broker_id), currency: ref.currency}})} : null;
     }

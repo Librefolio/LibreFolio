@@ -87,7 +87,6 @@ import {
     planMarginScale,
 } from './model';
 import {marginShade} from '$lib/theme/chartColorScales';
-import {marginScaleLevel} from '../marginScale';
 import type {RebalancerSellRow, RebalancerSolution} from '../types';
 import browser from './__fixtures__/rebalancer-browser.json';
 import sales from './__fixtures__/rebalancer-sales.json';
@@ -630,48 +629,34 @@ describe('a plan that sells (lot PN-F4b)', () => {
 });
 
 /**
- * PN-R2B of release 1.5: the colour of a margin. Full yellow at the plan's base × 0,00025 (10 € on a base of
- * 40 000 €), green at zero, mixed between: `t = min(1, margin / (base × 0,00025))`. It colours, it is never a figure;
- * the only figure is the end of the scale, masked by its formatter like every money of the plan.
+ * PN-R2B of release 1.5: the colour of a margin. Green at zero, full yellow at the end of the scale the backend publishes
+ * with it (`scale_end`, §9.61), mixed between: `t = min(1, margin / scale_end)`. It colours, it is never a figure; the
+ * only figure is the end of the scale, masked by its formatter like every money of the plan.
  */
-function marginResult(margin: {amount: string; currency: string} | null, base = '40000', currency = 'EUR'): PlannerReadyResult {
-    return {outcome: 'incumbent_found', proof: {kind: 'not_proven', margin}, primary_solution: {accounting: {fixed_reference: {value: {kind: 'finite_decimal', value: base}, currency}}}} as unknown as PlannerReadyResult;
+function marginResult(margin: {amount: string; scale_end: string; currency: string} | null): PlannerReadyResult {
+    return {outcome: 'incumbent_found', proof: {kind: 'not_proven', margin}} as unknown as PlannerReadyResult;
 }
 
-const euros = (amount: string) => ({amount, currency: 'EUR'});
+const euros = (amount: string, scaleEnd = '10') => ({amount, scale_end: scaleEnd, currency: 'EUR'});
 
 describe('the margin scale (PN-R2B)', () => {
     it.each([
-        ['0', '40000', 0],
-        ['5', '40000', 0.5],
-        ['10', '40000', 1],
-        ['25', '40000', 1],
-        ['0.1', '1000', 0.4],
-    ])('a margin of %s on a base of %s is at %s', (margin, base, level) => {
-        expect(planMarginScale(marginResult(euros(margin), base))?.level).toBeCloseTo(level, 9);
+        ['0', '10', 0],
+        ['5', '10', 0.5],
+        ['10', '10', 1],
+        ['25', '10', 1],
+        ['0.1', '0.25', 0.4],
+    ])('a margin of %s on a scale ending at %s is at %s', (margin, scaleEnd, level) => {
+        expect(planMarginScale(marginResult(euros(margin, scaleEnd)))?.level).toBeCloseTo(level, 9);
     });
 
-    it('is nothing without a published margin', () => {
+    it('is nothing without a published margin, or without a plan', () => {
         expect(planMarginScale(marginResult(null))).toBeNull();
+        expect(planMarginScale({outcome: 'no_incumbent'} as unknown as PlannerReadyResult)).toBeNull();
     });
 
-    it('is full yellow when the base cannot compare: zero, or another currency', () => {
-        for (const result of [marginResult(euros('1'), '0'), marginResult(euros('1'), '40000', 'USD')]) {
-            expect(planMarginScale(result)).toEqual({level: 1, end: null});
-        }
-    });
-
-    it("ends at base × 0,00025, in the plan's currency", () => {
-        const end = planMarginScale(marginResult(euros('1'), '40000'))?.end;
-        expect(end?.currency).toBe('EUR');
-        expect(Number(end?.amount)).toBeCloseTo(10, 6);
-        expect(end?.amount).not.toContain('e');
-    });
-
-    it('the level of two numbers is bounded, and full when the base is not a positive number', () => {
-        expect(marginScaleLevel(-1, 40000)).toBe(0);
-        expect(marginScaleLevel(1e9, 40000)).toBe(1);
-        expect([marginScaleLevel(1, 0), marginScaleLevel(1, -5), marginScaleLevel(1, Number.NaN)]).toEqual([1, 1, 1]);
+    it('ends where the backend says, in the currency of the margin', () => {
+        expect(planMarginScale(marginResult(euros('1', '2.75')))?.end).toEqual({amount: '2.75', currency: 'EUR'});
     });
 
     it('the shade mixes the success and warning roles in oklab, by the level', () => {

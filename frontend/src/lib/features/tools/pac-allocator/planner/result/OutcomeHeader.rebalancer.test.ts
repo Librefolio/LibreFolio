@@ -247,7 +247,7 @@ describe('the PAC distance help (SLIP-D3b2)', () => {
  * «How good it is» and «Score». The first says what the proof says and, with a published margin, by how much the plan
  * could be bettered, on a green-to-yellow colour (`planMarginScale`); the badge of the proof takes the same colour.
  * The second has the score and what it is; under «Target first» the distance and the money lost. Every figure shown is
- * a published one, the end of the scale apart (the plan's base × 0,00025). The score's tooltip opens from the tile's
+ * a published one, the end of the scale included (`scale_end`, §9.61). The score's tooltip opens from the tile's
  * title and from the badge, with the same text, three paragraphs, in the four languages.
  */
 const BASE = 'tools.pacAllocator.planner.result.quality';
@@ -272,9 +272,9 @@ function variant(proof: Json): Json {
     return result;
 }
 
-const notProven = (amount: string | null) => ({kind: 'not_proven', reason_code: 'allocation.proof_not_confirmed', margin: amount === null ? null : {amount, currency: 'EUR'}});
-/** The base of the fixture, 59391.47 EUR: the colour is full yellow at base × 0,00025 ≈ 14.85 EUR. */
-const BASE_VALUE = Number((browser.result as Json).primary_solution.accounting.fixed_reference.value.display_decimal);
+/** The end of the colour's scale, as the backend publishes it beside the margin: there the colour is full yellow. */
+const SCALE_END = '14.85';
+const notProven = (amount: string | null) => ({kind: 'not_proven', reason_code: 'allocation.proof_not_confirmed', margin: amount === null ? null : {amount, scale_end: SCALE_END, currency: 'EUR'}});
 
 const tile = () => screen.queryByTestId(`${P}-outcome-quality`);
 const badge = () => document.querySelector<HTMLElement>('[data-badge="proof"] span');
@@ -292,7 +292,7 @@ describe('the header says how good the plan is (PN-R2B)', () => {
 
     it('with a margin: the tile says it, and tile and badge share the colour and the scale', () => {
         show(variant(notProven('0.14')));
-        const level = ((0.14 / (BASE_VALUE * 0.00025)) * 100).toFixed(1);
+        const level = ((0.14 / Number(SCALE_END)) * 100).toFixed(1);
         expect(tile()?.getAttribute('data-state')).toBe('within');
         expect(tile()?.textContent).toContain(money('0.14'));
         expect(tile()?.textContent).toContain(get(t)(`${BASE}.within`, {values: {margin: money('0.14')}}));
@@ -300,7 +300,7 @@ describe('the header says how good the plan is (PN-R2B)', () => {
         expect(badge()?.getAttribute('data-margin-level')).toBe(level);
         const scale = screen.getByTestId(`${P}-outcome-quality-scale`);
         expect(scale.textContent).toContain(money('0'));
-        expect(scale.textContent).toContain(get(t)(`${BASE}.scaleEnd`, {values: {amount: money((BASE_VALUE * 0.00025).toFixed(2))}}));
+        expect(scale.textContent).toContain(get(t)(`${BASE}.scaleEnd`, {values: {amount: money(SCALE_END)}}));
     });
 
     it('a margin past the end of the scale is full yellow', () => {
@@ -319,7 +319,7 @@ describe('the header says how good the plan is (PN-R2B)', () => {
 
     it('the margin and the end of the scale are personal money: masked in privacy mode, both ways', async () => {
         show(variant(notProven('0.14')));
-        const end = money((BASE_VALUE * 0.00025).toFixed(2));
+        const end = money(SCALE_END);
         setPrivacyEnabled(true);
         flushSync();
         await tick();
