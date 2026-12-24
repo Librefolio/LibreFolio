@@ -323,6 +323,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El total de ingresos de la Exportación IA cuenta los ingresos que puede convertir, como hace el Panel, y nombra los tipos de cambio que faltan.
 - Los resúmenes de lotes de la Exportación IA muestran las comisiones, impuestos e ingresos registrados en un activo cuando no había ningún lote abierto.
 - Un lote cerrado ya no muestra en el prompt un mínimo resultado no realizado.
+- La Exportación IA de un par de divisas ya no falla cuando una posición vinculada no tiene un valor conocido: enumera esa posición y da el total de su divisa como no conocido.
 
 #### 🖥️ Interfaz y accesibilidad
 

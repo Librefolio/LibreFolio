@@ -323,6 +323,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI Export's income total counts the income it can convert, as the Dashboard does, and names the missing exchange rates.
 - AI Export lot summaries show the fees, taxes and income recorded on an asset when no lot was open.
 - A closed lot no longer shows a tiny unrealized result in the prompt.
+- AI Export of a currency pair no longer fails when a linked position has no known value: it lists that position and gives the total of its currency as not known.
 
 #### 🖥️ Interface and accessibility
 
