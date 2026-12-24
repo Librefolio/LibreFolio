@@ -239,6 +239,21 @@ def test_a_large_deposit_idle_in_part_pays_with_the_rest_of_it(road: int, bought
     assert idle._final_cash(result.primary_solution, "fineco") == 20000
 
 
+# -- all the cash, in two currencies -------------------------------------------------------
+
+
+@FIDELITIES
+@pytest.mark.parametrize(("held", "minimum", "bought"), [(2000, 1000, 1500), (20000, 5000, 15500)])
+def test_all_the_cash_in_two_currencies_is_spent_down_to_its_minimum(held: int, minimum: int, bought: int, fidelity: dict) -> None:
+    """100 USD on Fineco count too, as 100 €: the minimum is ``minimum`` + 100."""
+    entry = {"kind": "other_cash", "weight": "0", "minimum": amount_limit(str(minimum + 100)), "maximum": None}
+    payload = idle._case(held={idle.FINECO: str(held), ("fineco", "USD"): "100"}, moves={("fineco", "directa"): str(held)}, cash=(entry,), usd=True)
+
+    plan, _solution = _plan(_priced(payload, a=500), fidelity)
+
+    assert plan == {A: bought, B: 0}
+
+
 # -- every plan of small cases -------------------------------------------------------------
 
 
