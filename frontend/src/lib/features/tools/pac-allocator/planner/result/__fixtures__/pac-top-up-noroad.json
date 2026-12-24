@@ -1215,6 +1215,7 @@
           "maximum": null
         }
       ],
+      "other_cash_row": null,
       "uninvested_row": {
         "before_value": {
           "value": {
