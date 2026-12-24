@@ -6725,7 +6725,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash"
   },
   "user/dashboard/kpi-cards.en.md": {
-    "md5": "97e379432855d24a85748fa675ff41a4",
+    "md5": "a2c0ad1b6a031af9e1bf66ac8883d6c9",
     "langs_done": [
       "es",
       "fr",
@@ -6745,7 +6745,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 305.2,
-        "stamped_at": "2026-12-23T23:17:34.980185+00:00",
+        "stamped_at": "2026-12-24T00:28:29.597109+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -6758,7 +6758,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 312.8,
-        "stamped_at": "2026-12-23T23:17:34.980185+00:00",
+        "stamped_at": "2026-12-24T00:28:29.597109+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -6771,7 +6771,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 370.6,
-        "stamped_at": "2026-12-23T23:17:34.980185+00:00",
+        "stamped_at": "2026-12-24T00:28:29.597109+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7173,7 +7173,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.en.md": {
-    "md5": "9d8d0dec1180b4b974ae8b4cd67e91de",
+    "md5": "26c5f9bf5e764747c27a8a1b5d1e96fd",
     "langs_done": [
       "es",
       "fr",
@@ -7191,7 +7191,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1627.8,
-        "stamped_at": "2026-12-22T17:01:55.914229+00:00",
+        "stamped_at": "2026-12-24T00:24:29.931521+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -7204,7 +7204,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 592.0,
-        "stamped_at": "2026-12-22T17:01:55.914229+00:00",
+        "stamped_at": "2026-12-24T00:24:29.931521+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -7217,7 +7217,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1380.0,
-        "stamped_at": "2026-12-22T17:01:55.914229+00:00",
+        "stamped_at": "2026-12-24T00:24:29.931521+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -7325,7 +7325,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/roi.en.md": {
-    "md5": "73af9d7142cc232e7d01c2d83c81363c",
+    "md5": "0bde44dea719303eb284e7686258b7af",
     "langs_done": [
       "es",
       "fr",
@@ -7343,7 +7343,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 86.1,
-        "stamped_at": "2026-12-23T23:17:31.080213+00:00",
+        "stamped_at": "2026-12-24T00:28:24.463757+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -7356,7 +7356,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 137.7,
-        "stamped_at": "2026-12-23T23:17:31.080213+00:00",
+        "stamped_at": "2026-12-24T00:28:24.463757+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -7369,7 +7369,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 545.5,
-        "stamped_at": "2026-12-23T23:17:31.080213+00:00",
+        "stamped_at": "2026-12-24T00:28:24.463757+00:00",
         "stamped_by": "translate-stamp"
       }
     },

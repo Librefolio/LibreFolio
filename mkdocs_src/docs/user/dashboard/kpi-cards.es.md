@@ -104,11 +104,11 @@ Un activo sin ningún precio se valora por lo que te costó: ese día no tiene n
 - **El TWRR juzga la estrategia, el MWRR tu resultado personal** — como para un gestor de fondos y un inversor.
 - **Las cuatro filas cubren todo el período.**
 - **`—` significa que no hay valor**: una rentabilidad que LibreFolio no puede calcular para el período.
-    - **El MWRR** muestra `—` cuando tu cartera vale cero o menos al final del período, por ejemplo después de venderlo todo y retirar el efectivo ([MWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md)). El TWRR se queda entonces en la rentabilidad que habías alcanzado ([Una cartera que has vaciado](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#emptied)).
+    - **El MWRR y el TWRR** se quedan en la rentabilidad que habías alcanzado después de venderlo todo y retirar el efectivo ([MWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.md#emptied), [TWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#emptied)). Muestran `—` cuando lo has perdido todo, o cuando la cartera vale menos de cero.
     - **El TWRR** muestra `—` cuando tus deudas superan lo que posees, o cuando el período no contiene ningún depósito ni retiro ([Cuándo no se muestra el TWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
     - **El efecto timing** necesita ambos: cuando falta uno, muestra un `—` gris, sin etiqueta de timing.
     - **El ROI nunca es `—`**: sin capital invertido en el período se lee `0,00%`.
-- **Después de venderlo todo y retirar el efectivo**, el ROI es tu ganancia o tu pérdida sobre todo el dinero que aportaste, aquí y en la tarjeta Patrimonio neto ([Una cartera que has vaciado](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/roi.md#emptied)).
+- **Después de venderlo todo y retirar el efectivo**, o de perderlo todo, el ROI es tu ganancia o tu pérdida sobre todo el dinero que aportaste, aquí y en la tarjeta Patrimonio neto ([Una cartera que has vaciado](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/roi.md#emptied)).
 
 ---
 

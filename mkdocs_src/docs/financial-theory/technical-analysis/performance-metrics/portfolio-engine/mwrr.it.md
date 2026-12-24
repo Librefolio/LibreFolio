@@ -177,6 +177,27 @@ A differenza del TWRR e del ROI, il MWRR cambia anche in un giorno in cui non su
 * **MWRR cumulato** (Indicatore principale della tempistica personale).
 * **MWRR annualizzato** (Mostrato come metrica secondaria/comparativa per comprendere il tasso annuo composto).
 
+### 🏁 Un portafoglio che hai svuotato {: #emptied }
+
+Quando vendi tutto e prelevi la liquidità, l'investimento è chiuso. Il suo MWRR è il tasso che mette in pari il denaro
+entrato e quello uscito, **fino al giorno in cui l'hai svuotato**. Da quel giorno i due numeri restano fermi:
+
+* il tasso **annualizzato** non dipende da quanto tempo fa sei uscito;
+* il tasso **cumulato** si calcola sui giorni in cui il tuo denaro era al lavoro, e i giorni vuoti non contano.
+
+!!! example "Svuotato in perdita"
+
+    Versi 5.000,00 EUR. Dopo 312 giorni vendi tutto e prelevi 4.487,20 EUR. Il MWRR cumulato indica **−10,26 %**, come
+    il TWRR e il ROI, e quello annualizzato **−11,89 %**. Un anno dopo indicano gli stessi valori.
+
+Quando rimetti del denaro, i giorni tornano a contare dal giorno dopo. Lo stesso vale dopo un interesse o un dividendo arrivato in ritardo.
+
+??? info "Il tasso cumulato dopo un nuovo versamento"
+
+    Il tasso cumulato si ricava da quello annualizzato, quindi dopo un nuovo versamento può allontanarsi dal guadagno o
+    dalla perdita effettivi. Rimetti 1.000,00 EUR nel portafoglio qui sopra, lasciali fermi un anno, e indica −16,85 %,
+    anche se hai perso l'8,55 % del denaro entrato. Quel valore lo mostra il [ROI](roi.md#emptied).
+
 ### 🚫 Quando non viene mostrato il MWRR
 
 Le schede KPI e la linea del MWRR del grafico seguono la stessa regola in ogni giorno del periodo. Un giorno ha un MWRR solo quando:
@@ -184,7 +205,9 @@ Le schede KPI e la linea del MWRR del grafico seguono la stessa regola in ogni g
 * il valore del portafoglio in quel giorno è maggiore di zero, e
 * il periodo conserva ancora **capitale netto investito** in quel giorno: il valore con cui è iniziato, più i depositi, meno i prelievi effettuati fino a quel giorno (i flussi di capitale descritti sopra), è maggiore di zero.
 
-Altrimenti non c'è alcun tasso: la scheda mostra `—` e la linea presenta un vuoto (un punto senza valore). Dopo prelievi netti, il vuoto inizia il giorno in cui questi portano il capitale netto investito a zero o a un valore inferiore, e dura finché nuovi depositi non lo riportano sopra zero. Le schede mostrano sempre l'ultimo punto della linea, quindi una scheda senza MWRR corrisponde a una linea che termina con un vuoto. Un giorno è inoltre privo di MWRR quando nessun tasso risolve l'equazione dei flussi di cassa: LibreFolio non mostra mai un tasso che non la risolva.
+Un portafoglio che hai svuotato fa eccezione, come descritto sopra. Dopo la perdita di tutto, o se resta un debito, non c'è alcun tasso.
+
+In ogni altro caso non c'è alcun tasso: la scheda mostra `—` e la linea presenta un vuoto (un punto senza valore). Dopo prelievi netti, il vuoto inizia il giorno in cui questi portano il capitale netto investito a zero o a un valore inferiore, e dura finché nuovi depositi non lo riportano sopra zero. Le schede mostrano sempre l'ultimo punto della linea, quindi una scheda senza MWRR corrisponde a una linea che termina con un vuoto. Un giorno è inoltre privo di MWRR quando nessun tasso risolve l'equazione dei flussi di cassa: LibreFolio non mostra mai un tasso che non la risolva.
 
 !!! tip "Analizzare la differenza di performance"
 

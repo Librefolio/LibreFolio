@@ -26,7 +26,6 @@ from backend.app.services.financial_math.income import INCOME_TYPES
 from backend.app.services.financial_math.portfolio import period as period_math
 from backend.app.services.financial_math.portfolio.asset_groups import HoldingFacts, group_by_asset, group_holdings, group_yield_on_cost
 from backend.app.services.financial_math.returns import (
-    annualized_to_cumulative,
     change_ratio,
     cumulative_to_annualized,
     gain_loss_ratio,
@@ -428,24 +427,17 @@ class PortfolioSummaryMixin:
         period = rebase_to_period(nav_snapshots, cash_flows_perf, date_from)
         period_cfs = list(period.cash_flows)
         period_navs = list(period.nav_snapshots)
-        period_start_date_perf = period.start_date if period.start_date is not None else today
 
         # The card is the last point of the ROI line, from the same flows (MF-K3)
         simple_roi = period_simple_roi(period_navs, views.build_roi_cash_flows(date_from, nav_snapshots, cash_flows_perf))
-        mwrr_result: Decimal | None = None
         # The Dashboard's TWRR rule lives in the house: the card is the last point of the line (MF-K3), the return
         # up to the day an emptied portfolio was emptied, «—» in debt or after a total loss
         twrr_result = period_twrr(period_navs, period_cfs, opens_from_zero=views.opens_from_zero(date_from))
         # The Dashboard's MWRR rule lives in the house: the card is the last point of the line by construction
-        # (D-MF5): no rate without net invested capital or with a value at or below zero.
-        mwrr_result = (await asyncio.to_thread(period_mwrr, period_navs, period_cfs, date_to or today, engine_nav, opening_value=views.opening_value_from_zero(date_from))).mwrr
-
-        # ── MWRR cumulative derivation ──
-        mwrr_period_days: int | None = None
-        mwrr_cumulative: Decimal | None = None
-        if period_navs:
-            mwrr_period_days = ((date_to or today) - period_start_date_perf).days
-            mwrr_cumulative = annualized_to_cumulative(mwrr_result, mwrr_period_days) if mwrr_result is not None else None
+        # (D-MF5): no rate without capital, in debt or after a total loss. The days are those the money was at work.
+        period_rate = await asyncio.to_thread(period_mwrr, period_navs, period_cfs, date_to or today, engine_nav, opening_value=views.opening_value_from_zero(date_from))
+        mwrr_result, mwrr_cumulative = period_rate.mwrr, period_rate.cumulative
+        mwrr_period_days = period_rate.days if period_navs else None
 
         # Headline invested capital & P&L come from the engine's capital baseline
         # (cumulative_external_cash_flow), which folds in priced in-kind ADJUSTMENT
@@ -458,7 +450,7 @@ class PortfolioSummaryMixin:
             total_gl = last_state.total_pnl
         else:
             total_gl = engine_nav - total_invested
-        # A portfolio emptied at some point of its life measures its gain on all the money that ever came in, as the ROI does
+        # A portfolio that came down to 0 at some point of its life measures its gain on all the money that ever came in, as the ROI does
         closed_capital = views.closed_capital_since_the_start()
         total_gl_ratio = gain_loss_ratio(total_gl, total_invested if closed_capital is None else closed_capital, positive_base=True)
         total_gl_pct = total_gl_ratio if total_gl_ratio is not None else Decimal("0")
