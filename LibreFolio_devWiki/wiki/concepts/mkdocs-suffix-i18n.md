@@ -9,6 +9,8 @@ related:
   - decisions/docs-anchors-from-the-render
   - problems/raw-html-paths-in-translations
   - decisions/fr-typography-at-build-time
+  - decisions/docs-stay-on-material-not-zensical
+  - decisions/guide-logos-three-addresses
   - sources/phase00-translation-round12-2026-10
 ---
 

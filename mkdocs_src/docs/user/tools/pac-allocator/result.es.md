@@ -40,7 +40,7 @@ Todo plan mostrado se ha vuelto a comprobar en aritmética decimal exacta, al ma
 
 ??? info "Avisos sobre un plan"
 
-    - Cuando la búsqueda se detuvo en un límite, o por un error numérico dentro del solver, un aviso indica que puede
+    - Cuando la búsqueda se detuvo en el límite de nodos, o por un error numérico dentro del solver, un aviso indica que puede
       existir un plan mejor. Cuando solo se detuvo un desempate, indica que puede existir un plan igual de bueno.
     - Si el redondeo deja a un bróker con un ligero déficit, un aviso indica cuánto más efectivo necesita ese bróker.
     - Con importes de unos diez mil millones de unidades de una divisa o más, el solver puede perder precisión: la

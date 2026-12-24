@@ -18,6 +18,7 @@ erDiagram
     USER |o--o{ GLOBAL_SETTING : "last wrote (updated_by_user_id)"
     USER ||--o{ USER_ONBOARDING_PROGRESS : "tracks flows"
     USER |o--o{ ACCOUNT_TOKEN : "has tokens"
+    USER ||--o{ USER_IDENTITY : "signs in from a provider"
     USER ||--o{ PLUGIN_USER_SETTING : "has plugin settings"
 
     USER {
@@ -33,6 +34,15 @@ erDiagram
         string seen_admin_notices "nullable"
         bool is_instance_owner
         int login_count
+    }
+
+    USER_IDENTITY {
+        int id PK
+        int user_id FK
+        string issuer "the provider"
+        string subject "the person there"
+        datetime created_at
+        datetime last_login_at "nullable"
     }
 
     USER_SETTINGS {
@@ -66,7 +76,9 @@ Table `users`: the core identity. `id` has `AUTOINCREMENT`, since it leaves the 
 
 - **`username`** is unique, compared exactly.
 - **`email`** is unique regardless of A–Z case (see [Email case](#email-case) below).
-- **`hashed_password`** is a `bcrypt` hash.
+- **`hashed_password`** is a `bcrypt` hash, or the marker `!oidc` for an account without a password, born from an external
+  sign-in provider. Only `auth_service.has_password()` reads it: no password opens the marker, and a sign-in attempt on it
+  costs the same `bcrypt` check as on any account.
 - **`is_superuser`** is the administrator role. The per-broker role is another thing: `broker_user_access.role`.
 
 ### ✅ Checks of the service, not of the table
@@ -198,6 +210,22 @@ The account that owns a managed instance: the paying administrator. It exists be
   ([Changing the Email](../security/sessions.md#email-change)).
 
 How the migration builds the index on a database with duplicates: [Step 6](migrations.md#migration-005).
+
+## 🪪 `USER_IDENTITY` {: #user-identities }
+
+Table `user_identities`: one row links an account to a person of an external sign-in provider (OpenID Connect). It comes
+from [`007_release_1_5_0_schema`](migrations.md#migration-007).
+
+- **`issuer`** is the provider's address exactly as its tokens write it, **`subject`** the person's id there. Both are
+  compared character by character.
+- **(`issuer`, `subject`) is unique**: one identity opens one account.
+- **(`user_id`, `issuer`) is unique**: an account holds one link per provider. A link to a provider that is no longer the
+  configured one stays in the table and opens nothing.
+- **`last_login_at`** is empty until somebody signs in through the link: linking does not write it.
+- The links are deleted with their account.
+
+A link created, changed or removed counts as a change of the instance's data (`services/platform/data_mark.py`);
+`last_login_at` alone does not.
 
 ## ⚙️ `USER_SETTINGS`
 

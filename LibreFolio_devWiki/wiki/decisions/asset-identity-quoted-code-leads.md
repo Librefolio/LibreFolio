@@ -74,7 +74,7 @@ against one of them landed on half the instrument, invisibly.
 - **Recognition next time** (`search_asset_candidates` in `brim_provider.py`): an exact `identifier_isin` match and an
   ISIN found in `identifier_other` run **together**, so a code that is primary on a duplicate and alternative on the
   good asset yields both candidates side by side; the wizard offers **Merge** only when at least two candidates are
-  `EXACT` or `HIGH` (`duplicateCandidates()`). The pickers (`AssetSelect`, `ImportAssetPicker`) search
+  `EXACT` or `HIGH` (`duplicateCandidates()`). The pickers (`AssetPickerPanel`, which replaced `AssetSelect` in 1.5, and `ImportAssetPicker`) search
   `identifier_other` too.
 - **Merge** (`POST /assets/merge`, `AssetMergeModal`, `db7620f01`): the target always survives and the endpoint never
   picks it; `dry_run` returns the counts the dialog shows before anything is destroyed; the whole merge is one
@@ -101,7 +101,7 @@ section «🔁 Import flow & asset identity (post-beta)», line «Instrument uni
 | Unify step | `frontend/src/lib/features/transactions/import/AssetGroupStep.svelte` |
 | Primary chooser | `frontend/src/lib/features/assets/IdentifierPrimaryChooser.svelte` |
 | Merge dialog | `frontend/src/lib/features/assets/AssetMergeModal.svelte` |
-| Picker (D4) | `frontend/src/lib/components/ui/select/AssetSelect.svelte` |
+| Picker (D4; `AssetSelect.svelte` until 1.5) | `frontend/src/lib/components/ui/select/AssetPickerPanel.svelte` |
 | Duplicate notice in the wizard | `frontend/src/lib/features/transactions/import/importResolutionHelpers.ts` |
 | Candidate search | `backend/app/services/brim/brim_provider.py` |
 | Merge endpoint | `backend/app/api/v1/assets/crud.py` |

@@ -8,9 +8,15 @@ related:
   - decisions/risk-quant-engine-process-boundary
   - concepts/cancellation-safe-inflight-deduplication
   - concepts/backend-only-calculations
+  - decisions/unread-contract-fields-leave-the-response
 ---
 
 # Decision: Risk G6 application contracts
+
+> **Since 1.5 the answer carries less.** No screen read them, so the replay audit lost `proxy_count`, `excluded_count`,
+> `missing_history_policy` and `proxy_series_usage`, and the scenario catalogue no longer returns `tags` (the YAML files
+> keep them) — [[decisions/unread-contract-fields-leave-the-response]]. The mappings, the exclusions with their reason and
+> the calculation are unchanged.
 
 ## Context
 

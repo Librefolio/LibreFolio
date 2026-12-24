@@ -1,7 +1,7 @@
 ---
 title: "Domain: BROKERS"
 category: domain
-features: [F-009, F-010, F-011, F-012, F-013, F-014]
+features: [F-009, F-010, F-011, F-012, F-013, F-014, F-103]
 status: stable
 mkdocs: "developer/backend/brim/architecture/index.md"
 ---
@@ -46,6 +46,7 @@ layer over the existing FIFO engine, no engine changes.
 | [[F-012]] | BRIM Framework (broker report import pipeline) | fullstack | core — abstract pipeline: detect→parse→stage→commit | implemented |
 | [[F-013]] | BRIM Plugins (11 broker parsers) | backend | core — concrete parsers for each broker format | documented |
 | [[F-014]] | Image Upload & Crop (broker icon) | fullstack | support — custom icon per broker | documented |
+| [[F-103]] | BRIM Report Sets | fullstack | core — one import from several exports of the same broker | documented |
 
 ## Architecture at a glance
 
@@ -73,9 +74,17 @@ graph TD
 - [[decisions/broker-card-aggregation-no-n-plus-one]] — per-card quota%/NAV/Gain/cash-multivaluta on the broker list sourced from `GET /brokers` + one breakdown-enabled `/portfolio/report` call, never per-broker `/summary` calls.
 - [[decisions/brim-tax-refund-is-interest]], [[decisions/brim-file-time-zone-unknown]], [[decisions/brim-maturity-labels-by-data-origin]], [[decisions/broker-new-export-same-plugin]] and [[concepts/brim-unknown-rows-listed-not-guessed]] — the import rules release 1.4 settled (tax refunds, dates, labels, new formats, unknown rows).
 
+**Release 1.5, in preparation**
+
+- [[decisions/import-computed-opening-balance]] — a report set ([[F-103]]) may compute its opening balance from the account
+  rows, and says so; [[decisions/split-ratio-suggested-as-the-file-implies]].
+- [[decisions/download-my-data-reimportable-files]] — the user's own export ([[F-117]]) is written in the columns of the Generic CSV.
+- [[decisions/icons-served-by-the-instance]] — broker icons come from the instance, at a signed address.
+
 ## Known problems / limitations
 
-No open problems in the implemented features.
+No open problems in the implemented features. Resolved in 1.5: [[problems/broker-number-with-two-separators-misread]] (one number
+reader for every importer) and [[problems/import-undo-restored-row-of-previous-merge]].
 
 Pending gaps (Phase 7, see [[connections/transactions-connections]]):
 - F-013: plugins lack `plugin_version` tracking for cache invalidation — if a plugin is updated, previously parsed files are not automatically re-parsed.
@@ -94,6 +103,11 @@ Pending gaps (Phase 7, see [[connections/transactions-connections]]):
 
 Broker List/Detail UI v2 (Phase 9 Milestone 3) is done — see
 [[sources/phase09-m3-broker-redesign-2026-07]] for the full redesign summary.
+
+## Where this comes from
+
+- The parser-only rule: [[sources/phase07-part2-brim-revision]]; the import wizard: [[sources/phase07-part5-import-wizard-v5]].
+- Release 1.5: [[sources/release15-imports-and-transactions]], [[sources/release-1-5-privacy]] (the user's own export).
 
 ## Source files
 

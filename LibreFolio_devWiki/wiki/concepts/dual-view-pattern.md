@@ -31,6 +31,8 @@ Table view: DataTable component with sortable columns, filters
   `ViewModeToggle.svelte` (values `grid` / `list`). *2026-11-07 lint:* corrected from `librefolio-assets-view` /
   `librefolio-fx-view`, which the code does not contain.
 - Both views share the same data store — switching doesn't trigger a re-fetch
+- Both tables show the change over the chosen period, absolute and as a percentage (assets since 1.5, like FX before).
+  A missing change sorts **last in both directions**: counted as zero it would sit among the rows that did not move
 - Table uses the generic `DataTable` component from `frontend/src/lib/components/table/`
 
 ## Source

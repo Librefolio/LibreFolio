@@ -4,7 +4,7 @@ category: decision
 status: resolved
 date: 2026-11-05
 tags: [api, breaking-change, cleanup, changelog]
-related: [decisions/broker-page-is-a-portfolio-view]
+related: [decisions/broker-page-is-a-portfolio-view, decisions/unread-contract-fields-leave-the-response]
 ---
 
 # Decision: remove unused routes, no deprecation
@@ -29,6 +29,8 @@ on them.
   module) went with it, and tests that imported them failed at collection. Run the whole test collection, not the
   API area only, before calling the removal done.
 - Run `./dev.py api sync` so the TypeScript client loses the routes too.
+
+The same rule applied to the **fields** of the answers, in 1.5: [[decisions/unread-contract-fields-leave-the-response]].
 
 ## Lessons
 - A check that prints nothing proves nothing: `black --check -q` is quiet on failure, so counting its lines said

@@ -4,8 +4,9 @@
  *
  * The panel, its stores and the API client are the app's; only the address they reach is replaced, as the demo's first
  * script does. The recording is made here by the panel itself, open on the first selection; then the same panel is opened
- * on another one. The answers of the first come back, with the bar's notice, and the page shows no failure. All ids and
- * figures are invented.
+ * on another one. The answers of the first come back, cut to the assets chosen, with the bar's notice, and the page shows no
+ * failure. With the recording of a wider set too, the chosen assets it holds have their rows. All ids and figures are
+ * invented.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -25,7 +26,9 @@ import {readQuestion, type DemoFrame} from './demoQuestion';
 
 const FRAME: DemoFrame = {recordedOn: '2027-02-11', periods: [{name: '1Y', start: '2026-02-11'}]};
 const ASSETS = [1, 2, 3, 4].map((id) => ({id, display_name: `Invented fund ${id}`, currency: 'EUR'}));
+/** The set the page opens with, and the wide one the recorder asks besides. */
 const RECORDED_SET = [1, 2, 3];
+const WIDE_SET = [1, 2, 3, 4];
 
 interface Asked {
     asset_ids?: number[];
@@ -77,10 +80,8 @@ async function openPanel(selection: number[]): Promise<void> {
     await waitFor(() => expect(screen.getByTestId('risk-correlation-content').getAttribute('data-busy')).toBe('false'), {timeout: 5_000});
 }
 
-/** The recording the panel makes when it opens on a selection. */
-async function record(selection: number[]) {
-    const files: Record<string, unknown> = {};
-    const answers: Record<string, string> = {};
+/** The recording the panel makes when it opens on a selection, added to what is recorded already. */
+async function record(selection: number[], files: Record<string, unknown> = {}, answers: Record<string, string> = {}) {
     reach(async (input, init) => {
         const url = String(input);
         const body = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
@@ -113,9 +114,10 @@ afterEach(() => {
 });
 
 describe('the laboratory', () => {
-    /** The panel on a selection, over the recording of `RECORDED_SET`. */
-    async function openDemo(selection: number[]) {
-        const {files, answers} = await record(RECORDED_SET);
+    /** The panel on a selection, over the recordings of the sets, the opening one first. */
+    async function openDemo(selection: number[], sets: number[][] = [RECORDED_SET]) {
+        const {files, answers} = await record(sets[0]);
+        for (const set of sets.slice(1)) await record(set, files, answers);
         const told: Array<DemoNotice | null> = [];
         const backend = createDemoBackend({
             manifest: {recordedOn: FRAME.recordedOn, periods: [...FRAME.periods], answers},
@@ -130,6 +132,7 @@ describe('the laboratory', () => {
         return {log: backend.log, told};
     }
     const measured = (figure: string) => screen.getAllByTestId(`risk-asset-set-l1-${figure}`).map((cell) => cell.getAttribute('data-measured'));
+    const matrix = () => screen.getByTestId('risk-correlation-heatmap').getAttribute('data-asset-order')!.split(',').map(Number).toSorted();
     const failures = () => ['risk-correlation-error', 'risk-correlation-empty', 'risk-asset-set-l1-error', 'risk-asset-set-l3-error', 'risk-asset-set-empty', 'risk-eligibility-failed'].filter((id) => screen.queryByTestId(id));
 
     it('opens on the recorded selection with nothing to tell', async () => {
@@ -139,13 +142,22 @@ describe('the laboratory', () => {
         expect(told).toEqual([]);
     });
 
-    it('opens on another selection with the recorded figures, and says they are an example', async () => {
+    it('opens on another selection with the recorded figures of the assets chosen, and says they are an example', async () => {
         const {told, log} = await openDemo([2, 3, 4]);
+        await waitFor(() => expect(matrix()).toEqual([2, 3]));
         for (const figure of ['badDay', 'worstFall']) await waitFor(() => expect(measured(figure).toSorted(), figure).toEqual(['false', 'true', 'true']));
         expect(failures()).toEqual([]);
         expect(told.at(-1)).toEqual({kind: 'example'});
         const questions = log.filter(({url}) => url === '/api/v1/risk/query');
         expect(questions.length).toBeGreaterThan(0);
         expect(questions.every(({outcome}) => outcome === 'nearest')).toBe(true);
+    });
+
+    it('has the row of every asset chosen that the wide recording holds, and no other', async () => {
+        const {told} = await openDemo([2, 4], [RECORDED_SET, WIDE_SET]);
+        await waitFor(() => expect(matrix()).toEqual([2, 4]));
+        for (const figure of ['badDay', 'worstFall']) await waitFor(() => expect(measured(figure), figure).toEqual(['true', 'true']));
+        expect(failures()).toEqual([]);
+        expect(told.at(-1)).toEqual({kind: 'example'});
     });
 });

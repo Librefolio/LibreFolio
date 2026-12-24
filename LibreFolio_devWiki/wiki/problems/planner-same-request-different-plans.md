@@ -62,6 +62,9 @@ engine does. Two decisions:
 - **The engine's docstrings** already said it (lot X: `build_stop_reason`, `plan_pac_allocation`): the plan is unique
   only when the canonical tie-break is `closed`.
 
+*Release 1.5 narrows the case*: a plan cut by the time limit now gets its tie-breaks in a finishing pass, with its orders
+held ([[problems/planner-limit-cut-plan-kept-useless-moves]]). The G5 measurement above was not repeated.
+
 ## Prevention
 Before a text promises «the same plan for the same data», check `score.tie_breaks` on a large real request, not only on
 small fixtures: small cases close their tie-breaks and hide the spread. A Tool operation whose engine draws fresh seeds

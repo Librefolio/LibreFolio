@@ -1,10 +1,11 @@
 ---
 title: "L3 measures the composition held today, replayed over the past, and every card names its mode"
 category: decision
-status: resolved
+status: superseded
 date: 2026-09-18
 tags: [risk, l3, beta, benchmark, composition, annualization, dashboard, release-1.2]
 related:
+  - decisions/portfolio-risk-reads-its-own-daily-series
   - features/F-111
   - decisions/risk-answers-four-questions
   - concepts/risk-binding-decisions
@@ -12,6 +13,12 @@ related:
 ---
 
 # Decision: «Am I being paid for this risk?» is asked of what I hold now
+
+> **⚠️ Superseded in release 1.5** (the developer, 15–16/12/2026) by
+> [[decisions/portfolio-risk-reads-its-own-daily-series]]: the portfolio's own point, its beta and its comparison with a
+> benchmark read the returns of what was really held. The near-zero beta below came mostly from the invented movements of
+> the test data, and partly from two defects of the series, now fixed. Today's composition remains the base of the what-ifs
+> (shocks, replay, simulation) and of the risk contribution. The text below is kept as history.
 
 ## Context
 

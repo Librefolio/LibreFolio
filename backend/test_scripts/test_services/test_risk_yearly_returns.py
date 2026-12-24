@@ -397,17 +397,16 @@ class Break:
 
     @property
     def expected(self) -> list[Bar]:
-        """A sale at the last close leaves nothing to say on its own day: the bar ends on the eve, the last day with a value."""
-        observed = [quoted for quoted in A if quoted < day(self.sold)] + [day(self.sold) - ONE_DAY] + quoted_from(self.bought)
-        taken_out = None if self.proceeds == AT_THE_CLOSE else float(self.proceeds) + 900
-        return bars(self.book_case.worth, observed, Stretch(EVE, day(self.sold) - (ONE_DAY if taken_out is None else timedelta(0)), put_in=5000, taken_out=taken_out), Stretch(day(self.reopened)))
+        """The day of the sale ends the first bar, also when a sale at the last close makes nothing on it."""
+        observed = [quoted for quoted in A if quoted < day(self.sold)] + quoted_from(self.bought)
+        return bars(self.book_case.worth, observed, Stretch(EVE, day(self.sold), put_in=5000, taken_out=float(self.proceeds) + 900), Stretch(day(self.reopened)))
 
 
 #: Sold on 14 December 2022, back on Monday 4 March 2024: 2022 is cut at its end and 2024 at its start, for the benchmark too.
 BACK_IN_MARCH = Break("2022-12-14", "3500", "2024-03-04", "2024-03-15", ((EVE, "2022-12-14"), ("2022-12-31", "2023-12-31"), ("2024-03-04", END)))
 BREAKS = {
     "back-in-march": BACK_IN_MARCH,
-    "back-in-march-sold-at-the-close": Break("2022-12-14", AT_THE_CLOSE, "2024-03-04", "2024-03-15", ((EVE, "2022-12-13"), ("2022-12-31", "2023-12-31"), ("2024-03-04", END))),
+    "back-in-march-sold-at-the-close": Break("2022-12-14", AT_THE_CLOSE, "2024-03-04", "2024-03-15", ((EVE, "2022-12-14"), ("2022-12-31", "2023-12-31"), ("2024-03-04", END))),
     "back-in-the-first-week": Break("2022-12-14", "3500", "2024-01-03", "2024-01-12", ((EVE, "2022-12-14"), ("2022-12-31", END))),
     "sold-in-may": Break("2022-05-11", "3800", "2024-03-04", "2024-03-15", ((EVE, "2022-05-11"), ("2022-12-31", "2023-12-31"), ("2024-03-04", END))),
     # Out on 28 December and back on 4 January: both years are whole, and nothing is cut.
@@ -496,16 +495,16 @@ ELSEWHERE = case(*HELD, *emptied("2022-05-11", "3800"), _deposit(on(BORN), "3000
 
 @pytest.mark.asyncio
 async def test_a_broker_emptied_for_good_ends_with_its_last_year(tmp_path, own_books):
-    """DECLARED LIMIT: what the last day of all made is not known, and the bar ends before it. The benchmark ends there too, and one
-    born in 2023 has no price inside that life."""
+    """The day it was emptied ends the last bar with what it made. The benchmark ends there too, and one born in 2023 has no price
+    inside that life."""
     async with stored(tmp_path, ELSEWHERE) as book:
         result = await years(book, ["YARD", "YOUNG"], broker_ids=[book.brokers["main"]])
         beside = of_benchmarks(book, result)
 
-    assert_bars(result.output.portfolio_years, bars(lambda when: ELSEWHERE.worth(when, "main"), {*A, day("2022-05-10")}, Stretch(EVE, day("2022-05-10"), put_in=5000)))
-    assert_bars(beside["YARD"][0], benchmark_bars(YARD, (EVE, "2022-05-10")))
+    assert_bars(result.output.portfolio_years, bars(lambda when: ELSEWHERE.worth(when, "main"), A, Stretch(EVE, day("2022-05-11"), put_in=5000, taken_out=3800 + 900)))
+    assert_bars(beside["YARD"][0], benchmark_bars(YARD, (EVE, "2022-05-11")))
     # The same span: the benchmark's last price in it is the Friday before
-    assert [(series[-1].year, series[-1].end_date, series[-1].complete) for series in (result.output.portfolio_years, beside["YARD"][0])] == [(2022, day("2022-05-10"), False), (2022, day("2022-05-06"), False)]
+    assert [(series[-1].year, series[-1].end_date, series[-1].complete) for series in (result.output.portfolio_years, beside["YARD"][0])] == [(2022, day("2022-05-11"), False), (2022, day("2022-05-06"), False)]
     assert beside["YOUNG"] == ([], "missing_price")
 
 

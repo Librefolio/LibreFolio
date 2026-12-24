@@ -60,6 +60,10 @@ The failure mode is what makes this worth writing down:
 > by `frontend/scripts/js-coverage-report.js`; monocart and `startJSCoverage` are gone. `_JS_COVERAGE_CHUNK = 8` and the
 > 8 GB `NODE_OPTIONS` are still in place (`_consolidate.py`, `playwright.config.ts`).
 
+> 2026-12-24 lint: the chunk is gone too (`834e7a193`, 2026-11-13): with the instrumented build a worker no longer
+> accumulates V8 coverage, so a group runs whole. The Node heap limit stays, one constant for every frontend job
+> (`NODE_HEAP_MB`, `scripts/cli_base.py`).
+
 ## It is test instrumentation, not a product leak
 
 The memory that exploded belonged to the **Node process of Playwright**, not to

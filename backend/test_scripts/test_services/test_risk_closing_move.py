@@ -6,7 +6,7 @@ period's end, is then an observation too. One day at most, at the end only, and 
 
 THE JUDGE is the Dashboard: the TWRR ``PortfolioService.get_report`` gives for the same days. The return of a period, the bar of
 its year and the portfolio's side of a comparison must be that number. Where the Dashboard has no word (the pair of a benchmark,
-an emptied broker) the figure is counted here, from the rows and the closes of the book.
+a total loss) the figure is counted here, from the rows and the closes of the book.
 
 THE BOOKS are those of ``test_risk_yearly_returns.py``: invented quotes, one every Friday unless said otherwise.
 
@@ -164,6 +164,12 @@ async def dashboard(book: _Stored, first: str | date, last: str | date) -> float
     return None if twrr is None else float(twrr)
 
 
+def closing_day(context: RiskExecutionContext) -> date | None:
+    """The day the value last moved after the last observation, None when an observation closes the period."""
+    last = context.primary_return_dates[-1]
+    return None if last in context.primary_observed_days else last
+
+
 def grown(context: RiskExecutionContext) -> float:
     return math.prod(1 + value for value in context.primary_returns) - 1
 
@@ -200,7 +206,7 @@ async def test_the_risk_of_a_period_compounds_to_the_twrr_of_the_dashboard(tmp_p
 
     *before, _last = context.primary_returns
     assert abs(math.prod(1 + value for value in before) - 1 - twrr) > 1e-3, "premise: what moved after the last quote is worth telling"
-    assert (context.primary_closing_day, context.primary_return_dates[-1]) == (day(asked.closes_on), day(asked.closes_on))
+    assert (closing_day(context), context.primary_return_dates[-1]) == (day(asked.closes_on), day(asked.closes_on))
     assert context.coverage == 1.0
     assert grown(context) == pytest.approx(twrr, abs=SAME)
     assert (against.primary_cumulative_return, against.period_end) == (pytest.approx(twrr, abs=SAME), day(asked.closes_on))
@@ -219,7 +225,7 @@ async def test_a_value_that_stands_still_after_the_last_quote_adds_no_day(tmp_pa
         twrr = await dashboard(book, NEW_YEAR, asked.last)
         context = await period(book, contexts, NEW_YEAR, asked.last)
 
-    assert context.primary_closing_day is None
+    assert closing_day(context) is None
     assert context.primary_return_dates == tuple(when for when in quoted if day(NEW_YEAR) < when <= day(asked.last))
     assert grown(context) == pytest.approx(twrr, abs=SAME)
 
@@ -241,7 +247,7 @@ async def test_the_day_is_an_ordinary_observation_once_its_price_arrives(tmp_pat
     by_rate = RATE[thursday] / RATE[friday]
     by_price = (40 * 120 + 900) / (40 * DOLLARS_TO_THURSDAY[thursday] + 900)
     assert without.primary_returns[-1] == pytest.approx(by_rate - 1, abs=1e-9)
-    assert (context.primary_closing_day, context.primary_return_dates) == (None, without.primary_return_dates)
+    assert (closing_day(context), context.primary_return_dates) == (None, without.primary_return_dates)
     assert context.primary_returns[-1] == pytest.approx(by_rate * by_price - 1, abs=1e-9)
     assert grown(context) == pytest.approx(twrr, abs=SAME)
 
@@ -257,7 +263,7 @@ async def test_where_the_bar_of_a_year_ends_after_its_last_move(tmp_path, own_bo
         context = await period(book, contexts, NEW_YEAR, YEAR_END)
         (bar,) = [bar for bar in (await years(book, last=day(YEAR_END))).output.portfolio_years if bar.year == 2022]
 
-    assert context.primary_closing_day == day(moved)
+    assert closing_day(context) == day(moved)
     assert (bar.start_date, bar.end_date, bar.complete) == (day(NEW_YEAR), day(ends), True)
     assert bar.period_return == pytest.approx(grown(context), abs=1e-9)
     assert bar.period_return == pytest.approx(twrr, abs=SAME)
@@ -322,7 +328,7 @@ async def test_a_move_between_two_periods_is_told_by_the_first_alone(tmp_path, o
     for name, (context, twrr) in found.items():
         assert grown(context) == pytest.approx(twrr, abs=SAME), name
     before, after, whole = (found[name][0] for name in spans)
-    assert (before.primary_closing_day, after.primary_closing_day, whole.primary_closing_day) == (day(SALE_DAY), None, None)
+    assert (closing_day(before), closing_day(after), closing_day(whole)) == (day(SALE_DAY), None, None)
     assert (after.primary_baseline_date, after.primary_return_dates[0]) == (day(cut), day("2022-11-11"))
     # Counted from the rows: the sale is in the first, and the second starts from the money it left
     assert grown(before) == pytest.approx(book_case.worth(day(cut)) / book_case.worth(day(NEW_YEAR)) - 1, abs=1e-9)
@@ -367,7 +373,7 @@ async def test_one_cent_of_interest_moves_the_day_that_closes_the_period(tmp_pat
             assert grown(context) == pytest.approx(await dashboard(book, first, YEAR_END), abs=SAME), name
 
     (march, volatility), (december, lower) = found["without"], found["with"]
-    assert (march.primary_closing_day, december.primary_closing_day) == (day(sold), day(cent))
+    assert (closing_day(march), closing_day(december)) == (day(sold), day(cent))
     assert december.primary_return_dates[:-1] == march.primary_return_dates[:-1]
     # As many returns, over more days
     spread = (day(sold) - day(first)).days / (day(cent) - day(first)).days
@@ -402,10 +408,10 @@ EVERY_WEEKDAY = weekdays("2020-01-03", "2023-06-30")
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("dollars", [False, True], ids=["in-euros", "in-dollars"])
-@pytest.mark.parametrize(("stopped", "reached"), [("2022-11-02", SALE_DAY), ("2022-11-01", "2022-10-28")], ids=["seven-days-before", "eight-days-before"])
+@pytest.mark.parametrize(("stopped", "reached"), [("2022-11-02", SALE_DAY), ("2022-11-01", "2022-11-04")], ids=["seven-days-before", "eight-days-before"])
 async def test_a_benchmark_is_worth_its_last_price_for_seven_days(tmp_path, own_books, stopped, reached, dollars):
-    """Eight days after its last price it is not stretched: the comparison ends on the last day both are quoted, the Friday before.
-    A rate of the day makes no old price a fresh one."""
+    """On the day of the sale nothing held is quoted. Eight days after the benchmark's last price it is not stretched to it: the
+    comparison ends on the last day the bond was quoted, Friday 4 November. A rate of the day makes no old price a fresh one."""
     yard = until(EVERY_WEEKDAY, stopped)
     assert (day(SALE_DAY) - max(yard)).days in (7, 8), "premise"
     book_case = against_the_yard(yard, dollars=dollars)
@@ -490,7 +496,7 @@ async def test_a_portfolio_quoted_every_day_is_compared_to_the_sunday_its_period
         output = await compared(book, NEW_YEAR, sunday)
         context = await period(book, contexts, NEW_YEAR, sunday)
 
-    assert context.primary_closing_day is None
+    assert closing_day(context) is None
     assert output.period_end == day(sunday)
     assert output.primary_cumulative_return == pytest.approx(twrr, abs=SAME)
     assert output.comparison_cumulative_return == pytest.approx(last_close(EVERY_WEEKDAY, day(sunday)) / EVERY_WEEKDAY[day(NEW_YEAR)] - 1, abs=1e-9)
@@ -504,24 +510,18 @@ async def test_a_portfolio_quoted_every_day_is_compared_to_the_sunday_its_period
 EMPTIED = (_deposit(on("2020-01-03"), "5000"), _buy(on("2020-01-03"), "BOND", "40", "4100"), SOLD, _Row(T.WITHDRAWAL, on(SALE_DAY), amount="-5221"))
 REFUNDED = (*EMPTIED, _deposit(on("2023-02-01"), "1000"))
 EMPTIED_ROWS = {
-    # rows, end of the period, whether the period counts the day of the sale, whether the bar of 2022 does, whether the Dashboard answers
-    "never-refunded": (EMPTIED, YEAR_END, False, False, False),
-    "refunded-after-the-period": (REFUNDED, YEAR_END, False, True, False),
-    "refunded-inside-the-period": (REFUNDED, "2023-06-30", True, True, True),
+    "never-refunded": (EMPTIED, YEAR_END),
+    "refunded-after-the-period": (REFUNDED, YEAR_END),
+    "refunded-inside-the-period": (REFUNDED, "2023-06-30"),
+    "a-period-that-ends-on-that-day": (EMPTIED, SALE_DAY),
 }
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("name", EMPTIED_ROWS)
 async def test_what_a_broker_emptied_after_its_last_quote_made_on_its_last_day(tmp_path, own_books, contexts, name):
-    """KNOWN LIMIT, pinned: three answers for the same sale. A day that ends with nothing in hand has no value of its own, so what
-    it made is known only once there is money again.
-
-    - Never refunded: neither the period nor the bar of 2022 counts the sale, and the Dashboard gives no number.
-    - Refunded in February 2023, the period being 2022: the bar, which reads the whole life, counts the sale; the period does not.
-    - Refunded, the period going on to June 2023: the period and the Dashboard count it, and agree.
-    """
-    rows, last, in_the_period, in_the_bar, told = EMPTIED_ROWS[name]
+    """One answer for one sale, whatever comes after it: the period, the comparison, the bar of 2022 and the Dashboard count what it made."""
+    rows, last = EMPTIED_ROWS[name]
     book_case = Tail(rows, None).book_case
     start = 40 * BOND[day(NEW_YEAR)] + 900
     without_the_sale, with_the_sale = (40 * BOND[day("2022-11-04")] + 900) / start - 1, 5221 / start - 1
@@ -529,11 +529,30 @@ async def test_what_a_broker_emptied_after_its_last_quote_made_on_its_last_day(t
     async with stored(tmp_path, book_case) as book:
         twrr = await dashboard(book, NEW_YEAR, last)
         context = await period(book, contexts, NEW_YEAR, last)
+        beside = await compared(book, NEW_YEAR, last)
         (bar,) = [bar for bar in (await years(book, first="2020-01-03", last=day("2023-06-30"))).output.portfolio_years if bar.year == 2022]
 
-    assert grown(context) == pytest.approx(with_the_sale if in_the_period else without_the_sale, abs=1e-9)
-    assert bar.period_return == pytest.approx(with_the_sale if in_the_bar else without_the_sale, abs=1e-9)
-    assert twrr == (pytest.approx(with_the_sale, abs=SAME) if told else None)
+    assert closing_day(context) == day(SALE_DAY)
+    assert grown(context) == pytest.approx(with_the_sale, abs=1e-9)
+    assert (beside.period_end, beside.primary_cumulative_return) == (day(SALE_DAY), pytest.approx(with_the_sale, abs=1e-9))
+    assert bar.period_return == pytest.approx(with_the_sale, abs=1e-9)
+    assert twrr == pytest.approx(with_the_sale, abs=SAME)
+
+
+@pytest.mark.asyncio
+async def test_the_point_of_the_day_it_was_emptied_is_the_period_that_ends_there(tmp_path, own_books):
+    """The bar stopped on the day of the sale says what the period says, return included; past it there is no value, and no point."""
+    window = (day(SALE_DAY) - day(NEW_YEAR)).days + 1
+    async with stored(tmp_path, Tail(EMPTIED, None).book_case) as book:
+        against = {"comparison_asset_id": book.assets["YARD"]}
+        results = await ask_book(book, {"kpi": (HISTORICAL_KPI, RATES), "comparison": ("comparison", against)}, on(NEW_YEAR), on(SALE_DAY))
+        asked = {"track": (PORTFOLIO, against | RATES | {"window_days": window})}
+        track = answered((await ask_book(book, asked, on("2022-10-28"), on(SALE_DAY)))["track"])
+        after = answered((await ask_book(book, asked, on("2022-10-28"), on("2022-11-18")))["track"]).output.portfolio
+
+    assert_is_today(track, results["kpi"], results["comparison"], on(SALE_DAY))
+    assert track.output.portfolio.points[day(SALE_DAY)].window_return == pytest.approx(5221 / (40 * BOND[day(NEW_YEAR)] + 900) - 1, abs=service_books.PUBLISHED)
+    assert max(after.points) == day("2022-11-04") and {gone.reason.value for gone in after.absent} == {"no_value"}
 
 
 # =============================================================================
@@ -541,8 +560,7 @@ async def test_what_a_broker_emptied_after_its_last_quote_made_on_its_last_day(t
 # =============================================================================
 
 WINDOW = 210
-#: A Thursday: its window opens on a Friday, as those of the Fridays open on the day after one. A benchmark in dollars has there a
-#: quote, or the rate of its last quote.
+#: A Thursday
 BAR_ENDS = "2023-01-12"
 #: The sale of 9 November, cash until Friday 23 December, then a new asset first quoted that day; interest on Tuesday 10 January.
 SOLD_THEN_BOUGHT = (*HELD, SOLD, _buy(on("2022-12-23"), "NEW", "30", "3000"), _Row(T.INTEREST, on("2023-01-10"), amount="50"))
@@ -558,19 +576,18 @@ CLOSED_BY = {
 
 @dataclass(frozen=True)
 class Beside:
-    """The benchmark of a trajectory: the Friday it skips, its currency, where the bar starts, whether it has a value on 9 November."""
+    """The benchmark of a trajectory: the Friday it skips, its currency, whether it has a value on 9 November."""
 
     skips: str = ""
     dollars: bool = False
-    first: str = "2022-10-28"
     valued: bool = True
 
 
 BESIDE = {
     "a-price-of-five-days-before": Beside(),
     "a-price-in-dollars": Beside(dollars=True),
-    # The bar starts after the Friday skipped: on that instant alone the bond is quoted and the benchmark is not, another matter.
-    "a-price-of-twelve-days-before": Beside(skips="2022-11-04", first="2022-11-11", valued=False),
+    # The bond is quoted on that Friday, so the benchmark stands at its last price there, whatever became of the bond
+    "a-price-of-twelve-days-before": Beside(skips="2022-11-04", valued=False),
 }
 
 
@@ -583,13 +600,12 @@ async def test_every_point_is_the_period_its_window_covers(tmp_path, own_books, 
     yard = {when: close for when, close in YARD.items() if when.isoformat() != beside.skips}
     assert day(SALE_DAY) not in yard and day("2023-01-10") not in yard, "premise: the benchmark is quoted on neither"
     book_case = case(*SOLD_THEN_BOUGHT, quotes={"BOND": BOND, "NEW": FROM_CHRISTMAS, "YARD": yard}, currencies={"YARD": "USD"} if beside.dollars else None)
-    closed_by = {instant: closing for instant, closing in CLOSED_BY.items() if instant >= beside.first}
     windows = {}
     async with stored(tmp_path, book_case) as book:
         await add_rates(book)
         against = {"comparison_asset_id": book.assets["YARD"]}
-        track = answered((await ask_book(book, {"track": (PORTFOLIO, against | RATES | {"window_days": WINDOW})}, on(beside.first), on(BAR_ENDS)))["track"])
-        for instant in closed_by:
+        track = answered((await ask_book(book, {"track": (PORTFOLIO, against | RATES | {"window_days": WINDOW})}, on(next(iter(CLOSED_BY))), on(BAR_ENDS)))["track"])
+        for instant in CLOSED_BY:
             opening = day(instant) - (WINDOW - 1) * ONE_DAY
             contexts.clear()
             results = await ask_book(book, {"kpi": (HISTORICAL_KPI, RATES), "comparison": ("comparison", against)}, on(opening), on(instant))
@@ -597,10 +613,10 @@ async def test_every_point_is_the_period_its_window_covers(tmp_path, own_books, 
             windows[instant] = (context, results, await dashboard(book, opening, instant))
 
     points = track.output.portfolio.points
-    assert list(points) == [day(instant) for instant in closed_by]
-    for instant, closing in closed_by.items():
+    assert list(points) == [day(instant) for instant in CLOSED_BY]
+    for instant, closing in CLOSED_BY.items():
         context, results, twrr = windows[instant]
-        assert context.primary_closing_day == (day(closing) if closing else None), f"premise: {instant}"
+        assert closing_day(context) == (day(closing) if closing else None), f"premise: {instant}"
         compared_with(points[day(instant)], results["kpi"], results["comparison"])
         assert points[day(instant)].window_return == pytest.approx(grown(context), abs=service_books.PUBLISHED), instant
         assert points[day(instant)].window_return == pytest.approx(twrr, abs=2 * SAME), instant
