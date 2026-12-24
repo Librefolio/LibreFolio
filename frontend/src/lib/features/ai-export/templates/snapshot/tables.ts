@@ -104,6 +104,10 @@ const NULL_MEANS_NONE_FIELDS: readonly NullMeansNoneField[] = [
     {field: 'unvalued_positions_semantics', component: 'fx.exposure_base_quote', means: 'every linked position has a value'},
     {field: 'summary.base.unvalued_position_count', component: 'fx.exposure_base_quote', means: 'every position linked to the base currency has a value'},
     {field: 'summary.quote.unvalued_position_count', component: 'fx.exposure_base_quote', means: 'every position linked to the quote currency has a value'},
+    // EX-F2: the amounts with no rate towards the currency of the export
+    {field: 'missing_rate_semantics', component: 'fx.exposure_base_quote', means: 'no amount misses a rate'},
+    {field: 'summary.base.unconverted_cash_count', component: 'fx.exposure_base_quote', means: 'the cash in the base currency has a rate, or there is none'},
+    {field: 'summary.quote.unconverted_cash_count', component: 'fx.exposure_base_quote', means: 'the cash in the quote currency has a rate, or there is none'},
 ];
 
 export function fieldMeansNoneWhenNull(field: string, component: string | undefined): boolean {
