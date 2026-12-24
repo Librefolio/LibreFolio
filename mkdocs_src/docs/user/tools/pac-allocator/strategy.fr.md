@@ -72,7 +72,7 @@ Une dernière vérification avant le calcul :
 ## ⏳ Pendant le calcul {: #while-it-calculates }
 Le planificateur affiche **Calcul en cours** et verrouille la configuration. **Arrêter le calcul** y met fin ; la configuration reste telle quelle.
 
-Le calcul lance trois recherches. Sur un serveur doté de moins de trois processeurs utilisables, elles se relaient, et le panneau indique où elles en sont.
+Le calcul lance trois recherches. Sur un serveur doté de moins de trois processeurs utilisables, elles se relaient, et le panneau indique où elles en sont. Pendant qu'elles cherchent, sa barre compte les secondes par rapport à leur limite de temps ; avant et après, elle ne fait qu'avancer.
 
 Si vous modifiez le brouillon après un résultat, une bannière **Résultat non à jour** apparaît : les anciens chiffres restent lisibles, mais ne décrivent plus le brouillon.
 
