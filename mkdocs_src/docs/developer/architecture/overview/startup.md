@@ -137,10 +137,13 @@ request, in this order.
 30. `brim-parse-pool`: starts the BRIM parse pool's forkserver when the warm-up is on — see
     [The BRIM parse-pool warm-up](#brim-parse-pool).
 31. `scheduler`: starts the [scheduler](../../backend/scheduler/index.md) task (`scheduler_loop()`).
-32. `idle-monitor`: only with `LIBREFOLIO_IDLE_SUSPEND_MODE=fly`. It registers the busy checks `tools` and `backup`
-    (a backup or the check of an archive for a restore) on the activity record and starts the idle monitor
+32. `idle-monitor`: only with `LIBREFOLIO_IDLE_SUSPEND_MODE=fly`. It registers the busy checks `tools`, `backup`
+    (a backup or the check of an archive for a restore) and `restore-restart` (a restart the command line asked for) on the activity record and starts the idle monitor
     (`start_idle_monitor()`, in `sleep_wake/idle_monitor.py`). The monitor asks Fly.io to suspend the machine when nothing is busy and no user request has come for
     `LIBREFOLIO_IDLE_SUSPEND_MINUTES`, on a socket the [container's entrypoint](docker.md#fly-api-socket) gives it.
+33. `restart-requests`: looks every two seconds for the restart that `dev.py backup restore` asks for
+    (`restart_request.start_watching()`; [The Command Line's Request](../security/backup-restore.md#backup-restore-request)).
+    Never skipped.
 
 ---
 
@@ -216,6 +219,7 @@ forkserver is preloaded with the BRIM module and its plugins, so the first parse
 |---|---|
 | `idle-monitor` | Sets the idle monitor's stop event and awaits its task, when it runs |
 | `scheduler` | Sets the scheduler's stop event and awaits its task |
+| `restart-requests` | Sets the watcher's stop event and awaits its task |
 | `providers` | The asset, FX and BRIM providers |
 | `brim-parse-pool` | The BRIM parse pool (`blocking=True`) |
 | `quant-pools` | The quant worker pools |

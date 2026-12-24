@@ -47,7 +47,7 @@ Lorsqu’un démarrage a trouvé une restauration en attente sans l’appliquer,
 | `swap_interrupted` | `the start that applied it was interrupted` | Rien : un démarrage s’est arrêté pendant qu’il remplaçait les données, et le suivant les a remises en place depuis la sauvegarde de sécurité |
 | `swap_failed` | `its safety backup could not be made, or its folders could not be put in place` | La sauvegarde de sécurité n’a pas pu être faite, ou un dossier n’a pas été mis en place. Faites des quatre dossiers de vrais dossiers du répertoire de données, ni liens ni montages séparés, avec uniquement des fichiers de LibreFolio ; le journal de ce démarrage en donne la cause |
 | `stage_missing` | `its checked copy was gone` | La copie dans le [dossier de travail](../filesystem.md#work-folder) a été supprimée ou modifiée, par exemple par un conteneur recréé : vérifiez de nouveau l’archive |
-| `stage_expired` | `it expired 24 hours after its confirmation, before any start applied it, and the data was not touched` | Relancez `backup restore`, puis redémarrez LibreFolio dans les 24 heures |
+| `stage_expired` | `it expired 24 hours after its confirmation, before any start applied it, and the data was not touched` | Relancez `backup restore` |
 
 Un retour arrière supprime aussi les données restaurées, la copie et la sauvegarde de sécurité : pour réessayer, relancez `backup restore`. Si même le retour aux anciennes données échoue (disque, permissions, une sauvegarde de sécurité modifiée sur le disque), LibreFolio ne démarre pas : le journal contient `The data could not be put back from the safety backup, and LibreFolio does not start on it`, et chaque démarrage réessaie.
 

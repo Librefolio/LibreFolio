@@ -171,16 +171,17 @@ def _unprotected(data_dir: Path) -> list[str]:
     return found
 
 
-def make_safety_backup(data_dir: Path) -> SafetyBackupRef:
+def make_safety_backup(data_dir: Path, *, make_room: jobs.MakeRoom | None = None) -> SafetyBackupRef:
     """Make the safety backup of the data of now, kept in ``backups/``, and check it entry by entry. ``SafetyBackupError``
     when a file would be left out (``unprotected``), when the space is short (``no_space``) or when the backup fails or
-    does not hold (``failed``): a backup made that does not hold is removed, and nothing else changes."""
+    does not hold (``failed``): a backup made that does not hold is removed, and nothing else changes. ``make_room``
+    (``restore_room.StartRoom``) may remove kept backups for it once it is weighed."""
     unprotected = _unprotected(data_dir)
     if unprotected:
         logger.error("The data holds what a safety backup cannot carry: the restore is not applied", paths=unprotected[:20])
         raise SafetyBackupError("unprotected", "The data directory holds links or files a backup cannot carry")
     expected = {DATABASE_ENTRY} | {file.entry for file in collect_files(data_dir)[0]}
-    job, folder = jobs.run_backup(origin=SAFETY_ORIGIN, data_dir=data_dir, keep=True, clean_up=False)
+    job, folder = jobs.run_backup(origin=SAFETY_ORIGIN, data_dir=data_dir, keep=True, clean_up=False, make_room=make_room)
     if job.status != "done" or not job.file_name or not job.file_sha256:
         reason: SafetyFailure = "no_space" if job.error_code == "backup_no_space" else "failed"
         logger.error("The safety backup of a restore could not be made: the restore is not applied", reason=reason, job_id=job.job_id, error_code=job.error_code)

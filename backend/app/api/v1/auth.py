@@ -39,7 +39,7 @@ from backend.app.schemas.auth import (
     WhatsNewRead,
 )
 from backend.app.schemas.users import AccountDeletionPreviewRead, BrokerAccessItemRead, BrokerDeletionItemRead
-from backend.app.services.accounts import address_probe, bootstrap_admin_service, email_change, login_throttle, password_policy, registration_service, settings_service, token_service, user_service, whats_new_service
+from backend.app.services.accounts import address_probe, bootstrap_admin_service, email_change, login_throttle, password_login, password_policy, registration_service, settings_service, token_service, user_service, whats_new_service
 from backend.app.services.accounts.auth_service import (
     create_jwt_token,
     decode_jwt_token,
@@ -182,12 +182,17 @@ async def login(
     # The password comes first, whatever the account: a wrong one gets the same 401 for an unknown,
     # an active or a disabled account, and an unknown one still costs a bcrypt check (dummy hash),
     # so neither the answer nor its timing tells which accounts exist.
+    # A password its account may not use here (LIBREFOLIO_PASSWORD_LOGIN, password_login) is a wrong one, after the same
+    # check and counted the same: the answer never tells who is an administrator.
     hashed_password = user.hashed_password if user else None
-    password_ok = await _check_password(request.username, address, lambda: verify_password_or_dummy(request.password, hashed_password))
+    allowed = await password_login.password_allowed(session, is_superuser=user is not None and user.is_superuser)
+    password_ok = await _check_password(request.username, address, lambda: verify_password_or_dummy(request.password, hashed_password) and allowed)
     if not password_ok or user is None:
         # Never what was typed: the field takes an email too, and no address goes in the log (workstream E's rule).
         if user is None:
             logger.warning("Login failed: user not found")
+        elif not allowed:
+            logger.warning("Login failed: this account may not sign in with a password", user_id=user.id)
         else:
             logger.warning("Login failed: wrong password", user_id=user.id)
         raise HTTPException(status_code=401, detail="Invalid credentials")
@@ -276,7 +281,15 @@ _REGISTRATION_REFUSALS: dict[str, int] = {
     # A new username against its rules, by the service's code (A-21a, A-47): over HTTP the @, since the request schema
     # answers a length outside 3–50 with 422 first
     "USERNAME_INVALID": 400,
+    # The account would be born with a password it could not use (password_login)
+    password_login.PASSWORD_LOGIN_CLOSED: 403,
 }
+
+
+async def _refuse_closed_password(session: AsyncSession, user: User) -> None:
+    """403 ``PASSWORD_LOGIN_CLOSED`` when the account may not use a password here: it cannot set one either."""
+    if not await password_login.password_allowed(session, is_superuser=user.is_superuser):
+        raise HTTPException(status_code=403, detail={"error_code": password_login.PASSWORD_LOGIN_CLOSED, "message": password_login.PASSWORD_LOGIN_CLOSED_MESSAGE})
 
 
 async def _refuse_too_many_failures(identifier: str, address: str | None) -> None:
@@ -399,9 +412,15 @@ async def reset_password_with_link(request: PasswordResetRequest, session: Async
     """
     Spend a password-reset link: the new password is set and every session of the account ends.
 
-    A link that is not valid — used, expired, revoked, unknown, or of another purpose — changes nothing.
+    A link that is not valid — used, expired, revoked, unknown, or of another purpose — changes nothing. Neither does a
+    valid one whose account may not use a password here: 403 ``PASSWORD_LOGIN_CLOSED``, and the link stays valid.
     """
     _refuse_weak_password(request.new_password)
+    inspection = await token_service.inspect_token(session, request.token, AccountTokenPurpose.PASSWORD_RESET)
+    if inspection.status == token_service.TokenStatus.VALID and inspection.record is not None and inspection.record.user_id is not None:
+        owner = await user_service.get_user_by_id(session, inspection.record.user_id)
+        if owner is not None:
+            await _refuse_closed_password(session, owner)
     user = await user_service.complete_password_reset(session, request.token, request.new_password)
     if user is None:
         raise HTTPException(status_code=400, detail={"error_code": "TOKEN_INVALID", "message": "This password-reset link is not valid"})
@@ -420,8 +439,10 @@ async def change_password(
     Change password for the currently authenticated user.
 
     Requires the current password for verification. Every other session of the account ends; this one
-    receives a new session cookie in the response, and carries on.
+    receives a new session cookie in the response, and carries on. 403 ``PASSWORD_LOGIN_CLOSED`` when the account may not
+    use a password here.
     """
+    await _refuse_closed_password(session, current_user)
     # The current password is guessed no faster here than at the sign-in: the account's username from this address, the same limit (F15)
     address = rate_limit_address(http_request)
     await _refuse_too_many_failures(current_user.username, address)

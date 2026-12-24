@@ -100,6 +100,7 @@
         "swap_failed": "sa sauvegarde de sécurité n'a pas pu être faite, ou ses dossiers n'ont pas pu être mis en place",
         "stage_missing": "son archive téléversée n'était plus là",
         "stage_expired": "elle a expiré 24 heures après sa confirmation, avant qu'un démarrage ne l'applique, et les données n'ont pas été touchées",
+        "allowed_backups_not_enough": "les sauvegardes que vous avez acceptées ne suffisaient pas à faire de la place à la sauvegarde de sécurité, et les données n'ont pas été touchées",
         "unknown": "la raison est dans le journal du serveur"
       },
       "waiting": {
@@ -377,7 +378,9 @@
       "last": "La dernière sauvegarde remonte à {days, plural, =0 {moins d'un jour} one {# jour} other {# jours}} ({date}).",
       "makeNew": "Faites-en une nouvelle.",
       "never": "Aucune sauvegarde pour l'instant.",
-      "make": "Faites-en une."
+      "make": "Faites-en une.",
+      "removedAll": "Aucune sauvegarde sur ce serveur : la dernière restauration les a supprimées pour faire de la place. Faites-en une nouvelle.",
+      "removedSound": "Aucune sauvegarde intègre sur ce serveur : la dernière restauration a supprimé les autres pour faire de la place. Faites-en une nouvelle."
     }
   }
 }

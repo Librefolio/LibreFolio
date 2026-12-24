@@ -122,7 +122,6 @@
           "stopHint": "Stopping ends the calculation; the configuration stays as it is.",
           "title": "Calculation in progress",
           "refreshing": "Reading the copied data again from LibreFolio…",
-          "elapsed": "Waiting {elapsed} s of at most {limit} s",
           "barLabel": "Time waited",
           "phase": "{phase} ({index} of {total})",
           "round": "Round {round} ·",
@@ -130,7 +129,9 @@
           "keptWithin": "The plan already found stays: at most {margin} from the best. This round can only improve it.",
           "acceptHint": "It closes the search and keeps the plan of round {round}.",
           "turnOfThree": "Search {turn} of 3 · on this computer the three searches take turns",
-          "turnOfTwo": "Turn {turn} of 2 · on this computer the searches take turns"
+          "turnOfTwo": "Turn {turn} of 2 · on this computer the searches take turns",
+          "searchElapsed": "Search: {elapsed} s of at most {limit}",
+          "searchDone": "Search finished: a few more seconds for the checks"
         },
         "cash": {
           "custody": "Available (custody) {amount}",
@@ -781,7 +782,6 @@
               "complete": "The result below stays complete and can be consulted.",
               "node": "The solver stopped at the node limit with a valid plan. A better one may exist.",
               "stages": "Stages: {finished} finished · {unfinished} unfinished · no certified gap.",
-              "time": "The solver stopped at the time limit with a valid plan. A better one may exist.",
               "solverError": "The solver stopped on a numerical error with a valid plan. A better one may exist."
             },
             "noIncumbent": {
@@ -832,6 +832,16 @@
             "costs": "Costs of the base",
             "costsHelp": "What the base of the targets loses in the plan: fees, spreads, margins and rounding paid with the money the plan invests. What the cash that cannot reach a buy costs is not here. With the free cash it makes up what is not invested.",
             "cashRowsNote": "The cash rows with no target show all the cash of each Broker and currency with a minimum or a maximum, also the cash outside the base of the targets: they are not parts of the 100 %."
+          },
+          "quality": {
+            "title": "How good it is",
+            "within": "Local optimum within {margin}",
+            "withinText": "The best possible plan should do at most {margin} better than this one.",
+            "provenText": "No other plan does better than this one.",
+            "unknownText": "This is the best plan found. A better one may exist, and we do not know by how much.",
+            "scaleEnd": "{amount} and more",
+            "scoreTitle": "Score",
+            "scoreText": "Lower is better. It includes {costs} of costs and fees; the rest is the distance from your targets."
           }
         },
         "review": {

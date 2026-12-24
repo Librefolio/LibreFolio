@@ -100,6 +100,7 @@
         "swap_failed": "its safety backup could not be made, or its folders could not be put in place",
         "stage_missing": "its uploaded archive was gone",
         "stage_expired": "it expired 24 hours after its confirmation, before any start applied it, and the data was not touched",
+        "allowed_backups_not_enough": "the backups you allowed were not enough to make room for the safety backup, and the data was not touched",
         "unknown": "the reason is in the server's log"
       },
       "waiting": {
@@ -377,7 +378,9 @@
       "last": "The last backup is {days, plural, =0 {less than a day} one {# day} other {# days}} old ({date}).",
       "makeNew": "Make a new one.",
       "never": "No backup yet.",
-      "make": "Make one."
+      "make": "Make one.",
+      "removedAll": "No backup on this server: the last restore deleted them to make room. Make a new one.",
+      "removedSound": "No sound backup on this server: the last restore deleted the others to make room. Make a new one."
     }
   }
 }

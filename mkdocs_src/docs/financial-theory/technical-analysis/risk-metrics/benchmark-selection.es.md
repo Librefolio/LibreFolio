@@ -74,7 +74,9 @@ Dos series rara vez cubren exactamente las mismas fechas, así que la comparaci�
 
 Un índice de referencia que cotiza en días que la principal omite —un criptoactivo durante el fin de semana, junto a una cartera leída en sus [días de observación](data-quality/alignment.md#coverage)— conserva esos movimientos.
 
-Al final puede añadirse un día: el del [último movimiento](data-quality/alignment.md#coverage) del valor de la cartera después de su último día de observación. Un índice de referencia que no cotiza ese día cuenta a su último precio, si tiene como máximo 7 días.
+En los días de observación de la cartera, un índice de referencia que no cotiza cuenta a su último precio, al tipo de cambio del día. Así, los días comparados no dependen de lo que vendiste después.
+
+Al final puede añadirse un día: el del [último movimiento](data-quality/alignment.md#coverage) del valor de la cartera después de su último día de observación. También ese día el índice de referencia cuenta a su último precio, si este tiene como máximo 7 días.
 
 Con el resultado se publican tres consecuencias.
 

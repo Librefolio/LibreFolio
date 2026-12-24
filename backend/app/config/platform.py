@@ -16,7 +16,7 @@ from pathlib import Path
 
 from pydantic import EmailStr, TypeAdapter, ValidationError
 
-from backend.app.config import env_secret, env_secret_origin, env_url
+from backend.app.config import env_secret, env_secret_origin, env_url, is_test_mode
 
 _SUPPORT_URL = "LIBREFOLIO_SUPPORT_URL"
 #: The legal pages of the instance (F09, workstream A): public, linked by the legal notice every user sees.
@@ -75,6 +75,12 @@ def owning_test_lane_id() -> str | None:
 #: runner makes 32 characters (``secrets.token_hex(16)``). ``platform.test_mode`` counts no other id as a lane (H-49).
 TEST_LANE_ID_MIN_LENGTH = 16
 TEST_LANE_ID_MAX_LENGTH = 128
+
+
+def in_test_lane() -> bool:
+    """Test mode is on and a test lane owns this process: ``LIBREFOLIO_TEST_LANE_ID``, stripped, is a lane id the readiness
+    probe accepts (H-46, H-49). What only a lane may do asks this, never the test mode alone."""
+    return is_test_mode() and TEST_LANE_ID_MIN_LENGTH <= len((owning_test_lane_id() or "").strip()) <= TEST_LANE_ID_MAX_LENGTH
 
 
 def frozen_app_version() -> str | None:

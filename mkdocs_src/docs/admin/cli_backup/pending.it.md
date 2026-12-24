@@ -47,7 +47,7 @@ Quando un avvio ha trovato un ripristino in attesa senza applicarlo, una riga in
 | `swap_interrupted` | `the start that applied it was interrupted` | Nulla: un avvio si è fermato mentre sostituiva i dati, e il successivo li ha rimessi dal backup di sicurezza |
 | `swap_failed` | `its safety backup could not be made, or its folders could not be put in place` | Il backup di sicurezza non ha potuto essere creato, oppure una cartella non è stata messa al suo posto. Rendi le quattro cartelle cartelle reali della directory dei dati, né collegamenti né mount separati, con soli file di LibreFolio; il log di quell'avvio contiene la causa |
 | `stage_missing` | `its checked copy was gone` | La copia nella [cartella di lavoro](../filesystem.md#work-folder) è stata rimossa o modificata, per esempio da un container ricreato: verifica di nuovo l'archivio |
-| `stage_expired` | `it expired 24 hours after its confirmation, before any start applied it, and the data was not touched` | Esegui di nuovo `backup restore`, poi riavvia LibreFolio entro 24 ore |
+| `stage_expired` | `it expired 24 hours after its confirmation, before any start applied it, and the data was not touched` | Esegui di nuovo `backup restore` |
 
 Un rollback rimuove anche i dati ripristinati, la copia e il backup di sicurezza: per riprovare, esegui di nuovo `backup restore`. Se anche il ritorno ai dati precedenti fallisce (disco, permessi, un backup di sicurezza cambiato sul disco), LibreFolio non si avvia: il log contiene `The data could not be put back from the safety backup, and LibreFolio does not start on it`, e ogni avvio riprova.
 

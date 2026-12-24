@@ -13,7 +13,7 @@ The card and the line of each Dashboard return follow one rule: the line's last 
 |---|---|---|
 | MWRR | `period_mwrr()`, `period_mwrr_series()` | `calculate_mwrr()`, `calculate_mwrr_series()` |
 | TWRR | `period_twrr()`, `period_twrr_series()` | `calculate_twrr()`, `calculate_twrr_series()` |
-| Simple ROI | its capital from `period_roi_cash_flows()` | `calculate_simple_roi()`, `calculate_simple_roi_series()` |
+| Simple ROI | `period_simple_roi()`, `calculate_simple_roi_series()`, on the flows of `period_roi_cash_flows()` | `calculate_simple_roi()` |
 
 ### 📐 MWRR {: #mwrr-rule }
 
@@ -58,11 +58,21 @@ guess. The series gives each point that rate bit for bit, and is faster on long 
 
 ### ⏱️ TWRR {: #twrr-rule }
 
-`period_twrr_series()` is `calculate_twrr_series()` with `None` (`PeriodTWRRPoint.twrr`) wherever the snapshot's NAV is
-zero or less: an emptied portfolio has no time-weighted return, as it has no MWRR.
+`period_twrr_series()` rounds the points of `calculate_twrr_period_series()`, with `None` (`PeriodTWRRPoint.twrr`) where there
+is no return to show.
+What a value of exactly zero shows depends on how it got there:
 
-- The chain keeps compounding through those points (from 0 without new money it returns 0), so after a refill the
-  line shows its TWRR again.
+| The value goes to zero | The Dashboard | `perimeter_returns()` |
+|---|---|---|
+| Everything taken out (`emptied_with_a_return()`) | the return up to that day, still until money comes back | `MEASURED` that day, `EMPTY` after it |
+| Everything lost, that day or before | `None` | `EMPTY` |
+| A debt paid back, or a period that opens on nothing | `None` | `EMPTY` |
+
+- `emptied_with_a_return()` is the one test both read. It is on the unrounded returns, and on exactly 0: below zero there
+  is never a return.
+- The MWRR has none at zero either way ([its rule](#mwrr-rule)).
+- The chain keeps compounding through every point (from 0 without new money it returns 0), so after a refill the line
+  goes on from where it stood.
 - `period_twrr()` is the series' last point, the card.
 - The series is empty without two snapshots or without flows.
 
@@ -124,7 +134,7 @@ So a slice of every asset is not the portfolio, unless that one holds no cash an
 
 | `PerimeterState` | When | Return |
 |---|---|---|
-| `MEASURED` | worth more than zero, every part with a value | yes |
+| `MEASURED` | worth more than zero, every part with a value; or the day everything was taken out, a step of its own with `emptied` | yes |
 | `EMPTY` | worth zero or less | none |
 | `UNKNOWN` | a slice only: an asset held without a value at one broker at least, or a short position open (the replay gives it no value) | none |
 
@@ -140,6 +150,18 @@ capital from, card and line alike: the period's flows (`rebase_to_period()`).
 The one exception is a `date_from` before every snapshot. There the rebase would leave out the first day's flows —
 they are inside the first NAV, which the TWRR and the MWRR start from — and the ROI would see no capital. That period
 holds the whole history, so its capital is every flow, as with no `date_from`.
+
+Two functions turn those flows into the capital the gain is divided by:
+
+| Portfolio | Capital |
+|---|---|
+| Never emptied in the period | `net_invested_capital()`: deposits minus withdrawals, never below zero |
+| Emptied (`emptied_with_a_return()`), from that day to the end of the period | `closed_investment_capital()`: all the money that came in |
+
+- Money that comes back later is added to what came in, so the ROI does not jump on the day of the deposit.
+- The summary's `total_gain_loss_percent` reads `closed_investment_capital()` too, on the whole history. After an emptying
+  it is therefore not `total_gain_loss / total_invested`, since `total_invested` stays the net of the deposits.
+- A portfolio that lost everything was not emptied: it keeps the net of the deposits, and its ROI is −100 %.
 
 `DerivedViewsBuilder.build_roi_cash_flows()` calls it on the period's inputs, and reads the whole history's when
 `date_from` falls before the first state.

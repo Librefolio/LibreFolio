@@ -10,6 +10,7 @@ export const REASON_KEYS: Record<string, string> = {
     swap_failed: 'backup.restore.reason.swap_failed',
     stage_missing: 'backup.restore.reason.stage_missing',
     stage_expired: 'backup.restore.reason.stage_expired',
+    allowed_backups_not_enough: 'backup.restore.reason.allowed_backups_not_enough',
 };
 
 /** Why a start left a pending restore waiting (`RestoreStatus.waiting`). */

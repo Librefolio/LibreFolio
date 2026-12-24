@@ -190,6 +190,8 @@ the process exits, however it ends.
   exclusively, without waiting, until the last folder is in place (`_exclusive_serving_lock()`).
 - **What it finds.** It cannot get the lock while another process serves. A process reaching `serving-lock` meanwhile
   waits until the folders are in place, so nobody reads them half replaced.
+- **Who else takes it.** The command line, for an instant, to know whether a server runs, always under `apply.lock`
+  ([The Command Line's Request](backup-restore.md#backup-restore-request)).
 - **Who serves.** A worker that uvicorn starts again beside its running siblings (after a crash, or with `SIGHUP` or
   `SIGTTIN`), or a second server on the same data directory. A pending restore then waits (`server_running`), and a
   restore that a dead start applied is not undone under such a process.
