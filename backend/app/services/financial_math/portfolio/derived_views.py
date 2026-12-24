@@ -21,7 +21,7 @@ from backend.app.services.financial_math.average_cost import (
 )
 from backend.app.services.financial_math.portfolio.data_quality import build_data_quality_report
 from backend.app.services.financial_math.portfolio.models import ClassifiedTransaction, DailyPortfolioState, DailyStates
-from backend.app.services.financial_math.returns import CashFlowInput, NAVSnapshot, flows_by_snapshot_date, period_roi_cash_flows
+from backend.app.services.financial_math.returns import CashFlowInput, NAVSnapshot, closed_investment_capital, flows_by_snapshot_date, period_roi_cash_flows
 from backend.app.services.financial_math.series_steps import steps_from_rows
 from backend.app.services.financial_math.weights import amounts_by_group, slice_percents
 from backend.app.utils.asset.sector import sector_emoji
@@ -418,6 +418,14 @@ class DerivedViewsBuilder:
         if date_from is not None and window is not None and date_from < window[0]:
             nav_snapshots, cash_flows = self.build_performance_inputs(None, days=days)
         return period_roi_cash_flows(nav_snapshots, cash_flows, date_from)
+
+    def closed_capital_since_the_start(self) -> Decimal | None:
+        """What the ROI since the start divides by once the scope was emptied (:func:`returns.closed_investment_capital` on its
+        whole history), None when it never was. The history is read only when some day of it is worth exactly 0."""
+        states = (segment.state for segment in self.daily_states.segments) if isinstance(self.daily_states, DailyStates) else self.daily_states
+        if not any(state.nav_value == 0 for state in states):
+            return None
+        return closed_investment_capital(*self.build_performance_inputs())[-1]
 
     def _sparse_performance_inputs(self, date_from: date_type | None, days: Iterable[date_type] | None) -> tuple[list, list]:
         """:meth:`build_performance_inputs` on the engine's DailyStates: the snapshots of the opening day and of ``days``
