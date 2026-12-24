@@ -227,7 +227,8 @@ read on the cell's cash once its rounding top-ups are added (`evaluator.cash_lim
 - A miss of at most one minor unit per rounded posting of the cell is published, not proven
   (`allocation.limits_leave_no_rounding_room`).
 - That cell carries the warning `allocation.cash_limit_exceeded_by_rounding`
-  (`issues.cash_limit_exceeded_by_rounding_issue`), naming the miss in the cell's currency.
+  (`issues.cash_limit_exceeded_by_rounding_issue`), naming the miss in the cell's currency. On
+  [all the cash](pipeline.md#all-the-cash) the warning is on `other_cash`, in the valuation currency.
 - A larger miss, or an Asset limit missed, is a replay refusal.
 
 ---
