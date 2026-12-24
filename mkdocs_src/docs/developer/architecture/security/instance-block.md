@@ -53,6 +53,7 @@ So the allow-list `ALLOWED_WHEN_BLOCKED` is a `frozenset` of endpoint functions.
 | Endpoints | Functions | For |
 |-----------|-----------|-----|
 | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | `auth.login`, `auth.logout`, `auth.get_me` | Signing in and out, and who is signed in |
+| `GET /auth/oidc/start`, `GET /auth/oidc/callback` | `auth_oidc.start`, `auth_oidc.callback` | Signing in through the external provider, for an account [already linked and active](sign-in-provider.md#provider-closed) |
 | `POST /auth/tokens/inspect`, `POST /auth/password-reset` | `auth.inspect_link_token`, `auth.reset_password_with_link` | A link already sent: read it, or set a new password with a reset link (1) |
 | `DELETE /auth/users/me`, `GET /auth/users/me/deletion-preview` | `auth.delete_own_account`, `auth.preview_own_account_deletion` | Deleting one's own account, and seeing first what it would delete; the block page has no button for it yet |
 | `POST /backup/instance`, `GET /backup/instance/options`, `GET /backup/instance/jobs`, `GET /backup/instance/jobs/{job_id}`, `GET /backup/instance/jobs/{job_id}/file`, `DELETE /backup/instance/jobs/{job_id}` | `backup_instance.start_instance_backup`, `backup_instance.get_instance_backup_options`, `backup_instance.list_instance_backups`, `backup_instance.get_instance_backup_job`, `backup_instance.download_instance_backup`, `backup_instance.delete_instance_backup_job` | The administrator's full backup (2) |
@@ -112,12 +113,17 @@ The public routes outside the list:
 - `POST /email/verification/confirm`, which [spends a verification link](../../backend/email/api.md#api-verification-confirm);
 - `POST /email/verification/resend`, which [sends the verification email again](../../backend/email/api.md#api-verification-resend)
   with the sign-in's credentials instead of a session;
+- `POST /auth/oidc/invite` and `POST /auth/oidc/reset-link`, the rounds to the sign-in provider that
+  [begin from a link](sign-in-provider.md#provider-link);
 - `GET /auth/address-probe` and `GET /auth/address-probe.png`, `GET /utilities/*`, `GET /ai-export/catalog`.
 
 From them, a caller without a session can tell that the instance is blocked, and nothing more: they return no data.
 The protected routes and the routes of the list do not reveal the block: `/system/instance`, `/system/info` and
-`/system/ready` answer as on any other instance. Only the wake-up (`status: "blocked"`) and the outcome of a restore
-(`waiting: "instance_blocked"`) tell, and only to the holder of their token or ticket.
+`/system/ready` answer as on any other instance. Three tell, each to one caller only:
+
+- the wake-up (`status: "blocked"`) and the outcome of a restore (`waiting: "instance_blocked"`), to the holder of their
+  token or ticket;
+- the return from the sign-in provider (`/?auth_error=instance_blocked`), to a person the provider has just signed in.
 
 ## 🧾 The Block Page {: #block-page }
 

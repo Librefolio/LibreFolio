@@ -49,7 +49,7 @@ Accanto al grafico si trovano l'allocazione per asset, il grafico a torta di ogg
     non il profitto delle tue posizioni sul capitale impiegato. Quindi i due rendimenti possono differire, anche con
     tutte le posizioni spuntate; una frase sotto il grafico lo dice.
 
-    Nei giorni in cui il tuo portafoglio vale zero o meno non esiste un rendimento ponderato nel tempo, quindi la
+    Nei giorni in cui i tuoi debiti superano ciò che possiedi non esiste un rendimento ponderato nel tempo, quindi la
     linea ha un vuoto in **%**
     ([Quando il TWRR non viene mostrato](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
 

@@ -413,7 +413,9 @@ PUBLIC_ORIGIN = "https://librefolio.example.test/base"
 BILLING_LINK = "https://billing.example.test/plans/family"
 
 #: An account as GET /users lists it and PATCH /users/{user_id} answers it; ``avatar_url`` is lot N69-4's (point 20), ``pending_verification`` lot E-7's (point 21), ``pending_email_change`` project 71's (point 22).
-USER_ITEM_KEYS = frozenset({"id", "username", "email", "is_active", "is_superuser", "created_at", "protected", "holds_place", "pending_setup", "pending_verification", "pending_email_change", "avatar_url"})
+#: How each account comes in, with a sign-in provider (lot OD-3 of release 1.5); its values are pinned by ``services oidc-link``.
+WAY_IN_KEYS = frozenset({"has_password", "password_allowed", "provider_linked", "provider_last_login_at", "has_way_in"})
+USER_ITEM_KEYS = WAY_IN_KEYS | {"id", "username", "email", "is_active", "is_superuser", "created_at", "protected", "holds_place", "pending_setup", "pending_verification", "pending_email_change", "avatar_url"}
 INVITE_ITEM_KEYS = frozenset({"id", "grants_admin", "email", "created_at", "expires_at", "created_by_user_id"})
 #: What the invitation's listed link repeats of it. The list names the creator (``created_by_username``), never their id.
 LISTED_INVITE_KEYS = INVITE_ITEM_KEYS - {"created_by_user_id"}
@@ -557,7 +559,7 @@ def _comparable(item: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
 
 
 def _user_item_violations(item: Any, account: _Account, *, active: bool, superuser: bool, protected: bool = False, holds_place: bool = False, pending_setup: bool = False, pending_verification: bool = False, avatar_url: Optional[str] = None) -> list[str]:
-    """What is wrong with an account as GET /users lists it, and PATCH answers it: exactly its twelve fields, with these values.
+    """What is wrong with an account as GET /users lists it, and PATCH answers it: exactly the fields of ``USER_ITEM_KEYS``, with these values.
 
     ``protected`` is False unless the test replaced the hook: today the hook protects nobody (lot A6a).
     ``holds_place`` is workstream E's flag, true only for an inactive account whose live verification link holds its place (``api email-verification-hooks``, EVH-006…012); false unless the case wrote such a link (UADM-060).

@@ -26,11 +26,15 @@ from backend.app.schemas.settings import (
     OnboardingProgressResponse,
     OnboardingStepTransitionRequest,
     OnboardingTransitionRequest,
+    PasswordLoginAccountRead,
+    PasswordLoginChoiceRead,
+    PasswordLoginRead,
     SchedulerLogResponse,
     SchedulerStateResponse,
     UserSettingsRead,
     UserSettingsUpdate,
 )
+from backend.app.services.accounts import password_login
 from backend.app.services.accounts.global_settings_service import get_setting_value
 from backend.app.services.accounts.onboarding_service import (
     OnboardingVersionMismatchError,
@@ -312,6 +316,30 @@ async def list_global_settings(
     return GlobalSettingsListResponse(items=settings)
 
 
+@router.get("/global/password-login", response_model=PasswordLoginRead)
+async def get_password_login(
+    admin: Annotated[User, Depends(require_admin)],
+    session: AsyncSession = Depends(get_session_generator),
+) -> PasswordLoginRead:
+    """Who may sign in with a password: what is chosen, what counts now and why, and for each choice whether this
+    administrator may save it and which accounts it would leave without a way in. Admin only.
+
+    404 while no sign-in provider is configured, as the ``password_login`` setting itself does not exist then.
+    """
+    if password_login.configured_issuer() is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Setting 'password_login' not found")
+    state = await password_login.password_login_state(session)
+    choices = [
+        PasswordLoginChoiceRead(
+            mode=mode,
+            refusal=await password_login.choice_refusal(session, mode, admin.id),
+            left_out=[PasswordLoginAccountRead(id=user.id, username=user.username) for user in accounts],
+        )
+        for mode, accounts in (await password_login.left_out(session)).items()
+    ]
+    return PasswordLoginRead(chosen=state.chosen, mode=state.mode, reason=state.reason, locked=state.locked, choices=choices)
+
+
 @router.patch("/global/bulk", response_model=list[GlobalSettingRead])
 async def bulk_update_global_settings(
     update: GlobalSettingBulkUpdate,
@@ -323,7 +351,9 @@ async def bulk_update_global_settings(
     All or nothing: an unknown key answers 404, a value its setting refuses answers 422 with a ``detail``
     string naming every refused key, a setting an environment variable pins answers 409 ``SETTING_LOCKED_BY_ENV``,
     and email verification turned on while no email with a link can go out answers 409
-    ``EMAIL_VERIFICATION_UNAVAILABLE``; in every case nothing is saved.
+    ``EMAIL_VERIFICATION_UNAVAILABLE``. A ``password_login`` that would leave no sure way in answers 409 with
+    ``PASSWORD_LOGIN_NO_ADMIN``, ``PASSWORD_LOGIN_NOT_PROVEN`` or ``PASSWORD_LOGIN_OFF_MANAGED``. In every case nothing is
+    saved.
     """
     try:
         return await update_global_settings([(item.key, item.value) for item in update.items], admin.id, session)

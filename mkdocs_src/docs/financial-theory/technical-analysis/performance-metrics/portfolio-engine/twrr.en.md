@@ -160,11 +160,29 @@ A day that starts below zero, a portfolio in debt, returns 0: a percentage of a 
 
 ## 🚫 When No TWRR Is Shown {: #when-no-twrr }
 
-The KPI card and the TWRR line of the Dashboard chart follow the same rule on every day of the period: a day has a TWRR only when two conditions hold. First, the portfolio's value on that day is above zero: a portfolio you emptied — everything sold and the cash withdrawn — or one whose debts exceed what it holds has no time-weighted return to show. Second, the period holds at least one external flow (a deposit or a withdrawal): with none, there are no sub-periods to chain, so no day has a TWRR, even with a positive value. This happens, for example, when you rebase the period to start after your last deposit or withdrawal.
+The KPI card and the TWRR line of the Dashboard chart follow the same rule: the card is the line's last point. A day has
+no TWRR in four cases:
 
-On such a day the card shows `—` and the line has a gap. The card always shows the line's last point, so a card without TWRR goes with a line that ends in a gap, and the [Timing Effect](timing-effect.md), which needs the TWRR, shows `—` too. When new deposits bring the value back above zero, the line resumes from the return it had reached before the gap: the days at zero add no gain and no loss, and the chain of sub-periods keeps compounding from there.
+- **Your debts exceed what you hold**: the portfolio is worth less than zero, and a percentage of a debt has no meaning.
+- **Everything was lost**: nothing is left to compound the next returns on.
+- **The portfolio has been empty since the period opened**: nothing has made a return yet.
+- **The period holds no deposit or withdrawal**: for example, it starts after your last one.
 
-The first point of the line is the exception: it is always 0, the point every return of the period starts from.
+On such a day the card shows `—` and the line has a gap. The [Timing Effect](timing-effect.md), which needs the TWRR, shows
+`—` too. The line resumes when the value is above zero again.
+
+### 🏁 A Portfolio You Emptied {: #emptied }
+
+When you sell everything and withdraw the cash, the money you took out says what the last day made. So that day has its
+return, and the card and the line stay at that number until you deposit again. The days at zero add no gain and no loss.
+
+!!! example "Sold below the last price"
+
+    A year starts with a portfolio worth 1,000 €. In November it is worth 1,050 €; you sell everything for 980 € and
+    withdraw it. The TWRR of the year is −2 %, and it is still −2 % in December.
+
+The first point of the line is always 0, the point every return of the period starts from, unless the period opens on a
+[day that starts from zero](#zero-start-day).
 
 ---
 

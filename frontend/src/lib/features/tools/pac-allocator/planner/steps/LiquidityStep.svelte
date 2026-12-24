@@ -8,7 +8,7 @@
     import {canonicalInput, compareDecimal, decimalSign} from '$lib/utils/core/exactDecimal';
     import {selectionExceedsAvailable, type DraftCash, type PlannerDraft, type RemovalImpact} from '../draft.svelte';
     import {cldrCurrencyStep, formatPlannerMoneyPlain, formatPlannerPercent} from '../format';
-    import {CHOICE_CARD, HINT, ICON_BUBBLE, INPUT, LABEL, NOTICE, TITLE_INPUT} from '../ui';
+    import {CHOICE_CARD, HINT, HOLD, ICON_BUBBLE, INPUT, LABEL, NOTICE, TITLE_INPUT} from '../ui';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {pressable} from '$lib/components/ui/button/pressable.svelte';
     import CopyFlowView from '../shared/CopyFlowView.svelte';
@@ -172,7 +172,7 @@
                                 </label>
                                 <label for="{ids}-{cash.key}-available">
                                     <span class={LABEL}>{$t('tools.pacAllocator.planner.manualAccount.declared', {default: 'Declared cash'})} * <CurrencyCode code={cash.currency} /></span>
-                                    <ExactDecimalInput id="{ids}-{cash.key}-available" bind:value={cash.available} step={cldrCurrencyStep(cash.currency)} className={INPUT} testid={testId('cash-declared', profile)} />
+                                    <ExactDecimalInput {...HOLD} id="{ids}-{cash.key}-available" bind:value={cash.available} step={cldrCurrencyStep(cash.currency)} className={INPUT} testid={testId('cash-declared', profile)} />
                                 </label>
                             </div>
                         {/if}
@@ -180,7 +180,7 @@
                             <label class={LABEL} for="{ids}-{cash.key}-selected">{$t('tools.pacAllocator.planner.cash.selected', {default: 'Amount to use'})} * <CurrencyCode code={cash.currency} /></label>
                             <div class="flex gap-2">
                                 <div class="min-w-0 flex-1">
-                                    <ExactDecimalInput id="{ids}-{cash.key}-selected" bind:value={cash.selected} step={cldrCurrencyStep(cash.currency)} className={INPUT} externalInvalid={exceeds} ariaDescribedby="{ids}-{cash.key}-hint" testid={testId('cash-selected', profile)} />
+                                    <ExactDecimalInput {...HOLD} id="{ids}-{cash.key}-selected" bind:value={cash.selected} step={cldrCurrencyStep(cash.currency)} className={INPUT} externalInvalid={exceeds} ariaDescribedby="{ids}-{cash.key}-hint" testid={testId('cash-selected', profile)} />
                                 </div>
                                 <Button
                                     label={$t('tools.pacAllocator.planner.cash.useAll', {default: 'All'})}
@@ -229,7 +229,7 @@
                         <div class="grid gap-3 sm:grid-cols-2">
                             <label for="{ids}-{item.key}-amount">
                                 <span class={LABEL}>{$t('common.amount', {default: 'Amount'})} *</span>
-                                <ExactDecimalInput id="{ids}-{item.key}-amount" bind:value={item.amount} step={item.currency ? cldrCurrencyStep(item.currency) : '0.01'} className={INPUT} testid={testId('contribution-amount', profile)} />
+                                <ExactDecimalInput {...HOLD} id="{ids}-{item.key}-amount" bind:value={item.amount} step={item.currency ? cldrCurrencyStep(item.currency) : '0.01'} className={INPUT} testid={testId('contribution-amount', profile)} />
                             </label>
                             <div>
                                 <span class={LABEL}>{$t('common.currency', {default: 'Currency'})} *</span>

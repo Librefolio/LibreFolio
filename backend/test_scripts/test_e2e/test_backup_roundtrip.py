@@ -74,6 +74,7 @@ from typing import Any
 import pytest
 
 from backend.app.config import INSTANCE_TRUST_SECRETS
+from backend.app.config.work_dir import CACHE_DIR_VARIABLE, WORK_DIR_VARIABLE
 from backend.app.schemas.settings import GLOBAL_SETTINGS_DEFAULTS
 from backend.app.services.financial_math.ledger_totals import CONTROL_TOTALS_VERSION
 from backend.app.services.platform.instance_backup import jobs
@@ -238,7 +239,8 @@ def production_of(data_dir: Path) -> Path:
 def child_env(data_dir: Path) -> dict[str, str]:
     """This process's environment for a child in test mode on ``data_dir``: without the lane's variables, coverage or
     the instance's secrets; the project importable; this interpreter's folder first on ``PATH``, so that a command run
-    by name (``alembic``) is this environment's; ``LF_APP_VERSION`` and the hash seed set."""
+    by name (``alembic``) is this environment's; ``LF_APP_VERSION`` and the hash seed set. The session's work and cache
+    folders are passed on: this process reads there the copy a child checked (``stage_data_dir``)."""
     env = {name: value for name, value in os.environ.items() if not name.startswith(("LIBREFOLIO_", "COVERAGE_")) and name not in INSTANCE_TRUST_SECRETS}
     env.update(
         LIBREFOLIO_TEST_MODE="1",
@@ -251,6 +253,7 @@ def child_env(data_dir: Path) -> dict[str, str]:
         PYTHONUNBUFFERED="1",
         PYTHONUTF8="1",
     )
+    env.update({name: os.environ[name] for name in (WORK_DIR_VARIABLE, CACHE_DIR_VARIABLE) if name in os.environ})
     return env
 
 

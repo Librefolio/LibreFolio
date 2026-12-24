@@ -323,6 +323,9 @@ def _configure(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, *, production: b
     # _FILE variables are gone with every LIBREFOLIO_*_FILE above
     for variable in ("LIBREFOLIO_WAKE_TOKEN", "LIBREFOLIO_PANEL_STATUS_TOKEN"):
         monkeypatch.delenv(variable, raising=False)
+    # OD-1: no sign-in provider and no pinned password sign-in, so neither can stop the audit nor add a warning
+    for variable in [name for name in os.environ if name.startswith("LIBREFOLIO_OIDC_") or name == "LIBREFOLIO_PASSWORD_LOGIN"]:
+        monkeypatch.delenv(variable)
     monkeypatch.setenv("LIBREFOLIO_TEST_MODE", "0" if production else "1")
     # H-46: test mode in a lane of this file's own, production in none, whatever the runner exported, so the test mode
     # check is ok

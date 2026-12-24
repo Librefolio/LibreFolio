@@ -69,14 +69,14 @@ class YearlyReadings:
 
 
 def closing_day(chain: LevelChain, index: int) -> date:
-    """The day the returns of a stretch with a value run to: its last one, or the day it was emptied when that day made or
-    lost something."""
+    """The day the returns of a stretch with a value run to: its last one, the day everything was taken out included; or the day
+    after it, when that one ended in debt or lost everything."""
     stretch = chain.stretches[index]
     if index + 1 == len(chain.stretches) or chain.stretches[index + 1].state is not PerimeterState.EMPTY:
         return stretch.through
-    emptied = chain.stretches[index + 1]
-    counts = emptied.level != stretch.level or (emptied.start, RiskTrajectoryAbsenceReason.TOTAL_LOSS) in chain.lost
-    return emptied.start if counts else stretch.through
+    after = chain.stretches[index + 1]
+    counts = after.level != stretch.level or (after.start, RiskTrajectoryAbsenceReason.TOTAL_LOSS) in chain.lost
+    return after.start if counts else stretch.through
 
 
 def opening_day(chain: LevelChain, index: int, read: Reader, held_quote_days: AbstractSet[date]) -> date:

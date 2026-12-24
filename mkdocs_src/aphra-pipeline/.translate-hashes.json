@@ -516,7 +516,7 @@
     }
   },
   "user/brokers/index.en.md": {
-    "md5": "a57c2bd21104f5caed0b6f1acd86d42b",
+    "md5": "9f1e0526e7432b047f156e0c4bc6066b",
     "langs_done": [
       "es",
       "fr",
@@ -538,7 +538,7 @@
         "elapsed_s": 602.4,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=99, translated=98 (Δ-1)\n  L92: src=2 trn=1\n    EN: - **The whole broker.** Every amount on the page, Risk included, is the broker's **whole** amount (100%), also when you \n    TR: - **L'intero broker.** Ogni importo della pagina, Rischio incluso, è l'importo completo del broker (100%), anche quando \n\nSOURCE_OUTLINE (for reference):\n  # 🏦 Brokers\n    ## ➕ Create a broker\n    ## ✏️ Edit or delete a broker\n    ## 🗂️ Inside a broker\n    ## 🧭 The broker page is the Dashboard on one broker {: #broker-page-is-dashboard }\n    ## 📈 Overview tab\n    ## 🔍 Positions tab\n    ## 📑 In this section",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-11T11:57:56.851029+00:00",
+        "stamped_at": "2026-12-24T00:26:18.850193+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -551,7 +551,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 380.0,
-        "stamped_at": "2026-12-11T11:57:56.851029+00:00",
+        "stamped_at": "2026-12-24T00:26:18.850193+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -564,7 +564,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 453.1,
-        "stamped_at": "2026-12-11T11:57:56.851029+00:00",
+        "stamped_at": "2026-12-24T00:26:18.850193+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -1422,7 +1422,7 @@
     }
   },
   "gallery/desktop.en.md": {
-    "md5": "b6119f2e6291be7a051e684e17e6fe11",
+    "md5": "290b935355a5d91a83089bcb60d1fd36",
     "langs_done": [
       "es",
       "fr",
@@ -1441,7 +1441,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 326.3,
-        "stamped_at": "2026-12-22T20:13:28.944540+00:00",
+        "stamped_at": "2026-12-24T01:12:56.425351+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1454,7 +1454,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 348.5,
-        "stamped_at": "2026-12-22T20:13:28.944540+00:00",
+        "stamped_at": "2026-12-24T01:12:56.425351+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1467,14 +1467,14 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 293.1,
-        "stamped_at": "2026-12-22T20:13:28.944540+00:00",
+        "stamped_at": "2026-12-24T01:12:56.425351+00:00",
         "stamped_by": "translate-stamp"
       }
     },
     "last_translated": "2026-10-10T07:49:11.086759+00:00"
   },
   "gallery/mobile.en.md": {
-    "md5": "b088a2b5d7053a163cbd72b68477292d",
+    "md5": "fc45c621b4fe8f3707f7842cce000016",
     "langs_done": [
       "es",
       "fr",
@@ -1493,7 +1493,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 318.7,
-        "stamped_at": "2026-12-22T20:13:33.066696+00:00",
+        "stamped_at": "2026-12-24T01:13:08.058655+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1506,7 +1506,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 274.3,
-        "stamped_at": "2026-12-22T20:13:33.066696+00:00",
+        "stamped_at": "2026-12-24T01:13:08.058655+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1519,7 +1519,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 291.0,
-        "stamped_at": "2026-12-22T20:13:33.066696+00:00",
+        "stamped_at": "2026-12-24T01:13:08.058655+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -5581,11 +5581,11 @@
     }
   },
   "user/dashboard/index.en.md": {
-    "md5": "b12dbbd7b57b780380655d7a4263b360",
+    "md5": "26f74f7f4434d83fac720eae0c33fa60",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:08:22.733498+00:00",
     "analysis": "[{\"name\": \"Dashboard\", \"keywords\": [\"dashboard UI term localization portfolio tracker \\\"tableau de bord\\\" \\\"cruscotto\\\" self-hosted app\"]}, {\"name\": \"command center\", \"keywords\": [\"metaphor \\\"command center\\\" dashboard meaning translation idiom\"]}, {\"name\": \"portfolio\", \"keywords\": [\"portfolio finance translation \\\"portafoglio\\\" \\\"portefeuille\\\" \\\"Portfolio\\\" investment holdings\"]}, {\"name\": \"KPI Cards\", \"keywords\": [\"KPI key performance indicator UI card component translation acronym keep English\"]}, {\"name\": \"Period P&L\", \"keywords\": [\"P&amp;L profit and loss period P&L financial metric translation acronym\"]}, {\"name\": \"Net Worth\", \"keywords\": [\"net worth finance \\\"patrimonio netto\\\" \\\"valeur nette\\\" NAV total equity translation\"]}, {\"name\": \"Returns\", \"keywords\": [\"returns finance rate of return \\\"rendimenti\\\" \\\"rendements\\\" performance metric translation\"]}, {\"name\": \"Cash Balances\", \"keywords\": [\"cash balance liquid balance broker account currency translation finance UI\"]}, {\"name\": \"broker\", \"keywords\": [\"broker financial intermediary \\\"intermediario\\\" \\\"courtier\\\" \\\"broker\\\" portfolio tracker term\"]}, {\"name\": \"Tabbed Layout\", \"keywords\": [\"tabbed layout UI tabs translation \\\"layout a schede\\\" tab navigation component\"]}, {\"name\": \"Overview\", \"keywords\": [\"overview tab label UI translation \\\"panoramica\\\" \\\"vue d'ensemble\\\" dashboard section\"]}, {\"name\": \"Positions\", \"keywords\": [\"positions open positions finance \\\"posizioni aperte\\\" \\\"positions\\\" portfolio holdings tab label\"]}, {\"name\": \"holdings\", \"keywords\": [\"holdings finance portfolio position vs possession translation \\\"dettagli\\\" \\\"posizioni\\\"\"]}, {\"name\": \"weights\", \"keywords\": [\"portfolio weights percentage allocation \\\"pesi\\\" \\\"ponderazioni\\\" finance translation\"]}, {\"name\": \"lots (FIFO)\", \"keywords\": [\"tax lot FIFO first-in-first-out cost basis portfolio accounting translation keep acronym\"]}, {\"name\": \"Allocation\", \"keywords\": [\"asset allocation finance \\\"allocazione\\\" \\\"repartizione\\\" portfolio exposure translation UI tab\"]}, {\"name\": \"exposed / exposure\", \"keywords\": [\"market exposure finance translation \\\"esposizione\\\" \\\"exposition\\\" allocation context\"]}, {\"name\": \"class, asset and bucket\", \"keywords\": [\"asset class bucket allocation grouping UI filter terms translation finance software\"]}, {\"name\": \"class-by-dimension matrix\", \"keywords\": [\"matrix table allocation dimension cross-tab UI component translation\"]}, {\"name\": \"Risk Tab\", \"keywords\": [\"risk tab UI label finance \\\"rischio\\\" \\\"risque\\\" portfolio risk panel\"]}, {\"name\": \"Growth Chart\", \"keywords\": [\"growth chart portfolio value over time UI component translation \\\"grafico di crescita\\\"\"]}, {\"name\": \"Abs\", \"keywords\": [\"Abs absolute values chart view abbreviation keep English toggle label\"]}, {\"name\": \"rate-of-return\", \"keywords\": [\"rate of return ROI finance metric translation \\\"tasso di rendimento\\\" \\\"taux de rendement\\\"\"]}, {\"name\": \"Allocation Panel\", \"keywords\": [\"allocation panel UI component donut chart portfolio composition translation\"]}, {\"name\": \"Type, Sector, Area\", \"keywords\": [\"asset type sector geographic area allocation dimension labels translation finance\"]}, {\"name\": \"donut\", \"keywords\": [\"donut chart doughnut chart UI visualization translation \\\"ciambella\\\" \\\"anneau\\\"\"]}, {\"name\": \"side by side\", \"keywords\": [\"idiom \\\"side by side\\\" compare display translation \\\"fianco a fianco\\\" \\\"côte à côte\\\"\"]}, {\"name\": \"How much can it hurt?\", \"keywords\": [\"rhetorical question heading risk metric label UI string translation\"]}, {\"name\": \"How does it move?\", \"keywords\": [\"volatility question heading risk panel UI label translation\"]}, {\"name\": \"Am I as diversified as I think?\", \"keywords\": [\"diversification question heading concentration risk UI label translation\"]}, {\"name\": \"Am I being paid for this risk?\", \"keywords\": [\"risk-adjusted return question heading UI label translation finance\"]}, {\"name\": \"What if…?\", \"keywords\": [\"scenario analysis what-if stress test heading UI label translation\"]}, {\"name\": \"A bad day / Thirty bad days / The worst fall\", \"keywords\": [\"worst daily return worst 30 days maximum drawdown metric card names UI translation\"]}, {\"name\": \"Drawdown\", \"keywords\": [\"drawdown finance maximum drawdown \\\"drawdown\\\" \\\"ribasso\\\" \\\"perte maximale\\\" translation\"]}, {\"name\": \"Drawdown at risk\", \"keywords\": [\"drawdown at risk risk metric UI label translation finance\"]}, {\"name\": \"Average beyond the threshold\", \"keywords\": [\"conditional average tail risk beyond threshold metric label translation finance\"]}, {\"name\": \"Ulcer index\", \"keywords\": [\"Ulcer index technical indicator proper name keep English finance metric\"]}, {\"name\": \"VaR threshold\", \"keywords\": [\"Value at Risk VaR threshold acronym keep English risk metric translation\"]}, {\"name\": \"Time spent below the peak\", \"keywords\": [\"underwater period time below peak drawdown duration metric label translation\"]}, {\"name\": \"Distribution of daily returns\", \"keywords\": [\"histogram distribution daily returns chart label translation finance\"]}, {\"name\": \"recovery needed\", \"keywords\": [\"recovery required after drawdown finance metric UI label translation\"]}, {\"name\": \"target currency\", \"keywords\": [\"target currency base currency conversion portfolio reporting translation finance\"]}, {\"name\": \"FX pairs\", \"keywords\": [\"FX forex currency pair \\\"coppia di valute\\\" \\\"paire de devises\\\" keep acronym translation\"]}, {\"name\": \"Time range / presets\", \"keywords\": [\"time range preset date picker UI component translation \\\"intervallo temporale\\\"\"]}, {\"name\": \"Broker filter\", \"keywords\": [\"broker filter UI component translation finance dashboard controls\"]}, {\"name\": \"AI Export\", \"keywords\": [\"AI export clipboard feature name UI label translation acronym keep English\"]}, {\"name\": \"Export Data / Request Analysis\", \"keywords\": [\"UI action buttons export data request analysis label translation consistency\"]}, {\"name\": \"Compact, Standard, Full\", \"keywords\": [\"detail level enum values UI labels translation consistency \\\"compatto\\\" \\\"standard\\\" \\\"completo\\\"\"]}, {\"name\": \"Refresh\", \"keywords\": [\"refresh UI button recalculate translation \\\"aggiorna\\\" \\\"actualiser\\\" consistency\"]}, {\"name\": \"sidebar\", \"keywords\": [\"sidebar navigation UI term translation \\\"barra laterale\\\" \\\"menu latéral\\\"\"]}, {\"name\": \"loading placeholders\", \"keywords\": [\"loading placeholder skeleton UI translation \\\"segnaposto di caricamento\\\" software\"]}, {\"name\": \"count up from zero\", \"keywords\": [\"animated counter UI idiom \\\"count up\\\" translation software animation\"]}, {\"name\": \"live price\", \"keywords\": [\"live price real-time quote finance translation \\\"prezzo in tempo reale\\\" \\\"cours en direct\\\"\"]}, {\"name\": \"sync / synced\", \"keywords\": [\"sync synchronize data provider software term translation \\\"sincronizzare\\\" consistency\"]}, {\"name\": \"chain route\", \"keywords\": [\"FX chain route conversion path feature term translation software finance\"]}, {\"name\": \"intermediate pairs\", \"keywords\": [\"intermediate currency pairs FX chain conversion UI checkbox translation finance\"]}, {\"name\": \"Create forex…\", \"keywords\": [\"UI action label create forex pair translation consistency with product strings\"]}, {\"name\": \"external flows\", \"keywords\": [\"external cash flow deposits withdrawals portfolio scope translation finance\"]}, {\"name\": \"Deposited Capital\", \"keywords\": [\"deposited capital contributed capital finance metric translation \\\"capitale depositato\\\"\"]}, {\"name\": \"ownership share\", \"keywords\": [\"ownership share percentage scaled broker access finance sharing translation \\\"quota di proprietà\\\"\"]}, {\"name\": \"Editor / Viewer\", \"keywords\": [\"role permissions editor viewer access level UI term translation \\\"editor\\\" \\\"visualizzatore\\\"\"]}, {\"name\": \"Broker Sharing\", \"keywords\": [\"broker sharing feature name multi-user portfolio translation\"]}, {\"name\": \"Data Quality Banner\", \"keywords\": [\"data quality banner stale prices alert UI component translation finance\"]}, {\"name\": \"missing or old\", \"keywords\": [\"stale outdated market data price missing translation \\\"obsoleto\\\" \\\"non aggiornato\\\" not \\\"vecchio\\\"\"]}, {\"name\": \"banner\", \"keywords\": [\"banner notification strip UI term translation \\\"banner\\\" \\\"striscia\\\" \\\"bandeau\\\"\"]}, {\"name\": \"Assets\", \"keywords\": [\"asset financial instrument vs generic possession translation \\\"strumento finanziario\\\" \\\"attività\\\" ambiguity\"]}, {\"name\": \"Open positions, table vs. map views\", \"keywords\": [\"table view map view treemap UI chart mode translation portfolio positions\"]}, {\"name\": \"NAV / Net Worth\", \"keywords\": [\"NAV net asset value acronym keep English finance theory page title translation\"]}, {\"name\": \"Book Value\", \"keywords\": [\"book value accounting finance translation \\\"valore contabile\\\" \\\"valeur comptable\\\"\"]}, {\"name\": \"Portfolio Engine\", \"keywords\": [\"portfolio engine internal module concept translation \\\"motore del portafoglio\\\" finance software\"]}, {\"name\": \"Performance Metrics\", \"keywords\": [\"performance metrics finance theory section title translation \\\"metriche di performance\\\"\"]}, {\"name\": \"self-hosted / open-source\", \"keywords\": [\"self-hosted open-source software deployment terms translation \\\"auto-ospitato\\\" \\\"open source\\\"\"]}, {\"name\": \"row actions and selection bar\", \"keywords\": [\"row actions selection bar bulk actions table UI component translation\"]}, {\"name\": \"Uploaded Reports\", \"keywords\": [\"uploaded reports import section UI label broker translation consistency\"]}, {\"name\": \"Import / Add Transaction\", \"keywords\": [\"import add transaction UI buttons broker scope translation consistency\"]}]",
@@ -5600,7 +5600,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **“AI Export” must stay as “AI Export”** (glossary: AI Export → AI Export). The translation renders it as “Esportazione AI” in several places:\n   - alt `kpi-top`: “Esportazione AI e Aggiorna” → “AI Export e Aggiorna”\n   - heading: “Intervallo di date, filtri ed esportazione AI” → “Intervallo di date, filtri e AI Export”\n   - bullet: “**Esportazione AI**” → “**AI Export**”\n   - link: “[Esportazione AI del portafoglio]” → “[AI Export del portafoglio]”\n   - link: “[panoramica dell'esportazione AI]” → “[Panoramica di AI Export]”\n\n2. **“card” must be translated as “scheda/schede”** (glossary: card → scheda). Replace all remaining English uses:\n   - “**Card KPI**” → “**Schede KPI**” in the table and under “In questa sezione”\n   - “le card KPI” → “le schede KPI” in the main alt and data-quality paragraph\n   - “le card P&L del periodo...” → “le schede P&L periodo...”\n   - “le card Un brutto giorno...” → “le schede Un brutto giorno...”\n\n3. **“Period P&L” must be “P&L periodo”** (glossary: period P&L → P&L periodo). The translation uses “P&L del periodo” in the KPI alt text, the table, “In questa sezione”, and “Teoria correlata”. Replace all with “P&L periodo”.\n\n4. **“cash transfer” must be “giroconto”** (glossary: cash transfer → giroconto). In the tip:  \n   “i trasferimenti di liquidità *verso altri broker*” → “i giroconti *verso altri broker*”.\n\n5. **“deposited capital” must be “capitale versato”** (glossary: deposited capital → capitale versato). Replace “Capitale depositato” in the tip link and “Capitale depositato e P&L totale” under “Teoria correlata” with “Capitale versato” / “Capitale versato e P&L totale”.\n\n6. **Role names must follow the glossary**: “editor” → “editor”, “viewer” → “visualizzatore”. In the note, replace:  \n   “un **Editor** o un **Viewer**” → “un **editor** o un **visualizzatore**”.  \n   For naturalness, also rephrase the exclusion clause:  \n   “sono esclusi, come quelli che possiedi allo 0%: dai totali, dal filtro broker e da ogni scheda” → “sono esclusi dai totali, dal filtro broker e da ogni scheda, come quelli che possiedi allo 0%”.\n\n7. **“data-quality banner” must be “banner di qualità dei dati”** (glossary: data-quality banner → banner di qualità dei dati). The heading and link text currently use “Banner qualità dei dati” without “di”. Correct both to “Banner di qualità dei dati”. The image alt already uses the correct form.\n\n8. **Risk alt text terminology corrections**:  \n   - “Indice Ulcer” → “indice di Ulcer” (glossary: Ulcer index → indice di Ulcer)  \n   - “Drawdown a rischio” → “drawdown a rischio” (glossary: drawdown at risk → drawdown a rischio)\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 355.7
+        "elapsed_s": 355.7,
+        "stamped_at": "2026-12-24T00:25:58.664643+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:08:22.733479+00:00",
@@ -5611,7 +5613,9 @@
         "critique": "<translation_critique>\n<improvements>\nNo structural Markdown/anchor/HTML breaks were found; the required fixes are terminology and grammar.\n\n**Required terminology fixes (glossary mappings)**\n- Replace every `P&L de la période` with `P&L période` per the glossary: in the `kpi-top` alt text, the KPI table row, the “Dans cette section” bullet, and the “Théorie associée” link. Example: `Valeur nette, P&L de la période et taux de rendement` → `Valeur nette, P&L période et métriques de rendement`.\n- Replace `Capital déposé` with `Capital versé`: `[Capital déposé](...)` → `[Capital versé](...)` in the “Le périmètre compte” tip, and `Capital déposé et P&L total` → `Capital versé et P&L total` in the related-theory link.\n- In the “Le périmètre compte” tip, `cash transfers` is rendered as `transferts de trésorerie`; the glossary requires `virements`: `les transferts de trésorerie *vers d'autres courtiers*` → `les virements *vers d'autres courtiers*`.\n- In the refresh bullet, `le cours en direct` must be `le prix live`: `le cours en direct que vérifie une page d'actif ouverte` → `le prix live que vérifie une page d'actif ouverte`.\n- In the tabbed-layout list, `bucket` is left untranslated. Use the glossary term `catégorie d'exposition`: `filtres par classe, actif et bucket` → `filtres par classe, actif et catégorie d'exposition`.\n- In the risk screenshot alt text, fix two glossary terms: `le Drawdown à risque` → `le repli à risque`, and `l'indice Ulcer` → `l'indice d'Ulcer`. For consistency with finance terminology, also consider `Temps passé sous le pic` → `Temps passé sous le sommet`.\n- Replace `Bandeau de qualité des données` and generic `bandeau` with `Bannière de qualité des données` / `bannière` everywhere: the section heading, the body sentence (`un bandeau au-dessus` → `une bannière au-dessus`), the link text, the image alt text, and the “Dans cette section” bullet. Keep the anchor `#data-quality-banner` unchanged.\n- Check `AI Export` consistency: the glossary says `export IA`. The text mixes `Export IA` and `export IA`; use `export IA` in running text and link text unless `Export IA` is a literal UI label. Example: `Export IA et Actualiser` in the alt text → `export IA et Actualiser`.\n\n**Required grammar/clarity fix**\n- The note sentence is ungrammatical/incomplete: `sont laissés de côté, comme ceux que vous détenez à 0 % : des totaux, du filtre de courtier et de chaque onglet.` Rewrite it so the exclusion is explicit, e.g. `... sont exclus, comme ceux que vous détenez à 0 % : ils n'apparaissent ni dans les totaux, ni dans le filtre de courtier, ni dans aucun onglet.`\n\n**Other accuracy/localization improvements**\n- `Rapports importés` for `Uploaded Reports` shifts the meaning from “uploaded” to “imported”. If this is not a fixed UI label, use `Rapports téléversés`; otherwise verify it against the actual UI.\n- `rate-of-return metrics` is rendered as singular `taux de rendement`; better: `métriques de rendement` or `métriques de taux de rendement`.\n- `ne remontent pas depuis zéro` is awkward for “do not count up from zero”. Prefer `ne s'incrémentent pas à partir de zéro` or `ne comptent pas à partir de zéro`.\n- For consistency with `obsolètes` later in the page, render `old on the end date` as `obsolète à la date de fin` rather than `ancien à la date de fin`.\n- `presets from 1W to All` leaves `All` in English. If the UI is localized, use `Tout` and check whether `1W` should be `1S`. If these are literal UI labels, keep them, but make that choice intentional.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 511.1
+        "elapsed_s": 511.1,
+        "stamped_at": "2026-12-24T00:25:58.664643+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:08:22.733498+00:00",
@@ -5622,7 +5626,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Required: apply the glossary mapping `overview → resumen`.** The translation leaves “Overview” and also uses “descripción general” for “overview”. Replace:\n   - `## 📈 Pestaña Overview` → `## 📈 Pestaña Resumen`\n   - `**Overview** (por defecto)` → `**Resumen** (predeterminado)`\n   - alt `El Overview del Panel` → `El Resumen del Panel`\n   - `descripción general de AI Export` → `Resumen de exportación IA`\n   - `Descripción general de métricas de rendimiento` → `Resumen de métricas de rendimiento`\n\n2. **Required: apply the glossary mappings `net worth → patrimonio neto`, `period P&L → P&L período`, and `book value → valor contable`.** These terms are left in English in several places:\n   - `Net Worth, Period P&L y Returns` → `Patrimonio neto, P&L período y Rentabilidades`\n   - alt `Period P&L, Returns y Net Worth` → `P&L período, Rentabilidades y Patrimonio neto`\n   - `[Book Value]` → `[Valor contable]`\n   - `[NAV / Net Worth]` → `[NAV / Patrimonio neto]`\n   - `[Period P&L]` → `[P&L período]`\n\n3. **Required: apply the glossary mapping `AI Export → exportación IA`.** The translation uses both “AI Export” and the incorrect acronym order “Exportación AI”:\n   - `Rango de fechas, filtros y AI Export` → `Rango de fechas, filtros y exportación IA`\n   - `**AI Export**` → `**Exportación IA**`\n   - `[Exportación AI de la cartera]` → `[Exportación IA de la cartera]`\n   - `[descripción general de AI Export]` → `[Resumen de exportación IA]`\n   - alt `AI Export y Refresh` → `Exportación IA y Actualizar`\n\n4. **Required: apply the glossary mapping `data-quality banner → banner de calidad de datos`.** The translation consistently uses “Aviso de calidad de datos” instead:\n   - `## 🌡️ Aviso de calidad de datos` → `## 🌡️ Banner de calidad de datos`\n   - `un aviso sobre las tarjetas KPI` → `un banner encima de las tarjetas KPI`\n   - alt `Aviso de calidad de datos del Panel` → `Banner de calidad de datos del Panel`\n   - `[Aviso de calidad de datos]` → `[Banner de calidad de datos]`\n\n5. **Required: apply the glossary mapping `viewer → lector`.** In the sharing note:\n   - `**Editor** o **Viewer**` → `**Editor** o **Lector**`\n\n6. **Required: apply the glossary mapping `cash transfer → transferencia de fondos`.** In the “Scope matters” tip:\n   - `las transferencias de efectivo *a otros brókers*` → `las transferencias de fondos *a otros brókers*`\n\n7. **Required: correct glossary terms inside the risk screenshot alt text.**\n   - `Drawdown at risk` → `caída en riesgo`\n   - `índice Ulcer` → `índice de Ulcer`\n   - Also translate the remaining English card names: `A bad day, Thirty bad days y The worst fall` → `Un mal día, Treinta malos días y La peor caída`; `Average beyond the threshold` → `promedio más allá del umbral`; `Time spent below the peak` → `tiempo bajo el pico`; `Distribution of daily returns` → `distribución de rentabilidades diarias`.\n\n8. **Required: fully translate human-readable `alt` text.** Several `alt` attributes still contain English:\n   - kpi-top: `presets de rango de tiempo` → `rangos de tiempo predefinidos`; `AI Export y Refresh` → `Exportación IA y Actualizar`; `Period P&L, Returns y Net Worth` → `P&L período, Rentabilidades y Patrimonio neto`.\n   - main: `El Overview del Panel` → `El Resumen del Panel`; `el gráfico Portfolio Growth` → `el gráfico Crecimiento de la cartera`; `donut` → `gráfico de anillo`.\n   - transactions-tab: `pestaña Transactions de un bróker` → `pestaña Transacciones de un bróker`.\n\n9. **Required: fix the ungrammatical broker-exclusion sentence.** The current wording:\n   > `quedan fuera, igual que aquellos de los que eres propietario al 0%: de los totales, el filtro de bróker y todas las pestañas.`\n   \n   It lacks the necessary prepositions. Rewrite as:\n   > `quedan fuera de los totales, del filtro de bróker y de todas las pestañas, igual que aquellos de los que eres propietario al 0%.`\n\n10. **Fix omissions and awkward phrasing:**\n   - `Tus elecciones duran la sesión` → `Tus elecciones duran durante la sesión`\n   - `con la **Info** propia de ese bróker` → `con la pestaña **Info** propia de ese bróker`\n   - `o solo los que mantiene el filtro de bróker` → `o solo aquellos que conserva el filtro de bróker`\n   - `Una divisa por la que una ruta en cadena solo pasa no se ofrece` → `Una divisa por la que solo pasa una ruta en cadena no se ofrece`\n   - `indica qué activos o pares afecta` → `indica a qué activos o pares afecta` or `indica qué activos o pares se ven afectados`\n   - `los presets de rango de tiempo` → `los rangos de tiempo predefinidos`\n\n11. **Improve consistency of remaining UI terms and labels.** `Returns` should be consistently rendered as `Rentabilidades` in prose/KPI descriptions; `vista Period` should be `vista del período`; and `Transactions` in prose should match the translated heading `Transacciones` unless the exact English UI string is intentionally preserved. Ensure one consistent policy for bold UI labels such as **Import**, **Add Transaction**, **Uploaded Reports**, and **Refresh**.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 295.7
+        "elapsed_s": 295.7,
+        "stamped_at": "2026-12-24T00:25:58.664643+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -6515,7 +6521,7 @@
     }
   },
   "financial-theory/technical-analysis/performance-metrics/weighted-average-cost.en.md": {
-    "md5": "dc41f16ac9603e89bce2fa0b868ac6c7",
+    "md5": "09b8b1b55798f1c9c4bd210ea663eb98",
     "langs_done": [
       "es",
       "fr",
@@ -6535,7 +6541,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 347.9,
-        "stamped_at": "2026-12-23T16:56:44.712513+00:00",
+        "stamped_at": "2026-12-23T23:52:50.259211+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -6548,7 +6554,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 400.6,
-        "stamped_at": "2026-12-23T16:56:44.712513+00:00",
+        "stamped_at": "2026-12-23T23:52:50.259211+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -6561,7 +6567,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 438.5,
-        "stamped_at": "2026-12-23T16:56:44.712513+00:00",
+        "stamped_at": "2026-12-23T23:52:50.259211+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -6719,7 +6725,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash"
   },
   "user/dashboard/kpi-cards.en.md": {
-    "md5": "e46ebc11ace6311cc1bc09cc98a118ca",
+    "md5": "a2c0ad1b6a031af9e1bf66ac8883d6c9",
     "langs_done": [
       "es",
       "fr",
@@ -6739,7 +6745,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 305.2,
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-24T00:28:29.597109+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -6752,7 +6758,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 312.8,
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-24T00:28:29.597109+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -6765,7 +6771,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 370.6,
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-24T00:28:29.597109+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7167,7 +7173,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.en.md": {
-    "md5": "9d8d0dec1180b4b974ae8b4cd67e91de",
+    "md5": "26c5f9bf5e764747c27a8a1b5d1e96fd",
     "langs_done": [
       "es",
       "fr",
@@ -7185,7 +7191,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1627.8,
-        "stamped_at": "2026-12-22T17:01:55.914229+00:00",
+        "stamped_at": "2026-12-24T00:24:29.931521+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -7198,7 +7204,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 592.0,
-        "stamped_at": "2026-12-22T17:01:55.914229+00:00",
+        "stamped_at": "2026-12-24T00:24:29.931521+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -7211,7 +7217,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1380.0,
-        "stamped_at": "2026-12-22T17:01:55.914229+00:00",
+        "stamped_at": "2026-12-24T00:24:29.931521+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -7319,7 +7325,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/roi.en.md": {
-    "md5": "5d4fa63f2312ca82f69025af979754e5",
+    "md5": "0bde44dea719303eb284e7686258b7af",
     "langs_done": [
       "es",
       "fr",
@@ -7337,7 +7343,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 86.1,
-        "stamped_at": "2026-12-11T01:42:33.935152+00:00",
+        "stamped_at": "2026-12-24T00:28:24.463757+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -7350,7 +7356,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 137.7,
-        "stamped_at": "2026-12-11T01:42:33.935152+00:00",
+        "stamped_at": "2026-12-24T00:28:24.463757+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -7363,7 +7369,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 545.5,
-        "stamped_at": "2026-12-11T01:42:33.935152+00:00",
+        "stamped_at": "2026-12-24T00:28:24.463757+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -7427,7 +7433,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.en.md": {
-    "md5": "494d183db0eefdfe778f9511bbebefd9",
+    "md5": "348012405389e0e98b0f3d12f5e1b186",
     "langs_done": [
       "es",
       "fr",
@@ -7445,7 +7451,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 311.1,
-        "stamped_at": "2026-12-22T16:33:53.811461+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -7458,7 +7464,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 263.6,
-        "stamped_at": "2026-12-22T16:33:53.811461+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -7471,7 +7477,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 386.3,
-        "stamped_at": "2026-12-22T16:33:53.811461+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -10095,7 +10101,7 @@
     }
   },
   "financial-theory/technical-analysis/risk-metrics/benchmark-selection.en.md": {
-    "md5": "9eb986e5f6652aa6e4430d447be0cfc5",
+    "md5": "22821237fdf3b7a9fda19dc76abb2e61",
     "langs_done": [
       "es",
       "fr",
@@ -10115,7 +10121,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 221.6,
-        "stamped_at": "2026-12-23T14:53:53.869789+00:00",
+        "stamped_at": "2026-12-23T19:40:17.107248+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -10128,7 +10134,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 292.2,
-        "stamped_at": "2026-12-23T14:53:53.869789+00:00",
+        "stamped_at": "2026-12-23T19:40:17.107248+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -10141,7 +10147,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 171.9,
-        "stamped_at": "2026-12-23T14:53:53.869789+00:00",
+        "stamped_at": "2026-12-23T19:40:17.107248+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -10199,11 +10205,11 @@
     }
   },
   "user/tools/pac-allocator/index.en.md": {
-    "md5": "50b2a7bbfa23ec1ec7e2219025a2e0e2",
+    "md5": "0eba38cee4983079eaadb319ca735221",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:53:01.568222+00:00",
     "analysis": "[{\"name\": \"PAC allocator\", \"keywords\": [\"PAC\", \"Piano di Accumulo del Capitale\", \"recurring investment plan\", \"allocator\", \"LibreFolio tool name\"]}, {\"name\": \"target allocation\", \"keywords\": [\"asset allocation\", \"target weights\", \"percentage targets\", \"portfolio planning\"]}, {\"name\": \"contribution cycle\", \"keywords\": [\"recurring contribution period\", \"investment cycle\", \"versamento periodico\", \"PAC cycle\"]}, {\"name\": \"monthly instalment\", \"keywords\": [\"monthly contribution\", \"recurring investment\", \"loan instalment false friend\", \"rata mensile\"]}, {\"name\": \"whole units\", \"keywords\": [\"integer units\", \"ETF shares\", \"whole-share purchase\", \"fractional shares\"]}, {\"name\": \"by amount\", \"keywords\": [\"monetary amount\", \"cash amount\", \"amount-based order\", \"importo\"]}, {\"name\": \"placing orders\", \"keywords\": [\"brokerage order\", \"order execution\", \"place an order\", \"not generic request\"]}, {\"name\": \"Broker\", \"keywords\": [\"brokerage intermediary\", \"financial broker\", \"capitalized UI entity\", \"intermediary\"]}, {\"name\": \"ETF\", \"keywords\": [\"exchange-traded fund\", \"acronym\", \"keep English\", \"not fondo comune\"]}, {\"name\": \"portfolio rebalancer\", \"keywords\": [\"rebalancing tool\", \"feature name\", \"portfolio alignment\", \"Invest only\"]}, {\"name\": \"Invest only\", \"keywords\": [\"UI action\", \"rebalancer mode\", \"invest-only strategy\", \"button label\"]}, {\"name\": \"planner\", \"keywords\": [\"planning tool\", \"allocator simulator\", \"calculation wizard\"]}, {\"name\": \"valuation currency\", \"keywords\": [\"portfolio base currency\", \"reporting currency\", \"currency of valuation\"]}, {\"name\": \"Scenario\", \"keywords\": [\"planning scenario\", \"configuration step\", \"not narrative setting\"]}, {\"name\": \"cash\", \"keywords\": [\"liquidity\", \"available money\", \"not physical cash\", \"contanti false friend\"]}, {\"name\": \"new contribution\", \"keywords\": [\"new deposit\", \"fresh money\", \"contribution to invest\", \"versamento\"]}, {\"name\": \"external account and declared cash\", \"keywords\": [\"outside account\", \"manual account\", \"declared balance\", \"available cash\"]}, {\"name\": \"Asset\", \"keywords\": [\"financial instrument\", \"security\", \"capitalized UI entity\", \"not generic possession\"]}, {\"name\": \"Routing\", \"keywords\": [\"broker-asset assignment\", \"order routing\", \"instradamento\", \"allowed broker\"]}, {\"name\": \"targets\", \"keywords\": [\"target percentages\", \"target weights\", \"allocation goals\", \"objectives\"]}, {\"name\": \"limits\", \"keywords\": [\"minimum and maximum constraints\", \"purchase limits\", \"target limits\"]}, {\"name\": \"FX\", \"keywords\": [\"foreign exchange\", \"currency conversion\", \"acronym\", \"keep English\"]}, {\"name\": \"exchange rates\", \"keywords\": [\"FX rates\", \"currency quotes\", \"conversion rates\", \"tassi di cambio\"]}, {\"name\": \"conversion spread\", \"keywords\": [\"FX spread\", \"conversion markup\", \"bid-ask spread distinction\", \"currency conversion cost\"]}, {\"name\": \"Strategy and calculation\", \"keywords\": [\"calculation strategy\", \"algorithm\", \"planning logic\", \"strategy step\"]}, {\"name\": \"Calculate plan\", \"keywords\": [\"UI action\", \"run calculation\", \"generate plan\", \"button label\"]}, {\"name\": \"read the plan and reading the result\", \"keywords\": [\"interpret results\", \"review plan output\", \"result interpretation\"]}, {\"name\": \"order increments\", \"keywords\": [\"order step size\", \"lot increment\", \"minimum quantity increment\", \"taglia minima\"]}, {\"name\": \"fees\", \"keywords\": [\"commissions\", \"broker charges\", \"transaction costs\", \"commissioni\"]}, {\"name\": \"sidebar and card\", \"keywords\": [\"navigation panel\", \"UI tile\", \"tool card\", \"menu sidebar\"]}, {\"name\": \"Tools\", \"keywords\": [\"application section\", \"sidebar menu\", \"tools area\", \"UI label\"]}, {\"name\": \"Cash step\", \"keywords\": [\"wizard step title\", \"liquidity input step\", \"UI step name\"]}, {\"name\": \"Search Asset, Your Assets and Manual Asset\", \"keywords\": [\"asset selection UI\", \"manual asset\", \"existing assets\", \"UI labels\"]}, {\"name\": \"priced Auto, priced Manual and Manual badge\", \"keywords\": [\"automatic price\", \"manual price\", \"provenance badge\", \"UI state\"]}, {\"name\": \"price and composition\", \"keywords\": [\"asset price\", \"asset breakdown\", \"composition\", \"portfolio component\"]}, {\"name\": \"order settings\", \"keywords\": [\"broker order configuration\", \"trading settings\", \"order parameters\"]}, {\"name\": \"Allow all and Exclude all\", \"keywords\": [\"bulk UI actions\", \"include or exclude assets\", \"routing controls\"]}, {\"name\": \"Minimum purchase and Maximum purchase\", \"keywords\": [\"minimum order amount\", \"maximum order amount\", \"purchase constraints\"]}, {\"name\": \"Price margin\", \"keywords\": [\"price buffer\", \"tolerance\", \"purchase price margin\", \"safety margin\"]}, {\"name\": \"Priority\", \"keywords\": [\"routing priority\", \"asset priority\", \"order preference\", \"ranking\"]}, {\"name\": \"distribution bar and target percentage\", \"keywords\": [\"allocation bar\", \"visual percentage bar\", \"target weight\", \"percent allocation\"]}, {\"name\": \"Limits column and min and max fields\", \"keywords\": [\"constraint inputs\", \"target limits\", \"UI columns\", \"minimum and maximum fields\"]}, {\"name\": \"Total row and Balance all\", \"keywords\": [\"sum row\", \"total percentage row\", \"equalize targets\", \"make totals sum to 100\"]}, {\"name\": \"balanced\", \"keywords\": [\"targets sum to 100\", \"equalized allocation\", \"not account balance\"]}, {\"name\": \"Copy current distribution\", \"keywords\": [\"prefill targets from holdings\", \"current allocation\", \"copy action\"]}, {\"name\": \"Add a cash entry\", \"keywords\": [\"add cash line\", \"cash target entry\", \"manual cash row\"]}, {\"name\": \"Review step and flagged\", \"keywords\": [\"summary step\", \"pre-calculation review\", \"marked with warning\", \"highlighted\"]}, {\"name\": \"field still to complete\", \"keywords\": [\"required field\", \"incomplete input\", \"validation warning\"]}, {\"name\": \"Calculation data folded and disabled\", \"keywords\": [\"collapsed section\", \"expandable panel\", \"greyed out control\", \"inactive UI\"]}, {\"name\": \"outcome badges, Score and notes\", \"keywords\": [\"status badges\", \"result labels\", \"plan quality score\", \"remarks\"]}, {\"name\": \"Edit configuration and Calculate new plan\", \"keywords\": [\"modify settings\", \"rerun calculation\", \"UI actions\", \"button labels\"]}, {\"name\": \"Key figures\", \"keywords\": [\"summary metrics\", \"KPI\", \"main numbers\", \"result summary\"]}, {\"name\": \"parts of most of them\", \"keywords\": [\"breakdown of key figures\", \"components\", \"unclear antecedent\", \"UI text\"]}, {\"name\": \"Left in cash\", \"keywords\": [\"residual cash\", \"uninvested cash\", \"remaining liquidity\", \"key figure\"]}, {\"name\": \"Free cash\", \"keywords\": [\"unallocated cash\", \"residual liquidity\", \"available cash\", \"table row\"]}, {\"name\": \"currency by currency\", \"keywords\": [\"per-currency breakdown\", \"multi-currency\", \"currency-level detail\"]}, {\"name\": \"Calculation box\", \"keywords\": [\"calculation summary panel\", \"UI box\", \"result box\"]}, {\"name\": \"Allocation per entry table\", \"keywords\": [\"per plan-row allocation\", \"per purchase entry\", \"table title\"]}, {\"name\": \"target share and final share\", \"keywords\": [\"target weight\", \"resulting weight\", \"percentage share\", \"not equity share\"]}, {\"name\": \"ideal value and final value\", \"keywords\": [\"theoretical value\", \"actual planned value\", \"target value\", \"result value\"]}, {\"name\": \"Costs and base rows\", \"keywords\": [\"transaction costs\", \"charges\", \"table footer rows\", \"summary rows\", \"not base currency\"]}, {\"name\": \"Copied, Manual and Modified\", \"keywords\": [\"value provenance statuses\", \"data source indicators\", \"UI states\"]}, {\"name\": \"follow its source\", \"keywords\": [\"linked to data source\", \"auto-update\", \"not follow physically\"]}, {\"name\": \"Auto rate\", \"keywords\": [\"automatic FX rate\", \"fetched rate\", \"LibreFolio data\", \"UI state\"]}, {\"name\": \"Try again and Calculate with the copied data\", \"keywords\": [\"retry action\", \"use cached copies\", \"fallback calculation\", \"UI buttons\"]}, {\"name\": \"registered Broker or Asset\", \"keywords\": [\"configured entity\", \"saved in application\", \"not officially registered\", \"stored data\"]}, {\"name\": \"holdings and positions\", \"keywords\": [\"portfolio positions\", \"existing investments\", \"current assets\", \"not physical locations\"]}, {\"name\": \"target weights and final mix\", \"keywords\": [\"allocation percentages\", \"portfolio weights\", \"final composition\", \"resulting allocation\"]}, {\"name\": \"Save to the broker\", \"keywords\": [\"persist changes\", \"write broker configuration\", \"save action\", \"confirm changes\"]}, {\"name\": \"transactions\", \"keywords\": [\"portfolio transactions\", \"trade records\", \"transaction history\", \"not generic transactions\"]}, {\"name\": \"draft, open page, server, browser and tab\", \"keywords\": [\"unsaved planner state\", \"web storage contexts\", \"session\", \"browser tab\"]}, {\"name\": \"Signing out, switching account and discards\", \"keywords\": [\"logout\", \"account switch\", \"lose draft\", \"session action\"]}, {\"name\": \"User preferences\", \"keywords\": [\"settings section\", \"application preferences\", \"UI navigation\"]}, {\"name\": \"privacy mode\", \"keywords\": [\"hide sensitive values\", \"mask amounts\", \"UI preference\"]}, {\"name\": \"planner engine\", \"keywords\": [\"calculation engine\", \"backend component\", \"planning algorithm\"]}, {\"name\": \"proves its plan\", \"keywords\": [\"validates plan\", \"demonstrates feasibility\", \"verification\", \"not mathematical proof\"]}, {\"name\": \"advice and instruction\", \"keywords\": [\"investment advice\", \"order instruction\", \"financial disclaimer\", \"not recommendation\"]}, {\"name\": \"simulation\", \"keywords\": [\"what-if calculation\", \"no real orders\", \"planning simulation\"]}, {\"name\": \"empty portfolio\", \"keywords\": [\"no starting positions\", \"zero holdings\", \"blank portfolio\"]}]",
@@ -10218,7 +10224,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Terminology (mandatory): “Routing” step → “Route”.** The glossary maps the PAC allocator step “Routing” to “Route”. Change the step link **“2. Routing e obiettivi”** to **“2. Route e obiettivi”**; change `data-title=\"2. Routing\"` to `data-title=\"2. Route\"`; change the alt text **“Il passaggio Routing”** to **“Il passaggio Route”**. Leave `data-name=\"pac-step-routing\"` unchanged.\n- **Terminology (mandatory): “valuation currency” → “valuta di valutazione”.** In step 1, **“la valuta di valorizzazione”** should be **“la valuta di valutazione”**.\n- **Terminology (mandatory): “new contribution” → “nuovo versamento”.** In the carousel alt text, **“un nuovo contributo”** should be **“un nuovo versamento”**; in **“la liquidità esistente più i nuovi contributi”**, use **“i nuovi versamenti”**. For consistency with “versamento”, consider also using **“ciclo di versamento”** instead of **“ciclo di contribuzione”**.\n- **Terminology (mandatory): “price margin” → “margine sul prezzo”.** In the Routing alt text, **“Margine di prezzo”** should be **“Margine sul prezzo”**: “... Acquisto minimo, Acquisto massimo, Margine sul prezzo e Priorità”.\n- **Semantic/grammar fix: confirmation prompt.** **“Uscire dal pianificatore, oppure ricaricare o chiudere la scheda, ti chiede prima di confermare”** does not mean “asks you to confirm first”; it reads as “asks you before confirming”. Correct it to **“... ti chiede di confermare prima”** or **“... ti chiede una conferma prima”**.\n- **Terminology consistency: “allocatore PAC” capitalization.** In running text, **“L’Allocatore PAC risponde...”** capitalizes a common noun mid-sentence and deviates from the glossary entry “allocatore PAC”. Use **“L’allocatore PAC risponde...”**; keep the capitalized form only in the title/H1 or where it is an actual UI label.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 515.0
+        "elapsed_s": 515.0,
+        "stamped_at": "2026-12-24T00:25:00.407197+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:53:01.567714+00:00",
@@ -10229,7 +10237,9 @@
         "critique": "",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 3133.3
+        "elapsed_s": 3133.3,
+        "stamped_at": "2026-12-24T00:25:00.407197+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:53:01.568222+00:00",
@@ -10240,7 +10250,9 @@
         "critique": "<translation_critique>\n<improvements>\nNo structural issues were found: headings, anchors, links, HTML attributes, and file paths are preserved. The following fixes are required for glossary compliance and financial terminology consistency:\n\n1. **Routing step label (required).** The glossary mandates `Routing (PAC allocator step) → Rutas`. Replace `Enrutamiento` everywhere: `2. Enrutamiento y objetivos` → `2. Rutas y objetivos`; `data-title=\"2. Enrutamiento\"` → `data-title=\"2. Rutas\"`; `El paso Enrutamiento` → `El paso Rutas`.\n\n2. **FX step label (required).** The glossary mandates `FX (PAC allocator step) → Cambio`. Replace `FX` in the step label and references: `3. FX` → `3. Cambio`; `En el paso **FX**` → `En el paso **Cambio**`; `abres el paso **FX**` → `abres el paso **Cambio**`.\n\n3. **Broker orders terminology (required consistency).** The glossary uses `orden` in related entries such as `order mode` and `order route`; for brokerage orders, `pedido` is imprecise. Use `orden(es)`: `sin realizar pedidos` → `sin cursar órdenes`; `no se envía ningún pedido` → `no se envía ninguna orden`; `incrementos de pedido` → `incrementos de orden`; `configuración de pedidos` → `configuración de órdenes`; `No realiza pedidos` → `No cursa órdenes`.\n\n4. **Conversion spread (required).** `diferencial de conversión` → `spread de conversión`.\n\n5. **Valuation currency (required).** `moneda de valoración` → `divisa de valoración`.\n\n6. **Price margin (required).** `Margen de precio` → `Margen sobre el precio`.\n\n7. **Target share (required).** `la proporción objetivo de cada activo junto a su proporción final` → `la parte objetivo de cada activo junto a su parte final`.\n\n8. **Privacy mode (required).** `modo de privacidad` → `modo privacidad`.\n\n9. **Overview (required).** `Descripción general de Herramientas` → `Resumen de Herramientas`.\n\n10. **PAC allocator casing (required in running text).** The glossary gives `PAC allocator → asignador PAC`. In prose use lowercase: `El **Asignador PAC** responde` → `El **asignador PAC** responde`; `tarjeta del Asignador PAC` → `tarjeta del asignador PAC`; `del Asignador PAC` in the alt text → `del asignador PAC`. The page title may keep `Asignador PAC` as sentence case.\n\n11. **Naturalness improvements (recommended).** Replace `acercan ... lo máximo posible a ...` with `acercan ... lo más cerca posible de ...` in the description and blockquote. Replace `Salir del planificador, o recargar o cerrar la pestaña, te pide que confirmes antes.` with `Al salir del planificador, al recargar o al cerrar la pestaña, se te pedirá confirmación.`\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 575.5
+        "elapsed_s": 575.5,
+        "stamped_at": "2026-12-24T00:25:00.407197+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -12682,7 +12694,7 @@
     }
   },
   "admin/backup_sealed.en.md": {
-    "md5": "7aeeb35e6c020ba7d68d06f560e340f0",
+    "md5": "223871e58b886dcfbde223192d4aad69",
     "langs_done": [
       "es",
       "fr",
@@ -12702,7 +12714,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 766.4,
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -12715,7 +12727,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 832.0,
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -12728,13 +12740,13 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 665.9,
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/backup_moving.en.md": {
-    "md5": "8ffa71c10462eefc4627f8bca9e7f70d",
+    "md5": "a93310f671500d1c11474ac0f8de123b",
     "langs_done": [
       "es",
       "fr",
@@ -12754,7 +12766,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1405.9,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -12767,7 +12779,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1129.9,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -12780,7 +12792,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1337.9,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17415,7 +17427,7 @@
     }
   },
   "admin/cli_backup/docker.en.md": {
-    "md5": "5e48f82df8f3814474d6b6db7809a076",
+    "md5": "870e282172854cd6f1eb403a3a3ada1f",
     "langs_done": [
       "es",
       "fr",
@@ -17424,15 +17436,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17484,7 +17496,7 @@
     }
   },
   "admin/cli_backup/pending.en.md": {
-    "md5": "e9574368458ad22a80158abe52122f6d",
+    "md5": "120594d493f3d7be0cf8ad4fd7e9b727",
     "langs_done": [
       "es",
       "fr",
@@ -17493,21 +17505,21 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/cli_backup/pending_scripts.en.md": {
-    "md5": "22698d8106cbce1dd8e6cd3e0dde12c4",
+    "md5": "a2c5f5e35bcced2c3ae94e812fe3fdce",
     "langs_done": [
       "es",
       "fr",
@@ -17516,15 +17528,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19002,7 +19014,7 @@
     }
   },
   "user/dashboard/charts/growth.en.md": {
-    "md5": "b970b5a81ce0b44b695f26bce83fe2a6",
+    "md5": "fe32377af199e238764304d82519beef",
     "langs_done": [
       "es",
       "fr",
@@ -19011,15 +19023,15 @@
     "last_translated": "2026-12-11T12:03:54.426688+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19508,7 +19520,7 @@
     }
   },
   "admin/cli_backup/index.en.md": {
-    "md5": "f6390be0596f0f1a6f3b65a8ae3c4324",
+    "md5": "4e7348b75636ce028c9b5af5df80460c",
     "langs_done": [
       "es",
       "fr",
@@ -19517,15 +19529,15 @@
     "last_translated": "2026-12-11T12:05:13.005605+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19554,7 +19566,7 @@
     }
   },
   "admin/cli_backup/restore.en.md": {
-    "md5": "54220c8b60a0abfe425840d485af3ca3",
+    "md5": "731281f3232e9b761e0126730f53ebf7",
     "langs_done": [
       "es",
       "fr",
@@ -19563,15 +19575,15 @@
     "last_translated": "2026-12-11T12:05:13.005605+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19830,7 +19842,7 @@
     }
   },
   "admin/backup_restore/next_start.en.md": {
-    "md5": "2e5361fcedefbb8aea9edcdc4e76c744",
+    "md5": "fc7c7755e5e56d967ebfd66e1f6cdac2",
     "langs_done": [
       "es",
       "fr",
@@ -19839,15 +19851,15 @@
     "last_translated": "2026-12-11T12:05:48.795977+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19899,7 +19911,7 @@
     }
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/daily-replay.en.md": {
-    "md5": "9714b3d6939b0fba3e47f6eeae330891",
+    "md5": "449b7dfa9c43697029632299e158d2c8",
     "langs_done": [
       "es",
       "fr",
@@ -19908,15 +19920,15 @@
     "last_translated": "2026-12-11T12:06:22.912646+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-22T16:33:59.144901+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-22T16:33:59.144901+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-22T16:33:59.144901+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -20106,7 +20118,7 @@
     }
   },
   "user/dashboard/positions/return-chart.en.md": {
-    "md5": "70ad948adc75f2a241195ce1f1114630",
+    "md5": "7e3ac7b114fd09d0aa42c1c529b710ca",
     "langs_done": [
       "es",
       "fr",
@@ -20126,7 +20138,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 276.7,
-        "stamped_at": "2026-12-16T11:57:05.153412+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -20139,7 +20151,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 339.2,
-        "stamped_at": "2026-12-16T11:57:05.153412+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -20152,7 +20164,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 466.3,
-        "stamped_at": "2026-12-16T11:57:05.153412+00:00",
+        "stamped_at": "2026-12-23T21:50:06.757611+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -20250,7 +20262,7 @@
     }
   },
   "user/tools/pac-allocator/strategy.en.md": {
-    "md5": "8436e3549fc6eb6139ae61579c72ffa5",
+    "md5": "833061307327e616fbd4a6f329431847",
     "langs_done": [
       "es",
       "fr",
@@ -20270,7 +20282,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 453.2,
-        "stamped_at": "2026-12-23T09:21:13.657635+00:00",
+        "stamped_at": "2026-12-24T00:25:00.407197+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -20283,7 +20295,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 549.6,
-        "stamped_at": "2026-12-23T09:21:13.657635+00:00",
+        "stamped_at": "2026-12-24T00:25:00.407197+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -20296,7 +20308,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 333.4,
-        "stamped_at": "2026-12-23T09:21:13.657635+00:00",
+        "stamped_at": "2026-12-24T00:25:00.407197+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -20624,11 +20636,11 @@
     }
   },
   "user/tools/portfolio-rebalancer/result.en.md": {
-    "md5": "7bbc4b809f658a99efc2cc88a207a2be",
+    "md5": "f427ebd0f0ea37975889d3040b8921e7",
     "langs_done": [
-      "it",
       "es",
-      "fr"
+      "fr",
+      "it"
     ],
     "last_translated": "2026-12-11T15:00:48.881704+00:00",
     "analysis": "[{\"name\": \"header\", \"keywords\": [\"page header; summary header; UI header; LibreFolio plan result\"]}, {\"name\": \"outcome badges\", \"keywords\": [\"plan outcome badges; status badges; UI labels; portfolio rebalancer\"]}, {\"name\": \"PAC\", \"keywords\": [\"PAC allocator; portfolio allocation; LibreFolio; keep acronym\"]}, {\"name\": \"Score\", \"keywords\": [\"portfolio rebalancer score; optimization score; lambda metric; LibreFolio\"]}, {\"name\": \"lambda\", \"keywords\": [\"lambda score parameter; Greek letter lambda; optimization metric; keep symbol\"]}, {\"name\": \"Distance in money\", \"keywords\": [\"monetary distance metric; D/F; portfolio target distance; rebalancer\"]}, {\"name\": \"Costs and fees\", \"keywords\": [\"plan costs; transaction fees; C; portfolio rebalancer\"]}, {\"name\": \"Target first\", \"keywords\": [\"target allocation first; header label; UI ordering; portfolio rebalancer\"]}, {\"name\": \"Plan available\", \"keywords\": [\"outcome badge; plan status; feasible plan; LibreFolio\"]}, {\"name\": \"Proven optimal\", \"keywords\": [\"optimization status; proven optimal solution; solver result; portfolio rebalancer\"]}, {\"name\": \"Local optimum\", \"keywords\": [\"local optimum solution; optimization status; solver result; portfolio rebalancer\"]}, {\"name\": \"No operation\", \"keywords\": [\"no trades needed; outcome badge; plan status; rebalancer\"]}, {\"name\": \"Infeasible with these constraints\", \"keywords\": [\"infeasible optimization; constraints; outcome badge; portfolio rebalancer\"]}, {\"name\": \"No plan within the limits\", \"keywords\": [\"limits; infeasible plan; outcome badge; portfolio rebalancer\"]}, {\"name\": \"More data needed\", \"keywords\": [\"missing data; outcome badge; plan status; LibreFolio\"]}, {\"name\": \"Input not valid\", \"keywords\": [\"invalid input; validation error; outcome badge; portfolio rebalancer\"]}, {\"name\": \"Scenario not supported\", \"keywords\": [\"unsupported scenario; outcome badge; plan status; LibreFolio\"]}, {\"name\": \"No solution with these limits\", \"keywords\": [\"notice message; limits; no feasible solution; portfolio rebalancer\"]}, {\"name\": \"Targets step\", \"keywords\": [\"wizard step; target allocations; limits; LibreFolio UI\"]}, {\"name\": \"relax\", \"keywords\": [\"relax a limit; loosen constraint; optimization; portfolio rebalancer\"]}, {\"name\": \"planner\", \"keywords\": [\"rebalancer planner; optimization planner; LibreFolio component\"]}, {\"name\": \"carries limits\", \"keywords\": [\"has limits; contains constraints; Targets step; portfolio rebalancer\"]}, {\"name\": \"How a plan is laid out\", \"keywords\": [\"plan layout; presentation arrangement; UI sections; rebalancer result\"]}, {\"name\": \"Key figures\", \"keywords\": [\"summary metrics; key numbers; portfolio rebalancer; UI section\"]}, {\"name\": \"portfolio\", \"keywords\": [\"financial portfolio; holdings; whole portfolio; LibreFolio\"]}, {\"name\": \"Worth today\", \"keywords\": [\"current portfolio value; value today; F; rebalancer\"]}, {\"name\": \"Assets\", \"keywords\": [\"financial assets; holdings; asset value; portfolio rebalancer\"]}, {\"name\": \"Cash\", \"keywords\": [\"cash balance; liquidity; portfolio cash; rebalancer\"]}, {\"name\": \"quote price\", \"keywords\": [\"market quote; quoted price; asset valuation; portfolio rebalancer\"]}, {\"name\": \"contribution\", \"keywords\": [\"cash contribution; plan contribution; portfolio funding; rebalancer\"]}, {\"name\": \"Worth after\", \"keywords\": [\"post-plan value; portfolio value after plan; rebalancer result\"]}, {\"name\": \"Largest gap from target\", \"keywords\": [\"largest deviation; target gap; percentage points; portfolio rebalancer\"]}, {\"name\": \"percentage points\", \"keywords\": [\"percentage-point difference; allocation gap; target deviation; finance\"]}, {\"name\": \"Left in cash\", \"keywords\": [\"remaining cash; ending cash; cash balance; rebalancer\"]}, {\"name\": \"currency by currency\", \"keywords\": [\"per-currency breakdown; cash by currency; portfolio rebalancer\"]}, {\"name\": \"Orders\", \"keywords\": [\"trade orders; order count; place orders; portfolio rebalancer\"]}, {\"name\": \"Broker\", \"keywords\": [\"brokerage; broker account; order routing; portfolio rebalancer\"]}, {\"name\": \"transfers\", \"keywords\": [\"cash transfers; account transfers; portfolio operations; rebalancer\"]}, {\"name\": \"currency exchanges\", \"keywords\": [\"forex transactions; currency conversion; portfolio operations; rebalancer\"]}, {\"name\": \"Allocation per entry\", \"keywords\": [\"allocation table; per-line allocation; portfolio entries; rebalancer\"]}, {\"name\": \"cash entry\", \"keywords\": [\"cash line item; cash balance row; portfolio entry; rebalancer\"]}, {\"name\": \"Share today\", \"keywords\": [\"current allocation share; portfolio weight today; rebalancer table\"]}, {\"name\": \"Value today\", \"keywords\": [\"current value; present holding value; rebalancer table\"]}, {\"name\": \"Target share\", \"keywords\": [\"target allocation weight; target percentage; portfolio rebalancer\"]}, {\"name\": \"Ideal value\", \"keywords\": [\"target ideal value; ideal allocation amount; rebalancer table\"]}, {\"name\": \"Final share\", \"keywords\": [\"post-plan allocation share; final portfolio weight; rebalancer table\"]}, {\"name\": \"Final value\", \"keywords\": [\"post-plan value; final holding value; rebalancer table\"]}, {\"name\": \"Gap from ideal\", \"keywords\": [\"deviation from ideal; allocation gap; rebalancer table\"]}, {\"name\": \"Value bought\", \"keywords\": [\"purchase amount; bought value; trade value; rebalancer table\"]}, {\"name\": \"Cash with no target\", \"keywords\": [\"untargeted cash; cash without target allocation; rebalancer table\"]}, {\"name\": \"Minimum\", \"keywords\": [\"minimum limit; lower bound; target limit; rebalancer table\"]}, {\"name\": \"Maximum\", \"keywords\": [\"maximum limit; upper bound; target limit; rebalancer table\"]}, {\"name\": \"Operational plan\", \"keywords\": [\"execution steps; operational steps; trade plan; portfolio rebalancer\"]}, {\"name\": \"deposits\", \"keywords\": [\"cash deposits; funding operations; portfolio plan; rebalancer\"]}, {\"name\": \"purchases\", \"keywords\": [\"buy transactions; asset purchases; trade orders; rebalancer\"]}, {\"name\": \"Purchases on\", \"keywords\": [\"purchases at broker; broker purchase table; UI label; rebalancer\"]}, {\"name\": \"order's detail\", \"keywords\": [\"order detail view; trade order details; UI panel; rebalancer\"]}, {\"name\": \"works as in the PAC\", \"keywords\": [\"functions like PAC; behaves as in PAC; UI behavior; portfolio rebalancer\"]}, {\"name\": \"Exposures\", \"keywords\": [\"portfolio exposure; allocation exposure; asset type sector country; rebalancer\"]}, {\"name\": \"Asset type\", \"keywords\": [\"asset class; asset category; portfolio exposure; rebalancer\"]}, {\"name\": \"sector\", \"keywords\": [\"sector exposure; industry classification; portfolio analysis; rebalancer\"]}, {\"name\": \"country\", \"keywords\": [\"country exposure; geographic allocation; portfolio analysis; rebalancer\"]}, {\"name\": \"Balances per Broker and currency\", \"keywords\": [\"cash balances; broker balances; per-currency balances; rebalancer\"]}, {\"name\": \"Transfers in\", \"keywords\": [\"incoming transfers; cash transfers in; balance movement; rebalancer\"]}, {\"name\": \"Transfers out\", \"keywords\": [\"outgoing transfers; cash transfers out; balance movement; rebalancer\"]}, {\"name\": \"Proof and solver\", \"keywords\": [\"optimization proof; solver details; mathematical solver; portfolio rebalancer\"]}, {\"name\": \"Privacy mode\", \"keywords\": [\"privacy setting; hide financial values; UI mode; LibreFolio\"]}, {\"name\": \"figures\", \"keywords\": [\"financial figures; numbers; metrics; data values\"]}, {\"name\": \"positions\", \"keywords\": [\"portfolio positions; holdings; open positions; rebalancer\"]}, {\"name\": \"quantities\", \"keywords\": [\"position quantities; share quantities; units held; portfolio rebalancer\"]}, {\"name\": \"limits\", \"keywords\": [\"allocation limits; constraints; min and max bounds; rebalancer\"]}, {\"name\": \"constraints\", \"keywords\": [\"optimization constraints; investment limits; solver constraints; rebalancer\"]}, {\"name\": \"Portfolio rebalancer\", \"keywords\": [\"LibreFolio module; rebalancing tool; portfolio allocation; planner\"]}, {\"name\": \"PAC allocator\", \"keywords\": [\"LibreFolio module; portfolio allocation calculator; PAC; allocator\"]}]",
@@ -20643,7 +20655,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Terminologia obbligatoria: asset → asset, non “Attività”.**  \n   La traduzione rende sistematicamente “Asset/Assets” con “Attività”, che non rispetta il glossario. Correzioni:  \n   - “le Attività che detieni” → “gli asset che detieni”  \n   - “**Attività** e **Liquidità**” → “**Asset** e **Liquidità**”  \n   - “le Attività e la liquidità rimasta” → “gli asset e la liquidità rimasta”  \n   - “Le voci delle Attività” → “Le voci degli asset”  \n   - “per ogni Attività” → “per ogni asset”  \n   - “tipo di Attività” → “tipo di asset”\n\n2. **Terminologia obbligatoria: broker → broker, minuscolo.**  \n   “Broker” compare più volte con la maiuscola, ma il mapping richiesto è “broker”. Correzioni:  \n   - “quanti Broker” → “quanti broker”  \n   - “una tabella per Broker ... nome del Broker” → “una tabella per broker ... nome del broker”  \n   - “**Saldi per Broker e valuta**” → “**Saldi per broker e valuta**”\n\n3. **Terminologia obbligatoria: cash transfer → giroconto; currency exchange → cambio valuta.**  \n   Nel contesto dei saldi di cassa e del piano operativo, “transfers” va reso con “giroconti”, non “trasferimenti”. Inoltre “cambi di valuta” non è il mapping esatto. Correzioni:  \n   - “quanti Broker, trasferimenti e cambi di valuta” → “quanti broker, giroconti e cambi valuta”  \n   - “Prima i depositi, i trasferimenti e i cambi di valuta” → “Prima i depositi, i giroconti e i cambi valuta”  \n   - “**Trasferimenti in entrata** e **Trasferimenti in uscita**” → “**Giroconti in entrata** e **Giroconti in uscita**”\n\n4. **Terminologia obbligatoria: cash balance → saldo di cassa.**  \n   “ciascun saldo di liquidità” → “ciascun saldo di cassa”.\n\n5. **Errore strutturale/typografico: a capo dopo l’apostrofo.**  \n   In “Ogni quota è una quota dell'  \n   intero portafoglio oggi”, Markdown renderizza “dell' intero” con uno spazio indesiderato. Va unito: “Ogni quota è una quota dell'intero portafoglio oggi”.\n\n6. **Grammatica/resa in “Worth today”.**  \n   “più ogni liquidità e contributo scelto per il piano” è innaturale e con accordi problematici. Meglio: “più tutta la liquidità e i contributi scelti per il piano” oppure “più la liquidità e i contributi scelti per il piano”.\n\n7. **Chiarezza in “Largest gap from target”.**  \n   “quanto dista dal proprio obiettivo la riga più lontana dopo il piano” e “la parte senza obiettivo no” sono un po’ farraginosi. Proposta: “quanto è lontana dal proprio obiettivo la riga più distante dopo il piano ... la parte senza obiettivo non conta”.\n\n8. **Minore: “Prima l'obiettivo” per “Target first”.**  \n   È una resa molto letterale e leggermente innaturale. Se è un’etichetta di ordinamento UI, sarebbe più chiaro “con **Obiettivo per primo**” o “con **Obiettivo come prima voce**”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 517.1
+        "elapsed_s": 517.1,
+        "stamped_at": "2026-12-24T00:25:00.407197+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T15:00:48.881704+00:00",
@@ -20654,7 +20668,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Mandatory terminology — “currency exchange”**: The glossary requires **change de devises**, but the translation uses **échanges de devises**. Replace both occurrences:\n  - “avec combien de courtiers, de transferts et d'échanges de devises il implique” → “avec combien de courtiers, de transferts et de **changes de devises** il implique”.\n  - “D'abord les dépôts, les transferts et les échanges de devises” → “D'abord les dépôts, les transferts et les **changes de devises**”.\n- **Mandatory terminology — “cash balance”**: “chaque solde de liquidités évolue” should be “chaque **solde de trésorerie** évolue” (glossary: cash balance → solde de trésorerie).\n- **Terminology consistency — cash transfers**: In these cash/operational contexts, **transferts** / **Transferts entrants** / **Transferts sortants** should use the glossary mapping for *cash transfer* → **virement**:\n  - “de transferts” → “de **virements**” in the Orders sentence.\n  - “les transferts” → “les **virements**” in the Operational plan sentence.\n  - “avec **Transferts entrants** et **Transferts sortants** parmi les colonnes” → “avec les colonnes **Virements entrants** et **Virements sortants**”.\n- **Terminology consistency — “contribution”**: “tous les apports choisis pour le plan” would be better as “tous les **versements** choisis pour le plan”, to align with the glossary entry *new contribution* → **nouveau versement** and the financial vocabulary used elsewhere.\n- **Outcome label**: “**Optimal prouvé**” is grammatically awkward and breaks the parallel with “**Optimum local**”. Prefer “**Optimum prouvé**”.\n- **Clarity/grammar**: “avec, pour chacune, un lien vers l'étape **Cibles**” is ambiguous. Rephrase as: “... son minimum et son maximum, **chaque ligne étant accompagnée d'un lien vers l'étape Cibles**.”\n- **Clarity/grammar**: “un tableau par courtier (**Achats sur** suivi du nom du courtier)” has unclear agreement. Prefer: “un tableau par courtier, **avec l’en-tête Achats sur suivi du nom du courtier**” or “un tableau par courtier (**Achats sur** + nom du courtier)”.\n- **Naturalness (minor)**: “Un plan calculé s'ouvre avec le même en-tête” → “Un plan calculé **s'ouvre sur** le même en-tête” is more idiomatic. Also “se répartit par type d'actif, secteur et pays” → “se répartit **selon le type d'actif, le secteur et le pays**”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 291.4
+        "elapsed_s": 291.4,
+        "stamped_at": "2026-12-24T00:25:00.407197+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:08:22.812559+00:00",
@@ -20665,7 +20681,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Required — glossary violation: “target share”.** The translation uses “**Cuota objetivo**”, but the glossary mandates “**parte objetivo**”. Replace “su **Cuota objetivo** y **Valor ideal**” with “su **Parte objetivo** y **Valor ideal**”. For consistency, align the adjacent share labels: “**Cuota hoy**” → “**Parte hoy**”, “**Cuota final**” → “**Parte final**”, and adjust “Cada cuota es una cuota...” to “Cada parte se calcula sobre la cartera completa de hoy, efectivo incluido.”\n\n2. **Required — glossary violation: “currency exchange”.** The glossary requires “cambio de divisas”, but the translation has “cambios de divisa” in two places. Correct: “...y cuántos brókers, transferencias y cambios de divisas implica” and “Primero los depósitos, las transferencias y los cambios de divisas...”.\n\n3. **Required — glossary/consistency: “broker” capitalization.** The glossary term is “bróker” as a common noun, but the translation capitalizes “Bróker/Brókers”. Use lowercase: “cuántos brókers”, “una tabla por bróker”, “nombre del bróker”, and “**Saldos por bróker y divisa**”.\n\n4. **Semantic accuracy: “entry/entries” translated as “entrada(s)”.** In this context “cash entry” means a line item, not a cash inflow. Translate as “partida”: “**Asignación por partida**: para cada activo y cada partida de efectivo...” and “Cuentan las partidas de activos y de efectivo...”. This avoids the incorrect “entrada de efectivo” reading.\n\n5. **Terminology/capitalization: “Activos” in running text.** Except for bold UI labels such as **Activos** and **Efectivo**, the glossary term “activo” should be lowercase in sentences: “los **Activos** que tienes” → “los activos que tienes”; “los **Activos** y el efectivo restantes” → “los activos y el efectivo restantes”; “cada **Activo**” → “cada activo”.\n\n6. **Semantic clarity: “la fila más distante”.** The source says “the row furthest from its target”; the current wording omits what it is furthest from. Better: “cuánto se aleja de su objetivo la fila más alejada de él después del plan...”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 475.9
+        "elapsed_s": 475.9,
+        "stamped_at": "2026-12-24T00:25:00.407197+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -21164,7 +21182,7 @@
     }
   },
   "admin/backup_restore/restore_cli.en.md": {
-    "md5": "975c692896076708134b003392a992bb",
+    "md5": "faed2d4c22bec82d02761fbe4bfd0573",
     "langs_done": [
       "es",
       "fr",
@@ -21184,7 +21202,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 239.0,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -21197,7 +21215,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 484.6,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -21210,7 +21228,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 360.0,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -21538,11 +21556,11 @@
     }
   },
   "user/tools/portfolio-rebalancer/scenario.en.md": {
-    "md5": "c4973d952f81c978687ab26e89312208",
+    "md5": "c76fa295879c0f3f655d15a81d48fcd2",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:59:48.684762+00:00",
     "analysis": "[{\"name\": \"Scenario\", \"keywords\": [\"scenario planning portfolio rebalancer step UI\", \"not narrative scenario\"]}, {\"name\": \"Portfolio rebalancer\", \"keywords\": [\"portfolio rebalancer asset allocation rebalancing tool finance software\"]}, {\"name\": \"rebalance\", \"keywords\": [\"rebalance portfolio target weights asset allocation\"]}, {\"name\": \"positions\", \"keywords\": [\"portfolio positions holdings securities brokerage account\"]}, {\"name\": \"Asset\", \"keywords\": [\"financial asset security instrument portfolio tracker\"]}, {\"name\": \"cash\", \"keywords\": [\"cash balance brokerage liquidity settlement funds not physical currency\"]}, {\"name\": \"Brokers\", \"keywords\": [\"broker brokerage account financial intermediary UI domain object\"]}, {\"name\": \"target weights\", \"keywords\": [\"target allocation weights portfolio percentages rebalancing\"]}, {\"name\": \"Valuation currency\", \"keywords\": [\"valuation currency base currency reporting currency portfolio valuation\"]}, {\"name\": \"reference date\", \"keywords\": [\"reference date valuation date as-of date portfolio prices\"]}, {\"name\": \"PAC\", \"keywords\": [\"PAC allocator portfolio accumulation plan acronym finance\"]}, {\"name\": \"New contribution\", \"keywords\": [\"new contribution cash inflow deposit investment plan\"]}, {\"name\": \"External account\", \"keywords\": [\"external account cash source outside broker portfolio\"]}, {\"name\": \"funding routes\", \"keywords\": [\"funding routes cash routing broker transfers allocation\"]}, {\"name\": \"Currency conversion\", \"keywords\": [\"currency conversion FX conversion broker setting\"]}, {\"name\": \"Increment\", \"keywords\": [\"order increment minimum lot purchase increment PAC allocator\"]}, {\"name\": \"Purchase fee\", \"keywords\": [\"purchase fee commission transaction fee broker\"]}, {\"name\": \"Save to the broker\", \"keywords\": [\"save to broker button broker configuration plan UI\"]}, {\"name\": \"Usable cash\", \"keywords\": [\"usable cash available cash broker setting portfolio plan\"]}, {\"name\": \"cash only\", \"keywords\": [\"cash only account card plan UI portfolio rebalancer\"]}, {\"name\": \"positions only\", \"keywords\": [\"positions only broker card plan UI portfolio rebalancer\"]}, {\"name\": \"Add to the plan\", \"keywords\": [\"add to plan button broker plan UI portfolio rebalancer\"]}, {\"name\": \"Manual Broker\", \"keywords\": [\"manual broker entry UI broker configuration\"]}, {\"name\": \"Manual Asset\", \"keywords\": [\"manual asset entry UI financial instrument\"]}, {\"name\": \"Your Assets\", \"keywords\": [\"your assets UI label portfolio assets selection\"]}, {\"name\": \"Auto\", \"keywords\": [\"automatic price mode asset price portfolio tracker\"]}, {\"name\": \"Manual\", \"keywords\": [\"manual price mode asset price portfolio tracker\"]}, {\"name\": \"compositions\", \"keywords\": [\"asset composition portfolio composition ETF holdings data\"]}, {\"name\": \"latest facts\", \"keywords\": [\"latest facts data records positions LibreFolio portfolio\"]}, {\"name\": \"Positions\", \"keywords\": [\"positions table UI holdings brokerage portfolio\"]}, {\"name\": \"Quantity\", \"keywords\": [\"quantity units position table portfolio\"]}, {\"name\": \"In custody\", \"keywords\": [\"custody account position held at broker securities custody\"]}, {\"name\": \"shared account\", \"keywords\": [\"shared account joint brokerage account ownership\"]}, {\"name\": \"your share\", \"keywords\": [\"ownership share shared account portfolio position\"]}, {\"name\": \"badge\", \"keywords\": [\"UI badge indicator label shared account\"]}, {\"name\": \"modified\", \"keywords\": [\"modified position local edit unsaved simulation portfolio\"]}, {\"name\": \"leaves the calculation asking for it\", \"keywords\": [\"missing price calculation prompt request price portfolio\"]}, {\"name\": \"moves the whole\", \"keywords\": [\"move entire portfolio rebalance allocation whole plan\"]}, {\"name\": \"equally good\", \"keywords\": [\"equally optimal solutions tie-breaking rebalancing plan\"]}, {\"name\": \"free and immediate\", \"keywords\": [\"free immediate transfer no fee no delay broker\"]}, {\"name\": \"executable step by step\", \"keywords\": [\"executable plan step-by-step incremental trades rebalancing\"]}, {\"name\": \"inactive Broker\", \"keywords\": [\"inactive broker no trades holds positions excluded plan\"]}, {\"name\": \"receives a currency conversion\", \"keywords\": [\"cash currency conversion transfer restriction broker\"]}, {\"name\": \"travels between Brokers only in the currency it already has\", \"keywords\": [\"broker transfer same currency no FX conversion cash\"]}, {\"name\": \"keeps what it holds but moves nothing\", \"keywords\": [\"inactive broker holds positions no movement no trades\"]}, {\"name\": \"stays out of the plan\", \"keywords\": [\"excluded from plan cash not used portfolio rebalancer\"]}, {\"name\": \"order mode\", \"keywords\": [\"order mode buy sell market limit PAC allocator\"]}, {\"name\": \"fewer operations\", \"keywords\": [\"fewer operations trades transactions rebalancing tie-breaking\"]}, {\"name\": \"LibreFolio\", \"keywords\": [\"LibreFolio brand self-hosted portfolio tracker open source\"]}]",
@@ -21557,7 +21575,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Obbligatorio — “Valuation currency”**: va reso con **“valuta di valutazione”**, non “valuta di valorizzazione”. Correggere entrambe le occorrenze:\n   - “La **Valuta di valorizzazione** e la data di riferimento…” → “La **Valuta di valutazione** e la data di riferimento…”\n   - “…riepilogati nella valuta di valorizzazione…” → “…riepilogati nella valuta di valutazione…”\n\n2. **Obbligatorio — “Currency conversion”**: va reso con **“conversione di valuta”**, non “conversione valutaria”. Correggere:\n   - “la **Conversione valutaria**” → “la **Conversione di valuta**”\n   - “una conversione valutaria” → “una conversione di valuta”\n\n3. **Obbligatorio — “order mode”**: va reso con **“modalità d’ordine”**, non “modalità di ordine”. Correggere:\n   - “la modalità di ordine” → “la modalità d’ordine”\n\n4. **Obbligatorio — “Routing” come passo del PAC**: va reso con **“Route”**. Correggere la navigazione finale:\n   - “[2. Instradamento e obiettivi →]” → “[2. Route e obiettivi →]”\n\n5. **Obbligatorio — “cash transfer”**: va reso con **“giroconto”**. Nel paragrafo sulla liquidità, correggere:\n   - “I trasferimenti tra broker sono trattati come **gratuiti e immediati**…” → “I giroconti tra broker sono trattati come **gratuiti e immediati**…”\n\n6. **Miglioramento minore di chiarezza**: “con quanto utilizzarne” è comprensibile ma poco naturale. Meglio:\n   - “…con quanto utilizzarne” → “…con l’indicazione di quanto utilizzarne”\n\nLa struttura Markdown, l’ancora `#assets-and-positions`, i link e il blocco `<nav>` risultano preservati correttamente.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 358.6
+        "elapsed_s": 358.6,
+        "stamped_at": "2026-12-24T00:47:46.486239+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:09:40.113446+00:00",
@@ -21568,7 +21588,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Glossary — “target weight”**: “des pondérations cibles” should be “des poids cibles”. The mandatory glossary mapping is `target weight → poids cible`; “pondérations” is a synonym but not the required term.\n\n2. **Glossary — “new contribution”**: “**Nouvel apport**” should be “**Nouveau versement**”. For consistency, also replace “chaque apport” with “chaque versement” and “Un **apport**” with “Un **versement**”, since this is the same concept and the glossary mandates `new contribution → nouveau versement`.\n\n3. **Glossary — “custody”**: “**Sous garde**” should be “**En conservation**”. The glossary mandates `custody → conservation`. For example: “**En conservation** : les unités que le courtier détient dans le compte…”.\n\n4. **Glossary — “settings”**: “Il n’y a pas ici de réglage **Liquidités utilisables**” should use “paramètre”: “Il n’y a pas ici de paramètre **Liquidités utilisables**”. The glossary requires `settings → paramètres`; “réglage” is a synonym but not the mandated term.\n\n5. **Glossary — “Routing”**: In the navigation, “2. Routage et cibles →” should be “2. Routes et cibles →”. The glossary maps `Routing (PAC allocator step) → Routes`; “Routage” is not the mandated UI term.\n\n6. **Glossary — “cash transfer”**: “Les transferts entre courtiers…” should be “Les virements entre courtiers…”, and “peuvent être **transférées**” should be “peuvent être **virées**” or “peuvent faire l’objet d’un **virement**”. The glossary maps `cash transfer → virement`, so “transfert” is inconsistent for cash movements.\n\n7. **Semantics/idiom**: “le plan ne facture ni frais ni délai pour ceux-ci” is not idiomatic in French: one can “facturer des frais”, but not “facturer un délai”. Correct to something like “le plan ne facture aucun frais et n’impose aucun délai pour ceux-ci” or “le plan n’applique ni frais ni délai pour ceux-ci”.\n\n8. **Clarity**: “les unités dont part le plan” is awkward. Prefer “les unités à partir desquelles le plan démarre” or “les unités à partir desquelles le plan est calculé”, which more clearly conveys “the units the plan starts from”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 591.8
+        "elapsed_s": 591.8,
+        "stamped_at": "2026-12-24T00:47:46.486239+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:59:48.684762+00:00",
@@ -21579,7 +21601,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Mandatory glossary deviation:** “en el asignador del PAC” must be “en el asignador PAC”, per the glossary mapping “PAC allocator → asignador PAC”. Correct: “Consulta [Brókers](...) en el asignador PAC para las fórmulas del incremento y de la comisión.”\n\n2. **Unnatural phrase:** “con qué cantidad de él usar” is awkward and slightly ambiguous. Prefer “con cuánto de él usar” or “con qué parte de él utilizar”: “**De tus brókers** (efectivo que ya está en tus brókers, con cuánto de él usar)”.\n\n3. **Imprecise collocation:** “un efectivo que recibe una conversión de divisa” sounds as if the cash receives something. Better: “un efectivo al que se le aplica una conversión de divisa”: “...y un efectivo al que se le aplica una conversión de divisa no envía nada a otro bróker.”\n\n4. **Unnatural use of “cada efectivo”:** In “cada efectivo y cada aportación pueden llegar...” and “porque cada efectivo puede llegar...”, “efectivo” is uncountable in this sense. Use “cada fuente de efectivo” or “todos los efectivos”: “cada fuente de efectivo y cada aportación pueden llegar...” and “porque todas las fuentes de efectivo pueden llegar...”.\n\n5. **Awkward table wording:** “una tabla de **Posiciones** las enumera” reads poorly. Use “una tabla **Posiciones** las lista” or “una tabla de posiciones las lista”: “Debajo de cada activo, una tabla **Posiciones** las lista:”.\n\n6. **Minor imperative inconsistency:** “Añades activos... busca... añade...” mixes a declarative with imperatives. For consistency in documentation: “Añade activos como en el PAC: busca los activos registrados en LibreFolio, añade **Tus activos** o añade un **Activo manual**.”\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 275.0
+        "elapsed_s": 275.0,
+        "stamped_at": "2026-12-24T00:47:46.486239+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -21682,7 +21706,7 @@
     }
   },
   "user/tools/pac-allocator/result.en.md": {
-    "md5": "058ea607212f8a755b012ff139cd2d2c",
+    "md5": "2a0efaa8df80ade76378691d9b470478",
     "langs_done": [
       "es",
       "fr",
@@ -21704,7 +21728,7 @@
         "elapsed_s": 358.1,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=87, translated=90 (Δ+3)\n  L5: src=0 trn=1\n    EN: \n    TR: - Il **Punteggio** è il $J$ del piano ([Strategia](strategy.md)); la sua spiegazione riporta il $\\lambda$, la\n  L6: src=1 trn=2\n    EN: - **Score** is the plan's $J$ ([Strategy](strategy.md)); its explanation gives the $\\lambda$, the\n    TR: **Distanza in denaro** e i **Costi e commissioni**.\n  L7: src=2 trn=1\n    EN: **Distance in money** and the **Costs and fees**.\n    TR: - Un badge conta le note lasciate dal calcolo; sono elencate sotto **Note sul calcolo**.\n  L8: src=1 trn=3\n    EN: - A badge counts the notes the calculation left; they are listed under **Notes on the calculation**.\n    TR: - **Modifica configurazione** ti riporta a **Riepilogo**; **Calcola nuovo piano** esegue di nuovo il calcolo.\n  L9: src=3 trn=0\n    EN: - **Edit configuration** takes you back to **Review**; **Calculate new plan** runs the calculation again.\n    TR: \n  L20: src=0 trn=1\n    EN: |---|---|\n    TR: | **Piano disponibile** | Un piano che rispetta ogni vincolo. Un secondo badge dice quanto è buono: vedi sotto |\n  L22: src=1 trn=2\n    EN: | **No operation** | With the cash you chose, no purchase meets the constraints: the plan is to do nothing |\n    TR: | **Impossibile con questi vincoli** | Nessuna combinazione soddisfa insieme ogni vincolo rigido (**Impossibilità dimost\n  L24: src=2 trn=1\n    EN: | **No plan within the limits** | The search found no plan before its limit (**Optimality not proven**). It is not a pro\n    TR: | **Servono più dati** | Manca qualcosa. La tua bozza è intatta: aggiungi il dato mancante o rimuovi l'Asset |\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # 📊 5. Reading the result {: #reading-the-result }\n    ## 🏁 The outcome\n      ### 🏅 Proven or not\n      ### 🚧 When nothing fits\n    ## 🗂️ How a plan is laid out\n      ### 🔎 An order in detail\n    ## 🙈 Privacy mode\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-23T04:04:44.517441+00:00",
+        "stamped_at": "2026-12-24T00:37:58.303855+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -21717,7 +21741,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 579.5,
-        "stamped_at": "2026-12-23T04:04:44.517441+00:00",
+        "stamped_at": "2026-12-24T00:37:58.303855+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -21730,7 +21754,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 634.3,
-        "stamped_at": "2026-12-23T04:04:44.517441+00:00",
+        "stamped_at": "2026-12-24T00:37:58.303855+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -22248,7 +22272,7 @@
     }
   },
   "admin/backup_restore/restore_app.en.md": {
-    "md5": "c6c7de7cdab026b026956ca09e6ff4fc",
+    "md5": "8dff000e59cb4815b6fb77690b874a27",
     "langs_done": [
       "es",
       "fr",
@@ -22268,7 +22292,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 540.9,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -22281,7 +22305,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 512.0,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -22294,7 +22318,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 512.8,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -22776,7 +22800,7 @@
     }
   },
   "admin/backup_restore/kept.en.md": {
-    "md5": "e8a600b04dc8e6f6a19609924a9d24d7",
+    "md5": "4acc8f118f0a4d4fbf04323de414a0aa",
     "langs_done": [
       "es",
       "fr",
@@ -22796,7 +22820,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 262.3,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -22809,7 +22833,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 526.3,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -22822,17 +22846,17 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 575.8,
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-24T01:33:07.573100+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "user/dashboard/positions/index.en.md": {
-    "md5": "59e9d54b8371e43be87d9a9b68dbd074",
+    "md5": "7764e47ae10b9f984ed28a259b8a3cce",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:10:24.086172+00:00",
     "analysis": "[{\"name\": \"LibreFolio\", \"keywords\": [\"LibreFolio open-source portfolio tracker brand name product name\"]}, {\"name\": \"Positions (tab)\", \"keywords\": [\"portfolio positions tab holdings open positions finance UI\"]}, {\"name\": \"Period\", \"keywords\": [\"period view performance date range portfolio UI\"]}, {\"name\": \"lots\", \"keywords\": [\"tax lots acquisition lots FIFO LIFO cost basis portfolio\"]}, {\"name\": \"Lots Analysis\", \"keywords\": [\"Lots Analysis page panel FIFO LIFO tax lots portfolio\"]}, {\"name\": \"broker\", \"keywords\": [\"brokerage account broker portfolio custodian finance UI\"]}, {\"name\": \"asset\", \"keywords\": [\"financial asset security instrument portfolio asset class\"]}, {\"name\": \"table settings\", \"keywords\": [\"table settings columns layout UI data table\"]}, {\"name\": \"switches\", \"keywords\": [\"UI switches toggles segmented controls filters portfolio\"]}, {\"name\": \"Portfolio / Period\", \"keywords\": [\"portfolio period view switch portfolio holdings period performance\"]}, {\"name\": \"Global / Broker\", \"keywords\": [\"global broker consolidated view portfolio aggregation brokers\"]}, {\"name\": \"Table / Map\", \"keywords\": [\"table map view portfolio visualization treemap chart\"]}, {\"name\": \"globe and briefcase\", \"keywords\": [\"globe icon briefcase icon Global Broker UI labels\"]}, {\"name\": \"eye icon\", \"keywords\": [\"eye icon show hide columns UI table\"]}, {\"name\": \"Reset layout\", \"keywords\": [\"reset layout table columns UI label\"]}, {\"name\": \"See all badge\", \"keywords\": [\"See all badge UI link button assets page\"]}, {\"name\": \"Assets page\", \"keywords\": [\"assets page UI navigation portfolio instruments\"]}, {\"name\": \"⋮ menu\", \"keywords\": [\"vertical ellipsis menu overflow menu row actions UI\"]}, {\"name\": \"right-click\", \"keywords\": [\"right click context menu UI desktop\"]}, {\"name\": \"press and hold\", \"keywords\": [\"long press touch UI mobile row action\"]}, {\"name\": \"Analyze Lots\", \"keywords\": [\"Analyze Lots action UI lots analysis FIFO LIFO\"]}, {\"name\": \"View Asset\", \"keywords\": [\"View Asset action UI asset detail page\"]}, {\"name\": \"default\", \"keywords\": [\"default setting UI default view broker\"]}, {\"name\": \"Dashboard\", \"keywords\": [\"dashboard UI overview portfolio app\"]}, {\"name\": \"sum of its brokers\", \"keywords\": [\"aggregate brokers sum consolidated position portfolio\"]}, {\"name\": \"purchase cost\", \"keywords\": [\"purchase cost cost basis acquisition cost portfolio\"]}, {\"name\": \"sales\", \"keywords\": [\"sales disposals realized sales period P&amp;L portfolio\"]}, {\"name\": \"A sale keeps its broker's cost\", \"keywords\": [\"sale cost basis per broker FIFO LIFO accounting portfolio\"]}, {\"name\": \"Quantity\", \"keywords\": [\"quantity shares units position table portfolio\"]}, {\"name\": \"Value\", \"keywords\": [\"market value position value portfolio table\"]}, {\"name\": \"P&amp;L\", \"keywords\": [\"profit and loss P&amp;L unrealized realized portfolio metric\"]}, {\"name\": \"Δ1\", \"keywords\": [\"Delta 1 one-period change daily change portfolio table metric\"]}, {\"name\": \"income\", \"keywords\": [\"income dividends interest portfolio period income\"]}, {\"name\": \"costs\", \"keywords\": [\"costs transaction costs fees portfolio period costs\"]}, {\"name\": \"Percentages\", \"keywords\": [\"percentages percentage return portfolio calculation weighted\"]}, {\"name\": \"worked out from the sums\", \"keywords\": [\"calculated from sums weighted percentage not averaged portfolio\"]}, {\"name\": \"PMC\", \"keywords\": [\"PMC average purchase cost prezzo medio di carico cost basis portfolio abbreviation\"]}, {\"name\": \"Yield on Cost\", \"keywords\": [\"Yield on Cost YOC income cost basis portfolio metric\"]}, {\"name\": \"Broker column\", \"keywords\": [\"broker column table icons portfolio UI\"]}, {\"name\": \"hover\", \"keywords\": [\"hover tooltip mouseover UI\"]}, {\"name\": \"Return of the positions chart\", \"keywords\": [\"return positions chart performance line chart portfolio\"]}, {\"name\": \"single queue\", \"keywords\": [\"FIFO LIFO single queue inventory accounting lot sale cost basis\"]}, {\"name\": \"transfer\", \"keywords\": [\"transfer between brokers in-kind transfer portfolio cost basis\"]}, {\"name\": \"moves nothing out of the asset\", \"keywords\": [\"transfer does not remove from asset in-kind transfer portfolio\"]}, {\"name\": \"Holdings\", \"keywords\": [\"holdings portfolio positions owned assets table map\"]}, {\"name\": \"end date\", \"keywords\": [\"end date as-of date portfolio valuation date\"]}, {\"name\": \"map\", \"keywords\": [\"portfolio map treemap heatmap visualization not geographic map\"]}, {\"name\": \"weight\", \"keywords\": [\"portfolio weight allocation percentage position weight\"]}, {\"name\": \"yield columns\", \"keywords\": [\"yield columns portfolio table Yield on Cost\"]}, {\"name\": \"earned in the period\", \"keywords\": [\"earned period performance P&amp;L position return\"]}, {\"name\": \"unrealized change\", \"keywords\": [\"unrealized change unrealized gain loss period P&amp;L portfolio\"]}, {\"name\": \"fees\", \"keywords\": [\"fees commissions transaction fees portfolio period P&amp;L\"]}, {\"name\": \"what belongs to no position\", \"keywords\": [\"unassigned unallocated no position portfolio period P&amp;L\"]}, {\"name\": \"FIFO / LIFO\", \"keywords\": [\"FIFO LIFO first in first out last in first out lot accounting\"]}, {\"name\": \"Avg. Cost / Market Price chart\", \"keywords\": [\"average cost market price chart lot analysis portfolio\"]}, {\"name\": \"bubble per lot\", \"keywords\": [\"bubble chart lot marker visualization portfolio\"]}, {\"name\": \"Lot life &amp; custody bars\", \"keywords\": [\"lot life custody bars chart holding period broker custody\"]}, {\"name\": \"custody\", \"keywords\": [\"asset custody custodian broker holding custody bars\"]}, {\"name\": \"folded at the top\", \"keywords\": [\"folded collapsed accordion panel warnings UI\"]}, {\"name\": \"five blocks\", \"keywords\": [\"five blocks lots analysis panel UI sections\"]}, {\"name\": \"KPI Cards\", \"keywords\": [\"KPI cards key performance indicators dashboard portfolio\"]}, {\"name\": \"Transactions tab\", \"keywords\": [\"transactions tab operations dashboard portfolio UI\"]}, {\"name\": \"operations\", \"keywords\": [\"brokerage operations transactions activity selected range\"]}, {\"name\": \"selected range\", \"keywords\": [\"selected date range period filter portfolio dashboard\"]}, {\"name\": \"Technical details\", \"keywords\": [\"technical details developer documentation section\"]}, {\"name\": \"frontend\", \"keywords\": [\"frontend client-side UI developer documentation\"]}, {\"name\": \"lots panel\", \"keywords\": [\"lots panel lots analysis UI FIFO LIFO\"]}, {\"name\": \"one click away\", \"keywords\": [\"one click away idiom easily accessible UI\"]}, {\"name\": \"dig into\", \"keywords\": [\"dig into idiom explore details position UI\"]}, {\"name\": \"sits at two brokers\", \"keywords\": [\"asset sits at brokers held at brokerage idiom\"]}, {\"name\": \"have a line of their own\", \"keywords\": [\"line of their own idiom separate row mobile layout\"]}]",
@@ -22847,7 +22871,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Mandatory terminology — holding → posizione.** The heading `## 📋 Possedimenti — ciò che possiedi` and the link `[Possedimenti](holdings.md)` use a non-glossary term. Replace them with `## 📋 Posizioni — ciò che possiedi` and `[Posizioni](holdings.md)` (or `Posizioni detenute` if disambiguation from the “Positions” tab is needed).\n\n2. **Mandatory terminology — purchase cost → valore di acquisto.** In `ogni broker mantiene il proprio costo di acquisto`, replace `costo di acquisto` with `valore di acquisto`:  \n   `ogni broker mantiene il proprio valore di acquisto, i propri lotti e le proprie vendite.`\n\n3. **Mandatory terminology — yield on cost → rendimento sul costo.** Both `lo Yield on Cost` and `**Yield on Cost**` are untranslated.  \n   Correct examples:  \n   `Le colonne, il rendimento sul costo e come leggerle: [Posizioni](holdings.md).`  \n   `**PMC** è il rapporto tra il costo totale e la quantità totale; **il rendimento sul costo** è il rapporto tra i proventi dei broker e il costo totale.`\n\n4. **Mandatory terminology — period P&L → P&L periodo.** In the Period carousel `alt` text, `P&L di periodo` should be `P&L periodo`:  \n   `... con il suo P&L periodo suddiviso in variazione non realizzata, vendite, proventi e commissioni`.\n\n5. **Untranslated UI labels.** `Reset layout`, `See all`, `Analyze Lots`, and `View Asset` are left in English while comparable UI labels elsewhere are Italian. Translate them consistently, e.g. `Reimposta layout`, `Vedi tutti`, `Analizza lotti`, `Visualizza asset` (or use the exact Italian UI strings).\n\n6. **Untranslated human-readable alt text.** The `fifo-lots-panel` `alt` still contains `Avg. Cost / Market Price` and `Lot life & custody`. Translate them, e.g. `il grafico Costo medio / Prezzo di mercato ... le barre Durata e custodia dei lotti`. Also consider making `avvertenze ripiegate` more natural as `avvisi compressi`.\n\n7. **Glossary — card → scheda.** The link text `KPI Cards` remains English. Replace it with `Schede KPI`.\n\n8. **Semantic accuracy — unsupported addition.** `Un trasferimento tra due broker visibile nella Dashboard...` adds “nella Dashboard”, which is not in the source. Use:  \n   `Un trasferimento tra due broker che vedi non sposta nulla fuori dall'asset.`\n\n9. **Minor clarity.** `fai clic con il tasto destro in qualsiasi vista` lacks the object. Better:  \n   `fai clic con il tasto destro su di essa in qualsiasi vista`.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 531.8
+        "elapsed_s": 531.8,
+        "stamped_at": "2026-12-23T23:43:10.026193+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:10:24.086118+00:00",
@@ -22858,7 +22884,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Terminologie obligatoire — *settings* → *paramètres*** : « les mêmes réglages de tableau » doit devenir « les mêmes paramètres du tableau ».\n2. **Terminologie obligatoire — *toggle/on-off switch* → *interrupteur*** : « Trois commutateurs » et « Le commutateur » doivent devenir « Trois interrupteurs » et « L’interrupteur », car il s’agit bien des interrupteurs on/off de l’interface.\n3. **Terminologie obligatoire — *holding* → *position*** : le titre « 📋 Détentions — ce que vous détenez » et le lien « [Détentions](holdings.md) » doivent utiliser « Positions » : « 📋 Positions — ce que vous détenez » et « [Positions](holdings.md) ».\n4. **Terminologie obligatoire — *yield on cost* → *rendement sur coût*** : « Yield on Cost » est laissé en anglais deux fois. Remplacer par « Rendement sur coût », par exemple « le **Rendement sur coût** » et « Les colonnes, le rendement sur coût… ».\n5. **Terminologie obligatoire — *dashboard* → *tableau de bord*** : remplacer les occurrences textuelles de « Dashboard » : « lorsque le Dashboard affiche » → « lorsque le tableau de bord affiche » ; « du Dashboard » → « du tableau de bord ».\n6. **Terminologie obligatoire — *overview* → *vue d’ensemble*** : « Retour à l’aperçu du Dashboard » doit devenir « Retour à la vue d’ensemble du tableau de bord ».\n7. **Terminologie obligatoire — *period P&L* → *P&L période*** : dans l’attribut `alt`, « son P&L de la période » doit être « son P&L période ».\n8. **Terminologie obligatoire — *card* → *carte*** : le libellé « KPI Cards » reste en anglais ; utiliser « Cartes KPI » (KPI restant un acronyme inchangé).\n9. **Précision sémantique — *chart* ≠ *carte*** : la source dit *chart* dans « Table / Map … a table or a chart » et « as a table or as a chart ». La traduction emploie « carte » dans les deux cas. Garder « Carte » pour l’étiquette *Map*, mais traduire *chart* par « graphique » dans les descriptions : « un tableau ou un graphique » ; « sous forme de tableau ou de graphique ».\n10. **Structure Markdown — emphase sur *PMC*** : la source met seulement **PMC** en gras, alors que la traduction écrit « **Le PMC** ». Corriger en « Le **PMC** ».\n11. **Clarté — transfert entre courtiers** : « Un transfert entre deux courtiers que vous voyez ne fait rien sortir de l’actif » est ambigu et peu naturel. Préférer : « Un transfert entre deux courtiers, lorsque vous le voyez, ne fait rien sortir de l’actif. »\n12. **Grammaire — accord** : « survolez-les pour voir leur nom » → « survolez-les pour voir leurs noms ».\n13. **Clarté — sélection** : « les opérations de la plage et des courtiers sélectionnés » peut laisser entendre que seuls les courtiers sont sélectionnés. Corriger en « les opérations de la plage sélectionnée et des courtiers sélectionnés ».\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 576.1
+        "elapsed_s": 576.1,
+        "stamped_at": "2026-12-23T23:43:10.026193+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:10:24.086172+00:00",
@@ -22869,7 +22897,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Terminology — Dashboard / Overview:** The mandatory glossary requires `dashboard → panel` and `overview → resumen`. Replace all visible occurrences of “Dashboard” in body text and link text. For example, `cuando el Dashboard muestra dos brókeres o más` should be `cuando el panel muestra dos brókeres o más`; `la pestaña **Transacciones** del Dashboard` should be `la pestaña **Transacciones** del panel`; and `Volver a la descripción general del Dashboard` should be `Volver al resumen del panel`.\n- **Terminology — Holdings:** The glossary mandates `holding → posición`, but the translation uses “Tenencias” in `## 📋 Tenencias — lo que posees` and `[Tenencias](holdings.md)`. Replace with a form based on “posición”, e.g. `## 📋 Posiciones — lo que posees` and `[Posiciones](holdings.md)`. If disambiguation from the Positions tab is needed, `Posiciones mantenidas` is preferable, but “Tenencias” should not be used.\n- **Terminology — Yield on Cost:** The glossary mandates `yield on cost → rendimiento sobre coste`. Replace both occurrences of “Rentabilidad sobre el coste”: in `**Rentabilidad sobre el coste**, los ingresos...` use `**Rendimiento sobre coste**, los ingresos...`, and in `Las columnas, la Rentabilidad sobre el coste...` use `Las columnas, el **Rendimiento sobre coste**...`.\n- **Terminology — Period P&L:** In the image `alt` text, `con su P&L del periodo desglosado` does not use the glossary mapping `period P&L → P&L período`. Change it to `con su P&L período desglosado`.\n- **Minor semantic clarity:** `Una transferencia entre dos brókeres que ves no mueve nada fuera del activo` is a literal rendering of “brokers you see” and sounds awkward. A clearer version is: `Una transferencia entre dos brókeres visibles no saca nada del activo.`\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 515.9
+        "elapsed_s": 515.9,
+        "stamped_at": "2026-12-23T23:43:10.026193+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -23812,11 +23842,11 @@
     }
   },
   "user/assets/detail/profile/index.en.md": {
-    "md5": "55ec3f4c7efb15a7927818a79ef979e5",
+    "md5": "1aac5d63f9d426465280c53b26e25506",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:10:23.627578+00:00",
     "analysis": "[{\"name\": \"Profile\", \"keywords\": [\"LibreFolio asset Profile tab descriptive data vs user account profile financial instrument\"]}, {\"name\": \"Asset\", \"keywords\": [\"financial instrument LibreFolio asset page not generic possession\"]}, {\"name\": \"Overview\", \"keywords\": [\"LibreFolio asset page tab label Overview UI\"]}, {\"name\": \"Risk &amp; Scenarios\", \"keywords\": [\"LibreFolio asset page tab label risk scenarios UI\"]}, {\"name\": \"enrichers\", \"keywords\": [\"LibreFolio enrichers asset profile data sources justETF Yahoo Finance Borsa Italiana\"]}, {\"name\": \"Asset enrichers\", \"keywords\": [\"LibreFolio Asset enrichers section UI data sources order link to source\"]}, {\"name\": \"Classification\", \"keywords\": [\"asset classification sector geographic distribution LibreFolio\"]}, {\"name\": \"Sector distribution\", \"keywords\": [\"asset sector allocation breakdown financial classification\"]}, {\"name\": \"Geographic distribution\", \"keywords\": [\"country region exposure asset geographic allocation\"]}, {\"name\": \"Key figures\", \"keywords\": [\"UI section financial key metrics asset profile\"]}, {\"name\": \"Annual cost (TER)\", \"keywords\": [\"Total Expense Ratio TER fund annual cost financial metric\"]}, {\"name\": \"Foreign withholding tax\", \"keywords\": [\"dividend withholding tax foreign tax fund distributions\"]}, {\"name\": \"Fund size\", \"keywords\": [\"AUM assets under management fund size ETF\"]}, {\"name\": \"Market capitalisation\", \"keywords\": [\"market cap company equity asset British spelling\"]}, {\"name\": \"Gross yield\", \"keywords\": [\"gross yield income distribution before tax financial metric\"]}, {\"name\": \"Modified duration\", \"keywords\": [\"fixed income bond interest rate sensitivity modified duration\"]}, {\"name\": \"Annual coupon\", \"keywords\": [\"bond annual coupon interest rate fixed income\"]}, {\"name\": \"Maturity\", \"keywords\": [\"bond maturity date fixed income not generic maturity\"]}, {\"name\": \"management company\", \"keywords\": [\"fund management company asset manager\"]}, {\"name\": \"tracked index\", \"keywords\": [\"ETF benchmark tracked index replication\"]}, {\"name\": \"replication\", \"keywords\": [\"ETF replication physical synthetic fund\"]}, {\"name\": \"income treatment (accumulating or distributing)\", \"keywords\": [\"ETF share class accumulation distribution income treatment\"]}, {\"name\": \"domicile\", \"keywords\": [\"fund domicile country of incorporation\"]}, {\"name\": \"inception date\", \"keywords\": [\"fund company coin inception date launch date\"]}, {\"name\": \"management fee\", \"keywords\": [\"fund management fee expense ratio\"]}, {\"name\": \"issuer\", \"keywords\": [\"bond company issuer financial instrument\"]}, {\"name\": \"revenue\", \"keywords\": [\"company revenue financial statement fiscal year\"]}, {\"name\": \"net income\", \"keywords\": [\"company net income profit fiscal year\"]}, {\"name\": \"fiscal year\", \"keywords\": [\"fiscal year accounting period financial statements\"]}, {\"name\": \"The coin\", \"keywords\": [\"LibreFolio cryptocurrency details section UI The coin\"]}, {\"name\": \"cryptocurrency\", \"keywords\": [\"crypto asset coin blockchain\"]}, {\"name\": \"first block\", \"keywords\": [\"genesis block first block blockchain cryptocurrency inception\"]}, {\"name\": \"legal form\", \"keywords\": [\"company legal form entity type issuer\"]}, {\"name\": \"issuer type\", \"keywords\": [\"issuer type government corporate municipal bond\"]}, {\"name\": \"Identity\", \"keywords\": [\"LibreFolio asset identity section legal form issuer type ISIN ticker\"]}, {\"name\": \"ISIN\", \"keywords\": [\"International Securities Identification Number ISIN keep acronym\"]}, {\"name\": \"ticker\", \"keywords\": [\"ticker symbol stock exchange identifier\"]}, {\"name\": \"identifiers\", \"keywords\": [\"asset identifiers ISIN ticker codes\"]}, {\"name\": \"chips\", \"keywords\": [\"UI chips tags badges row not potato chips\"]}, {\"name\": \"The bond\", \"keywords\": [\"LibreFolio fixed income bond details section UI\"]}, {\"name\": \"coupon per period\", \"keywords\": [\"bond coupon amount per period\"]}, {\"name\": \"coupon frequency and type\", \"keywords\": [\"coupon frequency type fixed floating bond\"]}, {\"name\": \"day count\", \"keywords\": [\"day count convention fixed income accrued interest\"]}, {\"name\": \"net yield\", \"keywords\": [\"net yield after tax fees bond\"]}, {\"name\": \"accrued interest\", \"keywords\": [\"bond accrued interest fixed income\"]}, {\"name\": \"minimum lot\", \"keywords\": [\"minimum lot trading bond denomination\"]}, {\"name\": \"interest start date\", \"keywords\": [\"bond interest accrual start date\"]}, {\"name\": \"loyalty bonus\", \"keywords\": [\"bond loyalty bonus coupon step-up retail bond\"]}, {\"name\": \"coupon schedule\", \"keywords\": [\"bond coupon schedule payment dates\"]}, {\"name\": \"payout terms\", \"keywords\": [\"bond payout terms coupon redemption payment\"]}, {\"name\": \"Profile data window\", \"keywords\": [\"LibreFolio Profile data window UI\"]}, {\"name\": \"Latest changes\", \"keywords\": [\"LibreFolio latest changes panel profile\"]}, {\"name\": \"history\", \"keywords\": [\"LibreFolio profile data history versioned values\"]}, {\"name\": \"Dashboard's allocation charts\", \"keywords\": [\"dashboard allocation charts portfolio asset allocation LibreFolio\"]}, {\"name\": \"AI Export\", \"keywords\": [\"LibreFolio AI Export feature keep name\"]}, {\"name\": \"Asset Detail Page\", \"keywords\": [\"LibreFolio Asset Detail Page UI\"]}, {\"name\": \"period\", \"keywords\": [\"selected time period profile values charts LibreFolio\"]}, {\"name\": \"not available\", \"keywords\": [\"UI state missing value no data\"]}, {\"name\": \"Confirmed on …, not up to date\", \"keywords\": [\"stale data confirmation date not up to date\"]}, {\"name\": \"dot\", \"keywords\": [\"UI status dot indicator profile tab no enricher\"]}, {\"name\": \"by eye\", \"keywords\": [\"idiom visually check compare source manually\"]}, {\"name\": \"by hand\", \"keywords\": [\"idiom manually enter value\"]}, {\"name\": \"the other way round\", \"keywords\": [\"idiom inverse opposite\"]}, {\"name\": \"look back\", \"keywords\": [\"idiom review history past data\"]}, {\"name\": \"read\", \"keywords\": [\"data retrieval fetch enrichers read profile not reading text\"]}, {\"name\": \"Realign\", \"keywords\": [\"LibreFolio Realign refresh re-sync read again asset\"]}, {\"name\": \"Search online\", \"keywords\": [\"LibreFolio UI button search online enrichers\"]}, {\"name\": \"listings\", \"keywords\": [\"search results listings Yahoo Finance enrichers\"]}, {\"name\": \"recognized and chosen\", \"keywords\": [\"enricher status recognized chosen UI\"]}, {\"name\": \"left out\", \"keywords\": [\"idiom excluded not chosen enricher\"]}, {\"name\": \"ready to add\", \"keywords\": [\"UI action ready to add enricher plus button\"]}, {\"name\": \"Market Data Scheduler\", \"keywords\": [\"LibreFolio admin settings Market Data Scheduler weekly read\"]}, {\"name\": \"weekly read\", \"keywords\": [\"scheduled weekly data fetch enrichers\"]}, {\"name\": \"Providers\", \"keywords\": [\"LibreFolio Providers page data sources justETF Yahoo Finance\"]}, {\"name\": \"justETF, Yahoo Finance, Borsa Italiana, ESMA, CoinGecko\", \"keywords\": [\"brand names data providers regulators keep English\"]}, {\"name\": \"card\", \"keywords\": [\"UI card component key figure LibreFolio\"]}, {\"name\": \"panel\", \"keywords\": [\"UI panel latest changes closed at first\"]}, {\"name\": \"tab\", \"keywords\": [\"UI tab Profile Overview Risk Scenarios\"]}, {\"name\": \"saved value\", \"keywords\": [\"stored value profile field vs current LibreFolio\"]}, {\"name\": \"no enricher\", \"keywords\": [\"asset without enricher stale profile dot\"]}, {\"name\": \"source\", \"keywords\": [\"data source provider enricher not generic source\"]}]",
@@ -23831,7 +23861,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Glossario obbligatorio — “card” → “scheda”**: sostituire tutte le occorrenze di “card”. In particolare: “le card, i dettagli...” → “le schede, i dettagli...”; “i grafici delle card lo coprono” → “i grafici delle schede lo coprono”; “una card per ogni cifra chiave” → “una scheda per ogni cifra chiave”.\n- **Glossario obbligatorio — “AI Export”**: “l'Esportazione AI” → “l'AI Export”. Il termine deve restare invariato come indicato nel glossario.\n- **Glossario obbligatorio — “scheduler”**: “[Pianificazione dei dati di mercato](...)” → “[Scheduler dei dati di mercato](...)” oppure “[Scheduler dati di mercato](...)”. La traduzione attuale elimina il termine “scheduler” richiesto dal glossario.\n- **Coerenza terminologica per “history”**: la traduzione alterna “cronologia” e “storia”. Meglio allineare il titolo del link “Correggere i dati e ripercorrere la storia” a “Correggere i dati e ripercorrere la cronologia”, dato che altrove si usa “cronologia”.\n- **Resa di “check a value against the source by eye”**: “per verificare a occhio un valore con la fonte” è innaturale. Meglio “per confrontare a occhio un valore con la fonte” oppure “per verificare a occhio un valore rispetto alla fonte”.\n- **Chiarezza del soggetto**: “Non viene mostrato quando l'asset non ha arricchitori” ha un riferimento singolare poco chiaro dopo un soggetto plurale. Riformulare, per esempio: “Questa sezione non viene mostrata quando l'asset non ha arricchitori.”\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 469.8
+        "elapsed_s": 469.8,
+        "stamped_at": "2026-12-24T00:26:33.094760+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:10:23.627546+00:00",
@@ -23842,7 +23874,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Required — glossary deviation for “sector/geographic distribution”.** The glossary mandates `sector distribution → distribution sectorielle` and `geographic breakdown → distribution géographique`, but the translation consistently uses “répartition”. Replace every occurrence:\n  - `sa répartition sectorielle et géographique` → `sa distribution sectorielle et géographique` (first image alt)\n  - `la **Répartition sectorielle** et la **Répartition géographique**` → `la **Distribution sectorielle** et la **Distribution géographique**`\n  - `la répartition sectorielle et géographique` → `la distribution sectorielle et géographique` (Profile tab item 1)\n  - `La répartition sectorielle et géographique en détail` → `La distribution sectorielle et géographique en détail` (Related section)\n- **Required — semantic error in “one of them”.** `Lorsqu'une source n'a confirmé aucun d'entre eux depuis plus de 30 jours` means “has confirmed none of them”, not “has not confirmed one of them”. Correct to: `Lorsqu'une source n'a pas confirmé l'un de ces éléments depuis plus de 30 jours` (or `l'une de ces valeurs`).\n- **Required — grammatical agreement in the second image alt.** `Recherche en ligne ouvert` is incorrect because “Recherche” is feminine: use `Recherche en ligne ouverte`. Suggested full alt: `La fenêtre « Enrichisseurs de l'actif » pour un actif sans enrichisseur : justETF et ESMA reconnus et choisis, Yahoo Finance trouvé uniquement par son ticker et laissé de côté, et Recherche en ligne ouverte avec trois résultats Yahoo Finance, chacun prêt à être ajouté avec +`. This also avoids the awkward repetition `Enrichisseurs de l'actif d'un actif`.\n- **Recommended — “look back” is mistranslated as rollback.** `Corriger les données et revenir en arrière` suggests undo/rollback, whereas the source means consulting history. Use `Corriger les données et consulter l'historique`.\n- **Recommended — agreement in “Non affiché”.** In `Non affiché lorsque l'actif n'a aucun enrichisseur`, the item is plural (`Enrichisseurs de l'actif`). Use either `Non affichés lorsque l'actif n'a aucun enrichisseur` or, more clearly, `Cette section n'est pas affichée lorsque l'actif n'a aucun enrichisseur`.\n- **Minor naturalness.** `Une valeur tient à partir d'un jour donné…` is understandable but slightly informal. Prefer `Une valeur est valable à partir d'un jour donné jusqu'à ce qu'une autre la remplace…`.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 513.9
+        "elapsed_s": 513.9,
+        "stamped_at": "2026-12-24T00:26:33.094760+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:10:23.627578+00:00",
@@ -23853,7 +23887,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Required — glossary deviation (`dashboard` → `panel`)**: “los gráficos de asignación del Dashboard” must be changed to “los gráficos de asignación del panel”.\n- **Required — glossary deviation (`AI Export` → `exportación IA`)**: “la exportación para IA” should be “la exportación IA”.\n- **Required — glossary deviation (`scheduler` → `planificador`)**: in the Related section, “Programador de datos de mercado” should be “Planificador de datos de mercado”.\n- **Awkward and imprecise phrase in the coin admonition**: “**El fondo**, **La empresa** y **El bono** no son para ella” sounds unnatural. Use “no se aplican a ella” or “no son propios de ella”: “…no se aplican a ella y aparecen ahí solo si contienen un valor guardado.”\n- **Accessibility text issue in the second image alt**: “La ventana Enriquecedores del activo de un activo sin enriquecedores” repeats “de un activo” and reads poorly. Rewrite as “La ventana Enriquecedores del activo, para un activo sin enriquecedores: …”. Also, “Buscar en línea abierto” is awkward; better: “con el buscador en línea abierto y tres listados de Yahoo Finance…”.\n- **Semantic nuance for the coin item**: “La moneda — fecha de constitución (el día del primer bloque)” uses “constitución”, which is appropriate for a fund/company but not for a cryptocurrency. Prefer “fecha de creación” or “fecha de lanzamiento” for the coin entry.\n- **Minor fluency issue**: “el mismo allí donde se nombre” is stiff. Better: “el mismo en cualquier lugar donde se mencione el elemento” or “siempre que se mencione el elemento”.\n- **Minor fluency issue**: “no cada lectura” is understandable but unnatural. Better: “no todas las lecturas” or “no cada vez que se lee”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 333.2
+        "elapsed_s": 333.2,
+        "stamped_at": "2026-12-24T00:26:33.094760+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -25844,7 +25880,7 @@
     }
   },
   "admin/backup_restore/damaged_database.en.md": {
-    "md5": "ca06b9c612489559b5baaae878d8a78e",
+    "md5": "6d4245eb194be282c85fc319c01c0daa",
     "langs_done": [
       "es",
       "fr",
@@ -25853,15 +25889,15 @@
     "last_translated": "2026-12-23T18:52:02.521388+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-23T18:52:02.521388+00:00",
+        "stamped_at": "2026-12-23T21:42:36.503939+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -25908,6 +25944,29 @@
       },
       "es": {
         "stamped_at": "2026-12-23T19:28:14.497962+00:00",
+        "stamped_by": "translate-stamp"
+      }
+    }
+  },
+  "user/dashboard/coupon-calendar.en.md": {
+    "md5": "ddd27140e012c7747a2e669d9e0a4be7",
+    "langs_done": [
+      "es",
+      "fr",
+      "it"
+    ],
+    "last_translated": "2026-12-24T00:25:41.115826+00:00",
+    "langs": {
+      "it": {
+        "stamped_at": "2026-12-24T00:25:41.115826+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "fr": {
+        "stamped_at": "2026-12-24T00:25:41.115826+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "es": {
+        "stamped_at": "2026-12-24T00:25:41.115826+00:00",
         "stamped_by": "translate-stamp"
       }
     }

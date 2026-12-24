@@ -216,16 +216,16 @@ Una copia sellada se abre dondequiera que esté su clave privada, de tres manera
 **Con LibreFolio — donde está la clave privada, terminal, en la carpeta de LibreFolio.** Los comandos que aceptan una copia segura aceptan también una sellada, con `--identity-file`, el archivo de la clave privada:
 
 ```bash
-# Is it whole, and what does it hold?
+# ¿Está íntegra y qué contiene?
 pipenv run ./dev.py backup inspect librefolio-backup-<date>-<time>.tar --identity-file ~/librefolio-backup-key.txt
 
-# Can this installation restore it? A restore tried on a copy
+# ¿Puede restaurarla esta instalación? Una restauración probada en una copia
 pipenv run ./dev.py backup restore librefolio-backup-<date>-<time>.tar --identity-file ~/librefolio-backup-key.txt --dry-run
 
-# Restore it at the next start of the server
+# Restáurala: LibreFolio se reinicia para aplicarla
 pipenv run ./dev.py backup restore librefolio-backup-<date>-<time>.tar --identity-file ~/librefolio-backup-key.txt
 
-# The plain zip inside, to use by hand
+# El zip sin cifrar que contiene, para usarlo a mano
 pipenv run ./dev.py backup decrypt librefolio-backup-<date>-<time>.tar --identity-file ~/librefolio-backup-key.txt -o backup.zip
 ```
 

@@ -9,7 +9,7 @@ Il répond à la question : _« En moyenne, combien ai-je payé par unité pour 
 !!! info "Autres noms"
 
     - **PMC** — Prezzo Medio di Carico (Italie)
-    - **ACB** — Average Cost Basis (Canada, États-Unis)
+    - **ACB** — Adjusted Cost Base, ou prix de base rajusté (Canada), Average Cost Basis (États-Unis)
     - **CMP** — Coût Moyen Pondéré (France)
 
 ## 🧮 Formule
