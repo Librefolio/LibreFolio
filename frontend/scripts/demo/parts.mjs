@@ -68,10 +68,12 @@ const order = (/** @type {Part} */ {kind, currency, tool}) => (tool ? 0 : kind.e
 /** @type {Part[]} */
 export const PARTS = Object.entries(CATEGORIES)
     .flatMap(([category, parts]) =>
-        Object.entries(parts).flatMap(([part, {everyCurrency, tool}]) => {
-            const kind = `${category} ${part}`;
-            return everyCurrency ? CURRENCIES.map((currency) => ({name: `${kind} ${currency}`, kind, currency, tool})) : [{name: kind, kind, currency: null, tool}];
-        }),
+        Object.entries(parts).flatMap(
+            /** @returns {Part[]} */ ([part, {everyCurrency, tool}]) => {
+                const kind = `${category} ${part}`;
+                return everyCurrency ? CURRENCIES.map((currency) => ({name: `${kind} ${currency}`, kind, currency, tool})) : [{name: kind, kind, currency: null, tool}];
+            },
+        ),
     )
     .sort((a, b) => order(a) - order(b) || CURRENCIES.indexOf(a.currency ?? HOME) - CURRENCIES.indexOf(b.currency ?? HOME));
 
