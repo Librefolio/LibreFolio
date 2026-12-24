@@ -25,7 +25,7 @@ The same three checks are in **Settings › Administration › Security**, read 
 | `LIBREFOLIO_SMTP_TLS=none with …: emails, their links and the SMTP password travel unencrypted; use starttls or tls` | `warning` | At startup, with `check` set to `email.smtp_encryption`: `none` towards a server outside your local network, which the line names ([Security Notes](security.md#security)). |
 | `LIBREFOLIO_PUBLIC_URL is not set: emails work, but none with a link (forgotten password, invitation, reset) can go out` | `info` | At startup, with `check` set to `email.links`: email works, but `LIBREFOLIO_PUBLIC_URL` is not set ([Emails with a Link](../email_flows/public_url.md#public-url)). |
 | `LIBREFOLIO_PUBLIC_URL cannot start a link (it needs http:// or https:// and a host, with no user name, password, ? or #): no email with a link (forgotten password, invitation, reset) can go out` | `warning` | At startup, with `check` set to `email.links`: email works, but the variable cannot start a link ([Emails with a Link](../email_flows/public_url.md#public-url)). |
-| `Email sent` | `info` | The server accepted an email; `kind` says which: `test`, `invite`, `password_reset`, `email_verification`, `admin_setup` (the initial administrator's setup link), `email_changed`, `email_change_confirmation` (the owner's new address) or `email_change_request` (a change asked from Profile: the confirmation and the notice). |
+| `Email sent` | `info` | The server accepted an email; `kind` says which: `test`, `invite`, `password_reset`, `email_verification`, `admin_setup` (the initial administrator's setup link), `email_changed`, `email_change_confirmation` (the owner's new address), `email_change_request` (a change asked from Profile: the confirmation and the notice), or, with a [sign-in provider](../configuration_accounts/sso.md#sso), `provider_sign_in` and `no_way_in` (the answers to a forgotten password), `provider_linked` (an account was linked) and `provider_email_changed` (the address changed there). |
 | `Email not sent` | `warning` | The server refused the email or did not answer: `code`, as in [Sending Errors](sending.md#sending-errors), and `detail`, the server's own reply, the most precise clue. |
 | `Email not sent: the hourly limit of the instance is reached` | `warning` | The hourly limit stopped an email; `retry_after` is in seconds. |
 | `Test email sent by an administrator` | `info` | A test email went out, with `admin_id` and `language`. |
@@ -43,6 +43,9 @@ The same three checks are in **Settings › Administration › Security**, read 
 | `Forgotten password: the mailbox had reset emails moments ago, nothing sent` | `info` | That mailbox already had 3 reset emails in the last hour, those that did not go out included; with `user_id`. |
 | `Forgotten password: another request won the race, nothing sent` | `info` | Two requests for the account at the same moment: the other one sends the email; with `user_id`. |
 | `Forgotten password: the client address had its emails moments ago, nothing sent` | `info` | The address of the client has spent its `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` emails (20 by default) in the hour; the link just created is dropped; with `user_id`. |
+| `Forgotten password: the account cannot use a password here, told to use the sign-in provider` | `info` | No reset link: the email says to sign in from the [provider](../configuration_accounts/sso.md#sso); with `user_id` and `language`. |
+| `Forgotten password: the account has no way in, told to ask an administrator` | `info` | The account has no password and no link to the provider: the email says whom to ask; with `user_id` and `language`. |
+| `Forgotten password: the account cannot use a password here, nothing sent` | `info` | The account has a password that is [closed](../configuration_accounts/password_login.md#password-login), and no link to the provider; with `user_id`. |
 | `Forgotten password: no email sent` | `warning` | Email or `LIBREFOLIO_PUBLIC_URL` stopped working after the answer, or the email was refused: `reason` and `code` say which. The link created is revoked. |
 | `Forgotten password: the request failed` | `error` | An unexpected error, with its type in `error` and nothing more: no detail of the request reaches the log. |
 
@@ -56,6 +59,7 @@ Every reset link also leaves a `Password reset link created` line, with `user_id
 | `Verification email held: address limit or instance budget reached` | `info` | The address had already received its `LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS` emails (20 by default) in the hour, or the hourly limit of the instance is spent: the account waits without its email, and the login page tells its owner so; with `user_id`. |
 | `Verification link emailed` | `info` | A verification link went out: `user_id`, `token_id` and `language`. |
 | `Verification email: not sent` | `warning` | The email of a registration did not go out: `reason` and `code` say why. The page had said that the email was on its way: only this line says that it did not go out. The account still waits; the owner can ask for the link again. |
+| `Email verified by the sign-in provider` | `info` | An account that was waiting for its link came in from the [provider](../configuration_accounts/sso.md#sso), which had already verified the address; with `user_id`. |
 | `Verification email: the account no longer waits, nothing sent` | `info` | An administrator activated, deactivated or deleted the account before the email went out; with `user_id`. |
 | `Verification email: the request failed` | `error` | An unexpected error, with its type in `error` and the `user_id`, nothing more. |
 | `Login refused: email not verified` | `info` | A waiting account logged in with the right password; with `user_id`. |
@@ -78,6 +82,19 @@ Every reset link also leaves a `Password reset link created` line, with `user_id
 | `Email change notice: the account no longer exists, nothing sent` | `info` | The account was deleted before the email went out. |
 | `Email change notice: not sent` | `warning` | Email is configured but cannot be used now, the hourly limit is reached, an address is not one plain address, or sending failed: `reason` and `code` say which, and `recipient` (`previous` or `new`) which of the two emails, when it is one of them. |
 | `Email change notice: the request failed` | `error` | An unexpected error, with its type in `error` and the `user_id`, nothing more. |
+
+**Account linked to the sign-in provider**
+
+The notice that tells an account it was linked to the [provider](../configuration_accounts/sso.md#sso). The link stays, whatever happens to its email.
+
+| The log says | Level | When |
+| --- | --- | --- |
+| `Link notice sent` | `info` | The notice went out; with `user_id` and `language`. |
+| `Link notice: email is off, nothing sent` | `info` | Email is off: nothing to send, nothing wrong. |
+| `Link notice: the account no longer exists, nothing sent` | `info` | The account was deleted before the email went out. |
+| `Link notice: the mailbox is past its limit, nothing sent` | `info` | The mailbox already had its emails for the hour; with `user_id`. |
+| `Link notice: not sent` | `warning` | Email cannot be used now, or the sending failed: `reason` and `code` say which. |
+| `Link notice: the request failed` | `error` | An unexpected error, with its type in `error` and the `user_id`, nothing more. |
 
 None of these lines holds:
 
