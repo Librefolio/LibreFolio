@@ -207,6 +207,11 @@ class BackupJob:
         return cls(**data)
 
 
+#: Asked with a finished backup and its weight before it is placed on the data's volume: makes the room, or raises
+#: ``BackupNoSpaceError``.
+MakeRoom = Callable[[BackupJob, int], None]
+
+
 def _aware(moment: datetime) -> datetime:
     """``moment``, which must carry a time zone, as every state this module writes does; ``ValueError`` otherwise."""
     if moment.tzinfo is None:
@@ -335,6 +340,7 @@ def _run(
     recipients: tuple[str, ...] | None = None,
     keep: bool = True,
     clean_up: bool = True,
+    make_room: MakeRoom | None = None,
 ) -> BackupJob:
     """Build the archive of a prepared job, keep its state up to date, and release the lock once the end is recorded.
 
@@ -378,7 +384,7 @@ def _run(
             logger.warning("Instance backup not kept: its database failed the integrity check", job_id=job.job_id, origin=job.origin)
         if keep:
             writing_on = "volume"
-            _place_kept(data_dir, job, work / file_name, folder / file_name, file_size)
+            _place_kept(data_dir, job, work / file_name, folder / file_name, file_size, make_room)
     except BackupNoSpaceError as exc:
         current = replace(current, status="failed", phase=None, finished_at=_now(), error_code="backup_no_space")
         logger.warning("Instance backup refused: not enough free space", job_id=job.job_id, needed_bytes=exc.needed, free_bytes=exc.free, disk=exc.disk)
@@ -454,10 +460,13 @@ def _protected(work: Path, name: str, job: BackupJob, built, key: str | None, pa
     return file_name, written.size, written.sha256, warnings
 
 
-def _place_kept(data_dir: Path, job: BackupJob, source: Path, target: Path, size: int) -> None:
+def _place_kept(data_dir: Path, job: BackupJob, source: Path, target: Path, size: int, make_room: MakeRoom | None = None) -> None:
     """``_place_on_volume`` of a backup to keep: when the volume lacks room, what the clean-up would take with this backup
     counted goes first, if that makes it fit (``retention.make_room``); otherwise ``BackupNoSpaceError`` and nothing goes. A
-    restore's safety backup never takes another one's place."""
+    restore's safety backup takes another one's place only by ``make_room``, the restore's own rules, asked first
+    (``restore_room.StartRoom``)."""
+    if make_room is not None and _on_another_disk(source, target):
+        make_room(job, size)
     try:
         _place_on_volume(source, target, size)
         return
@@ -469,13 +478,17 @@ def _place_kept(data_dir: Path, job: BackupJob, source: Path, target: Path, size
     _place_on_volume(source, target, size)
 
 
+def _on_another_disk(source: Path, target: Path) -> bool:
+    return source.stat().st_dev != target.parent.stat().st_dev
+
+
 def _place_on_volume(source: Path, target: Path, size: int) -> None:
     """Move a finished archive from the work folder into the job's folder on the data directory, once that disk is sure
     to keep its reserve free after it (CLD-3a): ``BackupNoSpaceError`` otherwise, nothing written. A copy that fails
     leaves no partial file (``move_durably``)."""
     needed = size + disk_reserve_bytes()
     free = shutil.disk_usage(target.parent).free
-    if source.stat().st_dev != target.parent.stat().st_dev and free < needed:
+    if _on_another_disk(source, target) and free < needed:
         raise BackupNoSpaceError(needed, free, disk="volume")
     move_durably(source, target)
 
@@ -658,6 +671,7 @@ def run_backup(
     recipients: tuple[str, ...] | None = None,
     keep: bool = True,
     clean_up: bool = True,
+    make_room: MakeRoom | None = None,
 ) -> tuple[BackupJob, Path]:
     """Run a backup in this thread, holding the same lock as the API's jobs: the job's end state and the folder its
     archive is in now (the kept folder; the job's work folder with ``keep=False``; the job's own folder when it could not
@@ -665,12 +679,13 @@ def run_backup(
 
     ``password``: a secure backup. ``recipients``: a sealed backup (L3), never with a password. ``keep=False``: the caller
     takes the archive away itself and removes the folder. ``clean_up=False``: the clean-up of the kept backups does not
-    run after it (the safety backup of a restore, made before the database is opened: ``replace.py``).
+    run after it (the safety backup of a restore, made before the database is opened: ``replace.py``). ``make_room``: asked with the finished backup and its weight before
+    it is placed on another disk, for the same one.
     """
     _one_protection(password, recipients)
     data_dir = data_dir or get_data_dir()
     lock, job = _prepare(data_dir, origin)
-    ended = _run(data_dir, job, lock, progress, password, recipients, keep, clean_up)
+    ended = _run(data_dir, job, lock, progress, password, recipients, keep, clean_up, make_room)
     archive = _archive_path(data_dir, ended) if ended.status == "done" else None
     return ended, archive.parent if archive is not None else _locate(data_dir, job.job_id)
 
