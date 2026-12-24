@@ -168,7 +168,7 @@ from fastapi import HTTPException
 from structlog.testing import capture_logs
 
 from backend.app.api.v1.backup import job_views
-from backend.app.services.platform.instance_backup import archive, jobs, space_needed
+from backend.app.services.platform.instance_backup import archive, jobs, snapshot, space_needed
 from backend.app.services.platform.instance_backup.archive import PartialEntryError, check_archive
 from backend.app.services.platform.instance_backup.jobs import (
     JOB_RETENTION,
@@ -910,6 +910,80 @@ def test_a_database_copy_that_finds_the_disk_full_ends_the_job_with_backup_no_sp
     assert (job.status, job.error_code, job.file_name) == ("failed", "backup_no_space", None), f"SQLITE_FULL from the copy is backup_no_space: {job}"
     assert os.listdir(folder) == [STATE_FILE], f"nothing but the state in the job folder: {os.listdir(folder)}"
     print_success("SQLITE_FULL → backup_no_space")
+
+
+def spoiled_page(path: Path) -> None:
+    """The pages after the first are overwritten: the schema opens, the tables do not read."""
+    with path.open("r+b") as handle:
+        handle.seek(4096)
+        handle.write(b"\xff" * (path.stat().st_size - 4096))
+
+
+def cut_short(path: Path) -> None:
+    os.truncate(path, path.stat().st_size // 2)
+
+
+def no_database(path: Path) -> None:
+    path.write_bytes(b"not a database, whatever its name says. " * 400)
+
+
+@pytest.mark.parametrize("spoil", [spoiled_page, cut_short, no_database])
+def test_a_database_that_cannot_be_read_ends_the_job_with_a_code_of_its_own(data_dir, spoil):
+    """(d) The live database is damaged for certain: SQLite says so (``SQLITE_CORRUPT``, ``SQLITE_NOTADB``)."""
+    live = data_dir / DATABASE_ENTRY
+    for beside in live.parent.glob("app.db-*"):
+        beside.unlink()
+    spoil(live)
+    job, folder = run_backup(data_dir=data_dir)
+    assert (job.status, job.error_code, job.file_name) == ("failed", "backup_database_damaged", None), f"{job}"
+    assert os.listdir(folder) == [STATE_FILE] and BackupJob.from_json((folder / STATE_FILE).read_text(encoding="utf-8")).error_code == "backup_database_damaged"
+    print_success(f"{spoil.__name__} → backup_database_damaged")
+
+
+def sqlite_error(code: int) -> sqlite3.DatabaseError:
+    error = sqlite3.DatabaseError("made up")
+    error.sqlite_errorcode = code
+    return error
+
+
+@pytest.mark.parametrize(
+    ("code", "expected"),
+    [
+        pytest.param(sqlite3.SQLITE_CORRUPT, "backup_database_damaged", id="corrupt"),
+        pytest.param(sqlite3.SQLITE_CORRUPT_INDEX, "backup_database_damaged", id="corrupt-extended"),
+        pytest.param(sqlite3.SQLITE_NOTADB, "backup_database_damaged", id="not-a-database"),
+        pytest.param(sqlite3.SQLITE_IOERR, "backup_failed", id="a-read-error-may-pass"),
+        pytest.param(sqlite3.SQLITE_IOERR_READ, "backup_failed", id="a-read-error-extended"),
+        pytest.param(sqlite3.SQLITE_BUSY, "backup_failed", id="busy"),
+        pytest.param(sqlite3.SQLITE_FULL, "backup_no_space", id="full"),
+    ],
+)
+def test_only_a_certain_damage_has_the_code(data_dir, monkeypatch, code, expected):
+    """(d) The copy of the live database fails: what may pass by itself stays ``backup_failed``."""
+
+    class Failing:
+        def execute(self, statement: str, *_args):
+            if statement.startswith("VACUUM"):
+                raise sqlite_error(code)
+
+        def close(self) -> None: ...
+
+    monkeypatch.setattr(snapshot, "sqlite3", SimpleNamespace(**{**vars(sqlite3), "connect": lambda *_args, **_kwargs: Failing()}))
+    job, _folder = run_backup(data_dir=data_dir)
+    assert (job.status, job.error_code) == ("failed", expected), f"{job}"
+    print_success(f"{code} → {expected}")
+
+
+def test_a_damaged_copy_says_nothing_of_the_live_database(data_dir, monkeypatch):
+    """(d) The live database was copied whole; the copy, on the disk of the work folder, does not read back."""
+
+    def unreadable(_path: Path):
+        raise sqlite_error(sqlite3.SQLITE_CORRUPT)
+
+    monkeypatch.setattr(snapshot, "describe_database", unreadable)
+    job, _folder = run_backup(data_dir=data_dir)
+    assert (job.status, job.error_code) == ("failed", "backup_failed"), f"{job}"
+    print_success("the copy unreadable → backup_failed")
 
 
 # =============================================================================
