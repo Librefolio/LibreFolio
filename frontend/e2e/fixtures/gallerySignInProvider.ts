@@ -16,6 +16,7 @@ import {serveInstanceConfig} from './instance-config';
 import type {Page} from './playwright';
 
 const API = '/api/v1';
+const ME_PATH = `${API}/auth/me`;
 const START_PATH = `${API}/auth/oidc/start`;
 const LINK_PATH = `${API}/auth/oidc/link`;
 const GLOBAL_SETTINGS_PATH = `${API}/settings/global`;
@@ -75,7 +76,10 @@ export async function serveGalleryProvider(page: Page, baseURL: string | undefin
     return serve(page, baseURL, []);
 }
 
-/** The same instance, and the signed-in account linked to the provider, its password still working: it may unlink. */
+/**
+ * The same instance, and the signed-in account linked to the provider, its password still working: it may unlink. The account
+ * is the real one but for the day it was created: the lane makes it when it runs, and nobody links an account not made yet.
+ */
 export async function serveGalleryLinkedAccount(page: Page, baseURL: string | undefined): Promise<GalleryProviderServer> {
     const link = schemas.OidcLinkRead.parse({
         linked: true,
@@ -86,7 +90,16 @@ export async function serveGalleryLinkedAccount(page: Page, baseURL: string | un
         can_unlink: true,
         can_sync: false,
     });
-    return serve(page, baseURL, [{paths: [LINK_PATH], read: async () => link}]);
+    return serve(page, baseURL, [
+        {paths: [LINK_PATH], read: async () => link},
+        {
+            paths: [ME_PATH],
+            read: async (route) => {
+                const real = (await (await route.fetch()).json()) as {user: Record<string, unknown>};
+                return schemas.AuthMeResponse.parse({...real, user: {...real.user, created_at: '2026-01-12T09:30:00Z'}});
+            },
+        },
+    ]);
 }
 
 /** The same instance, and its rule on passwords: everyone in force, every choice open. The other settings are the real ones. */
