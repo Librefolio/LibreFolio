@@ -124,7 +124,8 @@
       "missingWac": "Le prix de revient unitaire (PRU) n'est pas disponible.",
       "nonPositiveWac": "Le prix de revient unitaire (PRU) est nul ou négatif.",
       "missingFxDetails": "Le taux de change {pair} requis pour le calcul manque à la date du {date}.",
-      "negativeNetIncome": "Les corrections dépassent les revenus de la dernière année."
+      "negativeNetIncome": "Les corrections dépassent les revenus de la dernière année.",
+      "shortPosition": "Une position à découvert ne perçoit ni dividendes ni intérêts."
     },
     "yieldOnCostValue": "Rendement sur coût",
     "yieldOnCostPeriod": "Période",
@@ -183,6 +184,8 @@
     "incomeInterest": "Intérêts",
     "incomeRewards": "Récompenses",
     "barPeriod": "Période de chaque barre",
-    "positionsMode": "Données des positions"
+    "positionsMode": "Données des positions",
+    "allocationShorts": "Positions à découvert : {amount}",
+    "allocationShortsSeries": "Positions à découvert"
   }
 }

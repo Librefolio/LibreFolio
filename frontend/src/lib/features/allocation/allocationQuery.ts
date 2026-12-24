@@ -59,6 +59,8 @@ export interface AllocationResponse {
     slices: AllocationSlice[];
     /** The slices summed by family, in the type dimension only (`allocation_by_type_family`); empty in the others. */
     typeFamilies: Array<{name: string; value: string | null; amount: string}>;
+    /** What the selection sold short, in no slice; `null` without shorts. A total or a value not known is `null`, never zero. */
+    shorts: {total: string | null; items: Array<{asset_id: number; name: string; value: string | null}>} | null;
     outside: {amount: string; by_class: Array<{asset_class: string; amount: string}>};
     excluded: {
         amount: string;
@@ -83,6 +85,8 @@ export interface AllocationMatrixView {
     cells: Array<{asset_class: string; key: string; amount: string; share_of_portfolio: string | null}>;
     /** What has no column (the cash in the geography, the securities in transit): with the cells, the net worth. */
     unattributed: Array<{reason: 'in_transit' | 'no_country'; amount: string}>;
+    /** What is sold short, below zero (`0` without shorts): with the cells and the unattributed, the net worth. Not drawn: the matrix has no totals. */
+    shorts: string;
 }
 
 /** A step of the selection's history: the slices hold from `date` to `through` (inclusive); `base` is their sum. */
@@ -115,7 +119,7 @@ function normalizeHistory(steps: RawHistoryStep[]): AllocationHistoryStep[] {
     }));
 }
 
-type RawMatrix = {rows?: string[]; columns?: string[]; cells?: Array<{asset_class: string; key: string; amount: string; share_of_portfolio?: string | null | Array<string | null>}>; unattributed?: Array<{reason: 'in_transit' | 'no_country'; amount: string}>};
+type RawMatrix = {rows?: string[]; columns?: string[]; cells?: Array<{asset_class: string; key: string; amount: string; share_of_portfolio?: string | null | Array<string | null>}>; unattributed?: Array<{reason: 'in_transit' | 'no_country'; amount: string}>; shorts?: string};
 
 function normalizeMatrix(raw: unknown): AllocationMatrixView | null {
     if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -125,7 +129,14 @@ function normalizeMatrix(raw: unknown): AllocationMatrixView | null {
         columns: matrix.columns ?? [],
         cells: (matrix.cells ?? []).map((cell) => ({asset_class: cell.asset_class, key: cell.key, amount: cell.amount, share_of_portfolio: text(cell.share_of_portfolio)})),
         unattributed: matrix.unattributed ?? [],
+        shorts: matrix.shorts ?? '0',
     };
+}
+
+/** `short_positions` as the view reads it: the generated client types it as one object or a list. */
+export function shortsOf(sent: unknown): AllocationResponse['shorts'] {
+    const shorts = (Array.isArray(sent) ? sent[0] : sent) as {total: string | null; items?: Array<{asset_id: number; name: string; value?: string | null}>} | null | undefined;
+    return shorts ? {total: shorts.total, items: (shorts.items ?? []).map((item) => ({asset_id: item.asset_id, name: item.name, value: item.value ?? null}))} : null;
 }
 
 /** Reads the generated answer into the strict one, at the one place the client's widened types are met. */
@@ -148,6 +159,7 @@ export function normalizeAllocation(raw: RawAllocationResponse): AllocationRespo
             assets: (slice.assets ?? []).map((asset) => ({asset_id: asset.asset_id, amount: asset.amount, share_of_slice: text(asset.share_of_slice)})),
         })),
         typeFamilies: ((Array.isArray(raw.allocation_by_type_family) ? raw.allocation_by_type_family : []) as Array<{name: string; value: string | null; amount: string}>).map((family) => ({name: family.name, value: text(family.value), amount: family.amount})),
+        shorts: shortsOf(raw.short_positions),
         outside: {amount: raw.outside.amount, by_class: raw.outside.by_class ?? []},
         excluded: {
             amount: raw.excluded.amount,
