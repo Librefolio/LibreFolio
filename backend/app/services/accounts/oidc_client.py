@@ -65,6 +65,8 @@ _KEY_TYPE_OF: Mapping[str, str] = {
 }
 #: An error code of OAuth 2.0 as it may enter the log: a word, never a sentence of the provider.
 _ERROR_WORD = re.compile(r"[a-z_]{1,64}")
+#: The name of a signing algorithm as it may enter the log: short, with digits (``hs256``), never a sentence either.
+_ALGORITHM_WORD = re.compile(r"[a-z0-9]{1,16}")
 
 _clock = time.monotonic
 
@@ -134,6 +136,12 @@ def redirect_uri() -> str:
 def error_word(value: object) -> str:
     """An OAuth error code as the log shows it, ``unknown`` when it is anything but a word."""
     return value if isinstance(value, str) and _ERROR_WORD.fullmatch(value) else "unknown"
+
+
+def _algorithm_word(value: object) -> str:
+    """The algorithm a ticket names, as the log shows it, ``unknown`` when it is no name of one."""
+    word = value.lower() if isinstance(value, str) else ""
+    return word if _ALGORITHM_WORD.fullmatch(word) else "unknown"
 
 
 async def _ask(what: str, method: str, address: str, **request: Any) -> tuple[int, dict[str, Any]]:
@@ -345,8 +353,8 @@ async def _checked_claims(config: OidcConfig, provider: Provider, ticket: str, n
     except jwt.PyJWTError:
         raise OidcProtocolError("ticket: it cannot be read") from None
     algorithm = header.get("alg")
-    if algorithm not in _KEY_TYPE_OF:
-        raise OidcProtocolError(f"ticket: signed with {error_word(str(algorithm).lower())}, not with an algorithm of a public key")
+    if not isinstance(algorithm, str) or algorithm not in _KEY_TYPE_OF:
+        raise OidcProtocolError(f"ticket: signed with {_algorithm_word(algorithm)}, not with an algorithm of a public key")
     keys, fresh = await _provider_keys(provider.jwks_uri)
     claims = _first_verified(ticket, keys, algorithm, header.get("kid"), config)
     if claims is None and not fresh:
