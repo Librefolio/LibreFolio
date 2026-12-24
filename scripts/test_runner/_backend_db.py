@@ -349,6 +349,16 @@ def db_migration_007_token_sent_at(verbose: bool = False, test_names: list = Non
     return run_command(cmd, "Migration 007 token sent_at tests", verbose=verbose)
 
 
+def db_migration_007_user_identities(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the user_identities step of 007_release_1_5_0_schema, on temporary databases only."""
+    print_section("DB Test: Migration 007 — user_identities")
+    print_info("This test works on temporary databases only: the test database is not touched")
+    print_info("Testing: a 1.4 database gets the empty table and keeps every account; one identity per account, one link per provider, gone with the account; run again, nothing changes; downgrade drops it; models = migration")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_db/test_migration_007_user_identities.py", test_names)
+    return run_command(cmd, "Migration 007 user identities tests", verbose=verbose)
+
+
 def db_migration_007_seen_admin_notices(verbose: bool = False, test_names: list = None) -> bool:
     """Test the seen_admin_notices step of 007_release_1_5_0_schema, on temporary databases only."""
     print_section("DB Test: Migration 007 — users.seen_admin_notices")
@@ -441,6 +451,7 @@ def db_all(verbose: bool = False) -> bool:
         "migration-007-adjusted-close",
         "migration-007-token-sent-at",
         "migration-007-seen-admin-notices",
+        "migration-007-user-identities",
         "models-match-migrations",
         "referential-integrity",
         "fx-rates",
@@ -613,6 +624,16 @@ Note: No backend server required. Tests operate directly on test DB.
         db_migration_007_token_sent_at,
         name="Migration 007 Token sent_at",
         desc="007_release_1_5_0_schema, step account_token_sent_at (OD-C6): a 1.4 database gets account_tokens.sent_at, DATETIME, nullable and empty, with every token row kept; idempotent; downgrade drops it; models = migration",
+        prereq="None (temporary databases)",
+        isolation="pure",
+    )
+    # PURE: as migration-007-adjusted-close, every database is a private file under tmp_path, Alembic in-process on it alone.
+    add_test(
+        cat,
+        "migration-007-user-identities",
+        db_migration_007_user_identities,
+        name="Migration 007 User identities",
+        desc="007_release_1_5_0_schema, step user_identities (OD-1): a 1.4 database gets the empty table with every account kept; (issuer, subject) and (user_id, issuer) unique, deleted with the account, both lookups on the constraints' indexes; idempotent; downgrade drops it; models = migration",
         prereq="None (temporary databases)",
         isolation="pure",
     )
