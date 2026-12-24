@@ -45,10 +45,14 @@ Así que la tabla no es un presupuesto que el plan gasta: es el precio por encim
     $$
 
     - $R$ es la **Base de los objetivos**: el efectivo que elegiste, que puede llegar a un bróker en el que pueda comprar, o a una
-      [liquidez con un objetivo](routing-targets.md#cash-as-a-target).
-    - $D$ es la distancia a los objetivos, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, donde $V_i$ es el valor del activo (o de la liquidez con un objetivo) $i$
-      después del plan, $w_i$ su objetivo y $N$ la parte de la base que no acaba en ninguno de ellos. Los valores están a precio
-      de cotización, sin comisiones ni margen. $D/R$ es la **Distancia en dinero** del resultado.
+      [liquidez con un objetivo](cash-targets.md#cash-as-a-target). Con un objetivo en
+      [**Toda la liquidez**](cash-targets.md#all-the-cash), es todo el dinero que elegiste.
+    - $D$ es la distancia a los objetivos. Sin un objetivo en una liquidez, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, donde $V_i$
+      es el valor del activo $i$ después del plan, $w_i$ su objetivo y $N$ la parte de la base que no acaba en ningún activo.
+    - Con un objetivo en una liquidez, esa liquidez cuenta como un activo, y el dinero gastado en costes cuenta como si
+      siguiera en liquidez, donde más pesa. Así, pagar una comisión nunca acerca el plan.
+    - Con un objetivo $w$ en **Toda la liquidez**, la liquidez sin objetivo propio se mide desde $w\,R$, no desde cero.
+    - Los valores están a precio de cotización, sin comisiones ni margen. $D/R$ es la **Distancia en dinero** del resultado.
     - $C$ son los **Costes y comisiones**: comisiones, diferenciales de cambio, márgenes sobre el precio y redondeo.
     - $\lambda$ es $1/4$ para **Atento a los costes**, $1$ para **Equilibrado**, $4$ para **Fiel al objetivo**; para
       **Personalizada**, el valor calculado a partir de tu cifra.
@@ -127,6 +131,8 @@ hay plan.
     - otro cálculo necesitaba su lugar en el servidor;
     - has pedido un plan nuevo en otra pestaña;
     - el servidor no tenía memoria para otra ronda;
+    - el servidor se está deteniendo;
+    - se ha perdido la conexión con el servidor;
     - la búsqueda siguiente se detuvo por un error;
     - has vuelto a la configuración, o la has cambiado.
 

@@ -30,6 +30,12 @@ Both options are off for a new broker, and LibreFolio then guards you against im
 
 Turn an option on for a margin account, or to record short sales.
 
+An open short position counts as a debt: your net worth goes down by what buying the units back would cost today. The gain is realised when you buy them back. Its row is marked **SHORT**, and a **Short positions** line under the pies says what you owe.
+
+!!! example "A short sale"
+
+    You sell short 10 units at 48.00 EUR and they now trade at 50.00 EUR. You owe 500.00 EUR, and the sale cost you 20.00 EUR so far.
+
 ??? note "📅 How balances are checked — when a save is refused"
 
     For each currency $c$ and each asset $i$ of the broker, LibreFolio looks at the balance at the **end of every day** $d$, after all of that day's transactions:

@@ -35,8 +35,8 @@ ToolMemoryLimitMode = Literal["cgroup_v2_hard", "process_tree_observed", "unavai
 ToolRoundAnswer = Literal["continue", "enough"]
 #: Why a calculation that could pause ended on the plan it had already shown: the user kept it; nobody answered in time;
 #: another calculation needed its lane; the same user started a new plan; its memory was near the limit; the round after
-#: it failed.
-ToolClosedReason = Literal["accepted", "unanswered", "yielded", "replaced", "memory", "failed"]
+#: it failed; the server was asked to stop.
+ToolClosedReason = Literal["accepted", "unanswered", "yielded", "replaced", "memory", "failed", "server_stopping"]
 
 ToolErrorCode = Literal[
     "unknown_tool",

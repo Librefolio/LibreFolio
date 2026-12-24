@@ -32,6 +32,7 @@ Resultado: sin opciones, `backup pending` no cambia nada y sale con `0`, excepto
 | `⚠️ The last restore was rolled back on <date> UTC, the data is as it was before: <reason> (<code>)` | Deshecha, por el motivo de la tabla de abajo |
 | `   The data of before was put back from the safety backup the start made before the restore` | Bajo la línea anterior, cuando los datos volvieron desde la copia de seguridad previa |
 | `⚠️ The last restore cancelled itself: the data is as it was, and no backup was deleted (allowed_backups_not_enough)` | Las copias de seguridad que permitiste eliminar no bastaban: las líneas de abajo dicen cuánto espacio liberar antes de restaurar de nuevo |
+| `⚠️ The last restore cancelled itself: the data is as it was (allowed_backups_not_enough)`, con una lista | Las copias de la lista no se pudieron eliminar, por ejemplo por sus permisos: elimínalas tú, o libera el espacio que indican las líneas, y restaura de nuevo |
 
 Cuando un inicio encontró una restauración en espera sin aplicarla, una línea más dice por qué, y la restauración sigue esperando, como máximo 24 horas desde su confirmación:
 
@@ -122,11 +123,18 @@ El estado de la restauración, `.restore/restore.json`, puede volverse ilegible:
 **`io`: el sistema de archivos lo rechaza.** El comando nombra el archivo, su propietario y el propietario que debe tener, e imprime el comando que devuelve `.restore/`:
 
 ```text
-❌ The state of the restore cannot be read: Permission denied: a restore may have stopped half way. LibreFolio serves no data until you choose (restore_state_unreadable: io)
-   The file: /app/backend/data/prod-docker/.restore/restore.json, of root; it must belong to librefolio
-👉 Give .restore/ back to the user that runs LibreFolio, as root, then run ./dev.py backup pending again:
-   chown -R librefolio /app/backend/data/prod-docker/.restore && chmod -R u+rwX /app/backend/data/prod-docker/.restore
-   If nothing changes, the disk may be failing: look at the system's log.
+❌ The state of the restore cannot be read (restore_state_unreadable: io)
+   Why: Permission denied.
+   A restore may have stopped half way: LibreFolio serves no data until you choose.
+
+   This file belongs to root; it must belong to librefolio:
+      /app/backend/data/prod-docker/.restore/restore.json
+
+👉 Give .restore/ back to the user that runs LibreFolio, as root:
+      chown -R librefolio /app/backend/data/prod-docker/.restore && chmod -R u+rwX /app/backend/data/prod-docker/.restore
+   Then look again:
+      ./dev.py backup pending
+   If nothing changes, the disk may be failing: read the system's log
 ```
 
 Luego inicia LibreFolio de nuevo: una restauración que esperaba se aplica.
@@ -134,10 +142,16 @@ Luego inicia LibreFolio de nuevo: una restauración que esperaba se aplica.
 **`not_a_file`, `invalid`: el estado está dañado.** Apártalo:
 
 ```text
-❌ The state of the restore cannot be read: it holds no state this LibreFolio reads: a restore may have stopped half way. LibreFolio serves no data until you choose (restore_state_unreadable: invalid)
-   Checked copies kept: 1 (none is removed while the state cannot be read)
-👉 Stop LibreFolio, then run ./dev.py backup pending --recover previous: it sets the state aside and moves no data.
-   Then start LibreFolio as it was, or restore a backup with ./dev.py backup restore ARCHIVE.
+❌ The state of the restore cannot be read (restore_state_unreadable: invalid)
+   Why: it holds no state this LibreFolio reads.
+   A restore may have stopped half way: LibreFolio serves no data until you choose.
+
+   Nothing is removed while the state cannot be read:
+     • checked copies: 1
+
+👉 Stop LibreFolio, then set the state aside (no data moves):
+      ./dev.py backup pending --recover previous
+   Then start LibreFolio as it was, or restore another backup
 ```
 
 Mientras el estado no se pueda leer, no se elimina ninguna copia comprobada, ni por la limpieza del servidor ni desde Configuración › Administración › Copia de seguridad, y no se puede confirmar ninguna restauración.

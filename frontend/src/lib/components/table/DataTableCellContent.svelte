@@ -63,7 +63,8 @@
     {:else if cellContent.type === 'date'}
         {formatCellDate(cellContent.value, cellContent.format)}
     {:else if cellContent.type === 'size'}
-        {formatBytes(cellContent.bytes)}
+        <!-- `$t` handed over: the unit arrives after the number's locale, on the first switch to a language. -->
+        {formatBytes(cellContent.bytes, $t)}
     {:else if cellContent.type === 'link'}
         <a href={cellContent.href} class="cell-link" target={cellContent.external ? '_blank' : undefined} rel={cellContent.external ? 'noopener noreferrer' : undefined}>
             {cellContent.text}

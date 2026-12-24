@@ -3096,6 +3096,29 @@ async def test_current_distribution_excludes_dust_unselected_assets_and_weights_
 
 
 @pytest.mark.asyncio
+async def test_current_distribution_ignores_what_is_sold_short(monkeypatch):
+    """A position sold short is no holding to plan from: an asset only sold short reads as not held, at weight 0, and one owned
+    at another broker weighs by its owned units alone. Never an invalid price, though its value is below zero."""
+    response, _calls, _session = await _current_distribution_copy(
+        monkeypatch,
+        broker_ids=(7, 9),
+        assets=[_asset(11), _asset(12), _asset(13)],
+        positions=(
+            _position(11, broker_id=7, quantity="10", market_value="300"),
+            _position(11, broker_id=9, quantity="-5", market_value="-150"),
+            _position(12, broker_id=7, quantity="-10", market_value="-500", cost_basis="-480"),
+            _position(13, broker_id=7, quantity="1", market_value="100"),
+        ),
+    )
+    dumped = response.model_dump(mode="json")
+
+    assert response.current_distribution.status == "complete"
+    assert _weights(response) == {"asset:11": Decimal("0.75"), "asset:12": Decimal("0"), "asset:13": Decimal("0.25")}
+    assert {row["asset_id"]: row["held"] for row in dumped["current_distribution"]["rows"]} == {"asset:11": True, "asset:12": False, "asset:13": True}
+    assert dumped["issues"] == []
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("unvalued", "expected_code", "expected_params"),
     [

@@ -10,6 +10,7 @@
     export type ResultCellContent =
         | {type: 'broker'; brokerId: string; label: string; broker: DraftBroker | null; currency?: string | null; testid?: string}
         | {type: 'contribution'; label: string; currency: string | null}
+        | {type: 'otherCash'; label: string; testid?: string}
         | {type: 'asset'; assetId: string; label: string; asset: DraftAsset | null; sequence?: number; orderId?: string; testid?: string; attrs?: Record<string, string>}
         | {type: 'weight'; value: PlannerExactNumber | PlannerNumberAvailability}
         | {type: 'bars'; target: PlannerExactNumber; final: PlannerExactNumber | PlannerNumberAvailability; scale: number}
@@ -24,7 +25,7 @@
 <script lang="ts">
     import {t} from '$lib/i18n';
     import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
-    import {PiggyBank} from 'lucide-svelte';
+    import {Coins, PiggyBank} from 'lucide-svelte';
     import AssetNameCell from '../shared/AssetNameCell.svelte';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import MarqueeName from '$lib/components/ui/display/MarqueeName.svelte';
@@ -60,6 +61,11 @@
         <span class={ICON_BUBBLE} style="width: 24px; height: 24px;"><PiggyBank class="h-3.5 w-3.5" aria-hidden="true" /></span>
         <MarqueeName text={cell.label} />
         {#if cell.currency}<CurrencyCode code={cell.currency} />{/if}
+    </span>
+{:else if cell.type === 'otherCash'}
+    <span class="flex min-w-0 items-center gap-2" data-testid={cell.testid} data-kind="other_cash">
+        <span class={ICON_BUBBLE} style="width: 24px; height: 24px;"><Coins class="h-3.5 w-3.5" aria-hidden="true" /></span>
+        <MarqueeName text={cell.label} />
     </span>
 {:else if cell.type === 'asset'}
     <span class="flex min-w-0 items-center gap-2" data-testid={cell.testid} data-asset={cell.assetId} data-order={cell.orderId} {...cell.attrs ?? {}}>

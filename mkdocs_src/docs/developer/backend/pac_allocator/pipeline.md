@@ -87,8 +87,8 @@ its maximum, minimums summing beyond the reference, or a maximum below today's v
 
 Checks worth knowing before touching the contracts:
 
-- **Targets**: every Asset needs a weight, each in `[0, 1]`; the weights of every entry (Assets, and in the Rebalancer
-  the cash entries) sum to exactly one (`allocation.target_weight_missing`, `target_weight_out_of_range`,
+- **Targets**: every Asset needs a weight, each in `[0, 1]`; the weights of every entry (Assets, cash
+  entries, all the cash) sum to exactly one (`allocation.target_weight_missing`, `target_weight_out_of_range`,
   `target_total_not_one`).
 - **Money to invest**: with no selected cash and no contribution at all, `allocation.no_selected_funding` (`missing`,
   hence `needs_input`).
@@ -169,7 +169,8 @@ The rows the model writes (`constraints.compile_hard_constraints`):
 | `ORDER_MIN_IF_ACTIVE` | `orders.py` | the route's measure is zero or at least its active floor (a `buy_active` or `sell_active` binary) |
 | fee epigraph | `fees.py` | linearizes the fee `fixed + clamp(rate·notional, floor, cap)`; a `fee_capped` binary exists where the cap can bind |
 | `FX_NO_RELAY` | `fx.py` | on a Broker, a currency either receives conversions or gives them, never both |
-| `ENTRY_VALUE_WITHIN_LIMITS` | `limits.py` | the final value of an Asset or of a cash cell between its resolved limits |
+| `ENTRY_VALUE_WITHIN_LIMITS` | `limits.py` | the final value of an Asset, of a cash cell or of [all the cash](#all-the-cash) between its resolved limits |
+| `IDLE_CASH_KEPT` (PAC) | `idle_cash.py` | [cash that reaches no target](#idle-cash) pays for no purchase |
 | the cash rule (Rebalancer) | `pool.py` | see below |
 
 Caps, quantization and disabled decisions are variable bounds. Every Big-M is derived from a route's own bounds, never
@@ -184,6 +185,36 @@ cell short after rounding.
 
 The modelled families are in `_MODELLED_ROUNDED_FAMILIES` (`constraints/cells.py`): all of them today. A scenario that
 would post one missing from it fails closed with `LedgerPostingScopeError`.
+
+### 🧊 Idle cash buys nothing {: #idle-cash }
+
+In the PAC, idle cash is selected cash that reaches no target from where it is: no purchase there of an Asset with a weight,
+and no route to one. It is outside `R` («trapped»). The rule: **but for the cost of its own conversions, idle cash ends the
+plan as it started.** What is bought beside it, fees included, is paid by the plan's money that is there or gets there.
+
+`evaluation/idle_cash.idle_groups` says where the rule applies. The replay (`IDLE_CASH_KEPT`) and both SCIP models read it.
+
+- **One account per group.** Idle cells that idle money can pass between answer together, usually one Broker. Money the plan
+  leaves on another Broker makes up for nothing.
+- **A cell with a road for a part** holds both kinds: what the road could take is the plan's, the rest is idle.
+- **A deposit** beyond what its roads can take to a target is idle too, wherever it is put.
+- **Where only idle cash can be**, the model holds the purchases at zero. Elsewhere it writes one row, `idle_cash_kept:<group>`.
+- **Nothing changes elsewhere**: no row in the Rebalancer, whose base is all the wealth, nor where nothing can be bought.
+
+!!! example "A minimum on an ETF at 0 %"
+
+    500 EUR go to Broker 1 for ETF A, the whole target. Broker 2 holds 1 000 EUR and sells only ETF B, at 0 % with a minimum of
+    300 EUR.
+
+    | Road from Broker 2 to Broker 1 | Idle | Plan |
+    |---|---|---|
+    | none | 1 000 | no solution: the minimum of B is named |
+    | up to 200 EUR | 800 | no solution |
+    | up to 700 EUR | 300 | 300 of B, 400 moved, 900 of A |
+    | up to 1 000 EUR | 0 | 300 of B, 700 moved, 1 200 of A |
+
+The rule is needed without limits too. What idle cash loses stays out of `K`, the plan's [costs](#lost-money): with a fee on
+Broker 1, a little of B bought with idle cash would pass for a smaller cost, and so for a nearer plan.
 
 ### 🧾 Taxes of a plan {: #taxes }
 
@@ -259,7 +290,7 @@ The terms, in exact arithmetic (`evaluation/facts.rebalancer_score_of`, `evaluat
 | residual of an Asset | its final value `−` `w · R` |
 | residual of a cash entry | its final cash `−` `w · R`, for every cash entry with a weight |
 | `N` (`uninvested`) | `R −` the final value of the Assets `−` the final cash of the weighted cash entries |
-| `D` (`target_distance`) | the sum of the squared residuals, plus `N²` |
+| `D` (`target_distance`) | the sum of the squared residuals, plus `N²`; with a weighted cash entry, the [money lost counts where it weighs most](#lost-money) |
 | `J` (`plan_score`) | `λ · D / R + C` |
 
 A weighted fidelity is **one score**, `plan_score = λ·D/R + C`: the money a plan spends competes with the distance it
@@ -278,10 +309,68 @@ removes, at the rate `λ`. «Target first» minimizes `target_distance` first, t
     `J` = 40 000 / 10 000 + 2 = 6. Plan B reaches `D` = 10 000 but spends `C` = 5 EUR, so `J` = 1 + 5 = 6 as well: the
     tie-breaks decide. With `faithful` (`λ` = 4), A scores 18 and B scores 9: B wins.
 
+### 💸 Money lost never comes nearer {: #lost-money }
+
+`N` holds the money the plan loses, beside the cash it leaves. Without a weighted cash entry that is enough: paying a fee
+never shortens `D`. With one it is not. A cash above its target weighs more than `N` does, so a fee paid from it would
+*shorten* the distance, and the plan would split an order in two only to pay a second fee.
+
+So the costs count as if they were still in a cash: **the one where they weigh most** (`facts._cash_distance`). `e` is the
+residual of each weighted cash entry, `K` what the plan's own money lost (`limits.plan_costs`) and `H = N − K` the cash left
+elsewhere. The cash part of `D` is the largest of:
+
+| Where the costs go back | Cash part of `D` |
+|---|---|
+| nowhere | `Σ e² + H²` |
+| to the cash left | `Σ e² + N²` |
+| to one weighted cash entry `j`, each in turn | `Σ e² − e_j² + (e_j + K)² + H²` |
+
+Losing more money only adds ways of giving it back, so `D` never goes down. `K` is `F − W` in the Rebalancer. In the PAC the
+cash that reaches nothing pays its own losses, and they stay out: `K` is the «costs» of the uninvested row in both Tools.
+
+!!! example "One purchase, or two"
+
+    1 000 EUR on one Broker, 10 % to keep in cash, and an ETF with a maximum of 500 EUR that two routes can buy, at 5 EUR an
+    order. The ETF ends 400 EUR below its 900 either way.
+
+    | Purchases | Cash left | Costs | `D` without the rule | `D` |
+    |---|---|---|---|---|
+    | one | 495, 395 over its 100 | 5 | 400² + 395² + 5² = 316 050 | 400² + 400² = 320 000 |
+    | two | 490, 390 over | 10 | 400² + 390² + 10² = 312 200 | 400² + 400² = 320 000 |
+
+    Without the rule two orders look nearer. With it the two are equal, and the money lost decides: one order.
+
+### 🏦 All the cash {: #all-the-cash }
+
+An [`other_cash`](contract.md#other-cash) entry gives a target `G = w · R` to the cash with no target of its own
+(`ExactPlannerScenario.other_cash`). In the formulas above `N − G` takes the place of `N`, and `H − G` that of `H`
+(`facts._cash_distance`).
+
+- **Alone**, with no weighted cash entry beside it, the cash part of `D` is `max(N − G, G − H)²`: money lost counts as cash
+  that is missing. SCIP reads it as one variable above two linear rows, and one square.
+- **In the PAC a weight here makes every selected euro the plan's** (`reachability.can_reach_target`,
+  `source_reachability`): `R` is `F`, with the cash that reaches no purchase and the contributions no route takes, and
+  nothing is «trapped». With limits alone `R` stays as it was.
+- **A limit** (`constraints/limits._other_cash_rows`) is one row over the cells with no target and the contributions not
+  deposited. In one currency it counts whole minor units, like a cell's. In several it is a sum at the official rates, held
+  inward by twice SCIP's tolerance; only a maximum of zero is exact there too, as one row per currency.
+- **Before the calculation** (`limits.py`): of the minimums inside it and its own only the larger counts in the sum, and the
+  minimums inside cannot pass its maximum.
+
+Without the entry nothing of this is in the model.
+
 ### 🔢 The distance in SCIP
 
 In SCIP (`objectives._rebalancer_parts`), each residual goes into a variable of its own, `r = residual / √R`. One
 epigraph variable per residual squares it (`squared ≥ r²`), so the distance SCIP sums is already `D/R`.
+
+- With a weighted cash entry the cash part is one more variable, `distance_cash`, at least as large as each way of giving the
+  [costs back](#lost-money): one linear row per way, over whole squares of `e`, `e + K`, `H` and `N`. Whole squares only:
+  written out, `K² + 2·K·e` is not convex, and SCIP would draw false bounds on it. «Nowhere» needs no row, since `H ≤ N`.
+  Without a weighted cash entry nothing of this is in the model.
+- In a PAC with a weighted cash entry and cash that reaches nothing, `K` needs what that cash lost (`stuck_cash.py`):
+  `max(0, T − V)`, which is not convex. Only where the plan's roads can put `V` on either side of `T`, one binary picks the
+  side, with the tightest bounds the decisions give.
 
 - The `plan_score` stage is `λ·(D/R) + C` at scale 1; the `target_distance` stage minimizes `1000·D/R`, at scale `1000/R`,
   or `D/R` at `1/R` in a PAC whose largest order counts fewer than 10 000 steps (`objectives.FINE_DISTANCE_STEPS`).
@@ -290,8 +379,9 @@ epigraph variable per residual squares it (`squared ≥ r²`), so the distance S
     - The factor makes the error rare, not impossible. A PAC that has the factor, where orders of a few thousand euros still
       met it, has a [second proof](solving.md#second-proof) too: one rule for both (`objectives.proves_distance_twice`).
     - Below that number, as with orders in whole shares, no search was seen closing on a worse plan.
-- The first stage declares a `band`: one SCIP feasibility tolerance (`1e-6`) per quadratic row, times `λ` in
-  `plan_score`, because SCIP may accept each square that much below the truth. The seeded runs compare their values
+- The first stage declares a `band`: one SCIP feasibility tolerance (`1e-6`) per square that adds up in the distance, times
+  `λ` in `plan_score`, because SCIP may accept each square that much below the truth. The row of the costs and that binary add
+  theirs (`_RebalancerParts.distance_slack`). The seeded runs compare their values
   within it.
 - Both Tools set `expr/pow/expandmaxexponent = 1` (`solver._apply_engine_settings`), so SCIP never expands the square
   back into products.

@@ -134,6 +134,8 @@ class RiskErrorCode(StrEnum):
     INSUFFICIENT_HISTORY = "insufficient_history"
     UNDEFINED_METRIC = "undefined_metric"
     DATA_UNAVAILABLE = "data_unavailable"
+    # An asset sold short is still open, and the analytic reads today's weights: `details.asset_ids` names each one
+    SHORT_POSITION_OPEN = "short_position_open"
     INVALID_COVARIANCE = "invalid_covariance"
     RESOURCE_LIMIT = "resource_limit"
     WORKER_BUSY = "worker_busy"

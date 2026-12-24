@@ -27,6 +27,8 @@
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import ViewModeToggle from '$lib/components/ui/ViewModeToggle.svelte';
     import {DIMENSION_FACE, type DimensionFace} from '$lib/features/allocation/dimensionFace';
+    import {shortsOf} from '$lib/features/allocation/allocationQuery';
+    import ShortPositionsNote from './ShortPositionsNote.svelte';
 
     type AllocationTab = 'type' | 'sector' | 'geo' | 'asset';
     type AllocationView = 'now' | 'history';
@@ -158,6 +160,8 @@
     const shownNegativeCash = $derived(
         allocationView !== 'now' || shownHasNoShares ? null : allocationTab === 'type' ? negativeCash(summary?.allocation_by_type as any) : allocationTab === 'sector' ? negativeCash(summary?.allocation_by_sector as any) : allocationTab === 'asset' ? negativeCash(allocationByAssetItems) : null,
     );
+    // What is sold short, in no slice of any dimension: the history draws it as a series of its own.
+    const shownShorts = $derived(allocationView === 'now' ? shortsOf(summary?.short_positions) : null);
     const allocationByGeoMap = $derived(Object.fromEntries(allocationByGeo.map((e) => [e.name, e.value / 100])));
     const allocationByGeoAmounts = $derived(Object.fromEntries(allocationByGeo.filter((e) => e.amount > 0).map((e) => [e.name, e.amount])));
     const allocationHistoryData = $derived.by(() => {
@@ -249,6 +253,7 @@
             {$_('dashboard.allocationNegativeCash', {values: {amount: formatCurrencyAmountPlain(shownNegativeCash, displayCurrency)}})}
         </p>
     {/if}
+    <ShortPositionsNote shorts={shownShorts} currency={displayCurrency} testId="allocation-shorts-note" />
 </div>
 
 <style>

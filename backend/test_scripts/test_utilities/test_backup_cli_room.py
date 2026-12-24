@@ -18,8 +18,10 @@ Pure: the server is the script of ``test_backup_cli_restart.py``, the free room 
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import os
+import shutil
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -54,6 +56,7 @@ MB = 1024 * 1024
 OPTION = "--allow-removing-backups"
 QUESTION = 'Type "delete"'
 CONFIRMATION = 'Type "restore"'
+PERMISSION = backup_room.permission
 
 
 def planted(root: Path, *days: int, size: int = 10 * MB) -> list[retention_cases.Planted]:
@@ -72,10 +75,16 @@ def left(items: list[retention_cases.Planted]) -> list[bool]:
 
 @pytest.fixture
 def needed(server, monkeypatch) -> list[retention_cases.Planted]:
-    """Two kept backups that the check finds the safety backup may need."""
+    """Two kept backups that the check finds the safety backup needs."""
     items = planted(server.root, 1, 9)
     monkeypatch.setattr(restore_room, "settle", lambda problem, *_, **__: (problem, tuple(ids(items))))
+    surely(monkeypatch, "certain")
     return items
+
+
+def surely(monkeypatch, room: str) -> None:
+    """Every report read says how sure the need is: ``certain`` or ``possible``."""
+    monkeypatch.setattr(backup_room, "permission", lambda args, report, data_dir: PERMISSION(args, report.model_copy(update={"room_missing": room}), data_dir))
 
 
 def typed(monkeypatch, *lines: str) -> Any:
@@ -144,26 +153,36 @@ def test_yes_alone_confirms_nothing_and_names_the_option(server, archive, needed
     server.serve()
     assert run("restore", archive, "--yes") == 1
     out = capsys.readouterr().out
-    assert "❌ Nothing restored" in out and f"      {OPTION}" in out.splitlines(), out
+    assert "❌ Nothing restored: the safety backup needs the room of these 2 backups (20.0 MB)" in out and f"      {OPTION}" in out.splitlines(), out
     assert_listed(out, needed)
     nothing_done(server.root, needed)
     print_success("--yes alone: nothing confirmed, nobody stopped")
 
 
-@pytest.mark.parametrize("room", ["certain", "possible"])
+@pytest.mark.parametrize("room", ["certain", "possible", None])
 @pytest.mark.parametrize(("to_allow", "allowed", "missing"), [([], False, False), ([], True, False), (["a" * 32], True, False), (["a" * 32], False, True)])
 def test_the_rule_of_the_permission(to_allow, allowed, missing, room):
-    """The one place of the rule: one line to change, one case for each side."""
-    assert backup_room.permission_missing(SimpleNamespace(backups_to_allow=to_allow, room_missing=room), allowed) is missing
+    """Only a room that surely lacks stops a script; a report that does not say is taken as sure."""
+    assert backup_room.permission_missing(SimpleNamespace(backups_to_allow=to_allow, room_missing=room), allowed) is (missing and room != "possible")
 
 
-def test_a_confirmation_without_the_permission_never_gives_it(server, archive, needed, monkeypatch, capsys):
-    """Were a restore ever confirmed though nobody allowed it to delete, its state says so: ``--yes`` is no permission."""
-    monkeypatch.setattr(backup_room, "WITHOUT_PERMISSION", frozenset({"certain", "possible"}))
+def test_yes_alone_goes_on_when_the_room_only_may_lack(server, archive, needed, monkeypatch, capsys):
+    """Said, and with no permission given: ``--yes`` is none. A restore without room would wait."""
+    surely(monkeypatch, "possible")
     assert run("restore", archive, "--yes") == 0
+    out = capsys.readouterr().out
+    assert "⚠️  There may be too little room for the safety backup" in out and "the restore waits" in out and OPTION in out, out
+    assert "as allowed" not in out and "❌" not in out and "•" not in out, out
     state = apply.read_restore(server.root)
-    assert (state.status, state.allow_removing_backups, state.allowed_at) == ("pending", None, None)
-    assert "as allowed" not in capsys.readouterr().out
+    assert (state.status, state.allow_removing_backups, state.allowed_at, left(needed)) == ("pending", None, None, [True, True])
+
+
+def test_the_terminal_asks_even_when_the_room_only_may_lack(server, archive, needed, monkeypatch, capsys):
+    surely(monkeypatch, "possible")
+    with typed(monkeypatch, "", "restore"):
+        assert run("restore", archive) == 1
+    assert QUESTION in capsys.readouterr().out
+    nothing_done(server.root, needed)
 
 
 def test_yes_with_the_option_confirms_and_restarts(server, archive, needed, capsys):
@@ -211,7 +230,8 @@ def test_a_backup_gone_since_the_list_confirms_nothing(server, archive, needed, 
 
     monkeypatch.setattr(backup_room, "permission", then_gone)
     assert run("restore", archive, "--yes", OPTION) == 1
-    assert "(backups_not_removable)" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "(backups_not_removable)" in out and out.rstrip().endswith("\n\n👉 Restore the archive again: the list is made anew"), out
     assert apply.read_restore(server.root) is None
 
 
@@ -289,6 +309,53 @@ def test_pending_after_a_restore_that_cancelled_itself(server, capsys, missing, 
     code, out = said(capsys)
     assert code == 0 and "The last restore cancelled itself" in out and words in out and "👉" in out, out
     assert ("no backup was deleted" in out) is (removed == 0), out
+
+
+def stuck_state(server, items: list[retention_cases.Planted], **fields: Any) -> None:
+    restore_cli.write_state(server.root, "rolled_back", reason="allowed_backups_not_enough", **{"missing_bytes": 46 * MB, "stuck_backups": ids(items), **fields})
+
+
+@pytest.mark.parametrize(("days", "removed"), [((9,), 0), ((9,), 1), ((1, 9), 2)])
+def test_a_backup_that_could_not_be_deleted_is_named(server, capsys, days, removed):
+    items = planted(server.root, *days)
+    stuck_state(server, items, removed_backups=removed)
+    code, out = said(capsys)
+    lines = out.splitlines()
+    assert code == 0 and lines[0] == "⚠️  The last restore cancelled itself: the data is as it was (allowed_backups_not_enough)", out
+    assert f"   {len(days)} of the backups you allowed could not be deleted, so the safety backup lacked 46.0 MB" in lines, out
+    gone = {0: None, 1: "   1 other backup you allowed was deleted", 2: "   2 other backups you allowed were deleted"}[removed]
+    assert (gone in lines) if gone else ("other backup" not in out), out
+    assert f"   Not deleted, in {paths.backups_dir(server.root)}:" in lines and "Even without" not in out, out
+    assert_listed(out, items)
+    asked = "Delete that backup yourself" if len(days) == 1 else "Delete those backups yourself"
+    assert '👉 Read why in the log of that start: "A kept backup could not be removed"' in lines and f"   {asked}, or free at least 46.0 MB on the data disk" in lines, out
+    assert lines[-1] == "   Then restore the archive again", out
+
+
+def test_a_stuck_backup_deleted_since_is_not_asked_for_again(server, capsys):
+    [item] = planted(server.root, 9)
+    stuck_state(server, [item])
+    item.archive.unlink()
+    shutil.rmtree(item.folder)
+    code, out = said(capsys)
+    assert code == 0 and "could not be deleted" in out and "•" not in out and "yourself" not in out and "ree at least 46.0 MB" in out, out
+
+
+def test_the_json_line_keeps_its_fields(server, capsys):
+    stuck_state(server, planted(server.root, 9))
+    code, out = said(capsys, "--json")
+    assert code == 0 and "stuck" not in out and len(out.splitlines()) == 1, out
+
+
+@pytest.mark.parametrize("damaged", [False, True])
+def test_the_order_said_is_the_order_kept(server, waits, capsys, damaged):
+    items = planted(server.root, 1, 9)
+    if damaged:
+        (items[0].folder / "state.json").write_text(dataclasses.replace(items[0].job, warnings=("database_integrity",)).to_json(), encoding="utf-8")
+    waits(15 * MB, **allowed(items))
+    _code, out = said(capsys)
+    assert ("Those with a damaged database first, then the oldest, and only as many" in out) is damaged, out
+    assert ("The oldest first, and only as many" in out) is not damaged, out
 
 
 # =============================================================================

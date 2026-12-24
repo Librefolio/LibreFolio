@@ -8,6 +8,7 @@
   - Table stays period-based only (no holdings snapshot semantics mixed in).
 -->
 <script lang="ts">
+    import {directionBadgeHtml} from '$lib/features/brokers/lots/directionBadge';
     import {sameIdSet} from '$lib/features/brokers/lots/unifiedLotsTableHelpers';
     import {onMount, untrack} from 'svelte';
     import {assetRowActions} from './assetActions';
@@ -61,6 +62,8 @@
         end_value?: NumericLike;
         is_fully_sold?: boolean;
         oldest_open_lot_date?: NumericLike;
+        /** `LONG` or `SHORT`, as the backend says. */
+        direction?: unknown;
     }
 
     interface Props {
@@ -141,6 +144,7 @@
         status: PositionStatus;
         statusLabel: string;
         isFullySold: boolean;
+        short: boolean;
         assetId: number;
         oldestOpenLotDate: string | null;
     }
@@ -184,6 +188,7 @@
                     status,
                     statusLabel: statusLabel(status),
                     isFullySold,
+                    short: p.direction === 'SHORT',
                     assetId: p.asset_id,
                     oldestOpenLotDate: safeString(p.oldest_open_lot_date),
                 };
@@ -303,7 +308,7 @@
                         : `<div class="w-5 h-5 rounded-full bg-lf-selected flex items-center justify-center shrink-0 text-[10px] text-lf-link font-bold">${escapeHtml((row.assetName ?? '?')[0]?.toUpperCase() ?? '?')}</div>`;
                     return {
                         type: 'html',
-                        html: `<div class="flex items-center gap-1.5 min-w-0"><span class="shrink-0">${iconHtml}</span><span class="flex-1 min-w-0 ${overflowScrollTextClass} font-medium text-lf-secondary" title="${nameHtml}">${nameHtml}</span></div>`,
+                        html: `<div class="flex items-center gap-1.5 min-w-0"><span class="shrink-0">${iconHtml}</span><span class="flex-1 min-w-0 ${overflowScrollTextClass} font-medium text-lf-secondary" title="${nameHtml}">${nameHtml}</span>${row.short ? directionBadgeHtml('SHORT', label('brokers.lots.directionShort', 'SHORT'), 'shrink-0') : ''}</div>`,
                     };
                 },
             },

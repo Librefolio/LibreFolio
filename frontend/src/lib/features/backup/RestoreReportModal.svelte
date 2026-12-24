@@ -66,9 +66,11 @@
     });
     const confirmable = $derived(report.restorable && report.blockers.length === 0);
     // L10: the kept backups the restore may delete for its safety backup need a yes, given in their box: `null` until then.
+    // Optional when the room only may lack: without it the restore waits if it does.
     const backupsToAllow = $derived(report.backups_to_allow ?? []);
+    const allowOptional = $derived(report.room_missing === 'possible');
     let allowed = $state<string[] | null>(null);
-    const canConfirm = $derived(!busy && confirmable && (backupsToAllow.length === 0 || allowed !== null) && confirmationMatches(typed, word));
+    const canConfirm = $derived(!busy && confirmable && (backupsToAllow.length === 0 || allowOptional || allowed !== null) && confirmationMatches(typed, word));
     const changedTables = $derived(Object.entries(report.tables).filter(([, rows]) => (rows.before ?? 0) !== (rows.after ?? 0)));
     const hiddenDifferences = $derived(Math.max(0, report.control_totals_differences_count - report.control_totals_differences.length));
     // Decision 39: the saved keys of the data providers this instance cannot read, to enter again after the restore.
@@ -385,7 +387,7 @@
         {#if report.blockers.length === 0}
             <div class="space-y-2 border-t border-lf-subtle pt-4">
                 {#if backupsToAllow.length > 0}
-                    <BackupsToRemoveBox ids={backupsToAllow} {busy} bind:allowed />
+                    <BackupsToRemoveBox ids={backupsToAllow} {busy} optional={allowOptional} bind:allowed />
                 {/if}
                 <p class="flex items-start gap-2 text-sm text-lf-primary">
                     <CircleCheck class={confirmable ? 'mt-0.5 shrink-0 text-lf-success' : 'mt-0.5 shrink-0 text-lf-muted'} size={16} aria-hidden="true" />

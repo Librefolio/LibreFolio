@@ -64,7 +64,12 @@
             "percent": "Un pourcentage : «35%» veut dire 35% du total qui entre dans le plan.",
             "percentTotal": "Un pourcentage : «35%» veut dire 35% du total qui entre dans le plan, {total}."
           },
-          "nowOtherCash": "dont liquidités sans ligne propre : {weight}"
+          "nowOtherCash": "dont liquidités sans ligne propre : {weight}",
+          "otherCash": "Toutes les liquidités",
+          "otherCashRest": "Liquidités · tout le reste",
+          "otherCashAny": "tout courtier et toute devise",
+          "otherCashChoice": "tout courtier, toute devise",
+          "otherCashIncluded": "comprise dans « Toutes les liquidités »"
         },
         "removal": {
           "cashEntry": "Liquidités des objectifs {broker} · {currency}"
@@ -161,7 +166,8 @@
             "costs": "Frais et commissions",
             "costsHelp": "Ce que le plan dépense : commissions, écarts de change, marges de prix, impôts et arrondis. Rien avant le plan. Avec les liquidités sans objectif, il forme ce qui n’est pas investi.",
             "sold": "Valeur vendue",
-            "soldHelp": "La valeur de ce que le plan vend de cet actif, au prix de marché : avant frais, marge de prix et impôts."
+            "soldHelp": "La valeur de ce que le plan vend de cet actif, au prix de marché : avant frais, marge de prix et impôts.",
+            "otherCashNote": "“{name}” répète “{untargeted}”, pour la comparer à vos limites : elle ne s’ajoute pas aux 100 %."
           },
           "kpi": {
             "valueToday": "Vaut aujourd’hui",
@@ -192,7 +198,7 @@
             "score": "Score {value}",
             "scoreHelp": "L’éloignement du plan par rapport à vos objectifs, plus ce qu’il coûte. Plus il est bas, mieux c’est : parmi tous les plans, le calcul cherche celui dont le score est le plus bas.\n\nIl est en argent ({currency}) parce que la distance est comptée, elle aussi, comme une dépense : ce que vous accepteriez au maximum de payer pour la corriger, avec la fidélité à la cible choisie dans Stratégie. On peut ainsi l’ajouter aux frais. Vous ne payez réellement que les frais.\n\nIci : {distance} de distance en argent × {lambda} (fidélité à la cible) + {lost} de frais et commissions.",
             "distance": "Distance en argent {value}",
-            "distanceHelp": "L’éloignement du portefeuille de ses objectifs à la fin, en argent : les écarts au carré de chaque ligne sur tout le portefeuille. «La cible avant tout» la réduit au maximum, puis les frais et commissions.",
+            "distanceHelp": "L’éloignement du portefeuille de ses objectifs à la fin, en argent : les écarts au carré de chaque ligne sur tout le portefeuille. «La cible avant tout» la réduit au maximum, puis les frais et commissions. Les frais comptent comme des liquidités en plus, là où ils pèsent le plus : ainsi, dépenser ne rapproche jamais.",
             "moneyLost": "Frais et commissions {value}"
           },
           "ledger": {

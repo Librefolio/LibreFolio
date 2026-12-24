@@ -2022,6 +2022,7 @@
           "maximum": null
         }
       ],
+      "other_cash_row": null,
       "uninvested_row": {
         "before_value": {
           "value": {
@@ -3400,9 +3401,9 @@
         "distance_per_wealth": {
           "value": {
             "kind": "exact_ratio",
-            "numerator": "903278264390705797942175577989069706225943967943",
+            "numerator": "903278264496496532274779492143933097361943967943",
             "denominator": "1164330760132714530580354293086457500000000000",
-            "display_decimal": "775.79180703578333054",
+            "display_decimal": "775.79180712664302261",
             "display_scale": 17,
             "display_authority": "non_authoritative"
           },
@@ -3422,9 +3423,9 @@
         "plan_score": {
           "value": {
             "kind": "exact_ratio",
-            "numerator": "903303752841942342342254930414752750545943967943",
+            "numerator": "903303752947733076674858844569616141681943967943",
             "denominator": "1164330760132714530580354293086457500000000000",
-            "display_decimal": "775.813698110132031193",
+            "display_decimal": "775.813698200991723263",
             "display_scale": 18,
             "display_authority": "non_authoritative"
           },
@@ -3485,9 +3486,9 @@
             },
             "value": {
               "kind": "exact_ratio",
-              "numerator": "903303752841942342342254930414752750545943967943",
+              "numerator": "903303752947733076674858844569616141681943967943",
               "denominator": "1164330760132714530580354293086457500000000000",
-              "display_decimal": "775.813698110132031193",
+              "display_decimal": "775.813698200991723263",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             }

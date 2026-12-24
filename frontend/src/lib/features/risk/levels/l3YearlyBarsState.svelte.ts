@@ -77,6 +77,9 @@ export function createYearlyBarsState(inputs: () => YearlyBarsInputs, options: Y
               })
             : null,
     );
+    // A new question has bars that are not on screen yet. Asking again for what is there — after a write, a price
+    // catch-up — is the page's own reload, and the panel says nothing of it (Z-15), as in `l3TrajectoryState`.
+    let unanswered = $derived(snapshot !== null && (snapshot.portfolio === null || litIds.some((id) => !snapshot.benchmarks.has(id))));
     // The marks that say an answer is old are not reactive: `inFlight` makes this read them when a reload asks again.
     let refreshing = $derived(inFlight > 0 && question !== null && getBarsSnapshot(question, litIds).stale);
 
@@ -126,8 +129,9 @@ export function createYearlyBarsState(inputs: () => YearlyBarsInputs, options: Y
         get refreshing(): boolean {
             return refreshing;
         },
+        /** A new question is on its way. A reload is not one. */
         get busy(): boolean {
-            return inFlight > 0;
+            return inFlight > 0 && unanswered;
         },
         get order(): BarsBenchmark[] {
             return order;

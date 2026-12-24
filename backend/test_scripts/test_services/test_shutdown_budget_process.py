@@ -27,7 +27,7 @@ to its exit. The environment is the server's whole environment: ``LIBREFOLIO_SHU
 9. (h) An open calculation of a Tool, in servers with the Tools on their real wiring (``Z6B_APP_TOOLS``) and the default
    budget of 8 s, 3 s of drain: the first signal ends it, and it ends its own answer. A stream (``POST
    /tools/compute/stream?pausable=true``) ends whole, with its ``result`` line last: the last plan shown, as a success
-   after a ``closed`` line with reason ``failed``; or, when none was shown, the item's error ``service_unavailable``,
+   after a ``closed`` line with reason ``server_stopping``; or, when none was shown, the item's error ``service_unavailable``,
    retryable. So it is while the calculation is paused, while it searches in a native call that looks at nothing, and
    while it has child processes of its own; after SIGTERM, SIGINT, or SIGTERM twice; and with a budget of 0, where no
    drain and no watchdog would ever end it. ``POST /tools/compute`` answers a whole JSON body with that same error.
@@ -458,7 +458,7 @@ def _stream_problems(stream: OpenCalculation) -> list[str]:
     if not rounds:
         return _refused_item_problems(response, stream.request) + ([f"closed {closed} though no plan was shown"] if closed else [])
     shown = rounds[-1]["result"]
-    problems = [] if closed == ["failed"] and kinds[-2] == "closed" else [f"no single «closed» line with reason «failed» just before the result: {kinds}, {closed}"]
+    problems = [] if closed == ["server_stopping"] and kinds[-2] == "closed" else [f"no single «closed» line with reason «server_stopping» just before the result: {kinds}, {closed}"]
     answered = [(item["status"], item.get("execution_id"), item.get("result")) for item in response["results"]]
     if response["request_id"] != stream.request["request_id"] or answered != [("success", shown["execution_id"], shown["result"])]:
         problems.append(f"the answer is not the last plan shown, {shown['result']}: {response}")

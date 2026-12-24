@@ -325,7 +325,8 @@
       "resource_limit_horizon_or_sampling": "This quasi-Monte Carlo simulation is too large to run. Shorten the horizon or choose Monte Carlo sampling.",
       "resource_limit_positions": "A simulation can include at most 100 holdings, and this portfolio has more. Simulate a broker with fewer holdings instead.",
       "resource_limit_period_or_assets": "This analysis is too large to run: these assets cover too many days of prices. Choose a shorter period or fewer assets.",
-      "resource_limit_horizon": "This simulation is too large to run, even after lowering the simulation paths to 1,024. Use a shorter horizon."
+      "resource_limit_horizon": "This simulation is too large to run, even after lowering the simulation paths to 1,024. Use a shorter horizon.",
+      "short_position_open": "Unavailable: {count, plural, one {a short position is} other {short positions are}} open ({names}). This analysis uses today's weights and cannot count a short position."
     },
     "warnings": {
       "sharpe_undefined": "Sharpe is undefined because volatility is zero.",

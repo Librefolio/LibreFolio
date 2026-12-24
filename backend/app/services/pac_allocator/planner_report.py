@@ -878,15 +878,11 @@ def build_solver_evidence(scenario: ExactPlannerScenario, view: ExactPolicyView,
     could reasonably suspect data loss. They are not lost — the tie-break is
     published separately, exactly once, as ``PlannerObjectiveResults.tie_break``.
 
-    **One fact about the tie stages does need a row, so the PAC borrows one.**
-    The wire accepts a limit ``stop_reason`` only when some row is
-    ``unfinished`` (``_validate_stop_evidence``). When every named stage
-    finished but a tie-break stage did not, no row could say so, and the result
-    would fail validation. So when any tie-break stage is ``unfinished``, the
-    named row with the highest ordinal is reported ``unfinished`` as well; its
-    numbers stay the ones SCIP reported. The Rebalancer borrows none: its
-    canonical vector is an entry of ``score.tie_breaks``, which the stop rule
-    reads.
+    **What a limit in the tie stages leaves to say.** The wire accepts a limit
+    ``stop_reason`` only when something published is ``unfinished``
+    (``_validate_stop_evidence``). With a plan that is the ``canonical`` entry
+    of ``score.tie_breaks``. With no plan there is no score, so the stop reason
+    does not count those stages (``planner_composition._told_by_its_stages``).
 
     **The absolute gap is recomputed, exactly.** The schema checks
     ``absolute_gap >= |primal - dual|`` in exact arithmetic on the published

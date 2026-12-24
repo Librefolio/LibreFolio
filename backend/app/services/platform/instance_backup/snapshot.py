@@ -37,15 +37,36 @@ class DatabaseDescription:
     alembic_revision: str | None
 
 
+class DatabaseDamagedError(SnapshotError):
+    """SQLite says that the database to copy is damaged, or is no database: no other error, which may pass by itself."""
+
+
+#: SQLite's primary codes of a damaged file: a page that does not read as one, a file that is no database.
+_DAMAGED_CODES = frozenset({sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB})
+
+
+def _is_damage(exc: sqlite3.Error) -> bool:
+    """Whether SQLite is certain of the damage; an extended code (``SQLITE_CORRUPT_INDEX``) has its primary one in its low byte."""
+    code = getattr(exc, "sqlite_errorcode", None)
+    return code is not None and code & 0xFF in _DAMAGED_CODES
+
+
 def snapshot_database(source: Path, target: Path) -> DatabaseDescription:
-    """Copy the database at ``source`` into the new file ``target`` with ``VACUUM INTO``, and describe the copy."""
+    """Copy the database at ``source`` into the new file ``target`` with ``VACUUM INTO``, and describe the copy.
+    ``DatabaseDamagedError`` when ``source`` cannot be copied because it is damaged; a copy that does not read back says
+    nothing of it, and raises as it comes."""
     if not source.is_file():
         raise SnapshotError(f"No database at {source}")
     if target.exists():
         raise SnapshotError(f"{target} already exists")
     with closing(sqlite3.connect(str(source), timeout=_BUSY_TIMEOUT_MS / 1000)) as conn:
-        conn.execute(f"PRAGMA busy_timeout={_BUSY_TIMEOUT_MS}")
-        conn.execute("VACUUM INTO ?", (str(target),))
+        try:
+            conn.execute(f"PRAGMA busy_timeout={_BUSY_TIMEOUT_MS}")
+            conn.execute("VACUUM INTO ?", (str(target),))
+        except sqlite3.Error as exc:
+            if _is_damage(exc):
+                raise DatabaseDamagedError(f"The database cannot be copied: {exc}") from exc
+            raise
     return describe_database(target)
 
 

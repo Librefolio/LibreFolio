@@ -891,7 +891,8 @@ def test_pac_engine_failure_log_never_shows_the_message_or_the_amounts():
 READ_RAISE_SITES: dict[str, tuple[int, frozenset[str]]] = {
     # evaluation/evaluator.py: a Broker's id and a currency code (``PlannerId``, ``^[A-Za-z0-9][A-Za-z0-9._:@/-]*$``,
     # built by the page from the database's ids), and the replay's conflict codes (``ExactConstraintCode``, a Literal).
-    "ExactReplayRejectedError": (8, frozenset({"entry.broker_id", "entry.currency", "ledger.broker_id", "ledger.currency", "', '.join(evaluation.conflict_codes)"})),
+    # ``entry.entity_id`` (``LimitEntry``) is those two joined, or the fixed word ``other_cash``.
+    "ExactReplayRejectedError": (8, frozenset({"entry.entity_id", "ledger.broker_id", "ledger.currency", "', '.join(evaluation.conflict_codes)"})),
     # solver.py: the stage's code (``objectives.py``: fixed words, or ``tie:`` and a decision id).
     "SolverStageError": (1, frozenset({"stage.code"})),
     # planner.py: the verdict of the seeded runs (``SeededVerdict.state``, a Literal).

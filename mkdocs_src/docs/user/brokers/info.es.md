@@ -30,6 +30,12 @@ Ambas opciones están desactivadas para un bróker nuevo, y en ese caso LibreFol
 
 Activa una opción para una cuenta de margen, o para registrar ventas en corto.
 
+Una posición corta abierta cuenta como una deuda: tu patrimonio neto baja en lo que costaría hoy recomprar los títulos. La ganancia se realiza cuando los recompras. Su fila está marcada **SHORT** y, bajo los gráficos circulares, la línea **Posiciones en corto** dice cuánto debes.
+
+!!! example "Una venta en corto"
+
+    Vendes en corto 10 unidades a 48,00 EUR y hoy valen 50,00. Debes 500,00 EUR y hasta ahora la venta te ha costado 20,00 EUR.
+
 ??? note "📅 Cómo se comprueban los saldos — cuándo se rechaza un guardado"
 
     Para cada divisa $c$ y cada activo $i$ del bróker, LibreFolio examina el saldo al **final de cada día** $d$, después de todas las transacciones de ese día:

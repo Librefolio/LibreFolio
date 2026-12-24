@@ -9,6 +9,9 @@
     import {Check} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
+    import {errorCodeOf} from '$lib/features/auth/oidcErrors';
+    import {signInDoor} from '$lib/features/auth/signInDoor';
+    import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
     import PasswordInput from '$lib/components/ui/input/PasswordInput.svelte';
     import PasswordStrength from '$lib/components/ui/input/PasswordStrength.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
@@ -97,6 +100,12 @@
                     }
                     if (raw && typeof raw === 'object' && (raw as {error_code?: unknown}).error_code === 'PASSWORD_TOO_WEAK') {
                         error = $_('auth.validation.passwordTooWeak');
+                        return true;
+                    }
+                    // The rule on passwords changed while the page was open
+                    if (errorCodeOf(err) === 'PASSWORD_LOGIN_CLOSED') {
+                        const values = {provider: signInDoor(instanceConfig.config).label};
+                        error = `${$_('auth.oidc.passwordClosed.reason', {values})} ${$_('auth.oidc.passwordClosed.remedy', {values})}`;
                         return true;
                     }
                     const detail = typeof raw === 'string' ? raw.toLowerCase() : '';

@@ -6,6 +6,7 @@ Un disco que falla puede estropear parte del archivo de la base de datos. LibreF
 
 ## 🔎 Cómo se manifiesta {: #damaged-signs }
 
+- ⛔ Una copia de seguridad falla con *La copia ha fallado: la base de datos está dañada*, `(backup_database_damaged)` en la línea de comandos: la base de datos ni siquiera se puede copiar.
 - 💾 Una copia de seguridad termina con *La base de datos no superó la comprobación de integridad*.
 - 📝 El registro de un inicio dice `Post-migration fixes skipped`, o LibreFolio no arranca y el registro dice `Failed to apply database migrations` (una actualización también puede causar esto último).
 

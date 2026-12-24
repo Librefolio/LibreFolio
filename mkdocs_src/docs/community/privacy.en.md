@@ -3,6 +3,10 @@
 This page is about the guide you are reading: the public website, and the copy inside a LibreFolio installation under
 `/mkdocs/`. The app keeps its own data and makes its own connections, which this page does not cover.
 
+Whoever runs an installation can read everything stored in it. You can take a copy of your own data with
+**Download my data**, in your [profile](../user/settings/profile/index.md#your-data). If you run an installation,
+read [Privacy for Hosts](../admin/privacy_for_hosts.md).
+
 The guide has no analytics and sets no cookies. Search runs in your browser.
 
 ---

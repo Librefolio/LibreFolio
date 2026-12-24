@@ -26,6 +26,7 @@ loose files an older ``dev.py backup create`` left in ``backups/`` are none of i
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import sqlite3
@@ -296,6 +297,15 @@ def _plan_with(data_dir: Path, kept: Sequence[KeptBackup], coming: jobs.BackupJo
 def taken_for(data_dir: Path, kept: Sequence[KeptBackup], coming: jobs.BackupJob, size: int, policy: CleanupPolicy, now: datetime) -> list[KeptBackup]:
     """What the rules may remove among ``kept`` for the safety backup ``coming`` of ``size`` bytes (``restore_room.py``)."""
     return [item for item, _reason in _plan_with(data_dir, kept, coming, size, policy, now)]
+
+
+def can_remove(item: KeptBackup) -> bool:
+    """Whether the folder of a kept backup may be removed, asked before any goes for a restore; a no is logged as a removal
+    that failed. A yes is no promise: the file system decides."""
+    if os.access(item.folder, os.R_OK | os.W_OK | os.X_OK) and os.access(item.folder.parent, os.W_OK | os.X_OK):
+        return True
+    logger.warning("A kept backup could not be removed", job_id=item.job.job_id, reason="restore", error="folder_not_writable")
+    return False
 
 
 def remove_for_restore(item: KeptBackup) -> bool:

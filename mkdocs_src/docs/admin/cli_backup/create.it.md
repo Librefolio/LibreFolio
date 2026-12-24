@@ -83,7 +83,7 @@ Un [archivio sigillato](sealed.md#backup-sealed) `.tar`, senza password da forni
 
 Quando tre copie su tre non superano il controllo di integrità, qualcosa nel database è danneggiato:
 
-- **Senza `-o`** il backup non resta in `backups/`, così non prende mai il posto di uno integro. Il comando stampa `❌ The database failed its integrity check, three copies out of three: …`, poi il percorso dell'archivio nella [cartella di lavoro](../filesystem.md#work-folder), e termina con codice di uscita `1`. Sposta ora l'archivio se lo vuoi: il prossimo avvio del server lo rimuove, e così fa anche il prossimo backup dopo un'ora.
+- **Senza `-o`** il backup non resta in `backups/`, così non prende mai il posto di uno integro. Il comando stampa `❌ Backup not kept: the database failed its integrity check, three copies out of three`, poi il percorso dell'archivio nella [cartella di lavoro](../filesystem.md#work-folder), e termina con codice di uscita `1`. Sposta ora l'archivio se lo vuoi: il prossimo avvio del server lo rimuove, e così fa anche il prossimo backup dopo un'ora.
 - **Con `-o`** l'archivio va dove hai chiesto, con un avviso e codice di uscita `0`.
 
 Come tornare a un database integro: [Un database danneggiato](../backup_restore/damaged_database.md#damaged-database).
@@ -99,7 +99,7 @@ Come tornare a un database integro: [Un database danneggiato](../backup_restore/
     **Non dove richiesto**: l'archivio viene scritto, codice di uscita `1`.
 
     - `⚠️ <reason>: the archive was written to <path> instead`, poi le righe abituali: `-o` non ha potuto ricevere l'archivio, che si trova in `backups/` come file separato, fuori dall'elenco dei backup conservati. Spostalo dove vuoi.
-    - `❌ <reason>: the archive stays in <path>. Move it now: the next start of the server removes it, and so does the next backup after an hour.`: nemmeno `backups/` ha potuto riceverlo. Si trova nella [cartella di lavoro](../filesystem.md#work-folder): spostalo fuori prima di allora.
+    - `❌ The archive could not be moved to --output`: nemmeno `backups/` ha potuto riceverlo. Si trova nella [cartella di lavoro](../filesystem.md#work-folder): spostalo fuori ora, perché il prossimo avvio del server lo rimuove, e così fa anche il prossimo backup dopo un'ora.
 
     **Errori**: nessun archivio scritto, codice di uscita `1`.
 
@@ -108,6 +108,7 @@ Come tornare a un database integro: [Un database danneggiato](../backup_restore/
     - `❌ <data dir>/backups is not a plain folder (a link, or a file): …`: rendi di nuovo `backups/` una cartella reale. `❌ The backup could not run in <data dir>/backups: <reason>`: la cartella del backup non può essere creata lì, ad esempio perché la directory dei dati non è scrivibile.
     - Una riga `❌` che nomina una cartella della cartella di lavoro: infrange una delle regole di [`LIBREFOLIO_WORK_DIR`](../configuration/server.md#librefolio-work-dir) (un link, un file, di un altro utente, leggibile da altri).
     - `❌ Backup failed (backup_no_space): not enough free space`: spazio insufficiente all'inizio, oppure un disco o una quota che si è riempita durante il backup, anche a metà di un file. Libera spazio sul disco della cartella di lavoro oppure, per un backup conservato, sul disco della directory dei dati.
+    - `❌ Backup failed: the database is damaged (backup_database_damaged)`: una parte del file del database non si può leggere, quindi non se ne può fare una copia. Segui [Un database danneggiato](../backup_restore/damaged_database.md#damaged-database).
     - `❌ Backup failed (backup_failed): the cause is in the log above`: qualsiasi altro errore, ad esempio un errore di lettura a metà di un file che viene copiato nell'archivio.
     - Una parte di un file non può essere estratta da uno zip, quindi l'intero backup si ferma; un file che fallisce prima della copia viene invece escluso con l'avviso sopra.
 

@@ -40,6 +40,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Classification dans le temps** : la carte Classification a un panneau « Versions dans le temps », et un sélecteur « ‹ données au … › » remplace la liste déroulante pour passer d'une version à l'autre.
 - **« Vrai depuis » et « Corriger » dans le profil de l'actif** : une valeur saisie à la main dans « Modifier les données » peut dire à partir de quel jour elle est vraie (pas au-delà d'aujourd'hui), et l'historique comme le portefeuille la lisent depuis ce jour. Dans l'historique d'une donnée, le menu d'une ligne a « Corriger », qui change sa valeur ou son jour ; une ligne lue d'une source reste telle quelle, et la correction est écrite à côté, ce jour-là. Une source qui répète une valeur saisie à la main est notée « Confirmé par … ».
 - **L’historique d’une donnée sur un axe du temps** : la fenêtre ouverte par l’horloge commence désormais par une ligne, avec une bande pour chaque période où une valeur a été vraie, la valeur écrite dedans, et un repère au jour depuis lequel elle est vraie, de la couleur de qui l’a saisie. La période de la page est ombrée. Un clic sur une ligne du tableau amène le trait à ce jour, un clic sur un repère choisit sa ligne.
+- **Borsa Italiana remplit mieux les coupons d'une obligation** : elle donne désormais la date de jouissance et, pour les BTP Valore et BTP Più, le calendrier des coupons croissants et la prime de fidélité quand le titre en a une ; le calendrier des coupons en affiche ainsi les montants.
+- Le guide explique le profil d'un actif dans le temps : le jour à partir duquel une valeur est vraie, comment corriger une ligne et les versions par date.
 
 #### 📉 Analyse des risques
 
@@ -60,10 +62,11 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
   - **« Impôts du plan » :** ce que retiennent les courtiers, ce qu'il faut mettre de côté, et « Plus et moins-values par type d'actif ». Les plus-values qu'aucune moins-value ne peut compenser ont une ligne à elles. L'impôt à mettre de côté reste chez le courtier et dans la devise de la vente qui le génère.
 - **Rééquilibreur de portefeuille : valeur, prix de revient moyen et « Plus-value latente » à l'étape Actifs.** Chaque position montre ce qu'elle vaut et ce que rapporterait sa vente aujourd'hui. Son « Prix de revient moyen » est repris de vos transactions et peut être modifié. Les taux de change des positions dans une autre devise sont lus à cette étape.
 - **Allocateur PAC : les liquidités d'un courtier peuvent avoir une cible**, comme un ETF : « garder 10 % en liquidités » est désormais l'un des poids du plan. Une cible de liquidités que le plan ne peut pas remplir est refusée, et l'étape dit pourquoi.
-- **Continuer à chercher, ou garder le plan** (Allocateur PAC et Rééquilibreur de portefeuille). Quand le temps s'épuise sur un plan qui n'est pas prouvé le meilleur, le plan s'affiche aussitôt, avec « Continuer à chercher » et « C'est bon ainsi ». Le plan affiché n'est jamais perdu ; sans réponse sous 2 minutes, il reste.
+- **Continuer à chercher, ou garder le plan** (Allocateur PAC et Rééquilibreur de portefeuille). Quand le temps s'épuise sur un plan qui n'est pas prouvé le meilleur, le plan s'affiche aussitôt, avec « Continuer à chercher » et « C'est bon ainsi ». Le plan affiché n'est jamais perdu ; sans réponse sous 2 minutes, il reste. Si le serveur s'arrête ou si la connexion est interrompue, le plan reste et la ligne du dessus le dit.
 - **Le résultat dit la qualité du plan** (Rééquilibreur de portefeuille et Allocateur PAC). Au-dessus des badges, « Qualité du plan » indique si le plan est prouvé le meilleur ou de combien au plus le meilleur pourrait faire mieux, avec une couleur du vert au jaune, et « Score » montre le score avec une infobulle qui l'explique. Pendant la recherche, la barre d'attente compte les secondes par rapport à la limite de temps de la recherche.
 - **Rééquilibreur de portefeuille : le champ de la quantité dit d'où vient la valeur.** Une icône marque une quantité copiée depuis LibreFolio ; si vous la modifiez, une flèche jaune rétablit la valeur copiée. La devise du prix de revient moyen est dans le titre de la colonne.
 - **Recherches à tour de rôle :** sur un serveur avec moins de trois processeurs utilisables, le panneau d'attente indique à quel relais en sont les recherches.
+- **Toutes les liquidités** (Allocateur PAC et Rééquilibreur de portefeuille) : à l'étape « Cibles », « Ajouter des liquidités » propose « Toutes les liquidités » : une seule cible, un minimum et un maximum pour les liquidités qui n'ont pas leur propre ligne, chez n'importe quel courtier et dans n'importe quelle devise.
 
 #### 📈 Graphiques
 
@@ -83,6 +86,9 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
   - Le lien de réinitialisation d'un administrateur peut aussi associer le compte au fournisseur, et chaque association est annoncée par e-mail.
   - Quand votre adresse e-mail change chez le fournisseur, l'adresse d'avant est prévenue.
   - Sur une instance bloquée ou au-delà de sa limite d'utilisateurs, un compte associé peut encore se connecter par lui.
+  - Dans **Paramètres › Profil**, vous associez ou dissociez votre compte. Sans mot de passe, votre adresse e-mail suit le fournisseur, et **Synchroniser** la met à jour aussitôt.
+  - Dans **Paramètres Globaux › Sécurité**, **Connexion par mot de passe** dit qui peut utiliser un mot de passe : tout le monde, les administrateurs seulement ou personne. Avant un choix plus strict, vous voyez qui resterait dehors.
+  - L'onglet **Utilisateurs** signale qui est **Sans accès**, et lui donne un lien pour revenir.
 
 #### 🐳 Docker, sauvegardes et documentation
 
@@ -94,8 +100,9 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Une vérification sans place dit combien libérer.** Quand le dossier de travail manque de place pour vérifier une archive, la carte de restauration indique combien d'espace y libérer avant de la vérifier à nouveau.
 - **Les panneaux d'hébergement voient quel disque manque de place.** `GET /api/v1/panel/status` donne `space_needed` : ce que le volume des données et le dossier de travail doivent encore gagner pour les tâches arrêtées faute de place, ou `null`. Le contrôle d'une restauration envoyée par le panneau dit aussi si c'est la limite d'espace ou le disque qui l'arrête, et combien de place il manque.
 - **Rappel de sauvegarde.** Après 30 jours sans sauvegarde, les administrateurs voient un point sur l'onglet Sauvegarde, puis de nouveau tous les 30 jours ; l'onglet indique l'âge de la dernière sauvegarde.
-- Le guide explique quoi faire d'une base de données endommagée.
-- **Une restauration peut supprimer d'anciennes sauvegardes pour faire de la place à sa sauvegarde de sécurité.** Quand le disque est presque plein, LibreFolio liste les sauvegardes qui pourraient partir, pour que vous puissiez les télécharger avant, et ne supprime que celles qu'il faut, en commençant par la plus ancienne. Sans votre accord, seules partent celles que vos limites de nettoyage supprimeraient.
+- **Base de données endommagée** : une sauvegarde qui échoue pour cette raison le dit, et renvoie à la page du guide qui explique quoi faire.
+- **Une restauration peut supprimer d'anciennes sauvegardes pour faire de la place à sa sauvegarde de sécurité.** Quand le disque est presque plein, LibreFolio liste les sauvegardes qui pourraient partir, pour que vous puissiez les télécharger avant, et ne supprime que celles qu'il faut : d'abord celles dont la base de données est endommagée, puis les plus anciennes. Sans votre accord, seules partent celles que vos limites de nettoyage supprimeraient. Une restauration restée en attente de place dit sur sa carte ce qu'il lui faut maintenant : combien d'espace libérer, ou quelles sauvegardes devraient partir, à télécharger sur place, avec une case à cocher pour l'autoriser avant le redémarrage.
+- Le guide a une page sur la confidentialité pour qui héberge LibreFolio : qui peut lire les données, ce que le navigateur conserve, ce qui sort du serveur et comment répondre à une demande.
 
 ### 🔄 Modifié
 
@@ -222,6 +229,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Une nouvelle sauvegarde qui ne tient pas sur le disque de vos données supprime d'abord les anciennes que vos limites de nettoyage supprimeraient de toute façon, quand cela fait assez de place.
 - Quand la base de données ne peut pas être mise à niveau, le journal se termine désormais par quelques lignes claires : LibreFolio n'a pas démarré, pourquoi, ce qu'il faut taper quand la mise à niveau l'indique, et la page du guide. L'erreur complète reste au-dessus.
 
+#### 🛠️ Serveur, API et ligne de commande
+
+- Les commandes de sauvegarde, de restauration et de base de données disent d'abord ce qui s'est passé, puis quoi faire, avec chaque commande seule sur sa ligne. Les couleurs n'apparaissent que dans un terminal, et jamais quand `NO_COLOR` est définie.
+
 ### 🐛 Corrections
 
 #### 📥 Imports des courtiers
@@ -270,10 +281,12 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Le tableau de l'Allocation s'utilise désormais au clavier : Tab atteint une ligne, Entrée ou Espace ouvre une part.
 - **TWRR le jour d'un dépôt** : ce que vous achetez avec de l'argent nouveau ne fausse plus le rendement de l'argent que vous aviez déjà. Un dépôt de 5 000 € investi aussitôt, sur un compte de 50 €, pouvait afficher un fort gain ou une forte perte pour un mouvement de quelques euros. Le TWRR de certains portefeuilles change, sur le tableau de bord, dans l'analyse du risque, dans les lots et dans l'export IA.
 - **Le premier jour compte** : le TWRR et le MWRR incluent désormais le jour où un portefeuille commence, ou celui où vous en remplissez un qui était vide, à partir du prix que vous avez payé. Si vous déposez 5 000 €, achetez aussitôt et clôturez la journée à 4 900 €, les deux affichent −2 %, alors que ce jour était laissé de côté auparavant. Le jour d'un dépôt, un frais ou un impôt sans lien et le coût d'une conversion de devises se répartissent désormais sur tout l'argent que vous avez ce jour-là. Un jour qui commence avec un portefeuille endetté compte pour 0.
+- **Un jour sans valeur connue n'affiche plus −100 %** : lorsque ce que vous déteniez restait un jour sans prix ni coût, et que rien d'autre n'avait de valeur, le TWRR restait à −100 % jusqu'à la fin de la période. Ce jour affiche désormais « — » pour le TWRR et le MWRR, et les jours suivants montrent le rendement que vous avez réellement obtenu. L'argent ajouté ou retiré entre-temps est compté. Dans l'analyse des risques, une période qui contient un tel jour indique désormais que ses mesures ne sont pas disponibles, au lieu de montrer un effondrement qui n'a jamais eu lieu, et son année n'a pas de barre.
 - **Soldes de trésorerie :** le montant et sa devise sont de nouveau séparés par une espace dans la Vue d'ensemble, la page d'un courtier et les fiches des courtiers.
 - **Le TWRR d'un portefeuille ou d'un courtier que vous avez vidé** : après avoir tout vendu et retiré les liquidités, la carte affichait « — » et la ligne s'arrêtait la veille. Elles montrent désormais le rendement jusqu'à ce jour, et y restent jusqu'à votre prochain dépôt. L'onglet Risque compte aussi ce jour : le rendement d'une année close ne change donc plus lorsque vous déposez à nouveau.
 - **Le ROI d'un portefeuille ou d'un courtier que vous avez vidé** : après avoir tout vendu et retiré les liquidités, le ROI affichait −100 % si vous étiez sorti à perte et 0 % si vous étiez sorti avec un gain, pour la période comme à côté du P&L total. C'est désormais votre gain ou votre perte sur tout l'argent que vous avez versé : 5 000 € versés et 4 487 € retirés donnent −10,26 %. Un nouveau dépôt s'ajoute à cet argent, donc le ROI ne saute plus.
 - **Le MWRR d'un portefeuille ou d'un courtier que vous avez vidé** : après avoir tout vendu et retiré les liquidités, le MWRR et l'Effet timing affichaient « — ». Ils restent désormais au rendement que vous aviez atteint, et les jours où le portefeuille est vide ne comptent pas. Si vous remettez de l'argent, le MWRR de la période laisse lui aussi ces jours vides de côté : il peut donc différer légèrement d'avant ; le MWRR annualisé ne change pas.
+- **Les ventes à découvert comptent dans la valeur du portefeuille** : avec les ventes à découvert autorisées, l'argent encaissé était compté mais pas les parts qu'il vous reste à racheter ; la valeur nette, le gain et les rendements étaient donc trop élevés. Une position à découvert compte désormais comme une dette au prix du jour : elle gagne quand le prix baisse et perd quand il monte. C'est une ligne marquée « SHORT », sous les camemberts la ligne « Positions à découvert » dit ce qui est dû, l'historique de l'allocation la dessine sous zéro et les analyses sur les poids d'aujourd'hui indiquent qu'elles ne savent pas la compter.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -330,6 +343,9 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Les chiffres du jour sur les grands portefeuilles :** avec beaucoup d'actifs et de courtiers, les étapes pouvaient perdre les valeurs, les poids et les gains du jour, car leur calcul dépassait le temps prévu. Il est maintenant bien plus rapide. Un serveur occupé ne les fait plus disparaître non plus.
 - **Scénarios avec beaucoup d'actifs :** vous pouvez planifier ensemble plus d'actifs, de courtiers et de classifications, et un grand plan ne se termine plus sans résultat parce qu'il était trop volumineux à envoyer. Avec un seul courtier et sans classifications, le PAC accepte maintenant environ 310 actifs au lieu d'environ 210.
 - Quand la connexion est trop lente pour envoyer un scénario, ou qu'un calcul manque de mémoire, le message le dit maintenant et explique quoi faire.
+- Un plan ne paie plus une commission de trop quand des liquidités dépassent leur cible.
+- **Allocateur PAC : les liquidités que le plan ne peut pas déplacer n'achètent rien.** Avec ces liquidités, le plan n'achète plus un actif dont la cible est de 0 %. Si elles seules pourraient respecter un minimum ou un maximum, la page dit qu'il n'y a pas de solution avec ces limites, au lieu de s'arrêter sur une erreur.
+- Les liquidités restantes à la fin du plan, sous le tableau des liquidités, comptent aussi l'argent que le plan ne peut pas utiliser : avant, le total pouvait indiquer 0 €.
 
 #### 🤖 Export IA
 
@@ -339,6 +355,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Le total des revenus de l'Export IA compte les revenus qu'il peut convertir, comme le fait le tableau de bord, et nomme les taux de change manquants.
 - Les résumés de lots de l'Export IA montrent les frais, taxes et revenus enregistrés sur un actif quand aucun lot n'était ouvert.
 - Un lot clôturé n'affiche plus dans le prompt un minuscule résultat latent.
+- L'Export IA d'une paire de devises n'échoue plus quand une position liée n'a pas de valeur connue : il liste cette position et donne le total de sa devise comme inconnu.
+- L'Export IA d'une paire de devises n'échoue plus quand un taux de change manque dans l'application : il donne les montants dans leur devise et indique à l'IA quel taux manque.
 
 #### 🖥️ Interface et accessibilité
 
@@ -346,6 +364,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - «Copier la cellule» et «Copier la ligne», utilisées pendant qu'un chiffre bouge encore, copient désormais sa valeur finale, pas un nombre de passage.
 - Les calendriers de choix d'une date ou d'une période restent désormais toujours à l'écran, y compris sur téléphone ; si l'un d'eux est plus haut que l'écran, il défile.
 - Choisir un mois dans la liste d'un calendrier change désormais le mois au lieu de fermer le calendrier, et le calendrier ne cache plus la liste.
+- **Tailles dans les tableaux.** Après un changement de langue, l'unité de la colonne des tailles (« MB », « Mo ») change elle aussi.
 
 #### 📈 Graphiques
 
@@ -370,6 +389,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Quand un changement de mot de passe échouait, l'application écrivait le mot de passe actuel et le nouveau dans la console de développement du navigateur, depuis la 1.2.0. Ce n'est plus le cas. Si vous avez partagé une copie de cette console, changez votre mot de passe.
 - Le graphique des parts d'un courtier s'affiche aussi quand un propriétaire a un avatar provenant d'un autre site.
 - **La limite de mots de passe erronés vaut aussi pour les tentatives envoyées au même moment.** De nombreux mots de passe erronés envoyés ensemble pouvaient tous être vérifiés, au-delà de la limite de 10. Chacun compte désormais avant d'être vérifié, à la connexion, au changement de mot de passe et d'e-mail et lors du renvoi du lien.
+- Sur un téléphone, l'adresse e-mail et la date d'un compte restent dans sa ligne dans l'onglet **Utilisateurs**, et une liste des paramètres en bas de page s'ouvre vers le haut.
 
 #### 🐳 Docker, sauvegardes et documentation
 
@@ -384,6 +404,14 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Sauvegardes sur téléphone.** Le titre des sauvegardes conservées reste lisible et ses boutons restent dans le cadre ; les boutons de la page Fichiers ne sont plus coupés.
 - L'espace nécessaire à une sauvegarde n'est plus sous-estimé avec beaucoup de petits fichiers ou des noms de fichiers longs.
 - **Sauvegardes conservées.** Les dates et les étiquettes s'affichent en entier ; quand le tableau est plus large que sa carte, il défile latéralement à l'intérieur.
+- Une nouvelle installation dont le tout premier démarrage est interrompu pendant la création de la base de données ne reste plus inutilisable : le démarrage suivant la crée à nouveau. LibreFolio ne le fait que si la base ne contient que ses propres paramètres par défaut ; sinon il la laisse telle quelle, et le journal indique quoi faire.
+- Après **Restaurer et redémarrer**, une restauration encore en attente le dit, au lieu de « La restauration n'a pas abouti ».
+- Quand l'état d'une restauration ne peut pas être lu, `backup pending` affiche une commande qui restaure la sauvegarde de sécurité telle quelle.
+
+#### 🛠️ Serveur, API et ligne de commande
+
+- **`./dev.py db` travaille sur la base de données qu'il indique** : avec `LIBREFOLIO_TEST_MODE` activée, ou avec des réglages différents dans `.env` et dans le shell, `db create-clean` pouvait supprimer une base de données et en recréer une autre.
+- **Les commandes `./dev.py db` et un serveur qui démarre ne modifient plus ensemble la même base de données** : `db upgrade` attend la fin de la migration du serveur ; `db downgrade` et `db create-clean` refusent et ne changent rien.
 
 ### ⚠️ Changements incompatibles
 

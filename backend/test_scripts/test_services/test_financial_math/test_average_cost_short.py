@@ -26,6 +26,7 @@ are invented and divide exactly.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace
@@ -365,6 +366,50 @@ class TestShortInAnotherCurrency:
 # =============================================================================
 # A rounding is not a short
 # =============================================================================
+
+
+class TestAveragePrice:
+    """What a row shows as its average price: what the units were bought at or, sold short, sold at. Always above zero."""
+
+    @pytest.mark.asyncio
+    async def test_of_a_short_it_is_the_average_sale_price(self, no_fx):
+        """10 at 48 and 5 at 60: 780 over 15 units. Buying some back does not move it."""
+        result = await fold(sold(1, D1, "10", "480"), sold(2, D2, "5", "300"), bought(3, D3, "5", "100"))
+
+        assert [step.quantity for step in result.steps] == [D("-10"), D("-15"), D("-10")]
+        assert [step.average_price_report for step in result.steps] == [D("48"), D("52"), D("52")]
+        assert [step.average_price_asset for step in result.steps] == [D("48"), D("52"), D("52")]
+
+    @pytest.mark.asyncio
+    async def test_across_zero_it_is_that_of_the_units_left_open(self, no_fx):
+        """4 bought at 40, 10 sold at 50, 11 bought at 45: 40 paid, then 50 received for the 6 short, then 45 paid for 5."""
+        result = await fold(bought(1, D1, "4", "160"), sold(2, D2, "10", "500"), bought(3, D3, "11", "495"))
+
+        assert [step.quantity for step in result.steps] == [D("4"), D("-6"), D("5")]
+        assert [step.average_price_report for step in result.steps] == [D("40"), D("50"), D("45")]
+
+    @pytest.mark.asyncio
+    async def test_of_owned_units_it_is_their_cost_per_unit(self, no_fx):
+        (step,) = (await fold(bought(1, D1, "10", "800"))).steps
+
+        assert (step.average_price_report, step.average_price_asset) == (step.unit_cost_report, step.unit_cost_asset) == (D("80"), D("80"))
+
+    @pytest.mark.asyncio
+    async def test_with_nothing_open_it_is_zero(self, no_fx):
+        result = await fold(sold(1, D1, "10", "500"), bought(2, D2, "10", "450"))
+
+        assert result.steps[-1].quantity == ZERO
+        assert (result.steps[-1].average_price_report, result.steps[-1].average_price_asset) == (ZERO, ZERO)
+
+    @pytest.mark.asyncio
+    async def test_in_the_assets_currency_at_the_sales_rate(self, monkeypatch):
+        """500 USD at 0.9: 45 EUR and 50 USD a unit."""
+        install_fx(monkeypatch, {("USD", "EUR"): {D1: "0.9"}})
+
+        (sale,) = (await fold(sold(1, D1, "10", "500", "USD", asset_currency="USD"), asset_currency="USD")).steps
+
+        assert (sale.average_price_report, sale.average_price_asset) == (D("45"), D("50"))
+        assert replace(sale, cost_asset=None).average_price_asset is None, "a pool without the asset's leg"
 
 
 class TestDustIsNotAShort:

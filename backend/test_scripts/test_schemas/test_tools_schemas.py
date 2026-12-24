@@ -1120,14 +1120,14 @@ def test_a_stream_line_of_no_known_kind_is_refused():
             adapter.validate_python(payload)
 
 
-def test_a_round_carries_a_success_and_a_closing_one_of_six_reasons():
+def test_a_round_carries_a_success_and_a_closing_one_of_seven_reasons():
     """A round is a result to show, never a failure; the page has a text for each reason, so the set is closed."""
     with pytest.raises(ValidationError):
         ToolComputeRound.model_validate({"kind": "round", "result": _failure("item-a"), "answer_within_ms": 120_000})
     for answer_within_ms in (0, "120000", None):
         with pytest.raises(ValidationError):
             ToolComputeRound.model_validate({"kind": "round", "result": _success(), "answer_within_ms": answer_within_ms})
-    assert get_args(ToolClosedReason) == ("accepted", "unanswered", "yielded", "replaced", "memory", "failed")
+    assert get_args(ToolClosedReason) == ("accepted", "unanswered", "yielded", "replaced", "memory", "failed", "server_stopping")
     with pytest.raises(ValidationError):
         ToolComputeClosed.model_validate({"kind": "closed", "correlation_id": "item-a", "reason": "cancelled"})
 

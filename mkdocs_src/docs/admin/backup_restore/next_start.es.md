@@ -41,7 +41,7 @@ flowchart LR
 
 ## 🧹 Cuando la copia de seguridad previa no tiene espacio {: #safety-room }
 
-En un disco casi lleno, las [copias de seguridad conservadas en el servidor](kept.md#kept-backups) pueden ceder su espacio a la copia de seguridad previa. El inicio elimina solo las necesarias, las más antiguas primero, y ninguna si con eso no bastara:
+En un disco casi lleno, las [copias de seguridad conservadas en el servidor](kept.md#kept-backups) pueden ceder su espacio a la copia de seguridad previa. El inicio elimina solo las necesarias, primero las que tienen la base de datos dañada y luego las más antiguas, y ninguna si con eso no bastara:
 
 1. **Las copias de seguridad que la [limpieza automática](kept.md#backup-cleanup) eliminaría de todos modos** se eliminan sin preguntar.
 2. **Cualquier otra solo se elimina con tu permiso**, incluida la más reciente. Lo das antes de la restauración, sobre una lista desde la que puedes descargarlas: en [la ventana de confirmación](restore_app.md#allow-removing), o escribiendo `delete` para [`backup restore`](../cli_backup/restore.md#restore-allow).
@@ -50,9 +50,9 @@ Nunca se eliminan: la copia de seguridad que estás restaurando, ni una hecha de
 
 | En el inicio | Qué ocurre |
 | --- | --- |
-| Sin permiso, y hace falta más espacio | No se elimina nada y la restauración espera (`no_space`): libera espacio y reinicia LibreFolio, o [da el permiso ahora](../cli_backup/pending.md#pending-allow) |
+| Sin permiso, y hace falta más espacio | No se elimina nada y la restauración espera (`no_space`): libera espacio y reinicia LibreFolio, o da el permiso ahora, [en la tarjeta de restauración](restore_app.md#restore-waiting-room) o [en la línea de comandos](../cli_backup/pending.md#pending-allow) |
 | Con el permiso, las copias de seguridad de la lista bastan | Se eliminan las más antiguas, tantas como hagan falta, y la restauración continúa |
-| Con el permiso, ni siquiera todas bastan | La restauración se cancela sola (`allowed_backups_not_enough`): los datos se quedan como están |
+| Con el permiso, ni siquiera todas bastan, o una no se puede eliminar | La restauración se cancela sola (`allowed_backups_not_enough`): los datos se quedan como están |
 
 !!! warning "Puedes quedarte sin copias de seguridad"
 

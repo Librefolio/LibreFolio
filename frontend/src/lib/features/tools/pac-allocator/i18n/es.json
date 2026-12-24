@@ -578,7 +578,7 @@
           "header": {
             "basis": "Escenario {date} · Divisa {currency} · borrador rev. {revision} · Backend/API {version}",
             "calculateNew": "Calcular nuevo plan",
-            "distanceHelp": "Lo lejos que acaba el plan de tus objetivos, en dinero: las diferencias al cuadrado de cada activo y liquidez con objetivo sobre la base de los objetivos, que deja fuera el dinero que no puede llegar ni a un bróker donde puedes comprar ni a una liquidez con objetivo. «El objetivo ante todo» la hace lo más pequeña posible, luego los costes y comisiones.",
+            "distanceHelp": "Lo lejos que acaba el plan de tus objetivos, en dinero: las diferencias al cuadrado de cada activo y liquidez con objetivo sobre la base de los objetivos, que deja fuera el dinero que no puede llegar ni a un bróker donde puedes comprar ni a una liquidez con objetivo. «El objetivo ante todo» la hace lo más pequeña posible, luego los costes y comisiones. Los costes cuentan como liquidez de más, donde más pesan: así gastar nunca acerca.",
             "notes": "{count, plural, =0 {sin notas} one {# nota} other {# notas}}",
             "title": "Plan calculado",
             "notesHelp": "Los mensajes que el cálculo dejó sobre este plan, avisos o información. Cuando los hay, se listan justo debajo."
@@ -831,7 +831,7 @@
             "untargetedCashHelp": "La liquidez de la base de los objetivos que el plan no invierte, aportaciones no usadas incluidas. La liquidez que no puede llegar a un bróker donde puedes comprar no está aquí.",
             "costs": "Costes de la base",
             "costsHelp": "Lo que la base de los objetivos pierde en el plan: comisiones, spreads, márgenes y redondeos pagados con el dinero que el plan invierte. Lo que cuesta la liquidez que no llega a ninguna compra no está aquí. Junto con la liquidez libre forma lo no invertido.",
-            "cashRowsNote": "Las filas de liquidez sin objetivo muestran toda la liquidez de cada bróker y divisa con un mínimo o un máximo, también la que está fuera de la base de los objetivos: no son partes del 100 %."
+            "cashRowsNote": "Las filas de liquidez sin objetivo muestran toda la liquidez que queda, también la que está fuera de la base de los objetivos. No son partes del 100 %, y el mismo dinero puede aparecer en varias filas."
           },
           "quality": {
             "title": "Calidad del plan",
@@ -1016,7 +1016,9 @@
           },
           "limitsChecking": "Comprobando los límites…",
           "copyNeedsCopiedAsset": "Copia primero activos desde LibreFolio",
-          "cashExternalUnreachable": "Una cuenta externa no recibe aportaciones: en el paso Liquidez, elige el dinero que ya hay, o quita el peso."
+          "cashExternalUnreachable": "Una cuenta externa no recibe aportaciones: en el paso Liquidez, elige el dinero que ya hay, o quita el peso.",
+          "otherCashHelp": "Con un objetivo aquí, el PAC cuenta todo el dinero elegido, también el que está parado donde no puedes comprar y el que se queda en la cuenta desde la que ingresas.",
+          "otherCashUnreachable": "Ninguna liquidez puede recibir este objetivo: cada una ya tiene el suyo. Quita uno, o quita «Toda la liquidez»."
         },
         "toolErrors": {
           "cleanup_failed": "El cálculo terminó, pero la plataforma no pudo limpiar después.",
@@ -1101,7 +1103,9 @@
             "memory": "El servidor no tiene memoria para otra ronda: el plan de abajo es la respuesta.",
             "failed": "La búsqueda siguiente se ha detenido por un error: el plan de abajo sigue siendo la respuesta.",
             "changed": "Búsqueda cerrada: has cambiado la configuración.",
-            "reopened": "Búsqueda cerrada: has vuelto a abrir la configuración. El plan de abajo sigue siendo la respuesta."
+            "reopened": "Búsqueda cerrada: has vuelto a abrir la configuración. El plan de abajo sigue siendo la respuesta.",
+            "serverStopping": "Búsqueda cerrada: el servidor se está deteniendo. El plan de abajo sigue siendo la respuesta.",
+            "connectionLost": "Se ha perdido la conexión con el servidor: el plan de abajo sigue siendo la respuesta."
           }
         }
       },

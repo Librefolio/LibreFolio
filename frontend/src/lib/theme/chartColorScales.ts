@@ -28,7 +28,7 @@ export function treemapPnlColor(pct: number | null, isDark: boolean): string {
     return mixOklab(base, themed(SERIES_ROLE_VALUES['--lf-text-primary'], isDark), intensity * TILE_EMPHASIS);
 }
 
-/** The soft, line and text colours of a plan's margin level, 0 to 1 (PN-R2B, `planner/marginScale.ts`): `success` mixed
+/** The soft, line and text colours of a plan's margin level, 0 to 1 (PN-R2B, `planMarginScale`): `success` mixed
  *  toward `warning` in oklab, on the roles of both themes. */
 export function marginShade(level: number): {background: string; border: string; text: string} {
     const share = `${Math.round(level * 1000) / 10}%`;

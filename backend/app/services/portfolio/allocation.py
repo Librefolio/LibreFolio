@@ -16,6 +16,7 @@ from backend.app.services.financial_math.portfolio.allocation_view import (
     build_allocation_view,
 )
 from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder
+from backend.app.services.financial_math.portfolio.short_positions import unvalued_shorts
 from backend.app.utils.datetime_utils import latest_range_end
 
 
@@ -48,14 +49,16 @@ class PortfolioAllocationMixin:
             exclude_asset_ids=frozenset(query.exclude_asset_ids),
         )
         states, asset_types, asset_classifications = [], {}, {}
+        unvalued_short_ids: set[int] = set()
         if await self._get_user_broker_access(user_id, query.broker_ids):
             result = await self._engine_run(user_id=user_id, broker_ids=query.broker_ids, date_from=date_from, date_to=date_to, target_currency=base_currency, apply_ownership_share=query.apply_ownership_share)
             states, asset_types, asset_classifications = result.daily_states, result.asset_types, result.asset_classifications
+            unvalued_short_ids = unvalued_shorts(result.position_states_end)
 
         asset_ids = DerivedViewsBuilder(states, base_currency).allocation_asset_ids(date_from) if states else set()
         if states:
             asset_ids |= set(states[-1].by_asset)
-        assets = await self._get_assets_map(asset_ids)
+        assets = await self._get_assets_map(asset_ids | unvalued_short_ids)
         # Pure CPU, and long with the history (every asset split again on every change row: ~0.2–0.7 s on 2000 segments ×
         # 20 assets): off the event loop. to_thread copies the context, the Decimal context included
         view = await asyncio.to_thread(
@@ -69,6 +72,7 @@ class PortfolioAllocationMixin:
             include_history=query.include_history,
             names={asset_id: asset.display_name for asset_id, asset in assets.items()},
             target_currency=base_currency,
+            unvalued_short_ids=unvalued_short_ids,
         )
 
         payload = dataclasses.asdict(view)
@@ -78,6 +82,9 @@ class PortfolioAllocationMixin:
             row["ticker"] = asset.identifier_ticker if asset else None
             row["asset_type"] = asset.asset_type.value if asset and asset.asset_type is not None else None
             row["icon_url"] = (asset.icon_url or None) if asset else None
+        if payload["short_positions"] is not None:
+            for row in payload["short_positions"]["items"]:
+                row["name"] = assets[row["asset_id"]].display_name if row["asset_id"] in assets else f"Asset {row['asset_id']}"
         payload["history"] = payload["history"] if query.include_history else None
         return PortfolioAllocationResponse.model_validate(
             {

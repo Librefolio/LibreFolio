@@ -30,6 +30,12 @@ Les deux options sont désactivées pour un nouveau courtier, et LibreFolio vous
 
 Activez une option pour un compte sur marge, ou pour enregistrer des ventes à découvert.
 
+Une position à découvert ouverte compte comme une dette : votre valeur nette diminue de ce que coûterait aujourd'hui le rachat des titres. Le gain est réalisé quand vous les rachetez. Sa ligne est marquée **SHORT** et, sous les camemberts, la ligne **Positions à découvert** indique ce que vous devez.
+
+!!! example "Une vente à découvert"
+
+    Vous vendez à découvert 10 unités à 48,00 EUR et elles en valent aujourd'hui 50,00. Vous devez 500,00 EUR et la vente vous a coûté 20,00 EUR jusqu'ici.
+
 ??? note "📅 Comment les soldes sont vérifiés — quand une sauvegarde est refusée"
 
     Pour chaque devise $c$ et chaque actif $i$ du courtier, LibreFolio examine le solde à la **fin de chaque journée** $d$, après toutes les transactions de cette journée :

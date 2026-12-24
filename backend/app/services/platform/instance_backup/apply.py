@@ -60,7 +60,7 @@ import sqlite3
 import stat
 import threading
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -220,12 +220,13 @@ class RestoreState(BaseModel):
     #: L10: the kept backups the administrator let the start remove for the safety backup, and when they did (``None``: no
     #: yes, and in a state written before); the room the last start found the restore needs on the data's volume, and what
     #: it lacked of it even without the backups that may go (``None``: enough, or the work folder's disk); how many backups
-    #: its starts removed.
+    #: its starts removed; the allowed ones that could not be removed, when the restore was rolled back for that.
     allow_removing_backups: list[str] | None = None
     allowed_at: datetime | None = None
     needed_bytes: int | None = None
     missing_bytes: int | None = None
     removed_backups: int = 0
+    stuck_backups: list[str] = []
 
     @field_validator("replaced")
     @classmethod
@@ -273,7 +274,8 @@ class RestoreNotRestorableError(RestoreStateError):
 
 
 class RestoreBackupsNotRemovableError(RestoreStateError):
-    """The yes to remove kept backups names what may not go, or comes with a restore of a hosting panel (L10)."""
+    """The yes to remove kept backups names what may not go, or too few for the room of now, or comes with a restore of a
+    hosting panel (L10)."""
 
     code = "backups_not_removable"
 
@@ -902,7 +904,8 @@ def confirm_restore(
 
     ``allow_removing_backups`` (L10): the ids of the kept backups the administrator was shown and lets the start remove for
     the safety backup; none or empty: no yes. ``RestoreBackupsNotRemovableError`` when one is not a kept backup that may
-    go, or with a restore of a hosting panel: nothing is confirmed.
+    go, when the disk filled up meanwhile and another would have to go too, or with a restore of a hosting panel: nothing is
+    confirmed, and the check still stands.
 
     The copy of the very restore that waits is ``RestoreAlreadyPendingError`` before all the others: its check expires
     before its confirmation does, and whoever confirms it again must not hear that the restore is lost.
@@ -939,7 +942,7 @@ def confirm_restore(
     if head is not None and head != report.head_revision:
         raise RestoreStageOutdatedError("LibreFolio was updated since the check: check the archive again")
     owner_user_id, owner_outcome = _check_owner_choice(report, confirmed_via, owner_user_id)
-    allowed = _check_allowed(data_dir, allow_removing_backups, confirmed_via, report.source_backup)
+    allowed = _check_allowed(data_dir, allow_removing_backups, confirmed_via, report.source_backup, lambda: restore_room.missing_by_report(data_dir, report), now)
     ensure_private_dir(restore_dir(data_dir), data_dir)
     with _apply_lock(data_dir):
         current = _read_state(data_dir, now)
@@ -972,8 +975,9 @@ def confirm_restore(
     return state
 
 
-def _check_allowed(data_dir: Path, job_ids: Sequence[str] | None, confirmed_via: ConfirmedVia, source: str | None) -> list[str] | None:
-    """The kept backups a confirmation lets the start remove, each once; ``None`` without a yes."""
+def _check_allowed(data_dir: Path, job_ids: Sequence[str] | None, confirmed_via: ConfirmedVia, source: str | None, missing: Callable[[], int | None], now: datetime) -> list[str] | None:
+    """The kept backups a confirmation lets the start remove, each once; ``None`` without a yes. ``missing``: the bytes that lack
+    now, asked only for a yes: one the disk outgrew since the list was shown is refused."""
     if not job_ids:
         return None
     if confirmed_via == "panel":
@@ -981,6 +985,8 @@ def _check_allowed(data_dir: Path, job_ids: Sequence[str] | None, confirmed_via:
     refused = restore_room.not_removable(data_dir, job_ids, source=source)
     if refused:
         raise RestoreBackupsNotRemovableError(f"Not kept backups a restore may remove: {len(refused)}")
+    if restore_room.outgrown(data_dir, job_ids, missing, source=source, now=now):
+        raise RestoreBackupsNotRemovableError("Nothing confirmed: the backups allowed are no longer enough for the safety backup")
     return list(dict.fromkeys(job_ids))
 
 
@@ -1159,7 +1165,7 @@ def allow_removing_backups(job_ids: Sequence[str], *, data_dir: Path | None = No
         state = _read_state(data_dir, now)
         if state is None or state.status != "pending":
             raise RestoreNotPendingError("No restore waits for the next start")
-        allowed = _check_allowed(data_dir, job_ids, state.confirmed_via, state.source_backup)
+        allowed = _check_allowed(data_dir, job_ids, state.confirmed_via, state.source_backup, lambda: restore_room.missing_now(data_dir, state, True), now)
         state = state.model_copy(update={"allow_removing_backups": allowed, "allowed_at": now if allowed else None})
         _write_state(data_dir, state)
     logger.warning("A waiting restore may remove kept backups for its safety backup", stage_id=state.stage_id, backups=len(allowed or ()))
@@ -1300,8 +1306,15 @@ def _without_room(data_dir: Path, state: RestoreState, now: datetime, room: rest
     work folder's own disk is full), still waiting. The data is unchanged either way."""
     state = _with_room(state, room)
     if state.allow_removing_backups is not None and room.asked:
-        logger.error("The backups the restore may remove are not enough for the safety backup: it is rolled back, the data is unchanged", stage_id=state.stage_id, missing_bytes=room.missing, removed=state.removed_backups)
-        return _record(data_dir, state.model_copy(update={"status": "rolled_back", "reason": restore_room.ALLOWED_NOT_ENOUGH, "finished_at": now, "waiting": None}))
+        stuck = [job_id for job_id in room.stuck if job_id in state.allow_removing_backups]
+        logger.error(
+            "The backups the restore may remove are not enough for the safety backup: it is rolled back, the data is unchanged",
+            stage_id=state.stage_id,
+            missing_bytes=room.missing,
+            removed=state.removed_backups,
+            not_removable=stuck,
+        )
+        return _record(data_dir, state.model_copy(update={"status": "rolled_back", "reason": restore_room.ALLOWED_NOT_ENOUGH, "finished_at": now, "waiting": None, "stuck_backups": stuck}))
     logger.error("The safety backup of the data does not fit on the disk: the restore waits, the data is unchanged", stage_id=state.stage_id, missing_bytes=room.missing)
     return _record(data_dir, state.model_copy(update={"waiting": "no_space"}))
 

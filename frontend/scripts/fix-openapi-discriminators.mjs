@@ -15,8 +15,9 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import ts from 'typescript';
 
-// Not union members: the exported type writes their points by date as `{}`, the inferred one keeps the fields.
-const INFERRED_SCHEMAS = ['RiskTrajectorySubject', 'RiskTrajectoryRatios', 'RiskTrajectoryComparisons', 'RiskTrajectoryPortfolioTrack', 'RiskTrajectoryHolding'];
+// Not union members: the exported type writes their points by date as `{}`, the inferred one keeps the fields; an uploaded file
+// is a `string` in the exported type and a `File` in the schema, since FastAPI writes `format: binary` beside its media type.
+const INFERRED_SCHEMAS = ['RiskTrajectorySubject', 'RiskTrajectoryRatios', 'RiskTrajectoryComparisons', 'RiskTrajectoryPortfolioTrack', 'RiskTrajectoryHolding', 'Body_upload_file_api_v1_uploads_post'];
 
 const escapeRegExp = (/** @type {string} */ value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

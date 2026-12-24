@@ -55,7 +55,8 @@
         "backup_job_not_found": "Questo backup non è più sul server: creane uno nuovo.",
         "network": "Il server non risponde.",
         "unexpected": "Il server ha risposto con un errore: ricarica la pagina e riprova.",
-        "password_too_weak": "La password non rispetta le regole della password di un backup."
+        "password_too_weak": "La password non rispetta le regole della password di un backup.",
+        "backup_database_damaged": "Il backup non è riuscito: il database è danneggiato. Prima di fare altro, leggi «Un database danneggiato» nella guida."
       },
       "toast": {
         "warnings": "Backup pronto, con avvisi: controllali prima di farci affidamento."
@@ -103,7 +104,8 @@
         "allowed_backups_not_enough": "i backup che hai approvato non bastavano a fare posto al backup di sicurezza, e i dati non sono stati toccati",
         "allowed_backups_not_enough_missing": "i backup che hai approvato non bastavano a fare posto al backup di sicurezza, mancavano altri {missing}; non ne è stato cancellato nessuno",
         "allowed_backups_not_enough_removed": "i backup che hai approvato non bastavano a fare posto al backup di sicurezza; {removed, plural, one {ne è stato cancellato #} other {ne sono stati cancellati #}}, e i dati non sono stati toccati",
-        "unknown": "il motivo è nel log del server"
+        "unknown": "il motivo è nel log del server",
+        "allowed_backups_not_enough_stuck": "{stuck, plural, one {uno dei backup che hai approvato non si è potuto cancellare} other {# dei backup che hai approvato non si sono potuti cancellare}}, quindi non c'era posto per il backup di sicurezza; i dati non sono stati toccati"
       },
       "waiting": {
         "backup_running": "All'ultimo avvio era in corso un backup: lo applica il prossimo avvio.",
@@ -169,7 +171,8 @@
         "allow": {
           "notice": "Per fare posto al backup di sicurezza potrebbero essere cancellati tutti i backup elencati qui sotto: scaricali ora se ti servono.",
           "total": "{count, plural, one {# backup} other {# backup}}, {size} in tutto",
-          "check": "Ho capito: i backup elencati possono essere cancellati"
+          "check": "Ho capito: i backup elencati possono essere cancellati",
+          "optional": "Lo spazio dovrebbe bastare: puoi continuare anche senza spuntare la casella. Se poi non basta, il ripristino resta in attesa e i dati restano come sono."
         },
         "label": "Parola di conferma",
         "button": "Ripristina e riavvia",
@@ -185,7 +188,8 @@
         "stillPending": "LibreFolio si è riavviato, ma il ripristino non è stato applicato. {waiting}",
         "back": "Torna al backup",
         "failedTitle": "Il ripristino non è riuscito",
-        "stateUnreadable": "Lo stato del ripristino non si può leggere ({reason}): LibreFolio non serve dati finché l'amministratore non esegue ./dev.py backup pending sul server."
+        "stateUnreadable": "Lo stato del ripristino non si può leggere ({reason}): LibreFolio non serve dati finché l'amministratore non esegue ./dev.py backup pending sul server.",
+        "stillWaitingTitle": "Il ripristino aspetta ancora"
       },
       "errors": {
         "backup_upload_empty": "Il file è vuoto.",
@@ -250,7 +254,8 @@
         "owner_choice_required": "Scegli l'account che diventa del titolare prima di confermare.",
         "owner_choice_invalid": "L'account scelto non può diventare del titolare: scegline uno fra quelli proposti.",
         "owner_email_not_set": "LIBREFOLIO_ADMIN_EMAIL non è impostata: non si può scegliere l'account del titolare. Chiedi al fornitore dell'hosting.",
-        "owner_conflict": "Il backup contiene due account con lo stesso indirizzo o lo stesso nome, l'indirizzo del titolare come nome di un altro account, oppure un amministratore che aspetta ancora il suo link di configurazione: qui non si può ripristinare."
+        "owner_conflict": "Il backup contiene due account con lo stesso indirizzo o lo stesso nome, l'indirizzo del titolare come nome di un altro account, oppure un amministratore che aspetta ancora il suo link di configurazione: qui non si può ripristinare.",
+        "backups_not_removable_restart": "L'elenco dei backup è cambiato mentre lo leggevi, quindi LibreFolio non è stato riavviato. Guarda di nuovo l'elenco, poi riprova."
       },
       "password": {
         "intro": "Un backup sicuro: scrivi la password con cui è stato fatto.",
@@ -278,6 +283,14 @@
         "backupOf": "Backup del {date}, conservato su questo server.",
         "preparing": "Preparazione del backup per il controllo…",
         "alreadyWaiting": "Un ripristino attende già il prossimo avvio di LibreFolio. Prima riavvia LibreFolio o annulla il ripristino in «Ripristina un archivio»."
+      },
+      "space": {
+        "askYes": "All'ultimo avvio non c'era posto per il backup di sicurezza: ci sta solo cancellando tutti i backup elencati qui sotto. Scaricali se ti servono, poi dai il tuo sì e riavvia, oppure libera {missing} in un altro modo.",
+        "free": "Sul server non c'è abbastanza spazio libero per il backup di sicurezza dei dati attuali, fatto prima di sostituirli: libera almeno {missing}, poi riavvia LibreFolio per applicarlo.",
+        "now": "All'ultimo avvio non c'era posto per il backup di sicurezza dei dati attuali. Adesso c'è: riavvia LibreFolio per applicarlo.",
+        "allowed": "Il sì è già stato dato: per fare posto al backup di sicurezza, il prossimo avvio può cancellare i backup elencati qui sotto. Riavvia LibreFolio per applicare il ripristino.",
+        "allowedShort": "Hai già dato il permesso, ma adesso i backup approvati non bastano a fare posto al backup di sicurezza: libera almeno {missing} prima di riavviare, altrimenti il ripristino si annulla da solo.",
+        "goBack": "Il backup di sicurezza ci sta solo cancellando i backup elencati nella scheda Backup: torna al backup per decidere."
       }
     },
     "checks": {

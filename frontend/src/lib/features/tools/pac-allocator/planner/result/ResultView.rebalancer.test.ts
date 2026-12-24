@@ -64,12 +64,16 @@ import {PlannerDraft} from '../draft.svelte';
 import {REBALANCER_PLANNER_PROFILE} from '../profile';
 import type {RunOutcome} from '../run.svelte';
 import t5 from './__fixtures__/rebalancer-t5.json';
+import allCash from './__fixtures__/rebalancer-all-cash.json';
 import t4 from './__fixtures__/rebalancer-t4.json';
 import t4Deposit from './__fixtures__/rebalancer-t4-contribution.json';
 import browser from './__fixtures__/rebalancer-browser.json';
 import sales from './__fixtures__/rebalancer-sales.json';
 import yTopUp from './__fixtures__/rebalancer-y-top-up.json';
-import {formatExactPercent} from '../format';
+import {catalogCurrencyDigits, formatExactMoneyPlain, formatExactPercent} from '../format';
+import type {PlannerExactMoney} from '../types';
+import {get} from 'svelte/store';
+import {t} from '$lib/i18n';
 import {categoryColor} from '$lib/theme/chartCategories';
 import ResultView from './ResultView.svelte';
 
@@ -387,5 +391,28 @@ describe('a Rebalancer plan that sells', () => {
         mounted(fixture);
         expect(sectionIds()).toContain('allocation');
         expect(sectionIds()).not.toContain('taxes');
+    });
+});
+
+/*
+ * Plan §9.69 (release 1.5): the sentence under the cash table says «in total», so it reads the figure of the «Left in cash»
+ * card (`plan_accounts.final_cash`), which counts the cash the plan cannot use too. `accounting.free_cash` leaves it out.
+ */
+describe('the cash left in total, under the cash table (plan §9.69)', () => {
+    it.each([
+        ['the whole target is one cash, which the plan counts as out of reach', allCash, true],
+        ['nothing to do, and no cash is out of reach', t5, false],
+    ])('%s', async (_name, fixture, differs) => {
+        const solution = fixture.result.primary_solution;
+        const digits = catalogCurrencyDigits(fixture.result.catalogs.currencies);
+        const money = (amount: unknown) => formatExactMoneyPlain(amount as PlannerExactMoney, {digits});
+        const total = money(solution.plan_accounts.final_cash);
+        // PREMISE: whether the plan has cash it cannot use, the case where the two published figures part.
+        expect(total !== money(solution.accounting.free_cash)).toBe(differs);
+        mounted(fixture);
+        await fireEvent.click(screen.getByTestId('rebalancer-planner-result-toggle-all'));
+        flushSync();
+        await tick();
+        expect(screen.getByTestId('rebalancer-planner-ledger-free-cash').textContent?.trim()).toBe(get(t)('tools.pacAllocator.planner.result.ledger.freeCash', {values: {amount: total}}));
     });
 });

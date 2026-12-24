@@ -406,6 +406,7 @@ describe('BackupDownloadCard — failures', () => {
         ['a job that ran out of space', 'backup_no_space', 'job', JOB_ID, failedWhileRunning('backup_no_space')],
         ['a job that failed', 'backup_failed', 'job', JOB_ID, failedWhileRunning('backup_failed')],
         ['a job that failed without a code', 'backup_failed', 'job', JOB_ID, failedWhileRunning(null)],
+        ['a job that found the database damaged', 'backup_database_damaged', 'job', JOB_ID, failedWhileRunning('backup_database_damaged')],
         ['a job interrupted', 'backup_interrupted', 'job', JOB_ID, failedWhileRunning('backup_interrupted')],
     ])('%s → backup-error %s, backup.failed (%s) with an error toast', async (_case, code, what, jobId, arrive) => {
         await arrive();
@@ -415,7 +416,8 @@ describe('BackupDownloadCard — failures', () => {
         expect(card()).toHaveAttribute('data-busy', 'false');
         const error = screen.getByTestId('backup-error');
         expect(error).toHaveAttribute('data-error-code', code);
-        expect(error).toHaveTextContent(exactly(`backup.download.errors.${code}`));
+        expect(screen.getByTestId('backup-error-message')).toHaveTextContent(exactly(`backup.download.errors.${code}`));
+        expect(screen.queryAllByTestId('backup-error-docs'), 'the guide, for a damaged database only').toHaveLength(code === 'backup_database_damaged' ? 1 : 0);
         expect(screen.getByTestId('backup-create'), 'a new attempt is always offered').toHaveTextContent(exactly('common.tryAgain'));
         expect(screen.queryByTestId('backup-progress')).toBeNull();
         expect(screen.queryByTestId('backup-ready')).toBeNull();
@@ -430,6 +432,7 @@ describe('BackupDownloadCard — failures', () => {
         const error = screen.getByTestId('backup-error');
         expect(error).toHaveAttribute('data-error-code', 'backup_quota_exceeded');
         expect(error).toHaveTextContent(exactly('backup.download.errors.unexpected'));
+        expect(screen.queryByTestId('backup-error-docs')).toBeNull();
         expect(events()).toEqual([{name: 'backup.failed', detail: {code: 'backup_quota_exceeded', what: 'start', job_id: null}, toast: {variant: 'error', message: 'backup.download.errors.unexpected'}}]);
     });
 

@@ -33,17 +33,27 @@ from scripts.i18n_catalog import generated_catalogs, plugin_i18n_dirs
 # =============================================================================
 
 
-class Colors:
-    """ANSI color codes for terminal output."""
+def _colored() -> bool:
+    """Whether what is printed now goes to a terminal that wants colours: never in a file or a pipe, never with ``NO_COLOR``
+    set to anything. Asked at each print: ``text_to_stderr`` changes where the text goes."""
+    return not os.environ.get("NO_COLOR") and sys.stdout is not None and sys.stdout.isatty()
 
-    GREEN = "\033[0;32m"
-    YELLOW = "\033[1;33m"
-    RED = "\033[0;31m"
-    BLUE = "\033[0;34m"
-    CYAN = "\033[0;36m"
-    MAGENTA = "\033[0;35m"
-    BOLD = "\033[1m"
-    NC = "\033[0m"  # No Color
+
+class _TerminalCodes(type):
+    """The colour codes as attributes of ``Colors``, empty where colours have no place."""
+
+    GREEN = property(lambda _cls: "\033[0;32m" if _colored() else "")
+    YELLOW = property(lambda _cls: "\033[1;33m" if _colored() else "")
+    RED = property(lambda _cls: "\033[0;31m" if _colored() else "")
+    BLUE = property(lambda _cls: "\033[0;34m" if _colored() else "")
+    CYAN = property(lambda _cls: "\033[0;36m" if _colored() else "")
+    MAGENTA = property(lambda _cls: "\033[0;35m" if _colored() else "")
+    BOLD = property(lambda _cls: "\033[1m" if _colored() else "")
+    NC = property(lambda _cls: "\033[0m" if _colored() else "")  # No Color
+
+
+class Colors(metaclass=_TerminalCodes):
+    """ANSI color codes for terminal output: ``Colors.GREEN`` and the others, read when the text is printed."""
 
     @classmethod
     def success(cls, msg: str) -> str:
@@ -478,44 +488,21 @@ def is_port_in_use(port: int) -> bool:
         return s.connect_ex(("localhost", port)) == 0
 
 
-def check_server_running(action: str = "this operation", strict: bool = True, port: int | None = None) -> bool:
-    """
-    Check if a server is running on the relevant port for this DB operation.
+def check_server_running(action: str = "this operation", port: int | None = None) -> bool:
+    """Whether a database operation can go on: ``False``, after saying why, while a server runs on ``port``.
 
-    Args:
-        action: Description of the action being performed
-        strict: If True, exit on conflict. If False, warn and ask.
-        port: Port to check. Defaults to the PROD server port — pass the TEST
-            server port explicitly when the operation targets the test database
-            (SQLite locks are per-file, so only the server actually holding that
-            file matters, not whichever server happens to be running).
-
-    Returns:
-        True if can continue, False if should abort
+    ``action``: what was asked, as «applying migrations». ``port``: the production server's by default; pass the test
+    server's when the operation is on the test database (SQLite locks are per file, so only the server that holds that
+    file matters, not whichever server happens to run).
     """
     port = port if port is not None else get_server_port()
-
     if not is_port_in_use(port):
         return True
-
-    # Port is in use
-    if strict:
-        print(Colors.warning(f"⚠️  Important: {action} should be run with the server OFFLINE"))
-        print(Colors.warning("   Running while server is active can cause database locks."))
-        print()
-        print(Colors.error(f"❌ Server is currently running on port {port}"))
-        print()
-        print(Colors.warning(f"Please stop the server before {action}:"))
-        print("  1. Stop the server (Ctrl+C in server terminal)")
-        print(f"  2. Or kill the process: {Colors.success(f'lsof -ti:{port} | xargs kill -9')}")
-        print()
-        return False
-    else:
-        print(Colors.warning(f"⚠️  Warning: Server is running on port {port}"))
-        print(Colors.warning(f"   {action} while server is active may cause issues."))
-        print()
-        response = input("Continue anyway? (y/N) ").strip().lower()
-        return response == "y"
+    print_error(f"Nothing done: a server is running on port {port}")
+    print(f"   {action[:1].upper()}{action[1:]} needs the database to itself: a running server can lock it.")
+    print()
+    print("👉 Stop the server (Ctrl+C in its terminal), then run this command again")
+    return False
 
 
 # =============================================================================
@@ -564,7 +551,7 @@ def node_heap_env(env: Optional[dict] = None) -> dict:
     return {**(env or {}), "NODE_OPTIONS": f"{current} --max-old-space-size={NODE_HEAP_MB}".strip()}
 
 
-def run_command_live(cmd: list, cwd: Optional[Path] = None, env: Optional[dict] = None) -> int:
+def run_command_live(cmd: list, cwd: Optional[Path] = None, env: Optional[dict] = None, pass_fds: Tuple[int, ...] = ()) -> int:
     """
     Run a command with live output (stdout/stderr to terminal).
 
@@ -572,6 +559,7 @@ def run_command_live(cmd: list, cwd: Optional[Path] = None, env: Optional[dict] 
         cmd: Command as list of strings
         cwd: Working directory
         env: Environment variables to add
+        pass_fds: Descriptors the command inherits, such as a lock it must hold as long as it runs
 
     Returns:
         Exit code
@@ -581,7 +569,7 @@ def run_command_live(cmd: list, cwd: Optional[Path] = None, env: Optional[dict] 
         full_env.update(env)
 
     try:
-        result = subprocess.run(cmd, cwd=cwd or get_project_root(), env=full_env)
+        result = subprocess.run(cmd, cwd=cwd or get_project_root(), env=full_env, pass_fds=pass_fds)
         return result.returncode
     except KeyboardInterrupt:
         print("\n" + Colors.warning("Interrupted"))
@@ -743,6 +731,11 @@ def print_error(msg: str):
 def print_info(msg: str):
     """Print an info message."""
     print(f"{Colors.BLUE}ℹ️  {msg}{Colors.NC}")
+
+
+def print_progress(msg: str):
+    """Print what begins now: no colour, for it is not done yet, and at once, before what the work itself writes."""
+    print(f"⏳ {msg}", flush=True)
 
 
 # =============================================================================

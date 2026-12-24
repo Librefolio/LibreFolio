@@ -43,7 +43,14 @@ def _total(items: Sequence) -> str:
     return _human(sum(item.size for item in items))
 
 
-def _print_list(data_dir: Path, items: Sequence) -> None:
+def _order(items: Sequence) -> str:
+    """The order in which the start deletes ``items`` (``restore_room._in_order``)."""
+    from backend.app.services.platform.instance_backup.last_backup import DAMAGED  # noqa: PLC0415 — keep dev.py's start light
+
+    return "those with a damaged database first, then the oldest" if any(DAMAGED in item.job.warnings for item in items) else "the oldest first"
+
+
+def _print_list(data_dir: Path, items: Sequence, *, title: str = "In") -> None:
     """Every backup of the list, whole: the person is asked to approve it."""
     from datetime import UTC  # noqa: PLC0415
 
@@ -52,7 +59,7 @@ def _print_list(data_dir: Path, items: Sequence) -> None:
 
     sizes = [_human(item.size) for item in items]
     width = max(map(len, sizes))
-    print(f"\n   In {backups_dir(data_dir)}:")
+    print(f"\n   {title} {backups_dir(data_dir)}:")
     for item, size in zip(items, sizes, strict=True):
         print(f"     • {item.job.created_at.astimezone(UTC):%Y-%m-%d %H:%M} UTC   {size:>{width}}   {_safe(item.folder.name)}")
     print()
@@ -63,14 +70,14 @@ def _print_list(data_dir: Path, items: Sequence) -> None:
 # =============================================================================
 
 
-#: When a restore is confirmed without a permission nobody gave (``room_missing`` of its report): never. With ``possible``
-#: here, one that only may lack the room would be confirmed, and would wait if it does.
-WITHOUT_PERMISSION: frozenset[str] = frozenset()
+#: When ``--yes`` confirms without the permission to delete (``room_missing`` of the report): the room only may lack, and the
+#: restore waits if it does.
+WITHOUT_PERMISSION: frozenset[str] = frozenset({"possible"})
 
 
 def permission_missing(report, allowed: bool) -> bool:
-    """Whether a restore cannot be confirmed as it is: its safety backup needs, or may need, the room of kept backups, and
-    nobody allowed deleting them. The one place of the rule, for a script and for the terminal."""
+    """Whether a script's restore cannot be confirmed: its safety backup surely needs the room of kept backups, and nobody
+    allowed deleting them. The terminal asks in either case."""
     return bool(report.backups_to_allow) and not allowed and report.room_missing not in WITHOUT_PERMISSION
 
 
@@ -80,15 +87,18 @@ def permission(args, report, data_dir: Path) -> list[str] | None:
     if not report.backups_to_allow:
         return []
     items = _kept(data_dir, report.backups_to_allow)
-    if not permission_missing(report, args.allow_removing_backups):
-        if not args.allow_removing_backups:
-            return []
+    if args.allow_removing_backups:
         if items:
             count = "1 backup" if len(items) == 1 else f"{len(items)} backups"
-            print(f"\n⚠️  {count} kept on this server may be deleted, as allowed: the oldest first, and only as many as needed\n")
+            print(f"\n⚠️  {count} kept on this server may be deleted, as allowed\n   {_order(items).capitalize()}, and only as many as needed.\n")
         return list(report.backups_to_allow)
+    if args.yes and not permission_missing(report, False):
+        print("\n⚠️  There may be too little room for the safety backup")
+        print("   --yes alone does not allow deleting backups. If the room is too little, the restore waits.")
+        print(f"   With --allow-removing-backups it could use the room of {_these(items)} ({_total(items)}).\n")
+        return []
     if args.yes:
-        print(f"\n❌ Nothing restored: the safety backup may need the room of {_these(items)} ({_total(items)})")
+        print(f"\n❌ Nothing restored: the safety backup needs the room of {_these(items)} ({_total(items)})")
         print("   --yes alone does not allow deleting them. No backup was deleted, and the checked copy was removed.")
         if items:
             _print_list(data_dir, items)
@@ -152,7 +162,7 @@ def print_waiting(data_dir: Path, state) -> bool:
         _print_short(room.missing_bytes, given=state.allow_removing_backups is not None)
     elif items:
         print(f"⚠️  The next start may delete {_these(items)}, as allowed (no_space)")
-        print("   The oldest first, and only as many as the safety backup needs.")
+        print(f"   {_order(items).capitalize()}, and only as many as the safety backup needs.")
         _print_list(data_dir, items)
         print("👉 Restart LibreFolio to apply the restore.")
     else:
@@ -170,16 +180,19 @@ def _print_short(missing: int, *, given: bool) -> None:
     print(f"\n👉 Free at least {_to_free(missing)} on the data disk, then restart LibreFolio.")
 
 
-def print_cancelled_itself(state, *, last: bool) -> None:
+def print_cancelled_itself(data_dir: Path, state, *, last: bool) -> None:
     """A restore the start rolled back because the backups it might delete were not enough. ``last``: said later, of the last
     restore, with its dates."""
     from scripts.backup_cli import _safe, _when  # noqa: PLC0415 — it imports this module's functions
 
     gone = state.removed_backups
-    kept = "and no backup was deleted " if gone == 0 else ""
+    kept = "and no backup was deleted " if gone == 0 and not state.stuck_backups else ""
     print(f"⚠️  The {'last ' if last else ''}restore cancelled itself: the data is as it was{',' if kept else ''} {kept}({state.reason})")
     if last:
         print(f"   On {_when(state.finished_at)}; backup made by LibreFolio {_safe(state.backup_app_version)} on {_when(state.backup_created_at)}.")
+    if state.stuck_backups:
+        _print_stuck(data_dir, state)
+        return
     if gone:
         print(f"   {gone} of the backups you allowed {'was' if gone == 1 else 'were'} deleted before the room proved too little.")
     if state.missing_bytes is None:
@@ -188,6 +201,23 @@ def print_cancelled_itself(state, *, last: bool) -> None:
         return
     print(f"   Even without the backups you allowed, the safety backup needed {_to_free(state.missing_bytes)} more.")
     print(f"\n👉 Free at least {_to_free(state.missing_bytes)} on the data disk, then restore the archive again.")
+
+
+def _print_stuck(data_dir: Path, state) -> None:
+    """Some of the backups the restore might delete could not be: which, and what to do."""
+    lacked = "" if state.missing_bytes is None else f", so the safety backup lacked {_to_free(state.missing_bytes)}"
+    print(f"   {len(state.stuck_backups)} of the backups you allowed could not be deleted{lacked}")
+    if state.removed_backups:
+        print(f"   {state.removed_backups} other {'backup you allowed was' if state.removed_backups == 1 else 'backups you allowed were'} deleted")
+    items = _kept(data_dir, state.stuck_backups)
+    if items:
+        _print_list(data_dir, items, title="Not deleted, in")
+    else:
+        print()
+    free = "free some space on the data disk" if state.missing_bytes is None else f"free at least {_to_free(state.missing_bytes)} on the data disk"
+    print('👉 Read why in the log of that start: "A kept backup could not be removed"')
+    print(f"   Delete {'that backup' if len(items) == 1 else 'those backups'} yourself, or {free}" if items else f"   {free[0].upper()}{free[1:]}")
+    print("   Then restore the archive again")
 
 
 # =============================================================================
@@ -232,7 +262,7 @@ def allow(data_dir: Path) -> int:
     except (OSError, BackupPathError) as exc:
         print(f"❌ Nothing allowed: the restore could not be changed ({getattr(exc, 'strerror', None) or type(exc).__name__})")
         return 1
-    print("   The oldest first, and only as many as the safety backup needs.")
+    print(f"   {_order(items).capitalize()}, and only as many as the safety backup needs.")
     _print_list(data_dir, items)
     return _restart(data_dir, state.stage_id)
 

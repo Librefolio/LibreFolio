@@ -48,10 +48,17 @@ Debajo del informe: **Descartar este archivo** descarta la comprobación y su co
 
 Si al servidor puede faltarle espacio para la copia de seguridad previa, un recuadro amarillo sobre la palabra enumera las copias de seguridad conservadas en el servidor que la restauración puede eliminar.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="El final de la ventana de restauración: un recuadro amarillo con dos copias que pueden eliminarse, cada una con su tamaño y un botón Descargar, la casilla que hay que marcar y la palabra que hay que escribir"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 1. Con **Descargar**, en su fila, baja las que necesites.
 2. Marca **Entiendo: las copias de la lista pueden eliminarse**. **Restaurar y reiniciar** necesita tanto la marca como la palabra.
 
-La restauración elimina solo las que necesita, las más antiguas primero ([Cuando la copia de seguridad previa no tiene espacio](next_start.md#safety-room)).
+Cuando la ventana dice que el espacio debería bastar, la marca es opcional. Sin ella no se elimina ninguna copia, y la restauración queda en espera si el espacio no basta.
+
+La restauración elimina solo las que necesita, primero las que tienen la base de datos dañada y luego las más antiguas ([Cuando la copia de seguridad previa no tiene espacio](next_start.md#safety-room)).
 
 ---
 
@@ -67,7 +74,8 @@ Cuando LibreFolio vuelve a responder, la página muestra el resultado.
 | Resultado | Lo que ves | Qué hacer |
 | --- | --- | --- |
 | ✅ **Funcionó** | La página de inicio de sesión, sin ningún mensaje: todas las sesiones han terminado | Inicia sesión con un administrador de la copia de seguridad, con la contraseña que este tenía cuando se hizo la copia de seguridad |
-| ↩️ **No se llevó a cabo** | **La restauración no se completó**, con el motivo. *Los datos están como antes: …* significa que se revirtió, *… repuestos desde la copia de seguridad hecha antes de la restauración* cuando los datos volvieron desde ella; *LibreFolio se reinició, pero la restauración no se aplicó.* significa que un inicio la dejó esperando | **Volver a la copia de seguridad** y después [Qué dice Configuración › Administración › Copia de seguridad](../backup_moving.md#restore-settings-problems) |
+| ↩️ **No se llevó a cabo** | **La restauración no se completó**, con el motivo. *Los datos están como antes: …* significa que se revirtió, *… repuestos desde la copia de seguridad hecha antes de la restauración* cuando los datos volvieron desde ella | **Volver a la copia de seguridad** y después [Qué dice Configuración › Administración › Copia de seguridad](../backup_moving.md#restore-settings-problems) |
+| ⏳ **Sigue esperando** | **La restauración sigue en espera**, con *LibreFolio se reinició, pero la restauración no se aplicó.* y el motivo: ese inicio la dejó esperando | **Volver a la copia de seguridad**: la tarjeta dice qué necesita ([Una restauración en espera](#a-restore-waiting)) |
 | ⏳ **Tarda mucho** | Después de un minuto: *LibreFolio aún no ha vuelto …* o, si nunca se detuvo, *LibreFolio no se ha detenido …*, con **Volver a la copia de seguridad** | Inicia o reinicia LibreFolio tú mismo: la restauración se aplica en ese inicio ([Qué dice Configuración › Administración › Copia de seguridad](../backup_moving.md#restore-settings-problems)) |
 
 ??? info "🎟️ Cómo sabe la página el resultado"
@@ -80,7 +88,7 @@ Cuando LibreFolio vuelve a responder, la página muestra el resultado.
 
 ---
 
-## ⏳ Una restauración en espera
+## ⏳ Una restauración en espera {: #a-restore-waiting }
 
 Una restauración confirmada y aún no aplicada ocupa el lugar de **Elegir un archivo…**: una confirmada desde la línea de comandos, o aquí cuando LibreFolio no se detuvo o un inicio la dejó esperando. La tarjeta dice **Una restauración espera el próximo inicio de LibreFolio**, con la copia de seguridad, quién la confirmó (`cli` desde la línea de comandos), cuándo y el motivo si un inicio la dejó esperando.
 
@@ -92,6 +100,22 @@ Espera como máximo 24 horas desde su confirmación, y solo en el mismo contened
 | **Cancelar la restauración** | La descarta junto con su copia comprobada, como hace `backup pending --cancel`: los datos permanecen como están |
 
 Mientras un inicio aplica la restauración, la tarjeta dice *Un inicio de LibreFolio está aplicando la restauración.*
+
+### 🧹 Cuando no había espacio {: #restore-waiting-room }
+
+Un inicio sin espacio para la [copia de seguridad previa](next_start.md#safety-room) deja la restauración en espera. La tarjeta dice entonces qué necesita ahora:
+
+| La tarjeta | Qué hacer |
+| --- | --- |
+| Enumera las copias conservadas que habría que eliminar, con una casilla para marcar | Descarga las que necesites, marca la casilla y pulsa **Reiniciar ahora y restaurar**: hasta entonces está desactivado. O libera de otra forma el espacio indicado |
+| Enumera las mismas copias, con el permiso ya dado | **Reiniciar ahora y restaurar** |
+| Indica el espacio que hay que liberar | Libéralo en el disco de los datos y reinicia |
+| Dice que ahora hay sitio | **Reiniciar ahora y restaurar** |
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="restore-waiting" alt="La tarjeta Restaurar un archivo con una restauración que espera espacio: un recuadro amarillo con dos copias que habría que eliminar, cada una con su tamaño y un botón Descargar, la casilla para marcar y el botón de reinicio aún desactivado"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 
