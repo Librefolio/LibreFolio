@@ -35,7 +35,7 @@ from backend.app.services.financial_math.weights import largest_weight_deviation
 from backend.app.services.pac_allocator import planner_report as report
 from backend.app.services.pac_allocator.evaluation.economics import final_cash_by_cell, initial_cash_by_cell
 from backend.app.services.pac_allocator.evaluation.facts import rebalancer_score
-from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits, zero_reference_share
+from backend.app.services.pac_allocator.evaluation.limits import plan_costs, plan_reference, resolve_scenario_limits, zero_reference_share
 from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index
 from backend.app.services.pac_allocator.models import FIDELITY_LEVEL_WEIGHTS, ExactCashEntry, ExactEvaluation, ExactPlannerScenario, ExactPolicyView, ExactRoundingTopUp
 from backend.app.services.pac_allocator.numeric import ExactRatio
@@ -211,10 +211,9 @@ def build_uninvested_row(scenario: ExactPlannerScenario, evaluation: ExactEvalua
     before_items = sum((before.get((entry.broker_id, entry.currency), _ZERO) for entry in scenario.cash_entries if entry.weight != _ZERO), _ZERO)
     before_value = wealth - accounting.current_invested - before_items
     # TL-5 of project 67: the row's two parts. The money lost is ``F − W`` (``wealth_loss``); what is left of ``N`` is the
-    # cash with no target and the contributions not deposited. In the PAC the base is ``R``, and the cash outside it pays its
-    # own losses (SLIP, the developer's decision (b) of 02/12/2026): the row's «costs» is what the base lost, ``F − W`` less
-    # ``trapped_loss``. In the Rebalancer the base is all of ``F``.
-    lost = accounting.wealth_loss if scenario.product == "rebalancer" else accounting.wealth_loss - accounting.trapped_loss
+    # cash with no target and the contributions not deposited. In the PAC the base is ``R``, and the row's «costs» is what the
+    # base lost (``plan_costs``).
+    lost = plan_costs(scenario, accounting)
 
     def part(before: ExactRatio, final: ExactRatio) -> RebalancerUninvestedPart:
         return RebalancerUninvestedPart(
@@ -366,7 +365,7 @@ def build_score(scenario: ExactPlannerScenario, view: ExactPolicyView, evaluatio
     # ``R`` (lot SLIP, ``plan_reference``): ``F`` in the Rebalancer.
     wealth = plan_reference(scenario, accounting)
     fidelity = scenario.target_fidelity
-    score = rebalancer_score(fidelity, evaluation.assets, evaluation.cash_targets, accounting, reference=wealth)
+    score = rebalancer_score(fidelity, evaluation.assets, evaluation.cash_targets, accounting, costs=plan_costs(scenario, accounting), reference=wealth)
     weighted = fidelity is not None and fidelity.kind == "weighted"
     before, final = _cash_values(scenario, evaluation)
     # The items of the distance in the order the plan publishes them (X14: the first item at the largest deviation is named):

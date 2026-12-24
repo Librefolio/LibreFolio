@@ -98,6 +98,9 @@ class ExactAccountingEvaluation:
     # spread and rounding of its conversions. That cash is outside the base and counted at its final value, so the base's
     # free cash never pays its cost: ``shortfall = free + reserves + losses + rounding − trapped_loss``.
     trapped_loss: ExactRatio
+    # What the cells and the contributions with no road are worth at the end, the ``V`` of that rule: ``trapped_loss = max(0,
+    # trapped − V)``. The value «as the solver sees it» moves it by its reserves (``evaluation.solver_view``).
+    no_road_value: ExactRatio
     # B1 (project 67), specifica §5-§6: the wealth the plan starts from and ends with, the money lost on the way, and what is
     # neither in an Asset nor in a cash cell with a target. ``F`` counts every selected cash, trapped or not.
     initial_wealth: ExactRatio
@@ -118,10 +121,7 @@ class ExactAccountingEvaluation:
             "trapped_loss",
         ):
             _require_nonnegative(getattr(self, field), field)
-        # What the base lost (SLIP of project 67) is the plan's money lost less the share of the cash that reaches no buy: that
-        # cash cannot lose more than itself, nor more than the whole plan.
-        if self.trapped_loss > min(self.trapped_funding, self.wealth_loss):
-            raise ValueError("the loss of the cash that reaches no buy cannot exceed that cash or the plan's money lost")
+        self._require_trapped_loss()
         if self.trapped_funding != self.selected_funding - self.reachable_funding:
             raise ValueError("trapped funding must equal selected less reachable")
         if self.fixed_reference != self.current_invested + self.reachable_funding:
@@ -138,6 +138,14 @@ class ExactAccountingEvaluation:
         # The same identity as ``identity_delta``, read on the whole wealth: trapped cash enters both sides and cancels.
         if self.wealth_loss != self.physical_reserves + self.economic_losses + self.rounding_adjustment + self.identity_delta:
             raise ValueError("wealth loss does not reconcile with reserves, losses and rounding")
+
+    def _require_trapped_loss(self) -> None:
+        # What the base lost (SLIP of project 67) is the plan's money lost less the share of the cash that reaches no buy: that
+        # cash cannot lose more than itself, nor more than the whole plan.
+        if self.trapped_loss != max(ExactRatio(0), self.trapped_funding - self.no_road_value):
+            raise ValueError("the loss of the cash that reaches no buy must be what is missing from its final value")
+        if self.trapped_loss > min(self.trapped_funding, self.wealth_loss):
+            raise ValueError("the loss of the cash that reaches no buy cannot exceed that cash or the plan's money lost")
 
 
 @dataclass(frozen=True, slots=True)

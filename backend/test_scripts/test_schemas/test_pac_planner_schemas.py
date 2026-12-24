@@ -4070,17 +4070,18 @@ def test_no_op_results_forbid_actions_costs_and_portfolio_changes(product: str, 
 # PN §9.42 (release 1.5) moves both: the request's exposures travel as groups, each category named once in ``exposure_labels``.
 # CF-9 (release 1.5) moves both: the result no longer carries the figures no page reads (the solution's id and kind, the deployment,
 # the solver's sense and tolerances, the accounting's derived figures, the top-ups' postings and value, the issues' message key).
+# PN §9.61 (release 1.5) moves both: the margin of an unproven plan carries ``scale_end``, the end of the scale it is read on.
 PLANNER_FULL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param(
         PAC_PLAN_INPUT_ADAPTER,
         PAC_PLAN_OUTPUT_ADAPTER,
-        "b6b3b8cea2750578e8b7cdf3fff3a23abb7afeb0dd0875ab26556c30fb0b65b5",
+        "9dbdf8ef6e3dc76c32719b9a0a42c3956d79599b9d13aaf9fd73d42c08ad6e21",
         id="pac",
     ),
     pytest.param(
         REBALANCER_PLAN_INPUT_ADAPTER,
         REBALANCER_PLAN_OUTPUT_ADAPTER,
-        "7633e83dd41bab1cb3fb54752736c2eb72450d807c97d32395c2b3b662f768b5",
+        "42530eea4dced65d86e2aee9ec1acc674aaafca0f3f9d089602231719269321b",
         id="rebalancer",
     ),
 )
@@ -4542,7 +4543,7 @@ def _cash_in_a_currency_before_the_valuation(payload: JsonObject) -> None:
 REBALANCER_RESULT_REJECTION_CASES = (
     pytest.param(_medium_mutated(_set(("primary_solution", "plan_accounts", "money_lost", "broker_withheld_tax"), _money("1.42"))), "The money lost, by entry, must sum to the initial less the final wealth", id="money-lost-off-by-a-cent"),
     pytest.param(_medium_mutated(_set(("primary_solution", "score", "plan_score"), _money("2.27"))), "The plan score must equal λ·D/F plus the money lost", id="plan-score"),
-    pytest.param(_medium_mutated(lambda payload: _set_distance_per_wealth(payload, Fraction("0.84"))), "The distance per wealth must be the squared residuals of the items plus the uninvested squared, over the reference", id="distance-per-wealth"),
+    pytest.param(_medium_mutated(lambda payload: _set_distance_per_wealth(payload, Fraction("0.84"))), "The distance per wealth must be the squared residuals of the items plus the uninvested squared, its costs counted where they weigh most, over the reference", id="distance-per-wealth"),
     pytest.param(_medium_mutated(_set(("primary_solution", "score", "largest_deviation_after"), _finite("0.04"))), "The largest deviation must be read off the items' weights", id="largest-deviation"),
     # X14, «which entry»: after the plan asset-c is 5 points off, the furthest; naming another item, an item that is not one of
     # the distance (a cash cell with no target, the uninvested row has no reference at all), or none, is refused.
@@ -4629,7 +4630,7 @@ def test_limit_only_cash_row_sits_inside_the_uninvested_row() -> None:
 
     counted_twice = _medium_with_a_limit_only_cash_row()
     _set_distance_per_wealth(counted_twice, Fraction("0.3137245"))  # (5² + 5² + 3.57²) / 200: the row as an item
-    _reject_because(REBALANCER_PLAN_OUTPUT_ADAPTER, counted_twice, "The distance per wealth must be the squared residuals of the items plus the uninvested squared, over the reference")
+    _reject_because(REBALANCER_PLAN_OUTPUT_ADAPTER, counted_twice, "The distance per wealth must be the squared residuals of the items plus the uninvested squared, its costs counted where they weigh most, over the reference")
 
 
 def _medium_target_first() -> JsonObject:
@@ -4825,9 +4826,10 @@ def test_a_fixed_order_may_be_not_applied_after_a_rejected_named_tie_break() -> 
 # PN §9.42 (release 1.5) moves both: the request's exposures travel as groups, each category named once in ``exposure_labels``.
 # CF-9 (release 1.5) moves both: the result no longer carries the figures no page reads (the solution's id and kind, the deployment,
 # the solver's sense and tolerances, the accounting's derived figures, the top-ups' postings and value, the issues' message key).
+# PN §9.61 (release 1.5) moves both: the margin of an unproven plan carries ``scale_end``, the end of the scale it is read on.
 TOOL_SCHEMA_FINGERPRINT_CASES = (
-    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "d123219efff26ad12aa65cf0f94cbafe45200238e66d1b0cc696c892a9d700d8", id="pac"),
-    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "236bd81fb636bc7c1bbfa3de7086e8cb231c84eab187db4bb047768f54063008", id="rebalancer"),
+    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "eb5de047d2ba88a2d4dfd7c95dff4a380b456dbc3ad1f5707c18fadc7a0ae7a5", id="pac"),
+    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "7ba4d5cc300a2aaa94da6f740c9cddcd5141cd93eab2ff574172743b31869771", id="rebalancer"),
 )
 
 
@@ -5003,14 +5005,17 @@ def _not_proven_browser(margin: dict | None) -> dict:
 def test_a_plan_not_proven_carries_its_margin_in_the_valuation_currency() -> None:
     """Lot MG: «ottimo locale (entro X)». A positive amount in the valuation currency, beside a published plan; none for a
     plan of the wide model, never zero, never in another currency, never without a plan."""
-    REBALANCER_TOOL_OUTPUT_ADAPTER.validate_python(_not_proven_browser({"amount": "0.14", "currency": "EUR"}))
+    REBALANCER_TOOL_OUTPUT_ADAPTER.validate_python(_not_proven_browser({"amount": "0.14", "scale_end": "2.5", "currency": "EUR"}))
     REBALANCER_TOOL_OUTPUT_ADAPTER.validate_python(_not_proven_browser(None))
     with pytest.raises(ValidationError, match="valuation currency"):
-        REBALANCER_TOOL_OUTPUT_ADAPTER.validate_python(_not_proven_browser({"amount": "0.14", "currency": "USD"}))
+        REBALANCER_TOOL_OUTPUT_ADAPTER.validate_python(_not_proven_browser({"amount": "0.14", "scale_end": "2.5", "currency": "USD"}))
     with pytest.raises(ValidationError):
-        REBALANCER_TOOL_OUTPUT_ADAPTER.validate_python(_not_proven_browser({"amount": "0", "currency": "EUR"}))
+        REBALANCER_TOOL_OUTPUT_ADAPTER.validate_python(_not_proven_browser({"amount": "0", "scale_end": "2.5", "currency": "EUR"}))
+    for no_end in ({}, {"scale_end": "0"}):
+        with pytest.raises(ValidationError, match="scale_end"):
+            REBALANCER_TOOL_OUTPUT_ADAPTER.validate_python(_not_proven_browser({"amount": "0.14", "currency": "EUR"} | no_end))
     with pytest.raises(ValidationError, match="wide model"):
-        NotProvenProof.model_validate({"kind": "not_proven", "reason_code": "allocation.limits_leave_no_rounding_room", "margin": {"amount": "0.01", "currency": "EUR"}})
+        NotProvenProof.model_validate({"kind": "not_proven", "reason_code": "allocation.limits_leave_no_rounding_room", "margin": {"amount": "0.01", "scale_end": "2.5", "currency": "EUR"}})
 
 
 def test_a_result_without_a_plan_carries_no_margin() -> None:
@@ -5021,7 +5026,7 @@ def test_a_result_without_a_plan_carries_no_margin() -> None:
     result = planner.plan_exact_scenario(cases.t4(), solver_time_budget_seconds=0.0).result
     assert result.result_state == "ready_no_incumbent", "PREMISE: no plan in no time"
     data = json.loads(REBALANCER_TOOL_OUTPUT_ADAPTER.dump_json(result))
-    data["proof"]["margin"] = {"amount": "0.01", "currency": "EUR"}
+    data["proof"]["margin"] = {"amount": "0.01", "scale_end": "2.5", "currency": "EUR"}
     with pytest.raises(ValidationError, match="published plan"):
         REBALANCER_TOOL_OUTPUT_ADAPTER.validate_python(data)
 
@@ -5033,9 +5038,9 @@ def test_the_pac_carries_a_margin_as_the_rebalancer() -> None:
     result = _pac_no_op_result()
     currency = result["scenario_basis"]["valuation_currency"]
     assert result["proof"]["kind"] == "not_proven", "PREMISE: a plan not proven"
-    result["proof"]["margin"] = {"amount": "0.01", "currency": currency}
+    result["proof"]["margin"] = {"amount": "0.01", "scale_end": "2.5", "currency": currency}
     PAC_PLAN_OUTPUT_ADAPTER.validate_python(result)
-    result["proof"]["margin"] = {"amount": "0.01", "currency": "USD"}
+    result["proof"]["margin"] = {"amount": "0.01", "scale_end": "2.5", "currency": "USD"}
     with pytest.raises(ValidationError, match="valuation currency"):
         PAC_PLAN_OUTPUT_ADAPTER.validate_python(result)
 

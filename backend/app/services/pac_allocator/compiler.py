@@ -77,6 +77,7 @@ from backend.app.services.pac_allocator.objectives import (
     build_objective_cascade,
     compute_objective_inputs,
 )
+from backend.app.services.pac_allocator.stuck_cash import stuck_cash
 
 __all__ = [
     "CompiledProgram",
@@ -156,6 +157,7 @@ def _probe_objective_inputs(scenario: ExactPlannerScenario, view: ExactPolicyVie
             reference=Fraction(reference.numerator, reference.denominator),
             cash_target_by_cell={(row.broker_id, row.currency): as_float(row.target_value) for row in evaluation.cash_targets},
             fidelity=scenario.target_fidelity,
+            stuck=stuck_cash(scenario, evaluation.accounting, frozenset((row.broker_id, row.currency) for row in evaluation.ledgers)),
         ),
         reference,
     )

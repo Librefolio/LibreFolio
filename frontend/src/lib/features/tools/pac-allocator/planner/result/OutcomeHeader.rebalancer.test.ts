@@ -102,7 +102,7 @@ describe('the Rebalancer result header', () => {
     it('a plan not proven shows its margin in the proof badge, masked and unmasked in place (lot MG)', async () => {
         // The G5 answer made not proven, with the margin the backend publishes (the fixture file untouched).
         const variant = structuredClone(browser) as {result: Record<string, unknown>};
-        variant.result.proof = {kind: 'not_proven', reason_code: 'allocation.proof_not_confirmed', margin: {amount: '0.14', currency: 'EUR'}};
+        variant.result.proof = {kind: 'not_proven', reason_code: 'allocation.proof_not_confirmed', margin: {amount: '0.14', scale_end: '14.85', currency: 'EUR'}};
         mounted(variant);
         const badge = () => document.querySelector('[data-badge="proof"]')?.textContent ?? '';
         const digits = catalogCurrencyDigits((browser.result as {catalogs: {currencies: Parameters<typeof catalogCurrencyDigits>[0]}}).catalogs.currencies);

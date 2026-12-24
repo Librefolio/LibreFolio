@@ -142,8 +142,8 @@ def _validate_rebalancer_items(solution: PlannerPlanSolution) -> None:
 
     The items of the distance are the Asset rows and the cash rows with a target weight; a cash row with only a limit sits
     inside the uninvested row, as in the exact replay. The items and the uninvested row add up to ``R`` before and after the
-    plan; the target weights of the items sum to one. ``D`` is the sum of the squared residuals of the items plus ``N²``; the
-    largest deviation is read off the same items (X14: the cash rows with a target). Final invested may be zero (contract §3).
+    plan; the target weights of the items sum to one. ``D`` is the sum of the squared residuals of the items plus ``N²``, the
+    money lost counted where it weighs most (``_cash_distance``); the largest deviation is read off the same items (X14: the cash rows with a target). Final invested may be zero (contract §3).
     """
     accounting = solution.accounting
     wealth = solution.weight_reference()
@@ -191,15 +191,29 @@ def _validate_rebalancer_uninvested(solution: PlannerPlanSolution, items: list, 
         raise ValueError("The uninvested row's costs cannot be below zero")
 
 
+def _cash_distance(solution: PlannerPlanSolution) -> Fraction:
+    """The cash part of ``D``, read off the published rows (release 1.5, plan §9.60; the engine's own is
+    ``evaluation.facts._cash_distance``): the largest among the ways of giving the row's «costs» back, to the cash with no
+    target, to a cash with one, or to none, so that a plan never comes nearer by paying a cost."""
+    residuals = [money_fraction(row.residual) for row in _distance_cash_rows(solution)]
+    uninvested = money_fraction(solution.uninvested_row.final_value)
+    if not residuals:
+        return uninvested**2
+    costs = money_fraction(solution.uninvested_row.costs.final_value)
+    left = uninvested - costs
+    ways = [[*residuals, left], [*residuals, uninvested]]
+    ways += [[*residuals[:at], residuals[at] + costs, *residuals[at + 1 :], left] for at in range(len(residuals))]
+    return max(sum((value**2 for value in way), Fraction()) for way in ways)
+
+
 def _validate_rebalancer_score(solution: PlannerPlanSolution, items: list, wealth: Fraction) -> None:
     """``D``, ``D/F``, the money lost, the largest deviations and the published stages, all read off the items."""
     accounts = solution.plan_accounts
-    uninvested = solution.uninvested_row
     score = solution.score
-    distance = sum((money_fraction(row.residual) ** 2 for row in items), Fraction()) + money_fraction(uninvested.final_value) ** 2
+    distance = sum((money_fraction(row.residual) ** 2 for row in solution.asset_rows), Fraction()) + _cash_distance(solution)
     # D/R; at R = 0 every item and N are 0 (``_nothing_on_a_zero_reference``), so D is 0 and so is D/R.
     if money_fraction(score.distance_per_wealth) != (distance / wealth if wealth else Fraction()):
-        raise ValueError("The distance per wealth must be the squared residuals of the items plus the uninvested squared, over the reference")
+        raise ValueError("The distance per wealth must be the squared residuals of the items plus the uninvested squared, its costs counted where they weigh most, over the reference")
     # The money lost stays on F in both Tools (SLIP-0 §5.2.1): the cash that cannot leave is in F and in W, and cancels.
     if money_fraction(score.wealth_loss) != money_fraction(accounts.initial_wealth) - money_fraction(accounts.final_wealth):
         raise ValueError("The score's money lost must equal the initial less the final wealth")
