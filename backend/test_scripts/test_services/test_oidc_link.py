@@ -7,7 +7,8 @@ Whole rounds in this process, on the harness of ``fixtures/oidc/rounds.py``. Pin
 2. **Unlink**: never the last way in, and a link to an earlier provider is not one; every link of the account goes.
 3. **Synchronise**: the address of an account without a password, and nothing else; never another account.
 4. **An administrator's link**: it replaces every link, ends the sessions and is spent only when it works; who may use it.
-5. **Forgot password**: no link for an account that cannot use a password.
+5. **Emails**: forgot password makes no link for an account that cannot use a password, and tells the one linked to the
+   provider to sign in there; every link is told to the account's mailbox.
 6. **What the screens read**: the state for Profile, the Users tab, the page of a link.
 7. **Where a round ends**: on the page it began from for Profile, on the login page otherwise, a round out of time included.
 """
@@ -17,6 +18,7 @@ Whole rounds in this process, on the harness of ``fixtures/oidc/rounds.py``. Pin
 from __future__ import annotations
 
 from datetime import timedelta
+from types import SimpleNamespace
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
@@ -25,6 +27,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+from structlog.testing import capture_logs
 
 from backend.app.api.v1.auth import SESSION_COOKIE_NAME
 from backend.app.api.v1.auth_oidc import AUTH_ERROR_CODES, PROFILE_ERROR_CODES
@@ -33,8 +36,10 @@ from backend.app.db.models import AccountToken, AccountTokenPurpose, GlobalSetti
 from backend.app.main import app
 from backend.app.services.accounts import auth_service, login_throttle, oidc_flow, token_service, user_service
 from backend.app.services.accounts.oidc_client import OidcProtocolError
-from backend.app.services.email import flows
+from backend.app.services.email import delivery, flows
+from backend.app.services.email.messages import EmailContent, EmailKind
 from backend.app.utils.datetime_utils import utcnow
+from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
 from backend.test_scripts.fixtures.oidc.rounds import CALLBACK, CARLA, HOME, ISSUER, START, at_the_provider, browser, cookies_set, engine, environment, provider  # noqa: F401 — the fixtures are used by name
 
 PASSWORD = "Correct-Horse-9!"
@@ -430,31 +435,151 @@ async def test_the_offer_is_read_again_at_the_return(browser: httpx.AsyncClient,
 
 
 # =============================================================================
-# 5. FORGOT PASSWORD
+# 5. EMAILS
 # =============================================================================
+
+
+@pytest.fixture
+def mailed(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, EmailContent]]:
+    """Email configured; what goes out, and to whom."""
+    monkeypatch.setenv("LIBREFOLIO_SMTP_HOST", "smtp.zq-host.example.com")
+    monkeypatch.setenv("LIBREFOLIO_SMTP_FROM", "LibreFolio <noreply@example.com>")
+    sent: list[tuple[str, EmailContent]] = []
+
+    async def send(content: EmailContent, *, to: str, user_id: int) -> None:
+        sent.append((to, content))
+
+    monkeypatch.setattr(flows, "send_email", send)
+    for name in ("FORGOT_BY_MAILBOX", "LINK_NOTICES_BY_MAILBOX", "EMAIL_CHANGE_NOTICES_BY_ACCOUNT", "EMAIL_CHANGE_NOTICES_BY_MAILBOX"):
+        monkeypatch.setattr(flows, name, SlidingWindowLimiter(3, 3600))
+    return sent
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("password", "superuser", "mode", "sent"),
-    [(True, False, "on", 1), (False, False, "on", 0), (True, False, "admins", 0), (True, True, "admins", 1), (True, True, "off", 0)],
-    ids=["as-today", "no-password", "closed-for-her", "administrator", "closed-for-all"],
+    [(True, False, "on", 1), (True, False, "admins", 0), (True, True, "admins", 1), (True, True, "off", 0)],
+    ids=["as-today", "closed-for-her", "administrator", "closed-for-all"],
 )
-async def test_no_reset_link_for_a_password_that_cannot_be_used(engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch, password: bool, superuser: bool, mode: str, sent: int) -> None:
-    monkeypatch.setenv("LIBREFOLIO_SMTP_HOST", "smtp.zq-host.example.com")
-    monkeypatch.setenv("LIBREFOLIO_SMTP_FROM", "LibreFolio <noreply@example.com>")
-    mailed: list[str] = []
-
-    async def send(content: object, *, to: str, user_id: int) -> None:
-        mailed.append(to)
-
-    monkeypatch.setattr(flows, "send_email", send)
+async def test_no_reset_link_for_a_password_that_cannot_be_used(engine: AsyncEngine, mailed: list[tuple[str, EmailContent]], password: bool, superuser: bool, mode: str, sent: int) -> None:
     await _set(engine, "password_login", mode)
     user_id = await _account(engine, password=password, is_superuser=superuser)
     await flows.forgotten_password_work("anna", engine=engine)
     async with AsyncSession(engine) as session:
         made = (await session.execute(select(AccountToken).where(AccountToken.user_id == user_id))).scalars().all()
-    assert (len(mailed), len(made)) == (sent, sent)
+    assert ([content.kind for _, content in mailed], len(made)) == ([EmailKind.PASSWORD_RESET] * sent, sent)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("password", "mode"), [(False, "on"), (True, "admins"), (True, "off")])
+async def test_forgot_password_sends_a_linked_account_to_the_provider(engine: AsyncEngine, mailed: list[tuple[str, EmailContent]], password: bool, mode: str) -> None:
+    await _set(engine, "password_login", mode)
+    user_id = await _account(engine, password=password, links={ISSUER: "her-self"})
+    for _ in range(4):
+        await flows.forgotten_password_work("anna", engine=engine)
+    async with AsyncSession(engine) as session:
+        assert (await session.execute(select(AccountToken).where(AccountToken.user_id == user_id))).first() is None
+    assert [(to, content.kind) for to, content in mailed] == [("anna@casa.example", EmailKind.PROVIDER_SIGN_IN)] * 3, "three an hour, as a reset link"
+    text = mailed[0][1].text
+    assert "Casa" in text and f"{HOME}/\n" in text and "anna" not in text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("links", [{}, {OLD_ISSUER: "her-self"}], ids=["never-linked", "earlier-provider"])
+async def test_forgot_password_tells_an_account_with_no_way_in_whom_to_ask(engine: AsyncEngine, mailed: list[tuple[str, EmailContent]], links: dict[str, str]) -> None:
+    user_id = await _account(engine, password=False, links=links)
+    for _ in range(4):
+        await flows.forgotten_password_work("anna", engine=engine)
+    async with AsyncSession(engine) as session:
+        assert (await session.execute(select(AccountToken).where(AccountToken.user_id == user_id))).first() is None
+    assert [(to, content.kind) for to, content in mailed] == [("anna@casa.example", EmailKind.NO_WAY_IN)] * 3
+    assert "Casa" not in mailed[0][1].text and "anna" not in mailed[0][1].text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("linked", [True, False], ids=["linked", "no-way-in"])
+@pytest.mark.parametrize("why", ["address-counter", "instance-budget", "no-public-address"])
+async def test_forgot_password_stays_silent(engine: AsyncEngine, mailed: list[tuple[str, EmailContent]], monkeypatch: pytest.MonkeyPatch, linked: bool, why: str) -> None:
+    await _account(engine, password=False, links={ISSUER if linked else OLD_ISSUER: "her-self"})
+    if why == "address-counter":
+        monkeypatch.setenv("LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS", "1")
+        delivery.address_budget_hit("203.0.113.7")
+    if why == "instance-budget":
+        monkeypatch.setattr(delivery, "budget_status", lambda _limit: SimpleNamespace(allowed=False))
+    if why == "no-public-address":
+        monkeypatch.delenv("LIBREFOLIO_PUBLIC_URL")
+    await flows.forgotten_password_work("anna", engine=engine, address="203.0.113.7")
+    assert mailed == []
+
+
+@pytest.mark.asyncio
+async def test_a_link_is_told_to_the_mailbox(browser: httpx.AsyncClient, provider: httpx.ASGITransport, engine: AsyncEngine, anna: int, mailed: list[tuple[str, EmailContent]]) -> None:
+    """From Profile and from an administrator's link: to the account's own address, not the provider's; a refused link says nothing."""
+    assert _ended(await _link(browser, provider)) == ("/settings", "linked")
+    assert [(to, content.kind) for to, content in mailed] == [("anna@casa.example", EmailKind.PROVIDER_LINKED)]
+    assert "Casa" in mailed[0][1].text and "carla" not in mailed[0][1].text
+
+    token = await _reset_token(engine, anna)
+    begun = await browser.post(RESET_LINK, json={"token": token})
+    assert _ended(await _through(browser, provider, begun, {**CARLA, "as_sub": "another-self"})) == ("/", "linked")
+    assert [to for to, _ in mailed] == ["anna@casa.example"] * 2
+
+    other = await _account(engine, "bruno")
+    begun = await browser.post(RESET_LINK, json={"token": await _reset_token(engine, other)})
+    assert _ended(await _through(browser, provider, begun, {**CARLA, "as_sub": "another-self"})) == ("/", "OIDC_IDENTITY_IN_USE")
+    assert len(mailed) == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("trouble", ["email-off", "server-down", "mailbox-full"])
+async def test_a_link_stands_without_its_email(browser: httpx.AsyncClient, provider: httpx.ASGITransport, engine: AsyncEngine, anna: int, mailed: list[tuple[str, EmailContent]], monkeypatch: pytest.MonkeyPatch, trouble: str) -> None:
+    if trouble == "email-off":
+        monkeypatch.delenv("LIBREFOLIO_SMTP_HOST")
+    if trouble == "mailbox-full":
+        monkeypatch.setattr(flows, "LINK_NOTICES_BY_MAILBOX", SlidingWindowLimiter(1, 3600))
+        flows.LINK_NOTICES_BY_MAILBOX.hit(delivery.mailbox_budget_key("anna@casa.example"))
+    if trouble == "server-down":
+
+        async def down(*_: object, **__: object) -> None:
+            raise RuntimeError("down for anna@casa.example")
+
+        monkeypatch.setattr(flows, "send_email", down)
+    with capture_logs() as events:
+        assert _ended(await _link(browser, provider)) == ("/settings", "linked")
+    assert (mailed, await _links(engine, anna)) == ([], {ISSUER: CARLA["as_sub"]})
+    assert "anna@casa.example" not in str(events)
+
+
+@pytest.mark.asyncio
+async def test_the_mailbox_an_account_leaves_is_told(browser: httpx.AsyncClient, provider: httpx.ASGITransport, engine: AsyncEngine, carla: int, mailed: list[tuple[str, EmailContent]]) -> None:
+    """From Profile and at the next sign-in: only there, with no address in it; an address that stays says nothing."""
+    assert _ended(await _sync(browser, provider)) == ("/settings", "email_unchanged")
+    assert mailed == []
+
+    assert _ended(await _sync(browser, provider, {**CARLA, "as_email": "carla@nuova.example"})) == ("/settings", "email_updated")
+    assert [(to, content.kind) for to, content in mailed] == [("carla@casa.example", EmailKind.PROVIDER_EMAIL_CHANGED)]
+
+    begun = await browser.get(f"{API_V1_PREFIX}/auth/oidc/start")
+    assert _ended(await browser.get(await at_the_provider(provider, begun.headers["location"], {**CARLA, "as_email": "carla@terza.example"}))) == ("/dashboard", "")
+    assert [to for to, _ in mailed] == ["carla@casa.example", "carla@nuova.example"]
+    assert all("Casa" in content.text and "@" not in content.text for _, content in mailed)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("trouble", ["email-off", "server-down"])
+async def test_an_address_follows_the_provider_without_its_email(browser: httpx.AsyncClient, provider: httpx.ASGITransport, engine: AsyncEngine, carla: int, mailed: list[tuple[str, EmailContent]], monkeypatch: pytest.MonkeyPatch, trouble: str) -> None:
+    if trouble == "email-off":
+        monkeypatch.delenv("LIBREFOLIO_SMTP_HOST")
+    else:
+
+        async def down(*_: object, **__: object) -> None:
+            raise RuntimeError("down for carla@casa.example")
+
+        monkeypatch.setattr(flows, "send_email", down)
+    with capture_logs() as events:
+        assert _ended(await _sync(browser, provider, {**CARLA, "as_email": "carla@nuova.example"})) == ("/settings", "email_updated")
+    assert (mailed, (await _user(engine, carla)).email) == ([], "carla@nuova.example")
+    assert "@" not in str(events)
 
 
 # =============================================================================
