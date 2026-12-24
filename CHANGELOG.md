@@ -347,6 +347,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **PAC allocator: cash the plan cannot move buys nothing.** It no longer buys an Asset with a 0 % target using that cash. When only that cash could meet a minimum or a maximum, the page says that there is no solution with these limits, instead of stopping with an error.
 - The cash left at the end of a plan, under the cash table, also counts the money the plan cannot use: before, the total could read 0 €.
 - **Plans exactly on a limit:** close to a minimum or a maximum, the plan could buy one share too few or too many and still read «Proven optimal», with an asset you can buy at several brokers or with more than €10,000 in one account.
+- When the money was enough to the cent, the plan could buy one share too few and still read «Proven optimal».
 - **Large amounts:** with a lot of money to invest, the calculation sometimes ended without a plan although there was one.
 - **Exchange rates that do match:** the planner could refuse rates saved by LibreFolio as inconsistent with one another, above all with currencies such as the yen, the won or the rupiah. The cause was only the last decimal of a saved rate. It now accepts them.
 - With money or assets in another currency, the Targets step said an exchange rate already saved was missing: it now reads it at once.
