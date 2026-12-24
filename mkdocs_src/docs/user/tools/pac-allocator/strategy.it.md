@@ -82,7 +82,7 @@ Il pianificatore mostra **Calcolo in corso** e blocca la configurazione. **Inter
 ferma; la configurazione resta com'è.
 
 Il calcolo esegue tre ricerche. Su un server con meno di tre processori utilizzabili fanno a turno, e il pannello dice a
-che turno è.
+che turno è. Mentre cercano, la sua barra conta i secondi sul loro limite di tempo; prima e dopo si muove soltanto.
 
 Se modifichi la bozza dopo un risultato, compare un banner **Risultato non aggiornato**: le vecchie cifre restano leggibili,
 ma non descrivono più la bozza.

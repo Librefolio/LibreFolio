@@ -172,10 +172,11 @@ A number pasted in scientific notation is read exactly, never stripped of its `e
 - `onvaliditychange` reports `{normalized, empty, syntaxValid, requiredValid, digitsValid,
   rangeValid, valid}`, and `externalInvalid` lets the parent mark it invalid.
 
-**Digit counts.** The digits are counted as the backend counts them (`_digit_counts` in
-`backend/app/db/precision.py`): leading integer zeros and trailing fraction zeros are not digits of
-the value. `decimalDigitCounts(value)` (`lib/utils/core/parseDecimalInput.ts`) gives these counts
-for a canonical decimal, with the value without those zeros (`stripped`).
+**Digit counts.** The digits are counted as the backend counts them (`digit_counts` in
+`backend/app/services/financial_math/significant_digits.py`): leading integer zeros and trailing
+fraction zeros are not digits of the value. `decimalDigitCounts(value)`
+(`lib/utils/core/parseDecimalInput.ts`) gives these counts for a canonical decimal, with the value
+without those zeros (`stripped`).
 
 !!! example "What counts as a digit"
 

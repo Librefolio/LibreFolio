@@ -123,21 +123,32 @@ Not re-audited: at `a87bb6e38` the idiom is still in six product lines of
 `AssetModal.svelte` twice, the conversion above, `TransactionBulkModal.svelte`).
 Only the conversion was classified here.
 
+## 2026-12 (release 1.5) — the leftover sites
+
+The six lines not re-audited above were classified. The asset form, the currency change, the bulk editor and the name of a
+downloaded file now read `todayIso()`: they all mean «today for the person looking». The conversion of a live price stays UTC
+on purpose, as explained above. New reads of the same trap: the asset page asked for prices up to the UTC day
+(`8c4f253d0`), and the bulk editor showed event dates one day early west of Greenwich.
+
+One place needs **both** calendars: a plan's `as_of` is the user's day but may not pass the server's, so the planner takes
+the earlier of the local and the UTC date (`defaultAsOf`).
+
 ## Source files
 
-Line numbers re-read on 2026-11-07 (lint).
+Line numbers re-read on 2026-11-07 (lint), the asset pages' and the new row's on 2026-12-24.
 
 | Role | Path |
 |------|------|
 | Spec date helpers | `frontend/e2e/fixtures/dates.ts` — `localIso` (L20), `todayIso` (L25), `daysAgoIso` (L30) |
 | Dashboard default range | `frontend/src/lib/stores/dateRangeStore.svelte.ts` — `defaultRange()` (L20) |
 | Sentinel resolution | `frontend/src/lib/stores/dateRangeStore.svelte.ts` — `resolveDateSentinel()` (L148) |
-| New-row prefill | `frontend/src/lib/components/ui/data-editor/DataEditor.svelte` — `handleAddRow()` (L492) |
+| New-row prefill | `frontend/src/lib/components/ui/data-editor/DataEditor.svelte` — `handleAddRow()` (L498) |
 | Spec that first went red | `frontend/e2e/transactions/tx-clone.spec.ts` |
-| Asset list live gate (2026-10-16) | `frontend/src/routes/(app)/assets/+page.svelte` — `isHeadToday` (L238) |
-| Asset detail live gate (2026-10-16) | `frontend/src/routes/(app)/assets/[id]/+page.svelte` — `isHeadToday` (L347) |
+| The earlier of the two calendars | `frontend/src/lib/features/tools/pac-allocator/planner/defaults.ts` |
+| Asset list live gate (2026-10-16) | `frontend/src/routes/(app)/assets/+page.svelte` — `isHeadToday` (L196) |
+| Asset detail live gate (2026-10-16) | `frontend/src/routes/(app)/assets/[id]/+page.svelte` — `isHeadToday` (L420) |
 | Product calendar helpers | `frontend/src/lib/utils/dateOnly.ts` — `localIso` (L76), `todayIso` (L81) |
-| Conversion date, UTC on purpose | `frontend/src/lib/features/assets/detail/assetDetailLive.svelte.ts` — `#applyLiveSummary` (L168) |
+| Conversion date, UTC on purpose | `frontend/src/lib/features/assets/detail/assetDetailLive.svelte.ts` — `#applyLiveSummary` (L170) |
 | Two-face guard | `frontend/e2e/assets/asset-live-pause.spec.ts` — Z-3 cases (i)–(l) (L661–L699) |
 
 > **Path note (2026-09-01)**: the substance of this page held up; the addresses did

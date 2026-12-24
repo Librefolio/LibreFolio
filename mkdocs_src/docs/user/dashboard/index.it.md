@@ -27,6 +27,7 @@ La Dashboard è il **centro di controllo del tuo portafoglio**: una sola scherma
 | **Saldi di cassa** | Saldi liquidi per valuta tra i broker nell'ambito. |
 | **[Grafico di crescita](charts/growth.md)** | Valore del portafoglio nel tempo in tre viste: valori assoluti (Abs), tassi di rendimento (%) e denaro effettivamente guadagnato (P&L). |
 | **[Pannello di allocazione](charts/allocation-panel.md)** | Da cosa è composto il portafoglio, per Tipo, Settore, Area o Asset, oggi e nel tempo. |
+| **[Calendario delle cedole](coupon-calendar.md)** | Quando pagano le tue obbligazioni, quanto, e cosa hai incassato. Solo quando hai obbligazioni. |
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="dashboard" data-name="main" alt="La Panoramica della Dashboard: le schede KPI e i Saldi di cassa in alto, poi il grafico Crescita del portafoglio nella vista Abs accanto al grafico a ciambella Allocazione degli asset per tipo" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
@@ -143,6 +144,7 @@ coppie sono interessati e come risolverli: [Banner di qualità dei dati](data-qu
 
 - 💰 **[Schede KPI](kpi-cards.md)** — Patrimonio netto, P&L periodo e Rendimenti spiegati
 - 📊 **[Grafici](charts/index.md)** — Grafico di crescita e Pannello di allocazione spiegati
+- 🗓️ **[Calendario delle cedole](coupon-calendar.md)**: le cedole delle tue obbligazioni, incassate e attese
 - 🌡️ **[Banner di qualità dei dati](data-quality.md)** — prezzi e tassi mancanti o obsoleti, e cosa fare
 - 🔍 **[Posizioni e analisi](positions/index.md)** — Posizioni aperte, viste tabella vs. mappa e analisi dettagliata dei lotti fiscali FIFO.
 - 🥧 **[Allocazione](allocation.md)** — Filtra il tuo portafoglio e vedi dove è esposta quella parte, per settore, area, tipo o asset.

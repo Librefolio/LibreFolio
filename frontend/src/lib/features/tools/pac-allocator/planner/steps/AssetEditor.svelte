@@ -13,7 +13,7 @@
     import {canonicalInput, compareDecimal, fractionToPercent, percentToFraction, sumControlPercentages} from '$lib/utils/core/exactDecimal';
     import {nowTimestamp, type DraftAsset, type DraftExposure, type ExposureDimension, type PlannerDraft} from '../draft.svelte';
     import {DIMENSION_FALLBACKS} from '../labels';
-    import {INPUT, LABEL_ROW, NOTICE, SECTION_TITLE} from '../ui';
+    import {HOLD, INPUT, LABEL_ROW, NOTICE, SECTION_TITLE} from '../ui';
     import HelpTip from '../shared/HelpTip.svelte';
     import PlannerDialog from '../shared/PlannerDialog.svelte';
     import {getPlannerProfile, testId} from '../profile';
@@ -206,7 +206,7 @@
             <div class="grid gap-3 sm:grid-cols-3">
                 <div>
                     <div class={LABEL_ROW}><label for="{ids}-amount">{$t(`${KEY}.priceAmount`, {default: 'Price'})} *</label></div>
-                    <ExactDecimalInput id="{ids}-amount" bind:value={working.price.amount} step="0.01" className={INPUT} testid={testId('asset-editor-price', profile)} />
+                    <ExactDecimalInput {...HOLD} id="{ids}-amount" bind:value={working.price.amount} step="0.01" className={INPUT} testid={testId('asset-editor-price', profile)} />
                 </div>
                 <div>
                     <div class={LABEL_ROW}><span>{$t(`${KEY}.priceCurrency`, {default: 'Currency'})} *</span></div>
@@ -217,7 +217,7 @@
                         <label for="{ids}-basis">{$t(`${KEY}.quoteBasis`, {default: 'Units per price'})} *</label>
                         <HelpTip label={$t(`${KEY}.quoteBasis`, {default: 'Units per price'})} help={$t(`${KEY}.quoteBasisHint`, {default: "'Units per price' says how many units the source price represents; it is not an order step."})} />
                     </div>
-                    <ExactDecimalInput id="{ids}-basis" bind:value={working.price.quoteBaseQuantity} step="1" className={INPUT} testid={testId('asset-editor-basis', profile)} />
+                    <ExactDecimalInput {...HOLD} id="{ids}-basis" bind:value={working.price.quoteBaseQuantity} step="1" className={INPUT} testid={testId('asset-editor-basis', profile)} />
                 </div>
             </div>
             <Button variant="link" label={$t(`${KEY}.priceClear`, {default: 'No price: the calculation will ask for it'})} data-testid={testId('asset-editor-price-clear', profile)} onclick={() => (working.price = null)} />

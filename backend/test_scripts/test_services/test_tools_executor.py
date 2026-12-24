@@ -734,8 +734,8 @@ async def test_mixed_policy_batch_uses_longest_outer_budget_and_keeps_item_deadl
         job_timeout_ms=45_000,
         soft_timeout_ms=44_000,
         cleanup_timeout_ms=5_000,
-        request_timeout_ms=59_000,
-        client_timeout_ms=65_000,
+        request_timeout_ms=60_000,
+        client_timeout_ms=66_000,
     )
     executor = _PolicyExecutor(
         ToolPlatformPolicy(),
@@ -752,9 +752,9 @@ async def test_mixed_policy_batch_uses_longest_outer_budget_and_keeps_item_deadl
     task = None
     try:
         snapshot = FixtureRegistry.get_snapshot()
-        assert executor.batch_request_timeout_ms(batch, snapshot) == 59_000
+        assert executor.batch_request_timeout_ms(batch, snapshot) == 60_000
         effective_by_operation = {item.parameters["operation"]: executor._operation(item, snapshot) for item in batch.items}
-        assert max(policy.client_timeout_ms for policy in effective_by_operation.values()) == 65_000
+        assert max(policy.client_timeout_ms for policy in effective_by_operation.values()) == 66_000
         assert effective_by_operation["short"].queue_timeout_ms == 1_000
         assert effective_by_operation["long"].queue_timeout_ms == 5_000
 
@@ -803,8 +803,8 @@ async def test_four_long_items_on_two_lanes_timeout_the_second_wave_without_cloc
         job_timeout_ms=45_000,
         soft_timeout_ms=44_000,
         cleanup_timeout_ms=5_000,
-        request_timeout_ms=59_000,
-        client_timeout_ms=65_000,
+        request_timeout_ms=60_000,
+        client_timeout_ms=66_000,
     )
     executor = _PolicyExecutor(
         ToolPlatformPolicy(),
@@ -1908,6 +1908,8 @@ def test_worker_serializes_aliases_and_revalidates_the_exact_wire_payload():
         def get_definition(cls, code):
             return definition if code == definition.descriptor.tool_code else None
 
+        load_definition = get_definition
+
     class NeverCancelled:
         @staticmethod
         def is_set():
@@ -1962,6 +1964,8 @@ def test_worker_dispatches_requested_sibling_service_and_validates_matching_outp
         @classmethod
         def get_definition(cls, code):
             return definitions.get(code)
+
+        load_definition = get_definition
 
     class NeverCancelled:
         @staticmethod
@@ -3489,6 +3493,8 @@ def _work_after_a_start(monkeypatch, clock: _ChildClock, spec: ToolWorkerJob, co
         def get_definition(tool_code):
             spend("definition")
             return replace(definition, input_adapter=_InputAdapter(), plugin_class=_Plugin)
+
+        load_definition = get_definition
 
     spend("spawn")
     return worker_module._execute(spec, SimpleNamespace(is_set=lambda: False), _Registry)

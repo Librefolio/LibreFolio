@@ -12,7 +12,8 @@ back (``REAL_SIGNIFICANT_DIGITS``, decision D1) and the digits before the decima
 A value over the 15 digits is refused when someone typed it (decision D2); a broker file's is rounded half-even to its
 15th digit when the file is parsed, with a ``values_rounded`` warning (``services/brim/parsing.py``); a provider's is
 truncated down to its 15th digit (``truncate_to_db_precision``), a computed one rounded half-even to it
-(``round_computed_value``, ``round_to_significant``).
+(``round_computed_value``). The number of digits, their count and that rounding live in
+``services/financial_math/significant_digits.py``.
 
 Usage:
     from backend.app.db.precision import get_model_column_precision, truncate_to_db_precision
@@ -35,8 +36,10 @@ from sqlalchemy.types import TypeDecorator
 from sqlmodel import SQLModel
 
 from backend.app.db.models import FxRate, PriceHistory
-from backend.app.db.real_decimal import REAL_SIGNIFICANT_DIGITS, RealDecimal
+from backend.app.db.real_decimal import RealDecimal
 from backend.app.schemas.common import MAX_DECIMAL_EXPONENT
+from backend.app.services.financial_math import significant_digits
+from backend.app.services.financial_math.significant_digits import REAL_SIGNIFICANT_DIGITS
 
 #: The codes of ``decimal_limit_issue``: the same values as ``TXValidationCode`` (schemas/transactions/batch.py). The
 #: decimal places have no code since DF-8: they are not limited.
@@ -57,7 +60,6 @@ _SMALLEST_EXPONENT = -MAX_DECIMAL_EXPONENT
 
 _WIDE_CONTEXT = Context(prec=60)
 _REAL_DOWN = Context(prec=REAL_SIGNIFICANT_DIGITS, rounding=ROUND_DOWN)
-_REAL_HALF_EVEN = Context(prec=REAL_SIGNIFICANT_DIGITS, rounding=ROUND_HALF_EVEN)
 
 
 def get_model_column_precision(model: Type[SQLModel], column_name: str) -> Tuple[int, int]:
@@ -162,45 +164,12 @@ def round_computed_value(value: Decimal, model: Type[SQLModel], column_name: str
     ``1.000000000000`` (the import shows it as computed, and the parse output stays what it was).
     """
     if isinstance(model.__table__.columns[column_name].type, RealDecimal):
-        return round_to_significant(value)[0]
+        return significant_digits.round_to_significant(value)[0]
     _precision, scale = get_model_column_precision(model, column_name)
     exponent = value.as_tuple().exponent
     if not isinstance(exponent, int) or -exponent > scale:
         return value.quantize(Decimal(1).scaleb(-scale), rounding=ROUND_HALF_EVEN, context=_WIDE_CONTEXT)
     return value
-
-
-def round_to_significant(value: Decimal) -> Tuple[Decimal, bool]:
-    """``(value rounded, whether it changed)``: ``value`` ``ROUND_HALF_EVEN`` to ``REAL_SIGNIFICANT_DIGITS`` significant
-    digits, whether it is very large or has many decimal places (DF-8, the developer's decision of 15/12/2026).
-
-    A value of 15 significant digits or fewer, trailing zeros not counted, comes back as it is, its form included, with
-    ``False``: ``0.02600996`` → ``(0.02600996, False)``, ``1.50000000000000000`` → itself. One of more is rounded at
-    its 15th digit: ``1.000000000000000001`` → ``(1.00000000000000, True)``. The one home of that rounding: a computed
-    value (``round_computed_value``) and an imported one (the import's notice says which rows) both use it. A value
-    that is not finite comes back as it is, ``False``.
-    """
-    counts = _digit_counts(value)
-    if counts is None or counts[1] <= REAL_SIGNIFICANT_DIGITS:
-        return value, False
-    return _REAL_HALF_EVEN.plus(value), True
-
-
-def _digit_counts(value: Decimal) -> Optional[Tuple[int, int, int]]:
-    """``(decimal places, significant digits, integer digits)`` of ``value``, trailing zeros not counted; None when it is
-    not finite. Read from its digits, never through a context, so nothing rounds, overflows or underflows:
-    ``1E+1000000`` has 1 000 001 integer digits, ``1E-2000000`` 2 000 000 decimal places (W-B58).
-    """
-    if not value.is_finite():
-        return None
-    _sign, digits, exponent = value.as_tuple()
-    kept = len(digits)
-    while kept > 1 and digits[kept - 1] == 0:
-        kept -= 1
-    exponent += len(digits) - kept
-    if digits[:kept] == (0,):
-        return 0, 1, 0
-    return max(0, -exponent), kept, max(0, kept + exponent)
 
 
 def max_integer_digits(model: Type[SQLModel], column_name: str) -> int:
@@ -218,7 +187,7 @@ def integer_digits_issue(value: Decimal, model: Type[SQLModel], column_name: str
     not refused (a volume, a count) and for a provider's value before it is truncated (``storable_value``).
     """
     maximum = max_integer_digits(model, column_name)
-    counts = _digit_counts(value)
+    counts = significant_digits.digit_counts(value)
     if counts is None or counts[2] > maximum:
         return INTEGER_DIGITS_EXCEEDED, maximum
     return None
@@ -240,11 +209,11 @@ def decimal_limit_issue(value: Decimal, model: Type[SQLModel], column_name: str)
     takes (15 for a quantity and an amount, decision N63; the declared ones elsewhere), or is not finite (W-B58:
     ``1E+60``, one digit and no decimals, passed, and past 1.8e308 a double is infinite), or is closer to zero than the
     API carries (below ``1E-100``, its exponent bound: a value typed is refused there first, a provider's here). A
-    value over two limits names the first. The digits are counted without a context (``_digit_counts``), so
+    value over two limits names the first. The digits are counted without a context (``digit_counts``), so
     ``1E+1000000`` and ``1E-2000000`` are refused, never an overflow or a zero.
     """
     maximum = max_integer_digits(model, column_name)
-    counts = _digit_counts(value)
+    counts = significant_digits.digit_counts(value)
     if counts is None or _below_the_smallest(value):
         return INTEGER_DIGITS_EXCEEDED, maximum
     _places, significant, integer = counts

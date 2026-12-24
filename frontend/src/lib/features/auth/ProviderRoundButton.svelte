@@ -1,0 +1,44 @@
+<script lang="ts">
+    /**
+     * A round through the provider that carries a secret (an invitation, an administrator's link): it starts with a
+     * POST, so the secret never sits in an address, and the browser leaves for the page the server answers.
+     */
+    import {LogIn} from 'lucide-svelte';
+    import {_} from '$lib/i18n';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import {leaveFor} from './addressBar';
+
+    interface Props {
+        label: string;
+        /** The only way on the page is its main action; beside a form it is the second one. */
+        primary: boolean;
+        start: () => Promise<{authorization_url: string}>;
+        onrefused: (error: unknown) => void;
+        testId: string;
+    }
+
+    let {label, primary, start, onrefused, testId}: Props = $props();
+
+    let busy = $state(false);
+
+    async function begin(): Promise<void> {
+        if (busy) return;
+        busy = true;
+        try {
+            // Busy until the page is gone: a second tap would start a second round
+            leaveFor((await start()).authorization_url);
+        } catch (error) {
+            busy = false;
+            onrefused(error);
+        }
+    }
+</script>
+
+<!-- «Back» from the provider may bring this page out of the browser's memory, as it was left: busy -->
+<svelte:window
+    onpageshow={(event) => {
+        if (event.persisted) busy = false;
+    }}
+/>
+
+<Button {label} icon={LogIn} variant={primary ? 'primary' : 'secondary'} size="lg" wrap {busy} busyLabel={$_('common.loading')} onclick={begin} data-testid={testId} />

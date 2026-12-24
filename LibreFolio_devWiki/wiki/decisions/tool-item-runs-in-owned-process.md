@@ -9,6 +9,7 @@ related:
   - features/F-106
   - decisions/tool-calculation-without-authority
   - decisions/tool-contract-from-pydantic-compiled-renderer
+  - decisions/planner-pause-between-search-rounds
   - sources/phase00-tool-platform-2026-09
 ---
 
@@ -36,6 +37,8 @@ must bound time and memory, survive a crash or a runaway child, and never let on
 - **Deadlines are absolute**: the queue counts from the batch's admission, the hard budget includes the cold start,
   and `context.checkpoint()` is cooperative — it does not kill. A long engine claims its window first
   (`claim_engine_window()`).
+  *Since 1.5 the soft budget counts from the start of the calculation, so a slow start of the
+  worker costs a short operation nothing if it declares room for it.*
 - **Memory per job**: on Linux with a delegated cgroup-v2 directory, a private child cgroup holds a hard limit
   (`cgroup_v2_hard`), used only after proving the delegation and reading `memory.max` back; otherwise the supervisor
   sums the resident memory of the tree at most 50 ms apart (`process_tree_observed`); a non-POSIX host reports
@@ -76,6 +79,9 @@ initial ones, which is a trap for the next Tool ([[features/F-106]], implementat
   lost its leader stays quarantined until the kernel confirms it is gone.
 - **Still open** (dossier §5, checked at `f5b3d0393`): no screen shows the memory mode; the observed mode can count
   shared pages twice and miss a spike between samples; the cgroup path has never run on a real delegated host.
+- *Since 1.5 a process can outlive one answer*: a calculation that pauses keeps its process and its place while the user
+  decides, for at most 120 s, and gives the place up when another calculation waits
+  ([[decisions/planner-pause-between-search-rounds]]). One process per item still holds.
 
 ## Source files
 

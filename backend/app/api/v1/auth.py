@@ -39,11 +39,13 @@ from backend.app.schemas.auth import (
     WhatsNewRead,
 )
 from backend.app.schemas.users import AccountDeletionPreviewRead, BrokerAccessItemRead, BrokerDeletionItemRead
-from backend.app.services.accounts import address_probe, bootstrap_admin_service, email_change, login_throttle, password_policy, registration_service, settings_service, token_service, user_service, whats_new_service
+from backend.app.services.accounts import address_probe, bootstrap_admin_service, email_change, login_throttle, oidc_linking, password_login, password_policy, registration_service, settings_service, token_service, user_service, whats_new_service
 from backend.app.services.accounts.auth_service import (
+    SessionOrigin,
     create_jwt_token,
     decode_jwt_token,
     hash_password,
+    session_length,
     verify_password,
     verify_password_or_dummy,
 )
@@ -56,6 +58,7 @@ from backend.app.services.email.delivery import EmailDeliveryError, EmailError, 
 from backend.app.services.email.links import EmailLinksUnavailableError
 from backend.app.services.email.messages import EmailRecipientError
 from backend.app.services.platform.client_address import rate_limit_address
+from backend.app.utils.datetime_utils import utcnow
 
 logger = structlog.get_logger(__name__)
 
@@ -106,7 +109,7 @@ def get_session_cookie(request: Request) -> str | None:
     return request.cookies.get(SESSION_COOKIE_NAME)
 
 
-async def _session_ttl_hours(session: AsyncSession) -> int:
+async def session_ttl_hours(session: AsyncSession) -> int:
     """The session lifetime from the global settings, or 24 hours when they cannot be read."""
     try:
         return await get_session_ttl_hours(session)
@@ -115,16 +118,32 @@ async def _session_ttl_hours(session: AsyncSession) -> int:
         return 24
 
 
-def _issue_session_cookie(response: Response, http_request: Request, user: User, ttl_hours: int) -> None:
-    """Set the session cookie: a JWT of the account's current session version, lasting ``ttl_hours``."""
+def issue_session_cookie(response: Response, http_request: Request, user: User, ttl_hours: int, *, origin: SessionOrigin = "password", expires_at: int | None = None) -> None:
+    """Set the session cookie of a sign-in: a JWT of the account's current session version, lasting ``ttl_hours``, and a day
+    at most when it came from the sign-in provider. ``renew_session_cookie`` for a session that goes on."""
+    seconds = session_length(ttl_hours, origin).total_seconds() if expires_at is None else expires_at - utcnow().timestamp()
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
-        value=create_jwt_token(user.id, ttl_hours, user.session_version),
-        max_age=ttl_hours * 60 * 60,
+        value=create_jwt_token(user.id, ttl_hours, user.session_version, origin=origin, expires_at=expires_at),
+        max_age=round(seconds),
         httponly=SESSION_COOKIE_HTTPONLY,
         samesite=SESSION_COOKIE_SAMESITE,
         secure=session_cookie_secure(http_request),
     )
+
+
+async def renew_session_cookie(response: Response, http_request: Request, user: User, session: AsyncSession) -> None:
+    """A new cookie for the session of this request, after a change that ended the account's sessions. None if it ended
+    meanwhile.
+
+    It lasts as long as a new one only if a password opened it and would again. Any other ends when the one before did, or
+    each change would put off the return through the provider.
+    """
+    claims = decode_jwt_token(get_session_cookie(http_request) or "")
+    if claims is None:
+        return
+    whole = claims.origin == "password" and await password_login.password_allowed(session, is_superuser=user.is_superuser)
+    issue_session_cookie(response, http_request, user, await session_ttl_hours(session), origin=claims.origin, expires_at=None if whole else claims.expires_at)
 
 
 async def get_current_user(request: Request, session: AsyncSession = Depends(get_session_generator)) -> User:
@@ -182,12 +201,17 @@ async def login(
     # The password comes first, whatever the account: a wrong one gets the same 401 for an unknown,
     # an active or a disabled account, and an unknown one still costs a bcrypt check (dummy hash),
     # so neither the answer nor its timing tells which accounts exist.
+    # A password its account may not use here (LIBREFOLIO_PASSWORD_LOGIN, password_login) is a wrong one, after the same
+    # check and counted the same: the answer never tells who is an administrator.
     hashed_password = user.hashed_password if user else None
-    password_ok = await _check_password(request.username, address, lambda: verify_password_or_dummy(request.password, hashed_password))
+    allowed = await password_login.password_allowed(session, is_superuser=user is not None and user.is_superuser)
+    password_ok = await _check_password(request.username, address, lambda: verify_password_or_dummy(request.password, hashed_password) and allowed)
     if not password_ok or user is None:
         # Never what was typed: the field takes an email too, and no address goes in the log (workstream E's rule).
         if user is None:
             logger.warning("Login failed: user not found")
+        elif not allowed:
+            logger.warning("Login failed: this account may not sign in with a password", user_id=user.id)
         else:
             logger.warning("Login failed: wrong password", user_id=user.id)
         raise HTTPException(status_code=401, detail="Invalid credentials")
@@ -207,7 +231,7 @@ async def login(
     session.add(user)
     await session.commit()
 
-    _issue_session_cookie(response, http_request, user, await _session_ttl_hours(session))
+    issue_session_cookie(response, http_request, user, await session_ttl_hours(session))
     await asyncio.to_thread(login_throttle.record_success, request.username, address)
 
     logger.info("User logged in", user_id=user.id, username=user.username)
@@ -245,11 +269,12 @@ async def logout(
 
 
 @router.get("/me", response_model=AuthMeResponse)
-async def get_me(current_user: User = Depends(get_current_user), session: AsyncSession = Depends(get_session_generator)):
+async def get_me(request: Request, current_user: User = Depends(get_current_user), session: AsyncSession = Depends(get_session_generator)):
     """
-    Get current authenticated user info, with the change of address it waits for.
+    Get current authenticated user info, with the change of address it waits for, and where the session came from.
     """
-    return AuthMeResponse(user=_auth_user(current_user, await email_change.pending(session, current_user.id)))
+    claims = decode_jwt_token(get_session_cookie(request) or "")
+    return AuthMeResponse(user=_auth_user(current_user, await email_change.pending(session, current_user.id)), session_origin=claims.origin if claims else "password")
 
 
 @router.post("/whats-new/seen", status_code=204, summary="Mark the changelog of the running release as seen")
@@ -276,7 +301,15 @@ _REGISTRATION_REFUSALS: dict[str, int] = {
     # A new username against its rules, by the service's code (A-21a, A-47): over HTTP the @, since the request schema
     # answers a length outside 3–50 with 422 first
     "USERNAME_INVALID": 400,
+    # The account would be born with a password it could not use (password_login)
+    password_login.PASSWORD_LOGIN_CLOSED: 403,
 }
+
+
+async def _refuse_closed_password(session: AsyncSession, user: User) -> None:
+    """403 ``PASSWORD_LOGIN_CLOSED`` when the account may not use a password here: it cannot set one either."""
+    if not await password_login.password_allowed(session, is_superuser=user.is_superuser):
+        raise HTTPException(status_code=403, detail={"error_code": password_login.PASSWORD_LOGIN_CLOSED, "message": password_login.PASSWORD_LOGIN_CLOSED_MESSAGE})
 
 
 async def _refuse_too_many_failures(identifier: str, address: str | None) -> None:
@@ -296,6 +329,18 @@ async def _check_password(identifier: str, address: str | None, verify: Callable
         return await asyncio.to_thread(login_throttle.check_password, identifier, address, verify)
     except login_throttle.TooManyAttemptsError as exc:
         raise _too_many_attempts(exc.retry_after) from None
+
+
+async def confirm_current_password(user: User, password: str, http_request: Request, *, refused: str) -> None:
+    """Refuse a request that does not hold the account's password, even one that no longer signs in here: 400
+    ``CURRENT_PASSWORD_INVALID``, ``refused`` its line in the log, and 429 ``TOO_MANY_ATTEMPTS`` under the sign-in's own
+    limit, for the account's username from this address (F15)."""
+    address, hashed_password = rate_limit_address(http_request), user.hashed_password
+    await _refuse_too_many_failures(user.username, address)
+    if not await _check_password(user.username, address, lambda: verify_password(password, hashed_password)):
+        logger.warning(refused, user_id=user.id)
+        raise HTTPException(status_code=400, detail={"error_code": "CURRENT_PASSWORD_INVALID", "message": "Current password is incorrect"})
+    await asyncio.to_thread(login_throttle.record_success, user.username, address)
 
 
 def _too_many_attempts(retry_after: float) -> HTTPException:
@@ -391,7 +436,10 @@ async def inspect_link_token(request: TokenInspectRequest, session: AsyncSession
     if purpose == AccountTokenPurpose.INVITE:
         return TokenInspectResponse(status="valid", purpose=request.purpose, expires_at=record.expires_at, grants_admin=record.grants_admin, email=record.email)
     owner = await user_service.get_user_by_id(session, record.user_id) if record.user_id is not None else None
-    return TokenInspectResponse(status="valid", purpose=request.purpose, expires_at=record.expires_at, username=owner.username if owner else None)
+    ways: dict[str, bool] = {}
+    if owner is not None and purpose == AccountTokenPurpose.PASSWORD_RESET:
+        ways = {"password_allowed": await password_login.password_allowed(session, is_superuser=owner.is_superuser), "provider_link": await oidc_linking.link_offered(session, record, owner)}
+    return TokenInspectResponse(status="valid", purpose=request.purpose, expires_at=record.expires_at, username=owner.username if owner else None, **ways)
 
 
 @router.post("/password-reset", response_model=PasswordResetResponse)
@@ -399,9 +447,15 @@ async def reset_password_with_link(request: PasswordResetRequest, session: Async
     """
     Spend a password-reset link: the new password is set and every session of the account ends.
 
-    A link that is not valid — used, expired, revoked, unknown, or of another purpose — changes nothing.
+    A link that is not valid — used, expired, revoked, unknown, or of another purpose — changes nothing. Neither does a
+    valid one whose account may not use a password here: 403 ``PASSWORD_LOGIN_CLOSED``, and the link stays valid.
     """
     _refuse_weak_password(request.new_password)
+    inspection = await token_service.inspect_token(session, request.token, AccountTokenPurpose.PASSWORD_RESET)
+    if inspection.status == token_service.TokenStatus.VALID and inspection.record is not None and inspection.record.user_id is not None:
+        owner = await user_service.get_user_by_id(session, inspection.record.user_id)
+        if owner is not None:
+            await _refuse_closed_password(session, owner)
     user = await user_service.complete_password_reset(session, request.token, request.new_password)
     if user is None:
         raise HTTPException(status_code=400, detail={"error_code": "TOKEN_INVALID", "message": "This password-reset link is not valid"})
@@ -420,8 +474,10 @@ async def change_password(
     Change password for the currently authenticated user.
 
     Requires the current password for verification. Every other session of the account ends; this one
-    receives a new session cookie in the response, and carries on.
+    receives a new session cookie in the response, and carries on. 403 ``PASSWORD_LOGIN_CLOSED`` when the account may not
+    use a password here.
     """
+    await _refuse_closed_password(session, current_user)
     # The current password is guessed no faster here than at the sign-in: the account's username from this address, the same limit (F15)
     address = rate_limit_address(http_request)
     await _refuse_too_many_failures(current_user.username, address)
@@ -448,7 +504,7 @@ async def change_password(
     await user_service.revoke_pending_email_change(session, current_user.id)
     session.add(current_user)
     await session.commit()
-    _issue_session_cookie(response, http_request, current_user, await _session_ttl_hours(session))
+    await renew_session_cookie(response, http_request, current_user, session)
 
     logger.info("Password changed, other sessions ended", user_id=current_user.id, username=current_user.username)
 
@@ -501,14 +557,7 @@ async def update_profile(
     if email_changes:
         if request.current_password is None:
             raise HTTPException(status_code=400, detail={"error_code": "CURRENT_PASSWORD_REQUIRED", "message": "Changing the email needs the current password"})
-        # The same limit as the sign-in, under the account's username from this address (F15)
-        address = rate_limit_address(http_request)
-        await _refuse_too_many_failures(current_user.username, address)
-        current_password, hashed_password = request.current_password, current_user.hashed_password
-        if not await _check_password(current_user.username, address, lambda: verify_password(current_password, hashed_password)):
-            logger.warning("Email change refused: wrong current password", user_id=current_user.id)
-            raise HTTPException(status_code=400, detail={"error_code": "CURRENT_PASSWORD_INVALID", "message": "Current password is incorrect"})
-        await asyncio.to_thread(login_throttle.record_success, current_user.username, address)
+        await confirm_current_password(current_user, request.current_password, http_request, refused="Email change refused: wrong current password")
         if await email_change.verification_mode() == "verified":
             return await _ask_for_email_change(request, current_user, old_email, background, session)
 
@@ -525,7 +574,7 @@ async def update_profile(
 
     if email_changes:
         # update_profile ended every session of the account with the change: this one gets a new cookie.
-        _issue_session_cookie(response, http_request, updated_user, await _session_ttl_hours(session))
+        await renew_session_cookie(response, http_request, updated_user, session)
         logger.info("Email changed, other sessions ended", user_id=updated_user.id)
         # The notice to the old address and the confirmation to the new one (workstream E, UA2): after the answer, with a
         # session of its own; never raises.
@@ -739,7 +788,7 @@ async def setup_admin(
     session.add(user)
     await session.commit()
 
-    _issue_session_cookie(response, http_request, user, await _session_ttl_hours(session))
+    issue_session_cookie(response, http_request, user, await session_ttl_hours(session))
     logger.info("Initial administrator signed in after the setup", user_id=user.id, username=user.username)
 
     user_settings = await settings_service.get_user_settings(user.id, session)

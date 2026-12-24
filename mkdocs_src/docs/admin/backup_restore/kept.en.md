@@ -56,11 +56,12 @@ A hosting panel's backup never shows in this list, and the automatic clean-up ne
 | **Total size limit (MB)** | When the kept backups weigh more, the oldest are deleted until the rest fits | `0` |
 | **Keep backups for (days)** | An older backup is deleted | `0` |
 
-- 🛡️ **The latest backup is always kept**, whatever the limits say. So are the latest one with a sound database, when the latest is damaged or was made before a restore, and the safety backup of a restore not settled yet.
+- 🛡️ **The clean-up always keeps the latest backup**, whatever the limits say. It also keeps the latest one with a sound database, when the latest is damaged or was made before a restore, and the safety backup of a restore not settled yet.
 - 📥 On a disk almost full, a new backup may find no room. LibreFolio then deletes first what the limits would delete anyway, if that is enough; if it is not, nothing is deleted and the backup fails ([The Space a Backup Needs](space.md#backup-space)).
 - ⏰ The clean-up runs after each backup and when LibreFolio starts, at most once an hour: a saved change applies within an hour.
 - 🏠 **Self-hosted:** both limits are off until you set them.
 - 🔍 Only the backups of the list are cleaned: never the loose archives in `backups/`, a backup in progress, a failed one or a hosting panel's backup, which goes by itself about an hour after it ended. The backups of the command line follow the same limits.
+- ♻️ A restore short of room may delete kept backups too, the latest included, but only with your permission: [When the Safety Backup Has No Room](next_start.md#safety-room).
 
 !!! example "A limit of 7 days"
 

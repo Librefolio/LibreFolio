@@ -22,7 +22,7 @@
     import {previewReasonKey} from '../issues';
     import {formatPlannerDate, formatPlannerPercentUnits, formatPlannerPlainDecimal, formatPlannerPricePlain, plannerPlainDecimalCount} from '../format';
     import {DIMENSION_FALLBACKS} from '../labels';
-    import {BADGE, HINT, INPUT, NOTICE} from '../ui';
+    import {BADGE, HINT, HOLD, INPUT, NOTICE} from '../ui';
     import AutoManualToggle from '../shared/AutoManualToggle.svelte';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import HelpTip from '../shared/HelpTip.svelte';
@@ -281,7 +281,15 @@
                             {#if asset.priceManual && asset.price}
                                 <span class="flex flex-wrap items-center gap-2" data-testid={testId('asset-price-manual', profile)}>
                                     <span class="w-36">
-                                        <ExactDecimalInput value={asset.price.amount} step="0.01" className={INPUT} ariaLabel={$t('tools.pacAllocator.planner.assetEditor.price', {default: 'Price'})} testid={testId('asset-price-input', profile)} onchange={(value) => setPriceAmount(asset, value)} />
+                                        <ExactDecimalInput
+                                            {...HOLD}
+                                            value={asset.price.amount}
+                                            step="0.01"
+                                            className={INPUT}
+                                            ariaLabel={$t('tools.pacAllocator.planner.assetEditor.price', {default: 'Price'})}
+                                            testid={testId('asset-price-input', profile)}
+                                            onchange={(value) => setPriceAmount(asset, value)}
+                                        />
                                     </span>
                                     <CurrencyCode code={asset.price.currency} />
                                     <span class={HINT}>{unitsText(asset.price)}</span>

@@ -60,6 +60,11 @@ from Export-To-Ghostfolio, DEGIRO and Trade Republic's Dutch CSV): they stay �
   The developer chose «no label» for both.
 - **Gap (10/12/2026):** Revolut lost the Beta label, but its crypto branch still writes a plain `unsupported crypto
   type` string for unknown types instead of `RowSkips`, against the rule above.
+  *2026-12-24: closed in 1.5.*
+- **Danske Bank is 🔬 Alpha again** in both the guide and `providers_list.md` (24/12/2026): one real user, still being
+  refined, is exactly what the label means.
+- **A label now has an effect in the app** (1.5): 🧪 Beta is `is_beta` in the plugin, and the notices of a beta importer
+  invite the user to report the row — [[concepts/brim-unknown-rows-listed-not-guessed]].
 - The IT/FR/ES cards and broker pages lag behind (translation debt left to the end-of-release translation run).
 
 ## Source files

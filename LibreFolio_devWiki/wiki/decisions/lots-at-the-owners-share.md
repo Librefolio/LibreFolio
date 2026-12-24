@@ -13,6 +13,7 @@ related:
   - problems/lots-failed-when-a-transfer-crossed-the-broker-scope
   - decisions/ai-export-owned-brokers-scope
   - decisions/ai-export-version-bump-once-per-release
+  - decisions/ai-export-lots-fifo-and-lifo-side-by-side
   - decisions/financial-math-one-home
   - sources/project78-71-ai-export-prompts-and-open-decisions
 ---

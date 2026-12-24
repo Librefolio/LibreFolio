@@ -5,6 +5,7 @@
  * presentation only. No amount is added, subtracted or converted here.
  */
 import {canonicalDecimal, compareDecimal, decimalSign} from '$lib/utils/core/exactDecimal';
+import {marginScaleEnd, marginScaleLevel} from '../marginScale';
 import {exactDisplay, formatPlannerMoneyPlain, type CurrencyDigits} from '../format';
 import type {
     PlannerAnyOrderRow,
@@ -51,6 +52,8 @@ export interface ResultBadge {
     help: BadgeHelp;
     /** The badge's own values (lot MG: the margin, formatted as personal money). */
     values?: Record<string, string>;
+    /** PN-R2B: where the margin sits on the green-to-yellow scale (`planMarginScale`), for the badge's colour. */
+    marginLevel?: number;
 }
 
 const NO_INCUMBENT_HELP: BadgeHelp = {key: 'tools.pacAllocator.planner.result.states.noIncumbent.body', fallback: 'The solver found no plan before the limit. This is not a proof that no plan exists.'};
@@ -104,6 +107,23 @@ export function planMargin(result: PlannerReadyResult, digits?: CurrencyDigits):
     if (result.outcome === 'no_incumbent') return null;
     const published = (result.proof as {margin?: {amount: string; currency: string} | null}).margin;
     return published ? formatPlannerMoneyPlain(published.amount, published.currency, {digits}) : null;
+}
+
+/**
+ * Where the published margin sits on the colour scale, and the amount the scale ends at, in the plan's currency
+ * (PN-R2B; the arithmetic is `../marginScale.ts`, a declared frontend exception). `null` without a published margin; with
+ * a base that cannot compare (not positive, another currency) full yellow and no end. Numbers to draw with, never summed;
+ * the end is the only figure, and its formatter masks it like every money of the plan.
+ */
+export function planMarginScale(result: PlannerReadyResult): {level: number; end: {amount: string; currency: string} | null} | null {
+    if (result.outcome === 'no_incumbent' || !('primary_solution' in result)) return null;
+    const margin = (result.proof as {margin?: {amount: string; currency: string} | null}).margin;
+    if (!margin) return null;
+    const base = result.primary_solution.accounting?.fixed_reference;
+    const value = base?.currency === margin.currency ? Number(exactDisplay(base.value).text) : Number.NaN;
+    if (!base || !(value > 0)) return {level: 1, end: null};
+    const end = marginScaleEnd(value);
+    return {level: marginScaleLevel(Number(margin.amount), value), end: end === null ? null : {amount: end, currency: base.currency}};
 }
 
 /** How long a pause waits for an answer, in whole minutes. */
@@ -207,6 +227,8 @@ export function resultBadges(result: PlannerReadyResult, digits?: CurrencyDigits
             if (margin) {
                 const badge = badges[badges.length - 1];
                 badge.help = {...badge.help, extra: {key: 'tools.pacAllocator.planner.result.badges.help.margin', fallback: MARGIN_HELP, values: margin}};
+                const scale = planMarginScale(result);
+                if (scale) badge.marginLevel = scale.level;
             }
             break;
         }

@@ -43,7 +43,7 @@ stateDiagram-v2
 
 ### 📝 Registration {: #verification-registration }
 
-`register_user()` calls `hold_for_verification()` once the account, and the invitation it spends, are written
+`open_account()`, the half of `register_user()` that writes, calls `hold_for_verification()` once the account, and the invitation it spends, are written
 (imported inside the function: `email` imports the accounts services). Its `RegistrationError` rolls the whole
 registration back, the invitation included, and `POST /auth/register` answers it with 409
 `EMAIL_VERIFICATION_UNAVAILABLE` (`_REGISTRATION_REFUSALS`).

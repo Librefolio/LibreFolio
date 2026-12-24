@@ -636,7 +636,7 @@ def cmd_db_upgrade(args):
     if not check_server_running("applying migrations", strict=True, port=get_server_port_for_db(db_path)):
         return 1
 
-    print(Colors.success(f"Upgrading database: {db_path}"))
+    print(Colors.success(f"Upgrading database: {db_path}"), flush=True)  # before what Alembic writes, when piped
     if db_file is not None:
         db_file.parent.mkdir(parents=True, exist_ok=True)
     return run_command_live(_alembic(db_file, "upgrade", "head"))
@@ -2829,7 +2829,14 @@ Examples:
     p.add_argument("--coverage", action="store_true", help="Enable backend code coverage tracking (writes .coverage.<pid>)")
     p.add_argument("--no-scheduler", action="store_true", dest="no_scheduler", help="Disable the market data scheduler (no background sync jobs)")
     p.add_argument("--no-reload", action="store_true", dest="no_reload", help="Never enable uvicorn --reload (the reloader adds a supervisor process that outlives SIGTERM)")
-    p.add_argument("--lane-setting", dest="lane_settings", action="append", metavar="NAME=VALUE", default=None, help="With --test: a setting of the lane's instance, repeatable (H-43): LIBREFOLIO_PROFILE, LIBREFOLIO_FRAME_PROTECTION, LIBREFOLIO_FRAME_ANCESTORS or LIBREFOLIO_CSP_REPORT_ONLY")
+    p.add_argument(
+        "--lane-setting",
+        dest="lane_settings",
+        action="append",
+        metavar="NAME=VALUE",
+        default=None,
+        help="With --test: a setting of the lane's instance, repeatable (H-43): LIBREFOLIO_PROFILE, LIBREFOLIO_FRAME_PROTECTION, LIBREFOLIO_FRAME_ANCESTORS, LIBREFOLIO_CSP_REPORT_ONLY, LIBREFOLIO_PUBLIC_URL, LIBREFOLIO_OIDC_ISSUER or LIBREFOLIO_OIDC_CLIENT_ID",
+    )
     p.set_defaults(func=cmd_server)
 
     # Database

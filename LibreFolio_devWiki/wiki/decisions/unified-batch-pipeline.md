@@ -43,6 +43,8 @@ Internal pipeline: `_parse_lenient()` does per-row `Model.model_validate(raw)` i
 - **2026-09-11 (SP16)**: `execute_batch` became an orchestrator over named stages in
   `transaction_batch_stages.py` with a shared `TransactionBatchContext`; the caller still owns the DB transaction and
   every invariant of this decision was kept — [[entities/transaction-batch-pipeline]]
+- **1.5**: in `updates`, a `description` or `tags` sent as `null` or empty clears the saved value; before, it was
+  ignored. A key left out leaves the value as it is.
 
 ## Source files
 

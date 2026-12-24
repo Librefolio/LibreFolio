@@ -1,9 +1,9 @@
 # 📊 4. Lecture du résultat {: #reading-the-result }
 
-Un plan calculé s'ouvre sur le même en-tête que dans le PAC : les badges de résultat,
-le **Score** avec son $\lambda$, la **Distance en argent** $D/F$ et les
-**Frais et commissions** $C$ (avec **La cible avant tout**, la distance et les coûts
-séparément), ainsi que les notes. Les résultats (**Plan disponible** avec
+Un plan calculé s'ouvre sur le même en-tête que dans le PAC : les
+[cadres **Qualité du plan** et **Score**](../pac-allocator/result.md), les badges de résultat, le **Score** avec son
+$\lambda$, la **Distance en argent** $D/F$ et les **Frais et commissions** $C$ (avec **La cible avant tout**, la
+distance et les coûts séparément), ainsi que les notes. Les résultats (**Plan disponible** avec
 **Optimum prouvé** ou **Optimum local**, **Aucune opération**,
 **Infaisable avec ces contraintes**, **Aucun plan dans les limites**,
 **Données supplémentaires nécessaires**, **Entrée non valide**, **Scénario non pris en charge**) ont

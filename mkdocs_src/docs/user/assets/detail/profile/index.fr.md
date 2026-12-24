@@ -20,16 +20,16 @@ Le profil regroupe les données descriptives de l'actif, par opposition à ses p
 - **Chiffres clés** — le **Frais annuels (TER)**, la **Retenue à la source étrangère**, la **Taille du fonds**, la **Capitalisation
   boursière**, le **Rendement brut**, la **Duration modifiée**, le **Coupon annuel** et l'**Échéance**.
 - **Détails**, par groupe :
-    - **Le fonds** — société de gestion, indice suivi, mode de réplication, traitement des revenus (capitalisant ou
-      distribuant), domicile, devise du fonds, date de création, frais de gestion ;
-    - **La société** — secteur, industrie, pays de l'émetteur, site web, ainsi que le chiffre d'affaires et le résultat
+    - **Le fonds** — société de gestion, indice répliqué, réplication, affectation des revenus (capitalisant ou
+      distribuant), domicile, devise du fonds, date de lancement, frais de gestion ;
+    - **La société** — secteur, secteur d'activité, pays de l'émetteur, site web, ainsi que le chiffre d'affaires et le résultat
       net du dernier exercice, avec l'année correspondante juste à côté (par exemple *78 057 000 000 € (exercice 2025)*) ;
-    - **La cryptomonnaie** — date de création (le jour du premier bloc), site web, catégories ; uniquement sur une
+    - **La cryptomonnaie** — date de lancement (le jour du premier bloc), site web, catégories ; uniquement sur une
       cryptomonnaie (voir la note ci-dessous) ;
     - **Identité** — forme juridique et type d'émetteur, à côté de l'ISIN, du ticker et des autres identifiants de l'actif (les identifiants libres, sans type, forment une seule rangée de puces) ;
-    - **L'obligation** — coupon par période, fréquence et type de coupon, décompte des jours, rendement net, intérêts
-      courus, émetteur, lot minimum, date de début des intérêts, prime de fidélité, calendrier des coupons, modalités
-      de versement.
+    - **L'obligation** — coupon par période, fréquence et type de coupon, base de calcul des jours, rendement net, intérêts
+      courus, émetteur, lot minimum, date de jouissance, prime de fidélité, calendrier des coupons, conditions
+      de remboursement.
 
 !!! info "🪙 La cryptomonnaie"
 
@@ -60,8 +60,9 @@ De haut en bas :
 3. **Données** — une carte par chiffre clé. Le coût annuel, la taille du fonds, la capitalisation boursière, le rendement
    brut, la duration modifiée et le coupon annuel tracent en plus un petit graphique de leurs valeurs sur la période.
 4. **Détails** — les groupes listés [ci-dessus](#what-the-profile-holds).
-5. **Dernières modifications** — un panneau, replié au départ ([ci-dessous](changes.md#latest-changes)).
-6. **Enrichisseurs de l'actif** — les enrichisseurs de l'actif dans leur ordre, chacun avec un lien vers sa page sur la
+5. **[Coupons](#coupons)**, sur une obligation seulement : quand elle paie, et combien.
+6. **Dernières modifications** — un panneau, replié au départ ([ci-dessous](changes.md#latest-changes)).
+7. **Enrichisseurs de l'actif** — les enrichisseurs de l'actif dans leur ordre, chacun avec un lien vers sa page sur la
    source, pour vérifier une valeur à l'œil par rapport à la source. Cette section n'est pas affichée lorsque l'actif n'a aucun enrichisseur.
 
 Bon à savoir :
@@ -73,6 +74,53 @@ Bon à savoir :
   lecture. Lorsqu'une source n'a pas confirmé l'une de ces valeurs depuis plus de 30 jours, la mention *Confirmé le …, pas à
   jour* s'affiche sous la valeur.
 - Un **point** sur l'onglet **Profil** signifie que l'actif n'a aucun enrichisseur : rien ne maintient son profil à jour.
+
+## 🎟️ Les coupons d'une obligation {: #coupons }
+
+Sur un actif de type **Obligation**, la carte **Coupons** indique quand l'obligation paie et combien pour 100 de nominal,
+du début de la période de la page à l'échéance.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-profile-coupons" data-carousel-interval="6000" data-show-titles="true" style="margin: 1.5rem 0 2.5rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-profile-coupons" data-title="Coupon fixe" alt="La carte Coupons d'une obligation à taux fixe : le prochain coupon avec son jour et son montant pour 100, la jouissance, l'échéance, la fréquence, le type et le décompte des jours, le graphique avec les bandes Taux et Coupons, et le tableau des jours de paiement, chacun à 2,00 pour 100">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-profile-coupons-floating" data-title="Coupon variable" alt="La carte Coupons d'une obligation à taux variable : le prochain coupon à 1,90 pour 100, les suivants à fixer, et la prime de fidélité de 0,80 au dernier jour de paiement">
+</div>
+
+Cliquez sur un coupon du graphique pour trouver sa ligne dans le tableau, ou sur une ligne pour trouver son coupon dans
+le graphique.
+
+!!! example "Ce que signifie 2,00 pour 100"
+
+    Qui détient 1 000 de nominal reçoit 20,00 à chaque paiement, avant impôts.
+
+Bon à savoir :
+
+- Un coupon *payé* est un coupon dont le jour de paiement est passé. Si l'argent **vous** est parvenu, c'est le Tableau
+  de bord qui le dit, dans le [Calendrier des coupons](../../../dashboard/coupon-calendar.md) des obligations que vous
+  détenez.
+- *À fixer* signifie que la date est connue et que le montant ne l'est pas encore, comme pour les coupons plus lointains
+  d'une obligation à taux variable.
+- La carte lit le profil **d'aujourd'hui**, quelle que soit la période. La période décide seulement à partir de quel jour
+  commence le tableau, et à partir de quel jour *prochain* et les jours sont comptés.
+
+### 🧩 Les données dont le calendrier a besoin {: #coupons-missing }
+
+Quand il manque quelque chose, la carte le nomme, avec à côté un bouton **Modifier les données** pour [le saisir à la
+main](changes.md#edit-data). Pour une obligation cotée, un [enrichisseur](enrichers.md) peut le renseigner pour vous.
+
+| Donnée | Ce qu'elle apporte |
+|--------|--------------------|
+| **Échéance** et **Fréquence du coupon** | Les jours de paiement. Sans elles, pas de calendrier. À une obligation **Zéro coupon**, l'échéance suffit. |
+| **Date de jouissance** | Les coupons déjà payés. Sans elle, le calendrier commence aujourd'hui, ou à la fin de la période si elle vient avant. |
+| **Type de coupon** | La façon de lire les montants. Sans lui, les jours sont là, pas les montants. |
+| **Coupon annuel** ou **Coupon par période** | Le montant d'un coupon **Fixe**. |
+| **Calendrier des coupons** | Les montants d'un coupon **Progressif**, un taux par tranche de temps. |
+| **Coupon par période**, mis à jour à chaque période | Le montant d'un coupon **Variable**, **Indexé sur l'inflation** ou **Structuré**. Une période sans valeur reste *à fixer*. |
+| **Prime de fidélité** | Un second montant au dernier jour de paiement. |
+
+Une obligation **Zéro coupon**, ou qui paie **À l'échéance**, n'a aucun coupon à lister : le graphique montre seulement
+son échéance.
+
+---
 
 ## 🔌 D'où viennent les données {: #where-from }
 

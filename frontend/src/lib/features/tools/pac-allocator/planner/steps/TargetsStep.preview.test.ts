@@ -615,13 +615,14 @@ describe('the limits check at once (TL-4 of project 67, the testlist of 21/11, r
         expect(screen.queryByTestId('pac-planner-targets-limits-problems')).toBeNull();
     });
 
-    it('the summary row says the cash without an entry today (P-24): under «Now», under the names on a phone; never in the PAC', () => {
+    it('the summary row says the cash without an entry today (P-24) beside «Total», on any screen; never in the PAC', () => {
         const otherCash = formatExactPercent({kind: 'finite_decimal', value: '0.12'}, 1);
         const {draft, brokerKey} = scenario(REBALANCER_PLANNER_PROFILE);
         mount(REBALANCER_PLANNER_PROFILE, draft, previewWith('ready', ready(brokerKey)));
         const line = screen.getByTestId('rebalancer-planner-targets-now-other-cash');
         expect(line.textContent).toBe(get(t)('tools.portfolioRebalancer.planner.targets.nowOtherCash', {values: {weight: otherCash}}));
-        expect(line.closest('[data-testid="dt-footer-now"]')).not.toBeNull();
+        // R2 (the developer, 23/12): beside «Total», on one line where the column has room; under «Now» it wrapped five times.
+        expect(line.closest('[data-testid="dt-footer-asset"]')).not.toBeNull();
         cleanup();
 
         asPhone();

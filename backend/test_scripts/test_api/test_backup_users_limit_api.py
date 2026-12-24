@@ -43,7 +43,7 @@ head_archive = api.head_archive
 LIMIT_VARIABLE = "LIBREFOLIO_MAX_USERS"
 CODE = "users_over_limit"
 USERS_FIELDS = ("users_active", "users_limit", "users_over_limit")
-STORAGE_FIELDS = ("storage_limit_mb", "storage_limit_locked", "storage_required_bytes", "storage_disk_missing_bytes", "storage_reason", "safety_backup_bytes")  # lots C8, CLD-3a and CLD-3c (the safety backup), after this one
+STORAGE_FIELDS = ("storage_limit_mb", "storage_limit_locked", "storage_required_bytes", "storage_disk_missing_bytes", "storage_reason", "safety_backup_bytes", "backups_to_allow", "room_missing")  # lots C8, CLD-3a, CLD-3c (the safety backup) and L10, after this one
 PARTS_FIELDS = ("uploads_size", "broker_reports_size")  # lot C9-10: the bar of what the backup holds
 AVATAR_FIELDS = ("administrator_avatar_addresses",)  # lot A10: the avatars set by an address
 #: The exact keys of ``RestoreStageReport`` on the wire before B5-1k2. CF-7b took five of them off the wire, kept on the
@@ -242,14 +242,14 @@ async def test_a_limit_changed_since_the_check_is_not_stage_outdated(instance, b
 
 def test_openapi_documents_the_three_numbers_and_the_code_and_nothing_in_the_confirmation():
     """(c) B5-1k2: ``RestoreStageReport`` has the three fields and ``users_over_limit`` among the warnings; the confirmation's
-    body stays ``{owner_user_id}`` and forbids any other key; no route about removing accounts."""
+    body (``{owner_user_id}`` and, since L10, ``allow_removing_backups``) names no account to remove and forbids any other key; no route about removing accounts."""
     document = api.restore_app().openapi()
     schemas = document["components"]["schemas"]
     properties = schemas["RestoreStageReport"]["properties"]
     assert set(USERS_FIELDS) <= set(properties), f"[new] B5-1k2: RestoreStageReport documents {USERS_FIELDS}: {sorted(properties)}"
     assert api.enum_of(properties["warnings"]["items"], schemas) >= {CODE}, f"[new] B5-1k2: the Literal of the warnings holds {CODE}: {properties['warnings']}"
     confirm_request = schemas["RestoreConfirmRequest"]
-    assert set(confirm_request.get("properties", {})) == {"owner_user_id"} and confirm_request.get("additionalProperties") is False, f"RestoreConfirmRequest stays {{owner_user_id}}: {confirm_request}"
+    assert set(confirm_request.get("properties", {})) == {"owner_user_id", "allow_removing_backups"} and confirm_request.get("additionalProperties") is False, f"RestoreConfirmRequest gains nothing about the accounts: {confirm_request}"
     removal_routes = [path for path in document["paths"] if "removal" in path or "trim" in path]
     assert removal_routes == [], f"no route about removing accounts: {removal_routes}"
     print_success("OpenAPI: three fields, the code, nothing else")

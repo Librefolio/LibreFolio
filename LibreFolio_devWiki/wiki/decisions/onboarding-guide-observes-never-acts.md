@@ -73,5 +73,5 @@ the coachmark (`allowedModalDepth`).
 | Bulk hand-off | `frontend/src/lib/features/transactions/bulk/TransactionBulkModal.svelte` |
 | Inert shell | `frontend/src/routes/(app)/+layout.svelte` |
 | Unwired previews | `frontend/src/lib/features/onboarding/onboardingTourSurfaces.svelte.ts` |
-| Authoring rules | `.github/skills/onboarding-tools/onboarding-guide/SKILL.md` |
+| Authoring rules | `.claude/skills/onboarding-guide/SKILL.md` |
 | Import guide wiring doc | `mkdocs_src/docs/developer/frontend/components/features/import-wizard.md` |

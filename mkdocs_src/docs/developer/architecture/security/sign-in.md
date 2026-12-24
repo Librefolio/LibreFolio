@@ -178,11 +178,31 @@ Tokens are signed with HS256 and one key per process, `_JWT_SECRET` in
 - Configurable via [Global Settings](../../../admin/settings/index.md): `session_ttl_hours` (default: 24 hours).
 - It is read each time a session cookie is issued: at login, at the setup of the initial administrator, and when a
   password or email change re-issues it. It sets both the token's `exp` and the cookie's `max_age` (24 hours when the
-  setting cannot be read), so a new value applies to the cookies issued after it.
+  setting cannot be read), so a new value applies to the cookies issued after it. Not every change
+  starts the time again: [Short Sessions](#short-sessions).
+- A session from the sign-in provider lasts 24 hours at most, whatever the setting: [Short Sessions](#short-sessions).
 - After expiration, the user must log in again: there is no token refresh mechanism.
 - The only cookies issued without a login are the one a password or email change sends back to the device that made
   it ([Session Revocation](sessions.md#session-revocation)), and the one that signs in the initial administrator once
   its setup link is spent ([The Initial Administrator](../access_control/initial_admin.md#initial-admin)).
+
+### ⏳ Short Sessions {: #short-sessions }
+
+| Session | Limit | Where it is applied |
+|---|---|---|
+| From the [sign-in provider](sign-in-provider.md) | 24 hours from the sign-in | `exp` of the token, in `session_length()` |
+
+- **Why.** The provider does not tell LibreFolio that somebody was removed there: they are refused only when they pass
+  through it again.
+- **Closing the password signs nobody out.** When `password_login` closes it for an account, its open sessions last until
+  their token expires; the next sign-in goes through the provider. «Sign out everywhere» in the Users tab ends them
+  sooner.
+- **What the token says.** `origin: "provider"` is there only for a session from the provider. A token without it counts
+  as one from a password.
+- **A change is not a sign-in.** After a password or email change, `renew_session_cookie()` keeps `origin`. The new cookie
+  lasts the whole `session_ttl_hours` only if a password opened the session and the account may still use one. Otherwise
+  it keeps the `exp` of the old one: a change must not put off the return through the provider.
+- **`GET /auth/me`** gives `session_origin`, so the login page can say why a session ended.
 
 ## 🚪 Logout {: #logout }
 

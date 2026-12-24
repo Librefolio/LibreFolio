@@ -891,8 +891,8 @@ def test_a_step_reaches_its_function_through_the_module_when_it_runs(tuple_name:
 
 
 def test_the_work_folder_steps_of_cld_3b_stand_where_their_folders_are_needed() -> None:
-    """CLD-3b: ``sqlite-tmp`` before ``pending-restore`` (SQLite reads ``SQLITE_TMPDIR`` once, when the first database
-    opens, and the restore opens one); ``work-folders`` right after it and before ``pending-restore``: a folder that
+    """CLD-3b: ``sqlite-tmp`` before ``pending-restore`` (it creates and empties the folder ``SQLITE_TMPDIR`` names, and the
+    restore opens the first database); ``work-folders`` right after it and before ``pending-restore``: a folder that
     breaks the rules stops the start before a pending restore is applied, never between it and ``restore-commit``,
     which a stopped start would roll back."""
     print_section("STARTUP_STEPS: sqlite-tmp and work-folders (CLD-3b)")

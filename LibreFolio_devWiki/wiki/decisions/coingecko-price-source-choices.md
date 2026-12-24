@@ -56,6 +56,8 @@ migration and no automatic proposal (A4, «zero clean-ups»).
    a currency unit); below 1e-12 nothing is left and the point is dropped as «not above 0». Changing the schema would
    touch the price table, the manual price limits and the migration. A «price per 1 000 000 units» option (P2c) was
    approved as an idea and deferred until a coin below about 1e-9 needs it.
+   *Superseded in 1.5 by [[decisions/numbers-limited-by-significant-digits]]*: a close keeps 15 significant digits wherever the point is,
+   so the loss described here is gone and the option has lost its reason.
 8. **Attribution only where CoinGecko is the subject (TL42).** CoinGecko's terms ask for «Powered by CoinGecko», linked
    to its site. It first appeared under every CoinGecko price (list, Dashboard, search, comparison). The developer
    (23/11/2026): keep it on CoinGecko's card in Settings › Plugins and on its page of the user guide, «not dirtying

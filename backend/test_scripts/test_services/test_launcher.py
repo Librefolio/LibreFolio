@@ -11,24 +11,30 @@ it to start the server again (``restart.request_restart``). Selector: ``services
 (c) With ``--workers``: uvicorn's supervisor runs in the launcher's process and drops SIGUSR1. A worker's
     ``request_restart`` leaves the launcher a request file and sends SIGTERM: the launcher starts again in place, the
     generation one higher, the request gone; a request left before the start is no request.
+(d) The request of the command line (``restart_request``), left in the data directory by another process: with one worker and
+    with two, one process takes it and the server starts again in place, once.
 """
 
 from __future__ import annotations
 
 import os
+import shutil
 import signal
 import socket
 import subprocess
 import sys
+import tempfile
 import textwrap
 import time
+from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
 from backend.app.config import PROJECT_ROOT
 from backend.app.config.platform import BOOT_GENERATION_VARIABLE, LAUNCHER_PID_VARIABLE, RESTART_REQUEST_VARIABLE
-from backend.app.services.platform.instance_backup import restart
+from backend.app.services.platform.instance_backup import apply, paths, restart, restart_request
 from backend.test_scripts.test_utils import print_success
 
 pytestmark = pytest.mark.skipif(os.name == "nt" or not hasattr(signal, "SIGUSR1"), reason="POSIX signals")
@@ -52,6 +58,10 @@ APP = textwrap.dedent("""
                     return
                 with STARTS.open("a") as handle:
                     handle.write(f"{os.getpid()} {os.environ.get('LIBREFOLIO_BOOT_GENERATION', '0')} {os.environ.get('LIBREFOLIO_LAUNCHER_PID')}\\n")
+                watched = os.environ.get("LAUNCHER_TEST_WATCH")
+                if watched:  # as the app's step restart-requests: what the command line asks
+                    from backend.app.services.platform.instance_backup import restart_request
+                    restart_request.start_watching(Path(watched))
                 await send({"type": "lifespan.startup.complete"})
                 asked = os.environ.get("LAUNCHER_TEST_ASK")
                 if asked and os.environ.get("LIBREFOLIO_BOOT_GENERATION", "0") == "0":
@@ -63,6 +73,9 @@ APP = textwrap.dedent("""
                         from backend.app.services.platform.instance_backup import restart
                         restart.request_restart()
             elif message["type"] == "lifespan.shutdown":
+                if os.environ.get("LAUNCHER_TEST_WATCH"):
+                    from backend.app.services.platform.instance_backup import restart_request
+                    await restart_request.stop_watching()
                 await send({"type": "lifespan.shutdown.complete"})
                 return
     """)
@@ -74,14 +87,16 @@ def free_port() -> int:
         return probe.getsockname()[1]
 
 
-def launch(tmp_path: Path, *, fail: bool = False, workers: int = 1, ask: bool = False, reload: bool = False) -> tuple[subprocess.Popen, Path]:
+def launch(tmp_path: Path, *, fail: bool = False, workers: int = 1, ask: bool = False, reload: bool = False, watch: Path | None = None, socket_path: Path | None = None) -> tuple[subprocess.Popen, Path]:
     (tmp_path / "launcher_test_app.py").write_text(APP, encoding="utf-8")
     starts = tmp_path / "starts.txt"
     environment = {key: value for key, value in os.environ.items() if key not in (BOOT_GENERATION_VARIABLE, LAUNCHER_PID_VARIABLE, RESTART_REQUEST_VARIABLE)}
     environment.update(LAUNCHER_TEST_STARTS=str(starts), LAUNCHER_TEST_FAIL="1" if fail else "0", PYTHONPATH=str(PROJECT_ROOT), TMPDIR=str(tmp_path))
     if ask:
         environment["LAUNCHER_TEST_ASK"] = str(tmp_path / "asked")
-    arguments = ["launcher_test_app:app", "--app-dir", str(tmp_path), "--host", "127.0.0.1", "--port", str(free_port()), "--lifespan", "on", "--log-level", "warning"]
+    if watch is not None:
+        environment.update(LAUNCHER_TEST_WATCH=str(watch), LIBREFOLIO_WORK_DIR=str(tmp_path / "work"), LIBREFOLIO_BLOCKED="")
+    arguments = ["launcher_test_app:app", "--app-dir", str(tmp_path), *(["--uds", str(socket_path)] if socket_path else ["--host", "127.0.0.1", "--port", str(free_port())]), "--lifespan", "on", "--log-level", "warning"]
     if workers > 1:
         arguments += ["--workers", str(workers)]
     if reload:
@@ -320,3 +335,46 @@ def test_main_starts_again_on_a_request_and_ignores_one_left_before(monkeypatch,
         for sig, handler in previous.items():
             signal.signal(sig, handler)
     print_success("main: a request after the run → start again; one before → none")
+
+
+# =============================================================================
+# (d) The command line's request
+# =============================================================================
+
+
+@pytest.fixture
+def short_folder() -> Iterator[Path]:
+    """A folder for a Unix socket, whose path holds about a hundred bytes: shorter than ``tmp_path``."""
+    folder = Path(tempfile.mkdtemp(prefix="lf-la-", dir="/tmp"))
+    yield folder
+    shutil.rmtree(folder, ignore_errors=True)
+
+
+@pytest.mark.parametrize("unix", [False, True], ids=["tcp", "unix-socket"])
+@pytest.mark.parametrize("workers", [1, 2])
+def test_the_command_lines_request_starts_the_server_again_in_place_once(tmp_path, short_folder, monkeypatch, workers, unix):
+    monkeypatch.setenv("LIBREFOLIO_WORK_DIR", str(tmp_path / "work"))
+    data = (tmp_path / "data").resolve()
+    stage = "0123456789abcdef0123456789abcdef"
+    database = paths.stage_data_dir(data, stage) / paths.DATABASE_ENTRY
+    database.parent.mkdir(parents=True)
+    database.write_bytes(b"a database")
+    now = datetime.now(UTC)
+    state = apply.RestoreState(status="pending", stage_id=stage, data_dir=str(data), confirmed_at=now, confirmed_by="cli", confirmed_via="cli", backup_created_at=now, backup_app_version="v1.4.0", action="same")
+    paths.stage_dir(data, stage).mkdir(mode=0o700, parents=True)
+    paths.restore_state_path(data).write_text(state.model_dump_json(), encoding="utf-8")
+    process, starts = launch(tmp_path, workers=workers, watch=data, socket_path=short_folder / "s.sock" if unix else None)
+    try:
+        wait_for_starts(process, starts, workers)
+        request = restart_request.ask(data, stage)
+        found = wait_for_starts(process, starts, 2 * workers)
+        answer = restart_request.answer_to(data, request)
+        assert answer is not None and (answer.answer, answer.in_place) == ("restarting", True), answer
+        assert [generation for _, generation, _ in found] == [0] * workers + [1] * workers, f"one restart, every worker again: {found}"
+        assert process.poll() is None and not paths.restart_request_file(data).exists()
+    finally:
+        process.send_signal(signal.SIGTERM)
+        ended = wait_for_exit(process)
+    assert ended in (0, 128 + signal.SIGTERM), "a stop still ends it"
+    assert len(starts_of(starts)) == 2 * workers, "started again once"
+    print_success(f"{workers} worker(s): taken, answered, started again in place")

@@ -6,8 +6,9 @@
     chosen; «Edit» opens the Broker window on it, the only place where it is chosen.
   - How gains and losses offset: «No offsetting» (the default) or «Custom», with baskets, the basket of each Asset's gains
     and losses, and the losses of earlier years, per Broker that withholds and once for all the others.
-  - Per Asset, the rate (26 % prefilled) and the foreign withholding, in both cases; «Apply to all» writes one rate on
-    every row and first says how many change.
+  - Per Asset, the rate (26 % prefilled) and the foreign withholding, in both cases. «Apply to all», top right of the
+    section (R2 of release 1.5), has one row per item, each empty at first: an empty row changes nothing; a filled one is
+    written on every Asset, and says first how many rows change.
 
   With no sale route there is nothing to fill: one line says the plan will not sell. Losses are personal: with privacy on
   their fields give way to the masked amount.
@@ -24,15 +25,15 @@
     import type {ColumnDef} from '$lib/components/table/types';
     import ChoiceCards from '$lib/features/brokers/profile/ChoiceCards.svelte';
     import {isPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
-    import {canonicalInput} from '$lib/utils/core/exactDecimal';
-    import {DEFAULT_TAX_RATE_PERCENT, type DraftAsset, type PlannerDraft} from '../draft.svelte';
+    import {canonicalInput, compareDecimal} from '$lib/utils/core/exactDecimal';
+    import type {DraftAsset, PlannerDraft, TaxRateField} from '../draft.svelte';
     import {formatPlannerMoneyPlain} from '../format';
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import PlannerBrokerIcon from '../shared/PlannerBrokerIcon.svelte';
     import PlannerDialog from '../shared/PlannerDialog.svelte';
     import TaxRateCell from '../shared/TaxRateCell.svelte';
     import {getPlannerProfile, storageKey, testId} from '../profile';
-    import {CARD, HINT, INPUT, LABEL_ROW, NOTICE, SECTION_TITLE} from '../ui';
+    import {CARD, HINT, HOLD, INPUT, LABEL_ROW, NOTICE, SECTION_TITLE} from '../ui';
     import BrokerEditor from './BrokerEditor.svelte';
 
     /** Read once, while the component is created: the Tool's profile. */
@@ -50,18 +51,34 @@
 
     let editingBroker = $state<string | null>(null);
 
+    /** The items «Apply to all» writes, one row of its window each; a new one is one more line here. */
+    const APPLY_ITEMS: {field: TaxRateField; label: string; testid: string}[] = [
+        {field: 'ratePercent', label: `${KEY}.columns.rate`, testid: testId('tax-apply-rate', profile)},
+        {field: 'withholdingPercent', label: `${KEY}.columns.withholding`, testid: testId('tax-apply-withholding', profile)},
+    ];
+    const emptyApply = (): Record<TaxRateField, string> => ({ratePercent: '', withholdingPercent: ''});
+
     let applyOpen = $state(false);
-    let applyRate = $state(DEFAULT_TAX_RATE_PERCENT);
-    const changes = $derived(draft.rateChanges(applyRate));
-    const applicable = $derived(canonicalInput(applyRate) !== null && changes.changing > 0);
+    let applyValues = $state(emptyApply());
+    /** Per row: empty (changes nothing), not a rate from 0 to 100 (no count), or the rows it changes. */
+    const applyRows = $derived(
+        APPLY_ITEMS.map((item) => {
+            const text = applyValues[item.field];
+            const empty = text.trim() === '';
+            const rate = canonicalInput(text);
+            const valid = !empty && rate !== null && compareDecimal(rate, '100') !== 1;
+            return {...item, text, empty, valid, changes: valid ? draft.rateChanges(item.field, text) : {changing: 0, typed: 0}};
+        }),
+    );
+    const applicable = $derived(applyRows.every((row) => row.empty || row.valid) && applyRows.some((row) => row.changes.changing > 0));
 
     function openApply(): void {
-        applyRate = DEFAULT_TAX_RATE_PERCENT;
+        applyValues = emptyApply();
         applyOpen = true;
     }
 
     function apply(): void {
-        draft.applyTaxRate(applyRate);
+        for (const row of applyRows) if (row.valid) draft.applyTaxRate(row.field, row.text);
         applyOpen = false;
     }
 
@@ -189,7 +206,7 @@
                             </label>
                             <div class="w-28">
                                 <span class={LABEL_ROW} aria-hidden="true">{$t(`${KEY}.basketRate`)} (%)</span>
-                                <ExactDecimalInput value={basket.ratePercent} step="1" className="{INPUT} text-right" ariaLabel={`${$t(`${KEY}.basketRate`)} · ${basket.name} (%)`} testid={testId('tax-basket-rate', profile)} onchange={(next) => (basket.ratePercent = next)} />
+                                <ExactDecimalInput {...HOLD} value={basket.ratePercent} step="1" max="100" className="{INPUT} text-right" ariaLabel={`${$t(`${KEY}.basketRate`)} · ${basket.name} (%)`} testid={testId('tax-basket-rate', profile)} onchange={(next) => (basket.ratePercent = next)} />
                             </div>
                             <Button display="icon" icon={Trash2} label={$t(`${KEY}.removeBasket`, {values: {name: basket.name.trim() || '—'}})} data-testid={testId('tax-basket-remove', profile)} onclick={() => draft.removeBasket(basket.key)} />
                         </li>
@@ -200,6 +217,10 @@
         {/if}
 
         <section class="{CARD} space-y-3" data-testid={testId('tax-assets', profile)}>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class={SECTION_TITLE}>{$t(`${KEY}.assetsTitle`)}</h3>
+                <Button size="sm" label={$t(`${KEY}.applyAll`)} data-testid={testId('tax-apply-all', profile)} onclick={openApply} />
+            </div>
             <DataTable
                 data={draft.taxAssets}
                 {columns}
@@ -215,7 +236,6 @@
                 tableLayout="auto"
             />
             {#if custom}<p class={HINT}>{$t(`${KEY}.noBasketHelp`)}</p>{/if}
-            <Button size="sm" label={$t(`${KEY}.applyAll`)} data-testid={testId('tax-apply-all', profile)} onclick={openApply} />
         </section>
 
         {#if custom && tax.baskets.length > 0}
@@ -232,6 +252,7 @@
                                     {:else}
                                         <span class="w-32">
                                             <ExactDecimalInput
+                                                {...HOLD}
                                                 value={draft.carriedLoss(scope, basket.key)}
                                                 step="1"
                                                 placeholder="0"
@@ -255,11 +276,26 @@
 
 {#if applyOpen}
     <PlannerDialog open title={$t(`${KEY}.applyAllTitle`)} testid={testId('tax-apply-dialog', profile)} onclose={() => (applyOpen = false)} maxWidth="md">
-        <div class="w-32">
-            <span class={LABEL_ROW} aria-hidden="true">{$t(`${KEY}.columns.rate`)} (%)</span>
-            <ExactDecimalInput value={applyRate} step="1" className="{INPUT} text-right" ariaLabel={`${$t(`${KEY}.columns.rate`)} (%)`} testid={testId('tax-apply-rate', profile)} onchange={(next) => (applyRate = next)} />
-        </div>
-        <p class="text-lf-secondary" data-testid={testId('tax-apply-count', profile)} data-changing={changes.changing} data-typed={changes.typed}>{$t(`${KEY}.applyAllCount`, {values: {changing: changes.changing, typed: changes.typed}})}</p>
+        <ul class="space-y-3">
+            {#each applyRows as row (row.field)}
+                <li class="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid={testId('tax-apply-row', profile)} data-field={row.field}>
+                    <span class="min-w-[min(100%,9rem)] text-sm font-medium text-lf-primary" aria-hidden="true">{$t(row.label)}</span>
+                    <span class="flex items-center gap-1">
+                        <span class="w-24">
+                            <ExactDecimalInput {...HOLD} value={row.text} step="1" max="100" placeholder="—" className="{INPUT} text-right" ariaLabel={`${$t(row.label)} (%)`} testid={row.testid} onchange={(next) => (applyValues[row.field] = next)} />
+                        </span>
+                        <span class="text-xs text-lf-muted" aria-hidden="true">%</span>
+                    </span>
+                    <span class="text-xs text-lf-secondary" data-testid={testId('tax-apply-count', profile)} data-changing={row.changes.changing} data-typed={row.changes.typed}>
+                        {#if row.empty}
+                            {$t(`${KEY}.applyAllUnchanged`)}
+                        {:else if row.valid}
+                            {$t(`${KEY}.applyAllCount`, {values: {changing: row.changes.changing, typed: row.changes.typed}})}
+                        {/if}
+                    </span>
+                </li>
+            {/each}
+        </ul>
         {#snippet footer()}
             <Button label={$t('common.cancel')} data-testid={testId('tax-apply-cancel', profile)} onclick={() => (applyOpen = false)} />
             <Button variant="primary" label={$t(`${KEY}.applyAllConfirm`)} disabled={!applicable} data-testid={testId('tax-apply-confirm', profile)} onclick={apply} />

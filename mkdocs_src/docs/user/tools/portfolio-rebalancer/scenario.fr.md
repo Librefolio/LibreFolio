@@ -40,8 +40,17 @@ Ce qui change, c’est qu’un actif de LibreFolio est fourni avec **vos positio
 Sous chaque actif, un tableau **Positions** les répertorie :
 
 - **Courtier** : le courtier chez qui vous détenez la position. Sur un compte partagé, un badge à côté du nom indique votre part.
-- **Quantité** : les unités à partir desquelles le plan démarre, c’est-à-dire votre part de ce que détient le courtier. Vous pouvez la modifier pour simuler un autre portefeuille : la position est alors marquée comme modifiée, et LibreFolio n’est pas modifié. Une quantité doit être un nombre supérieur ou égal à $0$.
+- **Quantité** : les unités à partir desquelles le plan démarre, c’est-à-dire votre part de ce que détient le courtier ; une icône dans le champ indique qu'elle a été copiée depuis LibreFolio. Modifiez-la pour simuler un autre portefeuille : l'icône devient une flèche jaune qui rétablit la valeur copiée, et LibreFolio n’est pas modifié. Une quantité doit être un nombre supérieur ou égal à $0$.
+- **Prix de revient moyen** : ce que chaque unité vous a coûté en moyenne, dans la devise de valorisation, indiquée dans le titre de la colonne. « Auto » est le chiffre de LibreFolio ; si vous saisissez le vôtre, il devient « Manuel ». Un coût enregistré dans une autre devise laisse le champ vide.
+- **Valeur** : quantité × prix, dans la devise du prix.
+- **Plus-value latente** : ce que rapporterait une vente aujourd’hui, avant frais et impôts : valeur moins prix de revient, dans la devise de valorisation. Quand elle ne peut pas être calculée, survolez « — » pour en connaître la raison.
 - **En dépôt** : les unités que le courtier détient sur le compte, ainsi que votre part du compte lorsqu’il est partagé.
+
+Sur un écran étroit, le tableau garde **Courtier**, **Quantité** et **Prix de revient moyen**. Avec **Investir et vendre**, une ligne sous le tableau demande le prix de revient moyen qui manque à une position que le plan peut vendre.
+
+!!! example "Valeur et plus-value latente"
+
+    Vous détenez 10 unités qui vous ont coûté 80,00 € chacune, et le prix est de 100,00 €. **Valeur** affiche 1 000,00 € et **Plus-value latente** +200,00 €.
 
 Les positions proviennent uniquement de LibreFolio : vous ne pouvez pas en ajouter manuellement. Un actif manuel, ou un actif que vous ne détenez pas, part de zéro. Chaque position est valorisée au prix de son actif ; une position dont l’actif n’a pas de prix amène donc le calcul à réclamer ce prix.
 

@@ -1030,7 +1030,7 @@ body {
     display: block;
     width: 100%;
     max-width: 315px; /* Exact width of the card in the screenshot */
-    height: 310px; /* Exact height to capture all content of the KPI card */
+    height: 290px; /* The whole card (271px) with a few pixels around it; the next panel starts 16px below the card */
     overflow: hidden;
     position: relative;
     border-radius: 12px;
@@ -1041,7 +1041,7 @@ body {
 
 .kpi-card-crop-container img {
     position: absolute !important;
-    top: -265px !important; /* Vertical offset to align the cards vertically */
+    top: -313px !important; /* Below the tab bar, just above the cards' top border (y = 321) */
     max-width: none !important;
     width: 1280px !important; /* Map to Playwright's default desktop viewport width */
     height: auto !important;
@@ -1050,17 +1050,17 @@ body {
 /* Card-specific horizontal offsets based on 1280px viewport layout */
 /* Card 1: Net Worth (Rightmost column) */
 .kpi-card-crop-container.card-net-worth img {
-    left: -941px !important;
+    left: -929px !important;
 }
 
 /* Card 2: Period P&L (Leftmost column) */
 .kpi-card-crop-container.card-period-pnl img {
-    left: -280px !important;
+    left: -279px !important;
 }
 
 /* Card 3: Returns (Middle column) */
 .kpi-card-crop-container.card-returns img {
-    left: -610px !important;
+    left: -604px !important;
 }
 
 /* Align cropped container nicely in Markdown */
@@ -1077,7 +1077,7 @@ div.lf-screenshot-carousel-item.chart-crop-container {
     display: block !important;
     width: 100% !important;
     max-width: 580px !important;
-    height: 420px !important;
+    height: 446px !important; /* Down to the caption under the legend (Candles view) */
     max-height: none !important;
     overflow: hidden !important;
     position: relative !important;
@@ -1096,7 +1096,7 @@ div.lf-screenshot-carousel-item.chart-crop-container:not(.is-active) {
 
 div.lf-screenshot-carousel-item.chart-crop-container img.gallery-img {
     position: absolute !important;
-    top: -290px !important; /* Offset past header toolbar and KPI cards row */
+    top: -272px !important; /* Past the KPI cards and Cash Balances, just above the chart's title */
     left: -280px !important; /* Offset past sidebar (256px) and content padding (24px) */
     max-width: none !important;
     width: 1280px !important;
@@ -1112,7 +1112,7 @@ div.lf-screenshot-carousel-item.alloc-crop-container {
     display: block !important;
     width: 100% !important;
     max-width: 380px !important; /* Width of allocation panel in 1280px layout */
-    height: 420px !important; /* Height of the allocation container, matching growth chart */
+    height: 446px !important; /* Matching the growth chart */
     max-height: none !important;
     overflow: hidden !important;
     position: relative !important;
@@ -1131,8 +1131,8 @@ div.lf-screenshot-carousel-item.alloc-crop-container:not(.is-active) {
 
 div.lf-screenshot-carousel-item.alloc-crop-container img.gallery-img {
     position: absolute !important;
-    top: -290px !important; /* Shifted 40px up, matching growth chart */
-    left: -880px !important; /* Offset past sidebar + content padding + growth chart (580px) + gap (20px) */
+    top: -272px !important; /* Matching the growth chart */
+    left: -865px !important; /* Just before the panel's left border (x = 866) */
     max-width: none !important;
     width: 1280px !important;
     height: auto !important;

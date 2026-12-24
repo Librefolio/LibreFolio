@@ -133,6 +133,7 @@ the loader tests of `test_splits.py` open private SQLite files under `tmp_path`)
 | `native_cash.py` | `test_native_cash.py`; the first negative cash day, `test_first_negative_cash.py` |
 | `weights.py` | `test_weights.py`, with the largest deviation from targets; the allocation views on a sum at or below zero, `test_allocation_non_positive_sum.py` |
 | `ledger_totals.py` | `test_ledger_totals.py` |
+| `significant_digits.py` | `test_significant_digits.py`, with its single definition in `backend/app` |
 | `splits.py` | `test_splits.py` |
 | `returns.py` | the period rebase and the return ratios, `test_returns_rebase_and_ratios.py`; the verified MWRR root, `test_mwrr_verified_root.py`; the MWRR rule (`period_mwrr()`, `period_mwrr_series()`), `test_period_mwrr.py`; the TWRR rule and the simple ROI's capital (`period_twrr()`, `period_twrr_series()`, `period_roi_cash_flows()`), `test_period_twrr_and_roi_flows.py`; `required_recovery_return()`, `test_required_recovery_return.py`; `float_price_return()` and `observed_annualization()`, `test_series_returns.py`; `fixed_period_dates()` and `fixed_period_changes()`, `test_fixed_period_changes.py` |
 | `portfolio/period.py` | `test_period_and_unit_costs.py` |

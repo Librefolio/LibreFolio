@@ -92,6 +92,8 @@ export function toolErrorMessage(error: ToolClientError): ToolMessage {
             return {key: 'tools.errors.sessionChanged', fallback: 'The account changed. Previous tool data was cleared.'};
         case 'waiting_stopped':
             return {key: 'tools.errors.stopped', fallback: 'Waiting stopped. This does not confirm cancellation on the server.'};
+        case 'upload_timeout':
+            return {key: 'tools.errors.slowUpload', fallback: 'The connection is too slow to send the scenario in time. Try again, or make the scenario smaller.'};
     }
     switch (error.kind) {
         case 'authentication':

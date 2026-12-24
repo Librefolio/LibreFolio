@@ -31,7 +31,10 @@
           "costBasisMissing": "LibreFolio has no average cost at {broker}: write it, or the plan cannot estimate the tax on a sale.",
           "valueHelp": "Quantity × price, in the currency of the price.",
           "gain": "Unrealized gain",
-          "gainHelp": "What selling today would gain, before fees and taxes: value less average cost, in the valuation currency."
+          "gainHelp": "What selling today would gain, before fees and taxes: value less average cost, in the valuation currency.",
+          "quantityCopied": "Copied from LibreFolio",
+          "quantityModified": "Changed by you. Click to go back to {quantity}, the copied quantity.",
+          "quantityRestore": "Go back to the copied quantity"
         },
         "brokers": {
           "cashOnly": "cash only",
@@ -187,7 +190,7 @@
           },
           "header": {
             "score": "Score {value}",
-            "scoreHelp": "The score the plan minimizes: λ × distance in money + costs and fees. Here λ {lambda}, distance in money {distance}, costs and fees {lost}.",
+            "scoreHelp": "How far the plan stays from your targets, plus what it costs. Lower is better: among all the plans, the calculation looks for the one with the lowest score.\n\nIt is in money ({currency}) because the distance is counted as a cost too: the most you would accept to pay to correct it, at the target fidelity chosen in Strategy. That way it can be added to the costs. What you really pay is only the costs.\n\nHere: {distance} of distance in money × {lambda} (target fidelity) + {lost} of costs and fees.",
             "distance": "Distance in money {value}",
             "distanceHelp": "How far the portfolio ends from its targets, in money: the squared gaps of every entry over the whole portfolio. «Target first» makes it as small as it can, then the costs and fees.",
             "moneyLost": "Costs and fees {value}"
@@ -346,7 +349,9 @@
           "carriedTitle": "Losses you already have",
           "carriedHelp": "Losses from earlier years you can still offset.",
           "carriedDeclared": "Brokers you declare yourself (together)",
-          "noSaleRoutes": "No sale route: the plan will not sell."
+          "noSaleRoutes": "No sale route: the plan will not sell.",
+          "assetsTitle": "Rates per Asset",
+          "applyAllUnchanged": "Unchanged"
         },
         "liquidity": {
           "noMoney": "With no money to invest, the plan can only sell in order to buy: it needs the «Invest and sell» strategy (Strategy step)."

@@ -21,8 +21,9 @@
     import {writeTextToClipboard} from '$lib/utils/clipboard';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {formatBytes} from '$lib/utils/files/upload';
-    import {backupFailureCode, backupKind, deleteInstanceBackupJob, instanceBackupFileUrl, listInstanceBackups, type InstanceBackupEntry} from './backupApi';
+    import {backupFailureCode, backupKind, deleteInstanceBackupJob, listInstanceBackups, type InstanceBackupEntry} from './backupApi';
     import {backupListSignal, shortHash} from './backupList.svelte';
+    import {backupKindText, downloadKeptBackup} from './keptBackup';
     import RestoreKeptModal from './RestoreKeptModal.svelte';
 
     interface Props {
@@ -76,17 +77,6 @@
         );
     }
 
-    function download(entry: InstanceBackupEntry) {
-        // A link followed by the browser: the archive streams to disk, never through the page's memory.
-        const link = document.createElement('a');
-        link.href = instanceBackupFileUrl(entry.job_id);
-        link.download = entry.file_name ?? '';
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        notify({name: 'backup.download.started', detail: {job_id: entry.job_id}});
-    }
-
     // A10 (T-15): restore a kept backup without downloading it, in a modal of its own, here (C9-9 sent it to the card).
     let restoring = $state<InstanceBackupEntry | null>(null);
 
@@ -130,13 +120,6 @@
         await load();
     }
 
-    /** The kind's label; a sealed backup also says how many people's keys open it (CF-7b, `sealed_recipients`). */
-    function kindText(row: InstanceBackupEntry): string {
-        const kind = backupKind(row);
-        const recipients = row.sealed_recipients?.length ?? 0;
-        return kind === 'sealed' && recipients > 0 ? $_('backup.list.kind.sealedFor', {values: {count: recipients}}) : $_(`backup.list.kind.${kind}`);
-    }
-
     const columns: ColumnDef<InstanceBackupEntry>[] = [
         {
             id: 'date',
@@ -158,7 +141,7 @@
         {
             id: 'kind',
             header: () => $_('backup.list.columns.kind'),
-            cell: (row) => ({type: 'badge', text: kindText(row), variant: backupKind(row) === 'clear' ? 'warning' : 'info'}),
+            cell: (row) => ({type: 'badge', text: backupKindText(row, $_), variant: backupKind(row) === 'clear' ? 'warning' : 'info'}),
             type: 'enum',
             enumOptions: (['clear', 'password', 'sealed'] as const).map((kind) => ({value: kind, label: $_(`backup.list.kind.${kind}`)})),
             width: 150,
@@ -204,7 +187,7 @@
     ];
 
     const rowActions: RowAction<InstanceBackupEntry>[] = [
-        {id: 'download', icon: Download, label: () => $_('backup.list.actions.download'), onClick: download},
+        {id: 'download', icon: Download, label: () => $_('backup.list.actions.download'), onClick: downloadKeptBackup},
         // C9-9: a sealed backup opens only with its recipients' private key: it is not restored here.
         // A10: no «are you sure?» here: the modal says what a restore does, and its report asks for a typed word.
         {id: 'restore', icon: ArchiveRestore, label: () => $_('backup.list.actions.restore'), onClick: restore, visible: (row) => allowRestore && !row.sealed},
@@ -224,24 +207,35 @@
             <Button label={$_('common.tryAgain')} icon={RefreshCw} variant="chip" tone="danger" compact onclick={() => void load()} data-testid="backup-list-retry" />
         </div>
     {:else}
-        <DataTable
-            {columns}
-            data={rows}
-            emptyMessage={$_('backup.list.empty')}
-            enableColumnVisibility={false}
-            enablePagination={rows.length > 10}
-            actionsLabel={$_('backup.list.columns.actions')}
-            enableSelection={false}
-            getRowDisplayName={(row) => row.file_name ?? row.job_id}
-            getRowId={(row) => row.job_id}
-            isLoading={listState === 'loading'}
-            {rowActions}
-            storageKey="backupList"
-            tableLayout="auto"
-        />
+        <div class="backup-table min-w-0">
+            <DataTable
+                {columns}
+                data={rows}
+                emptyMessage={$_('backup.list.empty')}
+                enableColumnVisibility={false}
+                enablePagination={rows.length > 10}
+                actionsLabel={$_('backup.list.columns.actions')}
+                enableSelection={false}
+                getRowDisplayName={(row) => row.file_name ?? row.job_id}
+                getRowId={(row) => row.job_id}
+                isLoading={listState === 'loading'}
+                {rowActions}
+                storageKey="backupList"
+                tableLayout="auto"
+            />
+        </div>
     {/if}
 </div>
 
 {#if allowRestore && restoring}
     <RestoreKeptModal jobId={restoring.job_id} createdAt={restoring.created_at} onClose={() => (restoring = null)} />
 {/if}
+
+<style>
+    /* A `DataTable` cell counts nothing towards its column's width (`max-width: 0`), so this table, whose columns follow
+       their content, squeezed them to their headers: here every cell shows its whole date and badge, and on a narrow
+       screen the table scrolls inside its card. */
+    .backup-table :global(td[data-column-id]) {
+        max-width: none;
+    }
+</style>

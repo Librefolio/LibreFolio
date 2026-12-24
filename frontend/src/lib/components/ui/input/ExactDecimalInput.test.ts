@@ -869,7 +869,7 @@ describe('ExactDecimalInput — a value over the digit budget costs no range che
 /*
  * W-B64 — the digit budget counts no zero the backend drops.
  *
- * The backend (`precision._digit_counts`) counts no leading zero of the integer part and no trailing zero of the
+ * The backend (`significant_digits.digit_counts`) counts no leading zero of the integer part and no trailing zero of the
  * fraction. The field counted characters (`normalizedParts`, `fractionOverflow`), and refused values the backend keeps:
  * `0.10000000000`, one decimal, at 10 decimals; `5.0`, a whole number, at `maxFractionDigits={0}` (the PAC planner's
  * priorities: «whole numbers only»); `0000000000001.5`, one integer digit, at 12.

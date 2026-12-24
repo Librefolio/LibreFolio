@@ -25,12 +25,16 @@ Signal discriminator fields are required `Literal` fields with singleton-enum JS
 signal options, then AI Export's selections, snapshot requests and target references, among others), and a second
 list, `requiredLiteralDiscriminators`, keeps discriminators required.
 
+**Since 1.5 there is no list** (`a864b71cd`, 2026-12-23). The post-processor reads the unions and their tags from the OpenAPI
+document, so a new union or a new member needs nothing there; then it reads the client back and stops `api sync`, naming the union,
+if an option is still annotated or optionally tagged.
+
 ## Prevention
 
 - Always run `./dev.py api sync` followed by `./dev.py front check` when adding discriminated Pydantic unions.
 - Keep discriminator fields required in OpenAPI and represent their value as a singleton enum.
 - Do not remove `--export-types` globally: it changes established input/default/read-only typing elsewhere.
-- Update the post-processor's explicit schema list only when a new referenced discriminated option is added.
+- ~~Update the post-processor's explicit schema list when a new discriminated option is added.~~ Nothing to update since 1.5.
 
 ## Source files
 

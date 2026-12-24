@@ -53,6 +53,8 @@ Promote is the inverse of split.
 
 ### Server-Driven Metadata
 `TXTypeMetadata` extended with `split_into`, `promote_from`, `pair_field_constraints` — frontend reads rules instead of hardcoding.
+*Since 1.5* the response carries only `promote_from`, the one the frontend reads. `split_into` and `pair_field_constraints` stay in the
+server's own table, where it validates a pair with them ([[decisions/unread-contract-fields-leave-the-response]]).
 
 ## Consequences
 - Frontend dual-form creates proper `CASH_TRANSFER+CASH_TRANSFER` pairs (not WITHDRAWAL+DEPOSIT)

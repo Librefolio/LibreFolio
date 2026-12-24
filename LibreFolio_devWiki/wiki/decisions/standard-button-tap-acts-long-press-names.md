@@ -158,6 +158,6 @@ must import `expect` through `$test/component`. In Playwright, clicking a button
 | Matchers counting `aria-disabled` | `frontend/src/__tests__/component.ts` |
 | E2E: long press selects no text | `frontend/e2e/press-no-select.spec.ts` |
 | Developer manual | `mkdocs_src/docs/developer/frontend/components/core-ui/buttons/index.md` |
-| Rules for agents | `.github/instructions/frontend.instructions.md` («Buttons»), `.claude/skills/design-system/SKILL.md` (rule 13) |
+| Rules for agents | `.claude/rules/frontend.md` («Buttons»), `.claude/skills/design-system/SKILL.md` (rule 13) |
 
 Journal: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/85_buttonStandard/plan-phase02ButtonStandard.prompt.md`.

@@ -425,6 +425,14 @@ describe('zodios-client — a fetch answer goes through the same handling (lot V
         expect(instanceBlock.blocked).toBe(false);
     });
 
+    it('a 503 for a request that did not arrive in time is a slow upload, as on /compute; any other 503 is a refusal', () => {
+        const refused = (detail: unknown) => toolError(observeFetchAnswer('/api/v1/tools/compute/stream', {status: 503, headers: json({}), data: {detail}}));
+
+        expect(refused({code: 'request_not_received', retryable: true})).toMatchObject({kind: 'timeout', code: 'upload_timeout', httpStatus: 503});
+        expect(refused('Tool request deadline exceeded')).toMatchObject({kind: 'http', code: 'request_rejected', httpStatus: 503});
+        expect(refused({code: 'service_unavailable', retryable: true})).toMatchObject({kind: 'http', code: 'request_rejected', httpStatus: 503});
+    });
+
     it('no answer is a network failure; a success is no error', () => {
         expect(toolError(observeFetchAnswer('/api/v1/tools/compute/stream', null))).toMatchObject({kind: 'network', code: 'network_failed'});
         expect(observeFetchAnswer('/api/v1/tools/compute/stream', {status: 200, headers: new Headers({'Content-Type': 'application/x-ndjson'})})).toBeNull();

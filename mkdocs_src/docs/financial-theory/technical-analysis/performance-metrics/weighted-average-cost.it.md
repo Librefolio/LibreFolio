@@ -9,7 +9,7 @@ Risponde alla domanda: _"In media, quanto ho pagato per unità per questo asset?
 !!! info "Altri nomi"
 
     - **PMC** — Prezzo Medio di Carico (Italia)
-    - **ACB** — Average Cost Basis (Canada, Stati Uniti)
+    - **ACB** — Adjusted Cost Base (Canada), Average Cost Basis (Stati Uniti)
     - **CMP** — Coût Moyen Pondéré (Francia)
 
 ## 🧮 Formula

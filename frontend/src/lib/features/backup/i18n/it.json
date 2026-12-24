@@ -100,6 +100,9 @@
         "swap_failed": "il backup di sicurezza non è stato possibile, oppure le sue cartelle non hanno potuto essere messe al loro posto",
         "stage_missing": "il suo archivio caricato non c'era più",
         "stage_expired": "è scaduto 24 ore dopo la conferma, prima che un avvio lo applicasse, e i dati non sono stati toccati",
+        "allowed_backups_not_enough": "i backup che hai approvato non bastavano a fare posto al backup di sicurezza, e i dati non sono stati toccati",
+        "allowed_backups_not_enough_missing": "i backup che hai approvato non bastavano a fare posto al backup di sicurezza, mancavano altri {missing}; non ne è stato cancellato nessuno",
+        "allowed_backups_not_enough_removed": "i backup che hai approvato non bastavano a fare posto al backup di sicurezza; {removed, plural, one {ne è stato cancellato #} other {ne sono stati cancellati #}}, e i dati non sono stati toccati",
         "unknown": "il motivo è nel log del server"
       },
       "waiting": {
@@ -163,6 +166,11 @@
         "word": "ripristina",
         "instruction": "Per ripristinare questo archivio, scrivi questa parola. Poi LibreFolio si riavvia e il suo avvio applica il ripristino:",
         "safetyBackup": "Prima di sostituire i dati, l'avvio fa un backup di sicurezza dei dati attuali (al massimo {size}): se il ripristino non va a buon fine, i dati vengono rimessi da lì. Viene cancellato quando il ripristino è concluso; per tenere i dati attuali, fai prima un backup.",
+        "allow": {
+          "notice": "Per fare posto al backup di sicurezza potrebbero essere cancellati tutti i backup elencati qui sotto: scaricali ora se ti servono.",
+          "total": "{count, plural, one {# backup} other {# backup}}, {size} in tutto",
+          "check": "Ho capito: i backup elencati possono essere cancellati"
+        },
         "label": "Parola di conferma",
         "button": "Ripristina e riavvia",
         "words": "giardino finestra arancia pianeta argento matita candela foresta cucina scaletta mercato specchio mattina numero coniglio scuola primavera estate biglietto pomodoro viaggio villaggio inverno giallo cestino bottone castello girasole chitarra giacca lettera scimmia pappagallo tramonto temporale galleria violino borsetta montagna farfalla ombrello lampada quaderno tavolo cuscino battello stella cammino nuvola sorriso"
@@ -223,6 +231,7 @@
         "restore_stage_expired": "Il controllo è troppo vecchio: controlla di nuovo l'archivio.",
         "restore_stage_outdated": "LibreFolio è stato aggiornato, o l'indirizzo del titolare è cambiato, dopo il controllo: controlla di nuovo l'archivio.",
         "restore_not_restorable": "Questo archivio non può essere ripristinato.",
+        "backups_not_removable": "L'elenco dei backup è cambiato mentre lo leggevi, quindi non è stato confermato nulla. Riprova e guarda di nuovo l'elenco.",
         "restore_already_pending": "Un altro ripristino attende già il prossimo avvio.",
         "restore_not_pending": "Nessun ripristino attende il prossimo avvio.",
         "restore_pending": "Un ripristino attende di applicare questa copia: annullalo prima.",
@@ -377,7 +386,9 @@
       "last": "L'ultimo backup è di {days, plural, =0 {meno di un giorno} one {# giorno} other {# giorni}} fa ({date}).",
       "makeNew": "Fanne uno nuovo.",
       "never": "Nessun backup ancora.",
-      "make": "Fanne uno."
+      "make": "Fanne uno.",
+      "removedAll": "Nessun backup su questo server: l'ultimo ripristino li ha cancellati per fare posto. Fanne uno nuovo.",
+      "removedSound": "Nessun backup integro su questo server: l'ultimo ripristino ha cancellato gli altri per fare posto. Fanne uno nuovo."
     }
   }
 }

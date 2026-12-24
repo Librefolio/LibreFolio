@@ -227,6 +227,9 @@ export interface DraftTax {
 /** The tax rate prefilled on an Asset and on a new basket (U4, M25). */
 export const DEFAULT_TAX_RATE_PERCENT = '26';
 
+/** The rates of an Asset's sales that «Apply to all» can write (R2 of release 1.5): one row of its window each. */
+export type TaxRateField = 'ratePercent' | 'withholdingPercent';
+
 export interface DraftFx {
     pair: string;
     /** Units of the second currency for one unit of the first. */
@@ -974,15 +977,15 @@ export class PlannerDraft {
         this.data.tax.carried[`${scope}|${basketKey}`] = amount;
     }
 
-    /** «Apply to all»: what writing `ratePercent` on every row would change, and how many of those the user had typed. */
-    rateChanges(ratePercent: string): {changing: number; typed: number} {
-        const wanted = canonicalInput(ratePercent);
-        const changing = this.taxAssets.filter((asset) => canonicalInput(this.assetTax(asset.key).ratePercent) !== wanted);
-        return {changing: changing.length, typed: changing.filter((asset) => this.data.tax.assets[asset.key]?.ratePercent !== undefined).length};
+    /** «Apply to all»: what writing `percent` in `field` on every row would change, and how many of those the user had typed. */
+    rateChanges(field: TaxRateField, percent: string): {changing: number; typed: number} {
+        const wanted = canonicalInput(percent);
+        const changing = this.taxAssets.filter((asset) => canonicalInput(this.assetTax(asset.key)[field]) !== wanted);
+        return {changing: changing.length, typed: changing.filter((asset) => this.data.tax.assets[asset.key]?.[field] !== undefined).length};
     }
 
-    applyTaxRate(ratePercent: string): void {
-        for (const asset of this.taxAssets) this.setAssetTax(asset.key, {ratePercent});
+    applyTaxRate(field: TaxRateField, percent: string): void {
+        for (const asset of this.taxAssets) this.setAssetTax(asset.key, {[field]: percent});
     }
 
     // -- targets (control percentages only, Q-C0-2) --------------------------

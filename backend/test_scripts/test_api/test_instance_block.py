@@ -13,7 +13,7 @@ and ``ALLOWED_WHEN_BLOCKED``) and the block page ``GET /api/v1/system/block`` (`
     ``{"detail": {"code": "instance_blocked", "message": ...}}``, before the body is validated: an invalid body gets
     423, not 422. The allowed routes answer as usual: ``/auth/me``, ``/system/block`` (blocked, with the deletion date),
     ``/system/info`` in full, health, the test runner's probe, readiness and the public configuration; signing in and
-    out works, and so does deleting one's own account. A link already sent works too: ``POST /auth/tokens/inspect`` and
+    out works, through the provider too for an account already linked (``test_services/test_oidc_login.py``), and so does deleting one's own account. A link already sent works too: ``POST /auth/tokens/inspect`` and
     ``POST /auth/password-reset`` answer a caller without a session as on the instance not blocked, and a reset link
     issued before the block sets the new password, which signs in and reaches the block page. Registration stays out of
     the list: an invitation reads as valid, and spending it registers nobody. ``/system/block`` gives an administrator
@@ -136,6 +136,9 @@ PUBLIC_READS_OUTSIDE_THE_LIST = [
 ALLOWED_ROUTES = {
     "backend.app.api.v1.auth.login": ("POST", "/api/v1/auth/login"),
     "backend.app.api.v1.auth.logout": ("POST", "/api/v1/auth/logout"),
+    # The sign-in through the provider, for an account already linked (developer, 24/12/2026); the rounds that begin with a POST stay out
+    "backend.app.api.v1.auth_oidc.start": ("GET", "/api/v1/auth/oidc/start"),
+    "backend.app.api.v1.auth_oidc.callback": ("GET", "/api/v1/auth/oidc/callback"),
     "backend.app.api.v1.auth.get_me": ("GET", "/api/v1/auth/me"),
     "backend.app.api.v1.auth.inspect_link_token": ("POST", "/api/v1/auth/tokens/inspect"),
     "backend.app.api.v1.auth.reset_password_with_link": ("POST", "/api/v1/auth/password-reset"),

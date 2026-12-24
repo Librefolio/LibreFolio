@@ -123,8 +123,9 @@
 
     /**
      * The cash without an entry of its own, today (P-24, the developer's answer of 24/11): it has no row (TL-2), so «Now»
-     * adds up to less than 100%, and the summary row says the rest — under «Now», or under the names while that column is
-     * hidden (a phone). The backend's weight, shown as «Now» shows its own.
+     * adds up to less than 100%, and the summary row says the rest beside «Total» (R2 of release 1.5: under «Now» the
+     * line broke five times). It stays on that line while the column has room, and moves below «Total» when it has not.
+     * The backend's weight, shown as «Now» shows its own.
      */
     const otherCashText = $derived.by((): string | null => {
         if (!showNow) return null;
@@ -137,12 +138,11 @@
         const otherCash =
             otherCashText === null
                 ? ''
-                : `<span class="block whitespace-normal text-xs font-normal ${stale ? 'text-lf-muted' : 'text-lf-secondary'}" data-testid="${testId('targets-now-other-cash', profile)}">${escapeHtml($t('tools.portfolioRebalancer.planner.targets.nowOtherCash', {values: {weight: otherCashText}}))}</span>`;
+                : `<span class="min-w-0 text-xs font-normal ${stale ? 'text-lf-muted' : 'text-lf-secondary'}" data-testid="${testId('targets-now-other-cash', profile)}">${escapeHtml($t('tools.portfolioRebalancer.planner.targets.nowOtherCash', {values: {weight: otherCashText}}))}</span>`;
         const cells: Record<string, FooterCellContent> = {
-            asset: {type: 'html', html: `<span class="font-medium text-lf-muted">${escapeHtml($t(`${KEY}.total`, {default: 'Total'}))}</span>${nowColumnHidden ? otherCash : ''}`},
+            asset: {type: 'html', html: `<span class="flex flex-wrap items-baseline gap-x-2 whitespace-normal"><span class="font-medium text-lf-muted">${escapeHtml($t(`${KEY}.total`, {default: 'Total'}))}</span>${otherCash}</span>`},
             target: {type: 'html', html: `<span class="font-mono font-medium ${totalClass}" data-testid="${testId('targets-total', profile)}">${escapeHtml(total === null ? '—' : formatPlannerPercentUnits(total))}</span>`},
         };
-        if (otherCash !== '' && !nowColumnHidden) cells.now = {type: 'html', html: otherCash};
         const lines = [sumLine('minimum', minimumSum, minimumsOver), sumLine('maximum', maximumSum, false)].filter((line) => line !== '');
         if (checkingLimits) lines.push(`<span class="font-normal text-lf-muted" role="status" data-testid="${testId('targets-limits-checking', profile)}">${escapeHtml($t(`${KEY}.limitsChecking`, {default: 'Checking the limits…'}))}</span>`);
         // The table's cells keep one line and cut the rest: these wrap, at a space first, inside a long figure on a phone.

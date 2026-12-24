@@ -96,6 +96,7 @@ from backend.app.db.models import (
     Transaction,
     TransactionType,
     User,
+    UserIdentity,
     UserOnboardingProgress,
     UserOnboardingStepProgress,
     UserRole,
@@ -126,16 +127,18 @@ OLD_BYTES = json.dumps({"data_changed_at": OLD.isoformat()}).encode()
 FUTURE = datetime(2999, 1, 1, tzinfo=UTC)
 CREATED = datetime(2025, 1, 1, tzinfo=UTC)
 DAY = date(2025, 1, 2)
+ISSUER = "https://auth.casa.example"
 
 #: The classification of the contract, written here a second time on purpose: a table or a column that changes side must
 #: be changed in both places.
 COUNTED = frozenset({"brokers", "broker_user_access", "transactions", "assets", "fx_conversion_routes", "global_settings", "plugin_system_settings", "plugin_user_settings", "user_settings"})
 NOT_COUNTED = frozenset({"price_history", "fx_rates", "user_onboarding_progress", "user_onboarding_step_progress", "plugin_call_counters"})
-PARTLY = frozenset({"users", "asset_provider_assignments", "asset_enrichers", "account_tokens", "asset_events", "asset_profile_updates"})
+PARTLY = frozenset({"users", "asset_provider_assignments", "asset_enrichers", "account_tokens", "asset_events", "asset_profile_updates", "user_identities"})
 IGNORED = {
     "users": frozenset({"login_count", "donation_popup_last_shown_at", "donation_popup_logins_since_shown", "last_seen_version", "session_version", "updated_at", "seen_admin_notices"}),
     "asset_provider_assignments": frozenset({"last_fetch_at", "updated_at"}),
     "asset_enrichers": frozenset({"state", "updated_at"}),
+    "user_identities": frozenset({"last_login_at"}),
 }
 
 #: Columns of ``IGNORED`` that no model maps: the app can only write them with a statement on the table.
@@ -320,6 +323,7 @@ class World:
     reset_id: int
     reset_token: str
     invite_token: str
+    identity_id: int  # the link of ``user_id`` to a sign-in provider
 
 
 def _user(prefix: str, **fields: Any) -> User:
@@ -350,7 +354,8 @@ async def _seed(database: Db) -> World:
         manual, provider = _event(asset.id), _event(asset.id, assignment.id)
         user_row, source_row = _profile_row(asset.id, user_id=admin.id), _profile_row(asset.id, user_id=None, key="distribution_policy")
         enrichers = AssetEnrichers(asset_id=asset.id, config='{"mockenrich":{"identifier_type":"ISIN","identifier":"IE00MOCK0001"}}', state="{}")
-        session.add_all([UserSettings(user_id=admin.id), enrichers, manual, provider, user_row, source_row])
+        identity = UserIdentity(user_id=user.id, issuer=ISSUER, subject=_unique("subject"), created_at=CREATED)
+        session.add_all([UserSettings(user_id=admin.id), identity, enrichers, manual, provider, user_row, source_row])
         invite = await token_service.issue_token(session, AccountTokenPurpose.INVITE, email=f"{_unique('invited')}@example.com", created_by_user_id=admin.id)
         reset = await token_service.issue_token(session, AccountTokenPurpose.PASSWORD_RESET, user_id=user.id)
         await session.commit()
@@ -374,6 +379,7 @@ async def _seed(database: Db) -> World:
         reset_id=reset.record.id,
         reset_token=reset.token,
         invite_token=invite.token,
+        identity_id=identity.id,
     )
 
 
@@ -804,6 +810,22 @@ async def _revoke_invite(session: AsyncSession, world: World) -> None:
     assert await account_links.revoke_link(session, world.invite_id) == "revoked"
 
 
+async def _link_an_identity(session: AsyncSession, world: World) -> None:
+    session.add(UserIdentity(user_id=world.admin_id, issuer=ISSUER, subject=_unique("subject")))
+
+
+async def _replace_an_identity(session: AsyncSession, world: World) -> None:
+    (await session.get(UserIdentity, world.identity_id)).subject = _unique("subject")
+
+
+async def _unlink_an_identity(session: AsyncSession, world: World) -> None:
+    await session.delete(await session.get(UserIdentity, world.identity_id))
+
+
+async def _unlink_by_statement(session: AsyncSession, world: World) -> None:
+    await _one_row(session, delete(UserIdentity).where(UserIdentity.user_id == world.user_id))
+
+
 async def _note_change_alone(session: AsyncSession, world: World) -> None:
     _module().note_change(session)
 
@@ -857,6 +879,10 @@ MOVING: list[Action] = [
     _issue_invite,
     _change_invite,
     _revoke_invite,
+    _link_an_identity,
+    _replace_an_identity,
+    _unlink_an_identity,
+    _unlink_by_statement,
     _note_change_alone,
     _note_change_after_a_read,
 ]
@@ -928,11 +954,17 @@ COLUMN_CHANGES: dict[str, dict[str, Callable[[World], Any]]] = {
         "created_at": lambda world: OLD,
     },
     "asset_enrichers": {"config": lambda world: "{}"},
+    "user_identities": {
+        "user_id": lambda world: world.spare_user_id,
+        "issuer": lambda world: "https://login.other.example",
+        "subject": lambda world: _unique("subject"),
+        "created_at": lambda world: OLD,
+    },
 }
 
 
 def _key_of(table_name: str, world: World) -> tuple[str, int]:
-    return {"users": ("id", world.user_id), "asset_provider_assignments": ("id", world.assignment_id), "asset_enrichers": ("asset_id", world.asset_id)}[table_name]
+    return {"users": ("id", world.user_id), "asset_provider_assignments": ("id", world.assignment_id), "asset_enrichers": ("asset_id", world.asset_id), "user_identities": ("id", world.identity_id)}[table_name]
 
 
 async def _update_column(session: AsyncSession, world: World, table_name: str, column: str, value: Any) -> None:
@@ -1131,6 +1163,14 @@ async def _bulk_statements_on_invites(session: AsyncSession, world: World) -> No
     await _one_row(session, update(AccountToken).where(AccountToken.id == world.invite_id).values(revoked_at=datetime.now(UTC)))
 
 
+async def _sign_in_from_the_provider(session: AsyncSession, world: World) -> None:
+    (await session.get(UserIdentity, world.identity_id)).last_login_at = datetime.now(UTC)
+
+
+async def _sign_in_from_the_provider_by_statement(session: AsyncSession, world: World) -> None:
+    await _one_row(session, update(UserIdentity).where(UserIdentity.id == world.identity_id).values(last_login_at=datetime.now(UTC)))
+
+
 QUIET: list[Action] = [
     _login,
     _login_that_shows_the_popup,
@@ -1162,6 +1202,8 @@ QUIET: list[Action] = [
     _revoke_unknown_link,
     _consume_reset_link,
     _bulk_statements_on_invites,
+    _sign_in_from_the_provider,
+    _sign_in_from_the_provider_by_statement,
 ]
 
 #: The quiet actions that leave every row as it was. Every other one must change a row, or its quiet proves nothing.
@@ -1213,7 +1255,7 @@ async def test_an_update_of_ignored_columns_does_not_move_the_mark(db: Db, table
     _module()
     world = await _seed(db)
     value: Any = {"login_count": 7, "donation_popup_logins_since_shown": 7, "session_version": 7, "last_seen_version": "9.9.9", "seen_admin_notices": '{"storage.near_limit":"over"}', "state": '{"mockenrich":{}}'}.get(column, datetime.now(UTC))
-    model = {"users": User, "asset_provider_assignments": AssetProviderAssignment, "asset_enrichers": AssetEnrichers}[table]
+    model = {"users": User, "asset_provider_assignments": AssetProviderAssignment, "asset_enrichers": AssetEnrichers, "user_identities": UserIdentity}[table]
     key, identity = _key_of(table, world)
 
     def stored() -> list[tuple]:

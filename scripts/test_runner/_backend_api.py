@@ -1355,6 +1355,15 @@ def e2e_backup_restore_interrupted(verbose: bool = False, test_names: list = Non
     return run_command(cmd, "Backup restore interrupted E2E tests", verbose=verbose)
 
 
+def e2e_backup_restore_restarts(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that restore --yes restarts the running server, with one worker and with two, and says how it ended."""
+    print_section("E2E: Backup Restore Restarts the Server")
+    print_info("Testing: python -m backend.app.launcher on a Unix socket, scripts/backup_cli.py restore --yes in a process of its own")
+    print_info("Tests: 1 and 2 workers → restarted in place, committed, exit 0, the archive's data served")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_e2e/test_backup_restore_restarts.py", test_names)
+    return run_command(cmd, "Backup restore restarts E2E tests", verbose=verbose)
+
+
 def e2e_backup_roundtrip_l3(verbose: bool = False, test_names: list = None) -> bool:
     """Test the sealed nightly backup restored through the hosting panel: two real servers on Unix sockets (contract L3)."""
     print_section("E2E: Sealed Backup Restored by the Panel (L3)")
@@ -2126,6 +2135,17 @@ Complete workflow tests via REST API:
         # PURE: the source, the target, the archives and the work folders are under tmp_path, made by child processes in
         # test mode pointed at them (populate, alembic, the start, the killed start); the lane's data directory, database
         # and server are never read nor written (the shared conftest's session fixture aside, as for every pure unit).
+        isolation="pure",
+    )
+    add_test(
+        e2e,
+        "backup-restore-restarts",
+        e2e_backup_restore_restarts,
+        name="Backup Restore Restarts",
+        desc="restore --yes against the real server under the launcher, with one worker and with two: it restarts in place once, applies the restore and answers again with the archive's accounts, brokers and files; the command waits and exits 0; a stop still ends the launcher",
+        tests="Server up → Restore --yes → Restarted in place → Committed → Exit 0",
+        # PURE: data directories, work folders and archives under tmp_path; the server is a child of the test on a Unix
+        # socket in a short folder under /tmp (never a TCP port), killed with its group at the end.
         isolation="pure",
     )
     add_test(

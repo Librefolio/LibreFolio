@@ -73,8 +73,8 @@ Option B, approved by the developer on 09/12/2026 («seguiamo la scelta b consig
 - ECharts canvases keep `'LF Flags'` only: adding `'LF Emoji'` would load ~300 KB on every page with a chart.
 - The CLAUDE.md rule «Flag and emoji fonts» now covers both faces: never name an emoji font in a `font-family`, never put
   a digit, `#`, `*`, ©®™ or an arrow in an emoji face's range.
-- Still third-party in the guide (not touched): Material's Roboto from Google Fonts and Twemoji shortcode images from
-  jsDelivr.
+- Still third-party in the guide (not touched): Twemoji shortcode images from jsDelivr. Material's Roboto from Google
+  Fonts, on this list too, went away in 1.5 (`font: false`, `abc000bb6`).
 
 ## Links
 

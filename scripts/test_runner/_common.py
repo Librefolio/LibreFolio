@@ -725,8 +725,9 @@ def add_test(category: dict, action: str, func, *, test_names: bool = True, name
     line: neither the serial ``all`` (it implies ``in_all=False``) nor the
     frontend consolidated pass (``group_frontend_units``) runs it, whatever the
     lane. For an action that needs a lane of its own — ``front-utility
-    cloud-smoke`` on a managed lane (H-43) — and whose files other actions
-    already run. The backend passes do not read it: no backend action needs it
+    cloud-smoke`` on a managed lane (H-43), ``auth-oidc-round`` on a lane with
+    a sign-in provider. A spec that no other action runs is then outside every
+    ``all``: ``check-orphans`` lists it as such. The backend passes do not read it: no backend action needs it
     today.
 
     ``isolation`` overrides the classifier, which defaults every pytest unit that

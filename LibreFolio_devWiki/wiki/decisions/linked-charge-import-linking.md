@@ -4,7 +4,7 @@ category: decision
 status: resolved
 date: 2026-11-21
 tags: [brim, import, fee, tax, linked-charges, reimport, duplicates, issue-25, issue-26]
-related: [decisions/linked-charges-child-to-parent, decisions/import-row-split-legs-sum-to-the-row, decisions/brim-fake-asset-id, entities/import-wizard-modal, sources/project66-linked-charges-2026-11]
+related: [decisions/linked-charges-child-to-parent, decisions/import-row-split-legs-sum-to-the-row, decisions/brim-fake-asset-id, entities/import-wizard-modal, sources/project66-linked-charges-2026-11, sources/release15-imports-and-transactions]
 ---
 
 # Decision: an importer links a charge to one certain parent; reimport never links
@@ -91,6 +91,25 @@ them once and import again, and the plugin version goes up.
   imported as a positive DIVIDEND; the map now tries «rit.» first and the row is a TAX. A comment claimed the right
   order while the code had the wrong one. Old rows: CHANGELOG line only, by the developer's choice.
 - Known limit written in the user guides (D1c): bitvavo, coinbase and schwab still count a fee twice until P5.
+  *2026-12-24: no longer, see below.*
+
+## Since 1.5: the deferred plugins
+
+The three pieces put off on 02/12 are built, with the rules above unchanged.
+
+- **The seven beta importers whose amount was wrong.** Bitvavo, Coinbase and Schwab had the fee in the operation *and*
+  in a row of its own, so it was counted twice. Avanza, Swissquote, BUX and Freetrade had it only inside the amount: the
+  cash was right, the fee invisible. Now each is a row of its own, linked. The split is accepted only when the file
+  proves it (`charge_adds_up`, `cash_without_charge`): the two rows must sum to the figure the file prints.
+- **eToro.** Charges and operation share the `Position ID`, so an overnight fee and the stamp duty go to the buy of
+  their position, and a withdrawal fee to its withdrawal. Amounts did not change.
+- **Generic CSV.** The user can say it: `fee` and `tax` columns on the operation's row, or a row of its own with
+  `parent_ref` pointing at another row's `ref`. A file that already had a `fee` column is now read, hence a line under
+  Breaking changes.
+- **Rewards.** A reward can be a parent since 1.5 ([[decisions/linked-charges-child-to-parent]]): Coinbase links the fee
+  of the reward's row, Trade Republic the tax «Staking Reward for…» to the reward of that day.
+
+As before, rows already saved are not touched: the CHANGELOG says for which brokers to delete and import again.
 
 ## Links
 
@@ -108,7 +127,7 @@ them once and import again, and the plugin version goes up.
 | Duplicate key | `backend/app/services/brim/duplicates.py` |
 | Degiro matcher | `backend/app/services/brim_providers/broker_degiro/plugin.py` |
 | Directa matcher | `backend/app/services/brim_providers/broker_directa/plugin.py` |
-| Danske Bank split | `backend/app/services/brim_providers/broker_danske_bank/plugin.py` |
+| Danske Bank split | `backend/app/services/brim_providers/broker_danske_bank/_parse.py` |
 | Wizard names and split legs | `frontend/src/lib/features/transactions/import/importChargeNames.ts` |
 | Bulk links (`linkImportedCharges`) | `frontend/src/lib/features/transactions/bulk/TransactionBulkModal.svelte` |
 | Test helpers | `backend/test_scripts/brim_charge_links.py` |

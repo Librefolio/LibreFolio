@@ -2,7 +2,7 @@
 title: "SafeDecimal — Preventing Scientific Notation in JSON Responses"
 category: concept
 tags: [backend, serialization, pydantic, decimal, json, frontend, zod]
-related: [features/F-046, features/F-012]
+related: [features/F-046, features/F-012, decisions/numbers-limited-by-significant-digits, concepts/compact-numbers-in-tables-full-in-copy]
 ---
 
 # Concept: SafeDecimal — Preventing Scientific Notation in JSON Responses
@@ -49,6 +49,10 @@ Currently adopted in:
 > `BRAssetHolding` adoption no longer exists: the broker summary dropped its holdings in `33b66ba1c` (2026-10-28) and
 > `GET /brokers/{id}/summary` itself was removed in `dd9d0ce20` (2026-11-05) —
 > [[decisions/broker-page-is-a-portfolio-view]], [[decisions/api-routes-removed-without-deprecation]].
+
+> *2026-12-24:* it matters more since 1.5, when a value may be as small as 1E-100: `SafeDecimal` writes all its zeros, and
+> the screen shortens them ([[decisions/numbers-limited-by-significant-digits]],
+> [[concepts/compact-numbers-in-tables-full-in-copy]]).
 
 ## Examples
 

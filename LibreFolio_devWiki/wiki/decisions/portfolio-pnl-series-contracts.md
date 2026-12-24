@@ -81,8 +81,8 @@ obvious implementation that gives a wrong answer.
 
 ### Shared rules
 
-- Every optional flag enters the backend L2 cache key, the frontend cache key and `included_features`; the
-  frontend passes them as a typed options object, not positional booleans.
+- Every optional flag enters the backend L2 cache key, the frontend cache key and `included_features` (in
+  memory only since 1.5, no longer in the response); the frontend passes them as a typed options object, not positional booleans.
 - Bucket labels follow the calendar (commit `86b392454`, "P&L periods follow the calendar"), superseding the
   first end-anchored buckets (Round 4, D16).
 

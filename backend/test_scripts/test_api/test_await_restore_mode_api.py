@@ -165,7 +165,7 @@ CONFIRMED_BY = "h62canary_confirmer"
 #: the panel status's ``restore`` for each (contract L3 §10, option A).
 UNREADABLE_REASONS = ("io", "not_a_file", "invalid")
 #: The reasons of a rolled-back restore (``RestoreStatus.reason``), which ``PanelRestoreSummary.reason`` keeps taking.
-ROLLBACK_REASONS = ("first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired")
+ROLLBACK_REASONS = ("first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired", "allowed_backups_not_enough")
 UNREADABLE_STATE = "unreadable"
 
 
