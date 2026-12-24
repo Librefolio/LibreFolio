@@ -4,7 +4,7 @@ Every row reads what the replay reads, resolved to amounts against the same refe
 
 * ``entry_limit_min/max:<entry>``: the final value of an Asset, of a cash cell or of «all the cash» (the sums ``add_ledger_balance_constraints``
   returns, valued in the valuation currency) between its resolved bounds. They are written on integers with exact bounds
-  wherever the entry allows it, so SCIP's relative tolerance cannot accept a plan the replay refuses (see ``add_limit_constraints``).
+  so SCIP's relative tolerance cannot accept a plan the replay refuses (see ``add_limit_constraints``).
 
 Without limits nothing is added, so the model is the one of a scenario without them. A cell that carries a limit but no flow has
 the constant value zero; a zero variable stands for it so a violated bound stays an infeasible row, not a Python boolean.
@@ -30,12 +30,6 @@ if TYPE_CHECKING:  # pragma: no cover - typing only, avoids a hard pyscipopt imp
     from backend.app.services.pac_allocator.constraints.facts import LinearTerm
 
 
-# SCIP checks a linear row with a tolerance relative to its bound (~1e-6): on a row near EUR1000 a value a thousandth over is
-# accepted, and the exact replay then refuses the plan. So a limit is written, where it can be, on integers with an exact bound.
-_FLOAT_TIGHTENING = 2e-6
-_UNITS_WITH_RELATIVE_SLACK = 10**6
-
-
 def _floor(value: ExactRatio) -> int:
     return value.numerator // value.denominator
 
@@ -58,13 +52,14 @@ def add_limit_constraints(
 ) -> None:
     """``ENTRY_VALUE_WITHIN_LIMITS`` for every limited entry, written so that SCIP cannot accept what the replay refuses.
 
-    That model is prudent: sufficient, not necessary, so its «infeasible» says nothing about the request (lot ZB of project
-    67, specification §16.16). ``outer`` writes the wide model's rows, the ones every plan the replay could accept
-    satisfies: no margin, no inward tightening, and a cash cell's reserves on the side that admits.
+    A plan exactly on a limit is always in the model: no row keeps a margin (``exact_rows``, PN-MARGINE of release 1.5). The
+    cells' reserves for rounding still make the model prudent: sufficient, not necessary, so its «infeasible» says nothing
+    about the request (lot ZB of project 67, specification §16.16). ``outer`` writes the wide model's rows, the ones every plan
+    the replay could accept satisfies: a cash cell's reserves on the side that admits.
 
     * An Asset with at most one route to buy it and one to sell it moves by one decision at a time (``constraints.inventory``:
       never both in one plan): its limits become integer bounds on those variables, computed exactly (floor of the maximum,
-      ceil of the minimum). No float, and a plan exactly on the limit stays allowed. A route ``held`` at zero
+      ceil of the minimum). A route ``held`` at zero
       (``constraints.idle_cash``) does not count beside another one.
     * A cash cell is a sum of integer quanta of its currency: its row is written in those units with an exact floor or ceil bound.
     * An Asset on several routes of one side is a sum of whole decisions, written on their values' common measure.
