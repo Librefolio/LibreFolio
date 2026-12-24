@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+import random
 from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import FrozenInstanceError, replace
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal, localcontext
+from fractions import Fraction
+from itertools import permutations
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast, get_args
@@ -2150,7 +2153,7 @@ def test_defaults_omitted_dump_normalizes_exactly_like_the_explicit_request(
 # of its Broker (existing cash, funding routes, SELL-route quote currencies),
 # skip when c or q is the valuation currency V or a needed rate is missing;
 # otherwise it is a violation iff rate(c→q)·(1−spread)·rate(q→V) > rate(c→V),
-# beyond the ten-decimal coherence band pinned further down.
+# beyond the coherence band of the stored rates, pinned further down.
 # The comparison is strict, so the implied rate itself is coherent. The issue
 # is reported once per pair, however many routes reach it.
 # The planner-level cases, and the rounding-residual defect, live in
@@ -2261,10 +2264,12 @@ def test_the_fx_pair_key_has_one_implementation() -> None:
     assert not hasattr(normalize_fx._FxRules, "_fx_pair_key"), "normalize.fx: call evaluation.keys.fx_pair_key"
 
 
-# The coherence band. A stored rate carries ten decimals, so a cross rate cannot
-# always hit the triangle exactly: a cross just above it, within half a unit of
-# the tenth decimal on each of the three stored rates, is coherent, and the
-# conversion then plans at the triangle (the evaluator suite pins that rate).
+# The coherence band. Until 1.4 a rate was stored CUT at ten decimals, never
+# rounded, so it can be almost one whole unit of the tenth decimal low, and read
+# the other way round that much too high. Three coherent rates can miss the
+# triangle by that error: a cross just above it, within one unit of the tenth
+# decimal on each of the three stored rates, is coherent, and the conversion then
+# plans at the triangle (the evaluator suite pins that rate).
 # RON→USD through EUR: 1.085 / 4.97 = 31/142 = 0.21830985915…
 RON_USD_INCONSISTENT_ISSUE: JsonObject = {
     "code": FX_RATE_INCONSISTENT_CODE,
@@ -2283,7 +2288,7 @@ RON_USD_INCONSISTENT_ISSUE: JsonObject = {
 @pytest.mark.parametrize(
     ("cross_rate", "availability", "issues"),
     (
-        # The triangle rounded at the tenth decimal: relatively 2.1e-10 above it, inside the 2.9e-10 band.
+        # The triangle rounded at the tenth decimal: relatively 2.1e-10 above it, inside the 5.7e-10 band.
         pytest.param("0.2183098592", "ready", [], id="above-triangle-inside-band"),
         # One unit of the tenth decimal more: relatively 6.6e-10 above the triangle, beyond the band.
         pytest.param("0.2183098593", "invalid", [RON_USD_INCONSISTENT_ISSUE], id="above-triangle-beyond-band"),
@@ -2308,6 +2313,152 @@ def test_cross_rate_within_the_ten_decimal_band_of_the_triangle_is_coherent(
     assert result.availability == availability
     assert _issue_dumps(result) == issues
     assert (result.normalized is None) == (availability == "invalid")
+
+
+TENTH_DECIMAL = Decimal("1E-10")
+#: What a rate stored since DF-8 can miss by, relative to itself: a unit of its 15th significant digit.
+FIFTEENTH_DIGIT = Fraction(1, 10**14)
+
+
+def _cut_at_ten_decimals(rate: Decimal) -> Decimal:
+    """A rate as 1.4 stored it."""
+    return rate.quantize(TENTH_DECIMAL, rounding=ROUND_DOWN)
+
+
+def _cut_at_fifteen_digits(rate: Decimal) -> Decimal:
+    """A rate as it is stored today."""
+    with localcontext(prec=15, rounding=ROUND_DOWN):
+        return +rate
+
+
+def _stored_triangle(
+    per_euro: dict[str, str],
+    corners: tuple[str, str, str],
+    *,
+    cross: Callable[[Decimal], Decimal] = _cut_at_ten_decimals,
+    legs: Callable[[Decimal], Decimal] = _cut_at_ten_decimals,
+) -> dict[str, Decimal]:
+    """The three rates of ``corners`` (pool, quote and valuation currency) as they are stored, from the published units of
+    each currency per euro: the first currency in the alphabet in terms of the second, then cut."""
+    pool, quote, valuation = corners
+    units = {"EUR": Decimal(1), **{currency: Decimal(text) for currency, text in per_euro.items()}}
+    stored = {}
+    for pair, cut in (((pool, quote), cross), ((quote, valuation), legs), ((pool, valuation), legs)):
+        first, second = sorted(pair)
+        stored[f"{first}/{second}"] = cut(units[second] / units[first])
+    return stored
+
+
+def _above_the_triangle(rates: dict[str, Decimal], corners: tuple[str, str, str]) -> Fraction:
+    """How far converting pool → quote and valuing the credit beats valuing the pool directly, relative to the latter."""
+
+    def read(source: str, destination: str) -> Fraction:
+        return Fraction(rates[f"{source}/{destination}"]) if source < destination else 1 / Fraction(rates[f"{destination}/{source}"])
+
+    pool, quote, valuation = corners
+    return read(pool, quote) * read(quote, valuation) / read(pool, valuation) - 1
+
+
+def _band(rates: dict[str, Decimal], units: Fraction) -> Fraction:
+    """What three stored rates can miss their triangle by when each is off by ``units`` of its tenth decimal."""
+    return units * Fraction(TENTH_DECIMAL) * sum(1 / Fraction(rate) for rate in rates.values()) + 3 * FIFTEENTH_DIGIT
+
+
+def _normalize_triangle(rates: dict[str, Decimal], corners: tuple[str, str, str]) -> PlannerV2NormalizationResult:
+    """A plan that funds the pool currency and buys one Asset quoted in the quote currency."""
+    pool, quote, valuation = corners
+    payload = fx_conversion_request("-".join(corners), funding_currency=pool, assets=[(quote, "10.00")], fx_rates={pair: format(rate, "f") for pair, rate in rates.items()})
+    payload["valuation_currency"] = valuation
+    return _normalize_payload("pac", payload)
+
+
+def _assert_only_the_cross_is_refused(result: PlannerV2NormalizationResult, corners: tuple[str, str, str]) -> None:
+    pool, quote, _valuation = corners
+    issue = _single_issue(result, FX_RATE_INCONSISTENT_CODE).model_dump(mode="json")
+    assert (result.availability, issue["path"]) == ("invalid", _field_wire_path("fx", "fx_rate", "/".join(sorted((pool, quote))), "rate"))
+
+
+#: Published units per euro, and the corners of the triangle: pool, quote and valuation currency.
+CUT_TRIANGLES = (
+    # EUR/USD and EUR/JPY as published; JPY/USD = 1.07 / 162.37 is about 0.0066, read the other way round.
+    pytest.param({"USD": "1.0700", "JPY": "162.37"}, ("USD", "JPY", "EUR"), id="usd-jpy"),
+    pytest.param({"KRW": "1561.31", "JPY": "159.63"}, ("KRW", "JPY", "EUR"), id="krw-jpy"),
+    # IDR/USD = 1.0513 / 17497.44 is about 0.00006: ten decimals leave it six digits.
+    pytest.param({"USD": "1.0513", "IDR": "17497.44"}, ("USD", "IDR", "EUR"), id="usd-idr"),
+    # Rates of ordinary size: RON/USD is about 0.22.
+    pytest.param({"USD": "1.0851", "RON": "4.9714"}, ("USD", "RON", "EUR"), id="usd-ron"),
+    # Valued in dollars no rate is a published one: all three are cut.
+    pytest.param({"USD": "1.1479", "KRW": "1402.74", "JPY": "178.59"}, ("KRW", "JPY", "USD"), id="krw-jpy-in-dollars"),
+)
+
+
+@pytest.mark.parametrize(("per_euro", "corners"), CUT_TRIANGLES)
+def test_a_coherent_triangle_of_rates_cut_at_ten_decimals_is_ready(per_euro: dict[str, str], corners: tuple[str, str, str]) -> None:
+    """Rates 1.4 stored: each comes from the same published ones, and only the cut puts the cross above the triangle, by more
+    than rounding ever could."""
+    rates = _stored_triangle(per_euro, corners)
+    above = _above_the_triangle(rates, corners)
+    assert _band(rates, Fraction(1, 2)) < above < _band(rates, Fraction(1)), f"PREMISE: {float(above):.3g}"
+
+    result = _normalize_triangle(rates, corners)
+
+    assert _issue_dumps(result) == []
+    assert result.availability == "ready"
+
+
+def test_an_old_cross_rate_beside_legs_of_fifteen_digits_is_coherent() -> None:
+    """After an update the synced legs are written again with 15 digits and the cross rate is still the old one."""
+    corners = ("USD", "JPY", "EUR")
+    rates = _stored_triangle({"USD": "1.08501234567891", "JPY": "162.370987654321"}, corners, legs=_cut_at_fifteen_digits)
+    assert {pair: len(rate.as_tuple().digits) for pair, rate in rates.items()} == {"EUR/JPY": 15, "EUR/USD": 15, "JPY/USD": 8}
+    assert _band(rates, Fraction(1, 2)) < _above_the_triangle(rates, corners) < _band(rates, Fraction(1)), "PREMISE"
+
+    result = _normalize_triangle(rates, corners)
+
+    assert _issue_dumps(result) == []
+    assert result.availability == "ready"
+
+
+def test_no_coherent_triangle_cut_at_ten_decimals_is_refused() -> None:
+    """The property behind the cases above, over seeded triangles of every direction, sizes from 0.00005 to 20 000."""
+    levels = {"USD": "1.09", "GBP": "0.85", "CHF": "0.95", "RON": "4.97", "HUF": "400", "JPY": "165", "KRW": "1500", "IDR": "17500"}
+    draw = random.Random(20261224)
+    refused, above_half_a_unit = [], 0
+    for valuation in ("EUR", "USD"):
+        for pool, quote in permutations([currency for currency in ("EUR", *levels) if currency != valuation], 2):
+            corners = (pool, quote, valuation)
+            for _ in range(5):
+                per_euro = {currency: str((Decimal(level) * draw.randrange(85_000, 115_000)).scaleb(-5)) for currency, level in levels.items()}
+                rates = _stored_triangle(per_euro, corners)
+                above_half_a_unit += _above_the_triangle(rates, corners) > _band(rates, Fraction(1, 2))
+                if _normalize_triangle(rates, corners).availability != "ready":
+                    refused.append((corners, rates))
+    assert above_half_a_unit >= 20, f"PREMISE: only {above_half_a_unit} triangles need more than half a unit"
+    assert refused == []
+
+
+@pytest.mark.parametrize(("per_euro", "corners"), CUT_TRIANGLES)
+def test_a_cross_rate_just_beyond_what_cutting_explains_is_refused(per_euro: dict[str, str], corners: tuple[str, str, str]) -> None:
+    """The legs as stored, and a cross rate written with all its digits, 1% beyond a whole unit on all three rates."""
+    pool, quote, valuation = corners
+    pair = "/".join(sorted((pool, quote)))
+    rates = _stored_triangle(per_euro, corners)
+    exact = Fraction(rates[pair]) * ((1 + _above_the_triangle(rates, corners)) if pool > quote else 1 / (1 + _above_the_triangle(rates, corners)))
+    beyond = 1 + _band(rates, Fraction(101, 100))
+    moved = exact / beyond if pool > quote else exact * beyond
+    rates[pair] = (Decimal(moved.numerator) / Decimal(moved.denominator)).quantize(Decimal("1E-20"))
+    assert _band(rates, Fraction(1)) < _above_the_triangle(rates, corners) < _band(rates, Fraction(103, 100)), "PREMISE"
+
+    _assert_only_the_cross_is_refused(_normalize_triangle(rates, corners), corners)
+
+
+@pytest.mark.parametrize("corners", [("USD", "JPY", "EUR"), ("JPY", "USD", "EUR")], ids=["read-inverted", "read-as-stored"])
+def test_a_cross_rate_off_by_a_hundredth_of_a_percent_is_refused(corners: tuple[str, str, str]) -> None:
+    """What a mistyped or old quote looks like: thousands of times the band."""
+    rates = _stored_triangle({"USD": "1.0700", "JPY": "162.37"}, corners)
+    rates["JPY/USD"] = _cut_at_ten_decimals(rates["JPY/USD"] * (Decimal("0.9999") if corners[0] == "USD" else Decimal("1.0001")))
+
+    _assert_only_the_cross_is_refused(_normalize_triangle(rates, corners), corners)
 
 
 def test_missing_cross_rate_is_reported_missing_and_not_also_inconsistent() -> None:

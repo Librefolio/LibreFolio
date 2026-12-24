@@ -32,7 +32,7 @@
         brokers: 'Nothing copied for: {names}.',
     };
 
-    /** Structural, one per Broker: LibreFolio stores no fees or order modes, the Broker step collects them. Said once, as information. */
+    /** One per Broker whose account has no operating profile, or one without order modes: the Broker step collects them. Said once, as information. */
     const PROFILE_CODE = 'allocation.broker_execution_profile_unsupported';
 
     const profileBrokers = $derived(
