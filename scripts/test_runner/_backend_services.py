@@ -4525,7 +4525,7 @@ Note: No backend server required.
         "password-login-policy",
         services_password_login_policy,
         name="Password Sign-in Policy (OD-1)",
-        desc="An account without a password (marker !oidc) costs one bcrypt check and answers as any other; password_login_state: the variable wins, no provider = on, a saved off = admins until an administrator signs in from today's provider and always in the managed profile; a closed password is a wrong one at the sign-in and in the resend, PASSWORD_LOGIN_CLOSED for change, reset and registration without spending link or invitation; the setting hidden without a provider, PASSWORD_LOGIN_NO_ADMIN / NOT_PROVEN / OFF_MANAGED, GET /settings/global/password-login",
+        desc="An account without a password (marker !oidc) costs one bcrypt check and answers as any other; password_login_state: the variable wins, no provider = on, a saved off stays off but in the managed profile (admins); a closed password is a wrong one at the sign-in and in the resend, PASSWORD_LOGIN_CLOSED for change, reset and registration without spending link or invitation; the setting hidden without a provider, PASSWORD_LOGIN_NO_ADMIN / NOT_PROVEN / OFF_MANAGED, GET /settings/global/password-login",
         # PURE: a private database under tmp_path and the app in process, its session dependency overridden; no lane DB,
         # no server. Every variable is set with monkeypatch.
         isolation="pure",

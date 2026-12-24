@@ -223,7 +223,7 @@ class UserOnboardingStepProgress(SQLModel, table=True):
 
 
 class AccountToken(SQLModel, table=True):
-    """A single-use account link: an invitation, a password reset, an email verification or the admin setup.
+    """A single-use account link: an invitation, a password reset, an email verification, the admin setup or an email change.
 
     Only the SHA-256 of the token is stored; the token itself is shown once to whoever asked for it
     (``services/accounts/token_service.py``). ``user_id`` is the account the token acts on, and its

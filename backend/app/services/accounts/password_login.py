@@ -2,7 +2,8 @@
 
 With a sign-in provider configured, an administrator chooses it in the ``password_login`` global setting, or the operator
 pins it with ``LIBREFOLIO_PASSWORD_LOGIN``. ``password_login_state`` is the one place that says which mode counts now and
-why. It is not always the one chosen, so that a restored backup or a changed provider never locks everybody out.
+why. A saved ``off`` stays ``off`` even when no administrator can come in from the provider any more, after a restore or
+with another address of the provider: ``LIBREFOLIO_PASSWORD_LOGIN=on`` is the way back in, never a door that reopens alone.
 
 A closed password no longer opens a session, nor can it be changed, reset or chosen at registration. It still confirms who
 somebody is: a change of email address, a link to the provider. The command line is never closed: it is the way back in.
@@ -64,22 +65,18 @@ def configured_issuer() -> str | None:
         return ""
 
 
-async def _proven(session: AsyncSession, issuer: str, *, user_id: int | None = None) -> bool:
-    """Whether an active administrator (``user_id``, or any) is linked to ``issuer`` and has already come in from there."""
-    statement = select(UserIdentity.id).join(User, User.id == UserIdentity.user_id).where(UserIdentity.issuer == issuer, UserIdentity.last_login_at.is_not(None), User.is_active.is_(True), User.is_superuser.is_(True))  # type: ignore[union-attr,attr-defined,arg-type]
-    if user_id is not None:
-        statement = statement.where(User.id == user_id)
+async def _proven(session: AsyncSession, issuer: str, user_id: int) -> bool:
+    """Whether ``user_id`` is an active administrator linked to ``issuer`` who has already come in from there."""
+    statement = select(UserIdentity.id).join(User, User.id == UserIdentity.user_id).where(UserIdentity.issuer == issuer, UserIdentity.last_login_at.is_not(None), User.id == user_id, User.is_active.is_(True), User.is_superuser.is_(True))  # type: ignore[union-attr,attr-defined,arg-type]
     return (await session.execute(statement.limit(1))).first() is not None
 
 
 async def password_login_state(session: AsyncSession) -> PasswordLoginState:
-    """The mode in force and why. Never raises on a configuration that cannot be read: that is ``admins``.
+    """The mode in force and why. Never raises: a variable or a saved mode that cannot be read is ``admins`` (``invalid``).
 
     - ``variable``: ``LIBREFOLIO_PASSWORD_LOGIN`` is set, and always wins.
     - ``no_provider``: no provider is configured, so the saved setting does not count: ``on``.
     - ``managed``: ``off`` is saved, which a managed instance never applies: ``admins``.
-    - ``not_proven``: ``off`` is saved and no active administrator has come in from today's provider (a restore, another
-      address of the provider): ``admins``, until one does.
     - ``setting``: the saved setting counts as it is.
     """
     stored = await get_setting_value(session, SETTINGS_REGISTRY.global_.PASSWORD_LOGIN.key)
@@ -93,17 +90,13 @@ async def password_login_state(session: AsyncSession) -> PasswordLoginState:
     if pinned is not None:
         mode = cast(PasswordLoginMode, pinned)
         return PasswordLoginState(chosen=mode, mode=mode, reason="variable", locked=True)
-    issuer = configured_issuer()
-    if issuer is None:
+    if configured_issuer() is None:
         return PasswordLoginState(chosen=chosen, mode="on", reason="no_provider")
     if not readable:
         _report_invalid(f"password_login={stored!r}: expected one of {', '.join(PASSWORD_LOGIN_MODES)}")
         return PasswordLoginState(chosen="on", mode="admins", reason="invalid")
-    if chosen == "off":
-        if get_settings().LIBREFOLIO_PROFILE == "managed":
-            return PasswordLoginState(chosen=chosen, mode="admins", reason="managed")
-        if not await _proven(session, issuer):
-            return PasswordLoginState(chosen=chosen, mode="admins", reason="not_proven")
+    if chosen == "off" and get_settings().LIBREFOLIO_PROFILE == "managed":
+        return PasswordLoginState(chosen=chosen, mode="admins", reason="managed")
     return PasswordLoginState(chosen=chosen, mode=chosen, reason="setting")
 
 
@@ -124,7 +117,7 @@ async def choice_refusal(session: AsyncSession, mode: PasswordLoginMode, user_id
     if mode == "off":
         if get_settings().LIBREFOLIO_PROFILE == "managed":
             return "PASSWORD_LOGIN_OFF_MANAGED"
-        return None if await _proven(session, configured_issuer() or "", user_id=user_id) else "PASSWORD_LOGIN_NOT_PROVEN"
+        return None if await _proven(session, configured_issuer() or "", user_id) else "PASSWORD_LOGIN_NOT_PROVEN"
     return None
 
 
