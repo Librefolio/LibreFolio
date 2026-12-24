@@ -69,6 +69,8 @@ class _Search:
     program: CompiledProgram | None = None
     #: ``candidate`` is not the solver's own plan but that one finished, with the score the solver proved (``planner._finished``).
     same_score: bool = False
+    #: The search this one was made after, all it held being a plan the replay refuses (``planner._searched_again``).
+    refused: _Search | None = None
 
 
 @dataclass(frozen=True, slots=True)

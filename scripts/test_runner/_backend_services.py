@@ -189,6 +189,8 @@ PAC_PLANNER_SECOND_PROOF_TEST_PATH = "backend/test_scripts/test_services/test_pa
 PAC_PLANNER_WASTED_FEE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_wasted_fee.py"
 PAC_PLANNER_OTHER_CASH_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_other_cash.py"
 PAC_PLANNER_IDLE_CASH_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_idle_cash.py"
+PAC_PLANNER_LIMIT_MARGIN_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_limit_margin.py"
+PAC_PLANNER_REFUSED_PLAN_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_refused_plan.py"
 PAC_PLANNER_PREVIEW_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_preview.py"
 PAC_PLANNER_REFERENCE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_reference.py"
 PAC_PLANNER_SLIP_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_slip.py"
@@ -304,6 +306,20 @@ def services_pac_planner_idle_cash(verbose: bool = False, test_names: list = Non
     print_section("Services: Planner Idle Cash")
     cmd = _build_pytest_cmd(PAC_PLANNER_IDLE_CASH_TEST_PATH, test_names)
     return run_command(cmd, "Planner idle cash tests", verbose=verbose)
+
+
+def services_pac_planner_limit_margin(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a plan exactly on a limit can win, whatever the amounts."""
+    print_section("Services: Planner Limit Margin")
+    cmd = _build_pytest_cmd(PAC_PLANNER_LIMIT_MARGIN_TEST_PATH, test_names)
+    return run_command(cmd, "Planner limit margin tests", verbose=verbose)
+
+
+def services_pac_planner_refused_plan(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a search ending on a plan the exact replay refuses runs once more, finer."""
+    print_section("Services: Planner Refused Plan")
+    cmd = _build_pytest_cmd(PAC_PLANNER_REFUSED_PLAN_TEST_PATH, test_names)
+    return run_command(cmd, "Planner refused plan tests", verbose=verbose)
 
 
 def services_pac_planner_other_cash(verbose: bool = False, test_names: list = None) -> bool:
@@ -3785,6 +3801,22 @@ Note: No backend server required.
         services_pac_planner_idle_cash,
         name="Planner Idle Cash",
         desc="A PAC's cash that reaches no target buys nothing: the limits it alone could honour, the roads and the deposits, a fee, every plan of small cases against the replay and both models; a Rebalancer all in cash",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-limit-margin",
+        services_pac_planner_limit_margin,
+        name="Planner Limit Margin",
+        desc="A plan exactly on a limit wins at any amount: an ETF on two Brokers, a cash and an idle cash above 10 000 €, two currencies, every plan of small cases of both Tools",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-refused-plan",
+        services_pac_planner_refused_plan,
+        name="Planner Refused Plan",
+        desc="A search that ends on a plan the exact replay refuses runs once more with a finer tolerance: large deposits, both Tools, the wide model, a pause, no time left",
         isolation="pure",
     )
     add_test(

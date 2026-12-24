@@ -220,11 +220,17 @@ _TAIL_MINIMUM_SECONDS = 0.05
 
 # How far the exact value of the returned plan may stray from a bound SCIP
 # reported before it counts as a contradiction: SCIP's default
-# ``numerics/feastol``, which this module never changes, relative to the
-# bound with a floor of 1. The distance ``D`` inside ``plan_score`` and
-# ``target_distance`` sums one squared term per target weight, each evaluated
-# in float, so its band widens by one tolerance per term. Integral stages are compared exactly against the rounded bounds.
+# ``numerics/feastol``, relative to the bound with a floor of 1. A search made
+# again after a refusal runs finer (``_FINE_FEASIBILITY``) and is held to the
+# same. The distance ``D`` inside ``plan_score`` and ``target_distance`` sums one
+# squared term per target weight, each evaluated in float, so its band widens by
+# one tolerance per term. Integral stages are compared exactly against the
+# rounded bounds.
 _BOUND_CHECK_TOLERANCE = 1e-6
+# The ``numerics/feastol`` of a search made again because its plan was refused (``planner._searched_again``): SCIP's own, ten times
+# finer. Its default lets a purchase of 60 000 EUR cost 6 cents more than there are, which the exact replay refuses. Never
+# from the start: finer still, at 1e-9, SCIP failed in 3 questions of 192 (24/12/2026), and nobody else needs it.
+_FINE_FEASIBILITY = 1e-7
 #: The bound check's relative tolerance, public for the merge of the Rebalancer's seeded runs (``proof.seeded_runs_agree``).
 BOUND_CHECK_TOLERANCE = _BOUND_CHECK_TOLERANCE
 
@@ -456,6 +462,8 @@ def _apply_engine_settings(program: CompiledProgram, time_budget_seconds: float,
     * «Target first»: ``nlhdlr/convex/enabled`` is off. With the mark, each residual has a tolerance of its own, its square
       sits further below the truth than the band, and the exact check withdrew three times as many proofs.
 
+    A ``fine`` program runs with ``_FINE_FEASIBILITY``: a search made again after a refusal, and every model it opens.
+
     The PAC keeps the handler, but for its second proof (``_prove_again``). There that false line was not seen; without the
     handler the last false bound of the measured searches went away, for a reason not proven.
     """
@@ -464,6 +472,9 @@ def _apply_engine_settings(program: CompiledProgram, time_budget_seconds: float,
     if node_limit is not None:
         model.setParam("limits/nodes", node_limit)
         settings.append(SolverSetting(name="limits/nodes", value=str(node_limit)))
+    if program.fine:
+        model.setParam("numerics/feastol", _FINE_FEASIBILITY)
+        settings.append(SolverSetting(name="numerics/feastol", value=f"{_FINE_FEASIBILITY:g}"))
     model.setParam("expr/pow/expandmaxexponent", 1)
     settings.append(SolverSetting(name="expr/pow/expandmaxexponent", value="1"))
     if program.scenario.product == "rebalancer" or largest_order_steps(program.view) >= LARGE_ORDER_STEPS:
@@ -975,7 +986,7 @@ def _prove_again(cascade: _Cascade, clock: _Clock, node_limit: int | None) -> Li
     if clock.remaining() <= _TAIL_MINIMUM_SECONDS:
         return "open"
     if second.program is None:
-        second.program = compile_policy_program(program.scenario, program.view, second_proof=True)
+        second.program = compile_policy_program(program.scenario, program.view, second_proof=True, fine=program.fine)
         stage = second.program.objective_stages[0]
         applied = _apply_engine_settings(second.program, clock.budget, node_limit, seed=program.model.getParam("randomization/randomseedshift"))
         cascade.second_settings = [SolverSetting(name=f"second_proof/{setting.name}", value=setting.value) for setting in applied if setting.name in _SECOND_PROOF_SETTINGS]
@@ -1038,7 +1049,7 @@ def _start_again_from_the_better_plan(cascade: _Cascade, clock: _Clock, node_lim
     logger.warning("A second proof found a better plan than the one a search had closed on; it is published, not proven")
     cascade.flag("a second proof of the first stage found a better plan than the one it had closed on")
     _hold_the_better_plan(cascade)
-    fresh = compile_policy_program(program.scenario, program.view)
+    fresh = compile_policy_program(program.scenario, program.view, fine=program.fine)
     _apply_engine_settings(fresh, clock.budget, node_limit, seed=program.model.getParam("randomization/randomseedshift"))
     _offer_stored_plans(cascade.second.program.model, fresh.model)
     cascade.program, cascade.second, cascade.first, cascade.in_tail = fresh, None, 1, False
@@ -1331,7 +1342,7 @@ class PausableSearch:
         model would (measured on 19/11/2026: the same plan in 15 pauses of 15).
         """
         paused = self._cascade
-        copy = compile_policy_program(paused.program.scenario, paused.program.view, outer=paused.program.outer)
+        copy = compile_policy_program(paused.program.scenario, paused.program.view, outer=paused.program.outer, fine=paused.program.fine)
         # The copy's own stages from here on: an expression of the search's model inside the copy crashes SCIP.
         stage = copy.objective_stages[pause.index]
         _apply_engine_settings(copy, clock.budget, self.node_limit, seed=self._seed)
