@@ -81,7 +81,11 @@ unverified plan is the one outcome this package exists to prevent", `planner.py`
 
 ### B1 (point 15) — a band for stored rates, and the triangle inside it
 
-Rates are stored with ten decimals (`FxRate.rate`, `Numeric(24, 10)`), so three coherent rates can miss their
+> **1.5 (15/12/2026).** A rate is no longer cut to ten decimals: it keeps 15 significant digits
+> ([[decisions/numbers-limited-by-significant-digits]]). The band below stays for the rates stored before, and gained a
+> relative term for the new ones, `10⁻¹⁴` per rate (`_FX_STORED_RATE_SIGNIFICANT_UNIT`).
+
+Rates were stored with ten decimals (`FxRate.rate`, `RealDecimal(24, 10)`), so three coherent rates can miss their
 triangle by storage error. `normalize.validate_fx_coherence` refuses a BUY conversion c→q whose value through the
 valuation currency V beats the direct rate beyond that error:
 `rate(c→q)·(1−s)·rate(q→V) > rate(c→V)·(1+β)`, with **β = h·(1/R₁ + 1/R₂ + 1/R₃)** over the three stored values and
@@ -143,7 +147,7 @@ percentage already computed — [[features/F-107]].
 | `post_floor`, `post_ceiling`, `calculate_planning_fx_rate` | `backend/app/services/pac_allocator/numeric.py` |
 | `ExactReplayRejectedError` → `execution_failed` | `backend/app/services/pac_allocator/planner.py` |
 | Issue definitions | `backend/app/services/pac_allocator/issues.py` |
-| `FxRate.rate` (`Numeric(24, 10)`) | `backend/app/db/models/` |
+| `FxRate.rate` (`RealDecimal(24, 10)`) | `backend/app/db/models/` |
 | Planner tests (rounding direction and ties) | `backend/test_scripts/test_services/test_pac_planner_planner.py` |
 | Oracle test (floor/ceiling re-derived) | `backend/test_scripts/test_services/test_pac_planner_oracle.py` |
 | Rate band tests | `backend/test_scripts/test_services/test_pac_planner_normalize.py` |

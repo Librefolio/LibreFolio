@@ -43,8 +43,14 @@ comes from the backend.
 
 - **An exception is declared twice**: with a `@financial-math-exception` note where it lives, and in the list of rule 6 of
   `.claude/rules/financial-math.md`. It is a small sum or product in a shared helper, never copied.
-- Declared in 1.5: the value proposed for an event created from an income ([[entities/coupon-calendar]]), and the drawing between
-  two dates of the risk chart ([[entities/risk-trajectory]]), where every written figure stays the backend's.
+- Declared in 1.5:
+  - the value proposed for an event created from an income ([[entities/coupon-calendar]]);
+  - the value of a position on the Assets step of the Rebalancer ([[features/F-108]]), quantity × price ÷ quote base while the
+    reader types either: `positionValue.ts`, which calls the transaction form's own product instead of writing a second one. No
+    conversion: a value in another currency is the backend's;
+  - the tooltip of a currency conversion pair: the implied rate from the two amounts typed, and its spread from the market;
+  - the flows of a chart grouped by week, month or year, at the resolution the zoom chooses;
+  - the drawing between two dates of the risk chart ([[entities/risk-trajectory]]), where every written figure stays the backend's.
 - What the rule is for: the hunt for duplicates found the lots' average cost recomputed in the browser with other rules than
   the backend ([[sources/release15-duplicates-2026-12]]).
 
@@ -68,4 +74,5 @@ comes from the backend.
 | FX service (conversion graph) | `backend/app/services/fx/conversion.py` |
 | API schemas | `backend/app/schemas/` |
 | The rule and the list of exceptions | `.claude/rules/financial-math.md` |
-| A declared exception | `frontend/src/lib/features/transactions/events/eventValue.ts` |
+| Declared exceptions of 1.5 | `frontend/src/lib/features/transactions/events/eventValue.ts`, `frontend/src/lib/features/tools/pac-allocator/planner/positionValue.ts`, `frontend/src/lib/features/fx/fxConversionHelper.ts`, `frontend/src/lib/components/charts/timeSeriesAggregation.ts`, `frontend/src/lib/components/charts/scatterTrajectory.ts` |
+| The gate: a financial formula outside the list fails | `frontend/src/financialMathExceptions.gate.test.ts` |

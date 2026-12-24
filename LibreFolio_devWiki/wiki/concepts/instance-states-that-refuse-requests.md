@@ -7,6 +7,7 @@ related:
   - entities/hosting-panel-routes
   - decisions/restore-in-place-with-safety-backup
   - features/F-073
+  - problems/failed-sign-out-looked-done
 ---
 
 # Instance states that refuse requests
@@ -34,7 +35,8 @@ When two states hold, the first answers.
 - **Data in doubt is not served and not backed up.** In state 3 the panel's backup answers 409: a copy of uncertain data would
   push a good one out.
 - **The sign-out always answers** (state 2 refused it until 1.5): it only removes the cookie, and a refusal left the session
-  valid.
+  valid. The app had the same mistake on its side, and showed a refused sign-out as done:
+  [[problems/failed-sign-out-looked-done]].
 - **The lists hold endpoint functions, not paths**, because that is what FastAPI gives a dependency. It gives nothing to a plain
   `Route`, a WebSocket or a `Mount`: none of them may stand under `/api/v1`, and a test checks it.
 

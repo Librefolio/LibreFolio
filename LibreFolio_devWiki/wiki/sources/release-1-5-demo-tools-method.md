@@ -34,7 +34,9 @@ agents' skills.
 
 ## Wiki pages updated
 
-Created: the six pages listed first in `related`. Updated: [[entities/test-runner]], [[concepts/runtime-lanes]],
+Created: [[decisions/static-demo-recorded-answers]], [[decisions/docs-stay-on-material-not-zensical]],
+[[decisions/agent-rules-have-one-home]], [[concepts/heavy-tests-batched-into-trains]],
+[[problems/lucide-barrel-slowed-every-vitest-file]], [[problems/frontend-updates-that-change-timing]]. Updated: [[entities/test-runner]], [[concepts/runtime-lanes]],
 [[problems/core-ignorecase-hides-a-test-file]], [[decisions/docs-style-photo-of-today-short-pages]], and the pages that
 cited the removed `.github` instructions.
 

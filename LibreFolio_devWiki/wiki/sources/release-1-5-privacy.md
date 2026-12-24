@@ -38,7 +38,9 @@ December 2026.
 
 ## Wiki pages updated
 
-Created: the six decision pages listed first in `related`. Updated: [[decisions/broker-list-visibility-non-members]],
+Created: [[decisions/icons-served-by-the-instance]], [[decisions/update-check-asked-by-the-server]],
+[[decisions/frame-protection-on-by-default]], [[decisions/download-my-data-reimportable-files]],
+[[decisions/guide-logos-three-addresses]], [[decisions/owner-link-never-in-a-log]]. Updated: [[decisions/broker-list-visibility-non-members]],
 [[problems/ghcr-browser-cors-auth-flow]], [[problems/playwright-favicon-aborted-by-routes]],
 [[problems/schwab-favicon-blocked-by-orb]], [[decisions/broker-icon-order-dedicated-plugin-first]], [[domains/auth]],
 [[domains/layout-settings]].

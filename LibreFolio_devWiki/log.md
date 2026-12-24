@@ -4372,3 +4372,25 @@ Updated (made false by 1.5): [[decisions/broker-list-visibility-non-members]], [
 [[concepts/ai-export-catalog-granularity-and-composition]], [[entities/ai-export-snapshot-service]],
 [[entities/test-runner]]. Smaller notes in the domain pages on sign-in, email and settings. Citations of the removed
 `.github` agent instructions moved to `.claude` in 19 pages.
+
+## [2026-12-24] lint | Health check after the release 1.5 ingest
+Scope: the pages the ingest had just touched and the older pages that share a subject with them, checked on the code at
+`54b291fb5`. The graph report read was the one of 2026-12-10, older than the ingest: its checks run again after the update.
+Repaired:
+- **Older pages that 1.5, or an earlier release, had made false**, about forty: risk (the two measures against a benchmark are back;
+  a single asset has no benchmark level since `1084d968d`), lots and transfers, FX digits, MWRR solver, AI Export names and
+  methods, planner proofs, the PDF preview (no CDN since 1.3), attempt limits, CI and test helpers.
+- **Links**: 63 pages nobody linked are now reached from their subject's page; the domain hubs calculations, dashboard,
+  assets, brokers, transactions, layout-settings and infrastructure lead to the 1.5 pages.
+- **Citations** of the removed agent instructions under `.github/` in 11 pages. `check_source_paths.py` now checks the paths
+  under `.claude/` and `.github/` too; a removed file may be named as «`path` (gone…)». This log and the ingest registry keep
+  the old paths: they are history.
+- **Features registered**: [[features/F-115]] risk trajectory and yearly returns, [[features/F-116]] coupon calendar,
+  [[features/F-117]] download my data, [[features/F-118]] static demo (in progress). Dead `mkdocs:` fields fixed on F-056,
+  F-104, F-109, F-111, F-112; F-113's title and text corrected.
+- `SCHEMA.md`: examples and directory tree brought to the code of today.
+Not filed: «a table scrolls inside its card»: the `design-system` skill already says it whole, with its example.
+Deferred: the list of names removed from the code before 1.4 but still written in pages was only partly gone through (most are
+told as history); the graph checks, until the graph is updated; the counts «still open after 1.4» on
+[[problems/planner-proven-plan-read-as-time-limit]], not checked against the 1.5 measurements.
+Result: 0 missing paths, 0 broken links, 0 pages without a link, 0 duplicate index rows. Graph: update queued, not run.

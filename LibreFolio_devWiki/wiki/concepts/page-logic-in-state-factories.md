@@ -4,7 +4,7 @@ category: concept
 status: stable
 date: 2026-12-24
 tags: [frontend, svelte, runes, refactor, architecture, testing, release-1.5]
-related: [concepts/svelte5-runes, decisions/code-reorder-1-4-pure-moves, concepts/one-echarts-host-and-one-echarts-module, concepts/characterisation-test-latch, sources/release15-frontend-2026-12]
+related: [concepts/svelte5-runes, concepts/large-modal-split-into-state-modules, decisions/code-reorder-1-4-pure-moves, concepts/one-echarts-host-and-one-echarts-module, concepts/characterisation-test-latch, sources/release15-frontend-2026-12]
 ---
 
 # Concept: page logic in state factories

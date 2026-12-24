@@ -84,7 +84,9 @@ graph LR
   address, 50 per address. An attempt counts before its password is checked, so many sent together do not pass; the wait is
   real time, survives a restart and is shared by every server process:
   [[decisions/attempt-limits-by-the-date-in-one-file]].
-- The owner's link of a managed instance is only ever emailed (release 1.5): [[decisions/owner-link-never-in-a-log]].
+- The link sent to the owner of a managed instance (change of address, new password after a restore) is only ever emailed
+  (release 1.5); the initial administrator's setup link, when generated, is still logged once:
+  [[decisions/owner-link-never-in-a-log]].
 - Only the app's own pages may show it in a frame, in every profile (release 1.5):
   [[decisions/frame-protection-on-by-default]].
 

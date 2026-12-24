@@ -56,8 +56,9 @@ Backlog M-13, batch 19 of workstream M (2026-10-12, test-author; commit `23a9427
 
 ## Prevention
 
+- *(1.5: `becomesEnabled()` was removed on 2026-12-22, no test used it any more; `appears()` stays.)*
 - Never use `isVisible({timeout})` or `isEnabled({timeout})` as a wait. For a branch that is legitimately optional, use
-  `appears()` / `becomesEnabled()`: fast when the answer is yes, honest when it is no.
+  `appears()`: fast when the answer is yes, honest when it is no.
 - When the element **must** be there, use `expect(x).toBeVisible()` / `toBeEnabled()`: a missing shot then becomes a
   red test instead of a gap in the release.
 
@@ -138,7 +139,7 @@ Backlog M-13, batch 19 of workstream M (2026-10-12, test-author; commit `23a9427
 
 | Role | Path |
 |------|------|
-| `appears()`, `becomesEnabled()` | `frontend/e2e/fixtures/probe.ts` |
+| `appears()` | `frontend/e2e/fixtures/probe.ts` |
 | `setBrowserLocale()`, `stampDocumentLocale()`, `expectDrawnUnder()` (M-14) | `frontend/e2e/fixtures/galleryLocale.ts` |
 | `waitForSettled()` | `frontend/e2e/fixtures/app-events.ts` |
 | The gallery scenarios | `frontend/e2e/gallery.spec.ts` |

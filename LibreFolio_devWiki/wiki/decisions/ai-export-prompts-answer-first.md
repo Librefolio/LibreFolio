@@ -48,7 +48,7 @@ In 1.4 `sharedInstructions.ts` had two instruction shapes, chosen per analysis:
 |---|---|---|
 | Own text | objective + numbered steps | «Your Task» (what to answer, as two or three questions) + «Rules of Reasoning» |
 | Answer form | «Response Contract», compulsory sections | «How to Answer» (shared, v5) + «Ground Rules» (shared, v5) |
-| Contract | sections | the same identity, now carrying only the usual follow-up questions (`follow_ups`) |
+| Contract | sections | the same identity, now carrying only the usual follow-up questions (`follow_ups` then, `followUps` in `responseContracts.ts` since 1.5) |
 | Closing | «Answer Focus», legal notice, language | legal notice, «User Question», language |
 
 The renderer builds the prompt in `promptRenderer.ts` (`buildAiExportPrompt`), in this order:

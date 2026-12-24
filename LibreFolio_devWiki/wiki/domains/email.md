@@ -100,7 +100,7 @@ the why.
   variable, problem and reason), an `error` in the startup audit and in the Email tab. Unlike the platform's own
   secrets, an unreadable `LIBREFOLIO_SMTP_PASSWORD_FILE` never stops a start. The three checks (`email.smtp`,
   `email.smtp_encryption`, `email.links`) close H's `CONFIG_CHECKS`.
-- **D-E5 and D-E12 — limits in memory, per process, with one primitive.** Since 1.5 they are in a shared file
+- **D-E5 and D-E12 — one primitive for every limit** (decided in memory and per process). Since 1.5 the counts are in a shared file
   ([[decisions/attempt-limits-by-the-date-in-one-file]]), with the same primitive. `rate_window.py` is written by E and planned
   for reuse by A's login limiter (A8). D-E6 adds `_MAX_PER_HOUR`, `_REPLY_TO` and a three-value `_TLS`.
 - **D-E8 — the texts are the backend's own catalogue** (`templates/<lang>.json` and `layout.html`), not the frontend

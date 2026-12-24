@@ -95,8 +95,9 @@ fails, `X.Y.Z` is never pushed and nobody is told to update to an image `latest`
 have yet.
 
 ### Release Tag Convention (in-app update prompt)
-The F14 "new version" prompt reads GitHub's `releases/latest` (admins only, probed at most
-once an hour):
+The F14 "new version" prompt (admins only) reads GitHub's `releases/latest`, at most once an hour. Since 1.5 the
+**server** asks, not the browser, and a global setting switches the automatic check off
+([[decisions/update-check-asked-by-the-server]]):
 - The tag must be a stable `vX.Y.Z` (leading `v` tolerated); any other tag is rejected and
   never prompts. Drafts and prereleases are never returned by `releases/latest`.
 - The prompt also requires the image to be pullable (next section).
@@ -107,8 +108,9 @@ once an hour):
 
 Release publication and image publication are related but not simultaneous:
 
-1. The browser obtains **stable release metadata** from GitHub Releases,
-   validates the tag, and compares it with the running version.
+1. The browser asks the instance (`GET /api/v1/system/latest-release`) for the **stable release metadata**,
+   which the server reads from GitHub Releases, validates the tag, and compares it with the running version.
+   *Until 1.4 the browser asked GitHub itself.*
 2. For a newer release, the browser asks LibreFolio's authenticated same-origin
    endpoint whether the fixed GHCR image tag is **pullable**.
 

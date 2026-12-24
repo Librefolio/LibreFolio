@@ -86,6 +86,11 @@ dictionary: the first that gives a voice wins it, and a source down hands the vo
   above became a previous/next switcher. The chart is generic (`TimelineLanesChart.svelte`): lanes and spans in, no profile inside.
 - **Coupons**: a bond's profile now feeds a calendar of its payments — [[entities/coupon-calendar]].
 
+## Problems met
+
+- [[problems/layout-read-before-a-late-list]] — a test read the form before the search sources' chips had pushed it down; the search
+  now says when its list is `pending`.
+
 ## Source files
 
 | Role | Path |

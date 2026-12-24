@@ -43,7 +43,7 @@ ordered layers that use one another.")
 
 - **`utils/` holds leaf functions only: they never import services.** Anything that needs FX, assets or other
   services belongs to a service layer, such as `financial_math/` ([[decisions/financial-math-one-home]]). The rule is
-  in `.github/instructions/backend.instructions.md`, right after the «Financial Math — One Home» section (commit
+  in `.claude/rules/backend.md` (then a `.github` instructions file), at the end of the «Financial Math — One Home» section (commit
   `d60686cd6`).
 - This is also why P put the average cost in a *service* layer and not in `utils/financial/`: it calls the FX service
   ([[decisions/financial-math-single-average-cost]], «Placement»).

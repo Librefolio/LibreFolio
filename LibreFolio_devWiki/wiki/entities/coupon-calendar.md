@@ -8,6 +8,7 @@ related:
   - entities/asset-profile-enrichers
   - decisions/profile-row-rules-one-datum-per-day
   - decisions/financial-math-one-home
+  - features/F-116
   - features/F-054
   - sources/release15-profile-timeline-2026-12
 ---
@@ -72,4 +73,4 @@ Source: [[sources/release15-profile-timeline-2026-12]].
 | In the Profile tab | `frontend/src/lib/features/assets/profile/ProfileCoupons.svelte` |
 | Value proposed for an event | `frontend/src/lib/features/transactions/events/eventValue.ts` |
 | Tests | `backend/test_scripts/test_services/test_financial_math/test_coupon_calendar.py`, `backend/test_scripts/test_services/test_financial_math/test_coupon_holder.py` |
-| User guide | `mkdocs_src/docs/user/assets/detail/profile/index.en.md` |
+| User guide of the profile (names the coupon fields; the calendar is not described yet) | `mkdocs_src/docs/user/assets/detail/profile/index.en.md` |
