@@ -302,8 +302,8 @@ def test_preview_with_a_total_that_does_not_terminate() -> None:
 
 def test_preview_result_fits_its_byte_cap_on_a_large_request() -> None:
     """The preview answers one row per target entry, smaller than the entry in the request: on 120 Assets and 10 cash entries,
-    with ratio weights, the result is smaller than the request, so the plan's result cap (512 KiB, twice the parameter cap)
-    holds any preview a request can ask for."""
+    with ratio weights, the result is smaller than the request, so the result cap, larger than the parameter cap, holds any
+    preview a request can ask for."""
     weights = {f"asset-{index:03d}": "0.0075" for index in range(120)}
     payload = reb.request("large", holdings={asset: str(37 + index) for index, asset in enumerate(weights)}, cash="1234.57", weights=weights)
     payload["target_weights"] += [{"kind": "cash", "broker_id": reb.BROKER, "currency": currency, "weight": "0.01", "minimum": None, "maximum": None} for currency in ("EUR", "USD", "CHF", "GBP", "JPY", "SEK", "NOK", "DKK", "PLN", "CZK")]

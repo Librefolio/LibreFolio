@@ -22,6 +22,7 @@ vi.mock('$lib/api', () => ({
     axiosInstance: {get: vi.fn(), post: vi.fn()},
 }));
 
+import {ToolClientError} from '../../contracts';
 import {PlannerDraft, type DraftAsset} from './draft.svelte';
 import {defaultPolicy} from './policies';
 import {PlannerPreview, PREVIEW_DELAY_MS, type PreviewAnswer} from './preview.svelte';
@@ -80,6 +81,23 @@ afterEach(() => {
 });
 
 describe('PlannerPreview', () => {
+    it.each([
+        ['a slow upload', new ToolClientError('timeout', 'upload_timeout', {httpStatus: 503}), 'upload_timeout'],
+        ['another timeout', new ToolClientError('timeout', 'transport_timeout'), 'unavailable'],
+        ['a refused request', new ToolClientError('http', 'request_rejected', {httpStatus: 503}), 'unavailable'],
+        ['an error that is not the client’s', Object.assign(new Error('probe'), {code: 'upload_timeout'}), 'unavailable'],
+    ])('a rejected call says why only for a slow upload: %s', async (_case, error, reason) => {
+        const {call, pending} = controlled();
+        const preview = new PlannerPreview({call, blocked: () => false});
+        preview.schedule(draftOf());
+        vi.advanceTimersByTime(PREVIEW_DELAY_MS);
+        pending[0].reject(error);
+        await vi.runAllTimersAsync();
+
+        expect([preview.state, preview.numbers, preview.reason]).toEqual(['error', null, reason]);
+        preview.dispose();
+    });
+
     it('preview is called once after the delay that follows the last change', async () => {
         const draft = draftOf();
         const {call, pending} = controlled();

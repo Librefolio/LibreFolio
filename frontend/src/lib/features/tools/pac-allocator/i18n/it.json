@@ -1026,7 +1026,7 @@
           "input_limit_exceeded": "Lo scenario è più grande di quanto lo strumento accetti. Rimuovi Asset, route o righe.",
           "invalid_output": "Lo strumento ha prodotto un output che non rispetta il suo contratto. È stato scartato.",
           "invalid_parameters": "Il backend ha rifiutato la struttura della richiesta. Non è stato eseguito alcun calcolo.",
-          "memory_limit": "Il calcolo ha superato il limite di memoria.",
+          "memory_limit": "Il calcolo ha superato il limite di memoria. Rimuovi Asset o broker e riprova.",
           "output_limit_exceeded": "Il risultato è più grande di quanto la piattaforma accetti.",
           "queue_full": "Troppi calcoli in attesa. Riprova tra un momento.",
           "queue_timeout": "Il calcolo ha atteso troppo in coda e non è stato avviato.",

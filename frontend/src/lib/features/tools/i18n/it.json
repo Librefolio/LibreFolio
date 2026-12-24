@@ -42,7 +42,8 @@
       "componentMount": "Impossibile aprire l'interfaccia dello strumento.",
       "cleanup": "La vista dello strumento è stata rimossa, ma la pulizia delle sue risorse ha segnalato un errore.",
       "sessionChanged": "L'account è cambiato. I dati precedenti dello strumento sono stati cancellati.",
-      "stopped": "Attesa interrotta. Questo non conferma l'annullamento sul server."
+      "stopped": "Attesa interrotta. Questo non conferma l'annullamento sul server.",
+      "slowUpload": "La connessione è troppo lenta per inviare lo scenario in tempo. Riprova, o riduci lo scenario."
     },
     "metrics": {
       "title": "Tempi del backend",
