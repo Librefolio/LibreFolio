@@ -200,7 +200,7 @@
                 <ExposureSection rows={solution.exposure_rows} />
             </ResultSection>
             <ResultSection id="ledger" title={title('ledger', 'Balances per Broker and currency')} open={open.has('ledger')} ontoggle={toggle}>
-                <LedgerTable rows={solution.ledger_rows} accounting={solution.accounting} {names} {digits} {draft} />
+                <LedgerTable rows={solution.ledger_rows} finalCash={solution.plan_accounts.final_cash} {names} {digits} {draft} />
             </ResultSection>
         {/if}
         <ResultSection id="proof" title={title('proof', 'Proof and solver')} open={open.has('proof')} ontoggle={toggle}>
