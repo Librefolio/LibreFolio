@@ -8,23 +8,7 @@ Provides standardized output formatting, test helpers, and common functions.
 import sys
 import time
 
-# ============================================================================
-# ANSI COLOR CODES
-# ============================================================================
-
-
-class Colors:
-    """ANSI color codes for terminal output."""
-
-    GREEN = "\033[0;32m"
-    YELLOW = "\033[1;33m"
-    RED = "\033[0;31m"
-    BLUE = "\033[0;34m"
-    CYAN = "\033[0;36m"
-    MAGENTA = "\033[0;35m"
-    BOLD = "\033[1m"
-    NC = "\033[0m"  # No Color
-
+from scripts.cli_base import Colors
 
 # ============================================================================
 # OUTPUT FORMATTING FUNCTIONS
