@@ -37,6 +37,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable
+from datetime import datetime
 from html import unescape
 from pathlib import Path
 from typing import Optional
@@ -57,6 +58,7 @@ sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 # Change to project root for consistent paths
 os.chdir(PROJECT_ROOT)
 
+import scripts.demo_day as demo_day
 import scripts.docs_links as docs_links
 import scripts.i18n_catalog as i18n_catalog
 from scripts.cli_base import (
@@ -1204,8 +1206,71 @@ def _convert_gallery_webp() -> int:
     return len(report.failed)
 
 
+DEMO_PARTIAL = 3
+"""The exit code of ``frontend/scripts/demo/make.mjs`` for a site made with parts missing."""
+
+
+def _wait_for_a_whole_day(now: datetime, currency: str | None = None) -> bool:
+    """The parts of the demo are of one day, the database's: on CI, too late in the evening, wait for the next one; False when it is too far."""
+    wait = demo_day.wait_before(now, demo_day.WHOLE_S / 2 if currency else demo_day.WHOLE_S) if os.environ.get("CI") else 0
+    if wait is None:
+        print_error("The demo was not recorded: midnight is too near for a recording of one day, and too far to wait for it")
+        print("👉 Run this job again after midnight, server time")
+        return False
+    if wait:
+        print_warning(f"Midnight is {wait / 60:.0f} minutes away, and a recording is of one day: waiting for it")
+        time.sleep(wait)
+    return True
+
+
+def _demo_choice(args) -> list[str]:
+    """What the command asks of the demo, as ``make.mjs`` takes it; the gallery asks for every part."""
+    names = [name for name in (getattr(args, "category", "all"), getattr(args, "part", None)) if name]
+    return [*names, *(["--currency", args.currency] if getattr(args, "currency", None) else []), *(["--filter", args.filter] if getattr(args, "filter", None) else [])]
+
+
+def _make_demo(args, gallery_env: dict, playwright_options: list[str]) -> int:
+    """The public demo: its parts recorded from the test backend, then the site of the parts there are, with no backend.
+
+    A red part or check is an error. Parts nobody asked for leave a site to look at, and are an error only with ``--strict``.
+    The visit needs every page, in the currency they open in.
+    """
+    frontend = PROJECT_ROOT / "frontend"
+    env = {**gallery_env, "LF_DEMO_RECORDING": "missing" if getattr(args, "missing", False) else "all"}
+    print(f"\n{Colors.CYAN}🎬 Recording the public demo...{Colors.NC}", flush=True)
+    good = subprocess.run(["npm", "run", "test:e2e", "--", "demo-recording.spec.ts", "--project", "desktop", *playwright_options], cwd=frontend, env=env).returncode == 0
+    if not good:
+        subprocess.run(["node", "scripts/demo/make.mjs", "--outcome", *_demo_choice(args)], cwd=frontend)
+        print_error("Some parts were not recorded: the reasons are above. The others are good.")
+    if subprocess.run([sys.executable, "dev.py", "front", "build", "--demo"], cwd=PROJECT_ROOT).returncode != 0:
+        return 1
+    # It says why there is no site, or which parts it lacks.
+    made = subprocess.run(["node", "scripts/demo/make.mjs", "--make"], cwd=frontend).returncode
+    if made not in (0, DEMO_PARTIAL):
+        return 1
+    if made == DEMO_PARTIAL:
+        again = "all" if good else shlex.join(_demo_choice(args))
+        good = good and not getattr(args, "strict", False)
+        print(f"👉 Record what is missing, in the same database and on the same day:\n   ./dev.py mkdocs demo {again} --missing --no-populate")
+    if made == 0 or (good and _demo_choice(args) == ["all", "--currency", "EUR"]):
+        print(f"\n{Colors.CYAN}🧪 Visiting the demo with no backend and no network...{Colors.NC}", flush=True)
+        if subprocess.run(["node_modules/.bin/playwright", "test", "--config", "playwright.demo.config.ts"], cwd=frontend, env=gallery_env).returncode != 0:
+            good = False
+            print_error("A visit of the demo failed: do not publish it")
+    print("👉 Open it on this computer:\n   node frontend/scripts/demo/make.mjs --serve")
+    return 0 if good else 1
+
+
+def cmd_mkdocs_demo_publish(args):
+    """Publish the site `mkdocs demo` made in its own repository, or only its «Cloud» link."""
+    from backend.app.utils.runtime.version import get_git_version  # noqa: PLC0415 — CLI-only import
+
+    what = ["--links-only"] if args.links_only else ["--version", get_git_version()]
+    return subprocess.run(["node", "frontend/scripts/demo/publish.mjs", "--to", args.to, *what, *(["--cloud", args.cloud] if args.cloud else [])], cwd=PROJECT_ROOT).returncode
+
+
 def cmd_mkdocs_gallery(args):
-    """Generate gallery screenshots for documentation using Playwright."""
+    """Generate gallery screenshots for documentation using Playwright, after the public demo; `mkdocs demo` makes the demo alone."""
 
     list_tests = getattr(args, "list_tests", False)
     filter_text = getattr(args, "filter", None)
@@ -1214,8 +1279,17 @@ def cmd_mkdocs_gallery(args):
     no_populate = getattr(args, "no_populate", False)
     test_port = getattr(args, "test_port", None)
     force = getattr(args, "force", False)
+    demo = getattr(args, "demo", False)
+    # Part of the screenshots is a retry: it leaves the demo as it is.
+    with_demo = not (getattr(args, "no_demo", False) or filter_text or desktop_only or mobile_only or getattr(args, "ui", False))
 
     # --list: show available test names and exit
+    if demo and (list_tests or not args.category):
+        return subprocess.run(["node", "scripts/demo/make.mjs", "--list", *_demo_choice(args)], cwd=PROJECT_ROOT / "frontend").returncode
+    if demo:
+        picked = subprocess.run(["node", "scripts/demo/make.mjs", "--pick", *_demo_choice(args)], cwd=PROJECT_ROOT / "frontend", stdout=subprocess.PIPE, text=True)
+        if picked.returncode != 0:
+            return 1
     if list_tests:
         gallery_spec = PROJECT_ROOT / "frontend" / "e2e" / "gallery.spec.ts"
         if not gallery_spec.exists():
@@ -1236,7 +1310,7 @@ def cmd_mkdocs_gallery(args):
                 print(f"    • {test_name}")
         print()
         return 0
-    print_progress("Generating gallery screenshots for documentation...")
+    print_progress("Recording the public demo..." if demo else "Generating gallery screenshots for documentation...")
     if filter_text:
         print(f"{Colors.YELLOW}Filter: only tests matching '{filter_text}'{Colors.NC}")
     viewports = []
@@ -1244,10 +1318,17 @@ def cmd_mkdocs_gallery(args):
         viewports.append(("desktop", "📸 Running Desktop Screenshots..."))
     if not desktop_only:
         viewports.append(("mobile", "📱 Running Mobile Screenshots..."))
-    print(f"{Colors.BLUE}Viewports: {', '.join(v[0] for v in viewports)}{Colors.NC}")
-    print(f"{Colors.BLUE}Screenshots will be saved to mkdocs_src/docs/gallery/{Colors.NC}\n")
+    if not demo:
+        print(f"{Colors.BLUE}Viewports: {', '.join(v[0] for v in viewports)}{Colors.NC}")
+        print(f"{Colors.BLUE}Screenshots will be saved to mkdocs_src/docs/gallery/{Colors.NC}\n")
 
     if not no_populate:
+        if demo or with_demo:
+            if not _wait_for_a_whole_day(datetime.now(), getattr(args, "currency", None)):
+                return 1
+            some = ["--some"] if demo and (_demo_choice(args) != ["all"] or args.missing) else []
+            if subprocess.run(["node", "scripts/demo/make.mjs", "--new", *some], cwd=PROJECT_ROOT / "frontend").returncode != 0:
+                return 1
         # Populate test database with realistic data (creates fresh DB with --force)
         print(f"\n{Colors.CYAN}🗄️  Populating test database with sample data...{Colors.NC}")
         result = subprocess.run(["python", "dev.py", "test", "-q", "db", "populate", "--force", "--clean", "--with-static", "--with-reports"], cwd=PROJECT_ROOT)
@@ -1377,6 +1458,11 @@ def cmd_mkdocs_gallery(args):
         print_error("The test server's builds failed: gallery not started")
         return 1
 
+    if demo:
+        return _make_demo(args, gallery_env, ["--workers", str(worker_count), "-g", picked.stdout.strip("\n")])
+    # Before the screenshots, whose pages write in the same database.
+    demo_failed = with_demo and _make_demo(args, gallery_env, ["--workers", str(worker_count)]) != 0
+
     print(f"\n{Colors.CYAN}📸 Running screenshots for: {viewport_labels}...{Colors.NC}")
     run_cmd = cmd
 
@@ -1465,7 +1551,7 @@ def cmd_mkdocs_gallery(args):
         print()
         print_success("Gallery screenshots generated successfully!")
     print(f"{Colors.GREEN}Output: mkdocs_src/docs/gallery/{Colors.NC}")
-    return 1 if (failures or webp_failures) else 0
+    return 1 if (failures or webp_failures or demo_failed) else 0
 
 
 # Declared perimeter of the explicit-anchor convention, measured 18 Sep 2026.
@@ -3042,7 +3128,28 @@ Examples:
     mk_p.add_argument("--headed", action="store_true", help="Run browser in headed mode (visible window) instead of headless")
     mk_p.add_argument("--ui", action="store_true", help="Open Playwright UI mode (interactive test runner with time-travel debugger)")
     mk_p.add_argument("--force", action="store_true", help="Kill zombie processes blocking the test port instead of failing")
+    mk_p.add_argument("--no-demo", action="store_true", help="Only the screenshots: leave the public demo as it is")
     mk_p.set_defaults(func=cmd_mkdocs_gallery)
+
+    mk_p = mk_sub.add_parser("demo", help="Record the public demo from the test backend, part by part, and make its site (frontend/demo-site/)")
+    mk_p.add_argument("category", nargs="?", default=None, help="`all`, or a category: tools, dashboard, brokers, lists, assets, rates. Without one: the list of the parts, and nothing is recorded")
+    mk_p.add_argument("part", nargs="?", default=None, help="A part of the category, or `all` (default)")
+    mk_p.add_argument("--currency", default=None, help="Only the parts of one currency, e.g. EUR")
+    mk_p.add_argument("-f", "--filter", type=str, default=None, help="Only the parts with this text in their name, e.g. -f indexes")
+    mk_p.add_argument("-l", "--list", action="store_true", dest="list_tests", help="List the parts chosen, and which are recorded, without running")
+    mk_p.add_argument("--missing", action="store_true", help="Record only the parts that failed or are not there yet; with --no-populate, or the new database makes them all missing")
+    mk_p.add_argument("-n", "--no-populate", action="store_true", help="Keep the test database as it is: parts of two databases do not go together")
+    mk_p.add_argument("-w", "--workers", type=int, default=None, help="How many parts are recorded at once (default: 60%% of the CPUs)")
+    mk_p.add_argument("--test-port", type=int, default=None, help="Port of the test server (default: 6041)")
+    mk_p.add_argument("--force", action="store_true", help="Kill zombie processes blocking the test port instead of failing")
+    mk_p.add_argument("--strict", action="store_true", help="Exit 1 when any part is missing, also one not asked for (CI)")
+    mk_p.set_defaults(func=cmd_mkdocs_gallery, demo=True, desktop_only=True)
+
+    mk_p = mk_sub.add_parser("demo-publish", help="Publish the site made by `mkdocs demo` in its own repository, or only its «Cloud» link")
+    mk_p.add_argument("--to", required=True, metavar="REPOSITORY", help="The repository of the demo's site, as git takes it")
+    mk_p.add_argument("--cloud", default=None, metavar="URL", help="The https:// address «Cloud» opens (default: no such link)")
+    mk_p.add_argument("--links-only", action="store_true", help="Change only the link of a site already published, without recording or building")
+    mk_p.set_defaults(func=cmd_mkdocs_demo_publish)
 
     mk_p = mk_sub.add_parser("normalize-dashboard-fixture", help="Rescale the gallery dashboard snapshot to a 50K net worth (anonymization)")
     mk_p.add_argument("path", nargs="?", default="frontend/e2e/dashboard-report.json", help="Fixture path (default: the gallery dashboard snapshot)")

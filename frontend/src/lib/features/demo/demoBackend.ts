@@ -11,18 +11,20 @@
  */
 
 import {daysBetween} from '$lib/utils/dateOnly';
-import {createKeptChoices} from './demoChoices';
+import {createKeptChoices, PREFERENCES} from './demoChoices';
 import {COMPUTE, createNearest, familiesOf} from './demoNearest';
 import {createNoticeBoard, type DemoNotice} from './demoNotice';
 import {quietAnswer} from './demoQuiet';
 import {answerQuestion, readQuestion, type DemoFrame, type DemoRequest} from './demoQuestion';
-import type {DemoPeriod} from './demoKey';
+import {currenciesIn, type DemoPeriod, type Json} from './demoKey';
 import {refusalText, type DemoRefusal} from './demoWords';
 
 export interface DemoManifest {
     /** The day of the recording: «today», in the demo. */
     recordedOn: string;
     periods: DemoPeriod[];
+    /** The currencies its figures were recorded in. */
+    currencies?: string[];
     /** The recorded file of each question, by its key (`demoQuestion.readQuestion`). */
     answers: Record<string, string>;
     /** What the live app refused, by the question's key: the page has words for it, and the demo says the same. */
@@ -93,6 +95,23 @@ async function readFile(answer: Response): Promise<unknown> {
     return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
 }
 
+/** An answer that shares parts with others has them in files of their own (`scripts/demo/pieces.mjs`). */
+const SPLIT = '.split.json.gz';
+interface SplitAnswer {
+    answer: unknown;
+    /** Where each part goes, and its file. */
+    pieces: Array<[Array<string | number>, string]>;
+}
+
+async function together({answer, pieces}: SplitAnswer, file: (name: string) => Promise<unknown>): Promise<unknown> {
+    const parts = await Promise.all(pieces.map(([, name]) => file(name)));
+    pieces.forEach(([at], index) => {
+        const holder = at.slice(0, -1).reduce((node, step) => (node as Record<string | number, unknown>)[step], answer) as Record<string | number, unknown>;
+        holder[at.at(-1)!] = parts[index];
+    });
+    return answer;
+}
+
 /** The lines of a finished calculation: one that says it is running, for each, and the result. Never a pause. */
 function computeLines(response: unknown): Response {
     const {results} = response as {results: Array<{correlation_id: string}>};
@@ -131,6 +150,7 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
                 if (!answer.ok) throw new TypeError(`The recorded file ${name} answered ${answer.status}`);
                 return readFile(answer);
             });
+            if (name.endsWith(SPLIT)) content = content.then((split) => together(split as SplitAnswer, file));
             // A file that could not be read is asked again: the visitor's network came back.
             content.catch(() => files.delete(name));
             files.set(name, content);
@@ -144,6 +164,8 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
         const answer = await answerQuestion(readQuestion({method: 'GET', url: path, body: null}, frame), recorded);
         return 'missing' in answer ? undefined : answer.body;
     });
+    const currencyNotice: DemoNotice = {kind: 'currency', currencies: manifest.currencies ?? []};
+    const isUnknownCurrency = (code: string) => manifest.currencies !== undefined && !manifest.currencies.includes(code);
     const refusal = (status: number, code: string, reason: DemoRefusal) => json(status, {detail: {code, message: refusalText(reason, language())}});
 
     async function answer(request: DemoRequest, path: string): Promise<Response> {
@@ -161,6 +183,17 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
             return refusal(403, 'demo_read_only', 'download');
         }
         const isStream = method === 'POST' && path === COMPUTE_STREAM;
+        if (method === 'PUT' && path === PREFERENCES) {
+            const base = (request.body as Json | null)?.base_currency;
+            const unknown = typeof base === 'string' && isUnknownCurrency(base);
+            // A family of its own: the preferences read again say nothing of it.
+            if (typeof base === 'string') board.answered(board.ask(), [[`${PREFERENCES} currency`, unknown ? currencyNotice : null]]);
+            if (unknown) {
+                // Kept, it would leave the Dashboard and the brokers without answers until the page reloads.
+                say('refused');
+                return refusal(403, 'demo_read_only', 'save');
+            }
+        }
         if (method !== 'GET' && !isStream && !(method === 'POST' && READS_BY_POST.has(path))) {
             const kept = await choices.write(method, path, request.body);
             say(kept ? 'accepted' : 'refused');
@@ -184,6 +217,12 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
         }
         const found = await answerQuestion(question, recorded, nearest);
         if ('missing' in found) {
+            // Never the figures of another currency: the bar says which there are. In one of them it is a hole, and says nothing.
+            const notice = currenciesIn(found.missing).some(isUnknownCurrency) ? currencyNotice : null;
+            board.answered(
+                asked,
+                familiesOf(found.missing).map((family) => [family, notice] as const),
+            );
             say('unknown', {key: found.missing});
             return refusal(404, 'demo_not_recorded', 'missing');
         }

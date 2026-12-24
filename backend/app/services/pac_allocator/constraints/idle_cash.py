@@ -7,12 +7,11 @@ were it the replay's alone, an impossible limit would end as «no plan found», 
 
 from __future__ import annotations
 
-import math
 from typing import TYPE_CHECKING
 
 from backend.app.services.pac_allocator.constraints.cells import buy_cost, fx_credit
+from backend.app.services.pac_allocator.constraints.exact_rows import STEPS_WITH_RELATIVE_SLACK, add_at_most, common_measure, packets_of
 from backend.app.services.pac_allocator.constraints.facts import CompiledVariables, ScenarioFacts, as_float
-from backend.app.services.pac_allocator.constraints.limits import _FLOAT_TIGHTENING, _floor, _tolerance_margin
 from backend.app.services.pac_allocator.evaluation.idle_cash import IdleGroup, SplitContribution, idle_groups
 from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
 from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index, to_valuation
@@ -51,21 +50,15 @@ def add_idle_cash_constraints(model: Model, scenario: ExactPlannerScenario, fact
 def _add_group_row(model: Model, scenario: ExactPlannerScenario, index, facts: ScenarioFacts, variables: CompiledVariables, group: IdleGroup, reserve: dict[str, float], *, outer: bool) -> None:
     """``spent − brought ≤ own``, in quanta of the group's currency; with several, of the valuation currency.
 
-    Postings are whole quanta of their currencies, which at the exact rates share a step (``steps`` of them make one unit): a
-    plan is over by nothing or by a step at least. So the bound is exact while a step is larger than what SCIP's relative
-    tolerance lets through; above that a margin covers it (``_tolerance_margin``, counted in steps). Only a purchase pays the
-    margin: a plan that only moves what the roads can take spends no idle cash, and must be able to move it to the last cent.
-
-    The margin has a cost: with more than 10^6 quanta of the plan's money there (10 000 €), a best plan that buys there and
-    needs that money to the cent is out of the prudent model, and one up to one share of an Asset worse is called proven."""
+    Postings are whole quanta of their currencies, which at the exact rates share a step: a plan is over by nothing or by a
+    step at least, and the row is exact (``exact_rows``)."""
     currencies = {currency for _broker, currency in group.cells}
     unit_of = scenario.valuation_currency if len(currencies) > 1 else next(iter(currencies))
     unit = to_valuation(index, index.currency_quantum[unit_of], unit_of)
     rate = {currency: to_valuation(index, ExactRatio(1), currency) / unit for currency in currencies}
     per_unit = {currency: as_float(value) for currency, value in rate.items()}
-    steps = math.lcm(*((rate[currency] * index.currency_quantum[currency]).denominator for currency in currencies))
+    step = common_measure([rate[currency] * index.currency_quantum[currency] for currency in currencies])
     own = sum((to_valuation(index, amount, currency) for currency, amount in group.own), ExactRatio(0)) / unit
-    margin = 0.0 if outer else 2 * _tolerance_margin(_floor(max(own, ExactRatio(1)) * ExactRatio(steps))) / steps
 
     def moved(route) -> LinearTerm:
         return per_unit[route.currency] * facts.currency_quantum[route.currency] * variables.quanta[exact_decision_id("funding_transfer", route.route_id)]
@@ -76,22 +69,20 @@ def _add_group_row(model: Model, scenario: ExactPlannerScenario, index, facts: S
         currency = facts.assets_by_id[route.asset_id]
         cost, kept = buy_cost(route, facts, variables, reserve)
         spent = spent + per_unit[currency] * (cost if outer else cost + kept)
-        if margin:
-            spent = spent + margin * variables.buy_active[route.route_id]
     for spec in group.fx_out:
         spent = spent + per_unit[spec.source_currency] * facts.currency_quantum[spec.source_currency] * variables.quanta[spec.decision_id]
     for spec in group.fx_in:
         credit, kept = fx_credit(spec, facts, variables, reserve)
         brought = brought + per_unit[spec.destination_currency] * (credit if outer else credit - kept)
     for item in group.split:
-        share = _plan_share(model, scenario, facts, variables, item, outer=outer)
+        share = _plan_share(model, scenario, facts, variables, item)
         if share is not None:
             brought = brought + per_unit[item.currency] * facts.currency_quantum[item.currency] * share
 
-    model.addCons(spent - brought <= as_float(own), name=f"idle_cash_kept:{group.key}")
+    add_at_most(model, spent - brought, as_float(own), name=f"idle_cash_kept:{group.key}", step=as_float(step))
 
 
-def _plan_share(model: Model, scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables, item: SplitContribution, *, outer: bool) -> Variable | None:
+def _plan_share(model: Model, scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables, item: SplitContribution) -> Variable | None:
     """The plan's money in what a contribution idle in part sends into the group, ``max(0, sent − idle)`` at most, in quanta of
     its currency. The larger of the two is convex and the row wants it large, so a binary says whether the idle part is all
     there; a whole number of quanta keeps SCIP's tolerance on that binary from adding a cent. ``None`` where the routes
@@ -100,11 +91,26 @@ def _plan_share(model: Model, scenario: ExactPlannerScenario, facts: ScenarioFac
     routes = [variables.quanta[exact_decision_id("funding_transfer", route_id)] for route_id in item.route_ids]
     (whole,) = [entry.amount.amount for entry in scenario.contributions if entry.contribution_id == item.contribution_id]
     idle = as_float(item.idle) / quantum
-    most = math.floor(min(sum(variable.getUbOriginal() for variable in routes), as_float(whole) / quantum) - idle + _FLOAT_TIGHTENING)
+    most = round(min(sum(variable.getUbOriginal() for variable in routes), as_float(whole) / quantum) - idle)
     if most < 1:
         return None
     share = model.addVar(vtype="I", lb=0, ub=most, name=f"idle_cash_plan_share:{item.contribution_id}")
     past = model.addVar(vtype="B", name=f"idle_cash_past_idle:{item.contribution_id}")
     model.addCons(share <= most * past, name=f"idle_cash_share_past:{item.contribution_id}")
-    model.addCons(share <= sum(routes, 0.0) - (idle if outer else idle + _tolerance_margin(idle)) * past, name=f"idle_cash_share_sent:{item.contribution_id}")
+    _share_beyond_idle(model, share, sum(routes, 0.0), idle, past, f"idle_cash_share_sent:{item.contribution_id}")
     return share
+
+
+def _share_beyond_idle(model: Model, share: Variable, sent: LinearTerm, idle: float, past: Variable, name: str) -> None:
+    """``share ≤ sent − idle`` once ``past`` is on, and nothing more than ``share ≤ sent`` while it is off, when ``share`` is zero.
+
+    A large ``idle`` goes on two digits, as a side does (``exact_rows``): presolve may set ``past`` and make it one."""
+    if idle <= STEPS_WITH_RELATIVE_SLACK:
+        model.addCons(share <= sent - idle * past, name=name)
+        return
+    packet, below = packets_of(-idle)
+    whole = -below  # rounded up, so that no money sent is no packet
+    packets = model.addVar(vtype="I", lb=0, name=f"packets:{name}")
+    row = model.addCons(sent - share - packet * packets >= idle - packet * whole, name=name)
+    model.chgRhs(row, idle - packet * whole + packet)
+    model.addCons(packets >= whole * past, name=f"{name}:idle")

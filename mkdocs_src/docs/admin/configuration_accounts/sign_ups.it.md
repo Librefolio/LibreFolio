@@ -21,6 +21,8 @@ Chi può creare un account: `open` (chiunque), `invite` (solo con un link di inv
   ([L'amministratore iniziale](initial_admin.md#initial-admin)).
 - `open` mostra inoltre agli amministratori che aprono l'app da un indirizzo esterno alla rete locale un avviso
   che nomina questa variabile ([L'avviso sulla registrazione aperta](../settings/registration.md#open-registration-warning)).
+- Con un [provider di accesso](sso.md#sso), la stessa modalità decide chi riceve un account da lì
+  ([Il primo accesso di una persona](sso_people.md#first-sign-in)).
 
 ## `LIBREFOLIO_MAX_USERS` {: #librefolio-max-users }
 
@@ -80,6 +82,7 @@ Chi la usa:
   L'amministratore può cambiarlo, e il browser verifica poi che questo LibreFolio risponda lì;
 - la [riga di comando](../users/command_line/index.md): lo antepone ai link di invito e di reimpostazione della password che
   stampa; senza, stampa solo il percorso (`/invite#token=…`) e aggiungi tu l'indirizzo;
+- il [provider di accesso](sso.md#sso): l'indirizzo a cui rimanda le persone;
 - le email con un link, senza fallback all'indirizzo del browser: senza, nessuna email di invito,
   nessuna email con il link di reimpostazione della password e nessuna email per password dimenticata
   ([Email](../email/index.md)).
@@ -102,6 +105,8 @@ Due comportamenti:
 - **`LIBREFOLIO_REGISTRATION` e `LIBREFOLIO_PUBLIC_URL` non arrestano il server**, a differenza delle
   [opzioni principali](../configuration/index.md). LibreFolio sceglie la via sicura e scrive nel log l'errore
   `Invalid account configuration` la prima volta che ciascun processo del server ha bisogno del valore.
+
+    **Con un [provider di accesso](sso.md#variables) impostato**, un `LIBREFOLIO_PUBLIC_URL` mancante o errato arresta invece il server.
 
     In `problem`, la variabile e il suo valore; un indirizzo che contiene una `@` non viene mostrato, perché potrebbe contenere un nome utente
     o una password. In `consequence`, ciò che costa finché non lo correggi:

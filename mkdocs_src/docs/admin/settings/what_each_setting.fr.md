@@ -18,7 +18,7 @@ Les nouveaux utilisateurs partent des trois valeurs par défaut : la [configurat
 
 ## ⏳ Durée de session {: #setting-session-duration }
 
-Combien de temps les utilisateurs restent connectés. Raccourcissez-la sur les appareils partagés. Une nouvelle valeur s'applique à partir de la prochaine connexion de chaque utilisateur.
+Combien de temps les utilisateurs restent connectés. Raccourcissez-la sur les appareils partagés. Une nouvelle valeur s'applique à partir de la prochaine connexion de chaque utilisateur. Qui se connecte depuis un [fournisseur](../configuration_accounts/sso.md#sso) le reste 24 heures au plus.
 
 **Où**: ⏳ Session · **Défaut**: 24 heures.
 
@@ -27,6 +27,12 @@ Combien de temps les utilisateurs restent connectés. Raccourcissez-la sur les a
 Qui peut créer un compte : **Ouverte**, **Sur invitation** ou **Fermée**. **Ouverte** laisse entrer quiconque atteint la page de connexion : évitez-la si l'instance est joignable depuis internet. Modes, avertissement et `LIBREFOLIO_REGISTRATION` : [Qui peut s'inscrire](registration.md#registration).
 
 **Où**: 🛡️ Sécurité · **Défaut**: Sur invitation.
+
+## 🛡️ Connexion par mot de passe {: #setting-password-sign-in }
+
+Qui peut se connecter avec un mot de passe LibreFolio : **Tout le monde**, **Administrateurs seulement** ou **Personne**. Elle ne s'affiche qu'avec un fournisseur de connexion défini. Ce que coûte chaque choix, et comment revenir : [Réserver ou désactiver le mot de passe](../configuration_accounts/password_login.md#password-login).
+
+**Où**: 🛡️ Sécurité · **Défaut**: Tout le monde.
 
 ## 🛡️ Exiger la vérification de l'email {: #setting-require-email-verification }
 

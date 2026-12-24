@@ -31,6 +31,8 @@ non elimina nessuno: chiede a un amministratore di scegliere.
 - **Ciò che vedono tutti gli altri** finché non viene fatta la scelta: un messaggio che un amministratore deve scegliere chi
   mantiene l'accesso. Nessuno tranne un amministratore entra, e gli amministratori non vedono altro che questa
   scelta.
+- **Con un [provider di accesso](sso.md#sso)**, il suo pulsante funziona per chi ha già un account collegato, con la
+  stessa regola; nessuno riceve un nuovo account o un nuovo collegamento finché non viene fatta la scelta ([Su un'istanza bloccata o piena](sso_people.md#closed)).
 - **Un limite che LibreFolio non riesce a leggere** (`LIBREFOLIO_MAX_USERS=abc`, `0`) non avvia mai questo stato: il server
   non parte finché non correggi il valore, quindi un refuso non può impedire a tutti l'accesso.
 

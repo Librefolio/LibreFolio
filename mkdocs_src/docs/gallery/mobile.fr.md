@@ -47,6 +47,14 @@ Une connexion avec une adresse pas encore vérifiée : l'avis pour ouvrir le lie
     <img class="gallery-img" data-category="auth" data-name="login-verify-email" alt="Connexion — Vérifiez votre e-mail">
 </div>
 
+### 🪪 Connexion — Avec votre propre fournisseur
+
+La fenêtre de connexion lorsqu'un fournisseur de connexion est configuré : son bouton sous le mot de passe.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="auth" data-name="login-sso" alt="Connexion — Avec votre propre fournisseur">
+</div>
+
 ### ⬆️ Mise à jour disponible
 
 La modale après connexion annonçant une version plus récente, avec la version actuelle et la dernière version, ainsi que des liens vers le guide de mise à jour.
@@ -449,6 +457,14 @@ Configuration à l'échelle du système sur mobile.
     <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Paramètres globaux">
 </div>
 
+### 🔑 Connexion par mot de passe (Admin)
+
+Qui peut encore se connecter avec un mot de passe, une fois un fournisseur de connexion configuré.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="password-login" alt="Connexion par mot de passe (Admin)">
+</div>
+
 ### 👥 Utilisateurs (Admin)
 
 L'onglet Utilisateurs de l'administrateur : les places, les comptes et les liens de compte.
@@ -623,6 +639,14 @@ Une nouvelle adresse en attente de son lien de confirmation, avec l'heure d'expi
 
 <div class="screenshot-container mobile">
     <img class="gallery-img" data-category="settings" data-name="profile-email-pending" alt="Changement d'e-mail en attente">
+</div>
+
+### 🪪 Compte SSO
+
+Le bloc Sécurité d'un compte associé au fournisseur de connexion.
+
+<div class="screenshot-container mobile">
+    <img class="gallery-img" data-category="settings" data-name="profile-sso" alt="Compte SSO">
 </div>
 
 ### 🗑️ Supprimer le compte

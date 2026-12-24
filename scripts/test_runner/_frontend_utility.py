@@ -1021,6 +1021,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/steps/BrokersStep.positionsOnly.test.ts",
             "src/lib/features/tools/pac-allocator/planner/preview.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.preview.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.rates.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.selection.test.ts",
             "src/lib/features/tools/pac-allocator/planner/issues.rebalancer.test.ts",
             "src/lib/features/tools/pac-allocator/planner/issues.solverError.test.ts",
@@ -1115,6 +1116,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
 STATIC_DEMO_UNIT_TEST_PATHS = (
     "src/lib/features/demo/DemoBar.test.ts",
     "src/lib/features/demo/demoBarText.test.ts",
+    "src/lib/features/demo/demoAsked.test.ts",
     "src/lib/features/demo/demoBackend.test.ts",
     "src/lib/features/demo/demoBatch.test.ts",
     "src/lib/features/demo/demoBoot.test.ts",
@@ -1122,14 +1124,20 @@ STATIC_DEMO_UNIT_TEST_PATHS = (
     "src/lib/features/demo/demoChoices.test.ts",
     "src/lib/features/demo/demoClock.test.ts",
     "src/lib/features/demo/demoCompare.test.ts",
+    "src/lib/features/demo/demoIcons.test.ts",
     "src/lib/features/demo/demoLab.test.ts",
     "src/lib/features/demo/demoLinks.test.ts",
     "src/lib/features/demo/demoNearest.test.ts",
     "src/lib/features/demo/demoNotice.test.ts",
     "src/lib/features/demo/demoParts.test.ts",
+    "src/lib/features/demo/demoPieces.test.ts",
+    "src/lib/features/demo/demoPlans.test.ts",
     "src/lib/features/demo/demoQuestion.test.ts",
+    "src/lib/features/demo/demoRecording.test.ts",
     "src/lib/features/demo/demoScrub.test.ts",
+    "src/lib/features/demo/demoSite.test.ts",
     "src/lib/features/demo/demoTools.test.ts",
+    "src/lib/features/demo/demoVary.test.ts",
 )
 
 
@@ -2117,7 +2125,7 @@ def populate_registry(registry: dict) -> None:
         "sso-account",
         front_sso_account,
         name="Settings with a Sign-in Provider Tests",
-        desc="Settings where a sign-in provider is configured (release 1.5), each page served its own instance and its own answers about accounts, on a phone: Profile offers the link after the password, and the real server's refusal stays in the dialog; the end of a round is said once, out of the address; an account without a password has its email from the provider and cannot unlink; the Users tab marks who has no way in and its link says what it does; Global Settings asks before a narrower rule on passwords, naming who stays out. Nothing is written",
+        desc="Settings where a sign-in provider is configured (release 1.5), each page served its own instance and its own answers about accounts, on a phone: Profile offers the link after the password, and the real server's refusal stays in the dialog; the end of a round is said once, out of the address; an account without a password has its email from the provider and cannot unlink; the Users tab marks who has no way in, keeps a long address inside its row, and its link says what it does; Global Settings asks before a narrower rule on passwords, naming who stays out, and the last list of the page opens on the screen with the rule in force read whole. Nothing is written",
         prereq="Test users created (e2e_test_admin an administrator, e2e_test_user an ordinary member); the lane has no provider",
         tests="settings/sso-account.spec.ts",
     )
@@ -2562,7 +2570,7 @@ def populate_registry(registry: dict) -> None:
         "datatable-mobile",
         front_datatable_mobile,
         name="DataTable Mobile Pinned Columns",
-        desc="At 390 px, read-only on seeded data, on Transactions (stickyActions false) and the Files static list (sticky actions): scrolled half an actions cell short of the far right, the actions header sits over its row's actions cell and both end with the table; the selection header and cell have scrolled out past the scroll area's left edge; and, the scroll area bounded to the header and two rows and scrolled down, every header cell stays on its top while the body passes under (Y7, D-Y17; needs the dt-scroll / dt-select-* / dt-actions-* test ids)",
+        desc="At 390 px, read-only on seeded data, on Transactions (stickyActions false) and the Files static list (sticky actions): scrolled half an actions cell short of the far right, the actions header sits over its row's actions cell and both end with the table; the selection header and cell have scrolled out past the scroll area's left edge; and, the scroll area bounded to the header and two rows and scrolled down, every header cell stays on its top while the body passes under (Y7, D-Y17; needs the dt-scroll / dt-select-* / dt-actions-* test ids); and the message of an empty Transactions table lies inside the scroll area at both ends of its sideways scroll",
         prereq="Populated DB + test users",
         tests="layout/datatable-mobile.spec.ts",
     )

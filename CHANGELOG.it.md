@@ -346,6 +346,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Un piano non paga più una commissione in più quando una cassa supera il suo obiettivo.
 - **Allocatore PAC: la cassa che il piano non può spostare non compra niente.** Con quella cassa il piano non compra più un Asset con obiettivo 0 %. Se solo quella cassa potrebbe rispettare un minimo o un massimo, la pagina dice che con questi limiti non c'è soluzione, invece di fermarsi con un errore.
 - La cassa rimasta a fine piano, sotto la tabella della cassa, conta anche i soldi che il piano non può usare: prima il totale poteva dire 0 €.
+- **Piani esattamente su un limite:** vicino a un minimo o a un massimo, il piano poteva comprare una quota in meno o in più del giusto e scrivere comunque «Ottimo dimostrato», con un Asset comprabile su più broker o con più di 10.000 € su un conto.
+- **Importi grandi:** con molti soldi da investire, a volte il calcolo finiva senza un piano anche se uno c'era.
+- **Tassi di cambio che in realtà concordano:** il pianificatore poteva rifiutare come non coerenti tra loro dei tassi salvati da LibreFolio, soprattutto con valute come lo yen, il won o la rupia indonesiana. Dipendeva solo dall'ultimo decimale di un tasso salvato. Ora li accetta.
+- Con soldi o Asset in un'altra valuta, il passo Obiettivi diceva che mancava un tasso di cambio già salvato: ora lo legge subito.
 
 #### 🤖 AI Export
 
@@ -365,6 +369,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - I calendari per scegliere una data o un intervallo di date ora restano sempre dentro lo schermo, anche sul telefono; se uno è più alto dello schermo, scorre.
 - Scegliere un mese dall'elenco di un calendario ora cambia il mese invece di chiudere il calendario, e il calendario non copre più l'elenco.
 - **Dimensioni nelle tabelle.** Cambiando lingua, l'unità della colonna delle dimensioni («MB», «Mo») cambia insieme.
+- Sul telefono, una tabella larga senza righe ora mostra il suo messaggio: il messaggio, e l'indicatore di caricamento, restano dentro la scheda invece di finire centrati fuori dallo schermo.
+- Sul telefono, il profilo di un asset ora si legge per intero: i nomi dei dati vanno a capo dentro la loro scheda, i nomi in «Arricchitori dell'asset» non sono più troncati e «Ultime variazioni» mostra il selettore di pagina solo quando le pagine sono più di una, così non copre più le righe.
 
 #### 📈 Grafici
 
@@ -407,6 +413,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Una nuova installazione il cui primissimo avvio viene interrotto mentre crea il database non resta più inutilizzabile: l'avvio successivo lo crea di nuovo. LibreFolio lo fa solo quando il database contiene soltanto le proprie impostazioni predefinite; altrimenti lo lascia com'è, e il log dice cosa fare.
 - Dopo **Ripristina e riavvia**, un ripristino che è ancora in attesa lo dice, invece di «Il ripristino non è riuscito».
 - Quando lo stato di un ripristino non si può leggere, `backup pending` scrive un comando che ripristina il backup di sicurezza così com'è.
+- Nel rapporto del ripristino, i due campi di **Verifica una password prima di ripristinare** ora sono allineati quando stanno affiancati.
 
 #### 🛠️ Server, API e riga di comando
 

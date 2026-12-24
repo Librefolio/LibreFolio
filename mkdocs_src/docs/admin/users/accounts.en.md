@@ -25,6 +25,15 @@ letter of the username. Your own row has no actions: it links to **Profile**, wh
 | **Waiting for setup** | The [initial administrator](../configuration_accounts/initial_admin.md#initial-admin), not active yet: nobody has used its setup link, nor set it up another way. In the place of **Deactivated**: see [Waiting for Its Setup Link](waiting.md#pending-setup) |
 | **Waiting for verification** | An account that has not yet opened the verification link sent to its address, even after the link has expired. It cannot sign in and takes a place while the link is live. In the place of **Deactivated**: see [Accounts Waiting for Their Email](waiting.md#waiting) |
 | **Email change pending** | The account asked for a new address from its [Profile](../../user/settings/profile/email-change.md#email-change-verified) and waits for the link sent to it: the email shown in the row is still the old one. Added beside the other badges, whatever the account's state. Its link is in [Account Links](account_links.md#account-links), where you can revoke it; you cannot confirm in the user's place |
+| **No way in** | With a [sign-in provider](../configuration_accounts/sso.md#sso): the account cannot **sign in**: it has neither a password it may use nor a link to the provider. It may still be in, with a session opened before. Create a [link to get back in](reset_links.md#way-back), or use **Sign out everywhere** |
+
+---
+
+## 🚪 How an Account Signs In {: #ways-in }
+
+With a [sign-in provider](../configuration_accounts/sso.md#sso) set up, the open row says how the person comes in: with the password, from the provider, with either, or not at all. **Last SSO sign-in** is the last time from the provider.
+
+To keep someone out, **Deactivate** the account: removing them from the provider alone is not enough ([When a Person Leaves](../configuration_accounts/sso_people.md#person-leaves)).
 
 ---
 

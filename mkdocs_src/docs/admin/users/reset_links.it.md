@@ -25,6 +25,20 @@ Quando qualcuno ha dimenticato la password, inviagli un link per sceglierne una 
 
 ---
 
+## 🚪 Un link per rientrare {: #way-back }
+
+Con un [provider di accesso](../configuration_accounts/sso.md#sso) impostato, il link che crei nell'app fa rientrare anche chi ha perso il suo modo di entrare: il suo utente presso il provider non c'è più, o è uno nuovo, oppure per lui la password è chiusa. Cosa offre la sua pagina:
+
+| L'account | Nella pagina |
+|---|---|
+| Qui può usare una password | Scegliere una password, oppure collegare il suo utente del provider |
+| Non può ([Accesso con password](../configuration_accounts/password_login.md#password-login)) | Collegare il suo utente del provider |
+
+- 🔁 Il nuovo collegamento al provider prende il posto di quello precedente, disconnette l'account da ogni dispositivo e lascia la password com'è.
+- 🏷️ Per un account che non ha una password che può usare, il pulsante si chiama **Link per rientrare**.
+
+---
+
 ## 📌 Da sapere {: #reset-link-rules }
 
 - ⏱️ Il link funziona una volta sola, per 30 minuti; è valido solo il link più recente di un account.

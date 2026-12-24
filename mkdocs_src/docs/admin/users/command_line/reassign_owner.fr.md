@@ -8,6 +8,7 @@ Pour une instance `managed` dont l’adresse du propriétaire a été confirmée
 
 - 👑 Le compte prend l’adresse de `LIBREFOLIO_ADMIN_EMAIL`, devient un administrateur actif et l’unique propriétaire : la marque de propriétaire de tout autre compte est effacée.
 - 🔑 Son mot de passe cesse de fonctionner et ses sessions se terminent ; tous les liens du compte sont annulés, y compris les [liens de réinitialisation](reset_link.md#reset-link).
+- 🪪 Ses associations avec le [fournisseur de connexion](../../configuration_accounts/sso.md#sso) sont supprimées : qui entrait par là reste dehors. Le titulaire peut associer de nouveau son propre utilisateur depuis le Profil.
 - 📧 Un lien de réinitialisation de mot de passe est envoyé par e-mail à cette adresse : le propriétaire l’ouvre et choisit un mot de passe. La commande n’affiche jamais le lien.
 
   Si l’e-mail ne peut pas être envoyé, l’avertissement dans le terminal dit pourquoi, sans le lien : réparez l’e-mail, puis envoyez un nouveau lien avec [`user owner-link`](owner_link.md#owner-link).

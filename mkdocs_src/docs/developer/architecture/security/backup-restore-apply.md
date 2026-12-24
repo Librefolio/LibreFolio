@@ -153,9 +153,10 @@ An `OSError` during the run rolls back at once (`swap_failed`), and the start go
 
 **The commit.** The step `restore-commit` (after `global-settings`) completes a restore `applied` by this boot. In one
 transaction of the restored database it ends every session ([Session Revocation](sessions.md#session-revocation)) and
-revokes the live one-time links ([Revocation](account-tokens.md#account-token-revocation)). Then it records
-`committed` and removes the safety backup, `.restore/incoming/`, the copy and its check state. What a finished
-restore, `committed` or `rolled_back`, leaves behind, a later start removes too.
+revokes the live one-time links ([Revocation](account-tokens.md#account-token-revocation)). On a managed instance it
+also closes the owner's account ([below](#backup-restore-owner-links)). Then it records `committed` and removes the
+safety backup, `.restore/incoming/`, the copy and its check state. What a finished restore, `committed` or
+`rolled_back`, leaves behind, a later start removes too.
 
 ??? info "A restore waiting on a blocked instance"
 
@@ -166,6 +167,21 @@ restore, `committed` or `rolled_back`, leaves behind, a later start removes too.
     If LibreFolio was updated meanwhile, the step `database` of the first start after the unblock migrates the
     restored database, checked at the revision of then. The safety backup stays until the commit, and a failure rolls
     back (`first_start_failed`).
+
+### 🪪 The Owner's Links to a Provider {: #backup-restore-owner-links }
+
+Whoever prepared the backup knows the passwords in it, and may have linked an account to their own person at a
+[sign-in provider](sign-in-provider.md). So **the links follow the password**: where the restore closes one, it deletes
+every row of `user_identities` of that account, whatever the provider, in the same transaction.
+
+| Account | Password | Links |
+|---|---|---|
+| The owner's, chosen for a managed instance (`_close_owner_account`, then `assign_owner_and_send_reset`) | closed | deleted, even when the account cannot take the owner's address |
+| The one of `user reassign-owner`, the same function | closed | deleted |
+| The owner's, kept by a restore from the panel (`owner_outcome: "kept"`) | stays | stay |
+| Every other, and every account of an instance that is not managed | stays | stay |
+
+A kept owner who no longer fits the rule at the commit is closed like a chosen one.
 
 ### 🆔 The Boot {: #backup-restore-boot }
 

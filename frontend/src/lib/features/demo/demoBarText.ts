@@ -28,11 +28,12 @@ const article = (day: string): string => (ELIDED_DAYS.has(Number(day.slice(8, 10
 const shortDay = (day: string, locale: string): string => new Intl.DateTimeFormat(locale, {day: 'numeric', month: 'short', timeZone: 'UTC'}).format(new Date(`${day}T00:00:00Z`));
 
 const KINDS = {
+    series: {title: {key: 'demoBar.notice.period.title'}, body: {key: 'demoBar.notice.period.series'}},
     filter: {title: {key: 'demoBar.notice.filter.title'}, body: {key: 'demoBar.notice.filter.body'}},
     example: {title: {key: 'demoBar.notice.example.title'}, body: {key: 'demoBar.notice.example.body'}},
     download: {title: {key: 'demoBar.notice.download.title'}, body: {key: 'demoBar.notice.download.body'}},
     signed_in: {title: {key: 'demoBar.notice.signedIn.title'}, body: {key: 'demoBar.notice.signedIn.body'}},
-} as const satisfies Record<Exclude<DemoNotice['kind'], 'period'>, BarText>;
+} as const satisfies Record<Exclude<DemoNotice['kind'], 'period' | 'currency'>, BarText>;
 
 function periodBody(start: string, end: string, locale: string): BarMessage {
     if (start === end) return {key: 'demoBar.notice.period.day', values: {day: formatDay(end, locale), article: article(end)}};
@@ -46,5 +47,6 @@ export function demoBarText(notice: DemoNotice | null, recordedOn: string | unde
         return {title: {key: 'demoBar.headline'}, body: recordedOn ? {key: 'demoBar.data', values: {day: formatDay(recordedOn, locale), article: article(recordedOn)}} : null};
     }
     if (notice.kind === 'period') return {title: {key: 'demoBar.notice.period.title'}, body: periodBody(notice.start, notice.end, locale)};
+    if (notice.kind === 'currency') return {title: {key: 'demoBar.notice.currency.title'}, body: {key: 'demoBar.notice.currency.body', values: {currencies: notice.currencies.join(', ')}}};
     return KINDS[notice.kind];
 }

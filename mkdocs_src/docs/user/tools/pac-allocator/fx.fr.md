@@ -6,7 +6,7 @@ Cette étape n'apparaît que lorsque le scénario nécessite des taux de change 
 
 L'étape contient un taux $x$ par paire de devises concernée, chacun étant **Auto** ou **Manuel** :
 
-- **Auto** : le dernier taux valide enregistré dans LibreFolio, lu à l'ouverture de l'étape et de nouveau juste avant le calcul. Aucun fournisseur de données n'est appelé.
+- **Auto** : le dernier taux valide enregistré dans LibreFolio, lu dès que le plan en a besoin et de nouveau juste avant le calcul. Aucun fournisseur de données n'est appelé.
 - **Manuel** : votre propre taux.
 
 Elle contient également un **spread de conversion** $s$ : un pourcentage de chaque montant converti, retenu comme marge pour une variation du taux ou pour les frais de courtage. Convertir un montant $D$ au taux $x$ donne $D \cdot x\,(1 - s)$.

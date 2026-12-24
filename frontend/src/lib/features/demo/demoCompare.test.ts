@@ -35,6 +35,16 @@ describe('differences', () => {
     });
 });
 
+it.each([
+    ['POST /api/v1/portfolio/allocation-source', (at: string) => ({snapshot: {generated_at: at}, provenance: [{captured_at: at}]})],
+    ['GET /api/v1/settings/plugins', (at: string) => ({plugins: [{call_usage: {windows: [{resets_at: at}]}}]})],
+])('%s: when it was read may differ, and only there', (route, answer) => {
+    const [one, two] = [answer('2027-02-11T10:00:00Z'), answer('2027-02-11T10:01:00Z')];
+    expect(differences(one, two, {route})).toEqual([]);
+    expect(differences(one, two, {route: 'GET /api/v1/assets/query'})).not.toEqual([]);
+    expect(differences({as_of: '2027-02-11'}, {as_of: '2027-02-12'}, {route})).toHaveLength(1);
+});
+
 describe('countValues', () => {
     it('counts the leaves, a null included', () => {
         expect(countValues({a: 1, b: [null, 'x'], c: {}})).toBe(3);
@@ -102,4 +112,13 @@ describe('the figures of two answers, however they are written', () => {
     ])('%j is not %j', (a, b) => {
         expect(differences({v: a}, {v: b}, {asNumbers: true})).toHaveLength(1);
     });
+});
+
+it('the bars by year: one index without prices makes the whole recording partial, and only there', () => {
+    const answer = (analytic_code: string, status: string) => ({items: [{analytic_code, status}]});
+    const route = 'POST /api/v1/risk/query';
+    expect(differences(answer('yearly_returns', 'partial'), answer('yearly_returns', 'ok'), {route})).toEqual([]);
+    expect(differences(answer('yearly_returns', 'ok'), answer('yearly_returns', 'partial'), {route})).toHaveLength(1);
+    expect(differences(answer('yearly_returns', 'partial'), answer('yearly_returns', 'unavailable'), {route})).toHaveLength(1);
+    expect(differences(answer('kpi', 'partial'), answer('kpi', 'ok'), {route})).toHaveLength(1);
 });

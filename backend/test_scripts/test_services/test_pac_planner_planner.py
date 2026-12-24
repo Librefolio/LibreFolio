@@ -77,7 +77,7 @@ locked properties, each mapped to a test:
   (test_fx_incoherent_cross_rate_*), never a crash; the implied rate itself,
   and a spread that covers the gap, still plan (test_fx_coherent_cross_rate_*),
   and so does a cross rate above the triangle by less than its three stored
-  rates' own rounding, which converts at the triangle
+  rates can miss, which converts at the triangle
   (test_rounding_direction_cross_rate_*).
 
 These are pure in-process tests (``isolation="pure"``) except the one deliberate
@@ -1269,7 +1269,7 @@ def test_manual_conversion_reaching_an_exact_credit_tie_still_plans():
 #    coherent) and V2-ready (1.16 with a 1% spread, which covers the gap) are the
 #    controls that still plan, each credit floored at the planning rate (the
 #    lower of the net rate and the triangle). A cross rate above the triangle
-#    by less than its stored rates' own rounding is coherent too
+#    by less than its stored rates can miss is coherent too
 #    (test_rounding_direction_cross_rate_*).
 # The normalizer-level cases of the new check live in
 # test_pac_planner_normalize.py.
@@ -1482,6 +1482,8 @@ def test_fx_coherent_cross_rate_still_plans_to_a_proven_optimum(cross_rate, spre
 _RD_EUR_USD = "1.1193593463"
 # A stored RON/USD a hair above the triangle EUR/USD ÷ EUR/RON = 1.085 / 4.97 = 31/142.
 _RD_RON_RATES = {"EUR/RON": "4.97", "EUR/USD": "1.085", "RON/USD": "0.2183098592"}
+# JPY/USD = 1.07 / 162.37 cut at ten decimals, as 1.4 stored it: read as USD → JPY it is 1.4e-8 above the triangle.
+_RD_JPY_RATES = {"EUR/JPY": "162.37", "EUR/USD": "1.07", "JPY/USD": "0.0065898872"}
 
 # case -> the request: (quote currency, price) per Asset, (amount, currency) per balance held at
 # broker-one, one optional (amount, currency) external contribution, target weights, spread.
@@ -1534,6 +1536,8 @@ def _rounding_direction_payload(case: str) -> dict:
     """The case's request, built fresh; RON is ``fx_conversion_request`` itself (100.05 RON, routes capped at 100)."""
     if case == "RON":
         return fx_conversion_request("rounding-direction-ron", funding_currency="RON", assets=[("USD", "21.83")], fx_rates=_RD_RON_RATES, amount="100.05")
+    if case == "JPY":
+        return fx_conversion_request("rounding-direction-jpy", funding_currency="USD", assets=[("JPY", "758882")], fx_rates=_RD_JPY_RATES, amount="5000.96")
     return _rounding_direction_request(case, **_ROUNDING_DIRECTION_CASES[case])
 
 
@@ -1704,7 +1708,7 @@ def test_rounding_direction_buys_no_more_than_one_conversion_affords(rounding_di
     assert [_order_summary(row) for row in rows] == [("buy", "whole_quantity", Fraction(1), "asset_unit")] * len(rows)
 
 
-@pytest.mark.parametrize("case", [pytest.param(case, id=f"rounding-direction-{case}") for case in (*_ROUNDING_DIRECTION_CASES, "RON")])
+@pytest.mark.parametrize("case", [pytest.param(case, id=f"rounding-direction-{case}") for case in (*_ROUNDING_DIRECTION_CASES, "RON", "JPY")])
 def test_rounding_direction_rounds_every_posting_against_the_plan(rounding_direction_plans, case):
     """Every case, checked against the rule itself, recomputed from the request and the wire alone.
 
@@ -1725,9 +1729,9 @@ def test_rounding_direction_cross_rate_inside_the_coherence_band_converts_at_the
 
     100.05 RON fund a USD Asset at 21.83 (EUR/RON 4.97, EUR/USD 1.085, RON/USD 0.2183098592). The
     triangle through EUR is 1.085 / 4.97 = 31/142 = 0.21830985915…; the stored cross is that
-    rate rounded to its 10th decimal, above it by less than half a unit of that decimal, a
-    relative gap inside β = 5e-11 × (1/4.97 + 1/1.085 + 1/0.2183098592), the three stored
-    rates' own rounding. So the request plans, where it was refused as
+    rate rounded to its 10th decimal, above it by less than one unit of that decimal, a
+    relative gap inside β = 1e-10 × (1/4.97 + 1/1.085 + 1/0.2183098592), what the three stored
+    rates can miss. So the request plans, where it was refused as
     ``allocation.fx_rate_inconsistent``: the conversion uses the planning rate
     min(0.2183098592, 31/142) = 31/142, 100.05 RON credit exactly 21.8419014… USD, floored to
     21.84, and the unit is bought. (100 RON would credit 21.83, the price to the last cent, which
@@ -1739,7 +1743,7 @@ def test_rounding_direction_cross_rate_inside_the_coherence_band_converts_at_the
     rates = {pair: Fraction(Decimal(rate)) for pair, rate in payload["fx_rates"].items()}
     triangle = rates["EUR/USD"] / rates["EUR/RON"]
     assert triangle == Fraction(31, 142)
-    beta = Fraction(5, 10**11) * sum(1 / rate for rate in rates.values())
+    beta = Fraction(1, 10**10) * sum(1 / rate for rate in rates.values())
     assert 0 < rates["RON/USD"] / triangle - 1 <= beta, "the stored cross must sit above the triangle, inside the coherence band"
 
     assert wire["result_state"] == "ready_incumbent", [issue["code"] for issue in wire.get("issues", [])]
@@ -1750,6 +1754,28 @@ def test_rounding_direction_cross_rate_inside_the_coherence_band_converts_at_the
     spot, effective = action["spot_rate"], action["effective_rate"]
     assert (spot["source_currency"], spot["destination_currency"], _wire_exact(spot["value"])) == ("RON", "USD", rates["RON/USD"])
     assert (effective["source_currency"], effective["destination_currency"], _wire_exact(effective["value"])) == ("RON", "USD", Fraction(31, 142))
+    assert _wire_exact(action["spread_loss"]["value"]) == 0
+
+
+def test_rounding_direction_a_cut_cross_rate_read_inverted_creates_no_yen(rounding_direction_plans):
+    """JPY: JPY/USD was stored cut at ten decimals, so read as USD → JPY it is too high, by more than half a unit of the
+    tenth decimal on each rate would explain; the request plans all the same, at the triangle.
+
+    5 000.96 USD fund a JPY Asset at 758 882. At the triangle, 162.37 / 1.07 = 151.7476635…, they credit 758 883.99…,
+    floored to 758 883. At the stored rate they would credit one yen more, worth more EUR than the dollars.
+    """
+    payload, wire = rounding_direction_plans["JPY"]
+    rates = {pair: Fraction(Decimal(rate)) for pair, rate in payload["fx_rates"].items()}
+    triangle, as_stored = rates["EUR/JPY"] / rates["EUR/USD"], 1 / rates["JPY/USD"]
+    unit = Fraction(1, 10**10) * sum(1 / rate for rate in rates.values())
+    assert unit / 2 < as_stored / triangle - 1 <= unit, "PREMISE: the cross rate needs a whole unit"
+    debit = Fraction(Decimal("5000.96"))
+    assert [math.floor(debit * rate) for rate in (triangle, as_stored)] == [758_883, 758_884] and 758_884 / rates["EUR/JPY"] > debit / rates["EUR/USD"], "PREMISE: the stored rate would create a yen"
+
+    assert wire["result_state"] == "ready_incumbent", [issue["code"] for issue in wire.get("issues", [])]
+    assert _fx_actions(wire) == [("USD", "5000.96", "JPY", "758883")]
+    (action,) = wire["primary_solution"]["conversions"]
+    assert (_wire_exact(action["spot_rate"]["value"]), _wire_exact(action["effective_rate"]["value"])) == (as_stored, triangle)
     assert _wire_exact(action["spread_loss"]["value"]) == 0
 
 
@@ -2362,7 +2388,7 @@ def test_planner_solves_once_and_checks_a_prudent_infeasible_once_on_the_wide_mo
 def test_a_pac_plan_of_the_wide_model_is_published_not_proven_and_roundtrips(monkeypatch):
     """Lot ZB of project 67 on the PAC: when the prudent model closes infeasible, the PAC's plan of the wide model is
     published, not proven, and the result survives the PAC's output union strictly. The prudent model is made infeasible
-    here by one row, so the wide one (the same scenario, with no margin) holds the plan the PAC would have published."""
+    here by one row, so the wide one (the same scenario, without that row) holds the plan the PAC would have published."""
     real_compile = planner.compile_policy_program
     compiled = []
 

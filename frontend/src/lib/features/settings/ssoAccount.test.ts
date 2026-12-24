@@ -94,8 +94,9 @@ describe('profileAccess', () => {
     });
 
     it('the address follows the provider only when the server says so', () => {
-        // The owner of a managed instance, whose address the host keeps
-        expect(access({...ONLY_SSO, can_sync: false}).email).toBe('own');
+        // The owner of a managed instance, whose address the host keeps: a change would ask for a password they do not have
+        expect(access({...ONLY_SSO, can_sync: false}).email).toBe('host');
+        expect(access({...LINKED, can_sync: false}).email).toBe('own');
     });
 
     it.each([true, false])('neither a password nor a link: amber once, nothing to press (password allowed: %s)', (password_allowed) => {
@@ -209,7 +210,7 @@ describe('the texts', () => {
     for (const linked of [true, false]) for (const has_password of [true, false]) for (const password_allowed of [true, false]) links.push({...LINKED, linked, has_password, password_allowed, can_unlink: linked && has_password && password_allowed});
     const pairs = links.flatMap((link) => [true, false].flatMap((provider) => [true, false].map((admin) => profileAccess(link, {provider, admin})))).flatMap(({password, sso}) => [typeof password === 'string' ? undefined : password, sso?.words, sso?.off]);
     const said = [...pairs, linkedWords(LINKED, 'en'), linkedWords({...LINKED, last_login_at: null}, 'en'), ...backendCodes().map((code) => describeProfileError(code, 'on'))];
-    const outcomes = ['ask', 'followed', 'done.linked', 'done.email_updated', 'done.email_unchanged'].map((name) => ({reason: `settings.sso.${name}.reason`, remedy: `settings.sso.${name}.remedy`}));
+    const outcomes = ['ask', 'followed', 'emailLocked', 'done.linked', 'done.email_updated', 'done.email_unchanged'].map((name) => ({reason: `settings.sso.${name}.reason`, remedy: `settings.sso.${name}.remedy`}));
     const labels = ['title', 'unlink', 'sync', 'unlinkTitle', 'unlinkBody'].map((name) => ({reason: `settings.sso.${name}`, remedy: undefined}));
     const keys = [...new Set([...said, ...outcomes, ...labels].flatMap((pair) => [pair?.reason, pair?.remedy]).filter((key) => key !== undefined))];
 

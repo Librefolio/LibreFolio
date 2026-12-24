@@ -211,7 +211,33 @@ One deficit is tolerated. `evaluator.rounding_top_ups` classifies a non-feasible
 Anything else raises `ExactReplayRejectedError`, which fails the run (see
 [Failures and the log](tool_envelope.md#failures)); messages name rules and pools, never amounts. Two refusals are
 answered «no plan» instead (`ready_no_incumbent`): the plan the solver held only for want of another (`_refused_plan`,
-logged), and a plan of the wide model the replay refuses.
+logged), and a plan of the wide model the replay refuses. Before either answer, the search is made once more, finer.
+
+### 🔁 Searching again after a refusal {: #search-again }
+
+SCIP lets a row be broken by a millionth. On 60 000 EUR that is 6 cents: its best plan can spend 60 000.03 EUR, and the
+replay refuses it, though good plans exist. So `planner._searched_again` runs the same model with the same seed once more,
+with `numerics/feastol` at 1e-7 instead of 1e-6, in the time the run has left.
+
+```mermaid
+flowchart TD
+    A[The search ends on a plan] --> B{Does the replay accept it?}
+    B -- yes --> C[Published]
+    B -- no --> D[Same model, same seed, finer tolerance, in the time left]
+    D --> E{Does the replay accept it?}
+    E -- yes --> C
+    E -- no --> F[No plan]
+```
+
+- **Only after a refusal**: a request whose plan is accepted pays nothing. The finer tolerance is never the default, because
+  SCIP meets more numerical errors with it.
+- **Once**: with less than 0.2 s left, or when the second search fails or finds nothing, the answer is «no plan», as before.
+  With [rounds](#rounds), a round that ended that way for lack of time is followed by one that starts with the finer search.
+- **The whole search is as fine**: its second proof and its pause too (`CompiledProgram.fine`). A plan it proves is proven like
+  any other, and `numerics/feastol` is among its published settings.
+- **The wide model** is searched again too. A run that held a plan, though refused, never answers «impossible, proven»: it
+  stays «no plan».
+- **In the log**, the second search is a warning. An error is left for a plan refused twice.
 
 !!! example "A top-up"
 

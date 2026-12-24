@@ -346,6 +346,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A plan no longer pays one extra commission when a cash goes above its target.
 - **PAC allocator: cash the plan cannot move buys nothing.** It no longer buys an Asset with a 0 % target using that cash. When only that cash could meet a minimum or a maximum, the page says that there is no solution with these limits, instead of stopping with an error.
 - The cash left at the end of a plan, under the cash table, also counts the money the plan cannot use: before, the total could read 0 €.
+- **Plans exactly on a limit:** close to a minimum or a maximum, the plan could buy one share too few or too many and still read «Proven optimal», with an asset you can buy at several brokers or with more than €10,000 in one account.
+- **Large amounts:** with a lot of money to invest, the calculation sometimes ended without a plan although there was one.
+- **Exchange rates that do match:** the planner could refuse rates saved by LibreFolio as inconsistent with one another, above all with currencies such as the yen, the won or the rupiah. The cause was only the last decimal of a saved rate. It now accepts them.
+- With money or assets in another currency, the Targets step said an exchange rate already saved was missing: it now reads it at once.
 
 #### 🤖 AI Export
 
@@ -365,6 +369,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The calendars that pick a date or a date range now always stay on the screen, on a phone too; if one is taller than the screen, it scrolls.
 - Choosing a month from the list in a calendar now changes the month instead of closing the calendar, and the calendar no longer covers the list.
 - **File sizes in tables.** After a language change, the unit of a size column («MB», «Mo») changes with it.
+- On a phone, a wide table with no rows now shows its message: the message, and the loading indicator, stay inside the card instead of being centred out of sight.
+- On a phone, an asset's profile now reads in full: figure names wrap inside their card, the names under «Asset enrichers» are no longer cut, and «Latest changes» shows its page selector only when there is more than one page, so it no longer covers the rows.
 
 #### 📈 Charts
 
@@ -407,6 +413,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A new installation whose very first start is interrupted while it creates the database no longer stays unusable: the next start creates it again. LibreFolio does so only when the database holds nothing but its own default settings; otherwise it leaves it as it is, and the log says what to do.
 - After **Restore and restart**, a restore that is still waiting says so, instead of «The restore did not go through».
 - When the state of a restore cannot be read, `backup pending` prints a command that restores the safety backup as it is.
+- In the restore report, the two fields of **Check a password before you restore** now line up when they stand side by side.
 
 #### 🛠️ Server, API and command line
 

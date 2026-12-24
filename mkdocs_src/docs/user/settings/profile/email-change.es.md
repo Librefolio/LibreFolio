@@ -3,6 +3,10 @@
 Tu correo electrónico es la vía para recuperar tu cuenta, por lo que una nueva dirección exige tu contraseña actual. Cuando tu instancia
 puede enviar correos con enlaces, también espera a que la confirmes desde la nueva dirección.
 
+??? info "Solo entras desde un proveedor"
+
+    Sin una contraseña de LibreFolio, tu correo viene del proveedor: lo cambias allí ([Cuenta SSO](sso.md#email-and-password)).
+
 ---
 
 ## 🔑 Introduce la nueva dirección y tu contraseña {: #type-password }

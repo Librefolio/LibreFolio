@@ -147,6 +147,9 @@ One callback serves five kinds of round. The kind is in the signed cookie, and a
 takes every link away, earlier providers' included. A link to an earlier provider opens nothing, so it never counts as a
 way in.
 
+**A restore** deletes the links of an account whose password it closes, and no other
+([the rule](backup-restore-apply.md#backup-restore-owner-links)).
+
 **Synchronising** repeats the round to update the address of an account without a password, since LibreFolio keeps no key
 of the provider. Another person at the provider changes nothing (`OIDC_OTHER_IDENTITY`). A new address ends the other
 sessions; this browser gets a new cookie.

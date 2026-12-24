@@ -1422,7 +1422,7 @@
     }
   },
   "gallery/desktop.en.md": {
-    "md5": "9ba81ee4fe703b2dba0f0128cebd10fc",
+    "md5": "bb343c00aa2a81d1d6255b649f25c060",
     "langs_done": [
       "es",
       "fr",
@@ -1441,7 +1441,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 326.3,
-        "stamped_at": "2026-12-24T11:22:24.702282+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1454,7 +1454,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 348.5,
-        "stamped_at": "2026-12-24T11:22:24.702282+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1467,14 +1467,14 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 293.1,
-        "stamped_at": "2026-12-24T11:22:24.702282+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       }
     },
     "last_translated": "2026-10-10T07:49:11.086759+00:00"
   },
   "gallery/mobile.en.md": {
-    "md5": "a4fdf8e5dd887f7549d591a1b8623b37",
+    "md5": "1086a317bad734898e09ceb96f553566",
     "langs_done": [
       "es",
       "fr",
@@ -1493,7 +1493,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 318.7,
-        "stamped_at": "2026-12-24T11:22:30.520856+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1506,7 +1506,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 274.3,
-        "stamped_at": "2026-12-24T11:22:30.520856+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1519,7 +1519,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 291.0,
-        "stamped_at": "2026-12-24T11:22:30.520856+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -16329,7 +16329,7 @@
     }
   },
   "admin/email_flows/admin_links.en.md": {
-    "md5": "9beec26651cac596a17c14b194350eac",
+    "md5": "a562fb4887a20dfd1175dc101aec8a6a",
     "langs_done": [
       "es",
       "fr",
@@ -16338,15 +16338,15 @@
     "last_translated": "2026-12-11T11:55:52.588496+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -16375,7 +16375,7 @@
     }
   },
   "admin/email_flows/forgot_password.en.md": {
-    "md5": "c53c486651f2a810f88e937f4e0bd3c3",
+    "md5": "b1725ae651ce3c54cef25c4b35b18eaf",
     "langs_done": [
       "es",
       "fr",
@@ -16384,15 +16384,15 @@
     "last_translated": "2026-12-11T11:55:52.588496+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-23T14:34:35.966307+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-23T14:34:35.966307+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-23T14:34:35.966307+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -16536,7 +16536,7 @@
     }
   },
   "admin/email_troubleshooting/logs.en.md": {
-    "md5": "928addeb55a99ccd7fcc5a0cf2a48a7b",
+    "md5": "13989ca74c1635509b6b938a3fce50e9",
     "langs_done": [
       "es",
       "fr",
@@ -16545,15 +16545,15 @@
     "last_translated": "2026-12-11T11:55:52.588496+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-22T14:20:29.232391+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-22T14:20:29.232391+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-22T14:20:29.232391+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -16858,7 +16858,7 @@
     }
   },
   "admin/settings/registration.en.md": {
-    "md5": "73ad18ff1e03edd093c4497ad258a222",
+    "md5": "a53e3c47d40d66ead048e59f22452b93",
     "langs_done": [
       "es",
       "fr",
@@ -16867,15 +16867,15 @@
     "last_translated": "2026-12-11T11:59:15.242476+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:22:39.505640+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:22:39.505640+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:22:39.505640+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -16950,7 +16950,7 @@
     }
   },
   "admin/settings/what_each_setting.en.md": {
-    "md5": "85b7bc49b8fc43a95512daea13bd579d",
+    "md5": "64e9cd9a9b7d70d9ba755fca33603001",
     "langs_done": [
       "es",
       "fr",
@@ -16959,21 +16959,21 @@
     "last_translated": "2026-12-11T11:59:15.242476+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/users/accounts.en.md": {
-    "md5": "a762aa2f8a47226090e791ce6a847b53",
+    "md5": "617225c97626018f26982351492ddbee",
     "langs_done": [
       "es",
       "fr",
@@ -16982,15 +16982,15 @@
     "last_translated": "2026-12-11T11:59:15.242476+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:59:15.242476+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:59:15.242476+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:59:15.242476+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17065,7 +17065,7 @@
     }
   },
   "admin/users/command_line/reset_link.en.md": {
-    "md5": "f596767f7bf67982dd1a3a140205088f",
+    "md5": "f795f97365ae23cda7103767ee954773",
     "langs_done": [
       "es",
       "fr",
@@ -17074,15 +17074,15 @@
     "last_translated": "2026-12-11T11:59:15.242476+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:59:15.242476+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:59:15.242476+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:59:15.242476+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17203,7 +17203,7 @@
     }
   },
   "admin/users/reset_links.en.md": {
-    "md5": "57f096b303410a9535969981c19362e3",
+    "md5": "3f567392f94641c385b53d00bf08a333",
     "langs_done": [
       "es",
       "fr",
@@ -17212,15 +17212,15 @@
     "last_translated": "2026-12-11T11:59:15.242476+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:22:39.505640+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:22:39.505640+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:22:39.505640+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -17755,7 +17755,7 @@
     }
   },
   "admin/configuration_accounts/sign_ups.en.md": {
-    "md5": "36e820117726efdf0e04b65569319f93",
+    "md5": "f66e386e19583def6a25e29cc36c12d9",
     "langs_done": [
       "es",
       "fr",
@@ -17764,15 +17764,15 @@
     "last_translated": "2026-12-11T12:00:17.767361+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:17.767361+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -18353,7 +18353,7 @@
     }
   },
   "admin/configuration_accounts/initial_admin.en.md": {
-    "md5": "dfbb38398c7f89771ee51699ab5cbced",
+    "md5": "959aac83c6f95f1d5ed08301ab87469c",
     "langs_done": [
       "es",
       "fr",
@@ -18362,15 +18362,15 @@
     "last_translated": "2026-12-11T12:00:37.512629+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -18399,7 +18399,7 @@
     }
   },
   "admin/configuration_accounts/user_limit.en.md": {
-    "md5": "5caa18aa4566da834f77a88321119bc9",
+    "md5": "6377dff6c3fdadff208b049d061878b8",
     "langs_done": [
       "es",
       "fr",
@@ -18408,15 +18408,15 @@
     "last_translated": "2026-12-11T12:00:37.512629+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -18468,7 +18468,7 @@
     }
   },
   "admin/configuration_secrets/secrets.en.md": {
-    "md5": "9e5da5743fb735ab60eb33c1478e473d",
+    "md5": "2326a2e96e26388ae7eacc6856b281cd",
     "langs_done": [
       "es",
       "fr",
@@ -18477,15 +18477,15 @@
     "last_translated": "2026-12-11T12:00:37.512629+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -18698,7 +18698,7 @@
     }
   },
   "admin/users/command_line/reassign_owner.en.md": {
-    "md5": "c5d3d5dabe9b73119244b9782bedadbf",
+    "md5": "8635d58ccee589db674dd86b936491fd",
     "langs_done": [
       "es",
       "fr",
@@ -18707,15 +18707,15 @@
     "last_translated": "2026-12-11T12:01:07.380074+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-22T14:20:20.105395+00:00",
+        "stamped_at": "2026-12-24T18:48:32.184983+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-22T14:20:20.105395+00:00",
+        "stamped_at": "2026-12-24T18:48:32.184983+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-22T14:20:20.105395+00:00",
+        "stamped_at": "2026-12-24T18:48:32.184983+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19181,7 +19181,7 @@
     }
   },
   "user/getting-started/sign-in.en.md": {
-    "md5": "33a2b5223dd8dc8a2dfb84a203a8c9fd",
+    "md5": "70b7c2565283f32407c9665a48aea708",
     "langs_done": [
       "es",
       "fr",
@@ -19190,15 +19190,15 @@
     "last_translated": "2026-12-11T12:04:15.340462+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19572,7 +19572,7 @@
     }
   },
   "admin/cli_backup/restore.en.md": {
-    "md5": "ef1b33eb3f52e91d17ee54ba3be4fc43",
+    "md5": "40675da14a1c8e049b2a9698e2ca9ecb",
     "langs_done": [
       "es",
       "fr",
@@ -19581,15 +19581,15 @@
     "last_translated": "2026-12-11T12:05:13.005605+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-24T10:15:59.430888+00:00",
+        "stamped_at": "2026-12-24T18:48:37.781943+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-24T10:15:59.430888+00:00",
+        "stamped_at": "2026-12-24T18:48:37.781943+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-24T10:15:59.430888+00:00",
+        "stamped_at": "2026-12-24T18:48:37.781943+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19848,7 +19848,7 @@
     }
   },
   "admin/backup_restore/next_start.en.md": {
-    "md5": "ddbf99dd5379e5202f607699f16700bf",
+    "md5": "81865e8f2f5dacef52c145a560ab22a3",
     "langs_done": [
       "es",
       "fr",
@@ -19857,15 +19857,15 @@
     "last_translated": "2026-12-11T12:05:48.795977+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-24T11:22:15.622926+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-24T11:22:15.622926+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-24T11:22:15.622926+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -20792,11 +20792,11 @@
     }
   },
   "user/getting-started/register.en.md": {
-    "md5": "87178e057e3282b0f3488d713fc26083",
+    "md5": "08c8b09acbb429df0baf3bd2fb38a235",
     "langs_done": [
       "es",
-      "it",
-      "fr"
+      "fr",
+      "it"
     ],
     "last_translated": "2026-12-11T14:59:48.555796+00:00",
     "analysis": "[{\"name\": \"Register Your Account\", \"keywords\": [\"LibreFolio registration form create user account sign up UI heading\"]}, {\"name\": \"account\", \"keywords\": [\"user account authentication login account versus financial brokerage portfolio account LibreFolio\"]}, {\"name\": \"username\", \"keywords\": [\"username field account identifier login credential UI registration form\"]}, {\"name\": \"email address / valid address\", \"keywords\": [\"email address validation registration form sign-in identifier valid email syntax\"]}, {\"name\": \"Password and Confirm Password\", \"keywords\": [\"confirm password field repeat password registration form UI label\"]}, {\"name\": \"Register here / Register / registration / sign up\", \"keywords\": [\"LibreFolio login page Register here link Register button registration sign-up create account UI consistency\"]}, {\"name\": \"login page / sign in / Log In / Sign in link\", \"keywords\": [\"authentication UI terminology sign in log in login page Log In link consistency LibreFolio\"]}, {\"name\": \"sign-ups / closed sign-ups / registration is disabled\", \"keywords\": [\"sign-ups registration disabled closed registration invitation-only account creation LibreFolio\"]}, {\"name\": \"Create your account\", \"keywords\": [\"Create your account button invitation email UI label registration\"]}, {\"name\": \"First User = Admin\", \"keywords\": [\"first registered user administrator role admin privileges LibreFolio instance\"]}, {\"name\": \"administrator / admin / invitation makes you an administrator\", \"keywords\": [\"administrator admin role invitation grants administrator privileges user management LibreFolio\"]}, {\"name\": \"instance\", \"keywords\": [\"LibreFolio instance self-hosted deployment server installation administrator\"]}, {\"name\": \"instance-wide\", \"keywords\": [\"instance-wide settings global configuration self-hosted LibreFolio administrator\"]}, {\"name\": \"Global Settings\", \"keywords\": [\"LibreFolio Global Settings admin page instance-wide configuration UI label\"]}, {\"name\": \"admin feature\", \"keywords\": [\"administrator features admin functionality LibreFolio settings UI\"]}, {\"name\": \"invitation link\", \"keywords\": [\"invitation link invite URL account registration token LibreFolio\"]}, {\"name\": \"a link of your own\", \"keywords\": [\"personal invitation link unique invite URL administrator invitation\"]}, {\"name\": \"by message or by email\", \"keywords\": [\"invitation by message or email administrator direct message UI\"]}, {\"name\": \"administrator lets people in\", \"keywords\": [\"administrator allows registration invitation-only access account creation LibreFolio\"]}, {\"name\": \"already filled in\", \"keywords\": [\"pre-filled form field email address registration invitation UI\"]}, {\"name\": \"with a confirmation\", \"keywords\": [\"confirmation message UI feedback login page account registration\"]}, {\"name\": \"note / notice\", \"keywords\": [\"UI notice alert banner message registration form login page LibreFolio\"]}, {\"name\": \"works once, for 7 days\", \"keywords\": [\"single-use invitation link expiration seven days token validity\"]}, {\"name\": \"expired, has been used or withdrawn, or is not valid\", \"keywords\": [\"invitation link expired used revoked withdrawn invalid token state\"]}, {\"name\": \"address bar\", \"keywords\": [\"browser address bar URL bar link token LibreFolio\"]}, {\"name\": \"secret part of the link\", \"keywords\": [\"secret token URL fragment invitation link security token LibreFolio\"]}, {\"name\": \"password strength / strength bar / Very Strong\", \"keywords\": [\"password strength meter strength bar Very Strong UI registration form\"]}, {\"name\": \"password requirements all ticked\", \"keywords\": [\"password requirements checked ticked checkboxes UI registration form British English\"]}, {\"name\": \"Field / Rule\", \"keywords\": [\"registration form table field validation rule UI documentation\"]}, {\"name\": \"Unique\", \"keywords\": [\"username uniqueness validation no duplicate account registration\"]}, {\"name\": \"without @ / cannot contain @ / reads anything with an @ as an email address\", \"keywords\": [\"username cannot contain @ sign email detection parser interprets at sign sign-in LibreFolio\"]}, {\"name\": \"accented letters and signs\", \"keywords\": [\"username allowed characters accented letters diacritics symbols punctuation registration form\"]}, {\"name\": \"confirm your email / activation email / verification\", \"keywords\": [\"email verification confirm email address activation email account status LibreFolio\"]}, {\"name\": \"email with a link is on its way / valid 24 hours\", \"keywords\": [\"confirmation email being sent link validity 24 hours account activation\"]}, {\"name\": \"activation email could not leave now\", \"keywords\": [\"activation email could not be sent email delivery failure rate limit LibreFolio\"]}, {\"name\": \"Confirm my email address\", \"keywords\": [\"Confirm my email address button email verification UI label LibreFolio\"]}, {\"name\": \"copy into your browser the address written under it\", \"keywords\": [\"copy URL into browser address under button email verification link\"]}, {\"name\": \"email services open the links of a message by themselves, to check them\", \"keywords\": [\"email link scanning prefetch security check confirmation link LibreFolio\"]}, {\"name\": \"spam folder\", \"keywords\": [\"spam folder junk email verification missing email LibreFolio\"]}, {\"name\": \"address is not verified yet / account is active already\", \"keywords\": [\"email address not verified account active status activation verification LibreFolio\"]}, {\"name\": \"Send the link again\", \"keywords\": [\"Send the link again button resend verification link activation email UI\"]}, {\"name\": \"too many sign-ups from your network in the hour\", \"keywords\": [\"rate limit sign-ups network IP address per hour registration throttling LibreFolio\"]}, {\"name\": \"too many emails from the instance\", \"keywords\": [\"instance email rate limit too many emails delivery throttling LibreFolio\"]}, {\"name\": \"free place left\", \"keywords\": [\"available invitation slot capacity free place instance registration limit\"]}, {\"name\": \"asked too often / too many wrong passwords / minutes you can ask again\", \"keywords\": [\"rate limit cooldown failed login attempts wrong passwords resend link LibreFolio\"]}, {\"name\": \"The link works once; a new one replaces the older ones\", \"keywords\": [\"single-use link token invalidation replace older links email verification LibreFolio\"]}, {\"name\": \"Invitations\", \"keywords\": [\"LibreFolio Invitations admin feature invitation management UI page\"]}]",
@@ -20811,7 +20811,9 @@
         "critique": "<translation_critique>\n<improvements>\n**Structural / compliance check (no blocking issues found)**\n\n1. Structure is preserved: the H1, all three H2 sections, the H3, the custom heading IDs (`{: #invitation-link }`, `{: #verify-email }`, `{: #no-email }`), the `!!! info` and `??? note` admonitions, both tables, all lists, the `<div>`/`<img>` blocks (with `class`, `data-carousel*`, `data-category`, `data-name` untouched), the `<nav class=\"lf-step-nav\">` block with its `{.lf-step-nav__prev/__next}` attributes, all emoji, and all inline code spans (`` `@` ``, `` `.` ``, `` `_` ``, `` `-` ``, `` `+` ``, the URL) are intact. Anchors in the in‑page links (`#invitation-link`, `#verify-email`) are unchanged, so cross‑references keep working.\n2. Glossary: no violations. The only glossary term occurring here is *settings* → **impostazioni**, correctly rendered as \"**[Impostazioni globali]**\". Keep this exact form (capital G as a page title, lowercase adjective).\n3. Human‑readable HTML text is translated: both `data-title` values (\"Modulo vuoto\", \"Robustezza della password\") and all three `alt` attributes are in Italian — good.\n\n**Specific wording improvements (accuracy / naturalness)**\n\n4. Table row 1 (activation email) is unidiomatic Italian: *\"L'email di attivazione non è potuta partire ora (troppe registrazioni dalla tua rete nell'ora, o troppe email dall'istanza)\"*. \"non è potuta partire\" is a literal calque of \"could not leave\"; use an impersonal construction, e.g. **\"Non è stato possibile inviare ora l'email di attivazione (troppe registrazioni dalla tua rete nell'ultima ora, o troppe email dall'istanza)\"**. Also \"nell'ora\" is ambiguous in Italian → \"nell'ultima ora\".\n5. Last table row: *\"Hai chiesto troppo spesso, o dopo troppe password sbagliate\"* mirrors the English syntax too closely and reads as two disconnected fragments. Render the meaning: **\"Hai fatto troppe richieste, oppure hai sbagliato la password troppe volte\"**.\n6. *\"così si assicura che sia tu a confermare\"* — the impersonal \"si assicura\" is awkward. Use: **\"in modo da assicurarsi che sia tu a confermare\"** (or \"così da garantire che sia tu a confermare\").\n7. *\"Il modulo dice *Il nome utente non può contenere @ ...*\"* — \"dice\" is colloquial for a form message; **\"Il modulo riporta\"** or **\"Il modulo indica\"** is more appropriate.\n8. *\"appare la pagina di accesso\"* → **\"si apre la pagina di accesso\"** (more natural Italian for \"the login page appears\").\n9. Alt text: *\"tutti i requisiti della password selezionati\"* — checkboxes are \"ticked\"/\"checked\", not \"selected\"; **\"tutti i requisiti della password spuntati\"** is the accurate description.\n10. Note admonition title: *\"Nessun **Registrati qui** nella pagina di accesso\"* puts an imperative phrase after \"Nessun\", which is grammatically odd. A cleaner title that keeps the same meaning: **\"Nella pagina di accesso non c'è **Registrati qui**\"**.\n11. Invitation bullet 1: *\"chiedi al tuo amministratore un nuovo link\"* → more idiomatic **\"chiedine uno nuovo al tuo amministratore\"** (avoids the heavy noun cluster).\n12. Bullet consistency: bullets 1–2 say \"il **tuo** amministratore\", bullet 3 says \"chiedi all'amministratore\"; align it to **\"chiedi al tuo amministratore\"**.\n13. *\"la barra degli indirizzi perde la parte segreta del link\"* → clearer: **\"la barra degli indirizzi non mostra più la parte segreta del link\"**. Likewise *\"aprilo di nuovo da lì\"* → **\"riaprilo da lì\"**.\n14. *\"un'email con un link è in arrivo, valida 24 ore\"* — the adjective agreement is ambiguous (email fem. vs. link masc.). Make the referent explicit without adding content: **\"un'email con un link valido 24 ore è in arrivo\"**.\n15. *\"Il tuo account esiste, ma nessuna email è in arrivo\"* reads as \"no email is arriving\"; the source means no email was sent: **\"ma nessuna email ti arriverà\"**.\n16. *\"ti viene offerto **Invia di nuovo il link**\"* (both occurrences) — a button is \"proposto/mostrato\", not \"offerto\": **\"ti viene proposto il pulsante **Invia di nuovo il link**\"** (or simply \"compare **Invia di nuovo il link**\").\n17. *\"Poi accedi con il tuo nome utente e la password\"* — fine, but \"e la password\" reads like a specific password; **\"con nome utente e password\"** is smoother.\n18. *\"uno nuovo sostituisce quelli più vecchi\"* → **\"quelli precedenti\"** is the precise rendering of \"the older ones\" (temporal, not age).\n19. Step‑nav label *\"Per iniziare\"* for \"Getting Started\": verify it matches the exact title used on `index.md` and in the rest of the Italian docs (alternative in use in some projects: \"Guida introduttiva\"). Consistency of navigation labels across pages is mandatory.\n\n**Consistency verification (non‑blocking, but must be checked against the app's Italian locale)**\n\n20. All quoted UI strings — **Registrati qui**, **Registrati**, **Accedi**, **Invia di nuovo il link**, **Conferma il mio indirizzo email**, **Crea il tuo account**, **Molto forte**, **Conferma password**, *Conferma il tuo indirizzo email*, *Sei invitato a LibreFolio*, *Il nome utente non può contenere @…* — must match character‑for‑character the shipped Italian localization; otherwise users cannot find the described buttons/labels. Also confirm \"Nome utente\" vs. \"Username\" and \"Conferma password\" vs. \"Conferma la password\" in the actual UI.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 230.6
+        "elapsed_s": 230.6,
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:59:48.555796+00:00",
@@ -20822,7 +20824,9 @@
         "critique": "<translation_critique>\n<improvements>\n**Compliance check (no action needed):** All structural elements are preserved (heading levels and emoji, `{: #invitation-link }` / `{: #verify-email }` / `{: #no-email }` anchors, carousel and screenshot-container HTML with every `class` / `data-*` / `style` attribute, both tables with identical row counts, the `!!! info` / `??? note` admonitions, the step-nav block). All non-translatable items (`http://localhost:6040`, `admin/settings/index.md`, `admin/users/invitations.md`, class names, `data-name`/`data-category`) are untouched, and the human-readable `alt` / `data-title` values are translated. No glossary mapping appears in this page, so no mandatory terminology deviation applies.\n\n**Actionable improvements (by priority):**\n\n1. **Heading \"Related\" rendered as \"En lien\"** — `## 🔗 En lien` is not idiomatic as a section heading in French technical docs. Use `## 🔗 Voir aussi` (or `## 🔗 Liens associés`). This is the only heading whose wording is noticeably off.\n\n2. **\"Le lien a expiré / … | Vous avez demandé trop souvent, ou après trop de mots de passe erronés | La page indique dans combien de minutes vous pouvez redemander\"** — \"vous pouvez redemander\" is elliptical and unclear in French (redemander quoi ?). The source is \"It says in how many minutes you can ask again\". Correct to: *\"La page indique dans combien de minutes vous pouvez refaire une demande\"* (or \"…demander un nouveau lien\").\n\n3. **alt text of the login screenshot** — \"La page de connexion après **une tentative** avec une adresse pas encore vérifiée\" loses the source's \"after a sign-in\". Since `alt` is the accessibility text, be precise: *\"La page de connexion après **une connexion** avec une adresse pas encore vérifiée\"*.\n\n4. **\"Le second clic existe parce que certains services de messagerie…\"** — \"existe\" is a literal rendering of \"is there\" and sounds odd. Prefer *\"Ce second clic est nécessaire parce que certains services de messagerie ouvrent eux-mêmes les liens…\"*.\n\n5. **\"Ouvrez l'adresse de votre LibreFolio (par exemple `http://localhost:6040`)\"** — \"votre LibreFolio\" is grammatically awkward (brand name used as a common noun with a possessive). Correct to *\"Ouvrez l'adresse de votre instance LibreFolio…\"*.\n\n6. **Opening sentence** — \"Votre compte, c'est votre nom d'utilisateur, votre adresse e-mail et votre mot de passe\" is colloquial for a documentation intro. Preferred: *\"Votre compte se compose de votre nom d'utilisateur, de votre adresse e-mail et de votre mot de passe : vous les choisissez dans le formulaire d'inscription.\"*\n\n7. **\"Le tout premier compte créé devient l'administrateur\"** — the source is \"The very first account **to register**\". Slightly closer and less ambiguous: *\"Le tout premier compte à s'inscrire devient l'**administrateur**\"* (avoids the possible reading \"the first account created by someone else\").\n\n8. **\"🚪 Si la page indique que les inscriptions sont désactivées, l'administrateur a fermé les inscriptions pour le moment : demandez-lui.\"** — the repetition of \"inscriptions\" is clumsy. Rephrase as: *\"Si la page indique que les inscriptions sont désactivées, c'est que l'administrateur les a suspendues pour le moment : demandez-lui.\"*\n\n9. **UI-label verification (process note, not a wording change):** the bolded labels **S'inscrire ici**, **S'inscrire**, **Renvoyer le lien**, **Confirmer mon adresse e-mail**, **Créez votre compte** and the italic quoted message \"*Le nom d'utilisateur ne peut pas contenir @…*\" must be byte-identical to the strings actually shipped in the interface; if the app uses e.g. \"Inscrivez-vous ici\" or \"Confirmer mon e-mail\", update the page accordingly, since users are told to look for these exact strings on screen.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 121.0
+        "elapsed_s": 121.0,
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:04:48.068810+00:00",
@@ -20833,7 +20837,9 @@
         "critique": "<translation_critique>\n<improvements>\nThe translation is generally accurate and faithful: all headings, anchors (`{: #invitation-link }`, `{: #verify-email }`, `{: #no-email }`), admonition types/quotes, HTML blocks and their `class`/`data-*`/`style` attributes, lists, table structure, emoji, the `---` rules, and the `<nav class=\"lf-step-nav\">` block are preserved exactly, and `alt`/`data-title` human-readable text is translated rather than left in English. The issues below are the ones worth fixing.\n\n1. **REQUIRED — Glossary terminology deviation: \"Ajustes globales\" must be \"Configuración global\".**\n   The glossary mandates `settings → configuración` (mandatory mapping). The text currently reads:\n   \"gestiona los **[Ajustes globales](../../admin/settings/index.md)** de toda la instancia\"\n   Correct to:\n   \"gestiona la **[Configuración global](../../admin/settings/index.md)** de toda la instancia y todas las funciones de administración.\"\n   (With the feminine noun, the article must also change from \"los\" to \"la\".) Verify as well that \"Configuración global\" matches the actual title of the linked `admin/settings/index.md` page so the cross-reference name stays consistent across the docs.\n\n2. **Heading reads as a full sentence instead of a noun phrase.**\n   \"### 📭 No hay correo electrónico, o un enlace que no funciona\" mirrors the English noun-phrase heading \"No Email, or a Link That Does Not Work\". Suggest:\n   \"### 📭 Sin correo electrónico, o con un enlace que no funciona\"\n   (The explicit anchor stays unchanged, so no link breakage.)\n\n3. **Awkward literal construction: \"muestra una nota de que te han invitado, y una segunda…\".**\n   \"una nota *de que*\" is unidiomatic and \"una segunda\" leaves the noun implicit. Suggest:\n   \"El formulario de registro muestra una nota que indica que te han invitado, y una segunda nota cuando la invitación te convierte en administrador.\"\n\n4. **Unclear impersonal subject: \"así se asegura de que seas tú quien confirma\".**\n   \"asegurarse de\" requires a subject; the impersonal *se* makes the sentence read oddly. Suggest:\n   \"El segundo clic existe porque algunos servicios de correo electrónico abren los enlaces de un mensaje por sí mismos para comprobarlos: de este modo se garantiza que seas tú quien confirma.\"\n\n5. **Literal rendering of \"could not leave now\" in the table.**\n   \"El correo de activación no ha podido salir ahora\" calques the English *leave*. Suggest:\n   \"El correo de activación no se ha podido enviar en este momento (demasiados registros desde tu red en la última hora, o demasiados correos de la instancia)\"\n\n6. **Elliptical/ambiguous table row: \"Has solicitado demasiadas veces, o después de demasiadas contraseñas incorrectas\".**\n   The second clause does not parse cleanly in Spanish. Suggest:\n   \"Has hecho demasiadas solicitudes, o has introducido mal la contraseña demasiadas veces\"\n\n7. **Inconsistent rendering of \"ask your administrator / ask them\".**\n   The document alternates between \"pídele\", \"pregúntale\" and \"pregunta a tu administrador\" (e.g. \"pide a tu administrador uno nuevo\" vs. \"pregunta a tu administrador\" vs. \"el administrador ha cerrado los registros por ahora: pregúntale\"). Standardize on one verb, e.g. \"pide…\" / \"consulta a tu administrador\", so the instruction reads as one voice.\n\n8. **Minor wording: \"los signos como `.`, `_`, `-` o `+`\".**\n   In the context of characters, \"símbolos\" is more precise than \"signos\":\n   \"Los espacios, las letras acentuadas y los símbolos como `.`, `_`, `-` o `+` están permitidos\".\n\n9. **Minor wording in the carousel `alt` text: \"todos los requisitos de la contraseña marcados\".**\n   \"marcados\" alone is slightly ambiguous; making the meaning explicit improves the alternative text (which is read aloud by screen readers):\n   \"…con la barra de fortaleza en Muy segura y todos los requisitos de la contraseña marcados como cumplidos\".\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 301.6
+        "elapsed_s": 301.6,
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -21292,10 +21298,10 @@
     }
   },
   "user/tools/pac-allocator/fx.en.md": {
-    "md5": "5c64840256090573ccff1ff3ec22c947",
+    "md5": "f6e606b181b4fbd6c76b74f38d0c141e",
     "langs_done": [
-      "fr",
       "es",
+      "fr",
       "it"
     ],
     "last_translated": "2026-12-11T14:58:47.726418+00:00",
@@ -21311,7 +21317,9 @@
         "critique": "<translation_critique>\n<improvements>\nOverall the translation is faithful, and the Markdown structure (headings with emoji, four admonitions — one `!!! example` and three `??? info`, both `$$…$$` math blocks, inline math, bold UI labels, the `nav.lf-step-nav` HTML block with its `class`/`__prev`/`__next` attributes, the `result.md` / `routing-targets.md` / `strategy.md` links) is preserved intact. Math content is correctly left untouched (including `0.5\\%` while the prose uses Italian decimal formatting). The issues below are terminology (mandatory) and clarity fixes.\n\n**Mandatory glossary deviations**\n\n1. **`smallest unit of the currency → unità minima della valuta`** — the translation uses a synonym instead of the mandated term:\n   - Current: \"Ogni importo che il piano registra viene arrotondato una sola volta, all'**unità più piccola della sua valuta** (il centesimo per EUR o USD)\"\n   - Correct: \"…all'**unità minima della valuta** (il centesimo per EUR o USD)\"\n\n2. **`provider → provider`** — the translation renders \"data provider\" with the generic Italian \"fornitore\":\n   - Current: \"Nessun **fornitore di dati** viene chiamato.\"\n   - Correct: \"Nessun **provider di dati** viene chiamato.\" (or \"Nessun **provider dati** viene chiamato.\")\n\n3. **`Routing (PAC allocator step) → Route`** — the nav link keeps the English-derived \"Routing\", contradicting the mandatory mapping (and the glossary also fixes *Targets → Obiettivi*):\n   - Current: `[← 2. Routing e obiettivi](routing-targets.md){ .lf-step-nav__prev }`\n   - Correct: `[← 2. Route e obiettivi](routing-targets.md){ .lf-step-nav__prev }`\n   - This must match the Italian title actually used in `routing-targets.md`; if the page heading is changed, the nav text must follow it for consistency.\n\n**Clarity and accuracy improvements**\n\n4. **Dangling pronoun/referent in the FX-window sentence** — \"Ciascuna\" has no explicit antecedent and \"lì\" is vague:\n   - Current: \"Ciascuna apre la finestra corrispondente della pagina FX; nulla viene aggiunto o scaricato finché non confermi **lì**.\"\n   - Suggested: \"**Ciascuna di esse** apre la finestra corrispondente della pagina FX; nulla viene aggiunto o scaricato finché non confermi **in quella finestra**.\"\n\n5. **Opening sentence: mismatched parallel between \"some cash\" and \"some price\"** — the partitive \"della liquidità\" coordinated with the indefinite \"un prezzo\" reads unevenly in Italian:\n   - Current: \"quando **della liquidità o un prezzo** è in una valuta diversa da quella di valutazione.\"\n   - Suggested: \"quando **una parte della liquidità o un prezzo** è in una valuta diversa da quella di valutazione.\"\n\n6. **\"skipped for the previous valid one\" is rendered ambiguously** — \"saltato in favore del precedente valido\" can be misread (and \"precedente valido\" lacks its noun):\n   - Current: \"Un tasso memorizzato pari a 0, o infinito, viene **saltato in favore del precedente valido**.\"\n   - Suggested: \"Un tasso memorizzato pari a 0, o infinito, viene **ignorato a favore del tasso valido precedente**.\"\n\n7. **Awkward word order in the gap-tolerance admonition** — the clause \"quando questo è più basso\" trails after a heavy participial phrase:\n   - Current: \"La conversione usa allora il tasso **passando per la valuta di valutazione, quando questo è più basso**:\"\n   - Suggested: \"La conversione usa allora, **quando è più basso, il tasso ottenuto passando per la valuta di valutazione**:\"\n\n8. **Unidiomatic phrasing for the \"≈\" note** — \"mostrata arrotondata\" is a calque of \"shown rounded\":\n   - Current: \"≈ **indica una cifra mostrata arrotondata**.\"\n   - Suggested: \"≈ **contrassegna una cifra visualizzata arrotondata**.\" (or \"…una cifra mostrata in forma arrotondata.\")\n\n**Optional consistency note (not a glossary violation)**\n\n9. The source says \"currency pair\" here, but the glossary establishes **`FX pair → coppia FX`** and the same object is referred to later as \"la coppia\". If the rest of the documentation uses \"coppia FX\", consider aligning this sentence (\"per ogni **coppia FX** in gioco\") for cross-page consistency; \"coppia di valute\" is not wrong against this specific source sentence, so treat this as a coherence check against the other pages, not an error.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 201.7
+        "elapsed_s": 201.7,
+        "stamped_at": "2026-12-24T15:36:28.175383+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:09:27.989462+00:00",
@@ -21322,7 +21330,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Mandatory glossary term in the H1**: The PAC allocator step “FX” must be translated as “Change” per the glossary mapping `FX (PAC allocator step) → Change`. Replace `# 💱 3. FX (uniquement lorsque nécessaire)` with `# 💱 3. Change (uniquement lorsque nécessaire)`.\n- **Mandatory glossary term in the navigation link**: “Routing and targets” is also a PAC allocator step title. The glossary maps `Routing (PAC allocator step) → Routes` and `Targets → Cibles`. Replace `[← 2. Routage et cibles](routing-targets.md){ .lf-step-nav__prev }` with `[← 2. Routes et cibles](routing-targets.md){ .lf-step-nav__prev }`.\n- **Term casing / glossary consistency**: The glossary gives the exact term as `spread de conversion` in lower case. In running text, use `un **spread de conversion** $s$` and `définissez un **spread de conversion**` instead of `Spread de conversion`, unless the capitalized form is a fixed UI label.\n- **Decimal separator in the math formula**: The prose correctly uses French number formatting (`0,5 %`, `1 000,00`, `1,10`), but the formula still contains `$s = 0.5\\%$`. For consistency, use `$s = 0{,}5\\,\\%$` or `$s = 0,5\\ \\%$`.\n- **French enumeration punctuation**: In the final “Non pris en charge” list, remove the comma before `et` in a simple enumeration: `... des frais de conversion en plus du spread et des conversions en plusieurs étapes ...`.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 580.5
+        "elapsed_s": 580.5,
+        "stamped_at": "2026-12-24T15:36:28.175383+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:09:27.989490+00:00",
@@ -21333,7 +21343,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Mandatory terminology: “valuation currency” → “divisa de valoración”.** Replace every “moneda de valoración” with “divisa de valoración”: in the intro, “La valoración… en la moneda de valoración”, “dos monedas distintas de la moneda de valoración”, and “a través de la moneda de valoración”. Also align related currency wording: “una moneda distinta” → “una divisa distinta”, “dos monedas distintas” → “dos divisas distintas”, “unidad mínima de su moneda” → “unidad mínima de su divisa”, “Saldos por bróker y moneda” → “Saldos por bróker y divisa”.\n\n2. **Mandatory terminology: “exchange rate” → “tipo de cambio”.** The translation repeatedly uses bare “tipo(s)”. Correct at least: “El paso contiene un tipo $x$” → “un tipo de cambio $x$”; “el último tipo válido” → “el último tipo de cambio válido”; “tu propio tipo” → “tu propio tipo de cambio”; “al tipo $x$” → “al tipo de cambio $x$”; “usa el tipo $x$” → “usa el tipo de cambio $x$”; “variación del tipo” → “variación del tipo de cambio”; “Un tipo almacenado de 0” → “Un tipo de cambio almacenado de 0”; “alinea los tipos” → “alinea los tipos de cambio”; “los tipos con diez decimales” → “los tipos de cambio con diez decimales”; “Un tipo o spread distinto” → “Un tipo de cambio o spread distinto”. Headings and UI labels also need it: “Tipos y spread” → “Tipos de cambio y spread”; “Tipos coherentes entre sí” → “Tipos de cambio coherentes entre sí”; “Descargar los tipos” → “Descargar los tipos de cambio”; “Editar tipos” → “Editar tipos de cambio”.\n\n3. **Mandatory PAC-step labels.** The heading “# 💱 3. FX (solo cuando sea necesario)” should use the glossary mapping “FX (PAC allocator step) → Cambio”: “# 💱 3. Cambio (solo cuando sea necesario)”. The nav link “← 2. Enrutamiento y objetivos” should be “← 2. Rutas y objetivos” because “Routing (PAC allocator step)” → “Rutas”.\n\n4. **Common nouns should not be capitalized mid-sentence.** “Con efectivo en CHF, un Activo en USD…” → “…un activo en USD…”. Likewise “**Spread de conversión**” → “**spread de conversión**” in both occurrences.\n\n5. **Fix the unnatural construction in the “tiny gap” paragraph.** Current: “Se tolera una diferencia lo bastante pequeña como para provenir de almacenar los tipos con diez decimales.” Suggest: “Se tolera una diferencia lo bastante pequeña como para deberse a que los tipos de cambio se almacenan con diez decimales.”\n\n6. **Clarify the cross-rate sentence.** Current: “la conversión usa el tipo a través de la moneda de valoración cuando este es menor”. Suggest: “la conversión utiliza entonces el tipo de cambio cruzado que pasa por la divisa de valoración cuando este sea menor”.\n\n7. **Fix the example wording.** “a un tipo de 1,10” → “a un tipo de cambio de 1,10”; “Sin spread” → “Sin el spread”; “el plan cuenta 1.094,50 USD” → “el plan contabiliza 1.094,50 USD”.\n\n8. **Improve the stored-rate admonition.** “Un tipo almacenado de 0… se omite en favor del anterior válido” → “Un tipo de cambio almacenado de 0… se descarta y se usa el anterior válido”. Also “**Editar tipos**” → “**Editar tipos de cambio**”; “pueden ser ligeramente aproximados” → “pueden no ser del todo exactos” is more natural.\n\n9. **Fix “smallest unit” wording and USD subunit.** “la unidad mínima de su moneda (el céntimo para EUR o USD)” → “la unidad mínima de su divisa (el céntimo para EUR o el centavo para USD)”.\n\n10. **Complete the remaining term corrections in later sentences.** “Tus tipos no se modifican…” → “Tus tipos de cambio no se modifican…”; “el tipo del que parte” → “el tipo de partida”; “el tipo que aplica” → “el tipo aplicado”. In “Un tipo o spread distinto por bróker, un margen de seguridad sobre el tipo…” use “Un tipo de cambio o spread distinto por bróker, un margen de seguridad sobre el tipo de cambio…”. También: “que se conserva como margen” → “que se retiene como margen”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 575.6
+        "elapsed_s": 575.6,
+        "stamped_at": "2026-12-24T15:36:28.175383+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -21384,11 +21396,11 @@
     }
   },
   "user/settings/profile/email-change.en.md": {
-    "md5": "64349cf95a620d04f059d427686dc845",
+    "md5": "ac6184c338c834c58e01974c99245cbc",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:09:23.296227+00:00",
     "analysis": "[{\"name\": \"instance (your instance can send emails)\", \"keywords\": [\"self-hosted instance deployment server LibreFolio meaning; \\\"instance\\\" software translation ambiguity\"]}, {\"name\": \"Profile tab\", \"keywords\": [\"Profile tab UI settings page LibreFolio; unlocked/locked tab\"]}, {\"name\": \"unlock (Unlock the Profile tab)\", \"keywords\": [\"unlock tab UI editing mode; unlock vs enable translation\"]}, {\"name\": \"Email (field label in bold)\", \"keywords\": [\"email field label form UI; Email vs e-mail translation\"]}, {\"name\": \"Current Password (field)\", \"keywords\": [\"current password field UI label; password confirmation field\"]}, {\"name\": \"save button / save all\", \"keywords\": [\"save all button UI global save; disabled save button\"]}, {\"name\": \"disabled (button stays disabled)\", \"keywords\": [\"disabled UI control state greyed out; enable/disable translation\"]}, {\"name\": \"signed out / signed in (every other device is signed out)\", \"keywords\": [\"sign out sign in session termination; log out vs sign out consistency\"]}, {\"name\": \"sign-in (the way back to the sign-in)\", \"keywords\": [\"sign-in page login screen; sign in vs log in terminology\"]}, {\"name\": \"sign-up\", \"keywords\": [\"sign up registration account creation; sign-up vs registration translation\"]}, {\"name\": \"verified / stays verified\", \"keywords\": [\"email verified status address verification; verified vs confirmed translation\"]}, {\"name\": \"reachable (it must be reachable)\", \"keywords\": [\"email address reachable deliverable mailbox exists; reachable translation\"]}, {\"name\": \"Send again\", \"keywords\": [\"resend email button UI; \\\"send again\\\" vs \\\"resend\\\"\"]}, {\"name\": \"Cancel the request\", \"keywords\": [\"cancel request pending email change button UI\"]}, {\"name\": \"Confirm the new address\", \"keywords\": [\"confirm new email address button UI; confirmation link\"]}, {\"name\": \"link expires / expiry / valid 24 hours\", \"keywords\": [\"link expiration expiry token TTL; expire vs invalidate\"]}, {\"name\": \"revokes the link (administrator revokes)\", \"keywords\": [\"revoke token link administrator; revoke vs cancel vs invalidate translation\"]}, {\"name\": \"Users tab\", \"keywords\": [\"Users tab admin panel user management UI\"]}, {\"name\": \"administrator\", \"keywords\": [\"admin administrator role user; admin vs administrator\"]}, {\"name\": \"deactivate the account\", \"keywords\": [\"deactivate account disable account; deactivate vs delete vs disable\"]}, {\"name\": \"reset your password / password-reset link\", \"keywords\": [\"password reset link forgot password; reset vs change password distinction\"]}, {\"name\": \"private window\", \"keywords\": [\"private browsing window incognito mode; private window translation\"]}, {\"name\": \"session cookie\", \"keywords\": [\"session cookie authentication browser; cookie technical term keep English\"]}, {\"name\": \"open session (someone with a moment inside your open session)\", \"keywords\": [\"active open session logged-in browser session\"]}, {\"name\": \"spam folder\", \"keywords\": [\"spam folder junk mail email delivery; spam vs junk translation\"]}, {\"name\": \"notice (gets a notice that a change was requested)\", \"keywords\": [\"email notification notice alert; notice vs notification\"]}, {\"name\": \"confirmation emails (at most 5 confirmation emails an hour)\", \"keywords\": [\"rate limit confirmation emails per hour throttling\"]}, {\"name\": \"written in full (the address waiting, written in full)\", \"keywords\": [\"full email address displayed completely not truncated/masked\"]}, {\"name\": \"blue box\", \"keywords\": [\"blue box UI callout banner info box; colour reference in UI description\"]}, {\"name\": \"for good (keep it for good)\", \"keywords\": [\"for good idiom permanently forever; idiomatic English translation\"]}, {\"name\": \"by mistake (someone who gets the link by mistake)\", \"keywords\": [\"by mistake idiom accidentally; idiomatic translation\"]}, {\"name\": \"the way back (with the way back to the sign-in)\", \"keywords\": [\"way back idiom link back to; idiomatic translation\"]}, {\"name\": \"If the email does not go\", \"keywords\": [\"email does not go idiom send failure delivery failed; idiomatic translation\"]}, {\"name\": \"taken meanwhile (If the address is taken meanwhile)\", \"keywords\": [\"address already taken in use meanwhile in the meantime; race condition\"]}, {\"name\": \"a computer left unlocked\", \"keywords\": [\"unattended unlocked computer physical security; locked screen\"]}, {\"name\": \"Another reason, such as an address another account already uses (as its email or its username, in any capitals)\", \"keywords\": [\"email uniqueness username uniqueness case-insensitive duplicate account; API error message\"]}, {\"name\": \"Current password is incorrect / Too many wrong passwords: wait a few minutes and try again. / This link no longer works / The email could not be sent\", \"keywords\": [\"UI error messages verbatim strings password incorrect rate limit; quoted interface strings do not rephrase\"]}, {\"name\": \"Émile@example.com / émile@example.com / Anna@example.com / anna@example.com\", \"keywords\": [\"email case sensitivity ASCII case folding accented characters example addresses; do not localise examples\"]}, {\"name\": \"index.md, password.md, register.md#verify-email, #email-change, #type-password, #link-page, #while-waiting, #changed\", \"keywords\": [\"markdown anchors cross-references file paths; do not translate links\"]}, {\"name\": \"screenshot-container / gallery-img / data-category=\\\"settings\\\" / data-name=\\\"profile-email-pending\\\" / alt attribute\", \"keywords\": [\"HTML attributes image alt text screenshot markup; alt text may be translated\", \"attributes must not\"]}]",
@@ -21403,7 +21415,9 @@
         "critique": "<translation_critique>\n<improvements>\nStructure, anchors (`{: #email-change }`, `{: #type-password }`, `{: #email-change-verified }`, `{: #link-page }`, `{: #while-waiting }`, `{: #changed }`), the HTML block with its `data-*`/`style` attributes, the translated `alt` text, the `??? info` admonition, tables, bold/code spans and emoji are all preserved, and the glossary mapping \"tab → scheda\" is applied consistently. No translator's notes were added. The following are accuracy and grammar fixes worth making:\n\n1. **Grammatically incorrect ellipsis in the link-page table (row 3)**\n   Current: *\"Che il link appartiene a un altro account, mai a quale.\"*\n   \"mai a quale\" is not a valid elliptical form in Italian. Correct to: *\"Che il link appartiene a un altro account, ma mai quale.\"*\n\n2. **Unclear pronoun in the \"Once the Address Has Changed\" section**\n   Current: *\"il nuovo indirizzo riceve una conferma che ora è quello del tuo account\"*\n   The antecedent of \"quello\" is ambiguous. Correct to: *\"il nuovo indirizzo riceve una conferma che ora è l'indirizzo del tuo account\"*.\n\n3. **Literal calque \"senza nulla del nuovo indirizzo\" (appears twice) and \"senza nulla del nuovo/vecchio\"**\n   Current: *\"senza nulla del nuovo indirizzo\"*; *\"senza nulla del nuovo, e cosa fare…\"*; *\"senza nulla del vecchio\"*\n   This is an opaque rendering of \"with nothing of the new address\". Replace with: *\"senza alcun riferimento al nuovo indirizzo\"*, *\"senza alcun riferimento al nuovo\"* and *\"senza alcun riferimento a quello vecchio\"*.\n\n4. **Sentence fragment in the \"Send again\" bullet**\n   Current: *\"Almeno 60 secondi di distanza, al massimo 5 email di conferma all'ora.\"*\n   The Italian sentence has no verb and reads as a note. Correct to: *\"Tra un invio e l'altro devono passare almeno 60 secondi, con un massimo di 5 email di conferma all'ora.\"*\n\n5. **\"entrambe le operazioni\" is imprecise**\n   Current: *\"dopo 10 tentativi in 15 minuti, entrambe le operazioni vengono rifiutate per un massimo di 15 minuti\"*\n   \"operazioni\" does not fit the two things being refused (wrong passwords and failed sign-ins). Correct to: *\"dopo 10 in 15 minuti, sia le password errate sia gli accessi non riusciti vengono rifiutati per un massimo di 15 minuti\"* (or *\"entrambe le cose vengono rifiutate\"*).\n\n6. **\"un nuovo indirizzo richiede la tua password attuale\" is semantically odd**\n   Current: *\"quindi un nuovo indirizzo richiede la tua password attuale\"*\n   An address cannot \"require\" a password. Correct to: *\"quindi per un nuovo indirizzo serve la tua password attuale\"*.\n\n7. **\"La tua email attuale viene ripristinata\" changes the nuance**\n   Current: *\"La tua email attuale viene ripristinata\"*\n   \"ripristinata\" suggests an active restoration; the source \"comes back\" means the field reverts. Correct to: *\"Il campo torna a mostrare la tua email attuale\"* (or *\"La tua email attuale torna al suo posto\"*).\n\n8. **Fragment in the \"Only the capitals changed\" admonition**\n   Current: *\"nessuna password, la modifica viene salvata subito\"*\n   \"No password\" is a fragment as in English, but in Italian it reads ungrammatically. Correct to: *\"non serve la password: la modifica viene salvata subito\"*.\n\n9. **Broken coordination in the \"Once the Address Has Changed\" bullet**\n   Current: *\"il vecchio indirizzo riceve un avviso della modifica, senza nulla del nuovo, e cosa fare se non sei stato tu\"*\n   The address \"receives … and what to do\" does not hold together syntactically. Correct to: *\"il vecchio indirizzo riceve un avviso della modifica, senza alcun riferimento al nuovo indirizzo, con l'indicazione di cosa fare se non sei stato tu\"*.\n\n10. **Calque in the \"Why your password\" admonition**\n    Current: *\"qualcuno con un momento a disposizione dentro la tua sessione aperta\"*\n    \"dentro la tua sessione aperta\" is not idiomatic for \"inside your open session\". Correct to: *\"chiunque abbia anche solo un attimo di accesso alla tua sessione aperta\"*.\n\n11. **Vague verb in the capitals note**\n    Current: *\"Solo le lettere da A a Z corrispondono in questo modo\"*\n    \"corrispondono\" is unclear here. Correct to: *\"Solo per le lettere da A a Z vale questa equivalenza\"* (or *\"vengono equiparate in questo modo\"*).\n\n12. **\"sul dispositivo su cui l'hai fatto\"**\n    Current: *\"rimani connesso sul dispositivo su cui l'hai fatto\"*\n    The action originates from the device, so prefer: *\"sul dispositivo da cui l'hai fatto\"*.\n\n13. **\"con il modo per tornare all'accesso\"**\n    Current: *\"Che non funziona, con il modo per tornare all'accesso.\"*\n    Too vague for \"with the way back to the sign-in\". Correct to: *\"Che non funziona, con il link per tornare alla pagina di accesso.\"*\n\n14. **Ambiguous pronoun in the opening paragraph**\n    Current: *\"attende anche che tu lo confermi dal nuovo indirizzo\"*\n    \"lo\" is easy to misread; the source stresses agency (\"you must be the one\"). Correct to: *\"attende anche che sia tu a confermarlo dal nuovo indirizzo\"*.\n\n15. **Minor: save-button phrasing**\n    Current: *\"il pulsante di salvataggio dell'email\"*\n    This can be read as \"the button that saves the email\". Prefer *\"il pulsante di salvataggio del campo Email\"* for precision.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 419.4
+        "elapsed_s": 419.4,
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:09:23.296205+00:00",
@@ -21414,7 +21428,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Capitalization terminology**: « quelles que soient les majuscules » is not idiomatic for “in any capitals”. Use « quelle que soit la casse ». In the admonition, « Seules les lettres A à Z sont équivalentes de cette manière » should be « Seules les lettres A à Z sont comparées sans tenir compte de la casse ».\n- **Missing counted noun**: « après 10 en 15 minutes » is unclear. Change to « après 10 tentatives en 15 minutes », and preferably « les deux types de tentative sont refusés pendant 15 minutes maximum ».\n- **Pronoun ambiguity**: « c'est vous qui devez l'ouvrir » grammatically points to « adresse », which cannot be opened. Replace with « c'est vous qui devez ouvrir le message de confirmation reçu à cette adresse » or « ouvrir le lien de confirmation ».\n- **Awkward/ambiguous sentence**: « Le lien ne confirme que depuis l'intérieur de votre compte. Dès son ouverture... » should be clearer: « La confirmation par ce lien ne fonctionne que depuis votre compte connecté. Dès que la page s'ouvre, avant tout clic, elle vérifie le lien sans l'utiliser. »\n- **Repeated unnatural calque**: « sans rien de la nouvelle adresse », « sans rien de la nouvelle », « sans rien de l'ancienne » should be « sans aucune information sur la nouvelle adresse » and « sans révéler l'ancienne adresse ». Also « s'il ne s'agit pas de vous » → « si vous n'êtes pas à l'origine de la demande » in both occurrences.\n- **UI list clarity**: « affiche ... la date d'expiration de son lien, **Renvoyer** et **Annuler la demande** » should make clear these are buttons and better render “when its link expires”: « affiche ... le moment où son lien expire, ainsi que les boutons **Renvoyer** et **Annuler la demande** ».\n- **Incomplete construction**: « avec, au moment où vous confirmez » is not grammatical enough in French. Use « avec ces liens, au moment où vous confirmez » or « avec eux, lorsque vous confirmez ».\n- **Colloquial/incorrect verb choices**: « dès que le nouvel e-mail est parti » → « dès que le nouvel e-mail a été envoyé » ; « Si l'e-mail ne part pas » → « Si l'e-mail ne peut pas être envoyé ». In the same parenthetical, « trop de demandes » is vague; prefer « trop d'envois demandés ».\n- **“Sign-in” rendered too literally**: « ouvre la connexion » and « chemin de retour vers la connexion » should be « ouvre la page de connexion » and « le moyen de revenir à la page de connexion ».\n- **Awkward literal phrase**: « une personne disposant d'un instant dans votre session ouverte » → « une personne qui aurait un bref accès à votre session ouverte ».\n- **Terminology consistency**: « mots de passe erronés » vs « mots de passe incorrects ». Since the UI message uses « incorrect », use « incorrects » consistently, e.g. « Les mots de passe incorrects saisis ici... » and « La même limite sur les mots de passe incorrects ».\n- **Minor precision**: « même s'il attend encore dans votre ancienne boîte aux lettres » → « même celui qui se trouve encore dans votre ancienne boîte aux lettres ».\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 575.5
+        "elapsed_s": 575.5,
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:09:23.296227+00:00",
@@ -21425,16 +21441,18 @@
         "critique": "<translation_critique>\n<improvements>\nNo se detectan desviaciones de los términos obligatorios del glosario ni problemas estructurales: se conservan encabezados, anclas, tablas, admoniciones, HTML, enlaces y atributos. Las mejoras son de precisión semántica y naturalidad:\n\n1. En la fila sobre contraseñas incorrectas: «... cuentan juntos: tras 10 en 15 minutos, ambos se rechazan durante hasta 15 minutos». Suena forzado y omite “intentos”; además, «desde la misma dirección» es ambiguo. Corrección: «Las contraseñas incorrectas introducidas aquí y los inicios de sesión fallidos con tu nombre de usuario desde la misma dirección IP cuentan para el mismo límite: tras 10 intentos en 15 minutos, ambos se rechazan durante un máximo de 15 minutos».\n\n2. En la fila «Otro motivo...»: «Vuelve tu correo actual» es poco natural y puede leerse como que “el correo vuelve”. Mejor: «Tu correo actual vuelve a aparecer» o «Se restaura tu correo actual».\n\n3. En la admonición «Solo han cambiado las mayúsculas»: «`Anna@example.com` para `anna@example.com`» usa mal «para» en sentido de sustitución. Corrección: «`Anna@example.com` en lugar de `anna@example.com` sigue siendo tu dirección...».\n\n4. «El enlace solo confirma desde dentro de tu cuenta» hace que «el enlace» sea el sujeto de «confirma» y resulta ambiguo. Mejor: «La confirmación mediante el enlace solo funciona desde dentro de tu cuenta» o «El enlace solo confirma si se abre desde dentro de tu cuenta».\n\n5. En la tabla de la página del enlace: «con el camino de vuelta al inicio de sesión» es una traducción demasiado literal. Mejor: «con la opción de volver al inicio de sesión» o «con un enlace para volver al inicio de sesión».\n\n6. En «Si el correo no se envía...»: «el correo no está disponible ahora, se solicitaron demasiados» es ambiguo (“correo” puede ser el mensaje) y «demasiados» queda sin sustantivo. Corrección: «el servicio de correo no está disponible en este momento, se solicitaron demasiados correos».\n\n7. En la admonición «Por qué tu contraseña»: «alguien que tenga un momento dentro de tu sesión abierta» es literal y poco natural. Mejor: «alguien que tenga acceso momentáneo a tu sesión abierta».\n\n8. «Si no llega alguno» puede interpretarse como “si no llega ninguno”. Para mayor claridad: «Si no llega alguno de los dos».\n\n9. «debe ser accesible» para traducir “must be reachable” es impreciso en contexto de correo. Mejor: «debe poder recibir correo» o «debe ser una dirección que pueda recibir correo».\n\n10. Detalle menor: «válido **24 horas**» → «válido durante **24 horas**».\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 359.1
+        "elapsed_s": 359.1,
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/configuration_accounts/index.en.md": {
-    "md5": "ecffb664358e9abb21a916b4ea1dae93",
+    "md5": "0781eaecad61b236f22105625c785808",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:05:47.022787+00:00",
     "analysis": "[{\"name\": \"sign up / sign-ups\", \"keywords\": [\"user registration sign-up form meaning; create account registration vs newsletter signup; LibreFolio accounts and sign-ups\"]}, {\"name\": \"account\", \"keywords\": [\"user account vs financial brokerage account; LibreFolio account limit; authentication account definition\"]}, {\"name\": \"initial administrator\", \"keywords\": [\"bootstrap admin account first start; initial administrator setup; LibreFolio initial admin\"]}, {\"name\": \"asset search\", \"keywords\": [\"financial instrument search; asset as security ticker symbol; LibreFolio asset search providers\"]}, {\"name\": \"provider (active providers)\", \"keywords\": [\"market data provider API integration; enable disable data provider; LibreFolio providers search order\"]}, {\"name\": \"instance\", \"keywords\": [\"software instance self-hosted deployment; LibreFolio instance definition; single installation server\"]}, {\"name\": \"account limit\", \"keywords\": [\"maximum number of user accounts; instance user cap; LibreFolio user limit\"]}, {\"name\": \"failed sign-ins\", \"keywords\": [\"failed login attempts; authentication failure count; rate limiting login attempts\"]}, {\"name\": \"password guessing\", \"keywords\": [\"brute force attack password guessing; login rate limit mitigation; credential stuffing\"]}, {\"name\": \"behind a proxy\", \"keywords\": [\"reverse proxy forwarded headers X-Forwarded-For; application behind proxy client IP; login limit behind proxy\"]}, {\"name\": \"turning it off\", \"keywords\": [\"disable login attempt limit; turn off rate limiting configuration; LibreFolio login limit disable\"]}, {\"name\": \"setup link\", \"keywords\": [\"one-time setup link administrator; password reset setup URL token; first start setup link\"]}, {\"name\": \"search order\", \"keywords\": [\"provider priority order search results; ordered list of data providers; LibreFolio search order\"]}, {\"name\": \"web search (for new assets)\", \"keywords\": [\"fallback web search asset page; find asset page when no provider matches; LibreFolio web search\"]}, {\"name\": \"A set variable wins\", \"keywords\": [\"explicitly set variable takes precedence; configuration precedence env vs settings; override rule\"]}, {\"name\": \"Global Settings\", \"keywords\": [\"LibreFolio global settings page; application-wide settings UI; Settings Administration menu\"]}, {\"name\": \"Settings › Administration\", \"keywords\": [\"breadcrumb navigation menu path; Settings Administration section; MkDocs UI path notation\"]}, {\"name\": \"defaults of a new account\", \"keywords\": [\"default settings for newly created user; account template defaults; registration defaults\"]}, {\"name\": \"address of the links\", \"keywords\": [\"base URL of generated links; application base address configuration; links in emails URL\"]}, {\"name\": \"which providers an instance keeps\", \"keywords\": [\"retain enabled providers; keep providers configured; provider list maintained by instance\"]}, {\"name\": \"the active accounts are over it\", \"keywords\": [\"accounts exceeding the limit; over the account cap; active users above threshold\"]}, {\"name\": \"restart / docker compose up -d\", \"keywords\": [\"restart LibreFolio container; docker compose up -d command; apply env changes restart\"]}, {\"name\": \".env file\", \"keywords\": [\"dotenv environment file; LibreFolio .env configuration; environment variables file\"]}, {\"name\": \"Secrets (Configuration: Secrets and Plugin Settings)\", \"keywords\": [\"application secrets credentials API keys; plugin settings configuration; LibreFolio secrets\"]}, {\"name\": \"Startup Checks, Browser Protections\", \"keywords\": [\"startup validation checks; browser security headers protections; LibreFolio configuration security\"]}, {\"name\": \"Stopping the Server\", \"keywords\": [\"shut down server procedure; stop LibreFolio service; graceful shutdown documentation\"]}, {\"name\": \"the matching choices\", \"keywords\": [\"corresponding settings options; equivalent configuration choices in UI; matching options mapping\"]}]",
@@ -21449,7 +21467,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Structural — stray wrapper tags.** The Italian file contains `<translation>` and `</translation>` tags that do not exist in the source. If these are not stripped by the build pipeline, MkDocs will render/extrude them into the published page. Remove them so the file starts directly with `# 👥 Configurazione: ...` and ends with the last related-links bullet.\n\n2. **Semantic/grammar — \"il limite di accessi falliti\"** (intro paragraph). *\"the limit on failed sign-ins\"* requires the preposition *su* in Italian; the bare genitive reads as \"the limit made of failed sign-ins\". Correct to: *\"il limite sugli accessi falliti\"*.\n\n3. **Semantic accuracy — \"dietro un proxy\"** (table, row 3). In the source this is a compressed list of topics (\"The limit that stops password guessing, **behind a proxy**, and turning it off\"), i.e. what happens when the instance runs behind a reverse proxy. Italian *\"dietro un proxy\"* reads as if the limit itself sits behind a proxy, which is misleading. Suggest: *\"Il limite che blocca i tentativi di indovinare la password, il suo comportamento dietro un proxy e la possibilità di disattivarlo\"* (or keep the noun style: *\"...e la sua disattivazione\"*). No information is added — the implicit English ellipsis is simply made explicit.\n\n4. **Register/naturalness — \"quando nessun provider ci riesce\"** (table, row 6). *\"ci riesce\"* is colloquial and vague; the referent of *ci* is unclear in a table cell. Use: *\"La ricerca web che trova la pagina di un asset quando nessun provider riesce a trovarla\"*.\n\n5. **Consistency of list-item style — \"Crea il file `.env`\"** (Related section). The other items in the same list are noun phrases (\"Segreti, impostazioni dei plugin\", \"Controlli all'avvio, …\"), while this one is an imperative, mirroring the English section title \"Create the `.env` File\". Use a noun phrase: *\"Creazione del file `.env`\"*.\n\n6. **Clarity — \"l'indirizzo dei link\"** (table, row 1). *\"the address of the links\"* is a literal calque that is ambiguous in Italian (which address? of which links?). Prefer *\"l'indirizzo usato nei link\"* (or *\"l'indirizzo su cui si basano i link\"*), which conveys the same meaning without adding content.\n\n7. **Style — \"quanti account può contenere\" / \"quali provider mantiene un'istanza\"**. For an instance holding accounts and providers, *contenere* is container-like and *mantiene* post-posed after the subject is slightly awkward. Suggested: *\"quanti account può ospitare\"* and *\"quali provider un'istanza mantiene\"* (subject before verb). Both are minor but improve fluency.\n\n8. **Terminology — confirmed compliant.** All glossary-relevant terms in this page are rendered correctly: *asset → asset* (never \"risorsa\"/\"bene\"), *provider → provider*, *settings → impostazioni* (*\"Impostazioni globali\"*, *\"impostazioni dei plugin\"*), *self-hosted/Docker* left as-is. No deviations to fix. Also verified as correct and to be left untouched: the anchors `{: #related }`, all relative link paths (`../configuration/index.md`, `sign_ups.md`, etc.), the code spans `.env` and `docker compose up -d`, all emoji (👥 📏 🚦 👑 🔌 🔎 🔗 📄), bold spans, the `—` separators, and the `›` breadcrumb separator. No translator's notes were added — good.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 359.0
+        "elapsed_s": 359.0,
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:05:47.018420+00:00",
@@ -21460,7 +21480,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **« la limite d'échecs de connexion »** (intro) — grammaticalement bancal ; on limite un nombre, pas des échecs. Corriger en : « la limite du nombre d'échecs de connexion ».\n\n2. **« La limite qui bloque la devinette de mots de passe, derrière un proxy, et sa désactivation »** (tableau, ligne 🚦) — « devinette » est maladroit et la construction à trois virgules est ambiguë en français. Proposer : « La limite qui empêche de deviner les mots de passe, son comportement derrière un proxy et sa désactivation ».\n\n3. **« lorsque les comptes actifs la dépassent »** (tableau, ligne 📏) — ce sont les comptes qui sont actifs, mais c'est leur *nombre* qui dépasse la limite. Corriger en : « et lorsque le nombre de comptes actifs la dépasse ».\n\n4. **« lorsqu'aucun fournisseur n'y parvient »** (tableau, ligne 🔎) — le pronom « y » est vague. Corriger en : « lorsqu'aucun fournisseur ne la trouve » (ou « ne parvient à la trouver »).\n\n5. **« l'adresse des liens »** (tableau, ligne 👥) — calque littéral peu clair ; il s'agit de l'URL de base utilisée dans les liens. Corriger en : « l'adresse utilisée dans les liens ».\n\n6. **Incohérence de capitalisation dans la section « Voir aussi »** — les intitulés de sections liées mélangent majuscule initiale et minuscule : « Créer le fichier `.env`, options principales, paramètres définis par les outils » ; « Secrets, paramètres des plugins » ; « Vérifications au démarrage, protections du navigateur, arrêt du serveur ». Dans la source, tous les intitulés sont capitalisés. Harmoniser, par exemple : « Créer le fichier `.env`, Options principales, Paramètres définis par les outils » ; « Secrets, Paramètres des plugins » ; « Vérifications au démarrage, Protections du navigateur, Arrêt du serveur ».\n\n7. **« (… la première page du guide, explique le fichier et ses autres options) »** (intro) — la virgule d'apposition rend la phrase lourde et peut prêter à confusion. Préférer : « la première page du guide, qui explique le fichier et ses autres options ».\n\n8. **« Une variable définie l'emporte »** (intro) — correct mais elliptique ; pour lever l'ambiguïté sur l'origine de la variable : « Une variable définie dans le fichier `.env` l'emporte » (à ne retenir que si le sens « définie dans le fichier » est bien celui de la source, ce que le contexte confirme).\n\nRemarque : la terminologie du glossaire est respectée (actif, fournisseur, paramètres), les liens, le bloc `{: #related }`, les emojis, le tableau et le gras sont correctement préservés ; aucun problème structurel n'est à signaler.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 359.0
+        "elapsed_s": 359.0,
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:05:47.022787+00:00",
@@ -21471,7 +21493,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Mandatory glossary deviations:** The glossary maps *settings* → *configuración*, but the translation uses *Ajustes* and leaves one UI path in English:\n   - `[Ajustes globales]` → `[Configuración global]`\n   - `(**Settings › Administration**)` → `(**Configuración › Administración**)`\n   - `Configuración: Secretos y ajustes de plugins` → `Configuración: Secretos y configuración de plugins`\n   - `Secretos, ajustes de plugins` → `Secretos, configuración de plugins`\n\n2. **Untranslated human-readable UI text:** `**Settings › Administration**` remains in English. The separator `›` should stay, but the labels should be translated, e.g. `**Configuración › Administración**`.\n\n3. **Ambiguous rendering of “behind a proxy”:** In `El límite que detiene la adivinación de contraseñas, detrás de un proxy, y cómo desactivarlo`, the phrase `detrás de un proxy` dangles and can incorrectly modify `adivinación`. Also, `adivinación de contraseñas` is unnatural. Prefer: `El límite que frena los intentos de adivinar contraseñas, su funcionamiento detrás de un proxy y cómo desactivarlo.`\n\n4. **Ambiguous pronoun in the web-search row:** `cuando ningún proveedor lo hace` is unclear; `lo` can be read as referring to the page or to the action. Use `cuando ningún proveedor la encuentra` so it clearly refers to `la página`.\n\n5. **Clarity for “Sign-ups”:** `Cuentas y registros` can be read as “Accounts and records/logs” rather than “Accounts and sign-ups.” If the project does not already use `registro` as its standard UI term for sign-up, prefer `Cuentas y altas` or `Cuentas y registros de usuarios`, and keep that wording consistent in the table.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 299.8
+        "elapsed_s": 299.8,
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -22146,11 +22170,11 @@
     }
   },
   "user/settings/profile/password.en.md": {
-    "md5": "e04ad75f351d45ab31910edf511a21c6",
+    "md5": "2916dede646cc448a506a96cdb8e5942",
     "langs_done": [
-      "it",
       "es",
-      "fr"
+      "fr",
+      "it"
     ],
     "last_translated": "2026-12-11T14:57:53.920992+00:00",
     "analysis": "[{\"name\": \"Change Password\", \"keywords\": [\"UI action label; account security settings; password management; LibreFolio profile settings\"]}, {\"name\": \"Profile tab\", \"keywords\": [\"settings UI; account profile; tab navigation; user account page\"]}, {\"name\": \"with no unlock needed\", \"keywords\": [\"UI availability; account unlock; profile editing; security settings access\"]}, {\"name\": \"Current Password\", \"keywords\": [\"password change form; authentication; existing password field; UI label\"]}, {\"name\": \"New Password\", \"keywords\": [\"password change form; credential update; password policy; UI label\"]}, {\"name\": \"Confirm New Password\", \"keywords\": [\"password confirmation field; form validation; password change; UI label\"]}, {\"name\": \"Cancel\", \"keywords\": [\"dialog button; UI action; discard changes; standard interface label\"]}, {\"name\": \"Save\", \"keywords\": [\"dialog button; UI action; submit form; persist changes; standard interface label\"]}, {\"name\": \"dialog\", \"keywords\": [\"modal dialog; UI component; password change modal; web application interface\"]}, {\"name\": \"field\", \"keywords\": [\"form field; input field; UI component; password form\"]}, {\"name\": \"checklist\", \"keywords\": [\"password policy checklist; dynamic validation list; UI requirement list; form validation\"]}, {\"name\": \"at least 8 characters\", \"keywords\": [\"password length rule; minimum length; password policy; character count\"]}, {\"name\": \"uppercase letter\", \"keywords\": [\"password complexity rule; capital letter; Unicode case; password policy\"]}, {\"name\": \"lowercase letter\", \"keywords\": [\"password complexity rule; small letter; Unicode case; password policy\"]}, {\"name\": \"a number\", \"keywords\": [\"password complexity rule; digit; numeric character; password policy\"]}, {\"name\": \"special character\", \"keywords\": [\"password symbol rule; non-alphanumeric character; punctuation; password policy\"]}, {\"name\": \"must differ from the current one\", \"keywords\": [\"password reuse prevention; password history policy; new password validation\"]}, {\"name\": \"Letters of any alphabet\", \"keywords\": [\"Unicode letters; internationalization; password policy; accented characters\"]}, {\"name\": \"neither a letter, a number nor a space\", \"keywords\": [\"special character definition; whitespace; password symbol rule; character categories\"]}, {\"name\": \"Password does not meet security requirements\", \"keywords\": [\"exact UI error message; password policy validation; server rejection; form error\"]}, {\"name\": \"server\", \"keywords\": [\"backend server; server-side validation; application architecture; password policy enforcement\"]}, {\"name\": \"refuses\", \"keywords\": [\"server rejection; validation failure; authentication refusal; password policy error\"]}, {\"name\": \"You stay signed in here\", \"keywords\": [\"session persistence; current session; authentication state; password change behavior\"]}, {\"name\": \"Every other device signed in to your account is signed out\", \"keywords\": [\"session invalidation; active sessions; account security; device logout\"]}, {\"name\": \"password-reset link\", \"keywords\": [\"password reset token; email link; account recovery; link invalidation\"]}, {\"name\": \"stops working\", \"keywords\": [\"token invalidation; expired reset link; password change security behavior; session revocation\"]}, {\"name\": \"Too Many Wrong Passwords\", \"keywords\": [\"rate limiting; brute-force protection; authentication error; password change security\"]}, {\"name\": \"wrong current passwords\", \"keywords\": [\"failed authentication; incorrect password; password change form; rate limiting\"]}, {\"name\": \"failed sign-ins\", \"keywords\": [\"authentication failures; login attempts; rate limiting; account security\"]}, {\"name\": \"from the same address\", \"keywords\": [\"IP address; client address; rate limiting; ambiguous address term; authentication throttling\"]}, {\"name\": \"count together\", \"keywords\": [\"rate limit aggregation; failed attempts; authentication throttling; combined counter\"]}, {\"name\": \"After 10 in 15 minutes\", \"keywords\": [\"rate limiting threshold; failed attempts window; authentication lockout; security policy\"]}, {\"name\": \"for up to 15 minutes\", \"keywords\": [\"temporary lockout; rate limit duration; authentication throttling; security policy\"]}, {\"name\": \"the right password\", \"keywords\": [\"correct password; authentication success; lockout behavior; security policy\"]}, {\"name\": \"keeps what you typed in its three fields\", \"keywords\": [\"form state retention; dialog behavior; password form fields; UI error handling\"]}, {\"name\": \"once the wait is over\", \"keywords\": [\"lockout expiration; retry after delay; authentication throttling; UI message\"]}, {\"name\": \"as for the email\", \"keywords\": [\"cross-reference; email change password confirmation; rate limiting consistency; ambiguous wording\"]}, {\"name\": \"Changing Your Email\", \"keywords\": [\"account settings; email address change; security settings; documentation cross-reference\"]}, {\"name\": \"If You Forgot Your Password\", \"keywords\": [\"account recovery; forgot password flow; sign-in help; password reset documentation\"]}, {\"name\": \"Reset it from the sign-in page\", \"keywords\": [\"password reset; sign-in page; account recovery; authentication UI\"]}, {\"name\": \"username\", \"keywords\": [\"user identifier; login name; authentication; account credentials\"]}]",
@@ -22165,7 +22189,9 @@
         "critique": "<translation_critique>\n<improvements>\nNo mandatory glossary deviations or structural breakages were found: headings/anchors, links, HTML block, `data-*` attributes, emojis, and translated `alt` text are preserved. The following are accuracy and fluency improvements:\n\n- **Internal terminology consistency:** In step 2, `dell'elenco sotto il campo` should be `dell'elenco di controllo sotto il campo`, matching the heading `L'elenco di controllo` and the later references. This keeps the checklist term consistent throughout the page.\n- **Alt text accuracy:** `La finestra di dialogo Cambia password sopra la scheda Profilo` renders “over” ambiguously. Use `La finestra di dialogo Cambia password sovrapposta alla scheda Profilo` to clearly convey that the dialog overlays the Profile tab.\n- **More accurate rendering of “signed in”:** `Tutti gli altri dispositivi connessi al tuo account vengono disconnessi` is awkward and can mean “connected to your account”. Better: `Tutti gli altri dispositivi su cui hai eseguito l'accesso al tuo account vengono disconnessi`.\n- **Clarify “wrong current passwords”:** `Le password attuali errate` is ambiguous. Use `I tentativi con password attuale errata e gli accessi falliti...` to make clear these are failed attempts, not multiple current passwords.\n- **Minor fluency and precision:** `riprova quando l'attesa è terminata` → `riprova al termine dell'attesa`; `nei suoi tre campi` → `nei tre campi`; and `Un carattere speciale è qualsiasi cosa che non sia...` → `Un carattere speciale è qualsiasi carattere che non sia...`, since the context is characters rather than “things”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 297.6
+        "elapsed_s": 297.6,
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:57:53.920992+00:00",
@@ -22176,7 +22202,9 @@
         "critique": "<translation_critique>\n<improvements>\nNo mandatory glossary deviation or structural issue was found: the heading IDs, links, emoji, HTML block, and `data-*` attributes are preserved, and the `alt` text is translated. The following changes would improve accuracy and naturalness:\n\n- In “la modification comme la connexion avec votre nom d'utilisateur depuis cette adresse sont refusées…”, “comme” can be read as a comparison. Use “la modification et la connexion avec votre nom d'utilisateur depuis cette adresse sont refusées…” to mirror “both the change and the sign-in”.\n- “Les mots de passe actuels erronés et les connexions échouées…” is semantically loose: the source refers to wrong attempts, not to current passwords that are themselves wrong. Prefer “Les saisies incorrectes du mot de passe actuel et les tentatives de connexion échouées avec votre nom d'utilisateur depuis la même adresse sont comptabilisées ensemble, comme pour [l'e-mail].”\n- “la liste de vérification indique les règles manquantes” can mean that rules are missing from the list. To translate “which rules are missing”, write “la liste de vérification indique quelles règles ne sont pas respectées”.\n- “Si le serveur refuse encore le nouveau mot de passe” can be read as “refuses the new password again”. For “still refuses”, prefer “Si le serveur refuse toujours le nouveau mot de passe”.\n- “La liste de vérification suit ce que vous saisissez” is literal. A more natural rendering is “La liste de vérification s'actualise au fil de votre saisie”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 176.3
+        "elapsed_s": 176.3,
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:04:49.682750+00:00",
@@ -22187,7 +22215,9 @@
         "critique": "<translation_critique>\n<improvements>\nNo structural issues were found: headings, anchors, links, HTML attributes, and untranslatable values are preserved correctly. The following are the most impactful accuracy and grammar corrections:\n\n1. **Final related bullet — object pronoun agreement**  \n   Current: “Restablécelo desde la página de inicio de sesión.”  \n   Problem: “lo” is masculine, but the antecedent is “contraseña” (feminine). The sentence is also clearer if the object is made explicit.  \n   Corrected: “Restablece la contraseña desde la página de inicio de sesión.”  \n   Alternative with pronoun: “Restablécala desde la página de inicio de sesión.”\n\n2. **“signed in to your account” nuance**  \n   Current: “Se cerrará la sesión en cualquier otro dispositivo conectado a tu cuenta”  \n   Problem: “conectado” means “connected,” not “signed in.” This weakens the security meaning of the source sentence.  \n   Corrected: “Se cerrará la sesión en cualquier otro dispositivo que tenga la sesión iniciada en tu cuenta.”\n\n3. **Rate-limit sentence — missing/ambiguous noun**  \n   Current: “Tras 10 en 15 minutos...”  \n   Problem: This is awkward and ambiguous in Spanish. The source means “after 10 [attempts] in 15 minutes.”  \n   Corrected: “Tras 10 intentos en 15 minutos...”\n\n4. **Counting phrase — naturalness**  \n   Current: “se cuentan juntos”  \n   Problem: Understandable, but less idiomatic and slightly ambiguous in this security context.  \n   Corrected: “se contabilizan conjuntamente” or “se cuentan en conjunto.”  \n   This is lower priority than items 1–3.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 297.6
+        "elapsed_s": 297.6,
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -22284,7 +22314,7 @@
     }
   },
   "admin/backup_restore/restore_app.en.md": {
-    "md5": "468e741b4ba09578bca045d0d394ba72",
+    "md5": "49a1196b6e3b670f609c6c6d436c2f9a",
     "langs_done": [
       "es",
       "fr",
@@ -22304,7 +22334,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 540.9,
-        "stamped_at": "2026-12-24T13:11:01.341228+00:00",
+        "stamped_at": "2026-12-24T18:48:25.064026+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -22317,7 +22347,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 512.0,
-        "stamped_at": "2026-12-24T13:11:01.341228+00:00",
+        "stamped_at": "2026-12-24T18:48:25.064026+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -22330,7 +22360,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 512.8,
-        "stamped_at": "2026-12-24T13:11:01.341228+00:00",
+        "stamped_at": "2026-12-24T18:48:25.064026+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -23526,7 +23556,7 @@
     }
   },
   "user/settings/profile/index.en.md": {
-    "md5": "27b2379c6f9064914b16002915b9beac",
+    "md5": "cb450048d76a6626f050d6943dfc6388",
     "langs_done": [
       "es",
       "fr",
@@ -23546,7 +23576,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 519.5,
-        "stamped_at": "2026-12-22T17:19:43.825740+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -23559,7 +23589,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 201.9,
-        "stamped_at": "2026-12-22T17:19:43.825740+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -23572,7 +23602,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 519.5,
-        "stamped_at": "2026-12-22T17:19:43.825740+00:00",
+        "stamped_at": "2026-12-24T17:47:02.446601+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -23854,7 +23884,7 @@
     }
   },
   "user/assets/detail/profile/index.en.md": {
-    "md5": "1aac5d63f9d426465280c53b26e25506",
+    "md5": "6e093f7737f459335a068e9d7457f78b",
     "langs_done": [
       "es",
       "fr",
@@ -23874,7 +23904,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 469.8,
-        "stamped_at": "2026-12-24T00:26:33.094760+00:00",
+        "stamped_at": "2026-12-24T18:43:24.687740+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -23887,7 +23917,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 513.9,
-        "stamped_at": "2026-12-24T00:26:33.094760+00:00",
+        "stamped_at": "2026-12-24T18:43:24.687740+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -23900,7 +23930,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 333.2,
-        "stamped_at": "2026-12-24T00:26:33.094760+00:00",
+        "stamped_at": "2026-12-24T18:43:24.687740+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -24188,7 +24218,7 @@
     }
   },
   "user/assets/detail/profile/enrichers.en.md": {
-    "md5": "f76eb6d18ac36046f31a18c795dbe7f2",
+    "md5": "4106d4388de1ccfadd8d1c77c4a0f2a2",
     "langs_done": [
       "es",
       "fr",
@@ -24208,7 +24238,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=55, translated=56 (Δ+1)\n  L3: src=1 trn=0\n    EN: An **enricher** is a source that reads an asset's profile from a website or a public register. LibreFolio ships five:\n    TR: \n  L4: src=0 trn=1\n    EN: \n    TR: Un **enricher** è una fonte che legge il profilo di un asset da un sito web o da un registro pubblico. LibreFolio ne inc\n  L13: src=1 trn=0\n    EN: An asset can have several enrichers, **in order**: the order is their priority. For each item, the first enricher in\n    TR: \n  L14: src=0 trn=1\n    EN: the list that gives a value wins it; if that source does not answer, the item goes to the next one.\n    TR: Un asset può avere più enricher, **in ordine**: l'ordine è la loro priorità. Per ogni voce vince il valore del primo enr\n  L32: src=2 trn=0\n    EN: In the asset form ([Create & Edit](../../create-edit/index.md)), the **Enrichers** button sits beside **Ask Provider**, \n    TR: \n  L33: src=1 trn=2\n    EN: number of enrichers chosen. It opens the **Asset enrichers** window:\n    TR: Nel modulo dell'asset ([Crea e modifica](../../create-edit/index.md)), il pulsante **Enricher** si trova accanto a **Chi\n  L34: src=0 trn=1\n    EN: \n    TR: riporta il numero di enricher scelti. Apre la finestra **Enricher dell'asset**:\n  L35: src=2 trn=0\n    EN: - **Enrichers chosen** — the list, in its order. Drag a row to move it (arrows on a phone); **#1** is the first to be\n    TR: \n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # 🔌 Enrichers: where the data comes from {: #enrichers }\n    ## 🧩 Choose the enrichers {: #choose-enrichers }\n      ### 🔎 Recognized on opening {: #enrichers-recognize }\n      ### 🌐 Search online {: #enrichers-search-online }\n    ## 🕐 When the profile is read {: #when-read }\n    ## 🔗 Related",
         "structural_issues": 1,
         "elapsed_s": 429.7,
-        "stamped_at": "2026-12-16T12:08:01.722496+00:00",
+        "stamped_at": "2026-12-24T18:43:24.687740+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -24223,7 +24253,7 @@
         "elapsed_s": 273.8,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=55, translated=57 (Δ+2)\n  L13: src=1 trn=2\n    EN: An asset can have several enrichers, **in order**: the order is their priority. For each item, the first enricher in\n    TR: Un actif peut avoir plusieurs enrichisseurs, **dans un ordre précis** : cet ordre **définit leur priorité**. Pour chaque\n  L29: src=0 trn=3\n    EN: \n    TR: Dans le formulaire de l'actif ([Créer et modifier](../../create-edit/index.md)), le bouton **Enrichisseurs** se trouve à\n  L31: src=0 trn=2\n    EN: \n    TR: - **Enrichisseurs choisis** — la liste, dans son ordre. Faites glisser une ligne pour la déplacer (flèches sur téléphone\n  L32: src=2 trn=5\n    EN: In the asset form ([Create & Edit](../../create-edit/index.md)), the **Enrichers** button sits beside **Ask Provider**, \n    TR: - Ouvrez une ligne (✏️, **Modifier la liaison**) pour **Rechercher sur** cette source, définir le **Type d'identifiant**\n  L33: src=1 trn=2\n    EN: number of enrichers chosen. It opens the **Asset enrichers** window:\n    TR: - **Afficher les autres enrichisseurs** liste ceux qui ne figurent pas dans la liste, avec la raison (*retiré par vous*,\n  L34: src=0 trn=1\n    EN: \n    TR: - **Utiliser ces enrichisseurs** renvoie la liste au formulaire de l'actif. Rien n'est enregistré tant que vous n'avez p\n  L35: src=2 trn=0\n    EN: - **Enrichers chosen** — the list, in its order. Drag a row to move it (arrows on a phone); **#1** is the first to be\n    TR: \n  L38: src=3 trn=0\n    EN: - Open a row (✏️, **Change the binding**) to **Search on** that source, set the **Identifier type** and the\n    TR: </div>\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # 🔌 Enrichers: where the data comes from {: #enrichers }\n    ## 🧩 Choose the enrichers {: #choose-enrichers }\n      ### 🔎 Recognized on opening {: #enrichers-recognize }\n      ### 🌐 Search online {: #enrichers-search-online }\n    ## 🕐 When the profile is read {: #when-read }\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-16T12:08:01.722496+00:00",
+        "stamped_at": "2026-12-24T18:43:24.687740+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -24236,7 +24266,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 400.4,
-        "stamped_at": "2026-12-16T12:08:01.722496+00:00",
+        "stamped_at": "2026-12-24T18:43:24.687740+00:00",
         "stamped_by": "translate-stamp"
       }
     }

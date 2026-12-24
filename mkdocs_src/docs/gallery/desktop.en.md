@@ -44,6 +44,14 @@ A sign-in with an address not verified yet: the notice to open the activation li
     <img class="gallery-img" data-category="auth" data-name="login-verify-email" alt="Login — Verify Your Email">
 </div>
 
+### 🪪 Login — With Your Own Provider
+
+The sign-in card when a sign-in provider is set up: its button under the password.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="auth" data-name="login-sso" alt="Login — With Your Own Provider">
+</div>
+
 ### ⬆️ Update Available
 
 The post-login modal announcing a newer release, with current vs latest version and links to the updating guide.
@@ -440,6 +448,14 @@ Administrators can configure system-wide settings.
     <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Global Settings">
 </div>
 
+### 🔑 Password Sign-in (Admin)
+
+Who may still sign in with a password, once a sign-in provider is set up.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="password-login" alt="Password Sign-in (Admin)">
+</div>
+
 ### 👥 Users (Admin)
 
 The Users tab of the administrator: the places, the accounts and the account links.
@@ -616,6 +632,14 @@ A new address waiting for its confirmation link, with the time it expires and th
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="settings" data-name="profile-email-pending" alt="Email Change Waiting">
+</div>
+
+### 🪪 SSO Account
+
+The Security block of an account linked to the sign-in provider.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="profile-sso" alt="SSO Account">
 </div>
 
 ### 🗑️ Delete Account

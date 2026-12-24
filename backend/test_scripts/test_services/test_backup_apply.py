@@ -5351,6 +5351,31 @@ def with_backup_passwords(database: Path) -> dict[str, str]:
     return hashes
 
 
+#: The providers a backup's accounts are linked to: today's and an earlier one. Neither may appear in a log.
+PROVIDERS = ("https://id.odr.example.net", "https://old-id.odr.example.net/")
+
+
+def link_to_providers(database: Path) -> dict[str, set[str]]:
+    """Every account of ``database`` linked to a person of each of ``PROVIDERS``, as whoever prepared the backup may have
+    done: what ``links_of`` answers then."""
+    with closing(sqlite3.connect(database)) as conn, conn:
+        for user_id, username in conn.execute("SELECT id, username FROM users").fetchall():
+            for issuer in PROVIDERS:
+                conn.execute("INSERT INTO user_identities (user_id, issuer, subject, created_at) VALUES (?, ?, ?, '2026-10-20 10:00:00.000000')", (user_id, issuer, f"subject-of-{username}"))
+    linked = links_of(database)
+    assert linked and set(map(frozenset, linked.values())) == {frozenset(PROVIDERS)}, f"precondition: every account linked twice: {linked}"
+    return linked
+
+
+def links_of(database: Path) -> dict[str, set[str]]:
+    """The providers each account of ``database`` is linked to, by username; every account is there."""
+    with closing(cases.read_only(database)) as conn:
+        found: dict[str, set[str]] = {username: set() for (username,) in conn.execute("SELECT username FROM users")}
+        for username, issuer in conn.execute("SELECT u.username, i.issuer FROM user_identities AS i JOIN users AS u ON u.id = i.user_id"):
+            found[username].add(issuer)
+    return found
+
+
 def state_owner_is(root: Path, user_id: int) -> None:
     """``owner_user_id`` of the waiting restore rewritten in ``restore.json``: what the commit reads, whatever the
     confirmation allowed."""
@@ -5604,6 +5629,52 @@ def test_a_restore_without_an_owner_touches_no_password_at_the_commit(tmp_path, 
     assert (state.status, state.owner_user_id, state.owner_outcome) == ("committed", None, None), f"{profile} via {via}: committed, no owner, no outcome: {state}"
     untouched_but(before, accounts_of(instance.root / DATABASE_ENTRY))
     print_success(f"{profile} via {via}: no password touched")
+
+
+@pytest.mark.parametrize("address", ["free", "of-another-account", "not-set"])
+def test_the_commit_unlinks_the_chosen_account_from_every_provider(tmp_path, databases, checked, monkeypatch, address):
+    """(t) OD-R: a link to a sign-in provider opens an account as its password does, and whoever prepared the backup may have
+    linked the chosen account to themselves: where the commit closes the password, every link of that account goes, an
+    earlier provider's included, whether or not the account takes the owner's address. The others keep theirs. No log line
+    names a provider or a person of it."""
+    apply = apply_module()
+    instance = owner_case(tmp_path, databases, checked, monkeypatch, profile="managed", owner_email=OWNER_EMAIL, candidates=[ADA, ZOE])
+    copy_database = instance.copy / DATABASE_ENTRY
+    if address == "of-another-account":
+        cases.execute(copy_database, f"UPDATE users SET email = '{OWNER_EMAIL.lower()}' WHERE username = 'zoe_admin'")
+    hashes = with_backup_passwords(copy_database)
+    linked = link_to_providers(copy_database)
+    state, events = committed_after(apply, instance, owner_user_id=ADA["user_id"], before_commit=(lambda: owner_email_is(monkeypatch, None)) if address == "not-set" else None)
+    assert state.status == "committed", f"committed: {state}"
+    database = instance.root / DATABASE_ENTRY
+    closed(accounts_of(database)["ada_admin"], hashes["ada_admin"])
+    assert links_of(database) == {**linked, "ada_admin": set()}, "the chosen account's links are gone, the others' stay"
+    assert owner_line(events, instance.stage_id, ADA["user_id"]) == [address == "free"], f"the case is the one it says: {logged(events)}"
+    nothing_secret_logged(events, *PROVIDERS, *(f"subject-of-{name}" for name in linked))
+    print_success(f"address {address}: unlinked with the password")
+
+
+@pytest.mark.parametrize(("profile", "via", "owner_email"), NO_OWNER_NAMED)
+def test_a_restore_without_an_owner_keeps_every_link(tmp_path, databases, checked, monkeypatch, profile, via, owner_email):
+    """(t) OD-R: nobody's password is closed, so nobody's link goes: an instance restored on another server keeps the
+    accounts that sign in only through the provider."""
+    apply = apply_module()
+    instance = owner_case(tmp_path, databases, checked, monkeypatch, profile=profile, owner_email=owner_email, candidates=[ADA, ZOE])
+    linked = link_to_providers(instance.copy / DATABASE_ENTRY)
+    state, _events = committed_after(apply, instance, via=via)
+    assert (state.status, state.owner_user_id) == ("committed", None), f"{profile} via {via}: committed, no owner: {state}"
+    assert links_of(instance.root / DATABASE_ENTRY) == linked, "every link as the backup held it"
+
+
+def test_the_commit_closes_the_chosen_account_of_a_database_without_the_links_table(tmp_path, databases, checked, monkeypatch):
+    """(t) OD-R: a database that never had ``user_identities`` is committed as before: the account closed, nothing raised."""
+    apply = apply_module()
+    instance = owner_case(tmp_path, databases, checked, monkeypatch, profile="managed", owner_email=OWNER_EMAIL, candidates=[ADA, ZOE])
+    hashes = with_backup_passwords(instance.copy / DATABASE_ENTRY)
+    database = instance.root / DATABASE_ENTRY
+    state, _events = committed_after(apply, instance, owner_user_id=ADA["user_id"], before_commit=lambda: cases.execute(database, "DROP TABLE user_identities"))
+    assert state.status == "committed", f"committed: {state}"
+    closed(accounts_of(database)["ada_admin"], hashes["ada_admin"])
 
 
 @pytest.mark.asyncio

@@ -64,5 +64,6 @@ LIBREFOLIO_DEFAULT_LANGUAGE=it
 Consulta [Variables de entorno](../configuration_accounts/sign_ups.md#accounts).
 
 - **El enlace del correo empieza por `LIBREFOLIO_PUBLIC_URL`**, sea cual sea la **Dirección del servidor** que muestre el diálogo: solo la parte secreta del enlace viaja desde el diálogo. El diálogo lo dice encima del botón.
+- Con un proveedor de acceso, la página del enlace de restablecimiento de contraseña también puede vincular el usuario que la persona tiene allí ([Un enlace para volver a entrar](../users/reset_links.md#way-back)).
 - Por qué no salió un correo: [Errores de envío](../email_troubleshooting/sending.md#sending-errors).
 - Cada correo cuenta para el límite por hora.

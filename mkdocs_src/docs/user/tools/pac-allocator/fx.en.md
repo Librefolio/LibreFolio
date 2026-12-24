@@ -7,8 +7,8 @@ than the valuation currency.
 
 The step holds one rate $x$ per currency pair in play, each **Auto** or **Manual**:
 
-- **Auto**: the latest valid rate stored in LibreFolio, read when the step opens and again just before the
-  calculation. No data provider is called.
+- **Auto**: the latest valid rate stored in LibreFolio, read as soon as the plan needs it and again just before
+  the calculation. No data provider is called.
 - **Manual**: your own rate.
 
 It also holds one **Conversion spread** $s$: a percentage of every converted amount, kept as a margin for a change in

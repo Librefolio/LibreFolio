@@ -15,6 +15,7 @@
     import type {PlannerPreview} from '../preview.svelte';
     import {chartPercent, exactSign} from '../result/model';
     import {formatLimitSum, limitSum, type LimitSum} from '../limitSums';
+    import {FxRateReader} from '../fxRead.svelte';
     import {HINT, NOTICE} from '../ui';
     import AssetNameCell from '../shared/AssetNameCell.svelte';
     import CashEntryIcon from '../shared/CashEntryIcon.svelte';
@@ -61,6 +62,17 @@
     /** A weight on «All the cash» that no money can take: its own sentence, which names it. */
     const otherCashRefusal = $derived(Boolean(preview?.reason) && isOtherCashRefusal(preview!.reason!, preview!.reasonEntity));
     const externalRefusal = $derived(Boolean(preview?.reason) && isExternalCashRefusal(draft, preview!.reason!, preview!.reasonEntity));
+    // The preview cannot count without the rates, and the FX step comes later: the step reads the stored ones (PN §9.73).
+    const rates = new FxRateReader();
+    rates.follow(
+        () => draft,
+        () => accountGeneration,
+    );
+    const missingRate = $derived(preview?.reason === 'allocation.fx_rate_missing');
+    /** «A rate is missing» is said only once the read ended without it: until then the line waits. */
+    const rateAwaited = $derived(missingRate && rates.awaited(draft));
+    /** The step that answers the refusal, when one does: the money is chosen on Liquidity, a rate typed on FX. */
+    const fixStep = $derived<PlannerStep | null>(externalRefusal ? 'liquidity' : missingRate && draft.fxNeeded ? 'fx' : null);
     /** «Now» (U5): a Tool that works on positions shows each row's weight today. */
     const showNow = $derived(profile.positions);
 
@@ -485,7 +497,7 @@
             </div>
         </div>
 
-        {#if preview?.state === 'error' && preview.reason}
+        {#if preview?.state === 'error' && preview.reason && !rateAwaited}
             <p class="{HINT} mt-3" role="status" data-testid={testId('targets-preview-reason', profile)} data-reason={preview.reason}>
                 {#if externalRefusal}
                     {$t(EXTERNAL_CASH_KEY)}
@@ -496,13 +508,13 @@
                 {/if}
                 {#if refusedCash}<span class="text-lf-secondary">· {refusedCash}</span>{/if}
             </p>
-            {#if externalRefusal && ongoto}
+            {#if fixStep && ongoto}
                 <Button
-                    label={$t('tools.pacAllocator.planner.actions.goTo', {default: 'Go to {step}', values: {step: $t(stepKey('liquidity'), {default: STEP_FALLBACKS.liquidity})}})}
+                    label={$t('tools.pacAllocator.planner.actions.goTo', {default: 'Go to {step}', values: {step: $t(stepKey(fixStep), {default: STEP_FALLBACKS[fixStep]})}})}
                     variant="link"
                     data-testid={testId('targets-preview-goto', profile)}
-                    data-goto="liquidity"
-                    onclick={() => ongoto?.('liquidity')}
+                    data-goto={fixStep}
+                    onclick={() => ongoto?.(fixStep)}
                 />
             {/if}
         {/if}
@@ -529,7 +541,7 @@
 
 {#snippet noBar()}{/snippet}
 
-<div class="space-y-3" data-testid={testId('targets', profile)} data-preview={preview?.state ?? 'none'} data-stale={stale ? 'true' : 'false'}>
+<div class="space-y-3" data-testid={testId('targets', profile)} data-preview={preview?.state ?? 'none'} data-stale={stale ? 'true' : 'false'} data-busy={rates.busy ? 'true' : 'false'} aria-busy={rates.busy}>
     {#if draft.data.assets.length === 0}
         {@render head(noBar)}
         <p class={NOTICE.info} data-testid={testId('targets-empty', profile)}>{$t('tools.pacAllocator.planner.problems.noAssets', {default: 'Add at least one Asset.'})}</p>

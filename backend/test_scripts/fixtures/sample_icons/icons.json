@@ -1,0 +1,23 @@
+[
+    {"id": "8d200417-4a5b-5d85-9833-28ed76519779", "file": "apple.png", "asset": "Apple Inc."},
+    {"id": "c5b3fed1-c67d-579e-a448-073f9a9b1c45", "file": "microsoft.png", "asset": "Microsoft Corporation"},
+    {"id": "a43bdf0c-977e-5c75-8242-5c486c56e012", "file": "tesla.png", "asset": "Tesla, Inc."},
+    {"id": "12b3905d-f2a2-5d1e-9b01-67ae9d372666", "file": "nvidia.png", "asset": "NVIDIA Corporation"},
+    {"id": "900891b2-9199-5f69-afd7-b0c62a9ec1cc", "file": "etf-world.png", "asset": "Amundi Core MSCI World UCITS ETF Acc"},
+    {"id": "382bb7f5-5bcf-54b4-95b3-8815c68a56b1", "file": "etf-semiconductors.png", "asset": "Amundi MSCI Semiconductors UCITS ETF Acc"},
+    {"id": "18ee3aa5-b3e8-564f-af7a-e491b72659e1", "file": "etf-world-usd.png", "asset": "iShares Core MSCI World UCITS ETF USD (Acc)"},
+    {"id": "e4782126-7c84-5f79-a635-cc73f9868975", "file": "index-us.png", "asset": "S&P 500"},
+    {"id": "4f939db9-52b7-5c38-8e0d-611a628c762c", "file": "index-world.png", "asset": "MSCI World Index"},
+    {"id": "d587ca9b-4ba9-5c38-9908-221bf50bbab8", "file": "gold.png", "asset": "Gold Spot Price"},
+    {"id": "7422b9fa-e5f9-5a3f-a169-cfa23d155541", "file": "bitcoin.png", "asset": "Bitcoin"},
+    {"id": "504adeac-860a-59ab-84e6-933f7d090ca6", "file": "ethereum.png", "asset": "Ethereum"},
+    {"id": "ee32b309-4ded-57e7-b3a8-786954b9c035", "file": "btp-italia.png", "asset": "BTP Italia 2028"},
+    {"id": "b489cb2c-8e5b-596e-aa3f-ef392a5cfd73", "file": "btp-piu.png", "asset": "BTP Più Sc Fb33 EUR"},
+    {"id": "f0b87a0e-c074-52c4-a680-b8edf299a0c6", "file": "loan-milano.png", "asset": "RE Loan Milano"},
+    {"id": "8e142c0c-a58e-5978-851e-132100c7b40d", "file": "loan-roma.png", "asset": "RE Loan Roma"},
+    {"id": "533a6c26-c39c-5665-a15f-f4487c1d07a9", "file": "stock-krw.png", "asset": "Test KRW Stock"},
+    {"id": "52e09abe-966b-5490-a295-fe219b894ab4", "file": "harbourlane.png", "broker": "Harbourlane Savings"},
+    {"id": "7d85fc41-78d6-5582-936c-aa2c056b17e4", "file": "blockvale.png", "broker": "Blockvale Wallet"},
+    {"id": "6d3a8062-e9e0-597c-9e75-1e0a485c6a1a", "file": "brickvale.png", "broker": "Brickvale Loans"},
+    {"id": "06248262-64ea-57cf-a814-97e9b827b2ce", "file": "broker-hidden.png", "broker": "Hidden Admin Broker", "in_the_demo": false}
+]

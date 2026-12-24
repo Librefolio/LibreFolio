@@ -50,6 +50,8 @@ with a **Create your account** button).
 - 🔒 As soon as the page opens, the address bar loses the secret part of the link. Keep the message: if the page says
   the link is incomplete, open it again from there.
 - 🚪 If the page says that registration is disabled, the administrator has closed sign-ups for now: ask them.
+- 🪪 If the page has a button with the name of a sign-in provider, press it to use the account you have there: you choose no
+  password, and your email address is the one of the provider.
 - 📬 If the instance asks you to confirm your email, do it before you sign in ([below](#verify-email)).
 
 ---

@@ -9,6 +9,7 @@
 | `LIBREFOLIO_WEB_LINK_FINDER_API_KEY` | `LIBREFOLIO_WEB_LINK_FINDER_API_KEY_FILE` | La clé d'un service de recherche payant, pour le moteur `apikey` de la [recherche web](../configuration_accounts/web_search.md#optional-web-search-for-new-assets). |
 | `LIBREFOLIO_SMTP_PASSWORD` | `LIBREFOLIO_SMTP_PASSWORD_FILE` | Le mot de passe du serveur SMTP qui envoie les e-mails de LibreFolio : [E-mail](../email/index.md). |
 | `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN` | `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` | Le jeton du lien de configuration de l'administrateur initial : [L'administrateur initial](../configuration_accounts/initial_admin.md#initial-admin). |
+| `LIBREFOLIO_OIDC_CLIENT_SECRET` | `LIBREFOLIO_OIDC_CLIENT_SECRET_FILE` | Le secret du client de LibreFolio chez votre fournisseur de connexion : [SSO](../configuration_accounts/sso.md#librefolio-oidc-client-secret). |
 
 Un plugin peut avoir ses propres secrets, comme la clé API d'une source de données payante : [Paramètres des plugins](plugin_settings.md#plugin-settings).
 
@@ -31,6 +32,7 @@ Si le fichier ne fournit pas le secret :
 | Variable | Quand elle est lue | Si le fichier ne fournit pas le secret |
 | --- | --- | --- |
 | `JWT_SECRET_FILE`, `LIBREFOLIO_INSTANCE_KEY_FILE`, `LIBREFOLIO_ADMIN_BOOTSTRAP_TOKEN_FILE` | au démarrage | **Le serveur s'arrête au démarrage.** L'erreur nomme la variable et le chemin, jamais le secret. Cela couvre un fichier manquant, illisible, vide ou ne contenant que des blancs (uniquement des espaces et des sauts de ligne), qui n'est pas du texte UTF-8 ou qui dépasse 64 Kio. |
+| `LIBREFOLIO_OIDC_CLIENT_SECRET_FILE` | au démarrage, uniquement lorsque `LIBREFOLIO_OIDC_ISSUER` est défini | **Le serveur s'arrête au démarrage**, comme ci-dessus. |
 | `LIBREFOLIO_WEB_LINK_FINDER_API_KEY_FILE` | uniquement lorsqu'une recherche utilise le moteur `apikey` | Le serveur ne s'arrête pas : la recherche continue sans la recherche web, avec un avertissement dans le journal (`web_link_finder: …; disabling`) ; la recherche propre aux fournisseurs continue de fonctionner. |
 | `LIBREFOLIO_SMTP_PASSWORD_FILE` | uniquement lorsque `LIBREFOLIO_SMTP_HOST` est défini | Le serveur ne s'arrête pas : l'e-mail reste désactivé, avec une erreur dans le journal (`Email configuration cannot be used: email stays off`). |
 

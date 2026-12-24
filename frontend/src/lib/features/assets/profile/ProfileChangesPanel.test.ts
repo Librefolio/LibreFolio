@@ -164,7 +164,9 @@ describe('ProfileChangesPanel', () => {
 
         await forgetRow('1');
 
-        await waitFor(() => expect(screen.getByTestId('profile-changes-pager')).toHaveAttribute('data-page', '0'));
+        // Twenty changes left, one page: the first page again, and no page selector any more
+        await waitFor(() => expect(screen.getByTestId('profile-change-what-5')).toBeInTheDocument());
+        expect(screen.queryByTestId('profile-changes-pager')).toBeNull();
         const pages = readAssetProfile.mock.calls.map((call) => (call[2] as {changes: {page: number}}).changes.page);
         expect(pages).toEqual([0, 1, 1, 0]);
     });
