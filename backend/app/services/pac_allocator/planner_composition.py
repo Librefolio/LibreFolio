@@ -12,6 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from fractions import Fraction
+from typing import Literal
 
 from backend.app.schemas.pac_allocator.evidence import InfeasibilityProvenProof, NotProvenProof, RebalancerOptimalProvenProof, SolverStatusWitness
 from backend.app.schemas.pac_allocator.issues import PlannerIssue
@@ -71,6 +72,9 @@ class _Search:
     same_score: bool = False
     #: The search this one was made after, all it held being a plan the replay refuses (``planner._searched_again``).
     refused: _Search | None = None
+    #: Why a closed search is not proven yet, or not at all (``wide_question``): the wide model has still to be asked for a better
+    #: plan, or it answered with one the replay refuses.
+    doubt: Literal["unasked", "refused"] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,7 +107,7 @@ def _conclude(view: ExactPolicyView, search: _Search, *, published: CandidateAct
     ``published`` is the candidate this result publishes — SCIP's, after the
     Decimal replay accepted it — or ``None`` when nothing is published.
     """
-    return conclude_with_solver(search.solver, objective_codes=_objective_codes(view), published=published, outer_model=search.program is not None and search.program.outer, same_score=search.same_score)
+    return conclude_with_solver(search.solver, objective_codes=_objective_codes(view), published=published, outer_model=search.program is not None and search.program.outer and not search.program.strict, same_score=search.same_score, doubted=search.doubt is not None)
 
 
 def _ready_result(
