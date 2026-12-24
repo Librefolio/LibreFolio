@@ -189,6 +189,7 @@ PAC_PLANNER_IDLE_CASH_TEST_PATH = "backend/test_scripts/test_services/test_pac_p
 PAC_PLANNER_LIMIT_MARGIN_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_limit_margin.py"
 PAC_PLANNER_REFUSED_PLAN_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_refused_plan.py"
 PAC_PLANNER_KEPT_CENT_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_kept_cent.py"
+PAC_PLANNER_WIDE_QUESTION_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_wide_question.py"
 PAC_PLANNER_PREVIEW_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_preview.py"
 PAC_PLANNER_REFERENCE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_reference.py"
 PAC_PLANNER_SLIP_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_slip.py"
@@ -325,6 +326,13 @@ def services_pac_planner_kept_cent(verbose: bool = False, test_names: list = Non
     print_section("Services: Planner Kept Cent")
     cmd = _build_pytest_cmd(PAC_PLANNER_KEPT_CENT_TEST_PATH, test_names)
     return run_command(cmd, "Planner kept cent tests", verbose=verbose)
+
+
+def services_pac_planner_wide_question(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the question asked of the wide model before a plan is called proven: when it is asked, and how it ends."""
+    print_section("Services: Planner Wide Question")
+    cmd = _build_pytest_cmd(PAC_PLANNER_WIDE_QUESTION_TEST_PATH, test_names)
+    return run_command(cmd, "Planner wide question tests", verbose=verbose)
 
 
 def services_pac_planner_other_cash(verbose: bool = False, test_names: list = None) -> bool:
@@ -3766,6 +3774,14 @@ Note: No backend server required.
         services_pac_planner_kept_cent,
         name="Planner Kept Cent",
         desc="A plan the money pays to the cent is found and proven: purchases, exchanges, fees and sales of both Tools, one cent short, the wide model at the end of the time",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-wide-question",
+        services_pac_planner_wide_question,
+        name="Planner Wide Question",
+        desc="The question to the wide model before a plan is called proven: when it is asked, a better plan, a refusal, an error, the time, the rounds, a process killed",
         isolation="pure",
     )
     add_test(
