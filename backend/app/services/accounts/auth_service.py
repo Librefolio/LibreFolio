@@ -169,7 +169,11 @@ def create_jwt_token(user_id: int, ttl_hours: int, session_version: int) -> str:
 
 
 class PurposeTokenExpiredError(Exception):
-    """A token this server signed for ``purpose``, past its time."""
+    """A token this server signed for the purpose asked, past its time: ``claims`` is what it said."""
+
+    def __init__(self, claims: dict[str, Any]):
+        super().__init__("a token past its time")
+        self.claims = claims
 
 
 def create_purpose_token(purpose: str, claims: Mapping[str, Any], ttl: timedelta) -> str:
@@ -182,12 +186,14 @@ def create_purpose_token(purpose: str, claims: Mapping[str, Any], ttl: timedelta
 def read_purpose_token(purpose: str, token: str) -> dict[str, Any] | None:
     """The claims of a token signed here for ``purpose``, None for anything else; ``PurposeTokenExpiredError`` past its time."""
     try:
-        claims = jwt.decode(token, _JWT_SECRET, algorithms=[_JWT_ALGORITHM], options={"require": ["exp", "purpose"]})
-    except jwt.ExpiredSignatureError:
-        raise PurposeTokenExpiredError(purpose) from None
+        claims = jwt.decode(token, _JWT_SECRET, algorithms=[_JWT_ALGORITHM], options={"require": ["exp", "purpose"], "verify_exp": False})
     except jwt.InvalidTokenError:
         return None
-    return claims if claims["purpose"] == purpose else None
+    if claims["purpose"] != purpose:
+        return None
+    if claims["exp"] <= utcnow().timestamp():
+        raise PurposeTokenExpiredError(claims)
+    return claims
 
 
 def decode_jwt_token(token: str) -> Optional[SessionClaims]:
