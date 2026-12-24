@@ -10,7 +10,7 @@ La tarjeta **Restaurar un archivo**, bajo **Copia de seguridad de la instancia**
 2. **Escribe la contraseña**, para una copia de seguridad segura: la ventana la pide antes de enviar nada. Rellena **Contraseña de la copia de seguridad** y haz clic en **Comprobar la copia de seguridad**. Una contraseña incorrecta responde *Contraseña incorrecta, o el archivo fue modificado: vuelve a escribir la contraseña.*; el archivo de copia de seguridad permanece en el servidor y el siguiente intento no lo vuelve a enviar. **Cancelar** olvida el archivo de copia de seguridad.
 3. **Deja que se compruebe.** El servidor comprueba el archivo de copia de seguridad sobre una copia, como hace `backup restore --dry-run` ([Comprobar una copia de seguridad](check.md#check)), fase por fase. **Detener la comprobación** la descarta; una comprobación aún en curso se descarta en cuanto termina.
 4. **Lee el informe**, en la ventana **Lo que haría esta restauración** ([más abajo](#what-the-report-says)). Cerrar la ventana, durante la comprobación o después, conserva la comprobación para más tarde.
-5. **Escribe la palabra.** La ventana muestra una palabra real, elegida al azar, de 6 a 10 letras en el idioma de la interfaz: escríbela a mano, ya que el campo rechaza el texto pegado y soltado. Encima, cuando hay datos que proteger, la ventana indica el espacio máximo que ocupa la copia de seguridad previa del inicio. Para un archivo de copia de seguridad que no se puede restaurar, no aparecen ni la palabra ni **Restaurar y reiniciar**: solo el botón que lo descarta.
+5. **Escribe la palabra.** La ventana muestra una palabra real, elegida al azar, de 6 a 10 letras en el idioma de la interfaz: escríbela a mano, ya que el campo rechaza el texto pegado y soltado. Encima, cuando hay datos que proteger, la ventana indica el espacio máximo que ocupa la copia de seguridad previa del inicio. Para un archivo de copia de seguridad que no se puede restaurar, no aparecen ni la palabra ni **Restaurar y reiniciar**: solo el botón que lo descarta. Si la ventana enumera copias de seguridad que eliminar, [marca también la casilla](#allow-removing).
 6. **Restaurar y reiniciar.** LibreFolio se reinicia de inmediato, para todos, y una ventana cubre la página: **LibreFolio se está reiniciando**. Ese inicio hace la copia de seguridad previa y luego aplica la restauración ([El inicio tras una restauración](next_start.md#next-start)).
 
 !!! tip "🗃️ Restaurar una copia de seguridad que conserva el servidor"
@@ -43,6 +43,15 @@ La comprobación se ejecuta sobre una copia y no cambia nada: la ventana muestra
 - ⏰ **Hasta cuándo** se conserva el archivo de copia de seguridad subido: 24 horas después de la comprobación.
 
 Debajo del informe: **Descartar este archivo** descarta la comprobación y su copia, y no se restaura nada. **Lo decido después** cierra la ventana y conserva la comprobación: la tarjeta muestra *Una restauración espera tu decisión hasta …*, con **Retomar**, que vuelve a abrir el mismo informe, y **Descartar**, desde cualquier pestaña o dispositivo de un administrador.
+
+### 🧹 Cuando pueden eliminarse copias de seguridad {: #allow-removing }
+
+Si al servidor puede faltarle espacio para la copia de seguridad previa, un recuadro amarillo sobre la palabra enumera las copias de seguridad conservadas en el servidor que la restauración puede eliminar.
+
+1. Con **Descargar**, en su fila, baja las que necesites.
+2. Marca **Entiendo: las copias de la lista pueden eliminarse**. **Restaurar y reiniciar** necesita tanto la marca como la palabra.
+
+La restauración elimina solo las que necesita, las más antiguas primero ([Cuando la copia de seguridad previa no tiene espacio](next_start.md#safety-room)).
 
 ---
 

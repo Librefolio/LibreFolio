@@ -14,6 +14,7 @@ docker compose exec librefolio python dev.py backup restore /app/backend/data/pr
 ```
 
 - 🧪 Hasta que escribas `restore`, nada cambia: LibreFolio sigue ejecutándose con sus datos.
+- 🧹 Si la copia de seguridad previa puede necesitar el espacio de copias de seguridad conservadas en el servidor, el comando las enumera y te pide antes que escribas `delete` ([`--allow-removing-backups`](../cli_backup/restore.md#restore-allow)).
 - 🛑 Después todos se quedan parados mientras dura el reinicio, y vuelven a iniciar sesión ([El inicio tras una restauración](next_start.md#next-start)).
 - 🏁 El comando espera el desenlace, cinco minutos como máximo: `✅ The restore was applied`, o por qué no se aplicó ([Cómo termina](../cli_backup/restore.md#restore-outcomes)). `backup pending` lo vuelve a decir siempre que lo necesites.
 - 🖥️ Instalación en el host: `pipenv run ./dev.py backup restore <archive>`.
@@ -25,6 +26,7 @@ docker compose exec librefolio python dev.py backup restore /app/backend/data/pr
 ## 🤖 En un script {: #restore-cli-script }
 
 - ✅ `--yes` confirma sin preguntar: LibreFolio se reinicia enseguida, para todos. El [código de salida](../cli_backup/restore.md#restore-outcomes) dice cómo terminó.
+- 🧹 `--yes` por sí sola nunca permite eliminar copias de seguridad: cuando la copia de seguridad previa puede necesitar su espacio, no se restaura nada. Añade [`--allow-removing-backups`](../cli_backup/restore.md#restore-allow) para permitirlo.
 - 🔐 Una copia de seguridad segura (`.lfbk`): `backup restore` pide la contraseña antes de la comprobación, o la lee con `--password-file` o `--password-stdin`, como hace `inspect` ([Comprobar una copia de seguridad](check.md#check-secure)). En un script, usa una de las dos opciones junto con `--yes`.
 
 ---
