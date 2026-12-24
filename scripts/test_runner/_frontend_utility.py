@@ -1021,6 +1021,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/steps/BrokersStep.positionsOnly.test.ts",
             "src/lib/features/tools/pac-allocator/planner/preview.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.preview.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.rates.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.selection.test.ts",
             "src/lib/features/tools/pac-allocator/planner/issues.rebalancer.test.ts",
             "src/lib/features/tools/pac-allocator/planner/issues.solverError.test.ts",
