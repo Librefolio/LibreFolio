@@ -4,14 +4,14 @@ moved into the house — and its history line, which has no value where the card
 
 Module under test: ``backend/app/services/financial_math/returns.py``. Two new functions:
 
-* ``period_mwrr(nav_snapshots, cash_flows, end_date, end_nav) -> MWRRPoint``: the card's MWRR. No
-  value (``MWRRPoint(end_date, None)``) without snapshots, without cash flows, with an end NAV ≤ 0,
+* ``period_mwrr(nav_snapshots, cash_flows, end_date, end_nav) -> PeriodMWRRPoint``: the card's MWRR. No
+  value (``mwrr`` None) without snapshots, without cash flows, with an end NAV ≤ 0,
   or with a net invested ≤ 0. Otherwise ``calculate_mwrr(cash_flows, first.nav, end_nav,
   first.date, end_date)``, ``first`` being the first snapshot by date. The net invested is the
   capital that solve sees: ``first.nav + Σ −amount`` over the flows with ``first.date < date ≤
   end_date`` (deposits are negative). A flow of the first date is inside ``first.nav``, and a flow
   before it is outside the window, so neither counts — for the solve as for the guard.
-* ``period_mwrr_series(nav_snapshots, cash_flows) -> list[MWRRPoint]``: the line. ``[]`` with fewer
+* ``period_mwrr_series(nav_snapshots, cash_flows) -> list[PeriodMWRRPoint]``: the line. ``[]`` with fewer
   than two snapshots or without cash flows; otherwise one point per snapshot after the first (by
   date), each ``period_mwrr`` of the snapshots up to and including it, on its date and NAV. Its last
   point is the card.
@@ -40,6 +40,9 @@ Also from MF-K1, checked here through both functions:
   snapshot's date is already inside the first NAV and is not counted again (``rebase_to_period``
   documents why).
 
+Section 8 (TJ-B12, developer decision of 24/12/2026): a portfolio emptied to exactly 0 has a rate, up to the day it was
+emptied, and the period's rate (``cumulative``) is taken over the days its money was at work (``days``).
+
 Expected rates are literal only where a closed form gives them: one amount in, one amount out
 ``days`` later, rate = (out / in) ** (365 / days) − 1, which over 365 days is exactly out / in − 1.
 Elsewhere the tests assert the contract's identities, and prove on their own data that the XIRR has
@@ -56,8 +59,8 @@ Pure: no database, no server, no network.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from datetime import date
+from collections.abc import Mapping, Sequence
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -98,7 +101,20 @@ def _single_on_prefix(navs: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlow
     return calculate_mwrr(list(cash_flows), ordered[0].nav, ordered[index].nav, ordered[0].date, ordered[index].date)
 
 
-def _card_on_prefix(navs: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput], index: int) -> MWRRPoint:
+def _rate(point) -> MWRRPoint:
+    """The annual rate of a ``PeriodMWRRPoint``, as the single solve gives it (its days and its period's rate: section 8)."""
+    return MWRRPoint(point.date, point.mwrr)
+
+
+def _card(navs: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput], end_date: date, end_nav: Decimal) -> MWRRPoint:
+    return _rate(returns.period_mwrr(navs, cash_flows, end_date, end_nav))
+
+
+def _rates(navs: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput]) -> list[MWRRPoint]:
+    return [_rate(point) for point in returns.period_mwrr_series(navs, cash_flows)]
+
+
+def _card_on_prefix(navs: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput], index: int):
     """``period_mwrr`` of the snapshots up to the snapshot ``index`` (by date), on its date and NAV,
     with every flow: what the line's point there must be."""
     ordered = _by_date(navs)
@@ -114,7 +130,7 @@ def _line(navs: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput]) -> l
     assert [point.date for point in line] == [snapshot.date for snapshot in ordered[1:]], "one point per snapshot after the first"
     assert line == [_card_on_prefix(navs, cash_flows, index) for index in range(1, len(ordered))], "each point is the card on its prefix"
     assert line[-1] == returns.period_mwrr(navs, cash_flows, ordered[-1].date, ordered[-1].nav), "the last point is the card"
-    return line
+    return [_rate(point) for point in line]
 
 
 def _summed_per_date(cash_flows: Sequence[CashFlowInput]) -> list[CashFlowInput]:
@@ -150,7 +166,7 @@ class TestNetWithdrawals:
         assert all(snapshot.nav > 0 for snapshot in navs)
         assert all(_single_on_prefix(navs, flows, index).mwrr is not None for index in range(1, len(navs)))
 
-        assert returns.period_mwrr(navs, flows, date(2026, 1, 1), navs[-1].nav) == MWRRPoint(date=date(2026, 1, 1), mwrr=None)
+        assert _card(navs, flows, date(2026, 1, 1), navs[-1].nav) == MWRRPoint(date=date(2026, 1, 1), mwrr=None)
 
         line = _line(navs, flows)
         # 1 April, day 90: 1000 in, 1200 out. The withdrawal comes after it and does not count.
@@ -186,7 +202,7 @@ class TestANavNotAboveZero:
         # changes sign, so the XIRR has a root there. The None below is the rule's.
         assert _single_on_prefix(navs, flows, 2).mwrr is not None
 
-        assert returns.period_mwrr(navs[:3], flows, date(2025, 7, 1), nav) == MWRRPoint(date=date(2025, 7, 1), mwrr=None)
+        assert _card(navs[:3], flows, date(2025, 7, 1), nav) == MWRRPoint(date=date(2025, 7, 1), mwrr=None)
 
         line = _line(navs, flows)
         # 1 April, day 90: 1000 in, 450 + 600 out.
@@ -204,9 +220,9 @@ class TestANavNotAboveZero:
         flows = [CashFlowInput(date(2025, 1, 1), Decimal("-1000")), CashFlowInput(date(2025, 7, 2), Decimal("600"))]
 
         assert calculate_mwrr(flows, Decimal("1000"), end_nav, date(2025, 1, 1), date(2026, 1, 1)).mwrr is not None
-        assert returns.period_mwrr(navs, flows, date(2026, 1, 1), end_nav) == MWRRPoint(date=date(2026, 1, 1), mwrr=None)
+        assert _card(navs, flows, date(2026, 1, 1), end_nav) == MWRRPoint(date=date(2026, 1, 1), mwrr=None)
 
-        card = returns.period_mwrr(navs, flows, date(2026, 1, 1), Decimal("500"))
+        card = _card(navs, flows, date(2026, 1, 1), Decimal("500"))
         assert card == calculate_mwrr(flows, Decimal("1000"), Decimal("500"), date(2025, 1, 1), date(2026, 1, 1))
         assert card.mwrr is not None
 
@@ -225,17 +241,17 @@ class TestNothingToMeasure:
 
         assert calculate_mwrr([], Decimal("1000"), Decimal("1080"), date(2025, 1, 1), date(2026, 1, 1)).mwrr == Decimal("0.080000")
 
-        assert returns.period_mwrr(navs, [], date(2026, 1, 1), Decimal("1080")) == MWRRPoint(date=date(2026, 1, 1), mwrr=None)
-        assert returns.period_mwrr_series(navs, []) == []
+        assert _card(navs, [], date(2026, 1, 1), Decimal("1080")) == MWRRPoint(date=date(2026, 1, 1), mwrr=None)
+        assert _rates(navs, []) == []
 
     def test_no_snapshots(self):
         flows = _flows("2025-01-01 -1000")
 
-        assert returns.period_mwrr([], flows, date(2026, 1, 1), Decimal("1080")) == MWRRPoint(date=date(2026, 1, 1), mwrr=None)
-        assert returns.period_mwrr_series([], flows) == []
+        assert _card([], flows, date(2026, 1, 1), Decimal("1080")) == MWRRPoint(date=date(2026, 1, 1), mwrr=None)
+        assert _rates([], flows) == []
 
     def test_one_snapshot_draws_no_line(self):
-        assert returns.period_mwrr_series(_navs("2025-01-01 1000"), _flows("2025-01-01 -1000")) == []
+        assert _rates(_navs("2025-01-01 1000"), _flows("2025-01-01 -1000")) == []
 
 
 # =============================================================================
@@ -256,7 +272,7 @@ class TestAnOrdinaryPeriod:
     def test_the_card_is_the_single_solve(self):
         navs, flows = _navs(ORDINARY_NAVS), _flows(ORDINARY_FLOWS)
 
-        card = returns.period_mwrr(navs, flows, date(2026, 1, 1), Decimal("9010"))
+        card = _card(navs, flows, date(2026, 1, 1), Decimal("9010"))
 
         assert card == calculate_mwrr(flows, Decimal("5000"), Decimal("9010"), date(2025, 1, 1), date(2026, 1, 1))
         assert card.mwrr is not None
@@ -273,7 +289,7 @@ class TestAnOrdinaryPeriod:
         """And the plain series is the single solve on each prefix (MF-K1, one root policy)."""
         navs, flows = _navs(ORDINARY_NAVS), _flows(ORDINARY_FLOWS)
 
-        assert returns.period_mwrr_series(navs, flows) == calculate_mwrr_series(navs, flows)
+        assert _rates(navs, flows) == calculate_mwrr_series(navs, flows)
         assert calculate_mwrr_series(navs, flows) == [_single_on_prefix(navs, flows, index) for index in range(1, len(navs))]
 
     def test_the_snapshots_are_taken_by_date(self):
@@ -281,8 +297,8 @@ class TestAnOrdinaryPeriod:
         navs, flows = _navs(ORDINARY_NAVS), _flows(ORDINARY_FLOWS)
         shuffled = navs[6:] + navs[:6][::-1]
 
-        assert returns.period_mwrr(shuffled, flows, date(2026, 1, 1), Decimal("9010")) == returns.period_mwrr(navs, flows, date(2026, 1, 1), Decimal("9010"))
-        assert _line(shuffled, flows) == returns.period_mwrr_series(navs, flows)
+        assert _card(shuffled, flows, date(2026, 1, 1), Decimal("9010")) == _card(navs, flows, date(2026, 1, 1), Decimal("9010"))
+        assert _line(shuffled, flows) == _rates(navs, flows)
 
 
 # =============================================================================
@@ -300,7 +316,7 @@ class TestThePeriodEdges:
         flows = [CashFlowInput(date(2025, 1, 1), Decimal("-1000")), CashFlowInput(date(2026, 1, 1), Decimal(end_flow))]
 
         assert calculate_mwrr(flows, Decimal("1000"), Decimal(end_nav), date(2025, 1, 1), date(2026, 1, 1)).mwrr == Decimal("0.080000")
-        assert returns.period_mwrr(navs, flows, date(2026, 1, 1), Decimal(end_nav)) == MWRRPoint(date=date(2026, 1, 1), mwrr=Decimal("0.080000"))
+        assert _card(navs, flows, date(2026, 1, 1), Decimal(end_nav)) == MWRRPoint(date=date(2026, 1, 1), mwrr=Decimal("0.080000"))
 
         line = _line(navs, flows)
         # 2 July 2025 is day 182: 1000 in, 1040 out.
@@ -313,7 +329,7 @@ class TestThePeriodEdges:
         navs = _navs("2025-01-01 1000  2026-01-01 1080")
         flows = _flows("2025-01-01 -600  2025-01-01 -400")
 
-        card = returns.period_mwrr(navs, flows, date(2026, 1, 1), Decimal("1080"))
+        card = _card(navs, flows, date(2026, 1, 1), Decimal("1080"))
 
         assert card == MWRRPoint(date=date(2026, 1, 1), mwrr=Decimal("0.080000"))
         assert _line(navs, flows) == [card]
@@ -328,7 +344,7 @@ class TestThePeriodEdges:
 
         # On the test's own data: the period opens on 1 January with −2000 on that date, and nothing after.
         assert period.cash_flows == (CashFlowInput(date(2025, 1, 1), Decimal("-2000")),)
-        card = returns.period_mwrr(period.nav_snapshots, period.cash_flows, date(2026, 1, 1), Decimal("2160"))
+        card = _card(period.nav_snapshots, period.cash_flows, date(2026, 1, 1), Decimal("2160"))
         assert card == MWRRPoint(date=date(2026, 1, 1), mwrr=Decimal("0.080000"))
         line = _line(period.nav_snapshots, period.cash_flows)
         # 2 July 2025 is day 182: 2000 in, 2100 out.
@@ -357,7 +373,7 @@ class TestOneFlowBuilder:
 
         assert all(point.mwrr is not None for point in line)
         assert line == singles
-        assert line == returns.period_mwrr_series(navs, summed)
+        assert line == _rates(navs, summed)
         assert singles == [_single_on_prefix(navs, summed, index) for index in range(1, len(navs))]
         assert calculate_mwrr_series(navs, flows) == singles
 
@@ -459,7 +475,7 @@ class TestTheCapitalTheSolveSees:
         assert _capital_first_guard(period.cash_flows, date(2026, 1, 1)) == 0
         assert _capital_the_solve_sees(period.nav_snapshots[0], period.cash_flows, date(2026, 1, 1)) == Decimal("1000")
 
-        card = returns.period_mwrr(period.nav_snapshots, period.cash_flows, date(2026, 1, 1), Decimal("1080"))
+        card = _card(period.nav_snapshots, period.cash_flows, date(2026, 1, 1), Decimal("1080"))
 
         assert card == calculate_mwrr(list(period.cash_flows), Decimal("1000"), Decimal("1080"), date(2025, 1, 1), date(2026, 1, 1))
         assert card == MWRRPoint(date=date(2026, 1, 1), mwrr=Decimal("0.080000"))
@@ -484,10 +500,10 @@ class TestTheCapitalTheSolveSees:
         assert _capital_first_guard(flows, date(2026, 1, 1)) < 0
         assert [_single_on_prefix(navs, flows, index) for index in (1, 2)] == [_single_on_prefix(navs, later, index) for index in (1, 2)]
 
-        card = returns.period_mwrr(navs, flows, date(2026, 1, 1), Decimal("1080"))
+        card = _card(navs, flows, date(2026, 1, 1), Decimal("1080"))
 
         assert card == MWRRPoint(date=date(2026, 1, 1), mwrr=Decimal("0.080000"))
-        assert card == returns.period_mwrr(navs, later, date(2026, 1, 1), Decimal("1080"))
+        assert card == _card(navs, later, date(2026, 1, 1), Decimal("1080"))
         line = _line(navs, flows)
         assert line == _line(navs, later)
         # 2 July 2025 is day 182: 1000 in, 1040 out.
@@ -508,10 +524,10 @@ class TestTheCapitalTheSolveSees:
         assert [_single_on_prefix(navs, flows, index) for index in (1, 2, 3)] == [_single_on_prefix(navs, later, index) for index in (1, 2, 3)]
         assert all(_single_on_prefix(navs, flows, index).mwrr is not None for index in (1, 2, 3))
 
-        card = returns.period_mwrr(navs, flows, date(2026, 1, 1), Decimal("300"))
+        card = _card(navs, flows, date(2026, 1, 1), Decimal("300"))
 
         assert card == MWRRPoint(date=date(2026, 1, 1), mwrr=None)
-        assert card == returns.period_mwrr(navs, later, date(2026, 1, 1), Decimal("300"))
+        assert card == _card(navs, later, date(2026, 1, 1), Decimal("300"))
         line = _line(navs, flows)
         assert line == _line(navs, later)
         assert line == _expected_line(navs, flows, [True, False, False])
@@ -547,7 +563,7 @@ class TestTheCapitalTheSolveSees:
         line = _line(navs, flows)
 
         assert line == _expected_line(navs, flows, has_value)
-        assert (returns.period_mwrr(navs, flows, date(2026, 1, 1), navs[-1].nav).mwrr is not None) == has_value[-1]
+        assert (_card(navs, flows, date(2026, 1, 1), navs[-1].nav).mwrr is not None) == has_value[-1]
 
     @pytest.mark.parametrize(
         ("date_from", "has_value"),
@@ -582,4 +598,119 @@ class TestTheCapitalTheSolveSees:
         line = _line(period.nav_snapshots, period.cash_flows)
 
         assert line == _expected_line(period.nav_snapshots, period.cash_flows, has_value)
-        assert returns.period_mwrr(period.nav_snapshots, period.cash_flows, date(2026, 1, 1), Decimal("75")) == MWRRPoint(date=date(2026, 1, 1), mwrr=None)
+        assert _card(period.nav_snapshots, period.cash_flows, date(2026, 1, 1), Decimal("75")) == MWRRPoint(date=date(2026, 1, 1), mwrr=None)
+
+
+# =============================================================================
+# 8. A portfolio that was emptied: the rate of the money in and out, up to that day
+# =============================================================================
+
+
+def _on(day: int) -> date:
+    return date(2022, 1, 1) + timedelta(days=day)
+
+
+def _balancing_rate(amounts: Mapping[int, str]) -> float:
+    """The annual rate that takes the dated amounts to zero, by bisection: not the solver under test."""
+
+    def net(rate: float) -> float:
+        return sum(float(amount) * (1 + rate) ** (-day / 365) for day, amount in amounts.items())
+
+    low, high = -0.9, 5.0
+    assert net(low) > 0 > net(high), "precondition: one change of sign in between"
+    for _ in range(100):
+        middle = (low + high) / 2
+        low, high = (middle, high) if net(middle) > 0 else (low, middle)
+    return low
+
+
+#: 5 000 in, worth ``out`` the day before everything is sold and withdrawn, on day 312.
+def _emptied(out: str) -> tuple[dict[int, str], dict[int, str]]:
+    return {0: "5000", 311: out, 312: "0", 313: "0"}, {0: "-5000", 312: out}
+
+
+LOSS_NAVS, LOSS_FLOWS = _emptied("4487.2")
+GAIN_NAVS, GAIN_FLOWS = _emptied("5379.3")
+AT_A_LOSS, AT_A_GAIN = {0: "-5000", 312: "4487.2"}, {0: "-5000", 312: "5379.3"}
+
+
+class TestAPortfolioThatWasEmptied:
+    """Each expected day: the amounts its rate balances (what the investor put in, less than zero, and got back or still has), the
+    days that money was at work; None where there is no rate."""
+
+    @pytest.mark.parametrize(
+        ("navs", "flows", "expected"),
+        [
+            pytest.param({**LOSS_NAVS, 364: "0"}, LOSS_FLOWS, {311: (AT_A_LOSS | {312: "0", 311: "4487.2"}, 311), 312: (AT_A_LOSS, 312), 313: (AT_A_LOSS, 312), 364: (AT_A_LOSS, 312)}, id="at-a-loss"),
+            pytest.param({**GAIN_NAVS, 364: "0"}, GAIN_FLOWS, {312: (AT_A_GAIN, 312), 364: (AT_A_GAIN, 312)}, id="at-a-gain"),
+            pytest.param(
+                {0: "5000", 149: "5250", 150: "8250", 311: "8400", 312: "0", 400: "0"},
+                {0: "-5000", 150: "-3000", 312: "8400"},
+                {312: ({0: "-5000", 150: "-3000", 312: "8400"}, 312), 400: ({0: "-5000", 150: "-3000", 312: "8400"}, 312)},
+                id="two-deposits",
+            ),
+            pytest.param(
+                {**LOSS_NAVS, 339: "0", 340: "1000", 341: "1000", 705: "1000"},
+                {**LOSS_FLOWS, 340: "-1000"},
+                {339: (AT_A_LOSS, 312), 340: (AT_A_LOSS, 312), 341: ({**AT_A_LOSS, 340: "-1000", 341: "1000"}, 313), 705: ({**AT_A_LOSS, 340: "-1000", 705: "1000"}, 677)},
+                id="refilled-after-a-loss",
+            ),
+            pytest.param(
+                {**GAIN_NAVS, 339: "0", 340: "300", 341: "300"},
+                {**GAIN_FLOWS, 340: "-300"},
+                {340: (AT_A_GAIN, 312), 341: ({**AT_A_GAIN, 340: "-300", 341: "300"}, 313)},
+                id="refilled-after-a-gain-with-less-than-it",
+            ),
+            pytest.param(
+                {**GAIN_NAVS, 349: "0", 350: "5", 351: "5"},
+                GAIN_FLOWS,
+                {349: (AT_A_GAIN, 312), 350: (AT_A_GAIN, 312), 351: ({**AT_A_GAIN, 351: "5"}, 313)},
+                id="a-dividend-arrives-late",
+            ),
+            pytest.param(
+                {**LOSS_NAVS, 339: "0", 340: "1000", 349: "990", 350: "0", 364: "0"},
+                {**LOSS_FLOWS, 340: "-1000", 350: "990"},
+                {350: ({**AT_A_LOSS, 340: "-1000", 350: "990"}, 322), 364: ({**AT_A_LOSS, 340: "-1000", 350: "990"}, 322)},
+                id="emptied-twice",
+            ),
+            # A cost paid afterwards: no rate in debt, and the days in debt are no days at work either
+            pytest.param(
+                {**LOSS_NAVS, 320: "-2", 339: "-2", 340: "98", 341: "98"},
+                {**LOSS_FLOWS, 340: "-100"},
+                {313: (AT_A_LOSS, 312), 320: None, 339: None, 340: ({**AT_A_LOSS, 340: "-2"}, 312), 341: ({**AT_A_LOSS, 340: "-100", 341: "98"}, 313)},
+                id="then-in-debt",
+            ),
+            # A deposit that pays a part of the debt, or takes it to 0, puts no money at work yet
+            pytest.param(
+                {**LOSS_NAVS, 320: "-2", 330: "-1", 340: "0", 345: "0", 350: "100", 351: "100"},
+                {**LOSS_FLOWS, 330: "-1", 340: "-1", 350: "-100"},
+                {330: None, 340: None, 345: None, 350: ({**AT_A_LOSS, 330: "-1", 340: "-1"}, 312), 351: ({**AT_A_LOSS, 330: "-1", 340: "-1", 350: "-100", 351: "100"}, 313)},
+                id="a-debt-paid-in-steps",
+            ),
+            pytest.param({0: "5000", 311: "4000", 312: "0", 364: "0"}, {0: "-5000"}, {311: ({0: "-5000", 311: "4000"}, 311), 312: None, 364: None}, id="all-lost"),
+            pytest.param({0: "5000", 100: "2000", 311: "2000", 312: "0"}, {0: "-5000", 100: "3000"}, {311: ({0: "-5000", 100: "3000", 311: "2000"}, 311), 312: None}, id="withdrawn-in-part-then-all-lost"),
+            # 1 € is left: not emptied, and more came out than went in
+            pytest.param({0: "5000", 311: "5379.3", 312: "1", 364: "1"}, {0: "-5000", 312: "5378.3"}, {311: ({0: "-5000", 311: "5379.3"}, 311), 312: None, 364: None}, id="a-euro-is-left"),
+        ],
+    )
+    def test_the_rate_stands_still_from_that_day_on(self, navs, flows, expected):
+        snapshots = [NAVSnapshot(_on(day), Decimal(value)) for day, value in navs.items()]
+        cash_flows = [CashFlowInput(_on(day), Decimal(amount)) for day, amount in flows.items()]
+        _line(snapshots, cash_flows)  # each point is the card of the period ending there
+        line = {point.date: point for point in returns.period_mwrr_series(snapshots, cash_flows)}
+
+        for day, wanted in expected.items():
+            point = line[_on(day)]
+            if wanted is None:
+                assert (point.mwrr, point.cumulative) == (None, None), day
+                continue
+            amounts, days = wanted
+            rate = _balancing_rate(amounts)
+            assert _close_to(point.mwrr, rate), (day, point, rate)
+            assert (point.days, _close_to(point.cumulative, (1 + rate) ** (days / 365) - 1)) == (days, True), (day, point)
+
+    def test_with_one_deposit_the_period_s_rate_is_its_gain_on_it(self):
+        snapshots = [NAVSnapshot(_on(day), Decimal(value)) for day, value in LOSS_NAVS.items()]
+        cash_flows = [CashFlowInput(_on(day), Decimal(amount)) for day, amount in LOSS_FLOWS.items()]
+        card = returns.period_mwrr(snapshots, cash_flows, _on(364), Decimal("0"))
+        assert (card.days, card.cumulative) == (312, Decimal("-0.102560"))
