@@ -31,7 +31,7 @@
     import L4Simulation from './l4/L4Simulation.svelte';
     import RiskLevelSection from './RiskLevelSection.svelte';
     import RiskPanelHeader from './RiskPanelHeader.svelte';
-    import {leadDivergence, buildDivergenceRows, degradedResults, resultReasons, resultErrorCodes, levelMetadata, comparedAssetId} from './levelHelpers';
+    import {leadDivergence, buildDivergenceRows, degradedResults, resultReasons, resultErrorCodes, resultErrorValues, levelMetadata, comparedAssetId} from './levelHelpers';
     import {levelErrorHealth, partialNotice} from './partialNotice';
     import RiskPartialNotice from './RiskPartialNotice.svelte';
     import {resultByCode, resultByInstance, DAILY_VAR_INSTANCE, MONTHLY_VAR_INSTANCE} from '../riskAnalysisHelpers';
@@ -347,6 +347,8 @@
         }
         return names;
     });
+    /** What the refusals' sentences are filled with: the assets sold short, by name. */
+    let errorValues = $derived(resultErrorValues([...l1Results, contributionResult, correlationResult, ...l3Results, ...l4Results], assetNames));
 
     /**
      * L3's table, for its column menu beside the level's manual icon — the lab's place for it
@@ -394,7 +396,7 @@
         <!-- Every level links the risk-metrics index, without an anchor: an anchor would break on the
              translated sites until the index is translated (coordinator's mapping, 29/09/2026). The
              frame places the icon — beside the toggle on L4, which is collapsible. -->
-        <RiskLevelSection level={1} title={$t('risk.levels.l1.title')} testId="risk-level-1" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l1Health)} errorCodes={l1Errors} metadata={l1Metadata}>
+        <RiskLevelSection level={1} title={$t('risk.levels.l1.title')} testId="risk-level-1" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l1Health)} errorCodes={l1Errors} {errorValues} metadata={l1Metadata}>
             <L1HowMuchItHurts {historicalResults} {scopeValue} currency={targetCurrency} loading={initialLoading} />
         </RiskLevelSection>
 
@@ -406,7 +408,7 @@
 
         <!-- One asset (RN-17): nothing to diversify — correlation and risk contribution do not declare the asset scope. -->
         {#if !oneAsset}
-            <RiskLevelSection level={2} title={$t('risk.levels.l2.title')} lead={l2Lead} testId="risk-level-2" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l2Health)} errorCodes={l2Errors} metadata={l2Metadata}>
+            <RiskLevelSection level={2} title={$t('risk.levels.l2.title')} lead={l2Lead} testId="risk-level-2" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l2Health)} errorCodes={l2Errors} {errorValues} metadata={l2Metadata}>
                 <L2Diversification {contributionResult} {correlationResult} {assetNames} loading={initialLoading} />
             </RiskLevelSection>
         {/if}
@@ -422,7 +424,7 @@
                 <L3BenchmarkBars bars={yearlyBars} />
             {/snippet}
 
-            <RiskLevelSection level={3} title={$t('risk.levels.l3.title')} testId="risk-level-3" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l3Health)} errorCodes={l3Errors} metadata={l3Metadata} actions={l3Table ? l3Actions : undefined}>
+            <RiskLevelSection level={3} title={$t('risk.levels.l3.title')} testId="risk-level-3" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l3Health)} errorCodes={l3Errors} {errorValues} metadata={l3Metadata} actions={l3Table ? l3Actions : undefined}>
                 <L3Benchmark {controller} riskFreePercent={appliedRiskFreePercent} period={{start: dateStart, end: dateEnd}} currency={targetCurrency} bind:confirmed={confirmedBenchmark} />
                 {#if trajectory.drawn}
                     <L3Trajectory {trajectory} {assetNames} {assetIcons} bind:tableRef={l3Table} afterTable={l3Bars} />
@@ -453,6 +455,7 @@
             health={l4Health}
             reasons={l4Reasons}
             errorCodes={l4Errors}
+            {errorValues}
             metadata={l4Metadata}
             onfirstopen={() => controller.loadScenarioCatalog()}
         >

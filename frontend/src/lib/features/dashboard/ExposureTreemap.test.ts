@@ -331,6 +331,15 @@ describe('ExposureTreemap — type and broker tiles show their holding group’s
     /** The rows that hold a figure: every one but «—». */
     const figuresIn = (rows: string[]): string[] => rows.filter((value) => value !== EM_DASH);
 
+    it('draws no tile for what is sold short (SH-5)', async () => {
+        const short: GroupedHolding = {...STOCK_NO_GL, asset_id: 3104, asset_name: 'Short Probe', current_value: '-500', nav_weight_percent: '-14.29'};
+        const {broker} = await drawGroups([STOCK_PRICED, short], []);
+
+        const drawn = broker.children?.flatMap((type) => type.children ?? []).map((asset) => asset._meta?.assetId);
+        expect(drawn).toEqual([STOCK_PRICED.asset_id]);
+        expect(JSON.stringify(lastDraw()?.tree)).not.toContain('Short Probe');
+    });
+
     it('shows the group’s G/L and share — not a sum that counts a holding without G/L as cost — and «—» for a group not sent', async () => {
         // The backend's groups for these holdings. The stocks count only the one whose G/L is known: 100 on a cost of
         // 900. The broker counts both priced holdings: 100 − 200 on a cost of 900 + 2 200. The bond group is not sent.

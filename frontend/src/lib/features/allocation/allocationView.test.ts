@@ -141,6 +141,7 @@ describe('matrixModel', () => {
             {asset_class: 'BOND', key: 'Unknown', amount: '0.00', share_of_portfolio: '0.00'},
         ],
         unattributed: [{reason: 'no_country' as const, amount: '880.00'}],
+        shorts: '0',
     };
     const view = makeView({dimension: 'geography', matrix});
     const all = () => true;
