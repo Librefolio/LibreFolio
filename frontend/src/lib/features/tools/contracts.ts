@@ -61,8 +61,10 @@ export class ToolClientError extends Error {
     readonly httpStatus: number | undefined;
     readonly issues: readonly ToolClientIssue[];
     readonly issueCount: number;
+    /** The answer was cut on its way: reading it failed, or it stopped before its end. Not one that was read and refused. */
+    readonly connectionLost: boolean;
 
-    constructor(kind: ToolClientErrorKind, code: ToolClientErrorCode, options: {httpStatus?: number; issues?: readonly ToolClientIssue[]; issueCount?: number} = {}) {
+    constructor(kind: ToolClientErrorKind, code: ToolClientErrorCode, options: {httpStatus?: number; issues?: readonly ToolClientIssue[]; issueCount?: number; connectionLost?: boolean} = {}) {
         super(code);
         this.name = 'ToolClientError';
         this.kind = kind;
@@ -70,6 +72,7 @@ export class ToolClientError extends Error {
         this.httpStatus = options.httpStatus;
         this.issues = Object.freeze([...(options.issues ?? [])]);
         this.issueCount = options.issueCount ?? this.issues.length;
+        this.connectionLost = options.connectionLost ?? false;
     }
 }
 
