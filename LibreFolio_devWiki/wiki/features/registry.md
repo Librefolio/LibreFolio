@@ -2,9 +2,9 @@
 
 > Authoritative list of all LibreFolio features with permanent codes.
 > Codes are assigned at first mention and **never change** even if the feature is renamed/split/superseded.
-> Updated: 2026-04-24 (bootstrap from codebase analysis, phases 0–7 in progress); 2026-10-09 (Release 2 archive: F-100–F-104 added, F-052/F-053/F-055/F-088/F-095 statuses corrected against the code); 2026-10-12 (lint: F-050/F-089/F-092 documented, F-075 superseded, verified on the code and in git); 2026-10-12 (step B5: F-105 guided onboarding; step B6a: F-106 Tool platform; step B6b: F-107 PAC allocator, F-108 Rebalancer planned; step C: F-078 implemented); 2026-10-12 (step B8: F-109 in-app changelog, localized by chapter); 2026-10-12 (folder 02, step R0: F-110–F-113 Risk); 2026-10-12 (C-64, status check: F-048 documented; the planned and idea rows checked against the code, unchanged); 2026-10-13 (the pages checked against the 1.2.0 CHANGELOG: F-114 Benchmark assets added); 2026-11-07 (1.3 closing ingest: F-073 documented, the restore and the space limit); 2026-11-07 (lint against the code: 29 `implemented` rows with a current user, admin or theory page → `documented`; F-087 and F-094 shipped; F-037–F-041 `fullstack` since the backend signal plugins; F-046 `backend`; mkdocs paths of F-005, F-056, F-071 fixed); 2026-12-04 (F-108 Portfolio Rebalancer `documented`, project 67); 2026-12-10 (1.4 ingest: F-081 `documented`, FIFO and LIFO in the lots panel, project 69)
+> Updated: 2026-04-24 (bootstrap from codebase analysis, phases 0–7 in progress); 2026-10-09 (Release 2 archive: F-100–F-104 added, F-052/F-053/F-055/F-088/F-095 statuses corrected against the code); 2026-10-12 (lint: F-050/F-089/F-092 documented, F-075 superseded, verified on the code and in git); 2026-10-12 (step B5: F-105 guided onboarding; step B6a: F-106 Tool platform; step B6b: F-107 PAC allocator, F-108 Rebalancer planned; step C: F-078 implemented); 2026-10-12 (step B8: F-109 in-app changelog, localized by chapter); 2026-10-12 (folder 02, step R0: F-110–F-113 Risk); 2026-10-12 (C-64, status check: F-048 documented; the planned and idea rows checked against the code, unchanged); 2026-10-13 (the pages checked against the 1.2.0 CHANGELOG: F-114 Benchmark assets added); 2026-11-07 (1.3 closing ingest: F-073 documented, the restore and the space limit); 2026-11-07 (lint against the code: 29 `implemented` rows with a current user, admin or theory page → `documented`; F-087 and F-094 shipped; F-037–F-041 `fullstack` since the backend signal plugins; F-046 `backend`; mkdocs paths of F-005, F-056, F-071 fixed); 2026-12-04 (F-108 Portfolio Rebalancer `documented`, project 67); 2026-12-10 (1.4 ingest: F-081 `documented`, FIFO and LIFO in the lots panel, project 69); 2026-12-24 (lint after the 1.5 ingest: F-115 risk trajectory and yearly returns, F-116 coupon calendar, F-117 download my data, F-118 static demo `in-progress`; guide paths of F-056, F-104, F-109, F-111, F-112 fixed)
 >
-> **Macro-level navigation**: for product-level domain narratives (what each domain does, how features cluster, data-flow diagrams), see [`wiki/domains/`](../domains/) — 11 domain pages covering all features.
+> **Macro-level navigation**: for product-level domain narratives (what each domain does, how features cluster, data-flow diagrams), see [`wiki/domains/`](../domains/) — 12 domain pages covering all features.
 
 ## Status Key
 
@@ -40,9 +40,10 @@
 | [[F-007]] | Theme System (dark/light/auto) | frontend | `implemented` | — |
 | [[F-008]] | i18n System (EN/IT/FR/ES, 4 215 keys) | frontend | `implemented` | [`dev/fe/i18n.md`](developer/frontend/i18n/index.md) |
 | [[F-101]] | Global Privacy Mode (hide values) | frontend | `documented` | `user/settings/preferences.en.md` |
-| [[F-104]] | Recommend LibreFolio (social share, copy and go) | frontend | `documented` | `user/settings/about.en.md` |
+| [[F-104]] | Recommend LibreFolio (social share, copy and go) | frontend | `documented` | `user/settings/about/index.en.md` |
 | [[F-105]] | Guided onboarding (Welcome, intro tour, contextual guides) | fullstack | `documented` | [`dev/fe/onboarding.md`](developer/frontend/onboarding/index.md) |
-| [[F-109]] | In-app changelog (sidebar version → modal; each release in the UI language when translated) | frontend | `documented` | `user/settings/about.en.md` |
+| [[F-109]] | In-app changelog (sidebar version → modal; each release in the UI language when translated) | frontend | `documented` | `user/settings/about/changelog.en.md` |
+| [[F-117]] | Download my data (each user's own data as a ZIP of files the app can import again) | fullstack | `documented` | `user/settings/profile/index.en.md` |
 
 ---
 
@@ -142,9 +143,11 @@
 | [[F-054]] | Dashboard KPI & Overview | fullstack | `documented` | `user/dashboard/kpi-cards.en.md` |
 | [[F-055]] | Portfolio Charts (Holdings/Performance panel, GrowthChart with P&L modes, Allocation) | frontend | `documented` | `user/dashboard/charts/index.en.md` |
 | [[F-100]] | Yield on Cost (YOC) per position | fullstack | `documented` | `user/dashboard/positions/index.en.md` |
-| [[F-111]] | Risk tab of the Dashboard and broker pages (four levels L1–L4) | frontend | `documented` | `user/dashboard/risk.en.md` |
-| [[F-112]] | Risk Lab of Asset Global (correlation, losses, risk–return, replay) | frontend | `documented` | `user/assets/correlation.en.md` |
-| [[F-113]] | Risk tab of Asset Detail (legacy panel, beta) | frontend | `implemented` | — |
+| [[F-111]] | Risk tab of the Dashboard and broker pages (four levels L1–L4) | frontend | `documented` | `user/dashboard/risk/index.en.md` |
+| [[F-112]] | Risk Lab of Asset Global (correlation, losses, risk–return, replay) | frontend | `documented` | `user/assets/correlation/index.en.md` |
+| [[F-113]] | Risk tab of Asset Detail (the levels panel on one asset, since 1.4) | frontend | `implemented` | — |
+| [[F-115]] | Risk trajectory and yearly returns (a time bar on risk and return; bars by calendar year) | fullstack | `documented` | `user/dashboard/risk/paid.en.md` |
+| [[F-116]] | Coupon calendar (a bond's payments in its Profile tab and on the Overview) | fullstack | `implemented` | — |
 
 ---
 
@@ -152,7 +155,7 @@
 
 | Code | Title | Layer | Status | mkdocs |
 |------|-------|-------|--------|--------|
-| [[F-056]] | FIFO at Runtime (on-demand cost basis) | backend | `documented` | `financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis.en.md` |
+| [[F-056]] | FIFO at Runtime (on-demand cost basis) | backend | `documented` | `financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.en.md` |
 | [[F-057]] | Currency Conversion (triangulation via FX graph) | backend | `implemented` | — |
 | [[F-058]] | ROI Calculations (TWRR + MWRR) | backend | `documented` | `financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.en.md` |
 | [[F-107]] | PAC allocator (purchase planner: SCIP search, exact replay, broker increments) | fullstack | `documented` | `user/tools/pac-allocator/index.en.md` |
@@ -181,6 +184,7 @@
 | [[F-073]] | Backup & Restore | fullstack | `documented` | [`admin/backup_restore/index.en.md`](admin/backup_restore/index.en.md) |
 | [[F-074]] | E2E Test Gallery (auto-screenshots for docs) | infra | `implemented` | — |
 | [[F-106]] | Tool platform (atomic Tool plugins, an owned process per item, compiled renderers) | fullstack | `documented` | [`dev/arch/patterns/tool_plugins/index.md`](developer/architecture/patterns/tool_plugins/index.md) |
+| [[F-118]] | Static demo (the app on invented data, answered from recorded files) | frontend | `in-progress` | — |
 
 ---
 
@@ -234,23 +238,24 @@
 > *2026-12-04 (F-108 filing, project 67)*: F-108 shipped in 1.4 as «Invest only» and has its user page: `documented`;
 > seven `planned` rows remain. *2026-12-10 (1.4 ingest)*: F-081 shipped as FIFO and LIFO side by side in the lots
 > panel (project 69), named by the taxation theory page: `documented`; its saved preference and SelectID stay backlog
-> on its page. Six `planned` rows remain.
+> on its page. Six `planned` rows remain. *2026-12-24 (lint after the 1.5 ingest)*: F-115 to F-118 registered; F-118 is
+> the one feature `in-progress`.
 
 | Domain | Total | implemented/documented | in-progress | planned | idea | superseded |
 |--------|-------|----------------------|-------------|---------|------|------------|
 | AUTH | 4 | 4 | 0 | 0 | 0 | 0 |
-| LAYOUT & SETTINGS | 9 | 9 | 0 | 0 | 0 | 0 |
+| LAYOUT & SETTINGS | 10 | 10 | 0 | 0 | 0 | 0 |
 | BROKERS | 7 | 7 | 0 | 0 | 0 | 0 |
 | FX | 9 | 9 | 0 | 0 | 0 | 0 |
 | ASSETS | 14 | 14 | 0 | 0 | 0 | 0 |
 | SIGNALS | 9 | 9 | 0 | 0 | 0 | 0 |
 | TRANSACTIONS | 6 | 6 | 0 | 0 | 0 | 0 |
 | SCHEDULER | 2 | 2 | 0 | 0 | 0 | 0 |
-| DASHBOARD | 6 | 6 | 0 | 0 | 0 | 0 |
+| DASHBOARD | 8 | 8 | 0 | 0 | 0 | 0 |
 | CALCULATIONS | 5 | 5 | 0 | 0 | 0 | 0 |
-| INFRASTRUCTURE | 17 | 17 | 0 | 0 | 0 | 0 |
+| INFRASTRUCTURE | 18 | 17 | 1 | 0 | 0 | 0 |
 | PLANNED/IDEA (first registered) | 26 | 16 | 0 | 6 | 3 | 1 |
-| **TOTAL** | **114** | **104** | **0** | **6** | **3** | **1** |
+| **TOTAL** | **118** | **107** | **1** | **6** | **3** | **1** |
 
 ## Key source files
 

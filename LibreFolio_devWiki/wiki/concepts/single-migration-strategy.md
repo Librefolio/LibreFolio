@@ -11,16 +11,14 @@ related_features: [F-064]
 > released: schema changes ship as **incremental Alembic migrations** with a working `upgrade()` and `downgrade()`,
 > named `00N_<release or scope>` (`002_identifier_other_json_list.py`, `003_scheduler_timezone.py`,
 > `004_release_1_2_0_schema.py` exist), and `db create-clean` only builds fresh installs and test databases. The rule
-> of record is `.github/instructions/backend-db.instructions.md` ("Current Phase: Released — Incremental
-> Migrations"). Repairs that cannot be expressed as Alembic migrations run as ordered *post-migration fixes* after
+> of record is `.claude/rules/backend-db.md`, section «Alembic Migrations». Repairs that cannot be expressed as Alembic migrations run as ordered *post-migration fixes* after
 > `alembic upgrade head` — see [[problems/reused-ids-after-delete]]. The text below is kept as history.
 >
 > 2026-11-07 lint: since the developer's decision of 19/10/2026 (confirmed 24/10) the rule is **one migration per
 > release**: between two releases there is exactly one file, `00N_release_<x_y_z>_schema.py`, and a schema change edits
 > it instead of adding a revision (1.3: `005_release_1_3_0_schema.py`); a file inside a released tag is frozen.
-> Same rule file, section «Alembic Migrations».
 >
-> 2026-12-24: the rule file is now `.claude/rules/backend-db.md`; 1.5 is `007_release_1_5_0_schema.py`. The migrations are the
+> 2026-12-24: 1.5 is `007_release_1_5_0_schema.py`. The migrations are the
 > truth and the models follow them, compared by a test: [[problems/tests-on-create-all-prove-a-schema-no-install-has]].
 
 ## Definition

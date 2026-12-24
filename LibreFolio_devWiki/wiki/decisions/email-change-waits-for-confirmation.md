@@ -72,7 +72,8 @@ No migration was needed: `account_tokens` already had the purpose `email_change`
   send drops the row's address so it spends nothing): **5 confirmations an hour**, requests and resends together, and
   a resend not within **60 s**. Per new mailbox 3 an hour (`EMAIL_CHANGE_LINKS_BY_MAILBOX`); per old mailbox 3
   «requested» notices an hour (`EMAIL_CHANGE_REQUESTED_BY_MAILBOX`, apart from the completed-change notices); plus the
-  instance's hourly budget.
+  instance's hourly budget. Since 1.5 the per-mailbox counts live in one file shared by the processes and survive a
+  restart: [[decisions/attempt-limits-by-the-date-in-one-file]].
 - **The confirmation is sent synchronously.** If it fails, the new link is revoked and loses its address, and nothing
   waits — not even the earlier request (502/429). Rejected: keep it and let «Send again» retry, a wait nobody completes
   once the page is closed. «Send again» revokes the earlier link only **after** the new email went.

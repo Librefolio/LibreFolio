@@ -31,8 +31,9 @@ same: some pairs gave opposite rules, and the check compared only part of the te
 - A skill holds **rules**, not a list of open points: a pending item goes stale and is then read as a rule.
 - A rule common to a family (every plugin, whatever it does) belongs in one file the others name
   (`backend-plugins.md`), not in a paragraph copied into each skill.
-- A page of this wiki written before 21/12/2026 may still cite a `.github/skills/…` or `.github/instructions/…` path:
-  the text moved to the skill or rule of the same name under `.claude/`.
+- The pages of this wiki cite the `.claude/` files since 24/12/2026, and `check_source_paths.py` checks those paths too. The
+  log and the ingest registry keep the old `.github/skills/…` and `.github/instructions/…` paths, as they were written: the
+  text is in the skill or rule of the same name under `.claude/`.
 
 ## Source files
 

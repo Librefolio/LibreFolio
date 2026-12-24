@@ -33,7 +33,7 @@ instead of guessing which holdings fall together, and **who answers for the sugg
   the market; **only if yes**, which protection. D11 (02/12, (a)): even a user who has already decided to hedge gets
   the opinion first and the instruments only with a yes.
 - **What it reads**: `portfolio.overview_and_history` plus the internal dataset `portfolio.risk_evidence`, three
-  components that compute nothing — one `RiskService.execute` on today's holdings runs `risk_contribution`,
+  components that compute nothing — a `RiskService.execute` on today's holdings runs `risk_contribution`,
   `historical_var` (95 %, 30 days) and `correlation` on one joint calendar, and the payloads copy the results:
   - `portfolio.risk_concentration` — each holding's share of portfolio risk next to its weight;
   - `portfolio.tail_risk` — the loss of a bad month;

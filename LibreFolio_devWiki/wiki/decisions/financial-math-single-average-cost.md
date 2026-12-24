@@ -139,6 +139,7 @@ buy-back is never read as a purchase. Invented example: sell 10 at 5 with none h
   `MissingConversion(pair "FROM/TO", dates, leg report|asset)`. It always surfaces: engine `missing_fx` →
   `summary.missing_fx_pairs` → the yellow Dashboard banner; `data_quality.missing_fx_pairs` in the lots analysis;
   `BRSummary.missing_fx_pairs` in the broker summary; `wac=None` + `wac_missing_pairs` from the facade.
+  *(Since 1.5 the pairs no longer travel as fields of the portfolio report: the `MISSING_FX_RATES` issue names them.)*
 - **Unknown cost:** counted at zero cost and flagged with the new `IssueCode.MISSING_COST_BASIS` (warning), on the
   Dashboard and in the lots analysis. The engine used to enter such units silently at the current average cost. The
   batch validation (`COST_BASIS_REQUIRED`) already rejects a TRANSFER/ADJUSTMENT-in without a cost basis, so the

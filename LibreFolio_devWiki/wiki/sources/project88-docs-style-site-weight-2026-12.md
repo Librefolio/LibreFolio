@@ -60,7 +60,8 @@ gallery shots, plus the admin backup quick start.
   Settlement offered as a manual event type by the scheduled-investment editor; a PWA theme colour identical in light
   and dark (`frontend/src/app.html`); an asset metadata cache object no service writes (`backend/app/services/assets/core.py`).
   Others were settled after the audit (the PPO now asks for exponential averages).
-- Still third-party in the guide: Material's Roboto from Google Fonts and Twemoji shortcode images from jsDelivr.
+- Still third-party in the guide at the end of 1.4: Material's Roboto from Google Fonts (gone in 1.5, `abc000bb6`) and
+  Twemoji shortcode images from jsDelivr.
 - The hosted-version guide removed on 05/11/2026 is archived in the journal (`archivio-guida-hosted/`) for a future
   cloud offering; it carries no 1.4 decision.
 

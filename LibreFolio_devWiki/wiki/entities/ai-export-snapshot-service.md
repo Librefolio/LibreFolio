@@ -166,6 +166,11 @@ The service does not return prompt text, labels, translations, or user notes. `f
 | 2026-12-04 | Release 1.4, project 78: the answer-first prompt shape on 8 of 13 analyses; Protection Strategies and Market Regime (internal datasets `portfolio.risk_evidence`, `portfolio.volatility_evidence`; acceptance notice); owned-broker scope and `no_owned_brokers`; Compact publishes 10/20 asset and 7/12 FX signals; lots at the owner's share; one sample volatility; a refused copy stays ready. 72 components / 42 datasets / 13 analyses. |
 | 2026-12-16…23 | Release 1.5: every analysis in the answer-first shape, the old one removed; 30 internal datasets without readers removed (69 / 12 / 13); lots in FIFO and LIFO side by side; unit price as quoted, income as the Dashboard counts it, cost from the engine; bad month and volatility on today's holdings and on the real history; the large component modules split into packages (`components/technical_shared/`, `components/payloads/`) and the frontend renderer into `templates/snapshot/`. |
 
+## Where this comes from
+
+- Release 1.4: [[sources/project78-71-ai-export-prompts-and-open-decisions]].
+- Release 1.5: [[sources/release-1-5-ai-export]].
+
 ## Source files
 
 | Role | Path |

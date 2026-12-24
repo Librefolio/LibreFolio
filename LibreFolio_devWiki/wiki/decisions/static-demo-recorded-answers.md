@@ -5,6 +5,7 @@ status: open
 date: 2026-12-23
 tags: [demo, frontend, build, fetch, recording, mock-data, gallery, release-1.5]
 related:
+  - features/F-118
   - decisions/gallery-is-a-release-gate-with-real-data
   - decisions/financial-math-one-home
   - decisions/icons-served-by-the-instance

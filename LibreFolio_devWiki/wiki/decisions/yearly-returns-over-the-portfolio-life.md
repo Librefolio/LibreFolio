@@ -5,6 +5,7 @@ status: resolved
 date: 2026-12-23
 tags: [risk, yearly-returns, benchmark, dashboard, brokers, release-1.5]
 related:
+  - features/F-115
   - decisions/portfolio-risk-reads-its-own-daily-series
   - concepts/risk-observation-days
   - features/F-111

@@ -7,6 +7,7 @@ tags: [risk, trajectory, rolling, chart, benchmark, layers, frontend, backend, r
 related:
   - decisions/portfolio-risk-reads-its-own-daily-series
   - concepts/risk-observation-days
+  - features/F-115
   - features/F-110
   - features/F-111
   - features/F-112

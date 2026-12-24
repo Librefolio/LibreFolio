@@ -48,7 +48,9 @@ different dates and sources, and the spread defaults to zero. Since the FX fix o
 normalizer refuses a buy conversion whose path through the valuation currency beats the direct rate
 (`validate_fx_coherence`, `allocation.fx_rate_inconsistent`), and since the rounding fix the same day a band of
 ten-decimal storage error is tolerated and the conversion is planned at the triangle (B1) —
-[[problems/pac-foreign-funding-calculation-failed]], [[decisions/pac-rounding-against-the-plan]].
+[[problems/pac-foreign-funding-calculation-failed]], [[decisions/pac-rounding-against-the-plan]]. Since 1.5 a new rate
+keeps 15 significant digits, no longer ten decimals ([[decisions/numbers-limited-by-significant-digits]]); the band covers
+both, because the older rows stay in the database.
 
 ## Options Considered
 

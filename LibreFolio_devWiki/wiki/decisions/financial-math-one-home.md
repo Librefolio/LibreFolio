@@ -60,8 +60,7 @@ module object they import.
 5. **Guards (D-10)** — boundaries and old paths only. Pattern detectors of copies (`quote_base`, `365` outside the
    home) were rejected for their false positives.
 6. **The price resolver (D-1)** — into the home, as `price_marks.py`: it is the mark rule, half of valuation.
-7. **An instructions file (D-11)** — yes, `.github/instructions/financial-math.instructions.md`, auto-loaded for the
-   layer.
+7. **An instructions file (D-11)** — yes, auto-loaded for the layer: `.claude/rules/financial-math.md` today, a `.github` file at first.
 
 D-1 … D-11 were approved by the developer as recommended on 2026-10-11 (plan 43 §8).
 
@@ -85,10 +84,9 @@ D-1 … D-11 were approved by the developer as recommended on 2026-10-11 (plan 4
 `fx_rates.py`, `holding_window.py`, `interest.py`, `ledger_totals.py`, `series_steps.py`, `splits.py`,
 `trade_amount.py`, `weights.py`; `lots/` gained `change_days`, `scope_boundary`, `summary`, and `portfolio/` gained
 `contributions`, `period`, `position_series`. The live map is the layer's `__init__.py` docstring and the «Financial
-Math — One Home» table of `backend.instructions.md`.
+Math — One Home» table of `.claude/rules/backend.md`.
 
-*2026-12-24 (release 1.5):* the two rule files are now `.claude/rules/financial-math.md` and `.claude/rules/backend.md`. New
-since the note above: `fees.py`, `taxes.py`, `income.py`, `bond_duration.py`, `coupon_calendar.py`; in `portfolio/` the
+*2026-12-24 (release 1.5):* new since the note above: `fees.py`, `taxes.py`, `income.py`, `bond_duration.py`, `coupon_calendar.py`; in `portfolio/` the
 perimeter's own series (`perimeter_returns`, `position_money`, `purchase_gain`, `held_spans`, `weights_on_dates`), `marks`,
 `cash_pools` and the allocation views; in `lots/` `cost_basis`, `reward_groups`, `ownership`; in `fifo/` `events` and
 `economics`, cut out of the engine. Which calculations may stay in the browser: [[concepts/backend-only-calculations]].
@@ -141,8 +139,8 @@ take the common math from the layer.
   service's own removed); `build_data_quality_report` a function, so the lots and the risk tests no longer build an
   empty `DerivedViewsBuilder` to call it; the PAC reads the public `QUANTITY_DUST_THRESHOLD` instead of a private
   name of `portfolio_service`; `lots_analysis_service.py` fell from 2 274 to 1 172 lines.
-- **Rules and docs**: D-11 (`.github/instructions/financial-math.instructions.md`), the «Financial Math — One Home»
-  table in `backend.instructions.md`, one line in `frontend.instructions.md`, the new developer page
+- **Rules and docs**: D-11 (`.claude/rules/financial-math.md`), the «Financial Math — One Home» table of
+  `.claude/rules/backend.md`, one line in `.claude/rules/frontend.md` (all three in `.github` files until 21/12/2026), the new developer page
   `developer/backend/financial_math/index.md` (nav between Scheduler and Risk Engine) and 13 developer pages realigned.
   The devWiki's 58 «Source files» rows were repointed in `aea95390d`; the old paths left in the prose (T-W1) were
   realigned on 2026-10-12 by the step-3 ingest.

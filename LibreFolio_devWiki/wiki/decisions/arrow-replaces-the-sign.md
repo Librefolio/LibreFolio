@@ -33,6 +33,7 @@ The developer, 2026-12-22: where an arrow already says the direction, the sign g
 ## Links
 
 - [[decisions/figures-in-the-interface-language]] — how the figure itself is written
+- [[decisions/privacy-mask-at-the-formatter]] — a masked amount keeps its sign (D8)
 
 ## Source files
 

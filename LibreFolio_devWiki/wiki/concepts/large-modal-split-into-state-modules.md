@@ -5,6 +5,7 @@ date: 2026-12-21
 tags: [frontend, svelte5, runes, refactoring, import, bulk, modal, release-1.5]
 related:
   - concepts/svelte5-runes
+  - concepts/page-logic-in-state-factories
   - entities/import-wizard-modal
   - features/F-048
   - problems/import-undo-restored-row-of-previous-merge

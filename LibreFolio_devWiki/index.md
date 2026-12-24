@@ -11,16 +11,16 @@
 | Page | Domain | Features | Status |
 |------|--------|----------|--------|
 | [[domains/auth]] | AUTH | F-001–F-003, F-102 | stable |
-| [[domains/layout-settings]] | LAYOUT & SETTINGS | F-004–F-008, F-101, F-104, F-105, F-109 | stable |
+| [[domains/layout-settings]] | LAYOUT & SETTINGS | F-004–F-008, F-101, F-104, F-105, F-109, F-117 | stable |
 | [[domains/brokers]] | BROKERS | F-009–F-014, F-103 | stable |
 | [[domains/fx]] | FX (Foreign Exchange) | F-015–F-023 | stable |
 | [[domains/assets]] | ASSETS | F-024–F-036, F-114 | stable |
 | [[domains/signals]] | TECHNICAL ANALYSIS (Signals) | F-037–F-045 | stable |
 | [[domains/transactions]] | TRANSACTIONS | F-046–F-051 | implemented (F-048 recognised as shipped, C-64, 2026-10-12) |
 | [[domains/scheduler]] | SCHEDULER | F-052–F-053 | implemented (registry corrected 2026-10-09) |
-| [[domains/dashboard]] | DASHBOARD | F-054–F-055, F-100, F-111–F-113 | implemented |
+| [[domains/dashboard]] | DASHBOARD | F-054–F-055, F-100, F-111–F-113, F-115, F-116 | implemented |
 | [[domains/calculations]] | CALCULATIONS | F-056–F-058, F-107, F-108, F-110 | stable |
-| [[domains/infrastructure]] | INFRASTRUCTURE | F-059–F-074, F-106 | stable |
+| [[domains/infrastructure]] | INFRASTRUCTURE | F-059–F-074, F-106, F-118 | stable |
 | [[domains/email]] | EMAIL | — (no feature code yet) | implemented (release 1.3; E6 shipped, the 1.3 closing lot E9 on 07/11 — lint 2026-11-07) |
 
 ---
@@ -29,7 +29,7 @@
 
 | Page | Description |
 |------|-------------|
-| [[features/registry]] | **Authoritative code→title→status→mkdocs table — READ THIS FIRST** (114 features across 12 domains, 2026-10-13) |
+| [[features/registry]] | **Authoritative code→title→status→mkdocs table — READ THIS FIRST** (118 features across 12 domains, 2026-12-24) |
 
 ## Individual Feature Pages
 
@@ -44,6 +44,10 @@
 
 | Page | Title | Domain | Status |
 |------|-------|--------|--------|
+| [[features/F-115]] | Risk trajectory and yearly returns — a time bar on the risk/return chart, bars by calendar year over the portfolio's life (1.5) | Dashboard | documented |
+| [[features/F-116]] | Coupon calendar — a bond's payments in its Profile tab and on the Overview, collected and expected (1.5) | Dashboard | implemented |
+| [[features/F-117]] | Download my data — each user's own data as a ZIP of files the app can import again (1.5) | Layout & Settings | documented |
+| [[features/F-118]] | Static demo — the app on invented data, answered from recorded files (1.5) | Infrastructure | in-progress |
 | [[features/F-110]] | Risk engine — risk analytics as plugins over prepared return series, the quant libraries in spawned processes | Calculations | documented |
 | [[features/F-111]] | Risk tab of the Dashboard and broker pages — four progressive levels; only the simulation rung stays beta | Dashboard | documented |
 | [[features/F-112]] | Risk Lab of Asset Global — correlation, losses, risk–return against a benchmark, replay | Dashboard | documented |
@@ -117,7 +121,7 @@
 | [[decisions/update-check-asked-by-the-server]] | **1.5, privacy.** The server asks GitHub for the latest release, cached one hour; a global setting switches the automatic check off, «Check now» still asks | 2026-12-22 | privacy, update-check, settings |
 | [[decisions/download-my-data-reimportable-files]] | **1.5, privacy.** A ZIP written while it is sent, of files the app can import again one by one; not a backup, no one-click import, no user parameter even for an administrator | 2026-12-22 | privacy, export, csv, streaming |
 | [[decisions/guide-logos-three-addresses]] | **1.5, docs.** A build hook gives each logo three addresses (our copy, the public guide's, the site); the Markdown is untouched, so translations stay valid | 2026-12-22 | docs, mkdocs, privacy, logos |
-| [[decisions/owner-link-never-in-a-log]] | **1.5.** The owner's sign-in link is only emailed, never printed, logged or returned; the command checks before it cancels, and its exit code says whether the old link still works | 2026-12-23 | auth, security, cli, email |
+| [[decisions/owner-link-never-in-a-log]] | **1.5.** The link sent to the owner of a managed instance (change of address, new password after a restore) is only emailed, never printed, logged or returned — unlike the initial administrator's setup link, logged once; the command checks before it cancels, and its exit code says whether the old link still works | 2026-12-23 | auth, security, cli, email |
 | [[decisions/static-demo-recorded-answers]] | **1.5, in progress.** The real frontend in a separate build with a stand-in `fetch` that answers from recorded files: selects and cuts, never calculates; says when an answer is only the nearest; service worker, HAR and in-browser backend rejected | 2026-12-23 | demo, frontend, recording |
 | [[decisions/ai-export-lots-fifo-and-lifo-side-by-side]] | **1.5.** One row per lot, what depends on the method as a FIFO/LIFO pair, `=` when equal; no stored preference, the AI asks for the regime; price as quoted, income as the Dashboard | 2026-12-16 | ai-export, lots, fifo, lifo |
 | [[decisions/docs-stay-on-material-not-zensical]] | **1.5.** Zensical 0.1.6 runs no hooks and ignores the languages plugin in silence: stay on Material for MkDocs, ask again at each release | 2026-12-16 | docs, mkdocs, tooling |
@@ -212,7 +216,7 @@
 | [[decisions/e2e-gaps-of-1-2-before-release]] | **V, plan 46 §12.4.** Eight E2E gaps of 1.2 (real Risk query, FX on cash, account deletion, YoC, the PDF preview offline, the transfer in Auto, PAC; Scalable later): «Tutte e 7 nella 1.2», order 2-1-6-4-7-5-3 — delivered in train 76 (`b30e53b22`) | 2026-10-12 | testing, e2e, release-1.2 |
 | [[decisions/changelog-translated-by-chapter]] | **T, CL.** The English CHANGELOG decides which releases exist; `CHANGELOG.<xx>.md` load lazily per language, a translated chapter with content replaces its twin, the rest stays English with «Not translated yet»; one DOMPurify path | 2026-10-12 | changelog, i18n, lazy-loading |
 | [[decisions/user-docs-plain-dev-manual-technical]] | **Q, docs 1.2.** User pages plain, technical detail in the developer manual («è un muro di testo… vale per tutto»); `docs-writer`, English only, no stamps, strict build at every batch, named placeholders instead of invented screenshots | 2026-10-08 | docs, mkdocs, user-docs, placeholders |
-| [[decisions/pdf-preview-viewer-only-local-assets]] | **M, batch 7.** The PDF preview serves its engine and fonts itself (CDN as fallback), is a viewer only (no editing, no document menu), keeps a protected PDF's password in the browser, closes when the viewer is left empty; a v1.1.0 fallback loop fixed on the way | 2026-10-09 | files, pdf, preview, offline |
+| [[decisions/pdf-preview-viewer-only-local-assets]] | **M, batch 7.** The PDF preview serves its engine and fonts itself (no CDN since 1.3), is a viewer only (no editing, no document menu), keeps a protected PDF's password in the browser, closes when the viewer is left empty; a v1.1.0 fallback loop fixed on the way | 2026-10-09 | files, pdf, preview, offline |
 | [[decisions/gallery-is-a-release-gate-with-real-data]] | **M, R12.** The gallery blocks releases (tolerant on `dev`); no invented fixture (D1), retries kept, no runner pin; disposable accounts, no network, reduced motion, screens as tall as their subject | 2026-10-07 | ci, gallery, playwright, fixtures |
 | [[decisions/release-image-tags-latest-light]] | **M, release images.** `latest` = light, `X.Y.Z` = full, `X.Y.Z-light`; a prerelease is `vX.Y.Z-rc.N`, never moves `latest` or deploys the docs; the tag must match the release kind, both ways | 2026-10-07 | ci, release, docker, tags |
 | [[decisions/http-gzip-in-the-app]] | **M, release images.** `GZipMiddleware(minimum_size=1024, compresslevel=6)` in `main.py`: a first visit −63 %, a warm session −84 %; no build-time precompression for 1.2 | 2026-10-06 | backend, http, gzip, performance |
@@ -380,7 +384,7 @@
 | [[concepts/gross-net-dual-reporting]] | Gross accumulators untouched; net = gross minus allocated fees/taxes, always additive | backend, frontend, fifo |
 | [[concepts/async-io-rule]] | **CRITICAL**: sync I/O in async handlers blocks uvicorn event loop | backend, async, performance |
 | [[concepts/daily-point-policy]] | One record per day for prices and FX rates (upsert semantics) | backend, db, prices |
-| [[concepts/single-migration-strategy]] | ⚠️ **SUPERSEDED** — the pre-release rule (one migration file, recreate the DB). Since the release: incremental migrations (`00N_<release or scope>`), rule of record in `.github/instructions/backend-db.instructions.md` | backend, db, alembic |
+| [[concepts/single-migration-strategy]] | ⚠️ **SUPERSEDED** — the pre-release rule (one migration file, recreate the DB). Since 19/10/2026: one migration per release (`00N_release_<x_y_z>_schema.py`), rule of record in `.claude/rules/backend-db.md` | backend, db, alembic |
 | [[concepts/backend-only-calculations]] | All financial calculations in backend — frontend is pure display | architecture |
 | [[concepts/dual-view-pattern]] | Card grid + DataTable toggle persisted in localStorage; both tables show the change over the period, missing values last | frontend, ux |
 | [[concepts/svelte5-runes]] | Every component uses runes since 1.5 (three legacy test hosts on purpose); traps of reactivity and what the migration taught: a leftover `on:` is silent | frontend, svelte |
@@ -868,6 +872,7 @@
 
 | Date | What happened | New pages |
 |------|---------------|-----------|
+| 2026-12-24 | **Lint after the 1.5 ingest.** 4 features registered, about 40 older pages corrected where a release had made them false, 63 orphan pages linked, the path checker extended to `.claude/` and `.github/` | [[features/F-115]], [[features/F-116]], [[features/F-117]], [[features/F-118]] |
 | 2026-12-24 | **1.5 ingest — the planner.** 7 new pages: the Rebalancer sells and taxes its plan, the pause between rounds, cash as a target in the PAC, the compact request, SCIP's three false proofs, the finishing pass | [[sources/release-1.5-planner-2026-12]], [[features/F-108]], [[features/F-107]], [[features/F-106]] |
 | 2026-12-24 | **1.5 ingest — privacy, AI Export, static demo, test tools, method.** 16 new pages | [[decisions/icons-served-by-the-instance]], [[decisions/frame-protection-on-by-default]], [[decisions/update-check-asked-by-the-server]], [[decisions/download-my-data-reimportable-files]], [[decisions/guide-logos-three-addresses]], [[decisions/owner-link-never-in-a-log]], [[decisions/static-demo-recorded-answers]], [[decisions/ai-export-lots-fifo-and-lifo-side-by-side]], [[decisions/docs-stay-on-material-not-zensical]], [[decisions/agent-rules-have-one-home]], [[concepts/heavy-tests-batched-into-trains]], [[problems/lucide-barrel-slowed-every-vitest-file]], [[problems/frontend-updates-that-change-timing]], [[sources/release-1-5-privacy]], [[sources/release-1-5-ai-export]], [[sources/release-1-5-demo-tools-method]] |
 | 2026-12-24 | **1.5 ingest — instance space, backup and restore, attempt limits, notices, hosting panel.** 13 new pages | [[decisions/restore-in-place-with-safety-backup]], [[decisions/work-folder-outside-the-data-directory]], [[decisions/data-changed-mark-in-a-file]], [[decisions/attempt-limits-by-the-date-in-one-file]], [[decisions/admin-notices-one-dot-per-occurrence]], [[concepts/instance-states-that-refuse-requests]], [[problems/ttl-stopped-while-the-machine-slept]], [[problems/sqlite-tmpdir-read-at-import]], [[problems/uvicorn-supervisor-drops-sigusr1]], [[problems/permission-denied-hidden-behind-connection-error]], [[entities/hosting-panel-routes]], [[entities/instance-key]], [[sources/instance-space-backup-and-panel-1-5]] |

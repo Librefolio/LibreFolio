@@ -1,7 +1,7 @@
 ---
 title: "Domain: INFRASTRUCTURE"
 category: domain
-features: [F-059, F-060, F-061, F-062, F-063, F-064, F-065, F-066, F-067, F-068, F-069, F-070, F-071, F-072, F-073, F-074, F-106]
+features: [F-059, F-060, F-061, F-062, F-063, F-064, F-065, F-066, F-067, F-068, F-069, F-070, F-071, F-072, F-073, F-074, F-106, F-118]
 status: stable
 mkdocs: "developer/architecture/patterns/registry_pattern.md"
 ---
@@ -47,6 +47,7 @@ The project's single Docker image (F-062) and the `dev.py` CLI (F-063) encapsula
 | [[F-073]] | Backup & Restore | fullstack | ops — per-series exports, and a zip backup of the whole instance (1.3) and its restore, in place behind a safety backup since 1.5 | documented |
 | [[F-074]] | E2E Test Gallery (auto-screenshots for docs) | infra | docs — Playwright generates gallery images for mkdocs | implemented |
 | [[F-106]] | Tool platform (atomic Tool plugins, an owned process per item) | fullstack | core pattern — a fourth plugin family: typed calculations in owned processes, compiled renderers | documented |
+| [[F-118]] | Static demo | frontend | tooling — the app on invented data, answered from recorded files (1.5) | in-progress |
 
 ## Architecture at a glance
 
@@ -105,12 +106,25 @@ graph TD
   temporary work stays out of the data directory, and the server runs through a launcher that can start it again in place.
 - [[entities/instance-key]], [[entities/hosting-panel-routes]] and [[concepts/instance-states-that-refuse-requests]] — the
   secret every key is derived from, the routes for whoever hosts the instance, and the states in which it refuses requests.
+- [[decisions/data-changed-mark-in-a-file]] and [[decisions/admin-notices-one-dot-per-occurrence]] — when the data last changed,
+  and what an administrator is told.
+- [[decisions/static-demo-recorded-answers]] ([[F-118]]) — a demo without a server; it selects and cuts, never calculates.
+- [[decisions/unread-contract-fields-leave-the-response]] — how the API contract lost its unread fields in 1.5.
+- Method: [[concepts/heavy-tests-batched-into-trains]], [[decisions/agent-rules-have-one-home]],
+  [[decisions/docs-stay-on-material-not-zensical]], [[decisions/guide-logos-three-addresses]].
 
 ## Known problems / limitations
 
 - [[problems/tanstack-svelte5-incompatibility]] — TanStack Table v8's official Svelte adapter is incompatible with Svelte 5 runes; a workaround is in place. [[F-075]] will address this when TanStack v9 ships a Svelte 5 adapter. *Resolved by removal on 2026-08-05: TanStack left the frontend (`cd7b24bb4`), so F-075 is superseded (lint 2026-10-12).*
 - [[problems/event-loop-blocking]] — the original provider calls (sync I/O in async handlers) froze the entire uvicorn event loop; resolved by F-060 thread isolation.
 - [[problems/ttl-stopped-while-the-machine-slept]] — cached prices did not age while the machine was suspended; resolved in 1.5.
+- Resolved in 1.5: [[problems/sqlite-tmpdir-read-at-import]],
+  [[problems/uvicorn-supervisor-drops-sigusr1]], [[problems/permission-denied-hidden-behind-connection-error]],
+  [[problems/caught-api-error-printed-the-password]], [[problems/excluded-required-field-model-cannot-reread-itself]].
+- [[problems/unbounded-date-range-froze-the-instance]] — a date range with no limit kept the server busy for everybody.
+- Tests and builds: [[problems/tests-on-create-all-prove-a-schema-no-install-has]],
+  [[problems/lucide-barrel-slowed-every-vitest-file]], [[problems/frontend-updates-that-change-timing]],
+  [[problems/multiline-docstring-backticks-break-generated-client]].
 
 ## What comes next
 
@@ -118,6 +132,14 @@ graph TD
 - [[F-076]] Log Level Policy & TRACE Level — structured logging policy across all services. *2026-11-07 lint: delivered — `implemented`, see [[concepts/log-level-policy]].*
 - [[F-091]] Multi-Worker Cache Server — Redis-backed cache to replace per-process `theine` if multi-host deployment becomes needed.
 - [[F-089]] FX Provider Per-Plugin Documentation — dedicated mkdocs pages per central bank provider. *Delivered on 2026-06-19 (lint 2026-10-12).*
+
+## Where this comes from
+
+- Release 1.4: [[sources/perf-lanes-1-4-2026-12]] (repeated reads become session caches), [[sources/project75-76-fx-and-price-sources-1-4]] (plugin settings, call counters).
+- Release 1.5: [[sources/release-1-5-demo-tools-method]], [[sources/instance-space-backup-and-panel-1-5]], [[sources/release15-contract-fields-and-defects]], [[sources/release15-duplicates-2026-12]].
+- Releases and guide: [[sources/ci-release-pipeline-2026-06]], [[sources/mkdocs-audit-2026-08-05]], [[sources/kb-03-documentation]], [[sources/source-code-v0.9.0-batch]].
+- Tests: [[sources/kb-06-testing-backend]], [[sources/kb-07-testing-frontend]], [[sources/phase06-step6-i18n-polish]].
+- The first months, written in 2026-05 and overtaken by the code in many details: [[sources/kb-01-backend]], [[sources/kb-02-frontend]], [[sources/todos]], [[sources/roadmap-v4-index]]; the audit that checked part of them: [[sources/wiki-audit-2026-06-18]].
 
 ## Source files
 
