@@ -13,9 +13,9 @@ from backend.app.services.pac_allocator.issues import field_path
 from backend.app.services.pac_allocator.normalize.base import _NormalizerBase
 from backend.app.services.pac_allocator.numeric import ExactRatio, calculate_effective_fx_rate
 
-# Half a unit of the tenth decimal: the rounding error of an FX rate stored before DF-8, cut to 10 decimal places
-# (``FxRate.rate``); such rows stay in the database.
-_FX_STORED_RATE_HALF_UNIT = ExactRatio(1, 2 * 10**10)
+# One unit of the tenth decimal: the most an FX rate stored before DF-8 lost, cut to 10 decimal places, never rounded
+# (``FxRate.rate``); such rows stay in the database. A cut rate read the other way round is too high by as much.
+_FX_STORED_RATE_UNIT = ExactRatio(1, 10**10)
 # The relative error of an FX rate stored since DF-8 (15/12/2026): cut at its 15th significant digit
 # (``db/precision.truncate_fx_rate``), so it is off by less than one unit of the 15th digit, 10**-14 of the rate.
 _FX_STORED_RATE_SIGNIFICANT_UNIT = ExactRatio(1, 10 ** (REAL_SIGNIFICANT_DIGITS - 1))
@@ -105,14 +105,14 @@ class _FxRules(_NormalizerBase):
         three coherent rates can miss the triangle by their storage error: the
         check tolerates the first-order relative error of the product,
         ``β = h·(1/R₁ + 1/R₂ + 1/R₃) + 3·u`` over the three stored values,
-        with h half a unit of the tenth decimal and u one unit of the 15th
-        significant digit, ``10⁻¹⁴`` of a rate. Inside that band the
-        evaluator plans the conversion at the triangle
-        (``calculate_planning_fx_rate``), so it creates no value either. The
-        checked conversions are exactly those ``validate_fx_pair_closure``
-        requires; a conversion from or into V never forms a triangle. A
-        missing or nonpositive rate and an out-of-range spread are reported
-        elsewhere and skip the check.
+        with h one unit of the tenth decimal and u one unit of the 15th
+        significant digit, ``10⁻¹⁴`` of a rate: whole units, as a rate is cut,
+        never rounded. Inside that band the evaluator plans the conversion at
+        the triangle (``calculate_planning_fx_rate``), so it creates no value
+        either. The checked conversions are exactly those
+        ``validate_fx_pair_closure`` requires; a conversion from or into V
+        never forms a triangle. A missing or nonpositive rate and an
+        out-of-range spread are reported elsewhere and skip the check.
         """
         valuation = self.request.valuation_currency
         spread = ExactRatio.from_decimal(Decimal(self.request.fx_spread_rate))
@@ -135,7 +135,7 @@ class _FxRules(_NormalizerBase):
                 direct = self.fx_rate(pool_currency, valuation)
                 if cross is None or to_valuation is None or direct is None:
                     continue
-                band = _FX_STORED_RATE_HALF_UNIT * sum(
+                band = _FX_STORED_RATE_UNIT * sum(
                     (
                         ExactRatio(1) / self._stored_fx_rate(rate, source, destination)
                         for rate, source, destination in (
