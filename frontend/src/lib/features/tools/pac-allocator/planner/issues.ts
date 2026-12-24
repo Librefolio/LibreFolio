@@ -172,9 +172,10 @@ export function issueMessageKey(code: string, text: 'pac' | 'rebalancer' = 'pac'
 /**
  * The sentence of a preview that gave no figures, by the code that says why. A scenario past the Tool's size limit is the
  * platform's refusal and «Calculate» meets it too, so it gets the run's words: «the calculation is not affected» would be
- * false (PN §9.30).
+ * false (PN §9.30). So does a connection too slow to send the scenario, in the words of every Tool.
  */
 export function previewReasonKey(reason: string): string {
+    if (reason === 'upload_timeout') return 'tools.errors.slowUpload';
     return reason === 'input_limit_exceeded' ? `${TOOL_ERROR_KEY_PREFIX}.${reason}` : issueMessageKey(reason);
 }
 
@@ -269,7 +270,7 @@ export const TOOL_ERROR_FALLBACKS: Record<string, string> = {
     execution_failed: 'An internal error of the tool stopped the calculation, and no plan was published.',
     invalid_output: 'The tool produced an output that does not match its contract. It was discarded.',
     output_limit_exceeded: 'The result is larger than the platform accepts.',
-    memory_limit: 'The calculation exceeded the memory limit.',
+    memory_limit: 'The calculation exceeded the memory limit. Remove Assets or Brokers and try again.',
     cleanup_failed: 'The calculation finished, but the platform could not clean up after it.',
     service_unavailable: 'The tool service is unavailable.',
 };
