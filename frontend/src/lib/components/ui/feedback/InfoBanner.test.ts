@@ -59,3 +59,13 @@ describe('InfoBanner — the ✕ (85 BTN-2d)', () => {
         expect(screen.queryByTestId('info-banner-dismiss')).toBeNull();
     });
 });
+
+describe('InfoBanner — its size', () => {
+    it('is the small one unless the caller asks for the larger, which says so', () => {
+        render(InfoBanner, {props: {message: 'probe message'}});
+        expect(screen.getByTestId('info-banner-info')).toHaveAttribute('data-size', 'sm');
+        cleanup();
+        render(InfoBanner, {props: {message: 'probe message', size: 'md'}});
+        expect(screen.getByTestId('info-banner-info')).toHaveAttribute('data-size', 'md');
+    });
+});

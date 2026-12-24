@@ -20,6 +20,7 @@ import {userSettings} from '$lib/stores/app/settings';
 import {effectiveUiPreference} from '$lib/stores/app/uiPreferences';
 import {donationPopup} from '$lib/stores/app/donationPopupStore.svelte';
 import {transitionClientSession} from '$lib/stores/app/clientSession';
+import {rememberSessionOrigin} from '$lib/stores/app/providerSession';
 import {notify} from '$lib/stores/app/notify.svelte';
 import {_} from '$lib/i18n';
 
@@ -104,6 +105,7 @@ function createAuthStore() {
                 debug.log('AuthStore', 'Login response:', response);
                 if (!isCurrentAuthOperation(operationGeneration)) return false;
                 transitionClientSession(response.user.id);
+                rememberSessionOrigin('password');
                 setSignOutRequested(false);
 
                 update((state) => ({
@@ -199,6 +201,8 @@ function createAuthStore() {
                 return false;
             }
             transitionClientSession(null);
+            // The user left: no session of the provider «ended» for the login page to explain
+            rememberSessionOrigin(undefined);
             set({
                 user: null,
                 isLoading: false,
@@ -232,6 +236,7 @@ function createAuthStore() {
                 debug.log('AuthStore', 'checkAuth success', response.user?.username);
                 if (!isCurrentAuthOperation(operationGeneration)) return 'superseded';
                 transitionClientSession(response.user.id);
+                rememberSessionOrigin(response.session_origin);
                 setSignOutRequested(false);
                 update((state) => ({
                     ...state,

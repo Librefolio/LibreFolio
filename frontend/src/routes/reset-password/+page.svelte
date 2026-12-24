@@ -4,7 +4,7 @@
      *
      * The token leaves the address bar at once; the server says what it is worth. A valid link opens the form for the
      * account it belongs to; once the new password is set every session of that account has ended, and the page sends
-     * the user to the sign-in with a message.
+     * the user to the sign-in with a message. The server may offer a second way back in, the link to the sign-in provider.
      */
     import {onMount} from 'svelte';
     import {goto} from '$app/navigation';
@@ -15,14 +15,13 @@
     import ResetPasswordCard from '$lib/features/auth/ResetPasswordCard.svelte';
     import {replaceAddress} from '$lib/features/auth/addressBar';
     import {setAuthFlash} from '$lib/features/auth/authFlash';
-    import {inspectLinkToken, takeLinkToken, type LinkPageStatus} from '$lib/features/auth/linkToken';
+    import {inspectLinkToken, takeLinkToken, type LinkInspection, type LinkPageStatus} from '$lib/features/auth/linkToken';
     import LinkExpiry from '$lib/features/auth/LinkExpiry.svelte';
     import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
 
     let token = $state<string | null>(null);
     let status = $state<LinkPageStatus | 'form'>('checking');
-    let username = $state<string | null>(null);
-    let expiresAt = $state<string | null>(null);
+    let link = $state<LinkInspection | null>(null);
 
     async function check(): Promise<void> {
         if (!token) {
@@ -36,8 +35,9 @@
                 status = inspection.status;
                 return;
             }
-            username = inspection.username ?? null;
-            expiresAt = inspection.expires_at ?? null;
+            // The second way names the provider, which only the instance knows; the form alone waits for nothing
+            if (inspection.provider_link) await instanceConfig.load();
+            link = inspection;
             status = 'form';
         } catch {
             status = 'error';
@@ -74,9 +74,9 @@
 <AnimatedBackground />
 
 <AuthPageFrame testId="reset-password-page">
-    {#if status === 'form' && token}
-        <ResetPasswordCard ondone={handleDone} oninvalid={() => (status = 'unknown')} {token} {username} />
-        <LinkExpiry {expiresAt} />
+    {#if status === 'form' && token && link}
+        <ResetPasswordCard ondone={handleDone} oninvalid={() => (status = 'unknown')} passwordAllowed={link.password_allowed ?? true} providerLink={link.provider_link ?? false} {token} username={link.username ?? null} />
+        <LinkExpiry expiresAt={link.expires_at} />
     {:else}
         <LinkStatusCard onretry={check} status={status === 'form' ? 'checking' : status} />
     {/if}

@@ -80,6 +80,7 @@
         icon={Send}
         variant="primary"
         size="lg"
+        wrap
         type="submit"
         disabled={waiting || !identifier.trim()}
         busy={sending}
