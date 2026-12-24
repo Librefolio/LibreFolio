@@ -1,6 +1,6 @@
 # 🔑 Cambiar contraseña
 
-El botón **Cambiar contraseña** de la pestaña [Perfil](index.md) está siempre disponible, sin necesidad de desbloquear nada.
+El botón **Cambiar contraseña** de la pestaña [Perfil](index.md) no necesita desbloquear nada. ¿Solo entras desde un proveedor? Entonces puede que no tengas una contraseña que cambiar: [Cuenta SSO](sso.md#email-and-password).
 
 <div class="screenshot-container" style="max-width: 500px; margin: 1rem auto;">
     <img class="gallery-img" data-category="settings" data-name="password-modal"

@@ -49,6 +49,8 @@ avec un bouton **Créer votre compte**).
 - 🔒 Dès que la page s'ouvre, la barre d'adresse perd la partie secrète du lien. Conservez le message : si la page indique
   que le lien est incomplet, rouvrez-le depuis ce message.
 - 🚪 Si la page indique que les inscriptions sont désactivées, c'est que l'administrateur les a suspendues pour le moment : demandez-lui.
+- 🪪 Si la page a un bouton portant le nom d'un fournisseur de connexion, appuyez dessus pour utiliser le compte que vous y avez : vous
+  ne choisissez pas de mot de passe, et votre adresse e-mail est celle du fournisseur.
 - 📬 Si l'instance vous demande de confirmer votre adresse e-mail, faites-le avant de vous connecter ([ci-dessous](#verify-email)).
 
 ---
