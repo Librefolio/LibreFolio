@@ -56,6 +56,8 @@ from backend.test_scripts import test_server_helper as test_server_helper_module
 from scripts.test_runner import _backend_db as test_runner_backend_db
 from scripts.test_runner import _cli as test_runner_cli
 from scripts.test_runner import _common as test_runner_common
+from scripts.test_runner import _frontend_utility as test_runner_utility
+from scripts.test_runner import _inventory as test_runner_inventory
 from scripts.test_runner import _registry as test_runner_registry
 from scripts.test_runner import _server as test_runner_server
 
@@ -3384,7 +3386,8 @@ class TestFrontendInputsRecorded:
 # shared backend. So no lane could run as a managed instance, and no E2E saw the headers the managed profile turns on.
 # H-43 lets a lane ask for those settings, and for nothing else:
 #   - `--lane-setting NAME=VALUE`, repeatable, on both test entry points and on `dev.py server --test` (an error without
-#     `--test`), for the names of TEST_LANE_SETTABLE alone: the profile, the frame protection, the report-only CSP;
+#     `--test`), for the names of TEST_LANE_SETTABLE alone: the profile, the frame protection, the report-only CSP, the origins
+#     that may frame the app, and the sign-in provider (release 1.5);
 #   - configure_test_runtime(..., lane_settings=[...]) writes them to LIBREFOLIO_TEST_LANE_SETTINGS, NAME=VALUE sorted by
 #     name and joined by ';' (none given removes it), which every process of the lane inherits through the kept
 #     LIBREFOLIO_TEST_ prefix; given no list, it reads the inherited variable. Either way it sets each pair after the
@@ -3407,15 +3410,18 @@ class TestFrontendInputsRecorded:
 #: The variable a lane's settings travel in, to every process of the lane: spelled here, pinned to
 #: ``cli_base.TEST_LANE_SETTINGS`` by a test below.
 LANE_SETTINGS_ENV = "LIBREFOLIO_TEST_LANE_SETTINGS"
-#: The only names a lane may set: the managed profile, the two protections it turns on and the origins that may frame
-#: the app (PV-F1). Pinned to
+#: The only names a lane may set: the managed profile, the two protections it turns on, the origins that may frame
+#: the app (PV-F1), and the sign-in provider with the address it sends people back to (release 1.5): its issuer and its
+#: client id, both public in every sign-in address, never its secret. Pinned to
 #: ``cli_base.TEST_LANE_SETTABLE`` by a test below.
-LANE_SETTABLE = frozenset({"LIBREFOLIO_PROFILE", "LIBREFOLIO_FRAME_PROTECTION", "LIBREFOLIO_CSP_REPORT_ONLY", "LIBREFOLIO_FRAME_ANCESTORS"})
+LANE_SETTABLE = frozenset({"LIBREFOLIO_PROFILE", "LIBREFOLIO_FRAME_PROTECTION", "LIBREFOLIO_CSP_REPORT_ONLY", "LIBREFOLIO_FRAME_ANCESTORS", "LIBREFOLIO_PUBLIC_URL", "LIBREFOLIO_OIDC_ISSUER", "LIBREFOLIO_OIDC_CLIENT_ID"})
+#: A developer's own sign-in provider: no lane may ever sign in through it.
+DEVELOPER_PROVIDER = {"LIBREFOLIO_PUBLIC_URL": "https://folio.example.test", "LIBREFOLIO_OIDC_ISSUER": "https://id.example.test", "LIBREFOLIO_OIDC_CLIENT_ID": "developer-client"}
 #: A developer's own managed configuration of those names, in the shell or the dotenv file.
-DEVELOPER_MANAGED = {"LIBREFOLIO_PROFILE": "managed", "LIBREFOLIO_FRAME_PROTECTION": "true", "LIBREFOLIO_CSP_REPORT_ONLY": "true", "LIBREFOLIO_FRAME_ANCESTORS": "https://ha.example.test:8123"}
+DEVELOPER_MANAGED = {"LIBREFOLIO_PROFILE": "managed", "LIBREFOLIO_FRAME_PROTECTION": "true", "LIBREFOLIO_CSP_REPORT_ONLY": "true", "LIBREFOLIO_FRAME_ANCESTORS": "https://ha.example.test:8123", **DEVELOPER_PROVIDER}
 #: A developer's configuration of those names with values no lane below asks for, so that a lane's value and a
 #: developer's can be told apart.
-DEVELOPER_SELFHOSTED = {"LIBREFOLIO_PROFILE": "selfhosted", "LIBREFOLIO_FRAME_PROTECTION": "true", "LIBREFOLIO_CSP_REPORT_ONLY": "true", "LIBREFOLIO_FRAME_ANCESTORS": "https://dev.example.test"}
+DEVELOPER_SELFHOSTED = {"LIBREFOLIO_PROFILE": "selfhosted", "LIBREFOLIO_FRAME_PROTECTION": "true", "LIBREFOLIO_CSP_REPORT_ONLY": "true", "LIBREFOLIO_FRAME_ANCESTORS": "https://dev.example.test", **DEVELOPER_PROVIDER}
 LANE_SETTINGS_PORT = 6175
 #: Not a LIBREFOLIO_* name, which a lane drops: hydrated from the dotenv file and left there, proof the file was read.
 LANE_SETTINGS_PROBE = "RUNTIME_ISOLATION_LANE_SETTINGS_PROBE"
@@ -3682,6 +3688,7 @@ class TestParseLaneSettings:
         "a-blank-value": "LIBREFOLIO_PROFILE=   ",
         "a-production-data-dir": "LIBREFOLIO_DATA_DIR=/tmp/elsewhere",
         "an-instance-secret": "JWT_SECRET=chosen-by-the-lane",
+        "the-secret-of-the-sign-in-provider": "LIBREFOLIO_OIDC_CLIENT_SECRET=chosen-by-the-lane",
         "a-port": "TEST_PORT=6041",
         "the-test-mode": "LIBREFOLIO_TEST_MODE=0",
         "the-variable-of-the-lane-settings": "LIBREFOLIO_TEST_LANE_SETTINGS=LIBREFOLIO_PROFILE=managed",
@@ -3982,3 +3989,90 @@ def test_the_cloud_smoke_runs_only_when_named_and_the_collector_spec_does_not(ac
 
     assert entry is not None, f"H-43: front-utility {action} is not registered: `dev.py test front-utility {action}` cannot run it"
     assert entry.get("named_only", False) is named_only, f"H-43: front-utility {action} is registered with named_only={entry.get('named_only', False)}, not {named_only}: {why}"
+
+
+# The round through a sign-in provider (release 1.5, lot OD-4): `front-utility auth-oidc-round` signs in through the
+# lane's own fake provider, so it needs three lane settings, and refuses to start without them or with any other
+# address: a spec that skipped itself would read as green, and an issuer elsewhere would send a test to a real provider.
+
+ROUND_ACTION = "auth-oidc-round"
+ROUND_LANE = "http://localhost:6175"
+ROUND_SETTINGS = {"LIBREFOLIO_PUBLIC_URL": ROUND_LANE, "LIBREFOLIO_OIDC_ISSUER": f"{ROUND_LANE}/test-lane/oidc", "LIBREFOLIO_OIDC_CLIENT_ID": "librefolio"}
+
+
+@pytest.fixture
+def round_runs(monkeypatch) -> list:
+    """The specs the action launches on a lane of port 6175, nothing built or started; the settings are the test's."""
+    launched: list = []
+    monkeypatch.setenv("TEST_PORT", "6175")
+    for name in ROUND_SETTINGS:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(test_runner_common, "_E2E_WORKERS", 1)
+    monkeypatch.setattr(test_runner_utility, "_ensure_frontend_build", lambda: True)
+    monkeypatch.setattr(test_runner_utility, "_ensure_test_users", lambda: True)
+    monkeypatch.setattr(test_runner_utility, "_run_playwright", lambda spec, **_options: launched.append(spec) or True)
+    return launched
+
+
+def run_round(monkeypatch, settings: dict[str, str]) -> bool:
+    for name, value in settings.items():
+        monkeypatch.setenv(name, value)
+    return test_runner_registry.TEST_REGISTRY["front-utility"][ROUND_ACTION]["func"]()
+
+
+def test_the_round_runs_on_the_lane_of_its_own_provider_only_when_named(round_runs, monkeypatch):
+    entry = test_runner_registry.TEST_REGISTRY["front-utility"][ROUND_ACTION]
+
+    assert run_round(monkeypatch, ROUND_SETTINGS) is True
+    assert round_runs == ["auth-oidc-round.spec.ts"]
+    assert (entry["in_all"], entry.get("named_only")) == (False, True)
+
+
+@pytest.mark.parametrize("missing", list(ROUND_SETTINGS))
+def test_the_round_refuses_a_lane_without_one_of_its_settings_and_names_it(round_runs, monkeypatch, capsys, missing):
+    accepted = run_round(monkeypatch, {name: value for name, value in ROUND_SETTINGS.items() if name != missing})
+
+    output = capsys.readouterr().out
+    assert (accepted, round_runs) == (False, [])
+    assert f"--lane-setting {missing}=" in output, f"the refusal must give the missing setting: {output!r}"
+    assert not [name for name in ROUND_SETTINGS if name != missing and f"--lane-setting {name}=" in output], f"and no other: {output!r}"
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("LIBREFOLIO_OIDC_ISSUER", "https://id.example.test"),
+        ("LIBREFOLIO_OIDC_ISSUER", "http://localhost:6176/test-lane/oidc"),
+        ("LIBREFOLIO_OIDC_ISSUER", "http://localhost:6175.example.test/test-lane/oidc"),
+        ("LIBREFOLIO_PUBLIC_URL", "https://folio.example.test"),
+    ],
+    ids=["a-real-provider", "another-lane", "a-host-that-begins-alike", "another-public-address"],
+)
+def test_the_round_refuses_every_address_but_the_lanes_own(round_runs, monkeypatch, capsys, name, value):
+    accepted = run_round(monkeypatch, {**ROUND_SETTINGS, name: value})
+
+    assert (accepted, round_runs) == (False, [])
+    assert f"--lane-setting {name}={ROUND_SETTINGS[name]}" in capsys.readouterr().out
+
+
+def test_the_round_refuses_more_than_one_browser_worker(round_runs, monkeypatch, capsys):
+    # The fake provider's key lives in one server process: with several, its own tickets fail now and then.
+    monkeypatch.setattr(test_runner_common, "_E2E_WORKERS", 4)
+
+    assert (run_round(monkeypatch, ROUND_SETTINGS), round_runs) == (False, [])
+    assert "--workers 1" in capsys.readouterr().out
+
+
+def test_a_spec_only_a_named_action_runs_is_told_apart_from_one_nothing_runs(monkeypatch, capsys):
+    # `check-orphans` fails on a spec no `all` reaches. The round's cannot be in an `all`: it is listed, never silently
+    # passed, and a spec no action launches at all still fails.
+    disk = {"playwright": ["auth.spec.ts", "auth-oidc-round.spec.ts"], "vitest": [], "pytest": []}
+    monkeypatch.setattr(test_runner_inventory, "reachable_paths", lambda: ({"playwright": {"auth.spec.ts"}, "vitest": set(), "pytest": set()}, {}))
+    monkeypatch.setattr(test_runner_inventory, "on_disk", lambda: disk)
+
+    assert test_runner_cli._check_unreachable_tests() == 0
+    assert "auth-oidc-round.spec.ts" in capsys.readouterr().out
+
+    disk["playwright"].append("nobody.spec.ts")
+    assert test_runner_cli._check_unreachable_tests() == 1
+    assert "nobody.spec.ts" in capsys.readouterr().out

@@ -77,8 +77,9 @@ setup. `api` returns one when the lane's test database is missing, unreadable or
 - **`named_only=True`** runs only when named on the command line, on any lane. It implies `in_all=False`, and
   `group_frontend_units()` leaves it out of the frontend consolidated pass too, whatever it launches.
 
-`named_only` exists for an action that needs a lane of its own while other actions already run its files: today
-`front-utility cloud-smoke`, refused unless the lane is managed. On a managed lane its profile check passes while
+`named_only` exists for an action that needs a lane of its own. `front-utility auth-oidc-round` needs one with a
+sign-in provider: no other action runs its spec, so `check-orphans` lists it as run only when named, without failing.
+`front-utility cloud-smoke` is refused unless the lane is managed, and other actions already run its files. On a managed lane its profile check passes while
 the inventory collects launches, so with `in_all=False` alone `all-frontend` would run its specs twice. The backend
 passes do not read it: no backend action needs it.
 

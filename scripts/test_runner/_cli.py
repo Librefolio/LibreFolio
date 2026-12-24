@@ -273,9 +273,12 @@ def _check_unreachable_tests() -> int:
     it, so it silently stops running. This closes that gap by asking the
     inventory what the ``all`` actions would launch, without launching anything.
 
+    A spec that only a ``named_only`` action runs needs a lane of its own, so no
+    ``all`` can hold it: it is listed on a line of its own, and does not fail.
+
     Returns 0 if everything registered is reachable, 1 otherwise.
     """
-    from ._inventory import is_covered, on_disk, reachable_paths
+    from ._inventory import is_covered, named_only_specs, on_disk, reachable_paths
 
     unreachable_found = False
 
@@ -301,13 +304,17 @@ def _check_unreachable_tests() -> int:
         if not files:
             continue
         missing = [t for t in files if not is_covered(t, reached[engine])]
+        named = sorted(set(missing) & named_only_specs()) if engine == "playwright" else []
+        missing = [t for t in missing if t not in named]
+        if named:
+            print(f"  {Colors.YELLOW}ℹ️  {label}{Colors.NC}  (only when named, on a lane of its own: {', '.join(named)})")
         if missing:
             unreachable_found = True
             print(f"  {Colors.RED}❌ {label}{Colors.NC}  ({len(missing)} unreachable)")
             for t in missing:
                 print(f"     • {t}")
         else:
-            print(f"  {Colors.GREEN}✓ {label}{Colors.NC}  (all {len(files)} reachable from 'all')")
+            print(f"  {Colors.GREEN}✓ {label}{Colors.NC}  (all {len(files) - len(named)} reachable from 'all')")
 
     print()
     if unreachable_found:

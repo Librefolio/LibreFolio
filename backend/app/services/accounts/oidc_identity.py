@@ -48,7 +48,7 @@ from backend.app.services.accounts.donation_popup_service import count_login
 from backend.app.services.accounts.oidc_client import Identity
 from backend.app.services.accounts.oidc_flow import FLOW_COOKIE_PATH
 from backend.app.services.accounts.registration_service import ProviderBirth, RegistrationError
-from backend.app.services.email import verification
+from backend.app.services.email import flows, verification
 from backend.app.services.email.delivery import EmailError, EmailRateLimitedError
 from backend.app.services.platform.attempt_store import StoredWindowLimiter, one_decision
 from backend.app.services.platform.client_address import client_rate_key
@@ -147,14 +147,14 @@ async def sign_in(session: AsyncSession, identity: Identity, config: OidcConfig,
         if closed is not None:
             if user is None or await verification.awaiting_verification(session, user):
                 raise SignInRefusedError(closed)
-            return await _enter(session, identity, moment, closed=True)
+            return await _enter(session, identity, config, moment, schedule, closed=True)
         if user is None:
             user = await _first_sign_in(session, identity, invite_token, moment)
             if not user.is_active:
                 await _announce_link(session, user, address, schedule)
         elif not user.is_active:
             await _wake_up(session, user, identity, address, moment)
-        return await _enter(session, identity, moment)
+        return await _enter(session, identity, config, moment, schedule)
     except BaseException:
         # A refusal may come while the write lock is held
         await session.rollback()
@@ -309,20 +309,24 @@ async def take_address(session: AsyncSession, user: User, identity: Identity, no
     return True
 
 
-async def _enter(session: AsyncSession, identity: Identity, now: datetime, *, closed: bool = False) -> User:
+async def _enter(session: AsyncSession, identity: Identity, config: OidcConfig, now: datetime, schedule: Callable[..., Any], *, closed: bool = False) -> User:
     """Count the sign-in and mark the link as used, on the account and the link as they are under the write lock; commits.
-    The address follows the provider, but on a ``closed`` instance."""
+    The address follows the provider, but on a ``closed`` instance, and the mailbox it leaves is told: not the one
+    of an account that was waiting for its verification (``_wake_up``), which nobody proved was theirs."""
     await begin_writes(session, User)
     statement = select(User, UserIdentity).join(UserIdentity, UserIdentity.user_id == User.id).where(UserIdentity.issuer == identity.issuer, UserIdentity.subject == identity.subject)  # type: ignore[arg-type]
     found = (await session.execute(statement.execution_options(populate_existing=True))).one_or_none()
     if found is None or not found[0].is_active:
         raise SignInRefusedError("ACCOUNT_DISABLED")
     user, link = found
+    previous = user.email
     if not closed:
         await take_address(session, user, identity, now)
     count_login(user)
     link.last_login_at = now
     await session.commit()
     await session.refresh(user)
+    if not user_service.same_email(previous, user.email):
+        schedule(flows.email_changed_work, user.id, previous, user.email, engine=session.bind, provider=config.button_label)
     logger.info("User signed in from the provider", user_id=user.id)
     return user
