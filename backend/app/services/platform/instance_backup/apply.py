@@ -60,7 +60,7 @@ import sqlite3
 import stat
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -79,7 +79,7 @@ from backend.app.config import get_data_dir
 from backend.app.config.platform import boot_generation, instance_blocked
 from backend.app.logging_config import get_logger
 from backend.app.services.platform import data_mark
-from backend.app.services.platform.instance_backup import earlier_restore, jobs, replace, restart, retention, space_needed
+from backend.app.services.platform.instance_backup import earlier_restore, jobs, replace, restart, restore_room, retention, space_needed
 from backend.app.services.platform.instance_backup.jobs import _lock_held
 from backend.app.services.platform.instance_backup.outcome import drop_ticket, issue_ticket
 from backend.app.services.platform.instance_backup.paths import (
@@ -113,8 +113,9 @@ logger = get_logger(__name__)
 
 RestorePhase = Literal["pending", "applying", "applied", "rolling_back", "committed", "rolled_back"]
 #: Why a restore was rolled back: the first start on the restored data did not complete; a start died during the swap;
-#: a folder could not be moved; the checked copy was gone or changed; no start applied it within ``CONFIRMATION_LIFETIME``.
-RollbackReason = Literal["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired"]
+#: a folder could not be moved; the checked copy was gone or changed; no start applied it within ``CONFIRMATION_LIFETIME``;
+#: the backups the administrator let go are not enough for the safety backup (L10, ``restore_room.ALLOWED_NOT_ENOUGH``).
+RollbackReason = Literal["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing", "stage_expired", "allowed_backups_not_enough"]
 #: Why a pending restore was not applied at a start, and still waits: a backup was running; the data directory is not
 #: the one the restore was confirmed for (a copy of it); another server process was serving it (a worker started again
 #: under its running siblings, or a second server); the hosting provider blocked the instance (developer decision P7).
@@ -214,6 +215,17 @@ class RestoreState(BaseModel):
     #: commit puts every account above it (``_close_the_way_in``). ``None`` until the run.
     session_version_before: int | None = None
 
+    #: L10: the kept backup the restore started from, never removed until it ends; ``None``: another archive.
+    source_backup: str | None = None
+    #: L10: the kept backups the administrator let the start remove for the safety backup, and when they did (``None``: no
+    #: yes, and in a state written before); the room the last start found the restore needs on the data's volume, and what
+    #: it lacked of it (``None``: enough, or the work folder's disk); how many backups its starts removed.
+    allow_removing_backups: list[str] | None = None
+    allowed_at: datetime | None = None
+    needed_bytes: int | None = None
+    missing_bytes: int | None = None
+    removed_backups: int = 0
+
     @field_validator("replaced")
     @classmethod
     def _swapped_folders(cls, value: list[str]) -> list[str]:
@@ -257,6 +269,12 @@ class RestoreNotRestorableError(RestoreStateError):
     """The check refused the archive, or found what forbids a restore (no administrator)."""
 
     code = "restore_not_restorable"
+
+
+class RestoreBackupsNotRemovableError(RestoreStateError):
+    """The yes to remove kept backups names what may not go, or comes with a restore of a hosting panel (L10)."""
+
+    code = "backups_not_removable"
 
 
 class RestoreStageExpiredError(RestoreStateError):
@@ -583,6 +601,16 @@ def protected_backup(data_dir: Path) -> str | None:
     return state.safety_backup.folder if state.safety_backup is not None else EVERY_SAFETY_BACKUP
 
 
+def protected_source(data_dir: Path) -> str | None:
+    """The id of the kept backup a restore not finished yet started from (L10): rolled back, it is what the administrator
+    starts again from. ``None``: of none, or the state cannot be read (logged by the reader)."""
+    try:
+        state = _restore_at(data_dir, _now() - _EXPIRY_GRACE)
+    except RestoreStateUnreadableError:
+        return None
+    return state.source_backup if state is not None and state.status in ACTIVE else None
+
+
 def restore_state_problem(data_dir: Path | None = None) -> RestoreStateUnreadableError | None:
     """Why the state of the restore cannot be read, or ``None`` when it can or when there is none; never raises. The
     hook of the start (H-62): an instance whose restore state is unreadable serves no data until the administrator runs
@@ -860,6 +888,7 @@ def confirm_restore(
     confirmed_by: str,
     confirmed_via: ConfirmedVia = "admin",
     owner_user_id: int | None = None,
+    allow_removing_backups: Sequence[str] | None = None,
     data_dir: Path | None = None,
     now: datetime | None = None,
 ) -> RestoreState:
@@ -869,6 +898,10 @@ def confirm_restore(
     ``RestoreNotRestorableError``, ``RestoreStageExpiredError``, ``RestoreStageOutdatedError``, in this order; then
     ``RestoreAlreadyPendingError``, or ``RestoreStateUnreadableError`` when the state there cannot be read: a restore
     half applied may be behind it, and its journal is never written over (B-32).
+
+    ``allow_removing_backups`` (L10): the ids of the kept backups the administrator was shown and lets the start remove for
+    the safety backup; none or empty: no yes. ``RestoreBackupsNotRemovableError`` when one is not a kept backup that may
+    go, or with a restore of a hosting panel: nothing is confirmed.
 
     The copy of the very restore that waits is ``RestoreAlreadyPendingError`` before all the others: its check expires
     before its confirmation does, and whoever confirms it again must not hear that the restore is lost.
@@ -893,6 +926,8 @@ def confirm_restore(
     # C8: data grown since the check, or a limit its hosting provider lowered: asked again here with the numbers of now, from the
     # limit the check recorded, never the setting in the database; the check is made again.
     problem = problem_at_confirmation(report.database_size + report.files_size, report.storage_limit_mb, report.storage_limit_locked, data_dir=data_dir, restored_database_bytes=report.database_size)
+    # L10: a disk the kept backups can make room on refuses nothing; without a yes the start then waits (``no_space``).
+    problem, _to_allow = restore_room.settle(problem, data_dir, may_remove=confirmed_via != "panel", source=report.source_backup, now=now)
     if problem is not None:
         # CLD-3d: what the volume lacks is the room the hosting panel can give (``space_needed``).
         space_needed.record(data_dir, "restore_check", "volume", problem.disk_missing_bytes, job_id=stage_id)
@@ -903,6 +938,7 @@ def confirm_restore(
     if head is not None and head != report.head_revision:
         raise RestoreStageOutdatedError("LibreFolio was updated since the check: check the archive again")
     owner_user_id, owner_outcome = _check_owner_choice(report, confirmed_via, owner_user_id)
+    allowed = _check_allowed(data_dir, allow_removing_backups, confirmed_via, report.source_backup)
     ensure_private_dir(restore_dir(data_dir), data_dir)
     with _apply_lock(data_dir):
         current = _read_state(data_dir, now)
@@ -922,14 +958,29 @@ def confirm_restore(
             action=report.action,
             owner_user_id=owner_user_id,
             owner_outcome=owner_outcome,
+            source_backup=report.source_backup,
+            allow_removing_backups=allowed,
+            allowed_at=now if allowed else None,
         )
         _write_state(data_dir, state)
         # A new restore: no ticket of an older one reads it.
         drop_ticket(data_dir=data_dir)
     # The room of the volume for this restore is judged enough: a need of a check on the volume is gone.
     space_needed.clear(data_dir, "restore_check", ("volume",))
-    logger.warning("Restore confirmed: the next start of the server applies it", stage_id=stage_id, confirmed_by=confirmed_by, confirmed_via=confirmed_via, action=report.action)
+    logger.warning("Restore confirmed: the next start of the server applies it", stage_id=stage_id, confirmed_by=confirmed_by, confirmed_via=confirmed_via, action=report.action, may_remove_backups=len(allowed or ()))
     return state
+
+
+def _check_allowed(data_dir: Path, job_ids: Sequence[str] | None, confirmed_via: ConfirmedVia, source: str | None) -> list[str] | None:
+    """The kept backups a confirmation lets the start remove, each once; ``None`` without a yes."""
+    if not job_ids:
+        return None
+    if confirmed_via == "panel":
+        raise RestoreBackupsNotRemovableError("A restore of a hosting panel removes no backup")
+    refused = restore_room.not_removable(data_dir, job_ids, source=source)
+    if refused:
+        raise RestoreBackupsNotRemovableError(f"Not kept backups a restore may remove: {len(refused)}")
+    return list(dict.fromkeys(job_ids))
 
 
 def cancel_restore(*, data_dir: Path | None = None, drop_copy: bool = False) -> RestoreState:
@@ -1170,9 +1221,11 @@ def _swap(data_dir: Path, state: RestoreState, boot: Boot, now: datetime) -> Res
         retention.remove_safety_backups_since(data_dir, state.confirmed_at)
         copy = stage_data_dir(data_dir, state.stage_id)
         swap = [_entry(data_dir, copy, name) for name in SWAPPED_FOLDERS]
-        safety = _safety_backup(data_dir, state, now)
+        room = restore_room.StartRoom(data_dir, state, now, lambda removed: _record(data_dir, state.model_copy(update={"removed_backups": state.removed_backups + removed})))
+        safety = _safety_backup(data_dir, state, now, room)
         if isinstance(safety, RestoreState):
             return safety
+        state = _with_room(state, room)
         try:
             replace.sync_copy(data_dir, copy, [entry.name for entry in swap if entry.staged])
         except OSError as exc:
@@ -1209,31 +1262,61 @@ def _entry(data_dir: Path, copy: Path, name: str) -> SwapEntry:
     return SwapEntry(name=name, live=exists, staged=os.path.lexists(copy / name), mode=stat.S_IMODE(live.lstat().st_mode) if exists else None)
 
 
-def _safety_backup(data_dir: Path, state: RestoreState, now: datetime) -> replace.SafetyBackupRef | RestoreState | None:
+def _with_room(state: RestoreState, room: restore_room.StartRoom) -> RestoreState:
+    """``state`` with what this start found and did for the room of the safety backup."""
+    return state.model_copy(update={"needed_bytes": room.needed, "missing_bytes": room.missing, "removed_backups": state.removed_backups + room.removed})
+
+
+def _without_room(data_dir: Path, state: RestoreState, now: datetime, room: restore_room.StartRoom) -> RestoreState:
+    """The state recorded when the safety backup does not fit (L10): with a yes for backups that are not enough, rolled back,
+    the administrator starts again from the file; without one, or when no room was asked of the backups (the
+    work folder's own disk is full), still waiting. The data is unchanged either way."""
+    state = _with_room(state, room)
+    if state.allow_removing_backups is not None and room.asked:
+        logger.error("The backups the restore may remove are not enough for the safety backup: it is rolled back, the data is unchanged", stage_id=state.stage_id, missing_bytes=room.missing, removed=state.removed_backups)
+        return _record(data_dir, state.model_copy(update={"status": "rolled_back", "reason": restore_room.ALLOWED_NOT_ENOUGH, "finished_at": now, "waiting": None}))
+    logger.error("The safety backup of the data does not fit on the disk: the restore waits, the data is unchanged", stage_id=state.stage_id, missing_bytes=room.missing)
+    return _record(data_dir, state.model_copy(update={"waiting": "no_space"}))
+
+
+def _made_with_room(data_dir: Path, room: restore_room.StartRoom) -> replace.SafetyBackupRef:
+    """The safety backup; one that stopped for want of room on the data's own disk is tried once more, when kept backups could
+    give it theirs (``StartRoom.by_estimate``)."""
+    try:
+        return replace.make_safety_backup(data_dir, make_room=room)
+    except (replace.SafetyBackupError, OSError) as exc:
+        full = exc.reason == "no_space" if isinstance(exc, replace.SafetyBackupError) else jobs.out_of_space(exc)
+        if not full or not room.by_estimate():
+            raise
+    logger.warning("The safety backup is tried again: by the estimate the disk has room for it now", backups_removed=room.removed)
+    return replace.make_safety_backup(data_dir, make_room=room)
+
+
+def _safety_backup(data_dir: Path, state: RestoreState, now: datetime, room: restore_room.StartRoom) -> replace.SafetyBackupRef | RestoreState | None:
     """The safety backup of the data of now (``None``: nothing to protect), or the state recorded when it cannot be made:
-    still waiting when the disk lacks the space or a backup runs, rolled back when the data holds what a backup cannot
-    carry or the backup fails. Nothing of the data changes in either case."""
+    still waiting when a backup runs, waiting or rolled back when the disk lacks the space (``_without_room``), rolled back
+    when the data holds what a backup cannot carry or the backup fails. Nothing of the data changes in either case; the
+    kept backups that went for its room stay counted (L10)."""
     if replace.nothing_to_protect(data_dir, warn=True):
         logger.info("Nothing to protect (no database, or an instance waiting for its restore without accounts): no safety backup", stage_id=state.stage_id)
         return None
     started = time.monotonic()
     try:
-        safety = replace.make_safety_backup(data_dir)
+        safety = _made_with_room(data_dir, room)
     except jobs.BackupBusyError:
         logger.error("A backup runs on the data directory: the restore waits for the next start", stage_id=state.stage_id)
         return _record(data_dir, state.model_copy(update={"waiting": "backup_running"}))
     except replace.SafetyBackupError as exc:
         if exc.reason == "no_space":
-            logger.error("The safety backup of the data does not fit on the disk: the restore waits, the data is unchanged", stage_id=state.stage_id)
-            return _record(data_dir, state.model_copy(update={"waiting": "no_space"}))
-        return _record(data_dir, state.model_copy(update={"status": "rolled_back", "reason": "swap_failed", "finished_at": now, "waiting": None}))
+            return _without_room(data_dir, state, now, room)
+        return _record(data_dir, _with_room(state, room).model_copy(update={"status": "rolled_back", "reason": "swap_failed", "finished_at": now, "waiting": None}))
     except (OSError, BackupPathError) as exc:
         if jobs.out_of_space(exc):
             # A full disk before the backup's run even started (its work folder, its first state): as one during its run.
-            logger.error("The safety backup of the data could not start on a full disk: the restore waits, the data is unchanged", stage_id=state.stage_id, exc_info=exc)
-            return _record(data_dir, state.model_copy(update={"waiting": "no_space"}))
+            logger.error("The safety backup of the data could not start on a full disk", stage_id=state.stage_id, exc_info=exc)
+            return _without_room(data_dir, state, now, room)
         logger.error("The safety backup of the data could not be made: nothing is restored", stage_id=state.stage_id, exc_info=exc)
-        return _record(data_dir, state.model_copy(update={"status": "rolled_back", "reason": "swap_failed", "finished_at": now, "waiting": None}))
+        return _record(data_dir, _with_room(state, room).model_copy(update={"status": "rolled_back", "reason": "swap_failed", "finished_at": now, "waiting": None}))
     logger.info("Safety backup checked", stage_id=state.stage_id, seconds=round(time.monotonic() - started, 1))
     return safety
 
