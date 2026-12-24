@@ -54,6 +54,7 @@ def add_limit_constraints(
     reserves_by_cell: dict[tuple[str, str], list[LinearTerm]] | None = None,
     *,
     outer: bool = False,
+    held: frozenset[str] = frozenset(),
 ) -> None:
     """``ENTRY_VALUE_WITHIN_LIMITS`` for every limited entry, written so that SCIP cannot accept what the replay refuses.
 
@@ -63,7 +64,8 @@ def add_limit_constraints(
 
     * An Asset with at most one route to buy it and one to sell it moves by one decision at a time (``constraints.inventory``:
       never both in one plan): its limits become integer bounds on those variables, computed exactly (floor of the maximum,
-      ceil of the minimum). No float, and a plan exactly on the limit stays allowed.
+      ceil of the minimum). No float, and a plan exactly on the limit stays allowed. A route ``held`` at zero
+      (``constraints.idle_cash``) does not count beside another one.
     * A cash cell is a sum of integer quanta of its currency: its row is written in those units with an exact floor or ceil
       bound; above 10^6 units a margin of ``ceil(1e-6 * N)`` units covers SCIP's relative tolerance.
     * An Asset on several routes of one side stays a float row, tightened inward by ``2e-6 * max(1, |limit|)``. This has a cost: a plan
@@ -83,10 +85,14 @@ def add_limit_constraints(
     for entry, bounds in limits.by_entry.items():
         if entry.kind == "cash":
             _cash_rows(model, index, facts, cells, zero, entry, bounds, (reserves_by_cell or {}).get((entry.broker_id, entry.currency), []), outer=outer)
-        elif entry.kind == "other_cash":
+            continue
+        if entry.kind == "other_cash":
             _other_cash_rows(model, scenario, index, facts, variables, cells, zero, entry, bounds, reserves_by_cell or {}, outer=outer)
-        elif _one_route_a_side(routes_by_asset[entry.asset_id]):
-            _single_route_bounds(model, index, variables, zero, entry, bounds, routes_by_asset[entry.asset_id], current.get(entry.asset_id, ExactRatio(0)))
+            continue
+        routes = routes_by_asset[entry.asset_id]
+        routes = [route for route in routes if route.route_id not in held] or routes
+        if _one_route_a_side(routes):
+            _single_route_bounds(model, index, variables, zero, entry, bounds, routes, current.get(entry.asset_id, ExactRatio(0)))
         else:
             _float_rows(model, final_value[entry.asset_id], entry, bounds, outer=outer)
 

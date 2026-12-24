@@ -91,6 +91,12 @@ def plan_reference(scenario: ExactPlannerScenario, accounting: ExactAccountingEv
     return accounting.initial_wealth if scenario.product == "rebalancer" else accounting.fixed_reference
 
 
+def uninvested_reference(scenario: ExactPlannerScenario, accounting: ExactAccountingEvaluation) -> ExactRatio:
+    """What the Assets leave of the plan's reference: below zero, but for rounding, they were bought with money that is not
+    the plan's. The PAC's ``shortfall``; in the Rebalancer, whose reference is all of ``F``, every cash can buy."""
+    return plan_reference(scenario, accounting) - accounting.final_invested
+
+
 def plan_costs(scenario: ExactPlannerScenario, accounting: ExactAccountingEvaluation) -> ExactRatio:
     """``C``, what the plan's own money lost: ``F − W`` in the Rebalancer, whose base is all of ``F``. In the PAC the cash
     outside the base pays its own losses (SLIP of project 67, the developer's decision (b) of 02/12/2026), so they are left

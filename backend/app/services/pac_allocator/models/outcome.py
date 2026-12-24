@@ -157,12 +157,11 @@ class ExactAccountingEvaluation:
             raise ValueError("wealth loss does not reconcile with reserves, losses and rounding")
 
     def _require_trapped_loss(self) -> None:
-        # What the base lost (SLIP of project 67) is the plan's money lost less the share of the cash that reaches no buy: that
-        # cash cannot lose more than itself, nor more than the whole plan.
+        # What the base lost (SLIP of project 67) is the plan's money lost less the share of the cash that reaches no buy. How
+        # much that cash may lose is a rule of the plan, not of its accounting (``IDLE_CASH_KEPT``, ``evaluation.idle_cash``):
+        # a candidate that breaks it is counted like any other, and refused.
         if self.trapped_loss != max(ExactRatio(0), self.trapped_funding - self.no_road_value):
             raise ValueError("the loss of the cash that reaches no buy must be what is missing from its final value")
-        if self.trapped_loss > min(self.trapped_funding, self.wealth_loss):
-            raise ValueError("the loss of the cash that reaches no buy cannot exceed that cash or the plan's money lost")
 
 
 @dataclass(frozen=True, slots=True)
