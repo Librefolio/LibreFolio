@@ -58,6 +58,7 @@ from backend.app.services.email.delivery import EmailDeliveryError, EmailError, 
 from backend.app.services.email.links import EmailLinksUnavailableError
 from backend.app.services.email.messages import EmailRecipientError
 from backend.app.services.platform.client_address import rate_limit_address
+from backend.app.utils.datetime_utils import utcnow
 
 logger = structlog.get_logger(__name__)
 
@@ -117,13 +118,14 @@ async def session_ttl_hours(session: AsyncSession) -> int:
         return 24
 
 
-def issue_session_cookie(response: Response, http_request: Request, user: User, ttl_hours: int, *, origin: SessionOrigin = "password", signed_in_at: int | None = None) -> None:
+def issue_session_cookie(response: Response, http_request: Request, user: User, ttl_hours: int, *, origin: SessionOrigin = "password", expires_at: int | None = None) -> None:
     """Set the session cookie of a sign-in: a JWT of the account's current session version, lasting ``ttl_hours``, and a day
     at most when it came from the sign-in provider. ``renew_session_cookie`` for a session that goes on."""
+    seconds = session_length(ttl_hours, origin).total_seconds() if expires_at is None else expires_at - utcnow().timestamp()
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
-        value=create_jwt_token(user.id, ttl_hours, user.session_version, origin=origin, signed_in_at=signed_in_at),
-        max_age=round(session_length(ttl_hours, origin, signed_in_at).total_seconds()),
+        value=create_jwt_token(user.id, ttl_hours, user.session_version, origin=origin, expires_at=expires_at),
+        max_age=round(seconds),
         httponly=SESSION_COOKIE_HTTPONLY,
         samesite=SESSION_COOKIE_SAMESITE,
         secure=session_cookie_secure(http_request),
@@ -131,11 +133,17 @@ def issue_session_cookie(response: Response, http_request: Request, user: User, 
 
 
 async def renew_session_cookie(response: Response, http_request: Request, user: User, session: AsyncSession) -> None:
-    """A new cookie for the session of this request, after a change that ended the account's sessions: same sign-in, same
-    origin, or a change would start the day of a short session again. None if the session ended meanwhile."""
+    """A new cookie for the session of this request, after a change that ended the account's sessions. None if it ended
+    meanwhile.
+
+    It lasts as long as a new one only if a password opened it and would again. Any other ends when the one before did, or
+    each change would put off the return through the provider.
+    """
     claims = decode_jwt_token(get_session_cookie(http_request) or "")
-    if claims is not None:
-        issue_session_cookie(response, http_request, user, await session_ttl_hours(session), origin=claims.origin, signed_in_at=claims.signed_in_at)
+    if claims is None:
+        return
+    whole = claims.origin == "password" and await password_login.password_allowed(session, is_superuser=user.is_superuser)
+    issue_session_cookie(response, http_request, user, await session_ttl_hours(session), origin=claims.origin, expires_at=None if whole else claims.expires_at)
 
 
 async def get_current_user(request: Request, session: AsyncSession = Depends(get_session_generator)) -> User:
@@ -165,11 +173,6 @@ async def get_current_user(request: Request, session: AsyncSession = Depends(get
     # A password change or reset, a deactivation or a demotion raises the account's session version:
     # a token of an earlier version is refused, whichever device holds it.
     if claims.session_version != user.session_version:
-        raise HTTPException(status_code=401, detail="Session expired or invalid")
-
-    # A session opened with a password the account may no longer use ends a day after its sign-in. The mode is read now, so
-    # it counts wherever it comes from. A session from the provider has the same limit in its token.
-    if claims.origin == "password" and claims.past_the_limit() and not await password_login.password_allowed(session, is_superuser=user.is_superuser):
         raise HTTPException(status_code=401, detail="Session expired or invalid")
 
     return user

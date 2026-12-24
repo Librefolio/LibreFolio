@@ -1,11 +1,12 @@
-"""The two 24-hour limits of a session (lot OD-S, plan 06_oidcAccess of release 1.5), on the harness of ``fixtures/oidc/rounds.py``.
+"""How long a session lasts (lot OD-S, plan 06_oidcAccess of release 1.5), on the harness of ``fixtures/oidc/rounds.py``.
 
 1. **Born from the provider**: never longer than 24 hours, whatever the instance's own duration: whoever is removed there
    comes back through it, and is refused, within a day.
-2. **Born from a password the account may no longer use**: refused 24 hours after its sign-in, read at each request, so a
-   mode that comes from the variable counts too. A cookie of before this release says nothing: a password.
-3. **A cookie renewed** by a change of password or of address keeps the moment of the sign-in and where it came from: a
-   change is not a new sign-in.
+2. **Born from a password**: as long as the instance says, and closing the password ends none that is open: the next sign-in
+   is refused. A cookie of before this release says nothing: a password.
+3. **A cookie renewed** by a change of password or of address says where the sign-in came from, and lasts as long as the
+   instance says only while a password may open the account again. Otherwise it ends when the one before did: a change would
+   put off for ever the return through the provider.
 4. **``GET /auth/me``** says where the session came from.
 """
 
@@ -54,11 +55,13 @@ async def _account(engine: AsyncEngine, *, password: bool = True, admin: bool = 
         return user_id
 
 
-def _signed_in(browser: httpx.AsyncClient, user_id: int, *, hours_ago: float, **said: Any) -> int:
-    """A session of the account that signed in ``hours_ago``, on an instance whose sessions last a month; its moment."""
+def _signed_in(browser: httpx.AsyncClient, user_id: int, *, hours_ago: float, lasts: float = MONTH, **said: Any) -> int:
+    """A session of the account that signed in ``hours_ago`` and ``lasts`` so many hours from then; when it ends."""
     moment = int(time.time() - hours_ago * HOUR)
-    browser.cookies.set(SESSION_COOKIE_NAME, auth_service.create_jwt_token(user_id, MONTH, 0, signed_in_at=moment, **said), domain="librefolio.test")
-    return moment
+    ends = int(moment + lasts * HOUR)
+    token = jwt.encode({"sub": str(user_id), "sv": 0, "iat": moment, "exp": ends, **said}, auth_service._JWT_SECRET, algorithm="HS256")
+    browser.cookies.set(SESSION_COOKIE_NAME, token, domain="librefolio.test")
+    return ends
 
 
 def _session(response: httpx.Response) -> tuple[dict[str, Any], int]:
@@ -95,35 +98,23 @@ async def test_a_session_from_a_password_lasts_as_the_instance_says(browser: htt
 
 
 # =============================================================================
-# 2. BORN FROM A PASSWORD THAT NO LONGER SIGNS IN
+# 2. BORN FROM A PASSWORD
 # =============================================================================
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("mode", "admin", "hours_ago", "status"),
-    [("on", False, 25, 200), ("admins", False, 23, 200), ("admins", False, 25, 401), ("admins", True, 25, 200), ("off", False, 23, 200), ("off", False, 25, 401), ("off", True, 25, 401)],
-)
-async def test_a_day_after_the_sign_in_a_closed_password_lets_nobody_in(browser: httpx.AsyncClient, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch, mode: str, admin: bool, hours_ago: int, status: int) -> None:
-    _signed_in(browser, await _account(engine, admin=admin), hours_ago=hours_ago)
-    assert (await browser.get(ME)).status_code == 200, "nothing is closed yet"
+@pytest.mark.parametrize("mode", ["admins", "off"])
+@pytest.mark.parametrize(("hours_ago", "status"), [(25, 200), (29 * 24, 200), (MONTH + 1, 401)])
+async def test_closing_the_password_ends_no_open_session(browser: httpx.AsyncClient, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch, mode: str, hours_ago: int, status: int) -> None:
+    """It stands until its token ends; the next sign-in is refused. A cookie of before this release is one of them."""
+    _signed_in(browser, await _account(engine), hours_ago=hours_ago)
     monkeypatch.setenv("LIBREFOLIO_PASSWORD_LOGIN", mode)
     answer = await browser.get(ME)
-    assert answer.status_code == status, answer.text
-    if status == 401:
-        assert answer.json()["detail"] == "Session expired or invalid"
-
-
-@pytest.mark.asyncio
-async def test_a_cookie_of_before_counts_as_a_password(browser: httpx.AsyncClient, engine: AsyncEngine) -> None:
-    user_id, now = await _account(engine), int(time.time())
-    for hours_ago, status in ((23, 200), (25, 401)):
-        await _set(engine, "password_login", "on")
-        token = jwt.encode({"sub": str(user_id), "sv": 0, "iat": now - hours_ago * HOUR, "exp": now + DAY}, auth_service._JWT_SECRET, algorithm="HS256")
-        browser.cookies.set(SESSION_COOKIE_NAME, token, domain="librefolio.test")
-        assert (await browser.get(ME)).json()["session_origin"] == "password"
-        await _set(engine, "password_login", "off")
-        assert (await browser.get(ME)).status_code == status
+    assert answer.status_code == status
+    if status == 200:
+        assert answer.json()["session_origin"] == "password"
+    browser.cookies.clear()
+    assert (await browser.post(f"{API_V1_PREFIX}/auth/login", json={"username": "carla", "password": PASSWORD})).status_code == 401
 
 
 # =============================================================================
@@ -131,10 +122,11 @@ async def test_a_cookie_of_before_counts_as_a_password(browser: httpx.AsyncClien
 # =============================================================================
 
 
-def _ends_a_day_after(moment: int, said: dict[str, Any], kept: int) -> None:
-    """The token ends exactly a day after the sign-in, and the browser drops the cookie about then."""
-    assert said["exp"] == moment + DAY
-    assert abs(kept - (said["exp"] - time.time())) <= 60
+def _ends(ends: int, response: httpx.Response) -> None:
+    """The renewed cookie, of the next session version, ends at ``ends``, in its token and in the browser."""
+    said, kept = _session(response)
+    assert (said["exp"], said["sv"]) == (ends, 1)
+    assert abs(kept - (ends - time.time())) <= 60
 
 
 async def _change_password(browser: httpx.AsyncClient, engine: AsyncEngine, user_id: int) -> httpx.Response:
@@ -154,33 +146,57 @@ async def _confirm_email(browser: httpx.AsyncClient, engine: AsyncEngine, user_i
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("change", [_change_password, _change_email, _confirm_email])
-@pytest.mark.parametrize("origin", ["password", "provider"])
-async def test_a_change_is_not_a_new_sign_in(browser: httpx.AsyncClient, engine: AsyncEngine, change: Any, origin: str) -> None:
-    """Ten hours after a sign-in: one from the provider has fourteen left, one from a password the instance's duration."""
-    await _set(engine, "session_ttl_hours", MONTH)
+@pytest.mark.parametrize("lasts", [24, 5])
+async def test_a_change_puts_off_no_return_through_the_provider(browser: httpx.AsyncClient, engine: AsyncEngine, change: Any, lasts: int) -> None:
+    await _set(engine, "session_ttl_hours", MONTH if lasts == 24 else lasts)
     user_id = await _account(engine)
-    moment = _signed_in(browser, user_id, hours_ago=10, origin=origin)
+    ends = _signed_in(browser, user_id, hours_ago=3, lasts=lasts, origin="provider")
     answer = await change(browser, engine, user_id)
     assert answer.status_code == 200, answer.text
-    said, kept = _session(answer)
-    assert (said["iat"], said["sv"]) == (moment, 1)
-    if origin == "provider":
-        _ends_a_day_after(moment, said, kept)
-    else:
-        assert kept == MONTH * HOUR and said["exp"] > moment + MONTH * HOUR, "the instance's duration, from now"
-    assert (await browser.get(ME)).json()["session_origin"] == origin
+    _ends(ends, answer)
+    assert (await browser.get(ME)).json()["session_origin"] == "provider"
 
 
 @pytest.mark.asyncio
-async def test_a_synchronised_address_is_not_one_either(browser: httpx.AsyncClient, provider: httpx.ASGITransport, engine: AsyncEngine) -> None:
+@pytest.mark.parametrize(
+    ("change", "mode", "admin", "whole"),
+    [
+        # A closed password cannot be changed, so nothing is renewed there
+        pytest.param(_change_password, "on", False, True, id="open-change_password"),
+        pytest.param(_change_email, "on", False, True, id="open-change_email"),
+        pytest.param(_confirm_email, "on", False, True, id="open-confirm_email"),
+        pytest.param(_change_password, "admins", True, True, id="administrator-change_password"),
+        pytest.param(_change_email, "admins", True, True, id="administrator-change_email"),
+        pytest.param(_confirm_email, "admins", True, True, id="administrator-confirm_email"),
+        pytest.param(_change_email, "admins", False, False, id="closed-for-her-change_email"),
+        pytest.param(_confirm_email, "admins", False, False, id="closed-for-her-confirm_email"),
+        pytest.param(_change_email, "off", True, False, id="closed-for-all-change_email"),
+        pytest.param(_confirm_email, "off", True, False, id="closed-for-all-confirm_email"),
+    ],
+)
+async def test_a_change_gives_the_whole_duration_only_while_the_password_opens_the_account(browser: httpx.AsyncClient, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch, change: Any, mode: str, admin: bool, whole: bool) -> None:
     await _set(engine, "session_ttl_hours", MONTH)
-    moment = _signed_in(browser, await _account(engine, password=False), hours_ago=10, origin="provider")
+    monkeypatch.setenv("LIBREFOLIO_PASSWORD_LOGIN", mode)
+    user_id = await _account(engine, admin=admin)
+    ends = _signed_in(browser, user_id, hours_ago=100)
+    answer = await change(browser, engine, user_id)
+    assert answer.status_code == 200, answer.text
+    if whole:
+        said, kept = _session(answer)
+        assert (kept, said["exp"] - said["iat"]) == (MONTH * HOUR, MONTH * HOUR)
+    else:
+        _ends(ends, answer)
+    assert (await browser.get(ME)).json()["session_origin"] == "password"
+
+
+@pytest.mark.asyncio
+async def test_a_synchronised_address_puts_nothing_off_either(browser: httpx.AsyncClient, provider: httpx.ASGITransport, engine: AsyncEngine) -> None:
+    await _set(engine, "session_ttl_hours", MONTH)
+    ends = _signed_in(browser, await _account(engine, password=False), hours_ago=10, lasts=24, origin="provider")
     begun = await browser.post(f"{API_V1_PREFIX}/auth/oidc/sync", json={})
     back = await browser.get(await at_the_provider(provider, begun.json()["authorization_url"], {**CARLA, "as_email": "carla@nuova.example"}))
     assert back.headers["location"] == "/settings?auth_done=email_updated"
-    said, kept = _session(back)
-    assert said["iat"] == moment
-    _ends_a_day_after(moment, said, kept)
+    _ends(ends, back)
     async with AsyncSession(engine) as session:
         assert (await session.execute(select(User.email).where(User.username == "carla"))).scalar_one() == "carla@nuova.example"
 
@@ -190,12 +206,12 @@ async def test_a_synchronised_address_is_not_one_either(browser: httpx.AsyncClie
 # =============================================================================
 
 
-def test_the_moment_and_the_origin_come_back_from_the_token() -> None:
-    moment = int(time.time()) - HOUR
-    claims = auth_service.decode_jwt_token(auth_service.create_jwt_token(7, 24, 3, origin="provider", signed_in_at=moment))
-    assert (claims.user_id, claims.session_version, claims.origin, claims.signed_in_at) == (7, 3, "provider", moment)
-    fresh = auth_service.decode_jwt_token(auth_service.create_jwt_token(7, 24, 3))
-    assert fresh.origin == "password" and abs(fresh.signed_in_at - time.time()) <= 2
+def test_the_end_and_the_origin_come_back_from_the_token() -> None:
+    ends = int(time.time()) + HOUR
+    claims = auth_service.decode_jwt_token(auth_service.create_jwt_token(7, 24, 3, origin="provider", expires_at=ends))
+    assert (claims.user_id, claims.session_version, claims.origin, claims.expires_at) == (7, 3, "provider", ends)
+    fresh = auth_service.decode_jwt_token(auth_service.create_jwt_token(7, 48, 3))
+    assert fresh.origin == "password" and abs(fresh.expires_at - time.time() - 2 * DAY) <= 2
 
 
 def test_the_new_field_is_optional_for_the_clients_there_are() -> None:

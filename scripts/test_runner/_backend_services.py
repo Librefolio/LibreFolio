@@ -1513,9 +1513,9 @@ def services_oidc_link(verbose: bool = False, test_names: list = None) -> bool:
 
 
 def services_session_limits(verbose: bool = False, test_names: list = None) -> bool:
-    """Test OD-S: the two 24-hour limits of a session, and the cookie renewed by a change."""
+    """Test OD-S: how long a session lasts, and the cookie renewed by a change."""
     print_section("Services: Session Limits")
-    print_info("Testing: auth_service.py (origin, iat, session_length), api/v1/auth.py (get_current_user, renew_session_cookie, /auth/me)")
+    print_info("Testing: auth_service.py (origin, expiry, session_length), api/v1/auth.py (get_current_user, renew_session_cookie, /auth/me)")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_session_limits.py", test_names)
     return run_command(cmd, "Session limits tests", verbose=verbose)
@@ -4616,7 +4616,7 @@ Note: No backend server required.
         "oidc-link",
         services_oidc_link,
         name="Link to a Sign-in Provider (OD-3)",
-        desc="Whole rounds with the fake provider: link with the current password (a closed one too), the session that began is the one that ends, one person one account, unlink never the last way in, synchronise the address and nothing else, an administrator's link that replaces every link and is spent only when it works, no forgot-password link for a password that cannot be used, what Profile and the Users tab read, where a round ends",
+        desc="Whole rounds with the fake provider: link with the current password (a closed one too), the session that began is the one that ends, one person one account, unlink never the last way in, synchronise the address and nothing else, an administrator's link that replaces every link and is spent only when it works, no forgot-password link for a password that cannot be used but an email that says the way in, the mailbox an address leaves is told, what Profile and the Users tab read, where a round ends",
         # PURE: as oidc-login, a private database under tmp_path and the app in process; no server, no network.
         isolation="pure",
     )
@@ -4625,7 +4625,7 @@ Note: No backend server required.
         "session-limits",
         services_session_limits,
         name="Session Limits (OD-S)",
-        desc="A session from the sign-in provider lasts 24 hours at most, whatever the instance's duration; one from a password its account may no longer use ends 24 hours after its sign-in, a cookie without a mark included; a change of password or of address keeps the moment and the origin of the sign-in; GET /auth/me says the origin",
+        desc="A session from the sign-in provider lasts 24 hours at most, whatever the instance's duration; one from a password lasts until its token ends, even once the password is closed to its account, a cookie without a mark included; a change of password or of address keeps the origin of the sign-in, and the expiry too unless a password opened the session and still opens the account; GET /auth/me says the origin",
         # PURE: as oidc-login, a private database under tmp_path and the app in process; no server, no network.
         isolation="pure",
     )
