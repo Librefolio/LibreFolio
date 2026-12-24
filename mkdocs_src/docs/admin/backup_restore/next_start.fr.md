@@ -41,7 +41,7 @@ flowchart LR
 
 ## 🧹 Quand la sauvegarde de sécurité n'a pas la place {: #safety-room }
 
-Sur un disque presque plein, les [sauvegardes conservées sur le serveur](kept.md#kept-backups) peuvent céder leur place à la sauvegarde de sécurité. Le démarrage ne supprime que le nombre de sauvegardes nécessaire, les plus anciennes en premier, et aucune si cela ne suffisait pas :
+Sur un disque presque plein, les [sauvegardes conservées sur le serveur](kept.md#kept-backups) peuvent céder leur place à la sauvegarde de sécurité. Le démarrage ne supprime que le nombre de sauvegardes nécessaire, d'abord celles dont la base de données est endommagée, puis les plus anciennes, et aucune si cela ne suffisait pas :
 
 1. **Les sauvegardes que le [nettoyage automatique](kept.md#backup-cleanup) supprimerait de toute façon** partent sans rien demander.
 2. **Toute autre ne part qu'avec votre autorisation**, la plus récente comprise. Vous la donnez avant la restauration, sur une liste depuis laquelle vous pouvez télécharger : dans [la fenêtre de confirmation](restore_app.md#allow-removing), ou en tapant `delete` pour [`backup restore`](../cli_backup/restore.md#restore-allow).
@@ -50,9 +50,9 @@ Ne sont jamais supprimées : la sauvegarde que vous restaurez, et celles faites 
 
 | Au démarrage | Ce qui se passe |
 | --- | --- |
-| Pas d'autorisation, et il faut plus de place | Rien n'est supprimé et la restauration attend (`no_space`) : libérez de l'espace et redémarrez LibreFolio, ou [donnez l'autorisation maintenant](../cli_backup/pending.md#pending-allow) |
+| Pas d'autorisation, et il faut plus de place | Rien n'est supprimé et la restauration attend (`no_space`) : libérez de l'espace et redémarrez LibreFolio, ou donnez l'autorisation maintenant, [sur la carte de restauration](restore_app.md#restore-waiting-room) ou [en ligne de commande](../cli_backup/pending.md#pending-allow) |
 | Avec l'autorisation, les sauvegardes listées suffisent | Les plus anciennes partent, autant que nécessaire, et la restauration continue |
-| Avec l'autorisation, même toutes ensemble elles ne suffisent pas | La restauration s'annule d'elle-même (`allowed_backups_not_enough`) : les données restent telles quelles |
+| Avec l'autorisation, même toutes ensemble elles ne suffisent pas, ou l'une d'elles ne peut pas être supprimée | La restauration s'annule d'elle-même (`allowed_backups_not_enough`) : les données restent telles quelles |
 
 !!! warning "Vous pouvez vous retrouver sans sauvegarde"
 

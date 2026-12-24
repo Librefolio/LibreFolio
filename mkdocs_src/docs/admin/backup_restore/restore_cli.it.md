@@ -26,7 +26,7 @@ docker compose exec librefolio python dev.py backup restore /app/backend/data/pr
 ## 🤖 In uno script {: #restore-cli-script }
 
 - ✅ `--yes` conferma senza chiedere: LibreFolio si riavvia subito, per tutti. Il [codice di uscita](../cli_backup/restore.md#restore-outcomes) dice com'è finito.
-- 🧹 `--yes` da solo non consente mai di eliminare backup: quando il backup di sicurezza può avere bisogno del loro spazio, non viene ripristinato nulla. Aggiungi [`--allow-removing-backups`](../cli_backup/restore.md#restore-allow) per consentirlo.
+- 🧹 `--yes` da solo non consente mai di eliminare backup: quando il backup di sicurezza ha di sicuro bisogno del loro spazio, non viene ripristinato nulla; quando potrebbe averne bisogno, il ripristino va avanti e, se lo spazio non basta, resta in attesa. Aggiungi [`--allow-removing-backups`](../cli_backup/restore.md#restore-allow) per consentirlo.
 - 🔐 Un backup sicuro (`.lfbk`): `backup restore` chiede la password prima del controllo, oppure la legge con `--password-file` o `--password-stdin`, come fa `inspect` ([Verificare un backup](check.md#check-secure)). In uno script, usa una delle due opzioni insieme a `--yes`.
 
 ---
