@@ -14,6 +14,8 @@ NULL for every account that existed before) records when a link was clicked.
   account still waits, and «resend» works at once.
 - ``confirm_email()`` — the link: the account active, ``email_verified_at`` set, its other verification tokens revoked.
 - ``resend_verification()`` — the login's «resend»: the password checked as the login checks it, then a new link.
+- ``resend_to_waiting()`` — the same for who comes back from the sign-in provider, whose ticket stands for the password;
+  ``confirm_by_provider()`` — the provider verified the address meanwhile: no link needed.
 - ``registration_email_verdict()`` — whether a registration's email may go: the client address's counter and the
   instance's hourly budget, the same two «resend» looks at, and the wait when either refuses.
 - ``ensure_verification_can_be_enabled()`` — the option turns on only while an email with a link can go out.
@@ -411,6 +413,30 @@ async def confirm_email(session: AsyncSession, token: str, *, now: datetime | No
     return user
 
 
+async def confirm_by_provider(session: AsyncSession, user: User, *, now: datetime | None = None) -> None:
+    """The sign-in provider verified the address ``user`` waits for: the account active, as with its own link. Flushed, not
+    committed.
+
+    ``VerificationAccountDisabledError`` when it stopped waiting meanwhile; ``VerificationUserLimitError`` when its place
+    was gone with its expired link and the instance is full. The caller rolls back.
+    """
+    moment = now or utcnow()
+    held = await holds_place(session, user, now=moment)
+    if not await token_service.revoke_tokens(session, user_id=user.id, purpose=VERIFICATION, now=moment):
+        raise VerificationAccountDisabledError()
+    user.is_active = True
+    user.email_verified_at = moment
+    session.add(user)
+    await session.flush()
+    if not held:
+        from backend.app.services.accounts.registration_service import user_usage  # noqa: PLC0415 — it calls this module
+
+        usage = await user_usage(session, now=moment)
+        if usage.max_users is not None and usage.used > usage.max_users:
+            raise VerificationUserLimitError()
+    logger.info("Email verified by the sign-in provider", user_id=user.id)
+
+
 async def resend_verification(session: AsyncSession, *, identifier: str, password: str, address: str | None, now: datetime | None = None) -> str:
     """The login's «resend»: a new verification link by email, for whoever gives the account's password.
 
@@ -457,6 +483,21 @@ async def resend_verification(session: AsyncSession, *, identifier: str, passwor
         raise EmailVerificationNotNeededError()
     if not await awaiting_verification(session, user):
         raise VerificationAccountDisabledError()
+    return await _send_again(session, user, moment, address)
+
+
+async def resend_to_waiting(session: AsyncSession, user: User, *, address: str | None, now: datetime | None = None) -> str:
+    """«Resend» for who has just come back from the sign-in provider: the ticket stands for the password, which the account
+    may not have. ``user`` waits for its link; the same limits and errors as ``resend_verification`` after its password."""
+    decision = await asyncio.to_thread(delivery.address_budget_peek, address)
+    if not decision.allowed:
+        raise EmailRateLimitedError(decision.retry_after)
+    return await _send_again(session, user, now or utcnow(), address)
+
+
+async def _send_again(session: AsyncSession, user: User, moment: datetime, address: str | None) -> str:
+    """A new link to an account that waits, whoever asks already known: the configuration, the per-account limits, and a
+    place again when the old link expired."""
     await require_email()
     require_links()
     retry_after = _per_account_retry_after(await _emailed_in_last_hour(session, user.id, moment), moment)

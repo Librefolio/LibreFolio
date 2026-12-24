@@ -6,8 +6,9 @@ endpoint answers only when it is in ``ALLOWED_WHEN_BLOCKED``. FastAPI does not g
 ``Route``, a ``WebSocketRoute`` or a ``Mount``, so none of them belongs under ``/api/v1``; a test checks it. The only
 exceptions are FastAPI's own documentation routes, ``/api/v1/openapi.json``, ``/api/v1/docs`` and ``/api/v1/redoc``
 (``main.py``): they carry the API's schema and no data, and answer as they do for anyone; the test pins them. The list is
-short on purpose: signing in and out, a password-reset or invitation link already sent (read it, reset the password
-with it: someone who lost the password must still reach the block page, the account deletion or the backup), the block
+short on purpose: signing in and out, through the sign-in provider too for an account already linked to it (the
+developer's yes, 24/12/2026: it creates no account and no link), a password-reset or invitation link already sent (read
+it, reset the password with it: someone who lost the password must still reach the block page, the account deletion or the backup), the block
 page, the deletion of one's own account and its preview, the probes, the full backup of an administrator or of the
 hosting panel (decision 12: on a blocked instance the data can still be taken away; the panel's routes want its
 token, not a session), the outcome of a restore for the page that asked its restart, with that restart's one-time
@@ -22,8 +23,9 @@ the list holds endpoint functions. The refusal is ``423 Locked`` with the code `
 signed-in user gets it: anyone else gets the 401 of ``get_current_user``, so a protected route answers a caller without
 a session the same way whether or not the instance is blocked. A public route outside the list (registration, the
 initial administrator's setup ``POST /auth/setup``, the email verification ``POST /email/verification/confirm`` and its
-new link ``POST /email/verification/resend``, the address probe ``GET /auth/address-probe``, the reference lists of
-``utilities``, the AI Export catalogue) answers that 401 only while the instance is blocked: from those, a caller
+new link ``POST /email/verification/resend``, the rounds to the sign-in provider that begin from a link
+(``POST /auth/oidc/invite`` and ``/auth/oidc/reset-link``), the address probe ``GET /auth/address-probe``, the reference
+lists of ``utilities``, the AI Export catalogue) answers that 401 only while the instance is blocked: from those, a caller
 without a session can tell that it is blocked, and nothing more. The web app keeps the anonymous pages of a link
 (``/invite``, ``/setup``, ``/verify-email``) on that 401 instead of sending them to the login
 (``frontend/src/lib/api/zodios-client.ts``, lot A7b), so the page can say that the instance is blocked. The address
@@ -36,7 +38,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.api.v1 import auth, panel
+from backend.app.api.v1 import auth, auth_oidc, panel
 from backend.app.api.v1.backup import instance as backup_instance
 from backend.app.api.v1.backup import panel as backup_panel
 from backend.app.api.v1.backup import panel_restore as backup_panel_restore
@@ -66,6 +68,10 @@ ALLOWED_WHEN_BLOCKED = frozenset(
         auth.login,
         auth.logout,
         auth.get_me,
+        # The same through the sign-in provider, the only way in of an account without a password: the return lets a linked and
+        # active account in, and neither opens nor links any (``oidc_identity``). The rounds that begin with a POST stay out
+        auth_oidc.start,
+        auth_oidc.callback,
         # A link already sent: reading it, and setting a new password with a reset link (no account is created)
         auth.inspect_link_token,
         auth.reset_password_with_link,

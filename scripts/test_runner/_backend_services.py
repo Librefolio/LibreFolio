@@ -1477,6 +1477,51 @@ def services_config_oidc(verbose: bool = False, test_names: list = None) -> bool
     return run_command(cmd, "Sign-in provider configuration tests", verbose=verbose)
 
 
+def services_oidc_client(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-2: the conversation with the sign-in provider and what is believed of its ticket."""
+    print_section("Services: Sign-in Provider Client")
+    print_info("Testing: oidc_client.py against an httpx.MockTransport with keys of its own")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_oidc_client.py", test_names)
+    return run_command(cmd, "Sign-in provider client tests", verbose=verbose)
+
+
+def services_oidc_identity(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-2: who comes in from the sign-in provider, and the cookie of a round."""
+    print_section("Services: Sign-in Provider Identity")
+    print_info("Testing: oidc_identity.py, oidc_flow.py, open_account (registration_service.py), confirm_by_provider and resend_to_waiting (email/verification.py)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_oidc_identity.py", test_names)
+    return run_command(cmd, "Sign-in provider identity tests", verbose=verbose)
+
+
+def services_oidc_login(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-2: whole rounds through the routes, with the fake provider of the test lanes."""
+    print_section("Services: Sign-in through a Provider")
+    print_info("Testing: api/v1/auth_oidc.py, api/fake_oidc_provider.py, the provider in GET /system/instance")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_oidc_login.py", test_names)
+    return run_command(cmd, "Sign-in through a provider tests", verbose=verbose)
+
+
+def services_oidc_link(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-3: an account linked to the sign-in provider, unlinked, synchronised, and brought back by an administrator's link."""
+    print_section("Services: Link to a Sign-in Provider")
+    print_info("Testing: services/accounts/oidc_linking.py, api/v1/auth_oidc.py, the ways in of GET /users, forgot password")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_oidc_link.py", test_names)
+    return run_command(cmd, "Link to a sign-in provider tests", verbose=verbose)
+
+
+def services_session_limits(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-S: the two 24-hour limits of a session, and the cookie renewed by a change."""
+    print_section("Services: Session Limits")
+    print_info("Testing: auth_service.py (origin, iat, session_length), api/v1/auth.py (get_current_user, renew_session_cookie, /auth/me)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_session_limits.py", test_names)
+    return run_command(cmd, "Session limits tests", verbose=verbose)
+
+
 def services_address_probe(verbose: bool = False, test_names: list = None) -> bool:
     """Test the address probe: the signed nonce of the Invite dialog's server-address check (A6a, D-A3)."""
     print_section("Services: Address Probe")
@@ -4562,6 +4607,52 @@ Note: No backend server required.
         services_config_oidc,
         name="Sign-in Provider Configuration (OD-1)",
         desc="LIBREFOLIO_OIDC_*: the issuer kept character by character, https but in a test lane, defaults, openid always asked for, secret from its file and never in a message; LIBREFOLIO_PASSWORD_LOGIN; the start stops on what cannot be used, on off without a provider and in the managed profile, and warns about likely slips",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "oidc-client",
+        services_oidc_client,
+        name="Sign-in Provider Client (OD-2)",
+        desc="Discovery (exact issuer, https, no redirect, 5 s, 512 KB, kept 30 s and a failure 5 s), PKCE S256, state and nonce, the code exchanged with the client's own way, the ID token's signature, algorithm, iss, aud, azp, times, nonce and sub, keys re-read once, userinfo of the same person only, groups, email_verified; no claim in an error",
+        # PURE: an httpx.MockTransport, no database, no server.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "oidc-identity",
+        services_oidc_identity,
+        name="Sign-in Provider Identity (OD-2)",
+        desc="Group, linked account, new account under registration mode, invitation, limit and first administrator, address taken (verified: told first; not verified: only to who may register), email verification, username, address that follows the provider, two first sign-ins at once, the round's cookie, the page to land on",
+        # PURE: a private database under tmp_path; no lane DB, no server.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "oidc-login",
+        services_oidc_login,
+        name="Sign-in through a Provider (OD-2)",
+        desc="Whole rounds on the app in process with the fake provider: session cookie and landing page, one code per refusal in /?auth_error=, a return used once and by its own browser, the limit per address, the invitation by POST, OIDC_WRONG_ADDRESS, the public configuration, no fake provider outside a test lane; a blocked or over-limit instance lets a linked and active account in and nobody else, writes nothing for a round begun before",
+        # PURE: a private database under tmp_path and the app in process, its session dependency overridden; the fake
+        # provider answers through httpx.ASGITransport. Every variable is set with monkeypatch.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "oidc-link",
+        services_oidc_link,
+        name="Link to a Sign-in Provider (OD-3)",
+        desc="Whole rounds with the fake provider: link with the current password (a closed one too), the session that began is the one that ends, one person one account, unlink never the last way in, synchronise the address and nothing else, an administrator's link that replaces every link and is spent only when it works, no forgot-password link for a password that cannot be used, what Profile and the Users tab read, where a round ends",
+        # PURE: as oidc-login, a private database under tmp_path and the app in process; no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "session-limits",
+        services_session_limits,
+        name="Session Limits (OD-S)",
+        desc="A session from the sign-in provider lasts 24 hours at most, whatever the instance's duration; one from a password its account may no longer use ends 24 hours after its sign-in, a cookie without a mark included; a change of password or of address keeps the moment and the origin of the sign-in; GET /auth/me says the origin",
+        # PURE: as oidc-login, a private database under tmp_path and the app in process; no server, no network.
         isolation="pure",
     )
     add_test(

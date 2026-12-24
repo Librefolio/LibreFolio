@@ -50,6 +50,11 @@ def may_use_password(mode: PasswordLoginMode, *, is_superuser: bool) -> bool:
     return mode == "on" or (mode == "admins" and is_superuser)
 
 
+def password_opens(user: User, mode: PasswordLoginMode) -> bool:
+    """Whether a password is a way in for ``user`` under ``mode``: it has one, and may use it."""
+    return has_password(user.hashed_password) and may_use_password(mode, is_superuser=user.is_superuser)
+
+
 @functools.cache
 def _report_invalid(problem: str) -> None:
     """Log a value that cannot be read once per process: the start stops on a variable, a stored value shows only here."""
@@ -63,6 +68,12 @@ def configured_issuer() -> str | None:
     except ValueError as exc:
         _report_invalid(str(exc))
         return ""
+
+
+async def links_to_provider(session: AsyncSession, user_ids: Sequence[int]) -> dict[int, UserIdentity]:
+    """The link of each of ``user_ids`` to today's provider, for the accounts that have one: the other way in."""
+    statement = select(UserIdentity).where(UserIdentity.issuer == (configured_issuer() or ""), UserIdentity.user_id.in_(user_ids))  # type: ignore[attr-defined,arg-type]
+    return {link.user_id: link for link in (await session.execute(statement)).scalars()}
 
 
 async def _proven(session: AsyncSession, issuer: str, user_id: int) -> bool:
@@ -126,4 +137,4 @@ async def left_out(session: AsyncSession, modes: Sequence[PasswordLoginMode] = P
     today's provider. By username."""
     linked = select(UserIdentity.id).where(UserIdentity.user_id == User.id, UserIdentity.issuer == (configured_issuer() or "")).exists()
     without_link = list((await session.execute(select(User).where(User.is_active.is_(True), ~linked).order_by(User.username))).scalars())  # type: ignore[attr-defined]
-    return {mode: [user for user in without_link if not (has_password(user.hashed_password) and may_use_password(mode, is_superuser=user.is_superuser))] for mode in modes}
+    return {mode: [user for user in without_link if not password_opens(user, mode)] for mode in modes}
