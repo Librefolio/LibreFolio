@@ -25,7 +25,7 @@ import threading
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -136,13 +136,21 @@ def _read_record(data_dir: Path) -> OutcomeTicket | None:
     return record
 
 
-def read_outcome(ticket: str | None, state: "RestoreState | Callable[[], RestoreState | None] | None", *, data_dir: Path | None = None, now: datetime | None = None) -> RestoreOutcome | None:
+def read_outcome(
+    ticket: str | None,
+    state: "RestoreState | Callable[[], RestoreState | None] | None",
+    *,
+    room: "Callable[[RestoreState], dict[str, Any]] | None" = None,
+    data_dir: Path | None = None,
+    now: datetime | None = None,
+) -> RestoreOutcome | None:
     """What became of the restore ``state``, for the holder of its ticket; ``None``, alike, for any ticket that does not
     give it: none, malformed, unknown, of another restore, or expired (then removed). A wrong ticket changes nothing;
     the right one reads the outcome as often as asked until it expires, a final one included (decision N53).
 
     ``state`` may be the function that reads it: called once, and only for the ticket of a restart not expired, so that
-    no other caller makes LibreFolio read the state of the restore, nor log that it cannot (B-41)."""
+    no other caller makes LibreFolio read the state of the restore, nor log that it cannot (B-41). ``room``: the outcome's
+    fields on the room of the restore (``restore_room.told``), asked under the same rule (L10)."""
     if ticket is None or not _TICKET.fullmatch(ticket):
         return None
     data_dir = data_dir or get_data_dir()
@@ -163,7 +171,7 @@ def read_outcome(ticket: str | None, state: "RestoreState | Callable[[], Restore
     if state is None or state.stage_id != record.stage_id:
         return None
     phase = "in_progress" if state.status in _IN_PROGRESS else state.status
-    return RestoreOutcome(state=phase, reason=state.reason, waiting=state.waiting, safety_backup_restored=state.safety_backup_restored)
+    return RestoreOutcome(state=phase, reason=state.reason, waiting=state.waiting, safety_backup_restored=state.safety_backup_restored, **(room(state) if room is not None else {}))
 
 
 def drop_ticket(*, data_dir: Path | None = None) -> None:
