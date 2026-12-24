@@ -411,6 +411,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A new installation whose very first start is interrupted while it creates the database no longer stays unusable: the next start creates it again. LibreFolio does so only when the database holds nothing but its own default settings; otherwise it leaves it as it is, and the log says what to do.
 - After **Restore and restart**, a restore that is still waiting says so, instead of «The restore did not go through».
 - When the state of a restore cannot be read, `backup pending` prints a command that restores the safety backup as it is.
+- In the restore report, the two fields of **Check a password before you restore** now line up when they stand side by side.
 
 #### 🛠️ Server, API and command line
 

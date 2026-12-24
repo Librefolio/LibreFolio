@@ -411,6 +411,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Una nuova installazione il cui primissimo avvio viene interrotto mentre crea il database non resta più inutilizzabile: l'avvio successivo lo crea di nuovo. LibreFolio lo fa solo quando il database contiene soltanto le proprie impostazioni predefinite; altrimenti lo lascia com'è, e il log dice cosa fare.
 - Dopo **Ripristina e riavvia**, un ripristino che è ancora in attesa lo dice, invece di «Il ripristino non è riuscito».
 - Quando lo stato di un ripristino non si può leggere, `backup pending` scrive un comando che ripristina il backup di sicurezza così com'è.
+- Nel rapporto del ripristino, i due campi di **Verifica una password prima di ripristinare** ora sono allineati quando stanno affiancati.
 
 #### 🛠️ Server, API e riga di comando
 

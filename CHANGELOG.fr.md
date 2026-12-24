@@ -411,6 +411,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Une nouvelle installation dont le tout premier démarrage est interrompu pendant la création de la base de données ne reste plus inutilisable : le démarrage suivant la crée à nouveau. LibreFolio ne le fait que si la base ne contient que ses propres paramètres par défaut ; sinon il la laisse telle quelle, et le journal indique quoi faire.
 - Après **Restaurer et redémarrer**, une restauration encore en attente le dit, au lieu de « La restauration n'a pas abouti ».
 - Quand l'état d'une restauration ne peut pas être lu, `backup pending` affiche une commande qui restaure la sauvegarde de sécurité telle quelle.
+- Dans le rapport de restauration, les deux champs de **Vérifiez un mot de passe avant de restaurer** sont maintenant alignés quand ils sont côte à côte.
 
 #### 🛠️ Serveur, API et ligne de commande
 

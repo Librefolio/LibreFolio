@@ -62,6 +62,10 @@ Until a start applies it, a restore changes nothing: the checked copy waits in t
 
     A container recreated (`docker compose down`, an `up -d` after an update) or a reboot with the work folder in RAM removes the checked copy: the start leaves the data as it is and records the rollback with `stage_missing`. Run `backup restore` again.
 
+??? info "Administrators who sign in only through the provider"
+
+    They have no password: after the restore they come in from the [provider](../configuration_accounts/sso.md#sso), if this LibreFolio uses the same one as the backup. Otherwise create a link for one of them on the server, with [`user reset-link`](../users/command_line/reset_link.md#reset-link).
+
 ---
 
 ## ⚙️ Options {: #restore-options }

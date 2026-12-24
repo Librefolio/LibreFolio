@@ -39,6 +39,7 @@ The check runs on a copy and changes nothing: the window shows what the restore 
 - 🧮 **The ledger totals**: the same as when the backup was made, different on the lines listed ([how to read them](../backup_moving.md#check-refused)), not recorded, recorded by another version of the method or unreadable.
 - 👑 **The administrators of the backup**: after the restore you sign in with one of them, with the password of then; every session open now ends, and invitations and links sent before expire.
 - 🔑 **Check a password before you restore**: pick an administrator in **Administrator of the backup**, type **Their password** and click **Verify**. The password is compared with the backup only: never stored, written to the log or sent back.
+    - 🪪 An administrator who signs in only through the [provider](../configuration_accounts/sso.md#sso) has no password to try. After the restore they sign in the same way, if this LibreFolio uses the same provider: otherwise [create a link on the server](../users/command_line/reset_link.md#reset-link).
 - 🚫 **Warnings and blockers**: warnings let the restore go on; a backup without an active administrator, or a restore that would pass the [space limit](space.md#past-the-limit), forbids it. Such a check gives its space back at once, and the report stays on screen until you close it.
 - ⏰ **Until when** the uploaded archive is kept: 24 hours after the check.
 
