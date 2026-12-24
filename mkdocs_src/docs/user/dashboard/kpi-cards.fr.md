@@ -108,6 +108,7 @@ Un actif sans aucun prix est valorisé à ce qu'il vous a coûté : ce jour-là,
     - **Le TWRR** affiche `—` lorsque vos dettes dépassent ce que vous détenez, ou lorsque la période ne contient aucun dépôt ni retrait ([Quand aucun TWRR n'est affiché](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
     - **L'effet timing** a besoin des deux : quand l'un manque, il affiche un `—` gris, sans libellé de timing.
     - **Le ROI n'est jamais `—`** : sans capital investi sur la période, il affiche `0,00 %`.
+- **Après avoir tout vendu et retiré les liquidités**, le ROI est votre gain ou votre perte sur tout l'argent que vous avez versé, ici et sur la carte Valeur nette ([Un portefeuille que vous avez vidé](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/roi.md#emptied)).
 
 ---
 

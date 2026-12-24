@@ -13,7 +13,7 @@ The card and the line of each Dashboard return follow one rule: the line's last 
 |---|---|---|
 | MWRR | `period_mwrr()`, `period_mwrr_series()` | `calculate_mwrr()`, `calculate_mwrr_series()` |
 | TWRR | `period_twrr()`, `period_twrr_series()` | `calculate_twrr()`, `calculate_twrr_series()` |
-| Simple ROI | its capital from `period_roi_cash_flows()` | `calculate_simple_roi()`, `calculate_simple_roi_series()` |
+| Simple ROI | `period_simple_roi()`, `calculate_simple_roi_series()`, on the flows of `period_roi_cash_flows()` | `calculate_simple_roi()` |
 
 ### 📐 MWRR {: #mwrr-rule }
 
@@ -150,6 +150,18 @@ capital from, card and line alike: the period's flows (`rebase_to_period()`).
 The one exception is a `date_from` before every snapshot. There the rebase would leave out the first day's flows —
 they are inside the first NAV, which the TWRR and the MWRR start from — and the ROI would see no capital. That period
 holds the whole history, so its capital is every flow, as with no `date_from`.
+
+Two functions turn those flows into the capital the gain is divided by:
+
+| Portfolio | Capital |
+|---|---|
+| Never emptied in the period | `net_invested_capital()`: deposits minus withdrawals, never below zero |
+| Emptied (`emptied_with_a_return()`), from that day to the end of the period | `closed_investment_capital()`: all the money that came in |
+
+- Money that comes back later is added to what came in, so the ROI does not jump on the day of the deposit.
+- The summary's `total_gain_loss_percent` reads `closed_investment_capital()` too, on the whole history. After an emptying
+  it is therefore not `total_gain_loss / total_invested`, since `total_invested` stays the net of the deposits.
+- A portfolio that lost everything was not emptied: it keeps the net of the deposits, and its ROI is −100 %.
 
 `DerivedViewsBuilder.build_roi_cash_flows()` calls it on the period's inputs, and reads the whole history's when
 `date_from` falls before the first state.

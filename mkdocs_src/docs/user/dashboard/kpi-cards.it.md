@@ -108,6 +108,7 @@ Quanto bene ha lavorato il tuo denaro, qualunque sia la dimensione del portafogl
     - **Il TWRR** mostra `—` quando i tuoi debiti superano ciò che possiedi, o quando il periodo non contiene alcun deposito o prelievo ([Quando non viene mostrato il TWRR](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#when-no-twrr)).
     - **L'effetto timing** richiede entrambi: quando ne manca uno mostra un `—` grigio, senza etichetta di timing.
     - **Il ROI non è mai `—`**: senza capitale investito nel periodo mostra `0,00%`.
+- **Dopo che hai venduto tutto e prelevato la liquidità**, il ROI è il tuo guadagno o la tua perdita su tutto il denaro che hai versato, qui e nella scheda Patrimonio netto ([Un portafoglio che hai svuotato](../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/roi.md#emptied)).
 
 ---
 
