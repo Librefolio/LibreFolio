@@ -6,6 +6,7 @@ Un disque défaillant peut abîmer une partie du fichier de la base de données.
 
 ## 🔎 Comment cela se manifeste {: #damaged-signs }
 
+- ⛔ Une sauvegarde échoue avec *La sauvegarde a échoué : la base de données est endommagée*, `(backup_database_damaged)` en ligne de commande : la base de données ne peut même pas être copiée.
 - 💾 Une sauvegarde se termine par *La base de données a échoué au contrôle d'intégrité*.
 - 📝 Le journal d'un démarrage indique `Post-migration fixes skipped`, ou LibreFolio ne démarre pas et le journal indique `Failed to apply database migrations` (une mise à jour peut aussi en être la cause).
 

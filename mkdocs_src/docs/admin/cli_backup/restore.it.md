@@ -23,7 +23,8 @@
     ✅ The restore is confirmed: LibreFolio restarts now to apply it, and every session ends.
        … waiting for the server to stop
        … the server is starting again
-    ✅ The restore was applied. Sign in with an administrator of the backup.
+    ✅ The restore was applied
+       Sign in with an administrator of the backup.
     ```
 
 3. **Accedi** con un amministratore del backup.
@@ -36,22 +37,22 @@
 
 ## 🏁 Come va a finire {: #restore-outcomes }
 
-L'ultima riga dice com'è finito il ripristino, e il codice di uscita lo dice a uno script:
+L'ultimo messaggio dice com'è finito il ripristino, e il codice di uscita lo dice a uno script:
 
 | Il comando dice | Codice di uscita | Cosa fare |
 | --- | --- | --- |
 | `✅ The restore was applied` | `0` | Accedi con un amministratore del backup |
 | `⚠️ The restore was rolled back …`, con il motivo | `1` | I dati sono come prima: [i motivi](pending.md#backup-pending) |
-| `⚠️ The restore cancelled itself …`, `(allowed_backups_not_enough)` | `1` | I backup che hai consentito di eliminare non bastavano: libera lo spazio che il comando indica, poi ripristina di nuovo |
+| `⚠️ The restore cancelled itself …`, `(allowed_backups_not_enough)` | `1` | I backup che hai consentito di eliminare non bastavano, o uno non si è potuto eliminare: fai quello che dice il comando, poi ripristina di nuovo |
 | `❌ The start that applied the restore did not complete, and nothing started LibreFolio again` | `1` | Avvia LibreFolio: quell'avvio rimette i dati di prima |
 | `⚠️ The restore was cancelled meanwhile` | `1` | Niente: un amministratore l'ha annullato, e i dati restano come sono |
-| `❌ The server does not see the checked copy`, `(copy_missing)`, o `knows this data directory by another path`, `(other_data_directory)` | `1` | Nulla si è riavviato. Esegui il comando dove gira il server, nello stesso container |
+| `❌ Nothing restarted: the server does not see the checked copy (copy_missing)`, o `knows this data directory by another path (other_data_directory)` | `1` | Nulla si è riavviato. Esegui il comando dove gira il server, nello stesso container |
 | `✅ The restore waits for the next start of the server, which is not running` | `0` | Avvia LibreFolio entro 24 ore |
 | `⚠️ The server stopped and nothing started it again` | `6` | Avvia LibreFolio entro 24 ore |
 | `⚠️ The server did not answer`, o `could not be asked to restart` | `6` | Riavvia l'intero server entro 24 ore |
 | `⏳ A restore waits for the next start of the server`, con un motivo | `6` | L'avvio non ha potuto applicarlo: [perché attende](pending.md#backup-pending) |
 | `⚠️ The hosting provider blocked this instance`, `(instance_blocked)` | `0` | Nulla si è riavviato: il ripristino attende finché l'istanza non viene sbloccata |
-| `⚠️ Not applied yet` o `⚠️ Still being applied`, dopo cinque minuti | `6` | Seguilo con `backup pending` |
+| `⏳ Not applied yet` o `⏳ Still being applied`, dopo cinque minuti | `6` | Seguilo con `backup pending` |
 
 In uno script, `6` significa confermato ma non ancora applicato: non ripristinare di nuovo, guarda `backup pending --json`. Se LibreFolio è fermo o bloccato quando confermi, il codice è `0`.
 
@@ -96,9 +97,11 @@ Consente al ripristino di eliminare backup conservati sul server, se il suo back
    Type "delete" to allow it, or press Enter to stop here:
 ```
 
-Qualsiasi cosa diversa da `delete` non ripristina nulla e non elimina nulla, codice di uscita `1`. Lo stesso fa `--yes` senza questa opzione, che stampa lo stesso elenco.
+Qualsiasi cosa diversa da `delete` non ripristina nulla e non elimina nulla, codice di uscita `1`.
 
-Vengono rimossi solo quanti ne servono, dal più vecchio: [Quando il backup di sicurezza non ha spazio](../backup_restore/next_start.md#safety-room).
+`--yes` senza questa opzione non elimina mai un backup. Quando lo spazio di sicuro non basta, stampa lo stesso elenco e non ripristina nulla, codice di uscita `1`. Quando potrebbe non bastare, lo dice e il ripristino va avanti: se poi lo spazio non basta, resta in attesa.
+
+Vengono rimossi solo quanti ne servono, prima quelli con il database danneggiato, poi dal più vecchio: [Quando il backup di sicurezza non ha spazio](../backup_restore/next_start.md#safety-room).
 
 **Predefinito**: disattivato: il comando chiede di digitare `delete`.
 

@@ -110,6 +110,7 @@ from backend.app.services.platform.instance_backup.manifest import BackupManifes
 from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, MANIFEST_ENTRY, STAGE_LOCK_FILE, STATE_FILE, backups_dir, ensure_private_dir, job_dir, jobs_dir, restore_dir, stages_dir, work_jobs_dir
 from backend.app.services.platform.instance_backup.staging import ALEMBIC_INI, AppliedMigration, StagedBackup, StagingReport, TableRows
 from backend.app.utils.runtime.version import get_git_version
+from backend.test_scripts.test_utilities.test_cli_output import assert_shape
 from backend.test_scripts.test_utils import print_section, print_success
 from scripts import backup_cli
 
@@ -726,9 +727,10 @@ def test_create_of_a_damaged_database_without_output_says_where_the_archive_wait
     assert create() == 1, "not kept is exit code 1"
     out = capsys.readouterr().out
     assert kept_folders(root) == [] and flat_archives(root) == [], "nothing in backups/"
-    [archive] = [Path(found) for found in re.findall(r"The archive stays in (\S+\.zip)\.", out)]
+    [archive] = [Path(found) for found in re.findall(r"^      (/\S+\.zip)$", out, re.MULTILINE)]
     assert check_archive(archive).ok and printed_sha256(out) == sha256_of(archive), f"the archive is where the command says, whole: {out}"
-    assert "❌ The database failed its integrity check" in out and "✅" not in out, f"never said written: {out}"
+    assert "❌ Backup not kept: the database failed its integrity check" in out and "✅" not in out, f"never said written: {out}"
+    assert_shape(out[out.index("❌") :].rstrip().splitlines())
     assert "the next start of the server removes it, and so does the next backup after an hour" in out, f"until when: {out}"
     assert out.count("integrity check") == 1 and "foreign-key violations" in out, f"the damage once, the other warnings too: {out}"
     print_success("damaged, no --output: exit 1 and the path")
@@ -793,6 +795,21 @@ def test_a_failed_backup_leaves_nothing_behind(tmp_path, monkeypatch, capsys, wh
     assert job_folders(root) == [], f"the failed job's folder is removed: {job_folders(root)}"
     assert not (tmp_path / "nas").exists(), "nothing at --output"
     print_success(f"{where}: failed → nothing left")
+
+
+def test_a_damaged_database_is_named_with_what_to_do(tmp_path, monkeypatch, capsys):
+    """The live database cannot be read: said first, with the code, then the page of the guide."""
+    root = point_at(monkeypatch, make_data_dir(tmp_path / "data"))
+    live = root / "sqlite" / "app.db"
+    for beside in live.parent.glob("app.db-*"):
+        beside.unlink()
+    live.write_bytes(b"not a database, whatever its name says. " * 400)
+    assert create(None) == 1
+    out = capsys.readouterr().out
+    lines = out[out.index("❌") :].rstrip().splitlines()
+    assert_shape(lines)
+    assert lines[0] == "❌ Backup failed: the database is damaged (backup_database_damaged)", out
+    assert lines[-1].startswith("      https://") and lines[-1].endswith("/backup_restore/damaged_database/") and "in the log above" not in out, out
 
 
 @needs_symlinks
@@ -953,7 +970,7 @@ def test_create_without_output_moves_nothing_so_a_failing_move_cannot_hurt_it(tm
     archives = kept_archives(root)
     assert len(archives) == 1 and check_archive(archives[0]).ok, f"the archive is whole in its kept folder: {[path.name for path in archives]}"
     assert job_folders(root) == [], f"no job folder is kept: {job_folders(root)}"
-    assert f"✅ Backup written: {archives[0]}" in out and "the archive stays in" not in out, f"the command says where it is, with no alarm: {out}"
+    assert f"✅ Backup written: {archives[0]}" in out and "The archive waits here" not in out, f"the command says where it is, with no alarm: {out}"
     print_success("default place: no move, exit 0, archive in its kept folder")
 
 

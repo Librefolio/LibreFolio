@@ -8,7 +8,8 @@ backups can give theirs:
   (``RestoreState.allow_removing_backups``); one made after the yes never goes, not even by the rules.
 
 The question is asked on a forecast (``forecast``), an upper bound of the archive's weight. Only the start, once the archive
-is made and weighed, removes anything (``StartRoom``): the oldest first, as many as needed, and only when that is enough.
+is made and weighed, removes anything (``StartRoom``): those with a damaged database first, then the oldest, as many as
+needed, and only when that is enough.
 Otherwise nothing goes: without a yes the restore waits (``no_space``), with one it is rolled back
 (``ALLOWED_NOT_ENOUGH``), since the administrator answered for backups that are not enough.
 
@@ -28,10 +29,11 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Final, Literal
+from typing import TYPE_CHECKING, Any, Final, Literal
 from uuid import uuid4
 
 from backend.app.logging_config import get_logger
+from backend.app.schemas.backup import RestoreSpace, RestoreSpaceNeeded
 from backend.app.services.platform import storage_limit
 from backend.app.services.platform.instance_backup import jobs, last_backup, retention
 from backend.app.services.platform.instance_backup.archive import BackupNoSpaceError
@@ -41,6 +43,7 @@ from backend.app.services.platform.instance_backup.staging import read_report
 
 if TYPE_CHECKING:
     from backend.app.services.platform.instance_backup.apply import RestoreState
+    from backend.app.services.platform.instance_backup.staging import StagingReport
 
 logger = get_logger(__name__)
 
@@ -69,9 +72,9 @@ def _removable(data_dir: Path, source: str | None) -> list[retention.KeptBackup]
 
 
 def _in_order(kept: Sequence[retention.KeptBackup], ruled: set[Path]) -> list[retention.KeptBackup]:
-    """The order in which backups go, the same for the question and the start: what the rules take first, then the others,
-    each part the oldest first (as ``kept`` is)."""
-    return sorted(kept, key=lambda item: item.folder not in ruled)
+    """The order in which backups go, the same for the question and the start: what the rules take first, then the others;
+    in each part those whose database is damaged, then the oldest first (as ``kept`` is)."""
+    return sorted(kept, key=lambda item: (item.folder not in ruled, last_backup.DAMAGED not in item.job.warnings))
 
 
 def source_of(archive: Path, data_dir: Path) -> str | None:
@@ -150,6 +153,21 @@ def tight_on_one_disk(data_dir: Path, restored_bytes: int, *, restored_database_
         return 0
 
 
+def outgrown(data_dir: Path, job_ids: Sequence[str], missing: Callable[[], int | None], *, source: str | None = None, now: datetime | None = None) -> bool:
+    """Whether a yes for ``job_ids`` is for too few: with the ``missing`` bytes that lack now, a backup it does not name would
+    have to go too, or not even all of them are enough. The disk filled up since the list was made: with such a yes the start
+    would roll the restore back. Never raises: what cannot be measured refuses nothing, the start measures it."""
+    try:
+        lacking = missing()
+        if lacking is None:
+            return False
+        found = forecast(data_dir, lacking, size=storage_limit.safety_backup_estimate(data_dir), source=source, now=now)
+    except Exception as exc:  # noqa: BLE001 — isolation boundary: the start decides on the room it measures
+        logger.warning("Whether the backups allowed are still enough cannot be told", exc_info=exc)
+        return False
+    return not found.enough or not set(found.to_allow) <= set(job_ids)
+
+
 def one_disk_needs(data_dir: Path, stage_id: str) -> int:
     """``storage_limit.one_disk_needs`` for the checked copy ``stage_id``."""
     total, database = _copy_bytes(data_dir, stage_id)
@@ -180,21 +198,48 @@ def waiting_room(data_dir: Path, state: RestoreState, *, estimate: bool = False,
     room and the backups of now. ``None`` when it does not wait for room, or when a measure is missing; ``estimate``: then what
     the check's report says is used instead. Never raises."""
     try:
-        missing = _missing_now(data_dir, state, estimate)
+        missing = missing_now(data_dir, state, estimate)
         return None if missing is None else _remedy(data_dir, state, missing, now or datetime.now(UTC))
     except Exception as exc:  # noqa: BLE001 — isolation boundary: a hint for a person, the restore still waits
         logger.warning("What a waiting restore needs cannot be told", exc_info=exc)
         return None
 
 
-def _missing_now(data_dir: Path, state: RestoreState, estimate: bool) -> int | None:
+def told(data_dir: Path, state: RestoreState | None, *, named: bool = True, now: datetime | None = None) -> dict[str, Any]:
+    """What the app is told of the room of the restore ``state``, as fields of ``RestoreStatus`` and ``RestoreOutcome``: of one
+    that waits for room, ``space``, what it needs now; of one that cancelled itself for room, how many of the allowed backups
+    went (``removed_backups``) or, when none did, what the safety backup still lacked without them (``missing_bytes``), and
+    how many could not be deleted (``stuck_backups``). Empty for any other, or when it cannot be measured. ``named=False``: for
+    a reader without a session, nothing on which backups. Never for a hosting panel, whose status has no such field."""
+    if state is None:
+        return {}
+    if state.status == "rolled_back" and state.reason == "allowed_backups_not_enough":
+        room = {"removed_backups": state.removed_backups} if state.removed_backups else {"missing_bytes": state.missing_bytes}
+        return {name: number for name, number in {**room, "stuck_backups": len(state.stuck_backups)}.items() if number}
+    if state.status != "pending" or state.waiting != "no_space":
+        return {}
+    needs = waiting_room(data_dir, state, now=now)
+    if needs is None:
+        return {}
+    if not named:
+        return {"space": RestoreSpaceNeeded(remedy=needs.remedy, missing_bytes=needs.missing_bytes)}
+    return {"space": RestoreSpace(remedy=needs.remedy, missing_bytes=needs.missing_bytes, allowed=state.allow_removing_backups is not None, backup_ids=list(needs.backups))}
+
+
+def missing_now(data_dir: Path, state: RestoreState, estimate: bool) -> int | None:
+    """The bytes a waiting restore lacks now (none or less: it has them); ``None`` when it does not wait, or nothing was measured
+    and no ``estimate`` is wanted."""
     if state.status != "pending":
         return None
     if state.waiting == "no_space" and state.needed_bytes is not None:
         return state.needed_bytes - shutil.disk_usage(data_dir).free
     if not estimate:
         return None
-    report = read_report(data_dir, state.stage_id)
+    return missing_by_report(data_dir, read_report(data_dir, state.stage_id))
+
+
+def missing_by_report(data_dir: Path, report: StagingReport) -> int:
+    """What the disk may lack now for the restore of a checked copy, by its report, as the check itself counts it."""
     restored = report.database_size + report.files_size
     problem = storage_limit.problem_at_confirmation(restored, report.storage_limit_mb, report.storage_limit_locked, data_dir=data_dir, restored_database_bytes=report.database_size)
     return max(tight_on_one_disk(data_dir, restored, restored_database_bytes=report.database_size), problem.disk_missing_bytes if problem is not None else 0)
@@ -223,7 +268,7 @@ def _coming(now: datetime) -> jobs.BackupJob:
 
 def _may_go(data_dir: Path, state: RestoreState, job: jobs.BackupJob, size: int, now: datetime, *, stopped: bool = False) -> list[retention.KeptBackup]:
     """What a start may remove for the restore ``state``, in the order it goes: what the rules take, then the others the
-    administrator approved, each part the oldest first. With a yes, nothing made after it. ``stopped``: no server runs."""
+    administrator approved (``_in_order``). With a yes, nothing made after it. ``stopped``: no server runs."""
     kept = _removable(data_dir, state.source_backup)
     ruled: set[Path] = set()
     if state.confirmed_via != "panel":
@@ -268,6 +313,8 @@ class StartRoom:
         self.missing: int | None = None
         #: How many backups went.
         self.removed = 0
+        #: The ids of those that would have been enough with the others, but could not be removed.
+        self.stuck: list[str] = []
 
     def __call__(self, job: jobs.BackupJob, size: int) -> None:
         total, database = _copy_bytes(self._data_dir, self._state.stage_id)
@@ -313,6 +360,13 @@ class StartRoom:
         if planned is None:
             self.missing = missing - sum(item.size for item in candidates)
             raise BackupNoSpaceError(needed, needed - missing, disk="volume")
+        # One nobody can remove is found before the first one goes: without it the others may be removed in vain.
+        self.stuck = [item.job.job_id for item in candidates if not retention.can_remove(item)]
+        candidates = [item for item in candidates if item.job.job_id not in self.stuck]
+        planned = _enough(candidates, missing)
+        if planned is None:
+            self.missing = missing - sum(item.size for item in candidates)
+            raise BackupNoSpaceError(needed, needed - missing, disk="volume")
         # Recorded before the first one goes: a start killed here must not forget that backups went.
         self._record(self.removed + len(planned))
         before = _free_at(work) if work is not None else 0
@@ -327,6 +381,8 @@ class StartRoom:
                     self.missing = missing
                     break
                 work = None
+            else:
+                self.stuck.append(item.job.job_id)
         self._record(self.removed)
         self._remind()
         if self.missing > 0:

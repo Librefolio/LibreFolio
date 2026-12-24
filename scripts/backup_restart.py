@@ -30,12 +30,18 @@ _LOOK_SECONDS = 0.5
 #: How long the first start has, once the restore is kept, to record what it did with the owner's account.
 _OWNER_SECONDS = 20.0
 
-_BY_HAND = "restart it within 24 hours to apply the restore"
+_TO_SEE = "👉 To see how it ended:\n      ./dev.py backup pending"
 
 
 def _say(line: str) -> None:
     """A line out at once: where the server was started by hand in the container, its stop ends this command too."""
     print(line, flush=True)
+
+
+def _not_restarted(what: str) -> int:
+    """The server does not restart by itself, and the restore stays confirmed: said, with what to do; the exit code."""
+    _say(f"⚠️  {what}\n   The restore stays confirmed.\n\n👉 Restart LibreFolio within 24 hours to apply the restore")
+    return EXIT_NOT_APPLIED_YET
 
 
 def _mark(data_dir: Path) -> tuple[int, int] | None:
@@ -64,9 +70,10 @@ def restart_and_follow(data_dir: Path, stage_id: str, serving: str, *, waited: b
         return _follow(data_dir, stage_id, until, old) if code is None else code
     except KeyboardInterrupt:
         if restart_request.withdraw(data_dir):  # not taken yet: a server must not restart once nobody waits
-            _say(f"\nNothing restarts, and the restore stays confirmed: {_BY_HAND}, or drop it with ./dev.py backup pending --cancel")
+            _say("\n⚠️  Nothing restarts, and the restore stays confirmed")
+            _say("\n👉 Restart LibreFolio within 24 hours to apply the restore, or drop it:\n      ./dev.py backup pending --cancel")
             return 130
-        _say("\nThe restore goes on without this command: ./dev.py backup pending says how it ended")
+        _say(f"\n⏳ The restore goes on without this command\n\n{_TO_SEE}")
         return 130
 
 
@@ -95,18 +102,15 @@ def _ask_the_server(data_dir: Path, stage_id: str) -> int | None:
     try:
         request = restart_request.ask(data_dir, stage_id)
     except (OSError, BackupPathError) as exc:
-        _say(f"⚠️  The server could not be asked to restart ({getattr(exc, 'strerror', None) or type(exc).__name__}): {_BY_HAND}")
-        return EXIT_NOT_APPLIED_YET
+        return _not_restarted(f"The server could not be asked to restart: {getattr(exc, 'strerror', None) or type(exc).__name__}")
     answer = _answer(data_dir, request, ANSWER_SECONDS)
     if answer is None:
         if restart_request.withdraw(data_dir):
-            _say(f"⚠️  The server did not answer: {_BY_HAND}")
-            return EXIT_NOT_APPLIED_YET
+            return _not_restarted("The server did not answer")
         answer = _answer(data_dir, request, ANSWER_SECONDS)  # it took the request at the last moment
     restart_request.forget_answer(data_dir)
     if answer is None:  # taken and dropped: out of its minute, or an answer that could not be written. Nothing restarts
-        _say(f"⚠️  The server did not answer: {_BY_HAND}")
-        return EXIT_NOT_APPLIED_YET
+        return _not_restarted("The server did not answer")
     if answer.answer == "restarting":
         _say("   … waiting for the server to stop" + ("" if answer.in_place else ": whatever supervises it starts it again"))
         return None
@@ -132,13 +136,13 @@ def _refused(data_dir: Path, why: str) -> int:
     if why == "instance_blocked":
         _say(INSTANCE_BLOCKED_LINE)
         return 0
-    dropped = "The restore was dropped"
+    done = "   The restore was dropped.\n\n👉 Run this command again where the server runs"
     try:
         cancel_restore(data_dir=data_dir, drop_copy=True)
     except (OSError, RestoreStateError):
-        dropped = "Drop the restore with ./dev.py backup pending --cancel"
+        done = "\n👉 Drop the restore:\n      ./dev.py backup pending --cancel\n   Then run this command again where the server runs"
     what = "does not see the checked copy" if why == "copy_missing" else "knows this data directory by another path"
-    _say(f"❌ The server {what}: run this command where the server runs. Nothing restarted. {dropped} ({why})")
+    _say(f"❌ Nothing restarted: the server {what} ({why})\n{done}")
     return 1
 
 
@@ -184,7 +188,7 @@ def _follow(data_dir: Path, stage_id: str, until: float, old: tuple[int, int] | 
         if monotonic() >= until:
             break
         sleep(_LOOK_SECONDS)
-    _say(f"⚠️  {'Not applied yet' if state.status == 'pending' else 'Still being applied'}: ./dev.py backup pending says how it ended")
+    _say(f"⏳ {'Not applied yet' if state.status == 'pending' else 'Still being applied'}: this command stops waiting\n\n{_TO_SEE}")
     return EXIT_NOT_APPLIED_YET
 
 
@@ -201,9 +205,10 @@ def _is_settled(state, outrun: _Lasting, owner: _Lasting) -> bool:
 
 def _nobody_started_it(state) -> int:
     if state.status == "pending":
-        _say("⚠️  The server stopped and nothing started it again: start it within 24 hours to apply the restore")
+        _say("⚠️  The server stopped and nothing started it again\n   The restore stays confirmed.\n\n👉 Start LibreFolio within 24 hours to apply the restore")
         return EXIT_NOT_APPLIED_YET
-    _say("❌ The start that applied the restore did not complete, and nothing started LibreFolio again: start it, and that start puts the data of before back")
+    _say("❌ The start that applied the restore did not complete, and nothing started LibreFolio again")
+    _say("\n👉 Start LibreFolio: that start puts the data of before back")
     return 1
 
 
@@ -212,14 +217,14 @@ def _settled(data_dir: Path, state) -> int:
     from scripts import backup_cli, backup_room  # noqa: PLC0415 — they import this module
 
     if state.status == "committed":
-        _say("✅ The restore was applied. Sign in with an administrator of the backup.")
+        _say("✅ The restore was applied\n   Sign in with an administrator of the backup.")
         backup_cli._print_owner_outcome(state)
         return 0
     if state.status == "rolled_back":
         if state.reason == "allowed_backups_not_enough":
-            backup_room.print_cancelled_itself(state, last=False)
+            backup_room.print_cancelled_itself(data_dir, state, last=False)
             return 1
-        _say(f"⚠️  The restore was rolled back, the data is as it was before: {backup_cli.rollback_reason(state)}")
+        _say(f"⚠️  The restore was rolled back, the data is as it was before ({state.reason})\n   Why: {backup_cli.rollback_words(state)}.")
         return 1
     backup_cli._print_restore_state(data_dir, state)
     return 0 if state.waiting == "instance_blocked" else EXIT_NOT_APPLIED_YET

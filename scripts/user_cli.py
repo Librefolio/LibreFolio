@@ -256,12 +256,16 @@ async def cmd_reassign_owner(username: str):
         except instance_owner.OwnerAssignmentError as exc:
             print(f"❌ {_OWNER_REFUSALS.get(exc.code, exc.code)}")
             return False
-    print(f"✅ '{username}' is the owner of the instance, with the address of LIBREFOLIO_ADMIN_EMAIL; its password no longer works and its sessions ended")
-    if result.outcome == instance_owner.OwnerResetOutcome.SENT:
-        print("   One password-reset link was emailed to that address: the owner opens it and chooses a password")
+    sent = result.outcome == instance_owner.OwnerResetOutcome.SENT
+    print(f"✅ '{username}' now owns this instance" if sent else f"⚠️  '{username}' now owns this instance, but the email with the link could not go")
+    print("   Their old password no longer works, and their open sessions ended.")
+    if sent:
+        print("   A link to choose a new password went to the address in LIBREFOLIO_ADMIN_EMAIL.")
     else:
-        print("⚠️  The email could not go: the log line above says why")
-        print("   Repair the email, then send the owner a new link with: ./dev.py user owner-link")
+        print("   The account has the address in LIBREFOLIO_ADMIN_EMAIL. The warning above says why the email failed.")
+        print()
+        print("👉 Repair the email, then send the owner a new link:")
+        print("      ./dev.py user owner-link")
     return True
 
 
