@@ -109,7 +109,6 @@ list of declared files: adding an exception means extending that list on purpose
 | The charts' change from a base | `frontend/src/lib/utils/core/changePct.ts` | `(value − base) ÷ base` of the series on screen, in percent; no value on a zero base |
 | The charts' flows by bucket | `frontend/src/lib/components/charts/timeSeriesAggregation.ts` | `aggregateSumSeries`: the income, costs and deposits of the days a chart groups into a week, a month or a year, summed at the resolution the user's zoom and the chart's width choose (DEC-4 of release 1.5); the days and their amounts are the backend's |
 | The moving risk/return chart between two instants | `frontend/src/lib/components/charts/scatterTrajectory.ts` | while the user moves the time bar, a point's position, size, error bars and line slope are mixed from the two neighbouring instants, for the animation only; every written figure is that of an instant the backend published |
-| The colour scale of a planner plan's margin | `frontend/src/lib/features/tools/pac-allocator/planner/marginScale.ts` | where the published margin sits between nothing and the base of the targets × 0.00025, and the amount at the end of the bar; drawing only, the margin written is the backend's |
 
 ??? info "Details of the exceptions"
 
@@ -135,7 +134,8 @@ list of declared files: adding an exception means extending that list on purpose
       changes the table at once, with no call. The plan reads `λ`, never the table, so the table has no backend copy.
     - **Targets summary.** An amount counts as typed, a percentage as its share of the preview's total, on exact
       rationals. It is drawn only: whether the minimums are too many is the backend's verdict (`limit_problems`), which
-      counts a cash entry's trapped cash.
+      counts a cash entry's trapped cash. With «All the cash», which holds the cash entries at 0 %, only the larger of
+      their minimums together and its own counts, and its maximum, when typed, stands for theirs.
     - **FX conversion tooltip.** The spread reads a market rate, but one the page already holds, and changes as the user
       types the two amounts. With a market rate of 0, missing or not a number there is no spread (`computeSpread` gives
       null and the tooltip writes «—»): a spread of 0 % would read as «converted at the market rate».
