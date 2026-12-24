@@ -11,7 +11,8 @@ future catalog wiring can swap the placeholder builders for
 - `fx.conversion_provenance` - direction/source/backfill provenance for the
   base/quote pair itself.
 - `fx.exposure_base_quote` - every direct base/quote cash/position exposure
-  row (broker-scoped), preserved in full (no top-N).
+  row (broker-scoped), preserved in full (no top-N), and the linked positions
+  whose value is not known, apart and without an amount.
 - `fx.exposure_provenance` - deduplicated conversion provenance for the
   exposure rows above (towards `target_currency`, possibly a third currency).
 
@@ -74,6 +75,7 @@ from backend.app.services.ai_export.components.fx_payloads import (
     FxExposureRow,
     FxPairIdentityPayload,
     FxRateDirection,
+    FxUnvaluedPosition,
 )
 from backend.app.services.ai_export.components.resources import FxRateObservation, FxRateSeriesResource
 from backend.app.services.ai_export.components.spec import ComponentSpec
@@ -365,11 +367,13 @@ def _native_amount_for_holding(holding: PortfolioHolding, quote_base_quantity: i
     return quantity * price
 
 
-async def _position_candidates(context: BuildContext, summary: PortfolioSummary | None, pair: frozenset[str]) -> list[_PositionCandidate]:
+async def _position_candidates(context: BuildContext, summary: PortfolioSummary | None, pair: frozenset[str]) -> tuple[list[_PositionCandidate], list[FxUnvaluedPosition]]:
+    """The positions linked to the pair: those with a value, and those whose value is not known, which carry no amount."""
     if summary is None or not summary.holdings:
-        return []
+        return [], []
     asset_facts = await _load_asset_facts(context, [holding.asset_id for holding in summary.holdings])
     candidates: list[_PositionCandidate] = []
+    unvalued: list[FxUnvaluedPosition] = []
     for holding in summary.holdings:
         facts = asset_facts.get(holding.asset_id)
         trading_currency = facts.currency if facts is not None else None
@@ -394,7 +398,8 @@ async def _position_candidates(context: BuildContext, summary: PortfolioSummary 
             continue
 
         if holding.current_value is None:
-            raise RuntimeError(f"asset {holding.asset_id}: exposure position value unavailable (missing current_value)")
+            unvalued.append(FxUnvaluedPosition(linkage=linkage, linked_currency=linked_currency, asset_id=holding.asset_id, broker_id=holding.broker_id))
+            continue
         target_amount = Decimal(str(holding.current_value))
         if not target_amount.is_finite():
             raise RuntimeError(f"asset {holding.asset_id}: exposure position value is not finite")
@@ -409,7 +414,7 @@ async def _position_candidates(context: BuildContext, summary: PortfolioSummary 
                 broker_id=holding.broker_id,
             )
         )
-    return candidates
+    return candidates, unvalued
 
 
 async def _load_exposure_conversions(
@@ -499,6 +504,11 @@ def _row_sort_key(row: FxExposureRow) -> tuple:
     )
 
 
+def _unvalued_sort_key(position: FxUnvaluedPosition) -> tuple:
+    """The order of the rows, for the positions that have none."""
+    return (position.linkage.value, position.linked_currency, position.broker_id is None, position.broker_id or 0, position.asset_id)
+
+
 def _rate_reconciles(implied: Decimal, resolved_rate: Decimal) -> bool:
     """Whether an independently-resolved rate matches a position row's own implied rate.
 
@@ -553,7 +563,7 @@ async def _build_exposure_base_quote(context: BuildContext, dependencies: Mappin
     report = await _load_exposure_report(context)
     pair = frozenset({scope.base_currency, scope.quote_currency})
     cash_candidates = _cash_candidates(report.summary, pair)
-    position_candidates = await _position_candidates(context, report.summary, pair)
+    position_candidates, unvalued_positions = await _position_candidates(context, report.summary, pair)
 
     linked_currencies = sorted({candidate.linked_currency for candidate in cash_candidates} | {candidate.linked_currency for candidate in position_candidates})
     conversions = await _load_exposure_conversions(context, linked_currencies, scope.target_currency, scope.snapshot_as_of)
@@ -603,6 +613,7 @@ async def _build_exposure_base_quote(context: BuildContext, dependencies: Mappin
         as_of=scope.snapshot_as_of,
         broker_scope=scope.broker_scope,
         rows=tuple(sorted(rows, key=_row_sort_key)),
+        unvalued_positions=tuple(sorted(unvalued_positions, key=_unvalued_sort_key)),
     )
 
 

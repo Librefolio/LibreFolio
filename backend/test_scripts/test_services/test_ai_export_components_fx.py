@@ -788,49 +788,118 @@ class TestExposureNoFabricatedRoute:
 
 
 # =============================================================================
-# fx.exposure_base_quote - required source failure
+# fx.exposure_base_quote - a value that is not known, and one that is a fault
 # =============================================================================
+
+
+def _reported_holding(asset: Asset, **overrides) -> PortfolioHolding:
+    """A holding as the portfolio report gives it: 1 unit, without a known value unless told."""
+    kwargs = {"asset_id": asset.id, "asset_name": asset.display_name, "asset_type": "STOCK", "quantity": Decimal("1"), "current_value": None, "yield_on_cost": _required_yoc("EUR")}
+    return PortfolioHolding(**{**kwargs, **overrides})
+
+
+def _report_with(monkeypatch, *holdings: PortfolioHolding) -> None:
+    """The exposure components read a portfolio report holding these positions and no cash."""
+    zero = Currency(code="EUR", amount=Decimal("0"))
+
+    async def _load(_context) -> PortfolioReportResponse:
+        return PortfolioReportResponse(
+            metadata=PortfolioReportMetadata(target_currency="EUR", generated_at=date(2025, 1, 1)),
+            summary=PortfolioSummary(net_worth=zero, total_invested=zero, total_gain_loss=zero, total_gain_loss_percent=Decimal("0"), cash_total=zero, simple_roi_percent=Decimal("0"), holdings=list(holdings), by_broker=[]),
+        )
+
+    monkeypatch.setattr(fx_core_module, "_load_exposure_report", _load)
+
+
+class TestExposureUnvaluedPosition:
+    """A linked position without a known value leaves the component standing: it is listed apart, without an amount."""
+
+    DAY = date(2025, 1, 1)
+
+    def _context(self, session, user: User, *, target: str = "EUR") -> BuildContext:
+        return _context(session, _scope(user_id=user.id, base="EUR", quote="USD", target=target, start=self.DAY, end=self.DAY))
+
+    async def _payload(self, context: BuildContext) -> dict:
+        return (await context.resolve("fx.exposure_base_quote", required=True)).payload
+
+    @pytest.mark.asyncio
+    async def test_missing_current_value_on_a_matched_position_is_listed_apart(self, session, test_user, monkeypatch):
+        asset = await _make_asset(session, currency="USD", ticker="NOVALUE")
+        _report_with(monkeypatch, _reported_holding(asset, broker_id=5))
+
+        payload = await self._payload(self._context(session, test_user))
+
+        assert payload["rows"] == []
+        assert payload["unvalued_positions"] == [{"linkage": "trading_currency", "linked_currency": "USD", "asset_id": asset.id, "broker_id": 5}]
+        assert payload["unvalued_positions_semantics"]
+        base, quote = payload["summary"]["base"], payload["summary"]["quote"]
+        assert (quote["row_count"], quote["unvalued_position_count"], quote["net_target_amount"], quote["gross_target_amount"], quote["has_direct_exposure"]) == (0, 1, None, None, True)
+        assert (base["row_count"], base["unvalued_position_count"], Decimal(base["net_target_amount"]), Decimal(base["gross_target_amount"]), base["has_direct_exposure"]) == (0, None, 0, 0, False)
+
+    @pytest.mark.asyncio
+    async def test_its_linkage_is_the_one_a_row_would_have(self, session, test_user, monkeypatch):
+        """Valued in dollars but traded in pounds: linked by the currency of its value, as a row with an amount beside it."""
+        without, valued = await _make_asset(session, currency="GBP", ticker="LINKNONE"), await _make_asset(session, currency="GBP", ticker="LINKROW")
+        await _seed_rate(session, base="EUR", quote="USD", rate="1.25", day=self.DAY)
+        in_dollars = {"valuation_effective_currency": "USD", "valuation_effective_unit_price": Decimal("100"), "valuation_source": "MARKET_PRICE"}
+        _report_with(monkeypatch, _reported_holding(without, **in_dollars), _reported_holding(valued, current_value=Decimal("80"), **in_dollars))
+
+        payload = await self._payload(self._context(session, test_user))
+
+        (row,), (position,) = payload["rows"], payload["unvalued_positions"]
+        assert (row["asset_id"], position["asset_id"]) == (valued.id, without.id)
+        assert (row["linkage"], row["linked_currency"]) == ("valuation_currency", "USD"), "precondition: the row's own linkage"
+        assert (position["linkage"], position["linked_currency"]) == (row["linkage"], row["linked_currency"])
+
+    @pytest.mark.asyncio
+    async def test_the_list_does_not_follow_the_order_of_the_report(self, session, test_user, monkeypatch):
+        dollars, euros = await _make_asset(session, currency="USD", ticker="ORDUSD"), await _make_asset(session, currency="EUR", ticker="ORDEUR")
+        holdings = [_reported_holding(dollars, broker_id=9), _reported_holding(euros, broker_id=9), _reported_holding(dollars, broker_id=5), _reported_holding(euros)]
+
+        listed = []
+        for reported in (holdings, holdings[::-1]):
+            _report_with(monkeypatch, *reported)
+            listed.append((await self._payload(self._context(session, test_user)))["unvalued_positions"])
+
+        assert listed[0] == listed[1]
+        assert {(item["asset_id"], item["broker_id"]) for item in listed[0]} == {(holding.asset_id, holding.broker_id) for holding in holdings}
+        assert len(listed[0]) == len(holdings)
+
+    @pytest.mark.asyncio
+    async def test_it_needs_no_rate_and_has_no_provenance(self, session, test_user, monkeypatch):
+        """Nothing of it is converted, so a rate nobody stored must not fail the export, and none is claimed."""
+        asset = await _make_asset(session, currency="USD", ticker="NORATE")
+        _report_with(monkeypatch, _reported_holding(asset))
+
+        async def _no_conversion(*_args, **_kwargs):
+            raise AssertionError("no amount to convert")
+
+        monkeypatch.setattr(fx_core_module, "convert_bulk", _no_conversion)
+        context = self._context(session, test_user, target="JPY")
+
+        assert [item["asset_id"] for item in (await self._payload(context))["unvalued_positions"]] == [asset.id]
+        assert (await context.resolve("fx.exposure_provenance", required=True)).payload["conversions"] == []
+
+    @pytest.mark.asyncio
+    async def test_a_position_of_another_currency_without_a_value_is_not_listed(self, session, test_user, monkeypatch):
+        _report_with(monkeypatch, _reported_holding(await _make_asset(session, currency="JPY", ticker="OTHERCCY")))
+
+        payload = await self._payload(self._context(session, test_user))
+
+        assert (payload["rows"], payload["unvalued_positions"], payload["summary"]["has_any_direct_exposure"]) == ([], [], False)
 
 
 class TestExposureSourceFailure:
     @pytest.mark.asyncio
-    async def test_missing_current_value_on_matched_position_is_a_required_failure(self, session, test_user):
+    @pytest.mark.parametrize("value", ["NaN", "Infinity", "-Infinity"])
+    async def test_a_value_that_is_not_finite_is_a_required_failure(self, session, test_user, monkeypatch, value):
+        """A fault, not a missing datum. ``model_copy`` puts in the holding what no validation has looked at."""
         asset = await _make_asset(session, currency="USD", ticker="BADVAL")
+        _report_with(monkeypatch, _reported_holding(asset).model_copy(update={"current_value": Decimal(value)}))
+        context = _context(session, _scope(user_id=test_user.id, base="EUR", quote="USD", target="EUR", start=date(2025, 1, 1), end=date(2025, 1, 1)))
 
-        async def _fake_load_exposure_report(context):
-            return PortfolioReportResponse(
-                metadata=PortfolioReportMetadata(target_currency="EUR", generated_at=date(2025, 1, 1)),
-                summary=PortfolioSummary(
-                    net_worth=Currency(code="EUR", amount=Decimal("0")),
-                    total_invested=Currency(code="EUR", amount=Decimal("0")),
-                    total_gain_loss=Currency(code="EUR", amount=Decimal("0")),
-                    total_gain_loss_percent=Decimal("0"),
-                    cash_total=Currency(code="EUR", amount=Decimal("0")),
-                    simple_roi_percent=Decimal("0"),
-                    holdings=[
-                        PortfolioHolding(
-                            asset_id=asset.id,
-                            asset_name="Bad Valuation Asset",
-                            asset_type="STOCK",
-                            quantity=Decimal("1"),
-                            current_value=None,
-                            valuation_effective_currency=None,
-                            yield_on_cost=_required_yoc("EUR"),
-                        )
-                    ],
-                    by_broker=[],
-                ),
-            )
-
-        original = fx_core_module._load_exposure_report
-        fx_core_module._load_exposure_report = _fake_load_exposure_report
-        try:
-            scope = _scope(user_id=test_user.id, base="EUR", quote="USD", target="EUR", start=date(2025, 1, 1), end=date(2025, 1, 1))
-            context = _context(session, scope)
-            with pytest.raises(RequiredComponentBuildError):
-                await context.resolve("fx.exposure_base_quote", required=True)
-        finally:
-            fx_core_module._load_exposure_report = original
+        with pytest.raises(RequiredComponentBuildError, match="not finite"):
+            await context.resolve("fx.exposure_base_quote", required=True)
 
 
 # =============================================================================

@@ -611,8 +611,9 @@ class AiExportSnapshotService:
     ) -> None:
         by_id = {section.component_id: section for section in sections}
         if analysis.applicability_code == "requires_direct_exposure":
-            rows = by_id["fx.exposure_base_quote"].payload.get("rows", [])
-            if not rows:
+            exposure = by_id["fx.exposure_base_quote"].payload
+            # A position nobody can value is still a direct exposure: the payload lists it, without an amount
+            if not exposure.get("rows") and not exposure.get("unvalued_positions"):
                 raise AiExportSelectionNotApplicableError(
                     analysis.applicability_code,
                     "no_direct_exposure",
