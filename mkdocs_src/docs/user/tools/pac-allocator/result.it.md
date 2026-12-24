@@ -83,6 +83,9 @@ L'ultimo badge dice come è terminata la ricerca: **Completato**, **Limite di te
 2. **Allocazione per voce**: per ogni Asset, e per ogni cassa con un obiettivo, la sua **Quota obiettivo** accanto alla sua **Quota finale**, il suo **Valore ideale**,
    il suo **Valore finale** e il suo **Scarto dall'ideale**. Due ultime righe, **Cassa libera** e **Costi della base**, chiudono
    il 100 % della base. Quando una voce ha un limite, compaiono le colonne **Minimo** e **Massimo**.
+    - Con un obiettivo, la riga [**Tutta la cassa**](routing-targets.md#all-the-cash) prende il posto di **Cassa libera**.
+    - Con soli limiti, **Tutta la cassa** è una riga in più, fuori dal 100 %, con il suo valore finale e i suoi limiti.
+    - Le righe di cassa senza obiettivo possono mostrare gli stessi soldi più di una volta: lo dice una riga sotto la tabella.
 3. **Piano operativo**: i passaggi da seguire, in ordine: la liquidità (**Liquidità disponibile**, **Trasferimento**, **Deposito**),
    i cambi valuta che fai tu stesso, poi una tabella di ordini per Broker. Una conversione che il Broker effettua quando acquisti
    compare sopra i suoi ordini come **Conversione automatica**.

@@ -39,10 +39,14 @@ Quindi la tabella non è un budget che il piano spende: è il prezzo oltre il qu
     $$
 
     - $R$ è la **Base degli obiettivi**: la liquidità che hai scelto e che può raggiungere un broker presso cui può acquistare, oppure una
-      [cassa con un obiettivo](routing-targets.md#cash-as-a-target).
-    - $D$ è la distanza dagli obiettivi, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, con $V_i$ il valore dell'asset (o della cassa con un obiettivo) $i$
-      dopo il piano, $w_i$ il suo obiettivo e $N$ la parte della base che non finisce in nessuno di essi. I valori sono al prezzo
-      di quotazione, senza commissioni né margine. $D/R$ è la **Distanza in denaro** del risultato.
+      [cassa con un obiettivo](routing-targets.md#cash-as-a-target). Con un obiettivo su
+      [**Tutta la cassa**](routing-targets.md#all-the-cash), comprende tutti i soldi che hai scelto.
+    - $D$ è la distanza dagli obiettivi. Senza un obiettivo su una cassa, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, con $V_i$
+      il valore dell'asset $i$ dopo il piano, $w_i$ il suo obiettivo e $N$ la parte della base che non finisce in nessun asset.
+    - Con un obiettivo su una cassa, quella cassa conta come un asset, e il denaro speso in costi conta come se fosse ancora
+      in cassa, dove pesa di più. Quindi pagare una commissione non avvicina mai il piano.
+    - Con un obiettivo $w$ su **Tutta la cassa**, la liquidità senza un obiettivo proprio si misura da $w\,R$, non da zero.
+    - I valori sono al prezzo di quotazione, senza commissioni né margine. $D/R$ è la **Distanza in denaro** del risultato.
     - $C$ sono **Costi e commissioni**: commissioni, spread di cambio, margini sul prezzo e arrotondamenti.
     - $\lambda$ è $1/4$ per **Attento ai costi**, $1$ per **Bilanciato**, $4$ per **Fedele al target**; per
       **Personalizzata**, il valore ricavato dalla tua cifra.

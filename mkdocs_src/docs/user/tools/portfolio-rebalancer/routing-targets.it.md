@@ -29,11 +29,24 @@ Le righe sono gli asset e, se le aggiungi, le **voci di liquidità**.
 **Aggiungi una cassa** crea una riga degli obiettivi a partire dalla liquidità di un broker
 in una singola valuta, con un obiettivo e dei limiti, come un asset. Il suo
 obiettivo rientra nel $100\%$. È così che mantieni di proposito una parte del
-portafoglio in liquidità: il denaro che non finisce né in un asset né in una voce
-di liquidità con un obiettivo viene considerato fuori obiettivo.
+portafoglio in liquidità: il denaro che non finisce né in un asset né in una riga
+con un obiettivo viene considerato fuori obiettivo.
+
+**Tutta la cassa**, una scelta di **Aggiungi una cassa**, è un'unica riga per ogni
+cassa senza un obiettivo proprio: il suo obiettivo dice *tieni in liquidità questa
+quota del portafoglio, ovunque si trovi*. Funziona
+[come nel PAC](../pac-allocator/routing-targets.md#all-the-cash), con la differenza
+che la base è già tutto, quindi non vi si aggiunge nulla.
+
+!!! example "10 % in cassa"
+
+    Il totale che entra nel piano è 10.000,00 EUR, con obiettivi del 60 % sull'ETF A,
+    del 30 % sull'ETF B e del 10 % su **Tutta la cassa**. Il piano punta a tenere
+    1.000,00 EUR in liquidità, su qualsiasi broker.
 
 Una colonna **Ora** mostra il peso odierno di ogni riga sullo stesso totale, solo
-a titolo informativo: non è un obiettivo. La liquidità senza una voce non ha una
+a titolo informativo: non è un obiettivo. Su **Tutta la cassa** è il peso odierno
+di quella liquidità. Senza quella riga, la liquidità senza una voce non ha una
 riga, quindi la somma di **Ora** può essere inferiore a $100\%$: la riga **Totale** indica allora
 quanto pesa oggi quella liquidità sul totale.
 

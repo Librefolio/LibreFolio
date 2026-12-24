@@ -39,8 +39,12 @@ Ainsi, le tableau n’est pas un budget que le plan dépense : c’est le prix a
     $$
 
     - $R$ est la **Base des cibles** : les liquidités que vous avez choisies et qui peuvent atteindre un Courtier où elles peuvent être utilisées pour acheter, ou des
-      [liquidités avec une cible](routing-targets.md#cash-as-a-target).
-    - $D$ est la distance aux cibles, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, avec $V_i$ la valeur de l’Actif (ou des liquidités avec une cible) $i$ après le plan, $w_i$ sa cible et $N$ la partie de la base qui n’aboutit à aucun d’eux. Les valeurs sont au prix de cotation, sans frais ni marge. $D/R$ est la **Distance en argent** du résultat.
+      [liquidités avec une cible](routing-targets.md#cash-as-a-target). Avec une cible sur
+      [**Toutes les liquidités**](routing-targets.md#all-the-cash), c’est tout l’argent que vous avez choisi.
+    - $D$ est la distance aux cibles. Sans cible sur des liquidités, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, avec $V_i$ la valeur de l’Actif $i$ après le plan, $w_i$ sa cible et $N$ la partie de la base qui n’aboutit à aucun Actif.
+    - Avec une cible sur des liquidités, ces liquidités comptent comme un Actif, et l’argent dépensé en frais compte comme s’il était encore en liquidités, là où il pèse le plus. Payer des frais ne rapproche donc jamais le plan.
+    - Avec une cible $w$ sur **Toutes les liquidités**, les liquidités sans cible propre sont mesurées à partir de $w\,R$, et non de zéro.
+    - Les valeurs sont au prix de cotation, sans frais ni marge. $D/R$ est la **Distance en argent** du résultat.
     - $C$ représente les **Frais et commissions** : frais, spreads de change, marges sur le prix et arrondis.
     - $\lambda$ vaut $1/4$ pour **Attentif aux coûts**, $1$ pour **Équilibré**, $4$ pour **Fidèle à la cible** ; pour **Personnalisée**, la valeur calculée à partir de votre montant.
 
