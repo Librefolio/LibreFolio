@@ -64,5 +64,6 @@ LIBREFOLIO_DEFAULT_LANGUAGE=it
 Voir [Variables d'environnement](../configuration_accounts/sign_ups.md#accounts).
 
 - **Le lien dans l'e-mail commence par `LIBREFOLIO_PUBLIC_URL`**, quelle que soit l'**Adresse du serveur** affichée dans la boîte de dialogue : seule la partie secrète du lien transite depuis la boîte de dialogue. La boîte de dialogue l'indique au-dessus du bouton.
+- Avec un fournisseur de connexion, la page du lien de réinitialisation du mot de passe peut aussi associer l'utilisateur que la personne y a ([Un lien pour revenir](../users/reset_links.md#way-back)).
 - Pourquoi un e-mail n'est pas parti : [Erreurs d'envoi](../email_troubleshooting/sending.md#sending-errors).
 - Chaque e-mail compte dans la limite horaire.

@@ -62,7 +62,8 @@ Les espaces, les lettres accentuées et les signes tels que `.`, `_`, `-` ou `+`
 - **[📧 Modifier votre e-mail](email-change.md){: #email-change }** — le mot de passe demandé, et
   [✅ Confirmer la nouvelle adresse](email-change.md#email-change-verified){: #email-change-verified } depuis le lien
   que LibreFolio envoie par e-mail
-- **[🔑 Changer le mot de passe](password.md){: #change-password }** — toujours disponible, aucun déverrouillage nécessaire
+- **[🔑 Changer le mot de passe](password.md){: #change-password }** — aucun déverrouillage nécessaire
+- **[🪪 Compte SSO](sso.md){: #sso-account }** — se connecter depuis le fournisseur de votre administrateur, s'il y en a un
 - **[🗑️ Supprimer le compte](delete-account.md){: #delete-account }** — ce qui disparaît avec votre compte, et ce qui reste
 
 ---

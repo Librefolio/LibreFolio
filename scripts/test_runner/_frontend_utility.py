@@ -2118,7 +2118,7 @@ def populate_registry(registry: dict) -> None:
         "sso-account",
         front_sso_account,
         name="Settings with a Sign-in Provider Tests",
-        desc="Settings where a sign-in provider is configured (release 1.5), each page served its own instance and its own answers about accounts, on a phone: Profile offers the link after the password, and the real server's refusal stays in the dialog; the end of a round is said once, out of the address; an account without a password has its email from the provider and cannot unlink; the Users tab marks who has no way in and its link says what it does; Global Settings asks before a narrower rule on passwords, naming who stays out. Nothing is written",
+        desc="Settings where a sign-in provider is configured (release 1.5), each page served its own instance and its own answers about accounts, on a phone: Profile offers the link after the password, and the real server's refusal stays in the dialog; the end of a round is said once, out of the address; an account without a password has its email from the provider and cannot unlink; the Users tab marks who has no way in, keeps a long address inside its row, and its link says what it does; Global Settings asks before a narrower rule on passwords, naming who stays out, and the last list of the page opens on the screen with the rule in force read whole. Nothing is written",
         prereq="Test users created (e2e_test_admin an administrator, e2e_test_user an ordinary member); the lane has no provider",
         tests="settings/sso-account.spec.ts",
     )

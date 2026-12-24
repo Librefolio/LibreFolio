@@ -362,6 +362,36 @@ async def test_a_ticket_that_is_not_good_is_refused_without_quoting_it(provider:
         assert private not in str(caught.value)
 
 
+def _saying_it_is_signed_with(algorithm: object) -> str:
+    """A ticket whose header names ``algorithm``, whatever it is: PyJWT writes only the ones it knows."""
+    parts = ({"alg": algorithm, "kid": "k1"}, {"sub": SUBJECT})
+    return ".".join([*(base64.urlsafe_b64encode(json.dumps(part).encode()).rstrip(b"=").decode() for part in parts), "AAAA"])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("ticket", "word"),
+    [
+        (_signed_with_the_public_key, "hs256"),
+        (_unsigned, "none"),
+        (lambda: _saying_it_is_signed_with("ES256K"), "es256k"),
+        (lambda: _saying_it_is_signed_with("h" * 17), "unknown"),
+        (lambda: _saying_it_is_signed_with("carla rossi"), "unknown"),
+        (lambda: _saying_it_is_signed_with("hs256\n"), "unknown"),
+        (lambda: _saying_it_is_signed_with(256), "unknown"),
+        (lambda: _saying_it_is_signed_with(["RS256"]), "unknown"),
+        (lambda: _saying_it_is_signed_with(None), "unknown"),
+    ],
+    ids=["hs256", "none", "es256k", "too-long", "a-sentence", "a-line", "a-number", "a-list", "absent"],
+)
+async def test_the_log_names_the_algorithm_of_a_refused_ticket(provider: FakeProvider, ticket: Callable[[], str], word: str) -> None:
+    """The name says what the client lacks at the provider, a signing key; anything that is no name stays out of the log."""
+    provider.token = {"id_token": ticket(), "access_token": "at"}
+    with pytest.raises(OidcProtocolError) as caught:
+        await _identify()
+    assert str(caught.value) == f"ticket: signed with {word}, not with an algorithm of a public key"
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("claims", [{"aud": [CLIENT]}, {"aud": [CLIENT, "x"], "azp": CLIENT}, {"exp": -timedelta(seconds=30)}, {"iat": timedelta(seconds=30)}], ids=["one-in-a-list", "azp", "expired-by-30-s", "early-by-30-s"])
 async def test_what_a_good_ticket_may_look_like(provider: FakeProvider, claims: dict[str, Any]) -> None:

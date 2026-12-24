@@ -71,6 +71,8 @@ Une valeur vide équivaut à une variable non définie. Les espaces autour de l�
 
 **Pendant que l’administrateur attend** : personne ne peut s’inscrire comme premier compte, et l’administrateur occupe une place de `LIBREFOLIO_MAX_USERS`. Un redémarrage n’émet rien de nouveau et n’écrit plus le lien dans le journal.
 
+**Avec `LIBREFOLIO_PASSWORD_LOGIN=off`**, l’administrateur associe le compte au fournisseur de connexion avant la fin de la première session ([pourquoi](password_login.md#with-initial-admin)).
+
 **Lorsqu’aucun lien ne fonctionne plus**, chaque démarrage journalise un avertissement :
 
 | Avertissement dans le journal | Quand |

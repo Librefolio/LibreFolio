@@ -54,6 +54,7 @@ La ricerca dell'account e l'invio avvengono dopo la risposta: nessuno può usarl
 
 - **L'account** viene trovato come lo trova l'accesso: nome utente o indirizzo email. L'email va al suo indirizzo.
 - **Il link** sostituisce i link di reimpostazione che le richieste precedenti hanno inviato all'account. Un link creato da un amministratore, invece, non viene mai annullato da una richiesta.
+- **Un account che qui non può usare una password** non riceve un link: se è collegato al [provider di accesso](../configuration_accounts/sso.md#sso), l'email dice di entrare da lì; senza password e senza collegamento, di chiedere a un amministratore. Un account con la password [chiusa](../configuration_accounts/password_login.md#password-login) e non collegato non riceve nulla.
 
 È sicuro perché cambiare l'indirizzo email di un account richiede la password attuale ([Profilo](../../user/settings/profile/email-change.md)): vedi [Note di sicurezza](../email_troubleshooting/security.md#security).
 
@@ -61,6 +62,7 @@ La ricerca dell'account e l'invio avvengono dopo la risposta: nessuno può usarl
 
 | Stato dell'istanza | Cosa mostra la pagina |
 | --- | --- |
+| La password [riservata o spenta](../configuration_accounts/password_login.md#password-login) | **Non riesci a entrare?** al posto di **Password dimenticata?**: a chi chiedere, senza modulo. |
 | Email **Pronta** e un `LIBREFOLIO_PUBLIC_URL` utilizzabile | **Password dimenticata?** apre il modulo per farlo, senza i comandi del server (restano in [Strumenti a riga di comando](../users/command_line/reset_lock.md#reset-a-password-or-lock-an-account)). Cosa dice il modulo: sotto la tabella. |
 | Altrimenti, sulla tua installazione | Quel comando, aperto, sotto l'avviso: *Il recupero via email non è disponibile su questa istanza. Reimposta la password dal terminale del server, o chiedi al tuo amministratore un link di reimpostazione della password.* |
 | Altrimenti, su un'istanza gestita, o quando la pagina non riesce a leggere la configurazione dell'istanza dal server | Solo il consiglio: *Chiedi al tuo amministratore un link di reimpostazione della password: può crearne uno per il tuo account.* |

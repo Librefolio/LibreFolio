@@ -44,6 +44,7 @@ Un amministratore può invitarti con un link personale, tramite messaggio o emai
 - ⏱️ Un link di invito funziona una sola volta, per 7 giorni. Se la pagina dice che è scaduto, è stato usato o ritirato, oppure non è valido, chiedine uno nuovo al tuo amministratore.
 - 🔒 Non appena la pagina si apre, la barra degli indirizzi non mostra più la parte segreta del link. Conserva il messaggio: se la pagina dice che il link è incompleto, riaprilo da lì.
 - 🚪 Se la pagina dice che la registrazione è disabilitata, l'amministratore ha chiuso le registrazioni per ora: chiedi al tuo amministratore.
+- 🪪 Se la pagina ha un pulsante con il nome di un provider di accesso, premilo per usare l'account che hai lì: non scegli una password, e il tuo indirizzo email è quello del provider.
 - 📬 Se l'istanza ti chiede di confermare la tua email, fallo prima di accedere ([di seguito](#verify-email)).
 
 ---

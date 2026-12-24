@@ -43,6 +43,14 @@ Un accesso con un indirizzo non ancora verificato: l'avviso per aprire il link d
     <img class="gallery-img" data-category="auth" data-name="login-verify-email" alt="Accesso — Verifica la tua email">
 </div>
 
+### 🪪 Accesso — Con il tuo provider
+
+La finestra di accesso quando c'è un provider di accesso: il suo pulsante sotto la password.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="auth" data-name="login-sso" alt="Accesso — Con il tuo provider">
+</div>
+
 ### ⬆️ Aggiornamento disponibile
 
 La modale post-login che annuncia una nuova versione, con versione attuale e ultima e link alla guida all'aggiornamento.
@@ -437,6 +445,14 @@ Gli amministratori possono configurare le impostazioni a livello di sistema.
     <img class="gallery-img" data-category="settings" data-name="global-settings" alt="Impostazioni globali">
 </div>
 
+### 🔑 Accesso con password (Admin)
+
+Chi può ancora entrare con una password, quando c'è un provider di accesso.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="password-login" alt="Accesso con password (Admin)">
+</div>
+
 ### 👥 Utenti (Admin)
 
 La scheda Utenti dell'amministratore: i posti, gli account e i link degli account.
@@ -611,6 +627,14 @@ Un nuovo indirizzo in attesa del suo link di conferma, con l'orario di scadenza 
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="settings" data-name="profile-email-pending" alt="Cambio email in attesa">
+</div>
+
+### 🪪 Account SSO
+
+Il blocco Sicurezza di un account collegato al provider di accesso.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="settings" data-name="profile-sso" alt="Account SSO">
 </div>
 
 ### 🗑️ Elimina account
