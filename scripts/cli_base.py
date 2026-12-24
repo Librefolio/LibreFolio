@@ -193,8 +193,11 @@ TEST_LANE_KEEPS = frozenset({"PORT", "TEST_PORT", "LIBREFOLIO_DATA_DIR", "HOST",
 TEST_LANE_KEPT_PREFIX = "LIBREFOLIO_TEST_"
 #: What a test lane may set of its instance's configuration, with ``--lane-setting NAME=VALUE`` (H-43): the settings a
 #: hosting provider's instance runs with, so the suite can see the managed profile, its frame protection and its
-#: report-only content security policy for real. Never a secret, a port, a data directory or one of the runner's names.
-TEST_LANE_SETTABLE = frozenset({"LIBREFOLIO_PROFILE", "LIBREFOLIO_FRAME_PROTECTION", "LIBREFOLIO_CSP_REPORT_ONLY", "LIBREFOLIO_FRAME_ANCESTORS"})
+#: report-only content security policy for real; and the sign-in provider with the address it sends people back to
+#: (release 1.5), for the round through the lane's own fake provider. The issuer and the client id are no secrets: both
+#: travel in the address of every sign-in. ``LIBREFOLIO_OIDC_CLIENT_SECRET`` is one, and stays out: the fake provider needs
+#: none. Never a secret, a port, a data directory or one of the runner's names.
+TEST_LANE_SETTABLE = frozenset({"LIBREFOLIO_PROFILE", "LIBREFOLIO_FRAME_PROTECTION", "LIBREFOLIO_CSP_REPORT_ONLY", "LIBREFOLIO_FRAME_ANCESTORS", "LIBREFOLIO_PUBLIC_URL", "LIBREFOLIO_OIDC_ISSUER", "LIBREFOLIO_OIDC_CLIENT_ID"})
 #: The variable that carries a lane's settings down its process tree — the runner, Playwright, ``dev.py server --test``
 #: and uvicorn's workers —, as ``NAME=VALUE`` pairs joined by ``;``. Under the kept prefix, so each nested
 #: ``configure_test_runtime()`` finds it and applies it again after its own drop. Set by the runner, never by .env.

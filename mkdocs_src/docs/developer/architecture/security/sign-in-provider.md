@@ -98,7 +98,8 @@ otherwise take over the account that has it here.
 - **The email verification** is skipped when the provider did it. Otherwise the account waits, and each return sends the
   link again within the usual limits.
 - **The email address follows the provider** at each sign-in, when the provider verified it and the account has no
-  password. Never for the owner of a managed instance, and never onto another account's address.
+  password. Never for the owner of a managed instance, and never onto another account's address. The mailbox it leaves
+  [is told](../../backend/email/email-change.md#flow-email-changed).
 - **The provider never decides a role or a status.** Leaving the group closes this door only: a session already open
   lasts until it expires, and a password still works.
 
@@ -176,4 +177,5 @@ the browser tests, at `/test-lane/oidc`.
 `install_fake_provider()` adds its routes only when `in_test_lane()` is true: test mode **and** a lane id. Test mode
 alone is not enough, and elsewhere there is no route at all.
 
-Tests: `./dev.py test services oidc-client`, `oidc-identity`, `oidc-login`, `oidc-link`.
+Tests: `./dev.py test services oidc-client`, `oidc-identity`, `oidc-login`, `oidc-link`; in a browser,
+`front-utility auth-oidc` and [`auth-oidc-round`](../../test-walkthrough/front-utility.md#auth-oidc-round).
