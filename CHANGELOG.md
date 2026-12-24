@@ -61,6 +61,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Portfolio rebalancer: value, average cost and «Unrealized gain» on the Assets step.** Each position shows what it is worth and what selling it today would gain. Its «Average cost» is copied from your transactions and can be changed. Exchange rates for positions in another currency are read on this step.
 - **PAC allocator: a Broker's cash can have a target**, like an ETF: «keep 10 % in cash» is now one of the plan's weights. A cash target the plan cannot fill is refused, and the step says why.
 - **Keep searching, or keep the plan** (PAC allocator and Portfolio rebalancer). When the time runs out on a plan that is not proven the best, the plan is shown at once, with «Keep searching» and «This is fine». The plan you see is never lost; with no answer within 2 minutes, it stays.
+- **The result says how good the plan is** (PAC allocator and Portfolio rebalancer). Above the badges, «How good it is» tells whether the plan is proven the best or how much better the best one could be at most, with a colour from green to yellow, and «Score» shows the score with a tooltip that explains it. While the search runs, the waiting bar counts the seconds against the search's time limit.
+- **Portfolio rebalancer: the quantity field says where its value comes from.** An icon marks a quantity copied from LibreFolio; once you change it, a yellow arrow brings the copied value back. The currency of the average cost is in the column's title.
 - **Searches in turns:** on a server with fewer than three usable processors, the waiting panel says which turn the searches are on.
 
 #### 📈 Charts
@@ -263,6 +265,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The first day counts**: the TWRR and the MWRR now include the day a portfolio starts, or the day you fill an emptied one, from the price you paid. If you deposit 5,000 €, buy at once and close the day at 4,900 €, both read −2%, where that day was left out before. On a day with a deposit, a fee or a tax with no link and the cost of a currency conversion are now spread over all the money you have that day. A day that starts with the portfolio in debt counts as 0.
 - **Cash balances:** the amount and its currency are spaced again in the Overview, on a Broker's page and on the Broker cards.
 - **The TWRR of a portfolio or broker you emptied**: when you sold everything and withdrew the cash, the card showed «—» and the line stopped the day before. Both now show the return up to that day, and stay there until you deposit again. The Risk tab counts that day too, so the return of a closed year no longer changes when you deposit again.
+- **The ROI of a portfolio or broker you emptied**: when you sold everything and withdrew the cash, the ROI read −100% if you left at a loss and 0% if you left at a gain, both for the period and beside the Total P&L. It is now your gain or loss on all the money you put in: 5,000 € in and 4,487 € out read −10.26%. A later deposit is added to that money, so the ROI no longer jumps.
 
 #### 📦 Assets: list, search and editing
 
