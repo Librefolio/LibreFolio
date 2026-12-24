@@ -137,9 +137,8 @@ test('a currency nobody recorded is offered only where an asset has it, and the 
     expect([...outside.listed].sort()).toEqual([...new Set(['EUR', 'USD', 'GBP', 'CHF', 'JPY', ...outside.foreign])].sort());
     await choose(outside.foreign[0]);
     await expect(bar).toHaveAttribute('data-state', 'currency');
+    // The app already has the report in euro: the bar makes it ask again, or its notice would stay.
     await choose('EUR');
-    // The app keeps the report it already has, and asks nothing: only an answer takes the notice away.
-    await page.getByTestId('brokers-refresh').click();
     await expect(bar).toHaveAttribute('data-state', 'normal');
 });
 
@@ -163,6 +162,49 @@ test('on free days a line follows them, and no change of another period stands b
         await expect(page.getByTestId('demo-bar'), path).toHaveAttribute('data-state', 'series');
         wrong.push(...(await missing(page)).map((line) => `${path}: ${line}`));
     }
+    expect(wrong).toEqual([]);
+});
+
+test('a notice goes and comes back with the choice it is about, and no page asks for ever', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone, with the menu in the way');
+    const wrong = await visit(page, 0);
+    const bar = page.getByTestId('demo-bar');
+    const picker = page.getByTestId('date-range-picker-root').first();
+    const oneYear = async () => {
+        await picker.getByTestId('date-preset-1y').click();
+        await still(page);
+        await expect(bar, 'a recorded period').toHaveAttribute('data-state', 'normal');
+    };
+    const freeDays = async () => {
+        const recordedOn = ((await (await page.request.get('/demo/recording.json')).json()) as {recordedOn: string}).recordedOn;
+        const start = picker.getByTestId('date-range-input-start');
+        await start.fill(new Date(Date.parse(recordedOn) - 200 * 86_400_000).toISOString().slice(0, 10));
+        await start.press('Enter');
+        await still(page);
+        await expect(bar, 'days nobody recorded').toHaveAttribute('data-state', 'period');
+    };
+    await page.goto('/dashboard');
+    await still(page);
+    await oneYear();
+    await freeDays();
+    await oneYear();
+    await freeDays();
+    // Through the menu: opened by its address, a page would start with an empty memory.
+    await page.getByTestId('nav-files').click();
+    await page.waitForURL('**/files');
+    await still(page);
+    await expect(bar, 'another page').toHaveAttribute('data-state', 'normal');
+    await page.getByTestId('nav-dashboard').click();
+    await page.waitForURL('**/dashboard**');
+    await still(page);
+    await expect(bar, 'back on the same days').toHaveAttribute('data-state', 'period');
+
+    // At rest means that nothing more is asked, whatever time passes: a page that reloads itself never stops.
+    const before = (await logOf(page)).length;
+    await page.clock.runFor(5_000);
+    await still(page);
+    const more = (await logOf(page)).slice(before).filter(({outcome}) => outcome !== 'quiet');
+    expect(more, 'asked by a page nobody touched').toEqual([]);
     expect(wrong).toEqual([]);
 });
 

@@ -329,6 +329,7 @@ def test_the_margin_never_reads_the_bound_in_doubt(false_proof, monkeypatch: pyt
     scenario, view, seed, known = false_proof
     with monkeypatch.context() as patch:
         patch.setattr(solver, "_wants_a_second_proof", lambda _program: False)
+        patch.setattr(planner, "wide_model_holds_more", lambda _search: False)  # the question to the wide model would mend that bound
         assert _worse(_run(scenario, view, seed).bound, known), "PREMISE: the first proof's bound is above a plan that exists"
     with monkeypatch.context() as patch:
         patch.setattr(solver, "_resume_stage", lambda *_args, **_kwargs: replace(solver._NOT_STARTED, scip_status="timelimit"))

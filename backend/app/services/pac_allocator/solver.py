@@ -636,11 +636,14 @@ def _replay(cascade: _Cascade, candidate: CandidateActionVector) -> tuple[tuple[
     """``candidate``'s exact stage values (``_exact_stage_values``) and whether the plan can be published: its replay is
     feasible, or only a rounding left cash short, which top-ups repair (``evaluator.rounding_top_ups``, the planner's own
     rule). On the wide model (lot ZB) a cash limit missed by the plan's rounding, within its postings' reserves, is a note
-    the planner publishes, not a refusal (``evaluator.cash_limit_overshoots``). One replay serves both."""
+    the planner publishes, not a refusal (``evaluator.cash_limit_overshoots``). A ``strict`` program takes neither: only a plan
+    feasible as it is. One replay serves both."""
     program = cascade.program
     evaluation = evaluate_exact_candidate(program.scenario, program.view, candidate, checkpoint=cascade.checkpoint)
     if not evaluation.candidate_valid:
         return None, False
+    if program.strict:
+        return _stage_values(cascade, candidate, evaluation), evaluation.feasible
     try:
         # The wide model's plans may miss a cash limit by their rounding, a note the planner publishes (lot ZB, §16.16).
         if program.outer:
@@ -688,8 +691,14 @@ def _take_candidate(cascade: _Cascade, candidate: CandidateActionVector, ordinal
     found later replaces it. The stage that found it is kept
     (``held_unpublishable_at``): a cascade that ends on it is «no plan» for
     the planner, never a failure (R1-A of project 67).
+
+    A ``strict`` program is a wide one: that some of its plans cannot be paid is what it is, no anomaly. A tie-break that
+    picks one is rejected like one that is worse (D4), and the plan held keeps its proof, which is about the score.
     """
     values, publishable = _replay(cascade, candidate)
+    if cascade.program.strict and not publishable and cascade.best_values is not None and cascade.program.objective_stages[ordinal - 1].tie_break:
+        cascade.rejected.add(ordinal)
+        return
     if values is None or not publishable:
         cascade.flag(f"the plan found at stage ordinal {ordinal} failed its exact replay")
         if cascade.in_tail or cascade.best is not None:
@@ -1242,6 +1251,13 @@ def _run_cascade(cascade: _Cascade, clock: _Clock, progress: ProgressReporter | 
     return None
 
 
+def without_model(program: CompiledProgram) -> CompiledProgram:
+    """``program`` as its reports still need it, once its search is over: scales, bands and codes, and no SCIP model, whose
+    memory goes with the last program that holds it."""
+    stages = tuple(replace(stage, expression=0.0) for stage in program.objective_stages)
+    return replace(program, model=None, variables=None, objective_stages=stages)
+
+
 def _run_result(cascade: _Cascade, settings: list[SolverSetting], tolerances: SolverTolerances, wall_seconds: float) -> SolverRunResult:
     return SolverRunResult(
         view_id=cascade.program.view.view_id,
@@ -1316,6 +1332,13 @@ class PausableSearch:
         """The caller shows ``candidate`` in place of the round's plan, which it finished with the orders held
         (``refinement``): the next round keeps it unless its own plan is at least as good."""
         self._shown = (candidate, _exact_stage_values(self._cascade, candidate))
+
+    def release(self) -> None:
+        """Let the model of a closed search go: nobody works on it again."""
+        if self.open:
+            raise RuntimeError("an open search still needs its model")
+        self.program = without_model(self.program)
+        self._cascade = _Cascade(program=self.program, checkpoint=self._checkpoint, reports=[])
 
     def _keep_a_better_shown_plan(self) -> None:
         """A last round a limit cut in its tie-breaks may end on a plan worse than the one already shown: that one stays."""

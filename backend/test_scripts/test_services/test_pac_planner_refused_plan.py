@@ -235,6 +235,8 @@ def test_a_round_goes_on_with_the_finer_search(monkeypatch: pytest.MonkeyPatch, 
 
     monkeypatch.setattr(planner, "PausableSearch", Search)
     monkeypatch.setattr(Search, "_keep_a_better_shown_plan", lambda _self: None)
+    # These searches are closed and called open: no question of theirs to the wide model.
+    monkeypatch.setattr(planner, "wide_model_holds_more", lambda _search: False)
     first = Search(compile_policy_program(scenario, view), seed=1)
     answer = _last_word(planner._run_round(scenario, view, (), product_of, first, 1, None, 5.0))
 
@@ -258,6 +260,7 @@ def test_a_refusal_with_no_time_left_starts_the_next_round_finer(monkeypatch: py
             return result if self.program.fine else _refused(result, view, quanta)
 
     monkeypatch.setattr(planner, "PausableSearch", Search)
+    monkeypatch.setattr(planner, "wide_model_holds_more", lambda _search: False)
     first = _last_word(planner._run_round(scenario, view, (), product_of, Search(compile_policy_program(scenario, view), seed=1), 1, None, 0.1))
     assert (first.result.report.result.result_state, len(made)) == ("ready_no_incumbent", 1)
 

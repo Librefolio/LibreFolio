@@ -104,10 +104,11 @@ from backend.app.services.pac_allocator.planner_composition import _pac_solution
 from backend.app.services.pac_allocator.planner_composition import _rebalancer_solution_parts as _rebalancer_solution_parts
 from backend.app.services.pac_allocator.planner_report import build_stop_reason
 from backend.app.services.pac_allocator.progress import ProgressReporter, report_phase
-from backend.app.services.pac_allocator.proof import PROOF_NOT_CONFIRMED_REASON, OptimalProvenConclusion, SeededRunVote, merge_seeded_runs, seeded_margin
+from backend.app.services.pac_allocator.proof import PROOF_NOT_CONFIRMED_REASON, OptimalProvenConclusion, SeededRunVote, UnprovenConclusion, merge_seeded_runs, seeded_margin
 from backend.app.services.pac_allocator.refinement import REFINEMENT_MINIMUM_SECONDS, REFINEMENT_SECONDS, refine_plan
 from backend.app.services.pac_allocator.seed_runs import AnsweredRun, PausedRun, SeedRounds, fresh_seeds, run_seeds
 from backend.app.services.pac_allocator.solver import DEFAULT_SOLVER_TIME_BUDGET_SECONDS, PausableSearch, SolverStageError, score_against_bounds, solve_policy_program
+from backend.app.services.pac_allocator.wide_question import WideQuestion, wide_model_holds_more
 from backend.app.utils.runtime.errors import code_site
 
 __all__ = ["plan_pac_allocation", "plan_rebalancing"]
@@ -117,6 +118,10 @@ logger = get_logger(__name__)
 #: How far past its limit a run may still be in the finishing pass: three of the five seconds of ``seed_runs``' grace. A run
 #: beside others is waited for half a second more.
 _REFINEMENT_GRACE_SECONDS = 3.0
+
+#: The most the wide model gets past a run's limit when the prudent one closes «infeasible» at the end of it, build included: a
+#: tenth of the limit, but never near the five seconds of ``seed_runs``' grace, where the run would be stopped with no answer.
+_LATE_WIDE_MODEL_SECONDS = 3.0
 
 #: R1-A of project 67: the line of a search that ended holding only a plan the exact replay refuses (``_refused_plan``).
 REFUSED_PLAN_EVENT = "Planner held only a plan the exact replay refuses"
@@ -373,7 +378,7 @@ def _run_round(
         return PausedRun(outcome, following) if search.open else outcome
 
     # The finished plan is the one to show, and the one the next round must beat.
-    return _answered(scenario, view, found, publish, progress, budget=budget, started=started, seed=seed, show=search.show, last_word=going_on)
+    return _answered(scenario, view, found, publish, progress, budget=budget, started=started, seed=seed, show=search.show, last_word=going_on, release=search.release)
 
 
 @dataclass(frozen=True, slots=True)
@@ -391,6 +396,8 @@ class _RunOutcome:
     scale: Fraction = Fraction(1)
     #: R1-A: the run's search ended holding only a plan the exact replay refuses, answered «no plan» (``_refused_plan``).
     refused: bool = False
+    #: Its plan would be proven, but the wide model has still to be asked for a better one (``wide_question``).
+    unasked: bool = False
 
 
 class SeededRunsFailedError(RuntimeError):
@@ -549,6 +556,7 @@ def _answered(
     checkpoint: Checkpoint | None = None,
     show: Callable[[CandidateActionVector], None] | None = None,
     last_word: Callable[[_RunOutcome], Any] = lambda outcome: outcome,
+    release: Callable[[], None] | None = None,
 ) -> Any:
     """What a run of ``budget`` seconds, begun at ``started``, answers after ``search``: what ``publish`` makes of it and, when a
     limit cut its plan before the last tie-break, the finishing pass still to do (``AnsweredRun``).
@@ -557,9 +565,19 @@ def _answered(
     and its vote. The pass has a deadline: the first part of the grace a run has to come back, less the time ``publish`` takes,
     measured on the plan found. A run forced after an «impossible», with one second and half a one to answer, gets none.
     ``last_word`` turns the outcome into what the run returns; ``show`` hears the finished plan.
+
+    A plan that would be proven is answered as not confirmed, and the wide model is asked for a better one in the time left
+    (``_ask_the_wide_model``). ``release``, of a run that works in rounds, lets the closed search's model go first.
     """
+    if search.candidate is not None and wide_model_holds_more(search):
+        search = replace(search, doubt="unasked")
     before = time.monotonic()
     found = publish(progress, search)
+    if found.unasked:
+        if release is not None:
+            release()
+        question = WideQuestion(search, seed=seed, checkpoint=checkpoint)
+        return AnsweredRun(found, partial(_ask_the_wide_model, scenario, view, question, publish, found, seed=seed, checkpoint=checkpoint, in_rounds=release is not None, budget=budget, started=started))
     deadline = started + budget + _REFINEMENT_GRACE_SECONDS - (time.monotonic() - before)
     seconds = min(REFINEMENT_SECONDS, budget / 10)
     # Nothing to finish: no plan, one the replay refused, one whose cascade closed; or no time.
@@ -585,6 +603,53 @@ def _answered(
     return AnsweredRun(found, finish)
 
 
+def _ask_the_wide_model(
+    scenario: ExactPlannerScenario,
+    view: ExactPolicyView,
+    question: WideQuestion,
+    publish: Callable[[ProgressReporter | None, _Search], _RunOutcome],
+    standing: _RunOutcome,
+    progress: ProgressReporter | None = None,
+    budget: float = DEFAULT_SOLVER_TIME_BUDGET_SECONDS,
+    *,
+    seed: int | None,
+    checkpoint: Checkpoint | None,
+    in_rounds: bool,
+    started: float | None = None,
+) -> _RunOutcome | PausedRun:
+    """What a run says after ``question``, asked until ``budget`` seconds from ``started``, or from now in a later round; with the
+    finishing pass of ``_answered`` where a limit cut the tie-breaks. ``standing`` is what the run has already answered: it
+    stands if anything here fails. While the question is open, the next round goes on with it."""
+    started = time.monotonic() if started is None else started
+    outcome = standing
+
+    def published(search: _Search) -> _RunOutcome:
+        said = publish(None, search)  # the phases were already told, for the plan found
+        # The search's own bound counts the prudent model's plans only, and a merge that finds no second vote would show it.
+        return said if question.bound is None or said.bound is None else replace(said, bound=min(said.bound, question.bound))
+
+    try:
+        question.ask(started + budget)
+        search = question.answer()
+        before = time.monotonic()
+        outcome = published(search)
+        deadline = started + budget + _REFINEMENT_GRACE_SECONDS - (time.monotonic() - before)
+        seconds = min(REFINEMENT_SECONDS, budget / 10)
+        if question.leaves_tie_breaks and seconds >= REFINEMENT_MINIMUM_SECONDS:
+            finished = _finished(scenario, view, search, seconds=seconds, deadline=deadline, seed=seed, checkpoint=checkpoint)
+            if finished is not search:
+                outcome = published(finished)
+                question.hold(finished.candidate)
+    except Exception as exc:  # an isolation boundary: whatever happens to the question, the plan answered stands
+        if checkpoint is not None:
+            check_budget(checkpoint)
+        logger.warning("The wide model could not be asked for a better plan, the answer given stands", seed=seed, error_type=type(exc).__name__, **code_site(exc))
+        return outcome
+    if not in_rounds or not question.open:
+        return outcome
+    return PausedRun(outcome, partial(_ask_the_wide_model, scenario, view, question, publish, outcome, seed=seed, checkpoint=checkpoint, in_rounds=True))
+
+
 def _finished(scenario: ExactPlannerScenario, view: ExactPolicyView, search: _Search, *, seconds: float, deadline: float, seed: int | None, checkpoint: Checkpoint | None = None) -> _Search:
     """``search``, which a limit stopped before its last tie-break, with its plan finished (``refinement.refine_plan``, plan §9.16
     of release 1.5); itself when the pass keeps the plan. Only the plan changes: the stages, their bounds and the margin stay the
@@ -593,7 +658,7 @@ def _finished(scenario: ExactPlannerScenario, view: ExactPolicyView, search: _Se
     A score that closed stays proven (§9.17): the proof is about the value, which the finished plan has too. If exact
     arithmetic puts that plan below the bounds SCIP closed, SCIP's «best» was not: the better plan is published, not proven.
     """
-    refined = refine_plan(scenario, view, search.candidate, seed=seed, time_budget_seconds=seconds, deadline=deadline, checkpoint=checkpoint)
+    refined = refine_plan(scenario, view, search.candidate, seed=seed, time_budget_seconds=seconds, deadline=deadline, checkpoint=checkpoint, strict=search.program.strict)
     if refined is None:
         return search
     if any(stage.status != "finished" for stage in search.solver.stages if not stage.tie_break):
@@ -627,8 +692,8 @@ def _publish_run(
         # model's does.
         budget = DEFAULT_SOLVER_TIME_BUDGET_SECONDS if solver_time_budget_seconds is None else solver_time_budget_seconds
         before = time.monotonic()
-        limit = max(budget - (before - started), budget / 10)
-        outer = _search(scenario, view, checkpoint=checkpoint, solver_time_budget_seconds=limit, progress=progress, outer=True, seed=seed)
+        limit = max(budget - (before - started), min(budget / 10, _LATE_WIDE_MODEL_SECONDS))
+        outer = _search(scenario, view, checkpoint=checkpoint, solver_time_budget_seconds=limit, progress=progress, outer=True, seed=seed, until=before + limit)
         outer = _searched_again(scenario, view, outer, lambda seconds: _search(scenario, view, checkpoint=checkpoint, solver_time_budget_seconds=seconds, outer=True, seed=seed, fine=True), until=before + limit, seed=seed)
         if outer.candidate is not None:
             evaluation = evaluate_exact_candidate(scenario, view, outer.candidate, checkpoint=checkpoint)
@@ -679,7 +744,18 @@ def _publish_run(
     report_phase(progress, "report")
     published = PlanReport(result=_ready_result(scenario, view, search, evaluation, conclusion, issue_list, top_ups, product))
     bound, scale = _first_stage_bound(search)
-    return _RunOutcome(report=published, origin="prudent", closed=isinstance(conclusion, OptimalProvenConclusion), value=_first_stage_value(scenario, view, evaluation), band=_first_stage_band(search), bound=bound, scale=scale)
+    unasked = search.doubt == "unasked" and isinstance(conclusion, UnprovenConclusion) and conclusion.reason_code == PROOF_NOT_CONFIRMED_REASON
+    return _RunOutcome(
+        report=published,
+        origin="prudent",
+        closed=isinstance(conclusion, OptimalProvenConclusion),
+        value=_first_stage_value(scenario, view, evaluation),
+        band=_first_stage_band(search),
+        # A closed search bounds the prudent model's plans only: until the wide one is asked, no bound says how far the best is.
+        bound=None if unasked else bound,
+        scale=scale,
+        unasked=unasked,
+    )
 
 
 def _refused_plan(scenario: ExactPlannerScenario, view: ExactPolicyView, search: _Search, error: ExactReplayRejectedError, issues: list[PlannerIssue], product: _Product, progress: ProgressReporter | None) -> _RunOutcome:
@@ -746,6 +822,7 @@ def _search(
     outer: bool = False,
     seed: int | None = None,
     fine: bool = False,
+    until: float | None = None,
 ) -> _Search:
     """Compile the view and run SCIP, the only production search engine (D-X1).
 
@@ -756,8 +833,11 @@ def _search(
     ``planner_report.build_stop_reason``). SCIP's candidate stays a proposal
     until the Decimal replay accepts it, and its statuses become a proof only
     through ``proof.conclude_with_solver``. ``fine``: the search made again (``_searched_again``).
+    ``until``, on ``time.monotonic``'s clock, ends the search with the model's build counted in.
     """
     program = compile_policy_program(scenario, view, **({"outer": True} if outer else {}), **({"fine": True} if fine else {}))
+    if until is not None:
+        solver_time_budget_seconds = max(until - time.monotonic(), 0.0)
     solver = solve_policy_program(
         program,
         checkpoint=checkpoint,
