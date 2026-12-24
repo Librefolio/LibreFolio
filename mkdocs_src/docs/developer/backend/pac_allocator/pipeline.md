@@ -170,6 +170,7 @@ The rows the model writes (`constraints.compile_hard_constraints`):
 | fee epigraph | `fees.py` | linearizes the fee `fixed + clamp(rate·notional, floor, cap)`; a `fee_capped` binary exists where the cap can bind |
 | `FX_NO_RELAY` | `fx.py` | on a Broker, a currency either receives conversions or gives them, never both |
 | `ENTRY_VALUE_WITHIN_LIMITS` | `limits.py` | the final value of an Asset, of a cash cell or of [all the cash](#all-the-cash) between its resolved limits |
+| `IDLE_CASH_KEPT` (PAC) | `idle_cash.py` | [cash that reaches no target](#idle-cash) pays for no purchase |
 | the cash rule (Rebalancer) | `pool.py` | see below |
 
 Caps, quantization and disabled decisions are variable bounds. Every Big-M is derived from a route's own bounds, never
@@ -184,6 +185,36 @@ cell short after rounding.
 
 The modelled families are in `_MODELLED_ROUNDED_FAMILIES` (`constraints/cells.py`): all of them today. A scenario that
 would post one missing from it fails closed with `LedgerPostingScopeError`.
+
+### 🧊 Idle cash buys nothing {: #idle-cash }
+
+In the PAC, idle cash is selected cash that reaches no target from where it is: no purchase there of an Asset with a weight,
+and no route to one. It is outside `R` («trapped»). The rule: **but for the cost of its own conversions, idle cash ends the
+plan as it started.** What is bought beside it, fees included, is paid by the plan's money that is there or gets there.
+
+`evaluation/idle_cash.idle_groups` says where the rule applies. The replay (`IDLE_CASH_KEPT`) and both SCIP models read it.
+
+- **One account per group.** Idle cells that idle money can pass between answer together, usually one Broker. Money the plan
+  leaves on another Broker makes up for nothing.
+- **A cell with a road for a part** holds both kinds: what the road could take is the plan's, the rest is idle.
+- **A deposit** beyond what its roads can take to a target is idle too, wherever it is put.
+- **Where only idle cash can be**, the model holds the purchases at zero. Elsewhere it writes one row, `idle_cash_kept:<group>`.
+- **Nothing changes elsewhere**: no row in the Rebalancer, whose base is all the wealth, nor where nothing can be bought.
+
+!!! example "A minimum on an ETF at 0 %"
+
+    500 EUR go to Broker 1 for ETF A, the whole target. Broker 2 holds 1 000 EUR and sells only ETF B, at 0 % with a minimum of
+    300 EUR.
+
+    | Road from Broker 2 to Broker 1 | Idle | Plan |
+    |---|---|---|
+    | none | 1 000 | no solution: the minimum of B is named |
+    | up to 200 EUR | 800 | no solution |
+    | up to 700 EUR | 300 | 300 of B, 400 moved, 900 of A |
+    | up to 1 000 EUR | 0 | 300 of B, 700 moved, 1 200 of A |
+
+The rule is needed without limits too. What idle cash loses stays out of `K`, the plan's [costs](#lost-money): with a fee on
+Broker 1, a little of B bought with idle cash would pass for a smaller cost, and so for a nearer plan.
 
 ### 🧾 Taxes of a plan {: #taxes }
 

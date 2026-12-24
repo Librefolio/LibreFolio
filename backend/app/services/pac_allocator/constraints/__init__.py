@@ -34,6 +34,8 @@ falls into exactly one of three buckets here:
    ``FUNDING_NO_OPPOSITE_LANES`` (at most one of two opposite funding routes,
    C3 of SLIP: an SOS1 constraint on their amounts, ``addConsSOS1``, not an
    ``addCons`` row; ``funding.add_opposite_lane_constraints``),
+   ``IDLE_CASH_KEPT`` (a PAC's cash that reaches no target pays for no
+   purchase: ``idle_cash``),
    ``NO_ASSET_BUY_AND_SELL`` and, for a holding several routes sell,
    ``SELL_WITHIN_INVENTORY`` (``inventory``), and the
    fee epigraph (linearizes ``financial_math.fees.calculate_fee``'s ``fixed +
@@ -102,6 +104,7 @@ from backend.app.services.pac_allocator.constraints.facts import (
 from backend.app.services.pac_allocator.constraints.fees import add_fee_epigraph_constraints
 from backend.app.services.pac_allocator.constraints.funding import add_funding_activation_constraints, add_funding_pool_constraints, add_opposite_lane_constraints
 from backend.app.services.pac_allocator.constraints.fx import add_fx_no_relay_constraints
+from backend.app.services.pac_allocator.constraints.idle_cash import add_idle_cash_constraints
 from backend.app.services.pac_allocator.constraints.inventory import add_inventory_constraints, add_side_constraints
 from backend.app.services.pac_allocator.constraints.limits import add_limit_constraints
 from backend.app.services.pac_allocator.constraints.orders import add_order_activation_constraints
@@ -160,7 +163,8 @@ def compile_hard_constraints(
     add_opposite_lane_constraints(model, scenario, variables)
     add_fee_epigraph_constraints(model, scenario, facts, variables)
     add_fx_no_relay_constraints(model, scenario, facts, variables)
-    add_limit_constraints(model, scenario, facts, variables, cells, limits, reserves_by_cell, outer=outer)
+    held = add_idle_cash_constraints(model, scenario, facts, variables, outer=outer)
+    add_limit_constraints(model, scenario, facts, variables, cells, limits, reserves_by_cell, outer=outer, held=held)
     add_move_activity_constraints(model, variables)
     add_side_constraints(model, scenario, variables)
     add_inventory_constraints(model, scenario, variables, outer=outer)
