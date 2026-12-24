@@ -76,4 +76,6 @@ di nuovo.
 | Un `JWT_SECRET_FILE` o un `LIBREFOLIO_INSTANCE_KEY_FILE` che non riesce a fornire il proprio secret | Il file che la variabile indica ([Secret nei file](../configuration_secrets/secrets.md#secret-files)) |
 | Una chiave dell'istanza fornita da te più corta di 32 caratteri | `.env`, `LIBREFOLIO_INSTANCE_KEY` |
 | Un `LIBREFOLIO_LOGIN_LIMIT` diverso da `on` o `off` | `.env` ([Accessi falliti](../configuration_accounts/login_limit.md#login-limit)) |
+| Una variabile `LIBREFOLIO_OIDC_…` che non si può usare, oppure `LIBREFOLIO_OIDC_ISSUER` senza `LIBREFOLIO_OIDC_CLIENT_ID` o senza un `LIBREFOLIO_PUBLIC_URL` utilizzabile | `.env` ([SSO: le variabili](../configuration_accounts/sso.md#variables)) |
+| Un `LIBREFOLIO_PASSWORD_LOGIN` diverso da `on`, `admins` o `off`; `admins` o `off` senza un provider di accesso; `off` su un'istanza gestita | `.env` ([`LIBREFOLIO_PASSWORD_LOGIN`](../configuration_accounts/password_login.md#librefolio-password-login)) |
 | Una cartella di lavoro o di cache che è un link, appartiene a un altro utente, può essere letta da altri, si trova dentro la directory dei dati o non è un percorso assoluto | `.env`, `LIBREFOLIO_WORK_DIR` o `LIBREFOLIO_CACHE_DIR` ([Server, dati e log](../configuration/server.md#librefolio-work-dir)) |
