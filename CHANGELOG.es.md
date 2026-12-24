@@ -370,6 +370,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Elegir un mes en la lista de un calendario ahora cambia el mes en lugar de cerrar el calendario, y el calendario ya no tapa la lista.
 - **Tamaños en las tablas.** Al cambiar de idioma, la unidad de la columna de tamaños («MB», «Mo») cambia con él.
 - En el teléfono, una tabla ancha sin filas ahora muestra su mensaje: el mensaje, y el indicador de carga, permanecen dentro de la tarjeta en lugar de quedar centrados fuera de la pantalla.
+- En el teléfono, el perfil de un activo ahora se lee entero: los nombres de los datos pasan a otra línea dentro de su tarjeta, los nombres de «Enriquecedores del activo» ya no se cortan y «Últimos cambios» muestra su selector de página solo cuando hay más de una, así ya no cubre las filas.
 
 #### 📈 Gráficos
 

@@ -73,8 +73,12 @@
 <ConfirmModal
     danger={pendingBulkAction?.variant === 'danger'}
     items={pendingBulkRows.map(rowName)}
-    itemsLabel={`${pendingBulkRows.length} ${$t('table.items')}`}
-    message={pendingBulkAction?.confirmMessage ? (typeof pendingBulkAction.confirmMessage === 'function' ? pendingBulkAction.confirmMessage(pendingBulkRows.length) : pendingBulkAction.confirmMessage) : `${$t('table.confirmBulkAction')} ${pendingBulkRows.length} ${$t('table.items')}?`}
+    itemsLabel={`${pendingBulkRows.length} ${$t('table.items', {values: {count: pendingBulkRows.length}})}`}
+    message={pendingBulkAction?.confirmMessage
+        ? typeof pendingBulkAction.confirmMessage === 'function'
+            ? pendingBulkAction.confirmMessage(pendingBulkRows.length)
+            : pendingBulkAction.confirmMessage
+        : `${$t('table.confirmBulkAction')} ${pendingBulkRows.length} ${$t('table.items', {values: {count: pendingBulkRows.length}})}?`}
     confirmText={pendingBulkAction?.confirmText ? (typeof pendingBulkAction.confirmText === 'function' ? pendingBulkAction.confirmText() : pendingBulkAction.confirmText) : undefined}
     onCancel={cancelBulkAction}
     onConfirm={confirmBulkAction}

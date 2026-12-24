@@ -12,7 +12,7 @@
   - «Correggi» of one row (its menu, PF-M2), where the host gives `oncorrect`: the window of one voice.
   - The server pages them, at the size each answer says (`pageSize`): the pager is the table's balloon (`DataTablePagination` on the server's total, under the
     actions in the dock), its range on `profile-changes-pager` (`data-from`, `data-to`, `data-total`); it asks the host
-    for another page (`onpage`).
+    for another page (`onpage`). Drawn only when the changes fill more than one page.
   - A distribution lists in «Prima» and «Dopo» only its entries that moved (87 B3, `profileChanges.mapEntry`). A host
     that shows one change (`chosenId`, `onchoose`: the lane and the chart of «Storia del dato») tints its row, and a click
     on a row, or Enter on it (PF-D24), picks another. With
@@ -266,7 +266,8 @@
         }
     }
 
-    /** The server's page of changes, as each answer says it (CF-2); nothing read yet: the rows themselves. */
+    /** The server's page of changes, as each answer says it (CF-2); nothing read yet: the rows themselves.
+     *  One page has no pager: the balloon floats, and on a phone it would only cover the rows and the head. */
     const size = $derived(pageSize || rows.length || 1);
     const from = $derived(total === 0 ? 0 : page * size + 1);
     const to = $derived(Math.min(total, page * size + rows.length));
@@ -300,7 +301,7 @@
             focusableRows={!!onchoose}
             rowDetail={mapSteps ? {open: (row) => charted(row) && !!charts[row.id], content: chartUnder} : undefined}
             getRowClass={(row) => (row.id === chosenId ? 'profile-change-chosen' : '')}
-            pager={total > 0 ? pager : undefined}
+            pager={total > size ? pager : undefined}
             enableSorting={false}
             enableColumnFilters={false}
             enableColumnVisibility={false}

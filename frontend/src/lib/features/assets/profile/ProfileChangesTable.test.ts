@@ -281,10 +281,25 @@ describe('ProfileChangesTable', () => {
         expect(before(22).textContent).toMatch(/^0\.5\b/);
     });
 
-    it('closes the pager at the ends', () => {
-        mount({total: 3, page: 0});
-        const pager = screen.getByTestId('profile-changes-pager');
-        expect(within(pager).getByTestId('pagination-prev')).toBeDisabled();
-        expect(within(pager).getByTestId('pagination-next')).toBeDisabled();
+    it('closes the pager at the ends', async () => {
+        const props = {rows: ROWS, voices: VOICES, total: 6, page: 0, pageSize: 3, sources: {}, showVoice: true, onforget: vi.fn(async () => undefined), onpage: vi.fn(), storageKey: 'test-profile-changes'};
+        const {rerender} = render(ProfileChangesTable, {props});
+        const pager = () => within(screen.getByTestId('profile-changes-pager'));
+        expect(pager().getByTestId('pagination-prev')).toBeDisabled();
+        expect(pager().getByTestId('pagination-next')).not.toBeDisabled();
+
+        await rerender({...props, page: 1});
+
+        await waitFor(() => expect(pager().getByTestId('pagination-next')).toBeDisabled());
+        expect(pager().getByTestId('pagination-prev')).not.toBeDisabled();
+    });
+
+    it.each([
+        ['fewer changes than a page', 3, 20],
+        ['exactly one page of them', 20, 20],
+    ])('%s: no page selector, which would only float over the rows', (_case, total, pageSize) => {
+        mount({total, pageSize});
+        expect(screen.getByTestId('profile-change-what-11'), 'barrier: the table is drawn').toBeInTheDocument();
+        expect(screen.queryByTestId('profile-changes-pager')).toBeNull();
     });
 });
