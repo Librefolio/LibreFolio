@@ -86,6 +86,9 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
   - El enlace de un administrador para restablecer la contraseña también puede vincular la cuenta al proveedor, y cada vinculación se anuncia por correo.
   - Cuando tu correo cambia en el proveedor, se avisa a la dirección de antes.
   - En una instancia bloqueada o que supera su límite de usuarios, una cuenta vinculada todavía puede entrar por él.
+  - En **Configuración › Perfil** vinculas o desvinculas tu cuenta. Sin contraseña, tu correo sigue al proveedor, y **Sincronizar** lo actualiza al momento.
+  - En **Configuración Global › Seguridad**, **Acceso con contraseña** dice quién puede usar una contraseña: todos, solo los administradores o nadie. Antes de una opción más estricta ves quién se quedaría fuera.
+  - La pestaña **Usuarios** marca a quien está **Sin acceso**, y le da un enlace para volver a entrar.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
@@ -386,6 +389,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Cuando fallaba un cambio de contraseña, la aplicación escribía la contraseña actual y la nueva en la consola de desarrollo del navegador, desde la 1.2.0. Ya no lo hace. Si has compartido una copia de esa consola, cambia tu contraseña.
 - El gráfico de participaciones de un bróker se dibuja también cuando un propietario tiene un avatar tomado de otro sitio.
 - **El límite de contraseñas erróneas vale también para los intentos enviados en el mismo momento.** Muchas contraseñas erróneas enviadas a la vez podían comprobarse todas, más allá del límite de 10. Ahora cada una cuenta antes de comprobarse, en el inicio de sesión, el cambio de contraseña y de correo y el reenvío del enlace.
+- En el teléfono, el correo y la fecha de una cuenta se quedan dentro de su fila en la pestaña **Usuarios**, y una lista de la configuración al final de la página se abre hacia arriba.
 
 #### 🐳 Docker, copias de seguridad y documentación
 

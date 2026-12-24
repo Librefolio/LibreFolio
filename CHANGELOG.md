@@ -86,6 +86,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - An administrator's reset link can also link the account to the provider, and every link is announced by email.
   - When your email address changes at the provider, the address you had before is told.
   - On a blocked instance, or one over its user limit, a linked account still signs in through it.
+  - In **Settings › Profile** you link or unlink your account. Without a password, your email address follows the provider, and **Synchronise** updates it at once.
+  - In **Global Settings › Security**, **Password Sign-in** says who may use a password: everyone, administrators only or nobody. Before a narrower choice you see who would be left out.
+  - The **Users** tab marks who has **No way in**, and gives them a link to get back in.
 
 #### 🐳 Docker, backups and documentation
 
@@ -386,6 +389,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When a password change failed, the app wrote the current and the new password in the browser's developer console, since 1.2.0. It no longer does. If you shared a copy of that console, change your password.
 - A broker's share chart is drawn also when an owner has an avatar taken from another site.
 - **The limit on wrong passwords holds for attempts sent at the same moment.** Many wrong passwords sent together could all be checked, past the limit of 10. Now each one counts before it is checked, at the sign-in, the password and email changes and «send the link again».
+- On a phone, the email address and the date of an account stay inside its row in the **Users** tab, and a settings list near the bottom of the page opens upwards.
 
 #### 🐳 Docker, backups and documentation
 

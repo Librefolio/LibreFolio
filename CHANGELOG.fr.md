@@ -86,6 +86,9 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
   - Le lien de réinitialisation d'un administrateur peut aussi associer le compte au fournisseur, et chaque association est annoncée par e-mail.
   - Quand votre adresse e-mail change chez le fournisseur, l'adresse d'avant est prévenue.
   - Sur une instance bloquée ou au-delà de sa limite d'utilisateurs, un compte associé peut encore se connecter par lui.
+  - Dans **Paramètres › Profil**, vous associez ou dissociez votre compte. Sans mot de passe, votre adresse e-mail suit le fournisseur, et **Synchroniser** la met à jour aussitôt.
+  - Dans **Paramètres Globaux › Sécurité**, **Connexion par mot de passe** dit qui peut utiliser un mot de passe : tout le monde, les administrateurs seulement ou personne. Avant un choix plus strict, vous voyez qui resterait dehors.
+  - L'onglet **Utilisateurs** signale qui est **Sans accès**, et lui donne un lien pour revenir.
 
 #### 🐳 Docker, sauvegardes et documentation
 
@@ -386,6 +389,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Quand un changement de mot de passe échouait, l'application écrivait le mot de passe actuel et le nouveau dans la console de développement du navigateur, depuis la 1.2.0. Ce n'est plus le cas. Si vous avez partagé une copie de cette console, changez votre mot de passe.
 - Le graphique des parts d'un courtier s'affiche aussi quand un propriétaire a un avatar provenant d'un autre site.
 - **La limite de mots de passe erronés vaut aussi pour les tentatives envoyées au même moment.** De nombreux mots de passe erronés envoyés ensemble pouvaient tous être vérifiés, au-delà de la limite de 10. Chacun compte désormais avant d'être vérifié, à la connexion, au changement de mot de passe et d'e-mail et lors du renvoi du lien.
+- Sur un téléphone, l'adresse e-mail et la date d'un compte restent dans sa ligne dans l'onglet **Utilisateurs**, et une liste des paramètres en bas de page s'ouvre vers le haut.
 
 #### 🐳 Docker, sauvegardes et documentation
 
