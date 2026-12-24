@@ -4165,9 +4165,10 @@ def main():  # noqa: C901 — sequential populate step driver
             if args.with_reports:
                 upload_broker_reports(session)
 
+            populate_short_position(session, date.today())
+
             # Last of all: the ids of the rows above stay as they are, and the simulated prices depend on them
             populate_demo_year(session, date.today())
-            populate_short_position(session, date.today())  # after the demo: no id above moves
 
             print("\n💾 Committing all data to database...")
             session.commit()
