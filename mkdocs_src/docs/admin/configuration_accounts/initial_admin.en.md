@@ -90,6 +90,9 @@ exactly as written, so a space in it, even at the end, makes it unusable.
 **While the administrator waits**: nobody can register as the first account, and the administrator takes a
 place of `LIBREFOLIO_MAX_USERS`. A restart issues nothing new and does not write the link in the log again.
 
+**With `LIBREFOLIO_PASSWORD_LOGIN=off`**, the administrator links the account to the sign-in provider before the first
+session ends ([why](password_login.md#with-initial-admin)).
+
 **When no link works any more**, each start logs a warning:
 
 | Warning in the log | When |

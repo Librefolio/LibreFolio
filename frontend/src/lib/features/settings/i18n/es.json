@@ -364,8 +364,9 @@
       "toasts": {
         "signedOut": "Se han cerrado todas las sesiones de {username}.",
         "guidesRestarted": "Las guías de {username} empiezan de nuevo.",
-        "resetLinkCreated": "Enlace creado para {username}.",
-        "setupCancelled": "El enlace de configuración de {username} ya no funciona."
+        "resetLinkCreated": "Enlace de restablecimiento creado para {username}.",
+        "setupCancelled": "El enlace de configuración de {username} ya no funciona.",
+        "backLinkCreated": "Enlace creado para {username}."
       },
       "pendingSetupHint": "Esta cuenta de administrador se activa con su enlace de configuración. Si el enlace se ha perdido, ejecuta «dev.py user setup-link» en el servidor o pídelo a tu proveedor.",
       "pendingVerificationHint": "Su titular aún no ha abierto el enlace de verificación: al iniciar sesión puede pedir uno nuevo. Reactivar le deja entrar de inmediato, sin el correo.",
@@ -429,7 +430,8 @@
         "stranded": {
           "reason": "{username} no puede entrar: no tiene contraseña, ni ninguna otra forma de entrar.",
           "remedy": "Crea un enlace para volver a entrar y compártelo con {username}: desde ahí elige cómo entrar."
-        }
+        },
+        "protectedRemedy": "Solo quien aloja esta instancia puede hacer que vuelva a entrar."
       },
       "back": {
         "title": "Enlace para que {username} vuelva a entrar",
@@ -646,6 +648,10 @@
           "reason": "{provider} no responde: aquí no ha cambiado nada.",
           "remedy": "Vuelve a intentarlo en unos minutos."
         }
+      },
+      "emailLocked": {
+        "reason": "Para cambiarlo hace falta una contraseña, y no tienes ninguna.",
+        "remedy": "Antes necesitas un enlace para volver a entrar, como se explica aquí abajo."
       }
     },
     "passwordLogin": {
@@ -681,7 +687,7 @@
         },
         "leftOut": {
           "reason": "{count, plural, one {# cuenta activa no está vinculada a {provider}, y se quedaría fuera.} other {# cuentas activas no están vinculadas a {provider}, y se quedarían fuera.}}",
-          "remedy": "Antes de confirmar, pídeles que pulsen «Vincular cuenta SSO» en su Perfil, o crea después para cada uno un enlace para volver a entrar desde la pestaña Usuarios."
+          "remedy": "Antes de confirmar, pide a quien esté en la lista que pulse «Vincular cuenta SSO» en su Perfil, o crea después para cada uno un enlace para volver a entrar desde la pestaña Usuarios."
         }
       }
     }

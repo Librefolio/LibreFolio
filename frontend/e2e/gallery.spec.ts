@@ -141,6 +141,7 @@ import {serveGalleryCoupons} from './fixtures/galleryCoupons';
 import {inventedCouponSection} from './fixtures/portfolioCoupons';
 import {expectGalleryEmailStatus, serveGalleryEmailStatus} from './fixtures/galleryEmail';
 import {GALLERY_PENDING_EMAIL, GALLERY_WAITING_SIGN_IN, galleryDeletionPreview, serveGalleryDeletionPreview, serveGalleryPendingEmailChange, serveGalleryWaitingSignIn} from './fixtures/galleryAccount';
+import {GALLERY_PASSWORD_MODES, serveGalleryLinkedAccount, serveGalleryPasswordRule, serveGalleryProvider} from './fixtures/gallerySignInProvider';
 import {expectGalleryBackupReady, serveGalleryBackupJob} from './fixtures/galleryBackup';
 import {openAiExportPanel, selectAiExportSelection} from './ai-export/helpers';
 import {serveGalleryBackupList, serveGalleryStorage} from './fixtures/galleryFilesBackups';
@@ -666,6 +667,33 @@ test.describe('Gallery Screenshots', () => {
                 await page.waitForTimeout(100);
                 await screenshot(page, viewport, lang, theme, 'auth', '01-login');
             });
+        });
+
+        // The sign-in card of an instance with a sign-in provider: its button under Login. The lane has none, so this page is
+        // served one (gallerySignInProvider.ts). The button is shown, never pressed.
+        test('login with a provider - all languages and themes', async ({page, baseURL}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            const server = await serveGalleryProvider(page, baseURL);
+            try {
+                // The page the first switch is made on; each language then loads its own.
+                await openLoginPage(page);
+                const cardIn = perLanguage(async (lang) => {
+                    await openLoginPage(page, lang);
+                    const card = page.getByTestId('login-modal');
+                    await expect(card, 'the instance has said which ways in it has').toHaveAttribute('data-instance', 'ready', {timeout: 15_000});
+                    return card;
+                });
+
+                await forEachLanguageAndTheme(page, async (lang, theme) => {
+                    const card = await cardIn(lang);
+                    await expect(card.getByTestId('login-submit'), 'a password still opens the account').toBeVisible();
+                    await expect(card.getByTestId('login-provider'), 'the provider’s button').toBeInViewport({ratio: 1});
+                    await screenshot(page, viewport, lang, theme, 'auth', 'login-sso', {subject: card});
+                });
+                expect(server.problems, 'every answer was served as designed').toEqual([]);
+            } finally {
+                await server.unroute();
+            }
         });
 
         // The sign-in of an account that waits for its verification link (EVE-E-03's scene): the notice and its «send the
@@ -2482,26 +2510,26 @@ test.describe('Gallery Screenshots', () => {
         }
 
         /**
-         * Narrow the admin settings to the Memory category through the control each layout offers (GlobalSettingsTab): the
-         * sidebar on a desktop, the category dropdown on a phone — chooseOnboardingCategory's pattern (galleryOnboarding.ts). A
-         * one-second probe used to decide: the sidebar on a desktop when it was drawn in time, nothing on a phone. Neither control
-         * publishes the choice, so the end state is read on what the category shows: the cache panel (Memory and All) on, and the
-         * scheduler's rows (Sync and All) gone.
+         * Narrow the admin settings to `category` through the control each layout offers (GlobalSettingsTab): the sidebar on a
+         * desktop, the category dropdown on a phone — chooseOnboardingCategory's pattern (galleryOnboarding.ts). A one-second
+         * probe used to decide: the sidebar on a desktop when it was drawn in time, nothing on a phone. Neither control
+         * publishes the choice, so the end state is read on what the category shows: `shown`, of that category and of All, on,
+         * and the scheduler's rows (Sync and All) gone.
          */
-        async function chooseMemoryCategory(page: Page, viewport: 'desktop' | 'mobile'): Promise<void> {
+        async function chooseCategory(page: Page, viewport: 'desktop' | 'mobile', category: 'memory' | 'security', shown: Locator): Promise<void> {
             if (viewport === 'mobile') {
                 const menu = page.getByTestId('global-settings-mobile-category-menu');
                 await page.getByTestId('global-settings-mobile-category-trigger').click();
                 await expect(menu).toBeVisible();
-                await menu.getByTestId('global-settings-mobile-category-memory').click();
+                await menu.getByTestId(`global-settings-mobile-category-${category}`).click();
                 await expect(menu, 'the dropdown closes on the choice').toHaveCount(0);
             } else {
-                const memory = page.getByTestId('global-settings-category-memory');
-                await expect(memory).toBeVisible();
-                await memory.click();
+                const entry = page.getByTestId(`global-settings-category-${category}`);
+                await expect(entry).toBeVisible();
+                await entry.click();
             }
-            await expect(page.getByTestId('cache-panel'), 'the Memory category shows the cache panel').toBeVisible({timeout: 10_000});
-            await expect(page.getByTestId('scheduler-config-row'), 'the Memory category hides the scheduler').toHaveCount(0);
+            await expect(shown, `the ${category} category shows its settings`).toBeVisible({timeout: 10_000});
+            await expect(page.getByTestId('scheduler-config-row'), `the ${category} category hides the scheduler`).toHaveCount(0);
         }
 
         test('user preferences - all languages and themes', async ({page}, testInfo) => {
@@ -2535,6 +2563,47 @@ test.describe('Gallery Screenshots', () => {
                 await screenshot(page, viewport, lang, theme, 'settings', 'global-settings');
                 await restoreTallScreen(page);
             });
+        });
+
+        // Admin guide, Reserving or Turning Off the Password: the Security category, the rule on passwords open on its three
+        // choices. The lane has no provider, so no such setting: this page is served both (gallerySignInProvider.ts). Only
+        // opened, never chosen.
+        test('password sign-in setting (admin) - all languages and themes', async ({page, baseURL}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            await login(page, TEST_ADMIN);
+            const server = await serveGalleryPasswordRule(page, baseURL);
+            try {
+                await forEachLanguageAndTheme(page, async (lang, theme) => {
+                    const shot = `${viewport}/${lang}/${theme}/settings/password-login`;
+                    await navigateTo(page, '/settings');
+                    await page.getByTestId('settings-page').waitFor({state: 'visible', timeout: 10_000});
+                    await freezeAnimations(page);
+                    const globalSettings = await openGlobalSettings(page);
+                    await unlockGlobalSettings(page);
+                    const row = page.getByTestId('global-setting-password_login');
+                    await chooseCategory(page, viewport, 'security', row);
+                    await expect(row, 'the rule in force').toHaveAttribute('data-value', 'on');
+                    // The tab from its top on a desktop, its categories beside the setting; the setting itself on a phone. Then the
+                    // list opened in place: a scroll after the opening would move it.
+                    await frameTarget(page, viewport === 'desktop' ? globalSettings : row, shot);
+                    const field = row.getByRole('combobox');
+                    await settledToOpen(page, field, shot);
+                    await field.click();
+                    await expect(field, `${shot}: the list opened`).toHaveAttribute('aria-expanded', 'true');
+                    for (const mode of GALLERY_PASSWORD_MODES) {
+                        const option = page.getByTestId(`setting-select-option-${mode}`);
+                        await expect(option, `${shot}: «${mode}» can be chosen`).toBeEnabled();
+                        await expect(option, `${shot}: «${mode}» is on the screen`).toBeInViewport({ratio: 1});
+                    }
+                    await screenshot(page, viewport, lang, theme, 'settings', 'password-login', {subject: page.getByTestId('setting-select-option-off')});
+                    // Closed without a choice.
+                    await page.keyboard.press('Escape');
+                    await expect(field, `${shot}: Escape closed the list`).toHaveAttribute('aria-expanded', 'false');
+                });
+                expect(server.problems, 'every answer was served as designed, nothing was saved').toEqual([]);
+            } finally {
+                await server.unroute();
+            }
         });
 
         test('email (admin) - all languages and themes', async ({page}, testInfo) => {
@@ -2868,6 +2937,35 @@ test.describe('Gallery Screenshots', () => {
                 });
                 expect(server.problems, 'every answer passed the generated schema').toEqual([]);
                 expect(server.requests, 'neither «Send again» nor «Cancel the request» was pressed').toEqual([]);
+            } finally {
+                await server.unroute();
+            }
+        });
+
+        // An account linked to the sign-in provider: the Security block of Profile, its SSO account row and Unlink. The lane has
+        // no provider, so this page is served one, and the link with it (gallerySignInProvider.ts). Nothing is pressed.
+        test('profile linked to a provider - all languages and themes', async ({page, baseURL}, testInfo) => {
+            const viewport = getViewport(testInfo);
+            await login(page, TEST_ADMIN);
+            const server = await serveGalleryLinkedAccount(page, baseURL);
+            try {
+                await forEachLanguageAndTheme(page, async (lang, theme) => {
+                    const shot = `${viewport}/${lang}/${theme}/settings/profile-sso`;
+                    const profile = await openProfileComplete(page);
+                    const row = profile.getByTestId('sso-account');
+                    await expect(row, 'the account is linked').toHaveAttribute('data-state', 'linked', {timeout: 10_000});
+                    await expect(row.getByTestId('sso-account-unlink')).toBeEnabled();
+                    // The block the row stands in, from its heading.
+                    const security = row.locator('xpath=../..');
+                    await expect(security.getByTestId('change-password-button'), 'the whole Security block').toBeVisible();
+                    await parkPointer(page);
+                    await frameTarget(page, security, shot);
+                    if (viewport === 'desktop') await extendScreenToBlock(page, security, shot);
+                    await expect(row, `${shot}: the row is on the screen`).toBeInViewport({ratio: 1});
+                    await screenshot(page, viewport, lang, theme, 'settings', 'profile-sso', {subject: row});
+                    await restoreTallScreen(page);
+                });
+                expect(server.problems, 'every answer was served as designed, nothing was unlinked').toEqual([]);
             } finally {
                 await server.unroute();
             }
@@ -3514,7 +3612,7 @@ test.describe('Gallery Screenshots', () => {
                     // Unlock as admin so the Clear actions are rendered too
                     await unlockGlobalSettings(page);
                     // Narrowed to the Memory category on both viewports: the cache panel under the upload limit
-                    await chooseMemoryCategory(page, viewport);
+                    await chooseCategory(page, viewport, 'memory', page.getByTestId('cache-panel'));
 
                     const cachePanel = page.getByTestId('cache-panel');
                     // The cache status is in: Refresh stays disabled while it loads (CachePanel, `loading`). Its sizes are content.

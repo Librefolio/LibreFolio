@@ -18,7 +18,7 @@ New users start from the three defaults: the [Welcome setup](../../user/getting-
 
 ## ⏳ Session Duration {: #setting-session-duration }
 
-How long users stay signed in. Shorten it on shared devices. A new value applies from each user's next login.
+How long users stay signed in. Shorten it on shared devices. A new value applies from each user's next login. Whoever signs in from a [provider](../configuration_accounts/sso.md#sso) stays in for 24 hours at most.
 
 **Where**: ⏳ Session · **Default**: 24 hours.
 
@@ -27,6 +27,12 @@ How long users stay signed in. Shorten it on shared devices. A new value applies
 Who can create an account: **Open**, **By invitation** or **Closed**. **Open** lets in anyone who reaches the login page: avoid it if the instance is reachable from the internet. Modes, warning and `LIBREFOLIO_REGISTRATION`: [Who Can Sign Up](registration.md#registration).
 
 **Where**: 🛡️ Security · **Default**: By invitation.
+
+## 🛡️ Password Sign-in {: #setting-password-sign-in }
+
+Who may sign in with a LibreFolio password: **Everyone**, **Administrators only** or **Nobody**. It shows only with a sign-in provider set up. What each choice costs, and the way back in: [Reserving or Turning Off the Password](../configuration_accounts/password_login.md#password-login).
+
+**Where**: 🛡️ Security · **Default**: Everyone.
 
 ## 🛡️ Require Email Verification {: #setting-require-email-verification }
 

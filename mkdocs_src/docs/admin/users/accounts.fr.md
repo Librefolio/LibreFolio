@@ -22,6 +22,15 @@ L'avatar est l'image que l'utilisateur a choisie dans son [Profil](../../user/se
 | **En attente de configuration** | L'[administrateur initial](../configuration_accounts/initial_admin.md#initial-admin), pas encore actif : personne n'a utilisé son lien de configuration, ni ne l'a configuré autrement. À la place de **Désactivé** : voir [En attente de son lien de configuration](waiting.md#pending-setup) |
 | **En attente de vérification** | Un compte qui n'a pas encore ouvert le lien de vérification envoyé à son adresse, même après l'expiration du lien. Il ne peut pas se connecter et prend une place tant que le lien est actif. À la place de **Désactivé** : voir [Comptes en attente de leur e-mail](waiting.md#waiting) |
 | **Changement d'e-mail en attente** | Le compte a demandé une nouvelle adresse depuis son [Profil](../../user/settings/profile/email-change.md#email-change-verified) et attend le lien qui lui a été envoyé : l'e-mail affiché dans la ligne est encore l'ancien. Ajouté à côté des autres badges, quel que soit l'état du compte. Son lien se trouve dans [Liens de compte](account_links.md#account-links), où vous pouvez le révoquer ; vous ne pouvez pas confirmer à la place de l'utilisateur |
+| **Sans accès** | Avec un [fournisseur de connexion](../configuration_accounts/sso.md#sso) : le compte ne peut pas **se connecter** : il n'a ni mot de passe utilisable ni association au fournisseur. Il peut être encore connecté, avec une session ouverte avant. Créez un [lien pour revenir](reset_links.md#way-back), ou utilisez **Déconnecter partout** |
+
+---
+
+## 🚪 Comment un compte se connecte {: #ways-in }
+
+Avec un [fournisseur de connexion](../configuration_accounts/sso.md#sso) défini, la ligne ouverte indique comment la personne entre : avec le mot de passe, depuis le fournisseur, avec les deux, ou pas du tout. **Dernière connexion SSO** est la dernière fois depuis le fournisseur.
+
+Pour garder quelqu'un dehors, **Désactivez** le compte : le retirer seulement du fournisseur ne suffit pas ([Quand une personne s'en va](../configuration_accounts/sso_people.md#person-leaves)).
 
 ---
 

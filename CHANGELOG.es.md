@@ -346,6 +346,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Un plan ya no paga una comisión de más cuando una liquidez supera su objetivo.
 - **Asignador PAC: la liquidez que el plan no puede mover no compra nada.** Con esa liquidez, el plan ya no compra un activo con objetivo del 0 %. Si solo ella podría cumplir un mínimo o un máximo, la página dice que no hay solución con estos límites, en lugar de detenerse con un error.
 - La liquidez que queda al final del plan, bajo la tabla de liquidez, cuenta también el dinero que el plan no puede usar: antes, el total podía decir 0 €.
+- **Planes justo en un límite:** cerca de un mínimo o de un máximo, el plan podía comprar una participación de menos o de más y mostrar igualmente «Óptimo demostrado», con un activo que se puede comprar en varios brókeres o con más de 10 000 € en una cuenta.
+- **Importes grandes:** con mucho dinero para invertir, a veces el cálculo terminaba sin un plan aunque lo hubiera.
+- **Tipos de cambio que sí son coherentes:** el planificador podía rechazar como no coherentes entre sí unos tipos guardados por LibreFolio, sobre todo con divisas como el yen, el won o la rupia indonesia. La causa era solo el último decimal de un tipo guardado. Ahora los acepta.
+- Con dinero o activos en otra divisa, el paso Objetivos decía que faltaba un tipo de cambio ya guardado: ahora lo lee de inmediato.
 
 #### 🤖 Exportación IA
 
@@ -365,6 +369,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Los calendarios para elegir una fecha o un intervalo de fechas ahora quedan siempre dentro de la pantalla, también en el teléfono; si uno es más alto que la pantalla, se desplaza.
 - Elegir un mes en la lista de un calendario ahora cambia el mes en lugar de cerrar el calendario, y el calendario ya no tapa la lista.
 - **Tamaños en las tablas.** Al cambiar de idioma, la unidad de la columna de tamaños («MB», «Mo») cambia con él.
+- En el teléfono, una tabla ancha sin filas ahora muestra su mensaje: el mensaje, y el indicador de carga, permanecen dentro de la tarjeta en lugar de quedar centrados fuera de la pantalla.
+- En el teléfono, el perfil de un activo ahora se lee entero: los nombres de los datos pasan a otra línea dentro de su tarjeta, los nombres de «Enriquecedores del activo» ya no se cortan y «Últimos cambios» muestra su selector de página solo cuando hay más de una, así ya no cubre las filas.
 
 #### 📈 Gráficos
 
@@ -407,6 +413,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Una instalación nueva cuyo primer arranque se interrumpe mientras crea la base de datos ya no queda inutilizable: el arranque siguiente la crea de nuevo. LibreFolio lo hace solo cuando la base de datos contiene únicamente sus propios ajustes predeterminados; si no, la deja como está, y el registro dice qué hacer.
 - Después de **Restaurar y reiniciar**, una restauración que sigue en espera lo dice, en lugar de «La restauración no se completó».
 - Cuando no se puede leer el estado de una restauración, `backup pending` muestra un comando que restaura la copia de seguridad previa tal como está.
+- En el informe de la restauración, los dos campos de **Comprueba una contraseña antes de restaurar** ahora quedan alineados cuando están uno al lado del otro.
 
 #### 🛠️ Servidor, API y línea de comandos
 

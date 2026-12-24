@@ -364,8 +364,9 @@
       "toasts": {
         "signedOut": "{username} è stato disconnesso ovunque.",
         "guidesRestarted": "Le guide di {username} ripartono da capo.",
-        "resetLinkCreated": "Link creato per {username}.",
-        "setupCancelled": "Il link di setup di {username} non funziona più."
+        "resetLinkCreated": "Link di reimpostazione creato per {username}.",
+        "setupCancelled": "Il link di setup di {username} non funziona più.",
+        "backLinkCreated": "Link creato per {username}."
       },
       "pendingSetupHint": "Questo account amministratore si attiva con il suo link di setup. Se il link è perso, esegui «dev.py user setup-link» sul server, o chiedi al tuo fornitore.",
       "pendingVerificationHint": "Il titolare non ha ancora aperto il link di verifica: accedendo può farsene mandare uno nuovo. Riattiva lo fa entrare subito, senza l'email.",
@@ -429,7 +430,8 @@
         "stranded": {
           "reason": "{username} non può entrare: non ha una password, e nessun altro modo di entrare.",
           "remedy": "Crea un link per rientrare e condividilo con {username}: da lì sceglie come entrare."
-        }
+        },
+        "protectedRemedy": "Può farlo rientrare solo chi ospita questa istanza."
       },
       "back": {
         "title": "Link per far rientrare {username}",
@@ -646,6 +648,10 @@
           "reason": "{provider} non risponde: qui non è cambiato niente.",
           "remedy": "Riprova tra qualche minuto."
         }
+      },
+      "emailLocked": {
+        "reason": "Per cambiarla serve una password, e non ne hai una.",
+        "remedy": "Prima ti serve un link per rientrare, come spiegato qui sotto."
       }
     },
     "passwordLogin": {
@@ -681,7 +687,7 @@
         },
         "leftOut": {
           "reason": "{count, plural, one {# account attivo non è collegato a {provider}, e resterebbe fuori.} other {# account attivi non sono collegati a {provider}, e resterebbero fuori.}}",
-          "remedy": "Prima di confermare chiedi loro di premere «Collega account SSO» nel Profilo, oppure dopo crea per ognuno un link per rientrare dalla scheda Utenti."
+          "remedy": "Prima di confermare chiedi a chi è nell’elenco di premere «Collega account SSO» nel Profilo, oppure dopo crea per ognuno un link per rientrare dalla scheda Utenti."
         }
       }
     }

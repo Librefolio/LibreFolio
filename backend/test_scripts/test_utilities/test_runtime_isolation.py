@@ -39,6 +39,7 @@ import sys
 import threading
 import urllib.parse
 from collections.abc import Iterator
+from datetime import datetime
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
@@ -2369,6 +2370,158 @@ class TestGalleryHandsTheSetupToPlaywright:
         # a refused reuse never turns into a populate after all.
         assert launch == {}
         assert gallery_lane.events == ([] if cause == "missing-db" else ["ensure-users"])
+
+
+class TestDemoIsMadeWithTheGallerysLane:
+    """``mkdocs demo``: the gallery's database, port and build, then the parts, the site and its visit, in this order."""
+
+    STEPS = {"--list": "list", "--outcome": "outcome", "demo-recording.spec.ts": "record", "build": "build", "scripts/demo/make.mjs": "make", "playwright.demo.config.ts": "visit"}
+    PICKED = " (lists pages EUR)$"
+    PARTIAL = 3
+    """The exit code of ``make.mjs`` when parts are missing."""
+
+    def run(self, runtime_env, lane, *argv: str, **codes: int) -> tuple[int, dict]:
+        """``./dev.py mkdocs <argv>`` on a database already there; every step is recorded, not run, and exits with its code of ``codes``."""
+        seed_lane_db(lane.db)
+        launched: dict = {}
+
+        def fake_run(command, **kwargs):
+            if "--pick" in command:
+                launched["pick"] = SimpleNamespace(command=command)
+                return subprocess.CompletedProcess(command, codes.get("pick", 0), stdout=f"{self.PICKED}\n")
+            step = next(name for word, name in self.STEPS.items() if word in command)
+            lane.events.append(step)
+            launched[step] = SimpleNamespace(command=command, env=kwargs.get("env"))
+            return subprocess.CompletedProcess(command, codes.get(step, 0))
+
+        def screenshots(command, **_kwargs):
+            lane.events.append("screenshots")
+            return SimpleNamespace(stdout=iter(()), wait=lambda: 0, returncode=0)
+
+        runtime_env.setattr(subprocess, "run", fake_run)
+        runtime_env.setattr(subprocess, "Popen", screenshots)
+        runtime_env.setattr(dev, "HAS_ARGCOMPLETE", False)
+        runtime_env.setattr(dev, "check_port_in_use", lambda _port: [])
+        runtime_env.setattr(test_runner_server, "build_server_prerequisites", lambda *_args, **_kwargs: True, raising=False)
+        runtime_env.setattr(sys, "argv", ["dev.py", "mkdocs", *argv, "--no-populate", "--workers", "2", "--test-port", "6196"])
+        return dev.main(), launched
+
+    @pytest.mark.parametrize(("flags", "asked"), [((), "all"), (("--missing",), "missing")], ids=["every-part", "only-missing"])
+    def test_the_parts_the_site_and_its_visit_run_in_order_on_the_lane(self, gallery_lane, runtime_env, flags, asked):
+        exit_code, launched = self.run(runtime_env, gallery_lane, "demo", "lists", "pages", "--currency", "EUR", *flags)
+
+        assert exit_code == 0
+        assert gallery_lane.events == ["ensure-users", "record", "build", "make", "visit"]
+        assert launched["pick"].command[2:] == ["--pick", "lists", "pages", "--currency", "EUR"]
+        command, env = launched["record"].command, launched["record"].env
+        assert command[command.index("-g") + 1] == self.PICKED
+        assert command[command.index("--workers") + 1] == "2"
+        assert "gallery.spec.ts" not in command
+        assert env["LF_DEMO_RECORDING"] == asked
+        assert env["LF_SETUP_DONE"] == global_setup_stand_down_value()
+        assert env["LIBREFOLIO_TEST_DATA_DIR"] == str(gallery_lane.root)
+
+    @pytest.mark.parametrize("strict", [False, True], ids=["tolerant", "strict"])
+    def test_parts_nobody_asked_for_fail_only_a_strict_run_and_the_site_is_not_visited(self, gallery_lane, runtime_env, capsys, strict):
+        exit_code, launched = self.run(runtime_env, gallery_lane, "demo", "lists", *(("--strict",) if strict else ()), make=self.PARTIAL)
+
+        assert exit_code == int(strict)
+        assert list(launched) == ["pick", "record", "build", "make"]
+        assert "./dev.py mkdocs demo all --missing --no-populate" in capsys.readouterr().out
+
+    @pytest.mark.parametrize(("record", "visited"), [(0, True), (1, False)], ids=["green", "red-part"])
+    def test_every_part_of_the_home_currency_is_enough_for_the_visit(self, gallery_lane, runtime_env, record, visited):
+        """What a nightly records."""
+        exit_code, launched = self.run(runtime_env, gallery_lane, "demo", "all", "--currency", "EUR", record=record, make=self.PARTIAL)
+
+        assert exit_code == record
+        assert ("visit" in launched) is visited
+
+    def test_a_red_part_is_an_error_and_the_site_of_the_others_is_made(self, gallery_lane, runtime_env, capsys):
+        exit_code, launched = self.run(runtime_env, gallery_lane, "demo", "dashboard", record=1, make=self.PARTIAL)
+
+        assert exit_code == 1
+        assert list(launched) == ["pick", "record", "outcome", "build", "make"]
+        assert "./dev.py mkdocs demo dashboard --missing --no-populate" in capsys.readouterr().out
+
+    def test_without_a_category_or_with_one_that_is_not_there_nothing_is_touched(self, gallery_lane, runtime_env):
+        exit_code, launched = self.run(runtime_env, gallery_lane, "demo")
+        assert (exit_code, list(launched)) == (0, ["list"])
+
+        gallery_lane.events.clear()
+        exit_code, launched = self.run(runtime_env, gallery_lane, "demo", "risk", pick=1)
+        assert (exit_code, list(launched), gallery_lane.events) == (1, ["pick"], [])
+
+    @pytest.mark.parametrize("red", ["build", "make", "visit"])
+    def test_no_site_or_a_red_visit_is_an_error(self, gallery_lane, runtime_env, red):
+        exit_code, launched = self.run(runtime_env, gallery_lane, "demo", "all", **{red: 1})
+
+        assert exit_code == 1
+        assert list(launched)[-1] == red
+
+    @pytest.mark.parametrize(
+        ("flags", "events"),
+        [((), ["record", "build", "make", "visit", "screenshots"]), (("--no-demo",), ["screenshots"]), (("-f", "assets"), ["screenshots"])],
+        ids=["whole", "no-demo", "a-retry"],
+    )
+    def test_the_whole_gallery_records_the_demo_before_its_own_screenshots_touch_the_database(self, gallery_lane, runtime_env, flags, events):
+        self.run(runtime_env, gallery_lane, "gallery", *flags)
+
+        assert gallery_lane.events == ["ensure-users", *events]
+
+    def test_a_red_demo_does_not_stop_the_screenshots_and_is_in_the_exit_code(self, gallery_lane, runtime_env):
+        exit_code, _launched = self.run(runtime_env, gallery_lane, "gallery", record=1, make=self.PARTIAL)
+
+        assert exit_code == 1
+        assert gallery_lane.events[-1] == "screenshots"
+
+    @pytest.mark.parametrize(("argv", "asked"), [(("demo", "all"), ["--new"]), (("demo", "lists"), ["--new", "--some"]), (("demo", "all", "--missing"), ["--new", "--some"]), (("gallery",), ["--new"])])
+    def test_a_new_database_voids_the_parts_and_is_not_made_when_that_is_refused(self, gallery_lane, runtime_env, argv, asked):
+        launched: list[list[str]] = []
+        runtime_env.setattr(subprocess, "run", lambda command, **_kwargs: subprocess.CompletedProcess(command, 0, stdout="x") if "--pick" in command else (launched.append(command), subprocess.CompletedProcess(command, 1))[1])
+        runtime_env.setattr(dev, "HAS_ARGCOMPLETE", False)
+        runtime_env.setattr(sys, "argv", ["dev.py", "mkdocs", *argv, "--test-port", "6196"])
+
+        assert dev.main() == 1
+        assert launched == [["node", "scripts/demo/make.mjs", *asked]]
+        assert gallery_lane.events == []
+
+    @pytest.mark.parametrize(
+        ("clock", "ci", "currency", "waited", "goes_on"),
+        [
+            ("23:55:00", True, None, 300, True),
+            ("23:30:00", True, None, None, False),
+            ("23:30:00", True, "EUR", 1800, True),
+            ("22:30:00", True, "EUR", None, True),
+            ("21:30:00", True, None, None, True),
+            ("23:30:00", False, None, None, True),
+        ],
+        ids=["ci-late", "ci-too-far-to-wait", "nightly-late", "nightly-early", "ci-early", "computer-late"],
+    )
+    def test_ci_waits_for_midnight_or_stops_rather_than_record_two_days(self, runtime_env, clock, ci, currency, waited, goes_on):
+        slept: list[float] = []
+        runtime_env.setattr(dev.time, "sleep", slept.append)
+        if ci:
+            runtime_env.setenv("CI", "true")
+        else:
+            runtime_env.delenv("CI", raising=False)
+
+        assert dev._wait_for_a_whole_day(datetime.fromisoformat(f"2027-02-11T{clock}"), currency) is goes_on
+
+        assert slept == ([] if waited is None else [waited])
+
+    @pytest.mark.parametrize(
+        ("clock", "again"),
+        [("21:30:00", None), ("21:50:00", "23:45 UTC on 2027-02-11"), ("23:30:00", "23:45 UTC on 2027-02-11"), ("23:40:00", None), ("23:50:00", None)],
+        ids=["in-time", "late-once-there", "late", "waits-there", "there-tomorrow"],
+    )
+    def test_a_release_published_too_late_stops_before_the_builds_and_says_when_to_run_again(self, capsys, clock, again):
+        exit_code = dev.demo_day.main(datetime.fromisoformat(f"2027-02-11T{clock}+00:00"))
+
+        printed = capsys.readouterr().out
+        assert exit_code == (0 if again is None else 1)
+        assert ("::error" in printed) is (again is not None)
+        assert again is None or again in printed
 
 
 # ── Frontend build staleness — the root CHANGELOG files are inputs of the build (lot CL) ──

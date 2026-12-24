@@ -87,6 +87,10 @@ frontend/
 ./dev.py mkdocs gallery --desktop-only
 ./dev.py mkdocs gallery -f "assets"
 ./dev.py mkdocs gallery -l              # list available tests
+
+# The public demo, recorded part by part (skill devpy-mkdocs, «Public Demo»)
+./dev.py mkdocs demo                    # list the parts
+./dev.py mkdocs demo all
 ```
 
 ### Shared machine

@@ -66,6 +66,8 @@ Rounding top-ups, cash limits missed by rounding, «infeasible» with limits and
 | `test_services/test_pac_planner_slip.py` | `services pac-planner-slip` | The PAC planned on the common engine |
 | `test_services/test_pac_planner_pac_cash.py` | `services pac-planner-pac-cash` | A weight on cash in the PAC: the two refusals, the base `R`, the result rows, the preview |
 | `test_services/test_pac_planner_idle_cash.py` | `services pac-planner-idle-cash` | [Idle cash buys nothing](pipeline.md#idle-cash): the limits it alone could honour, the roads, the deposits, the fee, every plan of small cases |
+| `test_services/test_pac_planner_refused_plan.py` | `services pac-planner-refused-plan` | [Searching again after a refusal](solving.md#search-again): large deposits, both Tools, the wide model, a pause, no time left, a second refusal |
+| `test_services/test_pac_planner_limit_margin.py` | `services pac-planner-limit-margin` | [A plan exactly on a limit](pipeline.md#exact-rows) wins at any amount: an ETF on two Brokers, a large cash, the idle cash, every plan of small cases of both Tools |
 | `test_services/test_pac_planner_other_cash.py` | `services pac-planner-other-cash` | «All the cash» in both Tools: the base, the checks, the row, the preview, every plan of small cases |
 | `test_services/test_pac_planner_report.py`, `test_pac_planner_wire_numbers.py` | `services pac-planner-report`, `services pac-planner-wire-numbers` | The wire projection |
 | `test_api/test_pac_planner_tool_api.py` | `api pac-planner-tool` | Both services through `POST /api/v1/tools/compute`, and the failure log |

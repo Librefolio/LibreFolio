@@ -9,7 +9,8 @@
       "period": {
         "title": "This period is not in the demo.",
         "range": "You see the closest one: {start} to {end}.",
-        "day": "You see the closest one: {day}."
+        "day": "You see the closest one: {day}.",
+        "series": "Prices and rates follow the days you chose; changes and indicators do not."
       },
       "filter": {
         "title": "This filter is not in the demo.",
@@ -26,6 +27,10 @@
       "signedIn": {
         "title": "There is no sign-in in the demo.",
         "body": "The sample portfolio is open to everyone."
+      },
+      "currency": {
+        "title": "This currency is not in the demo.",
+        "body": "You can use: {currencies}."
       }
     }
   }

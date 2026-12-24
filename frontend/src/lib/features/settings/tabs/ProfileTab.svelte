@@ -731,6 +731,12 @@
                     <div class="mt-1" data-testid="profile-email-followed">
                         <ReasonRemedy plain reason={$_('settings.sso.followed.reason', {values: {provider: door.label}})} remedy={$_('settings.sso.followed.remedy')} />
                     </div>
+                {:else if access.email === 'locked'}
+                    <div class="mt-1" data-testid="profile-email-locked">
+                        <ReasonRemedy plain reason={$_('settings.sso.emailLocked.reason')} remedy={$_('settings.sso.emailLocked.remedy')} />
+                    </div>
+                {:else if access.email === 'host'}
+                    <p class="text-xs text-lf-muted mt-1" data-testid="profile-email-host">{$_('settings.protectedEmail.message')}</p>
                 {:else}
                     <p class="text-xs text-lf-muted mt-1">{$_('settings.emailHint')}</p>
                 {/if}

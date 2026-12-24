@@ -116,6 +116,16 @@ describe('the ways into the account', () => {
         expect(screen.getByTestId('sso-account-unlink')).toBeDisabled();
     });
 
+    it('no password, and an address the host keeps: the field is off and says who changes it', async () => {
+        await open({...ONLY_SSO, can_sync: false});
+        await fireEvent.click(screen.getByTestId('profile-edit-toggle'));
+
+        expect(screen.getByTestId('profile-username')).toBeEnabled();
+        expect(screen.getByTestId('profile-email')).toBeDisabled();
+        expect(screen.getByTestId('profile-email-host')).toHaveTextContent('settings.protectedEmail.message');
+        expect({followed: shown('profile-email-followed'), sync: shown('profile-email-sync')}).toEqual({followed: false, sync: false});
+    });
+
     it('a password that opens nothing here: it is not changed, and the last call is amber, with the button live', async () => {
         mocks.config = instanceWith('off');
         await open({...UNLINKED, password_allowed: false});
@@ -127,6 +137,9 @@ describe('the ways into the account', () => {
         await open(STRANDED);
         expect({row: shown('profile-no-password'), warning: shown('sso-account-warning')}).toEqual({row: false, warning: true});
         expect(screen.getByTestId('sso-account-link')).toBeDisabled();
+        expect(screen.getByTestId('profile-email')).toBeDisabled();
+        expect(screen.getByTestId('profile-email-locked')).toHaveTextContent('settings.sso.emailLocked.reason');
+        expect(screen.getByTestId('profile-email-locked')).toHaveTextContent('settings.sso.emailLocked.remedy');
         cleanup();
 
         mocks.config = instanceWith(null);

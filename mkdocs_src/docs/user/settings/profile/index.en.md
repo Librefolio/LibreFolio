@@ -63,7 +63,8 @@ Spaces, accented letters and signs such as `.`, `_`, `-` or `+` are fine.
 - **[📧 Changing Your Email](email-change.md){: #email-change }** — the password it asks for, and
   [✅ Confirming the New Address](email-change.md#email-change-verified){: #email-change-verified } from the link
   LibreFolio emails
-- **[🔑 Change Password](password.md){: #change-password }** — always available, no unlock needed
+- **[🔑 Change Password](password.md){: #change-password }** — no unlock needed
+- **[🪪 SSO Account](sso.md){: #sso-account }** — signing in from your administrator's provider, where there is one
 - **[🗑️ Delete Account](delete-account.md){: #delete-account }** — what goes with your account, and what stays
 
 ---

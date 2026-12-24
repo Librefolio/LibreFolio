@@ -22,6 +22,15 @@ El avatar es la imagen que el usuario eligió en su [Perfil](../../user/settings
 | **Esperando configuración** | El [administrador inicial](../configuration_accounts/initial_admin.md#initial-admin), aún no activo: nadie ha usado su enlace de configuración ni lo ha configurado de otra forma. En lugar de **Desactivada**: consulta [Esperando su enlace de configuración](waiting.md#pending-setup) |
 | **Esperando verificación** | Una cuenta que todavía no ha abierto el enlace de verificación enviado a su dirección, incluso después de que el enlace haya caducado. No puede iniciar sesión y ocupa una plaza mientras el enlace esté vigente. En lugar de **Desactivada**: consulta [Cuentas esperando su correo electrónico](waiting.md#waiting) |
 | **Cambio de correo pendiente** | La cuenta solicitó una nueva dirección desde su [Perfil](../../user/settings/profile/email-change.md#email-change-verified) y espera el enlace enviado a ella: el correo que se muestra en la fila sigue siendo el antiguo. Se añade junto a las demás insignias, sea cual sea el estado de la cuenta. Su enlace está en [Enlaces de cuenta](account_links.md#account-links), donde puedes revocarlo; no puedes confirmar en lugar del usuario |
+| **Sin acceso** | Con un [proveedor de acceso](../configuration_accounts/sso.md#sso): la cuenta no puede **entrar**: no tiene ni una contraseña que pueda usar ni un vínculo con el proveedor. Puede seguir dentro, con una sesión abierta antes. Crea un [enlace para volver a entrar](reset_links.md#way-back), o usa **Cerrar sesión en todas partes** |
+
+---
+
+## 🚪 Cómo entra una cuenta {: #ways-in }
+
+Con un [proveedor de acceso](../configuration_accounts/sso.md#sso) definido, la fila abierta dice cómo entra la persona: con la contraseña, desde el proveedor, con ambos o de ninguna manera. **Último acceso SSO** es la última vez desde el proveedor.
+
+Para dejar fuera a alguien, **Desactiva** la cuenta: quitarla solo del proveedor no basta ([Cuando una persona se va](../configuration_accounts/sso_people.md#person-leaves)).
 
 ---
 

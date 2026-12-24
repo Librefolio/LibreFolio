@@ -54,4 +54,13 @@ describe('accountDoor', () => {
         expect(door.note?.reason).toBeDefined();
         expect(door.note?.remedy).toBeUndefined();
     });
+
+    it.each([
+        ['stranded', STRANDED, 'on'],
+        ['closedOff', CLOSED, 'off'],
+    ] as const)('a protected account without a way in names who can let it back in (%s)', (name, flags, mode) => {
+        const door = accountDoor({...BASE, ...flags, protected: true}, mode);
+        expect(door.note).toEqual({tone: 'warning', reason: `settings.usersTab.door.${name}.reason`, remedy: 'settings.usersTab.door.protectedRemedy'});
+        expect(text(door.note?.remedy)).toEqual(expect.any(String));
+    });
 });

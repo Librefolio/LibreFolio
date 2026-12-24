@@ -25,6 +25,20 @@ Cuando alguien haya olvidado su contraseña, envíale un enlace para que elija u
 
 ---
 
+## 🚪 Un enlace para volver a entrar {: #way-back }
+
+Con un [proveedor de acceso](../configuration_accounts/sso.md#sso) definido, el enlace que creas en la aplicación también hace volver a quien ha perdido su forma de entrar: su usuario en el proveedor ya no existe, o es uno nuevo, o la contraseña está cerrada para esa persona. Lo que ofrece su página:
+
+| La cuenta | En la página |
+|---|---|
+| Puede usar una contraseña aquí | Elegir una contraseña, o vincular su usuario del proveedor |
+| No puede ([Acceso con contraseña](../configuration_accounts/password_login.md#password-login)) | Vincular su usuario del proveedor |
+
+- 🔁 El nuevo vínculo con el proveedor ocupa el lugar del anterior, cierra la sesión de la cuenta en todos los dispositivos y deja la contraseña como está.
+- 🏷️ Para una cuenta sin una contraseña que pueda usar, el botón se llama **Enlace para volver a entrar**.
+
+---
+
 ## 📌 Conviene saber {: #reset-link-rules }
 
 - ⏱️ El enlace funciona una vez, durante 30 minutos; solo el enlace más reciente de una cuenta es válido.

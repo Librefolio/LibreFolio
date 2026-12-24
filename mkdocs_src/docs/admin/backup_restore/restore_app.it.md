@@ -39,6 +39,7 @@ Il controllo viene eseguito su una copia e non cambia nulla: la finestra mostra 
 - 🧮 **I totali del ledger**: gli stessi di quando è stato creato il backup, diversi sulle righe elencate ([come leggerli](../backup_moving.md#check-refused)), non registrati, registrati da un'altra versione del metodo o illeggibili.
 - 👑 **Gli amministratori del backup**: dopo il ripristino accedi con uno di loro, con la password di allora; ogni sessione attualmente aperta termina, e gli inviti e i link inviati in precedenza scadono.
 - 🔑 **Verifica una password prima di ripristinare**: scegli un amministratore in **Amministratore del backup**, digita **La sua password** e fai clic su **Verifica**. La password viene confrontata solo con il backup: mai memorizzata, scritta nel log o restituita.
+    - 🪪 Un amministratore che entra solo con il [provider](../configuration_accounts/sso.md#sso) non ha una password da provare. Dopo il ripristino entra allo stesso modo, se questo LibreFolio usa lo stesso provider: altrimenti [crea un link sul server](../users/command_line/reset_link.md#reset-link).
 - 🚫 **Avvisi e blocchi**: gli avvisi lasciano proseguire il ripristino; un backup senza un amministratore attivo, o un ripristino che supererebbe il [limite di spazio](space.md#past-the-limit), lo vietano. Un tale controllo restituisce subito il suo spazio, e il report resta sullo schermo finché non lo chiudi.
 - ⏰ **Per quanto tempo** viene conservato l'archivio caricato: 24 ore dopo il controllo.
 

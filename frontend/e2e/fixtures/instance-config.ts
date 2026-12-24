@@ -22,7 +22,8 @@
  * `accounts.first_account_open` with `firstAccountOpen`) and auth-links.spec.ts (valid invitations on an instance by
  * invitation only, and on one whose registration is disabled); `plainInstanceConfig()`: files-uploader.spec.ts and
  * layout/header-scroll.spec.ts; `serveInstanceConfig()`: layout/legal-and-managed.spec.ts,
- * auth-oidc.spec.ts, auth-links.spec.ts and settings/sso-account.spec.ts (the sign-in provider).
+ * auth-oidc.spec.ts, auth-links.spec.ts, settings/sso-account.spec.ts and the gallery's gallerySignInProvider.ts (the
+ * sign-in provider).
  */
 import type {APIResponse} from '@playwright/test';
 import {schemas} from '../../src/lib/api/generated';

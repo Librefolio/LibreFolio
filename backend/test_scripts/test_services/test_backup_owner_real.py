@@ -224,6 +224,7 @@ def restored_instance(tmp_path: Path, databases: cases.Databases, checked: base.
     assert base.accounts_of(copy_database)[CHOSEN["username"]]["id"] == chosen_id, "precondition: the chosen account's id in the backup"
     assert base.OWNER_COLUMN in base.accounts_of(copy_database)[CHOSEN["username"]], "precondition: the backup is at the head, with A's is_instance_owner column"
     planted = plant_reset(copy_database, chosen_id)
+    base.link_to_providers(copy_database)
     state, _events = base.committed_after(apply, instance, owner_user_id=chosen_id)
     assert (state.status, state.owner_user_id, state.owner_outcome) == ("committed", chosen_id, None), f"precondition: committed, the owner chosen, nothing recorded yet: {state}"
     return Restored(instance=instance, chosen_id=chosen_id, planted=planted, backup_hashes=hashes)
@@ -263,7 +264,7 @@ def owners(database: Path) -> list[int]:
 
 
 def snapshot(database: Path) -> dict[str, list[tuple]]:
-    return {table: cases.rows_of(database, f"SELECT * FROM {table} ORDER BY 1") for table in ("users", "account_tokens")}
+    return {table: cases.rows_of(database, f"SELECT * FROM {table} ORDER BY 1") for table in ("users", "account_tokens", "user_identities")}
 
 
 def assert_the_owner(restored: Restored) -> None:
@@ -273,6 +274,8 @@ def assert_the_owner(restored: Restored) -> None:
     assert row["hashed_password"] != restored.backup_hashes[CHOSEN["username"]], "the backup's hash is gone"
     assert not auth_service.verify_password(base.BACKUP_PASSWORD, row["hashed_password"]), "the backup's password opens nothing"
     assert owners(restored.database) == [restored.chosen_id], f"the chosen account is the only owner: {owners(restored.database)}"
+    linked = base.links_of(restored.database)
+    assert linked == {name: set() if name == CHOSEN["username"] else set(base.PROVIDERS) for name in linked}, f"OD-R: no person of a provider opens the chosen account, the others keep their links: {linked}"
 
 
 def assert_one_live_link(restored: Restored) -> str:

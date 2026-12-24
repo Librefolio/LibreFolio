@@ -62,6 +62,10 @@ Tant qu’aucun démarrage ne l’applique, une restauration ne change rien : la
 
     Un conteneur recréé (`docker compose down`, un `up -d` après une mise à jour) ou un redémarrage de la machine avec le dossier de travail en RAM supprime la copie vérifiée : le démarrage laisse les données telles quelles et enregistre le retour arrière avec `stage_missing`. Relancez `backup restore`.
 
+??? info "Administrateurs qui se connectent uniquement avec le fournisseur"
+
+    Ils n'ont pas de mot de passe : après la restauration, ils entrent par le [fournisseur](../configuration_accounts/sso.md#sso), si ce LibreFolio utilise le même que la sauvegarde. Sinon, créez un lien pour l'un d'eux sur le serveur, avec [`user reset-link`](../users/command_line/reset_link.md#reset-link).
+
 ---
 
 ## ⚙️ Options {: #restore-options }

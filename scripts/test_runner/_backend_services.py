@@ -189,6 +189,8 @@ PAC_PLANNER_SECOND_PROOF_TEST_PATH = "backend/test_scripts/test_services/test_pa
 PAC_PLANNER_WASTED_FEE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_wasted_fee.py"
 PAC_PLANNER_OTHER_CASH_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_other_cash.py"
 PAC_PLANNER_IDLE_CASH_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_idle_cash.py"
+PAC_PLANNER_LIMIT_MARGIN_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_limit_margin.py"
+PAC_PLANNER_REFUSED_PLAN_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_refused_plan.py"
 PAC_PLANNER_PREVIEW_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_preview.py"
 PAC_PLANNER_REFERENCE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_reference.py"
 PAC_PLANNER_SLIP_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_slip.py"
@@ -304,6 +306,20 @@ def services_pac_planner_idle_cash(verbose: bool = False, test_names: list = Non
     print_section("Services: Planner Idle Cash")
     cmd = _build_pytest_cmd(PAC_PLANNER_IDLE_CASH_TEST_PATH, test_names)
     return run_command(cmd, "Planner idle cash tests", verbose=verbose)
+
+
+def services_pac_planner_limit_margin(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a plan exactly on a limit can win, whatever the amounts."""
+    print_section("Services: Planner Limit Margin")
+    cmd = _build_pytest_cmd(PAC_PLANNER_LIMIT_MARGIN_TEST_PATH, test_names)
+    return run_command(cmd, "Planner limit margin tests", verbose=verbose)
+
+
+def services_pac_planner_refused_plan(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a search ending on a plan the exact replay refuses runs once more, finer."""
+    print_section("Services: Planner Refused Plan")
+    cmd = _build_pytest_cmd(PAC_PLANNER_REFUSED_PLAN_TEST_PATH, test_names)
+    return run_command(cmd, "Planner refused plan tests", verbose=verbose)
 
 
 def services_pac_planner_other_cash(verbose: bool = False, test_names: list = None) -> bool:
@@ -3789,6 +3805,22 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "pac-planner-limit-margin",
+        services_pac_planner_limit_margin,
+        name="Planner Limit Margin",
+        desc="A plan exactly on a limit wins at any amount: an ETF on two Brokers, a cash and an idle cash above 10 000 €, two currencies, every plan of small cases of both Tools",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-refused-plan",
+        services_pac_planner_refused_plan,
+        name="Planner Refused Plan",
+        desc="A search that ends on a plan the exact replay refuses runs once more with a finer tolerance: large deposits, both Tools, the wide model, a pause, no time left",
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "pac-planner-sequence",
         services_pac_planner_sequence,
         name="PAC/Rebalancer Step Counter",
@@ -4406,7 +4438,7 @@ Note: No backend server required.
         "owner-assignment",
         services_owner_assignment,
         name="Owner Assignment after a Restore (A5-2)",
-        desc="assign_owner_and_send_reset: nothing in a restored database is trusted, so every call gives the full treatment: the account the owner chose gets the address of LIBREFOLIO_ADMIN_EMAIL, becomes an active administrator and the one instance owner (the flag of the others cleared), its password becomes an unusable bcrypt hash, its sessions end, its password_reset rows are deleted (planted consumed/revoked/expired/live/future-dated ones included) and its other live tokens revoked, one new reset link is emailed; if the email cannot go the outcome is link_only and a warning says why (OD-C6: the link is in no log line, never in the result or its repr); NOT_MANAGED / OWNER_EMAIL_NOT_SET / USER_NOT_FOUND / EMAIL_TAKEN change nothing; a second call kills the first link; two calls at once leave one live link; A5-4: `user reassign-owner <username>` runs the same treatment from the command line (managed only; ✅ and one link emailed, or link_only with the link neither logged nor printed and user owner-link named; refusals for not managed / no variable / unknown user / address taken change nothing; registered in both parsers and the dispatch) and a new address in update_profile also revokes the account's live email_change links",
+        desc="assign_owner_and_send_reset: nothing in a restored database is trusted, so every call gives the full treatment: the account the owner chose gets the address of LIBREFOLIO_ADMIN_EMAIL, becomes an active administrator and the one instance owner (the flag of the others cleared), its password becomes an unusable bcrypt hash, its links to a sign-in provider are deleted, its sessions end, its password_reset rows are deleted (planted consumed/revoked/expired/live/future-dated ones included) and its other live tokens revoked, one new reset link is emailed; if the email cannot go the outcome is link_only and a warning says why (OD-C6: the link is in no log line, never in the result or its repr); NOT_MANAGED / OWNER_EMAIL_NOT_SET / USER_NOT_FOUND / EMAIL_TAKEN change nothing; a second call kills the first link; two calls at once leave one live link; A5-4: `user reassign-owner <username>` runs the same treatment from the command line (managed only; ✅ and one link emailed, or link_only with the link neither logged nor printed and user owner-link named; refusals for not managed / no variable / unknown user / address taken change nothing; registered in both parsers and the dispatch) and a new address in update_profile also revokes the account's live email_change links",
         # PURE: every database is a private file under tmp_path built with create_all; profile and variables set with
         # monkeypatch; the email faked in this process (outbox); no lane DB, no server.
         isolation="pure",
@@ -6354,7 +6386,7 @@ Note: No backend server required.
         "restore-stage-peek",
         services_restore_stage_peek,
         name="Restore Stage Peek",
-        desc="Lot C9-8/9/10: verify_admin_password matches only the password of an active administrator of the backup (another, a plain user, an inactive or unknown one refused as not found), a check without its copy is gone, the copy's database opened immutable with nothing written beside it; admin_avatar serves the copy's upload its avatar URL names, never a picture elsewhere nor a link; upload_from_kept links a kept backup into the uploads (no byte copied, the kept backup untouched), refuses an unknown or a sealed one",
+        desc="Lot C9-8/9/10: verify_admin_password matches only the password of an active administrator of the backup (another, a plain user, an inactive or unknown one refused as not found), with the reason when it will let nobody in (OD-R: no_password; password_login_off from this instance's variable, profile and provider and the copy's setting), a check without its copy is gone, the copy's database opened immutable with nothing written beside it; admin_avatar serves the copy's upload its avatar URL names, never a picture elsewhere nor a link; upload_from_kept links a kept backup into the uploads (no byte copied, the kept backup untouched), refuses an unknown or a sealed one",
         # PURE: a copy and a kept backup built under tmp_path; retention.list_kept replaced. No lane DB, no server, no network.
         isolation="pure",
     )

@@ -99,6 +99,24 @@ gallery stays current without regenerating it from scratch.
     4. A failed CI gallery still uploads its PNGs: copy only the shots that passed (the run's log lists the failures).
 - Note in the recap or the lane's note which run or worktree the local gallery came from.
 
+## Public Demo
+
+The app with recorded answers of the test backend's user «Demo», as a static site in `frontend/demo-site/`. The whole
+`mkdocs gallery` makes it first (`--no-demo` leaves it out). On the shared machine it runs under `heavy.sh`, `-w 3` at
+most. The parts live in `frontend/scripts/demo/parts.mjs`: a new page of the app needs one, or a test fails.
+
+```bash
+./dev.py mkdocs demo                             # List the parts and which are recorded; records nothing
+./dev.py mkdocs demo all                         # Record every part, then make and visit the site
+./dev.py mkdocs demo dashboard                   # One category (tools, dashboard, brokers, lists, assets, rates)
+./dev.py mkdocs demo lists pages --currency EUR --no-populate   # One part, in the database there is
+./dev.py mkdocs demo all --currency EUR          # What a nightly records: the euro, and the parts without a currency
+./dev.py mkdocs demo all --missing --no-populate # Only the parts that failed or are not recorded today
+node frontend/scripts/demo/make.mjs --serve      # Open the site made last
+```
+
+All the parts are recorded on one day, from one test database: a new database, or midnight, makes them old.
+
 ## Translation Pipeline
 
 ```bash

@@ -38,7 +38,9 @@ the tab is the one without a provider.
   provider. A refusal stays in the dialog (`link-sso-error`, its code in `data-code`).
 - **The password row** goes away where the password opens nothing; an account without one reads `profile-no-password`.
 - **The email of an account without a password** follows the provider: the field is off, and `profile-email-sync` begins
-  the round of `POST /auth/oidc/sync`.
+  the round of `POST /auth/oidc/sync`. The owner of a managed instance is the exception (`can_sync` false on a linked
+  account without a password): the field is off and `profile-email-host` says that the host changes the address. In the
+  `stranded` state it is off too, and `profile-email-locked` says why.
 - **The end of a round** comes in the address, `auth_done` or `auth_error`. The tab takes it off the address before
   anything else, since the next round comes back to this page too. A success notifies `settings.profile.sso.done`
   (`{done}`) with a toast, an error is `profile-sso-notice`, with its `data-code`.
