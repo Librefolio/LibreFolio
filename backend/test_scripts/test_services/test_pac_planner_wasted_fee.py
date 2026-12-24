@@ -56,8 +56,8 @@ def _row(broker_id: str, weight) -> ExactCashEntry:
 
 
 def _aim(scenario: ExactPlannerScenario, weight, rows: tuple[ExactCashEntry, ...], *, at_most: dict[str, object] | None = None) -> ExactPlannerScenario:
-    """Every Asset at ``weight`` and the cash ``rows``, with a maximum in euros on some Assets. The model keeps a hair below the
-    maximum of an Asset with several routes (``constraints.limits``), so each stays half a step above the round amount."""
+    """Every Asset at ``weight`` and the cash ``rows``, with a maximum in euros on some Assets. Each stays half a
+    step above the round amount: a plan exactly on a limit is ``test_pac_planner_limit_margin.py``'s."""
     limits = {asset_id: ExactLimit(kind="amount", value=amount) for asset_id, amount in (at_most or {}).items()}
     return replace(scenario, cash_entries=rows, target_weights=tuple(replace(item, weight=weight, maximum=limits.get(item.asset_id)) for item in scenario.target_weights))
 

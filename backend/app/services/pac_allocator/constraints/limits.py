@@ -16,7 +16,8 @@ import math
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from backend.app.services.pac_allocator.constraints.facts import CompiledVariables, ScenarioFacts, as_float, asset_final_value_exprs, order_quanta
+from backend.app.services.pac_allocator.constraints.exact_rows import add_decision_rows
+from backend.app.services.pac_allocator.constraints.facts import CompiledVariables, ScenarioFacts, as_float, order_quanta
 from backend.app.services.pac_allocator.evaluation.bounds import current_value_by_asset
 from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
 from backend.app.services.pac_allocator.evaluation.limits import LimitEntry, ResolvedBounds, ResolvedLimits, order_value_per_quantum
@@ -68,9 +69,7 @@ def add_limit_constraints(
       (``constraints.idle_cash``) does not count beside another one.
     * A cash cell is a sum of integer quanta of its currency: its row is written in those units with an exact floor or ceil
       bound; above 10^6 units a margin of ``ceil(1e-6 * N)`` units covers SCIP's relative tolerance.
-    * An Asset on several routes of one side stays a float row, tightened inward by ``2e-6 * max(1, |limit|)``. This has a cost: a plan
-      closer to the limit than that, which the replay would accept, is excluded. It is the price of never accepting one the
-      replay refuses, and it only touches Assets with several routes.
+    * An Asset on several routes of one side is a sum of whole decisions, written on their values' common measure.
     * «All the cash» is a cash cell's row where it is all in one currency; see ``_other_cash_rows`` for several.
     """
     if limits is None or not limits.by_entry:
@@ -80,7 +79,6 @@ def add_limit_constraints(
     routes_by_asset: dict[str, list[ExactOrderRoute]] = defaultdict(list)
     for route in scenario.order_routes:
         routes_by_asset[route.asset_id].append(route)
-    final_value = asset_final_value_exprs(scenario, facts, variables)
     current = current_value_by_asset(scenario, index)
     for entry, bounds in limits.by_entry.items():
         if entry.kind == "cash":
@@ -94,7 +92,7 @@ def add_limit_constraints(
         if _one_route_a_side(routes):
             _single_route_bounds(model, index, variables, zero, entry, bounds, routes, current.get(entry.asset_id, ExactRatio(0)))
         else:
-            _float_rows(model, final_value[entry.asset_id], entry, bounds, outer=outer)
+            _several_routes_rows(model, index, variables, entry, bounds, routes, current.get(entry.asset_id, ExactRatio(0)))
 
 
 def _one_route_a_side(routes: list[ExactOrderRoute]) -> bool:
@@ -235,12 +233,9 @@ def _tolerance_margin(side: float) -> int:
     return -(-math.ceil(magnitude) // _UNITS_WITH_RELATIVE_SLACK) if magnitude > _UNITS_WITH_RELATIVE_SLACK else 0
 
 
-def _float_rows(model: Model, value: LinearTerm, entry: LimitEntry, bounds: ResolvedBounds, *, outer: bool = False) -> None:
-    """An Asset on several routes of one side: a float row tightened inward, see ``add_limit_constraints``; the outer model's is not."""
-    tightening = 0.0 if outer else _FLOAT_TIGHTENING
-    if bounds.maximum is not None:
-        limit = as_float(bounds.maximum)
-        model.addCons(value <= limit - tightening * max(1.0, abs(limit)), name=f"entry_limit_max:{entry.key}")
-    if bounds.minimum is not None:
-        limit = as_float(bounds.minimum)
-        model.addCons(value >= limit + tightening * max(1.0, abs(limit)), name=f"entry_limit_min:{entry.key}")
+def _several_routes_rows(model: Model, index, variables: CompiledVariables, entry: LimitEntry, bounds: ResolvedBounds, routes: list[ExactOrderRoute], current: ExactRatio) -> None:
+    """An Asset on several routes of one side: what they buy and sell together, within the limits less what it is worth today."""
+    terms = [(order_value_per_quantum(index, route) * ExactRatio(1 if route.side == "buy" else -1), order_quanta(variables, route)) for route in routes]
+    most = None if bounds.maximum is None else bounds.maximum - current
+    least = None if bounds.minimum is None else bounds.minimum - current
+    add_decision_rows(model, terms, most=most, least=least, name_most=f"entry_limit_max:{entry.key}", name_least=f"entry_limit_min:{entry.key}")

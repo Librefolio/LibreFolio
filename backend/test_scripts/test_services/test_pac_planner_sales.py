@@ -375,16 +375,16 @@ def test_a_maximum_under_what_is_held_forces_the_sale_to_the_exact_unit() -> Non
     assert next(item.final_value for item in evaluation.assets if item.asset_id == A) <= R(4_999)
 
 
-def test_a_limit_over_two_sale_routes_never_admits_what_the_replay_refuses() -> None:
-    """A sold on two Brokers: the limit reads both sales, on a tightened row as for two purchases."""
+def test_a_limit_over_two_sale_routes_admits_what_the_replay_does_and_no_more() -> None:
+    """A sold on two Brokers: the limit reads both sales, on one row as for two purchases. Ten sold end exactly on it."""
     scenario = with_limits(cases.t7(), A, maximum=R(5_000))
     lane = transfer_decision_id(scenario.transfer_lanes[1])
     for on_x, on_y in ((0, 0), (5, 4), (5, 5), (6, 6)):
         quanta = {SELL_A: on_x, SELL_A_ON_Y: on_y, lane: 0}
         accepted = replay(scenario, quanta).feasible
         assert accepted is (on_x + on_y >= 10)
-        assert not holds(scenario, quanta) or accepted
-        assert not accepted or holds(scenario, quanta, outer=True), quanta
+        assert holds(scenario, quanta) is accepted, quanta
+        assert holds(scenario, quanta, outer=True) is accepted, quanta
 
 
 # --------------------------------------------------------------------------

@@ -1282,10 +1282,10 @@ def test_a_limit_a_thousandth_under_a_reachable_value_is_infeasible_in_the_model
         assert status == expected, (cents, status)
 
 
-def test_limits_on_one_route_are_integer_bounds_cash_is_in_whole_units_and_several_routes_keep_a_tightened_float_row() -> None:
+def test_limits_on_one_route_are_integer_bounds_cash_is_in_whole_units_and_several_routes_in_whole_steps() -> None:
     """A3 fix, the shape of the compiled limits: an Asset on one route has no row at all, its limit is an integer bound on
-    the one decision; an Asset on several routes keeps a float row, tightened inward (the cost is stated in
-    ``add_limit_constraints``); a cash cell is a row in whole units of its currency."""
+    the one decision; an Asset on several routes is a row in whole steps of what its decisions are
+    worth; a cash cell is a row in whole units of its currency."""
     single = _limit_plan_scenario(asset_a=(None, ExactLimit("amount", R(35))), cash=_CASH_MAX_40)
     program = _fresh_program(single, build_exact_policy_view(single))
     names = {constraint.name for constraint in program.model.getConss()}
@@ -1294,11 +1294,11 @@ def test_limits_on_one_route_are_integer_bounds_cash_is_in_whole_units_and_sever
     assert "entry_limit_max:cash:broker:hub:EUR" in names
     (cash_row,) = [constraint for constraint in program.model.getConss() if constraint.name == "entry_limit_max:cash:broker:hub:EUR"]
     assert program.model.getRhs(cash_row) == 40 - 100  # whole euros (the quantum of EUR is one); SCIP folds the EUR100 of cash into the bound
-    # Several routes: the Asset's value is a sum over decisions, so the row stays in float, tightened inward by 2e-6 * max(1, limit).
+    # Several routes: the Asset's value is a sum of decisions worth EUR33.335 each, and EUR35 hold one.
     several = replace(_two_pool_scenario(R(100), R(100)), target_weights=(pac_models.ExactTargetWeight("asset:a", R(1), maximum=ExactLimit("amount", R(35))),))
     program = _fresh_program(several, build_exact_policy_view(several))
     (row,) = [constraint for constraint in program.model.getConss() if constraint.name == "entry_limit_max:asset:asset:a"]
-    assert program.model.getRhs(row) == pytest.approx(35 - 2e-6 * 35, abs=1e-12)
+    assert (program.model.getRhs(row), set(program.model.getValsLinear(row).values())) == (1, {1})
     assert all(variable.getUbOriginal() > 3 for name, variable in program.variables.quanta.items() if name.startswith("buy:")), "no integer bound on a sum"
 
 
