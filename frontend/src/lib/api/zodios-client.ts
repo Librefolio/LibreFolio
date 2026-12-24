@@ -90,6 +90,8 @@ function serializeParams(params: Record<string, unknown>): string {
 const axiosInstance = axios.create({
     timeout: DEFAULT_TIMEOUT,
     withCredentials: true, // Include session cookies in requests
+    // The app has no XSRF cookie. Named, axios ≥ 1.21 reads it through the Cookie Store API and sends one task later.
+    xsrfCookieName: null as unknown as undefined,
     paramsSerializer: {
         serialize: serializeParams,
     },

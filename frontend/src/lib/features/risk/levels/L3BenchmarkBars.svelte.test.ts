@@ -335,6 +335,47 @@ describe('L3BenchmarkBars over the whole life', () => {
         await waitFor(() => expect(section().dataset.state).toBe('ready'));
     });
 
+    it('is busy while a question it has no bars for is on its way, and not while they are asked again after a write', async () => {
+        let land: () => void = () => {};
+        const held = () => async (request: RiskQueryRequest) => {
+            await new Promise<void>((resolve) => (land = resolve));
+            return answerTo(request);
+        };
+        queryApi.mockImplementationOnce(held());
+        const {inputs, bars} = open();
+        await settle();
+        expect(bars.busy).toBe(true);
+        land();
+        await waitFor(() => expect(series()).toContain('benchmark-12'));
+        await waitFor(() => expect(bars.busy).toBe(false));
+
+        // The reload after a write is the page's own: the bars stay, faded, and the panel does not say busy (Z-15).
+        queryApi.mockImplementationOnce(held());
+        notifyPortfolioMutation('POST', '/api/v1/transactions/commit');
+        inputs.reloadMark = 1;
+        await settle();
+        expect(section().dataset.state).toBe('refreshing');
+        expect(bars.busy).toBe(false);
+        land();
+        await waitFor(() => expect(section().dataset.state).toBe('ready'));
+
+        // A benchmark the reader lights has no bars yet: a question of theirs.
+        queryApi.mockImplementationOnce(held());
+        await fireEvent.click(badge(11));
+        await settle();
+        expect(bars.busy).toBe(true);
+        land();
+        await waitFor(() => expect(bars.busy).toBe(false));
+
+        // Another currency is another question, with no bars of its own yet, even with the same benchmarks lit.
+        queryApi.mockImplementationOnce(held());
+        inputs.currency = 'USD';
+        await settle();
+        expect(bars.busy).toBe(true);
+        land();
+        await waitFor(() => expect(bars.busy).toBe(false));
+    });
+
     it('keeps the bars and tells the panel when a refresh fails', async () => {
         const {inputs, onrefreshfailed} = open();
         await waitFor(() => expect(series()).toContain('benchmark-12'));

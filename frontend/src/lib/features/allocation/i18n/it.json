@@ -67,7 +67,8 @@
       "ofSlice": "{share} della voce",
       "hint": "Clic su una riga: gli asset che la compongono. La prima colonna % somma 100, la seconda {share}.",
       "hintNoShare": "Clic su una riga: gli asset che la compongono.",
-      "empty": "Niente nella selezione."
+      "empty": "Niente nella selezione.",
+      "hintShorts": "Clic su una riga: gli asset che la compongono. Insieme agli scoperti, la prima colonna % somma 100, la seconda {share}."
     },
     "map": {
       "captionBefore": "Colori sulla selezione: 100% =",

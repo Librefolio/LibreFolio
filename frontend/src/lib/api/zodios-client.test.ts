@@ -438,3 +438,23 @@ describe('zodios-client — a fetch answer goes through the same handling (lot V
         expect(observeFetchAnswer('/api/v1/tools/compute/stream', {status: 200, headers: new Headers({'Content-Type': 'application/x-ndjson'})})).toBeNull();
     });
 });
+
+// axios ≥ 1.21 reads the XSRF cookie through the Cookie Store API when the browser has it, and sends only when that
+// read is back: every request left one task late. The app has no XSRF cookie, so the client asks for none.
+describe('zodios-client — a request leaves at once, with no cookie read before it', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        Reflect.deleteProperty(window, 'cookieStore');
+    });
+
+    it('sends without waiting for the Cookie Store', async () => {
+        const read = vi.fn(() => new Promise(() => {}));
+        Object.defineProperty(window, 'cookieStore', {configurable: true, value: {get: read}});
+        const send = vi.spyOn(XMLHttpRequest.prototype, 'send').mockImplementation(() => {});
+
+        void axiosInstance.get('/api/v1/anything');
+
+        await expect.poll(() => send.mock.calls.length, {timeout: 1_000}).toBe(1);
+        expect(read).not.toHaveBeenCalled();
+    });
+});

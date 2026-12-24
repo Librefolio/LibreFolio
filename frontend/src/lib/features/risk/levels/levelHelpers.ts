@@ -228,6 +228,27 @@ export function resultErrorCodes(results: ReadonlyArray<RiskAnalyticResult | nul
     return codes;
 }
 
+/** The values a sentence of `risk.errors.*` takes, by placeholder. */
+export type ErrorValues = Record<string, string | number>;
+
+/** The refusal of an analysis on today's weights while a short position is open: it names what is sold short. */
+const SHORT_POSITION_CODE = 'short_position_open';
+
+/**
+ * What each code's sentence has to be filled with, read from the errors' own `details`. Only the short position's takes
+ * values: `{names}` and `{count}`, from `details.asset_ids` of every result refused for it, each asset once.
+ */
+export function resultErrorValues(results: ReadonlyArray<RiskAnalyticResult | null | undefined>, assetNames: Readonly<Record<number, string>>): Record<string, ErrorValues> {
+    const ids = new Set<number>();
+    for (const result of results) {
+        const error = singleValue(result?.error) as {code?: unknown; details?: unknown} | null | undefined;
+        if (error?.code !== SHORT_POSITION_CODE) continue;
+        for (const id of warningAssetIds({details: singleValue(error.details)} as Parameters<typeof warningAssetIds>[0]) ?? []) ids.add(id);
+    }
+    if (ids.size === 0) return {};
+    return {[SHORT_POSITION_CODE]: {names: [...ids].map((id) => assetNames[id] ?? `#${id}`).join(', '), count: ids.size}};
+}
+
 /**
  * One backend error code as a sentence, falling back rather than leaking the key.
  *
@@ -243,10 +264,10 @@ export function resultErrorCodes(results: ReadonlyArray<RiskAnalyticResult | nul
  * happened to move. Taking it as an argument keeps the call inside the caller's
  * reactive scope, where switching locale re-runs it.
  */
-export function translateErrorCode(code: string | null | undefined, translate: (key: string) => string, fallbackKey: string): string {
+export function translateErrorCode(code: string | null | undefined, translate: (key: string, options?: {values: ErrorValues}) => string, fallbackKey: string, values?: ErrorValues): string {
     if (!code) return translate(fallbackKey);
     const key = `risk.errors.${code}`;
-    const translated = translate(key);
+    const translated = values ? translate(key, {values}) : translate(key);
     return isTranslated(translated, key) ? translated : translate(fallbackKey);
 }
 

@@ -67,7 +67,8 @@
       "ofSlice": "{share} of the slice",
       "hint": "Click a row to see the assets that make it up. The first % column adds up to 100, the second to {share}.",
       "hintNoShare": "Click a row to see the assets that make it up.",
-      "empty": "Nothing in the selection."
+      "empty": "Nothing in the selection.",
+      "hintShorts": "Click a row to see the assets that make it up. Together with the short positions, the first % column adds up to 100, the second to {share}."
     },
     "map": {
       "captionBefore": "Colours on the selection: 100% =",
