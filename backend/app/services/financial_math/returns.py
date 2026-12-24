@@ -44,6 +44,8 @@ class NAVSnapshot(NamedTuple):
     # What the date's new money did by its end: its purchases' gain from the price paid, and the date's costs linked to
     # them or to nothing (portfolio.purchase_gain)
     purchase_gain: Decimal = Decimal("0")
+    # False when something held that day has no value: ``nav`` is the part that is known
+    is_known: bool = True
 
 
 @dataclass(frozen=True)
@@ -543,32 +545,42 @@ def required_recovery_return(drawdown: float) -> float | None:
 def net_invested_capital(cumulative_flow: Decimal) -> Decimal:
     """The capital a simple ROI divides by: the net of the deposits, ``max(0, −Σ flows)`` (deposits are < 0, withdrawals > 0).
 
-    Withdrawn more than deposited leaves no invested capital: 0, never a negative divisor. A portfolio that was emptied
+    Withdrawn more than deposited leaves no invested capital: 0, never a negative divisor. A portfolio that came down to 0
     divides by :func:`closed_investment_capital` instead.
     """
     return -cumulative_flow if cumulative_flow < 0 else Decimal("0")
 
 
 def closed_investment_capital(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput]) -> list[Decimal | None]:
-    """The capital the simple ROI of a portfolio that was emptied divides by, at every snapshot: all the money that came in.
+    """The capital the simple ROI of a closed investment divides by, at every snapshot: all the money that came in.
 
-    A portfolio emptied (:func:`emptied_with_a_return`) is a closed investment (developer decision of 23/12/2026): its
-    gain is measured on everything put in, since the net of the deposits says nothing once all of it was taken out. None up to
-    the day before it is emptied, where the ROI divides by :func:`net_invested_capital`. ``cash_flows`` are the ROI's own
-    (:func:`period_roi_cash_flows`): the opening value of the period counts as money in, and a day's deposits and
-    withdrawals as their difference. A portfolio that lost everything was not emptied, whatever was withdrawn before.
+    A portfolio whose value comes to exactly 0 from above it is a closed investment (developer decision of 23/12/2026),
+    whether the money was taken out or lost: its gain is measured on everything put in, since the net of the deposits says
+    nothing any more. The TWRR and the MWRR do tell the two apart (:func:`emptied_with_a_return`): they need a return for that
+    day. None up to the day before it, where the ROI divides by :func:`net_invested_capital`. ``cash_flows`` are the
+    ROI's own (:func:`period_roi_cash_flows`): the opening value of the period counts as money in, and a day's deposits and
+    withdrawals as their difference. A day whose value is not known closes nothing, even when what is known of it is 0.
     """
     snapshots = sorted(nav_snapshots, key=lambda snapshot: snapshot.date)
+    last_known, closes = Decimal("0"), []
+    for snapshot in snapshots:
+        closes.append(snapshot.is_known and snapshot.nav == 0 and last_known > 0)
+        last_known = snapshot.nav if snapshot.is_known else last_known
+    return _money_in_once_closed(snapshots, cash_flows, closes)
+
+
+def _money_in_once_closed(snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput], closes: Sequence[bool]) -> list[Decimal | None]:
+    """All the money that came in up to each of the snapshots in date order, from the first one that ``closes`` on; None before it."""
     flows = sorted(_flows_by_date(cash_flows).items())
     money_in, next_flow, closed = Decimal("0"), 0, False
     capital: list[Decimal | None] = []
-    for snapshot, stands_emptied in zip(snapshots, _stands_emptied(snapshots, cash_flows), strict=True):
+    for snapshot, closes_here in zip(snapshots, closes, strict=True):
         while next_flow < len(flows) and flows[next_flow][0] <= snapshot.date:
             money_in -= min(flows[next_flow][1], Decimal("0"))
             next_flow += 1
         # Closed once, closed for the rest of the period: money that comes back is added to what came in, so the ROI does not
         # jump on the day of the deposit. The one place that says so.
-        closed = closed or stands_emptied
+        closed = closed or closes_here
         capital.append(money_in if closed else None)
     return capital
 
@@ -610,7 +622,7 @@ def calculate_simple_roi_series(
 
     Then: ROI_t = (NAV_t - Net_Invested_t) / Net_Invested_t.
 
-    From the day the portfolio is emptied on, the gain is divided by all the money that came in instead
+    From the day the portfolio comes down to exactly 0 on, the gain is divided by all the money that came in instead
     (:func:`closed_investment_capital`): ROI_t = (NAV_t + sum(CF_i for i <= t)) / Money_In_t.
 
     Returns:
@@ -802,7 +814,7 @@ def emptied_with_a_return(previous_nav: Decimal, nav: Decimal, point: TWRRPeriod
 
 def _stands_emptied(snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowInput]) -> list[bool]:
     """Whether, at each of the snapshots in date order, the portfolio stands emptied: from the day of
-    :func:`emptied_with_a_return` until its value moves from 0. The one reading of the TWRR, the MWRR and the simple ROI."""
+    :func:`emptied_with_a_return` until its value moves from 0. The one reading of the TWRR and the MWRR."""
     stands = [False] * len(snapshots)
     if not any(snapshot.nav == 0 for snapshot in snapshots[1:]):
         return stands
@@ -1192,7 +1204,7 @@ def period_mwrr(nav_snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashF
     24/12/2026, which reverses D-MF5 at exactly 0): the one that balances the money that came in and the money that went
     out, up to the day it was emptied. It stands still until the TWRR moves again, and the days in between are not counted in
     ``days``, which the cumulative rate is taken over. From that day on the capital that must be positive is all the
-    money that came in, as for the simple ROI (:func:`closed_investment_capital`).
+    money that came in, as for the simple ROI (:func:`_money_in_once_closed`).
 
     ``opening_value``: what the period's money was put to work at, when that is not the first snapshot's value: a period
     that opens from zero counts its first day too, from the price paid
@@ -1224,7 +1236,7 @@ def _mwrr_days(snapshots: Sequence[NAVSnapshot], cash_flows: Sequence[CashFlowIn
     measurable = bool(cash_flows) and (opening_value is None or opening_value > 0)
     flows = sorted(item for item in _flows_by_date(cash_flows).items() if item[0] > start.date)
     emptied = _stands_emptied(snapshots, cash_flows)
-    closed_capital = closed_investment_capital(snapshots, [CashFlowInput(start.date, -start.nav), *(CashFlowInput(*flow) for flow in flows)])
+    closed_capital = _money_in_once_closed(snapshots, [CashFlowInput(start.date, -start.nav), *(CashFlowInput(*flow) for flow in flows)], emptied)
     net_invested, next_flow, days, at_rest, solved_on = start.nav, 0, 0, False, start
     result: list[_MWRRDay] = []
     for snapshot, stands_emptied, money_in in zip(snapshots[1:], emptied[1:], closed_capital[1:], strict=True):

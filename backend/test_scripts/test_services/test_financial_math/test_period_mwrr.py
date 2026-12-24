@@ -689,6 +689,8 @@ class TestAPortfolioThatWasEmptied:
             ),
             pytest.param({0: "5000", 311: "4000", 312: "0", 364: "0"}, {0: "-5000"}, {311: ({0: "-5000", 311: "4000"}, 311), 312: None, 364: None}, id="all-lost"),
             pytest.param({0: "5000", 100: "2000", 311: "2000", 312: "0"}, {0: "-5000", 100: "3000"}, {311: ({0: "-5000", 100: "3000", 311: "2000"}, 311), 312: None}, id="withdrawn-in-part-then-all-lost"),
+            # 2 500 withdrawn, the rest lost, 200 in again: the ROI's closed investment, not the MWRR's. More came out than went in
+            pytest.param({0: "1000", 99: "3000", 100: "500", 312: "0", 340: "200", 341: "200"}, {0: "-1000", 100: "2500", 340: "-200"}, {312: None, 340: None, 341: None}, id="all-lost-then-money-in"),
             # 1 € is left: not emptied, and more came out than went in
             pytest.param({0: "5000", 311: "5379.3", 312: "1", 364: "1"}, {0: "-5000", 312: "5378.3"}, {311: ({0: "-5000", 311: "5379.3"}, 311), 312: None, 364: None}, id="a-euro-is-left"),
         ],

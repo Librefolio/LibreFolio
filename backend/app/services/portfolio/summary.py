@@ -450,7 +450,7 @@ class PortfolioSummaryMixin:
             total_gl = last_state.total_pnl
         else:
             total_gl = engine_nav - total_invested
-        # A portfolio emptied at some point of its life measures its gain on all the money that ever came in, as the ROI does
+        # A portfolio that came down to 0 at some point of its life measures its gain on all the money that ever came in, as the ROI does
         closed_capital = views.closed_capital_since_the_start()
         total_gl_ratio = gain_loss_ratio(total_gl, total_invested if closed_capital is None else closed_capital, positive_base=True)
         total_gl_pct = total_gl_ratio if total_gl_ratio is not None else Decimal("0")
