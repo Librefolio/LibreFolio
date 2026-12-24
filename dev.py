@@ -23,17 +23,20 @@ if __name__ == "__main__":
     drop_privileges_if_root()
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
 import platform
 import re
 import secrets
+import shlex
 import shutil
 import signal
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from html import unescape
 from pathlib import Path
 from typing import Optional
@@ -605,6 +608,40 @@ def _alembic(db_file: Optional[Path], *alembic_args: str) -> list:
     return [*cmd, *alembic_args]
 
 
+def _under_migration_lock(db_path: Path, change: Callable[[tuple[int, ...]], int], *, refusal: Optional[tuple[str, str]] = None) -> int:
+    """Run ``change`` while no server's start and no other command creates or migrates ``db_path``; its exit code.
+
+    ``change`` gets the descriptors its Alembic must inherit. When the lock is taken this waits; with ``refusal``, what did
+    not happen and the command to run again, it returns 1 at once instead: who holds the lock is most often a server that
+    starts, and by the end of the wait it would be using the database.
+    """
+    from backend.app.utils.runtime.migration_lock import MigrationLockBusy, migration_lock  # noqa: PLC0415 — CLI-only import
+
+    def say_it_waits(_lock_path: Path) -> None:
+        print("⏳ Waiting: another LibreFolio process is creating or migrating this database")
+        print("   This command goes on by itself when that one ends. Ctrl+C stops the wait.", flush=True)
+
+    with contextlib.ExitStack() as held:
+        try:
+            db_path.parent.mkdir(parents=True, exist_ok=True)
+            lock_fd = held.enter_context(migration_lock(db_path, wait=refusal is None, on_wait=say_it_waits))
+        except MigrationLockBusy:
+            what_did_not_happen, command = refusal
+            print_error(f"{what_did_not_happen}: another LibreFolio process is creating or migrating this database")
+            print()
+            print("👉 Wait for it to end, or stop the server that is starting. Then run this again:")
+            print(f"      {command}")
+            return 1
+        except KeyboardInterrupt:
+            print("\n" + Colors.warning("Interrupted"))
+            return 130
+        except OSError as error:
+            print_error(f"Nothing changed: the lock beside the database cannot be used ({error.strerror or error})")
+            print(f"   {db_path}.migrate.lock")
+            return 1
+        return change(() if lock_fd is None else (lock_fd,))
+
+
 def cmd_db_check(args):
     """Verify CHECK constraints in database."""
     db_file, ok = _existing_db_file(args)
@@ -668,9 +705,7 @@ def cmd_db_upgrade(args):
         return 1
 
     print(Colors.success(f"Upgrading database: {db_path}"), flush=True)  # before what Alembic writes, when piped
-    if db_file is not None:
-        db_file.parent.mkdir(parents=True, exist_ok=True)
-    return run_command_live(_alembic(db_file, "upgrade", "head"))
+    return _under_migration_lock(Path(db_path), lambda fds: run_command_live(_alembic(db_file, "upgrade", "head"), pass_fds=fds))
 
 
 def cmd_db_downgrade(args):
@@ -682,8 +717,9 @@ def cmd_db_downgrade(args):
     if not check_server_running("rolling back migrations", strict=True, port=get_server_port_for_db(db_path)):
         return 1
 
-    print(Colors.success(f"Downgrading database: {db_path}"))
-    return run_command_live(_alembic(db_file, "downgrade", "-1"))
+    print(Colors.success(f"Downgrading database: {db_path}"), flush=True)  # before what Alembic writes, when piped
+    command = "./dev.py db downgrade" + (f" {shlex.quote(str(db_file))}" if db_file is not None else "")
+    return _under_migration_lock(Path(db_path), lambda fds: run_command_live(_alembic(db_file, "downgrade", "-1"), pass_fds=fds), refusal=("Nothing rolled back", command))
 
 
 def cmd_db_create_clean(args):
@@ -697,6 +733,12 @@ def cmd_db_create_clean(args):
     if not check_server_running("recreating database", strict=True, port=get_server_port_for_db(str(db_path))):
         return 1
 
+    command = "./dev.py db create-clean" + (" --test" if getattr(args, "test", False) else "")
+    return _under_migration_lock(PROJECT_ROOT / db_path, lambda fds: _delete_and_create(db_path, test_mode, fds), refusal=("Nothing deleted", command))
+
+
+def _delete_and_create(db_path: Path, test_mode: bool, lock_fds: tuple[int, ...]) -> int:
+    """``cmd_db_create_clean`` once nobody else works on the database."""
     full_path = PROJECT_ROOT / db_path
 
     # Delete existing database if exists
@@ -708,14 +750,14 @@ def cmd_db_create_clean(args):
         print(Colors.info(f"Database does not exist: {db_path}"))
 
     # Create fresh database with migrations
-    print(Colors.success(f"Creating fresh database: {db_path}"))
+    print(Colors.success(f"Creating fresh database: {db_path}"), flush=True)  # before what Alembic writes, when piped
 
     env = os.environ.copy()
     env["DATABASE_URL"] = f"sqlite:///{full_path}"
     if test_mode:
         env["LIBREFOLIO_TEST_MODE"] = "1"
 
-    result = run_command_live([*pipenv_prefix(), "alembic", "-c", "backend/alembic.ini", "upgrade", "head"], env=env)
+    result = run_command_live([*pipenv_prefix(), "alembic", "-c", "backend/alembic.ini", "upgrade", "head"], env=env, pass_fds=lock_fds)
 
     if result == 0:
         print_success(f"Database created successfully: {db_path}")
