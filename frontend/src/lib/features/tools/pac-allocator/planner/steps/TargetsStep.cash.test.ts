@@ -10,6 +10,7 @@
  * (`../../__tests__/ProfileHarness.svelte`); driven through test ids.
  */
 import {flushSync, tick} from 'svelte';
+import {get} from 'svelte/store';
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
 vi.mock('$lib/api', () => ({
@@ -18,8 +19,9 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {t} from '$lib/i18n';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
-import {PlannerDraft, cashEntryKey, type DraftAsset} from '../draft.svelte';
+import {OTHER_CASH_KEY, PlannerDraft, cashEntryKey, type DraftAsset} from '../draft.svelte';
 import {PlannerPreview, type PreviewReady} from '../preview.svelte';
 import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE, type PlannerProfile} from '../profile';
 import TargetsStep from './TargetsStep.svelte';
@@ -29,6 +31,8 @@ beforeAll(async () => {
 });
 
 afterEach(() => cleanup());
+
+const TARGETS = 'tools.portfolioRebalancer.planner.targets';
 
 /** An operative Broker buying in EUR, a manual account holding CHF, one Asset at 90 %. */
 function scenario(profile: PlannerProfile) {
@@ -185,5 +189,36 @@ describe('the targets table and the cash entries', () => {
         expect(draft.data.targets[key]).toBe('10');
         expect(draft.targetTotal).toBe('100');
         expect(screen.getByTestId('pac-planner-targets-control').getAttribute('data-state')).toBe('balanced');
+    });
+
+    it('«All the cash» is added from the same dialog, once, and a cash row at 0 % says it is inside it', async () => {
+        const {draft, brokerKey} = scenario(PAC_PLANNER_PROFILE);
+        const key = draft.addCashEntry(brokerKey, 'EUR').key;
+        mount(null, draft);
+        expect(screen.queryByTestId('pac-planner-cash-entry-note')).toBeNull();
+
+        await fireEvent.click(screen.getByTestId('pac-planner-cash-entry-add'));
+        await fireEvent.click(screen.getByTestId('pac-planner-cash-entry-other'));
+        flushSync();
+        await tick();
+
+        expect(draft.data.otherCash).toBe(true);
+        expect(screen.queryByTestId('pac-planner-cash-entry-dialog')).toBeNull();
+        expect(screen.getAllByTestId('pac-planner-target').map((cell) => cell.getAttribute('data-asset-key'))).toEqual(['asset:probe', key, OTHER_CASH_KEY]);
+        expect(screen.getByTestId('pac-planner-target-other-cash').textContent).toContain(get(t)(`${TARGETS}.otherCash`));
+        // The PAC's ⓘ says which money the target counts.
+        expect(screen.getByTestId('pac-planner-target-other-cash-help')).toBeTruthy();
+        expect(screen.getByTestId('pac-planner-cash-entry-note').textContent).toContain(get(t)(`${TARGETS}.otherCashIncluded`));
+
+        // A target of its own takes the cash row out, and «All the cash» is named as what is left.
+        const inputs = screen.getAllByTestId('pac-planner-target-input');
+        await fireEvent.input(inputs[1], {target: {value: '5'}});
+        flushSync();
+        await tick();
+        expect(screen.queryByTestId('pac-planner-cash-entry-note')).toBeNull();
+        expect(screen.getByTestId('pac-planner-target-other-cash').textContent).toContain(get(t)(`${TARGETS}.otherCashRest`));
+
+        await fireEvent.click(screen.getByTestId('pac-planner-cash-entry-add'));
+        expect(screen.queryByTestId('pac-planner-cash-entry-other')).toBeNull();
     });
 });

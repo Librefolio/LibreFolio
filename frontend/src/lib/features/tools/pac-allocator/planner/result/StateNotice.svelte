@@ -44,7 +44,11 @@
     const topUps: PlannerRoundingTopUp[] = $derived('primary_solution' in result ? result.primary_solution.rounding_top_ups : []);
     /** An amount limit is wealth (masked with privacy on); a share is a percentage, public. */
     const limitValue = (limit: PlannerResolvedLimit) => (limit.kind === 'amount' ? formatPlannerMoneyPlain(limit.amount.amount, limit.amount.currency, {digits}) : formatPlannerPercent(limit.share));
-    const entryName = (entry: LimitedEntry) => (entry.kind === 'asset' ? names.asset(entry.id) : `${names.broker(entry.brokerId ?? '')} · ${entry.currency ?? ''}`);
+    const entryName = (entry: LimitedEntry) => {
+        if (entry.kind === 'asset') return names.asset(entry.id);
+        if (entry.kind === 'other_cash') return entry.rest ? $t('tools.portfolioRebalancer.planner.targets.otherCashRest') : $t('tools.portfolioRebalancer.planner.targets.otherCash');
+        return `${names.broker(entry.brokerId ?? '')} · ${entry.currency ?? ''}`;
+    };
     const goToLabel = (step: PlannerStep, fallback: string) => $t(`${PLANNER_KEY}.actions.goTo`, {default: 'Go to {step}', values: {step: $t(`${PLANNER_KEY}.steps.${step}`, {default: fallback})}});
 </script>
 

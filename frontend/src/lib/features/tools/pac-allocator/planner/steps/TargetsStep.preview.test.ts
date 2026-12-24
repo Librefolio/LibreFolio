@@ -758,3 +758,15 @@ describe('a cash weight the preview refuses (PN-CASSA of release 1.5)', () => {
         expect(reason.textContent).toContain(sentence);
     });
 });
+
+describe('a weight on «All the cash» that no money can take (release 1.5)', () => {
+    it('the refused preview says its own sentence', () => {
+        const {draft} = scenario(PAC_PLANNER_PROFILE);
+        draft.addOtherCash();
+        const preview = previewWith('error', null, 'pac_allocator.cash_weight_unreachable');
+        preview.reasonEntity = {kind: 'other_cash', id: 'other_cash'};
+        mount(null, draft, preview);
+
+        expect(screen.getByTestId('pac-planner-targets-preview-reason').textContent).toContain(get(t)('tools.pacAllocator.planner.targets.otherCashUnreachable'));
+    });
+});

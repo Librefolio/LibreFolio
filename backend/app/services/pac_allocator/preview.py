@@ -115,13 +115,17 @@ def _items(scenario: ExactPlannerScenario, evaluation: ExactEvaluation, request:
     """Every target entry today, each on ``F``: the Assets' current values and the cash entries' selected cash, every cash
     entry of the request (one still at 0 % with no limit, which the scenario leaves out, included); and «other cash» (G5-2 of
     project 67): what of ``F`` no entry holds, the cash outside the entries and the contributions, zero when none is left.
-    The items cover ``F`` whole."""
+    The items cover ``F`` whole.
+
+    Where the request has «all the cash» (release 1.5) a cash entry at 0 % is inside it, as in the plan: it has no item of
+    its own."""
     wealth = plan_reference(scenario, evaluation.accounting)
     currency = scenario.valuation_currency
     before = initial_cash_by_cell(build_scenario_index(scenario), evaluation.ledgers)
     items: list = [PreviewAssetItem(kind="asset", asset_id=row.asset_id, value=ratio_to_money(row.current_value, currency), weight=ratio_to_exact_number(zero_reference_share(row.current_value, wealth))) for row in evaluation.assets]
     held = sum((row.current_value for row in evaluation.assets), _ZERO)
-    for entry in (item for item in request.target_weights if item.kind == "cash"):
+    with_other = any(item.kind == "other_cash" for item in request.target_weights)
+    for entry in (item for item in request.target_weights if item.kind == "cash" and not (with_other and _ratio(item.weight) == _ZERO)):
         value = before.get((entry.broker_id, entry.currency), _ZERO)
         held += value
         items.append(PreviewCashItem(kind="cash", broker_id=entry.broker_id, currency=entry.currency, value=ratio_to_money(value, currency), weight=ratio_to_exact_number(zero_reference_share(value, wealth))))
