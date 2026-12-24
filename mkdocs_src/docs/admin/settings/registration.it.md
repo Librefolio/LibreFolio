@@ -18,6 +18,7 @@
 - ✉️ Un link di invito funziona una sola volta, per 7 giorni, e può rendere il nuovo account amministratore. Con **Aperta**, nessuno ne ha bisogno, ma un link assegna comunque il suo ruolo.
 - 💻 Qualunque sia la modalità, la [riga di comando](../cli_tools/index.md) può creare account con `user create`.
 - 📏 Con un limite di utenti, nessuno può registrarsi senza invito una volta che l'istanza è piena: [Quando l'istanza è piena](../configuration_accounts/user_limit.md#user-limit).
+- 🪪 Con un [provider di accesso](../configuration_accounts/sso.md#sso), la modalità vale anche per le sue persone, e il primo account di una nuova istanza può arrivare da lì. **Aperta** fa entrare chiunque abbia un account presso il provider: con uno pubblico, chiunque ([Chi entra dal provider](../configuration_accounts/sso_people.md#first-sign-in)).
 - 🔒 **Nel file `.env`**, `LIBREFOLIO_REGISTRATION` fissa la modalità: il campo la mostra in entrambi i punti, non può essere modificato e dice *Impostata sul server da LIBREFOLIO_REGISTRATION: modificala lì*. **Ripristina tutti ai valori predefiniti** non la tocca. Vedi [Account e registrazioni](../configuration_accounts/sign_ups.md#accounts).
 
 ??? info "Dati da una versione precedente"

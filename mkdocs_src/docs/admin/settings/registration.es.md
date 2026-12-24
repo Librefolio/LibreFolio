@@ -18,6 +18,7 @@
 - ✉️ Un enlace de invitación funciona una vez, durante 7 días, y puede hacer que la nueva cuenta sea administradora. Con **Abierto**, nadie necesita uno, pero un enlace sigue otorgando su rol.
 - 💻 Sea cual sea el modo, la [línea de comandos](../cli_tools/index.md) puede crear cuentas con `user create`.
 - 📏 Con un límite de usuarios, nadie puede registrarse sin una invitación una vez que la instancia está llena: [Cuando la instancia está llena](../configuration_accounts/user_limit.md#user-limit).
+- 🪪 Con un [proveedor de acceso](../configuration_accounts/sso.md#sso), el modo vale también para sus personas, y la primera cuenta de una instancia nueva puede venir de allí. **Abierto** deja entrar a cualquiera que tenga una cuenta en el proveedor: con uno público, a todo el mundo ([Quién entra desde el proveedor](../configuration_accounts/sso_people.md#first-sign-in)).
 - 🔒 **En el archivo `.env`**, `LIBREFOLIO_REGISTRATION` fija el modo: el campo lo muestra en ambos lugares, no se puede cambiar y dice *Establecido en el servidor por LIBREFOLIO_REGISTRATION: cámbialo allí*. **Restablecer todo a los valores predeterminados** no lo toca. Consulta [Cuentas y registros](../configuration_accounts/sign_ups.md#accounts).
 
 ??? info "Datos de una versión anterior"
