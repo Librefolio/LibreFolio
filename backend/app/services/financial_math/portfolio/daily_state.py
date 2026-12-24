@@ -46,21 +46,9 @@ from backend.app.services.financial_math.portfolio.models import (
 )
 from backend.app.services.financial_math.portfolio.position_money import PositionMoney
 from backend.app.services.financial_math.portfolio.purchase_gain import DayPurchases, _part
+from backend.app.services.financial_math.portfolio.short_positions import is_open
 from backend.app.services.financial_math.price_marks import AssetPriceSeries
 from backend.app.services.financial_math.returns import unrealized_gain
-from backend.app.services.platform.data_quality_thresholds import QUANTITY_DUST_THRESHOLD
-
-
-def _is_held(qty: Decimal) -> bool:
-    """A position is held above the dust threshold (MF-A6): a residual of ``QUANTITY_DUST_THRESHOLD`` units or fewer
-    has no value, cost, slice, frame or snapshot of its own — as the Performance rows and the position series count it —
-    and its cost leaves the open cost basis, so it ends in the period's other effects."""
-    return qty > QUANTITY_DUST_THRESHOLD
-
-
-def _is_open(qty: Decimal) -> bool:
-    """Whether a position is open, owned or sold short: beyond the dust, either way."""
-    return abs(qty) > QUANTITY_DUST_THRESHOLD
 
 
 def _exact(values: tuple) -> tuple:
@@ -466,7 +454,7 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
             unrealized_parts: dict[str, list[Decimal]] = {}
 
             for (asset_id, position_broker_id), qty in cumulative_qty.items():
-                if not _is_open(qty):
+                if not is_open(qty):
                     continue
                 valuation = self._value_held_position(asset_id, position_broker_id, qty, current, cost_pool, compute_ohlc=self.compute_candles)
                 if valuation.market_value is not None:
@@ -604,7 +592,7 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
             # 4b2. Position state snapshot at the end of the period's start day
             if current == self.period_start:
                 for (aid, bid), qty in cumulative_qty.items():
-                    if not _is_held(qty):
+                    if not is_open(qty):
                         continue
                     ps = self._build_position_state(aid, bid, qty, current, cost_pool)
                     position_states_start.append(ps)
@@ -662,7 +650,7 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
 
         # End-of-frame position snapshot (t1)
         for (aid, bid), qty in cumulative_qty.items():
-            if not _is_held(qty):
+            if not is_open(qty):
                 continue
             ps = self._build_position_state(aid, bid, qty, self.date_to, cost_pool)
             position_states_end.append(ps)
@@ -790,8 +778,8 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
         else:
             cost_basis = position_cost.cost_report_for(qty)
             cost_complete = position_cost.report_complete
-            wac_val = position_cost.unit_cost_report if cost_complete else None
-            wac_asset = position_cost.unit_cost_asset if position_cost.asset_complete else None
+            wac_val = position_cost.average_price_report if cost_complete else None
+            wac_asset = position_cost.average_price_asset if position_cost.asset_complete else None
 
         valuation = self._value_held_position(asset_id, broker_id, qty, dt, cost_pool)
         unrealized = unrealized_gain(valuation.market_value, cost_basis if cost_complete else None)

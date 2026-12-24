@@ -2,7 +2,7 @@
 position's last close.
 
 The last close is the one ``closed_position_window`` dates: the move after which the running quantity fell from above
-``dust`` to ``dust`` or below for the last time. A split's ADJUSTMENT never closes (it rescales, as in
+``dust`` to ``dust`` or below, or rose to it from a position sold short, for the last time. A split's ADJUSTMENT never closes (it rescales, as in
 ``closed_position_window``). Several moves on the closing day: the later in replay order (date, then ``order``, the
 transaction id). None when the position never closed (never fell to the dust, or never opened); a position closed and
 reopened keeps that close, as ``closed_position_window`` keeps its date. The row's ``closed_by`` reads it only on a fully
@@ -96,6 +96,33 @@ class TestNeverClosed:
 
     def test_only_zero_moves(self):
         assert _closing([_move(D1, 1, "0"), _move(D2, 2, "0")]) is None
+
+
+class TestTheCloseOfAShort:
+    """A position sold short closes when a move brings its quantity up from below the dust."""
+
+    def test_the_purchase_that_buys_back_every_unit(self):
+        back = _move(D3, 3, "6")
+        assert _closing([_move(D1, 1, "-10"), _move(D2, 2, "4"), back]) == back
+
+    def test_bought_back_in_part_it_is_open(self):
+        assert _closing([_move(D1, 1, "-10"), _move(D2, 2, "4")]) is None
+
+    def test_the_sale_that_opens_it_closes_nothing(self):
+        assert _closing([_move(D1, 1, "-10"), _move(D2, 2, "-5")]) is None
+
+    def test_the_dust_still_owed(self):
+        back = _move(D2, 2, "9.99999")  # 0.00001 owed, the threshold itself
+        assert _closing([_move(D1, 1, "-10"), back]) == back
+        assert _closing([_move(D1, 1, "-10"), _move(D2, 2, "9.99998")]) is None
+
+    def test_a_move_past_zero_closes_the_position_it_leaves(self):
+        sale, purchase = _move(D2, 2, "-15"), _move(D3, 3, "8")
+        assert _closing([_move(D1, 1, "10"), sale]) == sale, "10 owned, then 5 short"
+        assert _closing([_move(D1, 1, "10"), sale, purchase]) == purchase, "5 short, then 3 owned"
+
+    def test_a_split_never_closes_it(self):
+        assert _closing([_move(D1, 1, "-10"), _move(D2, 2, "9.999995", split=True)]) is None
 
 
 class TestASplitNeverCloses:

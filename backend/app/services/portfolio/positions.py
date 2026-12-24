@@ -27,12 +27,14 @@ from backend.app.services.financial_math.portfolio.contributions import (
     closed_position_base,
     period_return_on_start,
     position_period_pnl,
+    short_tract_gains,
     transfer_costs_moved_out,
     transfer_tract_adjustments,
     transfer_tracts_moved_in,
     window_start,
 )
 from backend.app.services.financial_math.portfolio.position_series import acquisitions_from_average_costs, build_position_series
+from backend.app.services.financial_math.portfolio.short_positions import direction_of, is_open
 from backend.app.services.financial_math.returns import (
     base_100_of_return,
     realized_gain,
@@ -150,9 +152,9 @@ class PortfolioPositionsMixin:
                 continue
             pos_key = (sale.broker_id, sale.asset_id)
             per_realized[pos_key] += gain
-            if not sale.buy_back:  # the base of a closed row's return is the cost of the units that left it
-                per_cost_sold[pos_key] += sale.cost
-                per_sales[pos_key] += 1
+            # The base of a closed row's return: the cost of the units that left it, or what those of a short had brought in
+            per_cost_sold[pos_key] += sale.proceeds if sale.buy_back else sale.cost
+            per_sales[pos_key] += 1
 
         # ── Unrealized change per position, from the engine's values at the period's boundaries ──
         # The positions held at the end of the period's start day and at its end, valued as the portfolio values them
@@ -166,6 +168,8 @@ class PortfolioPositionsMixin:
         tract_adjustments = transfer_tract_adjustments(engine_result.internal_asset_transfers, date_from, effective_end)
         moved_out = transfer_costs_moved_out(engine_result.internal_asset_transfers, date_from, effective_end)
         moved_in = transfer_tracts_moved_in(engine_result.internal_asset_transfers, date_from, effective_end)
+        for pos_key, gain in short_tract_gains(engine_result.internal_asset_transfers, date_from, effective_end).items():
+            moved_in[pos_key] = moved_in.get(pos_key, Decimal("0")) + gain
 
         lot_split_ids = await split_linked_ids(self.db, [tx for txns in lot_txns_by_key.values() for tx in txns])
         # MF-A10: the moves at the run's share (the owner's, or the whole broker: MF6-3), as the engine's quantities the rows
@@ -182,18 +186,18 @@ class PortfolioPositionsMixin:
             end_state = end_states.get(pos_key)
             qty_at_start = start_state.quantity if start_state is not None else Decimal("0")
             qty_at_end = end_state.quantity if end_state is not None else Decimal("0")
-            is_fully_sold = qty_at_end <= engine_facts._QUANTITY_DUST_THRESHOLD
+            is_fully_sold = not is_open(qty_at_end)
 
             # A dust residual counts as not held: no value, no unrealized of its own.
             ug_start: Decimal | None = None
             ug_end: Decimal | None = None
             cb_end: Decimal | None = None
-            start_value: Decimal | None = Decimal("0") if date_from is None or qty_at_start <= engine_facts._QUANTITY_DUST_THRESHOLD else None
-            end_value: Decimal | None = Decimal("0") if qty_at_end <= engine_facts._QUANTITY_DUST_THRESHOLD else None
-            if start_state is not None and qty_at_start > engine_facts._QUANTITY_DUST_THRESHOLD:
+            start_value: Decimal | None = Decimal("0") if date_from is None or not is_open(qty_at_start) else None
+            end_value: Decimal | None = Decimal("0") if not is_open(qty_at_end) else None
+            if start_state is not None and is_open(qty_at_start):
                 start_value = start_state.market_value
                 ug_start = start_state.unrealized_pnl
-            if end_state is not None and qty_at_end > engine_facts._QUANTITY_DUST_THRESHOLD:
+            if end_state is not None and is_open(qty_at_end):
                 end_value = end_state.market_value
                 ug_end = end_state.unrealized_pnl
                 cb_end = end_state.cost_basis if end_state.cost_complete else None
@@ -203,8 +207,8 @@ class PortfolioPositionsMixin:
             income = per_income.get(pos_key)
             fees = per_fees_taxes.get(pos_key)
             row_pnl = position_period_pnl(
-                held_at_start=qty_at_start > engine_facts._QUANTITY_DUST_THRESHOLD and start_state is not None,
-                held_at_end=qty_at_end > engine_facts._QUANTITY_DUST_THRESHOLD,
+                held_at_start=is_open(qty_at_start) and start_state is not None,
+                held_at_end=is_open(qty_at_end),
                 unrealized_start=ug_start,
                 unrealized_end=ug_end,
                 transfer_adjustment=tract_adjustments.get(pos_key),
@@ -214,7 +218,7 @@ class PortfolioPositionsMixin:
             )
             unrealized_delta, period_pnl = row_pnl.unrealized_delta, row_pnl.period_pnl
             has_period_activity = any(value is not None and value != 0 for value in (realized, income, fees))
-            has_boundary_position = qty_at_start > engine_facts._QUANTITY_DUST_THRESHOLD or qty_at_end > engine_facts._QUANTITY_DUST_THRESHOLD
+            has_boundary_position = is_open(qty_at_start) or is_open(qty_at_end)
 
             if not has_period_activity and not has_boundary_position and period_pnl is None:
                 continue
@@ -246,6 +250,8 @@ class PortfolioPositionsMixin:
                 moved_in=moved_in.get(pos_key) if row_exits == 0 else None,
             )
             opened, closed = closed_position_window(row_moves)
+            closing = closings.get(pos_key) if is_fully_sold else None
+            direction = closing.direction if closing is not None else direction_of(qty_at_end)
             if is_fully_sold:
                 closed_annualized = closed_position_annualized(period_pnl, exits_base, opened, closed, date_from)
                 if closed_annualized is not None:
@@ -262,6 +268,7 @@ class PortfolioPositionsMixin:
                     asset_type=asset.asset_type.value if asset.asset_type else "Unknown",
                     broker_id=broker_id,
                     broker_name=info["broker_name"],
+                    direction=direction,
                     period_unrealized_delta=unrealized_delta,
                     period_realized_gain_loss=realized if realized else None,
                     period_income=income if income else None,
@@ -277,8 +284,8 @@ class PortfolioPositionsMixin:
                     start_value=start_value,
                     end_value=end_value,
                     is_fully_sold=is_fully_sold,
-                    closed_by=closings[pos_key][0] if is_fully_sold and pos_key in closings else None,
-                    closed_to_broker_id=closings[pos_key][1] if is_fully_sold and pos_key in closings else None,
+                    closed_by=closing.closed_by if closing is not None else None,
+                    closed_to_broker_id=closing.to_broker_id if closing is not None else None,
                     oldest_open_lot_date=oldest_open_lot_dates.get(pos_key),
                     broker_ids=[broker_id],
                 )
@@ -286,8 +293,8 @@ class PortfolioPositionsMixin:
             contribution_facts.append(
                 ContributionFacts(
                     broker_id=broker_id,
-                    held_at_start=qty_at_start > engine_facts._QUANTITY_DUST_THRESHOLD and start_state is not None,
-                    held_at_end=qty_at_end > engine_facts._QUANTITY_DUST_THRESHOLD,
+                    held_at_start=is_open(qty_at_start) and start_state is not None,
+                    held_at_end=is_open(qty_at_end),
                     start_value=start_value,
                     end_value=end_value,
                     end_cost=cb_end,
@@ -304,8 +311,10 @@ class PortfolioPositionsMixin:
                     opened=opened,
                     closed=closed,
                     oldest_open_lot=oldest_open_lot_dates.get(pos_key),
-                    closed_by=closings[pos_key][0] if is_fully_sold and pos_key in closings else None,
-                    closed_to_broker_id=closings[pos_key][1] if is_fully_sold and pos_key in closings else None,
+                    closed_by=closing.closed_by if closing is not None else None,
+                    closed_to_broker_id=closing.to_broker_id if closing is not None else None,
+                    quantity_at_end=qty_at_end if is_open(qty_at_end) else Decimal("0"),
+                    direction=direction,
                 )
             )
 
@@ -594,6 +603,7 @@ def _contributions_by_asset(rows: list[AssetPeriodContribution], facts: list[Con
                     "broker_id": None,
                     "broker_name": None,
                     "broker_ids": group.broker_ids,
+                    "direction": group.direction,
                     "period_unrealized_delta": group.unrealized_delta,
                     "period_realized_gain_loss": group.realized,
                     "period_income": group.income,
