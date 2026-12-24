@@ -420,27 +420,39 @@ async def create_password_reset(
     return issued
 
 
+async def spend_password_reset(session: AsyncSession, token: str, *, now: Optional[datetime] = None) -> Optional[tuple[AccountToken, User]]:
+    """Spend a password-reset link, and end what its account had open: every session, its other live links, a change of
+    address asked from Profile. The link and the account, None when the link is not valid. Not committed: the caller writes
+    the new way in, a password or a link to the sign-in provider, and commits, or rolls all of it back.
+    """
+    record = await token_service.consume_token(session, token, AccountTokenPurpose.PASSWORD_RESET, now=now)
+    user = await get_user_by_id(session, record.user_id) if record is not None and record.user_id is not None else None
+    if record is None or user is None:
+        return None
+    await end_sessions(session, user)
+    await token_service.revoke_tokens(session, user_id=user.id, purpose=AccountTokenPurpose.PASSWORD_RESET, now=now)
+    # Given a way in through another link, the initial administrator is set up: its setup link is retired (A-32)
+    await token_service.retire_tokens(session, user_id=user.id, purpose=AccountTokenPurpose.ADMIN_SETUP, now=now)
+    # A change of address the account asked for from Profile dies with the old way in
+    await revoke_pending_email_change(session, user.id, now=now)
+    return record, user
+
+
 async def complete_password_reset(session: AsyncSession, token: str, new_password: str, *, now: Optional[datetime] = None) -> Optional[User]:
     """Spend a password-reset link: set the new password, end every session, revoke the other live links and a change of
     address asked from Profile; commits.
 
     None, and nothing changed, when the link is not valid.
     """
-    record = await token_service.consume_token(session, token, AccountTokenPurpose.PASSWORD_RESET, now=now)
-    user = await get_user_by_id(session, record.user_id) if record is not None and record.user_id is not None else None
-    if user is None:
+    spent = await spend_password_reset(session, token, now=now)
+    if spent is None:
         await session.rollback()
         return None
+    user = spent[1]
     # bcrypt is slow on purpose: it runs off the event loop.
     user.hashed_password = await asyncio.to_thread(hash_password, new_password)
-    await end_sessions(session, user)
     user.updated_at = utcnow()
     session.add(user)
-    await token_service.revoke_tokens(session, user_id=user.id, purpose=AccountTokenPurpose.PASSWORD_RESET, now=now)
-    # Given a password through another link, the initial administrator is set up: its setup link is retired (A-32)
-    await token_service.retire_tokens(session, user_id=user.id, purpose=AccountTokenPurpose.ADMIN_SETUP, now=now)
-    # A change of address the account asked for from Profile dies with the old password
-    await revoke_pending_email_change(session, user.id, now=now)
     await session.commit()
     await session.refresh(user)
     logger.info("Password reset through a link, sessions ended", user_id=user.id, username=user.username)

@@ -519,9 +519,11 @@ def test_a_round_lasts_ten_minutes(monkeypatch: pytest.MonkeyPatch) -> None:
     recent = oidc_flow.pack(FLOW)
     monkeypatch.setattr(auth_service, "utcnow", lambda: now - timedelta(minutes=11))
     late = oidc_flow.pack(FLOW)
+    monkeypatch.setattr(auth_service, "utcnow", lambda: now)
     assert oidc_flow.unpack(recent) == FLOW
-    with pytest.raises(FlowExpiredError):
+    with pytest.raises(FlowExpiredError) as over:
         oidc_flow.unpack(late)
+    assert over.value.flow == FLOW, "the page it began from is still known"
 
 
 @pytest.mark.parametrize("page", ["/assets/34?tab=risk", "/dashboard", "/welcome?returnTo=%2Fassets", "/assets/34?tab=risk#chart"])

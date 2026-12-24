@@ -134,9 +134,7 @@ async def sign_in(session: AsyncSession, identity: Identity, config: OidcConfig,
     ``address`` is the client's, for the limits on emails; ``schedule`` runs a task after the answer.
     """
     moment = now or utcnow()
-    if config.allowed_group is not None and config.allowed_group not in identity.groups:
-        logger.info("Sign-in from the provider refused: not in the required group", groups_received=len(identity.groups))
-        raise SignInRefusedError("OIDC_GROUP_REQUIRED")
+    require_group(identity, config)
     try:
         user = await linked_user(session, identity)
         if user is None:
@@ -150,6 +148,19 @@ async def sign_in(session: AsyncSession, identity: Identity, config: OidcConfig,
         # A refusal may come while the write lock is held
         await session.rollback()
         raise
+
+
+def require_group(identity: Identity, config: OidcConfig) -> None:
+    """Refuse whoever is not in the required group, when one is set."""
+    if config.allowed_group is not None and config.allowed_group not in identity.groups:
+        logger.info("The provider's person is not in the required group", groups_received=len(identity.groups))
+        raise SignInRefusedError("OIDC_GROUP_REQUIRED")
+
+
+def follows_provider(user: User) -> bool:
+    """Whether the account's email address is the provider's to change: an account with a password changes its own, and the
+    owner's is its host's."""
+    return not has_password(user.hashed_password) and not user.is_instance_owner
 
 
 async def linked_user(session: AsyncSession, identity: Identity) -> User | None:
@@ -233,7 +244,7 @@ async def _wake_up(session: AsyncSession, user: User, identity: Identity, addres
     if not await verification.awaiting_verification(session, user):
         raise SignInRefusedError("ACCOUNT_DISABLED")
     try:
-        if identity.email_verified and await _take_address(session, user, identity, now):
+        if identity.email_verified and await take_address(session, user, identity, now):
             await verification.confirm_by_provider(session, user, now=now)
             await session.commit()
             return
@@ -252,11 +263,10 @@ async def _wake_up(session: AsyncSession, user: User, identity: Identity, addres
     raise SignInRefusedError("EMAIL_NOT_VERIFIED")
 
 
-async def _take_address(session: AsyncSession, user: User, identity: Identity, now: datetime) -> bool:
+async def take_address(session: AsyncSession, user: User, identity: Identity, now: datetime) -> bool:
     """Give ``user`` the address the provider verified, if it follows the provider; whether it has that address now.
 
-    An account with a password changes its own address, and the owner's is its host's to change. An address of somebody else
-    is left alone: the account keeps the one it has. Not committed.
+    An address of somebody else is left alone: the account keeps the one it has. Not committed.
     """
     address = usable_address(identity)
     if address is None or not identity.email_verified:
@@ -264,7 +274,7 @@ async def _take_address(session: AsyncSession, user: User, identity: Identity, n
     if user_service.same_email(address, user.email):
         user.email_verified_at = user.email_verified_at or now
         return True
-    if has_password(user.hashed_password) or user.is_instance_owner:
+    if not follows_provider(user):
         return False
     if await user_service.email_refusal(session, user, address) is not None:
         logger.info("The provider's new address is another account's: the old one stays", user_id=user.id)
@@ -282,7 +292,7 @@ async def _enter(session: AsyncSession, identity: Identity, now: datetime) -> Us
     if found is None or not found[0].is_active:
         raise SignInRefusedError("ACCOUNT_DISABLED")
     user, link = found
-    await _take_address(session, user, identity, now)
+    await take_address(session, user, identity, now)
     count_login(user)
     link.last_login_at = now
     await session.commit()
