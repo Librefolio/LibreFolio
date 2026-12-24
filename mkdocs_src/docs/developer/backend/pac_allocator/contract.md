@@ -97,6 +97,8 @@ remainder of the accounting identity stay in `ExactAccountingEvaluation` (`model
 
 - **After a limit**, how far the cascade got depends on machine speed: the plan is valid and replayed, but it may
   differ on a faster machine.
+- **With no plan**, only the published stages count (`planner_composition._told_by_its_stages`): a limit in the fixed order,
+  which `score.tie_breaks` tells when there is a plan, leaves the search `completed`.
 - **Fresh seeds**: the same request may publish another plan; the published run's seeds are in the solver evidence.
 
 ---
