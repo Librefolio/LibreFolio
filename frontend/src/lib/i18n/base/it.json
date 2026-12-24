@@ -390,7 +390,7 @@
   "table": {
     "columns": "Colonne",
     "perPage": "per pagina",
-    "items": "elementi",
+    "items": "{count, plural, one {elemento} other {elementi}}",
     "actions": "Azioni",
     "filter": {
       "currencyStack": {
