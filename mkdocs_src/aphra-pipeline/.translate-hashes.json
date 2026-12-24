@@ -22278,7 +22278,7 @@
     }
   },
   "admin/backup_restore/restore_app.en.md": {
-    "md5": "7795e061d8e839ca409527cadaaff2fa",
+    "md5": "468e741b4ba09578bca045d0d394ba72",
     "langs_done": [
       "es",
       "fr",
@@ -22298,7 +22298,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 540.9,
-        "stamped_at": "2026-12-24T11:22:12.367493+00:00",
+        "stamped_at": "2026-12-24T13:11:01.341228+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -22311,7 +22311,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 512.0,
-        "stamped_at": "2026-12-24T11:22:12.367493+00:00",
+        "stamped_at": "2026-12-24T13:11:01.341228+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -22324,7 +22324,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 512.8,
-        "stamped_at": "2026-12-24T11:22:12.367493+00:00",
+        "stamped_at": "2026-12-24T13:11:01.341228+00:00",
         "stamped_by": "translate-stamp"
       }
     }

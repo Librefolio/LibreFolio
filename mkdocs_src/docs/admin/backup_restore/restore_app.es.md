@@ -75,7 +75,7 @@ Cuando LibreFolio vuelve a responder, la página muestra el resultado.
 | --- | --- | --- |
 | ✅ **Funcionó** | La página de inicio de sesión, sin ningún mensaje: todas las sesiones han terminado | Inicia sesión con un administrador de la copia de seguridad, con la contraseña que este tenía cuando se hizo la copia de seguridad |
 | ↩️ **No se llevó a cabo** | **La restauración no se completó**, con el motivo. *Los datos están como antes: …* significa que se revirtió, *… repuestos desde la copia de seguridad hecha antes de la restauración* cuando los datos volvieron desde ella | **Volver a la copia de seguridad** y después [Qué dice Configuración › Administración › Copia de seguridad](../backup_moving.md#restore-settings-problems) |
-| ⏳ **Sigue esperando** | **La restauración sigue en espera**, con *LibreFolio se reinició, pero la restauración no se aplicó.* y el motivo: ese inicio la dejó esperando | **Volver a la copia de seguridad**: la tarjeta dice qué necesita ([Una restauración en espera](#restore-waiting)) |
+| ⏳ **Sigue esperando** | **La restauración sigue en espera**, con *LibreFolio se reinició, pero la restauración no se aplicó.* y el motivo: ese inicio la dejó esperando | **Volver a la copia de seguridad**: la tarjeta dice qué necesita ([Una restauración en espera](#a-restore-waiting)) |
 | ⏳ **Tarda mucho** | Después de un minuto: *LibreFolio aún no ha vuelto …* o, si nunca se detuvo, *LibreFolio no se ha detenido …*, con **Volver a la copia de seguridad** | Inicia o reinicia LibreFolio tú mismo: la restauración se aplica en ese inicio ([Qué dice Configuración › Administración › Copia de seguridad](../backup_moving.md#restore-settings-problems)) |
 
 ??? info "🎟️ Cómo sabe la página el resultado"
@@ -88,7 +88,7 @@ Cuando LibreFolio vuelve a responder, la página muestra el resultado.
 
 ---
 
-## ⏳ Una restauración en espera {: #restore-waiting }
+## ⏳ Una restauración en espera {: #a-restore-waiting }
 
 Una restauración confirmada y aún no aplicada ocupa el lugar de **Elegir un archivo…**: una confirmada desde la línea de comandos, o aquí cuando LibreFolio no se detuvo o un inicio la dejó esperando. La tarjeta dice **Una restauración espera el próximo inicio de LibreFolio**, con la copia de seguridad, quién la confirmó (`cli` desde la línea de comandos), cuándo y el motivo si un inicio la dejó esperando.
 

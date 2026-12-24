@@ -75,7 +75,7 @@ Quand LibreFolio répond de nouveau, la page affiche le résultat.
 | --- | --- | --- |
 | ✅ **Cela a fonctionné** | La page de connexion, sans message : toutes les sessions ont pris fin | Connectez-vous avec un administrateur de la sauvegarde, avec le mot de passe qu'il avait au moment de la sauvegarde |
 | ↩️ **Cela n'a pas abouti** | **La restauration n'a pas abouti**, avec la raison. *Les données sont comme avant : …* signifie que la restauration a été annulée, *… remises depuis la sauvegarde de sécurité faite avant la restauration* lorsque les données en sont revenues | **Retour à la sauvegarde**, puis [Ce que dit Paramètres › Administration › Sauvegarde](../backup_moving.md#restore-settings-problems) |
-| ⏳ **Elle attend encore** | **La restauration attend encore**, avec *LibreFolio a redémarré, mais la restauration n'a pas été appliquée.* et la raison : ce démarrage l'a laissée en attente | **Retour à la sauvegarde** : la carte dit ce qu'il lui faut ([Une restauration en attente](#restore-waiting)) |
+| ⏳ **Elle attend encore** | **La restauration attend encore**, avec *LibreFolio a redémarré, mais la restauration n'a pas été appliquée.* et la raison : ce démarrage l'a laissée en attente | **Retour à la sauvegarde** : la carte dit ce qu'il lui faut ([Une restauration en attente](#a-restore-waiting)) |
 | ⏳ **Cela prend du temps** | Au bout d'une minute : *LibreFolio n'est pas encore revenu…* ou, s'il ne s'est jamais arrêté, *LibreFolio ne s'est pas arrêté…*, avec **Retour à la sauvegarde** | Démarrez ou redémarrez LibreFolio vous-même : la restauration est appliquée lors de ce démarrage ([Ce que dit Paramètres › Administration › Sauvegarde](../backup_moving.md#restore-settings-problems)) |
 
 ??? info "🎟️ Comment la page connaît le résultat"
@@ -88,7 +88,7 @@ Quand LibreFolio répond de nouveau, la page affiche le résultat.
 
 ---
 
-## ⏳ Une restauration en attente {: #restore-waiting }
+## ⏳ Une restauration en attente {: #a-restore-waiting }
 
 Une restauration confirmée et pas encore appliquée prend la place de **Choisir une archive…** : une restauration confirmée depuis la ligne de commande, ou ici quand LibreFolio ne s'est pas arrêté ou qu'un démarrage l'a laissée en attente. La carte indique **Une restauration attend le prochain démarrage de LibreFolio**, avec la sauvegarde, qui l'a confirmée (`cli` depuis la ligne de commande), quand, et la raison si un démarrage l'a laissée en attente.
 

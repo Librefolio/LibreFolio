@@ -75,7 +75,7 @@ When LibreFolio answers again, the page shows the outcome.
 | --- | --- | --- |
 | ✅ **It worked** | The sign-in page, with no message: every session has ended | Sign in with an administrator of the backup, with the password it had when the backup was made |
 | ↩️ **It did not go through** | **The restore did not go through**, with the reason. *The data is as it was before: …* means rolled back, *… put back from the safety backup made before the restore* when the data came back from it | **Back to Backup**, then [What Settings › Administration › Backup Says](../backup_moving.md#restore-settings-problems) |
-| ⏳ **It still waits** | **The restore is still waiting**, with *LibreFolio restarted, but the restore was not applied.* and the reason: that start left it waiting | **Back to Backup**: the card says what it needs ([A Restore Waiting](#restore-waiting)) |
+| ⏳ **It still waits** | **The restore is still waiting**, with *LibreFolio restarted, but the restore was not applied.* and the reason: that start left it waiting | **Back to Backup**: the card says what it needs ([A Restore Waiting](#a-restore-waiting)) |
 | ⏳ **It takes long** | After a minute: *LibreFolio has not come back yet …* or, if it never stopped, *LibreFolio has not stopped …*, with **Back to Backup** | Start or restart LibreFolio yourself: the restore is applied at that start ([What Settings › Administration › Backup Says](../backup_moving.md#restore-settings-problems)) |
 
 ??? info "🎟️ How the page knows the outcome"
@@ -88,7 +88,7 @@ When LibreFolio answers again, the page shows the outcome.
 
 ---
 
-## ⏳ A Restore Waiting {: #restore-waiting }
+## ⏳ A Restore Waiting {: #a-restore-waiting }
 
 A restore confirmed and not applied yet takes the place of **Choose an archive…**: one confirmed from the command line, or here when LibreFolio did not stop or a start left it waiting. The card says **A restore waits for the next start of LibreFolio**, with the backup, who confirmed it (`cli` from the command line), when, and the reason if a start left it waiting.
 
