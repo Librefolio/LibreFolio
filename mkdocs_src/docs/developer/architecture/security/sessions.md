@@ -20,7 +20,8 @@ loads on every request.
   *User account is disabled*). Then it refuses a token whose version differs from the account's, behind or ahead,
   with `401` *Session expired or invalid*: the answer to any invalid token, so nothing tells the holder why.
 - While an account is deactivated, its cookies get *User account is disabled* first.
-- **The re-issued cookie.** Login, password change, email change and the setup of the initial administrator set the
+- **The re-issued cookie.** Login, password change, email change (one [synchronised from the
+  provider](sign-in-provider.md#provider-link) too) and the setup of the initial administrator set the
   cookie through one helper, `issue_session_cookie()`: a JWT at the account's current version, lasting
   `session_ttl_hours` (24 hours when the setting cannot be read).
 - That cookie has the same name and attributes as the login cookie, so the browser replaces the old cookie instead of

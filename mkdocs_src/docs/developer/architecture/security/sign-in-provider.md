@@ -9,6 +9,7 @@ an ordinary client: Authorization Code flow with PKCE, no session kept on the se
 | `backend/app/services/accounts/oidc_client.py` | The conversation with the provider, and what is believed of its answers |
 | `backend/app/services/accounts/oidc_flow.py` | The cookie of a round and the page to land on |
 | `backend/app/services/accounts/oidc_identity.py` | Who comes in, once the ticket is believed |
+| `backend/app/services/accounts/oidc_linking.py` | An account and its links: link, unlink, synchronise, an administrator's link |
 | `backend/app/api/v1/auth_oidc.py` | The routes |
 
 ## 🔄 A Round {: #provider-round }
@@ -101,6 +102,45 @@ otherwise take over the account that has it here.
 - **The provider never decides a role or a status.** Leaving the group closes this door only: a session already open
   lasts until it expires, and a password still works.
 
+## 🔗 Linking an Account {: #provider-link }
+
+One callback serves five kinds of round. The kind is in the signed cookie, and an unknown one does nothing.
+
+| Round | Begins with | Its proof | Ends on |
+|---|---|---|---|
+| Sign in | `GET /auth/oidc/start` | the ticket | the page asked for, or `/?auth_error=` |
+| Invitation | `POST /auth/oidc/invite` | the invitation | the same |
+| Link | `POST /auth/oidc/link` | the current password | the page it began from, with `auth_done=linked` or `auth_error=` |
+| Synchronise | `POST /auth/oidc/sync` | the session | the same, with `auth_done=email_updated` or `email_unchanged` |
+| Administrator's link | `POST /auth/oidc/reset-link` | the reset link | `/?auth_done=linked` or `/?auth_error=` |
+
+- **Why the password.** A stolen session could otherwise add a door that stays open after the password is changed. A
+  password that no longer signs in here still counts: it says who somebody is.
+- **The same session at both ends.** The cookie names the account and its session version. Another account, a sign-out
+  or a password changed meanwhile gives `OIDC_SESSION_CHANGED`, and nothing is written.
+- **Linking is not a sign-in.** `last_login_at` stays empty until somebody comes in through the link.
+- **`GET /auth/oidc/link`** says what Profile may offer: `can_unlink`, `can_sync`.
+
+**Unlinking** (`DELETE /auth/oidc/link`) is refused with `OIDC_LAST_WAY_IN` when no password would open the account. It
+takes every link away, earlier providers' included. A link to an earlier provider opens nothing, so it never counts as a
+way in.
+
+**Synchronising** repeats the round to update the address of an account without a password, since LibreFolio keeps no key
+of the provider. Another person at the provider changes nothing (`OIDC_OTHER_IDENTITY`). A new address ends the other
+sessions; this browser gets a new cookie.
+
+### 🧑‍💼 An administrator's link {: #provider-reset-link }
+
+Somebody deleted and made again at the provider comes back with another `sub`: no account is linked to it. The
+[password-reset link](account-token-links.md#account-token-links) of the Users tab brings them back, with a new link in
+the place of every other.
+
+- **Who may use it so**: whoever holds a link an administrator made, or a link to an account no password would open.
+  `POST /auth/tokens/inspect` says it in `provider_link`. One asked for with «forgot password» only sets a password.
+- **It does what a new password does**: the sessions end and the other links die, in one transaction. A refusal leaves
+  the link valid.
+- **It opens no session.** The person then signs in from the login page.
+
 ## 🧮 The Limit of the Returns {: #provider-limit }
 
 A return that fails its checks counts for the client's address: past 50 in 15 minutes the answer is
@@ -115,4 +155,4 @@ the browser tests, at `/test-lane/oidc`.
 `install_fake_provider()` adds its routes only when `in_test_lane()` is true: test mode **and** a lane id. Test mode
 alone is not enough, and elsewhere there is no route at all.
 
-Tests: `./dev.py test services oidc-client`, `oidc-identity`, `oidc-login`.
+Tests: `./dev.py test services oidc-client`, `oidc-identity`, `oidc-login`, `oidc-link`.
