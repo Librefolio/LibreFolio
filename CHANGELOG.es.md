@@ -55,7 +55,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - **Reequilibrador de cartera: «Invertir y vender».** El plan también puede vender, para acercarse más al objetivo, y estima las comisiones y los impuestos de cada venta. Puede empezar sin dinero para invertir.
   - Paso **Rutas**: cada ruta tiene una «Venta mínima» y una «Venta máxima»; «Permitir todo» y «Excluir todo» valen para compras y ventas.
-  - **Fiscalidad**, un paso nuevo: un tipo para cada activo con «Aplicar a todos…», cestas donde plusvalías y minusvalías se compensan, la retención extranjera y las minusvalías que ya tienes.
+  - **Fiscalidad**, un paso nuevo: un tipo y una retención extranjera para cada activo, ambos con «Aplicar a todos…», cestas donde plusvalías y minusvalías se compensan y las minusvalías que ya tienes.
   - **Las ventas en el plan:** por bróker, en el orden en que darlas, con importe obtenido, plusvalía o minusvalía e impuesto estimado. El detalle de cada venta muestra coste, comisión, retención extranjera, importe neto y por qué se vende.
   - **«Impuestos del plan»:** lo que retienen los brókers, lo que hay que reservar, y «Plusvalías y minusvalías por tipo de activo». Las plusvalías que ninguna minusvalía puede compensar tienen una fila propia. El impuesto por reservar se queda en el bróker y en la divisa de la venta que lo genera.
 - **Reequilibrador de cartera: valor, precio medio de compra y «Plusvalía latente» en el paso Activos.** Cada posición muestra cuánto vale y cuánto ganarías vendiéndola hoy. Su «Precio medio de compra» se copia de tus transacciones y se puede cambiar. Los tipos de cambio de las posiciones en otra divisa se leen en este paso.
@@ -155,6 +155,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
 - **Planes más limpios** (Asignador PAC y Reequilibrador de cartera): con la misma puntuación, un plan deja fuera las transferencias y los cambios de divisa que no necesita, también cuando la búsqueda se para en su límite de tiempo.
+- En el Asignador PAC y el Reequilibrador de cartera, mantener pulsada una flecha en casi todos los campos numéricos cambia el valor cada vez más deprisa. En el Reequilibrador, el importe «Personalizada» del paso Estrategia también se cambia con las flechas, y cada posición muestra su bróker en una línea.
 
 #### 🤖 Exportación IA
 
@@ -210,6 +211,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Una copia de seguridad cuya copia de la base de datos sale dañada la repite, hasta tres veces, antes de avisarte.
 - **La copia de una base de datos dañada ya no se conserva en el servidor**: puedes descargarla durante una hora, o hasta que LibreFolio se reinicie. `backup create` sin `--output` termina con código de salida 1.
 - Una copia nueva que no cabe en el disco de tus datos borra primero las antiguas que tus límites de limpieza borrarían de todos modos, cuando eso hace sitio suficiente.
+- Cuando no se puede actualizar la base de datos, el registro termina ahora con unas pocas líneas claras: LibreFolio no arrancó, por qué, qué escribir cuando la actualización lo indica y la página de la guía. El error completo queda encima.
 
 ### 🐛 Corregido
 
@@ -260,6 +262,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **TWRR el día de un depósito**: lo que compras con dinero nuevo ya no distorsiona la rentabilidad del dinero que ya tenías. Un depósito de 5.000 € invertido enseguida, en una cuenta de 50 €, podía mostrar una gran ganancia o pérdida por un movimiento de pocos euros. El TWRR de algunas carteras cambia, en el Panel, en el análisis de riesgo, en los lotes y en la exportación para IA.
 - **El primer día cuenta**: el TWRR y el MWRR incluyen ahora el día en que empieza una cartera, o el día en que llenas una que estaba vacía, a partir del precio que pagaste. Si depositas 5.000 €, compras enseguida y cierras el día en 4.900 €, los dos marcan −2 %, mientras que antes ese día quedaba fuera. En el día de un depósito, una comisión o un impuesto sin enlace y el coste de un cambio de divisa se reparten ahora entre todo el dinero que tienes ese día. Un día que empieza con la cartera endeudada cuenta como 0.
 - **Saldos de efectivo:** el importe y su divisa vuelven a estar separados por un espacio en el Resumen, la página de un bróker y las tarjetas de los brókeres.
+- **El TWRR de una cartera o de un bróker que has vaciado**: después de venderlo todo y retirar el efectivo, la tarjeta mostraba «—» y la línea se detenía el día anterior. Ahora muestran la rentabilidad hasta ese día, y se quedan ahí hasta que vuelvas a depositar. La pestaña Riesgo también cuenta ese día, así que la rentabilidad de un año cerrado ya no cambia cuando vuelves a depositar.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -302,6 +305,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Pestaña Correlación de la página Activos en el teléfono: la lista para añadir activos ya no se abre en parte fuera de la pantalla, con el buscador y los nombres cortados.
 - Riesgo en el teléfono, «¿Qué pasa si…?»: el botón que repite el periodo en que todos los activos tienen precio ahora queda dentro de su recuadro, en dos líneas cuando hace falta.
 - **El final del periodo en las medidas de riesgo**: cuando el valor de la cartera se movía después del último precio de lo que tenías (una venta, intereses, una comisión, un nuevo tipo de cambio), las medidas dejaban fuera ese movimiento y podían mostrar una rentabilidad distinta de la del Panel. Ahora lo cuentan. Si ese movimiento es la pérdida de todo el capital, muestran «—», como en cualquier pérdida de ese tipo.
+- **La comparación con un índice de referencia**: después de vender un activo, o solo con efectivo, algunos días quedaban fuera. Tu rentabilidad allí podía ser distinta de la del Panel, y una venta podía cambiar la beta y la correlación de los meses anteriores. Ahora esos días cuentan, con el índice a su último precio. Un índice en otra divisa parte del tipo de cambio del primer día del periodo.
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
@@ -411,6 +415,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El servidor termina con estado de salida 78 cuando una restauración de la 1.3 o la 1.4 quedó a medias, y no toca nada: inicia una vez la versión que usabas antes.
 - `./dev.py backup pending --recover previous` aparta el estado ilegible y no mueve ningún dato.
 - En `./dev.py backup pending --json`, `safety_copy` se refiere a la copia de seguridad previa de esa restauración, ya no a `.restore/previous/`.
+- **`dev.py backup restore` reinicia LibreFolio de inmediato**, también con `--yes` en un script: nadie puede usarlo mientras se aplica la restauración. El comando espera el resultado, cinco minutos como máximo. El código de salida 1 indica que la restauración no se aplicó; 0, que se aplicó, o que está confirmada y aún no ha terminado. Antes, la restauración esperaba a que reiniciaras LibreFolio tú mismo: quita ese reinicio de tus scripts y prográmalos para un momento en que nadie trabaje. Con LibreFolio detenido, la restauración sigue esperando su próximo inicio, 24 horas como máximo.
 
 ## [1.4.0] - 2026-12-14
 
