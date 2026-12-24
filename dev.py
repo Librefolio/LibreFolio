@@ -58,6 +58,8 @@ import scripts.docs_links as docs_links
 import scripts.i18n_catalog as i18n_catalog
 from scripts.cli_base import (
     Colors,
+    _configured_env_value,
+    _load_project_dotenv,
     check_server_running,
     configure_server_runtime,
     configure_test_runtime,
@@ -563,6 +565,34 @@ def _existing_db_file(args) -> tuple[Optional[Path], bool]:
     return db_file, ok
 
 
+def _settle_db_environment() -> None:
+    """One configuration for a ``db`` command and for what it launches: the shell's, then ``.env``'s for what the shell leaves out.
+
+    ``pipenv run`` would let ``.env`` replace the shell's values, and in a container nobody would load it: the command would
+    name, or delete, one database and Alembic open another. As ``configure_server_runtime`` does for the server.
+    """
+    _load_project_dotenv()
+    os.environ["PIPENV_DONT_LOAD_ENV"] = "1"
+
+
+def _test_mode_is_on() -> bool:
+    """Whether the app's configuration opens the test database: ``LIBREFOLIO_TEST_MODE``, read as the app reads it."""
+    value = _configured_env_value("LIBREFOLIO_TEST_MODE")
+    if not value:
+        return False
+    from backend.app.utils.switch import switch_on  # noqa: PLC0415 — CLI-only import
+
+    return switch_on(value)
+
+
+def _configured_database() -> str:
+    """The database a ``db`` command opens when no file is named: the test one in test mode, as ``get_settings()`` decides.
+
+    What a command prints, the server it looks for and the file it deletes must be this one, never production by default.
+    """
+    return get_database_path(_test_mode_is_on())
+
+
 def _alembic(db_file: Optional[Path], *alembic_args: str) -> list:
     """``alembic`` on ``db_file`` when one was named, otherwise on the configured database.
 
@@ -581,12 +611,12 @@ def cmd_db_check(args):
     if not ok:
         return 1
     if getattr(args, "integrity", False):
-        print(Colors.success(f"Checking database integrity (read-only): {db_file or get_database_path()}"))
+        print(Colors.success(f"Checking database integrity (read-only): {db_file or _configured_database()}"))
         command = ["python", "-m", "backend.app.services.platform.db_integrity_check"]
         if db_file is not None:
             command += ["--db-file", str(db_file)]
         return run_pipenv(command)
-    print(Colors.success(f"Checking database constraints: {db_file or get_database_path()}"))
+    print(Colors.success(f"Checking database constraints: {db_file or _configured_database()}"))
     env = {"ALEMBIC_DATABASE_URL": f"sqlite:///{db_file}"} if db_file else None
     return run_pipenv(["python", "-m", "backend.alembic.check_constraints_hook"], env=env)
 
@@ -596,7 +626,7 @@ def cmd_db_currencies(args):
     db_file, ok = _existing_db_file(args)
     if not ok:
         return 1
-    print(Colors.success(f"Checking stored currency codes: {db_file or get_database_path()}"))
+    print(Colors.success(f"Checking stored currency codes: {db_file or _configured_database()}"))
     command = ["python", "-m", "backend.app.services.platform.stored_currencies"]
     if db_file is not None:
         command += ["--db-file", str(db_file)]
@@ -608,7 +638,7 @@ def cmd_db_current(args):
     db_file, ok = _existing_db_file(args)
     if not ok:
         return 1
-    print(Colors.success(f"Current migration for: {db_file or get_database_path()}"))
+    print(Colors.success(f"Current migration for: {db_file or _configured_database()}"))
     return run_command_live(_alembic(db_file, "current"))
 
 
@@ -617,13 +647,14 @@ def cmd_db_migrate(args):
     db_file, ok = _existing_db_file(args)
     if not ok:
         return 1
-    db_path = str(db_file or get_database_path())
+    db_path = str(db_file or _configured_database())
     if not check_server_running("creating migrations", strict=True, port=get_server_port_for_db(db_path)):
         return 1
 
     message = args.message
 
     print(Colors.success(f"Creating migration: {message}"))
+    print(Colors.success(f"Comparing the models with: {db_path}"), flush=True)  # before what Alembic writes, when piped
     return run_command_live(_alembic(db_file, "revision", "--autogenerate", "-m", message))
 
 
@@ -632,7 +663,7 @@ def cmd_db_upgrade(args):
     db_file, ok = _named_db_file(args)
     if not ok:
         return 1
-    db_path = str(db_file or get_database_path())
+    db_path = str(db_file or _configured_database())
     if not check_server_running("applying migrations", strict=True, port=get_server_port_for_db(db_path)):
         return 1
 
@@ -647,7 +678,7 @@ def cmd_db_downgrade(args):
     db_file, ok = _existing_db_file(args)
     if not ok:
         return 1
-    db_path = str(db_file or get_database_path())
+    db_path = str(db_file or _configured_database())
     if not check_server_running("rolling back migrations", strict=True, port=get_server_port_for_db(db_path)):
         return 1
 
@@ -656,8 +687,8 @@ def cmd_db_downgrade(args):
 
 
 def cmd_db_create_clean(args):
-    """Delete database and recreate with latest migration."""
-    test_mode = getattr(args, "test", False)
+    """Delete database and recreate with latest migration: the test one with ``--test`` or in test mode."""
+    test_mode = getattr(args, "test", False) or _test_mode_is_on()  # the file deleted is the one Alembic makes again
     if test_mode:
         db_path = Path(get_test_database_path())
     else:
@@ -3154,6 +3185,8 @@ Examples:
         return 0
 
     if hasattr(args, "func"):
+        if args.command == "db":
+            _settle_db_environment()
         return args.func(args) or 0
     else:
         parser.print_help()
