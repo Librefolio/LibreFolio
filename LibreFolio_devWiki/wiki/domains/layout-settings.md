@@ -112,7 +112,7 @@ graph TD
 | Theme store | `frontend/src/lib/stores/app/themeStore.ts` |
 | Language store | `frontend/src/lib/stores/app/language.ts` |
 | i18n translations | `frontend/src/lib/i18n/base/{en,it,fr,es}.json` |
-| Settings page (runtime of the tab registry) | `frontend/src/routes/(app)/settings/+page.svelte` |
+| Settings page (runtime of the tab registry) | `frontend/src/routes/(app)/settings/[...path]/+page.svelte` |
 | Settings tab registry | `frontend/src/lib/features/settings/settingsTabs.ts` |
 | Settings components mkdocs | `mkdocs_src/docs/developer/frontend/components/features/settings/index.md` |
 | Global settings API | `backend/app/api/v1/settings.py` |
