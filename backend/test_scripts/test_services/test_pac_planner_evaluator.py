@@ -25,6 +25,7 @@ import pytest
 
 from backend.app.schemas.pac_allocator.request import PacPlannerRequest
 from backend.app.services.pac_allocator import models as pac_models
+from backend.app.services.pac_allocator.constraints.facts import as_float, build_scenario_facts, planning_fx_rate
 from backend.app.services.pac_allocator.evaluation import evaluator as EV
 from backend.app.services.pac_allocator.evaluation.bounds import transfer_decision_id
 from backend.app.services.pac_allocator.evaluation.candidates import candidate_contract_conflicts
@@ -2608,6 +2609,27 @@ def test_fx_replay_keeps_a_cross_rate_below_the_triangle() -> None:
     assert action.spread_loss > ZERO
     assert _pool_ledger(evaluation, "broker:a", "RON").final_spendable == ZERO
     assert _pool_ledger(evaluation, "broker:a", "USD").final_spendable == ZERO
+
+
+@pytest.mark.parametrize(
+    "cross_rate",
+    [
+        pytest.param(R(2_183_098_592, 10**10), id="above-the-triangle"),
+        # The most a rate cut at ten decimals explains: 5.7e-10 of it above the triangle.
+        pytest.param(R(31, 142) * (ONE + R(57, 10**11)), id="top-of-the-band"),
+        pytest.param(R(2_183_098_591, 10**10), id="below-the-triangle"),
+    ],
+)
+def test_the_model_plans_a_conversion_at_the_replay_s_rate(cross_rate: ExactRatio) -> None:
+    """The solver's rows read the rate as a float (``constraints.facts.planning_fx_rate``), with the cap written a second time:
+    it is the replay's exact one, to the last bits. Without the cap the model would see money the replay does not credit."""
+    (action,) = _planning_rate_replay(cross_rate).fx
+
+    rate = planning_fx_rate(build_scenario_facts(_planning_rate_scenario(cross_rate)), "RON", "USD")
+
+    assert rate == pytest.approx(as_float(action.effective_rate), rel=1e-15, abs=0)
+    if action.effective_rate != cross_rate:
+        assert abs(rate / as_float(cross_rate) - 1) > 1e-10, "PREMISE: the two rates differ by far more than a float's error"
 
 
 def _multi_source_buy_scenario() -> ExactPlannerScenario:
