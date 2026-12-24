@@ -8,6 +8,7 @@ flowchart LR
     subgraph Callers["Callers"]
         Services["portfolio_service<br/>broker_service<br/>lots_analysis_service"]
         Others["AI Export<br/>risk · PAC planner"]
+        Columns["db/<br/>column precision"]
     end
     subgraph Layer["financial_math/"]
         Math["the calculations"]
@@ -21,6 +22,7 @@ flowchart LR
     end
     Services --> Math
     Others --> Math
+    Columns -->|"significant_digits"| Math
     Math --> FX
     Math --> Settings
     Math --> Thresholds
