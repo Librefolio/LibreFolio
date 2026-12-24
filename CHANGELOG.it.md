@@ -86,6 +86,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
   - Il link di un amministratore per reimpostare la password può anche collegare l'account al provider, e ogni collegamento è annunciato per email.
   - Quando la tua email cambia sul provider, un avviso arriva all'indirizzo di prima.
   - Su un'istanza bloccata o oltre il limite di utenti, un account collegato può ancora entrare da lì.
+  - In **Impostazioni › Profilo** colleghi o scolleghi il tuo account. Senza una password, la tua email segue il provider, e **Sincronizza** la aggiorna subito.
+  - In **Impostazioni Globali › Sicurezza**, **Accesso con password** dice chi può usare una password: tutti, solo gli amministratori o nessuno. Prima di una scelta più stretta vedi chi resterebbe fuori.
+  - La scheda **Utenti** segna chi è **Senza accesso**, e gli dà un link per rientrare.
 
 #### 🐳 Docker, backup e documentazione
 
@@ -386,6 +389,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Quando un cambio password falliva, l'app scriveva la password attuale e quella nuova nella console per sviluppatori del browser, dalla 1.2.0. Ora non lo fa più. Se hai condiviso una copia di quella console, cambia la password.
 - Il grafico delle quote di un broker si disegna anche quando un proprietario ha un avatar preso da un altro sito.
 - **Il limite sulle password errate vale anche per i tentativi inviati nello stesso momento.** Molte password errate inviate insieme potevano essere controllate tutte, oltre il limite di 10. Ora ognuna conta prima del controllo, all'accesso, nel cambio di password e di email e in «invia di nuovo il link».
+- Sul telefono, l'email e la data di un account restano dentro la sua riga nella scheda **Utenti**, e un elenco delle impostazioni in fondo alla pagina si apre verso l'alto.
 
 #### 🐳 Docker, backup e documentazione
 
