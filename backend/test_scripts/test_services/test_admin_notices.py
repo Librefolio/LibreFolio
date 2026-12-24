@@ -184,7 +184,8 @@ def test_a_clock_behind_the_last_backup_is_no_reminder_and_no_negative_age() -> 
 def _backed_up(data_dir: Path, days_ago: float) -> datetime:
     """A sound backup completed ``days_ago`` days before now, written as a finished backup writes it."""
     finished = datetime.now(UTC) - timedelta(days=days_ago)
-    last_backup.record(data_dir, "ui", finished, [])
+    with last_backup.recorded(data_dir, "ui", finished, []):
+        pass
     return finished
 
 
@@ -215,6 +216,19 @@ def test_an_overdue_backup_is_a_notice_of_the_backup_tab_until_the_next_one(tmp_
 
     assert _places(notices) == [("backup.stale", "backup", None, "warning")]
     assert notices[0].event == f"{finished.isoformat()}:1"
+    assert len(notices[0].event) <= 64, "the route that stores what was seen takes 64 characters"
+    _backed_up(tmp_path, 0)
+    assert admin_notices.backup_notices(tmp_path) == []
+
+
+def test_a_restore_that_removed_every_backup_is_a_notice_at_once(tmp_path: Path) -> None:
+    _backed_up(tmp_path, 2)
+    assert admin_notices.backup_notices(tmp_path) == []
+
+    last_backup.removed_by_restore(tmp_path, datetime.now(UTC))
+
+    notices = admin_notices.backup_notices(tmp_path)
+    assert _places(notices) == [("backup.stale", "backup", None, "warning")]
     assert len(notices[0].event) <= 64, "the route that stores what was seen takes 64 characters"
     _backed_up(tmp_path, 0)
     assert admin_notices.backup_notices(tmp_path) == []
