@@ -3382,6 +3382,15 @@ def services_tools_lifecycle(verbose: bool = False, test_names: list = None) -> 
     return run_command(cmd, "Tool lifecycle tests", verbose=verbose)
 
 
+def services_tools_worker_startup(verbose: bool = False, test_names: list = None) -> bool:
+    """Test what a Tool worker loads and builds before it answers: no database module, its own Tool only, no snapshot."""
+    print_section("Services: Tool Worker Start-up")
+    print_info("Testing: tools/worker.py (_execute) and tools/registry.py (load_definition), each job in a fresh interpreter")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_tools_worker_startup.py", test_names)
+    return run_command(cmd, "Tool worker start-up tests", verbose=verbose)
+
+
 def services_tool_settings_contract(verbose: bool = False, test_names: list = None) -> bool:
     """Test the settings of the Tool family: rules, quarantine, tool-code keys, worker binding, refusal of an unconfigured Tool."""
     print_section("Services: Tool Settings Contract")
@@ -6184,6 +6193,15 @@ Note: No backend server required.
         services_tools_registry,
         name="Tool Registry",
         desc="Typed plugins, transactional discovery, quarantine and read-only catalog",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "tools-worker-startup",
+        services_tools_worker_startup,
+        name="Tool Worker Start-up",
+        desc="PN-AVVIO: every shipped Tool, a preview and a plan each in a fresh interpreter through the worker's _execute: it answers, no sqlalchemy, sqlmodel, aiosqlite or backend.app.db module is loaded, only its own Tool is built, once, and no snapshot is published; a Tool loaded alone is the published one, byte for byte",
+        # PURE: short-lived interpreters on the shipped registry; no DB, no server, no network, no process group signalled.
         isolation="pure",
     )
     add_test(
