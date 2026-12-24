@@ -55,7 +55,8 @@
         "backup_job_not_found": "This backup is no longer on the server: create a new one.",
         "network": "The server could not be reached.",
         "unexpected": "The server answered with an error: reload the page and try again.",
-        "password_too_weak": "The password does not meet the rules of a backup's password."
+        "password_too_weak": "The password does not meet the rules of a backup's password.",
+        "backup_database_damaged": "The backup failed: the database is damaged. Before anything else, read «A Damaged Database» in the guide."
       },
       "toast": {
         "warnings": "Backup ready, with warnings: check them before you rely on it."
@@ -103,7 +104,8 @@
         "allowed_backups_not_enough": "the backups you allowed were not enough to make room for the safety backup, and the data was not touched",
         "allowed_backups_not_enough_missing": "the backups you allowed were not enough to make room for the safety backup, {missing} more were needed; none of them was deleted",
         "allowed_backups_not_enough_removed": "the backups you allowed were not enough to make room for the safety backup; {removed, plural, one {# of them was deleted} other {# of them were deleted}}, and the data was not touched",
-        "unknown": "the reason is in the server's log"
+        "unknown": "the reason is in the server's log",
+        "allowed_backups_not_enough_stuck": "{stuck, plural, one {# of the backups you allowed could not be deleted} other {# of the backups you allowed could not be deleted}}, so there was no room for the safety backup; the data was not touched"
       },
       "waiting": {
         "backup_running": "At the last start a backup was running: the next start applies it.",
@@ -169,7 +171,8 @@
         "allow": {
           "notice": "To make room for the safety backup, all the backups listed below may be deleted: download them now if you need them.",
           "total": "{count, plural, one {# backup} other {# backups}}, {size} in all",
-          "check": "I understand: the backups listed may be deleted"
+          "check": "I understand: the backups listed may be deleted",
+          "optional": "There is probably enough room: you can go on without ticking the box. If there is not, the restore waits and the data stays as it is."
         },
         "label": "Confirmation word",
         "button": "Restore and restart",
@@ -185,7 +188,8 @@
         "stillPending": "LibreFolio restarted, but the restore was not applied. {waiting}",
         "back": "Back to Backup",
         "failedTitle": "The restore did not go through",
-        "stateUnreadable": "The state of the restore cannot be read ({reason}): LibreFolio serves no data until the administrator runs ./dev.py backup pending on the server."
+        "stateUnreadable": "The state of the restore cannot be read ({reason}): LibreFolio serves no data until the administrator runs ./dev.py backup pending on the server.",
+        "stillWaitingTitle": "The restore is still waiting"
       },
       "errors": {
         "backup_upload_empty": "The file is empty.",
@@ -250,7 +254,8 @@
         "owner_choice_required": "Choose the account that becomes the owner's before confirming.",
         "owner_choice_invalid": "The chosen account cannot become the owner's: choose one of those offered.",
         "owner_email_not_set": "LIBREFOLIO_ADMIN_EMAIL is not set: the owner's account cannot be chosen. Ask the hosting provider.",
-        "owner_conflict": "The backup holds two accounts with one address or one name, the owner's address as another account's name, or an administrator still waiting for its setup link: it cannot be restored here."
+        "owner_conflict": "The backup holds two accounts with one address or one name, the owner's address as another account's name, or an administrator still waiting for its setup link: it cannot be restored here.",
+        "backups_not_removable_restart": "The list of backups changed while you were reading it, so LibreFolio did not restart. Read the list once more, then try again."
       },
       "password": {
         "intro": "A secure backup: type the password it was made with.",
@@ -278,6 +283,14 @@
         "backupOf": "Backup of {date}, kept on this server.",
         "preparing": "Getting the backup ready for its check…",
         "alreadyWaiting": "A restore already waits for the next start of LibreFolio. Restart or cancel it in «Restore an archive» first."
+      },
+      "space": {
+        "askYes": "At the last start there was no room for the safety backup: it fits only if all the backups listed below are deleted. Download them if you need them, then allow it and restart, or free {missing} some other way.",
+        "free": "There is not enough free space on the server for the safety backup of the data of now, made before the data is replaced: free at least {missing}, then restart LibreFolio to apply it.",
+        "now": "At the last start there was no room for the safety backup of the data of now. There is room now: restart LibreFolio to apply it.",
+        "allowed": "Already allowed: to make room for the safety backup, the next start may delete the backups listed below. Restart LibreFolio to apply the restore.",
+        "allowedShort": "Already allowed, but the backups you allowed are no longer enough to make room for the safety backup: free at least {missing} before you restart, or the restore cancels itself.",
+        "goBack": "The safety backup fits only if the backups listed on the Backup tab are deleted: go back to the backup to decide."
       }
     },
     "checks": {
