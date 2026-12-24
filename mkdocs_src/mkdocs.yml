@@ -117,6 +117,7 @@ plugins:
             Portfolio rebalancer: Ribilanciatore
             "1. Scenario, Cash, Brokers and Assets": "1. Scenario, liquidità, broker e asset"
             "2. Routing and Targets": "2. Route e obiettivi"
+            "Cash in the Targets": "La cassa negli obiettivi"
             "3. FX (Only When Needed)": "3. FX (solo se serve)"
             "4. Strategy and Calculation": "4. Strategia e calcolo"
             "5. Reading the Result": "5. Leggere il risultato"
@@ -646,6 +647,7 @@ plugins:
             Portfolio rebalancer: Rééquilibreur de portefeuille
             "1. Scenario, Cash, Brokers and Assets": "1. Scénario, liquidités, courtiers et actifs"
             "2. Routing and Targets": "2. Routes et cibles"
+            "Cash in the Targets": "Les liquidités dans les cibles"
             "3. FX (Only When Needed)": "3. Change (seulement si nécessaire)"
             "4. Strategy and Calculation": "4. Stratégie et calcul"
             "5. Reading the Result": "5. Lire le résultat"
@@ -1175,6 +1177,7 @@ plugins:
             Portfolio rebalancer: Reequilibrador de cartera
             "1. Scenario, Cash, Brokers and Assets": "1. Escenario, liquidez, brókeres y activos"
             "2. Routing and Targets": "2. Rutas y objetivos"
+            "Cash in the Targets": "La liquidez en los objetivos"
             "3. FX (Only When Needed)": "3. Cambio (solo si hace falta)"
             "4. Strategy and Calculation": "4. Estrategia y cálculo"
             "5. Reading the Result": "5. Leer el resultado"
@@ -1810,7 +1813,9 @@ nav:
           - PAC allocator:
               - Overview: user/tools/pac-allocator/index.md
               - "1. Scenario, Cash, Brokers and Assets": user/tools/pac-allocator/scenario.md
-              - "2. Routing and Targets": user/tools/pac-allocator/routing-targets.md
+              - "2. Routing and Targets":
+                  - Overview: user/tools/pac-allocator/routing-targets.md
+                  - "Cash in the Targets": user/tools/pac-allocator/cash-targets.md
               - "3. FX (Only When Needed)": user/tools/pac-allocator/fx.md
               - "4. Strategy and Calculation": user/tools/pac-allocator/strategy.md
               - "5. Reading the Result": user/tools/pac-allocator/result.md
