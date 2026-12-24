@@ -55,7 +55,8 @@
         "backup_job_not_found": "Cette sauvegarde n'est plus sur le serveur : créez-en une nouvelle.",
         "network": "Le serveur ne répond pas.",
         "unexpected": "Le serveur a répondu par une erreur : rechargez la page et réessayez.",
-        "password_too_weak": "Le mot de passe ne respecte pas les règles du mot de passe d'une sauvegarde."
+        "password_too_weak": "Le mot de passe ne respecte pas les règles du mot de passe d'une sauvegarde.",
+        "backup_database_damaged": "La sauvegarde a échoué : la base de données est endommagée. Avant toute chose, lisez « Une base de données endommagée » dans le guide."
       },
       "toast": {
         "warnings": "Sauvegarde prête, avec des avertissements : vérifiez-les avant de vous y fier."
@@ -103,7 +104,8 @@
         "allowed_backups_not_enough": "les sauvegardes que vous avez acceptées ne suffisaient pas à faire de la place à la sauvegarde de sécurité, et les données n'ont pas été touchées",
         "allowed_backups_not_enough_missing": "les sauvegardes que vous avez acceptées ne suffisaient pas à faire de la place à la sauvegarde de sécurité, il manquait encore {missing} ; aucune n'a été supprimée",
         "allowed_backups_not_enough_removed": "les sauvegardes que vous avez acceptées ne suffisaient pas à faire de la place à la sauvegarde de sécurité ; {removed, plural, one {# a été supprimée} other {# ont été supprimées}}, et les données n'ont pas été touchées",
-        "unknown": "la raison est dans le journal du serveur"
+        "unknown": "la raison est dans le journal du serveur",
+        "allowed_backups_not_enough_stuck": "{stuck, plural, one {une des sauvegardes que vous avez acceptées n'a pas pu être supprimée} other {# des sauvegardes que vous avez acceptées n'ont pas pu être supprimées}}, il n'y avait donc pas de place pour la sauvegarde de sécurité ; les données n'ont pas été touchées"
       },
       "waiting": {
         "backup_running": "Au dernier démarrage, une sauvegarde était en cours : le prochain démarrage l'applique.",
@@ -169,7 +171,8 @@
         "allow": {
           "notice": "Pour faire de la place à la sauvegarde de sécurité, toutes les sauvegardes listées ci-dessous pourraient être supprimées : téléchargez-les maintenant si vous en avez besoin.",
           "total": "{count, plural, one {# sauvegarde} other {# sauvegardes}}, {size} au total",
-          "check": "J'ai compris : les sauvegardes listées peuvent être supprimées"
+          "check": "J'ai compris : les sauvegardes listées peuvent être supprimées",
+          "optional": "La place devrait suffire : vous pouvez continuer sans cocher la case. Si elle ne suffit pas, la restauration reste en attente et les données restent telles quelles."
         },
         "label": "Mot de confirmation",
         "button": "Restaurer et redémarrer",
@@ -185,7 +188,8 @@
         "stillPending": "LibreFolio a redémarré, mais la restauration n'a pas été appliquée. {waiting}",
         "back": "Retour à la sauvegarde",
         "failedTitle": "La restauration n'a pas abouti",
-        "stateUnreadable": "L'état de la restauration ne peut pas être lu ({reason}) : LibreFolio ne sert aucune donnée tant que l'administrateur n'exécute pas ./dev.py backup pending sur le serveur."
+        "stateUnreadable": "L'état de la restauration ne peut pas être lu ({reason}) : LibreFolio ne sert aucune donnée tant que l'administrateur n'exécute pas ./dev.py backup pending sur le serveur.",
+        "stillWaitingTitle": "La restauration attend encore"
       },
       "errors": {
         "backup_upload_empty": "Le fichier est vide.",
@@ -250,7 +254,8 @@
         "owner_choice_required": "Choisissez le compte qui devient celui du propriétaire avant de confirmer.",
         "owner_choice_invalid": "Le compte choisi ne peut pas devenir celui du propriétaire : choisissez-en un parmi ceux proposés.",
         "owner_email_not_set": "LIBREFOLIO_ADMIN_EMAIL n'est pas définie : le compte du propriétaire ne peut pas être choisi. Demandez à l'hébergeur.",
-        "owner_conflict": "La sauvegarde contient deux comptes avec la même adresse ou le même nom, l'adresse du titulaire comme nom d'un autre compte, ou un administrateur qui attend encore son lien de configuration : elle ne peut pas être restaurée ici."
+        "owner_conflict": "La sauvegarde contient deux comptes avec la même adresse ou le même nom, l'adresse du titulaire comme nom d'un autre compte, ou un administrateur qui attend encore son lien de configuration : elle ne peut pas être restaurée ici.",
+        "backups_not_removable_restart": "La liste des sauvegardes a changé pendant que vous la lisiez : LibreFolio n'a donc pas redémarré. Relisez la liste, puis réessayez."
       },
       "password": {
         "intro": "Une sauvegarde sécurisée : saisissez le mot de passe avec lequel elle a été faite.",
@@ -278,6 +283,14 @@
         "backupOf": "Sauvegarde du {date}, conservée sur ce serveur.",
         "preparing": "Préparation de la sauvegarde pour sa vérification…",
         "alreadyWaiting": "Une restauration attend déjà le prochain démarrage de LibreFolio. Redémarrez ou annulez-la d'abord dans « Restaurer une archive »."
+      },
+      "space": {
+        "askYes": "Au dernier démarrage, il n'y avait pas de place pour la sauvegarde de sécurité : elle ne tient que si toutes les sauvegardes listées ci-dessous sont supprimées. Téléchargez-les si vous en avez besoin, puis donnez votre accord et redémarrez, ou libérez {missing} autrement.",
+        "free": "Il n'y a pas assez d'espace libre sur le serveur pour la sauvegarde de sécurité des données actuelles, faite avant de les remplacer : libérez au moins {missing}, puis redémarrez LibreFolio pour l'appliquer.",
+        "now": "Au dernier démarrage, il n'y avait pas de place pour la sauvegarde de sécurité des données actuelles. Il y en a maintenant : redémarrez LibreFolio pour l'appliquer.",
+        "allowed": "Accord déjà donné : pour faire de la place à la sauvegarde de sécurité, le prochain démarrage peut supprimer les sauvegardes listées ci-dessous. Redémarrez LibreFolio pour appliquer la restauration.",
+        "allowedShort": "Accord déjà donné, mais les sauvegardes acceptées ne suffisent plus à faire de la place à la sauvegarde de sécurité : libérez au moins {missing} avant de redémarrer, sinon la restauration s'annule toute seule.",
+        "goBack": "La sauvegarde de sécurité ne tient que si les sauvegardes listées dans l'onglet Sauvegarde sont supprimées : revenez à la sauvegarde pour décider."
       }
     },
     "checks": {

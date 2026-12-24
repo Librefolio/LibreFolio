@@ -55,7 +55,8 @@
         "backup_job_not_found": "Esta copia de seguridad ya no está en el servidor: crea una nueva.",
         "network": "El servidor no responde.",
         "unexpected": "El servidor respondió con un error: recarga la página e inténtalo de nuevo.",
-        "password_too_weak": "La contraseña no cumple las reglas de la contraseña de una copia."
+        "password_too_weak": "La contraseña no cumple las reglas de la contraseña de una copia.",
+        "backup_database_damaged": "La copia ha fallado: la base de datos está dañada. Antes de nada, lee «Una base de datos dañada» en la guía."
       },
       "toast": {
         "warnings": "Copia de seguridad lista, con avisos: revísalos antes de confiar en ella."
@@ -103,7 +104,8 @@
         "allowed_backups_not_enough": "las copias que aprobaste no bastaban para hacer sitio a la copia de seguridad previa, y los datos no se han tocado",
         "allowed_backups_not_enough_missing": "las copias que aprobaste no bastaban para hacer sitio a la copia de seguridad previa, faltaban otros {missing}; no se eliminó ninguna",
         "allowed_backups_not_enough_removed": "las copias que aprobaste no bastaban para hacer sitio a la copia de seguridad previa; {removed, plural, one {se eliminó #} other {se eliminaron #}}, y los datos no se han tocado",
-        "unknown": "el motivo está en el registro del servidor"
+        "unknown": "el motivo está en el registro del servidor",
+        "allowed_backups_not_enough_stuck": "{stuck, plural, one {una de las copias que aprobaste no se pudo eliminar} other {# de las copias que aprobaste no se pudieron eliminar}}, así que no había sitio para la copia de seguridad previa; los datos no se han tocado"
       },
       "waiting": {
         "backup_running": "En el último inicio había una copia de seguridad en curso: la aplica el próximo inicio.",
@@ -169,7 +171,8 @@
         "allow": {
           "notice": "Para hacer sitio a la copia de seguridad previa, podrían eliminarse todas las copias de la lista de abajo: descárgalas ahora si las necesitas.",
           "total": "{count, plural, one {# copia} other {# copias}}, {size} en total",
-          "check": "Entiendo: las copias de la lista pueden eliminarse"
+          "check": "Entiendo: las copias de la lista pueden eliminarse",
+          "optional": "El espacio debería bastar: puedes continuar sin marcar la casilla. Si no basta, la restauración queda en espera y los datos siguen como están."
         },
         "label": "Palabra de confirmación",
         "button": "Restaurar y reiniciar",
@@ -185,7 +188,8 @@
         "stillPending": "LibreFolio se reinició, pero la restauración no se aplicó. {waiting}",
         "back": "Volver a la copia de seguridad",
         "failedTitle": "La restauración no se completó",
-        "stateUnreadable": "El estado de la restauración no se puede leer ({reason}): LibreFolio no sirve datos hasta que el administrador ejecute ./dev.py backup pending en el servidor."
+        "stateUnreadable": "El estado de la restauración no se puede leer ({reason}): LibreFolio no sirve datos hasta que el administrador ejecute ./dev.py backup pending en el servidor.",
+        "stillWaitingTitle": "La restauración sigue en espera"
       },
       "errors": {
         "backup_upload_empty": "El archivo está vacío.",
@@ -250,7 +254,8 @@
         "owner_choice_required": "Elige la cuenta que pasa a ser del titular antes de confirmar.",
         "owner_choice_invalid": "La cuenta elegida no puede pasar a ser del titular: elige una de las propuestas.",
         "owner_email_not_set": "LIBREFOLIO_ADMIN_EMAIL no está configurada: no se puede elegir la cuenta del titular. Pregunta al proveedor del alojamiento.",
-        "owner_conflict": "La copia contiene dos cuentas con la misma dirección o el mismo nombre, la dirección del titular como nombre de otra cuenta, o un administrador que aún espera su enlace de configuración: no se puede restaurar aquí."
+        "owner_conflict": "La copia contiene dos cuentas con la misma dirección o el mismo nombre, la dirección del titular como nombre de otra cuenta, o un administrador que aún espera su enlace de configuración: no se puede restaurar aquí.",
+        "backups_not_removable_restart": "La lista de copias cambió mientras la leías, así que LibreFolio no se ha reiniciado. Vuelve a leer la lista e inténtalo de nuevo."
       },
       "password": {
         "intro": "Una copia segura: escribe la contraseña con la que se hizo.",
@@ -278,6 +283,14 @@
         "backupOf": "Copia de seguridad del {date}, guardada en este servidor.",
         "preparing": "Preparando la copia de seguridad para su comprobación…",
         "alreadyWaiting": "Ya hay una restauración esperando el próximo inicio de LibreFolio. Reiníciala o cancélala primero en «Restaurar un archivo»."
+      },
+      "space": {
+        "askYes": "En el último arranque no había sitio para la copia de seguridad previa: solo cabe si se eliminan todas las copias de la lista de abajo. Descárgalas si las necesitas, luego da tu permiso y reinicia, o libera {missing} de otra forma.",
+        "free": "No hay suficiente espacio libre en el servidor para la copia de seguridad de los datos actuales, hecha antes de sustituirlos: libera al menos {missing} y reinicia LibreFolio para aplicarla.",
+        "now": "En el último arranque no había sitio para la copia de seguridad de los datos actuales. Ahora lo hay: reinicia LibreFolio para aplicarla.",
+        "allowed": "El permiso ya está dado: para hacer sitio a la copia de seguridad previa, el próximo arranque puede eliminar las copias de la lista de abajo. Reinicia LibreFolio para aplicar la restauración.",
+        "allowedShort": "El permiso ya está dado, pero ahora las copias aprobadas no bastan para hacer sitio a la copia de seguridad previa: libera al menos {missing} antes de reiniciar o la restauración se cancelará sola.",
+        "goBack": "La copia de seguridad previa solo cabe si se eliminan las copias de la lista de la pestaña de copias: vuelve a las copias para decidir."
       }
     },
     "checks": {
