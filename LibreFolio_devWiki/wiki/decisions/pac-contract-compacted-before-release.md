@@ -21,6 +21,10 @@ related:
 > takes a required purchase (`required_minimum` removed, M19: a minimum on the target entry replaces it), and the
 > solution carries `plan_accounts`. The compaction rules below still hold. The wire fixtures are now
 > `pac_plan_request.*.2-0-0.json` and `rebalancer_plan_request.*.2-0-0.json`.
+>
+> **Update of 2026-12-24 (release 1.5).** The contract served is **`2.1.0`**: `2.0.0` was released with 1.4, so the first
+> change after it raised the version, once for the whole release. Its largest saving is in the exposures, now grouped —
+> [[decisions/planner-compact-exposures-and-size-limits]].
 
 ## Context
 
@@ -77,7 +81,7 @@ floor is zero; a BUY route without a fee schedule pays no commission — the nor
 | Role | Path |
 |------|------|
 | Contract (defaults, optional fields, strict model config) | `backend/app/schemas/pac_allocator/request.py`, `backend/app/schemas/pac_allocator/base.py` |
-| Implicit fee schedules, babel minor units | `backend/app/services/pac_allocator/normalize.py` |
+| Implicit fee schedules | `backend/app/services/pac_allocator/normalize/brokers.py` |
 | Issue codes | `backend/app/services/pac_allocator/issues.py` |
 | Request builder (compact form) | `frontend/src/lib/features/tools/pac-allocator/planner/request.ts` |
 | Schema tests | `backend/test_scripts/test_schemas/test_pac_planner_schemas.py` |

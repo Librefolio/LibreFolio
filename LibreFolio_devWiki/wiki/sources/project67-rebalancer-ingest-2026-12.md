@@ -35,7 +35,8 @@ the lane's and the consultant's, on synthetic requests, not re-run.
 What 1.4 delivers for the two planner Tools, beyond the score: a cash rule that makes every Rebalancer plan executable;
 continuous money in SCIP with a one-minor-unit reserve per rounded posting and a wide model for tight cash bands; limits
 on every entry; a proof badge with a margin; three searches timed by usable CPUs, with streamed phases; the broker's
-operating profile; and the PAC on the same engine (SLIP). «Invest and sell» and «pause and resume» are not delivered.
+operating profile; and the PAC on the same engine (SLIP). «Invest and sell» and «pause and resume» are not
+delivered in 1.4: they come with 1.5 ([[sources/release-1.5-planner-2026-12]]).
 
 ## Key Takeaways
 - **Converted money never travels** (R1, R2): one signed balance per cell, so transfers, then conversions, then

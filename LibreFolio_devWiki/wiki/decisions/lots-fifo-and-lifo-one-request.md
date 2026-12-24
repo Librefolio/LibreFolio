@@ -13,6 +13,7 @@ related:
   - problems/lots-failed-when-a-transfer-crossed-the-broker-scope
   - decisions/transfer-auto-cost-from-sending-broker
   - decisions/rewards-apart-or-in-lots
+  - decisions/ai-export-lots-fifo-and-lifo-side-by-side
   - concepts/fifo-lot-tracking
   - sources/release14-rewards-lifo-global-view-2026-11
 ---
@@ -38,7 +39,7 @@ only FIFO. Project 69 (approved 11/11/2026, delivered 12/11/2026 in lots L1–L5
 | D9, D12 | A selector only, no side-by-side comparison; **one lot selection**, kept when the method changes (the lots are the same) |
 | D10 | A lot is dated at its opening **with the data the calculator has** (option a) |
 | D11 | Symmetric response: common parts on top, `methods` for what changes. A breaking change of the endpoint |
-| D5–D8 | Names `fifo/` and `Fifo*` stay; the Dashboard's holding window stays FIFO; AI Export stays FIFO in 1.4; the theory page cites the Italian rule |
+| D5–D8 | Names `fifo/` and `Fifo*` stay; the Dashboard's holding window stays FIFO; AI Export stays FIFO in 1.4 (both methods since 1.5: [[decisions/ai-export-lots-fifo-and-lifo-side-by-side]]); the theory page cites the Italian rule |
 
 ### One replay engine, one queue
 
@@ -127,7 +128,8 @@ event dates, which are the same set.
   queue is per broker while the LIFO rule does not name the account (D3; sources disagree, the literal reading is one
   queue per taxpayer); in the managed regime the figure closest to the law is the average-cost realized gain of the
   Dashboard, not any lot method.
-- Backlog: a default or a preference (D1), LIFO in AI Export (D7), choosing the lot (SelectID), the rename (D5), an
+- Closed in 1.5: LIFO in AI Export (D7), [[decisions/ai-export-lots-fifo-and-lifo-side-by-side]].
+- Backlog: a default or a preference (D1), choosing the lot (SelectID), the rename (D5), an
   arriving leg that carries the purchase dates, one LIFO queue across brokers (D3), «buy and transfer away the same
   day», which still fails (LIFO-1).
 

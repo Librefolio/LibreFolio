@@ -1,7 +1,7 @@
 ---
 title: "Domain: DASHBOARD"
 category: domain
-features: [F-054, F-055, F-100, F-111, F-112, F-113]
+features: [F-054, F-055, F-100, F-111, F-112, F-113, F-115, F-116]
 status: implemented
 mkdocs: null
 ---
@@ -50,6 +50,8 @@ are surfaced via `DataQualityBanner`, reading the now-populated `data_quality` f
 | [[F-111]] | Risk tab of the Dashboard and broker pages (L1–L4) | frontend | display — four progressive risk questions; the simulation rung stays beta | documented |
 | [[F-112]] | Risk Lab of Asset Global | frontend | display — compares a selection of assets | documented |
 | [[F-113]] | Risk tab of Asset Detail (the levels on one asset) | frontend | display — one asset's risk, money on your position (RN-17, 1.4) | implemented |
+| [[F-115]] | Risk trajectory and yearly returns | fullstack | display — a time bar on the risk/return chart; bars by calendar year (1.5) | documented |
+| [[F-116]] | Coupon calendar | fullstack | display — the bonds' payments, collected and expected, on the Overview (1.5) | implemented |
 
 ## Architecture at a glance
 
@@ -87,8 +89,23 @@ graph TD
   of its brokers, ratios come from the sums, and a sale keeps the selling broker's cost; `group_by=asset` on
   `POST /portfolio/report`.
 
+**Release 1.5, in preparation**
+
+- [[decisions/portfolio-risk-reads-its-own-daily-series]] — the Risk tab measures what was really held, day by day, not
+  today's holdings replayed over the past; on which days the return is read: [[concepts/risk-observation-days]].
+- [[decisions/yearly-returns-over-the-portfolio-life]] — the yearly bars ignore the page's period on purpose;
+  [[entities/risk-trajectory]] — how the time bar works.
+- [[decisions/twrr-day-with-new-money-split-at-the-purchase]] — what a deposit does to the return of its day.
+- [[entities/coupon-calendar]] — how an income finds the payment it belongs to.
+- Reading the figures: [[decisions/numbers-limited-by-significant-digits]],
+  [[concepts/compact-numbers-in-tables-full-in-copy]], [[decisions/arrow-replaces-the-sign]],
+  [[decisions/chart-details-box-pinned-on-click]].
+
 ## Known problems / limitations
 
+- Resolved (1.5): [[problems/zero-price-failed-the-whole-risk-page]] — one stored price of zero took down the whole Risk tab.
+- Resolved (1.3): [[problems/share-mismatch-warning-never-left-the-classifier]] — the notice on a transfer between brokers owned
+  at different shares existed and nobody ever saw it.
 - [[problems/datatable-column-resize-noop]] — DataTable column-resize handle is a no-op in some tables
   (unrelated pre-existing frontend bug, low priority). *2026-11-07 lint: `resolved` (updated 2026-10-15).*
 - [[problems/test-transaction-implied-constructor-mismatch]] — `test_transaction_implied.py` (6 tests) fails
@@ -113,10 +130,16 @@ cross-cutting chart-resolution/semantic-zoom work) is done — archived, see
 Later ideas:
 - [[F-085]] QuarkAI Assistant — AI-powered portfolio commentary and question-answering (long-term idea).
 
+## Where this comes from
+
+- Release 1.4: [[sources/project70-80-risk-allocation-mechanical-1-4]], [[sources/release14-rewards-lifo-global-view-2026-11]].
+- Release 1.5: [[sources/release15-trajectory-2026-12]], [[sources/release15-portfolio-backend-2026-12]], [[sources/release15-frontend-2026-12]].
+
 ## Source files
 
 | Role | Path |
 |------|------|
+| Risk tab | `frontend/src/lib/features/risk/levels/RiskLevelsPanel.svelte` |
 | Dashboard page (mounts `PortfolioView`) | `frontend/src/routes/(app)/dashboard/+page.svelte` |
 | Page body shared with the broker page | `frontend/src/lib/features/portfolio-view/PortfolioView.svelte` |
 | API endpoint | `backend/app/api/v1/portfolio_api.py` |
