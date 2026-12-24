@@ -52,6 +52,7 @@ Rounding top-ups, cash limits missed by rounding, «infeasible» with limits and
 | `test_services/test_pac_planner_cash_rule.py` | `services pac-planner-cash-rule` | The Rebalancer's cash rule |
 | `test_services/test_pac_planner_cents_outside.py` | `services pac-planner-cents-outside` | Continuous money with posting reserves |
 | `test_services/test_pac_planner_soundness.py` | `services pac-planner-soundness` | The distance's squares, one variable each |
+| `test_services/test_pac_planner_second_proof.py` | `services pac-planner-second-proof` | The PAC's second proof: the known false proofs, plans made worse on purpose, the time that ends, the pause |
 | `test_services/test_pac_planner_plan_sequence.py` | `services pac-planner-sequence` | The order of the plan's steps |
 | `test_services/test_pac_planner_oracle.py` | `services pac-planner-oracle` | The test-only exhaustive oracle, cross-checking SCIP and the evaluator on small domains |
 | `test_services/test_pac_planner_planner.py` | `services pac-planner-service` | `plan_pac_allocation` and `plan_rebalancing` end to end, the do-nothing rule, the SCIP-import isolation |

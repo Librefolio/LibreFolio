@@ -217,7 +217,7 @@ def _log_engine_failure(exc: Exception, execution_id: str) -> None:
 @register_plugin(ToolPluginRegistry)
 class PacAllocatorTool(ToolPlugin):
     contract_version = "2.1.0"
-    implementation_version = "2.1.1"
+    implementation_version = "2.1.2"
 
     services = (
         ToolService(

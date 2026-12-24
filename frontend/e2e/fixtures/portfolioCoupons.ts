@@ -24,8 +24,9 @@
  * | Beta | +160 | date only (a floating coupon still to be fixed) |
  * | Beta | +400 | maturity |
  *
- * Plus one bond without a calendar. «a» is today, or `periodToDaysAgo` days ago; «next» is the first held day on or after «a»
- * (ties: the bond's name first, as the table orders them). All figures invented.
+ * Plus one bond without a calendar. «a» is today, or `periodToDaysAgo` days ago. As the backend answers: each bond has its own
+ * «next», its first payment day on or after «a» (two on the same day here), and `months` holds every month from the period's
+ * start to the last maturity, the empty ones too. All figures invented.
  */
 import type {Page} from '@playwright/test';
 import {schemas} from '../../src/lib/api/generated';
@@ -116,12 +117,10 @@ function paymentDay(spec: Day, reference: string, isNext: boolean) {
 export function inventedCouponSection(options: InventedCouponOptions = {}) {
     const today = dayFromToday(0);
     const reference = dayFromToday(-(options.periodToDaysAgo ?? 0));
-    const held = [...ALPHA_DAYS.map((spec) => ({bond: 'Alpha Bond', spec})), ...BETA_DAYS.filter((spec) => spec.status !== 'not_held').map((spec) => ({bond: 'Beta Bond', spec}))]
-        .filter(({spec}) => dayFromToday(spec.offset) >= reference)
-        .sort((a, b) => dayFromToday(a.spec.offset).localeCompare(dayFromToday(b.spec.offset)) || a.bond.localeCompare(b.bond));
-    const next = held[0];
-    const nextOf = (bond: string, spec: Day) => next !== undefined && next.bond === bond && next.spec === spec;
-    const days = (bond: string, specs: Day[]) => specs.map((spec) => paymentDay(spec, reference, nextOf(bond, spec)));
+    const days = (specs: Day[]) => {
+        const next = specs.find((spec) => dayFromToday(spec.offset) >= reference);
+        return specs.map((spec) => paymentDay(spec, reference, spec === next));
+    };
 
     const alphaMaturity = dayFromToday(220);
     const betaMaturity = dayFromToday(400);
@@ -138,7 +137,7 @@ export function inventedCouponSection(options: InventedCouponOptions = {}) {
             amounts_missing: [],
             rate_periods: [],
             held: [{start: dayFromToday(-350), through: null, nominal: money(1000)}],
-            payment_days: days('Alpha Bond', ALPHA_DAYS),
+            payment_days: days(ALPHA_DAYS),
             redemption: {pay_date: alphaMaturity, amount_per_100: '100.0000', expected: money(1000), expected_report: money(1000), is_past: false},
         },
         {
@@ -153,37 +152,41 @@ export function inventedCouponSection(options: InventedCouponOptions = {}) {
             amounts_missing: [],
             rate_periods: [],
             held: [{start: dayFromToday(-200), through: null, nominal: money(1000)}],
-            payment_days: days('Beta Bond', BETA_DAYS),
+            payment_days: days(BETA_DAYS),
             redemption: null,
         },
     ];
 
-    // The bars: one month per month with a payment day, from the first to the last
+    // The bars: every month from the period's start to the last maturity, the empty ones too
+    const periodFrom = dayFromToday(-365);
     const byMonth = new Map<string, {year: number; month: number; collected: number; expected: number; unknown: number}>();
+    let [year, month] = periodFrom.split('-').map(Number);
+    for (let key = periodFrom.slice(0, 7); key <= betaMaturity.slice(0, 7); key = `${year}-${String(month).padStart(2, '0')}`) {
+        byMonth.set(key, {year, month, collected: 0, expected: 0, unknown: 0});
+        [year, month] = month === 12 ? [year + 1, 1] : [year, month + 1];
+    }
     for (const bond of bonds) {
         for (const entry of bond.payment_days) {
             if (entry.status === 'not_held') continue;
             const key = entry.pay_date.slice(0, 7);
-            const month = byMonth.get(key) ?? {year: Number(key.slice(0, 4)), month: Number(key.slice(5, 7)), collected: 0, expected: 0, unknown: 0};
-            if (entry.collected) month.collected += Number(entry.collected);
-            else if (entry.expected) month.expected += Number(entry.expected);
-            if (entry.certainty === 'date_only') month.unknown += 1;
-            byMonth.set(key, month);
+            const total = byMonth.get(key);
+            if (!total) continue;
+            if (entry.collected) total.collected += Number(entry.collected);
+            else if (entry.expected) total.expected += Number(entry.expected);
+            if (entry.certainty === 'date_only') total.unknown += 1;
         }
     }
-    const months = [...byMonth.entries()]
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([, month]) => ({year: month.year, month: month.month, collected: money(month.collected), expected: money(month.expected), unknown: month.unknown, other_currencies_collected: money(0), other_currencies_expected: money(0)}));
+    const months = [...byMonth.values()].map((total) => ({...total, collected: money(total.collected), expected: money(total.expected), other_currencies_collected: money(0), other_currencies_expected: money(0)}));
 
     const section = {
-        period_from: dayFromToday(-365),
+        period_from: periodFrom,
         period_to: reference,
         today,
         currency: 'EUR',
         bonds,
         months,
         period_collected: {gross: money(40), net: money(34.8)},
-        next_12_months: {expected: money(100), collected: money(0), unknown: 1},
+        next_12_months: {expected: money(70), collected: money(0), unknown: 1},
         without_calendar: [{asset_id: WITHOUT_ID, name: 'Gamma Bond', missing: ['coupon_type', 'coupon_rate']}],
         unmatched_income: 0,
         missing_fx_pairs: [],

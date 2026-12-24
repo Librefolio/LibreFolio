@@ -369,6 +369,9 @@ class RestoreStageReport(BaseModel):
     # list of GET /backup/instance/jobs says the rest of each): the restore removes them only when its confirmation names
     # them (allow_removing_backups). Empty: no yes is needed, or with the blocker storage_limit it would not be enough.
     backups_to_allow: list[str] = []
+    # L10: with backups_to_allow, how sure it is that their room is needed: certain, the disk's check says so; possible, only
+    # when the work folder and the data share one disk, which may lack it while the archive is built. Null without them.
+    room_missing: Literal["certain", "possible"] | None = None
     control_totals: Literal["same", "changed", "absent", "other_version", "unreadable"]
     control_totals_differences: list[RestoreTotalsDifference]
     control_totals_differences_count: int = Field(ge=0)
@@ -475,6 +478,11 @@ class RestoreStatus(BaseModel):
     waiting: Literal["backup_running", "other_data_directory", "server_running", "instance_blocked", "no_space"] | None = None
     safety_backup_restored: bool = False
     upload_limit_mb: int | None = Field(default=None, ge=0)
+    # L10: ``GET /backup/restore/status`` only, of a restore that ended ``allowed_backups_not_enough`` with no backup
+    # removed: the room it still lacked without the allowed ones. Off the answer when there is none.
+    missing_bytes: int | None = Field(default=None, ge=1, exclude_if=lambda value: value is None)
+    # L10: the same, when some backups went before the room proved too little: how many. Never both.
+    removed_backups: int | None = Field(default=None, ge=1, exclude_if=lambda value: value is None)
 
 
 # The restart accepted (POST /backup/restore/restart, lot B5c): the status, and the one-time ticket with which the page

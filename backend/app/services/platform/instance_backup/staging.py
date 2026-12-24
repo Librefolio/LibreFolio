@@ -275,6 +275,10 @@ class StagingReport(BaseModel):
     #: administrator's yes lets it. Empty when it has room, when the clean-up's rules are enough, with the blocker
     #: ``storage_limit``, and in a report written before.
     backups_to_allow: list[str] = []
+    #: L10: how sure it is that the restore lacks the room of ``backups_to_allow``: ``certain``, the disk's check says so;
+    #: ``possible``, only one disk for the work folder and the data may lack it while the archive is built, and the start
+    #: tries first. ``None`` without them, and in a report written before.
+    room_missing: Literal["certain", "possible"] | None = None
     warnings: list[str]
     blockers: list[str]
 
@@ -1130,10 +1134,13 @@ def with_storage_limit(report: StagingReport, data_dir: Path | None = None, *, m
     limit_mb, locked, problem = problem_after_restore(report.database_size + report.files_size, data_dir=data_dir, restored_database_bytes=report.database_size)
     safety = safety_backup_estimate(data_dir)
     tight = restore_room.tight_on_one_disk(data_dir, report.database_size + report.files_size, restored_database_bytes=report.database_size)
+    lacked = problem
     problem, to_allow = restore_room.settle(problem, data_dir, size=safety, may_remove=may_remove, tight=tight, source=report.source_backup)
     update: dict[str, object] = {"safety_backup_bytes": safety}
     if to_allow:
-        update["backups_to_allow"] = list(to_allow)
+        # The same question without what may lack: a yes needed even so is for room that surely lacks.
+        surely = restore_room.settle(lacked, data_dir, size=safety, may_remove=may_remove, source=report.source_backup)[1]
+        update.update({"backups_to_allow": list(to_allow), "room_missing": "certain" if surely else "possible"})
     if limit_mb is not None:
         update.update({"storage_limit_mb": limit_mb, "storage_limit_locked": locked})
     if problem is not None:

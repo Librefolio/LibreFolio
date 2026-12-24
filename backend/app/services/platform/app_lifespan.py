@@ -27,6 +27,7 @@ from backend.app.db.session import get_async_engine
 from backend.app.logging_config import get_logger
 from backend.app.services.accounts.bootstrap_admin_service import startup_admin_bootstrap
 from backend.app.services.accounts.instance_owner import startup_owner_sync
+from backend.app.services.accounts.oidc_identity import warn_open_to_the_provider
 from backend.app.services.accounts.settings_service import initialize_global_settings
 from backend.app.services.assets.market_calendar import shutdown_market_holidays, start_market_holiday_prewarm
 from backend.app.services.assets.registry import AssetProviderRegistry
@@ -184,6 +185,8 @@ async def _initialize_global_settings():
         created = await initialize_global_settings(session)
         if created > 0:
             logger.info(f"Initialized {created} global setting(s)")
+        # The registration mode may be the saved one: only now can the start say who the sign-in provider lets in
+        await warn_open_to_the_provider(session)
 
 
 async def _prewarm_provider_caches():

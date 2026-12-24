@@ -31,6 +31,7 @@ _point_sqlite_tmp_dir()
 from fastapi import FastAPI
 
 from backend.app.api.api_docs import install_api_docs
+from backend.app.api.fake_oidc_provider import install_fake_provider
 from backend.app.api.response_validation import install_response_validation_handler
 from backend.app.api.server_errors import install_server_error_handler
 from backend.app.api.v1.router import router as api_v1_router
@@ -93,6 +94,9 @@ app.include_router(api_v1_router, prefix=API_V1_PREFIX)
 
 # The API's documentation pages, where it is switched on (H-55 R5)
 install_api_docs(app, enabled=api_docs_enabled())
+
+# The sign-in provider the browser tests go through: in a test lane only, no route anywhere else
+install_fake_provider(app)
 
 # The documentation and the web app, after every API route: the SPA catch-all stays last
 install_static_site(app)

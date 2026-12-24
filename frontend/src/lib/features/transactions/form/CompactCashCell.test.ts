@@ -179,7 +179,7 @@ describe('CompactCashCell — a blur emits only a change, the sync compares exac
 
 /**
  * B-48 — at most fifteen significant digits in the cash (D-K3-6). The backend keeps at most 15 significant digits, leading
- * and trailing zeros not counted (`precision._digit_counts`, refusal `significantDigitsExceeded`). The cell has no cap at
+ * and trailing zeros not counted (`significant_digits.digit_counts`, refusal `significantDigitsExceeded`). The cell has no cap at
  * all. The contract: an additive prop `maxSignificantDigits` (no cap by default); over it, the amount input is
  * `aria-invalid="true"`. What the form does with it is TransactionFormModal.test.ts («at most fifteen significant digits»).
  */

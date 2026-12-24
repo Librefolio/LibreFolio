@@ -182,6 +182,7 @@ PAC_PLANNER_CASH_RULE_TEST_PATH = "backend/test_scripts/test_services/test_pac_p
 PAC_PLANNER_SEEDS_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_seeds.py"
 PAC_PLANNER_CENTS_OUTSIDE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_cents_outside.py"
 PAC_PLANNER_SOUNDNESS_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_soundness.py"
+PAC_PLANNER_SECOND_PROOF_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_second_proof.py"
 PAC_PLANNER_PREVIEW_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_preview.py"
 PAC_PLANNER_REFERENCE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_reference.py"
 PAC_PLANNER_SLIP_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_slip.py"
@@ -276,6 +277,13 @@ def services_pac_planner_soundness(verbose: bool = False, test_names: list = Non
     print_section("Services: Rebalancer Distance Soundness")
     cmd = _build_pytest_cmd(PAC_PLANNER_SOUNDNESS_TEST_PATH, test_names)
     return run_command(cmd, "Rebalancer distance soundness tests", verbose=verbose)
+
+
+def services_pac_planner_second_proof(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the PAC's «Target first»: a closed distance is proven again before a plan is called the best."""
+    print_section("Services: PAC Second Proof")
+    cmd = _build_pytest_cmd(PAC_PLANNER_SECOND_PROOF_TEST_PATH, test_names)
+    return run_command(cmd, "PAC second proof tests", verbose=verbose)
 
 
 def services_pac_planner_sequence(verbose: bool = False, test_names: list = None) -> bool:
@@ -1475,6 +1483,51 @@ def services_config_oidc(verbose: bool = False, test_names: list = None) -> bool
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_config_oidc.py", test_names)
     return run_command(cmd, "Sign-in provider configuration tests", verbose=verbose)
+
+
+def services_oidc_client(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-2: the conversation with the sign-in provider and what is believed of its ticket."""
+    print_section("Services: Sign-in Provider Client")
+    print_info("Testing: oidc_client.py against an httpx.MockTransport with keys of its own")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_oidc_client.py", test_names)
+    return run_command(cmd, "Sign-in provider client tests", verbose=verbose)
+
+
+def services_oidc_identity(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-2: who comes in from the sign-in provider, and the cookie of a round."""
+    print_section("Services: Sign-in Provider Identity")
+    print_info("Testing: oidc_identity.py, oidc_flow.py, open_account (registration_service.py), confirm_by_provider and resend_to_waiting (email/verification.py)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_oidc_identity.py", test_names)
+    return run_command(cmd, "Sign-in provider identity tests", verbose=verbose)
+
+
+def services_oidc_login(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-2: whole rounds through the routes, with the fake provider of the test lanes."""
+    print_section("Services: Sign-in through a Provider")
+    print_info("Testing: api/v1/auth_oidc.py, api/fake_oidc_provider.py, the provider in GET /system/instance")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_oidc_login.py", test_names)
+    return run_command(cmd, "Sign-in through a provider tests", verbose=verbose)
+
+
+def services_oidc_link(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-3: an account linked to the sign-in provider, unlinked, synchronised, and brought back by an administrator's link."""
+    print_section("Services: Link to a Sign-in Provider")
+    print_info("Testing: services/accounts/oidc_linking.py, api/v1/auth_oidc.py, the ways in of GET /users, forgot password")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_oidc_link.py", test_names)
+    return run_command(cmd, "Link to a sign-in provider tests", verbose=verbose)
+
+
+def services_session_limits(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-S: the two 24-hour limits of a session, and the cookie renewed by a change."""
+    print_section("Services: Session Limits")
+    print_info("Testing: auth_service.py (origin, iat, session_length), api/v1/auth.py (get_current_user, renew_session_cookie, /auth/me)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_session_limits.py", test_names)
+    return run_command(cmd, "Session limits tests", verbose=verbose)
 
 
 def services_address_probe(verbose: bool = False, test_names: list = None) -> bool:
@@ -3462,6 +3515,15 @@ def services_tools_lifecycle(verbose: bool = False, test_names: list = None) -> 
     return run_command(cmd, "Tool lifecycle tests", verbose=verbose)
 
 
+def services_tools_worker_startup(verbose: bool = False, test_names: list = None) -> bool:
+    """Test what a Tool worker loads and builds before it answers: no database module, its own Tool only, no snapshot."""
+    print_section("Services: Tool Worker Start-up")
+    print_info("Testing: tools/worker.py (_execute) and tools/registry.py (load_definition), each job in a fresh interpreter")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_tools_worker_startup.py", test_names)
+    return run_command(cmd, "Tool worker start-up tests", verbose=verbose)
+
+
 def services_tool_settings_contract(verbose: bool = False, test_names: list = None) -> bool:
     """Test the settings of the Tool family: rules, quarantine, tool-code keys, worker binding, refusal of an unconfigured Tool."""
     print_section("Services: Tool Settings Contract")
@@ -3654,6 +3716,14 @@ Note: No backend server required.
         services_pac_planner_soundness,
         name="Rebalancer Distance Soundness",
         desc="Every square of the Rebalancer's distance holds one variable; the G5 seed whose cuts excluded better plans no longer bounds the score above a valid plan",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-second-proof",
+        services_pac_planner_second_proof,
+        name="PAC Second Proof",
+        desc="The PAC's «Target first» never calls a plan proven while a better one exists: the known false seeds, plans made worse on purpose, the time that ends first, a search that pauses",
         isolation="pure",
     )
     add_test(
@@ -4562,6 +4632,52 @@ Note: No backend server required.
         services_config_oidc,
         name="Sign-in Provider Configuration (OD-1)",
         desc="LIBREFOLIO_OIDC_*: the issuer kept character by character, https but in a test lane, defaults, openid always asked for, secret from its file and never in a message; LIBREFOLIO_PASSWORD_LOGIN; the start stops on what cannot be used, on off without a provider and in the managed profile, and warns about likely slips",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "oidc-client",
+        services_oidc_client,
+        name="Sign-in Provider Client (OD-2)",
+        desc="Discovery (exact issuer, https, no redirect, 5 s, 512 KB, kept 30 s and a failure 5 s), PKCE S256, state and nonce, the code exchanged with the client's own way, the ID token's signature, algorithm, iss, aud, azp, times, nonce and sub, keys re-read once, userinfo of the same person only, groups, email_verified; no claim in an error",
+        # PURE: an httpx.MockTransport, no database, no server.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "oidc-identity",
+        services_oidc_identity,
+        name="Sign-in Provider Identity (OD-2)",
+        desc="Group, linked account, new account under registration mode, invitation, limit and first administrator, address taken (verified: told first; not verified: only to who may register), email verification, username, address that follows the provider, two first sign-ins at once, the round's cookie, the page to land on",
+        # PURE: a private database under tmp_path; no lane DB, no server.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "oidc-login",
+        services_oidc_login,
+        name="Sign-in through a Provider (OD-2)",
+        desc="Whole rounds on the app in process with the fake provider: session cookie and landing page, one code per refusal in /?auth_error=, a return used once and by its own browser, the limit per address, the invitation by POST, OIDC_WRONG_ADDRESS, the public configuration, no fake provider outside a test lane; a blocked or over-limit instance lets a linked and active account in and nobody else, writes nothing for a round begun before",
+        # PURE: a private database under tmp_path and the app in process, its session dependency overridden; the fake
+        # provider answers through httpx.ASGITransport. Every variable is set with monkeypatch.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "oidc-link",
+        services_oidc_link,
+        name="Link to a Sign-in Provider (OD-3)",
+        desc="Whole rounds with the fake provider: link with the current password (a closed one too), the session that began is the one that ends, one person one account, unlink never the last way in, synchronise the address and nothing else, an administrator's link that replaces every link and is spent only when it works, no forgot-password link for a password that cannot be used, what Profile and the Users tab read, where a round ends",
+        # PURE: as oidc-login, a private database under tmp_path and the app in process; no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "session-limits",
+        services_session_limits,
+        name="Session Limits (OD-S)",
+        desc="A session from the sign-in provider lasts 24 hours at most, whatever the instance's duration; one from a password its account may no longer use ends 24 hours after its sign-in, a cookie without a mark included; a change of password or of address keeps the moment and the origin of the sign-in; GET /auth/me says the origin",
+        # PURE: as oidc-login, a private database under tmp_path and the app in process; no server, no network.
         isolation="pure",
     )
     add_test(
@@ -6355,6 +6471,15 @@ Note: No backend server required.
         services_tools_registry,
         name="Tool Registry",
         desc="Typed plugins, transactional discovery, quarantine and read-only catalog",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "tools-worker-startup",
+        services_tools_worker_startup,
+        name="Tool Worker Start-up",
+        desc="PN-AVVIO: every shipped Tool, a preview and a plan each in a fresh interpreter through the worker's _execute: it answers, no sqlalchemy, sqlmodel, aiosqlite or backend.app.db module is loaded, only its own Tool is built, once, and no snapshot is published; a Tool loaded alone is the published one, byte for byte",
+        # PURE: short-lived interpreters on the shipped registry; no DB, no server, no network, no process group signalled.
         isolation="pure",
     )
     add_test(

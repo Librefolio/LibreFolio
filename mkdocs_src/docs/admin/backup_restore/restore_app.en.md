@@ -10,7 +10,7 @@ The **Restore an archive** card, under **Back up the instance**, puts a backup b
 2. **Type the password**, for a secure backup: the window asks for it before sending anything. Fill in **Password of the backup** and click **Check the backup**. A wrong password answers *Wrong password, or the file was changed: type the password again.*; the archive stays on the server, and the next try does not send it again. **Cancel** forgets the file.
 3. **Let it be checked.** The server checks the archive on a copy, as `backup restore --dry-run` does ([Check a Backup](check.md#check)), phase by phase. **Stop the check** drops it; a check still running is dropped as soon as it ends.
 4. **Read the report**, in the **What this restore would do** window ([below](#what-the-report-says)). Closing the window, during the check or after it, keeps the check for later.
-5. **Type the word.** The window shows a real word, picked at random, of 6 to 10 letters in the language of the interface: type it by hand, since the field refuses pasted and dropped text. Above it, when there is data to protect, the window gives the most room the safety backup of the start takes. For an archive that cannot be restored, neither the word nor **Restore and restart** appears: only the button that drops it.
+5. **Type the word.** The window shows a real word, picked at random, of 6 to 10 letters in the language of the interface: type it by hand, since the field refuses pasted and dropped text. Above it, when there is data to protect, the window gives the most room the safety backup of the start takes. For an archive that cannot be restored, neither the word nor **Restore and restart** appears: only the button that drops it. If the window lists backups to delete, [tick the box](#allow-removing) too.
 6. **Restore and restart.** LibreFolio restarts at once, for everyone, and a window covers the page: **LibreFolio is restarting**. That start makes the safety backup, then applies the restore ([The Start After a Restore](next_start.md#next-start)).
 
 !!! tip "🗃️ Restore a backup the server keeps"
@@ -43,6 +43,15 @@ The check runs on a copy and changes nothing: the window shows what the restore 
 - ⏰ **Until when** the uploaded archive is kept: 24 hours after the check.
 
 Under the report: **Drop this archive** drops the check and its copy, nothing is restored. **I'll decide later** closes the window and keeps the check: the card shows *A restore waits for your decision until …*, with **Resume**, which opens the same report again, and **Discard**, from any tab or device of an administrator.
+
+### 🧹 When Backups May Be Deleted {: #allow-removing }
+
+If the server may lack room for the safety backup, a yellow box above the word lists the backups kept on the server that the restore may delete.
+
+1. **Download** the ones you need, from their row.
+2. Tick **I understand: the backups listed may be deleted**. **Restore and restart** needs both the tick and the word.
+
+The restore deletes only as many as it needs, the oldest first ([When the Safety Backup Has No Room](next_start.md#safety-room)).
 
 ---
 

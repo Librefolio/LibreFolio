@@ -19,11 +19,11 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from backend.app.config import SecretFileError, get_data_dir, get_settings, is_test_mode, secrets_set_twice
-from backend.app.config.accounts import PASSWORD_LOGIN_VARIABLE, admin_bootstrap_config, default_currency, default_language, default_timezone, login_limit_enabled, max_users, password_login_override, registration_mode_override
+from backend.app.config.accounts import PASSWORD_LOGIN_VARIABLE, admin_bootstrap_config, default_currency, default_language, default_timezone, login_limit_enabled, max_users, password_login_override
 from backend.app.config.backup import PANEL_TOKEN_VARIABLE as BACKUP_PANEL_TOKEN_VARIABLE
 from backend.app.config.backup import BackupConfigError, backup_download_token
 from backend.app.config.hosting_panel import PANEL_STATUS_TOKEN_VARIABLE, HostingPanelConfigError, panel_audience, panel_clock_skew_seconds, panel_public_keys, panel_public_url_path, panel_status_token
-from backend.app.config.oidc import ALLOWED_GROUP_VARIABLE, ISSUER_VARIABLE, oidc_config, oidc_variables_without_issuer
+from backend.app.config.oidc import ISSUER_VARIABLE, oidc_config, oidc_variables_without_issuer
 from backend.app.config.platform import TEST_LANE_ID_MAX_LENGTH, TEST_LANE_ID_MIN_LENGTH, awaiting_restore, configured_jwt_secret, configured_jwt_secret_origin, in_test_lane, instance_blocked, instance_deletion_date, instance_key_accept
 from backend.app.config.sleep_wake import WAKE_TOKEN_VARIABLE, SleepWakeConfigError, wake_token
 from backend.app.logging_config import get_logger
@@ -369,21 +369,14 @@ def _stop_or_warn_on_sign_in() -> None:
     password_login = password_login_override()
     if password_login == "off" and get_settings().LIBREFOLIO_PROFILE == MANAGED_PROFILE:
         raise ValueError(f"{PASSWORD_LOGIN_VARIABLE}=off is not available in the managed profile: use on or admins")
-    if password_login == "off" and provider is None:
-        raise ValueError(f"{PASSWORD_LOGIN_VARIABLE}=off without {ISSUER_VARIABLE}: nobody could sign in")
-    if password_login == "admins" and provider is None:
-        logger.warning(f"{PASSWORD_LOGIN_VARIABLE}=admins without {ISSUER_VARIABLE}: only administrators can sign in, and nobody else has another way")
+    if password_login in ("off", "admins") and provider is None:
+        left_out = "nobody" if password_login == "off" else "nobody but an administrator"
+        raise ValueError(f"{PASSWORD_LOGIN_VARIABLE}={password_login} without {ISSUER_VARIABLE}: {left_out} could sign in")
     ignored = oidc_variables_without_issuer()
     if ignored:
         logger.warning(f"Variables of the sign-in provider are set without {ISSUER_VARIABLE}: they do nothing", variables=ignored)
     if password_login == "off" and admin_bootstrap_config() is not None:
         logger.warning(f"LIBREFOLIO_ADMIN_EMAIL is set with {PASSWORD_LOGIN_VARIABLE}=off: the setup link chooses a password nobody can sign in with")
-    try:
-        registration = registration_mode_override()
-    except ValueError:  # reported by the registration itself, which stays closed
-        registration = None
-    if provider is not None and provider.allowed_group is None and registration == "open":
-        logger.warning(f"LIBREFOLIO_REGISTRATION=open without {ALLOWED_GROUP_VARIABLE}: anyone with an account at the sign-in provider can create one here")
 
 
 def log_configuration_audit() -> None:

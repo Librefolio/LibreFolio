@@ -18,9 +18,9 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Protocol
 
-from backend.app.db.precision import round_to_significant
 from backend.app.schemas.common import DateSpan
 from backend.app.schemas.wac import WACMissingPairInfo
+from backend.app.services.financial_math.significant_digits import round_to_significant
 from backend.app.utils.day_spans import merged_spans
 
 

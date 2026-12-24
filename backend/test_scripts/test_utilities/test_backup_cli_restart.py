@@ -5,12 +5,13 @@ is applied now, the command waits for its outcome (five minutes at most), and ``
 
 (a) A server that is not running: the command says so and the restore waits for the next start, exit 0, no request written.
 (b) A server that runs: it is asked to restart (``restart_request``), and the exit code says how the restore ended: applied 0;
-    rolled back, cancelled or dead half way 1; left waiting by the start, or not settled in time, 0.
+    rolled back, cancelled or dead half way 1; confirmed and not applied yet (left waiting by the start, nobody starts the
+    server again, not settled in time) 6, its own code (developer decision, 24/12/2026).
 (c) The server refuses: nothing restarts. It does not see the checked copy, or the restore was confirmed for another data
     directory: the restore is dropped with its copy, exit 1. Blocked: it waits for the unblock, exit 0.
-(d) Nobody takes the request (a server of an earlier version): the command withdraws it and says to restart by hand, exit 0.
+(d) Nobody takes the request (a server of an earlier version): the command withdraws it and says to restart by hand, exit 6.
 (e) Ctrl+C while it waits: nothing is undone, and it says where to look; a request nobody took yet is withdrawn.
-(f) ``backup pending``, in every form, never asks for a restart, nor does a restore a blocked instance keeps waiting.
+(f) ``backup pending``, in every form but ``--allow-removing-backups`` (``test_backup_cli_room.py``), never asks for a restart, nor does a restore a blocked instance keeps waiting.
 (g) The checked copy is never removed once the restore is confirmed, however the command ends; the private copy of a sealed
     backup's envelope is gone before the wait.
 
@@ -164,7 +165,7 @@ def test_a_restore_rolled_back_is_exit_1_with_the_reason(server, archive, capsys
 def test_a_start_that_leaves_it_waiting_is_said_with_its_reason(server, archive, capsys, waiting):
     server.serve()
     server.script = [server.attend, server.stop, server.state("pending", waiting=waiting), server.serve]
-    assert run("restore", archive, "--yes") == 0
+    assert run("restore", archive, "--yes") == (0 if waiting == "instance_blocked" else 6)
     out = capsys.readouterr().out
     assert f"({waiting})" in out and "The restore was applied" not in out, out
 
@@ -182,7 +183,7 @@ def test_a_worker_started_again_before_the_restart_is_no_outcome(server, archive
 def test_a_server_nobody_starts_again_is_said(server, archive, capsys):
     server.serve()
     server.script = [server.attend, server.stop]
-    assert run("restore", archive, "--yes") == 0
+    assert run("restore", archive, "--yes") == 6
     out = capsys.readouterr().out
     assert "nothing started it again" in out and "24 hours" in out, out
     assert server.now < backup_restart.OUTCOME_SECONDS and status_of(server.root) == "pending"
@@ -216,10 +217,30 @@ def test_a_start_at_work_is_waited_for_and_never_taken_for_a_dead_one(server, ar
 def test_after_five_minutes_the_command_stops_waiting(server, archive, capsys):
     server.serve()
     server.script = [server.attend]
-    assert run("restore", archive, "--yes") == 0
+    assert run("restore", archive, "--yes") == 6
     out = capsys.readouterr().out
-    assert backup_restart.OUTCOME_SECONDS == 300 and 300 <= server.now < 330, server.now
-    assert "backup pending says how it ended" in out, out
+    assert backup_restart.OUTCOME_SECONDS == 300 and 300 <= server.now < 302, server.now
+    assert "Not applied yet" in out and "backup pending says how it ended" in out and "Still being applied" not in out, out
+
+
+def test_after_five_minutes_of_work_it_is_still_being_applied(server, archive, capsys):
+    server.serve()
+    server.script = [server.attend, server.state("applying")]
+    assert run("restore", archive, "--yes") == 6
+    out = capsys.readouterr().out
+    assert "Still being applied" in out and "Not applied yet" not in out, out
+
+
+@pytest.mark.parametrize("start_ends", [True, False])
+def test_the_start_found_at_work_counts_in_the_five_minutes(server, archive, monkeypatch, capsys, start_ends):
+    """Four minutes of a start already at work leave one for the rest; a start that never ends takes them all."""
+    real = apply.serving_now
+    monkeypatch.setattr(apply, "serving_now", lambda root: "starting" if server.now < 240 or not start_ends else real(root))
+    server.serve()
+    assert run("restore", archive, "--yes") == 6
+    out = capsys.readouterr().out
+    assert server.now < 302 and not request_left(server.root), server.now
+    assert ("did not answer" if start_ends else "Not applied yet") in out, out
 
 
 def test_a_restore_cancelled_from_the_app_meanwhile_is_exit_1(server, archive, capsys):
@@ -312,7 +333,7 @@ def test_a_server_that_is_blocked_keeps_it_waiting(server, archive, monkeypatch,
 
 def test_a_server_that_never_answers_is_left_running_and_the_request_withdrawn(server, archive, capsys):
     server.serve()
-    assert run("restore", archive, "--yes") == 0
+    assert run("restore", archive, "--yes") == 6
     out = capsys.readouterr().out
     assert "did not answer" in out and "within 24 hours" in out, out
     assert not request_left(server.root) and 10 <= server.now < 12 and status_of(server.root) == "pending"
@@ -338,7 +359,7 @@ def test_a_request_taken_and_never_answered_is_not_taken_for_a_restart(server, a
     and restarts nothing."""
     server.serve()
     server.script = [lambda: paths.restart_request_file(server.root).unlink()]
-    assert run("restore", archive, "--yes") == 0
+    assert run("restore", archive, "--yes") == 6
     out = capsys.readouterr().out
     assert "did not answer" in out and "within 24 hours" in out and "Still being applied" not in out, out
     assert server.now < 30
@@ -351,7 +372,7 @@ def test_a_request_that_cannot_be_written_says_to_restart_by_hand(server, archiv
         raise OSError(13, "Permission denied")
 
     monkeypatch.setattr(restart_request, "ask", refused)
-    assert run("restore", archive, "--yes") == 0
+    assert run("restore", archive, "--yes") == 6
     out = capsys.readouterr().out
     assert "Permission denied" in out and "within 24 hours" in out, out
 

@@ -1,4 +1,4 @@
-"""The restart a restore confirmed on the command line asks of the running server.
+"""The restart the command line asks of the running server, for a restore.
 
 ``dev.py backup restore`` applies the restore at once, as **Restore and restart** does in the app. The command runs in a
 process of its own, sometimes in another container, and only the server knows which process is its root
@@ -6,9 +6,10 @@ process of its own, sometimes in another container, and only the server knows wh
 process of the server looks for one each ``CHECK_SECONDS``. The one that removes it has taken it: it leaves its answer in
 ``.restore/restart-answer.json``, then restarts the server as the app does (``restart.request_restart``).
 
-- **Only for a restore of the command line** (``apply.restart_refusal``). A restore confirmed by the hosting panel or from the
-  app has its own restart: a request about it is refused. So is one about a restore that a start already found and left
-  waiting, one whose checked copy this server does not see, and any on a blocked instance.
+- **Only for a restore of the command line** (``apply.restart_refusal``), or one of the app whose backups the command line
+  let go (``backup pending --allow-removing-backups``). A restore confirmed by the hosting panel has its own restart: a request
+  about it is refused. So is one about a restore that a start left waiting and nobody helped since, one whose checked copy
+  this server does not see, and any on a blocked instance.
 - **Never an old one.** A request is valid ``REQUEST_LIFETIME``: one left behind restarts nothing.
 - **No new power.** Whoever writes in ``.restore/`` (0700, the server's user) can confirm a restore already.
 

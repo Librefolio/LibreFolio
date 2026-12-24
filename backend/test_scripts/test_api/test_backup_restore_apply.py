@@ -188,7 +188,7 @@ from structlog.testing import capture_logs
 
 from backend.app.api.v1 import auth
 from backend.app.api.v1.auth import SESSION_COOKIE_NAME
-from backend.app.api.v1.backup import backup_router, restore
+from backend.app.api.v1.backup import backup_router, panel_restore, restore
 from backend.app.api.v1.instance_block import ALLOWED_WHEN_BLOCKED, refuse_when_blocked
 from backend.app.config.platform import instance_blocked
 from backend.app.db.session import get_session_generator
@@ -242,6 +242,8 @@ TICKET_TTL = timedelta(hours=1)
 A_TICKET = re.compile(r"[A-Za-z0-9_-]{43}")
 #: The restart's answer: the restore's status and the ticket of its outcome (``RestoreRestartAccepted``).
 RESTART_FIELDS = STATUS_FIELDS | {"outcome_ticket"}
+#: L10: of a restore that cancelled itself for room, and off every other answer.
+ROOM_FIELDS = {"missing_bytes", "removed_backups"}
 TICKET_FIELDS = {"format", "sha256", "stage_id", "issued_at", "expires_at"}
 #: The outcome, and nothing more: no name, no date, no version, no path.
 OUTCOME_FIELDS = {"state", "reason", "waiting", "safety_backup_restored"}
@@ -1059,6 +1061,35 @@ async def test_the_status_of_each_phase_is_what_its_state_records(instance, phas
     print_success(f"{phase} → {body['state']}")
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("changes", "said", "gone"),
+    [
+        pytest.param({"missing_bytes": 7_000_000}, 7_000_000, None, id="none-removed"),
+        pytest.param({"missing_bytes": None}, None, None, id="not-measured"),
+        pytest.param({"missing_bytes": 7_000_000, "removed_backups": 2}, None, 2, id="some-removed"),
+        pytest.param({"missing_bytes": 7_000_000, "reason": "swap_failed"}, None, None, id="another-reason"),
+        pytest.param({"missing_bytes": 7_000_000, "status": "pending", "reason": None}, None, None, id="still-waiting"),
+    ],
+)
+async def test_a_restore_that_cancelled_itself_for_room_says_how_much_it_lacked(instance, changes, said, gone):
+    """L10: ``missing_bytes`` is in the status only of a restore that ended ``allowed_backups_not_enough`` and removed
+    nothing (its sentence says so), ``removed_backups`` when it did; otherwise the answer has no such field, and the panel's
+    never has."""
+    write_state(instance.root, "rolled_back", api.UNKNOWN_ID)
+    path = state_path(instance.root)
+    record = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps({**record, "reason": "allowed_backups_not_enough", **changes}), encoding="utf-8")
+    response = await restore_status()
+    assert response.status_code == 200, api.shown(response)
+    body = response.json()
+    assert (body.get("missing_bytes"), body.get("removed_backups")) == (said, gone) and set(body) - ROOM_FIELDS == STATUS_FIELDS, body
+    assert set(body) & ROOM_FIELDS == {name for name, value in (("missing_bytes", said), ("removed_backups", gone)) if value}, "no field without a number"
+    panel = panel_restore._panel_status(apply_module().read_restore(instance.root)).model_dump(mode="json")
+    assert not ROOM_FIELDS & set(panel), "the panel's status keeps its fields"
+    print_success(f"missing_bytes: {said}, removed_backups: {gone}")
+
+
 #: Why a start left a restore pending (contract §2; §10: another server process serves the data directory; §11, P7: the
 #: hosting provider blocked the instance).
 WAIT_REASONS = ["backup_running", "other_data_directory", "server_running", "instance_blocked", "no_space"]
@@ -1543,7 +1574,7 @@ def test_openapi_documents_the_four_routes_their_answers_and_codes():
     drop = document["paths"][api.STAGE_ITEM]["delete"]["responses"].get("409", {}).get("description", "")
     assert "restore_pending" in drop, f"the drop of a check documents restore_pending: {drop!r}"
     schema = document["components"]["schemas"]["RestoreStatus"]
-    assert set(schema["properties"]) == STATUS_FIELDS, f"RestoreStatus has its 12 fields, upload_limit_mb included, confirmed_via (L3-2) kept off the answer since CF-7b: {sorted(schema['properties'])}"
+    assert set(schema["properties"]) == STATUS_FIELDS | ROOM_FIELDS, f"RestoreStatus has its 12 fields, upload_limit_mb included, confirmed_via (L3-2) kept off the answer since CF-7b, and the two of L10, sent only when there is one: {sorted(schema['properties'])}"
     waiting = schema["properties"]["waiting"]
     reasons = {value for option in waiting.get("anyOf", [waiting]) for value in option.get("enum", [])}
     assert reasons == set(WAIT_REASONS), f"RestoreStatus.waiting lists exactly the four reasons, instance_blocked included (§11): {waiting}"
@@ -2076,7 +2107,7 @@ def test_openapi_documents_the_outcome_its_header_its_404_and_the_ticket_of_the_
     allowed = {name: values_of(outcome[name], schemas) for name in sorted(OUTCOME_FIELDS - {"safety_backup_restored"})}
     assert allowed == {"reason": {*ROLLBACK_REASONS, None}, "state": OUTCOME_STATES, "waiting": {*WAIT_REASONS, None}}, f"the values of each field: {allowed}"
     accepted = schemas.get("RestoreRestartAccepted", {})
-    assert set(accepted.get("properties", {})) == RESTART_FIELDS and "outcome_ticket" in accepted.get("required", []), f"RestoreRestartAccepted: the status and the ticket, required: {accepted}"
+    assert set(accepted.get("properties", {})) == RESTART_FIELDS | ROOM_FIELDS and "outcome_ticket" in accepted.get("required", []), f"RestoreRestartAccepted: the status, the fields of L10 (never sent here) included, and the ticket, required: {accepted}"
     print_success("GET /outcome, its header, its 404; RestoreOutcome; RestoreRestartAccepted")
 
 

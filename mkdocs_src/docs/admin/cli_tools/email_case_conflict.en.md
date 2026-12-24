@@ -4,7 +4,7 @@ An email address belongs to one account only, whatever its capitals.
 
 If the database of an earlier version has two accounts with addresses that differ only in capitals (`Anna@example.com` and `anna@example.com`), the upgrade stops at the migration that checks this and the server does not start.
 
-The earlier migrations stay applied, no account is changed, the next start picks up from there. The log (or the output of `db upgrade`) ends with a summary between two rules: why, what to type and this page. It names the accounts by id and username, never by address; a `;` separates one group from the next:
+The earlier migrations stay applied, no account is changed, the next start picks up from there. The log (or the output of `db upgrade`) ends with a summary between two rules: why, what to type and the guide's page on the database. It names the accounts by id and username, never by address; a `;` separates one group from the next:
 
 ```text
 ==============================================================================
