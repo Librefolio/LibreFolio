@@ -107,6 +107,8 @@ La page ne le demande que pour un plan qu’une recherche plus longue peut amél
     - un autre calcul avait besoin de sa place sur le serveur ;
     - vous avez demandé un nouveau plan dans un autre onglet ;
     - le serveur n’avait pas assez de mémoire pour un autre tour ;
+    - le serveur est en train de s’arrêter ;
+    - la connexion avec le serveur a été interrompue ;
     - la recherche suivante s’est arrêtée sur une erreur ;
     - vous êtes revenu à la configuration, ou vous l’avez modifiée.
 

@@ -20274,7 +20274,7 @@
     }
   },
   "user/tools/pac-allocator/strategy.en.md": {
-    "md5": "d4866067bdfe5f4d6f3ae4d0b2a3c38f",
+    "md5": "a8f152dc9f5e93cf03e508daa8f56c1b",
     "langs_done": [
       "es",
       "fr",
@@ -20294,7 +20294,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 453.2,
-        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
+        "stamped_at": "2026-12-24T14:06:39.423249+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -20307,7 +20307,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 549.6,
-        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
+        "stamped_at": "2026-12-24T14:06:39.423249+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -20320,7 +20320,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 333.4,
-        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
+        "stamped_at": "2026-12-24T14:06:39.423249+00:00",
         "stamped_by": "translate-stamp"
       }
     }
