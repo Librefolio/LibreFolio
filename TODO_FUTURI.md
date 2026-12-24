@@ -1203,12 +1203,13 @@ Campi delle risposte dell'API che oggi né l'app né l'export per l'IA leggono d
 ora: a volte un campo nasce per servire dopo. Si ripuliscono tutti insieme, più avanti. Nessuna pagina li mostra, e i
 calcoli che ne usano il valore lo tengono comunque dentro il server.
 
-Già in lizza, sedici, ognuno cercato nel codice:
+Già in lizza, diciassette, ognuno cercato nel codice:
 
 | Dove | Campi |
 |---|---|
 | Calendario delle cedole del portafoglio | i cinque importi `*_report`, già convertiti nella valuta del report; `PortfolioCouponBond.rate_periods`; `PortfolioCouponBond.past_known` |
 | Rischio | `RiskSimulationOutput.drift_uncertainty_factor`; `RiskStressBucketAudit.exposure`; `composition_policy` di `RiskHistoricalReplayAudit`, `RiskHistoricalReplayDefaults` e `RiskResultMetadata` |
+| Pianificatore | `accounting.free_cash` del risultato: la pagina ora legge `plan_accounts.final_cash`; lo usano solo i controlli del server |
 | Altri | `PositionSeriesPoint.pnl_percent`; `BRIMReportRole.may_start_late`; `FAProfileVoice.volatile`; `PortfolioPlannerSourceBroker.portal_url` |
 
 Un campo nuovo che nessuno legge si aggiunge a questo elenco. Prima di toglierne uno: cercarlo di nuovo, chiedere al

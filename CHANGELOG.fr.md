@@ -342,6 +342,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Quand la connexion est trop lente pour envoyer un scénario, ou qu'un calcul manque de mémoire, le message le dit maintenant et explique quoi faire.
 - Un plan ne paie plus une commission de trop quand des liquidités dépassent leur cible.
 - **Allocateur PAC : les liquidités que le plan ne peut pas déplacer n'achètent rien.** Avec ces liquidités, le plan n'achète plus un actif dont la cible est de 0 %. Si elles seules pourraient respecter un minimum ou un maximum, la page dit qu'il n'y a pas de solution avec ces limites, au lieu de s'arrêter sur une erreur.
+- Les liquidités restantes à la fin du plan, sous le tableau des liquidités, comptent aussi l'argent que le plan ne peut pas utiliser : avant, le total pouvait indiquer 0 €.
 
 #### 🤖 Export IA
 

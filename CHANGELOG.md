@@ -342,6 +342,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When the connection is too slow to send a scenario, or a calculation runs out of memory, the message now says so and what to do.
 - A plan no longer pays one extra commission when a cash goes above its target.
 - **PAC allocator: cash the plan cannot move buys nothing.** It no longer buys an Asset with a 0 % target using that cash. When only that cash could meet a minimum or a maximum, the page says that there is no solution with these limits, instead of stopping with an error.
+- The cash left at the end of a plan, under the cash table, also counts the money the plan cannot use: before, the total could read 0 €.
 
 #### 🤖 AI Export
 
