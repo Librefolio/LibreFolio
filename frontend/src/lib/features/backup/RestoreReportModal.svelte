@@ -18,6 +18,7 @@
     import type {LinkedSegment} from '$lib/components/ui/display/linkedStackedBar';
     import {restoreAdminAvatarUrl} from './backupApi';
     import type {RestoreStageReport} from './backupApi';
+    import BackupsToRemoveBox from './BackupsToRemoveBox.svelte';
     import OwnerChoiceModal, {type OwnerCandidate} from './OwnerChoiceModal.svelte';
     import {confirmationMatches, confirmationWords, pickConfirmationWord} from './restoreFlow.svelte';
     import {WARNINGS_SHOWN_APART, restoreTotalsKey, restoreWarningKey} from './restoreText';
@@ -27,8 +28,9 @@
         report: RestoreStageReport;
         /** The confirmation is out: nothing can be clicked. */
         busy?: boolean;
-        /** `ownerUserId`: the account the owner chose (B5-1), `null` when the report asks for none. */
-        onConfirm: (ownerUserId: number | null) => void;
+        /** `ownerUserId`: the account the owner chose (B5-1), `null` when the report asks for none. `removableBackups`: the
+         * kept backups listed when the administrator let the restore delete them (L10), absent when none was asked for. */
+        onConfirm: (ownerUserId: number | null, removableBackups?: string[]) => void;
         onDrop: () => void;
         /** «I'll decide later» (C9-6): the report closes, its check stays on the server. Without it, no such button. */
         onLater?: () => void;
@@ -63,7 +65,10 @@
         return (report.storage_disk_missing_bytes ?? 0) > 0 ? `${sentence} ${$_('backup.restore.blocker.storage_limit_disk', {values: {missing}})}` : sentence;
     });
     const confirmable = $derived(report.restorable && report.blockers.length === 0);
-    const canConfirm = $derived(!busy && confirmable && confirmationMatches(typed, word));
+    // L10: the kept backups the restore may delete for its safety backup need a yes, given in their box: `null` until then.
+    const backupsToAllow = $derived(report.backups_to_allow ?? []);
+    let allowed = $state<string[] | null>(null);
+    const canConfirm = $derived(!busy && confirmable && (backupsToAllow.length === 0 || allowed !== null) && confirmationMatches(typed, word));
     const changedTables = $derived(Object.entries(report.tables).filter(([, rows]) => (rows.before ?? 0) !== (rows.after ?? 0)));
     const hiddenDifferences = $derived(Math.max(0, report.control_totals_differences_count - report.control_totals_differences.length));
     // Decision 39: the saved keys of the data providers this instance cannot read, to enter again after the restore.
@@ -88,13 +93,18 @@
 
     function confirm() {
         if (!canConfirm) return;
-        if (ownerChoice === null) onConfirm(null);
+        if (ownerChoice === null) send(null);
         else ownerOpen = true;
+    }
+
+    function send(ownerUserId: number | null) {
+        if (allowed !== null && allowed.length > 0) onConfirm(ownerUserId, allowed);
+        else onConfirm(ownerUserId);
     }
 
     function confirmOwner(userId: number) {
         ownerOpen = false;
-        onConfirm(userId);
+        send(userId);
     }
 
     const REFUSED_INPUT = new Set(['insertFromPaste', 'insertFromPasteAsQuotation', 'insertFromDrop']);
@@ -374,6 +384,9 @@
         <!-- C9-5: with a blocker nothing can be confirmed: neither the word nor «Restore and restart» is drawn. -->
         {#if report.blockers.length === 0}
             <div class="space-y-2 border-t border-lf-subtle pt-4">
+                {#if backupsToAllow.length > 0}
+                    <BackupsToRemoveBox ids={backupsToAllow} {busy} bind:allowed />
+                {/if}
                 <p class="flex items-start gap-2 text-sm text-lf-primary">
                     <CircleCheck class={confirmable ? 'mt-0.5 shrink-0 text-lf-success' : 'mt-0.5 shrink-0 text-lf-muted'} size={16} aria-hidden="true" />
                     <span>{$_('backup.restore.confirm.instruction')}</span>
