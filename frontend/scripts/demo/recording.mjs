@@ -37,6 +37,8 @@ export function apiFingerprint(openapi) {
     return digest(JSON.stringify(api, (name, value) => (name === 'description' && typeof value === 'string' ? undefined : value)));
 }
 
+/** A question in an error: a plan's body is long, and the reason comes after it. */
+const brief = (/** @type {string} */ key) => (key.length > 160 ? `${key.slice(0, 160)}…` : key);
 const pathOf = (/** @type {Request} */ request) => new URL(request.url, 'http://demo.invalid').pathname;
 const same = (/** @type {unknown} */ a, /** @type {unknown} */ b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -47,10 +49,10 @@ const same = (/** @type {unknown} */ a, /** @type {unknown} */ b) => JSON.string
  * @param {unknown} answer
  */
 function shown(at, route, answer) {
-    if (typeof answer === 'string') throw new Error(`${at}: the answer is a text or a file, not data`);
+    if (typeof answer === 'string') throw new Error(`${brief(at)}: the answer is a text or a file, not data`);
     const clean = showcase(scrub(route, answer));
     const left = leftovers(clean);
-    if (left.length > 0) throw new Error(`${at}: the answer still holds what the demo must not show:\n  ${left.slice(0, 10).join('\n  ')}`);
+    if (left.length > 0) throw new Error(`${brief(at)}: the answer still holds what the demo must not show:\n  ${left.slice(0, 10).join('\n  ')}`);
     return clean;
 }
 
@@ -80,7 +82,7 @@ export function openSection(folder, {recordedOn, periods, api, version, database
         const {searchParams} = new URL(ask.url, 'http://demo.invalid');
         const values = [...searchParams].map(([name, value]) => ({[name]: value}));
         const said = [values, ask.body ?? null];
-        if (!same(showcase(said), said) || leftovers(said).length > 0) throw new Error(`${key}: the question carries a value the demo rewrites, so its page would ask another one`);
+        if (!same(showcase(said), said) || leftovers(said).length > 0) throw new Error(`${brief(key)}: the question carries a value the demo rewrites, so its page would ask another one`);
         // The name of a question that is cut leaves its choices out: one recorded in part would answer for the whole.
         if (!same(ask.body ?? null, whole(ask) ?? null)) throw new Error(`${route}: a question the demo answers in part is recorded whole`);
         return route;
@@ -99,7 +101,7 @@ export function openSection(folder, {recordedOn, periods, api, version, database
             const text = JSON.stringify(shown(piece.key, pathOf(piece.ask), answer));
             const name = `${digest(text)}.json.gz`;
             const before = answers.get(piece.key);
-            if (before !== undefined && before !== name) throw new Error(`${piece.key}: answered twice, with two different answers`);
+            if (before !== undefined && before !== name) throw new Error(`${brief(piece.key)}: answered twice, with two different answers`);
             const file = path.join(folder, name);
             if (!existsSync(file)) writeFileSync(file, gzipSync(text, {level: 9}));
             answers.set(piece.key, name);

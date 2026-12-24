@@ -35,6 +35,16 @@ describe('differences', () => {
     });
 });
 
+it.each([
+    ['POST /api/v1/portfolio/allocation-source', (at: string) => ({snapshot: {generated_at: at}, provenance: [{captured_at: at}]})],
+    ['GET /api/v1/settings/plugins', (at: string) => ({plugins: [{call_usage: {windows: [{resets_at: at}]}}]})],
+])('%s: when it was read may differ, and only there', (route, answer) => {
+    const [one, two] = [answer('2027-02-11T10:00:00Z'), answer('2027-02-11T10:01:00Z')];
+    expect(differences(one, two, {route})).toEqual([]);
+    expect(differences(one, two, {route: 'GET /api/v1/assets/query'})).not.toEqual([]);
+    expect(differences({as_of: '2027-02-11'}, {as_of: '2027-02-12'}, {route})).toHaveLength(1);
+});
+
 describe('countValues', () => {
     it('counts the leaves, a null included', () => {
         expect(countValues({a: 1, b: [null, 'x'], c: {}})).toBe(3);
