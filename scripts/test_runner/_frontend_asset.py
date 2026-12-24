@@ -526,7 +526,7 @@ def populate_registry(registry: dict) -> None:
         "asset-profile-changes",
         front_asset_profile_changes,
         name="Asset Profile Changes",
-        desc="Plan 68 E6a: «Ultime variazioni» of the Profilo tab, folded and closed; the changes by hand with their author; «Dimentica» after a confirmation puts «now» back to the value before",
+        desc="Plan 68 E6a: «Ultime variazioni» of the Profilo tab, folded and closed; the changes by hand with their author; «Dimentica» after a confirmation puts «now» back to the value before; on a phone no page selector for one page, and the figures' labels and the enrichers' names are read in full",
         tests="assets/asset-profile-changes.spec.ts",
     )
     add_test(
