@@ -7,7 +7,7 @@ passed the value as it was and Save All refused the row with ``significantDigits
 
 The step is ``parsing._round_significant_values(output)``, run by ``parsing.parse_file`` after ``plugin.parse`` (next to ``_mark_beta``).
 For each ``TXCreateItem`` of ``output.transactions`` it looks at three values, each only when present: ``quantity``, ``cash.amount`` and
-``cost_basis_override.amount``. A value that ``db.precision.round_to_significant`` changes is replaced on the item (in place, its currency
+``cost_basis_override.amount``. A value that ``significant_digits.round_to_significant`` changes is replaced on the item (in place, its currency
 code untouched). When at least one value changed, ONE notice is appended to ``output.warnings``, after the plugin's own:
 
 - ``code="values_rounded"``, ``severity="warning"``, ``context == {"count": n}`` EXACTLY (n = values changed, not rows; no ``report_issue``,
@@ -37,7 +37,6 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import pytest
 
-from backend.app.db.precision import round_to_significant
 from backend.app.schemas.brim import (
     BRIMCheckpoint,
     BRIMEvidence,
@@ -53,6 +52,7 @@ from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim import parsing, storage
 from backend.app.services.brim.parsing import parse_file
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.financial_math.significant_digits import round_to_significant
 from backend.test_scripts.brim_samples import BRIM_PROVIDERS_DIR
 from backend.test_scripts.test_external.test_brim_row_notices import AVANZA
 from backend.test_scripts.test_external.test_brim_row_notices import _write as write_layout

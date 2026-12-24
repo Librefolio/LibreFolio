@@ -450,7 +450,7 @@ describe('a huge paste costs linear time (W-B66, D-W66-1 (b))', () => {
 /*
  * W-B64 — the digits of a decimal, counted as the backend counts them.
  *
- * The backend (`precision._digit_counts`, backend/app/db/precision.py) counts no leading zero of the integer part and
+ * The backend (`significant_digits.digit_counts`, backend/app/services/financial_math/significant_digits.py) counts no leading zero of the integer part and
  * no trailing zero of the fraction: `0.10000000000` has one decimal, `5.0` none, `0000000000001.5` one integer digit.
  * The decimal fields counted characters, and refused values the backend keeps. W-B64 gives them one count to share,
  * beside the reader whose output it takes: `decimalDigitCounts(value)`.
@@ -551,7 +551,7 @@ describe('decimalDigitCounts — digits counted as the backend counts them (W-B6
 /*
  * B-48 / D-K3-6 — the significant digits, counted as the backend counts them.
  *
- * The backend keeps at most 15 significant digits (`precision._digit_counts`, refusal `significantDigitsExceeded`): the
+ * The backend keeps at most 15 significant digits (`significant_digits.digit_counts`, refusal `significantDigitsExceeded`): the
  * digits of the value once the zeros that do not count are dropped — leading zeros, wherever the point stands, and
  * trailing zeros, of the fraction and of the integer alike (`1000` is one digit, `1E+3`); zeros between digits count;
  * zero itself has one. The form caps the integer digits and the decimals apart, so `999999999999999.5` passes both of

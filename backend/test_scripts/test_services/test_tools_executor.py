@@ -1908,6 +1908,8 @@ def test_worker_serializes_aliases_and_revalidates_the_exact_wire_payload():
         def get_definition(cls, code):
             return definition if code == definition.descriptor.tool_code else None
 
+        load_definition = get_definition
+
     class NeverCancelled:
         @staticmethod
         def is_set():
@@ -1962,6 +1964,8 @@ def test_worker_dispatches_requested_sibling_service_and_validates_matching_outp
         @classmethod
         def get_definition(cls, code):
             return definitions.get(code)
+
+        load_definition = get_definition
 
     class NeverCancelled:
         @staticmethod
@@ -3489,6 +3493,8 @@ def _work_after_a_start(monkeypatch, clock: _ChildClock, spec: ToolWorkerJob, co
         def get_definition(tool_code):
             spend("definition")
             return replace(definition, input_adapter=_InputAdapter(), plugin_class=_Plugin)
+
+        load_definition = get_definition
 
     spend("spawn")
     return worker_module._execute(spec, SimpleNamespace(is_set=lambda: False), _Registry)

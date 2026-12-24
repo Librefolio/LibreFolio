@@ -35,9 +35,9 @@ from types import SimpleNamespace
 import pytest
 
 from backend.app.db.models import TransactionType
-from backend.app.db.precision import round_to_significant
 from backend.app.services.financial_math import price_marks, trade_amount
 from backend.app.services.financial_math.price_marks import ObservationKind
+from backend.app.services.financial_math.significant_digits import round_to_significant
 from backend.app.services.financial_math.valuation import normalize_quote_base_quantity
 
 D = Decimal
