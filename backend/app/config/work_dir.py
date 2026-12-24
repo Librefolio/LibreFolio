@@ -21,9 +21,9 @@ Both follow the same rules, checked every time a folder is asked for (``ensure_w
 
 Otherwise ``WorkDirError``, which names the folder and the variable that moves it: the server does not start.
 
-``SQLITE_TMPDIR`` (``sqlite_tmp_dir``) is the other way round: SQLite's temporary files hold the customer's data, so they
+``SQLITE_TMPDIR`` (``sqlite_tmp_dir``) is the other way round: SQLite's temporary files hold the instance's data, so they
 stay in the data directory, in ``.sqlite-tmp/``, emptied at every start (``prepare_sqlite_tmp_dir``). SQLite reads the
-variable once per process, when it opens its first database: the first step of the start sets it.
+variable once per process, when ``sqlite3`` is imported: it is set before that (``point_sqlite_tmp_dir``).
 """
 
 from __future__ import annotations
