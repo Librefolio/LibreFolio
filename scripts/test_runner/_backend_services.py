@@ -4606,7 +4606,7 @@ Note: No backend server required.
         "oidc-login",
         services_oidc_login,
         name="Sign-in through a Provider (OD-2)",
-        desc="Whole rounds on the app in process with the fake provider: session cookie and landing page, one code per refusal in /?auth_error=, a return used once and by its own browser, the limit per address, the invitation by POST, OIDC_WRONG_ADDRESS, the public configuration, no fake provider outside a test lane, today's rule of a blocked or over-limit instance",
+        desc="Whole rounds on the app in process with the fake provider: session cookie and landing page, one code per refusal in /?auth_error=, a return used once and by its own browser, the limit per address, the invitation by POST, OIDC_WRONG_ADDRESS, the public configuration, no fake provider outside a test lane; a blocked or over-limit instance lets a linked and active account in and nobody else, writes nothing for a round begun before",
         # PURE: a private database under tmp_path and the app in process, its session dependency overridden; the fake
         # provider answers through httpx.ASGITransport. Every variable is set with monkeypatch.
         isolation="pure",

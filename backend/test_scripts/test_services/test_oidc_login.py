@@ -11,7 +11,8 @@ LibreFolio reaches through ``oidc_client.http_client``: a whole round with real 
 4. **The invitation** starts with a POST, so its token is in no address; the app must be open at its public address.
 5. **The public configuration**: what the login page shows, and nothing when the variables cannot be used.
 6. **The fake provider** has no route outside a test lane, in the server's app and in any other.
-7. **Today's rule of a blocked instance**, and of one over its user limit: the round does not answer (lot OD-B opens it).
+7. **A closed instance**, blocked or over its user limit: a linked and active account comes in, nobody else gets an account or a
+   link, and a round begun before writes nothing.
 """
 
 # ruff: noqa: F811 — a test asks for the imported fixtures by name
@@ -21,7 +22,9 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+from collections.abc import Awaitable, Callable
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit
 
 import httpx
@@ -35,9 +38,10 @@ from structlog.testing import capture_logs
 from backend.app.api.fake_oidc_provider import FAKE_PROVIDER_PATH, install_fake_provider
 from backend.app.api.v1.auth import SESSION_COOKIE_NAME
 from backend.app.api.v1.auth_oidc import AUTH_ERROR_CODES
+from backend.app.api.v1.instance_block import INSTANCE_BLOCKED_CODE
 from backend.app.config import API_V1_PREFIX
-from backend.app.db.models import AccountTokenPurpose, GlobalSetting, User, UserIdentity
-from backend.app.services.accounts import auth_service, oidc_client, oidc_flow, oidc_identity, registration_service, token_service
+from backend.app.db.models import AccountToken, AccountTokenPurpose, GlobalSetting, User, UserIdentity
+from backend.app.services.accounts import auth_service, oidc_client, oidc_flow, oidc_identity, registration_service, token_service, user_service
 from backend.app.services.email import verification
 from backend.test_scripts.fixtures.oidc.rounds import CALLBACK, CARLA, HOME, INVITE, ISSUER, START, at_the_provider, browser, cookies_set, engine, environment, provider  # noqa: F401 — the fixtures are used by name
 
@@ -356,25 +360,172 @@ def test_the_servers_app_has_the_fake_provider_only_in_a_test_lane(tmp_path: Pat
 
 
 # =============================================================================
-# 7. A BLOCKED INSTANCE, TODAY
+# 7. AN INSTANCE THAT IS BLOCKED, OR OVER ITS USER LIMIT
 # =============================================================================
 
+LINK, SYNC, RESET_LINK = (f"{API_V1_PREFIX}/auth/oidc/{name}" for name in ("link", "sync", "reset-link"))
+PASSWORD = "Correct-Horse-9!"
+Close = Callable[[], Awaitable[str]]
 
-@pytest_asyncio.fixture(params=["blocked", "over-the-limit"])
-async def closed(request: pytest.FixtureRequest, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch) -> None:
-    if request.param == "blocked":
+
+@pytest.fixture(params=["blocked", "over-the-limit"])
+def close(request: pytest.FixtureRequest, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch) -> Close:
+    """Closes the instance when called; the code whoever has no way in reads then."""
+
+    async def block() -> str:
         monkeypatch.setenv("LIBREFOLIO_BLOCKED", "1")
-        return
-    monkeypatch.setenv("LIBREFOLIO_MAX_USERS", "1")
+        return INSTANCE_BLOCKED_CODE
+
+    async def go_over() -> str:
+        await _account(engine, "zq-second")
+        monkeypatch.setenv("LIBREFOLIO_MAX_USERS", "1")
+        return "USER_LIMIT_REACHED"
+
+    return block if request.param == "blocked" else go_over
+
+
+async def _account(engine: AsyncEngine, username: str, *, subject: str | None = None, password: bool = False, **fields: Any) -> int:
+    """An account of the app, linked to ``subject`` at the provider; its id."""
     async with AsyncSession(engine) as session:
-        session.add(User(username="zq-second", email="zq-second@zq.example.com", hashed_password=auth_service.NO_PASSWORD))
+        user = User(username=username, email=f"{username}@zq.example.com", hashed_password=auth_service.hash_password(PASSWORD) if password else auth_service.NO_PASSWORD, **fields)
+        session.add(user)
+        await session.flush()
+        user_id = user.id
+        if subject:
+            session.add(UserIdentity(user_id=user_id, issuer=ISSUER, subject=subject))
         await session.commit()
+    return user_id
+
+
+async def _everything(engine: AsyncEngine) -> list[dict[str, Any]]:
+    """Every account, link and token there is, to see that nothing moved."""
+    async with AsyncSession(engine) as session:
+        return [row.model_dump(warnings=False) for model in (User, UserIdentity, AccountToken) for row in (await session.execute(select(model).order_by(model.id))).scalars()]
 
 
 @pytest.mark.asyncio
-async def test_a_closed_instance_answers_no_round_until_od_b(browser: httpx.AsyncClient, closed: None) -> None:
-    """Lot OD-B lets a linked account in here; until then nobody goes through, and nothing is written."""
-    for method, path in (("GET", START), ("GET", CALLBACK), ("POST", INVITE)):
-        answer = await browser.request(method, path, json={"invite_token": "x"} if method == "POST" else None)
-        assert (answer.status_code, answer.json()["detail"]) == (401, "Not authenticated"), "the answer of every closed route without a session"
-        assert oidc_flow.FLOW_COOKIE not in answer.cookies
+@pytest.mark.parametrize("admin", [False, True], ids=["ordinary", "administrator"])
+async def test_a_closed_instance_lets_a_linked_account_in(browser: httpx.AsyncClient, provider: httpx.ASGITransport, engine: AsyncEngine, close: Close, admin: bool) -> None:
+    """The provider may be the only way in there is: to the page that says why, the backup, the deletion of the account and,
+    over the limit, the choice of who stays. The sign-in is counted; the address of the provider waits for the reopening."""
+    user_id = await _account(engine, "zq-carla", subject=CARLA["as_sub"], is_superuser=admin)
+    code = await close()
+    back = await _round(browser, provider)
+    assert (back.status_code, back.headers["location"]) == (302, "/dashboard")
+    assert SESSION_COOKIE_NAME in cookies_set(back)
+
+    async with AsyncSession(engine) as session:
+        user = (await session.execute(select(User).where(User.id == user_id))).scalar_one()
+        used = (await session.execute(select(UserIdentity.last_login_at).where(UserIdentity.user_id == user_id))).scalar_one()
+    assert (user.login_count, used is not None) == (1, True)
+    assert (user.email, user.email_verified_at, user.session_version) == ("zq-carla@zq.example.com", None, 0)
+
+    async def status(path: str) -> int:
+        return (await browser.get(f"{API_V1_PREFIX}{path}")).status_code
+
+    assert (await status("/auth/me"), await status("/auth/users/me/deletion-preview"), await status("/brokers")) == (200, 200, 423)
+    over = code == "USER_LIMIT_REACHED"
+    assert await status("/backup/instance/options") == (200 if admin else 423 if over else 403)
+    assert await status("/users/over-limit") == (200 if admin and over else 423)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["open", "invite", "disabled"])
+@pytest.mark.parametrize("taken", [False, True], ids=["a-new-address", "an-address-of-an-account"])
+async def test_a_closed_instance_opens_no_account(browser: httpx.AsyncClient, provider: httpx.ASGITransport, engine: AsyncEngine, close: Close, mode: str, taken: bool) -> None:
+    """One answer whatever the registration rule: an invitation, or another address, would not help."""
+    async with AsyncSession(engine) as session:
+        await session.execute(update(GlobalSetting).where(GlobalSetting.key == "registration_mode").values(value=mode))
+        await session.commit()
+    code = await close()
+    before = await _everything(engine)
+    person = CARLA | {"as_email": "zq-admin@zq.example.com"} if taken else CARLA
+    assert _error(await _round(browser, provider, person)) == code
+    assert await _everything(engine) == before
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("verified", ["true", "false"])
+@pytest.mark.parametrize("waiting", [True, False], ids=["waits-for-its-email", "deactivated"])
+async def test_a_closed_instance_wakes_nobody_up(browser: httpx.AsyncClient, provider: httpx.ASGITransport, engine: AsyncEngine, close: Close, monkeypatch: pytest.MonkeyPatch, waiting: bool, verified: str) -> None:
+    """An account that waits for its verification would be one more on an instance that has too many: it keeps waiting, and no
+    email goes. A deactivated one reads what it always does."""
+    user_id = await _account(engine, "zq-carla", subject=CARLA["as_sub"], is_active=False)
+    if waiting:
+        async with AsyncSession(engine) as session:
+            await token_service.issue_token(session, AccountTokenPurpose.EMAIL_VERIFICATION, user_id=user_id, email="zq-carla@zq.example.com")
+            await session.commit()
+    sent: list[int] = []
+
+    async def resend(_session: AsyncSession, user: User, **_details: object) -> None:
+        sent.append(user.id)
+
+    monkeypatch.setattr(verification, "resend_to_waiting", resend)
+    code = await close()
+    before = await _everything(engine)
+    person = CARLA | {"as_email": "zq-carla@zq.example.com", "as_email_verified": verified}
+    assert _error(await _round(browser, provider, person)) == (code if waiting else "ACCOUNT_DISABLED")
+    assert (await _everything(engine), sent) == (before, [])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("linked", [False, True], ids=["nobody-linked", "already-linked"])
+async def test_an_invitation_begun_before_the_closing(browser: httpx.AsyncClient, provider: httpx.ASGITransport, engine: AsyncEngine, close: Close, invitation: str, linked: bool) -> None:
+    """It opens no account and stays valid. Whoever turns out to have one already comes in with it, as always."""
+    if linked:
+        await _account(engine, "zq-carla", subject=CARLA["as_sub"])
+    begun = await browser.post(INVITE, json={"invite_token": invitation})
+    code = await close()
+    back = await browser.get(await at_the_provider(provider, begun.json()["authorization_url"], CARLA))
+    assert back.headers["location"] == ("/dashboard" if linked else f"/?auth_error={code}&auth_from=invite")
+    async with AsyncSession(engine) as session:
+        assert (await token_service.inspect_token(session, invitation, AccountTokenPurpose.INVITE)).status == token_service.TokenStatus.VALID
+        assert (await session.execute(select(User.id).where(User.username == "carla"))).scalar_one_or_none() is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["link", "sync", "reset_link"])
+async def test_a_change_of_the_link_begun_before_the_closing(browser: httpx.AsyncClient, provider: httpx.ASGITransport, engine: AsyncEngine, close: Close, kind: str) -> None:
+    """Nothing is written and the administrator's link is not spent; Profile reads the code on its own page."""
+    user_id = await _account(engine, "zq-carla", subject=CARLA["as_sub"] if kind == "sync" else None, password=kind == "link")
+    async with AsyncSession(engine) as session:
+        user = (await session.execute(select(User).where(User.id == user_id))).scalar_one()
+        browser.cookies.set(SESSION_COOKIE_NAME, auth_service.create_jwt_token(user_id, 1, user.session_version), domain="librefolio.test")
+        token = (await user_service.create_password_reset(session, user, created_by_user_id=user_id)).token
+        await session.commit()
+    path, body = {"link": (LINK, {"current_password": PASSWORD}), "sync": (SYNC, {}), "reset_link": (RESET_LINK, {"token": token})}[kind]
+    begun = await browser.post(path, json=body)
+    assert begun.status_code == 200, begun.text
+    code = await close()
+    before = await _everything(engine)
+    back = await browser.get(await at_the_provider(provider, begun.json()["authorization_url"], CARLA))
+    assert back.headers["location"] == (f"/?auth_error={code}&auth_from=reset_link" if kind == "reset_link" else f"/settings?auth_error={code}")
+    assert await _everything(engine) == before
+    refused = await browser.post(path, json=body)
+    assert (refused.status_code, refused.json()["detail"]["code"]) == (423, INSTANCE_BLOCKED_CODE if code == INSTANCE_BLOCKED_CODE else "user_limit_exceeded"), "and none begins now"
+
+
+@pytest.mark.asyncio
+async def test_the_group_comes_before_the_closing(browser: httpx.AsyncClient, provider: httpx.ASGITransport, engine: AsyncEngine, close: Close, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Whoever left the group reads that, and not the state of an instance that is no longer theirs."""
+    await _account(engine, "zq-carla", subject=CARLA["as_sub"])
+    monkeypatch.setenv("LIBREFOLIO_OIDC_ALLOWED_GROUP", "libre")
+    await close()
+    assert _error(await _round(browser, provider)) == "OIDC_GROUP_REQUIRED"
+
+
+@pytest.mark.asyncio
+async def test_the_block_wins_over_the_limit(browser: httpx.AsyncClient, provider: httpx.ASGITransport, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch) -> None:
+    await _account(engine, "zq-second")
+    monkeypatch.setenv("LIBREFOLIO_MAX_USERS", "1")
+    monkeypatch.setenv("LIBREFOLIO_BLOCKED", "1")
+    assert _error(await _round(browser, provider)) == INSTANCE_BLOCKED_CODE
+
+
+@pytest.mark.asyncio
+async def test_a_closed_instance_begins_no_invitation(browser: httpx.AsyncClient, invitation: str, close: Close) -> None:
+    """The answer of every closed route without a session."""
+    await close()
+    answer = await browser.post(INVITE, json={"invite_token": invitation})
+    assert (answer.status_code, answer.json()["detail"]) == (401, "Not authenticated")
+    assert oidc_flow.FLOW_COOKIE not in answer.cookies

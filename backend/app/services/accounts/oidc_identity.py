@@ -11,6 +11,11 @@ the login page explains. In order:
    it is theirs; anybody else only after the registration rule let them through, so they cannot ask which addresses have
    an account.
 
+On a **closed** instance — blocked by its host, or over its user limit — only a linked and active account comes in: it may be the
+only way to the block page, the backup or the choice of who stays. Everybody else reads why, and nothing is written: an
+account that waits for its verification stays so, since it would be one more. The address follows the provider again at the
+first sign-in after the reopening.
+
 The provider says who somebody is, never what they may do: neither the role nor the status of an account follows it. Its
 email address does, for an account without a password that is not the owner's, and only when the provider verified it.
 
@@ -34,9 +39,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.config import SecretFileError
 from backend.app.config.accounts import USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH, USERNAME_RESERVED_CHARACTER, login_limit_enabled, public_url
 from backend.app.config.oidc import ALLOWED_GROUP_VARIABLE, OidcConfig, oidc_config
+from backend.app.config.platform import instance_blocked
 from backend.app.db.models import User, UserIdentity
 from backend.app.db.session import begin_writes
-from backend.app.services.accounts import registration_service, user_service
+from backend.app.services.accounts import registration_service, user_limit_service, user_service
 from backend.app.services.accounts.auth_service import has_password
 from backend.app.services.accounts.donation_popup_service import count_login
 from backend.app.services.accounts.oidc_client import Identity
@@ -136,7 +142,12 @@ async def sign_in(session: AsyncSession, identity: Identity, config: OidcConfig,
     moment = now or utcnow()
     require_group(identity, config)
     try:
+        closed = await _why_closed(session)
         user = await linked_user(session, identity)
+        if closed is not None:
+            if user is None or await verification.awaiting_verification(session, user):
+                raise SignInRefusedError(closed)
+            return await _enter(session, identity, moment, closed=True)
         if user is None:
             user = await _first_sign_in(session, identity, invite_token, moment)
             if not user.is_active:
@@ -148,6 +159,20 @@ async def sign_in(session: AsyncSession, identity: Identity, config: OidcConfig,
         # A refusal may come while the write lock is held
         await session.rollback()
         raise
+
+
+async def _why_closed(session: AsyncSession) -> str | None:
+    """The code of a closed instance, None on an open one. The block wins, as at the door (``api/v1/router.py``)."""
+    if instance_blocked():
+        return "instance_blocked"
+    return None if await user_limit_service.over_limit_state(session) is None else "USER_LIMIT_REACHED"
+
+
+async def refuse_when_closed(session: AsyncSession, identity: Identity, config: OidcConfig) -> None:
+    """End a round that would change a link or an address, begun before the instance closed. The group comes first, as always."""
+    require_group(identity, config)
+    if (closed := await _why_closed(session)) is not None:
+        raise SignInRefusedError(closed)
 
 
 def require_group(identity: Identity, config: OidcConfig) -> None:
@@ -284,15 +309,17 @@ async def take_address(session: AsyncSession, user: User, identity: Identity, no
     return True
 
 
-async def _enter(session: AsyncSession, identity: Identity, now: datetime) -> User:
-    """Count the sign-in and mark the link as used, on the account and the link as they are under the write lock; commits."""
+async def _enter(session: AsyncSession, identity: Identity, now: datetime, *, closed: bool = False) -> User:
+    """Count the sign-in and mark the link as used, on the account and the link as they are under the write lock; commits.
+    The address follows the provider, but on a ``closed`` instance."""
     await begin_writes(session, User)
     statement = select(User, UserIdentity).join(UserIdentity, UserIdentity.user_id == User.id).where(UserIdentity.issuer == identity.issuer, UserIdentity.subject == identity.subject)  # type: ignore[arg-type]
     found = (await session.execute(statement.execution_options(populate_existing=True))).one_or_none()
     if found is None or not found[0].is_active:
         raise SignInRefusedError("ACCOUNT_DISABLED")
     user, link = found
-    await take_address(session, user, identity, now)
+    if not closed:
+        await take_address(session, user, identity, now)
     count_login(user)
     link.last_login_at = now
     await session.commit()

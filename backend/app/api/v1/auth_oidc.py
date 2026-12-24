@@ -66,6 +66,7 @@ AUTH_ERROR_CODES = frozenset(
         "OIDC_UNAVAILABLE",
         "TOKEN_INVALID",
         "USER_LIMIT_REACHED",
+        "instance_blocked",
     }
 )
 #: The same for the page a round of Profile comes back to.
@@ -83,6 +84,8 @@ PROFILE_ERROR_CODES = frozenset(
         "OIDC_SESSION_CHANGED",
         "OIDC_TOO_MANY_ATTEMPTS",
         "OIDC_UNAVAILABLE",
+        "USER_LIMIT_REACHED",
+        "instance_blocked",
     }
 )
 # What ``auth_done=`` may say: ``linked`` (from Profile, or on the login page from an administrator's link), ``email_updated``
@@ -363,11 +366,13 @@ async def callback(
             user = await oidc_identity.sign_in(session, identity, config, invite_token=flow.invite_token, address=address, schedule=background.add_task)
             response = _to(flow.landing)
             issue_session_cookie(response, request, user, await session_ttl_hours(session), origin="provider")
-        elif flow.kind == "reset_link":
-            await oidc_linking.link_with_reset_link(session, identity, config, token=flow.reset_token, now=utcnow())
-            response = _to(_saying("/", auth_done="linked"))
         else:
-            response = await _finish_from_profile(request, session, flow, identity, config)
+            await oidc_identity.refuse_when_closed(session, identity, config)
+            if flow.kind == "reset_link":
+                await oidc_linking.link_with_reset_link(session, identity, config, token=flow.reset_token, now=utcnow())
+                response = _to(_saying("/", auth_done="linked"))
+            else:
+                response = await _finish_from_profile(request, session, flow, identity, config)
     except Exception as exc:  # noqa: BLE001 — a page of the browser: every failure is a code, its cause in the log
         failed_checks = isinstance(exc, OidcProtocolError)
         begun = _begun(request)
