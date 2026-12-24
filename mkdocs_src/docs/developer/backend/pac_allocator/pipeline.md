@@ -283,10 +283,13 @@ removes, at the rate `λ`. «Target first» minimizes `target_distance` first, t
 In SCIP (`objectives._rebalancer_parts`), each residual goes into a variable of its own, `r = residual / √R`. One
 epigraph variable per residual squares it (`squared ≥ r²`), so the distance SCIP sums is already `D/R`.
 
-- The `plan_score` stage is `λ·(D/R) + C` at scale 1; the `target_distance` stage minimizes `D/R`, at scale `1/R`; in the
-  Rebalancer, `1000·D/R` at scale `1000/R`.
+- The `plan_score` stage is `λ·(D/R) + C` at scale 1; the `target_distance` stage minimizes `1000·D/R`, at scale `1000/R`,
+  or `D/R` at `1/R` in a PAC whose largest order counts fewer than 10 000 steps (`objectives.FINE_DISTANCE_STEPS`).
     - `D/R` alone is too small a number for SCIP's tolerance on orders of 100 000 steps: a relaxation came back too high and
       became a false lower bound (`objectives._DISTANCE_UNITS`). Nothing published carries the factor.
+    - The factor makes the error rare, not impossible. A PAC that has the factor, where orders of a few thousand euros still
+      met it, has a [second proof](solving.md#second-proof) too: one rule for both (`objectives.proves_distance_twice`).
+    - Below that number, as with orders in whole shares, no search was seen closing on a worse plan.
 - The first stage declares a `band`: one SCIP feasibility tolerance (`1e-6`) per quadratic row, times `λ` in
   `plan_score`, because SCIP may accept each square that much below the truth. The seeded runs compare their values
   within it.
@@ -297,11 +300,11 @@ epigraph variable per residual squares it (`squared ≥ r²`), so the distance S
     - The Rebalancer always runs without it.
     - The PAC runs without it only when its largest order can count 100 000 steps or more (`solver.LARGE_ORDER_STEPS`). A
       step is a whole unit, or a cent when the order is placed by amount. Deposits and conversions do not count.
-    - The smallest PAC seen to close wrongly has an order of 472 000 steps, while small orders lose time without the
-      separator: five ETFs on two Brokers without fees went from 0.66 to 9.2 s.
+    - The smallest PAC this cut misled has an order of 472 000 steps, while small orders lose time without the separator:
+      five ETFs on two Brokers without fees went from 0.66 to 9.2 s.
 - For the square of a whole-number variable, SCIP's convex handler draws a line through two whole numbers. By rounding it can
-  take the same one twice: the line then loses its variable and becomes a false bound. The PAC has no guard
-  against it, because no PAC was seen closing wrongly for this reason. The Rebalancer avoids it in two ways:
+  take the same one twice: the line then loses its variable and becomes a false bound. The PAC keeps the
+  handler, but for its second proof. The Rebalancer avoids the line in two ways:
     - With a fidelity level, each residual is marked `markDoNotAggrVar`, so SCIP never replaces it with the order it depends
       on.
     - With «Target first», `nlhdlr/convex/enabled = false`. The mark would give each residual a tolerance of its own, and the

@@ -179,6 +179,7 @@ PAC_PLANNER_CASH_RULE_TEST_PATH = "backend/test_scripts/test_services/test_pac_p
 PAC_PLANNER_SEEDS_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_seeds.py"
 PAC_PLANNER_CENTS_OUTSIDE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_cents_outside.py"
 PAC_PLANNER_SOUNDNESS_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_soundness.py"
+PAC_PLANNER_SECOND_PROOF_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_second_proof.py"
 PAC_PLANNER_PREVIEW_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_preview.py"
 PAC_PLANNER_REFERENCE_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_reference.py"
 PAC_PLANNER_SLIP_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_slip.py"
@@ -273,6 +274,13 @@ def services_pac_planner_soundness(verbose: bool = False, test_names: list = Non
     print_section("Services: Rebalancer Distance Soundness")
     cmd = _build_pytest_cmd(PAC_PLANNER_SOUNDNESS_TEST_PATH, test_names)
     return run_command(cmd, "Rebalancer distance soundness tests", verbose=verbose)
+
+
+def services_pac_planner_second_proof(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the PAC's «Target first»: a closed distance is proven again before a plan is called the best."""
+    print_section("Services: PAC Second Proof")
+    cmd = _build_pytest_cmd(PAC_PLANNER_SECOND_PROOF_TEST_PATH, test_names)
+    return run_command(cmd, "PAC second proof tests", verbose=verbose)
 
 
 def services_pac_planner_sequence(verbose: bool = False, test_names: list = None) -> bool:
@@ -3583,6 +3591,14 @@ Note: No backend server required.
         services_pac_planner_soundness,
         name="Rebalancer Distance Soundness",
         desc="Every square of the Rebalancer's distance holds one variable; the G5 seed whose cuts excluded better plans no longer bounds the score above a valid plan",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "pac-planner-second-proof",
+        services_pac_planner_second_proof,
+        name="PAC Second Proof",
+        desc="The PAC's «Target first» never calls a plan proven while a better one exists: the known false seeds, plans made worse on purpose, the time that ends first, a search that pauses",
         isolation="pure",
     )
     add_test(
