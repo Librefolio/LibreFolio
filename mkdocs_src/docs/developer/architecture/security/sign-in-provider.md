@@ -32,8 +32,8 @@ sequenceDiagram
 
 - **`start` and `callback` are pages, not calls.** They always answer with a redirect. A refusal is
   `/?auth_error=<CODE>`, a code of a closed list; the reason is in the log.
-- **The session is the one of a password sign-in**: same cookie, same duration, same
-  [revocation](sessions.md#session-revocation).
+- **The session is the one of a password sign-in**: same cookie, same
+  [revocation](sessions.md#session-revocation), but [24 hours at most](sign-in.md#short-sessions).
 - **The return address** is `LIBREFOLIO_PUBLIC_URL` + `/api/v1/auth/oidc/callback`. A request's `Host` never decides it.
 
 ### 🍪 The cookie `oidc_flow` {: #provider-flow-cookie }

@@ -12,8 +12,9 @@ loads on every request.
 ### 🧩 The token and the check {: #session-version-check }
 
 - **The token.** `create_jwt_token(user_id, ttl_hours, session_version)`
-  (`backend/app/services/accounts/auth_service.py`) writes `sub` (the user id, as a string), `sv`, `iat` and `exp`.
-- **Decoding.** `decode_jwt_token()` returns `SessionClaims(user_id, session_version)`, or `None` for a token that is
+  (`backend/app/services/accounts/auth_service.py`) writes `sub` (the user id, as a string), `sv`, `iat` and `exp`, and
+  `origin` for a session from the sign-in provider ([Short Sessions](sign-in.md#short-sessions)).
+- **Decoding.** `decode_jwt_token()` returns `SessionClaims` (user id, session version, moment and origin of the sign-in), or `None` for a token that is
   expired or badly signed, has no numeric `sub`, or whose `sv` is not an integer — a boolean included: `true` is not
   version 1.
 - **The check.** `get_current_user()` (`backend/app/api/v1/auth.py`) checks the account first (*User not found*,
@@ -21,9 +22,10 @@ loads on every request.
   with `401` *Session expired or invalid*: the answer to any invalid token, so nothing tells the holder why.
 - While an account is deactivated, its cookies get *User account is disabled* first.
 - **The re-issued cookie.** Login, password change, email change (one [synchronised from the
-  provider](sign-in-provider.md#provider-link) too) and the setup of the initial administrator set the
-  cookie through one helper, `issue_session_cookie()`: a JWT at the account's current version, lasting
-  `session_ttl_hours` (24 hours when the setting cannot be read).
+  provider](sign-in-provider.md#provider-link) too) and the setup of the initial administrator set a cookie at the
+  account's current version, lasting `session_ttl_hours` (24 hours when the setting cannot be read).
+- **Two helpers.** `issue_session_cookie()` is for a sign-in. A change uses `renew_session_cookie()`, which keeps the
+  moment and the origin of the sign-in ([Short Sessions](sign-in.md#short-sessions)).
 - That cookie has the same name and attributes as the login cookie, so the browser replaces the old cookie instead of
   keeping both.
 
