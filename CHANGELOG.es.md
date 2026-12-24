@@ -342,6 +342,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Cuando la conexión es demasiado lenta para enviar un escenario, o un cálculo agota la memoria, el mensaje ahora lo dice y explica qué hacer.
 - Un plan ya no paga una comisión de más cuando una liquidez supera su objetivo.
 - **Asignador PAC: la liquidez que el plan no puede mover no compra nada.** Con esa liquidez, el plan ya no compra un activo con objetivo del 0 %. Si solo ella podría cumplir un mínimo o un máximo, la página dice que no hay solución con estos límites, en lugar de detenerse con un error.
+- La liquidez que queda al final del plan, bajo la tabla de liquidez, cuenta también el dinero que el plan no puede usar: antes, el total podía decir 0 €.
 
 #### 🤖 Exportación IA
 
