@@ -75,5 +75,6 @@ def solver_view_objectives(scenario: ExactPlannerScenario, view: ExactPolicyView
         costs=costs,
         wealth_loss=wealth_loss,
         reference=plan_reference(scenario, accounting),
+        other_target=_EXACT_ZERO if evaluation.other_cash is None else evaluation.other_cash.target_value,
     )
     return values | {code: value for code, value in seen.items() if code in values}

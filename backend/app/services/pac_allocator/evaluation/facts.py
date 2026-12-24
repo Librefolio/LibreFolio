@@ -26,6 +26,7 @@ from backend.app.services.pac_allocator.models import (
     ExactCashTargetEvaluation,
     ExactObjectiveCode,
     ExactOrderRoute,
+    ExactOtherCashEvaluation,
     ExactPlannerScenario,
     ExactPolicyView,
     ExactTargetFidelity,
@@ -268,7 +269,7 @@ def _limit_constraint_facts(
     """V5 for every limited entry (A3), on limits resolved against ``fixed_reference``.
 
     The final value of an Asset is ``ExactAssetEvaluation.final_value``; of a cash cell, its final spendable cash valued in
-    the valuation currency. A violation is never a rounding deficit: the code is not among the four ``evaluator`` accepts for a
+    the valuation currency; of «all the cash», the cash with no target of its own. A violation is never a rounding deficit: the code is not among the four ``evaluator`` accepts for a
     top-up (D9). There is no cap on «uninvested» cash: fees a plan has to pay are not uninvested, and a cash maximum on a
     cell already says how much may be left in it.
     """
@@ -278,7 +279,7 @@ def _limit_constraint_facts(
     final_cash = final_cash_by_cell(index, state.ledgers)
     for entry, bounds in resolved.by_entry.items():
         check_budget(checkpoint)
-        value = final_value[entry.asset_id] if entry.kind == "asset" else final_cash[(entry.broker_id, entry.currency)]
+        value = state.other_cash.final_value if entry.kind == "other_cash" else final_value[entry.asset_id] if entry.kind == "asset" else final_cash[(entry.broker_id, entry.currency)]
         satisfied = (bounds.minimum is None or value >= bounds.minimum) and (bounds.maximum is None or value <= bounds.maximum)
         contradictory = bounds.minimum is not None and bounds.maximum is not None and bounds.minimum > bounds.maximum
         # A minimum above its maximum is refused before the calculation (``limits.check_minimum_above_maximum``); a replay that
@@ -599,6 +600,7 @@ def rebalancer_score(
     *,
     costs: ExactRatio,
     reference: ExactRatio,
+    other_cash: ExactOtherCashEvaluation | None = None,
 ) -> dict[ExactObjectiveCode, ExactRatio]:
     """The Rebalancer's objectives (specifica §6), in exact arithmetic: the one place they are computed, read by the replay's
     objectives and by the report's score (B3 of project 67).
@@ -610,7 +612,8 @@ def rebalancer_score(
     distance to scale: ``J = C``, and ``REBALANCER_NONEMPTY`` refuses the plan anyway.
 
     Lot SLIP: ``D`` is scaled by ``reference``, ``R`` (``limits.plan_reference``), which is ``F`` in the Rebalancer; ``costs``
-    is the part of the money lost the base paid (``limits.plan_costs``).
+    is the part of the money lost the base paid (``limits.plan_costs``). ``other_cash`` is «all the cash», whose target the
+    cash left is measured from.
     """
     return rebalancer_score_of(
         fidelity,
@@ -620,6 +623,7 @@ def rebalancer_score(
         costs=costs,
         wealth_loss=accounting.wealth_loss,
         reference=reference,
+        other_target=_EXACT_ZERO if other_cash is None else other_cash.target_value,
     )
 
 
@@ -632,18 +636,19 @@ def rebalancer_score_of(
     costs: ExactRatio,
     wealth_loss: ExactRatio,
     reference: ExactRatio,
+    other_target: ExactRatio = _EXACT_ZERO,
 ) -> dict[ExactObjectiveCode, ExactRatio]:
-    """``rebalancer_score``'s formula on its plain parts: the residuals of the items, ``N``, ``C``, ``F − W`` and ``R``. Also
+    """``rebalancer_score``'s formula on its plain parts: the residuals of the items, ``N``, ``C``, ``F − W``, ``R`` and the target of «all the cash». Also
     read by the value «as the solver sees it» (``evaluation.solver_view``, row 6 of lot CR), on the same parts with continuous
     cash."""
-    distance = sum((item.square() for item in asset_residuals), _EXACT_ZERO) + _cash_distance(cash_residuals, uninvested, costs)
+    distance = sum((item.square() for item in asset_residuals), _EXACT_ZERO) + _cash_distance(cash_residuals, uninvested, costs, other_target)
     score = wealth_loss
     if fidelity is not None and fidelity.kind == "weighted" and reference > _EXACT_ZERO:
         score += fidelity.distance_weight * distance / reference
     return {"target_distance": distance, "wealth_loss": wealth_loss, "plan_score": score}
 
 
-def _cash_distance(cash_residuals: tuple[ExactRatio, ...], uninvested: ExactRatio, costs: ExactRatio) -> ExactRatio:
+def _cash_distance(cash_residuals: tuple[ExactRatio, ...], uninvested: ExactRatio, costs: ExactRatio, other_target: ExactRatio = _EXACT_ZERO) -> ExactRatio:
     """The cash part of ``D`` (release 1.5, plan §9.60): the money lost counts as if it were still in a cash, the one where it
     weighs most, so no plan comes nearer by paying a cost.
 
@@ -651,10 +656,14 @@ def _cash_distance(cash_residuals: tuple[ExactRatio, ...], uninvested: ExactRati
     is too little: a fee paid from it took money from where it was in excess and put it where it weighed less. So ``D`` is the
     largest among the ways of giving ``costs`` back: to the cash left, to a cash with a target, or to none. Whoever loses more
     has more ways, the earlier ones included, so ``D`` never goes down; a largest among convex functions is convex, so SCIP
-    can still prove it (``objectives._cash_distance``). With no cash with a target it is ``N²``.
+    can still prove it (``objectives._rebalancer_parts``). With no cash with a target it is ``N²``.
+
+    ``other_target`` is the target ``G`` of «all the cash»: the cash left is measured from it (plan §9.57). Alone, that gives
+    the square of ``max(N − G, G − H)``, ``H`` the cash left: money lost counts as cash that is missing.
     """
-    if not cash_residuals:
+    if not cash_residuals and other_target == _EXACT_ZERO:
         return uninvested.square()
+    uninvested -= other_target
     left = uninvested - costs
     squares = sum((item.square() for item in cash_residuals), _EXACT_ZERO)
     ways = [squares + left.square(), squares + uninvested.square()]
@@ -727,7 +736,7 @@ def objective_value_map(
     # The common score (both Tools since SLIP of project 67); a PAC view kept only by the tests
     # (``min_fragmentation``) has no fidelity and reads none of it.
     if scenario.target_fidelity is not None:
-        values |= rebalancer_score(scenario.target_fidelity, state.assets, state.cash_targets, state.accounting, costs=plan_costs(scenario, state.accounting), reference=plan_reference(scenario, state.accounting))
+        values |= rebalancer_score(scenario.target_fidelity, state.assets, state.cash_targets, state.accounting, costs=plan_costs(scenario, state.accounting), reference=plan_reference(scenario, state.accounting), other_cash=state.other_cash)
         values["operation_count"] = _operation_count(view, quanta, state)
     expected = {item.code for item in view.objectives}
     if "reserve_outside_sales" in expected:

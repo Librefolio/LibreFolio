@@ -80,6 +80,23 @@ class ExactCashTargetEvaluation:
 
 
 @dataclass(frozen=True, slots=True)
+class ExactOtherCashEvaluation:
+    """«All the cash» after the plan (release 1.5): the spendable cash with no target of its own and the contributions not
+    deposited, in the valuation currency, against ``weight · R``. The money lost is not in it."""
+
+    target_weight: ExactRatio
+    target_value: ExactRatio
+    final_value: ExactRatio
+    residual: ExactRatio
+
+    def __post_init__(self) -> None:
+        _require_unit_interval(self.target_weight, "other cash target weight")
+        _require_nonnegative(self.target_value, "other cash target value")
+        if self.residual != self.final_value - self.target_value:
+            raise ValueError("other cash residual does not reconcile")
+
+
+@dataclass(frozen=True, slots=True)
 class ExactAccountingEvaluation:
     current_invested: ExactRatio
     selected_funding: ExactRatio
@@ -243,6 +260,7 @@ class ExactEvaluation:
     holdings: tuple[ExactHoldingEvaluation, ...] = ()
     assets: tuple[ExactAssetEvaluation, ...] = ()
     cash_targets: tuple[ExactCashTargetEvaluation, ...] = ()
+    other_cash: ExactOtherCashEvaluation | None = None
     tax_scopes: tuple[ExactTaxScopeEvaluation, ...] = ()
     accounting: ExactAccountingEvaluation | None = None
     costs: ExactCostEvaluation | None = None
@@ -358,17 +376,18 @@ class ExactCashLimitOvershoot:
     posted cash may end beyond it by at most the reserves of the cell's postings that happened (``posting_reserve``).
     ``amount`` is that miss in the cell's own currency, in whole minor units (rounded up where the limit, set in the
     valuation currency, does not convert to a whole number of them); ``side`` says which limit; ``reserved_postings``
-    counts the postings whose reserve allowed it.
+    counts the postings whose reserve allowed it. «All the cash» has no Broker (None), and its currency is the valuation's.
     """
 
-    broker_id: str
+    broker_id: str | None
     currency: str
     side: Literal["minimum", "maximum"]
     amount: ExactRatio
     reserved_postings: int
 
     def __post_init__(self) -> None:
-        _require_text(self.broker_id, "overshoot broker_id")
+        if self.broker_id is not None:
+            _require_text(self.broker_id, "overshoot broker_id")
         _require_currency(self.currency, "overshoot currency")
         _require_positive(self.amount, "overshoot amount")
         if isinstance(self.reserved_postings, bool) or not isinstance(self.reserved_postings, int) or self.reserved_postings < 1:

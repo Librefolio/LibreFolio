@@ -132,7 +132,7 @@ def make_issue(
     return PlannerIssue(code=definition.code, severity=definition.severity, kind=definition.kind, path=path, params=ordered_params)
 
 
-def bounds_unsatisfiable_issue(entity_kind: Literal["asset", "cash"], entity_id: str) -> PlannerIssue:
+def bounds_unsatisfiable_issue(entity_kind: Literal["asset", "cash", "other_cash"], entity_id: str) -> PlannerIssue:
     """``allocation.bounds_unsatisfiable`` for one entry that carries a limit (M20, decisioni §10.2).
 
     A ready result cannot carry an ``error``, so the problem is a ``warning`` of kind ``constraint``, its path on the entry; the
@@ -222,16 +222,17 @@ def normalization_availability(issues: list[PlannerIssue] | tuple[PlannerIssue, 
     return "ready"
 
 
-def cash_limit_exceeded_by_rounding_issue(broker_id: str, currency: str, exceeded_by: str) -> PlannerIssue:
+def cash_limit_exceeded_by_rounding_issue(broker_id: str | None, currency: str, exceeded_by: str) -> PlannerIssue:
     """``allocation.cash_limit_exceeded_by_rounding`` (lot ZB of project 67, specification §16.16): the prudent model held
     no plan, the wide one did, and its plan ends this cash cell beyond its limit by the rounding of its postings, at most
     the reserves of those that happened (one minor unit each). The plan is published, not proven, with this note:
     ``exceeded_by`` is the miss in the cell's own ``currency``, whole minor units (``PlannerFixedDecimal``). A ``warning``
-    of kind ``constraint`` on the cell, like the rounding top-up's note."""
+    of kind ``constraint`` on the cell, like the rounding top-up's note; on «all the cash», in the valuation currency, with
+    no ``broker_id``."""
     return PlannerIssue(
         code="allocation.cash_limit_exceeded_by_rounding",
         severity="warning",
         kind="constraint",
-        path=entity_path("targets", "cash", f"{broker_id}:{currency}"),
+        path=entity_path("targets", "other_cash", "other_cash") if broker_id is None else entity_path("targets", "cash", f"{broker_id}:{currency}"),
         params=[MoneyIssueParam(kind="money", name="exceeded_by", value=PlannerMoneyInput(amount=exceeded_by, currency=currency))],
     )
