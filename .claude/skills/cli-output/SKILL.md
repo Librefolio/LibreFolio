@@ -116,4 +116,5 @@ ends. It is **added** to the structured line, never in its place, and it says no
   `print_error` and `print_info` (`scripts/cli_base.py`) add the emoji: never write it again in the message.
   `text_to_stderr` keeps standard output for the one JSON line.
 - Log: `get_logger` of `backend/app/logging_config.py`; causes and levels in `.claude/rules/backend.md`, «Errors».
+- The first plain block at the end is the failed database upgrade: `backend/app/utils/runtime/upgrade_report.py`.
 - The guide quotes some lines word for word: after rewording, search `mkdocs_src/docs/` and the tests for the old sentence.
