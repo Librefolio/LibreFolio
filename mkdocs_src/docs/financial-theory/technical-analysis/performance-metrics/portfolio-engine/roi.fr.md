@@ -55,7 +55,8 @@ dépôt et un retrait effectués le même jour comptent pour leur différence.
 
 - La règle vaut aussi pour un courtier, et pour le ROI depuis le début, dont la période est l'historique complet.
 - Une période qui commence après que vous avez vidé le portefeuille ne contient pas ce jour : son ROI suit la formule ci-dessus.
-- Si vous avez au contraire tout perdu, le ROI est de −100 %, quels que soient vos retraits précédents.
+- Elle vaut aussi lorsque vous avez tout perdu. Vous déposez 5 000 €, retirez 900 € et perdez le reste : le ROI est de −82 %,
+  car 900 € sont revenus. Sans retrait, il est de −100 %.
 
 ## 🎯 Quand l'utiliser
 

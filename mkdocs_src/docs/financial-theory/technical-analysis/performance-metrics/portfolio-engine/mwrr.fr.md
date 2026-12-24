@@ -178,6 +178,27 @@ Contrairement au TWRR et au ROI, le MWRR change même un jour où rien ne se pas
 * **MWRR cumulé** (indicateur principal de l’effet timing personnel).
 * **MWRR annualisé** (affiché comme indicateur secondaire/comparatif pour comprendre le taux annuel composé).
 
+### 🏁 Un portefeuille que vous avez vidé {: #emptied }
+
+Lorsque vous vendez tout et retirez les liquidités, l’investissement est clos. Son MWRR est le taux qui équilibre
+l’argent entré et l’argent sorti, **jusqu’au jour où vous l’avez vidé**. À partir de ce jour, les deux chiffres ne bougent plus :
+
+* le taux **annualisé** ne dépend pas du temps écoulé depuis votre sortie ;
+* le taux **cumulé** est calculé sur les jours où votre argent était investi, et les jours vides ne comptent pas.
+
+!!! example "Vidé à perte"
+
+    Vous déposez 5 000,00 EUR. Après 312 jours, vous vendez tout et retirez 4 487,20 EUR. Le MWRR cumulé indique
+    **−10,26 %**, comme le TWRR et le ROI, et le MWRR annualisé **−11,89 %**. Un an plus tard, ils indiquent la même chose.
+
+Lorsque vous remettez de l’argent, les jours comptent à nouveau à partir du lendemain. Il en va de même après un intérêt ou un dividende arrivé en retard.
+
+??? info "Le taux cumulé après un nouveau dépôt"
+
+    Le taux cumulé est tiré du taux annualisé ; après un nouveau dépôt, il peut donc s’éloigner de votre gain ou de votre
+    perte réels. Remettez 1 000,00 EUR dans le portefeuille ci-dessus, laissez-les immobiles un an, et il indique
+    −16,85 %, alors que vous avez perdu 8,55 % de l’argent entré. C’est le [ROI](roi.md#emptied) qui affiche ce chiffre.
+
 ### 🚫 Quand aucun MWRR n’est affiché
 
 Les cartes KPI et la courbe MWRR du graphique suivent la même règle chaque jour de la période. Un jour possède un MWRR uniquement lorsque :
@@ -185,7 +206,9 @@ Les cartes KPI et la courbe MWRR du graphique suivent la même règle chaque jou
 * la valeur du portefeuille ce jour-là est supérieure à zéro, et
 * la période conserve encore du **capital net investi** ce jour-là : la valeur avec laquelle elle a ouvert, plus les dépôts, moins les retraits effectués jusqu’à ce jour (les flux de capital décrits ci-dessus), est supérieure à zéro.
 
-Sinon, il n’y a pas de taux : la carte affiche `—`, et la courbe présente un vide (un point sans valeur). Après des retraits nets, le vide commence le jour où ils font passer le capital net investi à zéro ou en dessous, et dure jusqu’à ce que de nouveaux dépôts le ramènent au-dessus de zéro. Les cartes affichent toujours le dernier point de la courbe ; une carte sans MWRR va donc de pair avec une courbe qui se termine par un vide. Un jour n’a pas non plus de MWRR lorsqu’aucun taux ne résout l’équation des flux de trésorerie : LibreFolio n’affiche jamais un taux qui ne la résout pas.
+Un portefeuille que vous avez vidé fait exception, comme décrit ci-dessus. Après une perte totale, ou s’il reste une dette, il n’y a pas de taux.
+
+Dans tous les autres cas, il n’y a pas de taux : la carte affiche `—`, et la courbe présente un vide (un point sans valeur). Après des retraits nets, le vide commence le jour où ils font passer le capital net investi à zéro ou en dessous, et dure jusqu’à ce que de nouveaux dépôts le ramènent au-dessus de zéro. Les cartes affichent toujours le dernier point de la courbe ; une carte sans MWRR va donc de pair avec une courbe qui se termine par un vide. Un jour n’a pas non plus de MWRR lorsqu’aucun taux ne résout l’équation des flux de trésorerie : LibreFolio n’affiche jamais un taux qui ne la résout pas.
 
 !!! tip "Analyse de la différence de performance"
 

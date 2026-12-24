@@ -20,16 +20,16 @@ Le profil regroupe les données descriptives de l'actif, par opposition à ses p
 - **Chiffres clés** — le **Frais annuels (TER)**, la **Retenue à la source étrangère**, la **Taille du fonds**, la **Capitalisation
   boursière**, le **Rendement brut**, la **Duration modifiée**, le **Coupon annuel** et l'**Échéance**.
 - **Détails**, par groupe :
-    - **Le fonds** — société de gestion, indice suivi, mode de réplication, traitement des revenus (capitalisant ou
-      distribuant), domicile, devise du fonds, date de création, frais de gestion ;
-    - **La société** — secteur, industrie, pays de l'émetteur, site web, ainsi que le chiffre d'affaires et le résultat
+    - **Le fonds** — société de gestion, indice répliqué, réplication, affectation des revenus (capitalisant ou
+      distribuant), domicile, devise du fonds, date de lancement, frais de gestion ;
+    - **La société** — secteur, secteur d'activité, pays de l'émetteur, site web, ainsi que le chiffre d'affaires et le résultat
       net du dernier exercice, avec l'année correspondante juste à côté (par exemple *78 057 000 000 € (exercice 2025)*) ;
-    - **La cryptomonnaie** — date de création (le jour du premier bloc), site web, catégories ; uniquement sur une
+    - **La cryptomonnaie** — date de lancement (le jour du premier bloc), site web, catégories ; uniquement sur une
       cryptomonnaie (voir la note ci-dessous) ;
     - **Identité** — forme juridique et type d'émetteur, à côté de l'ISIN, du ticker et des autres identifiants de l'actif (les identifiants libres, sans type, forment une seule rangée de puces) ;
-    - **L'obligation** — coupon par période, fréquence et type de coupon, décompte des jours, rendement net, intérêts
-      courus, émetteur, lot minimum, date de début des intérêts, prime de fidélité, calendrier des coupons, modalités
-      de versement.
+    - **L'obligation** — coupon par période, fréquence et type de coupon, base de calcul des jours, rendement net, intérêts
+      courus, émetteur, lot minimum, date de jouissance, prime de fidélité, calendrier des coupons, conditions
+      de remboursement.
 
 !!! info "🪙 La cryptomonnaie"
 

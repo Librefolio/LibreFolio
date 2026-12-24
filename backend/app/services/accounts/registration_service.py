@@ -8,8 +8,9 @@ login page. The limit is ``LIBREFOLIO_MAX_USERS``: active accounts and live invi
 invitation keeps its place until it is used, revoked or expired, and so does an account waiting for its email
 verification while its link is live (workstream E). An invalid limit closes too, as a limit of 0.
 
-``register_user`` holds the whole rule of ``POST /auth/register`` and owns its transaction: the account, the invitation
-it spends and the check of the limit are committed together, or not at all. ``create_invite`` flushes without
+``admission`` is who may have a new account and ``open_account`` writes it and owns the transaction: the account, the
+invitation it spends and the check of the limit are committed together, or not at all. ``register_user`` joins them for
+``POST /auth/register``, and ``oidc_identity`` for the first sign-in from a provider. ``create_invite`` flushes without
 committing, like the token service it builds on; an invitation is revoked as any account link
 (``account_links.revoke_link``).
 """
@@ -25,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.config.accounts import REGISTRATION_MODES, billing_url, public_url, registration_mode_override
 from backend.app.config.accounts import max_users as configured_max_users
-from backend.app.db.models import AccountToken, AccountTokenPurpose, User
+from backend.app.db.models import AccountToken, AccountTokenPurpose, User, UserIdentity
 from backend.app.db.session import begin_writes
 from backend.app.schemas.settings import SETTINGS_REGISTRY
 from backend.app.services.accounts import password_login, token_service, user_service
@@ -199,8 +200,17 @@ async def list_pending_invites(session: AsyncSession, *, now: Optional[datetime]
     return list((await session.execute(statement)).scalars().all())
 
 
-async def _admission(session: AsyncSession, invite_token: Optional[str], now: datetime) -> tuple[bool, bool, bool]:
-    """Whether the new account is the instance's first, comes with an invitation, and is an administrator.
+@dataclass(frozen=True)
+class Admission:
+    """Why a new account may be created: the instance's first, with an invitation, or an open registration; and its role."""
+
+    first: bool
+    invited: bool
+    grants_admin: bool
+
+
+async def admission(session: AsyncSession, invite_token: Optional[str], now: datetime) -> Admission:
+    """Whether a new account may be created, with a password or from the sign-in provider: the one rule of both.
 
     The first account of an empty instance is an administrator whatever the mode. An invitation given with any
     registration, the first included, must be valid and is spent by it: its link cannot open a second account.
@@ -215,11 +225,21 @@ async def _admission(session: AsyncSession, invite_token: Optional[str], now: da
         if not invite_token and mode == "invite":
             raise RegistrationError("INVITE_REQUIRED", "Registration requires an invitation")
     if not invite_token:
-        return first, False, first
+        return Admission(first=first, invited=False, grants_admin=first)
     inspection = await token_service.inspect_token(session, invite_token, AccountTokenPurpose.INVITE, now=now)
     if inspection.status != token_service.TokenStatus.VALID or inspection.record is None:
         raise RegistrationError("INVITE_INVALID", "This invitation is not valid")
-    return first, True, first or inspection.record.grants_admin
+    return Admission(first=first, invited=True, grants_admin=first or inspection.record.grants_admin)
+
+
+@dataclass(frozen=True)
+class ProviderBirth:
+    """What an account born from the sign-in provider has instead of a password: the person it is linked to, and whether
+    the provider verified the address, which then needs no link of ours."""
+
+    issuer: str
+    subject: str
+    email_verified: bool
 
 
 async def register_user(
@@ -235,49 +255,72 @@ async def register_user(
 
     The first account of an empty instance is an administrator, whatever the mode. Otherwise ``disabled`` refuses
     everyone, ``invite`` requires a valid invitation, and ``open`` accepts anyone, with an invitation optional but
-    valid when given. A valid invitation sets the role and already holds its place; without one, the limit is checked
-    after the account is written, in the same transaction, so two registrations racing for the last place cannot both
-    take it: the first to write holds SQLite's write lock until it commits.
-
-    With email verification required (workstream E), every account but the first waits for its link: it is created
-    inactive, with a token that holds its place, and the caller schedules the email (``verification_required`` in the
-    answer). With the option on and no email with a link able to go, the registration is refused with
-    ``EMAIL_VERIFICATION_UNAVAILABLE``.
-
-    The account is born with a password: one that could not use it is refused with ``PASSWORD_LOGIN_CLOSED``.
+    valid when given (``admission``). The account is born with a password: one that could not use it is refused with
+    ``PASSWORD_LOGIN_CLOSED``. The rest is ``open_account``.
     """
     moment = now or utcnow()
-    first, invited, grants_admin = await _admission(session, invite_token, moment)
+    admitted = await admission(session, invite_token, moment)
     # Before anything is written: a refused invitation is not spent, and opens the account from the provider instead
-    if not await password_login.password_allowed(session, is_superuser=grants_admin):
+    if not await password_login.password_allowed(session, is_superuser=admitted.grants_admin):
         raise RegistrationError(password_login.PASSWORD_LOGIN_CLOSED, password_login.PASSWORD_LOGIN_CLOSED_MESSAGE)
+    return await open_account(session, admitted, username=username, email=email, born_with=password, invite_token=invite_token, now=moment)
 
-    user, error = await user_service.create_user(session, username, email, password, is_superuser=grants_admin, commit=False, reserve_owner_address=True)
+
+async def open_account(
+    session: AsyncSession,
+    admitted: Admission,
+    *,
+    username: str,
+    email: str,
+    born_with: str | ProviderBirth,
+    invite_token: Optional[str],
+    now: datetime,
+) -> User:
+    """Write the account ``admission`` admitted, ``born_with`` its password or its provider's identity, and commit.
+
+    A valid invitation already holds its place; without one, the limit is checked after the account is written, in the
+    same transaction, so two registrations racing for the last place cannot both take it: the first to write holds
+    SQLite's write lock until it commits. The link to the provider's identity is written with the account or not at all.
+
+    With email verification required (workstream E), every account but the first waits for its link, unless the provider
+    already verified the address: it is created inactive, with a token that holds its place, and the caller schedules the
+    email (``verification_required`` in the answer). With the option on and no email with a link able to go, the
+    registration is refused with ``EMAIL_VERIFICATION_UNAVAILABLE``.
+    """
+    provider = born_with if isinstance(born_with, ProviderBirth) else None
+    password = None if isinstance(born_with, ProviderBirth) else born_with
+    user, error = await user_service.create_user(session, username, email, password, is_superuser=admitted.grants_admin, commit=False, reserve_owner_address=True)
     if user is None:
         await session.rollback()
         # A new username against its rules (A-21a) is a refusal of its own, not an account that exists: the service's code
         # decides, never the wording (A-47)
         code = "USERNAME_INVALID" if error is not None and error.code == "USERNAME_INVALID" else "ACCOUNT_EXISTS"
         raise RegistrationError(code, str(error))
-    if invited and await token_service.consume_token(session, invite_token or "", AccountTokenPurpose.INVITE, consumed_by_user_id=user.id, now=moment) is None:
+    if provider is not None:
+        session.add(UserIdentity(user_id=user.id, issuer=provider.issuer, subject=provider.subject))
+    if admitted.invited and await token_service.consume_token(session, invite_token or "", AccountTokenPurpose.INVITE, consumed_by_user_id=user.id, now=now) is None:
         await session.rollback()
         raise RegistrationError("INVITE_INVALID", "This invitation is not valid")
-    # Workstream E: email imports this module (``public_link``), so the import waits for the call.
-    from backend.app.services.email.verification import hold_for_verification  # noqa: PLC0415
+    if provider is not None and provider.email_verified:
+        user.email_verified_at = now
+    else:
+        # Workstream E: email imports this module (``public_link``), so the import waits for the call.
+        from backend.app.services.email.verification import hold_for_verification  # noqa: PLC0415
 
-    try:
-        await hold_for_verification(session, user, first=first, now=moment)
-    except RegistrationError:
-        await session.rollback()
-        raise
-    if not invited and not first:
-        usage = await user_usage(session, now=moment)
+        try:
+            await hold_for_verification(session, user, first=admitted.first, now=now)
+        except RegistrationError:
+            await session.rollback()
+            raise
+    if not admitted.invited and not admitted.first:
+        await session.flush()
+        usage = await user_usage(session, now=now)
         if usage.max_users is not None and usage.used > usage.max_users:
             await session.rollback()
             raise RegistrationError("USER_LIMIT_REACHED", "The instance has reached its maximum number of users")
     await session.commit()
     await session.refresh(user)
-    logger.info("User registered", user_id=user.id, username=user.username, is_superuser=user.is_superuser, invited=invited, first_user=first, waits_for_email=not user.is_active)
+    logger.info("User registered", user_id=user.id, username=user.username, is_superuser=user.is_superuser, invited=admitted.invited, first_user=admitted.first, waits_for_email=not user.is_active, from_provider=provider is not None)
     return user
 
 

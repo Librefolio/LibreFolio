@@ -9,6 +9,9 @@ pipenv run ./dev.py backup pending
 # Drop the restore waiting, and its checked copy (the same as --recover cancel)
 pipenv run ./dev.py backup pending --cancel
 
+# Let the restore waiting delete the kept backups it needs, and restart LibreFolio
+pipenv run ./dev.py backup pending --allow-removing-backups
+
 # When the state of the restore cannot be read: set it aside (LibreFolio stopped)
 pipenv run ./dev.py backup pending --recover previous
 
@@ -17,7 +20,7 @@ pipenv run ./dev.py backup pending --json
 pipenv run ./dev.py backup pending --recover cancel --json
 ```
 
-Resultado: `backup pending` no cambia nada y sale con `0`, excepto cuando no puede leer el estado de la restauración ([Un estado de restauración ilegible](#backup-pending-unreadable)). Muestra una de estas líneas:
+Resultado: sin opciones, `backup pending` no cambia nada y sale con `0`, excepto cuando no puede leer el estado de la restauración ([Un estado de restauración ilegible](#backup-pending-unreadable)). Muestra una de estas líneas:
 
 | Imprime | Qué significa |
 | --- | --- |
@@ -28,13 +31,14 @@ Resultado: `backup pending` no cambia nada y sale con `0`, excepto cuando no pue
 | `✅ The last restore was applied on <date> UTC: backup made by LibreFolio <version> on <date> UTC` | Completada |
 | `⚠️ The last restore was rolled back on <date> UTC, the data is as it was before: <reason> (<code>)` | Deshecha, por el motivo de la tabla de abajo |
 | `   The data of before was put back from the safety backup the start made before the restore` | Bajo la línea anterior, cuando los datos volvieron desde la copia de seguridad previa |
+| `⚠️ The last restore cancelled itself: the data is as it was, and no backup was deleted (allowed_backups_not_enough)` | Las copias de seguridad que permitiste eliminar no bastaban: las líneas de abajo dicen cuánto espacio liberar antes de restaurar de nuevo |
 
 Cuando un inicio encontró una restauración en espera sin aplicarla, una línea más dice por qué, y la restauración sigue esperando, como máximo 24 horas desde su confirmación:
 
 - `⚠️ At the last start a backup was running: the next start applies it (backup_running)`: una copia de seguridad estaba en curso al iniciar, por ejemplo un `backup create` desde la línea de comandos.
 - `⚠️ It was confirmed for another data directory (<path>): this one does not apply it (other_data_directory)`: el servidor encontró su directorio de datos bajo una ruta distinta de la de la confirmación, por ejemplo una copia del directorio de datos. Descártala con `--cancel` y luego ejecuta `backup restore` donde se ejecuta el servidor.
 - `⚠️ At the last start another server process was serving the data directory: restart the whole server to apply it (server_running)`: un worker se reinició mientras los demás servían (`--workers`), o hay otro servidor en el mismo directorio de datos. Reinicia todo el servidor.
-- No hay espacio en el disco para la [copia de seguridad previa](restore.md#restore-next-start) termina su línea con `(no_space)`, y `--json` da `"waiting":"no_space"`. Libera espacio en el disco de los datos y reinicia LibreFolio.
+- Una línea que termina con `(no_space)`: el disco no tenía espacio para la [copia de seguridad previa](restore.md#restore-next-start). El comando lo mide de nuevo y dice qué hacer ahora: [Sin espacio para la copia de seguridad previa](#pending-no-space).
 - `⚠️ The hosting provider blocked this instance: the restore waits until it is unblocked (instance_blocked)`: el proveedor de alojamiento ha bloqueado la instancia. La línea también aparece cuando el propio comando detecta el bloqueo, no solo en el último inicio.
 - En una instancia gestionada, la cuenta del propietario de la restauración tiene su propia línea: `✉️ The owner's account is set: a link to choose its password went to the owner's address`, o `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`.
     - Cuando el email no pudo salir, `⚠️ The owner's account is set, but no email could be sent`: repara el email y luego ejecuta [`user owner-link`](../users/command_line/owner_link.md#owner-link).
@@ -49,11 +53,35 @@ Cuando un inicio encontró una restauración en espera sin aplicarla, una línea
 | `stage_missing` | `its checked copy was gone` | La copia en la [carpeta de trabajo](../filesystem.md#work-folder) se eliminó o cambió, por ejemplo por un contenedor recreado: vuelve a comprobar la copia de seguridad |
 | `stage_expired` | `it expired 24 hours after its confirmation, before any start applied it, and the data was not touched` | Ejecuta `backup restore` de nuevo |
 
+`allowed_backups_not_enough` tiene líneas propias, en la tabla de arriba.
+
 Una reversión también elimina los datos restaurados, la copia y la copia de seguridad previa: para volver a intentarlo, ejecuta `backup restore` de nuevo. Si incluso volver a los datos anteriores falla (disco, permisos, una copia de seguridad previa modificada en el disco), LibreFolio no arranca: el registro contiene `The data could not be put back from the safety backup, and LibreFolio does not start on it`, y cada inicio lo intenta de nuevo.
 
 ---
 
+## 💽 Sin espacio para la copia de seguridad previa {: #pending-no-space }
+
+| Imprime | Qué hacer |
+| --- | --- |
+| `⚠️ No room for the safety backup, unless these 4 backups are deleted (no_space)`, con su lista | Copia en otro lugar las que necesites y ejecuta `backup pending --allow-removing-backups`. O libera de otra forma el espacio que indica, y reinicia LibreFolio |
+| `⚠️ No room for the safety backup: 210.4 MB are missing (no_space)` | Ni siquiera eliminando las copias de seguridad bastaría: libera esa cantidad en el disco de los datos y reinicia LibreFolio |
+| `⚠️ The next start may delete these 4 backups, as allowed (no_space)`, con su lista | Reinicia LibreFolio |
+| `⚠️ The backups you allowed are no longer enough: 210.4 MB are missing (no_space)` | Libera esa cantidad antes de reiniciar: de lo contrario, la restauración se cancela sola |
+| `ℹ️ There is room for the safety backup now; at the last start there was not (no_space)` | Reinicia LibreFolio |
+
+---
+
 ## ⚙️ Opciones {: #pending-options }
+
+### `--allow-removing-backups` {: #pending-allow }
+
+Permite que la restauración en espera elimine las copias de seguridad que enumera `backup pending`, si su copia de seguridad previa necesita ese espacio, y luego reinicia LibreFolio enseguida, para todos. No pregunta nada: lee antes la lista.
+
+- El comando sigue la restauración hasta el final, con los [códigos de salida de `backup restore`](restore.md#restore-outcomes).
+- Cuando no puede permitir nada, dice por qué y sale con `1`; nada se reinicia. Es el caso de una restauración confirmada por un panel de alojamiento (`backups_not_removable`), o de copias de seguridad que no bastarían (`no_space`).
+- Cuando la restauración no necesita ninguna, no se permite nada: código de salida `0`, y reinicias tú LibreFolio.
+
+**Valor predeterminado**: desactivado.
 
 ### `--cancel` {: #pending-cancel }
 

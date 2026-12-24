@@ -6,7 +6,8 @@ deactivated then reactivated got its old sessions back. Each account now has a s
 ``users.session_version`` (migration 005), and each cookie carries the generation it was issued at, the ``sv`` claim.
 Raising the account's version ends every session issued before, everywhere at once. The contract pinned here:
 
-1. ``auth_service.SessionClaims``: a frozen dataclass ``(user_id, session_version)``, compared by value.
+1. ``auth_service.SessionClaims``: a frozen dataclass ``(user_id, session_version)``, compared by value, plus the moment and
+   the origin of the sign-in (lot OD-S of release 1.5, ``test_session_limits.py``).
 2. ``create_jwt_token(user_id, ttl_hours, session_version)``: an HS256 token whose payload is exactly ``sub`` (the user
    id as a string), ``iat``, ``exp`` (``iat`` plus the TTL) — as before — and ``sv``, the version as an integer.
 3. ``decode_jwt_token`` answers ``SessionClaims`` or ``None``, never an exception. ``None`` for a token that is expired,
@@ -159,8 +160,9 @@ def _claims_type() -> type:
     return claims_type
 
 
-def _claims(user_id: int, session_version: int) -> Any:
-    return _claims_type()(user_id=user_id, session_version=session_version)
+def _whose(claims: Any) -> Optional[tuple[int, int]]:
+    """Whose session, and of which version: what this file pins of the claims."""
+    return None if claims is None else (claims.user_id, claims.session_version)
 
 
 # updated in A8a (A-34): the shape is asserted where the function is looked up
@@ -304,7 +306,7 @@ def test_session_claims_is_a_frozen_pair_compared_by_value() -> None:
     claims_type = _claims_type()
 
     assert dataclasses.is_dataclass(claims_type), f"SessionClaims must be a dataclass: {claims_type!r}"
-    assert [field.name for field in dataclasses.fields(claims_type)] == ["user_id", "session_version"]
+    assert [field.name for field in dataclasses.fields(claims_type)] == ["user_id", "session_version", "signed_in_at", "origin"]
     claims = claims_type(user_id=7, session_version=3)
     assert claims == claims_type(user_id=7, session_version=3), "two claims with the same values must be equal"
     assert claims != claims_type(user_id=7, session_version=4), "claims at two versions must differ"
@@ -321,14 +323,15 @@ def test_a_token_decodes_to_the_claims_it_was_issued_with(user_id: int, session_
     token = auth_service.create_jwt_token(user_id=user_id, ttl_hours=1, session_version=session_version)
 
     decoded = _decode(token)
-    assert decoded == _claims(user_id, session_version), f"decode_jwt_token(create_jwt_token(...)) must give back SessionClaims({user_id}, {session_version}): got {decoded!r}"
+    assert _whose(decoded) == (user_id, session_version), f"decode_jwt_token(create_jwt_token(...)) must give back SessionClaims({user_id}, {session_version}): got {decoded!r}"
     print_success(f"user {user_id} at version {session_version}: round trip")
 
 
 def test_the_payload_is_sub_iat_exp_and_sv(secret: str) -> None:
     """Contract 2 — NEW, red today: HS256; ``sub`` the user id as a string and ``exp`` ``iat`` plus the TTL, as before 1.3; ``sv`` the version, an integer.
 
-    Nothing else: the cookie says whose session it is and of which generation, no more.
+    Nothing else: the cookie of a password sign-in says whose session it is and of which generation, no more. One from the
+    sign-in provider adds ``origin`` (``test_session_limits.py``).
     """
     print_section("Contract 2: the payload")
 
@@ -354,7 +357,7 @@ def test_a_token_without_sv_is_a_session_at_version_zero() -> None:
 
     decoded = _decode(_legacy_cookie(7))
 
-    assert decoded == _claims(7, 0), f"a token without sv must decode to SessionClaims(7, 0): got {decoded!r}"
+    assert _whose(decoded) == (7, 0), f"a token without sv must decode to SessionClaims(7, 0): got {decoded!r}"
     print_success("no sv: version 0")
 
 

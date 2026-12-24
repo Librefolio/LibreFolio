@@ -56,11 +56,12 @@ La copia de seguridad de un panel de alojamiento nunca aparece en esta lista, y 
 | **Límite de espacio total (MB)** | Cuando las copias de seguridad conservadas pesan más, se eliminan las más antiguas hasta que el resto quepa | `0` |
 | **Conservar las copias (días)** | Se eliminan las copias de seguridad más antiguas | `0` |
 
-- 🛡️ **La copia de seguridad más reciente siempre se conserva**, independientemente de lo que digan los límites. También la más reciente con una base de datos sana, cuando la más reciente está dañada o se hizo antes de una restauración, y la copia de seguridad previa de una restauración aún sin resolver.
+- 🛡️ **La limpieza conserva siempre la copia de seguridad más reciente**, independientemente de lo que digan los límites. También conserva la más reciente con una base de datos sana, cuando la más reciente está dañada o se hizo antes de una restauración, y la copia de seguridad previa de una restauración aún sin resolver.
 - 📥 En un disco casi lleno, puede que una nueva copia de seguridad no encuentre espacio. LibreFolio elimina entonces primero lo que los límites eliminarían de todos modos, si con eso basta; si no, no se elimina nada y la copia de seguridad falla ([El espacio que necesita una copia de seguridad](space.md#backup-space)).
 - ⏰ La limpieza se ejecuta después de cada copia de seguridad y al iniciar LibreFolio, como máximo una vez por hora: un cambio guardado se aplica en el plazo de una hora.
 - 🏠 **Autoalojado:** ambos límites están desactivados hasta que los establezcas.
 - 🔍 Solo se limpian las copias de seguridad de la lista: nunca los archivos sueltos en `backups/`, una copia de seguridad en curso, una fallida ni la copia de seguridad de un panel de alojamiento, que se elimina por sí sola aproximadamente una hora después de haber terminado. Las copias de seguridad de la línea de comandos siguen los mismos límites.
+- ♻️ Una restauración corta de espacio también puede eliminar copias de seguridad conservadas, incluida la más reciente, pero solo con tu permiso: [Cuando la copia de seguridad previa no tiene espacio](next_start.md#safety-room).
 
 !!! example "Un límite de 7 días"
 

@@ -226,6 +226,7 @@ def _report_view(report: StagingReport) -> RestoreStageReport:
         storage_reason=report.storage_reason,
         safety_backup_bytes=report.safety_backup_bytes,
         backups_to_allow=report.backups_to_allow,
+        room_missing=report.room_missing,
         restorable=report.restorable,
         expires_at=report.expires_at,
         owner_choice=_owner_choice_view(report),
@@ -526,9 +527,20 @@ def get_restore_status(_admin: User = Depends(require_admin)) -> RestoreStatus:
     none. A state the file system does not let be read answers 500 ``restore_state_unreadable``, never ``none``: a
     restore may wait behind it (B-32)."""
     try:
-        return _status_view(read_restore(get_data_dir()))
+        state = read_restore(get_data_dir())
     except RestoreStateUnreadableError as exc:
         raise _state_unreadable(exc) from None
+    return _status_view(state).model_copy(update=_room_of(state))
+
+
+def _room_of(state: RestoreState | None) -> dict[str, int]:
+    """L10: for a restore that cancelled itself for room, how many of the allowed backups went; when none did, what the
+    safety backup still lacked without them. For the administrators' status alone: the panel's has no such field."""
+    if state is None or state.status != "rolled_back" or state.reason != "allowed_backups_not_enough":
+        return {}
+    if state.removed_backups:
+        return {"removed_backups": state.removed_backups}
+    return {"missing_bytes": state.missing_bytes} if state.missing_bytes else {}
 
 
 @restore_router.delete("/restore/pending", status_code=status.HTTP_204_NO_CONTENT, responses={404: {"description": f"{_NOT_PENDING} (code `restore_not_pending`)"}, 500: _CANCEL_FAILED})

@@ -117,6 +117,7 @@ class AuthMeResponse(BaseModel):
     """Response from /me endpoint."""
 
     user: AuthUserResponse
+    session_origin: Literal["password", "provider"] = Field(default="password", description="Where this session came from: one from the sign-in provider lasts 24 hours at most")
 
 
 class AuthRegisterResponse(BaseModel):
@@ -149,6 +150,8 @@ class TokenInspectResponse(StrictModel):
     grants_admin: Optional[bool] = Field(None, description="Invitation only: the account it creates is an administrator")
     email: Optional[str] = Field(None, description="Invitation only: the address the administrator wrote, if any (a suggestion, not a constraint)")
     username: Optional[str] = Field(None, description="Password reset and administrator setup: the account the link sets the password of")
+    password_allowed: Optional[bool] = Field(None, description="Password reset only: whether that account may use a password here")
+    provider_link: Optional[bool] = Field(None, description="Password reset only: the link may link the account to the sign-in provider instead (POST /auth/oidc/reset-link)")
 
 
 class PasswordResetResponse(StrictModel):
@@ -170,6 +173,13 @@ class PasswordRuleRead(StrictModel):
     value: Optional[int] = Field(None, description="The rule's value, when it has one: the minimum length")
 
 
+class SignInProviderConfig(StrictModel):
+    """The external sign-in provider as the login page shows it."""
+
+    label: str = Field(..., description="The name on the button, chosen by whoever installed the instance (LIBREFOLIO_OIDC_BUTTON_LABEL)")
+    start_url: str = Field(..., description="The full address the button opens, on LIBREFOLIO_PUBLIC_URL: a page load, never a fetch; ``redirect`` adds the page to land on")
+
+
 class AccountsInstanceConfig(StrictModel):
     """The accounts part of ``GET /system/instance``: public, the same for whoever asks."""
 
@@ -177,6 +187,51 @@ class AccountsInstanceConfig(StrictModel):
     registration_locked: bool = Field(..., description="LIBREFOLIO_REGISTRATION pins the mode: the global setting cannot change it")
     first_account_open: bool = Field(False, description="No account yet: the next registration creates the first account, an administrator, whatever the mode")
     password_rules: list[PasswordRuleRead] = Field(default_factory=list, description="The rules every new password must meet, in order (decision 37)")
+    provider: Optional[SignInProviderConfig] = Field(None, description="The external sign-in provider; null when none is configured")
+    password_login: Literal["on", "admins", "off"] = Field("on", description="Who may sign in with a password now: on (everyone), admins (administrators only), off (nobody)")
+
+
+class OidcInviteRequest(StrictModel):
+    """``POST /auth/oidc/invite``: open the account of an invitation with the sign-in provider."""
+
+    invite_token: str = Field(..., min_length=1, max_length=200, description="The token of the invitation link")
+    redirect: Optional[str] = Field(None, max_length=2000, description="The page of the app to land on; anything else is the dashboard")
+
+
+class OidcSyncRequest(StrictModel):
+    """``POST /auth/oidc/sync``: take the email address from the sign-in provider again."""
+
+    redirect: Optional[str] = Field(None, max_length=2000, description="The page of the app to come back to, with the outcome; anything else is the settings")
+
+
+class OidcLinkRequest(OidcSyncRequest):
+    """``POST /auth/oidc/link``: link the account signed in to the sign-in provider."""
+
+    current_password: str = Field(..., min_length=1, description="The account's password: it confirms who asks, even where it no longer signs in")
+
+
+class OidcResetLinkRequest(StrictModel):
+    """``POST /auth/oidc/reset-link``: link the account of a password-reset link instead of setting its password."""
+
+    token: str = Field(..., min_length=1, max_length=200, description="The token of the password-reset link")
+
+
+class OidcLinkRead(StrictModel):
+    """The account's link to today's sign-in provider, and what may be done with it."""
+
+    linked: bool = Field(..., description="A link to an earlier provider does not count: it opens nothing")
+    linked_at: Optional[UTCDateTime] = None
+    last_login_at: Optional[UTCDateTime] = Field(None, description="Null while nobody came in through the link")
+    has_password: bool
+    password_allowed: bool = Field(..., description="Whether this account may use a password here (accounts.password_login)")
+    can_unlink: bool = Field(..., description="Linked, and a password would still open the account")
+    can_sync: bool = Field(..., description="Linked, and its email address follows the provider: no password, and not the owner's account")
+
+
+class OidcRoundResponse(StrictModel):
+    """A round trip to the sign-in provider that starts from a request of the app: where to send the browser."""
+
+    authorization_url: str = Field(..., description="The provider's page: a page load, never a fetch")
 
 
 class ChangePasswordResponse(BaseModel):

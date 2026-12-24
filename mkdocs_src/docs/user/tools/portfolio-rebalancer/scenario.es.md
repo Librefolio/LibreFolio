@@ -40,8 +40,17 @@ Lo que cambia es que un activo de LibreFolio viene con **tus posiciones**:
 Debajo de cada activo, una tabla **Posiciones** las lista:
 
 - **Bróker**: dónde tienes la posición. En una cuenta compartida, una insignia junto al nombre muestra tu parte de ella.
-- **Cantidad**: las unidades desde las que parte el plan, es decir, tu parte de lo que mantiene el bróker. Puedes cambiarla para simular una cartera diferente: la posición se marca entonces como modificada y LibreFolio no se modifica. Una cantidad debe ser un número a partir de $0$.
+- **Cantidad**: las unidades desde las que parte el plan, es decir, tu parte de lo que mantiene el bróker; un icono en el campo indica que se copió de LibreFolio. Cámbiala para simular una cartera diferente: el icono se convierte en una flecha amarilla que recupera el valor copiado, y LibreFolio no se modifica. Una cantidad debe ser un número a partir de $0$.
+- **Precio medio de compra**: lo que te costó de media cada unidad, en la divisa de valoración, indicada en el título de la columna. «Auto» es el dato de LibreFolio; si escribes el tuyo, pasa a «Manual». Un coste registrado en otra divisa deja el campo vacío.
+- **Valor**: cantidad × precio, en la divisa del precio.
+- **Plusvalía latente**: lo que ganarías vendiendo hoy, antes de comisiones e impuestos: valor menos precio de compra, en la divisa de valoración. Cuando no se puede calcular, pasa el puntero sobre «—» para ver el motivo.
 - **En custodia**: las unidades que el bróker mantiene en la cuenta, junto con tu parte de la cuenta cuando es compartida.
+
+En una pantalla estrecha la tabla conserva **Bróker**, **Cantidad** y **Precio medio de compra**. Con **Invertir y vender**, una línea bajo la tabla pide el precio medio de compra que le falta a una posición que el plan puede vender.
+
+!!! example "Valor y plusvalía latente"
+
+    Tienes 10 unidades que te costaron 80,00 € cada una y el precio es 100,00 €. **Valor** muestra 1.000,00 € y **Plusvalía latente** +200,00 €.
 
 Las posiciones proceden solo de LibreFolio: no puedes añadir una a mano. Un activo manual, o un activo que no tienes, parte de cero. Cada posición se valora al precio de su activo, por lo que una posición cuyo activo no tiene precio hace que el cálculo lo solicite.
 

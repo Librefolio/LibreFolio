@@ -10,7 +10,7 @@ La carte **Restaurer une archive**, sous **Sauvegarder l'instance**, remet une s
 2. **Saisissez le mot de passe**, pour une sauvegarde sécurisée : la fenêtre le demande avant d'envoyer quoi que ce soit. Renseignez **Mot de passe de la sauvegarde** et cliquez sur **Vérifier la sauvegarde**. Un mot de passe erroné répond *Mot de passe erroné, ou le fichier a été modifié : saisissez à nouveau le mot de passe.* ; l'archive reste sur le serveur, et l'essai suivant ne la renvoie pas. **Annuler** oublie le fichier.
 3. **Laissez la vérification se faire.** Le serveur vérifie l'archive sur une copie, comme le fait `backup restore --dry-run` ([Vérifier une sauvegarde](check.md#check)), phase par phase. **Arrêter la vérification** l'abandonne ; une vérification encore en cours est abandonnée dès qu'elle se termine.
 4. **Lisez le rapport**, dans la fenêtre **Ce que ferait cette restauration** ([ci-dessous](#what-the-report-says)). Fermer la fenêtre, pendant ou après la vérification, conserve la vérification pour plus tard.
-5. **Saisissez le mot.** La fenêtre affiche un vrai mot, tiré au hasard, de 6 à 10 lettres dans la langue de l'interface : saisissez-le à la main, car le champ refuse le texte collé ou déposé. Au-dessus, lorsqu'il y a des données à protéger, la fenêtre indique la place maximale que prend la sauvegarde de sécurité du démarrage. Pour une archive qui ne peut pas être restaurée, ni le mot ni **Restaurer et redémarrer** n'apparaissent : seul le bouton permettant de l'abandonner.
+5. **Saisissez le mot.** La fenêtre affiche un vrai mot, tiré au hasard, de 6 à 10 lettres dans la langue de l'interface : saisissez-le à la main, car le champ refuse le texte collé ou déposé. Au-dessus, lorsqu'il y a des données à protéger, la fenêtre indique la place maximale que prend la sauvegarde de sécurité du démarrage. Pour une archive qui ne peut pas être restaurée, ni le mot ni **Restaurer et redémarrer** n'apparaissent : seul le bouton permettant de l'abandonner. Si la fenêtre liste des sauvegardes à supprimer, [cochez la case](#allow-removing) aussi.
 6. **Restaurer et redémarrer.** LibreFolio redémarre immédiatement, pour tout le monde, et une fenêtre recouvre la page : **LibreFolio redémarre**. Ce démarrage fait la sauvegarde de sécurité, puis applique la restauration ([Le démarrage après une restauration](next_start.md#next-start)).
 
 !!! tip "🗃️ Restaurer une sauvegarde que le serveur conserve"
@@ -43,6 +43,15 @@ La vérification s'exécute sur une copie et ne change rien : la fenêtre montre
 - ⏰ **Jusqu'à quand** l'archive envoyée est conservée : 24 heures après la vérification.
 
 Sous le rapport : **Abandonner cette archive** supprime la vérification et sa copie, rien n'est restauré. **Je déciderai plus tard** ferme la fenêtre et conserve la vérification : la carte affiche *Une restauration attend votre décision jusqu'à…*, avec **Reprendre**, qui rouvre le même rapport, et **Écarter**, depuis n'importe quel onglet ou appareil d'un administrateur.
+
+### 🧹 Quand des sauvegardes peuvent être supprimées {: #allow-removing }
+
+Si le serveur risque de manquer de place pour la sauvegarde de sécurité, un encadré jaune au-dessus du mot liste les sauvegardes conservées sur le serveur que la restauration peut supprimer.
+
+1. Cliquez sur **Télécharger**, sur la ligne de chaque sauvegarde dont vous avez besoin.
+2. Cochez **J'ai compris : les sauvegardes listées peuvent être supprimées**. **Restaurer et redémarrer** exige à la fois la case cochée et le mot.
+
+La restauration ne supprime que le nombre de sauvegardes nécessaire, les plus anciennes en premier ([Quand la sauvegarde de sécurité n'a pas la place](next_start.md#safety-room)).
 
 ---
 

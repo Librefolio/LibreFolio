@@ -89,6 +89,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Los paneles de hosting ven qué disco se queda sin espacio.** `GET /api/v1/panel/status` da `space_needed`: lo que el volumen de datos y la carpeta de trabajo aún deben ganar para los trabajos detenidos por falta de espacio, o `null`. La comprobación de una restauración enviada por el panel dice también si la detiene el límite de espacio o el disco, y cuánto espacio falta.
 - **Recordatorio de copia de seguridad.** Tras 30 días sin una copia, los administradores ven un punto en la pestaña Copia de seguridad, y de nuevo cada 30 días; la pestaña dice cuánto tiempo tiene la última copia.
 - La guía explica qué hacer con una base de datos dañada.
+- **Una restauración puede eliminar copias antiguas para hacer sitio a su copia de seguridad previa.** Si el disco está casi lleno, LibreFolio muestra las copias que podrían eliminarse, para que puedas descargarlas antes, y elimina solo las necesarias, empezando por la más antigua. Sin tu permiso solo se eliminan las que borrarían tus límites de limpieza.
 
 ### 🔄 Cambios
 
@@ -266,6 +267,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Saldos de efectivo:** el importe y su divisa vuelven a estar separados por un espacio en el Resumen, la página de un bróker y las tarjetas de los brókeres.
 - **El TWRR de una cartera o de un bróker que has vaciado**: después de venderlo todo y retirar el efectivo, la tarjeta mostraba «—» y la línea se detenía el día anterior. Ahora muestran la rentabilidad hasta ese día, y se quedan ahí hasta que vuelvas a depositar. La pestaña Riesgo también cuenta ese día, así que la rentabilidad de un año cerrado ya no cambia cuando vuelves a depositar.
 - **El ROI de una cartera o de un bróker que has vaciado**: después de venderlo todo y retirar el efectivo, el ROI marcaba −100% si habías salido con pérdidas y 0% si habías salido con ganancias, tanto en el período como junto al P&L total. Ahora es tu ganancia o tu pérdida sobre todo el dinero que aportaste: 5.000 € aportados y 4.487 € retirados dan −10,26%. Un nuevo depósito se suma a ese dinero, así que el ROI ya no salta.
+- **El MWRR de una cartera o de un bróker que has vaciado**: después de venderlo todo y retirar el efectivo, el MWRR y el Efecto timing marcaban "—". Ahora se quedan en la rentabilidad que habías alcanzado, y los días en que la cartera está vacía no cuentan. Si vuelves a poner dinero, el MWRR del período también deja fuera esos días vacíos, así que puede ser algo distinto de antes; el anualizado no cambia.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -315,7 +317,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Reequilibrador de cartera: copiar tus posiciones ya no muestra un aviso fiscal sin explicación por cada una.
 - **Detener un cálculo:** el botón dice «Detener el cálculo», y la página dice que detenerlo termina el cálculo, en lugar de decir que el servidor podría terminarlo de todos modos.
 - **Reequilibrador de cartera: un «Óptimo demostrado» falso.** El plan podía pararse antes del más cercano y mostrar igualmente «Óptimo demostrado», sobre todo con «El objetivo ante todo» en importes grandes, pero también en carteras corrientes. Ahora se acerca más al objetivo; algunos planes se demuestran con menos frecuencia.
-- **Asignador PAC: un «Óptimo demostrado» falso con órdenes muy grandes.** El plan podía pararse antes del mejor y mostrar igualmente «Óptimo demostrado». Ahora se acerca más al objetivo; con estas órdenes un plan puede tardar más y se demuestra con menos frecuencia.
+- **Asignador PAC: un «Óptimo demostrado» falso.** El plan podía pararse antes del mejor y mostrar igualmente «Óptimo demostrado»: con «El objetivo ante todo» también en PAC corrientes, y con órdenes muy grandes. Con «El objetivo ante todo» y órdenes por importe, a partir de unos 100 €, un «Óptimo demostrado» ahora se confirma con una segunda prueba; si esta encuentra un plan mejor, ves ese plan, como «Óptimo local». Algunos planes se demuestran un poco menos a menudo.
 - **Escenarios muy grandes:** cuando un escenario es demasiado grande para calcularlo, ahora los pasos lo dicen, en lugar de decir que el cálculo no se ve afectado.
 - **Si el servidor se detiene o se reinicia durante un cálculo,** el plan ya mostrado se conserva, y un primer cálculo dice que el servicio no está disponible y propone reintentar. El servidor también se detiene antes.
 - **Las cifras de hoy en carteras grandes:** con muchos activos y brókeres, los pasos podían perder los valores, los pesos y las ganancias de hoy, porque su cálculo agotaba el tiempo. Ahora es mucho más rápido. Tampoco desaparecen ya cuando el servidor está ocupado.
@@ -372,6 +374,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Confirmar de nuevo una restauración que ya está en espera ya no dice que su comprobación ha caducado.
 - `backup pending` dice qué archivo tiene el propietario equivocado, y el comando que lo corrige.
 - **Copias de seguridad en el teléfono.** El título de las copias conservadas sigue siendo legible y sus botones quedan dentro del recuadro; los botones de la página Archivos ya no se cortan.
+- El espacio que necesita una copia ya no se subestima cuando hay muchos archivos pequeños o nombres de archivo largos.
 
 ### ⚠️ Cambios incompatibles
 
@@ -418,7 +421,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - El servidor termina con estado de salida 78 cuando una restauración de la 1.3 o la 1.4 quedó a medias, y no toca nada: inicia una vez la versión que usabas antes.
 - `./dev.py backup pending --recover previous` aparta el estado ilegible y no mueve ningún dato.
 - En `./dev.py backup pending --json`, `safety_copy` se refiere a la copia de seguridad previa de esa restauración, ya no a `.restore/previous/`.
-- **`dev.py backup restore` reinicia LibreFolio de inmediato**, también con `--yes` en un script: nadie puede usarlo mientras se aplica la restauración. El comando espera el resultado, cinco minutos como máximo. El código de salida 1 indica que la restauración no se aplicó; 0, que se aplicó, o que está confirmada y aún no ha terminado. Antes, la restauración esperaba a que reiniciaras LibreFolio tú mismo: quita ese reinicio de tus scripts y prográmalos para un momento en que nadie trabaje. Con LibreFolio detenido, la restauración sigue esperando su próximo inicio, 24 horas como máximo.
+- **`dev.py backup restore` reinicia LibreFolio de inmediato**, también con `--yes` en un script: nadie puede usarlo mientras se aplica la restauración. El comando espera el resultado, cinco minutos como máximo. El código de salida 0 indica que la restauración se aplicó, o que LibreFolio está detenido o bloqueado y la restauración espera su próximo inicio; 1, que no se aplicó; 6, que está confirmada pero aún no se ha aplicado, y conviene revisarla. `--yes` por sí solo nunca permite eliminar copias: si la copia de seguridad previa puede necesitar su espacio, no se restaura nada, salvo que añadas `--allow-removing-backups`. Antes, la restauración esperaba a que reiniciaras LibreFolio tú mismo: quita ese reinicio de tus scripts y prográmalos para un momento en que nadie trabaje. Con LibreFolio detenido, la restauración sigue esperando su próximo inicio, 24 horas como máximo.
 
 ## [1.4.0] - 2026-12-14
 

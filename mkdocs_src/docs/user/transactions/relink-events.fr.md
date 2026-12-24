@@ -54,7 +54,7 @@ Un candidat n'est proposé que s'il tombe **le même jour** que la transaction, 
 
 !!! example "Un dividende crédité deux jours plus tard"
 
-    Votre courtier a crédité le dividende le **12 mars** ; l'événement est daté du **10 mars**. La ligne se trouve dans **Sans événement**, avec l'événement *à créer*. Pour utiliser à la place l'événement du 10 mars, ouvrez la transaction et choisissez-le vous-même dans **Événement lié** ([Formulaire de transaction](form.md)).
+    Votre courtier a crédité le dividende le **12 mars** ; l'événement est daté du **10 mars**. La ligne se trouve dans **Sans événement**, avec l'événement *à créer*. Pour utiliser à la place l'événement du 10 mars, ouvrez la transaction et choisissez-le vous-même dans **Événement Lié** ([Formulaire de transaction](form.md)).
 
 ---
 

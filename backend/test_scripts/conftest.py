@@ -154,9 +154,22 @@ def restore_login_limit():
         yield
 
 
-#: The session's work and cache folders and the patch that set them, once ``_session_work_folders`` ran; ``None`` before,
-#: and with the runner's shared backend.
+#: The session's work and cache folders and the patch that set them, once ``_session_work_folders`` ran; ``None`` before.
 _WORK_FOLDERS: tuple[pytest.MonkeyPatch, tuple[Path, Path]] | None = None
+
+#: The fixture through which a module attaches to the runner's shared backend, the same name in every module.
+_SERVER_FIXTURE = "test_server"
+
+#: Whether the test being set up keeps the shared backend's own folders (``_keeps_server_folders``).
+_SERVER_FOLDERS = False
+
+
+def _keeps_server_folders(item: pytest.Item) -> bool:
+    """Whether ``item`` attaches to the runner's shared backend (``LIBREFOLIO_TEST_SHARED_SERVER``): that server, another
+    process, has its default folders, under the lane's ``TMPDIR`` and the user id, and the test must find the same."""
+    from backend.test_scripts.test_server_helper import SHARED_SERVER_ENV  # noqa: PLC0415
+
+    return bool(os.environ.get(SHARED_SERVER_ENV)) and _SERVER_FIXTURE in getattr(item, "fixturenames", ())
 
 
 def _put_work_folders_back(patch: pytest.MonkeyPatch, folders: tuple[Path, Path]) -> None:
@@ -168,6 +181,15 @@ def _put_work_folders_back(patch: pytest.MonkeyPatch, folders: tuple[Path, Path]
             patch.setenv(variable, str(folder))
 
 
+def _take_work_folders_off(patch: pytest.MonkeyPatch, folders: tuple[Path, Path]) -> None:
+    """Remove the two variables where they still name the session's folders."""
+    from backend.app.config.work_dir import CACHE_DIR_VARIABLE, WORK_DIR_VARIABLE  # noqa: PLC0415
+
+    for variable, folder in zip((WORK_DIR_VARIABLE, CACHE_DIR_VARIABLE), folders, strict=True):
+        if os.environ.get(variable) == str(folder):
+            patch.delenv(variable)
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _session_work_folders(tmp_path_factory):
     """The base of the work folder and of the cache folder for the tests of this process (CLD-3b): two folders of the
@@ -176,18 +198,14 @@ def _session_work_folders(tmp_path_factory):
     CLD-3c) and the tests that read its result see the same folder; put back before each test's setup when something
     dropped them (``pytest_runtest_setup`` below).
 
-    Not with the runner's shared backend (``LIBREFOLIO_TEST_SHARED_SERVER``): that server, another process, keeps its
-    default folders, under the lane's ``TMPDIR`` and the user id, and a test that reads where it put a check's copy must
-    find the same folder. ``None`` then, and nothing is set."""
+    Not for a test that attaches to the runner's shared backend (``_keeps_server_folders``). Every other test has them
+    even while that backend runs: a data directory of its own would leave its files in the lane's folder, where a later
+    run whose data directory has the same path finds them."""
     global _WORK_FOLDERS
-    from backend.test_scripts.test_server_helper import SHARED_SERVER_ENV  # noqa: PLC0415
-
-    if os.environ.get(SHARED_SERVER_ENV):
-        yield None
-        return
     folders = tmp_path_factory.mktemp("lf-work"), tmp_path_factory.mktemp("lf-cache")
     with pytest.MonkeyPatch.context() as patch:
-        _put_work_folders_back(patch, folders)
+        if not _SERVER_FOLDERS:
+            _put_work_folders_back(patch, folders)
         _WORK_FOLDERS = (patch, folders)
         try:
             yield folders
@@ -202,9 +220,12 @@ def pytest_runtest_setup(item):
     ``configure_test_runtime`` removes every ``LIBREFOLIO_*`` name a lane does not keep, these two included, and a test
     reaches it mid-session (``test_db_config.get_test_data_dir``, through ``initialize_test_database``). A module
     fixture set up after that, before the function-scoped ``session_work_folders``, would put a check's copy in the
-    default folder and its tests would look for it in the session's: put back here, ahead of every fixture."""
+    default folder and its tests would look for it in the session's: put back here, ahead of every fixture, or taken off
+    for a test that keeps the shared backend's."""
+    global _SERVER_FOLDERS
+    _SERVER_FOLDERS = _keeps_server_folders(item)
     if _WORK_FOLDERS is not None:
-        _put_work_folders_back(*_WORK_FOLDERS)
+        (_take_work_folders_off if _SERVER_FOLDERS else _put_work_folders_back)(*_WORK_FOLDERS)
     yield
 
 
@@ -213,7 +234,7 @@ def session_work_folders(_session_work_folders):
     """Point ``LIBREFOLIO_WORK_DIR`` and ``LIBREFOLIO_CACHE_DIR`` to the session's folders for a test that starts without
     them: the lane's configuration drops them at collection, as ``restore_login_limit`` explains. A value present when the
     test starts is left alone, and a test's own monkeypatch, after this fixture, still moves them."""
-    if _session_work_folders is None:
+    if _SERVER_FOLDERS:
         yield
         return
     with pytest.MonkeyPatch.context() as patch:

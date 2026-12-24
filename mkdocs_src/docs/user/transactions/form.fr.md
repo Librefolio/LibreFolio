@@ -23,7 +23,7 @@ Le formulaire de transaction ajoute ou modifie une transaction — ou une paire 
 
 1. Choisissez le **Type**, puis le **Courtier** s'il n'est pas déjà défini.
 2. Remplissez la section **Obligatoire** : la **Date**, l'**Actif** et sa quantité lorsque le type en a une, et le montant en espèces.
-3. Ouvrez **Optionnel** pour les **Étiquettes**, une **Description** ou, sur les dividendes, les intérêts et les ajustements, un **Événement lié**.
+3. Ouvrez **Optionnel** pour les **Étiquettes**, une **Description** ou, sur les dividendes, les intérêts et les ajustements, un **Événement Lié**.
 4. Cliquez sur **Appliquer** pour placer la ligne dans l'espace de travail ; **Tout enregistrer** dans l'espace de travail l'écrit.
 
 Quelques règles permettent de saisir rapidement :
@@ -32,7 +32,7 @@ Quelques règles permettent de saisir rapidement :
 - **Saisissez des nombres positifs** — le formulaire ajoute le signe moins là où l'argent ou les unités sortent : le paiement d'un achat, les unités d'une vente, un retrait, des frais, un impôt. Seule la quantité d'un **Ajustement** prend un signe : positive, elle ajoute des unités ; négative, elle en retire.
 - **Des vérifications au fil de la saisie** — une fois les champs obligatoires remplis, le formulaire vérifie la saisie par rapport à votre registre et aux autres lignes de l'espace de travail, et liste tout problème en haut. Une valeur qu'il ne peut pas lire, ou dont le signe est incorrect, passe en rouge et **Appliquer** attend : voir [Valider maintenant](#validate-now).
 - **Courtier ou actif manquant ?** — **Créer nouveau** dans la liste des courtiers, ou **Nouvel actif** dans la liste des actifs, le crée sans quitter le formulaire.
-- **Événement manquant ?** — **+ Nouvel événement** dans le champ **Événement lié** crée l'événement de l'actif et le lie. Si l'actif possède déjà un événement de ce type à cette date, la fenêtre affiche celui-ci à la place, sans jamais l'écraser : utilisez-le, ou modifiez-le si vous l'avez saisi à la main ([Nouvel événement depuis une transaction](../assets/detail/events.md#new-event)).
+- **Événement manquant ?** — **+ Nouvel événement** dans le champ **Événement Lié** crée l'événement de l'actif et le lie. Si l'actif possède déjà un événement de ce type à cette date, la fenêtre affiche celui-ci à la place, sans jamais l'écraser : utilisez-le, ou modifiez-le si vous l'avez saisi à la main ([Nouvel événement depuis une transaction](../assets/detail/events.md#new-event)).
 
 ??? info "📅 Dates que le formulaire refuse ou met en doute"
 

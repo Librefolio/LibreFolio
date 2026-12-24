@@ -211,7 +211,8 @@ def conclude_with_solver(
       found empty (SLIP-P), does not downgrade the proof, which is about ``J``
       or the «Target first» chain (§15 n. 10). The witness then names the
       stages that closed.
-    * ``not_proven`` — everything else. Downgrading is always sound.
+    * ``not_proven`` — everything else, a run that owes a second proof and has none (``SolverRunResult.unconfirmed``)
+      included. Downgrading is always sound.
 
     ``same_score`` (plan §9.17 of release 1.5): ``published`` is SCIP's candidate with its orders held and its tie-breaks
     finished (``refinement``), and its exact score lies inside the bounds SCIP closed (``solver.score_against_bounds``). The
@@ -242,7 +243,7 @@ def conclude_with_solver(
     if outer_model:
         # Lot SEEDS: a plan of the wide model says why it is not proven; anything else of it says what it says today.
         return UnprovenConclusion(reason_code=WIDE_MODEL_REASON) if solver.outcome == "incumbent" and published is not None else UnprovenConclusion()
-    if solver.outcome != "incumbent" or solver.anomaly is not None or not solver.stages:
+    if solver.outcome != "incumbent" or solver.anomaly is not None or solver.unconfirmed or not solver.stages:
         return UnprovenConclusion()
     if any((stage.status != "finished" or stage.scip_status != "optimal") and not stage.tie_break for stage in solver.stages):
         return UnprovenConclusion()
