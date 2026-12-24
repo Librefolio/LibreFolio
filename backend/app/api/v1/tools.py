@@ -70,6 +70,8 @@ class _ToolRequest(Request):
         self._decoded: object = None
         self._has_decoded = False
         self._received_bytes = 0
+        #: The whole body has arrived. False at the end of the ingress window: the connection was too slow for it.
+        self.is_received = False
         self.deadline = started + policy.request_timeout_ms / 1000
 
         async def bounded_receive() -> Message:
@@ -78,6 +80,7 @@ class _ToolRequest(Request):
                 self._received_bytes += len(message.get("body", b""))
                 if self._received_bytes > policy.max_request_bytes:
                     raise HTTPException(status_code=413, detail="Tool request body limit exceeded")
+                self.is_received = not message.get("more_body", False)
             return message
 
         super().__init__(scope, receive=bounded_receive)
@@ -114,6 +117,7 @@ class ToolRoute(APIRoute):
         has_body = self.body_field is not None
 
         async def bounded_handler(request: Request) -> Response:
+            bounded_request: _ToolRequest | None = None
             policy = get_tool_executor().policy
             started = time.monotonic()
             opening_window_ms = policy.ingress_timeout_ms if has_body else min(_READ_ROUTE_TIMEOUT_MS, policy.request_timeout_ms)
@@ -136,6 +140,9 @@ class ToolRoute(APIRoute):
                 # Raw validation details may contain malformed Unicode or scenario values.
                 raise HTTPException(status_code=422, detail="Invalid Tool request envelope") from exc
             except TimeoutError as exc:
+                if has_body and bounded_request is not None and not bounded_request.is_received:
+                    # A code of its own: the page says the connection is too slow, not that the server refused (PN-LIMITI of release 1.5).
+                    raise HTTPException(status_code=503, detail={"code": "request_not_received", "retryable": True}) from exc
                 raise HTTPException(status_code=503, detail="Tool request deadline exceeded") from exc
 
         return bounded_handler

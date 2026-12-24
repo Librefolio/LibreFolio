@@ -42,7 +42,8 @@
       "componentMount": "No se pudo abrir la interfaz de la herramienta.",
       "cleanup": "La vista de la herramienta se eliminó, pero la liberación de sus recursos informó de un error.",
       "sessionChanged": "La cuenta cambió. Los datos anteriores de la herramienta se borraron.",
-      "stopped": "Espera interrumpida. Esto no confirma la cancelación en el servidor."
+      "stopped": "Espera interrumpida. Esto no confirma la cancelación en el servidor.",
+      "slowUpload": "La conexión es demasiado lenta para enviar el escenario a tiempo. Inténtalo de nuevo o reduce el escenario."
     },
     "metrics": {
       "title": "Tiempos del backend",
