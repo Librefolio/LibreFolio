@@ -40,7 +40,7 @@ export function accountDoor(account: AdminAccount, mode: PasswordLogin): Account
     // Out for another reason, which the row already says: the setup never done, the email never verified, a deactivation
     if (!account.is_active) return {noWayIn: false, link};
     const words = note(account, mode);
-    // Nobody creates a link for a protected account, or deactivates it: the remedy would name two buttons that are off
-    if (words && account.protected) delete words.remedy;
+    // Nobody here creates a link for a protected account, or deactivates it: the remedy would name two buttons that are off
+    if (words && account.protected) words.remedy = account.has_way_in ? undefined : `${DOOR}.protectedRemedy`;
     return {noWayIn: !account.has_way_in, note: words, link};
 }

@@ -430,7 +430,8 @@
         "stranded": {
           "reason": "{username} cannot sign in: no password, and no other way in.",
           "remedy": "Create a link to get back in and share it with {username}: they choose how to sign in from there."
-        }
+        },
+        "protectedRemedy": "Only whoever hosts this instance can let this person back in."
       },
       "back": {
         "title": "Link to let {username} back in",
@@ -647,6 +648,10 @@
           "reason": "{provider} is not responding: nothing changed here.",
           "remedy": "Try again in a few minutes."
         }
+      },
+      "emailLocked": {
+        "reason": "Changing it takes a password, and you do not have one.",
+        "remedy": "You need a link to get back in first, as explained below."
       }
     },
     "passwordLogin": {
@@ -682,7 +687,7 @@
         },
         "leftOut": {
           "reason": "{count, plural, one {# active account is not linked to {provider}, and would stay out.} other {# active accounts are not linked to {provider}, and would stay out.}}",
-          "remedy": "Before you confirm, ask them to press «Link SSO account» in their Profile, or create a link to get back in for each of them afterwards, from the Users tab."
+          "remedy": "Before you confirm, ask whoever is on the list to press «Link SSO account» in their Profile, or create a link to get back in for each of them afterwards, from the Users tab."
         }
       }
     }

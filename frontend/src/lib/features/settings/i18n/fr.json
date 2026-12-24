@@ -430,7 +430,8 @@
         "stranded": {
           "reason": "{username} ne peut pas se connecter : pas de mot de passe, ni aucun autre moyen d’entrer.",
           "remedy": "Créez un lien pour revenir et partagez-le avec {username} : le choix du moyen de connexion se fait depuis là."
-        }
+        },
+        "protectedRemedy": "Seul l’hébergeur de cette instance peut rétablir cet accès."
       },
       "back": {
         "title": "Lien pour faire revenir {username}",
@@ -647,6 +648,10 @@
           "reason": "{provider} ne répond pas : rien n’a changé ici.",
           "remedy": "Réessayez dans quelques minutes."
         }
+      },
+      "emailLocked": {
+        "reason": "Pour la modifier, il faut un mot de passe, et vous n’en avez pas.",
+        "remedy": "Il vous faut d’abord un lien pour revenir, comme expliqué ci-dessous."
       }
     },
     "passwordLogin": {
@@ -682,7 +687,7 @@
         },
         "leftOut": {
           "reason": "{count, plural, one {# compte actif n’est pas associé à {provider} et ne pourrait plus entrer.} many {# comptes actifs ne sont pas associés à {provider} et ne pourraient plus entrer.} other {# comptes actifs ne sont pas associés à {provider} et ne pourraient plus entrer.}}",
-          "remedy": "Avant de confirmer, demandez-leur d’appuyer sur « Associer un compte SSO » dans leur Profil, ou créez ensuite pour chacun un lien pour revenir depuis l’onglet Utilisateurs."
+          "remedy": "Avant de confirmer, demandez à chaque personne de la liste d’appuyer sur « Associer un compte SSO » dans son Profil, ou créez ensuite pour chacune un lien pour revenir depuis l’onglet Utilisateurs."
         }
       }
     }
