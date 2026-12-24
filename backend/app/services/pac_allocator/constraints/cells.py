@@ -194,6 +194,14 @@ def _add_nonnegative_row(model: Model, balance, name: str) -> None:
 def _add_buy_terms(model: Model, route: ExactOrderRoute, facts: ScenarioFacts, variables: CompiledVariables, cells: dict, reserve: dict[str, float], reserves_by_cell: dict | None = None) -> None:
     """A buy's cost and fee out of its quote currency's cell, continuous less their reserve."""
     quote_currency = facts.assets_by_id[route.asset_id]
+    cost, kept = buy_cost(route, facts, variables, reserve)
+    cells[(route.broker_id, quote_currency)].append(-(cost + kept))
+    if reserves_by_cell is not None:
+        reserves_by_cell[(route.broker_id, quote_currency)].append(kept)
+
+
+def buy_cost(route: ExactOrderRoute, facts: ScenarioFacts, variables: CompiledVariables, reserve: dict[str, float]) -> tuple[LinearTerm, LinearTerm]:
+    """What a buy takes out of its quote currency's cell, notional and fee, exact; and the reserve of its postings."""
     capability = facts.capability_by_key[(route.broker_id, route.capability_id)]
     order_step = as_float(capability.order_step)
     decision = variables.quanta[exact_decision_id("buy_quantum", route.route_id)]
@@ -208,9 +216,7 @@ def _add_buy_terms(model: Model, route: ExactOrderRoute, facts: ScenarioFacts, v
         _require_fee_on_every_order(facts, route)
     active = variables.buy_active[route.route_id]
     kept = reserve[f"buy-debit:{route.route_id}"] * active + (reserve[f"buy-fee:{route.route_id}"] * active if fee_upper > 0 else 0.0)
-    cells[(route.broker_id, quote_currency)].append(-(notional_expr + variables.buy_fee[route.route_id] + kept))
-    if reserves_by_cell is not None:
-        reserves_by_cell[(route.broker_id, quote_currency)].append(kept)
+    return notional_expr + variables.buy_fee[route.route_id], kept
 
 
 def _add_sell_terms(model: Model, route: ExactOrderRoute, facts: ScenarioFacts, variables: CompiledVariables, cells: dict, reserve: dict[str, float], reserves_by_cell: dict | None = None) -> None:
@@ -248,16 +254,22 @@ def _require_fee_on_every_order(facts: ScenarioFacts, route: ExactOrderRoute) ->
 def _add_fx_terms(model: Model, spec: FxDecisionSpec, facts: ScenarioFacts, variables: CompiledVariables, cells: dict, reserve: dict[str, float], reserves_by_cell: dict | None = None) -> None:
     """A conversion: its exact debit out of the source cell, its credit into the destination cell, continuous less its
     reserve."""
-    fx_decision = variables.quanta[spec.decision_id]
-    debit_expr = facts.currency_quantum[spec.source_currency] * fx_decision
-    cells[(spec.broker_id, spec.source_currency)].append(-debit_expr)
-    effective_rate = planning_fx_rate(facts, spec.source_currency, spec.destination_currency)
+    cells[(spec.broker_id, spec.source_currency)].append(-_fx_debit(spec, facts, variables))
+    credit, kept = fx_credit(spec, facts, variables, reserve)
     # ``FX_CREDIT_POSITIVE``: a conversion that happens credits at least one minor unit, so its floor posts something. Its
     # binary is on exactly when it happens (``move_active``), and the credit comes in less its reserve.
     active = variables.fx_active[spec.decision_id]
-    credit = debit_expr * effective_rate
     model.addCons(credit >= facts.currency_quantum[spec.destination_currency] * active, name=f"fx_credit_positive:{spec.key}")
-    kept = reserve[f"fx-credit:{spec.key}"] * active
     cells[(spec.broker_id, spec.destination_currency)].append(credit - kept)
     if reserves_by_cell is not None:
         reserves_by_cell[(spec.broker_id, spec.destination_currency)].append(kept)
+
+
+def _fx_debit(spec: FxDecisionSpec, facts: ScenarioFacts, variables: CompiledVariables) -> LinearTerm:
+    return facts.currency_quantum[spec.source_currency] * variables.quanta[spec.decision_id]
+
+
+def fx_credit(spec: FxDecisionSpec, facts: ScenarioFacts, variables: CompiledVariables, reserve: dict[str, float]) -> tuple[LinearTerm, LinearTerm]:
+    """What a conversion brings into its destination cell, exact; and the reserve of that posting."""
+    credit = _fx_debit(spec, facts, variables) * planning_fx_rate(facts, spec.source_currency, spec.destination_currency)
+    return credit, reserve[f"fx-credit:{spec.key}"] * variables.fx_active[spec.decision_id]

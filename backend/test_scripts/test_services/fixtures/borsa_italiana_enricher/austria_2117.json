@@ -1,7 +1,7 @@
 {
  "source": "borsa_italiana",
  "asset": "austria_2117",
- "version": "borsa-italiana-scraping 0.3.5; dati-completi fields added with 32975fe on 2026-12-01",
+ "version": "borsa-italiana-scraping 0.3.5; dati-completi fields added with 32975fe on 2026-12-01; data_godimento added on 2026-12-24",
  "recorded_at": "2026-11-10T17:07:27",
  "calls": {
   "scheda_en": {
@@ -45,6 +45,7 @@
     "prezzo_riferimento": "59.11",
     "data_prezzo_riferimento": "2026-11-09",
     "data_primo_giorno": "2017-09-26",
+    "data_godimento": "2017-09-20",
     "settore": null,
     "capitalizzazione": null,
     "ticker": null,
@@ -95,6 +96,7 @@
     "prezzo_riferimento": "59.11",
     "data_prezzo_riferimento": "2026-11-09",
     "data_primo_giorno": "2017-09-26",
+    "data_godimento": "2017-09-20",
     "settore": null,
     "capitalizzazione": null,
     "ticker": null,

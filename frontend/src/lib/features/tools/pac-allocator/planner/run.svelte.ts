@@ -29,11 +29,17 @@ export interface RunPause {
 }
 
 /**
+ * Why a further round that ended on `error` searches no more. A link that dropped is the page's own reason: the server
+ * cannot send it, and it is not the search that failed.
+ */
+const endedOn = (error: unknown): RunClosed['reason'] => (error instanceof ToolClientError && (error.kind === 'network' || error.connectionLost) ? 'connection_lost' : 'failed');
+
+/**
  * Why the search ended with its plan still open to improvement: the server's reason (`accepted` is the user's own answer,
- * never told back), or `configuration`, the user going back to the draft. `failed` also covers a connection lost.
+ * never told back), or one of the page's own: `configuration`, the user going back to the draft, and `connection_lost`.
  */
 export interface RunClosed {
-    readonly reason: Exclude<ToolClosedReason, 'accepted'> | 'configuration';
+    readonly reason: Exclude<ToolClosedReason, 'accepted'> | 'configuration' | 'connection_lost';
     /** How long a pause of this search waits, `null` when it never paused. */
     readonly answerWithinMs: number | null;
 }
@@ -203,7 +209,7 @@ export class PlannerRun {
             // A session change tears the renderer down; nothing to show.
             if (error.kind === 'session' || error.kind === 'authentication') return;
             if (this.#shown) {
-                if (this.closed === null) this.#close('failed');
+                if (this.closed === null) this.#close(endedOn(error));
                 return;
             }
             this.outcome = {kind: 'client_error', built, error};
@@ -247,9 +253,9 @@ export class PlannerRun {
             // Not paused any more: the server is about to say why, and its line replaces this reason.
             this.#close('failed');
             this.#rest();
-        } catch {
+        } catch (error) {
             if (sequence !== this.#sequence || this.paused !== pause) return;
-            this.#close('failed');
+            this.#close(endedOn(error));
             this.#leave()?.abort();
         }
     }

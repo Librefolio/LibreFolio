@@ -23,7 +23,8 @@
     ✅ The restore is confirmed: LibreFolio restarts now to apply it, and every session ends.
        … waiting for the server to stop
        … the server is starting again
-    ✅ The restore was applied. Sign in with an administrator of the backup.
+    ✅ The restore was applied
+       Sign in with an administrator of the backup.
     ```
 
 3. **Inicia sesión** con un administrador de la copia de seguridad.
@@ -36,22 +37,22 @@
 
 ## 🏁 Cómo termina {: #restore-outcomes }
 
-La última línea dice cómo terminó la restauración, y el código de salida se lo dice a un script:
+El último mensaje dice cómo terminó la restauración, y el código de salida se lo dice a un script:
 
 | El comando dice | Código de salida | Qué hacer |
 | --- | --- | --- |
 | `✅ The restore was applied` | `0` | Inicia sesión con un administrador de la copia de seguridad |
 | `⚠️ The restore was rolled back …`, con el motivo | `1` | Los datos están como antes: [los motivos](pending.md#backup-pending) |
-| `⚠️ The restore cancelled itself …`, `(allowed_backups_not_enough)` | `1` | Las copias de seguridad que permitiste eliminar no bastaban: libera el espacio que indica el comando y restaura de nuevo |
+| `⚠️ The restore cancelled itself …`, `(allowed_backups_not_enough)` | `1` | Las copias de seguridad que permitiste eliminar no bastaban, o una no se pudo eliminar: haz lo que dice el comando y restaura de nuevo |
 | `❌ The start that applied the restore did not complete, and nothing started LibreFolio again` | `1` | Inicia LibreFolio: ese inicio devuelve los datos de antes |
 | `⚠️ The restore was cancelled meanwhile` | `1` | Nada: un administrador la canceló, y los datos se quedan como están |
-| `❌ The server does not see the checked copy`, `(copy_missing)`, o `knows this data directory by another path`, `(other_data_directory)` | `1` | Nada se ha reiniciado. Ejecuta el comando donde se ejecuta el servidor, en el mismo contenedor |
+| `❌ Nothing restarted: the server does not see the checked copy (copy_missing)`, o `knows this data directory by another path (other_data_directory)` | `1` | Nada se ha reiniciado. Ejecuta el comando donde se ejecuta el servidor, en el mismo contenedor |
 | `✅ The restore waits for the next start of the server, which is not running` | `0` | Inicia LibreFolio antes de 24 horas |
 | `⚠️ The server stopped and nothing started it again` | `6` | Inicia LibreFolio antes de 24 horas |
 | `⚠️ The server did not answer`, o `could not be asked to restart` | `6` | Reinicia todo el servidor antes de 24 horas |
 | `⏳ A restore waits for the next start of the server`, con un motivo | `6` | El inicio no pudo aplicarla: [por qué espera](pending.md#backup-pending) |
 | `⚠️ The hosting provider blocked this instance`, `(instance_blocked)` | `0` | Nada se ha reiniciado: la restauración espera hasta que se desbloquee la instancia |
-| `⚠️ Not applied yet` o `⚠️ Still being applied`, pasados cinco minutos | `6` | Síguela con `backup pending` |
+| `⏳ Not applied yet` o `⏳ Still being applied`, pasados cinco minutos | `6` | Síguela con `backup pending` |
 
 En un script, `6` significa confirmada pero aún no aplicada: no restaures de nuevo, consulta `backup pending --json`. Si LibreFolio está detenido o bloqueado cuando confirmas, el código es `0`.
 
@@ -96,9 +97,11 @@ Permite que la restauración elimine copias de seguridad conservadas en el servi
    Type "delete" to allow it, or press Enter to stop here:
 ```
 
-Cualquier cosa que no sea `delete` no restaura ni elimina nada, código de salida `1`. Lo mismo hace `--yes` sin esta opción, que imprime la misma lista.
+Cualquier cosa que no sea `delete` no restaura ni elimina nada, código de salida `1`.
 
-Solo se eliminan las necesarias, las más antiguas primero: [Cuando la copia de seguridad previa no tiene espacio](../backup_restore/next_start.md#safety-room).
+`--yes` sin esta opción nunca elimina una copia. Cuando seguro que falta espacio, imprime la misma lista y no restaura nada, código de salida `1`. Cuando solo podría faltar, lo dice y la restauración sigue: queda en espera si el espacio no basta.
+
+Solo se eliminan las necesarias, primero las que tienen la base de datos dañada y luego las más antiguas: [Cuando la copia de seguridad previa no tiene espacio](../backup_restore/next_start.md#safety-room).
 
 **Valor predeterminado**: desactivado: el comando pide escribir `delete`.
 

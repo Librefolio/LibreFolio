@@ -113,6 +113,132 @@
       }
     },
     "askAdminToResetPassword": "Ask your administrator for a password-reset link: they can create one for your account.",
-    "logoutFailed": "Sign-out failed: you are still signed in. Try again."
+    "logoutFailed": "Sign-out failed: you are still signed in. Try again.",
+    "oidc": {
+      "signIn": "Sign in with {provider}",
+      "continueWith": "Continue with {provider}",
+      "or": "or",
+      "adminDoor": "Are you an administrator? Sign in with your password",
+      "adminDoorTitle": "Administrator sign-in",
+      "cantEnter": "Can’t sign in?",
+      "resend": "Send the link again",
+      "link": "Link SSO account",
+      "ended": {
+        "reason": "Your session has ended.",
+        "remedy": "With {provider} it lasts 24 hours at most: press «Sign in with {provider}» to come back in."
+      },
+      "wrongPassword": {
+        "reason": "Wrong username or password.",
+        "remedy": "Here only administrators may use a password: if you are not one, sign in with {provider}."
+      },
+      "passwordClosed": {
+        "reason": "The rule changed in the meantime: your account can no longer use a password here.",
+        "remedy": "Reload the page: it shows you how to continue with {provider}."
+      },
+      "linked": "Your account is linked to {provider}.",
+      "forgot": {
+        "reason": "If you only sign in with {provider}, you have no password to reset here.",
+        "remedy": "Use «Sign in with {provider}». If it no longer lets you in, ask an administrator for a link to get back in."
+      },
+      "help": {
+        "reason": "On this LibreFolio you sign in with {provider}.",
+        "remedy": "If it does not let you in, first ask whoever manages it. If you no longer have a user there, or have a new one, ask a LibreFolio administrator for a link to get back in: your data is still here."
+      },
+      "invite": {
+        "email": "The account is created with the email address of {provider}, even if it differs from the one on the invitation.",
+        "reason": "You have been invited to this LibreFolio: here you sign in with {provider}.",
+        "remedy": "Press the button: your account is created at the first sign-in."
+      },
+      "back": {
+        "title": "Get back into LibreFolio",
+        "reason": "An administrator gave you this link to get back in. Your data is still here.",
+        "remedyBoth": "Choose a password, or link your {provider} user.",
+        "remedy": "On this LibreFolio you sign in with {provider}: link your user.",
+        "replaces": "It takes the place of the previous link, if there was one.",
+        "replacesHint": "Does {provider} not let you in? First ask whoever manages it to reactivate you: if the link expires meanwhile, an administrator can make you another."
+      },
+      "error": {
+        "noAccount": {
+          "reason": "Your {provider} user is not linked to any account on this LibreFolio.",
+          "remedyPassword": "First time here? You need an invitation: ask an administrator for a link. Already have an account? Sign in with your password and press «Link SSO account» in your Profile, or ask an administrator for a link to get back in.",
+          "remedy": "First time here? You need an invitation: ask an administrator for a link. Already have an account? Ask an administrator for a link to get back in: you link it from there."
+        },
+        "closed": {
+          "reason": "Your {provider} user is not linked to any account on this LibreFolio, and registration is closed.",
+          "remedyPassword": "Already have an account? Sign in with your password and press «Link SSO account» in your Profile, or ask an administrator for a link to get back in. If this is your first time, only an administrator can reopen registration.",
+          "remedy": "Already have an account? Ask an administrator for a link to get back in: you link it from there. If this is your first time, only an administrator can reopen registration."
+        },
+        "emailTaken": {
+          "reason": "An account with your email address already exists, but it is not linked to {provider}.",
+          "remedyPassword": "If you have a password, sign in with it and press «Link SSO account» in your Profile. Otherwise ask an administrator for a link to get back in.",
+          "remedy": "Ask an administrator for a link to get back in: you link it from there."
+        },
+        "group": {
+          "reason": "{provider} knows you, but your user is not allowed to use LibreFolio.",
+          "remedy": "Ask whoever manages {provider} to add you to the LibreFolio group, then try again."
+        },
+        "emailMissing": {
+          "reason": "{provider} did not give us your email address, and an account cannot be created without one.",
+          "remedy": "Ask whoever manages {provider} to add an email address to your user, then try again."
+        },
+        "emailNotVerified": {
+          "reason": "All that is left is to confirm your email address.",
+          "remedy": "We sent you a link: open it within 24 hours, then come back here. Nothing arrived? Check your spam folder, then press «Send the link again»: you go through {provider} once more and a new one is sent."
+        },
+        "emailHeld": {
+          "reason": "All that is left is to confirm your email address, but we cannot send you the link right now.",
+          "remedy": "If you already received one, open it: check your spam folder too. Otherwise try again in a few minutes with «Sign in with {provider}»; if that is not enough, in an hour."
+        },
+        "emailOff": {
+          "reason": "To sign in you must confirm your email address, but this LibreFolio cannot send you the link right now.",
+          "remedy": "Tell an administrator: the sending of emails has to be fixed. Then try again."
+        },
+        "inviteGone": {
+          "reason": "While you were on {provider} the invitation expired, or someone already used it: the account was not created.",
+          "remedy": "Ask an administrator for a new link."
+        },
+        "linkGone": {
+          "reason": "While you were on {provider} the link to get back in expired, or was already used: nothing was linked.",
+          "remedy": "Ask an administrator for a new link."
+        },
+        "blocked": {
+          "reason": "This instance is blocked by its provider: until that changes, no account is created or linked.",
+          "remedy": "Try again once it is unblocked: an administrator has to contact the provider."
+        },
+        "denied": {
+          "reason": "The sign-in stopped at {provider}.",
+          "remedy": "If you cancelled it yourself, try again whenever you like. Otherwise ask whoever manages {provider} why it refused you."
+        },
+        "expired": {
+          "reason": "This sign-in is no longer valid: it happens after more than 10 minutes on the {provider} page.",
+          "remedy": "Press «Sign in with {provider}» again, or reopen the link you received. If it happens every time, check that the browser accepts the cookies of this site."
+        },
+        "down": {
+          "reason": "{provider} is not responding, so it cannot let you in right now.",
+          "remedyPassword": "Try again in a few minutes. If you have a LibreFolio password, you can sign in with it.",
+          "remedyAdmins": "Try again in a few minutes. If it goes on, tell an administrator: administrators can sign in with a password.",
+          "reasonOff": "{provider} is not responding, and without it nobody can sign in.",
+          "remedyOff": "Try again in a few minutes. If it goes on, whoever manages the server can reopen the password sign-in: set LIBREFOLIO_PASSWORD_LOGIN=on and restart."
+        },
+        "failed": {
+          "reason": "The sign-in with {provider} did not work.",
+          "remedy": "Try again. If it happens again, tell an administrator: the reason is in the server log."
+        },
+        "identityInUse": {
+          "reason": "This {provider} user is already linked to another LibreFolio account.",
+          "remedy": "Sign out of {provider}, sign in with your own user and try again. If the other account is yours too, unlink it there first."
+        },
+        "wrongAddress": {
+          "reason": "You opened LibreFolio from an address different from the one {provider} knows: the link cannot start from here.",
+          "remedy": "Open {address} and try again from there."
+        }
+      },
+      "linkedRemedy": "Press «Sign in with {provider}» to come in.",
+      "fromLink": "To try again, reopen the link you received.",
+      "stale": {
+        "reason": "Something changed in the meantime, and this page is out of date.",
+        "remedy": "Reload it: it shows what you can do now."
+      }
+    }
   }
 }

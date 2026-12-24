@@ -31,13 +31,25 @@ The rows are the Assets and, if you add them, **cash entries**.
 **Add a cash entry** turns a Broker's cash in one currency into a row of the
 targets, with a target and limits, like an Asset. Its target counts in the
 $100\%$. This is how you keep part of the portfolio in cash on purpose: money
-that ends neither in an Asset nor in a cash entry with a target counts as off
-target.
+that ends neither in an Asset nor in a row with a target counts as off target.
+
+**All the cash**, a choice of **Add a cash entry**, is one row for every cash
+with no target of its own: its target says *keep this share of the portfolio
+in cash, wherever it is*. It works
+[as in the PAC](../pac-allocator/cash-targets.md#all-the-cash), except that
+the base is already everything, so nothing is added to it.
+
+!!! example "10 % in cash"
+
+    The total that enters the plan is 10,000.00 EUR, with targets of 60 % on
+    ETF A, 30 % on ETF B and 10 % on **All the cash**. The plan aims to keep
+    1,000.00 EUR in cash, on whichever Broker.
 
 A **Now** column shows each row's weight today on the same total, for
-information only: it is not a target. Cash without an entry has no row, so
-**Now** can add up to less than $100\%$: the **Total** row then says how much
-of the total that cash weighs today.
+information only: it is not a target. On **All the cash** it is today's weight
+of that cash. Without that row, cash that has no entry has no row, so **Now**
+can add up to less than $100\%$: the **Total** row then says how much of the
+total that cash weighs today.
 
 **Balance all**, **Balance to 100%**, the selected-rows balance, and
 **Copy current distribution** work as in the PAC. **Copy current distribution**

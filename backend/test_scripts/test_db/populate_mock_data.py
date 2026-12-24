@@ -270,6 +270,44 @@ def cleanup_all_tables(session: Session):
         raise
 
 
+#: The user of the short sale (SH-5): a broker of its own, so no other test user's figures move.
+SHORT_USER = {"username": "e2e_user_short", "email": "short@test.example.com", "password": "E2eShortPass123!"}
+SHORT_BROKER = "Margin Account (short sales)"
+
+
+def populate_short_position(session: Session, today: date) -> None:
+    """Write «e2e_user_short», its margin broker, two assets owned and one still sold short.
+
+    The only position below zero of the mock data: the pictures and the checks of short sales read it.
+    """
+    print("\n📉 Creating the short-selling fixture...")
+    print("-" * 60)
+
+    user = User(username=SHORT_USER["username"], email=SHORT_USER["email"], hashed_password=hash_password(SHORT_USER["password"]), is_active=True, is_superuser=False)
+    broker = Broker(name=SHORT_BROKER, description="Margin account with short selling allowed", allow_cash_overdraft=False, allow_asset_shorting=True)
+    session.add(user)
+    session.add(broker)
+    session.commit()
+    session.add(BrokerUserAccess(user_id=user.id, broker_id=broker.id, role=UserRole.OWNER, share_percentage=Decimal("1")))
+    session.commit()
+    _grandfather_onboarding_for_test_users(session, [user])
+
+    # (asset name, type, signed quantity, days ago): a SELL with nothing held opens the short.
+    rows = [
+        (None, TransactionType.DEPOSIT, Decimal("0"), 90),
+        ("Apple Inc.", TransactionType.BUY, Decimal("6"), 80),
+        ("Microsoft Corporation", TransactionType.BUY, Decimal("3"), 70),
+        ("Tesla, Inc.", TransactionType.SELL, Decimal("-4"), 45),
+    ]
+    for name, tx_type, quantity, days_ago in rows:
+        asset = session.exec(select(Asset).where(Asset.display_name == name)).first() if name else None
+        tx_date = today - timedelta(days=days_ago)
+        amount = _derive_market_amount(session, tx_type, asset, tx_date, "USD", quantity, Decimal("4000.00"))
+        session.add(Transaction(broker_id=broker.id, asset_id=asset.id if asset else None, type=tx_type, date=tx_date, quantity=quantity, amount=amount, currency="USD"))
+        print(f"  ✅ {tx_type.value} {name or 'cash'}: {quantity} / {amount} USD")
+    session.commit()
+
+
 def add_balance_safe_cash_prefunds(session: Session):
     """Insert deterministic prefunds for any broker/currency cash walk that goes negative."""
     print("\n🛡️ Checking cash prefund safety...")
@@ -4129,6 +4167,7 @@ def main():  # noqa: C901 — sequential populate step driver
 
             # Last of all: the ids of the rows above stay as they are, and the simulated prices depend on them
             populate_demo_year(session, date.today())
+            populate_short_position(session, date.today())  # after the demo: no id above moves
 
             print("\n💾 Committing all data to database...")
             session.commit()

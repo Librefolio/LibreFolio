@@ -32,10 +32,11 @@ import stat
 import sys
 import threading
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
-from backend.app.services.accounts import email_change, login_throttle
+from backend.app.services.accounts import email_change, login_throttle, oidc_identity
 from backend.app.services.email import delivery, flows, verification
 from backend.app.services.platform import attempt_store
 from backend.app.services.platform.attempt_store import ATTEMPTS_FILE, RETRY_SECONDS, AttemptStore, StoredWindowLimiter, one_decision
@@ -577,19 +578,23 @@ def test_clear_forgets_one_limiter(instance: Instance) -> None:
 # =============================================================================
 
 
-def _stored_limiters() -> dict[str, StoredWindowLimiter]:
-    modules = (login_throttle, delivery, flows, verification, email_change)
-    return {name: value for module in modules for name, value in vars(module).items() if isinstance(value, SlidingWindowLimiter) and name.isupper()}
+#: The modules that limit the sign-in, with a password or with a provider, and the emails.
+_LIMITING_MODULES = (login_throttle, oidc_identity, delivery, flows, verification, email_change)
+
+
+def _limiters_of(module: ModuleType) -> dict[str, SlidingWindowLimiter]:
+    return {f"{module.__name__}.{name}": value for name, value in vars(module).items() if isinstance(value, SlidingWindowLimiter) and name.isupper()}
 
 
 def test_every_sign_in_and_email_limit_is_stored_under_a_name_of_its_own() -> None:
     """ATS-020 — contract 9: the limiters of the sign-in and of the emails are all stored, and no two share a name, which would add up their counts."""
     print_section("ATS-020: the app's limiters")
-    limiters = _stored_limiters()
-    assert len(limiters) == 11, sorted(limiters)
+    assert [module.__name__ for module in _LIMITING_MODULES if not _limiters_of(module)] == [], "a module without a limiter: the list above is old"
+    limiters = {name: limiter for module in _LIMITING_MODULES for name, limiter in _limiters_of(module).items()}
     assert [name for name, limiter in limiters.items() if not isinstance(limiter, StoredWindowLimiter)] == []
-    assert len({limiter._name for limiter in limiters.values()}) == 11
-    print_success("eleven, each with its name")
+    stored_as = [limiter._name for limiter in {id(limiter): limiter for limiter in limiters.values()}.values()]
+    assert sorted(stored_as) == sorted(set(stored_as)), "two limits under one name"
+    print_success(f"{len(stored_as)}, each with its name")
 
 
 def test_a_restart_does_not_let_a_refused_sign_in_back_in(instance: Instance, monkeypatch: pytest.MonkeyPatch) -> None:

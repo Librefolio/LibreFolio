@@ -15,7 +15,7 @@ vi.mock('$lib/utils/core/formatDateTime', () => ({formatDateTime: () => '2026-11
 import UserRow from './UserRow.svelte';
 import type {AdminAccount} from './types';
 
-const ACCOUNT: AdminAccount = {id: 7, username: 'me', email: 'me@example.com', is_active: true, is_superuser: true, created_at: '2026-11-08T00:00:00Z', protected: false};
+const ACCOUNT: AdminAccount = {id: 7, username: 'me', email: 'me@example.com', is_active: true, is_superuser: true, created_at: '2026-11-08T00:00:00Z', protected: false, has_password: true, password_allowed: true, provider_linked: false, has_way_in: true};
 
 afterEach(() => {
     cleanup();

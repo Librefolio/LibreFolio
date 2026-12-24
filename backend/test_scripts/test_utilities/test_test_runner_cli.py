@@ -2919,3 +2919,108 @@ class TestEachInvocationTimesItself:
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))
+
+
+class TestContractFieldsWarningsInTheSummary:
+    """CF-12: the contract-fields check never turns a run red, so the suite summaries are where its warnings are read.
+
+    Its script writes ``{action, warnings}`` to ``_common.CONTRACT_FIELDS_WARNINGS_FILE`` (moved to ``tmp_path`` here).
+    A summary that ran the check marks its row ``⚠️ WARN``, lists the warnings after «Results:» and counts them in the
+    success line; a summary that did not run it says nothing. An invocation that runs tests starts by deleting the
+    file, unless it resumes; a resumed suite never skips the check. In a consolidated ``front-utility all`` the check is the only action left: it runs without the build and the
+    test users, and the category's verdict still carries the consolidated reds. Pure: every launch is stubbed.
+    """
+
+    ACTION = "Contract Fields Check"
+
+    @pytest.fixture(autouse=True)
+    def _isolated(self, monkeypatch, tmp_path):
+        self.file = tmp_path / "warnings.json"
+        monkeypatch.setattr(_common, "CONTRACT_FIELDS_WARNINGS_FILE", self.file)
+        monkeypatch.setattr(_common, "_LOG_DIR", None)
+        for name in ("mark_passed", "mark_failed", "clear_suite"):
+            monkeypatch.setattr(_common, name, lambda *a, **k: None)
+        monkeypatch.setattr(_common, "is_passed", lambda *a, **k: False)
+
+    def _check(self, count: int):
+        def run() -> bool:
+            self.file.write_text(json.dumps({"action": self.ACTION, "warnings": [f"NEW http Out.field_{i}: no reader" for i in range(count)]}))
+            return True
+
+        return run
+
+    def test_the_row_warns_and_the_suite_stays_green(self, capsys):
+        assert _common._run_test_suite("Fake Tests", [(self.ACTION, self._check(2)), ("Other", lambda: True)]) is True
+
+        out = capsys.readouterr().out
+        assert f"WARN{_common.Colors.NC} - {self.ACTION} (2 warnings)" in out
+        assert f"PASS{_common.Colors.NC} - Other" in out
+        assert out.index("Results: 2/2") < out.index("Warnings to look at") < out.index("Out.field_0") < out.index("Out.field_1")
+        assert "(2 warnings: see above)" in out
+
+    def test_twenty_warnings_are_shown_and_the_file_holds_the_rest(self, capsys):
+        _common._run_test_suite("Fake Tests", [(self.ACTION, self._check(23))])
+
+        out = capsys.readouterr().out
+        assert "Out.field_19" in out and "Out.field_20" not in out
+        assert "3 more" in out and str(self.file) in out
+
+    def test_an_outer_suite_that_ran_the_check_inside_a_category_lists_them(self, capsys):
+        _common._run_test_suite("Outer Tests", [("Frontend Utility Tests", self._check(1))])
+
+        out = capsys.readouterr().out
+        assert "Out.field_0" in out and "(1 warnings: see above)" in out
+
+    def test_a_suite_that_did_not_run_the_check_says_nothing(self, capsys):
+        self._check(1)()
+
+        _common._run_test_suite("Unrelated Tests", [("Other", lambda: True)])
+
+        assert "Warnings to look at" not in capsys.readouterr().out
+
+    def test_no_warnings_means_a_plain_pass(self, capsys):
+        _common._run_test_suite("Fake Tests", [(self.ACTION, self._check(0))])
+
+        out = capsys.readouterr().out
+        assert f"PASS{_common.Colors.NC} - {self.ACTION}" in out and "Warnings to look at" not in out
+
+    def test_the_log_dir_holds_the_whole_list(self, monkeypatch, tmp_path):
+        monkeypatch.setattr(_common, "_LOG_DIR", tmp_path / "logs")
+        (tmp_path / "logs").mkdir()
+
+        _common._run_test_suite("Fake Tests", [(self.ACTION, self._check(23))])
+
+        assert "Out.field_22" in (tmp_path / "logs" / "contract-fields-warnings.log").read_text()
+
+    def test_a_resumed_suite_runs_the_check_again_and_skips_the_rest(self, monkeypatch, capsys):
+        # A skipped check would show nothing: an invocation in between may have deleted the file.
+        monkeypatch.setattr(_common, "is_passed", lambda *a, **k: True)
+
+        assert _common._run_test_suite("Fake Tests", [(self.ACTION, self._check(1)), ("Other", lambda: pytest.fail("cached"))], resume=True) is True
+
+        assert "Out.field_0" in capsys.readouterr().out
+
+    @pytest.mark.parametrize(("category", "resume", "kept"), [("front-utility", False, False), ("front-utility", True, True), ("check-orphans", False, True)])
+    def test_only_a_fresh_run_of_tests_forgets_the_last_warnings(self, monkeypatch, category, resume, kept):
+        self._check(1)()
+        monkeypatch.setattr(runner_cli, "_configure_runtime", lambda args: True)
+        monkeypatch.setattr(runner_cli, "_apply_coverage_mode", lambda *a: True)
+        monkeypatch.setattr(runner_cli, "_run_passes", lambda *a: (0, True, False))
+
+        runner_cli._dispatch_test_command_body(argparse.Namespace(category=category, resume=resume))
+
+        assert self.file.exists() is kept
+
+    @pytest.mark.parametrize(("failed", "verdict"), [(set(), True), ({("front-utility", "auth")}, False)])
+    def test_a_consolidated_front_utility_runs_only_the_check_and_keeps_the_reds(self, monkeypatch, failed, verdict):
+        actions = TEST_REGISTRY["front-utility"]
+        covered = {("front-utility", action) for action in actions if action not in ("_meta", "all", "contract-fields")}
+        monkeypatch.setattr(_common, "_SKIP_ACTIONS", covered)
+        monkeypatch.setattr(_common, "_FAILED_ACTIONS", failed)
+        launched = []
+        monkeypatch.setattr(_common, "run_command", lambda cmd, *a, **k: launched.append(cmd) or True)
+        for name in ("_ensure_frontend_build", "_ensure_test_users"):
+            monkeypatch.setattr(_frontend_utility, name, lambda: pytest.fail("the check reads files only"))
+
+        assert _frontend_utility.front_utility_all() is verdict
+        assert len(launched) == 1 and launched[0][1].endswith("contract-fields.mjs")

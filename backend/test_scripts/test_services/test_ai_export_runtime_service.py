@@ -69,6 +69,11 @@ class _RowsPayload(BaseModel):
     rows: tuple[int, ...] = ()
 
 
+class _ExposurePayload(_RowsPayload):
+    unvalued_positions: tuple[int, ...] = ()
+    unconverted_cash: tuple[int, ...] = ()
+
+
 class _PositionsPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -711,14 +716,14 @@ async def test_required_component_failure_and_missing_asset_are_typed():
         await missing_service.build_snapshot(41, request)
 
 
-@pytest.mark.asyncio
-async def test_fx_exposure_analysis_with_empty_rows_is_not_applicable():
+async def _build_exposure_impact(payload: BaseModel):
+    """The analysis that needs a direct exposure, on an exposure component that gives ``payload``."""
     session = _session_with_accessible_brokers([1])
     exposure = _component(
         "fx.exposure_base_quote",
         Domain.FX,
-        _RowsPayload,
-        _RowsPayload(),
+        type(payload),
+        payload,
     )
     dataset = _dataset(
         "fx.market_and_exposure",
@@ -751,10 +756,37 @@ async def test_fx_exposure_analysis_with_empty_rows_is_not_applicable():
         "quote_currency": "EUR",
     }
 
+    return await service.build_snapshot(41, AiExportFxSnapshotRequest.model_validate(request))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("payload", [pytest.param(_RowsPayload(), id="no-rows"), pytest.param(_ExposurePayload(), id="none-of-the-three-lists")])
+async def test_fx_exposure_analysis_with_empty_rows_is_not_applicable(payload):
     with pytest.raises(AiExportSelectionNotApplicableError) as exc_info:
-        await service.build_snapshot(41, AiExportFxSnapshotRequest.model_validate(request))
+        await _build_exposure_impact(payload)
 
     assert exc_info.value.reason_code == "no_direct_exposure"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "payload",
+    [
+        pytest.param(_ExposurePayload(rows=(1,)), id="rows"),
+        pytest.param(_ExposurePayload(unvalued_positions=(1,)), id="unvalued-positions-alone"),
+        pytest.param(_ExposurePayload(unconverted_cash=(1,)), id="unconverted-cash-alone"),
+        pytest.param(_ExposurePayload(rows=(1,), unvalued_positions=(2,), unconverted_cash=(3,)), id="all-three"),
+    ],
+)
+async def test_fx_exposure_analysis_is_applicable_with_anything_linked_to_the_pair(monkeypatch, payload):
+    async def _one_rate(_context) -> FxRateSeriesResource:
+        return FxRateSeriesResource.from_observations([FxRateObservation(requested_date=START, actual_date=START, rate=decimal.Decimal("1.25"), backward_filled=False)])
+
+    # The analysis comes out, so the response also tells how much of the pair's history there is
+    monkeypatch.setattr(rs_module, "load_fx_rate_series", _one_rate)
+    response = await _build_exposure_impact(payload)
+
+    assert [section.payload for section in response.sections] == [payload.model_dump(mode="json")]
 
 
 @pytest.mark.asyncio

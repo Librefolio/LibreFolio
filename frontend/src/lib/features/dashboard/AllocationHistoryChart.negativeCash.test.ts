@@ -134,7 +134,8 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {get} from 'svelte/store';
-import {render, setupI18n, waitFor} from '$test/component';
+import {cleanup, render, setupI18n, waitFor} from '$test/component';
+import {categoryColor} from '$lib/theme/chartCategories';
 import {_} from '$lib/i18n';
 import {buildTooltipRow} from '$lib/components/charts/echartsTooltipHelpers';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
@@ -750,5 +751,64 @@ describe('AllocationHistoryChart — the tooltip lists the negative cash on its 
             cash: [expect.closeTo(-20, 1)],
             remaining: [{count: leftOut.length, value: expect.closeTo(sumOf(leftOut.map(([, percent]) => percent)), 1)}],
         });
+    });
+});
+
+// =============================================================================
+// SH-5 — what is sold short is a series of its own, below zero, in every dimension
+// =============================================================================
+
+/** The reserved component both histories send, the last one, only on a day with a short open. */
+const SHORTS_BUCKET = 'Short';
+
+describe('AllocationHistoryChart — the series of what is sold short (SH-5)', () => {
+    const DAYS: Record<Dimension | 'asset', readonly [string, string]> = {type: ['STOCK', 'ETF'], sector: ['Technology', 'Financials'], geo: ['USA', 'ITA'], asset: ['Asset A', 'Asset B']};
+
+    it.each(['type', 'sector', 'geo', 'asset'] as const)('%s: its translated name, the colour of «unclassified», stacked below zero', async (dimension) => {
+        const [first, second] = DAYS[dimension];
+        const weights = [
+            [first, 75],
+            [second, 37.5],
+            [SHORTS_BUCKET, -12.5],
+        ] as const;
+        render(AllocationHistoryChart, {
+            props: {
+                data: historyOf([
+                    {date: '2025-06-27', weights},
+                    {date: '2025-06-30', weights},
+                ]),
+                dimension,
+                height: '400px',
+            },
+        });
+        await waitFor(() => expect(lastFullOption()).toBeDefined(), {timeout: 5_000});
+
+        const shorts = drawnSeries().find(({id}) => id === SHORTS_BUCKET);
+        expect(shorts, 'no series for what is sold short').toBeDefined();
+        const label = get(_)('dashboard.allocationShortsSeries');
+        expect(label).not.toBe('dashboard.allocationShortsSeries');
+        expect(shorts?.name).toBe(label);
+        expect(shorts?.itemStyle?.color).toBe(categoryColor('sector', 'Unknown', false));
+        expect(shorts?.data?.map(pointValue)).toEqual([-12.5, -12.5]);
+        expect(drawnOption().tooltip.formatter([{dataIndex: 1}])).toContain(escapeHtml(label));
+    });
+
+    it('geo: the countries keep the colours they have without it', async () => {
+        const countries = [
+            ['USA', 60],
+            ['ITA', 40],
+        ] as const;
+        const colorsOf = () =>
+            drawnSeries()
+                .filter(({id}) => id !== SHORTS_BUCKET)
+                .map(({id, itemStyle}) => [id, itemStyle?.color]);
+        await mountChart([{date: '2025-06-30', weights: countries}], 'geo');
+        const without = colorsOf();
+        cleanup();
+        chartInstances.length = 0;
+
+        await mountChart([{date: '2025-06-30', weights: [[SHORTS_BUCKET, -70], ...countries]}], 'geo');
+
+        expect(colorsOf()).toEqual(without);
     });
 });

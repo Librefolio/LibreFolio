@@ -15,7 +15,7 @@
  * exact decimal.
  */
 import {canonicalInput, compareDecimal, decimalSign, percentToFraction} from '$lib/utils/core/exactDecimal';
-import {costBasisIsManual, positionCostBasis, positionIsCopied, type CopyRef, type DraftFidelity, type DraftPosition, type PlannerDraft} from './draft.svelte';
+import {OTHER_CASH_KEY, costBasisIsManual, positionCostBasis, positionIsCopied, type CopyRef, type DraftFidelity, type DraftPosition, type PlannerDraft} from './draft.svelte';
 import {wireLimit} from './limits';
 import type {PlannerStep} from './types';
 import {DEFAULT_CONVERSION_MODE} from '$lib/features/brokers/profile/brokerOperatingProfile';
@@ -175,22 +175,23 @@ export function rebalancerTax(draft: PlannerDraft, copied: Copied, manual: Manua
     };
 }
 
-/** The cash entries of the targets: a weight (an empty field is 0) and, each optional, a minimum and a maximum. */
+/**
+ * The cash entries of the targets, «All the cash» last (release 1.5): a weight (an empty field is 0) and, each optional, a
+ * minimum and a maximum.
+ */
 export function cashTargetEntries(draft: PlannerDraft) {
     const data = draft.data;
-    return data.cashEntries.map((entry) => {
-        const weight = data.targets[entry.key]?.trim() ? data.targets[entry.key] : '0';
-        const minimum = wireLimit(data.limits[entry.key]?.minimum, data.valuationCurrency);
-        const maximum = wireLimit(data.limits[entry.key]?.maximum, data.valuationCurrency);
+    const terms = (key: string) => {
+        const weight = data.targets[key]?.trim() ? data.targets[key] : '0';
+        const minimum = wireLimit(data.limits[key]?.minimum, data.valuationCurrency);
+        const maximum = wireLimit(data.limits[key]?.maximum, data.valuationCurrency);
         return {
-            kind: 'cash' as const,
-            broker_id: entry.brokerKey,
-            currency: entry.currency,
             weight: percentToFraction(canonicalInput(weight) as string) as string,
             ...(minimum ? {minimum} : {}),
             ...(maximum ? {maximum} : {}),
         };
-    });
+    };
+    return [...data.cashEntries.map((entry) => ({kind: 'cash' as const, broker_id: entry.brokerKey, currency: entry.currency, ...terms(entry.key)})), ...(data.otherCash ? [{kind: 'other_cash' as const, ...terms(OTHER_CASH_KEY)}] : [])];
 }
 
 /**

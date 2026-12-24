@@ -349,7 +349,7 @@ describe('the same arguments, replayed on the generated client', () => {
 // B5b — the restore requests (b5b-contract.md §1), written red first
 // =====================================================================================================================
 
-type RestoreStatus = z.infer<typeof schemas.RestoreStatus>;
+type RestoreStatus = import('./backupApi').RestoreStatus;
 type RestoreStage = z.infer<typeof schemas.RestoreStage>;
 /** B4 (§5): an upload says what was stored, a zip or an envelope. Written out until the client is generated again from the B4 backend. */
 type RestoreUpload = z.infer<typeof schemas.RestoreUpload> & {kind: 'zip' | 'envelope'};
@@ -372,7 +372,7 @@ interface RestoreRequests {
     /** B5-1b: `ownerUserId`, the account of the backup that becomes the owner's (managed only), `null` by default. */
     confirmRestore: (stageId: string, ownerUserId?: number | null) => Promise<RestoreStatus>;
     cancelPendingRestore: () => Promise<void>;
-    requestRestart: () => Promise<RestoreRestartAccepted>;
+    requestRestart: (removableBackups?: string[]) => Promise<RestoreRestartAccepted>;
     probeServer: () => Promise<'up' | 'down'>;
     restoreOutcome: (ticket?: string | null) => Promise<RestoreOutcomeAnswer>;
 }
@@ -571,8 +571,17 @@ describe('the restore requests (B5b §1)', () => {
         expect(accepted).toBe(answer);
         expect(accepted.outcome_ticket, 'the ticket of the restart was lost on the way').toBe(TICKET);
         expect(zodios[RESTART]).toHaveBeenCalledTimes(1);
-        expect(argumentsOf(RESTART).filter((argument) => argument !== undefined)).toEqual([]);
+        expect(argumentsOf(RESTART).filter((argument) => argument !== undefined)).toEqual([null]);
         expect(touchedBesides(RESTART)).toEqual([]);
+    });
+
+    it('L10: requestRestart(ids) posts the kept backups the restore may delete; an empty list is no body', async () => {
+        zodios[RESTART].mockResolvedValue(acceptedRestart());
+
+        await restore('requestRestart')(['b1', 'b2']);
+        await restore('requestRestart')([]);
+
+        expect(zodios[RESTART].mock.calls.map((call: unknown[]) => call[0])).toEqual([{allow_removing_backups: ['b1', 'b2']}, null]);
     });
 
     it.each<[keyof RestoreRequests, Alias, () => Promise<unknown>]>([
@@ -893,6 +902,15 @@ describe('probeServer and restoreOutcome: a plain fetch on this origin, never Zo
             const read = await restore('restoreOutcome')(TICKET);
 
             expect(read).toStrictEqual({kind: 'status', status: {state: 'rolled_back', reason: 'swap_interrupted', waiting: null, safety_backup_restored: true}});
+        });
+
+        it.each([
+            ['what a waiting restore needs', {state: 'pending', reason: null, waiting: 'no_space', safety_backup_restored: false, space: {remedy: 'free_space', missing_bytes: 7}}],
+            ['the numbers of one that cancelled itself', {state: 'rolled_back', reason: 'allowed_backups_not_enough', waiting: null, safety_backup_restored: false, missing_bytes: 7, stuck_backups: 1}],
+        ])('L10: with a ticket, %s comes with the outcome', async (_case, body) => {
+            fetchStub.mockResolvedValueOnce(answer(200, JSON.stringify(body)));
+
+            expect(await restore('restoreOutcome')(TICKET)).toStrictEqual({kind: 'status', status: body});
         });
 
         it('with a ticket, an outcome that leaves reason and waiting out → status with its state; neither filled with anything but null', async () => {

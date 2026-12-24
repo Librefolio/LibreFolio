@@ -14,12 +14,15 @@
  * reach the shared backend, so there is no real response to change, and nothing they assert depends on this read.
  *
  * `serveInstanceConfig()` (lot A9) is the same stub for the profile (F05) and the legal links (F09): the real response
- * with `profile` replaced and `legal` merged link by link, or observed untouched.
+ * with `profile` replaced and `legal` merged link by link, or observed untouched. Since release 1.5 it also gives the page
+ * a sign-in provider and a rule on passwords (`accounts`): the lane has neither, and `password_login` is a setting every
+ * user shares.
  *
  * Users: auth.spec.ts («Register link and the registration setting», whose A6d case also sets
  * `accounts.first_account_open` with `firstAccountOpen`) and auth-links.spec.ts (valid invitations on an instance by
  * invitation only, and on one whose registration is disabled); `plainInstanceConfig()`: files-uploader.spec.ts and
- * layout/header-scroll.spec.ts; `serveInstanceConfig()`: layout/legal-and-managed.spec.ts.
+ * layout/header-scroll.spec.ts; `serveInstanceConfig()`: layout/legal-and-managed.spec.ts,
+ * auth-oidc.spec.ts, auth-links.spec.ts and settings/sso-account.spec.ts (the sign-in provider).
  */
 import type {APIResponse} from '@playwright/test';
 import {schemas} from '../../src/lib/api/generated';
@@ -190,12 +193,14 @@ export function plainInstanceConfig() {
     return body;
 }
 
-/** What `serveInstanceConfig()` may change in the real answer (lot A9 of workstream A): the profile (F05), the legal links (F09). */
+/** What `serveInstanceConfig()` may change in the real answer (lot A9 of workstream A): the profile (F05), the legal links (F09), the ways in (release 1.5). */
 export type InstanceConfigPatch = {
     /** Replaces `profile`. */
     profile?: 'selfhosted' | 'managed';
     /** Merged into the real `legal`, link by link: a link given replaces the real one, a link left out keeps it. */
     legal?: {terms_url?: string | null; privacy_url?: string | null};
+    /** Replaced in the real `accounts`, field by field. */
+    accounts?: {provider?: {label: string; start_url: string} | null; password_login?: 'on' | 'admins' | 'off'};
 };
 
 /** Of one answer `serveInstanceConfig()` served, the parts a patch may change: `profile` and `legal`, as served. */
@@ -241,6 +246,8 @@ export async function serveInstanceConfig(page: Page, patch: InstanceConfigPatch
     const asked = JSON.stringify(patch);
     const patchesProfile = patch.profile !== undefined;
     const patchesLegal = patch.legal !== undefined;
+    const patchedAccounts = definedEntries(patch.accounts ?? {});
+    const patches = patchesProfile || patchesLegal || Object.keys(patchedAccounts).length > 0;
 
     const handler: Parameters<Page['route']>[1] = async (route, request) => {
         if (request.method() !== 'GET') {
@@ -260,6 +267,8 @@ export async function serveInstanceConfig(page: Page, patch: InstanceConfigPatch
             const lacking: string[] = [];
             if (patchesProfile && typeof real.profile !== 'string') lacking.push('string profile');
             if (patchesLegal && !isPlainObject(real.legal)) lacking.push('legal object (the backend of lot A9 is missing)');
+            const realAccounts = isPlainObject(real.accounts) ? real.accounts : {};
+            lacking.push(...Object.keys(patchedAccounts).flatMap((field) => (field in realAccounts ? [] : [`accounts.${field}`])));
             if (lacking.length > 0) {
                 problems.push(`the real GET ${INSTANCE_CONFIG_PATH} has no ${lacking.join(' and no ')} to patch with ${asked} (keys: ${Object.keys(real).join(', ') || 'none'})`);
                 await asItCame();
@@ -268,9 +277,10 @@ export async function serveInstanceConfig(page: Page, patch: InstanceConfigPatch
             const body: Record<string, unknown> = {...real};
             if (patch.profile !== undefined) body.profile = patch.profile;
             if (patch.legal !== undefined && isPlainObject(real.legal)) body.legal = {...real.legal, ...definedEntries(patch.legal)};
+            if (Object.keys(patchedAccounts).length > 0) body.accounts = {...realAccounts, ...patchedAccounts};
             const checked = schemas.InstanceConfigResponse.safeParse(body);
-            if (!checked.success) problems.push(`the answer ${patchesProfile || patchesLegal ? `patched with ${asked}` : 'as it came'} fails the generated schema: ${checked.error.message}`);
-            if (patchesProfile || patchesLegal) await route.fulfill({status: response.status(), headers: servableHeaders(response), json: body});
+            if (!checked.success) problems.push(`the answer ${patches ? `patched with ${asked}` : 'as it came'} fails the generated schema: ${checked.error.message}`);
+            if (patches) await route.fulfill({status: response.status(), headers: servableHeaders(response), json: body});
             else await asItCame();
             served.push({profile: body.profile, legal: body.legal});
         } catch (error) {

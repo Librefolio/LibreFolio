@@ -140,7 +140,7 @@ import {notify} from '$lib/stores/app/notify.svelte';
 
 // --- The contract, as this file uses it -------------------------------------------------------------------------------
 
-type RestoreStatus = z.infer<typeof schemas.RestoreStatus>;
+type RestoreStatus = import('./backupApi').RestoreStatus;
 type RestoreStage = z.infer<typeof schemas.RestoreStage>;
 type RestoreStageReport = z.infer<typeof schemas.RestoreStageReport>;
 type RestoreUpload = z.infer<typeof schemas.RestoreUpload>;
@@ -193,7 +193,8 @@ beforeAll(async () => {
     } catch (error) {
         loaded = {error};
     }
-});
+    // The whole Backup tab, compiled cold on a busy machine, takes longer than a hook's ten seconds.
+}, 60_000);
 
 function pieces(): Loaded {
     if (loaded === undefined) throw new Error('the components under test were never loaded: their beforeAll did not run');
@@ -547,6 +548,7 @@ describe('RestoreCard — loading and idle', () => {
     it.each<[string, Partial<RestoreStatus>, string]>([
         ['with the amount it lacked', {missing_bytes: 7 * 1024 * 1024}, 'backup.restore.reason.allowed_backups_not_enough_missing'],
         ['with how many backups went', {removed_backups: 2}, 'backup.restore.reason.allowed_backups_not_enough_removed'],
+        ['with how many could not be deleted', {removed_backups: 2, stuck_backups: 1}, 'backup.restore.reason.allowed_backups_not_enough_stuck'],
         ['without a number', {}, 'backup.restore.reason.allowed_backups_not_enough'],
     ])('L10: after a restore that cancelled itself for room, the reason %s', async (_case, room, key) => {
         await mount({...rolledBack('allowed_backups_not_enough'), ...room} as RestoreStatus);

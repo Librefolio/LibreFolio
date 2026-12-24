@@ -81,6 +81,9 @@ Todo plan mostrado se ha vuelto a comprobar en aritmética decimal exacta, al ma
 2. **Asignación por partida**: para cada activo, y para cada liquidez con un objetivo, su **Parte objetivo** junto a su **Parte final**, su **Valor ideal**,
    su **Valor final** y su **Diferencia con el ideal**. Las dos últimas filas, **Liquidez libre** y **Costes de la base**, completan el
    100 % de la base. Cuando una entrada tiene un límite, aparecen las columnas **Mínimo** y **Máximo**.
+    - Con un objetivo, la fila [**Toda la liquidez**](cash-targets.md#all-the-cash) ocupa el lugar de **Liquidez libre**.
+    - Solo con límites, **Toda la liquidez** es una fila más, fuera del 100 %, con su valor final y sus límites.
+    - Las filas de liquidez sin objetivo pueden mostrar el mismo dinero más de una vez: una línea bajo la tabla lo indica.
 3. **Plan operativo**: los pasos a seguir, en orden: el efectivo (**Efectivo disponible**, **Transferencia**, **Depósito**),
    los cambios de divisas que haces tú mismo y, después, una tabla de órdenes por bróker. Una conversión que hace el bróker cuando compras
    se muestra encima de sus órdenes como **Conversión automática**.

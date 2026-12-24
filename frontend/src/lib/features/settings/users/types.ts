@@ -9,6 +9,16 @@ export interface AdminAccount {
     created_at: string;
     /** Nobody may delete, deactivate or demote it (the paying administrator of a managed instance). */
     protected: boolean;
+    /** False for an account that only comes in from the sign-in provider (release 1.5). */
+    has_password: boolean;
+    /** Whether the instance lets it use a password (the setting «Password sign-in»). */
+    password_allowed: boolean;
+    /** Linked to today's sign-in provider. */
+    provider_linked: boolean;
+    /** Its last sign-in from the provider; null when there was none. */
+    provider_last_login_at?: string | null;
+    /** False when it has neither a password it may use nor a link to the provider. */
+    has_way_in: boolean;
     /** Inactive and waiting for its email verification with a live link: its place is already counted (workstream E). */
     holds_place?: boolean;
     /** The initial administrator of LIBREFOLIO_ADMIN_EMAIL waiting for its setup link (F02): never reactivated here. */

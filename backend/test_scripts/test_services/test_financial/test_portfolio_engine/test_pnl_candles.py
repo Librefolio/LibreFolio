@@ -537,23 +537,20 @@ class TestStationaryDayReusesCandle:
 
 
 # =============================================================================
-# Negative/short quantity is excluded from candle accumulation (guard reuse)
+# A short position is part of the candle, its high and low swapped
 # =============================================================================
 
 
-class TestNegativeQuantityExcludedFromCandle:
-    """A SELL exceeding the tracked lot drives cumulative_qty negative. The existing
-    `if qty <= 0: continue` guard (shared by market_value/allocation/etc.) must simply
-    exclude that asset from candle_*_sum accumulation too — no special-case crash, no
-    wrong value. This is not new negative-position support, just confirming the guard
-    reuse didn't regress.
+class TestShortPositionInTheCandle:
+    """A SELL beyond the units held opens a short: a negative quantity, worth a negative amount. The candle counts it like
+    any position, but a short is worth the most when the price is lowest, so the day's low makes its high and the high its low.
     """
 
-    def test_short_position_day_excludes_asset_from_candle_but_stays_composable(self):
+    def test_a_short_moves_the_candle_the_other_way_round(self):
         txs = [
             _ctxn(_tx(id=1, broker_id=10, type="DEPOSIT", dt="2025-01-01", amount="1000")),
             _ctxn(_tx(id=2, broker_id=10, type="BUY", dt="2025-01-01", amount="-1000", quantity="10", asset_id=100)),
-            # SELL 15 > the 10 held -> cumulative_qty goes to -5.
+            # 15 sold with 10 held: 5 sold short, to be bought back at 100 each.
             _ctxn(_tx(id=3, broker_id=10, type="SELL", dt="2025-01-02", amount="1500", quantity="-15", asset_id=100)),
         ]
         ecfs = [(date(2025, 1, 1), 10, _d("1000"), "EUR")]
@@ -570,22 +567,19 @@ class TestNegativeQuantityExcludedFromCandle:
         result = builder.build()
         day2 = result.daily_states[1]
 
-        # The negative-qty asset must not appear as MISSING (it was never valued at
-        # all — excluded upstream by the qty<=0 guard, same as market_value).
         assert 100 not in day2.missing_price_asset_ids
-        assert day2.market_value == _d("0")
+        assert day2.market_value == _d("-500")
         assert day2.cash_value == _d("1500")  # 1000 dep - 1000 buy + 1500 sell
-        assert day2.nav_value == _d("1500")
-        assert day2.total_pnl == _d("500")
+        assert day2.nav_value == _d("1000")
+        assert day2.total_pnl == _d("0")
 
-        # With zero held (qty>0) assets contributing, the candle degenerates to a
-        # flat point at total_pnl exactly (no stray -500 contribution from the
-        # excluded short position, which WOULD show up as a wrong non-flat value).
+        # Open 95, high 105, low 90, close 100, on -5 units: 25 above the close's P&L at the open, 50 at the day's low
+        # price, 25 below at its high.
         assert day2.pnl_candle is not None
-        assert day2.pnl_candle.open == _d("500")
-        assert day2.pnl_candle.high == _d("500")
-        assert day2.pnl_candle.low == _d("500")
-        assert day2.pnl_candle.close == _d("500")
+        assert day2.pnl_candle.open == _d("25")
+        assert day2.pnl_candle.high == _d("50")
+        assert day2.pnl_candle.low == _d("-25")
+        assert day2.pnl_candle.close == _d("0")
         _assert_close_equals_total_pnl(day2)
 
 

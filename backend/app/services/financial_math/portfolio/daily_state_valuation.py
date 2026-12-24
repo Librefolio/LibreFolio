@@ -283,7 +283,9 @@ class DailyStateValuationMixin:
     @staticmethod
     def _book_cost_value(position_cost: CostStep | None, qty: Decimal) -> Decimal | None:
         """The report-currency book cost of ``qty`` units of a pool, or None when the pool's cost is not known."""
-        if position_cost is None or not position_cost.report_complete or position_cost.quantity <= 0:
+        if position_cost is None or not position_cost.report_complete or position_cost.quantity == 0:
+            return None
+        if position_cost.quantity < 0 and position_cost.cost_report == 0:
             return None
         return position_cost.cost_report_for(qty)
 

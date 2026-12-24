@@ -30,6 +30,7 @@ length of a test and taken out again; no database is reached (a plugin that decl
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, ClassVar, Optional
@@ -38,6 +39,7 @@ import pytest
 from fastapi import HTTPException
 
 from backend.app.api.v1.brokers import parse as brokers_api
+from backend.app.db import session as db_session
 from backend.app.schemas.brim import BRIMParseOutput, BRIMParseRequest, BRIMRefusal
 from backend.app.services.brim import brim_parse_pool, storage
 from backend.app.services.brim.brim_provider import BRIMParseError
@@ -118,11 +120,17 @@ class _SilentRefusal(_Plugin):
 
 
 @pytest.fixture(autouse=True)
-def isolated_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """Test mode (the plugins are ``test_only``), a data directory of this test, no settings database."""
+def isolated_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
+    """Test mode (the plugins are ``test_only``), a data directory of this test, no settings database.
+
+    The engine is one per process: opened here, it would point the files that run after this one at this test's directory.
+    """
     monkeypatch.setenv("LIBREFOLIO_TEST_MODE", "1")
     monkeypatch.setenv("LIBREFOLIO_TEST_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setattr(brim_parse_pool, "_pool_disabled", True)
+    engine = db_session.async_engine
+    yield
+    assert db_session.async_engine is engine, "the test opened a database: use a plugin that declares no setting"
 
 
 @pytest.fixture
@@ -288,7 +296,8 @@ async def test_an_unknown_plugin_keeps_a_plain_string_detail(uploaded: str):
 @pytest.mark.asyncio
 async def test_a_file_nobody_uploaded_is_still_404():
     """3: ``FileNotFoundError`` stays 404 "File not found"."""
-    error = await _parse("00000000-0000-0000-0000-000000000000", "broker_generic_csv")
+    with brim_lab.registered_settings_brim(_CodedError):
+        error = await _parse("00000000-0000-0000-0000-000000000000", _CodedError.code)
 
     assert error.status_code == 404
     assert error.detail == "File not found"

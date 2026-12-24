@@ -34,6 +34,7 @@
     import {attachOverflowMarqueeToDescendants} from '$lib/actions/scrollOnOverflow';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {safeDecimal, safeNumber, safeScalar, safeString} from '$lib/types';
+    import {directionBadgeHtml} from '$lib/features/brokers/lots/directionBadge';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {signTone} from '$lib/theme/toneClasses';
     import {translateOr} from '$lib/utils/core/translateOr';
@@ -60,6 +61,8 @@
         gain_loss_change_1d?: string | (string | null)[] | null;
         gain_loss_change_1d_percent?: string | (string | null)[] | null;
         oldest_open_lot_date?: string | (string | null)[] | null;
+        /** `LONG` or `SHORT`, as the backend says: never derived from the quantity's sign. */
+        direction?: unknown;
     }
 
     interface YieldOnCostLike {
@@ -146,6 +149,8 @@
         oldestOpenLotDate: string | null;
         /** A position sold out inside the period: no value, no weight, no yield (FB-13). */
         sold?: boolean;
+        /** An open short position (SH-5): the row is badged. */
+        short?: boolean;
     }
 
     // The type stays open: a retired prop (`navAmount`) may still be passed, and is ignored.
@@ -263,6 +268,7 @@
                         '—',
                     broker,
                     brokers: brokersOf(holding.broker_ids, brokerMap),
+                    short: holding.direction === 'SHORT',
                     currentValue,
                     // The backend's weight as it is (W7): null reads «—», never value / NAV computed here.
                     navWeight: safeDecimal(holding.nav_weight_percent),
@@ -338,7 +344,7 @@
                 const typeIconHtml = typeIconSrc ? `<img src="${escapeHtml(typeIconSrc)}" alt="${escapeHtml(row.assetType)}" class="w-4 h-4 rounded object-contain shrink-0"${assetIconFallbackAttributes(!!info?.icon_url, row.assetType)} />` : '';
                 return {
                     type: 'html',
-                    html: `<div class="flex items-center gap-1.5 min-w-0">${typeIconHtml}<span class="flex-1 min-w-0 ${overflowScrollTextClass} font-medium text-lf-secondary" title="${nameHtml}">${nameHtml}</span></div>`,
+                    html: `<div class="flex items-center gap-1.5 min-w-0">${typeIconHtml}<span class="flex-1 min-w-0 ${overflowScrollTextClass} font-medium text-lf-secondary" title="${nameHtml}">${nameHtml}</span>${row.short ? directionBadgeHtml('SHORT', translateOr($_, 'brokers.lots.directionShort', 'SHORT'), 'shrink-0') : ''}</div>`,
                 };
             },
         };

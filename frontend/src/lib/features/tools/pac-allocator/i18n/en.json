@@ -578,7 +578,7 @@
           "header": {
             "basis": "Scenario {date} · Currency {currency} · draft rev. {revision} · Backend/API {version}",
             "calculateNew": "Calculate new plan",
-            "distanceHelp": "How far the plan ends from your targets, in money: the squared gaps of every Asset and cash with a target on the base of the targets, which leaves out the money that can reach neither a Broker where you can buy nor a cash with a target. «Target first» makes it as small as it can, then the costs and fees.",
+            "distanceHelp": "How far the plan ends from your targets, in money: the squared gaps of every Asset and cash with a target on the base of the targets, which leaves out the money that can reach neither a Broker where you can buy nor a cash with a target. «Target first» makes it as small as it can, then the costs and fees. Costs count as extra cash, where they weigh most: so spending never brings it closer.",
             "notes": "{count, plural, =0 {no notes} one {# note} other {# notes}}",
             "title": "Calculated plan",
             "notesHelp": "The messages the calculation left about this plan, warnings or information. When there are any, they are listed just below."
@@ -831,7 +831,7 @@
             "untargetedCashHelp": "The cash of the base of the targets that the plan does not invest, contributions not used included. The cash that cannot reach a Broker where you can buy is not here.",
             "costs": "Costs of the base",
             "costsHelp": "What the base of the targets loses in the plan: fees, spreads, margins and rounding paid with the money the plan invests. What the cash that cannot reach a buy costs is not here. With the free cash it makes up what is not invested.",
-            "cashRowsNote": "The cash rows with no target show all the cash of each Broker and currency with a minimum or a maximum, also the cash outside the base of the targets: they are not parts of the 100 %."
+            "cashRowsNote": "The cash rows with no target show all the cash that is left, also the cash outside the base of the targets. They are not parts of the 100 %, and the same money can show in more than one row."
           },
           "quality": {
             "title": "How good it is",
@@ -1016,7 +1016,9 @@
           },
           "limitsChecking": "Checking the limits…",
           "copyNeedsCopiedAsset": "First copy Assets from LibreFolio",
-          "cashExternalUnreachable": "An external account receives no contributions: in the Cash step, choose the money that is already there, or remove the weight."
+          "cashExternalUnreachable": "An external account receives no contributions: in the Cash step, choose the money that is already there, or remove the weight.",
+          "otherCashHelp": "With a target here the PAC counts all the selected money, also what sits where you cannot buy and what stays in the account you deposit from.",
+          "otherCashUnreachable": "No cash can take this target: each has one of its own already. Remove one, or remove «All the cash»."
         },
         "toolErrors": {
           "cleanup_failed": "The calculation finished, but the platform could not clean up after it.",
@@ -1026,7 +1028,7 @@
           "input_limit_exceeded": "The scenario is larger than the tool accepts. Remove Assets, routes or rows.",
           "invalid_output": "The tool produced an output that does not match its contract. It was discarded.",
           "invalid_parameters": "The backend rejected the request structure. No calculation was run.",
-          "memory_limit": "The calculation exceeded the memory limit.",
+          "memory_limit": "The calculation exceeded the memory limit. Remove Assets or Brokers and try again.",
           "output_limit_exceeded": "The result is larger than the platform accepts.",
           "queue_full": "Too many calculations are waiting. Try again in a moment.",
           "queue_timeout": "The calculation waited too long in the queue and was not started.",
@@ -1101,7 +1103,9 @@
             "memory": "The server has no memory for another round: the plan below is the answer.",
             "failed": "The next search stopped on an error: the plan below stays the answer.",
             "changed": "Search closed: you changed the configuration.",
-            "reopened": "Search closed: you went back to the configuration. The plan below stays the answer."
+            "reopened": "Search closed: you went back to the configuration. The plan below stays the answer.",
+            "serverStopping": "Search closed: the server is stopping. The plan below stays the answer.",
+            "connectionLost": "The connection with the server dropped: the plan below stays the answer."
           }
         }
       },

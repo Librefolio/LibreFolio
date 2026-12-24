@@ -13,6 +13,9 @@ from backend.app.schemas.portfolio.data_quality import DataQualityReport, Missin
 from backend.app.schemas.portfolio.yield_on_cost import YieldOnCostResult
 from backend.app.schemas.wac import WACMissingPairInfo
 
+#: The words the lots use (``schemas/portfolio/lots.py``)
+PositionDirection = Literal["LONG", "SHORT"]
+
 
 class AllocationItem(StrictModel):
     """Single allocation slice (by type, sector, geography, or asset)."""
@@ -50,11 +53,12 @@ class PortfolioHolding(StrictModel):
     broker_id: Optional[int] = Field(None, description="Broker that holds this position; None for an asset summed over several brokers (group_by=asset)")
     broker_name: Optional[str] = Field(None, description="Broker display name; None for an asset summed over several brokers")
     broker_ids: List[int] = Field(default_factory=list, description="The brokers the row stands for: [broker_id] for a position, every broker holding the asset for a row summed over them (group_by=asset)")
-    quantity: SafeDecimal
-    wac_per_unit: Optional[SafeDecimal] = Field(None, description="None if FX rate missing")
+    quantity: SafeDecimal = Field(..., description="Below zero for a position sold short")
+    direction: PositionDirection = Field("LONG", description="SHORT for a position sold short. For an asset summed over several brokers (group_by=asset), of the net quantity; LONG at zero")
+    wac_per_unit: Optional[SafeDecimal] = Field(None, description="Average purchase price, or average sale price of a position sold short. None if FX rate missing, and for an asset owned at one broker and sold short at another (group_by=asset)")
     cost_basis: Optional[SafeDecimal] = Field(
         None,
-        description="Purchase cost of the open quantity in report currency, as the portfolio engine books it (gain_loss = current_value - cost_basis); for an asset summed over several brokers (group_by=asset) the sum of theirs. None when the cost is incomplete (a missing FX rate, a lot without a cost)",
+        description="Purchase cost of the open quantity in report currency, as the portfolio engine books it (gain_loss = current_value - cost_basis), or what the short sale brought in, below zero; for an asset summed over several brokers (group_by=asset) the sum of theirs. None when the cost is incomplete (a missing FX rate, a lot without a cost)",
     )
     current_price: Optional[SafeDecimal] = Field(None, description="Effective current-unit price converted to report currency. None if FX rate missing")
     current_value: Optional[SafeDecimal] = Field(None, description="Snapshot position value at report end date")
@@ -73,7 +77,8 @@ class PortfolioHolding(StrictModel):
     gain_loss: Optional[SafeDecimal] = Field(None, description="Unrealized P&L at report end date: current_value - cost_basis")
     gain_loss_percent: Optional[SafeDecimal] = None
     annualized_return: Optional[SafeDecimal] = Field(
-        None, description="Net annualized return (CAGR) of the still-open position over first-transaction -> report-end window: (1 + (unrealized + income - fees)/cost_basis)^(365/days)-1. Value-at-cost when market price missing (income-only). Fraction. None if <30 days / no cost basis."
+        None,
+        description="Net annualized return (CAGR) of the still-open position over first-transaction -> report-end window: (1 + (unrealized + income - fees)/|cost_basis|)^(365/days)-1. Value-at-cost when market price missing (income-only). Fraction. None if <30 days / no cost basis / a short that lost more than its sale brought in.",
     )
     price_change_1d: Optional[SafeDecimal] = Field(None, description="Percentage price change vs previous day relative to report end date", exclude=True)
     gain_loss_change_1d: Optional[SafeDecimal] = Field(None, description="Change in unrealized P&L vs previous day using current quantity and base-currency prices")
@@ -86,6 +91,21 @@ class PortfolioHolding(StrictModel):
     )
 
 
+class ShortPositionItem(StrictModel):
+    """What is sold short of one asset, its brokers summed."""
+
+    asset_id: int
+    name: str
+    value: Optional[SafeDecimal] = Field(..., description="The value of the units to buy back, in the report currency: below zero. None when one of the asset's short positions has no value")
+
+
+class ShortPositions(StrictModel):
+    """The positions sold short: in no allocation slice, but part of what the shares divide by."""
+
+    total: Optional[SafeDecimal] = Field(..., description="The sum of the items; None when one of them has no value")
+    items: List[ShortPositionItem] = Field(default_factory=list, description="One for each asset sold short at some broker, the largest first. The units of the same asset owned elsewhere are not taken off")
+
+
 class AssetPeriodContribution(BaseModel):
     """Per-asset period P&L contribution for dashboard Performance view."""
 
@@ -93,6 +113,7 @@ class AssetPeriodContribution(BaseModel):
     asset_name: str
     asset_ticker: Optional[str] = None
     asset_type: str
+    direction: PositionDirection = Field("LONG", description="SHORT for a position sold short: open below zero at the period end or, once closed, one its last close bought back. For an asset summed over several brokers, of the net quantity; LONG at zero")
     broker_id: Optional[int] = Field(..., description="Broker of the position; None for an asset summed over several brokers (group_by=asset)")
     broker_name: Optional[str] = Field(..., description="Broker display name; None for an asset summed over several brokers")
     broker_ids: List[int] = Field(default_factory=list, description="The brokers the row stands for: [broker_id] for a position, every broker of the asset for a row summed over them (group_by=asset)")
@@ -122,14 +143,14 @@ class AssetPeriodContribution(BaseModel):
         None,
         description="Position value at period end, as the portfolio values it (the holding's current_value) at that day's rate; 0 if the position was closed by period end, None if it cannot be valued",
     )
-    is_fully_sold: bool = Field(False, description="True if position quantity is 0 at period end")
-    closed_by: Optional[Literal["SELL", "TRANSFER", "ADJUSTMENT"]] = Field(
+    is_fully_sold: bool = Field(False, description="True if the position is closed at period end: its quantity is 0, no short open")
+    closed_by: Optional[Literal["SELL", "BUY", "TRANSFER", "ADJUSTMENT"]] = Field(
         None,
-        description="For a position closed at period end: the type of the movement that closed it (the last one that took its quantity to the dust threshold or below; a split never closes). None while held, for an income-only row, or a position that never opened (MF-CB)",
+        description="For a position closed at period end: the type of the movement that closed it (the last one that took its quantity to the dust threshold; a split never closes). BUY: a short bought back. None while held, for an income-only row, a position that never opened, or a short closed by a reward (MF-CB)",
     )
     closed_to_broker_id: Optional[int] = Field(
         None,
-        description="With closed_by TRANSFER: the broker the units went to (the paired leg's), when the user can read it, in the requested brokers or not; None otherwise (MF-CB)",
+        description="With closed_by TRANSFER: the broker the units went to (the paired leg's), when the user can read it, in the requested brokers or not; None otherwise, and for a short, which units that came in closed (MF-CB)",
     )
     oldest_open_lot_date: Optional[date_type] = Field(None, description="Opening date of the oldest FIFO lot still open at period end for this (asset, broker); None if fully closed")
 
@@ -280,11 +301,12 @@ class PortfolioSummary(StrictModel):
     )
     allocation_by_sector: List[AllocationItem] = Field(default_factory=list)
     allocation_by_geography: List[AllocationItem] = Field(default_factory=list)
-    allocation_by_asset: List[AssetAllocationItem] = Field(default_factory=list, description="Held market value by asset (id = asset id), plus the Liquidity slice")
+    allocation_by_asset: List[AssetAllocationItem] = Field(default_factory=list, description="Market value of the units owned by asset (id = asset id), plus the Liquidity slice")
+    short_positions: Optional[ShortPositions] = Field(None, description="What is sold short, in no allocation slice: the slices' shares divide by the slices plus its total. None without shorts")
     holdings: List[PortfolioHolding] = Field(default_factory=list)
     holding_groups: List[HoldingGroupGainLoss] = Field(
         default_factory=list,
-        description="Unrealized G/L of the holdings grouped by broker (asset_type None) and by asset type at each broker, ordered by broker_id then asset_type (the broker's group first)",
+        description="Unrealized G/L of the units owned grouped by broker (asset_type None) and by asset type at each broker, ordered by broker_id then asset_type (the broker's group first)",
     )
     by_broker: Optional[List[BrokerBreakdown]] = Field(None, description="Only populated when include_breakdown=True")
     missing_fx_pairs: List[WACMissingPairInfo] = Field(

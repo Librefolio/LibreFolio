@@ -30,6 +30,12 @@ Entrambe le opzioni sono disattivate per un nuovo broker e LibreFolio ti protegg
 
 Attiva un'opzione per un conto a margine, oppure per registrare vendite allo scoperto.
 
+Uno scoperto aperto conta come un debito: il patrimonio scende di quello che costerebbe ricomprare i titoli oggi. Il guadagno è realizzato quando ricompri. La sua riga è segnata **SHORT** e, sotto le torte, la riga **Scoperti** dice quanto devi.
+
+!!! example "Una vendita allo scoperto"
+
+    Vendi allo scoperto 10 unità a 48,00 EUR e oggi ne valgono 50,00. Devi 500,00 EUR e finora la vendita ti è costata 20,00 EUR.
+
 ??? note "📅 Come vengono controllati i saldi — quando un salvataggio viene rifiutato"
 
     Per ogni valuta $c$ e ogni asset $i$ del broker, LibreFolio controlla il saldo alla **fine di ogni giorno** $d$, dopo tutte le transazioni di quel giorno:

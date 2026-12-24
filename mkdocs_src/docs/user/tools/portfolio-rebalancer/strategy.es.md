@@ -24,7 +24,7 @@ J = \lambda\,\frac{D}{F} + C
 $$
 
 - $F$ es el total que entra en el plan, la base de los objetivos.
-- $D$ es la distancia a los objetivos, considerando cada activo, cada entrada de efectivo y la parte del total que no acaba en ninguno de los dos:
+- $D$ es la distancia a los objetivos, considerando cada activo, cada entrada de efectivo con objetivo y la parte del total que no acaba en ninguno de los dos. Esta suma es toda la regla solo cuando el efectivo no tiene ningún objetivo:
 
     $$
     D = \sum_i \big(V_i - w_i\,F\big)^2 + \sum_c \big(K_c - w_c\,F\big)^2 + N^2,
@@ -34,9 +34,13 @@ $$
     donde $V_i$ es el valor del activo $i$ después del plan (las unidades que tienes
     más las compradas, menos las vendidas, al precio de cotización, sin comisiones ni margen sobre el precio), $K_c$
     el efectivo que queda en la entrada de efectivo $c$, ambos en la divisa de valoración, y $N$
-    lo que no acaba en ninguna fila con objetivo: efectivo sin entrada, aportaciones no
-    utilizadas y el dinero que gasta el plan. Así, gastar dinero nunca acerca
-    el plan a los objetivos.
+    lo que no acaba en ningún activo ni en ninguna entrada de efectivo con un objetivo propio: el resto
+    del efectivo, las aportaciones no utilizadas y el dinero que gasta el plan.
+
+    Con un objetivo sobre el efectivo, el dinero que gasta el plan cuenta como si siguiera en efectivo,
+    donde más pesa: pagar una comisión nunca acerca el plan a los objetivos. Con un objetivo $w$ en
+    [**Toda la liquidez**](routing-targets.md#targets), el efectivo sin objetivo propio se mide desde
+    $w\,F$, no desde cero.
 
 - $C$ es **Costes y comisiones**: lo que te cuesta el plan, es decir, comisiones, spreads de cambio de divisas, márgenes sobre el precio, impuestos de las ventas y redondeo.
 - $\lambda$ viene de la fidelidad: $1/4$ para **Atento a los costes**, $1$ para **Equilibrado**, $4$ para **Fiel al objetivo** y, para **Personalizada**, el valor calculado a partir de la cifra que escribas. **El objetivo ante todo** no tiene $\lambda$: el plan primero hace que $D$ sea lo más pequeño posible y, después, entre esos planes, $C$.

@@ -6,6 +6,7 @@ Un disco che si guasta può rovinare una parte del file del database. LibreFolio
 
 ## 🔎 Come si presenta {: #damaged-signs }
 
+- ⛔ Un backup non riesce e dice *Il backup non è riuscito: il database è danneggiato*, `(backup_database_damaged)` dalla riga di comando: il database non si può nemmeno copiare.
 - 💾 Un backup termina con *Il database non ha superato il controllo d'integrità*.
 - 📝 Il log di un avvio dice `Post-migration fixes skipped`, oppure LibreFolio non si avvia e il log dice `Failed to apply database migrations` (anche un aggiornamento può causare questo).
 

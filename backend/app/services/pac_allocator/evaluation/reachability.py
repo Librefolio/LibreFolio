@@ -76,6 +76,10 @@ def can_reach_buy_over_lanes(
     return False
 
 
+def _all_cash_is_a_target(scenario: ExactPlannerScenario) -> bool:
+    return scenario.product == "pac" and scenario.other_cash_weight > _EXACT_ZERO
+
+
 def can_reach_target(
     scenario: ExactPlannerScenario,
     index: ScenarioIndex,
@@ -88,8 +92,11 @@ def can_reach_target(
 
     In the PAC a cash with a weight is a destination like an Asset, so the base ``R`` counts the money that can reach only it
     (the developer's decision of 22/12/2026, which widens «reaches a buy» of 02/12). The Rebalancer's base is the whole ``F``:
-    its reading stays the buys alone. Without a cash weight the two readings are the same.
+    its reading stays the buys alone. Without a cash weight the two readings are the same. «All the cash» with a weight is a
+    destination that every cash is already in (release 1.5): the PAC's base is then all the selected money.
     """
+    if _all_cash_is_a_target(scenario):
+        return True
     if can_reach_buy_over_lanes(scenario, index, broker_id=broker_id, currency=currency, checkpoint=checkpoint):
         return True
     return scenario.product == "pac" and any(entry.weight > _EXACT_ZERO and entry.broker_id == broker_id and converts_into(index, currency, entry.currency) for entry in scenario.cash_entries)
@@ -118,6 +125,9 @@ def source_reachability(
     # nonnegative and reconcile with `ExactFundingSourceEvaluation`'s
     # invariant, instead of raising before the violation can be reported.
     effective_remaining = max(remaining, _EXACT_ZERO)
+    if not buys_only and _all_cash_is_a_target(scenario):
+        # Also a contribution with no route, or beyond its routes' caps: left where it is, it is cash all the same.
+        return effective_remaining, _EXACT_ZERO
     if source_broker_id is not None and reaches(
         scenario,
         index,

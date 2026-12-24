@@ -913,6 +913,18 @@ Web Share API o download, e se la modalità privacy vale anche lì.
 - Nessun profilo salvato diventa un default silenzioso.
 - Chiusura e consolidamento non introducono short, leva, BUY+SELL dello stesso asset o vendite oltre l'inventario.
 
+### La prova persa allo spareggio «numero di operazioni» (24/12/2026)
+
+Un piano giusto a volte esce «non dimostrato». SCIP chiude lo spareggio sul numero di operazioni dichiarandone una in più di quelle
+vere (6 invece di 5); il motore vede la contraddizione e ritira la prova di tutta la ricerca. Il piano resta giusto, quindi è
+rimandato a dopo la 1.5.
+
+- **Quanto spesso:** 2 ricerche su 120, su ribilanciamenti inventati. C'è già nella 1.4.0.
+- **Come rifarlo:** nel journal, `Release_2/Phase_1.5/01_planner/notes/difetto-numero-operazioni.md`, con la richiesta pronta accanto
+  (`difetto-numero-operazioni.request.json`, dati inventati). Fallisce con tutti e tre i semi provati, in circa 2 secondi l'uno. Serve la
+  voce «Tutta la cassa» della 1.5.
+- **Da cercare:** la causa non è nota. L'indizio è l'interruttore `pool_moving`, che si sottrae nel conteggio delle operazioni.
+
 ### Riuso del solver discreto
 
 PySCIPOpt/SCIP serve il planner: valutarne il riuso solo per problemi davvero misto-interi (cardinalità, lotti minimi, costi
@@ -1110,6 +1122,34 @@ definitivo; e un bisogno reale di più processi.
 float. Se mai si fa: una `SafeORJSONResponse` che passa da `jsonable_encoder` prima di `orjson.dumps()`, con test di output
 identico sugli endpoint `SafeDecimal` e un benchmark su dati reali.
 
+## ⏳ Il server aspetta che finiscano i calcoli prima di fermarsi (decisione del developer, 24/12/2026)
+
+**Data aggiunta**: 24 Dicembre 2026 · **Status**: 📋 Da approfondire più avanti · **Priorità**: non detta
+
+**L'idea del developer**: «avendo messo i timeout apposta, finché qualcosa nel server corre, il server non si deve
+arrestare, punto, bisogna impedirlo a monte».
+
+**Nella 1.5** si correggono solo le frasi: una ricerca chiusa da un arresto lo dice, invece di parlare di un errore, e
+l'ultimo piano resta a schermo. Il giro in corso viene ancora tagliato.
+
+**Quando capita.** Due casi, tutti e due rari: chi aggiorna il proprio LibreFolio in Docker mentre una ricerca corre, e
+LibreFolio che si riavvia da solo per un ripristino. Oggi il server si dà 8 secondi per chiudere e non aspetta quasi
+nessun lavoro. Al primo giro di una ricerca, senza un piano a schermo, il calcolo si perde e va rifatto; un backup tagliato
+va rifatto.
+
+**La proposta già scritta.** Un cancello solo per tutti gli arresti: chiude la porta ai lavori nuovi, aspetta quelli che un
+taglio farebbe perdere a una persona, poi ferma. Un giro di ricerca dura al massimo 52, 87 o 122 secondi, secondo che le CPU
+siano tre o più, due o una. Stima: circa sette giorni di corsia.
+
+**Da sapere prima di riaprirla**
+
+- Docker uccide un contenitore 10 secondi dopo l'ordine di fermarsi, se il file compose non dice altro
+  (`stop_grace_period`): allungare solo il tempo del server non basta.
+- Un arresto deve restare sempre possibile: l'attesa ha un tetto.
+- Un rifiuto «sto per riavviarmi» è una risposta nuova dell'API: prima se ne parla con chi la legge.
+
+**Dove**: piano nel developer journal, `Release_2/Phase_1.5/30_spazioIstanze/plan-phase1.5ArrestoServer.prompt.md`.
+
 ## 🩺 Database vivo danneggiato — accorgersene e non perdere il backup sano (23/12/2026)
 
 Non è mai capitato. Se capita oggi, la strada è il ripristino dall'ultimo backup sano: i passi sono nella guida,
@@ -1144,32 +1184,37 @@ Non è mai capitato. Se capita oggi, la strada è il ripristino dall'ultimo back
 
 # Qualità del codice e dei test
 
-## 🔎 Gate sui campi di contratto senza consumatore
+## 🔒 Due buchi rimasti attorno alla cancellazione del database
 
-**Data aggiunta**: 21 Settembre 2026 · **Status**: 📌 NELLA 1.5, ondata 0 · **Priorità**: Media
+**Data aggiunta**: 24 Dicembre 2026 · **Status**: 📋 FUTURO · **Priorità**: 🔽 Bassa
 
-**Decisione del developer, 14/12/2026**: è il momento della «condensazione», visto che l'ondata 0 divide i file. Compito
-meccanico: una ricerca dei campi che il backend manda e nessuno legge, poi la bonifica (si tolgono, o si collegano dove
-servivano). Il controllo permanente si valuta alla fine del lavoro, quando il rumore è sparito.
+Dalla 1.5 i comandi `dev.py db` prendono lo stesso blocco che il server prende mentre migra il database. Restano due casi:
 
-**Il buco.** Un campo aggiunto al contratto backend e mai letto dal frontend non dà nessun errore, né in compilazione né in
-esecuzione: il contratto cresce e nulla lo dice.
+- **Un server che ha finito la migrazione ma non ha ancora aperto la porta.** In quel momento non tiene più il blocco e nessuno
+  lo vede sulla porta: `db create-clean` può ancora cancellargli il database. Lo chiuderebbe il blocco sulla cartella dei dati,
+  che un server in funzione tiene già.
+- **`populate_mock_data.py --force`** cancella il database di test senza prendere il blocco. Riguarda solo chi sviluppa.
 
-**Perché differito.** Decisione del developer del 21/09: «buona idea, ma da fare solo alla fine, quando il sistema è
-funzionante e si passa alla fase di condensazione e potenziamento». Oggi darebbe rumore su campi legittimamente non ancora
-consumati.
+## 🧹 Campi da ripulire (decisione del developer, 24/12/2026)
 
-**Cosa insegnano i casi trovati.** Il difetto è non controllare l'estremo, in tutte e due le direzioni:
+**Data aggiunta**: 24 Dicembre 2026 · **Status**: 📋 FUTURO — quando il sistema è più stabile · **Priorità**: 🔽 Bassa
 
-| Caso | Forma | Esito |
-|---|---|---|
-| `memory` in `ToolItemMetrics` | dichiarato, mai letto | trovato per caso, da un helper tipizzato in modo generico |
-| `monetary_step` | compilato dall'utente, mai letto dalla matematica | tolto con P1 |
-| `ToolDocumentation.path` | letto, mai verificato | ora coperto da `check-links` |
-| `RebalancerPolicy` | superato da `PlannerPolicy` | tolto |
-| `pac-analyze` nel runner | registrato su file cancellati, con `check-orphans` verde | tolto |
+Campi delle risposte dell'API che oggi né l'app né l'export per l'IA leggono da lì. Il developer ha scelto di tenerli per
+ora: a volte un campo nasce per servire dopo. Si ripuliscono tutti insieme, più avanti. Nessuna pagina li mostra, e i
+calcoli che ne usano il valore lo tengono comunque dentro il server.
 
-Due di questi passavano un gate esistente: non basta chiedersi se un controllo c'è, ma da che parte guarda.
+Già in lizza, diciassette, ognuno cercato nel codice:
+
+| Dove | Campi |
+|---|---|
+| Calendario delle cedole del portafoglio | i cinque importi `*_report`, già convertiti nella valuta del report; `PortfolioCouponBond.rate_periods`; `PortfolioCouponBond.past_known` |
+| Rischio | `RiskSimulationOutput.drift_uncertainty_factor`; `RiskStressBucketAudit.exposure`; `composition_policy` di `RiskHistoricalReplayAudit`, `RiskHistoricalReplayDefaults` e `RiskResultMetadata` |
+| Pianificatore | `accounting.free_cash` del risultato: la pagina ora legge `plan_accounts.final_cash`; lo usano solo i controlli del server |
+| Altri | `PositionSeriesPoint.pnl_percent`; `BRIMReportRole.may_start_late`; `FAProfileVoice.volatile`; `PortfolioPlannerSourceBroker.portal_url` |
+
+Un campo nuovo che nessuno legge si aggiunge a questo elenco. Prima di toglierne uno: cercarlo di nuovo, chiedere al
+developer se serve, e scriverlo fra i «Breaking changes» del CHANGELOG. L'analisi campo per campo è nel journal,
+`Release_2/Phase_1.5/11_contractFields/plan-phase1.5ContractFields.prompt.md`, lotto CF-11.
 
 ## 📏 Coverage E2E: i conteggi persi alle navigazioni piene (corsia 71, 20/11/2026)
 

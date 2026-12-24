@@ -605,7 +605,7 @@
     "PROBE_RATE_LIMITED_DAY": "Demasiadas comprobaciones: inténtalo el {time}",
     "PROBE_RATE_LIMITED_NO_TIME": "Demasiadas comprobaciones: inténtalo en un minuto",
     "PLAN_REQUIRED": "Esta solicitud necesita un plan de pago del proveedor.",
-    "WRONG_PLAN": "La clave del proveedor no coincide con el plan elegido (Demo o Pro): revisa el plan en Ajustes › Plugins.",
-    "INVALID_API_KEY": "El proveedor rechazó la clave API: revísala en Ajustes › Plugins."
+    "WRONG_PLAN": "La clave del proveedor no coincide con el plan elegido (Demo o Pro): revisa el plan en Configuración › Plugins.",
+    "INVALID_API_KEY": "El proveedor rechazó la clave API: revísala en Configuración › Plugins."
   }
 }

@@ -34,7 +34,7 @@ import {_} from '$lib/i18n';
 import en from '$lib/i18n/en.json';
 import DocsLink from '$lib/components/ui/DocsLink.svelte';
 
-import type {ResultHealth} from './levelHelpers';
+import {resultErrorValues, type ResultHealth} from './levelHelpers';
 import RiskLevelSection from './RiskLevelSection.svelte';
 
 const TEST_ID = 'risk-level-under-test';
@@ -538,5 +538,29 @@ describe('RiskLevelSection — L4 names the holding the simulation left out (RN-
 
         const [line] = screen.getAllByTestId(`${TEST_ID}-reason`);
         for (const part of ['Invented Fund', '63', '365']) expect(line.textContent, `the line does not say ${part}`).toContain(part);
+    });
+});
+
+describe('RiskLevelSection — the refusal of a short position names it (SH-5)', () => {
+    it('fills {names} and {count} from the values of its code, leaving no brace', () => {
+        const errorValues = {short_position_open: {names: 'Short X, Short Y', count: 2}};
+        render(RiskLevelSection, {props: {title: 'Synthetic level title', level: 2, testId: TEST_ID, errorCodes: ['short_position_open'], errorValues}});
+
+        const shown = normalize(document.body.textContent);
+        expect(shown).toContain(normalize(get(_)('risk.errors.short_position_open', {values: errorValues.short_position_open})));
+        expect(shown).toContain('Short X, Short Y');
+        expect(shown).not.toContain('{');
+    });
+});
+
+describe('resultErrorValues — what the short position’s refusal is filled with (SH-5)', () => {
+    const refused = (asset_ids: number[]) => ({error: {code: 'short_position_open', details: {asset_ids}}}) as unknown as Parameters<typeof resultErrorValues>[0][number];
+
+    it('names each asset once across the refused results, an unknown one by its id', () => {
+        expect(resultErrorValues([refused([7]), null, refused([7, 9])], {7: 'Short X'})).toEqual({short_position_open: {names: 'Short X, #9', count: 2}});
+    });
+
+    it('is empty when nothing was refused for a short', () => {
+        expect(resultErrorValues([{error: {code: 'insufficient_history'}} as never], {})).toEqual({});
     });
 });

@@ -298,8 +298,11 @@ export interface DraftCashEntry {
  */
 export type DraftFidelity = {kind: 'level'; level: 'cost_aware' | 'balanced' | 'faithful'} | {kind: 'custom'; lambda: string} | {kind: 'target_first'};
 
-/** A row of the targets table: an Asset, or a cash entry. */
-export type TargetRow = {kind: 'asset'; key: string; asset: DraftAsset} | {kind: 'cash'; key: string; entry: DraftCashEntry};
+/** The key of «All the cash» (release 1.5) in `targets` and `limits`; no Broker's cash entry can have it. */
+export const OTHER_CASH_KEY = 'cash-entry:other';
+
+/** A row of the targets table: an Asset, a cash entry, or «All the cash». */
+export type TargetRow = {kind: 'asset'; key: string; asset: DraftAsset} | {kind: 'cash'; key: string; entry: DraftCashEntry} | {kind: 'other_cash'; key: string};
 
 /** The key of the cash entry of `brokerKey` in `currency`. */
 export function cashEntryKey(brokerKey: string, currency: string): string {
@@ -319,6 +322,8 @@ export interface DraftData {
     positions: DraftPosition[];
     /** The cash entries of the targets, in the order they were added (none for the PAC in F3a). */
     cashEntries: DraftCashEntry[];
+    /** «All the cash» is among the targets (release 1.5); its target and limits are under `OTHER_CASH_KEY`. */
+    otherCash: boolean;
     /** The target fidelity, in both Tools' requests (the PAC's since SLIP-C of project 67). */
     fidelity: DraftFidelity;
     routes: Record<string, DraftRoute>;
@@ -465,6 +470,7 @@ function emptyData(valuationCurrency: string): DraftData {
         assets: [],
         positions: [],
         cashEntries: [],
+        otherCash: false,
         fidelity: {kind: 'level', level: 'balanced'},
         routes: {},
         sales: {},
@@ -990,12 +996,16 @@ export class PlannerDraft {
 
     // -- targets (control percentages only, Q-C0-2) --------------------------
 
-    /** The rows of the targets table: the Assets in their order, then the cash entries. */
-    readonly targetRows = $derived.by((): TargetRow[] => [...this.orderedAssets.map((asset): TargetRow => ({kind: 'asset', key: asset.key, asset})), ...this.data.cashEntries.map((entry): TargetRow => ({kind: 'cash', key: entry.key, entry}))]);
+    /** The rows of the targets table: the Assets in their order, then the cash entries, then «All the cash». */
+    readonly targetRows = $derived.by((): TargetRow[] => [
+        ...this.orderedAssets.map((asset): TargetRow => ({kind: 'asset', key: asset.key, asset})),
+        ...this.data.cashEntries.map((entry): TargetRow => ({kind: 'cash', key: entry.key, entry})),
+        ...(this.data.otherCash ? [{kind: 'other_cash', key: OTHER_CASH_KEY} as const] : []),
+    ]);
 
-    /** The control total: the targets of the Assets and of the cash entries. */
+    /** The control total: the targets of the Assets, of the cash entries and of «All the cash». */
     readonly targetTotal = $derived.by(() => {
-        const keys = [...this.data.assets.map((asset) => asset.key), ...this.data.cashEntries.map((entry) => entry.key)];
+        const keys = [...this.data.assets.map((asset) => asset.key), ...this.data.cashEntries.map((entry) => entry.key), ...(this.data.otherCash ? [OTHER_CASH_KEY] : [])];
         return sumControlPercentages(keys.map((key) => canonicalInput(this.data.targets[key] ?? '') ?? '0'));
     });
 
@@ -1036,8 +1046,14 @@ export class PlannerDraft {
         }
     }
 
-    /** Removes a cash entry with its target and limits. */
+    /** Adds «All the cash»: there is one at most. */
+    addOtherCash(): void {
+        this.data.otherCash = true;
+    }
+
+    /** Removes a cash entry, or «All the cash», with its target and limits. */
     removeCashEntry(key: string): void {
+        if (key === OTHER_CASH_KEY) this.data.otherCash = false;
         this.data.cashEntries = this.data.cashEntries.filter((item) => item.key !== key);
         delete this.data.targets[key];
         delete this.data.limits[key];

@@ -25,7 +25,7 @@ export const PLANNER_PHASES = ['validate', 'model', 'search', 'verify', 'report'
 
 /** A dialog, a step, a re-render after a click, on a machine that may be loaded. */
 export const UI_TIMEOUT_MS = 10_000;
-/** The re-read, then the tool: its own contract waits at most 65 s (tool_plugins/pac_allocator, `client_timeout_ms`). */
+/** The re-read, then the tool: its own contract waits at most 66 s (tool_plugins/pac_allocator, `client_timeout_ms`). */
 export const CALCULATION_TIMEOUT_MS = 75_000;
 
 /** The wire, as much of it as the specs read (backend schemas/pac_allocator). */

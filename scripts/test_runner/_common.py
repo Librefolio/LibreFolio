@@ -5,6 +5,7 @@ Contains: globals, _run_test_suite, run_command, _build_pytest_cmd, helpers.
 """
 
 import inspect
+import json
 import os
 import shutil
 import subprocess
@@ -260,6 +261,50 @@ def tee_output(log_path):
         log_fh.close()
 
 
+# ── Warnings: what a run shows without turning red ──────────────────────
+
+#: What the contract-fields check found (CF-12): written by its script, read by every suite summary. Ignored by git.
+CONTRACT_FIELDS_WARNINGS_FILE = Path(__file__).parent / ".contract-fields-warnings.json"
+#: The check's row in a summary. A resumed suite never skips it: a skipped check would show none of its warnings.
+CONTRACT_FIELDS_ACTION_NAME = "Contract Fields Check"
+_WARNINGS_SHOWN = 20
+
+
+def clear_run_warnings() -> None:
+    """Forget the warnings of an earlier invocation, so that none outlives the run that found it."""
+    CONTRACT_FIELDS_WARNINGS_FILE.unlink(missing_ok=True)
+
+
+def _warnings_stamp() -> int | None:
+    """When the warnings file was last written, or None without one: how a summary knows the check ran inside its suite."""
+    try:
+        return CONTRACT_FIELDS_WARNINGS_FILE.stat().st_mtime_ns
+    except OSError:
+        return None
+
+
+def _read_run_warnings() -> tuple[str, list[str]]:
+    """``(action name, warnings)`` as the check wrote them; ``("", [])`` without a readable file."""
+    try:
+        data = json.loads(CONTRACT_FIELDS_WARNINGS_FILE.read_text())
+        return str(data["action"]), [str(warning) for warning in data["warnings"]]
+    except (OSError, ValueError, KeyError, TypeError):
+        return "", []
+
+
+def _print_run_warnings(warnings: list[str]) -> None:
+    """The «Warnings to look at» block: at most ``_WARNINGS_SHOWN`` lines and the file with all of them."""
+    title = "⚠️ Warnings to look at"
+    print(f"\n{Colors.YELLOW}{title}{Colors.NC}")
+    for warning in warnings[:_WARNINGS_SHOWN]:
+        print(f"  {warning}")
+    if len(warnings) > _WARNINGS_SHOWN:
+        print(f"  … and {len(warnings) - _WARNINGS_SHOWN} more")
+    print(f"  Full list: {CONTRACT_FIELDS_WARNINGS_FILE}")
+    if _LOG_DIR is not None:
+        (_LOG_DIR / "contract-fields-warnings.log").write_text("\n".join([title, *warnings]) + "\n")
+
+
 def _run_test_suite(  # noqa: C901 — flat test-run loop + summary printing, no nested logic
     suite_name: str,
     tests: list[tuple[str, Callable]],
@@ -307,6 +352,7 @@ def _run_test_suite(  # noqa: C901 — flat test-run loop + summary printing, no
 
     total_tests = len(tests)
     results = {}
+    warnings_before = _warnings_stamp()
 
     # Initialize all as pending
     for test_name, _ in tests:
@@ -315,7 +361,7 @@ def _run_test_suite(  # noqa: C901 — flat test-run loop + summary printing, no
     # Run tests
     for test_name, test_func in tests:
         # Skip if already passed in cache (resume mode)
-        if resume and is_passed(suite_key, test_name):
+        if resume and test_name != CONTRACT_FIELDS_ACTION_NAME and is_passed(suite_key, test_name):
             results[test_name] = True
             print(f"{Colors.CYAN}⏩ SKIP (cached pass){Colors.NC} - {test_name}")
             continue
@@ -341,9 +387,17 @@ def _run_test_suite(  # noqa: C901 — flat test-run loop + summary printing, no
     passed = sum(1 for success in results.values() if success is True)
     failed = sum(1 for success in results.values() if success is False)
     pending = sum(1 for success in results.values() if success is None)
+    # Shown by the suites that ran the check: it is one of their rows, or the file was written while they ran.
+    warned_action, warnings = _read_run_warnings()
+    if warned_action not in results and _warnings_stamp() == warnings_before:
+        warnings = []
 
     for test_name, _ in tests:
         success = results[test_name]
+        if success is True and warnings and test_name == warned_action:
+            status = f"{Colors.YELLOW}⚠️ WARN{Colors.NC}"
+            print(f"{status} - {test_name} ({len(warnings)} warnings)")
+            continue
         if success is True:
             status = f"{Colors.GREEN}✅ PASS{Colors.NC}"
         elif success is False:
@@ -355,6 +409,8 @@ def _run_test_suite(  # noqa: C901 — flat test-run loop + summary printing, no
     print(f"\nResults: {passed}/{total_tests} tests passed")
     if pending > 0:
         print(f"{Colors.YELLOW}⏳ {pending} test(s) not run (stopped early){Colors.NC}")
+    if warnings:
+        _print_run_warnings(warnings)
 
     # Combine coverage if requested
     if combine_coverage and _COVERAGE_PY:
@@ -372,12 +428,20 @@ def _run_test_suite(  # noqa: C901 — flat test-run loop + summary printing, no
     if passed == total_tests:
         # Full suite passed — clear cache for this suite (cycle complete)
         clear_suite(suite_key)
-        print_success(success_msg or f"All {suite_name.lower()} passed! 🎉")
+        message = success_msg or f"All {suite_name.lower()} passed! 🎉"
+        print_success(f"{message} ({len(warnings)} warnings: see above)" if warnings else message)
         return True
     else:
         if failed > 0:
             print_error(f"{failed} test(s) failed")
         return False
+
+
+def actions_left_to_run(category: str) -> list[str]:
+    """The actions this category's serial ``all`` still runs: not ``all`` itself, not one the consolidated pass covered."""
+    from ._registry import TEST_REGISTRY  # noqa: PLC0415 — _registry imports the runner modules, this one included
+
+    return [action for action, info in TEST_REGISTRY.get(category, {}).items() if action not in ("_meta", "all") and info.get("in_all", True) and (category, action) not in _SKIP_ACTIONS]
 
 
 def _get_category_tests_for_all(category: str, verbose: bool, **passthrough) -> list:
@@ -396,17 +460,9 @@ def _get_category_tests_for_all(category: str, verbose: bool, **passthrough) -> 
     """
     from ._registry import TEST_REGISTRY
 
-    if category not in TEST_REGISTRY:
-        return []
-
     tests = []
-    for action, info in TEST_REGISTRY[category].items():
-        if action == "_meta" or action == "all":
-            continue
-        if not info.get("in_all", True):
-            continue
-        if (category, action) in _SKIP_ACTIONS:
-            continue
+    for action in actions_left_to_run(category):
+        info = TEST_REGISTRY[category][action]
         func = info["func"]
         name = info.get("name", action)
         try:
@@ -725,8 +781,9 @@ def add_test(category: dict, action: str, func, *, test_names: bool = True, name
     line: neither the serial ``all`` (it implies ``in_all=False``) nor the
     frontend consolidated pass (``group_frontend_units``) runs it, whatever the
     lane. For an action that needs a lane of its own — ``front-utility
-    cloud-smoke`` on a managed lane (H-43) — and whose files other actions
-    already run. The backend passes do not read it: no backend action needs it
+    cloud-smoke`` on a managed lane (H-43), ``auth-oidc-round`` on a lane with
+    a sign-in provider. A spec that no other action runs is then outside every
+    ``all``: ``check-orphans`` lists it as such. The backend passes do not read it: no backend action needs it
     today.
 
     ``isolation`` overrides the classifier, which defaults every pytest unit that

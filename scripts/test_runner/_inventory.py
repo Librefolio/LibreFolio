@@ -365,6 +365,19 @@ def reachable_paths() -> tuple:
     return reached, errors
 
 
+def named_only_specs() -> set[str]:
+    """The specs of the actions that run only when named (``add_test(named_only=True)``), by file name."""
+    from ._registry import TEST_REGISTRY  # noqa: PLC0415 — _registry imports the runner modules
+
+    specs: set[str] = set()
+    for actions in TEST_REGISTRY.values():
+        for entry in actions.values():
+            if entry.get("named_only"):
+                tests = entry.get("tests") or ()
+                specs.update(Path(path).name for path in ((tests,) if isinstance(tests, str) else tests))
+    return specs
+
+
 def on_disk() -> dict:
     """Every test file that exists, by engine, in the same shape as the units."""
     frontend = PROJECT_ROOT / "frontend"

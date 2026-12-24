@@ -17,7 +17,7 @@ The common fields (`_PlannerScenarioInputBase`):
 | `exposure_labels[]` | the name of each category the Assets use (`dimension`, `category_id`, `label`), once each |
 | `brokers[]` | identity, `capabilities` (`whole_quantity` with `quantity_step`, or `monetary_amount` with `order_amount_step`), `fee_schedules` (`fixed_fee`, `rate`, `variable_floor`, `variable_cap`), `conversion_mode` (`manual` or `automatic`) |
 | `existing_cash[]`, `contributions[]` | what can be spent: cash on a Broker (`available`, `selected`) and new money |
-| `target_weights[]` | entries of kind `asset` (`asset_id`, `weight`) or `cash` (`broker_id`, `currency`, `weight`), each with an optional `minimum` and `maximum`: an `amount` in the valuation currency or a `share` of `R` |
+| `target_weights[]` | entries of kind `asset` (`asset_id`, `weight`), `cash` (`broker_id`, `currency`, `weight`) or `other_cash` (`weight`, once at most: [all the cash](#other-cash)), each with an optional `minimum` and `maximum`: an `amount` in the valuation currency or a `share` of `R` |
 | `fx_rates`, `fx_spread_rate` | the one rate map and the one spread |
 
 Per Tool:
@@ -35,6 +35,11 @@ Per Tool:
   `weights[i]` goes with `category_ids[i]`. A category without a name, a name no Asset uses and a second group for the
   same dimension and source are refused; a category listed twice in one dimension is the typed issue
   `allocation.duplicate_id`.
+- **All the cash**{: #other-cash } (`other_cash`) is the cash with no target of its own, on every Broker and in every
+  currency, and the contributions not deposited.
+    - A `cash` entry at weight 0 is inside it, limits included. One with a weight is outside.
+    - Its limits read the cash left at the end, never the money lost.
+    - It opens no conversion and no transfer: it takes the money where it is.
 - **`conversion_mode`** changes only how the plan is presented: numbered steps the user performs, or conversions the
   Broker performs when the orders execute. It changes no figure.
 - **The wire is compact**: defaults live in the schema as `Field(default=…)`, and the normalizer and evaluator see the
@@ -61,9 +66,16 @@ Per Tool:
 Every ready result also carries `snapshot` (with the scenario fingerprint), `catalogs`, `provenance`, `scenario_basis`
 (with the fidelity as the request wrote it), `stop_reason`, `solver_evidence` and `issues`.
 
-A solution (`PlannerPlanSolution` in `solutions.py`) has `asset_rows`, `cash_rows`, `uninvested_row`,
+A solution (`PlannerPlanSolution` in `solutions.py`) has `asset_rows`, `cash_rows`, `other_cash_row`, `uninvested_row`,
 `funding_actions`, `conversions`, `transfers`, `order_rows`, `ledger_rows`, `rounding_top_ups`, `exposure_rows`,
 `accounting`, `costs`, `plan_accounts`, `score`, four tax lists and `objectives`, with `validation="decimal_verified"`.
+
+`other_cash_row` is `null` when the request has no `other_cash` entry. Otherwise it has two forms:
+
+- **with a weight**, `OtherCashItemRow`: before, target, after, residual and limits, as any item. It is the same money as
+  `uninvested_row.untargeted_cash`, seen as an item, so a table that sums to 100 % shows one of the two;
+- **with limits alone**, `OtherCashEntryRow`: the final value and the limits, outside every sum.
+
 The tax lists are empty for a plan that sells nothing; otherwise:
 
 | List | One row per | What it holds |
@@ -85,6 +97,8 @@ remainder of the accounting identity stay in `ExactAccountingEvaluation` (`model
 
 - **After a limit**, how far the cascade got depends on machine speed: the plan is valid and replayed, but it may
   differ on a faster machine.
+- **With no plan**, only the published stages count (`planner_composition._told_by_its_stages`): a limit in the fixed order,
+  which `score.tie_breaks` tells when there is a plan, leaves the search `completed`.
 - **Fresh seeds**: the same request may publish another plan; the published run's seeds are in the solver evidence.
 
 ---

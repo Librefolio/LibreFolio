@@ -18,6 +18,8 @@ Every action reloads the tab: the backend decides, the tab shows its answer.
     import {currentUser} from '$lib/stores/app/auth';
     import {invalidateUserDirectory} from '$lib/stores/reference/userDirectory';
     import {SimpleSelect} from '$lib/components/ui/select';
+    import {signInDoor} from '$lib/features/auth/signInDoor';
+    import {accountDoor} from '$lib/features/settings/users/accountDoor';
     import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import AccountDeletionDialog from '../AccountDeletionDialog.svelte';
@@ -105,6 +107,7 @@ Every action reloads the tab: the backend decides, the tab shows its answer.
     const onlyActiveAdminId = $derived(activeAdmins.length === 1 ? activeAdmins[0].id : null);
     const maxUsers = $derived(usage?.max_users ?? null);
     const full = $derived(usage !== null && maxUsers !== null && usage.used >= maxUsers);
+    const door = $derived(signInDoor(instanceConfig.config));
     const registrationClosed = $derived(instanceConfig.config.accounts.registration_mode === 'disabled');
     const registrationLocked = $derived(instanceConfig.config.accounts.registration_locked);
     const registrationMode = $derived(instanceConfig.config.accounts.registration_mode);
@@ -355,7 +358,7 @@ Every action reloads the tab: the backend decides, the tab shows its answer.
         {/if}
         <ul class="mt-1 divide-y divide-lf-subtle" data-testid="users-accounts">
             {#each accounts as account (account.id)}
-                <UserRow {account} {full} isOnlyActiveAdmin={account.id === onlyActiveAdminId} isSelf={account.id === meId} {onAction} />
+                <UserRow {account} {full} isOnlyActiveAdmin={account.id === onlyActiveAdminId} isSelf={account.id === meId} mode={door.mode} provider={door.label} {onAction} />
             {/each}
         </ul>
     </section>
@@ -385,6 +388,8 @@ Every action reloads the tab: the backend decides, the tab shows its answer.
         {@const target = resetFor}
         <ResetLinkDialog
             account={{id: target.id, username: target.username}}
+            provider={door.label}
+            purpose={accountDoor(target, door.mode).link}
             onClose={() => {
                 resetFor = null;
                 void load();

@@ -2,7 +2,7 @@
 
 Every row reads what the replay reads, resolved to amounts against the same reference (``evaluation.limits``):
 
-* ``entry_limit_min/max:<entry>``: the final value of an Asset or of a cash cell (the sums ``add_ledger_balance_constraints``
+* ``entry_limit_min/max:<entry>``: the final value of an Asset, of a cash cell or of «all the cash» (the sums ``add_ledger_balance_constraints``
   returns, valued in the valuation currency) between its resolved bounds. They are written on integers with exact bounds
   wherever the entry allows it, so SCIP's relative tolerance cannot accept a plan the replay refuses (see ``add_limit_constraints``).
 
@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 
 from backend.app.services.pac_allocator.constraints.facts import CompiledVariables, ScenarioFacts, as_float, asset_final_value_exprs, order_quanta
 from backend.app.services.pac_allocator.evaluation.bounds import current_value_by_asset
+from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
 from backend.app.services.pac_allocator.evaluation.limits import LimitEntry, ResolvedBounds, ResolvedLimits, order_value_per_quantum
 from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index, to_valuation
 from backend.app.services.pac_allocator.models import ExactOrderRoute, ExactPlannerScenario
@@ -53,6 +54,7 @@ def add_limit_constraints(
     reserves_by_cell: dict[tuple[str, str], list[LinearTerm]] | None = None,
     *,
     outer: bool = False,
+    held: frozenset[str] = frozenset(),
 ) -> None:
     """``ENTRY_VALUE_WITHIN_LIMITS`` for every limited entry, written so that SCIP cannot accept what the replay refuses.
 
@@ -62,12 +64,14 @@ def add_limit_constraints(
 
     * An Asset with at most one route to buy it and one to sell it moves by one decision at a time (``constraints.inventory``:
       never both in one plan): its limits become integer bounds on those variables, computed exactly (floor of the maximum,
-      ceil of the minimum). No float, and a plan exactly on the limit stays allowed.
+      ceil of the minimum). No float, and a plan exactly on the limit stays allowed. A route ``held`` at zero
+      (``constraints.idle_cash``) does not count beside another one.
     * A cash cell is a sum of integer quanta of its currency: its row is written in those units with an exact floor or ceil
       bound; above 10^6 units a margin of ``ceil(1e-6 * N)`` units covers SCIP's relative tolerance.
     * An Asset on several routes of one side stays a float row, tightened inward by ``2e-6 * max(1, |limit|)``. This has a cost: a plan
       closer to the limit than that, which the replay would accept, is excluded. It is the price of never accepting one the
       replay refuses, and it only touches Assets with several routes.
+    * «All the cash» is a cash cell's row where it is all in one currency; see ``_other_cash_rows`` for several.
     """
     if limits is None or not limits.by_entry:
         return
@@ -81,8 +85,14 @@ def add_limit_constraints(
     for entry, bounds in limits.by_entry.items():
         if entry.kind == "cash":
             _cash_rows(model, index, facts, cells, zero, entry, bounds, (reserves_by_cell or {}).get((entry.broker_id, entry.currency), []), outer=outer)
-        elif _one_route_a_side(routes_by_asset[entry.asset_id]):
-            _single_route_bounds(model, index, variables, zero, entry, bounds, routes_by_asset[entry.asset_id], current.get(entry.asset_id, ExactRatio(0)))
+            continue
+        if entry.kind == "other_cash":
+            _other_cash_rows(model, scenario, index, facts, variables, cells, zero, entry, bounds, reserves_by_cell or {}, outer=outer)
+            continue
+        routes = routes_by_asset[entry.asset_id]
+        routes = [route for route in routes if route.route_id not in held] or routes
+        if _one_route_a_side(routes):
+            _single_route_bounds(model, index, variables, zero, entry, bounds, routes, current.get(entry.asset_id, ExactRatio(0)))
         else:
             _float_rows(model, final_value[entry.asset_id], entry, bounds, outer=outer)
 
@@ -142,12 +152,17 @@ def _cash_rows(model: Model, index, facts: ScenarioFacts, cells, zero, entry: Li
     units = sum(cells.get((entry.broker_id, entry.currency), []), zero) / quantum
     kept = sum(reserves, 0.0) / quantum if reserves else 0.0
     per_unit = to_valuation(index, index.currency_quantum[entry.currency], entry.currency)  # valuation currency of one quantum
+    _quanta_rows(model, entry, units, kept, bounds, per_unit, outer=outer)
+
+
+def _quanta_rows(model: Model, entry: LimitEntry, units: LinearTerm, kept: LinearTerm, bounds: ResolvedBounds, per_unit: ExactRatio, *, outer: bool, part: str = "") -> None:
+    """The band of a cash counted in whole quanta, each worth ``per_unit`` (``_cash_rows``); ``part`` tells its rows apart."""
     if bounds.maximum is not None:
         top = _floor(bounds.maximum / per_unit)
         if outer:
-            model.addCons(units <= top, name=f"entry_limit_max:{entry.key}")
+            model.addCons(units <= top, name=f"entry_limit_max:{entry.key}{part}")
         else:
-            row = model.addCons(units + kept <= top, name=f"entry_limit_max:{entry.key}")
+            row = model.addCons(units + kept <= top, name=f"entry_limit_max:{entry.key}{part}")
             side = model.getRhs(row)
             model.chgRhs(row, side - _tolerance_margin(side))
     if bounds.minimum is not None:
@@ -158,6 +173,59 @@ def _cash_rows(model: Model, index, facts: ScenarioFacts, cells, zero, entry: Li
             row = model.addCons(units >= bottom, name=f"entry_limit_min:{entry.key}")
             side = model.getLhs(row)
             model.chgLhs(row, side + _tolerance_margin(side))
+
+
+def _other_cash_rows(model: Model, scenario: ExactPlannerScenario, index, facts: ScenarioFacts, variables: CompiledVariables, cells, zero, entry: LimitEntry, bounds: ResolvedBounds, reserves_by_cell: dict, *, outer: bool) -> None:
+    """The limits of «all the cash» (release 1.5): the cells with no target of their own and the contributions not deposited.
+
+    In one currency it is a cash like a cell's, in whole quanta (``_quanta_rows``). In several it is a sum of amounts at their
+    rates, on no common step: a float row in the valuation currency's quanta, held inward by twice SCIP's tolerance on the
+    side it sees. Only a maximum below every quantum, zero first of all, is exact in several currencies too: no cash is below
+    zero, so none may hold a quantum, and each currency has its own row in whole quanta."""
+    parts, kept = _other_cash_terms(scenario, facts, variables, cells, reserves_by_cell)
+    worth = {currency: to_valuation(index, index.currency_quantum[currency], currency) for currency in parts}
+    whole = {currency: (sum(terms, zero) / facts.currency_quantum[currency], sum(kept[currency], 0.0) / facts.currency_quantum[currency]) for currency, terms in sorted(parts.items())}
+    if len(whole) == 1:
+        ((currency, (units, reserved)),) = whole.items()
+        _quanta_rows(model, entry, units, reserved, bounds, worth[currency], outer=outer)
+        return
+    if bounds.maximum is not None and bounds.maximum < min(worth.values()):
+        for currency, (units, reserved) in whole.items():
+            _quanta_rows(model, entry, units, reserved, ResolvedBounds(None, bounds.maximum), worth[currency], outer=outer, part=f":{currency}")
+        bounds = ResolvedBounds(bounds.minimum, None)
+    unit = index.currency_quantum[scenario.valuation_currency]
+    shares = {currency: as_float(value / unit) for currency, value in worth.items()}
+
+    lowest = sum((units * shares[currency] for currency, (units, _reserved) in whole.items()), zero)
+    highest = lowest + sum((reserved * shares[currency] for currency, (_units, reserved) in whole.items()), 0.0)
+    if bounds.maximum is not None:
+        row = model.addCons((lowest if outer else highest) <= as_float(bounds.maximum / unit), name=f"entry_limit_max:{entry.key}")
+        if not outer:
+            side = model.getRhs(row)
+            model.chgRhs(row, side - _FLOAT_TIGHTENING * max(1.0, abs(side)))
+    if bounds.minimum is not None:
+        row = model.addCons((highest if outer else lowest) >= as_float(bounds.minimum / unit), name=f"entry_limit_min:{entry.key}")
+        if not outer:
+            side = model.getLhs(row)
+            model.chgLhs(row, side + _FLOAT_TIGHTENING * max(1.0, abs(side)))
+
+
+def _other_cash_terms(scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables, cells, reserves_by_cell: dict) -> tuple[dict[str, list], dict[str, list]]:
+    """By currency, what makes up «all the cash»: the postings of its cells and the contributions not deposited; and the
+    reserves of those postings. Never empty: a scenario has a Broker with a cell, or the valuation currency."""
+    own = scenario.own_cash_cells
+    parts: dict[str, list] = defaultdict(list)
+    kept: dict[str, list] = defaultdict(list)
+    for cell, terms in cells.items():
+        if cell not in own:
+            parts[cell[1]] += terms
+            kept[cell[1]] += reserves_by_cell.get(cell, [])
+    for item in scenario.contributions:
+        parts[item.amount.currency].append(as_float(item.amount.amount))
+    for route in scenario.funding_routes:
+        if route.source_kind == "contribution":
+            parts[route.currency].append(-1.0 * facts.currency_quantum[route.currency] * variables.quanta[exact_decision_id("funding_transfer", route.route_id)])
+    return parts or {scenario.valuation_currency: []}, kept
 
 
 def _tolerance_margin(side: float) -> int:
