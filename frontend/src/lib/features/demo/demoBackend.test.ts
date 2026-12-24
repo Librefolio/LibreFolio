@@ -204,6 +204,94 @@ describe('the closest answer', () => {
     });
 });
 
+describe('free days on a page of rates', () => {
+    const CONVERT = '/api/v1/fx/currencies/convert';
+    const CHANGES = '/api/v1/fx/currencies/period-changes';
+    const DAYS = ['2026-02-11', '2026-08-11', '2026-11-03', '2026-12-25', '2027-02-11'];
+    const line = (start: string, end: string) => [{from_amount: {code: 'EUR', amount: '1'}, to: 'USD', date_range: {start, end}}];
+    const change = (range_start: string, as_of: string) => [{base: 'EUR', quote: 'USD', range_start, as_of}];
+    const files: Record<string, unknown> = {
+        'line.json': {results: DAYS.map((conversion_date) => ({conversion_date, request_index: 0})), errors: [], fx_issues: [], samples: []},
+        'changes.json': {items: [{base: 'EUR', quote: 'USD', as_of: '2027-02-11', periods: [], range_change: {change_ratio: '0.1'}, errors: []}]},
+    };
+    const manifest: DemoManifest = {
+        ...MANIFEST,
+        answers: {[recordedKey('POST', CONVERT, line('min', '2027-02-11'))]: 'line.json', [recordedKey('POST', CHANGES, change('2027-01-11', '2027-02-11'))]: 'changes.json'},
+    };
+    const respond = async (input: RequestInfo | URL) => Response.json(files[String(input).slice(FILES.length)]);
+    const daysOf = async (response: Response) => ((await response.json()) as {results: Array<{conversion_date: string}>}).results.map(({conversion_date}) => conversion_date);
+
+    it('the line has the days asked, and a longer period opened next has every day', async () => {
+        const {fetch} = demo({manifest, respond});
+        expect(await daysOf(await fetch(CONVERT, sent('POST', line('2026-08-11', '2026-11-03'))))).toEqual(['2026-08-11', '2026-11-03']);
+        expect(await daysOf(await fetch(CONVERT, sent('POST', line('2026-02-11', '2027-02-11'))))).toEqual(DAYS);
+    });
+
+    it('the change is empty, told as such and logged as the closest; an exact one takes the notice away', async () => {
+        const {board, fetch, log} = demo({manifest, respond});
+        const response = await fetch(CHANGES, sent('POST', change('2026-08-11', '2026-11-03')));
+        expect(await response.json()).toEqual({items: [{base: 'EUR', quote: 'USD', as_of: '2026-11-03', periods: [], range_change: null, errors: []}]});
+        expect(board.notice).toEqual({kind: 'series'});
+        expect(log.map(({outcome}) => outcome)).toEqual(['nearest']);
+        await fetch(CHANGES, sent('POST', change('2027-01-11', '2027-02-11')));
+        expect(board.notice).toBeNull();
+    });
+});
+
+describe('a currency the demo was not recorded in', () => {
+    const currencies = ['EUR', 'USD'];
+    const NOTICE = {kind: 'currency', currencies};
+    const report = (target_currency: string) => sent('POST', {...REPORT_AT_RECORDING, target_currency});
+    const manifest: DemoManifest = {
+        ...MANIFEST,
+        currencies,
+        answers: {...MANIFEST.answers, ...Object.fromEntries(currencies.map((code) => [recordedKey('POST', REPORT, {...REPORT_AT_RECORDING, target_currency: code}), 'report.json']))},
+    };
+
+    it('never gets the figures of another one: the bar says which there are, until one of them is asked', async () => {
+        const {board, fetch, log} = demo({manifest});
+        const response = await fetch(REPORT, report('KRW'));
+        expect([response.status, await refusalCode(response)]).toEqual([404, 'demo_not_recorded']);
+        expect(board.notice).toEqual(NOTICE);
+        expect(log.map(({outcome}) => outcome)).toEqual(['unknown']);
+        expect((await fetch(REPORT, report('USD'))).status).toBe(200);
+        expect(board.notice).toBeNull();
+    });
+
+    it.each([
+        ['/api/v1/fx/currencies/convert', [{from_amount: {code: 'EUR', amount: '1'}, to: 'KRW', date_range: {start: 'min', end: '2027-02-11'}}]],
+        ['/api/v1/fx/currencies/convert', [{from_amount: {code: 'KRW', amount: '1'}, to: 'EUR', date_range: {start: 'min', end: '2027-02-11'}}]],
+        ['/api/v1/fx/currencies/period-changes', [{base: 'EUR', quote: 'KRW', as_of: '2027-02-11'}]],
+    ])('is told wherever the question names it: %s', async (url, body) => {
+        const {board, fetch} = demo({manifest});
+        expect((await fetch(url, sent('POST', body))).status).toBe(404);
+        expect(board.notice).toEqual(NOTICE);
+    });
+
+    it('a hole in one of the recorded currencies is only a hole, and an older notice of the same card goes', async () => {
+        const {board, fetch, told} = demo({manifest});
+        const hole = sent('POST', {...REPORT_AT_RECORDING, broker_ids: [9], target_currency: 'USD'});
+        expect((await fetch(REPORT, hole)).status).toBe(404);
+        expect(told).toEqual([]);
+        await fetch(REPORT, report('KRW'));
+        await fetch(REPORT, hole);
+        expect(board.notice).toBeNull();
+    });
+
+    it('is refused as the base currency, and one of the recorded ones is kept', async () => {
+        const {board, fetch, log} = demo({manifest});
+        const save = (body: unknown) => fetch(PREFERENCES, sent('PUT', body));
+        const refused = await save({base_currency: 'KRW', language: 'it'});
+        expect([refused.status, await refusalCode(refused)]).toEqual([403, 'demo_read_only']);
+        expect(await (await fetch(PREFERENCES)).json(), 'nothing of it is kept').toMatchObject({language: 'en'});
+        expect(board.notice, 'reading the preferences again does not hide why').toEqual(NOTICE);
+        expect(await (await save({base_currency: 'USD'})).json()).toMatchObject({base_currency: 'USD'});
+        expect(board.notice).toBeNull();
+        expect((await save({language: 'fr'})).status).toBe(200);
+        expect(log.map(({outcome}) => outcome)).toEqual(['refused', 'recorded', 'accepted', 'accepted']);
+    });
+});
+
 describe('a refusal', () => {
     it.each([
         ['it', 'Nella demo non si salva', 'Non disponibile nella demo'],
