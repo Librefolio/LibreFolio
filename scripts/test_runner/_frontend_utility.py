@@ -1099,6 +1099,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
 STATIC_DEMO_UNIT_TEST_PATHS = (
     "src/lib/features/demo/DemoBar.test.ts",
     "src/lib/features/demo/demoBarText.test.ts",
+    "src/lib/features/demo/demoAsked.test.ts",
     "src/lib/features/demo/demoBackend.test.ts",
     "src/lib/features/demo/demoBatch.test.ts",
     "src/lib/features/demo/demoBoot.test.ts",
@@ -1106,14 +1107,20 @@ STATIC_DEMO_UNIT_TEST_PATHS = (
     "src/lib/features/demo/demoChoices.test.ts",
     "src/lib/features/demo/demoClock.test.ts",
     "src/lib/features/demo/demoCompare.test.ts",
+    "src/lib/features/demo/demoIcons.test.ts",
     "src/lib/features/demo/demoLab.test.ts",
     "src/lib/features/demo/demoLinks.test.ts",
     "src/lib/features/demo/demoNearest.test.ts",
     "src/lib/features/demo/demoNotice.test.ts",
     "src/lib/features/demo/demoParts.test.ts",
+    "src/lib/features/demo/demoPieces.test.ts",
+    "src/lib/features/demo/demoPlans.test.ts",
     "src/lib/features/demo/demoQuestion.test.ts",
+    "src/lib/features/demo/demoRecording.test.ts",
     "src/lib/features/demo/demoScrub.test.ts",
+    "src/lib/features/demo/demoSite.test.ts",
     "src/lib/features/demo/demoTools.test.ts",
+    "src/lib/features/demo/demoVary.test.ts",
 )
 
 

@@ -1,0 +1,135 @@
+/**
+ * The static demo, visited as anyone would: no backend, no network, on the day of the recording and months later
+ * (`playwright.demo.config.ts`). A page that asks for something the recording lacks fails here, not in front of a visitor.
+ */
+import {expect, test, type Locator, type Page} from '@playwright/test';
+
+/** A visitor's calendar, in days after the recording: the demo's own clock must bring it back. */
+const DAYS_LATER = [0, 40, 200];
+const PRESETS = ['1w', '1m', '3m', '6m', '1y', '2y', 'ytd', 'max', '3y', '5y', '10y', 'mtd', 'qtd', 'wtd'];
+const PAGES: Array<[path: string, ready: string]> = [
+    ['/dashboard', 'dashboard-page'],
+    ['/dashboard?tab=posizioni', 'dashboard-page'],
+    ['/dashboard?tab=allocazione', 'dashboard-page'],
+    ['/dashboard?tab=rischio', 'risk-levels-panel'],
+    ['/brokers', 'brokers-page'],
+    ['/transactions', 'transactions-page'],
+    ['/assets', 'assets-page'],
+    ['/assets?tab=correlation', 'assets-page'],
+    ['/fx', 'fx-page'],
+    ['/files', 'files-page'],
+    ['/settings/profile', 'settings-page'],
+];
+
+interface LogLine {
+    outcome: string;
+    method: string;
+    url: string;
+}
+type DemoPage = {__lfDemo: {log: LogLine[]; clockLagDays: number}};
+
+test.skip(!process.env.LF_DEMO_ORIGIN, 'needs the demo made: playwright.demo.config.ts');
+
+/** The demo open on a day, cut off from everything that is not its own site. What went wrong comes back in the list. */
+async function visit(page: Page, daysLater: number): Promise<string[]> {
+    const wrong: string[] = [];
+    const recordedOn = ((await (await page.request.get('/demo/recording.json')).json()) as {recordedOn: string}).recordedOn;
+    const today = new Date(`${recordedOn}T10:00:00`);
+    today.setDate(today.getDate() + daysLater);
+    await page.clock.install({time: today});
+    const origin = process.env.LF_DEMO_ORIGIN!;
+    await page.route(
+        (url) => url.origin !== origin && url.protocol.startsWith('http'),
+        (route) => {
+            wrong.push(`outside: ${route.request().url()}`);
+            return route.abort();
+        },
+    );
+    page.on('request', (request) => {
+        if (new URL(request.url()).pathname.startsWith('/api/')) wrong.push(`backend: ${request.method()} ${request.url()}`);
+    });
+    page.on('response', (answer) => {
+        if (answer.status() >= 400 && answer.url().startsWith(origin)) wrong.push(`${answer.status()}: ${answer.url()}`);
+    });
+    page.on('pageerror', (error) => wrong.push(`error: ${String(error).split('\n')[0]}`));
+    page.on('console', (line) => {
+        if (line.type() === 'error' && line.text().startsWith('[API]')) wrong.push(`console: ${line.text().slice(0, 300)}`);
+    });
+    return wrong;
+}
+
+const logOf = (page: Page) => page.evaluate(() => (globalThis as unknown as DemoPage).__lfDemo.log.map(({outcome, method, url}) => ({outcome, method, url})));
+const still = (page: Page) => expect.poll(() => page.evaluate(() => document.querySelectorAll('#app-splash, [data-busy="true"]').length), {message: 'the page comes to rest', timeout: 60_000}).toBe(0);
+const missing = async (page: Page) => (await logOf(page)).filter(({outcome}) => outcome === 'unknown').map(({method, url}) => `not recorded: ${method} ${url}`);
+
+for (const daysLater of DAYS_LATER) {
+    test(`every page opens, ${daysLater} days after the recording`, async ({page}) => {
+        const wrong = await visit(page, daysLater);
+        for (const [path, ready] of PAGES) {
+            await page.goto(path);
+            await expect(page.getByTestId(ready).first()).toBeVisible();
+            await expect(page.getByTestId('demo-bar')).toBeVisible();
+            await still(page);
+            wrong.push(...(await missing(page)).map((line) => `${path}: ${line}`));
+        }
+        expect(await page.evaluate(() => (globalThis as unknown as DemoPage).__lfDemo.clockLagDays)).toBe(daysLater);
+        expect(wrong).toEqual([]);
+    });
+}
+
+test('each ready period is the one recorded, never the closest', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    const wrong = await visit(page, 40);
+    await page.goto('/dashboard');
+    await still(page);
+    for (const preset of PRESETS) {
+        await page.getByTestId('date-range-picker-root').first().getByTestId(`date-preset-${preset}`).click();
+        await still(page);
+        for (const {outcome, method, url} of await logOf(page)) if (outcome === 'nearest' || outcome === 'unknown') wrong.push(`${preset}: ${outcome}: ${method} ${url}`);
+    }
+    expect([...new Set(wrong)]).toEqual([]);
+});
+
+test('the brokers wear their own drawings, and each file listed shows its picture', async ({page}) => {
+    const wrong = await visit(page, 40);
+    const loaded = (images: Locator) => images.evaluateAll((all) => all.map((one) => (one as HTMLImageElement).naturalWidth > 0));
+    await page.goto('/brokers');
+    await still(page);
+    for (const name of ['harbourlane', 'blockvale', 'brickvale']) {
+        const icon = page.locator(`img[src="/demo/icons/${name}.png"]:visible`);
+        await expect(icon.first(), `${name}: its drawing`).toBeVisible();
+        await expect.poll(() => loaded(icon), {message: `${name}: the drawing loads`}).not.toContain(false);
+    }
+    await page.goto('/files');
+    await page.getByTestId('files-tab-static').click();
+    await still(page);
+    const pictures = page.locator('[data-testid="files-page"] img.actual-img');
+    await expect(pictures.first()).toBeVisible();
+    await expect.poll(() => loaded(pictures), {message: 'every picture of the list loads'}).not.toContain(false);
+    expect([...wrong, ...(await missing(page))]).toEqual([]);
+});
+
+test('an index chosen on the Dashboard is the one of the asset opened next, even when it is that asset', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the same requests on a phone');
+    const wrong = await visit(page, 40);
+    const index = page.getByTestId('risk-l3-benchmark-select-control');
+    await page.goto('/dashboard?tab=rischio');
+    await still(page);
+    await page.getByTestId('risk-l3-benchmark-select-trigger').click();
+    // The first one offered can be measured: those that cannot are listed apart, after the others.
+    const option = page.locator('[data-testid^="search-select-option-"]').first();
+    const chosen = Number((await option.getAttribute('data-testid'))!.replace('search-select-option-', ''));
+    await option.click();
+    await expect(index).toHaveAttribute('data-benchmark-state', 'set');
+    await still(page);
+    wrong.push(...(await missing(page)));
+    const assets = await page.evaluate(async () => ((await (await fetch('/api/v1/assets/query')).json()) as Array<{id: number}>).map(({id}) => id));
+    for (const asset of [assets.find((id) => id !== chosen), chosen]) {
+        await page.goto(`/assets/${asset}`);
+        await page.getByTestId('asset-detail-tab-risk').click();
+        await expect(index).toHaveAttribute('data-benchmark-id', String(chosen));
+        await still(page);
+        wrong.push(...(await missing(page)).map((line) => `asset ${asset}: ${line}`));
+    }
+    expect(wrong).toEqual([]);
+});

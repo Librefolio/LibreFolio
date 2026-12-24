@@ -51,8 +51,8 @@ BACKEND_SUITE_DIRS = {
     "test_db": "_backend_db.py",
 }
 
-# gallery.spec.ts is a docs tool (./dev.py mkdocs gallery), not a test.
-EXCLUDED_SPECS = {"gallery.spec.ts"}
+# Docs tools, not tests: ./dev.py mkdocs gallery takes the screenshots, ./dev.py mkdocs demo records the public demo and visits it.
+EXCLUDED_SPECS = {"gallery.spec.ts", "demo-recording.spec.ts", "demo-site.spec.ts"}
 
 # Actions that do real work instead of merely composing a command: they mutate
 # the filesystem or the test database directly, so the dry run must never call
