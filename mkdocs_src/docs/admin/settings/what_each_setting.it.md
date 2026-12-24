@@ -18,7 +18,7 @@ I nuovi utenti partono dai tre valori predefiniti: la [Configurazione iniziale](
 
 ## ⏳ Durata della sessione {: #setting-session-duration }
 
-Per quanto tempo gli utenti restano connessi. Accorciala sui dispositivi condivisi. Un nuovo valore si applica dal successivo accesso di ogni utente.
+Per quanto tempo gli utenti restano connessi. Accorciala sui dispositivi condivisi. Un nuovo valore si applica dal successivo accesso di ogni utente. Chi entra da un [provider](../configuration_accounts/sso.md#sso) resta connesso per 24 ore al massimo.
 
 **Dove**: ⏳ Sessione · **Predefinito**: 24 ore.
 
@@ -27,6 +27,12 @@ Per quanto tempo gli utenti restano connessi. Accorciala sui dispositivi condivi
 Chi può creare un account: **Aperta**, **Su invito** o **Chiusa**. **Aperta** consente l'accesso a chiunque raggiunga la pagina di accesso: evitala se l'istanza è raggiungibile da internet. Modalità, avviso e `LIBREFOLIO_REGISTRATION`: [Chi può registrarsi](registration.md#registration).
 
 **Dove**: 🛡️ Sicurezza · **Predefinito**: Su invito.
+
+## 🛡️ Accesso con password {: #setting-password-sign-in }
+
+Chi può entrare con una password di LibreFolio: **Tutti**, **Solo amministratori** o **Nessuno**. Si vede solo con un provider di accesso impostato. Cosa costa ogni scelta, e come rientrare: [Riservare o spegnere la password](../configuration_accounts/password_login.md#password-login).
+
+**Dove**: 🛡️ Sicurezza · **Predefinito**: Tutti.
 
 ## 🛡️ Richiedi verifica email {: #setting-require-email-verification }
 

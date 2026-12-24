@@ -8,13 +8,13 @@
  * stub keeps: nothing here is written.
  *
  * Covered, because only a browser shows it: the words fit a phone beside a long provider name, the dialogs open and close
- * over the real page, the address loses the end of a round. Every state and word is Vitest's (ssoAccount, accountDoor,
+ * over the real page, a list opens on the screen, the address loses the end of a round. Every state and word is Vitest's (ssoAccount, accountDoor,
  * passwordLoginMode and the components' tests); a whole link and a new email address are auth-oidc-round.spec.ts's.
  *
  * Registered in scripts/test_runner/_frontend_utility.py, action `sso-account`.
  */
 import {schemas} from '../../src/lib/api/generated';
-import {expect, test, type Page} from '../fixtures/playwright';
+import {expect, test, type Locator, type Page} from '../fixtures/playwright';
 import {waitForEvent} from '../fixtures/app-events';
 import {login, navigateTo} from '../fixtures/auth-helpers';
 import {serveInstanceConfig, type InstanceConfigStub} from '../fixtures/instance-config';
@@ -80,6 +80,25 @@ async function openProfile(page: Page, link: Partial<typeof UNLINKED> | Record<s
     await expect(page.getByTestId('profile-tab')).toHaveAttribute('data-busy', 'false', {timeout: LOAD_MS});
 }
 
+const ruleSetting = (value: Mode) => ({key: 'password_login', value, value_type: 'string', updated_at: null});
+
+/** The rule on passwords as the server would answer it, `mode()` in force, beside the instance's real settings. */
+async function serveRule(page: Page, mode: () => Mode, choices: {mode: Mode; refusal: string | null; left_out: {id: number; username: string}[]}[]): Promise<void> {
+    await serve(page, RULE_PATH, schemas.PasswordLoginRead, () => ({chosen: mode(), mode: mode(), reason: 'setting', locked: false, choices}));
+    await serve(page, `${API}/settings/global`, schemas.GlobalSettingsListResponse, async (real) => {
+        const body = (await real()) as {items: unknown[]};
+        return {...body, items: [...body.items, ruleSetting(mode())]};
+    });
+}
+
+/** Opens Global Settings, unlocked, and gives the rule's row. */
+async function openRule(page: Page): Promise<Locator> {
+    await navigateTo(page, '/settings/admin/global');
+    await expect(page.getByTestId('global-settings-tab')).toHaveAttribute('data-busy', 'false', {timeout: LOAD_MS});
+    await page.getByTestId('settings-lock-toggle').click();
+    return page.getByTestId('global-setting-password_login');
+}
+
 test.describe('Settings of an instance with a sign-in provider', () => {
     test('Profile: the link asks for the password first, and the server’s refusal stays in the dialog', async ({page, baseURL}) => {
         const stub = await signInThenServeProvider(page, TEST_USER, baseURL, 'on');
@@ -132,7 +151,8 @@ test.describe('Settings of an instance with a sign-in provider', () => {
         await signInThenServeProvider(page, TEST_ADMIN, baseURL, 'admins');
         await serve(page, `${API}/users`, schemas.AdminUserListResponse, async (real) => {
             const body = (await real()) as {items: {username: string}[]};
-            const out = {has_password: true, password_allowed: false, provider_linked: false, provider_last_login_at: null, has_way_in: false};
+            // An address no phone holds on one line
+            const out = {email: 'maria.antonietta.rossi-bianchi@famiglia.example', has_password: true, password_allowed: false, provider_linked: false, provider_last_login_at: null, has_way_in: false};
             return {...body, items: body.items.map((item) => (item.username === TEST_USER.username ? {...item, ...out} : item))};
         });
         await navigateTo(page, '/settings/admin/users');
@@ -142,7 +162,7 @@ test.describe('Settings of an instance with a sign-in provider', () => {
         await expect(row.getByTestId('users-badge-no-way-in')).toBeVisible();
         await row.getByTestId('users-row-toggle').click();
         await expect(row.getByTestId('users-door')).toHaveAttribute('data-tone', 'warning');
-        await expectNothingOutside(row);
+        await expectNothingOutside(row, {within: row});
 
         await row.getByTestId('users-action-reset-link').click();
         const dialog = page.getByTestId('users-reset-dialog');
@@ -156,22 +176,11 @@ test.describe('Settings of an instance with a sign-in provider', () => {
         let mode: Mode = 'on';
         const saved: unknown[] = [];
         const left = [TEST_USER, TEST_ADMIN].map(({username}, index) => ({id: index + 1, username}));
-        const setting = (value: string) => ({key: 'password_login', value, value_type: 'string', updated_at: null});
-        await serve(page, RULE_PATH, schemas.PasswordLoginRead, () => ({
-            chosen: mode,
-            mode,
-            reason: 'setting',
-            locked: false,
-            choices: [
-                {mode: 'on', refusal: null, left_out: []},
-                {mode: 'admins', refusal: 'PASSWORD_LOGIN_NO_ADMIN', left_out: left.slice(0, 1)},
-                {mode: 'off', refusal: null, left_out: left},
-            ],
-        }));
-        await serve(page, `${API}/settings/global`, schemas.GlobalSettingsListResponse, async (real) => {
-            const body = (await real()) as {items: unknown[]};
-            return {...body, items: [...body.items, setting(mode)]};
-        });
+        await serveRule(page, () => mode, [
+            {mode: 'on', refusal: null, left_out: []},
+            {mode: 'admins', refusal: 'PASSWORD_LOGIN_NO_ADMIN', left_out: left.slice(0, 1)},
+            {mode: 'off', refusal: null, left_out: left},
+        ]);
         await page.route(
             (url) => url.pathname === `${API}/settings/global/bulk`,
             async (route) => {
@@ -179,14 +188,11 @@ test.describe('Settings of an instance with a sign-in provider', () => {
                 const body = route.request().postDataJSON() as {items: {key: string; value: Mode}[]};
                 saved.push(body);
                 mode = body.items[0].value;
-                await route.fulfill({status: 200, json: [setting(mode)]});
+                await route.fulfill({status: 200, json: [ruleSetting(mode)]});
             },
         );
 
-        await navigateTo(page, '/settings/admin/global');
-        await expect(page.getByTestId('global-settings-tab')).toHaveAttribute('data-busy', 'false', {timeout: LOAD_MS});
-        await page.getByTestId('settings-lock-toggle').click();
-        const row = page.getByTestId('global-setting-password_login');
+        const row = await openRule(page);
         await expect(row).toHaveAttribute('data-value', 'on');
         await expect(row.getByTestId('password-login-refused')).toHaveAttribute('data-code', 'PASSWORD_LOGIN_NO_ADMIN');
         await expectNothingOutside(row);
@@ -204,5 +210,26 @@ test.describe('Settings of an instance with a sign-in provider', () => {
         await page.getByTestId('confirm-modal-confirm').click();
         await expect(row).toHaveAttribute('data-value', 'off', {timeout: ACTION_MS});
         expect(saved).toEqual([{items: [{key: 'password_login', value: 'off'}]}]);
+    });
+
+    test('Global Settings: the last list of the page opens on the screen, and the rule in force reads whole', async ({page, baseURL}) => {
+        await signInThenServeProvider(page, TEST_ADMIN, baseURL, 'admins');
+        // No refusal: no line under the field, which stands at the very end of the page
+        await serveRule(
+            page,
+            () => 'admins',
+            (['on', 'admins', 'off'] as const).map((mode) => ({mode, refusal: null, left_out: []})),
+        );
+        const row = await openRule(page);
+        await expect(row).toHaveAttribute('data-value', 'admins');
+        const field = row.getByRole('combobox');
+        const cut = await field.evaluate((button) => [button, ...button.querySelectorAll('span')].filter((element) => element.scrollWidth > element.clientWidth + 1).length);
+        expect(cut, 'the longest rule is not cut').toBe(0);
+
+        await row.evaluate((element) => element.scrollIntoView({block: 'end'}));
+        await field.click();
+        for (const mode of ['on', 'admins', 'off']) await expect(page.getByTestId(`setting-select-option-${mode}`)).toBeInViewport({ratio: 1});
+        await page.getByTestId('setting-select-option-off').click();
+        await expect(row.getByTestId('setting-save'), 'the choice was taken, and waits to be saved').toBeVisible();
     });
 });

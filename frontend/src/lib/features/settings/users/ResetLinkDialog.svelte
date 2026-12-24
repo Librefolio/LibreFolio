@@ -59,7 +59,7 @@ link is a way back in, and says what it can do (`purpose`, from `accountDoor.ts`
             notify({
                 name: 'accounts.reset-link.created',
                 detail: {user_id: account.id},
-                toast: {variant: 'success', message: $_('settings.usersTab.toasts.resetLinkCreated', {values: {username: account.username}})},
+                toast: {variant: 'success', message: $_(purpose === 'reset' ? 'settings.usersTab.toasts.resetLinkCreated' : 'settings.usersTab.toasts.backLinkCreated', {values: {username: account.username}})},
             });
         } catch (e) {
             error = describeAccountError(e);

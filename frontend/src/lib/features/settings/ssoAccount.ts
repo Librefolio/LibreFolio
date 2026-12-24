@@ -39,8 +39,8 @@ export interface Words {
 export interface ProfileAccess {
     /** «Change password», the words in its place, or no row: a password that opens nothing here is not changed. */
     password: 'change' | 'none' | (Words & {tone: 'plain' | 'warning'});
-    /** Who sets the email address: the person, the provider («Synchronise»), or nobody, as a change asks for a password. */
-    email: 'own' | 'provider' | 'locked';
+    /** Who sets the email address: the person, the provider («Synchronise»), the instance's host, or nobody, as a change asks for a password. */
+    email: 'own' | 'provider' | 'host' | 'locked';
     /** The row «SSO account»; `null` when the instance has no provider. */
     sso: SsoRow | null;
 }
@@ -63,7 +63,14 @@ const STRANDED: Words & {tone: 'warning'} = {tone: 'warning', ...words('stranded
 export function profileAccess(link: SsoLink | null, {provider, admin}: {provider: boolean; admin: boolean}): ProfileAccess {
     if (link === null) return {password: 'change', email: 'own', sso: null};
     const stranded = !link.linked && !link.has_password;
-    return {password: passwordRow(link, stranded, provider, admin), email: link.can_sync ? 'provider' : stranded ? 'locked' : 'own', sso: provider ? ssoRow(link, stranded) : null};
+    return {password: passwordRow(link, stranded, provider, admin), email: emailRow(link, stranded), sso: provider ? ssoRow(link, stranded) : null};
+}
+
+function emailRow(link: SsoLink, stranded: boolean): ProfileAccess['email'] {
+    if (link.can_sync) return 'provider';
+    if (stranded) return 'locked';
+    // Linked, no password, and yet it does not follow the provider: the owner of a managed instance (`follows_provider`)
+    return link.has_password ? 'own' : 'host';
 }
 
 function passwordRow(link: SsoLink, stranded: boolean, provider: boolean, admin: boolean): ProfileAccess['password'] {

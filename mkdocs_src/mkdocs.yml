@@ -286,6 +286,7 @@ plugins:
             "Search Preferences": "Preferenze di ricerca"
             "Changing Your Email": "Cambiare la tua email"
             "Change Password": "Cambia password"
+            "SSO Account": "Account SSO"
             "Delete Account": "Elimina account"
             About: Informazioni
             "Support LibreFolio": "Supporta LibreFolio"
@@ -382,6 +383,10 @@ plugins:
             "When the Instance Is Full": "Quando l'istanza è piena"
             "Failed Sign-ins": "Accessi falliti"
             "The Initial Administrator": "L'amministratore iniziale"
+            "Sign-in with Your Own Provider (SSO)": "Accesso con il tuo provider (SSO)"
+            "SSO: Examples by Provider": "SSO: esempi per provider"
+            "SSO: Who Comes In from the Provider": "SSO: chi entra dal provider"
+            "Reserving or Turning Off the Password": "Riservare o spegnere la password"
             "Search Order and Active Providers": "Ordine nella ricerca e provider attivi"
             "Web Search for New Assets": "Ricerca web per nuovi asset"
             # 89 ADMIN-CFG: the pages of Environment Variables
@@ -815,6 +820,7 @@ plugins:
             "Search Preferences": "Préférences de recherche"
             "Changing Your Email": "Modifier votre adresse e-mail"
             "Change Password": "Changer le mot de passe"
+            "SSO Account": "Compte SSO"
             "Delete Account": "Supprimer le compte"
             About: À propos
             "Support LibreFolio": "Soutenir LibreFolio"
@@ -912,6 +918,10 @@ plugins:
             "When the Instance Is Full": "Quand l’instance est pleine"
             "Failed Sign-ins": "Connexions échouées"
             "The Initial Administrator": "L’administrateur initial"
+            "Sign-in with Your Own Provider (SSO)": "Connexion avec votre propre fournisseur (SSO)"
+            "SSO: Examples by Provider": "SSO : exemples par fournisseur"
+            "SSO: Who Comes In from the Provider": "SSO : qui entre depuis le fournisseur"
+            "Reserving or Turning Off the Password": "Réserver ou désactiver le mot de passe"
             "Search Order and Active Providers": "Ordre dans la recherche et fournisseurs actifs"
             "Web Search for New Assets": "Recherche web pour les nouveaux actifs"
             # 89 ADMIN-CFG: the pages of Environment Variables
@@ -1345,6 +1355,7 @@ plugins:
             "Search Preferences": "Preferencias de búsqueda"
             "Changing Your Email": "Cambiar tu correo electrónico"
             "Change Password": "Cambiar contraseña"
+            "SSO Account": "Cuenta SSO"
             "Delete Account": "Eliminar cuenta"
             About: Acerca de
             "Support LibreFolio": "Apoya a LibreFolio"
@@ -1442,6 +1453,10 @@ plugins:
             "When the Instance Is Full": "Cuando la instancia está llena"
             "Failed Sign-ins": "Inicios de sesión fallidos"
             "The Initial Administrator": "El administrador inicial"
+            "Sign-in with Your Own Provider (SSO)": "Acceso con tu propio proveedor (SSO)"
+            "SSO: Examples by Provider": "SSO: ejemplos por proveedor"
+            "SSO: Who Comes In from the Provider": "SSO: quién entra desde el proveedor"
+            "Reserving or Turning Off the Password": "Reservar o desactivar la contraseña"
             "Search Order and Active Providers": "Orden en la búsqueda y proveedores activos"
             "Web Search for New Assets": "Búsqueda web de nuevos activos"
             # 89 ADMIN-CFG: the pages of Environment Variables
@@ -1913,6 +1928,7 @@ nav:
               - Overview: user/settings/profile/index.md
               - Changing Your Email: user/settings/profile/email-change.md
               - Change Password: user/settings/profile/password.md
+              - SSO Account: user/settings/profile/sso.md
               - Delete Account: user/settings/profile/delete-account.md
           - User Preferences: user/settings/preferences.md
           - Plugins:
@@ -1995,6 +2011,10 @@ nav:
                   - When the Instance Is Full: admin/configuration_accounts/user_limit.md
                   - Failed Sign-ins: admin/configuration_accounts/login_limit.md
                   - The Initial Administrator: admin/configuration_accounts/initial_admin.md
+                  - "Sign-in with Your Own Provider (SSO)": admin/configuration_accounts/sso.md
+                  - "SSO: Examples by Provider": admin/configuration_accounts/sso_examples.md
+                  - "SSO: Who Comes In from the Provider": admin/configuration_accounts/sso_people.md
+                  - Reserving or Turning Off the Password: admin/configuration_accounts/password_login.md
                   - Search Order and Active Providers: admin/configuration_accounts/providers.md
                   - Web Search for New Assets: admin/configuration_accounts/web_search.md
           - Email:
