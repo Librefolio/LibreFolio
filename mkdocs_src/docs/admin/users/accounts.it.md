@@ -22,6 +22,15 @@ L'avatar è l'immagine scelta dall'utente nel suo [Profilo](../../user/settings/
 | **In attesa della configurazione** | L'[amministratore iniziale](../configuration_accounts/initial_admin.md#initial-admin), non ancora attivo: nessuno ha usato il suo link di configurazione, né lo ha configurato in altro modo. Al posto di **Disattivato**: vedi [In attesa del suo link di configurazione](waiting.md#pending-setup) |
 | **In attesa di verifica** | Un account che non ha ancora aperto il link di verifica inviato al suo indirizzo, anche dopo la scadenza del link. Non può accedere e occupa un posto finché il link è attivo. Al posto di **Disattivato**: vedi [Account in attesa della loro email](waiting.md#waiting) |
 | **Cambio email in sospeso** | L'account ha richiesto un nuovo indirizzo dal suo [Profilo](../../user/settings/profile/email-change.md#email-change-verified) e attende il link inviato: l'email mostrata nella riga è ancora quella vecchia. Aggiunto accanto agli altri badge, qualunque sia lo stato dell'account. Il suo link è in [Link degli account](account_links.md#account-links), dove puoi revocarlo; non puoi confermare al posto dell'utente |
+| **Senza accesso** | Con un [provider di accesso](../configuration_accounts/sso.md#sso): l'account non può **entrare**: non ha né una password che può usare né un collegamento al provider. Può essere ancora dentro, con una sessione aperta prima. Crea un [link per rientrare](reset_links.md#way-back), oppure usa **Disconnetti ovunque** |
+
+---
+
+## 🚪 Come entra un account {: #ways-in }
+
+Con un [provider di accesso](../configuration_accounts/sso.md#sso) impostato, la riga aperta dice come entra la persona: con la password, dal provider, con entrambi o in nessun modo. **Ultimo accesso SSO** è l'ultima volta dal provider.
+
+Per tenere fuori qualcuno, **Disattiva** l'account: toglierlo solo dal provider non basta ([Quando una persona se ne va](../configuration_accounts/sso_people.md#person-leaves)).
 
 ---
 

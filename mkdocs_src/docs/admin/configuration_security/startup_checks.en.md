@@ -76,4 +76,6 @@ start again.
 | A `JWT_SECRET_FILE` or a `LIBREFOLIO_INSTANCE_KEY_FILE` that cannot give its secret | The file the variable points to ([Secrets in Files](../configuration_secrets/secrets.md#secret-files)) |
 | An instance key of your own shorter than 32 characters | `.env`, `LIBREFOLIO_INSTANCE_KEY` |
 | A `LIBREFOLIO_LOGIN_LIMIT` other than `on` or `off` | `.env` ([Failed Sign-ins](../configuration_accounts/login_limit.md#login-limit)) |
+| A `LIBREFOLIO_OIDC_…` variable that cannot be used, or `LIBREFOLIO_OIDC_ISSUER` without `LIBREFOLIO_OIDC_CLIENT_ID` or a usable `LIBREFOLIO_PUBLIC_URL` | `.env` ([SSO: The Variables](../configuration_accounts/sso.md#variables)) |
+| A `LIBREFOLIO_PASSWORD_LOGIN` other than `on`, `admins` or `off`; `admins` or `off` without a sign-in provider; `off` on a managed instance | `.env` ([`LIBREFOLIO_PASSWORD_LOGIN`](../configuration_accounts/password_login.md#librefolio-password-login)) |
 | A work or cache folder that is a link, belongs to another user, can be read by others, lies inside the data directory or is not an absolute path | `.env`, `LIBREFOLIO_WORK_DIR` or `LIBREFOLIO_CACHE_DIR` ([Server, data and logs](../configuration/server.md#librefolio-work-dir)) |
