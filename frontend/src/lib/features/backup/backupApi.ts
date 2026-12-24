@@ -61,7 +61,7 @@ export async function listInstanceBackups(): Promise<InstanceBackupEntry[]> {
 }
 
 /** How old the last sound backup is (L7), one no longer kept included: the server's days and verdict. */
-export type BackupReminder = {last_backup_at: string | null; days_ago: number | null; overdue: boolean};
+export type BackupReminder = {last_backup_at: string | null; days_ago: number | null; overdue: boolean; removed_by_restore?: 'all' | 'unsound_left' | null};
 
 /** `null` while the server cannot read the date of the last backup. */
 export async function getBackupReminder(): Promise<BackupReminder | null> {

@@ -33,7 +33,7 @@ This mirrors `BrimFieldTodo` from the Zodios-generated backend client schema.
 
 ## Wording and localisation
 
-Every surface resolves the text the same way (`resolveBrimTodoMessage` in `resolveBrimNotice.ts`, the notices' contract): `importWizard.brimNotice.<reasonCode>`, with `context` as values, replaces the plugin's wording in the UI language when the key exists; otherwise the plugin's `message` is shown as written. Plugins of a single-language bank write in that language on purpose (Crédit Agricole in Italian, Danske Bank in Finnish), so a key is added only when the message has no file language to honour — the Generic CSV's `corporate_action`. Until 2026-10 the bulk editor printed `message` directly, so no key reached it.
+Every surface resolves the text the same way (`resolveBrimTodoMessage` in `resolveBrimNotice.ts`, the notices' contract): `importWizard.brimNotice.<reasonCode>`, with `context` as values, replaces the plugin's wording in the UI language when the key exists; otherwise the plugin's `message` is shown as written. Plugins of a single-language bank write in that language on purpose (Crédit Agricole in Italian, Danske Bank in Finnish), so a key is added only when the message has no file language to honour — the Generic CSV's `corporate_action`. Until 2026-10 the bulk editor printed `message` directly, so no key reached it. *2026-12-24: since 1.5 Danske Bank writes in English and Crédit Agricole's todos have codes too, so both are read in the interface's language; the plugin's text is only the fallback — [[concepts/brim-texts-translated-by-code]].*
 
 ## Where They Come From
 
@@ -44,6 +44,8 @@ Backend BRIM plugins emit `field_todos` inside `BRIMParseResponse` for each row 
 - A REWARD whose file gives no value (Bitvavo, CoinTracking, the Generic CSV, Revolut X): the `reward_value` todo on
   `cost_basis_override` (`_brim_io.py`), filled by hand or by the bulk «Fill from price history»:
   [[decisions/reward-income-in-kind]].
+- A split the broker writes as «N shares added»: `possible_split` on `asset_event_id`, with the ratio the file implies —
+  [[decisions/split-ratio-suggested-as-the-file-implies]].
 
 ## Lifecycle in the Import Wizard
 

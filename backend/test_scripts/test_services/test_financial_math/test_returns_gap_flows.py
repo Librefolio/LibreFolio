@@ -17,7 +17,7 @@ history — gets today's output, bit for bit.
 
 THE ORACLE (``_oracle``): the rule in plain Decimal, reading nothing from returns.py — each flow summed, in the order
 given, onto its snapshot; then today's formulas, in today's order of operations. With every flow on a snapshot date it
-performs exactly today's operations, so it also serves the Dashboard guarantee, compared digit by digit
+performs exactly today's operations (a portfolio that was emptied apart: TJ-B11), so it also serves the Dashboard guarantee, compared digit by digit
 (``Decimal.as_tuple``). Elsewhere values are compared as Decimals.
 
 Isolation: PURE — no database, server or network. Each docstring says what today's functions give (HEAD 9ae48a337).
@@ -43,6 +43,9 @@ def _oracle(navs: Sequence[tuple[date, Decimal]], flows: Sequence[tuple[date, De
     Each flow is added, in the order given, to the first snapshot on or after its date (none after the last). ROI walks the
     snapshots adding their flows: the capital is the net deposit, max(0, −flows so far) (ROI = (NAV − it) / it, 0 on 0). TWRR
     compounds, from the second snapshot, (NAV + its flows − previous NAV) / previous NAV, 0 on 0.
+
+    From the day the value goes from above 0 to exactly 0 without all of it being lost, that day or before (TJ-B11), the ROI is
+    the gain, (NAV + flows so far), on all the money that came in, each day's flows as their sum.
     """
     days = sorted(day for day, _ in navs)
     nav_of = dict(navs)
@@ -51,13 +54,6 @@ def _oracle(navs: Sequence[tuple[date, Decimal]], flows: Sequence[tuple[date, De
         target = next((snapshot for snapshot in days if snapshot >= day), None)
         if target is not None:
             on[target] = on.get(target, D("0")) + amount
-    rois: list[tuple[date, Decimal]] = []
-    cumulative = D("0")
-    for day in days:
-        cumulative += on.get(day, D("0"))
-        invested = -cumulative if cumulative < D("0") else D("0")
-        roi = D("0") if invested == D("0") else ((nav_of[day] - invested) / invested).quantize(_PCT, rounding=ROUND_HALF_UP)
-        rois.append((day, roi))
     periods: list[tuple[date, Decimal, Decimal, Decimal]] = []
     compound = D("1")
     for previous, current in zip(days, days[1:], strict=False):
@@ -66,6 +62,18 @@ def _oracle(navs: Sequence[tuple[date, Decimal]], flows: Sequence[tuple[date, De
         period_return = D("0") if base == D("0") else (before_flow - nav_of[previous]) / base
         compound *= D("1") + period_return
         periods.append((current, period_return, compound, compound - D("1")))
+    emptied = [day for previous, (day, period_return, wealth, _) in zip(days, periods, strict=False) if nav_of[previous] > 0 and nav_of[day] == 0 and period_return > -1 and wealth > 0]
+    rois: list[tuple[date, Decimal]] = []
+    cumulative = came_in = D("0")
+    for day in days:
+        cumulative += on.get(day, D("0"))
+        came_in += max(D("0"), -on.get(day, D("0")))
+        if emptied and day >= emptied[0]:
+            invested, gain = came_in, nav_of[day] + cumulative
+        else:
+            invested = -cumulative if cumulative < D("0") else D("0")
+            gain = nav_of[day] - invested
+        rois.append((day, D("0") if invested == D("0") else (gain / invested).quantize(_PCT, rounding=ROUND_HALF_UP)))
     return rois, periods
 
 

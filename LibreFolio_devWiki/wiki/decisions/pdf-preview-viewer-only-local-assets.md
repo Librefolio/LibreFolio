@@ -1,5 +1,5 @@
 ---
-title: "The PDF preview is a viewer only, with its engine and fonts served by the app: the CDN is a fallback, editing and the document menu are off, an empty viewer closes the preview"
+title: "The PDF preview is a viewer only, with its engine and fonts served by the app, editing and the document menu are off, an empty viewer closes the preview"
 category: decision
 status: resolved
 date: 2026-10-09
@@ -11,6 +11,11 @@ related:
 ---
 
 # Decision: read a PDF, never edit it, never need the internet for it
+
+> **The CDN fallback is gone since 1.3** (`2bb71c866`, 22/10/2026). The viewer never asks an outside site: when the app's
+> own engine does not answer, the preview shows the browser's PDF viewer. The Chinese, Japanese and Korean fonts come from
+> the instance (`/api/v1/files/pdf-fonts/…`): the server downloads each file once and keeps it only if its sha256 is the
+> expected one. The first row of the decision and the lines on the CDN below are history; the rest holds.
 
 ## Context
 
@@ -73,8 +78,10 @@ Delivered in `da6665fb9` («fix(files): local, viewer-only PDF preview»):
 
 | Role | Path |
 |------|------|
-| Preview modal (`PDF_PREVIEW_DISABLED`, the empty-viewer close, the fallback) | `frontend/src/lib/features/files/FilePreviewModal.svelte` |
-| Local engine and fonts, CDN fallback | `frontend/src/lib/features/files/pdfViewerAssets.ts` |
+| The PDF part of the preview (`PDF_PREVIEW_DISABLED`, the empty-viewer close, the browser's viewer as fallback; in the modal until 1.5) | `frontend/src/lib/features/files/preview/PdfPreview.svelte` |
+| Preview modal | `frontend/src/lib/features/files/FilePreviewModal.svelte` |
+| Local engine and fonts | `frontend/src/lib/features/files/pdfViewerAssets.ts` |
+| Fonts served by the instance (CJK) | `backend/app/services/files/pdf_fonts.py`, `backend/app/api/v1/pdf_fonts.py` |
 | Render state | `frontend/src/lib/features/files/pdfPreviewState.ts` |
 | Unit tests | `frontend/src/lib/features/files/FilePreviewModal.test.ts` |
 | Asset tests | `frontend/src/lib/features/files/pdfViewerAssets.test.ts` |

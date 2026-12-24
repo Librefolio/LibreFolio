@@ -221,6 +221,19 @@ def test_an_overdue_backup_is_a_notice_of_the_backup_tab_until_the_next_one(tmp_
     assert admin_notices.backup_notices(tmp_path) == []
 
 
+def test_a_restore_that_removed_every_backup_is_a_notice_at_once(tmp_path: Path) -> None:
+    _backed_up(tmp_path, 2)
+    assert admin_notices.backup_notices(tmp_path) == []
+
+    last_backup.removed_by_restore(tmp_path, datetime.now(UTC))
+
+    notices = admin_notices.backup_notices(tmp_path)
+    assert _places(notices) == [("backup.stale", "backup", None, "warning")]
+    assert len(notices[0].event) <= 64, "the route that stores what was seen takes 64 characters"
+    _backed_up(tmp_path, 0)
+    assert admin_notices.backup_notices(tmp_path) == []
+
+
 def test_the_reminder_is_the_last_source(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     _all_three(monkeypatch, tmp_path)
     _backed_up(tmp_path, 31)

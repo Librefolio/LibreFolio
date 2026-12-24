@@ -82,7 +82,7 @@ against baseline after the cleanup.
   `./dev.py test utils ai-export-probe`, `./dev.py test front-ai-export unit`,
   and the `panel`, `catalog`, `memory`, `contract`, `cutover`, and `all`
   Playwright actions.
-  `.github/copilot-instructions.md` now states the AI Export product and
+  `CLAUDE.md` now states the AI Export product and
   backend/frontend boundary. User Guide translations for IT/FR/ES are explicitly
   deferred; English remains the current source.
 - The 4 August catalog explanation confirms that PAC and Rebalancing already receive
@@ -191,6 +191,6 @@ The original four journal files were untracked at final closure, so the registry
 | Real-prompt validation probe | `backend/test_scripts/diagnostics/ai_export_real_prompt_probe.py` |
 | Prompt warning thresholds | `frontend/src/lib/features/ai-export/aiExportOptions.ts`, `frontend/src/lib/features/ai-export/AiExportOptionsPanel.svelte` |
 | AI Export test commands | `mkdocs_src/docs/developer/test-walkthrough/api.md` |
-| Repository product/boundary instructions | `.github/copilot-instructions.md` |
+| Repository product/boundary instructions | `CLAUDE.md` |
 | English domain manuals | `mkdocs_src/docs/user/ai-export/portfolio.en.md`, `mkdocs_src/docs/user/ai-export/broker.en.md`, `mkdocs_src/docs/user/ai-export/asset.en.md`, `mkdocs_src/docs/user/ai-export/fx.en.md`, `mkdocs_src/docs/user/ai-export/index.en.md` |
 | Localized shared manual fallback | `mkdocs_src/docs/user/ai-export/index.it.md`, `mkdocs_src/docs/user/ai-export/index.fr.md`, `mkdocs_src/docs/user/ai-export/index.es.md` |

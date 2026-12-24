@@ -1,8 +1,9 @@
 /**
- * Two answers recorded whole and given in part: the lots of an asset, and what the planners copy from the portfolio.
+ * Answers recorded once and given in part: the lots of an asset, what the planners copy from the portfolio, and the risk
+ * laboratory's analyses of a set of assets.
  *
- * The page asks them in countless combinations (the lots ticked, the assets and brokers of a draft) and every row of the
- * answer belongs to one lot, one asset or one broker: the rows asked are chosen, none is computed.
+ * The page asks them in countless combinations (the lots ticked, the assets and brokers of a draft, the assets chosen) and
+ * every row of the answer belongs to one lot, one asset or one broker: the rows asked are chosen, none is computed.
  *
  * @module features/demo/demoParts
  */
@@ -109,4 +110,143 @@ export function cutSource(recorded: unknown, body: Json): unknown {
             return section === undefined || (sections.includes(section) && inScope(entity_id));
         }),
     };
+}
+
+// ---------------------------------------------------------------------------
+// The risk laboratory
+// ---------------------------------------------------------------------------
+
+/** The analyses with one row for each asset of a set. Any other says something of the set as a whole: it cannot be cut. */
+const SET_ROWS: ReadonlySet<string> = new Set(['correlation', 'asset_set_kpi', 'asset_set_var', 'asset_set_drawdown', 'asset_set_risk_return', 'asset_set_comparison', 'trajectory_positions', 'trajectory_ratios', 'trajectory_benchmark']);
+
+/** Whether every analysis asked can be cut to some assets of a recorded set. Of the stresses, the replay of a crisis can. */
+export const isSetCut = (analytics: unknown): boolean => Array.isArray(analytics) && analytics.every(({analytic_code, parameters}: Json) => SET_ROWS.has(analytic_code as string) || (analytic_code === 'stress' && (parameters as Json | undefined)?.method === 'historical_replay'));
+
+const SET_REFERENCE = 'asset_set:';
+const assetId = (row: Row) => row.asset_id as number;
+
+/** The set a recorded answer was asked for, as its results say it. */
+function recordedSet(items: Row[]): number[] | null {
+    const reference = items.map(({metadata}) => (metadata as Json | null | undefined)?.scope_reference).find((found) => typeof found === 'string' && found.startsWith(SET_REFERENCE));
+    return reference === undefined ? null : (reference as string).slice(SET_REFERENCE.length).split(',').map(Number);
+}
+
+interface SetChoice {
+    chosen: ReadonlySet<number>;
+    /** The chosen ones and the indexes of comparison: what may be named. An index is never cut. */
+    named: ReadonlySet<number>;
+    /** The names of the assets, to say a list of them again; empty when the recording has no list. */
+    names: ReadonlyMap<number, string>;
+}
+
+/** A warning about the chosen assets only; null when it was about others. */
+function cutWarning(warning: Row, {named, names}: SetChoice): Row | null {
+    const details = (warning.details ?? {}) as Json;
+    const single = details.asset_ids === undefined && typeof details.asset_id === 'number';
+    const ids = single ? [details.asset_id as number] : ((details.asset_ids ?? []) as number[]);
+    const kept = ids.filter((id) => named.has(id));
+    if (kept.length === ids.length) return warning;
+    if (kept.length === 0) return null;
+    const params = warning.message_params as Json | undefined;
+    const cut = {...warning, details: {...details, asset_ids: kept}};
+    if (params?.names === undefined) return cut;
+    // The sentence lists the names in one text, and a name may hold a comma: it is written again, or not shown at all.
+    if (!kept.every((id) => names.has(id))) return null;
+    return {...cut, message_params: {...params, names: kept.map((id) => names.get(id)).join(', '), count: kept.length}};
+}
+
+/** A data issue about assets, for the chosen ones only; null when it was about others. An issue of a pair stays. */
+function cutIssue(issue: Row, {named}: SetChoice): Row | null {
+    const ids = (issue.affected_asset_ids ?? []) as number[];
+    const kept = ids.filter((id) => named.has(id));
+    if (kept.length === ids.length) return issue;
+    if (kept.length === 0) return null;
+    const names = issue.affected_asset_names as string[] | undefined;
+    const params = issue.message_params as Json | undefined;
+    return {
+        ...issue,
+        affected_asset_ids: kept,
+        ...(names ? {affected_asset_names: names.filter((_name, index) => named.has(ids[index]))} : {}),
+        ...(issue.count === undefined || issue.count === null ? {} : {count: kept.length}),
+        ...(params?.count === undefined ? {} : {message_params: {...params, count: kept.length}}),
+        // An action that opens one asset opens one of those left.
+        ...(issue.cta_target === String(ids[0]) ? {cta_target: String(kept[0])} : {}),
+    };
+}
+
+function cutOutput(output: Json, {chosen, named}: SetChoice): Json {
+    const rows = (list: unknown) => (list as Row[]).filter((row) => chosen.has(assetId(row)));
+    if (Array.isArray(output.asset_ids)) {
+        const cells = (output.cells as Row[]).filter(({row_asset_id, column_asset_id}) => chosen.has(row_asset_id as number) && chosen.has(column_asset_id as number));
+        return {...output, asset_ids: (output.asset_ids as number[]).filter((id) => chosen.has(id)), cells};
+    }
+    if (output.items) return {...output, items: rows(output.items)};
+    if (output.impacts) return {...output, impacts: rows(output.impacts)};
+    if (output.subjects) {
+        const subjects = Object.entries(output.subjects as Record<string, Json>).flatMap(([name, subject]) => {
+            const id = Number(name.slice(name.indexOf(':') + 1));
+            if (!named.has(id)) return [];
+            // An index outside the set is said to be one, as the backend does: the page draws it even so.
+            return [[name, chosen.has(id) || subject.role === undefined ? subject : {...subject, role: 'benchmark'}]];
+        });
+        return {...output, subjects: Object.fromEntries(subjects)};
+    }
+    return output;
+}
+
+/**
+ * What a replay says it left out: in its audit when it ran, in the error's own details when no asset was left. Rows and
+ * ids of the assets asked, and a shorter window only while it brings one of them back.
+ */
+function cutExclusions(block: Json, {named}: SetChoice): Json {
+    const cut = {...block};
+    for (const field of ['asset_ids', 'excluded_asset_ids', 'suggested_range_recovers']) {
+        if (block[field]) cut[field] = (block[field] as number[]).filter((id) => named.has(id));
+    }
+    for (const field of ['excluded_assets', 'proxy_assets']) {
+        if (block[field]) cut[field] = (block[field] as Row[]).filter((row) => named.has(assetId(row)));
+    }
+    if (block.suggested_range && (cut.suggested_range_recovers as number[] | undefined)?.length === 0) cut.suggested_range = null;
+    return cut;
+}
+
+function cutMetadata(metadata: Json, choice: SetChoice): Json {
+    const audit = metadata.historical_replay_audit as Json | null | undefined;
+    return {
+        ...metadata,
+        ...(metadata.scope_reference === undefined ? {} : {scope_reference: `${SET_REFERENCE}${[...choice.chosen].join()}`}),
+        ...(metadata.excluded_assets ? {excluded_assets: (metadata.excluded_assets as Row[]).filter((row) => choice.named.has(assetId(row)))} : {}),
+        ...(audit ? {historical_replay_audit: cutExclusions(audit, choice)} : {}),
+    };
+}
+
+function cutResult(result: Row, choice: SetChoice): Row {
+    const {output, metadata, data_quality, error, warnings} = result as Record<string, Json | null | undefined> & {warnings?: Row[]};
+    const present = <T>(list: Array<T | null>) => list.filter((one): one is T => one !== null);
+    return {
+        ...result,
+        ...(output ? {output: cutOutput(output, choice)} : {}),
+        ...(metadata ? {metadata: cutMetadata(metadata, choice)} : {}),
+        ...(warnings ? {warnings: present(warnings.map((one) => cutWarning(one, choice)))} : {}),
+        ...(data_quality?.issues ? {data_quality: {...data_quality, issues: present((data_quality.issues as Row[]).map((one) => cutIssue(one, choice)))}} : {}),
+        ...(error?.details ? {error: {...error, details: cutExclusions(error.details as Json, choice)}} : {}),
+    };
+}
+
+/**
+ * The analyses of a set, cut from a recorded answer of another one to the assets asked. `assetList` is the recorded list
+ * of the assets, read for their names. Null when no asset asked is in the recording's matrix: it cannot be empty.
+ */
+export function cutSet(recorded: unknown, body: Json, assetList: unknown): unknown {
+    const answer = recorded as Json & {items: Row[]};
+    const asked = (body.scope as Json).asset_ids as number[];
+    const chosen = new Set(asked);
+    const before = recordedSet(answer.items);
+    // The set recorded is given as it is.
+    if (before !== null && before.length === chosen.size && before.every((id) => chosen.has(id))) return recorded;
+    const indexes = (body.analytics as Json[]).map(({parameters}) => (parameters as Json | undefined)?.comparison_asset_id).filter((id) => typeof id === 'number') as number[];
+    const names = new Map(((assetList ?? []) as Row[]).map(({id, display_name}) => [id as number, display_name as string]));
+    const items = answer.items.map((result) => cutResult(result, {chosen, named: new Set([...asked, ...indexes]), names}));
+    const emptyMatrix = items.some(({output}) => (output as Json | null | undefined)?.asset_ids !== undefined && ((output as Json).asset_ids as number[]).length === 0);
+    return emptyMatrix ? null : {...answer, items};
 }

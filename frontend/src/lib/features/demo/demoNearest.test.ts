@@ -177,13 +177,38 @@ describe('the numbers typed by hand', () => {
         expect(await answer([value(1)], value(10))).toBeNull();
     });
 
-    it('the assets of the laboratory: the set the page opens with, for a set only', async () => {
-        const lab = (asset_ids: number[]) => risk([analytic('kpi', {})], {scope: {kind: 'asset_set', asset_ids}});
-        const told = {[`${RISK} kpi`]: EXAMPLE};
-        expect(await answer([lab([1, 2, 3])], lab([4]))).toEqual({from: [0], told});
-        expect(await answer([lab([1, 2, 3])], lab([3, 1, 2])), 'in another order it is the same set').toEqual({from: [0], told: {[`${RISK} kpi`]: null}});
-        const one = (asset_id: number) => risk([analytic('kpi', {})], {scope: {kind: 'asset', asset_id}});
-        expect(await answer([one(1)], one(2))).toBeNull();
+    const ofSet = (asset_ids: number[], analytics: Json[] = [analytic('asset_set_kpi', {})]) => risk(analytics, {scope: {kind: 'asset_set', asset_ids}});
+
+    it('the assets of the laboratory: the recorded set that misses fewest of those chosen, the first one on a tie', async () => {
+        const recorded = [ofSet([1, 2, 3]), ofSet([1, 2, 3, 4, 5, 6])];
+        const told = {[`${RISK} asset_set_kpi`]: EXAMPLE};
+        for (const [chosen, from] of [
+            [[1, 2], 0],
+            [[1, 4], 1],
+            [[4, 7], 1],
+            [[1, 7], 0],
+            [[8], 0],
+        ] as const) {
+            expect(await answer(recorded, ofSet([...chosen])), chosen.join()).toEqual({from: [from], told});
+        }
+        expect(await answer(recorded, ofSet([3, 1, 2])), 'in another order it is the same set').toEqual({from: [0], told: {[`${RISK} asset_set_kpi`]: null}});
+    });
+
+    it('the assets count before the numbers typed: a closer crisis of another set does not win', async () => {
+        const crisis = (asset_ids: number[], start: string) => ofSet(asset_ids, [analytic('stress', {method: 'historical_replay', replay_range: {start, end: '2030-01-01'}})]);
+        expect(await answer([crisis([9], '2020-02-19'), crisis([1, 2, 3], '2008-09-15')], crisis([1, 2], '2020-02-19'))).toMatchObject({from: [1]});
+    });
+
+    it('only for the analyses that have a row for each asset: any other one has no answer on another set', async () => {
+        const hypothetical = analytic('stress', {method: 'hypothetical', dimension: 'sector', bucket_shocks: {}});
+        for (const other of [analytic('portfolio_optimization', {}), analytic('written_tomorrow', {}), hypothetical]) {
+            expect(await answer([ofSet([1, 2], [other])], ofSet([1], [other])), JSON.stringify(other)).toBeNull();
+            const beside = [analytic('asset_set_kpi', {}), other];
+            expect(await answer([ofSet([1, 2], beside)], ofSet([1], beside)), 'beside one that has').toBeNull();
+            expect(await answer([ofSet([1, 2], [other])], ofSet([2, 1], [other])), 'the recorded set stays').toMatchObject({from: [0]});
+        }
+        const one = (asset_id: number) => risk([analytic('asset_set_kpi', {})], {scope: {kind: 'asset', asset_id}});
+        expect(await answer([one(1)], one(2)), 'for a set only').toBeNull();
         const eligible = (asset_ids: number[]) => post('/api/v1/risk/eligibility', {asset_ids, date_range: MONTH, target_currency: 'EUR'});
         expect(await answer([eligible([1, 2])], eligible([1])), 'the check names each asset').toBeNull();
     });

@@ -84,6 +84,8 @@
             const row = rebalancer.asset_rows.find((item) => item.asset_id === ref.asset_id);
             return row ? {row, label: names.asset(ref.asset_id)} : null;
         }
+        // «All the cash»: this page sends no such entry yet, so no answer names it.
+        if (ref.kind === 'other_cash') return null;
         const row = rebalancer.cash_rows.find((item) => item.broker_id === ref.broker_id && item.currency === ref.currency);
         return row ? {row, label: $t(`${R}.cashItem`, {values: {broker: names.broker(ref.broker_id), currency: ref.currency}})} : null;
     }

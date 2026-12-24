@@ -65,7 +65,8 @@ def refine_plan(scenario: ExactPlannerScenario, view: ExactPolicyView, found: Ca
     seconds = solver_seconds(replays)
     if seconds < REFINEMENT_MINIMUM_SECONDS:
         return None
-    refined = solve_policy_program(program, time_budget_seconds=seconds, seed=seed, checkpoint=checkpoint).candidate
+    # No second proof: this pass proves nothing, and that one would search the whole request again.
+    refined = solve_policy_program(program, time_budget_seconds=seconds, seed=seed, checkpoint=checkpoint, second_proof=False).candidate
     after = None if refined is None else _values(scenario, view, refined)
     if after is None:
         return None

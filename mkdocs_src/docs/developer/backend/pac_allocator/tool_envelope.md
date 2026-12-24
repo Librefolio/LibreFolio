@@ -8,7 +8,7 @@ How the two planner services sit on the Tool platform. The generic transport (ex
 ## 🧰 Two services, two operations {: #tool-envelope }
 
 `PacAllocatorTool` (`tool_plugins/pac_allocator/plugin.py`) declares two `ToolService`s on one plugin, so both share its
-`contract_version` (`2.1.0`) and `implementation_version` (`2.1.1`):
+`contract_version` (`2.1.0`) and `implementation_version` (`2.1.3`):
 
 | | `pac_allocator` | `portfolio_rebalancer` |
 |---|---|---|
@@ -140,8 +140,8 @@ arithmetic (`evaluate_do_nothing`). No compiler, no solver, no SCIP import. A re
 
 | Field | PAC | Rebalancer |
 |---|---|---|
-| `total` | the money of the plan, `fixed_reference`: what can reach a purchase or a cash with a weight | `F`, the plan's reference |
-| `items` | — | every target entry today, value and weight on `F` (Assets, every cash entry of the request, and an «other cash» item for what no entry holds); they cover `F` whole |
+| `total` | the money of the plan, `fixed_reference`: what can reach a purchase or a cash with a weight; all the selected money with a weight on [all the cash](contract.md#other-cash) | `F`, the plan's reference |
+| `items` | — | every target entry today, value and weight on `F` (Assets, every cash entry of the request, and an «other cash» item for what no entry holds; with an `other_cash` entry in the request, a cash entry at 0 % is in that item); they cover `F` whole |
 | `fidelity_level_weights` | the `λ` of the three levels, from `FIDELITY_LEVEL_WEIGHTS` | the same |
 | `positions` | — | every holding, by ID, with its unrealized gain in the valuation currency, before fees and taxes, or the code that says why it has none; in the answers that are not ready too |
 | `limit_problems` | the limit checks that make the plan `invalid`. A cash weight the plan refuses is not among them: the preview is `invalid` too, because its total would count money the plan cannot place | the same |

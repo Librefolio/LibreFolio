@@ -62,4 +62,4 @@ Plan for building the `/transactions` frontend page as a DataTable read-view wit
 | Asset store | `frontend/src/lib/stores/reference/assetStore.ts` |
 | TX type rules (transactionTypes.ts replaced by server-driven rules on 2026-04-30) | `frontend/src/lib/features/transactions/transactionTypeStore.ts` |
 | Broker colors | `frontend/src/lib/utils/broker/brokerColors.ts` |
-| Asset select | `frontend/src/lib/components/ui/select/AssetSelect.svelte` |
+| Asset select | *removed 2026-12-17* (AssetSelect.svelte) — today `frontend/src/lib/components/ui/select/AssetPickerPanel.svelte` |

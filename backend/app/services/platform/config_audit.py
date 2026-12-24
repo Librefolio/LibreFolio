@@ -19,11 +19,12 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from backend.app.config import SecretFileError, get_data_dir, get_settings, is_test_mode, secrets_set_twice
-from backend.app.config.accounts import admin_bootstrap_config, default_currency, default_language, default_timezone, login_limit_enabled, max_users
+from backend.app.config.accounts import PASSWORD_LOGIN_VARIABLE, admin_bootstrap_config, default_currency, default_language, default_timezone, login_limit_enabled, max_users, password_login_override, registration_mode_override
 from backend.app.config.backup import PANEL_TOKEN_VARIABLE as BACKUP_PANEL_TOKEN_VARIABLE
 from backend.app.config.backup import BackupConfigError, backup_download_token
 from backend.app.config.hosting_panel import PANEL_STATUS_TOKEN_VARIABLE, HostingPanelConfigError, panel_audience, panel_clock_skew_seconds, panel_public_keys, panel_public_url_path, panel_status_token
-from backend.app.config.platform import TEST_LANE_ID_MAX_LENGTH, TEST_LANE_ID_MIN_LENGTH, awaiting_restore, configured_jwt_secret, configured_jwt_secret_origin, instance_blocked, instance_deletion_date, instance_key_accept, owning_test_lane_id
+from backend.app.config.oidc import ALLOWED_GROUP_VARIABLE, ISSUER_VARIABLE, oidc_config, oidc_variables_without_issuer
+from backend.app.config.platform import TEST_LANE_ID_MAX_LENGTH, TEST_LANE_ID_MIN_LENGTH, awaiting_restore, configured_jwt_secret, configured_jwt_secret_origin, in_test_lane, instance_blocked, instance_deletion_date, instance_key_accept
 from backend.app.config.sleep_wake import WAKE_TOKEN_VARIABLE, SleepWakeConfigError, wake_token
 from backend.app.logging_config import get_logger
 from backend.app.services.accounts.checks import ACCOUNTS_CONFIG_CHECKS
@@ -312,8 +313,7 @@ TEST_MODE_OUTSIDE_LANE_SUMMARY = "LIBREFOLIO_TEST_MODE is on outside a test lane
 def _test_mode_outside_a_lane() -> bool:
     """Test mode is on and no test lane owns this process (H-46): ``LIBREFOLIO_TEST_LANE_ID``, stripped, is not a lane id
     the readiness probe accepts, ``TEST_LANE_ID_MIN_LENGTH`` to ``TEST_LANE_ID_MAX_LENGTH`` characters (H-49)."""
-    lane_id = (owning_test_lane_id() or "").strip()
-    return is_test_mode() and not TEST_LANE_ID_MIN_LENGTH <= len(lane_id) <= TEST_LANE_ID_MAX_LENGTH
+    return is_test_mode() and not in_test_lane()
 
 
 def check_test_mode() -> ConfigCheck:
@@ -362,6 +362,30 @@ def run_config_checks() -> list[ConfigCheck]:
     return [check() for check in CONFIG_CHECKS]
 
 
+def _stop_or_warn_on_sign_in() -> None:
+    """The sign-in through a provider and who may use a password: ``ValueError`` (``SecretFileError`` for the client secret's
+    file) on what cannot be used or would let nobody in, a warning on what is likely a slip."""
+    provider = oidc_config()
+    password_login = password_login_override()
+    if password_login == "off" and get_settings().LIBREFOLIO_PROFILE == MANAGED_PROFILE:
+        raise ValueError(f"{PASSWORD_LOGIN_VARIABLE}=off is not available in the managed profile: use on or admins")
+    if password_login == "off" and provider is None:
+        raise ValueError(f"{PASSWORD_LOGIN_VARIABLE}=off without {ISSUER_VARIABLE}: nobody could sign in")
+    if password_login == "admins" and provider is None:
+        logger.warning(f"{PASSWORD_LOGIN_VARIABLE}=admins without {ISSUER_VARIABLE}: only administrators can sign in, and nobody else has another way")
+    ignored = oidc_variables_without_issuer()
+    if ignored:
+        logger.warning(f"Variables of the sign-in provider are set without {ISSUER_VARIABLE}: they do nothing", variables=ignored)
+    if password_login == "off" and admin_bootstrap_config() is not None:
+        logger.warning(f"LIBREFOLIO_ADMIN_EMAIL is set with {PASSWORD_LOGIN_VARIABLE}=off: the setup link chooses a password nobody can sign in with")
+    try:
+        registration = registration_mode_override()
+    except ValueError:  # reported by the registration itself, which stays closed
+        registration = None
+    if provider is not None and provider.allowed_group is None and registration == "open":
+        logger.warning(f"LIBREFOLIO_REGISTRATION=open without {ALLOWED_GROUP_VARIABLE}: anyone with an account at the sign-in provider can create one here")
+
+
 def log_configuration_audit() -> None:
     """Startup: stop on a configuration the server must not start with, then log every check that is not ``ok``.
 
@@ -373,7 +397,8 @@ def log_configuration_audit() -> None:
     ``LIBREFOLIO_ADMIN_*`` variable of the initial administrator that cannot be used (``AdminBootstrapConfigError``,
     F02, workstream A), a ``LIBREFOLIO_LOGIN_LIMIT`` other than ``on`` or ``off`` (F15, workstream A), a
     ``LIBREFOLIO_MAX_USERS`` that is not a whole number of at least 1 (CL-1) and a ``LIBREFOLIO_DEFAULT_LANGUAGE`` that is not
-    ``en``, ``it``, ``fr`` or ``es`` (CL-10), each naming its variable. A generated key file gone bad is logged as an error instead, like every check that is not ``ok`` (the
+    ``en``, ``it``, ``fr`` or ``es`` (CL-10), a ``LIBREFOLIO_OIDC_*`` that cannot be used and a ``LIBREFOLIO_PASSWORD_LOGIN`` that
+    lets nobody in (OD-1), each naming its variable. A generated key file gone bad is logged as an error instead, like every check that is not ``ok`` (the
     backup's token and upload limit included, workstream B), and the start goes on.
     """
     secret = configured_jwt_secret()
@@ -404,6 +429,8 @@ def log_configuration_audit() -> None:
     default_language()
     default_currency()
     default_timezone()
+    # OD-1: a LIBREFOLIO_OIDC_* or LIBREFOLIO_PASSWORD_LOGIN that cannot be used, or lets nobody in, raises, naming it
+    _stop_or_warn_on_sign_in()
     status = instance_key_status()
     if status.source == "configured" and status.problem is not None:
         raise InstanceKeyError(status.problem)

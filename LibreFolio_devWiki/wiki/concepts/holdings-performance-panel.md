@@ -65,7 +65,7 @@ This meant Holdings could show positions/prices that didn't reflect the selected
 
 After the refactor, `get_summary()` reads `engine_result.position_states_end` — computed by the engine
 **exactly at `self.date_to`** (see [[entities/portfolio-engine]]). `price_change_1d` is now relative to
-`date_to`, not "today". Similarly, `get_positions_contribution()`'s `qty_at_end` now filters
+`date_to`, not "today" (since 1.5 it is computed but no longer sent: no screen reads it). Similarly, `get_positions_contribution()`'s `qty_at_end` now filters
 `tx.date <= effective_end` (previously unfiltered — future transactions relative to the period leaked in), and
 uses `price_at_or_before(date_to)` instead of `_get_latest_price()`. `is_fully_sold` / Status are therefore
 correctly anchored to `date_to` instead of "now".

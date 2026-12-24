@@ -30,6 +30,39 @@ from the remaining budget. Behaviours that matter:
 - `DEFAULT_SOLVER_TIME_BUDGET_SECONDS = 3.5` holds only for callers with no window to claim (tests, probes); the Tool
   always passes its run limit.
 
+### 🔁 The second proof {: #second-proof }
+
+SCIP can close the distance of the PAC's «Target first» on a plan that is not the best: one of its float relaxations comes
+back a hair too high and becomes a false bound. So, when the largest order counts 10 000 steps or more
+(`objectives.FINE_DISTANCE_STEPS`: 100 EUR in cents), a search that closed both objectives proves its distance again
+(`solver._prove_again`).
+
+```mermaid
+flowchart TD
+    C["both objectives closed,<br/>exact check passed"] --> N["named tie-breaks:<br/>fewer operations, reserve,<br/>route priority"]
+    N --> Q["second model:<br/>is any plan nearer<br/>to the targets?"]
+    Q -- "none" --> P["the fixed order,<br/>the plan is proven"]
+    Q -- "one is" --> B["the nearer plan is taken:<br/>lost money and tie-breaks again,<br/>not proven"]
+    Q -- "time over" --> T["the best plan held,<br/>not proven"]
+```
+
+- **A model of its own**, with the same seed. It counts the distance in finer units (`objectives._SECOND_PROOF_UNITS`) and runs
+  without SCIP's convex handler. SCIP gets the plan's exact distance as its limit, so «infeasible» means that no plan is
+  nearer.
+- **Only as a check.** The thousandths alone still closed on a worse plan with ordinary amounts. The second model's settings, on
+  the whole search, lose many good proofs, and are not free of errors either.
+- **Between the two kinds of tie-break.** The named ones are fast and save the reader orders to place; the fixed order (`tie:*`)
+  only gives the same answer every time, and may take many seconds. So a plan whose second proof the time cut has no order
+  too many.
+- **The time left, all of it.** A nearer plan found as the time ends is published too.
+- **The bound follows.** When the second proof does not confirm the first, the stage reports the second one's bound, or none:
+  the first one's is the bound in doubt, and the [margin](#seeded-runs) would inherit it.
+- **Published.** Its settings stand beside the search's, as `second_proof/…`.
+- **Two locks.** A run that owes a second proof and has none is `unconfirmed`, and `proof.py` never calls it proven.
+
+It is a check, not a guarantee: both models are solved in floating point. The Rebalancer, a PAC with a fidelity level or with
+small orders, the wide model and the [finishing pass](#finishing) have none.
+
 ---
 
 ## 6️⃣ Seeded runs {: #seeded-runs }
@@ -57,9 +90,24 @@ The merge may only downgrade a run's own verdict, never upgrade it (`merge_seede
 3. Else «infeasible, proven» when at least two runs say so; else «no plan» from a run that found none. A single
    «impossible» with nothing else is inconclusive and, like every run failing, raises `SeededRunsFailedError`.
 
+!!! note "A cash with a target makes the proof rarer"
+
+    Counting the [money lost](pipeline.md#lost-money) in the distance needs more squares in the model, and SCIP closes later.
+    The hardest case of the tests, a Rebalancer with 7 Assets, 7 Brokers and 2 weighted cash entries (`g5-browser`), was
+    measured on 13 seeds with 27 s a run, then read as every group of three runs, which is what a user gets:
+
+    | | Proven, without → with | Median wait |
+    |---|---|---|
+    | balanced | 89 % → 69 % | 15 → 26 s |
+    | «Target first» | 56 % → 31 % | 27 → 27 s |
+
+    The published plan stays as good. One run alone takes 1.98 times as long in the median (balanced), a figure that moves
+    much with the seeds.
+
 A plan not proven but bounded by two runs carries a **margin** (`proof.seeded_margin`, `NotProvenProof.margin`): how
 far below the published plan the best plan can still be. It is the published value less the second-highest usable
-lower bound of the runs, posted up to the currency's minor unit.
+lower bound of the runs, posted up to the currency's minor unit. Beside it, `scale_end` says where the scale the page draws
+it on ends: 0.00025 of the plan's base `R`, to the nearest minor unit and never below one (`planner._margin_scale_end`).
 
 !!! example "A margin"
 
@@ -91,7 +139,8 @@ Every way out, an exception included, ends all the processes.
 **Tie-breaks on a copy.** A search pauses at the first objective stage its limit cut. The stages after it would free the
 model and lose the search, so the plan to show gets them on a second model of the same problem, with the same pins and
 the plans found so far. Once the objective stages close, the rest of the cascade runs on the search's own model. A
-tie-break cut by a limit does not keep a search open: it does not touch the proof.
+tie-break cut by a limit does not keep a search open: it does not touch the proof. A [second proof](#second-proof) cut by one
+does: the next round goes on with it.
 
 **The shown plan never gets worse.** A paused search keeps the plan it already showed unless the new one is at least as
 good, stage by stage, in exact arithmetic. SCIP's lower bound never falls either. The merge publishes the lowest of the
@@ -178,7 +227,8 @@ read on the cell's cash once its rounding top-ups are added (`evaluator.cash_lim
 - A miss of at most one minor unit per rounded posting of the cell is published, not proven
   (`allocation.limits_leave_no_rounding_room`).
 - That cell carries the warning `allocation.cash_limit_exceeded_by_rounding`
-  (`issues.cash_limit_exceeded_by_rounding_issue`), naming the miss in the cell's currency.
+  (`issues.cash_limit_exceeded_by_rounding_issue`), naming the miss in the cell's currency. On
+  [all the cash](pipeline.md#all-the-cash) the warning is on `other_cash`, in the valuation currency.
 - A larger miss, or an Asset limit missed, is a replay refusal.
 
 ---
@@ -189,9 +239,9 @@ read on the cell's cash once its rounding top-ups are added (`evaluator.cash_lim
 
 | Conclusion | When |
 |---|---|
-| `optimal_proven` | every stage before the tie-breaks closed `optimal`, no anomaly, and the published candidate is SCIP's own, or that one [finished](#finishing) at the same score; a tie-break left open does not downgrade it, and the witness names the stages that closed |
+| `optimal_proven` | every stage before the tie-breaks closed `optimal`, no anomaly, the [second proof](#second-proof) confirmed where one is due, and the published candidate is SCIP's own, or that one [finished](#finishing) at the same score; a tie-break left open does not downgrade it, and the witness names the stages that closed |
 | `infeasibility_proven` | the first, still-global stage closed `infeasible`, and nothing is published; a prudent model's «infeasible» is never published as such, only the wide model's |
-| `not_proven` | everything else: a limit, an anomaly, a candidate that is not SCIP's, or any plan of the wide model |
+| `not_proven` | everything else: a limit, an anomaly, a second proof that did not confirm, a candidate that is not SCIP's, or any plan of the wide model |
 
 A `solver_status` proof means what SCIP means by `optimal` and `infeasible`, within the tolerances SCIP
 ran with (`numerics/feastol`, `limits/gap`). The merge then applies the rule of two ([Seeded runs](#seeded-runs)).
