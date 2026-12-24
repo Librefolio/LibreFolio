@@ -57,7 +57,9 @@ class TrajectoryPortfolioAnalytic(RiskAnalytic):
     # 1.2.0 (release 1.5, Trajectory) — the benchmark stands at its last price on every day an asset held then was quoted, one sold
     # since included, and where the value first or last moved with nothing quoted in hand: a point no more depends on what was
     # sold after it. Nothing changes where every asset is still held.
-    algorithm_version = "1.4.0"
+    # 1.5.0 (release 1.5, Trajectory) — a day on which nothing of a known value is above zero costs the windows
+    # that hold it, where it read as a loss of everything.
+    algorithm_version = "1.5.0"
     name_i18n_key = "risk.analytics.trajectoryPortfolio.name"
     description_i18n_key = "risk.analytics.trajectoryPortfolio.description"
     output_kind = RiskOutputKind.TRAJECTORY_PORTFOLIO

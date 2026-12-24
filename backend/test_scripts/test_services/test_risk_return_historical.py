@@ -85,7 +85,7 @@ async def _portfolio(monkeypatch, mode: str, *, rates: dict[str, float] = RATES,
 
 def test_the_analytic_answers_in_both_modes_and_its_version_moved():
     assert set(AssetRiskReturnAnalytic.supported_modes) == {RiskMode.CURRENT_COMPOSITION, RiskMode.HISTORICAL}
-    assert AssetRiskReturnAnalytic.algorithm_version == "1.10.0"
+    assert AssetRiskReturnAnalytic.algorithm_version == "1.11.0"
 
 
 @pytest.mark.asyncio
