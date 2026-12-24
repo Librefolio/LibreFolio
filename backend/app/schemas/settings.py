@@ -192,6 +192,36 @@ class GlobalSettingBulkUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+PasswordLoginMode = Literal["on", "admins", "off"]
+#: Why a password sign-in mode counts (``services/accounts/password_login.py``, ``password_login_state``).
+PasswordLoginReason = Literal["setting", "variable", "no_provider", "not_proven", "managed", "invalid"]
+
+
+class PasswordLoginAccountRead(BaseModel):
+    """An account a choice would leave without a way in."""
+
+    id: int
+    username: str
+
+
+class PasswordLoginChoiceRead(BaseModel):
+    """One mode the administrator may choose, and what it would do."""
+
+    mode: PasswordLoginMode
+    refusal: Optional[str] = Field(None, description="Why it cannot be saved now, as a code: PASSWORD_LOGIN_NO_ADMIN, PASSWORD_LOGIN_NOT_PROVEN or PASSWORD_LOGIN_OFF_MANAGED")
+    left_out: list[PasswordLoginAccountRead] = Field(..., description="The active accounts it would leave without a way in, by username")
+
+
+class PasswordLoginRead(BaseModel):
+    """Who may sign in with a password: the mode chosen, the one that counts now and why, and each choice."""
+
+    chosen: PasswordLoginMode = Field(..., description="The mode the setting, or the variable that pins it, says")
+    mode: PasswordLoginMode = Field(..., description="The mode in force")
+    reason: PasswordLoginReason = Field(..., description="Why it is in force: setting, variable, no_provider, not_proven (off counts as admins until an administrator signs in from the provider), managed (off never counts) or invalid")
+    locked: bool = Field(..., description="LIBREFOLIO_PASSWORD_LOGIN is set: the setting cannot be changed here")
+    choices: list[PasswordLoginChoiceRead]
+
+
 class GlobalSettingsListResponse(BaseListResponse[GlobalSettingRead]):
     """Response for listing all global settings."""
 
@@ -382,6 +412,13 @@ GLOBAL_SETTINGS_DEFAULTS = {
         "type": "str",
         "description": "Who may create an account: open, invite or disabled",
     },
+    # Who may sign in with a password (services/accounts/password_login.py). It shows, saves and counts only with a
+    # sign-in provider configured (LIBREFOLIO_OIDC_ISSUER); LIBREFOLIO_PASSWORD_LOGIN, when set, pins it.
+    "password_login": {
+        "value": "on",
+        "type": "str",
+        "description": "Who may sign in with a password: on (everyone), admins (administrators only) or off (nobody)",
+    },
     # Read by services/email/verification.py (workstream E, developer decision 44): every account but the first waits for
     # an emailed link before it can sign in. It turns on only while an email with a link can go out.
     "require_email_verification": {
@@ -519,6 +556,7 @@ GLOBAL_SETTINGS_CONSTRAINTS: dict[str, SettingConstraint] = {
     "default_theme": SettingConstraint(choices=("light", "dark", "auto")),
     "default_chart_line_shape": SettingConstraint(choices=("segments", "steps", "spline")),
     "registration_mode": SettingConstraint(choices=("open", "invite", "disabled")),
+    "password_login": SettingConstraint(choices=("on", "admins", "off")),
 }
 
 _BOOL_WORDS = {"true": "true", "1": "true", "yes": "true", "on": "true", "false": "false", "0": "false", "no": "false", "off": "false"}
@@ -686,6 +724,7 @@ class SETTINGS_REGISTRY:
         # Authentication & Security
         SESSION_TTL_HOURS = _global_spec("session_ttl_hours")
         REGISTRATION_MODE = _global_spec("registration_mode")
+        PASSWORD_LOGIN = _global_spec("password_login")
         REQUIRE_EMAIL_VERIFICATION = _global_spec("require_email_verification")
         # File Upload
         MAX_FILE_UPLOAD_MB = _global_spec("max_file_upload_mb")
