@@ -5,7 +5,11 @@ typing a password. Its button on the login page, **Sign in with …**, carries t
 
 The **SSO account** row is in the **Security** block of your [Profile](index.md). No row? This LibreFolio has no provider.
 
-<!-- [Screenshot Placeholder: settings/profile-sso — the Security block of the Profile tab, with the SSO account row linked and its Unlink button] -->
+<div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="profile-sso"
+         alt="The Security block of the Profile tab: Change Password, the SSO account row, linked to Family ID, with its Unlink button, Download my data and Delete Account"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

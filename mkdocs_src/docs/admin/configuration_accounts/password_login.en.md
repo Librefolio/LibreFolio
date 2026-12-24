@@ -6,7 +6,11 @@ does, and the setting does not show.
 **Where**: **Settings › Administration › Global Settings › Security › Password Sign-in**, or `LIBREFOLIO_PASSWORD_LOGIN`
 [in `.env`](#librefolio-password-login).
 
-<!-- [Screenshot Placeholder: settings/password-login — the Password Sign-in setting in Global Settings, with its list open on Everyone, Administrators only and Nobody] -->
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="password-login"
+         alt="Global Settings, Security category: the Password Sign-in setting with its list open on Everyone, Administrators only and Nobody"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 | Choice | Who uses a password | If the provider stops |
 | --- | --- | --- |
