@@ -30,11 +30,23 @@ La valeur idéale d'une ligne à la fin du plan est $w_i\,F$.
 Les lignes sont les Actifs et, si vous en ajoutez, les **lignes de liquidités**.
 **Ajouter des liquidités** transforme les liquidités d'un Courtier dans une devise en une ligne du tableau des cibles, avec une cible et des limites, comme un Actif. Sa cible compte dans les
 $100\%$. C'est ainsi que vous gardez volontairement une partie du portefeuille en
-liquidités : l'argent qui n'aboutit ni dans un Actif ni dans une ligne de liquidités avec une cible
+liquidités : l'argent qui n'aboutit ni dans un Actif ni dans une ligne avec une cible
 compte comme hors cible.
 
+**Toutes les liquidités**, un choix de **Ajouter des liquidités**, est une ligne unique pour toutes les
+liquidités sans cible propre : sa cible dit *gardez cette part du portefeuille en liquidités, où
+qu'elles soient*. Elle fonctionne [comme dans le PAC](../pac-allocator/routing-targets.md#all-the-cash),
+sauf que la base comprend déjà tout, donc rien ne s'y ajoute.
+
+!!! example "10 % en liquidités"
+
+    Le total qui entre dans le plan est de 10 000,00 EUR, avec des cibles de 60 % sur l'ETF A,
+    30 % sur l'ETF B et 10 % sur **Toutes les liquidités**. Le plan vise à garder
+    1 000,00 EUR en liquidités, chez n'importe quel Courtier.
+
 Une colonne **Aujourd’hui** indique le poids de chaque ligne aujourd'hui sur le même total, à
-titre informatif uniquement : ce n'est pas une cible. Les liquidités sans ligne de liquidités ne figurent pas dans le tableau, donc
+titre informatif uniquement : ce n'est pas une cible. Sur **Toutes les liquidités**, c'est le poids
+de ces liquidités aujourd'hui. Sans cette ligne, les liquidités sans ligne de liquidités ne figurent pas dans le tableau, donc
 **Aujourd’hui** peut totaliser moins de $100\%$ : la ligne **Total** indique alors quelle
 part du total ces liquidités représentent aujourd'hui.
 

@@ -31,10 +31,23 @@ Las filas son los activos y, si las añades, las **entradas de efectivo**.
 divisa en una fila de los objetivos, con un objetivo y límites, como un activo.
 Su objetivo cuenta dentro del $100\%$. Así es como mantienes a propósito parte
 de la cartera en efectivo: el dinero que no termina ni en un activo ni en una
-entrada de efectivo con objetivo cuenta como fuera de objetivo.
+fila con objetivo cuenta como fuera de objetivo.
+
+**Toda la liquidez**, una opción de **Añadir liquidez**, es una sola fila para todo el
+efectivo sin un objetivo propio: su objetivo dice *mantén en efectivo esta parte de
+la cartera, esté donde esté*. Funciona
+[como en el PAC](../pac-allocator/routing-targets.md#all-the-cash), salvo que la
+base ya lo incluye todo, así que no se le añade nada.
+
+!!! example "10 % en efectivo"
+
+    El total que entra en el plan es 10.000,00 EUR, con objetivos del 60 % en el
+    ETF A, del 30 % en el ETF B y del 10 % en **Toda la liquidez**. El plan busca
+    mantener 1.000,00 EUR en efectivo, en cualquier bróker.
 
 Una columna **Ahora** muestra el peso de cada fila hoy sobre ese mismo total,
-solo a título informativo: no es un objetivo. El efectivo sin entrada no tiene
+solo a título informativo: no es un objetivo. En **Toda la liquidez** es el peso
+de hoy de ese efectivo. Sin esa fila, el efectivo sin entrada no tiene
 fila, así que **Ahora** puede sumar menos de $100\%$: la fila **Total** indica
 entonces cuánto pesa hoy ese efectivo sobre el total.
 
