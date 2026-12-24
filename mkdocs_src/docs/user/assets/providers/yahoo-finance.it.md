@@ -35,7 +35,7 @@ Amsterdam.
 
 Molte linee di Londra (suffisso `.L`) sono quotate in pence, che Yahoo riporta con la valuta `GBp`.
 LibreFolio memorizza la valuta come `GBP` e i prezzi come li fornisce Yahoo, in pence, quindi un
-asset di questo tipo richiede che **Units per single price** sia impostato a 100, altrimenti il suo valore risulta 100 volte troppo alto. Quando
+asset di questo tipo richiede che il campo **Unità per singolo prezzo** sia impostato a 100, altrimenti il suo valore risulta 100 volte troppo alto. Quando
 Yahoo riporta `GBp`, selezionando la linea in **Search Online** si imposta 100, con una nota sotto il campo,
 e **Ask Provider** lo propone se il campo indica diversamente
 ([Controlla i dati del provider](../create-edit/provider.md#provider-data-comparison)).
