@@ -83,7 +83,7 @@ A [sealed archive](sealed.md#backup-sealed) `.tar`, with no password to give.
 
 When three copies out of three fail the integrity check, something in the database is damaged:
 
-- **Without `-o`** the backup is not kept in `backups/`, so it never takes the place of a sound one. The command prints `❌ The database failed its integrity check, three copies out of three: …`, then the path of the archive in the [work folder](../filesystem.md#work-folder), and ends with exit code `1`. Move the archive now if you want it: the next start of the server removes it, and so does the next backup after an hour.
+- **Without `-o`** the backup is not kept in `backups/`, so it never takes the place of a sound one. The command prints `❌ Backup not kept: the database failed its integrity check, three copies out of three`, then the path of the archive in the [work folder](../filesystem.md#work-folder), and ends with exit code `1`. Move the archive now if you want it: the next start of the server removes it, and so does the next backup after an hour.
 - **With `-o`** the archive goes where you asked, with a warning and exit code `0`.
 
 How to go back to a sound database: [A Damaged Database](../backup_restore/damaged_database.md#damaged-database).
@@ -99,7 +99,7 @@ How to go back to a sound database: [A Damaged Database](../backup_restore/damag
     **Not where you asked**: the archive is written, exit code `1`.
 
     - `⚠️ <reason>: the archive was written to <path> instead`, then the usual lines: `-o` could not receive the archive, which is in `backups/` as a loose file, outside the list of kept backups. Move it where you want it.
-    - `❌ <reason>: the archive stays in <path>. Move it now: the next start of the server removes it, and so does the next backup after an hour.`: `backups/` could not receive it either. It is in the [work folder](../filesystem.md#work-folder): move it out before then.
+    - `❌ The archive could not be moved to --output`: `backups/` could not receive it either. It is in the [work folder](../filesystem.md#work-folder): move it out now, because the next start of the server removes it, and so does the next backup after an hour.
 
     **Errors**: no archive written, exit code `1`.
 
@@ -108,6 +108,7 @@ How to go back to a sound database: [A Damaged Database](../backup_restore/damag
     - `❌ <data dir>/backups is not a plain folder (a link, or a file): …`: make `backups/` a real folder again. `❌ The backup could not run in <data dir>/backups: <reason>`: the backup's folder cannot be made there, for example because the data directory is not writable.
     - A `❌` line naming a folder of the work folder: it breaks one of the rules of [`LIBREFOLIO_WORK_DIR`](../configuration/server.md#librefolio-work-dir) (a link, a file, another user's, readable by others).
     - `❌ Backup failed (backup_no_space): not enough free space`: not enough space at the start, or a disk or quota that filled up during the backup, even in the middle of a file. Free some space on the disk of the work folder, or, for a kept backup, on the disk of the data directory.
+    - `❌ Backup failed: the database is damaged (backup_database_damaged)`: part of the database file cannot be read, so no copy of it can be made. Follow [A Damaged Database](../backup_restore/damaged_database.md#damaged-database).
     - `❌ Backup failed (backup_failed): the cause is in the log above`: any other error, for example a read error half-way through a file being copied into the archive.
     - Part of a file cannot be taken out of a zip, so that whole backup stops; a file that fails before the copy is left out with the warning above instead.
 

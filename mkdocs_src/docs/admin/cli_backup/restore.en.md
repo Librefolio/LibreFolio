@@ -23,7 +23,8 @@
     ✅ The restore is confirmed: LibreFolio restarts now to apply it, and every session ends.
        … waiting for the server to stop
        … the server is starting again
-    ✅ The restore was applied. Sign in with an administrator of the backup.
+    ✅ The restore was applied
+       Sign in with an administrator of the backup.
     ```
 
 3. **Sign in** with an administrator of the backup.
@@ -36,22 +37,22 @@
 
 ## 🏁 How It Ends {: #restore-outcomes }
 
-The last line says how the restore ended, and the exit code tells a script:
+The last message says how the restore ended, and the exit code tells a script:
 
 | The command says | Exit code | What to do |
 | --- | --- | --- |
 | `✅ The restore was applied` | `0` | Sign in with an administrator of the backup |
 | `⚠️ The restore was rolled back …`, with the reason | `1` | The data is as it was before: [the reasons](pending.md#backup-pending) |
-| `⚠️ The restore cancelled itself …`, `(allowed_backups_not_enough)` | `1` | The backups you allowed deleting were not enough: free the space the command names, then restore again |
+| `⚠️ The restore cancelled itself …`, `(allowed_backups_not_enough)` | `1` | The backups you allowed deleting were not enough, or one could not be deleted: do what the command says, then restore again |
 | `❌ The start that applied the restore did not complete, and nothing started LibreFolio again` | `1` | Start LibreFolio: that start puts the data of before back |
 | `⚠️ The restore was cancelled meanwhile` | `1` | Nothing: an administrator cancelled it, and the data stays as it is |
-| `❌ The server does not see the checked copy`, `(copy_missing)`, or `knows this data directory by another path`, `(other_data_directory)` | `1` | Nothing restarted. Run the command where the server runs, in the same container |
+| `❌ Nothing restarted: the server does not see the checked copy (copy_missing)`, or `knows this data directory by another path (other_data_directory)` | `1` | Nothing restarted. Run the command where the server runs, in the same container |
 | `✅ The restore waits for the next start of the server, which is not running` | `0` | Start LibreFolio within 24 hours |
 | `⚠️ The server stopped and nothing started it again` | `6` | Start LibreFolio within 24 hours |
 | `⚠️ The server did not answer`, or `could not be asked to restart` | `6` | Restart the whole server within 24 hours |
 | `⏳ A restore waits for the next start of the server`, with a reason | `6` | The start could not apply it: [why it waits](pending.md#backup-pending) |
 | `⚠️ The hosting provider blocked this instance`, `(instance_blocked)` | `0` | Nothing restarted: the restore waits until the instance is unblocked |
-| `⚠️ Not applied yet` or `⚠️ Still being applied`, after five minutes | `6` | Follow it with `backup pending` |
+| `⏳ Not applied yet` or `⏳ Still being applied`, after five minutes | `6` | Follow it with `backup pending` |
 
 In a script, `6` means confirmed but not applied yet: do not restore again, look at `backup pending --json`. With LibreFolio stopped or blocked when you confirm, the code is `0`.
 
@@ -96,9 +97,11 @@ Lets the restore delete backups kept on the server, if its safety backup needs t
    Type "delete" to allow it, or press Enter to stop here:
 ```
 
-Anything but `delete` restores nothing and deletes nothing, exit code `1`. So does `--yes` without this option, which prints the same list.
+Anything but `delete` restores nothing and deletes nothing, exit code `1`.
 
-Only as many as needed go, the oldest first: [When the Safety Backup Has No Room](../backup_restore/next_start.md#safety-room).
+`--yes` without this option never deletes a backup. When the room is surely too little, it prints the same list and restores nothing, exit code `1`. When it only may be, it says so and the restore goes on: it waits if the room is not enough.
+
+Only as many as needed go, those with a damaged database first, then the oldest: [When the Safety Backup Has No Room](../backup_restore/next_start.md#safety-room).
 
 **Default**: off: the command asks you to type `delete`.
 

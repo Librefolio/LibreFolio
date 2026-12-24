@@ -32,6 +32,7 @@ Résultat : sans options, `backup pending` ne change rien et sort avec `0`, sauf
 | `⚠️ The last restore was rolled back on <date> UTC, the data is as it was before: <reason> (<code>)` | Annulée, pour la raison indiquée dans le tableau ci-dessous |
 | `   The data of before was put back from the safety backup the start made before the restore` | Sous la ligne ci-dessus, lorsque les données sont revenues de la sauvegarde de sécurité |
 | `⚠️ The last restore cancelled itself: the data is as it was, and no backup was deleted (allowed_backups_not_enough)` | Les sauvegardes que vous avez accepté de supprimer ne suffisaient pas : les lignes ci-dessous disent combien d’espace libérer avant de restaurer à nouveau |
+| `⚠️ The last restore cancelled itself: the data is as it was (allowed_backups_not_enough)`, avec une liste | Les sauvegardes de la liste n’ont pas pu être supprimées, par exemple à cause de leurs permissions : supprimez-les vous-même, ou libérez l’espace que nomment les lignes, puis restaurez à nouveau |
 
 Lorsqu’un démarrage a trouvé une restauration en attente sans l’appliquer, une ligne de plus en explique la raison, et la restauration continue d’attendre, au plus 24 heures à partir de sa confirmation :
 
@@ -122,11 +123,18 @@ L’état de la restauration, `.restore/restore.json`, peut devenir illisible : 
 **`io` : le système de fichiers le refuse.** La commande nomme le fichier, son propriétaire et celui qu’il doit avoir, et affiche la commande qui redonne `.restore/` :
 
 ```text
-❌ The state of the restore cannot be read: Permission denied: a restore may have stopped half way. LibreFolio serves no data until you choose (restore_state_unreadable: io)
-   The file: /app/backend/data/prod-docker/.restore/restore.json, of root; it must belong to librefolio
-👉 Give .restore/ back to the user that runs LibreFolio, as root, then run ./dev.py backup pending again:
-   chown -R librefolio /app/backend/data/prod-docker/.restore && chmod -R u+rwX /app/backend/data/prod-docker/.restore
-   If nothing changes, the disk may be failing: look at the system's log.
+❌ The state of the restore cannot be read (restore_state_unreadable: io)
+   Why: Permission denied.
+   A restore may have stopped half way: LibreFolio serves no data until you choose.
+
+   This file belongs to root; it must belong to librefolio:
+      /app/backend/data/prod-docker/.restore/restore.json
+
+👉 Give .restore/ back to the user that runs LibreFolio, as root:
+      chown -R librefolio /app/backend/data/prod-docker/.restore && chmod -R u+rwX /app/backend/data/prod-docker/.restore
+   Then look again:
+      ./dev.py backup pending
+   If nothing changes, the disk may be failing: read the system's log
 ```
 
 Redémarrez ensuite LibreFolio : une restauration qui attendait est appliquée.
@@ -134,10 +142,16 @@ Redémarrez ensuite LibreFolio : une restauration qui attendait est appliquée.
 **`not_a_file`, `invalid` : l’état est endommagé.** Mettez-le de côté :
 
 ```text
-❌ The state of the restore cannot be read: it holds no state this LibreFolio reads: a restore may have stopped half way. LibreFolio serves no data until you choose (restore_state_unreadable: invalid)
-   Checked copies kept: 1 (none is removed while the state cannot be read)
-👉 Stop LibreFolio, then run ./dev.py backup pending --recover previous: it sets the state aside and moves no data.
-   Then start LibreFolio as it was, or restore a backup with ./dev.py backup restore ARCHIVE.
+❌ The state of the restore cannot be read (restore_state_unreadable: invalid)
+   Why: it holds no state this LibreFolio reads.
+   A restore may have stopped half way: LibreFolio serves no data until you choose.
+
+   Nothing is removed while the state cannot be read:
+     • checked copies: 1
+
+👉 Stop LibreFolio, then set the state aside (no data moves):
+      ./dev.py backup pending --recover previous
+   Then start LibreFolio as it was, or restore another backup
 ```
 
 Tant que l’état ne peut pas être lu, aucune copie vérifiée n’est supprimée, ni par le nettoyage du serveur ni par Paramètres › Administration › Sauvegarde, et aucune restauration ne peut être confirmée.
