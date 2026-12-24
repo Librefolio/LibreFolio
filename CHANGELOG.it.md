@@ -266,6 +266,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Saldi di cassa:** l'importo e la sua valuta sono di nuovo separati da uno spazio nella Panoramica, nella pagina di un Broker e nelle schede dei Broker.
 - **Il TWRR di un portafoglio o di un broker svuotato**: dopo aver venduto tutto e prelevato la liquidità, la scheda mostrava «—» e la linea si fermava al giorno prima. Ora mostrano il rendimento fino a quel giorno, e restano lì finché non depositi di nuovo. Anche la scheda Rischio conta quel giorno, quindi il rendimento di un anno chiuso non cambia più quando depositi di nuovo.
 - **Il ROI di un portafoglio o di un broker svuotato**: dopo aver venduto tutto e prelevato la liquidità, il ROI segnava −100% se eri uscito in perdita e 0% se eri uscito in guadagno, sia per il periodo sia accanto al P&L totale. Ora è il tuo guadagno o la tua perdita su tutto il denaro che hai versato: 5.000 € versati e 4.487 € prelevati danno −10,26%. Un nuovo deposito si aggiunge a quel denaro, quindi il ROI non salta più.
+- **Il MWRR di un portafoglio o di un broker svuotato**: dopo aver venduto tutto e prelevato la liquidità, il MWRR e l'Effetto timing segnavano "—". Ora restano al rendimento che avevi raggiunto, e i giorni in cui il portafoglio è vuoto non contano. Se rimetti denaro, anche il MWRR del periodo lascia fuori quei giorni vuoti, quindi può essere un po' diverso da prima; quello annualizzato non cambia.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
