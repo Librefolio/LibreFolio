@@ -212,7 +212,7 @@ class TestTheRowOfAShort:
         assert row.gain_loss_change_1d_percent == D("-2.04"), "10 on 490"
         assert row.oldest_open_lot_date == _day(1)
         assert row.annualized_return == _yearly("-20", "480", LAST - 1)
-        assert row.yield_on_cost.status.value == "unavailable", "it has no purchase cost to yield on"
+        assert (row.yield_on_cost.status.value, row.yield_on_cost.reason) == ("unavailable", "short_position"), "it has no purchase cost to yield on, and its average price is known"
 
     async def test_the_owned_rows_and_the_totals(self, tmp_path):
         async with _stored(tmp_path, THREE_POSITIONS) as stored:
@@ -519,7 +519,7 @@ class TestOwnedAndShort:
         (row,) = by_asset.summary.holdings
 
         assert (owned.yield_on_cost.status.value, owned.yield_on_cost.value) == ("available", D("0.05"))
-        assert short.yield_on_cost.status.value == "unavailable"
+        assert (short.yield_on_cost.status.value, short.yield_on_cost.reason) == ("unavailable", "short_position")
         assert (row.yield_on_cost.status.value, row.yield_on_cost.value) == ("available", D("0.05"))
 
 

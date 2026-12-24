@@ -204,6 +204,7 @@ class PortfolioSummaryMixin:
                     # A short has no cost to yield on: the price it was sold at is no purchase cost
                     wac_per_unit=position.wac if not is_short(position.quantity) else None,
                     wac_currency=position.wac_currency,
+                    sold_short=is_short(position.quantity),
                 )
                 for position in end_positions
             ],
