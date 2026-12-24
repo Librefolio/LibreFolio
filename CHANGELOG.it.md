@@ -324,6 +324,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - I riepiloghi dei lotti di AI Export mostrano le spese, le tasse e i proventi registrati su un asset quando nessun lotto era aperto.
 - Un lotto chiuso non mostra più nel prompt un minuscolo risultato non realizzato.
 - L'AI Export di una coppia di valute non fallisce più quando una posizione collegata non ha un valore noto: elenca quella posizione e dà il totale della sua valuta come non noto.
+- L'AI Export di una coppia di valute non fallisce più quando nell'app manca un tasso di cambio: dà gli importi nella loro valuta e dice all'AI quale tasso manca.
 
 #### 🖥️ Interfaccia e accessibilità
 
