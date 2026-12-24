@@ -78,7 +78,7 @@ from backend.app.services.accounts.auth_service import hash_password
 from backend.app.services.accounts.onboarding_service import ONBOARDING_FLOW_STEPS, ONBOARDING_FLOW_VERSIONS
 from backend.app.services.assets.profile.catalogue import ProfileValueError, normalize_value
 from backend.app.services.brim.storage import save_uploaded_file
-from backend.app.services.files.static_uploads import get_uploads_dir, save_upload, seed_default_avatars
+from backend.app.services.files.static_uploads import SYSTEM_USER_ID, get_uploads_dir, save_upload, seed_default_avatars
 from backend.app.services.financial_math.returns import annualizes
 from backend.app.services.fx_providers.manual.plugin import MANUAL_PRIORITY
 from backend.app.services.portfolio.portfolio_service import PortfolioService
@@ -87,6 +87,7 @@ from backend.app.services.transactions.transaction_batch_context import BalanceV
 from backend.app.services.transactions.transaction_service import TransactionService
 from backend.app.utils.datetime_utils import utcnow
 from backend.test_scripts.test_db.demo_year import DEMO_USER, populate_demo_year
+from backend.test_scripts.test_db.sample_icons import SAMPLE_ICONS
 
 # Create engine AFTER setup_test_database() has set DATABASE_URL
 # This ensures we use the test database, not the production one
@@ -3561,6 +3562,21 @@ def reset_broker_reports(data_dir: Path, db_path: Path) -> int:
     return removed
 
 
+def upload_sample_icons(session: Session):
+    """Give the sample assets, and the broker that has no site, an uploaded icon each. Those of «Demo»'s brokers come with them."""
+    print("\n🎨 Uploading the sample icons...")
+    print("-" * 60)
+    now = utcnow()
+    owners = {**{asset.display_name: asset for asset in session.exec(select(Asset)).all()}, **{broker.name: broker for broker in session.exec(select(Broker)).all()}}
+    for icon in SAMPLE_ICONS:
+        owner = owners.get(icon.asset or icon.broker)
+        if owner is not None:
+            owner.icon_url = icon.upload(SYSTEM_USER_ID, now)
+            session.add(owner)
+            print(f"  ✅ {icon.file} → {icon.asset or icon.broker}")
+    session.commit()
+
+
 def upload_static_resources(session: Session):  # noqa: C901 — sequential fixture upload steps
     """Upload static resource files (avatars + preview samples) to custom-uploads."""
 
@@ -3705,9 +3721,8 @@ Notes:
         mime_type="text/plain",
     )
 
-    # Note: broker icons are NOT set here on purpose — the frontend
-    # automatically fetches icons from Clearbit/similar services when
-    # icon_url is null, which produces better-looking screenshots.
+    # Note: the real brokers get no icon here on purpose: without an icon_url the app shows their own site's, which
+    # makes better-looking screenshots. The invented ones have a drawing (`sample_icons.py`).
 
 
 def upload_broker_reports(session: Session):
@@ -4100,6 +4115,7 @@ def main():  # noqa: C901 — sequential populate step driver
             populate_profile_history(session)  # after the legacy rows are dated (E12)
             populate_fx_rates(session)
             populate_fx_currency_pair_sources(session)
+            upload_sample_icons(session)  # before the avatars and the samples: the newest file comes first in the lists
             configure_user_avatars(session)
             populate_scheduler_mock_log()
 
