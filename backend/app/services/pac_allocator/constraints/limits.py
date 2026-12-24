@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from backend.app.services.pac_allocator.constraints.exact_rows import add_at_least, add_at_most, add_decision_rows
+from backend.app.services.pac_allocator.constraints.exact_rows import add_at_least, add_at_most, add_decision_rows, common_measure
 from backend.app.services.pac_allocator.constraints.facts import CompiledVariables, ScenarioFacts, as_float, order_quanta
 from backend.app.services.pac_allocator.evaluation.bounds import current_value_by_asset
 from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
@@ -171,9 +171,9 @@ def _other_cash_rows(model: Model, scenario: ExactPlannerScenario, index, facts:
     """The limits of «all the cash» (release 1.5): the cells with no target of their own and the contributions not deposited.
 
     In one currency it is a cash like a cell's, in whole quanta (``_quanta_rows``). In several it is a sum of amounts at their
-    rates, on no common step: a float row in the valuation currency's quanta, held inward by twice SCIP's tolerance on the
-    side it sees. Only a maximum below every quantum, zero first of all, is exact in several currencies too: no cash is below
-    zero, so none may hold a quantum, and each currency has its own row in whole quanta."""
+    rates, whose common step can be far smaller than a quantum (``exact_rows``, in the valuation currency's quanta). A maximum
+    below every quantum, zero first of all, is a row in whole quanta for each currency: no cash is below zero, so none may
+    hold a quantum."""
     parts, kept = _other_cash_terms(scenario, facts, variables, cells, reserves_by_cell)
     worth = {currency: to_valuation(index, index.currency_quantum[currency], currency) for currency in parts}
     whole = {currency: (sum(terms, zero) / facts.currency_quantum[currency], sum(kept[currency], 0.0) / facts.currency_quantum[currency]) for currency, terms in sorted(parts.items())}
@@ -190,16 +190,11 @@ def _other_cash_rows(model: Model, scenario: ExactPlannerScenario, index, facts:
 
     lowest = sum((units * shares[currency] for currency, (units, _reserved) in whole.items()), zero)
     highest = lowest + sum((reserved * shares[currency] for currency, (_units, reserved) in whole.items()), 0.0)
+    step = as_float(common_measure([value / unit for value in worth.values()]))
     if bounds.maximum is not None:
-        row = model.addCons((lowest if outer else highest) <= as_float(bounds.maximum / unit), name=f"entry_limit_max:{entry.key}")
-        if not outer:
-            side = model.getRhs(row)
-            model.chgRhs(row, side - _FLOAT_TIGHTENING * max(1.0, abs(side)))
+        add_at_most(model, lowest if outer else highest, as_float(bounds.maximum / unit), name=f"entry_limit_max:{entry.key}", step=step)
     if bounds.minimum is not None:
-        row = model.addCons((highest if outer else lowest) >= as_float(bounds.minimum / unit), name=f"entry_limit_min:{entry.key}")
-        if not outer:
-            side = model.getLhs(row)
-            model.chgLhs(row, side + _FLOAT_TIGHTENING * max(1.0, abs(side)))
+        add_at_least(model, highest if outer else lowest, as_float(bounds.minimum / unit), name=f"entry_limit_min:{entry.key}", step=step)
 
 
 def _other_cash_terms(scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables, cells, reserves_by_cell: dict) -> tuple[dict[str, list], dict[str, list]]:
