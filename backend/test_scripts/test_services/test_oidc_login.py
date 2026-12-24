@@ -14,12 +14,13 @@ LibreFolio reaches through ``oidc_client.http_client``: a whole round with real 
 7. **Today's rule of a blocked instance**, and of one over its user limit: the round does not answer (lot OD-B opens it).
 """
 
+# ruff: noqa: F811 — a test asks for the imported fixtures by name
+
 from __future__ import annotations
 
 import os
 import subprocess
 import sys
-from collections.abc import AsyncIterator
 from pathlib import Path
 from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit
 
@@ -28,9 +29,7 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 from sqlalchemy import select, update
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
-from sqlalchemy.pool import NullPool
-from sqlmodel import SQLModel
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from structlog.testing import capture_logs
 
 from backend.app.api.fake_oidc_provider import FAKE_PROVIDER_PATH, install_fake_provider
@@ -38,96 +37,15 @@ from backend.app.api.v1.auth import SESSION_COOKIE_NAME
 from backend.app.api.v1.auth_oidc import AUTH_ERROR_CODES
 from backend.app.config import API_V1_PREFIX
 from backend.app.db.models import AccountTokenPurpose, GlobalSetting, User, UserIdentity
-from backend.app.db.session import get_session_generator
-from backend.app.services.accounts import auth_service, oidc_client, oidc_flow, oidc_identity, password_login, registration_service, settings_service, token_service
-from backend.app.services.email import delivery, verification
-from backend.app.services.platform.attempt_store import StoredWindowLimiter
-from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
-
-HOME = "http://librefolio.test"
-ISSUER = f"{HOME}{FAKE_PROVIDER_PATH}"
-START, CALLBACK, INVITE = (f"{API_V1_PREFIX}/auth/oidc/{name}" for name in ("start", "callback", "invite"))
-CARLA = {"as_sub": "subject-of-carla", "as_email": "carla@casa.example", "as_email_verified": "true", "as_preferred_username": "carla"}
-
-
-@pytest.fixture(autouse=True)
-def environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    for name in list(os.environ):
-        if name.startswith("LIBREFOLIO_"):
-            monkeypatch.delenv(name)
-    for name, value in {
-        "LIBREFOLIO_TEST_MODE": "1",
-        "LIBREFOLIO_TEST_LANE_ID": "oidc-login-tests",
-        "LIBREFOLIO_TEST_DATA_DIR": str(tmp_path / "data"),
-        "LIBREFOLIO_PUBLIC_URL": HOME,
-        "LIBREFOLIO_OIDC_ISSUER": ISSUER,
-        "LIBREFOLIO_OIDC_CLIENT_ID": "librefolio",
-        "LIBREFOLIO_OIDC_BUTTON_LABEL": "Casa",
-    }.items():
-        monkeypatch.setenv(name, value)
-    monkeypatch.setattr(auth_service, "BCRYPT_ROUNDS", 4)
-    monkeypatch.setattr(oidc_identity, "CALLBACK_BY_ADDRESS", StoredWindowLimiter("oidc.callback", 3, 900))
-    monkeypatch.setattr(delivery, "ADDRESS_BUDGET", SlidingWindowLimiter(20, 3600))
-    monkeypatch.setattr(delivery, "INSTANCE_BUDGET", SlidingWindowLimiter(50, 3600, max_keys=1))
-    password_login._report_invalid.cache_clear()
-    oidc_client.forget_providers()
-
-
-@pytest.fixture(autouse=True)
-def provider(environment: None, monkeypatch: pytest.MonkeyPatch) -> httpx.ASGITransport:
-    """The fake provider, reached by LibreFolio and by the browser of a test."""
-    provider_app = FastAPI()
-    install_fake_provider(provider_app)
-    transport = httpx.ASGITransport(app=provider_app)
-    monkeypatch.setattr(oidc_client, "http_client", lambda: httpx.AsyncClient(transport=transport))
-    return transport
-
-
-@pytest_asyncio.fixture
-async def engine(tmp_path: Path) -> AsyncIterator[AsyncEngine]:
-    """A database with one administrator and the registration open."""
-    private = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'login.db'}", poolclass=NullPool)
-    try:
-        async with private.begin() as connection:
-            await connection.run_sync(SQLModel.metadata.create_all)
-        async with AsyncSession(private) as session:
-            await settings_service.initialize_global_settings(session)
-            session.add(User(username="zq-admin", email="zq-admin@zq.example.com", hashed_password=auth_service.hash_password("Correct-Horse-9!"), is_superuser=True))
-            await session.execute(update(GlobalSetting).where(GlobalSetting.key == "registration_mode").values(value="open"))
-            await session.commit()
-        yield private
-    finally:
-        await private.dispose()
-
-
-@pytest_asyncio.fixture
-async def browser(engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[httpx.AsyncClient]:
-    """A browser on the server's own app: it keeps cookies and follows no redirect by itself."""
-    from backend.app.main import app  # noqa: PLC0415 — the server's own app, imported by the fixture that needs it
-
-    async def private_session() -> AsyncIterator[AsyncSession]:
-        async with AsyncSession(engine, expire_on_commit=False) as session:
-            yield session
-
-    monkeypatch.setitem(app.dependency_overrides, get_session_generator, private_session)
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=HOME) as client:
-        yield client
-
-
-async def _at_the_provider(provider: httpx.ASGITransport, address: str, person: dict[str, str], decision: str = "enter") -> str:
-    """The person decides on the provider's page ``address``; where the provider sends the browser back."""
-    async with httpx.AsyncClient(transport=provider, base_url=HOME) as client:
-        page = await client.get(address)
-        assert (page.status_code, "fake-provider-enter" in page.text) == (200, True)
-        answer = await client.get(f"{FAKE_PROVIDER_PATH}/decide", params={**dict(parse_qsl(urlsplit(address).query)), **person, "decision": decision})
-    assert answer.status_code == 302, answer.text
-    return answer.headers["location"]
+from backend.app.services.accounts import auth_service, oidc_client, oidc_flow, oidc_identity, registration_service, token_service
+from backend.app.services.email import verification
+from backend.test_scripts.fixtures.oidc.rounds import CALLBACK, CARLA, HOME, INVITE, ISSUER, START, at_the_provider, browser, cookies_set, engine, environment, provider  # noqa: F401 — the fixtures are used by name
 
 
 async def _round(browser: httpx.AsyncClient, provider: httpx.ASGITransport, person: dict[str, str] | None = None, *, decision: str = "enter", redirect: str | None = None) -> httpx.Response:
     begun = await browser.get(START, params={"redirect": redirect} if redirect else None)
     assert begun.status_code == 302
-    return await browser.get(await _at_the_provider(provider, begun.headers["location"], person or CARLA, decision))
+    return await browser.get(await at_the_provider(provider, begun.headers["location"], person or CARLA, decision))
 
 
 def _error(response: httpx.Response) -> str:
@@ -141,10 +59,6 @@ def _error(response: httpx.Response) -> str:
     return code
 
 
-def _cookies_set(response: httpx.Response) -> dict[str, str]:
-    return {line.partition("=")[0]: line.lower() for line in response.headers.get_list("set-cookie")}
-
-
 # =============================================================================
 # 1. A ROUND
 # =============================================================================
@@ -155,14 +69,14 @@ async def test_a_round_opens_the_session_and_lands_on_the_page(browser: httpx.As
     begun = await browser.get(START, params={"redirect": "/assets/34?tab=risk"})
     assert (begun.status_code, begun.headers["cache-control"]) == (302, "no-store")
     assert begun.headers["location"].startswith(f"{ISSUER}/authorize?")
-    kept = _cookies_set(begun)[oidc_flow.FLOW_COOKIE]
+    kept = cookies_set(begun)[oidc_flow.FLOW_COOKIE]
     for part in ("httponly", "samesite=lax", "path=/api/v1/auth/oidc", "max-age=3600"):
         assert part in kept
     assert "secure" not in kept, "http here; as the session cookie on https"
 
-    back = await browser.get(await _at_the_provider(provider, begun.headers["location"], CARLA))
+    back = await browser.get(await at_the_provider(provider, begun.headers["location"], CARLA))
     assert (back.status_code, back.headers["location"], back.headers["cache-control"]) == (302, "/assets/34?tab=risk", "no-store")
-    cookies = _cookies_set(back)
+    cookies = cookies_set(back)
     assert "httponly" in cookies[SESSION_COOKIE_NAME]
     assert "max-age=0" in cookies[oidc_flow.FLOW_COOKIE], "the round is over"
     me = await browser.get(f"{API_V1_PREFIX}/auth/me")
@@ -205,7 +119,7 @@ async def test_the_verification_link_goes_after_the_answer(browser: httpx.AsyncC
 async def test_a_person_who_says_no(browser: httpx.AsyncClient, provider: httpx.ASGITransport) -> None:
     refused = await _round(browser, provider, decision="deny")
     assert _error(refused) == "OIDC_DENIED"
-    assert "max-age=0" in _cookies_set(refused)[oidc_flow.FLOW_COOKIE]
+    assert "max-age=0" in cookies_set(refused)[oidc_flow.FLOW_COOKIE]
 
 
 @pytest.mark.asyncio
@@ -227,7 +141,7 @@ async def test_a_person_who_says_no(browser: httpx.AsyncClient, provider: httpx.
 )
 async def test_a_return_that_is_not_the_one_expected(browser: httpx.AsyncClient, provider: httpx.ASGITransport, change: dict[str, str | None], code: str) -> None:
     begun = await browser.get(START)
-    back = await _at_the_provider(provider, begun.headers["location"], CARLA)
+    back = await at_the_provider(provider, begun.headers["location"], CARLA)
     query = {**dict(parse_qsl(urlsplit(back).query)), **change}
     answer = await browser.get(f"{CALLBACK}?{urlencode({name: value for name, value in query.items() if value is not None})}")
     assert _error(answer) == code
@@ -238,7 +152,7 @@ async def test_a_return_that_is_not_the_one_expected(browser: httpx.AsyncClient,
 async def test_a_return_is_of_the_browser_that_began_and_of_one_time(browser: httpx.AsyncClient, provider: httpx.ASGITransport) -> None:
     begun = await browser.get(START)
     cookie = begun.cookies[oidc_flow.FLOW_COOKIE]
-    back = await _at_the_provider(provider, begun.headers["location"], CARLA)
+    back = await at_the_provider(provider, begun.headers["location"], CARLA)
     browser.cookies.clear()
     assert _error(await browser.get(back)) == "OIDC_FLOW_EXPIRED", "another browser has no round: nobody is signed in to somebody else's account"
     again = {"Cookie": f"{oidc_flow.FLOW_COOKIE}={cookie}"}
@@ -328,7 +242,7 @@ async def test_an_invitation_opens_the_account_and_its_token_is_in_no_address(br
     assert (begun.status_code, begun.headers["cache-control"]) == (200, "no-store")
     address = begun.json()["authorization_url"]
     assert invitation not in address
-    back = await browser.get(await _at_the_provider(provider, address, CARLA))
+    back = await browser.get(await at_the_provider(provider, address, CARLA))
     assert back.headers["location"] == "/assets"
     async with AsyncSession(engine) as session:
         assert (await session.execute(select(User.is_superuser).where(User.username == "carla"))).scalar_one() is True
