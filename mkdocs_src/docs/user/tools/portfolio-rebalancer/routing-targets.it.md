@@ -35,7 +35,7 @@ con un obiettivo viene considerato fuori obiettivo.
 **Tutta la cassa**, una scelta di **Aggiungi una cassa**, è un'unica riga per ogni
 cassa senza un obiettivo proprio: il suo obiettivo dice *tieni in liquidità questa
 quota del portafoglio, ovunque si trovi*. Funziona
-[come nel PAC](../pac-allocator/routing-targets.md#all-the-cash), con la differenza
+[come nel PAC](../pac-allocator/cash-targets.md#all-the-cash), con la differenza
 che la base è già tutto, quindi non vi si aggiunge nulla.
 
 !!! example "10 % in cassa"

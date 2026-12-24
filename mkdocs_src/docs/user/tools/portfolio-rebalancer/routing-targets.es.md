@@ -36,7 +36,7 @@ fila con objetivo cuenta como fuera de objetivo.
 **Toda la liquidez**, una opción de **Añadir liquidez**, es una sola fila para todo el
 efectivo sin un objetivo propio: su objetivo dice *mantén en efectivo esta parte de
 la cartera, esté donde esté*. Funciona
-[como en el PAC](../pac-allocator/routing-targets.md#all-the-cash), salvo que la
+[como en el PAC](../pac-allocator/cash-targets.md#all-the-cash), salvo que la
 base ya lo incluye todo, así que no se le añade nada.
 
 !!! example "10 % en efectivo"

@@ -90,7 +90,7 @@ The last badge tells how the search ended: **Completed**, **Time limit** or **No
 2. **Allocation per entry**: for each Asset, and for each cash with a target, its **Target share** next to its **Final share**, its **Ideal value**,
    its **Final value** and its **Gap from ideal**. Two last rows, **Free cash** and **Costs of the base**, close the
    100 % of the base. When an entry has a limit, **Minimum** and **Maximum** columns appear.
-    - With a target, the [**All the cash**](routing-targets.md#all-the-cash) row takes the place of **Free cash**.
+    - With a target, the [**All the cash**](cash-targets.md#all-the-cash) row takes the place of **Free cash**.
     - With limits only, **All the cash** is one more row, outside the 100 %, with its final value and limits.
     - Cash rows with no target can show the same money more than once: a line under the table says so.
 3. **Operational plan**: the steps to follow, in order: the cash (**Available cash**, **Transfer**, **Deposit**),
