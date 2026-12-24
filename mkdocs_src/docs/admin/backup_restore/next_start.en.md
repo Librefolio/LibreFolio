@@ -41,7 +41,7 @@ flowchart LR
 
 ## 🧹 When the Safety Backup Has No Room {: #safety-room }
 
-On an almost full disk, the [backups kept on the server](kept.md#kept-backups) can give their room to the safety backup. The start deletes only as many as it takes, the oldest first, and none when that would not be enough:
+On an almost full disk, the [backups kept on the server](kept.md#kept-backups) can give their room to the safety backup. The start deletes only as many as it takes, those with a damaged database first, then the oldest, and none when that would not be enough:
 
 1. **The backups the [automatic clean-up](kept.md#backup-cleanup) would delete anyway** go without asking.
 2. **Any other one goes only with your permission**, the latest included. You give it before the restore, on a list you can download from: in [the confirmation window](restore_app.md#allow-removing), or by typing `delete` for [`backup restore`](../cli_backup/restore.md#restore-allow).
@@ -50,9 +50,9 @@ Never deleted: the backup you are restoring, and one made after you gave the per
 
 | At the start | What happens |
 | --- | --- |
-| No permission, and more room is needed | Nothing is deleted and the restore waits (`no_space`): free some space and restart LibreFolio, or [give the permission now](../cli_backup/pending.md#pending-allow) |
+| No permission, and more room is needed | Nothing is deleted and the restore waits (`no_space`): free some space and restart LibreFolio, or give the permission now, [on the restore card](restore_app.md#restore-waiting-room) or [on the command line](../cli_backup/pending.md#pending-allow) |
 | With the permission, the listed backups are enough | The oldest go, as many as needed, and the restore goes on |
-| With the permission, not even all of them are enough | The restore cancels itself (`allowed_backups_not_enough`): the data stays as it is |
+| With the permission, not even all of them are enough, or one cannot be deleted | The restore cancels itself (`allowed_backups_not_enough`): the data stays as it is |
 
 !!! warning "You may be left without backups"
 
