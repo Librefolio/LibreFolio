@@ -178,6 +178,8 @@
 
     // Highlighted row (set by navigateToRowId, cleared on user interaction)
     let highlightedRowId = $state<string | null>(null);
+    /** Width of the scroll area, for the message of an empty or loading table: a wide table is wider than its card. */
+    let viewWidth = $state(0);
     /** The rows the caller highlights (`highlightedRowIds`), beside the one of `navigateToRowId`. */
     const callerHighlighted = $derived(new Set(highlightedRowIds ?? []));
 
@@ -526,6 +528,8 @@
         <div
             class="table-wrapper"
             data-testid="dt-scroll"
+            bind:clientWidth={viewWidth}
+            style:--dt-view-width={viewWidth ? `${viewWidth}px` : undefined}
             onkeydown={() => {
                 highlightedRowId = null;
             }}
@@ -593,14 +597,18 @@
                     {#if isLoading}
                         <tr>
                             <td colspan={columnCount} class="td-loading" data-testid="dt-loading">
-                                <div class="loading-spinner"></div>
-                                <span>{$t('common.loading') || 'Loading...'}</span>
+                                <div class="dt-state" data-testid="dt-state">
+                                    <div class="loading-spinner"></div>
+                                    <span>{$t('common.loading') || 'Loading...'}</span>
+                                </div>
                             </td>
                         </tr>
                     {:else if paginatedData.length === 0}
                         <tr>
                             <td colspan={columnCount} class="td-empty" data-testid="dt-empty">
-                                {emptyMessage || $t('common.noData') || 'No data available'}
+                                <div class="dt-state" data-testid="dt-state">
+                                    {emptyMessage || $t('common.noData') || 'No data available'}
+                                </div>
                             </td>
                         </tr>
                     {:else}
@@ -825,11 +833,24 @@
     .td-empty,
     .td-loading {
         text-align: center;
-        padding: 3rem 2rem;
+        padding: 3rem 0;
         color: var(--lf-text-muted);
         background: var(--lf-surface-card);
         height: 230px;
         vertical-align: middle;
+        /* The cell spans the whole table: it must not clip or be the scroll box of the message's sticky position. */
+        overflow: visible;
+        white-space: normal;
+    }
+
+    /* The message is as wide as the scroll area and stays in it, at any position of the sideways scroll (design
+       system, rule 14: the card scrolls). */
+    .dt-state {
+        position: sticky;
+        left: 0;
+        box-sizing: border-box;
+        width: var(--dt-view-width, 100%);
+        padding: 0 2rem;
     }
 
     .loading-spinner {
