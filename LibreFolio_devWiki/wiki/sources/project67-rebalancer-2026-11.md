@@ -23,6 +23,7 @@ the developer (`decisioni-REB.md`, M1–M34 and their follow-ups), and eight blo
 objective, sales and taxes, the broker profile, the interface, tests and docs, the search time (three searches in turns
 by usable CPUs), and SLIP — the PAC moved onto the common engine. «Invest only» was delivered; the block on sales and
 taxes (approved 12/11/2026, «tappa 2») is not delivered at 04/12/2026: the app shows «Invest and sell» as coming soon.
+*Delivered in 1.5: [[decisions/rebalancer-invest-and-sell-taxes-in-the-plan]].*
 This page was a short filing made with F-108 (04/12/2026); the full ingest of the folder is
 [[sources/project67-rebalancer-ingest-2026-12]] (10/12/2026).
 

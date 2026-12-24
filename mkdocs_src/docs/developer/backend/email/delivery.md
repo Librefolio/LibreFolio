@@ -60,8 +60,9 @@ A failure raises `SmtpDeliveryError` with a code from `SmtpErrorCode`, a `StrEnu
 
 ### ⏳ The Hourly Budget {: #hourly-budget }
 
-`INSTANCE_BUDGET` is a [`SlidingWindowLimiter`](limits.md#rate-window) over 3600 s (`BUDGET_WINDOW_SECONDS`) with a
-single key, shared by every send of the process.
+`INSTANCE_BUDGET` is a [`StoredWindowLimiter`](limits.md#attempt-store) over 3600 s (`BUDGET_WINDOW_SECONDS`) with a
+single key, shared by every send of the instance: every worker process, the `./dev.py` commands, before and after a
+restart.
 
 - `send_email()` hits it with `limit=` the configured `LIBREFOLIO_SMTP_MAX_PER_HOUR`, read at call time.
 - `budget_status(max_per_hour=None)` peeks it with the limit it is given (the status passes the one of the state it has
@@ -72,12 +73,6 @@ single key, shared by every send of the process.
 - **Refusal before any connection.** With the budget spent, `send_email()` raises `EmailRateLimitedError` without
   opening a connection. Its `retry_after` is the number of seconds until the oldest send of the hour leaves the window;
   a refused attempt is not recorded, so it never pushes that moment further.
-
-!!! warning "Per process, not per instance"
-
-    The budget lives in the memory of each process: with N worker processes the instance may send N times
-    `LIBREFOLIO_SMTP_MAX_PER_HOUR` emails an hour, and a restart starts from zero. `.env.example` says so: the limit
-    is per server process. `GET /api/v1/email/status` shows the budget of the process that answers it.
 
 `delivery.py` also holds the per-address counter of registrations, «send the link again» and «forgot password»
 (`ADDRESS_BUDGET`, `address_budget_peek()`, `address_budget_hit()`, `longest_wait()`) and `mailbox_budget_key()`:

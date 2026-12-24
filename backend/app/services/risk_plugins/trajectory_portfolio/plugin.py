@@ -52,7 +52,12 @@ class TrajectoryPortfolioAnalytic(RiskAnalytic):
     """
 
     analytic_code = "trajectory_portfolio"
-    algorithm_version = "1.0.0"
+    # 1.1.0 (release 1.5, Trajectory) — a portfolio's real history counts what moved its value after the last observation of the
+    # window: the day it last moved is one too. Nothing changes where nothing moved.
+    # 1.2.0 (release 1.5, Trajectory) — the benchmark stands at its last price on every day an asset held then was quoted, one sold
+    # since included, and where the value first or last moved with nothing quoted in hand: a point no more depends on what was
+    # sold after it. Nothing changes where every asset is still held.
+    algorithm_version = "1.3.0"
     name_i18n_key = "risk.analytics.trajectoryPortfolio.name"
     description_i18n_key = "risk.analytics.trajectoryPortfolio.description"
     output_kind = RiskOutputKind.TRAJECTORY_PORTFOLIO
@@ -88,6 +93,8 @@ class TrajectoryPortfolioAnalytic(RiskAnalytic):
         """The result, its metadata those of the last instant's window."""
         baseline, days, annualization_factor = track.last_window()
         candidates = sum(1 for day in track.reading.observation_days if baseline < day <= track.instants[-1])
+        if candidates and days and days[-1] not in track.reading.observation_days:
+            candidates += 1  # the day the value last moved, after the last observation
         return RiskComputation(
             output=output,
             method=self.analytic_code,
@@ -108,7 +115,7 @@ def _points(track: PortfolioTrack, trajectory: Trajectory, params: TrajectoryPor
     positions = track.positions()
     ratios = track.ratios(annual_risk_free_rate=params.risk_free_annual_rate, annual_target_return=params.target_annual_return)
     benchmark = trajectory.tracks.get(params.comparison_asset_id) if params.comparison_asset_id is not None else None
-    against = track.against(benchmark.series) if benchmark is not None else None
+    against = track.against(benchmark.series, trajectory.benchmark_last_prices) if benchmark is not None else None
     points: list[Optional[RiskTrajectoryPortfolioPoint]] = []
     for row, reason in enumerate(track.reasons):
         if reason is not None:

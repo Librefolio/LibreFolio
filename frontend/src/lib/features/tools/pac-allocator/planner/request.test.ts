@@ -857,3 +857,35 @@ describe('the PAC’s cash with a weight (PN-CASSA of release 1.5)', () => {
         }
     });
 });
+
+describe('buildRequest: exposures travel in groups, each category named once (PN §9.42)', () => {
+    const row = (dimension: 'asset_type' | 'sector' | 'geography', categoryId: string, label: string, weightPercent: string) => ({key: `${dimension}:${categoryId}`, dimension, categoryId, label, weightPercent, provenanceId: null});
+
+    it('writes one group per dimension and source, and names a category with the first Asset in asset id order', () => {
+        const draft = new PlannerDraft('EUR', 'proportional');
+        draft.data.asOf = AS_OF;
+        draft.addManualBroker('Broker probe');
+        draft.addManualAccount({name: 'Bank probe', currency: 'EUR', available: '100', selected: '50'});
+        // Draft order and id order differ: `manual-asset:10` sorts before `manual-asset:2`, here as in the backend.
+        const later: DraftAsset = {...manualAsset(draft, 'Later by id'), key: 'manual-asset:2', exposures: [row('sector', 'Technology', 'Tech of two', '60'), row('sector', 'Energy', 'Energy', '40')]};
+        const earlier: DraftAsset = {...manualAsset(draft, 'Earlier by id'), key: 'manual-asset:10', exposures: [row('sector', 'Technology', 'Tech of ten', '100')]};
+        for (const asset of [later, earlier]) {
+            draft.addAsset(asset);
+            draft.data.targets[asset.key] = '50';
+        }
+
+        const built = build(draft);
+        const wire = wireOf(built);
+        // The label rule reads the ids in code unit order, which is Python's order only while they are ASCII.
+        for (const asset of asList(wire.assets)) expect(asset.asset_id).toMatch(/^[\x21-\x7e]+$/);
+        expect(wire.exposure_labels).toStrictEqual([
+            {dimension: 'sector', category_id: 'Technology', label: 'Tech of ten'},
+            {dimension: 'sector', category_id: 'Energy', label: 'Energy'},
+        ]);
+        expect(itemBy(wire.assets, 'asset_id', later.key).exposures).toStrictEqual([{dimension: 'sector', provenance_id: `manual:${later.key}/exposures`, category_ids: ['Technology', 'Energy'], weights: ['0.6', '0.4']}]);
+        expect(itemBy(wire.assets, 'asset_id', earlier.key).exposures).toStrictEqual([{dimension: 'sector', provenance_id: `manual:${earlier.key}/exposures`, category_ids: ['Technology'], weights: ['1']}]);
+        resolvedOf(built);
+        // A refusal of a name the backend reports on the wire list leads to the Assets step.
+        expect(stepOfWirePath(['exposure_labels', 0, 'label'])).toBe('assets');
+    });
+});

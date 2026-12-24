@@ -9,7 +9,7 @@ It answers the question: _"On average, how much did I pay per unit for this asse
 !!! info "Other names"
 
     - **PMC** — Prezzo Medio di Carico (Italy)
-    - **ACB** — Average Cost Basis (Canada, US)
+    - **ACB** — Adjusted Cost Base (Canada), Average Cost Basis (US)
     - **CMP** — Coût Moyen Pondéré (France)
 
 ## 🧮 Formula
@@ -55,7 +55,7 @@ When multiple transactions occur on the same date:
 ### 🔻 Pool Depletion
 
 - When the quantity reaches 0, the last reduction takes the **whole** remaining cost, so total cost is conserved exactly; the pool restarts from zero, and a later purchase opens a new, complete pool
-- A reduction larger than the pool is clamped to the quantity available
+- Units sold beyond those held open a **short**: quantity and cost go negative, and the cost is what that sale brought in. A later purchase closes the short first, and only the units left enter the pool
 
 ## 📝 Practical Examples
 

@@ -87,7 +87,7 @@ Un administrateur crée ce lien dans **Paramètres › Administration › Utilis
 Où vivent les compteurs :
 
 - la limite par compte compte les liens de réinitialisation du compte dans la base de données ;
-- les autres sont conservés dans la mémoire de chaque processus serveur : avec plusieurs processus, chacun a son propre compteur, et un redémarrage les oublie ;
+- les autres sont dans [un petit fichier à part](../filesystem.md#attempt-limits) : un seul compteur pour toute l'instance, qu'un redémarrage ne remet pas à zéro ;
 - un e-mail de réinitialisation qui n'est pas parti compte quand même, pour le compte et pour la boîte aux lettres.
 
 **Une boîte aux lettres, quelle que soit l'écriture de son adresse.** La limite par boîte aux lettres compte les alias d'une adresse comme une seule boîte aux lettres :

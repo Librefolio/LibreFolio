@@ -9,10 +9,10 @@ Les événements d'actif affectent l'actif lui-même, pour tous ses détenteurs 
 Chaque type, avec son effet sur le prix et sa page de théorie :
 
 - 💰 **Dividende** (`DIVIDEND`) — espèces versées par une action ou un ETF ; le prix baisse d'environ ce montant à la date de détachement → [📖](../../../financial-theory/instruments/asset-events/dividend.md)
-- 📈 **Intérêts** (`INTEREST`) — intérêts payés par une obligation, un prêt ou un dépôt ; la valeur baisse du montant payé → [📖](../../../financial-theory/instruments/asset-events/interest.md)
+- 📈 **Intérêt** (`INTEREST`) — intérêts payés par une obligation, un prêt ou un dépôt ; la valeur baisse du montant payé → [📖](../../../financial-theory/instruments/asset-events/interest.md)
 - ✂️ **Division** (`SPLIT`) — les unités sont divisées ; leur nombre change, pas la valeur totale → [📖](../../../financial-theory/instruments/asset-events/split.md)
 - 📊 **Ajustement de prix** (`PRICE_ADJUSTMENT`) — une variation de valeur sans flux de trésorerie, à la hausse ou à la baisse : une dépréciation, une décote, une réévaluation → [📖](../../../financial-theory/instruments/asset-events/price-adjustment.md)
-- 🏁 **Règlement à l'échéance** (`MATURITY_SETTLEMENT`) — l'actif arrive à échéance et rembourse son capital ; sa valeur cesse d'évoluer → [📖](../../../financial-theory/instruments/asset-events/maturity-settlement.md)
+- 🏁 **Règlement à Échéance** (`MATURITY_SETTLEMENT`) — l'actif arrive à échéance et rembourse son capital ; sa valeur cesse d'évoluer → [📖](../../../financial-theory/instruments/asset-events/maturity-settlement.md)
 
 Les codes entre parenthèses sont ceux qu'attend un [import CSV](data-editor.md#import-from-csv).
 
@@ -33,24 +33,24 @@ En mode **Prix**, les événements apparaissent sous forme de marqueurs sur le [
 
 ## ⚙️ D'où viennent les événements
 
-- **Depuis un fournisseur**, à chaque synchronisation : les dividendes et les divisions de [Yahoo Finance](../providers/yahoo-finance.md), les dividendes de [justETF](../providers/justetf.md), et, depuis [Investissement programmé](../providers/scheduled-investment.md), les paiements d'intérêts et le règlement final à l'échéance de **Generate Coupon**, ainsi que les événements listés dans son calendrier d'intérêts (**Ajouter un événement** dans le formulaire de l'actif).
-- **Par vous** : dans l'onglet **Événements** de l'[Éditeur de données](data-editor.md), un par un ou depuis un fichier CSV, ou avec **+ Nouvel événement** dans le champ **Événement lié** d'une transaction ([ci-dessous](#new-event)).
+- **Depuis un fournisseur**, à chaque synchronisation : les dividendes et les divisions de [Yahoo Finance](../providers/yahoo-finance.md), les dividendes de [justETF](../providers/justetf.md), et, depuis [Investissement programmé](../providers/scheduled-investment.md), les paiements d'intérêts et le règlement final à l'échéance de **Générer Coupon**, ainsi que les événements listés dans son calendrier d'intérêts (**Ajouter un Événement** dans le formulaire de l'actif).
+- **Par vous** : dans l'onglet **Événements** de l'[Éditeur de données](data-editor.md), un par un ou depuis un fichier CSV, ou avec **+ Nouvel événement** dans le champ **Événement Lié** d'une transaction ([ci-dessous](#new-event)).
 
-Une synchronisation actualise les événements du fournisseur et ne touche jamais aux vôtres. Un événement de fournisseur est en lecture seule dans l'éditeur, et sa suppression ne dure que jusqu'à ce que le fournisseur le renvoie : pour modifier les événements d'un Investissement programmé, modifiez son calendrier d'intérêts. Retirer le fournisseur (**Aucun fournisseur** dans le [formulaire de l'actif](../create-edit/edit.md)) supprime ses événements et détache les transactions qui leur étaient liées (les transactions sont conservées). Le seul refus : une division générée par le fournisseur à laquelle sont liés des ajustements sans coût d'achat, qui deviendraient des acquisitions à coût inconnu ; donnez-leur d'abord un coût.
+Une synchronisation actualise les événements du fournisseur et ne touche jamais aux vôtres. Un événement de fournisseur est en lecture seule dans l'éditeur, et sa suppression ne dure que jusqu'à ce que le fournisseur le renvoie : pour modifier les événements d'un Investissement programmé, modifiez son calendrier d'intérêts. Retirer le fournisseur (**Pas de Fournisseur** dans le [formulaire de l'actif](../create-edit/edit.md)) supprime ses événements et détache les transactions qui leur étaient liées (les transactions sont conservées). Le seul refus : une division générée par le fournisseur à laquelle sont liés des ajustements sans coût d'achat, qui deviendraient des acquisitions à coût inconnu ; donnez-leur d'abord un coût.
 
 ### ✨ Nouvel événement à partir d'une transaction {: #new-event }
 
-**+ Nouvel événement**, dans le champ **Événement lié** d'un dividende, d'un intérêt ou d'un ajustement, crée un événement pour l'actif de la transaction et le lie à la transaction. Il n'écrase jamais un événement : si l'actif en possède déjà un de ce type à cette date, saisi manuellement ou par un fournisseur de données, rien n'est enregistré et la fenêtre affiche ce qui existe sous *Cet événement existe déjà*. Pour chaque événement : son type, sa date, son montant et ses notes, sa provenance et le nombre de transactions qui y sont liées. Choisissez ensuite :
+**+ Nouvel événement**, dans le champ **Événement Lié** d'un dividende, d'un intérêt ou d'un ajustement, crée un événement pour l'actif de la transaction et le lie à la transaction. Pour un dividende ou un intérêt, le **Montant** est proposé par unité, comme un événement le conserve : l'encaissement divisé par la quantité que vous déteniez au début de cette journée, multiplié par la base de cotation (12,50 encaissés sur 2 000 de nominal coté pour 100 : 12,50 ÷ 2 000 × 100 = 0,625). Si vous ne déteniez rien ce jour-là, ou si la devise diffère de celle de l'actif, il reste vide ; dans l'espace de travail groupé, il reste aussi vide lorsqu'un brouillon modifie cet actif chez ce courtier. Vérifiez-le, ce n'est qu'une proposition. Il n'écrase jamais un événement : si l'actif en possède déjà un de ce type à cette date, saisi manuellement ou par un fournisseur de données, rien n'est enregistré et la fenêtre affiche ce qui existe sous *Cet événement existe déjà*. Pour chaque événement : son type, sa date, son montant et ses notes, sa provenance et le nombre de transactions qui y sont liées. Choisissez ensuite :
 
 La fenêtre ne propose que les événements que ce type de transaction peut lier : un dividende accepte un dividende, un intérêt accepte un intérêt ou une échéance, un ajustement accepte une division ou un ajustement de prix.
 
 - **Utiliser celui-ci** — lie cet événement à la transaction et ne change rien d'autre.
-- **Modifier celui-ci** — uniquement pour un événement saisi manuellement : la fenêtre devient *Modifier l'événement de …*, remplie avec les valeurs de cet événement. Modifiez ce dont vous avez besoin et cliquez sur **Enregistrer** : ce même événement est mis à jour, y compris pour les transactions qui y sont déjà liées, et cette transaction y est liée.
+- **Modifier celui-ci** — uniquement pour un événement saisi manuellement : la fenêtre devient *Modifier événement pour …*, remplie avec les valeurs de cet événement. Modifiez ce dont vous avez besoin et cliquez sur **Enregistrer** : ce même événement est mis à jour, y compris pour les transactions qui y sont déjà liées, et cette transaction y est liée.
 - **Annuler** — retour au formulaire, avec ce que vous avez saisi (le bouton **Annuler** en bas ferme la fenêtre).
 
 Un événement provenant d'un fournisseur de données n'offre que **Utiliser celui-ci**, avec une note : le fournisseur met à jour ses propres événements. Il n'est pas possible d'ajouter ici un second événement du même type à la même date. Dans l'[Éditeur de données](data-editor.md), en revanche, une nouvelle ligne ou une ligne CSV portant la date et le type de l'un de vos événements met à jour cet événement.
 
-Après **Modifier celui-ci**, le champ **Événement lié** affiche l'événement avec ses nouvelles valeurs.
+Après **Modifier celui-ci**, le champ **Événement Lié** affiche l'événement avec ses nouvelles valeurs.
 
 ---
 

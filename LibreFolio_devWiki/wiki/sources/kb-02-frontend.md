@@ -18,7 +18,7 @@ Comprehensive overview of LibreFolio's SvelteKit frontend covering: directory st
 
 ### Store Patterns
 - **TimeSeriesStore** ([[concepts/timeseries-store-pattern]]): Generic class for client-side time-series caching with gap-detection, delta-fetching, merge idempotence
-- **EditBuffer** ([[concepts/editbuffer-pattern]]): Bidirectional inline editor pattern (click → CSV ↔ form), bulk save
+- **EditBuffer** ([[concepts/editbuffer-pattern]]): Bidirectional inline editor pattern (click → CSV ↔ form), bulk save *(the class was removed unused in 1.5; the pattern is `DataEditor`'s row status)*
 - **Svelte 5 Runes** ([[concepts/svelte5-runes]]): Files with `.svelte.ts` extension use `$state`, `$derived` (chartSettingsStore, toastStore)
 
 ### Component Architecture

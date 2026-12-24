@@ -382,7 +382,6 @@ def build_score(scenario: ExactPlannerScenario, view: ExactPolicyView, evaluatio
     after_deviation, after_at = _largest_deviation(after_items, wealth)
     return RebalancerScoreSummary(
         distance_weight=ratio_to_exact_number(fidelity.distance_weight) if weighted else None,
-        target_distance=ratio_to_exact_number(score["target_distance"]),
         # D/R; at R = 0 every item and N are 0, so D is 0 and so is D/R (SLIP-0 §5.2.2).
         distance_per_wealth=ratio_to_money(zero_reference_share(score["target_distance"], wealth), currency),
         wealth_loss=ratio_to_money(score["wealth_loss"], currency),

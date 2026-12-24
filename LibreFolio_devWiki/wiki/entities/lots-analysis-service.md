@@ -2,7 +2,7 @@
 title: "Lots Analysis Service"
 category: entity
 type: service
-updated: 2026-10-19
+updated: 2026-12-24
 tags: [backend, fifo, lots, orchestration, fx, wac, average-cost, data-quality, financial-math]
 related:
   - entities/fifo-lot-engine
@@ -46,6 +46,9 @@ the DTOs (summaries, Gantt, event rows) and the lots data-quality report ([[deci
 
 `backend/app/services/portfolio/lots_analysis_service.py` (moved by T-SG, lane 63, 1.4; 1 864 lines on 2026-12-10; ~1980 lines at the v4 ingest; 2 032 lines on 2026-10-07; 2 274 before
 T-1's cut, 1 172 at `4bc7be91b`, 1 375 on 2026-11-07), plus its math in `backend/app/services/financial_math/lots/`.
+
+*2026-12-24 (release 1.5):* the service has 713 lines; its loading is in `lots_analysis_inputs.py` and its rows in
+`lots_analysis_rows.py`.
 
 ## Key Interfaces
 
@@ -154,6 +157,14 @@ T-1's cut, 1 172 at `4bc7be91b`, 1 375 on 2026-11-07), plus its math in `backend
   `ASSET_COST_LINKED_PARENT_AFTER_RANGE`) from an unknown one (the ladder), and to know an income of amount 0, which
   `_load_income_transactions` leaves out — [[decisions/linked-charge-lots-step-zero]].
 
+- **Release 1.5 (12/2026).**
+  - *Contract*: the custody, price and performance analyses are gone from the API (422 when asked): nothing read them
+    (`344a980b5`). The notes above on those histories are history.
+  - *Cost of a lot*: known, free reward, or unknown (`lots/cost_basis.py`), so «free» is never read as «missing». The return
+    of a selection is the sum of the gains over the sum of the costs, and a cost of zero or less has no return.
+  - *From the backend, no longer from the browser*: the state of each lot after each event, and the row of a group of
+    rewards (`lots/reward_groups.py`) — [[concepts/backend-only-calculations]].
+
 ## Source files
 
 | Role | Path |
@@ -172,3 +183,5 @@ T-1's cut, 1 172 at `4bc7be91b`, 1 375 on 2026-11-07), plus its math in `backend
 | Pure tests (WAC lines and their gaps) | `backend/test_scripts/test_services/test_lots_analysis_pure.py` |
 | Lots WAC lines of the #32 case (L1–L3) | `backend/test_scripts/test_services/test_financial/test_portfolio_cost_currency.py` |
 | Developer docs | `mkdocs_src/docs/developer/backend/transactions/lots_analysis_service/index.md` |
+| Loading and rows (1.5) | `backend/app/services/portfolio/lots_analysis_inputs.py`, `backend/app/services/portfolio/lots_analysis_rows.py` |
+| Cost basis, reward groups (1.5) | `backend/app/services/financial_math/lots/cost_basis.py`, `backend/app/services/financial_math/lots/reward_groups.py` |

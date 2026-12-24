@@ -67,9 +67,13 @@ revela qué cuentas existen.
 - **el nombre de usuario y la dirección de correo cuentan por separado**, incluso para una misma cuenta: quien adivina su contraseña
   tiene, desde cada dirección, 10 intentos con el nombre de usuario y 10 con la dirección de correo cada 15 minutos, siempre dentro de los 50 de
   esa dirección. Las mayúsculas y minúsculas no importan: `Alice` y `alice` comparten un mismo recuento;
-- **se guardan en memoria**, por cada proceso del servidor: un reinicio olvida todos los recuentos, lo que también permite a un usuario que
-  no puede esperar volver a entrar de inmediato. Con varios procesos del servidor (`./dev.py server --workers N`), cada uno mantiene sus
-  propios recuentos, así que los límites son N veces estos; la imagen de Docker ejecuta uno.
+- **la espera es en tiempo real**: sigue corriendo mientras el servidor está apagado o la máquina está suspendida, y un reinicio no la termina;
+- **un solo recuento para toda la instancia**, también con varios procesos del servidor (`./dev.py server --workers N`).
+
+??? info "Si cambia la fecha del servidor"
+
+    La espera sigue la fecha del servidor. Cuando la fecha retrocede, una espera en curso vuelve a empezar desde ese momento:
+    15 minutos como máximo. Cuando avanza, la espera termina antes.
 
 **Detrás de un proxy inverso**, la dirección que cuenta es la del visitante, tal como la lee LibreFolio.
 

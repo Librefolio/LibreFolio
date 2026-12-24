@@ -14,6 +14,8 @@ NULL for every account that existed before) records when a link was clicked.
   account still waits, and «resend» works at once.
 - ``confirm_email()`` — the link: the account active, ``email_verified_at`` set, its other verification tokens revoked.
 - ``resend_verification()`` — the login's «resend»: the password checked as the login checks it, then a new link.
+- ``resend_to_waiting()`` — the same for who comes back from the sign-in provider, whose ticket stands for the password;
+  ``confirm_by_provider()`` — the provider verified the address meanwhile: no link needed.
 - ``registration_email_verdict()`` — whether a registration's email may go: the client address's counter and the
   instance's hourly budget, the same two «resend» looks at, and the wait when either refuses.
 - ``ensure_verification_can_be_enabled()`` — the option turns on only while an email with a link can go out.
@@ -35,7 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from backend.app.db.models import AccountToken, AccountTokenPurpose, User
 from backend.app.db.session import get_async_engine
 from backend.app.schemas.settings import SETTINGS_REGISTRY
-from backend.app.services.accounts import login_throttle, token_service, user_service
+from backend.app.services.accounts import login_throttle, password_login, token_service, user_service
 from backend.app.services.accounts.auth_service import verify_password_or_dummy
 from backend.app.services.accounts.global_settings_service import get_setting_value
 from backend.app.services.email import delivery
@@ -43,8 +45,9 @@ from backend.app.services.email.delivery import EmailError, EmailRateLimitedErro
 from backend.app.services.email.flows import account_language, link_ttl, require_email
 from backend.app.services.email.links import email_link, links_state, require_links
 from backend.app.services.email.messages import build_verification
+from backend.app.services.platform.attempt_store import StoredWindowLimiter, one_decision
 from backend.app.utils.datetime_utils import utcnow
-from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
+from backend.app.utils.runtime.rate_window import RateDecision
 
 logger = structlog.get_logger(__name__)
 
@@ -56,7 +59,7 @@ VERIFICATION_EMAILS_PER_HOUR = 3
 #: Per recipient mailbox (``delivery.mailbox_budget_key()``: the aliases of one mailbox count together): 3 verification
 #: emails an hour, whatever account they are for, since several accounts may give the same mailbox, as with
 #: ``flows.FORGOT_BY_MAILBOX``. Counted on the emails that went out.
-VERIFICATION_BY_MAILBOX = SlidingWindowLimiter(3, 60 * 60)
+VERIFICATION_BY_MAILBOX = StoredWindowLimiter("verification.mailbox", 3, 60 * 60)
 # The activation emails per client address are counted by ``delivery.ADDRESS_BUDGET`` (``LIBREFOLIO_SIGNUP_EMAILS_PER_ADDRESS``,
 # 20 an hour by default, developer decision 23/10), the one count shared by a registration, «send the link again» and
 # «forgot password»; past it the account of a registration is still created and waits, its email held.
@@ -245,13 +248,13 @@ async def _issue_and_send(session: AsyncSession, user: User, now: datetime, *, n
     """
     state = await require_email()
     links = require_links()
-    budget = delivery.budget_status(state.max_per_hour)
+    budget = await asyncio.to_thread(delivery.budget_status, state.max_per_hour)
     if not budget.allowed:
         raise EmailRateLimitedError(budget.retry_after)
     # Read now: a rollback expires ``user``, and an async session cannot reload it.
     user_id, address = user.id, user.email
     mailbox = delivery.mailbox_budget_key(address)
-    by_mailbox = VERIFICATION_BY_MAILBOX.peek(mailbox)
+    by_mailbox = await asyncio.to_thread(VERIFICATION_BY_MAILBOX.peek, mailbox)
     if not by_mailbox.allowed:
         raise EmailRateLimitedError(by_mailbox.retry_after)
     # The first write takes SQLite's lock: what follows sees every request that wrote before this one.
@@ -278,7 +281,7 @@ async def _issue_and_send(session: AsyncSession, user: User, now: datetime, *, n
             await session.rollback()
             raise VerificationUserLimitError()
     if count_address:
-        spent = delivery.address_budget_hit(client_address)
+        spent = await asyncio.to_thread(delivery.address_budget_hit, client_address)
         if not spent.allowed:
             await session.rollback()
             raise EmailRateLimitedError(spent.retry_after)
@@ -301,7 +304,7 @@ async def _issue_and_send(session: AsyncSession, user: User, now: datetime, *, n
         await session.execute(update(AccountToken).where(AccountToken.id == token_id).values(email=None))
         await session.commit()
         raise
-    VERIFICATION_BY_MAILBOX.hit(mailbox)
+    await asyncio.to_thread(VERIFICATION_BY_MAILBOX.hit, mailbox)
     logger.info("Verification link emailed", user_id=user_id, token_id=token_id, language=language)
     return language
 
@@ -328,14 +331,16 @@ async def registration_email_verdict(address: str | None) -> RegistrationEmailVe
     refuses, ``retry_after`` is the longest of the waits of the counters that refused. Never raises.
     """
     state = await asyncio.to_thread(delivery.email_config_state)
-    by_address = delivery.address_budget_peek(address)
-    by_instance = delivery.instance_budget_peek(state)
+
+    def counters() -> tuple[RateDecision, RateDecision | None]:
+        by_address, by_instance = delivery.address_budget_peek(address), delivery.instance_budget_peek(state)
+        if by_address.allowed and (by_instance is None or by_instance.allowed):
+            by_address = delivery.address_budget_hit(address)
+        return by_address, by_instance
+
+    by_address, by_instance = await asyncio.to_thread(one_decision, counters)
     if by_address.allowed and (by_instance is None or by_instance.allowed):
-        spent = delivery.address_budget_hit(address)
-        if spent.allowed:
-            return RegistrationEmailVerdict(allowed=True)
-        # Another registration took the last unit between the peek and the hit
-        by_address = spent
+        return RegistrationEmailVerdict(allowed=True)
     return RegistrationEmailVerdict(
         allowed=False,
         retry_after=delivery.longest_wait(by_address, by_instance),
@@ -408,6 +413,30 @@ async def confirm_email(session: AsyncSession, token: str, *, now: datetime | No
     return user
 
 
+async def confirm_by_provider(session: AsyncSession, user: User, *, now: datetime | None = None) -> None:
+    """The sign-in provider verified the address ``user`` waits for: the account active, as with its own link. Flushed, not
+    committed.
+
+    ``VerificationAccountDisabledError`` when it stopped waiting meanwhile; ``VerificationUserLimitError`` when its place
+    was gone with its expired link and the instance is full. The caller rolls back.
+    """
+    moment = now or utcnow()
+    held = await holds_place(session, user, now=moment)
+    if not await token_service.revoke_tokens(session, user_id=user.id, purpose=VERIFICATION, now=moment):
+        raise VerificationAccountDisabledError()
+    user.is_active = True
+    user.email_verified_at = moment
+    session.add(user)
+    await session.flush()
+    if not held:
+        from backend.app.services.accounts.registration_service import user_usage  # noqa: PLC0415 — it calls this module
+
+        usage = await user_usage(session, now=moment)
+        if usage.max_users is not None and usage.used > usage.max_users:
+            raise VerificationUserLimitError()
+    logger.info("Email verified by the sign-in provider", user_id=user.id)
+
+
 async def resend_verification(session: AsyncSession, *, identifier: str, password: str, address: str | None, now: datetime | None = None) -> str:
     """The login's «resend»: a new verification link by email, for whoever gives the account's password.
 
@@ -426,28 +455,49 @@ async def resend_verification(session: AsyncSession, *, identifier: str, passwor
     # Only looked at here, to answer at once with the time to wait: the address's counter counts the emails that go, not the
     # tries (wrong passwords have their own limit, ``login_throttle``). The hit is in ``_issue_and_send``, when the email
     # is about to leave.
-    decision = delivery.address_budget_peek(address)
+    decision = await asyncio.to_thread(delivery.address_budget_peek, address)
     if not decision.allowed:
         # The wait is the longest of the counters that stop the request: the instance's budget too, when it is spent
         state = await asyncio.to_thread(delivery.email_config_state)
-        raise EmailRateLimitedError(delivery.longest_wait(decision, delivery.instance_budget_peek(state)))
+        raise EmailRateLimitedError(delivery.longest_wait(decision, await asyncio.to_thread(delivery.instance_budget_peek, state)))
     # The sign-in's limit (F15): the password is guessed no faster here than at the sign-in, refused before it is checked
-    refused = login_throttle.refusal(identifier, address)
+    refused = await asyncio.to_thread(login_throttle.refusal, identifier, address)
     if refused is not None:
         raise EmailRateLimitedError(refused.retry_after)
     user = await user_service.get_user_by_username_or_email(session, identifier)
-    password_ok = await asyncio.to_thread(verify_password_or_dummy, password, user.hashed_password if user else None)
+    hashed_password = user.hashed_password if user else None
+    # As at the sign-in: a password its account may not use is a wrong one, after the same check
+    allowed = await password_login.password_allowed(session, is_superuser=user is not None and user.is_superuser)
+    # Counted before the check, given back if it is right; an unknown identifier counts as a wrong password does: the
+    # count tells nothing of who has an account.
+    try:
+        password_ok = await asyncio.to_thread(login_throttle.check_password, identifier, address, lambda: verify_password_or_dummy(password, hashed_password) and allowed)
+    except login_throttle.TooManyAttemptsError as exc:
+        raise EmailRateLimitedError(exc.retry_after) from None
     if not password_ok or user is None:
-        # An unknown identifier counts as a wrong password does: the count tells nothing of who has an account.
-        login_throttle.record_failure(identifier, address)
         # Logged as the login logs its failures, without the identifier: monitoring that watches them sees these too.
         logger.warning("Verification resend refused: wrong credentials")
         raise VerificationCredentialsError()
-    login_throttle.record_success(identifier, address)
+    await asyncio.to_thread(login_throttle.record_success, identifier, address)
     if user.is_active:
         raise EmailVerificationNotNeededError()
     if not await awaiting_verification(session, user):
         raise VerificationAccountDisabledError()
+    return await _send_again(session, user, moment, address)
+
+
+async def resend_to_waiting(session: AsyncSession, user: User, *, address: str | None, now: datetime | None = None) -> str:
+    """«Resend» for who has just come back from the sign-in provider: the ticket stands for the password, which the account
+    may not have. ``user`` waits for its link; the same limits and errors as ``resend_verification`` after its password."""
+    decision = await asyncio.to_thread(delivery.address_budget_peek, address)
+    if not decision.allowed:
+        raise EmailRateLimitedError(decision.retry_after)
+    return await _send_again(session, user, now or utcnow(), address)
+
+
+async def _send_again(session: AsyncSession, user: User, moment: datetime, address: str | None) -> str:
+    """A new link to an account that waits, whoever asks already known: the configuration, the per-account limits, and a
+    place again when the old link expired."""
     await require_email()
     require_links()
     retry_after = _per_account_retry_after(await _emailed_in_last_hour(session, user.id, moment), moment)

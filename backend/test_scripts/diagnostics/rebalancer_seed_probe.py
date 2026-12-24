@@ -150,7 +150,7 @@ def executable(scenario, evaluation) -> bool:
         planner._executable_steps(
             scenario,
             planner_report.build_ledger_rows(evaluation),
-            planner_report.build_rounding_top_ups(scenario, rounding_top_ups(scenario, evaluation)),
+            planner_report.build_rounding_top_ups(rounding_top_ups(scenario, evaluation)),
             planner_report.build_funding_actions(scenario, evaluation, sequence),
             rebalancer_report.build_transfers(evaluation, sequence),
             planner_report.build_conversions(scenario, evaluation, sequence),

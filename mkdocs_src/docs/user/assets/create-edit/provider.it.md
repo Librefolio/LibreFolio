@@ -69,7 +69,7 @@ paesi non vengono confrontati qui: appartengono al [profilo dell'asset](profile-
 
     - **Ogni domanda viene posta una sola volta.** Quando un risultato di ricerca porta un ISIN diverso da quello nel
       modulo, LibreFolio chiede prima quale sia quello principale, e il confronto non lo chiede di nuovo.
-    - **Units per single price viene proposto, mai compilato.** Una differenza con il suggerimento del provider (o, in
+    - **Il campo Unità per singolo prezzo viene proposto, mai compilato.** Una differenza con il suggerimento del provider (o, in
       assenza di esso, con 100 per un'obbligazione e 1 per qualsiasi altro tipo) è una riga spuntata con una nota che ne
       dà il motivo. Togli la spunta per mantenere il tuo valore.
 

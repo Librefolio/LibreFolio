@@ -24,7 +24,7 @@ An info notice tells you how many rows were imported this way. The starting bala
 
 The account file is optional. With the securities file alone, every row with money is imported this way, and a notice says that no account export was uploaded. You can add the account file later: see [A second import](#second-import).
 
-## 🧮 A starting balance worked out for you
+## 🧮 A starting balance worked out for you {: #a-starting-balance-worked-out-for-you }
 
 The Excel export states your **Saldo Iniziale**; the CSV does not. When a CSV starts **before** the first balance of your Excel file, LibreFolio works out the balance of the day before the CSV starts: the Excel balance, less what the account rows in between moved. A warning shows the figure and the two dates, so you can compare it with your bank statement.
 
@@ -40,6 +40,6 @@ Days that no account file covers between the two (a weekend, a month you did not
     If you imported Crédit Agricole with an earlier version and want the history before your account export, delete this broker's Crédit Agricole transactions and import again.
 
 <nav class="lf-step-nav" markdown>
-[← Crédit Agricole](index.md){ .lf-step-nav__prev }
-[Export from the bank →](export-from-the-bank.md){ .lf-step-nav__next }
+[← Export from the bank](export-from-the-bank.md){ .lf-step-nav__prev }
+[Upload the set →](index.md#upload-the-set){ .lf-step-nav__next }
 </nav>

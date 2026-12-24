@@ -246,6 +246,7 @@ class BRDeleteResult(BaseDeleteResult):
     """
 
     id: int = Field(..., description="Broker ID")
+    deleted_count: int | None = Field(default=None, ge=0, exclude=True, description="Number of brokers deleted: always 0 or 1")
     transactions_deleted: int = Field(default=0, ge=0, description="Number of transactions cascade-deleted (only when force=True)")
     transaction_count: int = Field(default=0, ge=0, description="Number of transactions blocking deletion (when success=false and force was not used)")
 

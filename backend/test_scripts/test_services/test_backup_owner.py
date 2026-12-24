@@ -211,6 +211,13 @@ def a_not_merged(monkeypatch: pytest.MonkeyPatch, owner: ModuleType) -> list[str
 # =============================================================================
 
 
+@pytest.fixture(autouse=True)
+def within_the_24_hours(monkeypatch) -> None:
+    """The hand-written states are confirmed on a fixed date: the clock of the restore stays just after it, within the 24
+    hours a confirmation is valid (``test_backup_confirmation_expiry.py`` tests its end)."""
+    monkeypatch.setattr(apply_module(), "_now", lambda: CONFIRMED_AT + timedelta(hours=1))
+
+
 @pytest.fixture
 def owner() -> ModuleType:
     """``instance_backup.owner``; before B5-1 the test fails here with the ``ImportError``, never a skip."""

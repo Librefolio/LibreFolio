@@ -35,26 +35,52 @@
       "exposures": [
         {
           "dimension": "asset_type",
-          "category_id": "equity",
-          "label": "Equity",
-          "weight": "1",
-          "provenance_id": "prov-manual"
+          "provenance_id": "prov-manual",
+          "category_ids": [
+            "equity"
+          ],
+          "weights": [
+            "1"
+          ]
         },
         {
           "dimension": "sector",
-          "category_id": "broad",
-          "label": "Broad",
-          "weight": "1",
-          "provenance_id": "prov-manual"
+          "provenance_id": "prov-manual",
+          "category_ids": [
+            "broad"
+          ],
+          "weights": [
+            "1"
+          ]
         },
         {
           "dimension": "geography",
-          "category_id": "unknown",
-          "label": "Unknown",
-          "weight": "1",
-          "provenance_id": "prov-manual"
+          "provenance_id": "prov-manual",
+          "category_ids": [
+            "unknown"
+          ],
+          "weights": [
+            "1"
+          ]
         }
       ]
+    }
+  ],
+  "exposure_labels": [
+    {
+      "dimension": "asset_type",
+      "category_id": "equity",
+      "label": "Equity"
+    },
+    {
+      "dimension": "sector",
+      "category_id": "broad",
+      "label": "Broad"
+    },
+    {
+      "dimension": "geography",
+      "category_id": "unknown",
+      "label": "Unknown"
     }
   ],
   "brokers": [

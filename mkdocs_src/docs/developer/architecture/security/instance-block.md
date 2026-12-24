@@ -53,6 +53,7 @@ So the allow-list `ALLOWED_WHEN_BLOCKED` is a `frozenset` of endpoint functions.
 | Endpoints | Functions | For |
 |-----------|-----------|-----|
 | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | `auth.login`, `auth.logout`, `auth.get_me` | Signing in and out, and who is signed in |
+| `GET /auth/oidc/start`, `GET /auth/oidc/callback` | `auth_oidc.start`, `auth_oidc.callback` | Signing in through the external provider, for an account [already linked and active](sign-in-provider.md#provider-closed) |
 | `POST /auth/tokens/inspect`, `POST /auth/password-reset` | `auth.inspect_link_token`, `auth.reset_password_with_link` | A link already sent: read it, or set a new password with a reset link (1) |
 | `DELETE /auth/users/me`, `GET /auth/users/me/deletion-preview` | `auth.delete_own_account`, `auth.preview_own_account_deletion` | Deleting one's own account, and seeing first what it would delete; the block page has no button for it yet |
 | `POST /backup/instance`, `GET /backup/instance/options`, `GET /backup/instance/jobs`, `GET /backup/instance/jobs/{job_id}`, `GET /backup/instance/jobs/{job_id}/file`, `DELETE /backup/instance/jobs/{job_id}` | `backup_instance.start_instance_backup`, `backup_instance.get_instance_backup_options`, `backup_instance.list_instance_backups`, `backup_instance.get_instance_backup_job`, `backup_instance.download_instance_backup`, `backup_instance.delete_instance_backup_job` | The administrator's full backup (2) |
@@ -112,12 +113,17 @@ The public routes outside the list:
 - `POST /email/verification/confirm`, which [spends a verification link](../../backend/email/api.md#api-verification-confirm);
 - `POST /email/verification/resend`, which [sends the verification email again](../../backend/email/api.md#api-verification-resend)
   with the sign-in's credentials instead of a session;
+- `POST /auth/oidc/invite` and `POST /auth/oidc/reset-link`, the rounds to the sign-in provider that
+  [begin from a link](sign-in-provider.md#provider-link);
 - `GET /auth/address-probe` and `GET /auth/address-probe.png`, `GET /utilities/*`, `GET /ai-export/catalog`.
 
 From them, a caller without a session can tell that the instance is blocked, and nothing more: they return no data.
 The protected routes and the routes of the list do not reveal the block: `/system/instance`, `/system/info` and
-`/system/ready` answer as on any other instance. Only the wake-up (`status: "blocked"`) and the outcome of a restore
-(`waiting: "instance_blocked"`) tell, and only to the holder of their token or ticket.
+`/system/ready` answer as on any other instance. Three tell, each to one caller only:
+
+- the wake-up (`status: "blocked"`) and the outcome of a restore (`waiting: "instance_blocked"`), to the holder of their
+  token or ticket;
+- the return from the sign-in provider (`/?auth_error=instance_blocked`), to a person the provider has just signed in.
 
 ## 🧾 The Block Page {: #block-page }
 
@@ -153,7 +159,8 @@ The list is short on purpose; any addition goes through the developer first.
   panel. The routes of a restore (`/backup/restore/…`: upload, check, confirmation, status, cancellation, restart) stay
   out, and nobody stops the server through the API.
 - **A restore confirmed before the block waits.** The startup step reads `LIBREFOLIO_BLOCKED` and leaves it waiting
-  (`instance_blocked`) until the first start after the unblock ([Restoring a Backup](backup-restore.md#backup-restore)).
+  (`instance_blocked`) until the first start after the unblock, at most 24 hours from its confirmation
+  ([The State of a Restore](backup-restore-apply.md#backup-restore-expiry)).
 - **The outcome stays readable.** When the block takes effect at the restart a page asked, that page's session may be
   gone (without `JWT_SECRET` every start ends them) and the status route answers `401` or `423`. So the page reads
   `instance_blocked` from `GET /backup/restore/outcome`, with its ticket.
@@ -281,12 +288,12 @@ when the state can be read or there is none, and never raises.
 
 - The answer is kept for the whole process; `restore_interrupted()` returns it, `False` in a process that never probed.
 - When the state cannot be read, the step logs one error with the `reason` (`io`, `not_a_file`, `invalid`), never the
-  state's content: `The state of the restore cannot be read: LibreFolio serves no data until the administrator runs
-  ./dev.py backup pending --recover previous`. It never stops the start.
+  state's content: `The state of the restore cannot be read: LibreFolio serves no data. ./dev.py backup pending
+  says what to do`. It never stops the start.
 - A state made readable while the process runs counts only at the next start. The way out is
-  `./dev.py backup pending --recover previous` with LibreFolio stopped, then a restart. For a restore applied behind a
-  [safety backup](backup-restore-apply.md#backup-restore-safety-backup) it moves no folder: the data of before is in
-  that backup.
+  the owner of `.restore/` put right for `io`, `./dev.py backup pending --recover previous` with LibreFolio stopped for
+  the other reasons, then a restart. The recovery moves no folder: the data of before is in the
+  [safety backup](backup-restore-apply.md#backup-restore-safety-backup).
 
 **The start.** While `restore_interrupted()`, `STARTUP_STEPS` skips what repairs, writes or warms up the data:
 `post-migration-fixes` and `lone-transfer-legs` (`skip_when=restore_interrupted`), and the seven steps of

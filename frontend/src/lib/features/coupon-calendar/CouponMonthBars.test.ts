@@ -4,6 +4,8 @@
  *
  * Pinned:
  * - it draws (ECharts' `setOption` is called) and publishes the chosen month on its root (`data-selected`);
+ * - the months on screen (`data-zoom`) follow the chart's measured width (`clientWidth` and `ResizeObserver` are stubbed:
+ *   jsdom has neither size), and the user's zoom survives a resize and a redraw, until the opening window itself changes;
  * - a click on a month goes out through `onpick(key)`, a click on the chosen month through `onpick(null)`;
  * - privacy: the money axis and the tooltip are masked while it is on (no digit of an amount, the mask instead), and the
  *   chart is drawn again, with the digits, when it goes off.
@@ -23,6 +25,7 @@ import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest
 type Listener = (params: unknown) => void;
 
 interface FakeChart {
+    getOption: () => Record<string, unknown>;
     setOptionCalls: {option: Record<string, unknown>; opts: unknown}[];
     listeners: Map<string, Listener[]>;
     zrListeners: Map<string, Listener[]>;
@@ -87,7 +90,7 @@ import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import {setRoleReader} from '$lib/theme/roleColors';
 import {invented} from './portfolioCoupons.fixture';
-import {monthBars, type MonthBar} from './couponMonthBars';
+import {MONTH_SLOT_PX, monthBars, PLOT_MARGIN_PX, type MonthBar} from './couponMonthBars';
 import CouponMonthBars from './CouponMonthBars.svelte';
 
 const WAIT = {timeout: 2_000};
@@ -105,7 +108,7 @@ function bars(): MonthBar[] {
 const DECEMBER = () => bars().findIndex((bar) => bar.key === '2026-12');
 
 function mount(props: Record<string, unknown> = {}) {
-    return render(CouponMonthBars, {bars: bars(), currency: 'EUR', testId: 'bars', ...props});
+    return render(CouponMonthBars, {bars: bars(), currency: 'EUR', reference: '2026-12-15', testId: 'bars', ...props});
 }
 
 const root = () => screen.getByTestId('bars');
@@ -163,7 +166,7 @@ describe('CouponMonthBars — drawing and choosing', () => {
         const {rerender} = mount();
         await firstDraw();
         expect(root()).toHaveAttribute('data-selected', '');
-        await rerender({bars: bars(), currency: 'EUR', testId: 'bars', selected: '2026-12'});
+        await rerender({bars: bars(), currency: 'EUR', reference: '2026-12-15', testId: 'bars', selected: '2026-12'});
         expect(root()).toHaveAttribute('data-selected', '2026-12');
     });
 
@@ -236,5 +239,86 @@ describe('CouponMonthBars — privacy', () => {
 
         await waitFor(() => expect(chart.setOptionCalls.length, 'privacy on did not redraw the bars').toBeGreaterThan(drawn), WAIT);
         expect(tooltipText(last(), DECEMBER())).toContain(PRIVACY_PLACEHOLDER);
+    });
+});
+
+describe('CouponMonthBars — the months on screen', () => {
+    /** The chart's width, as jsdom would not measure it, and the observers to tell when it changes. */
+    let width = 0;
+    const observers = new Set<() => void>();
+    const widthFor = (months: number) => PLOT_MARGIN_PX + months * MONTH_SLOT_PX;
+
+    class FakeResizeObserver {
+        private readonly notify: () => void;
+        constructor(callback: ResizeObserverCallback) {
+            this.notify = () => callback([], this as unknown as ResizeObserver);
+        }
+        observe() {
+            observers.add(this.notify);
+        }
+        unobserve() {}
+        disconnect() {
+            observers.delete(this.notify);
+        }
+    }
+
+    beforeEach(() => {
+        vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+        vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => width);
+        vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => 220);
+    });
+
+    afterEach(() => {
+        observers.clear();
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    function resize(next: number): void {
+        width = next;
+        for (const notify of [...observers]) notify();
+    }
+
+    type Zoom = {startValue: number; endValue: number};
+    const zoomOf = (option: Record<string, unknown>) => (option.dataZoom as Zoom[])[0];
+
+    it('opens on the months that fit its width, and follows the width', async () => {
+        // Eight bars: 2026-01, -06, -11, -12, 2027-01, -02, -03, -06
+        width = widthFor(6);
+        mount();
+        await firstDraw();
+        // Not all eight fit: from last month before «a» (2026-11), filled back from the last bar when needed
+        await waitFor(() => expect(root()).toHaveAttribute('data-zoom', '2026-11/2027-06'), WAIT);
+        await waitFor(() => expect(zoomOf(last())).toMatchObject({startValue: 2, endValue: 7}), WAIT);
+
+        resize(widthFor(3));
+        await waitFor(() => expect(root()).toHaveAttribute('data-zoom', '2026-11/2027-01'), WAIT);
+        await waitFor(() => expect(zoomOf(last())).toMatchObject({startValue: 2, endValue: 4}), WAIT);
+
+        resize(widthFor(30));
+        await waitFor(() => expect(root()).toHaveAttribute('data-zoom', '2026-01/2027-06'), WAIT);
+    });
+
+    it('keeps the user’s zoom through a resize and a redraw, until the opening window changes', async () => {
+        width = widthFor(6);
+        const {rerender} = mount();
+        const chart = await firstDraw();
+        await waitFor(() => expect(root()).toHaveAttribute('data-zoom', '2026-11/2027-06'), WAIT);
+
+        // The user zooms: ECharts moves its own window, then says so
+        Object.assign(zoomOf(chart.getOption()), {startValue: 1, endValue: 3});
+        for (const listener of [...(chart.listeners.get('datazoom') ?? [])]) listener({});
+        await waitFor(() => expect(root()).toHaveAttribute('data-zoom', '2026-06/2026-12'), WAIT);
+
+        resize(widthFor(3));
+        const drawn = chart.setOptionCalls.length;
+        setPrivacyEnabled(true);
+        await waitFor(() => expect(chart.setOptionCalls.length).toBeGreaterThan(drawn), WAIT);
+        expect(root()).toHaveAttribute('data-zoom', '2026-06/2026-12');
+        expect(zoomOf(last())).toMatchObject({startValue: 1, endValue: 3});
+
+        // Another period: the zoom is the new opening window's, at the width of now
+        await rerender({bars: bars(), currency: 'EUR', reference: '2026-12-15', testId: 'bars', open: {from: '2026-12', to: '2027-06'}});
+        await waitFor(() => expect(root()).toHaveAttribute('data-zoom', '2026-11/2027-01'), WAIT);
     });
 });

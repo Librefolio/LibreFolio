@@ -23,7 +23,7 @@ El formulario de transacción añade o edita una transacción —o un par vincul
 
 1. Elige el **Tipo** y después el **Bróker**, si aún no está establecido.
 2. Completa la sección **Obligatorio**: la **Fecha**, el **Activo** y su cantidad cuando el tipo la tenga, y el importe en efectivo.
-3. Abre **Opcional** para las **Etiquetas**, una **Descripción** o, en dividendos, intereses y ajustes, un **Evento vinculado**.
+3. Abre **Opcional** para las **Etiquetas**, una **Descripción** o, en dividendos, intereses y ajustes, un **Evento Enlazado**.
 4. Haz clic en **Aplicar** para colocar la fila en el espacio de trabajo; **Guardar todo** en el espacio de trabajo la guarda.
 
 Algunas reglas agilizan la introducción:
@@ -32,7 +32,7 @@ Algunas reglas agilizan la introducción:
 - **Escribe números positivos** — el formulario añade el signo menos donde sale dinero o unidades: el pago de una compra, las unidades de una venta, un retiro, una comisión, un impuesto. Solo la cantidad de un **Ajuste** lleva signo: positiva añade unidades, negativa las quita.
 - **Comprobaciones sobre la marcha** — una vez rellenados los campos obligatorios, el formulario comprueba la entrada con tu libro mayor y las demás filas del espacio de trabajo, y enumera cualquier problema en la parte superior. Un valor que no puede leer, o con el signo incorrecto, se vuelve rojo y **Aplicar** espera: consulta [Validar ahora](#validate-now).
 - **¿Falta el bróker o el activo?** — **Crear nuevo** en la lista de brókers, o **Nuevo activo** en la lista de activos, lo crea sin salir del formulario.
-- **¿Falta un evento?** — **+ Nuevo evento** en el campo **Evento vinculado** crea el evento del activo y lo vincula. Si el activo ya tiene un evento de ese tipo en esa fecha, la ventana muestra ese en su lugar, sin sobrescribirlo nunca: úsalo, o edítalo si lo introdujiste a mano ([Nuevo evento desde una transacción](../assets/detail/events.md#new-event)).
+- **¿Falta un evento?** — **+ Nuevo evento** en el campo **Evento Enlazado** crea el evento del activo y lo vincula. Si el activo ya tiene un evento de ese tipo en esa fecha, la ventana muestra ese en su lugar, sin sobrescribirlo nunca: úsalo, o edítalo si lo introdujiste a mano ([Nuevo evento desde una transacción](../assets/detail/events.md#new-event)).
 
 ??? info "📅 Fechas que el formulario rechaza o pone en duda"
 

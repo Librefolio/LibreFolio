@@ -69,7 +69,7 @@ Each setting type has a component that handles its own UI and events:
 | **`SettingSelect`** | Generic dropdown (uses `SimpleSelect`) |
 | **`SettingCurrency`** | Searchable currency selector (uses `CurrencySearchSelect`, which loads its own options) |
 | **`SettingTheme`** | Radio buttons for Light/Dark/Auto theme with visual preview |
-| **`SettingNumber`** | Number input, `int` or `float`, with `min`, `max`, `step` and `unit` |
+| **`SettingNumber`** | Number input, `int` or `float`, with `min`, `max`, `step` and `unit`; `attention` draws a dot beside the label, named by that text |
 | **`SettingToggle`** | Boolean toggle switch (`Switch`) |
 
 **Common props of the field components:**

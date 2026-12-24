@@ -10,6 +10,7 @@ from backend.app.api.v1 import (
     ai_export,
     assets,
     auth,
+    auth_oidc,
     backup,
     brokers,
     email,
@@ -47,6 +48,7 @@ router = APIRouter(dependencies=[Depends(refuse_when_blocked), Depends(refuse_wh
 
 # Include sub-routers
 router.include_router(auth.router)  # Auth first (no prefix, uses /auth)
+router.include_router(auth_oidc.router)  # The sign-in through an external provider, /auth/oidc
 router.include_router(address_probe_image.router)  # The address probe as an image, /auth/address-probe.png (H-55 v2)
 router.include_router(ai_export.router)
 router.include_router(settings.router)  # Settings

@@ -836,24 +836,6 @@ def test_objective_cascade_stage_order(build_scenario) -> None:
 # --------------------------------------------------------------------------
 
 
-def test_scope_error_for_non_primary_purpose() -> None:
-    """A `pac`/`proportional` scenario is otherwise perfectly in-scope, but
-    a `deployment`-purpose view isn't -- isolates the *second* `if` in
-    `_require_supported_scope` from the product/policy check (which this
-    scenario passes).
-    """
-    scenario = _pac_scenario()
-    primary_view = build_exact_policy_view(scenario)
-    baseline_candidate = _candidate(primary_view, {}, candidate_id="baseline:zero")
-    deployment_view = build_exact_policy_view(scenario, purpose="deployment", baseline=baseline_candidate, view_id="view:deployment-probe")
-
-    assert deployment_view.product == "pac"
-    assert deployment_view.policy == "proportional"
-    assert deployment_view.purpose == "deployment"
-    with pytest.raises(PolicyProgramScopeError, match="primary purpose"):
-        compile_policy_program(scenario, deployment_view)
-
-
 def test_scope_error_for_non_proportional_policy() -> None:
     scenario = _min_fragmentation_scenario()
     view = build_exact_policy_view(scenario)
@@ -864,8 +846,8 @@ def test_scope_error_for_non_proportional_policy() -> None:
 
 
 def test_scope_opens_for_the_rebalancer_primary_view() -> None:
-    """B2: the compiler builds the Rebalancer's ``primary`` model (the gate was PAC only). ``deployment`` and
-    ``min_fragmentation`` stay outside it (the two tests above)."""
+    """B2: the compiler builds the Rebalancer's ``primary`` model (the gate was PAC only). ``min_fragmentation``
+    stays outside it (the test above)."""
     for scenario in (_invest_only_scenario(), cases.t4()):
         view = build_exact_policy_view(scenario)
         assert scenario.product == "rebalancer"

@@ -4,7 +4,7 @@ category: domain
 features: []
 status: implemented
 mkdocs: "developer/backend/email/index.md"
-related: [domains/auth, decisions/link-tokens-in-the-url-fragment, problems/generated-client-widens-nullable-scalar, problems/openapi-zod-discriminator-type-erasure, problems/mutation-restore-keeps-old-mtime-skips-frontend-rebuild, decisions/email-change-waits-for-confirmation]
+related: [domains/auth, decisions/link-tokens-in-the-url-fragment, problems/generated-client-widens-nullable-scalar, problems/openapi-zod-discriminator-type-erasure, problems/mutation-restore-keeps-old-mtime-skips-frontend-rebuild, decisions/email-change-waits-for-confirmation, decisions/owner-link-never-in-a-log]
 ---
 
 # Domain: EMAIL
@@ -52,8 +52,9 @@ process), and the anonymous paths add limits per client address, per typed ident
 The three per-mailbox limits (forgotten password, verification, change notice; 3 an hour each) count the aliases of
 one mailbox together: `delivery.mailbox_budget_key()` case-folds the address, cuts a `+tag` on every domain unless
 nothing would be left before it, and drops the dots of a Gmail local part (`googlemail.com` counts as `gmail.com`).
-Only a key: never stored, logged or shown, and the email still goes to the address as stored. Every in-memory limit
-counts with one primitive, the sliding-window limiter of `utils/runtime/rate_window.py`.
+Only a key: never stored in clear (since 1.5 an HMAC of it is, for the length of the window), logged or shown, and the email
+still goes to the address as stored. Every limit counts with one primitive, the sliding-window limiter of
+`utils/runtime/rate_window.py`.
 
 The tokens are workstream A's ([[domains/auth]]): stored only as SHA-256, one purpose each, spent by one conditional
 UPDATE; a reset link lives 30 minutes, an invitation 7 days, a verification link 24 hours (an admin setup link 72
@@ -99,7 +100,8 @@ the why.
   variable, problem and reason), an `error` in the startup audit and in the Email tab. Unlike the platform's own
   secrets, an unreadable `LIBREFOLIO_SMTP_PASSWORD_FILE` never stops a start. The three checks (`email.smtp`,
   `email.smtp_encryption`, `email.links`) close H's `CONFIG_CHECKS`.
-- **D-E5 and D-E12 — limits in memory, per process, with one primitive.** `rate_window.py` is written by E and planned
+- **D-E5 and D-E12 — one primitive for every limit** (decided in memory and per process). Since 1.5 the counts are in a shared file
+  ([[decisions/attempt-limits-by-the-date-in-one-file]]), with the same primitive. `rate_window.py` is written by E and planned
   for reuse by A's login limiter (A8). D-E6 adds `_MAX_PER_HOUR`, `_REPLY_TO` and a three-value `_TLS`.
 - **D-E8 — the texts are the backend's own catalogue** (`templates/<lang>.json` and `layout.html`), not the frontend
   i18n. A pytest guard pins the same keys and the same `$placeholders` in the four languages. The rendering keeps user
@@ -151,10 +153,11 @@ the why.
 
 ## Known problems / limitations
 
-- **Per process.** Every in-memory limit — the hourly budget, the per-address, per-identifier and per-mailbox limiters,
-  and the change notice's per-account limit — lives in each process: N uvicorn workers allow N times the limits, and a
-  restart forgets them. Only the per-account limits of «forgot password» and of the verification emails, counted on
-  their token rows in the database, hold across processes. The Email tab shows the budget of the process that answers.
+- **Per process: resolved in 1.5.** Until 1.4 the hourly budget and the per-address, per-identifier, per-mailbox and
+  per-account limiters lived in each process: N uvicorn workers allowed N times the limits, and a restart forgot them. They
+  now count in one file shared by every process, `dev.py` commands included, by the date:
+  [[decisions/attempt-limits-by-the-date-in-one-file]]. The Email tab shows the instance's budget. Only while that file cannot
+  be used does each process count alone.
 - **Behind a proxy.** The per-address limits read workstream H's `rate_limit_address(request)` (decisions P17 and
   N70, lot E-13, `services/platform/client_address.py`). It is `None`, which every per-address limit reads as «no
   count», for a request that came through a reverse proxy LibreFolio does not trust **on a local address** (a
@@ -168,7 +171,7 @@ the why.
   instance-wide; for registration emails, that means emails silently held after 10 sign-ups an hour. The variable is
   safe only when every request crosses that proxy. The older `client_address()` of `utils/runtime/network.py`, which
   the connection indicator uses ([[features/F-102]]), is advice only, never a limit key.
-- **Eviction from the in-memory limiters** (lot E-14, from the review of N70): `SlidingWindowLimiter` evicts the key
+- **Eviction from the limiters** (lot E-14, from the review of N70; the shared file of 1.5 keeps the rule): `SlidingWindowLimiter` evicts the key
   with the fewest hits still in the window, the one used or regrouped longest ago among them, with exact expiry (a heap of each
   key's oldest hit) and no search. The lesson: any least-recently-used family, N70's «spare the full keys» included,
   lets an attacker who stops one failure short of a lock reset the count with a spray of `max_keys` fresh keys
@@ -354,6 +357,7 @@ Details, limits and failure policy: [[decisions/email-change-waits-for-confirmat
 | API routes | `backend/app/api/v1/email.py` |
 | Schemas, `EmailInstanceConfig` | `backend/app/schemas/email.py` |
 | Sliding-window limiter (also used by the login limiter of A8) | `backend/app/utils/runtime/rate_window.py` |
+| The limiter kept in a file, for every process (1.5) | `backend/app/services/platform/attempt_store.py` |
 | Login limiter (A8), on the same primitive | `backend/app/services/accounts/login_throttle.py` |
 | The client's address and its key for a limit (workstream H, P17) | `backend/app/services/platform/client_address.py` |
 | Hooks in login, register and `update_profile` (A's file) | `backend/app/api/v1/auth.py` |

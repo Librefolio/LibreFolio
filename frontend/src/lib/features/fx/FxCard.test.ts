@@ -47,11 +47,12 @@ vi.mock('$lib/stores/reference/currencyStore', () => ({
 }));
 
 import {get} from 'svelte/store';
-import {fireEvent, render, setupI18n, waitFor, within} from '$test/component';
+import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {goto} from '$app/navigation';
 import {_ as t} from '$lib/i18n';
 import {uiLocale} from '$lib/stores/app/uiLocale';
-import {clearCardInversions} from '$lib/features/fx/fxCardInversionStore';
+import {clearCardInversions, setCardInverted} from '$lib/features/fx/fxCardInversionStore';
+import {formatDay} from '$lib/utils/core/formatAxisDate';
 import {guardedFxSync, resetFxSyncGuard} from '$lib/features/fx/fxSyncGuard.svelte';
 import {formatFixed, formatPrice} from '$lib/utils/core/formatFixed';
 import type {RangeDelta} from '$lib/utils/rangeChange';
@@ -244,5 +245,54 @@ describe('FxCard — the arrow says the direction, the figure has no sign (FM-1)
         expect(card, 'the arrow is not read out').not.toHaveAccessibleName(/[▲▼]/);
         if (word) expect(card).toHaveAccessibleName(new RegExp(`1\\.25%\\s+${get(t)(word)}`));
         else for (const key of ['trend.up', 'trend.down']) expect(card.textContent).not.toContain(get(t)(key));
+    });
+});
+
+describe('FxCard — the day the change is measured from (CF-4)', () => {
+    const DIRECT_DAY = '2026-01-05';
+    /** Not what the server sends (one day for both orientations): two days show which orientation the card reads. */
+    const INVERSE_DAY = '2026-01-06';
+    const DATED = {direct: {abs: 0.02, pct: 1.5, referenceDate: DIRECT_DAY}, inverse: {abs: -0.011, pct: -1.48, referenceDate: INVERSE_DAY}};
+
+    afterEach(() => {
+        clearCardInversions();
+    });
+
+    function mountDated(rangeDeltas: {direct: RangeDelta; inverse: RangeDelta}): HTMLElement {
+        const {container} = render(FxCard, {base: 'EUR', quote: 'USD', slug: 'EUR-USD', data: [{date: '2026-10-16', rate: 1.08, inverseRate: 0.925925925925926, backwardFillInfo: null}], rangeDeltas});
+        return within(container).getByTestId('fx-card-EUR-USD');
+    }
+
+    const sentence = (day: string) => get(t)('assets.rangeChangeSince', {values: {date: formatDay(day)}});
+
+    it('publishes the day on the change and names it in its tooltip', async () => {
+        const delta = within(mountDated(DATED)).getByTestId('fx-range-delta');
+        expect(delta).toHaveAttribute('data-reference-date', DIRECT_DAY);
+
+        await fireEvent.mouseEnter(delta.closest('.tooltip-wrapper') as HTMLElement);
+
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(sentence(DIRECT_DAY));
+    });
+
+    it('a card shown inverted names the day of the orientation it shows', () => {
+        setCardInverted('EUR-USD', true);
+
+        expect(within(mountDated(DATED)).getByTestId('fx-range-delta')).toHaveAttribute('data-reference-date', INVERSE_DAY);
+    });
+
+    it('leaves a click on the change to the card, which opens the pair', async () => {
+        const card = mountDated(DATED);
+        vi.mocked(goto).mockClear();
+
+        await fireEvent.click(within(card).getByTestId('fx-range-delta'));
+
+        expect(goto).toHaveBeenCalledTimes(1);
+    });
+
+    it('draws no tooltip without a day', () => {
+        const delta = within(mountDated({direct: {abs: 0.02, pct: 1.5}, inverse: {abs: -0.011, pct: -1.48}})).getByTestId('fx-range-delta');
+
+        expect(delta).not.toHaveAttribute('data-reference-date');
+        expect(delta.closest('.tooltip-wrapper')).toBeNull();
     });
 });

@@ -553,6 +553,13 @@ def too_large(response: httpx.Response, limit_mb: int) -> bool:
     return set(detail) == {"code", "message", "limit_mb"} and detail["limit_mb"] == limit_mb and isinstance(detail["message"], str)
 
 
+def test_an_instance_of_a_test_works_outside_the_shared_servers_folder(instance, tmp_path_factory):
+    """The work folder of a test's own data directory is in this session's temporary tree, with the runner's shared
+    backend too: in the lane's default folder it outlived the run, and a later run whose data directory had the same path
+    found the uploads left there."""
+    assert work_dir(instance.root).is_relative_to(tmp_path_factory.getbasetemp()), work_dir(instance.root)
+
+
 # =============================================================================
 # (a) PUT /backup/restore/upload
 # =============================================================================
@@ -1155,7 +1162,7 @@ async def test_a_check_that_fails_otherwise_ends_failed_with_its_code(instance, 
     the upload is removed in any case, and the lock its request took is let go. ``stage_archive`` is replaced: it raises,
     and, as it does with a lock it was given, leaves the lock to its caller."""
 
-    def stage_archive(archive_path: Path, data_dir: Path, *, stage_id=None, progress=None, lock=None, key=None, instance_key=None, max_unpacked=None) -> None:
+    def stage_archive(archive_path: Path, data_dir: Path, *, stage_id=None, progress=None, lock=None, key=None, instance_key=None, max_unpacked=None, may_remove=True) -> None:
         raise error(data_dir)
 
     monkeypatch.setattr(restore_jobs, "stage_archive", stage_archive)

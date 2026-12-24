@@ -93,7 +93,6 @@ export type PlannerScenarioBasis = PlannerReadyResult['scenario_basis'];
 export type PlannerProof = PlannerReadyResult['proof'];
 export type PlannerSolverEvidence = PlannerReadyResult['solver_evidence'];
 export type PlannerSolverStage = PlannerSolverEvidence['stages'][number];
-export type PlannerDeployment = PlannerPlanResult['deployment'];
 
 export type PlannerRequestAsset = PlannerRequest['assets'][number];
 export type PlannerRequestBroker = PlannerRequest['brokers'][number];
@@ -104,7 +103,10 @@ export type PlannerRequestContribution = NonNullable<PlannerRequest['contributio
 export type PlannerRequestFundingRoute = NonNullable<PlannerRequest['funding_routes']>[number];
 export type PlannerRequestOrderRoute = PlannerRequest['order_routes'][number];
 export type PlannerRequestProvenance = PlannerRequest['provenance'][number];
+/** The categories one Asset declares in one dimension from one source; `weights[i]` goes with `category_ids[i]`. */
 export type PlannerRequestExposure = NonNullable<PlannerRequestAsset['exposures']>[number];
+/** The name of a category, written once for the whole request. */
+export type PlannerRequestExposureLabel = NonNullable<PlannerRequest['exposure_labels']>[number];
 export type PlannerRequestPolicy = PlannerRequest['policy'];
 
 export type PlannerResolvedAsset = PlannerResolvedRequest['assets'][number];

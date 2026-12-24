@@ -53,14 +53,24 @@ pool books them, instead of every day of the transit.
 
 ### 💸 Realized sales
 
-`PortfolioCalculationResult.realized_sales` holds one `RealizedSale` per disposal (`_realized_disposal()`):
+`PortfolioCalculationResult.realized_sales` holds one `RealizedSale` per disposal of units held
+(`_realized_disposal()`), and one per buy-back of a [short](average_cost.md#short) (`_realized_buy_back()`):
 
 - **A `SELL`.** Its `proceeds` are the amount converted at the sale date (`_realized_sale()`), scaled by the share;
-  `None` when they cannot be converted.
+  `None` when they cannot be converted. Of a sale that also opens a short, only the units held count, with their part
+  of the proceeds; one that only opens a short realizes nothing.
 - **An outgoing `ADJUSTMENT` not linked to a split.** Its `proceeds` are 0, whatever cost basis the row holds: it has
   no value, so it realizes minus the cost it gives up.
 
-`cost` is the historical cost the step removed; `cost_complete` is the completeness of the pool before the disposal.
+- **Units that buy a short back**, whatever brings them in (`buy_back=True`). `proceeds` are the basis released, `cost`
+  what those units cost.
+
+The two cash pools of a broker follow the cash, not the basis. What a sale brought in for units not held waits in the
+capital pool (`owed` in `DailyStateBuilder`) and leaves it at the buy-back; a short opened by a transfer or an adjustment
+put nothing there, so its buy-back is paid like a purchase, returns first. A buy-back never counts as acquisition funding.
+
+`cost` of a disposal is the historical cost the step removed; `cost_complete` is the completeness of the pool before
+the disposal.
 
 ### 🏦 Capital moved by in-kind rows
 
@@ -68,7 +78,7 @@ pool books them, instead of every day of the transit.
   incoming row with a cost basis). Out: nothing. An outgoing `ADJUSTMENT` moves no capital, whatever cost basis the
   row holds; its `RealizedSale` realizes minus the cost the step removed.
 - **A `TRANSFER` of a security with no price at all**, in two cases:
-    - *An orphan leg.* It moves the cost its own step moved (`cost_report_change`) in or out of the scope's capital:
+    - *An orphan leg.* It moves the cost its own step moved (`moved_cost_report`) in or out of the scope's capital:
       the book cost both ways, like an incoming in-kind `ADJUSTMENT`. An unknown cost counts as zero, the pool's
       convention: a leg out of a pool of incomplete cost (a `MISSING` holding) still takes its known cost out, and
       nothing is left in capital once the units are gone.
@@ -128,9 +138,10 @@ both reach the Dashboard.
 ## 📊 PortfolioService
 
 - **Realized of the period.** `period.period_realized_sales()` (`financial_math/portfolio/period.py`) keeps the
-  engine's `realized_sales` (`SELL`s and outgoing `ADJUSTMENT`s) dated in `(date_from, date_to]` whose proceeds and
+  engine's `realized_sales` (disposals and buy-backs) dated in `(date_from, date_to]` whose proceeds and
   cost are both known; realized = Σ (proceeds − cost). A disposal left out is reported instead: its pair, or the cost
-  basis its pool lacks. There is no per-sale WAC query.
+  basis its pool lacks. There is no per-sale WAC query. A row's count of sales and cost sold, the base of a closed
+  position's annualized return, leave the buy-backs out.
 - **Period-boundary values** (positions contribution). Each row reads the engine's `position_states_start` /
   `position_states_end`: the end cost only when `cost_complete`. `unrealized_pnl` is `None` while the cost is
   incomplete, so no partial cost enters an unrealized figure.
@@ -174,5 +185,5 @@ What each caller does when part of a cost is missing:
 | No rate on or before a purchase date | The position's `wac` and `unrealized_pnl` are `None`, the open cost basis keeps the known part; the pair and dates reach `summary.missing_fx_pairs` and a `MISSING_FX_MARKET` / `MISSING_FX_RATES` issue | `wac=None` and `wac_missing_pairs`; in a batch, a `wacFxUnavailable` issue | No point on the days the pool is incomplete; the pair reaches `data_quality`, status `DEGRADED` |
 | `TRANSFER` / `ADJUSTMENT` adding quantity without `cost_basis_override` | `MISSING_COST_BASIS` warning; the position's `wac` and `unrealized_pnl` are `None`; the units count at zero in the open cost basis | Counted at zero: an `add_zero_cost` row dilutes the WAC | No point while the pool is incomplete; `MISSING_COST_BASIS` for the analysed asset, status `DEGRADED` |
 
-A reduction larger than the pool is clamped everywhere: the pool empties and the movement id is listed in
-`oversold_movement_ids`.
+Units sold beyond the pool open a [short](average_cost.md#short) everywhere. The daily replay still leaves a negative
+quantity out of the portfolio's value, and the facade answers a WAC of 0 while nothing is held.

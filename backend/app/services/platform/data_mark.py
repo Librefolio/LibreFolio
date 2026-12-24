@@ -58,18 +58,21 @@ COUNTED_TABLES = frozenset({"brokers", "broker_user_access", "transactions", "as
 #: What the sources give again, or what says nothing about the user's data.
 NOT_COUNTED_TABLES = frozenset({"price_history", "fx_rates", "user_onboarding_progress", "user_onboarding_step_progress", "plugin_call_counters"})
 #: Some changes count: by column (``IGNORED_COLUMNS``) or by row (``_row_counts``, ``_statement_counts``).
-PARTLY_COUNTED_TABLES = frozenset({"users", "asset_provider_assignments", "asset_enrichers", "account_tokens", "asset_events", "asset_profile_updates"})
+PARTLY_COUNTED_TABLES = frozenset({"users", "asset_provider_assignments", "asset_enrichers", "account_tokens", "asset_events", "asset_profile_updates", "user_identities"})
 
 COUNTED_COLUMNS: dict[str, frozenset[str]] = {
     "users": frozenset({"id", "username", "email", "hashed_password", "is_active", "is_superuser", "email_verified_at", "is_instance_owner", "created_at"}),
     "asset_provider_assignments": frozenset({"id", "asset_id", "provider_code", "identifier", "identifier_type", "provider_params", "created_at"}),
     "asset_enrichers": frozenset({"asset_id", "config"}),
+    "user_identities": frozenset({"id", "user_id", "issuer", "subject", "created_at"}),
 }
-#: An update of these columns alone does not count: sign-ins and what they count, the sessions, the reads of the sources.
+#: An update of these columns alone does not count: sign-ins and what they count, the sessions, what the account already
+#: saw, the reads of the sources.
 IGNORED_COLUMNS: dict[str, frozenset[str]] = {
-    "users": frozenset({"login_count", "donation_popup_last_shown_at", "donation_popup_logins_since_shown", "last_seen_version", "session_version", "updated_at"}),
+    "users": frozenset({"login_count", "donation_popup_last_shown_at", "donation_popup_logins_since_shown", "last_seen_version", "session_version", "updated_at", "seen_admin_notices"}),
     "asset_provider_assignments": frozenset({"last_fetch_at", "updated_at"}),
     "asset_enrichers": frozenset({"state", "updated_at"}),
+    "user_identities": frozenset({"last_login_at"}),
 }
 
 

@@ -18,21 +18,20 @@ from __future__ import annotations
 
 from collections import Counter
 
-from backend.app.services.pac_allocator.evaluation.bounds import decision_upper_bounds, expected_decision_rows, validated_baseline_quanta
+from backend.app.services.pac_allocator.evaluation.bounds import decision_upper_bounds, expected_decision_rows
 from backend.app.services.pac_allocator.evaluation.candidates import candidate_contract_conflicts
-from backend.app.services.pac_allocator.evaluation.economics import EconomicState, evaluate_economic_state
+from backend.app.services.pac_allocator.evaluation.economics import evaluate_economic_state
 from backend.app.services.pac_allocator.evaluation.errors import ExactPolicyContractError, ExactReplayRejectedError
 from backend.app.services.pac_allocator.evaluation.facts import constraint_facts, objective_value_map
 from backend.app.services.pac_allocator.evaluation.keys import candidate_quanta
 from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits
-from backend.app.services.pac_allocator.evaluation.policy import baseline_state_for_purpose, build_decision_accesses, canonical_tie_breaks, default_exact_view_id, validate_policy_purpose, validate_primary_baseline
+from backend.app.services.pac_allocator.evaluation.policy import build_decision_accesses, canonical_tie_breaks, default_exact_view_id
 from backend.app.services.pac_allocator.evaluation.references import build_constraint_refs, build_objective_refs
 from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, build_scenario_index, exact_scenario_fingerprint, to_valuation
 from backend.app.services.pac_allocator.models import (
     CandidateActionVector,
     CandidateDecision,
     Checkpoint,
-    DecisionAccess,
     ExactCashLimitOvershoot,
     ExactConflict,
     ExactConstraintEvaluation,
@@ -57,42 +56,29 @@ def build_exact_policy_view(
     scenario: ExactPlannerScenario,
     *,
     purpose: ExactPolicyPurpose = "primary",
-    baseline: CandidateActionVector | None = None,
     view_id: str | None = None,
     checkpoint: Checkpoint | None = None,
 ) -> ExactPolicyView:
-    """Build the canonical solver-neutral exact view for one purpose.
+    """Build the canonical solver-neutral exact view.
 
-    ``primary`` serves every policy and starts from the zero vector; it may sell only for ``invest_and_sell``.
-    ``deployment`` freezes all primary funding, FX, transfer and SELL decisions and exposes BUY
-    decisions as additive-only; its caller supplies the already exact-verified primary candidate.
+    ``primary``, the one purpose, serves every policy and starts from the zero vector; it may sell only for
+    ``invest_and_sell``.
     """
     check_budget(checkpoint)
     index = build_scenario_index(scenario)
-    validate_policy_purpose(scenario, purpose, baseline)
     rows = expected_decision_rows(scenario, index, checkpoint)
-    expected_ids = tuple(item[0] for item in rows)
     upper_bounds = decision_upper_bounds(
         scenario,
         index,
         checkpoint,
     )
-    baseline_quanta = validated_baseline_quanta(
-        baseline=baseline,
-        expected_ids=expected_ids,
-        upper_bounds=upper_bounds,
-        required=purpose == "deployment",
-    )
-    validate_primary_baseline(purpose=purpose, baseline_quanta=baseline_quanta)
     decision_tuple = build_decision_accesses(
-        purpose=purpose,
         policy=scenario.policy,
         rows=rows,
         upper_bounds=upper_bounds,
-        baseline_quanta=baseline_quanta,
         checkpoint=checkpoint,
     )
-    objectives = build_objective_refs(scenario, index, purpose)
+    objectives = build_objective_refs(scenario, index)
     fingerprint = exact_scenario_fingerprint(scenario)
     result = ExactPolicyView(
         view_id=(
@@ -101,7 +87,6 @@ def build_exact_policy_view(
             else default_exact_view_id(
                 scenario=scenario,
                 purpose=purpose,
-                baseline_quanta=baseline_quanta,
             )
         ),
         scenario_fingerprint=fingerprint,
@@ -113,7 +98,6 @@ def build_exact_policy_view(
         constraints=build_constraint_refs(
             scenario,
             index,
-            purpose,
             checkpoint,
         ),
         objectives=objectives,
@@ -127,12 +111,12 @@ def build_exact_policy_view(
     return result
 
 
-def _validated_policy_decisions(
+def _validate_policy_decisions(
     scenario: ExactPlannerScenario,
     index: ScenarioIndex,
     view: ExactPolicyView,
     checkpoint: Checkpoint | None,
-) -> tuple[tuple[DecisionAccess, ...], EconomicState | None]:
+) -> None:
     expected_rows = expected_decision_rows(scenario, index, checkpoint)
     expected_ids = tuple(item[0] for item in expected_rows)
     if tuple(item.decision_id for item in view.decisions) != expected_ids:
@@ -142,28 +126,14 @@ def _validated_policy_decisions(
         index,
         checkpoint,
     )
-    baseline_quanta = {item.decision_id: item.baseline_quanta for item in view.decisions}
-    if any(value < 0 or value > upper_bounds[decision_id] for decision_id, value in baseline_quanta.items()):
-        raise ExactPolicyContractError("policy view baseline lies outside the canonical finite domain")
-    validate_primary_baseline(purpose=view.purpose, baseline_quanta=baseline_quanta)
-    baseline_state = baseline_state_for_purpose(
-        scenario=scenario,
-        index=index,
-        purpose=view.purpose,
-        baseline_quanta=baseline_quanta,
-        checkpoint=checkpoint,
-    )
     expected_decisions = build_decision_accesses(
-        purpose=view.purpose,
         policy=scenario.policy,
         rows=expected_rows,
         upper_bounds=upper_bounds,
-        baseline_quanta=baseline_quanta,
         checkpoint=checkpoint,
     )
     if view.decisions != expected_decisions:
         raise ExactPolicyContractError("policy view decision access differs from the canonical phase")
-    return expected_decisions, baseline_state
 
 
 def _validate_policy_view(
@@ -171,15 +141,14 @@ def _validate_policy_view(
     index: ScenarioIndex,
     view: ExactPolicyView,
     checkpoint: Checkpoint | None,
-) -> tuple[ExactPolicyPurpose, EconomicState | None]:
+) -> None:
     if view.product != scenario.product or view.policy != scenario.policy:
         raise ExactPolicyContractError("policy view product/policy does not match the scenario")
     if view.phase != "exact":
         raise ExactPolicyContractError("exact evaluator requires an exact-phase policy view")
-    validate_policy_purpose(scenario, view.purpose, None)
     if view.scenario_fingerprint != exact_scenario_fingerprint(scenario):
         raise ExactPolicyContractError("policy view scenario fingerprint does not match")
-    expected_decisions, baseline_state = _validated_policy_decisions(
+    _validate_policy_decisions(
         scenario,
         index,
         view,
@@ -188,7 +157,6 @@ def _validate_policy_view(
     expected_constraints = build_constraint_refs(
         scenario,
         index,
-        view.purpose,
         checkpoint,
     )
     if view.constraints != expected_constraints:
@@ -196,7 +164,6 @@ def _validate_policy_view(
     expected_objectives = build_objective_refs(
         scenario,
         index,
-        view.purpose,
     )
     if view.objectives != expected_objectives:
         raise ExactPolicyContractError("policy view objective refs do not match its policy phase")
@@ -206,7 +173,6 @@ def _validate_policy_view(
         checkpoint=checkpoint,
     ):
         raise ExactPolicyContractError("policy view tie break differs from the canonical vector")
-    return view.purpose, baseline_state
 
 
 def evaluate_exact_candidate(
@@ -219,7 +185,7 @@ def evaluate_exact_candidate(
     """Replay one complete discrete candidate with exact native accounting."""
     check_budget(checkpoint)
     index = build_scenario_index(scenario)
-    _purpose, baseline_state = _validate_policy_view(
+    _validate_policy_view(
         scenario,
         index,
         view,
@@ -287,7 +253,6 @@ def evaluate_exact_candidate(
         view=view,
         quanta=quanta,
         state=state,
-        baseline_state=baseline_state,
         checkpoint=checkpoint,
     )
     objectives = tuple(

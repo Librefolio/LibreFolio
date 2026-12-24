@@ -230,7 +230,7 @@ def test_the_new_keys_of_report_json_are_three_numbers_and_name_nobody(instance,
     assert [written.get(name, "<missing>") for name in USERS_FIELDS] == [5, 3, 2], f"[new] B5-1k2: report.json: {[written.get(name, '<missing>') for name in USERS_FIELDS]}"
     # B5-1l added ``owner_marks`` (a count), C8 the storage numbers, C9B the parts sizes and CLD-3c the estimate of the
     # safety backup after this lot: not the keys this test is about.
-    assert set(written) - FIELDS_BEFORE - {"owner_marks", "safety_backup_bytes"} - set(STORAGE_FIELDS) - set(PARTS_FIELDS) == set(USERS_FIELDS), f"the only new keys are the three numbers: {sorted(set(written) - FIELDS_BEFORE)}"
+    assert set(written) - FIELDS_BEFORE - {"owner_marks", "safety_backup_bytes", "backups_to_allow", "room_missing", "source_backup"} - set(STORAGE_FIELDS) - set(PARTS_FIELDS) == set(USERS_FIELDS), f"the only new keys are the three numbers: {sorted(set(written) - FIELDS_BEFORE)}"
     # The owner's candidates (B5-1, any active administrator, with the address it holds) and the owner's address the check
     # used were in the file before this lot; what B5-1k2 adds names nobody.
     rest = json.dumps({key: value for key, value in written.items() if key not in {"owner_candidates", "owner_email_checked"}})
@@ -346,7 +346,7 @@ def confirm_arguments(inst: applied.Instance, via: str, owner_id: int | None) ->
 def test_a_backup_with_too_many_accounts_is_confirmed_through_every_channel_and_adds_nothing_to_the_state(tmp_path, databases, example_selfhosted, example_managed, monkeypatch, profile, via, owner_email, owner_name):
     """(b) B5-1k2: 5 active accounts for a limit of 3: ``confirm_restore`` accepts it from the app, the command line and the
     hosting panel, self-hosted and managed with an owner: ``pending``, and ``restore.json`` holds exactly today's
-    ``STATE_FIELDS`` (no count of accounts, no list, no outcome of a removal). The function takes no new parameter."""
+    ``STATE_FIELDS`` (no count of accounts, no list, no outcome of a removal). The function takes no parameter about them."""
     print_section("(b) B5-1k2 too many accounts: confirmed")
     scene = example_selfhosted if profile == "selfhosted" else example_managed
     inst = built(tmp_path, databases, scene, monkeypatch)
@@ -358,7 +358,7 @@ def test_a_backup_with_too_many_accounts_is_confirmed_through_every_channel_and_
     assert (state.status, state.confirmed_via) == ("pending", via), f"accepted and waiting: {state}"
     record = json.loads(applied.state_file(inst.root).read_text(encoding="utf-8"))
     assert set(record) == set(apply.RestoreState.model_fields) == applied.STATE_FIELDS, f"the state gains no field: {sorted(set(record) ^ applied.STATE_FIELDS)}"
-    assert sorted(inspect.signature(apply.confirm_restore).parameters) == ["confirmed_by", "confirmed_via", "data_dir", "now", "owner_user_id", "stage_id"], "confirm_restore takes no new parameter"
+    assert sorted(inspect.signature(apply.confirm_restore).parameters) == ["allow_removing_backups", "confirmed_by", "confirmed_via", "data_dir", "now", "owner_user_id", "stage_id"], "confirm_restore takes no parameter about the accounts"
     assert apply.read_restore(inst.root) == state, "read_restore reads it back"
     print_success(f"{profile} via {via}: pending, state unchanged")
 

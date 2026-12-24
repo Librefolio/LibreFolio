@@ -5,35 +5,61 @@
 1. **Esegui il comando.**
 
     ```bash
-    # Check the archive on a copy, then restore it at the next start of the server
+    # Verifica l'archivio su una copia, poi riavvia LibreFolio per ripristinarlo
     pipenv run ./dev.py backup restore /mnt/nas/librefolio/librefolio-backup-20261015-121500.zip
     ```
 
     Risultato: lo stesso controllo su una copia e lo stesso report di [Provare un ripristino su una copia](dry_run.md#backup-restore-dry-run); se l'archivio può essere ripristinato, la domanda:
 
     ```text
-       Type "restore" to restore this archive at the next start of the server:
+       Type "restore" to restore this archive now (LibreFolio, if it runs, restarts for everybody):
     ```
 
-2. **Digita `restore`**, in minuscolo; gli spazi attorno non contano. Qualsiasi altra cosa, compresi `Restore` o una riga vuota, termina con `Nothing restored: the copy was removed.` e codice di uscita `1`.
+2. **Digita `restore`**, in minuscolo; gli spazi attorno non contano. Qualsiasi altra cosa, compresi `Restore` o una riga vuota, termina con `Nothing restored: the copy was removed.` e codice di uscita `1`. Quando i backup conservati sul server possono essere eliminati, il comando chiede prima [la parola `delete`](#restore-allow).
 
-    Risultato, codice di uscita `0`:
+    Risultato: LibreFolio si riavvia e applica il ripristino, e il comando attende l'esito, al massimo cinque minuti.
 
     ```text
-    ✅ The restore waits for the next start of the server: restart LibreFolio to apply it.
-       That start replaces the database and the files, and ends every session: sign in with an administrator of the backup.
-       ./dev.py backup pending shows it; ./dev.py backup pending --cancel drops it.
+    ✅ The restore is confirmed: LibreFolio restarts now to apply it, and every session ends.
+       … waiting for the server to stop
+       … the server is starting again
+    ✅ The restore was applied. Sign in with an administrator of the backup.
     ```
 
-    Non è ancora cambiato nulla: il server continua a funzionare sui suoi dati, e la copia verificata attende nella [cartella di lavoro](../filesystem.md#work-folder), `jobs/stage-<id>/`, per tutto il tempo necessario, finché la cartella di lavoro la conserva.
+3. **Accedi** con un amministratore del backup.
 
-3. **Riavvia LibreFolio** quando ti è comodo: ferma l'intero server, poi [avvialo di nuovo](../cli_tools/server.md#start-the-server); con Docker, `docker compose restart librefolio` ([Eseguire il backup con Docker](docker.md#backup-docker)). Se il server è fermo, il suo successivo avvio applica il ripristino.
+!!! warning "Tutti restano fermi per il tempo del riavvio"
 
-    Risultato: quell'avvio applica il ripristino prima di leggere qualsiasi dato (sotto).
+    Dalla conferma alla fine del ripristino nessuno può usare LibreFolio, e ciò che è stato inserito dopo il backup viene sostituito. Scegli il momento prima di digitare `restore`, o prima di pianificare uno script con `--yes`.
 
-    !!! warning "Un riavvio che svuota la cartella di lavoro perde la copia"
+---
 
-        Un container ricreato (`docker compose down`, un `up -d` dopo un aggiornamento) o un riavvio con la cartella di lavoro in RAM rimuove la copia verificata: l'avvio lascia i dati come sono e registra il rollback con `stage_missing`. Esegui di nuovo `backup restore`.
+## 🏁 Come va a finire {: #restore-outcomes }
+
+L'ultima riga dice com'è finito il ripristino, e il codice di uscita lo dice a uno script:
+
+| Il comando dice | Codice di uscita | Cosa fare |
+| --- | --- | --- |
+| `✅ The restore was applied` | `0` | Accedi con un amministratore del backup |
+| `⚠️ The restore was rolled back …`, con il motivo | `1` | I dati sono come prima: [i motivi](pending.md#backup-pending) |
+| `⚠️ The restore cancelled itself …`, `(allowed_backups_not_enough)` | `1` | I backup che hai consentito di eliminare non bastavano: libera lo spazio che il comando indica, poi ripristina di nuovo |
+| `❌ The start that applied the restore did not complete, and nothing started LibreFolio again` | `1` | Avvia LibreFolio: quell'avvio rimette i dati di prima |
+| `⚠️ The restore was cancelled meanwhile` | `1` | Niente: un amministratore l'ha annullato, e i dati restano come sono |
+| `❌ The server does not see the checked copy`, `(copy_missing)`, o `knows this data directory by another path`, `(other_data_directory)` | `1` | Nulla si è riavviato. Esegui il comando dove gira il server, nello stesso container |
+| `✅ The restore waits for the next start of the server, which is not running` | `0` | Avvia LibreFolio entro 24 ore |
+| `⚠️ The server stopped and nothing started it again` | `6` | Avvia LibreFolio entro 24 ore |
+| `⚠️ The server did not answer`, o `could not be asked to restart` | `6` | Riavvia l'intero server entro 24 ore |
+| `⏳ A restore waits for the next start of the server`, con un motivo | `6` | L'avvio non ha potuto applicarlo: [perché attende](pending.md#backup-pending) |
+| `⚠️ The hosting provider blocked this instance`, `(instance_blocked)` | `0` | Nulla si è riavviato: il ripristino attende finché l'istanza non viene sbloccata |
+| `⚠️ Not applied yet` o `⚠️ Still being applied`, dopo cinque minuti | `6` | Seguilo con `backup pending` |
+
+In uno script, `6` significa confermato ma non ancora applicato: non ripristinare di nuovo, guarda `backup pending --json`. Se LibreFolio è fermo o bloccato quando confermi, il codice è `0`.
+
+Finché un avvio non lo applica, un ripristino non cambia nulla: la copia verificata attende nella [cartella di lavoro](../filesystem.md#work-folder), `jobs/stage-<id>/`, e `backup pending --cancel` lo annulla. Per riavviare l'intero server da te: `docker compose restart librefolio`, oppure fermalo e [avvialo di nuovo](../cli_tools/server.md#start-the-server).
+
+!!! warning "Un riavvio che svuota la cartella di lavoro perde la copia"
+
+    Un container ricreato (`docker compose down`, un `up -d` dopo un aggiornamento) o un riavvio con la cartella di lavoro in RAM rimuove la copia verificata: l'avvio lascia i dati come sono e registra il rollback con `stage_missing`. Esegui di nuovo `backup restore`.
 
 ---
 
@@ -47,9 +73,34 @@ Solo il controllo, e l'istanza resta com'è: [Provare un ripristino su una copia
 
 ### `--yes`, `-y` {: #restore-yes }
 
-Conferma senza chiedere. Senza un terminale, ad esempio in uno script, è obbligatorio: altrimenti `❌ No terminal to ask on: add --yes to confirm the restore. Nothing restored: the copy was removed.`, codice di uscita `1`.
+Conferma senza chiedere, e LibreFolio si riavvia subito, anche in uno script. Senza un terminale, ad esempio in uno script, è obbligatorio: altrimenti `❌ No terminal to ask on: add --yes to confirm the restore. Nothing restored: the copy was removed.`, codice di uscita `1`.
+
+Non consente di eliminare backup: per quello serve l'opzione qui sotto.
 
 **Predefinito**: disattivato: il comando chiede di digitare `restore`.
+
+### `--allow-removing-backups` {: #restore-allow }
+
+Consente al ripristino di eliminare backup conservati sul server, se il suo backup di sicurezza ha bisogno del loro spazio. Conta solo quando il controllo rileva che il loro spazio potrebbe servire. Senza l'opzione, il comando li elenca e chiede:
+
+```text
+⚠️  These 2 backups may be deleted (77.0 MB)
+   Before it restores, LibreFolio makes a safety backup of the data of now: it may need their room.
+
+   In /app/backend/data/prod-docker/backups:
+     • 2026-10-15 09:41 UTC   46.0 MB   librefolio-backup-20261015-094100-ui-8c1f2a90
+     • 2026-10-08 22:00 UTC   31.0 MB   librefolio-backup-20261008-220000-cli-41d7be03
+
+👉 Do you need any of them? Copy them elsewhere before you answer.
+
+   Type "delete" to allow it, or press Enter to stop here:
+```
+
+Qualsiasi cosa diversa da `delete` non ripristina nulla e non elimina nulla, codice di uscita `1`. Lo stesso fa `--yes` senza questa opzione, che stampa lo stesso elenco.
+
+Vengono rimossi solo quanti ne servono, dal più vecchio: [Quando il backup di sicurezza non ha spazio](../backup_restore/next_start.md#safety-room).
+
+**Predefinito**: disattivato: il comando chiede di digitare `delete`.
 
 ### `--password-file FILE`, `--password-stdin` {: #restore-password }
 
@@ -78,7 +129,7 @@ stateDiagram-v2
     state "Ripristinato indietro" as RolledBack
     [*] --> Checked: backup restore
     Checked --> [*]: not confirmed, copy removed
-    Checked --> Waiting: restore
+    Checked --> Waiting: restore, LibreFolio si riavvia
     Waiting --> [*]: backup pending --cancel
     Waiting --> Replaced: avvio dell'intero server, dopo il suo backup di sicurezza
     Replaced --> Completed: il primo avvio si completa
@@ -93,7 +144,7 @@ Finché il primo avvio sui dati ripristinati non si completa, i dati di prima at
     - L'altro processo è un worker che uvicorn avvia di nuovo accanto ai suoi fratelli, con `--workers`, o un secondo server sulla stessa directory.
     - Un avvio che trova il ripristino applicato da un altro server ancora in esecuzione, o da un altro avvio, si ferma invece di servire dati il cui ripristino non è completato.
 2. 🛟 **Il backup di sicurezza.** Un backup dei dati così come sono, in `backups/` (**Prima di un ripristino** nell'elenco, `pre-restore` nel nome della sua cartella), senza password, riletto e verificato prima che venga rimossa qualunque cosa.
-    - Senza spazio sul disco per esso, il ripristino attende (`no_space`): libera spazio, poi riavvia.
+    - Senza spazio sul disco per esso, i vecchi backup possono essere rimossi, compresi quelli che hai consentito di eliminare; altrimenti il ripristino attende (`no_space`): [Quando il backup di sicurezza non ha spazio](../backup_restore/next_start.md#safety-room).
     - Una directory dei dati che non ha mai contenuto dati non ha nulla da proteggere, e non ne riceve.
 3. 🔀 **I dati sostituiti.** Le cartelle `sqlite/`, `custom-uploads/`, `broker_reports/` e `scenario_catalog/` dell'istanza vengono rimosse una a una e sostituite da quelle della copia: una rinomina quando la copia è sullo stesso disco, altrimenti una copia scritta e sincronizzata su disco prima, poi rinominata.
 4. 🔒 **Cosa resta.** `secrets/`, `logs/`, `scheduler_state.json` e `backups/` non vengono toccati: l'istanza mantiene la sua [chiave dell'istanza](../configuration_secrets/instance_key.md#instance-key), i suoi log e i suoi archivi.
@@ -118,6 +169,7 @@ Finché il primo avvio sui dati ripristinati non si completa, i dati di prima at
 - ❓ Si ferma anche lì quando non riesce a leggere lo stato del ripristino, perché non può dire se uno è in attesa: `❌ The state of the restore cannot be read: <reason> (restore_state_unreadable)`, codice di uscita `1`, nulla verificato.
 - ❌ Se la conferma viene rifiutata, il comando stampa una riga con un codice, rimuove la copia ed esce con `1`: `restore_stage_outdated` (LibreFolio aggiornato tra il controllo e la conferma), `restore_stage_expired` (domanda in attesa da più di 24 ore), `restore_already_pending` (nel frattempo è stato confermato un altro ripristino). Esegui di nuovo il comando; dopo `restore_stage_outdated`, verifica di nuovo l'archivio.
 - 🔗 Mantieni le quattro cartelle come cartelle reali della directory dei dati, né collegamenti né montate separatamente, con soli file di LibreFolio. Una cartella che è un collegamento, un collegamento al suo interno, o un file in `sqlite/` che non è del database stesso non può entrare nel backup di sicurezza: l'avvio lascia i dati come sono e registra il rollback con `swap_failed`.
+- ⌛ `Ctrl+C` mentre il comando attende non annulla nulla, e il comando esce con `130`. Se LibreFolio si sta già riavviando, il ripristino prosegue, e `backup pending` dice com'è finito; altrimenti nulla si riavvia, e il ripristino attende il prossimo avvio.
 - 💽 L'avvio richiede spazio per il backup di sicurezza, al massimo la dimensione del database e dei file; con la cartella di lavoro su un altro disco, anche per i dati ripristinati copiati. La verifica blocca un ripristino che non ci starebbe ([La riserva del disco](../backup_restore/space.md#disk-reserve)).
 - 🗃️ Per conservare i dati di prima, fai un backup prima di confermare: il backup di sicurezza viene eliminato una volta concluso il ripristino.
 - 🗝️ Il ripristino mantiene la chiave dell'istanza di questa installazione. Il controllo cifra nuovamente con essa i segreti salvati di un archivio di un'altra installazione, quando ne conosce la chiave:

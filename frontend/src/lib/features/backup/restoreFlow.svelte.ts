@@ -98,7 +98,7 @@ export interface RestoreApi {
     getCheck(stageId: string): Promise<RestoreStage>;
     dropCheck(stageId: string): Promise<void>;
     /** `ownerUserId`: the backup's account that becomes the owner's, on a managed instance (B5-1). */
-    confirm(stageId: string, ownerUserId?: number | null): Promise<RestoreStatus>;
+    confirm(stageId: string, ownerUserId?: number | null, removableBackups?: string[]): Promise<RestoreStatus>;
     cancelPending(): Promise<void>;
     restart(): Promise<RestoreRestartAccepted>;
     probeServer(): Promise<'up' | 'down'>;
@@ -511,14 +511,14 @@ export class RestoreFlowController {
 
     /** Confirm the restore of the checked archive, then ask the server to restart at once (developer decision P8).
      * `ownerUserId`: the account the owner chose, on a managed instance (B5-1). */
-    async confirm(ownerUserId: number | null = null): Promise<void> {
+    async confirm(ownerUserId: number | null = null, removableBackups: string[] = []): Promise<void> {
         const stage = this.stage;
         if (this.state !== 'report' || stage === null || this.report?.restorable !== true) return;
         const generation = this.#next();
         this.state = 'confirming';
         this.#setError(null, null);
         try {
-            const status = await this.#api.confirm(stage.stage_id, ownerUserId);
+            const status = await (removableBackups.length > 0 ? this.#api.confirm(stage.stage_id, ownerUserId, removableBackups) : this.#api.confirm(stage.stage_id, ownerUserId));
             if (this.#stale(generation)) return;
             this.status = status;
             this.stage = null;

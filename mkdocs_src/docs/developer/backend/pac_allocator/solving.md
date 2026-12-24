@@ -227,8 +227,8 @@ read on the cell's cash once its rounding top-ups are added (`evaluator.cash_lim
 | `infeasibility_proven` | the first, still-global stage closed `infeasible`, and nothing is published; a prudent model's «infeasible» is never published as such, only the wide model's |
 | `not_proven` | everything else: a limit, an anomaly, a second proof that did not confirm, a candidate that is not SCIP's, or any plan of the wide model |
 
-A `solver_status` proof means what SCIP means by `optimal` and `infeasible`, within the tolerances the evidence
-publishes (`numerics/feastol`, `limits/gap`). The merge then applies the rule of two ([Seeded runs](#seeded-runs)).
+A `solver_status` proof means what SCIP means by `optimal` and `infeasible`, within the tolerances SCIP
+ran with (`numerics/feastol`, `limits/gap`). The merge then applies the rule of two ([Seeded runs](#seeded-runs)).
 
 `not_proven` carries one of three reason codes:
 

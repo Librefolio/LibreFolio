@@ -36,7 +36,7 @@ In quest'ordine:
 2. **Il lavoro del server stesso**: sincronizzazioni pianificate, processi worker, cache… si fermano uno dopo l'altro,
    ciascuno entro il tempo rimasto. L'ultimo passo termina i processi figli ancora in esecuzione (import da broker,
    simulazioni di rischio, Strumenti): nessuno sopravvive al server.
-3. **Budget esaurito**: se qualcosa trattiene ancora il server, termina comunque con stato di uscita 1, e il log dice
+3. **Budget esaurito**: se qualcosa trattiene ancora il server, termina comunque con [stato di uscita 75](#exit-status), e il log dice
    cosa era ancora in esecuzione: `Shutdown budget exhausted: ending the process`.
 
 !!! warning "🐳 Dai al container più tempo del budget"
@@ -57,3 +57,35 @@ In quest'ordine:
 
 `./dev.py server` mantiene quel margine da solo: dopo un Ctrl+C attende fino al budget più 2 secondi, poi termina il
 server ([Avvia il server](../cli_tools/server.md#start-the-server)).
+
+## 🚦 Stato di uscita {: #exit-status }
+
+Il codice con cui termina il processo del server, o il suo container. `docker inspect -f '{{.State.ExitCode}}' librefolio`
+lo mostra.
+
+| Stato di uscita | Che cosa è successo |
+| --- | --- |
+| `143` | Fermato in tempo da SIGTERM: `docker stop`, `docker compose down` |
+| `130` | Fermato in tempo da SIGINT: Ctrl+C |
+| `0` | Fermato con più processi del server (`--workers`) |
+| `75` | Il budget di arresto è finito, durante un arresto o durante il riavvio che applica un ripristino. Non c'è nulla di rotto: riavvialo |
+| `78` | Il server non si è avviato, e non ha cambiato nulla: [una versione precedente ha lasciato un ripristino a metà](#exit-78). Avviarlo di nuovo dà la stessa risposta |
+| `3`, `1` | Il server non è riuscito ad avviarsi: il log dice perché |
+| `137` | Ucciso: il container aveva meno tempo del budget, o la memoria è finita |
+
+??? info "78: un ripristino che una versione precedente ha lasciato a metà"
+
+    <span id="exit-78"></span>LibreFolio è stato aggiornato mentre un ripristino veniva applicato. Solo la versione che ha iniziato il ripristino può concluderlo, quindi la nuova si ferma prima di aprire la porta o di toccare i dati. Il log del container dice di quale caso si tratta:
+
+    | Il messaggio dice | Cosa fare |
+    | --- | --- |
+    | *A restore made by an earlier version stopped half way* | 1. Avvia una volta la versione che usavi prima: rimette in ordine i dati.<br>2. Aggiorna di nuovo |
+    | *The state of a restore cannot be read …, and … holds data that an earlier version set aside* | 1. Torna alla versione che usavi prima, e tieni LibreFolio fermo.<br>2. Esegui il suo [`backup pending --recover previous`](../cli_backup/pending.md#backup-pending-unreadable).<br>3. Avvialo una volta, poi aggiorna di nuovo |
+    | *… nor can …, which may hold data that an earlier version set aside* | Restituisci la cartella `.restore/` dei dati all'utente che esegue LibreFolio, poi avvia di nuovo |
+
+    Con `restart: unless-stopped` Docker continua ad avviare di nuovo il container: fermalo con `docker compose stop` mentre lavori.
+
+??? info "Con più processi del server"
+
+    Ogni processo ha il suo budget. Quello che lo esaurisce viene terminato da solo: il server si ferma comunque con `0`,
+    e solo il log dice `Shutdown budget exhausted: ending the process`.

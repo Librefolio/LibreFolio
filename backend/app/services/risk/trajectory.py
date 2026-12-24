@@ -36,11 +36,12 @@ from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskReturnBasis, 
 from backend.app.services.market_series import AssetPriceReading, UnionAssetSeries, prepare_union_calendar_series
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS
 from backend.app.services.risk.base import RiskComputation, RiskExecutionContext, RiskUnavailableError
+from backend.app.services.risk.benchmark_days import LastPrice
 from backend.app.services.risk.plan import PORTFOLIO_TRACK, AnalyticPlan
 from backend.app.services.risk.portfolio_track import PortfolioTrack, build_portfolio_track, load_portfolio_reading
 from backend.app.services.risk.results import assets_excluded_warnings, never_held_warnings
 from backend.app.services.risk.rolling import DatedWindows, WindowSamples, dated_windows, holding_a_day, window_samples
-from backend.app.services.risk.scope import ScopeInputs, excluded_assets_of, load_never_priced_asset_ids, portfolio_reference, read_observed_prices
+from backend.app.services.risk.scope import ScopeInputs, excluded_assets_of, last_prices_on, load_never_priced_asset_ids, portfolio_reference, read_observed_prices
 
 MIN_WINDOW_DAYS = 91
 """Three months: below it a volatility says little (decision A8)."""
@@ -128,6 +129,8 @@ class Trajectory:
     labels: Mapping[int, str] = field(default_factory=dict)
     # The portfolio's own track, for its layer alone
     portfolio: Optional[PortfolioTrack] = None
+    # Beside that track, the last price of the comparison asset on the days it has no value of its own (``benchmark_days``)
+    benchmark_last_prices: Mapping[date, LastPrice] = field(default_factory=dict)
 
     @property
     def instants(self) -> tuple[date, ...]:
@@ -269,13 +272,18 @@ class TrajectoryContexts:
                 user_id=self._user_id,
                 request=self._request,
                 scope_inputs=self._scope_inputs,
+                read_from=trajectory.instants[0] - timedelta(days=trajectory.window_days - 1),
                 instants=trajectory.instants,
-                window_days=trajectory.window_days,
                 quote_dates={asset_id: track.series.prepared.quote_dates for asset_id, track in trajectory.tracks.items()},
             )
             self._portfolios[trajectory.window_days] = await asyncio.to_thread(build_portfolio_track, reading, trajectory.instants, trajectory.window_days)
         excluded = tuple(item for item in answer.excluded_assets if item.asset_id == comparison_asset_id)
         portfolio = self._portfolios[trajectory.window_days]
+        benchmark = trajectory.tracks.get(comparison_asset_id) if comparison_asset_id is not None else None
+        last_prices = {}
+        if benchmark is not None:
+            unquoted = portfolio.days.difference(point.valuation_date for point in benchmark.series.prepared.valuations.points)
+            last_prices = await last_prices_on(self._db, asset_id=benchmark.asset_id, days=unquoted, target_currency=self._request.target_currency)
         picked = self._scope_inputs.slice_asset_ids
         warnings = self._scope_inputs.warnings
         if picked:
@@ -289,7 +297,7 @@ class TrajectoryContexts:
             data_quality=self._scope_inputs.data_quality,
             excluded_assets=excluded,
             execution_warnings=(*warnings, *assets_excluded_warnings(excluded)),
-            trajectory=replace(trajectory, portfolio=portfolio),
+            trajectory=replace(trajectory, portfolio=portfolio, benchmark_last_prices=last_prices),
         )
 
     async def _prepare(self, window_days: int, asset_ids: tuple[int, ...]) -> RiskExecutionContext:

@@ -122,7 +122,6 @@
           "stopHint": "Interrompere ferma il calcolo; la configurazione resta com’è.",
           "title": "Calcolo in corso",
           "refreshing": "Rilettura da LibreFolio dei dati copiati…",
-          "elapsed": "In attesa da {elapsed} s su un massimo di {limit} s",
           "barLabel": "Tempo di attesa",
           "phase": "{phase} ({index} di {total})",
           "round": "Giro {round} ·",
@@ -130,7 +129,9 @@
           "keptWithin": "Il piano già trovato resta: al massimo {margin} dal migliore. Questo giro può solo migliorarlo.",
           "acceptHint": "Chiude la ricerca e tiene il piano del giro {round}.",
           "turnOfThree": "Ricerca {turn} di 3 · su questo computer le tre ricerche fanno a turno",
-          "turnOfTwo": "Turno {turn} di 2 · su questo computer le ricerche fanno a turno"
+          "turnOfTwo": "Turno {turn} di 2 · su questo computer le ricerche fanno a turno",
+          "searchElapsed": "Ricerca: {elapsed} s su un massimo di {limit}",
+          "searchDone": "Ricerca finita: ancora qualche secondo per i controlli"
         },
         "cash": {
           "custody": "Disponibile (custodia) {amount}",
@@ -257,7 +258,6 @@
             "coefficient_envelope_unsupported": "I numeri sono troppo grandi o troppo precisi perché lo strumento li gestisca in modo esatto.",
             "currency_mismatch": "Le valute non coincidono.",
             "currency_spec_missing": "La valuta non è nota all’applicazione.",
-            "deployment_omitted": "La vista del deployment non è stata calcolata.",
             "duplicate_id": "Lo stesso identificativo è usato due volte.",
             "dynamic_fee_unsupported": "Questo schema di commissioni non è supportato.",
             "economic_share_out_of_range": "La quota economica deve essere tra 0 e 100%.",
@@ -387,8 +387,6 @@
           "visited": "visitato"
         },
         "objectives": {
-          "incremental_cost": "Costi incrementali",
-          "incremental_order_rows": "Ordini aggiuntivi",
           "route_priority": "Priorità di Broker e fonti",
           "split_asset_count": "Asset divisi fra più Broker",
           "turnover": "Turnover",
@@ -784,7 +782,6 @@
               "complete": "Il risultato qui sotto resta completo e consultabile.",
               "node": "Il solver si è fermato al limite di nodi con un piano valido. Potrebbe esisterne uno migliore.",
               "stages": "Stadi: {finished} terminati · {unfinished} non terminati · nessun gap certificato.",
-              "time": "Il solver si è fermato al limite di tempo con un piano valido. Potrebbe esisterne uno migliore.",
               "solverError": "Il solver si è fermato su un errore numerico con un piano valido. Può esisterne uno migliore."
             },
             "noIncumbent": {
@@ -835,6 +832,16 @@
             "costs": "Costi della base",
             "costsHelp": "Ciò che la base degli obiettivi perde nel piano: commissioni, spread, margini e arrotondamenti pagati con i soldi che il piano investe. Quello che costa la cassa che non raggiunge un acquisto non è qui. Insieme alla cassa libera fa ciò che non è investito.",
             "cashRowsNote": "Le righe di cassa senza obiettivo mostrano tutta la cassa di ogni Broker e valuta con un minimo o un massimo, anche quella fuori dalla base degli obiettivi: non sono parti del 100 %."
+          },
+          "quality": {
+            "title": "Quanto è buono",
+            "within": "Ottimo locale entro {margin}",
+            "withinText": "Il piano migliore possibile dovrebbe fare al massimo {margin} meglio di questo.",
+            "provenText": "Nessun altro piano fa meglio di questo.",
+            "unknownText": "È il miglior piano trovato. Potrebbe esisterne uno migliore, e non sappiamo di quanto.",
+            "scaleEnd": "{amount} e oltre",
+            "scoreTitle": "Punteggio",
+            "scoreText": "Più è basso, meglio è. Dentro ci sono {costs} di costi e commissioni; il resto è la distanza dagli obiettivi."
           }
         },
         "review": {

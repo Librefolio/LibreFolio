@@ -13,7 +13,8 @@
     import {ICON_BUBBLE} from '../ui';
 
     interface Props {
-        broker: DraftBroker | null | undefined;
+        /** A draft Broker, or the same three facts where only they are at hand (a position's). */
+        broker: Pick<DraftBroker, 'sourceBrokerId' | 'iconUrl' | 'fundingOnly'> | null | undefined;
         size?: number;
     }
 

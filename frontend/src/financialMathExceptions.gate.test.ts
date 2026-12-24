@@ -41,6 +41,8 @@
  *   - the charts' flows by bucket (DEC-4 of release 1.5, FS-E8, `timeSeriesAggregation.ts`): `aggregateSumSeries` sums
  *     the income, costs and deposits of the days a chart groups into a week, a month or a year, at the resolution the
  *     zoom and the width choose.
+ *   - the colour scale of a planner plan's margin (PN-R2B of release 1.5, `marginScale.ts`): where the backend's margin
+ *     sits between nothing and the base of the targets × 0.00025, and the figure at the end of the bar; drawing only.
  *   - the moving risk/return chart between two published instants (`scatterTrajectory.ts`): position, size, error bars and
  *     line slope mixed for the animation only, while the user moves the time bar; every written figure is that of a
  *     published instant.
@@ -149,6 +151,7 @@ const CHANGE_PCT = 'src/lib/utils/core/changePct.ts';
 const DISTRIBUTION_WEIGHTS = 'src/lib/utils/core/distributionWeights.ts';
 const FLOW_BUCKETS = 'src/lib/components/charts/timeSeriesAggregation.ts';
 const TRAJECTORY = 'src/lib/components/charts/scatterTrajectory.ts';
+const MARGIN_SCALE = 'src/lib/features/tools/pac-allocator/planner/marginScale.ts';
 
 interface DeclaredException {
     /** Relative to `frontend/`. */
@@ -189,6 +192,7 @@ const DECLARED_EXCEPTIONS: readonly DeclaredException[] = [
     {file: CHANGE_PCT, annualizes: false, measure: "the charts' change from a base: the series on screen re-read when the user switches view, zooms or moves the ruler"},
     {file: FLOW_BUCKETS, annualizes: false, measure: "DEC-4 of release 1.5 (FS-E8), the charts' flows by bucket: the income, costs and deposits of the days grouped into a week, a month or a year, summed at the resolution the zoom and the width choose"},
     {file: TRAJECTORY, annualizes: false, measure: "the moving risk/return chart (release 1.5): the drawing between two published instants while the user moves the time bar — position, size, error bars and line slope mixed for the animation only; every written figure is a published instant's"},
+    {file: MARGIN_SCALE, annualizes: false, measure: "PN-R2B of release 1.5, the planner's result header: where the plan's published margin sits on a colour scale that ends at the base of its targets × 0.00025, drawing only"},
 ];
 
 const DECLARED_FILES: ReadonlySet<string> = new Set(DECLARED_EXCEPTIONS.map((entry) => entry.file));

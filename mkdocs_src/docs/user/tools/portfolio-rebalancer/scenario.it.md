@@ -40,8 +40,17 @@ Ciò che cambia è che un asset di LibreFolio arriva con **le tue posizioni**:
 Sotto ogni asset, una tabella **Posizioni** le elenca:
 
 - **Broker**: dove detieni la posizione. Su un conto condiviso, un badge accanto al nome mostra la tua quota.
-- **Quantità**: le unità da cui parte il piano, cioè la tua parte di ciò che detiene il broker. Puoi modificarla per simulare un portafoglio diverso: la posizione viene quindi contrassegnata come modificata e LibreFolio non viene modificato. Una quantità deve essere un numero da $0$ in su.
+- **Quantità**: le unità da cui parte il piano, cioè la tua parte di ciò che detiene il broker; un'icona nel campo dice che è stata copiata da LibreFolio. Cambiala per simulare un portafoglio diverso: l'icona diventa una freccia gialla che riporta il valore copiato, e LibreFolio non viene modificato. Una quantità deve essere un numero da $0$ in su.
+- **Prezzo medio di carico**: quanto ti è costata in media ogni quota, nella valuta di valutazione, indicata nel titolo della colonna. «Auto» è il dato di LibreFolio; se scrivi il tuo diventa «Manuale». Un costo registrato in un'altra valuta lascia il campo vuoto.
+- **Valore**: quantità × prezzo, nella valuta del prezzo.
+- **Plus latente**: quanto guadagneresti vendendo oggi, prima di commissioni e tasse: valore meno prezzo medio di carico, nella valuta di valutazione. Quando non si può calcolare, passa il puntatore su «—» per leggere il motivo.
 - **In custodia**: le unità che il broker detiene sul conto, insieme alla tua quota del conto quando è condiviso.
+
+Su uno schermo stretto la tabella tiene **Broker**, **Quantità** e **Prezzo medio di carico**. Con **Investi e vendi**, una riga sotto la tabella chiede il prezzo medio di carico che manca a una posizione che il piano può vendere.
+
+!!! example "Valore e plus latente"
+
+    Possiedi 10 quote costate 80,00 € l'una e il prezzo è 100,00 €. **Valore** riporta 1.000,00 € e **Plus latente** +200,00 €.
 
 Le posizioni provengono solo da LibreFolio: non puoi aggiungerne una manualmente. Un asset manuale, o un asset che non detieni, parte da zero. Ogni posizione è valorizzata al prezzo del suo asset, quindi una posizione il cui asset non ha un prezzo fa sì che il calcolo lo richieda.
 

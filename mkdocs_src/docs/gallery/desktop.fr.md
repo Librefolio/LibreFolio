@@ -138,6 +138,15 @@ Répartition par type, secteur et zone géographique — instantané actuel ou �
     <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="allocation-geo-history" data-title="📊 Par zone géographique (historique)" alt="Allocation par zone géographique — Historique">
 </div>
 
+### 🗓️ Calendrier des coupons
+
+Quand vos obligations paient et combien : une barre pour chaque mois, ou une ligne pour chaque obligation, au-dessus du tableau des jours de paiement.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-desktop-coupons" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="dashboard" data-name="coupons-months" data-title="📊 Par mois" alt="Calendrier des coupons par mois">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="dashboard" data-name="coupons-bonds" data-title="📏 Par obligation" alt="Calendrier des coupons par obligation">
+</div>
+
 ### 🥧 Onglet Allocation
 
 L'onglet Allocation : la base des 100 % et ce qui reste en dehors, l'anneau avec son tableau de parts, les filtres qui choisissent ce qui compte et la matrice classe par secteur.
@@ -965,8 +974,18 @@ Outil de mesure clic à clic pour les différences de prix, les variations en po
 
 Diagramme circulaire de répartition sectorielle et carte mondiale d'allocation géographique pour les actifs disposant de métadonnées riches.
 
-<div class="screenshot-container">
-    <img class="gallery-img" data-category="assets" data-name="detail-classification" alt="Classification détaillée de l'actif">
+<div class="lf-screenshot-carousel" data-carousel="carousel-desktop-classification" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-classification" data-title="🗂️ Classification" alt="Classification détaillée de l'actif">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-classification-timeline" data-title="🕘 Versions dans le temps" alt="Classification de l'actif : versions dans le temps">
+</div>
+
+### 🎟️ Coupons d'une obligation
+
+Quand une obligation paie et combien pour 100 de nominal, dans son onglet Profil.
+
+<div class="lf-screenshot-carousel" data-carousel="carousel-desktop-profile-coupons" data-carousel-interval="6000" data-show-titles="true" style="margin: 1rem 0 2rem 0;">
+    <img class="gallery-img lf-screenshot-carousel-item is-active" data-category="assets" data-name="detail-profile-coupons" data-title="🎟️ Coupon fixe" alt="Coupons d'une obligation à taux fixe">
+    <img class="gallery-img lf-screenshot-carousel-item" loading="lazy" data-category="assets" data-name="detail-profile-coupons-floating" data-title="🌊 Coupon variable" alt="Coupons d'une obligation à taux variable">
 </div>
 
 ### 🧪 Enrichisseurs d'actif
@@ -1173,6 +1192,12 @@ Le même bloc, sur le graphique et la barre de temps qui le déplace.
 
 <div class="screenshot-container">
     <img class="gallery-img" data-category="dashboard" data-name="risk-paid-time" alt="⚖️ Suis-je rémunéré pour ce risque ? — dans le temps">
+</div>
+
+Les années du portefeuille à côté de ses références, sous le tableau : un groupe de barres pour chaque année civile depuis que le portefeuille existe.
+
+<div class="screenshot-container">
+    <img class="gallery-img" data-category="dashboard" data-name="risk-paid-bars" alt="⚖️ Suis-je rémunéré pour ce risque ? — rendement par année">
 </div>
 
 ### 🔮 Et si… ?

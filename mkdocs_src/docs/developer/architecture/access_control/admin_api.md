@@ -104,12 +104,12 @@ decides the last three under the [write lock](#decided-under-the-lock):
 
 - **`GET /users/account-links`** lists every [account token](../security/account-tokens.md#account-tokens), of every purpose, newest
   first. It never returns the token nor its hash.
-- Each link carries `id`, `purpose`, `revocable`, `user_id` and `username`, `email`, `grants_admin`,
-  `created_by_user_id` and `created_by_username`, `created_at`, `expires_at`, `revoked_at`.
+- Each link carries `id`, `purpose`, `revocable`, `username`, `email`, `grants_admin`, `created_by_username`,
+  `created_at`, `expires_at`, `revoked_at`.
 - `state` is `revoked`, `used`, `expired` or `open`, read in that order, as `inspect_token()` does: a retired link
   reads `revoked`.
-- `used_at` comes with `used_by_user_id` and `used_by_username`, the account that spent it: `consumed_by_user_id`, or
-  the link's own account for a purpose other than `invite`.
+- `used_at` comes with `used_by_username`, the name of the account that spent it: `consumed_by_user_id`, or the link's
+  own account for a purpose other than `invite`.
 - **`DELETE /users/account-links/{link_id}`** stops an open link of a purpose in `REVOCABLE_PURPOSES` (`invite`,
   `password_reset`, `email_verification`) at once; an invitation frees its place. One conditional `UPDATE`: a link
   spent meanwhile is not revoked.
@@ -292,7 +292,7 @@ flowchart TD
 ```
 
 What can be known without sending is checked before the revocation, so a fault seen in time costs nothing. The email is
-composed before the commit for the same reason. The hourly budget is counted per process: the command starts with a full one.
+composed before the commit for the same reason. The command and the server share the hourly budget ([The Stored Limiter](../../backend/email/limits.md#attempt-store)).
 
 The words of an SMTP server that quotes the link back are masked
 ([What Is Logged](../../backend/email/delivery.md#logs)), and the `repr` of `IssuedToken` and `EmailContent` leaves the

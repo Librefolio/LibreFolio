@@ -60,6 +60,15 @@ export async function listInstanceBackups(): Promise<InstanceBackupEntry[]> {
     return answer.items as unknown as InstanceBackupEntry[];
 }
 
+/** How old the last sound backup is (L7), one no longer kept included: the server's days and verdict. */
+export type BackupReminder = {last_backup_at: string | null; days_ago: number | null; overdue: boolean; removed_by_restore?: 'all' | 'unsound_left' | null};
+
+/** `null` while the server cannot read the date of the last backup. */
+export async function getBackupReminder(): Promise<BackupReminder | null> {
+    const answer = await zodiosApi.list_instance_backups_api_v1_backup_instance_jobs_get();
+    return (answer.backup_reminder ?? null) as BackupReminder | null;
+}
+
 /** How a backup is protected: sealed for a hosting panel, with its maker's password, or not at all. */
 export function backupKind(entry: {encrypted?: boolean; sealed?: boolean}): BackupKind {
     if (entry.sealed) return 'sealed';
@@ -205,9 +214,9 @@ export type RestoreStatus = z.infer<typeof schemas.RestoreStatus>;
  * to `T | null | (T | null)[]`, a branch their zod schemas never let through (the quirk `safeScalar` of
  * `$lib/types/common` unwraps at run time elsewhere). These types drop it, so the card reads each field as the server
  * sends it; the two functions that return a check cast once, after the schema has checked the answer. A field that is
- * only an array stays one: no field of either schema is an array that may also be null.
+ * only an array, optional or not, stays one: no field of either schema is an array that may also be null.
  */
-type WithoutArrayBranch<T> = [Exclude<T, readonly unknown[]>] extends [never] ? T : Exclude<T, readonly unknown[]>;
+type WithoutArrayBranch<T> = [Exclude<T, readonly unknown[] | undefined>] extends [never] ? T : Exclude<T, readonly unknown[]>;
 type Unwidened<T> = T extends readonly (infer E)[] ? Unwidened<E>[] : T extends object ? {[K in keyof T]: Unwidened<WithoutArrayBranch<T[K]>>} : T;
 
 /** The rows of one table before and after the check's update. */
@@ -286,9 +295,13 @@ export async function deleteRestoreCheck(stageId: string): Promise<void> {
     await zodiosApi.delete_restore_check_api_v1_backup_restore_stage__stage_id__delete(undefined, {params: {stage_id: stageId}});
 }
 
-/** `ownerUserId`: the account of the backup that becomes the owner's, required on a managed instance (B5-1). */
-export function confirmRestore(stageId: string, ownerUserId: number | null = null): Promise<RestoreStatus> {
-    return zodiosApi.confirm_restore_check_api_v1_backup_restore_stage__stage_id__confirm_post({owner_user_id: ownerUserId}, {params: {stage_id: stageId}});
+/**
+ * `ownerUserId`: the account of the backup that becomes the owner's, required on a managed instance (B5-1).
+ * `removableBackups`: the kept backups the administrator lets the restore delete to make room (L10), those they saw listed.
+ */
+export function confirmRestore(stageId: string, ownerUserId: number | null = null, removableBackups: string[] = []): Promise<RestoreStatus> {
+    const body = {owner_user_id: ownerUserId, ...(removableBackups.length > 0 ? {allow_removing_backups: removableBackups} : {})};
+    return zodiosApi.confirm_restore_check_api_v1_backup_restore_stage__stage_id__confirm_post(body, {params: {stage_id: stageId}});
 }
 
 export async function cancelPendingRestore(): Promise<void> {

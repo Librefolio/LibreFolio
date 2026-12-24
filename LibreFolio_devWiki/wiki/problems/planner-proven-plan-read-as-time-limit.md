@@ -65,6 +65,7 @@ Two repairs to one rule, `solver._empty_fixed_order_face` (the consultant's rule
   anomaly, ask whether the stage carries any meaning for the user.
 - When a stop reason is derived from stage statuses, test the case «closed, then rejected, then empty»: the first
   repair missed it and the result read a time limit that never happened.
+- The opposite error, «Proven optimal» on a plan that is not the best, is [[problems/scip-false-proof-three-causes]] (1.5).
 - Still open after 1.4: three «Balanced» requests of 198 stay not proven for another reason (the plan SCIP held spends a
   few thousandths of the reserve, or SCIP's point sits 6.6e-5 below the model), and 61 «Target first» requests are not
   proven, 55 of them with the signature of «fewer operations», cause not separated.

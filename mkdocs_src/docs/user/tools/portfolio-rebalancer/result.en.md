@@ -1,8 +1,8 @@
 # 📊 4. Reading the result {: #reading-the-result }
 
-A calculated plan opens with the same header as in the PAC: the outcome badges,
-the **Score** with its $\lambda$, **Distance in money** $D/F$, and
-**Costs and fees** $C$ (with **Target first**, the distance and the costs
+A calculated plan opens with the same header as in the PAC: the
+[**How good it is** and **Score** boxes](../pac-allocator/result.md), the outcome badges, the **Score** with its
+$\lambda$, **Distance in money** $D/F$, and **Costs and fees** $C$ (with **Target first**, the distance and the costs
 apart), and the notes. The outcomes (**Plan available** with
 **Proven optimal** or **Local optimum**, **No operation**,
 **Infeasible with these constraints**, **No plan within the limits**,

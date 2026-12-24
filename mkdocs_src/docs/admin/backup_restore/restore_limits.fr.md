@@ -31,14 +31,14 @@ Paramètres › Administration › Sauvegarde affiche la limite sur la carte de 
     | `413` | `backup_too_large`, avec la limite dans `limit_mb` | Archive au-delà de la limite : avant d'écrire quoi que ce soit si la requête annonce sa taille, sinon dès que le téléversement dépasse la limite. Rien n'est conservé |
     | `413` sans `backup_too_large` | — | Il provient du proxy, pas de LibreFolio |
     | `503` | `backup_upload_unavailable` | Valeur qui n'est pas un nombre entier (`500MB`, `-1`) : le serveur ne s'arrête pas, mais le journal de démarrage contient déjà `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB cannot be used: …` (`check` vaut `backup.upload_limit`), et chaque téléversement écrit dans le journal `The upload limit of a restore cannot be read` |
-    | `507` | `backup_no_space` | Le disque du répertoire de données n'a pas de place pour l'archive et, pendant la vérification, pour sa copie décompressée (de combien : [Vérifier une sauvegarde](check.md#compare)) ; également lorsque le disque ne se déclare plein qu'à la fin du fichier, comme peuvent le faire un système de fichiers réseau ou un quota. La vérification a son propre code, `no_space` : `507` si elle ne peut même pas démarrer, refus de l'archive une fois lancée |
+    | `507` | `backup_no_space` | Le disque du [dossier de travail](../filesystem.md#work-folder) n'a pas de place pour l'archive, ou, pendant la vérification, pour sa copie décompressée (de combien : [Vérifier une sauvegarde](check.md#compare)) ; également lorsque le disque ne se déclare plein qu'à la fin du fichier, comme peuvent le faire un système de fichiers réseau ou un quota. La vérification a son propre code, `no_space` : `507` si elle ne peut même pas démarrer, refus de l'archive une fois lancée |
     | `500` | `backup_upload_failed` | Le téléversement ne peut pas être écrit pour une autre raison ; le journal en contient la cause |
 
 ---
 
 ## 📦 Limiter la taille décompressée {: #restore-size-limit }
 
-Un zip peut se décompresser en bien plus que sa taille, sur le disque du répertoire de données. `LIBREFOLIO_BACKUP_MAX_RESTORE_MB` fixe le maximum auquel il peut se décompresser, contrôlé d'après les tailles déclarées dans le manifeste avant que quoi que ce soit ne soit décompressé :
+Un zip peut se décompresser en bien plus que sa taille, sur le disque du dossier de travail. `LIBREFOLIO_BACKUP_MAX_RESTORE_MB` fixe le maximum auquel il peut se décompresser, contrôlé d'après les tailles déclarées dans le manifeste avant que quoi que ce soit ne soit décompressé :
 
 ```bash
 LIBREFOLIO_BACKUP_MAX_RESTORE_MB=16384

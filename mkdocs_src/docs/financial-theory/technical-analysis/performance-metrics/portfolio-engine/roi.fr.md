@@ -35,6 +35,29 @@ où $t_0$ est le dernier jour de l'historique égal ou antérieur au début de l
 
 Lorsque la période commence **avant le premier jour du portefeuille**, il n'y a aucune valeur d'ouverture, et les flux de ce premier jour — le premier dépôt — seraient exclus de la somme. La période couvre alors tout l'historique, donc son capital correspond à l'ensemble des flux, premier dépôt compris : le ROI est identique à celui obtenu sans date de début, sur la carte comme à chaque point de la ligne.
 
+### 🏁 Un portefeuille que vous avez vidé {: #emptied }
+
+Lorsque vous vendez tout et retirez les liquidités, l'investissement est clos. Ce qui reste des dépôts après les retraits ne
+mesure plus rien : à partir de ce jour, le gain ou la perte est donc divisé par **tout l'argent entré** :
+
+$$
+\mathrm{ROI}(t)=
+\frac{\mathrm{NAV}(t)+\mathrm{MoneyOut}(t)-\mathrm{MoneyIn}(t)}{\mathrm{MoneyIn}(t)}
+$$
+
+L'argent entré est la valeur d'ouverture de la période augmentée de ses dépôts, l'argent sorti correspond à ses retraits. Un
+dépôt et un retrait effectués le même jour comptent pour leur différence.
+
+!!! example "Vidé à perte, puis un nouveau dépôt"
+
+    Vous déposez 5 000 €, vendez tout et retirez 4 487 € : vous avez perdu 513 € et le ROI est de −10,26 %. Plus tard, vous
+    déposez encore 1 000 €. La perte est toujours de 513 €, désormais sur 6 000 € : le ROI est de −8,55 %.
+
+- La règle vaut aussi pour un courtier, et pour le ROI depuis le début, dont la période est l'historique complet.
+- Une période qui commence après que vous avez vidé le portefeuille ne contient pas ce jour : son ROI suit la formule ci-dessus.
+- Elle vaut aussi lorsque vous avez tout perdu. Vous déposez 5 000 €, retirez 900 € et perdez le reste : le ROI est de −82 %,
+  car 900 € sont revenus. Sans retrait, il est de −100 %.
+
 ## 🎯 Quand l'utiliser
 
 - Pour lire le gain ou la perte globale du portefeuille au regard du capital économique apporté.

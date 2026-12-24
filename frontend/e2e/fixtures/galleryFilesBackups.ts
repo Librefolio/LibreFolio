@@ -106,6 +106,8 @@ export const GALLERY_BACKUP_LIST = {
             origin: 'ui',
         },
     ],
+    // The line of the Backup tab: the newest backup above, its age written out rather than counted from the clock.
+    backup_reminder: {last_backup_at: '2026-10-15T09:41:19Z', days_ago: 3, overdue: false},
 } satisfies InstanceBackupList;
 
 /** The five parts of the data folder, in bytes, against a limit of 2048 MB: the `limit` mode of the space bar. */
