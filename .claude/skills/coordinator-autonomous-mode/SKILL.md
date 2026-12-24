@@ -160,3 +160,7 @@ hygiene»; what a lot adds to the train in `release-coordinator`, «What a lot a
 - 21/12/2026 — A gallery test reported `✘ … (0ms)` did not fail on its own: the browser died under it (here the OOM killer, visible in `journalctl --user`). Rerun those tests alone with `--filter` before calling them red; they were green.
 - 21/12/2026 — The production build and the debug build write the same `frontend/build`: a train that measures the load weight builds and measures production first, then starts the E2E categories (which rebuild debug).
 - 21/12/2026 — Measure the load weight on two pages: the app after sign-in (`nodes/2`, the `(app)` layout) and the sign-in page (`nodes/3`). Check that the node numbers mean the same layout in both builds before comparing.
+- 24/12/2026 — A lone browser red with «socket hang up» (or a page waiting on an answer that never comes): before any
+  theory about the network, look for a server process killed for lack of memory at that minute, `journalctl` («Out of
+  memory: Killed process N») and the category's archived `shared-backend.log` («Child process [N] died»). Same N in both
+  → the machine's red: repeat that group alone, and check that no other group lost a process.
