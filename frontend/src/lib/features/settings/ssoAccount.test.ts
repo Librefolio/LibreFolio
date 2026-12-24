@@ -210,7 +210,7 @@ describe('the texts', () => {
     for (const linked of [true, false]) for (const has_password of [true, false]) for (const password_allowed of [true, false]) links.push({...LINKED, linked, has_password, password_allowed, can_unlink: linked && has_password && password_allowed});
     const pairs = links.flatMap((link) => [true, false].flatMap((provider) => [true, false].map((admin) => profileAccess(link, {provider, admin})))).flatMap(({password, sso}) => [typeof password === 'string' ? undefined : password, sso?.words, sso?.off]);
     const said = [...pairs, linkedWords(LINKED, 'en'), linkedWords({...LINKED, last_login_at: null}, 'en'), ...backendCodes().map((code) => describeProfileError(code, 'on'))];
-    const outcomes = ['ask', 'followed', 'done.linked', 'done.email_updated', 'done.email_unchanged'].map((name) => ({reason: `settings.sso.${name}.reason`, remedy: `settings.sso.${name}.remedy`}));
+    const outcomes = ['ask', 'followed', 'emailLocked', 'done.linked', 'done.email_updated', 'done.email_unchanged'].map((name) => ({reason: `settings.sso.${name}.reason`, remedy: `settings.sso.${name}.remedy`}));
     const labels = ['title', 'unlink', 'sync', 'unlinkTitle', 'unlinkBody'].map((name) => ({reason: `settings.sso.${name}`, remedy: undefined}));
     const keys = [...new Set([...said, ...outcomes, ...labels].flatMap((pair) => [pair?.reason, pair?.remedy]).filter((key) => key !== undefined))];
 

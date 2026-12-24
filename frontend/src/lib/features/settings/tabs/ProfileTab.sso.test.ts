@@ -137,6 +137,9 @@ describe('the ways into the account', () => {
         await open(STRANDED);
         expect({row: shown('profile-no-password'), warning: shown('sso-account-warning')}).toEqual({row: false, warning: true});
         expect(screen.getByTestId('sso-account-link')).toBeDisabled();
+        expect(screen.getByTestId('profile-email')).toBeDisabled();
+        expect(screen.getByTestId('profile-email-locked')).toHaveTextContent('settings.sso.emailLocked.reason');
+        expect(screen.getByTestId('profile-email-locked')).toHaveTextContent('settings.sso.emailLocked.remedy');
         cleanup();
 
         mocks.config = instanceWith(null);

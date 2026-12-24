@@ -430,7 +430,8 @@
         "stranded": {
           "reason": "{username} no puede entrar: no tiene contraseña, ni ninguna otra forma de entrar.",
           "remedy": "Crea un enlace para volver a entrar y compártelo con {username}: desde ahí elige cómo entrar."
-        }
+        },
+        "protectedRemedy": "Solo quien aloja esta instancia puede hacer que vuelva a entrar."
       },
       "back": {
         "title": "Enlace para que {username} vuelva a entrar",
@@ -647,6 +648,10 @@
           "reason": "{provider} no responde: aquí no ha cambiado nada.",
           "remedy": "Vuelve a intentarlo en unos minutos."
         }
+      },
+      "emailLocked": {
+        "reason": "Para cambiarlo hace falta una contraseña, y no tienes ninguna.",
+        "remedy": "Antes necesitas un enlace para volver a entrar, como se explica aquí abajo."
       }
     },
     "passwordLogin": {
@@ -682,7 +687,7 @@
         },
         "leftOut": {
           "reason": "{count, plural, one {# cuenta activa no está vinculada a {provider}, y se quedaría fuera.} other {# cuentas activas no están vinculadas a {provider}, y se quedarían fuera.}}",
-          "remedy": "Antes de confirmar, pídeles que pulsen «Vincular cuenta SSO» en su Perfil, o crea después para cada uno un enlace para volver a entrar desde la pestaña Usuarios."
+          "remedy": "Antes de confirmar, pide a quien esté en la lista que pulse «Vincular cuenta SSO» en su Perfil, o crea después para cada uno un enlace para volver a entrar desde la pestaña Usuarios."
         }
       }
     }
