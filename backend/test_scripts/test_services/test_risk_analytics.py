@@ -639,7 +639,7 @@ def test_asset_risk_return_registers_canonical_capabilities():
     # request's risk-free rate and target. 1.3.0 (F-6 of 1.5): the payload adds `held_cash_weight`.
     # 1.5.0 (F-6 of 1.5): held cash and the line's slope. 1.6.0: the historical mode. 1.7.0: there, the day the value last moved
     # after the last observation is one too.
-    assert AssetRiskReturnAnalytic.algorithm_version == "1.9.0"
+    assert AssetRiskReturnAnalytic.algorithm_version == "1.10.0"
     assert AssetRiskReturnAnalytic.name_i18n_key == "risk.analytics.assetRiskReturn.name"
 
 

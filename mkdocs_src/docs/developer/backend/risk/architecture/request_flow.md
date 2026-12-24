@@ -83,8 +83,10 @@ bounds its window itself ([Replay Coverage](data_quality.md#replay-coverage)).
    the slice and no cash residual remains. Requested assets not held at the end of the range get no
    weight and a `slice_assets_not_held` warning; a slice that holds none of them → **404**.
    In historical mode `load_held_history()` also reads the slice's past, with the assets sold since.
-4. **Composition errors.** Negative asset values, a scope value that is not positive, or holdings
-   worth more than the scope (negative cash) are recorded as a composition error.
+4. **Composition errors.** An asset sold short on balance, one worth less than zero, a scope value that is not
+   positive, or holdings worth more than the scope (negative cash) are recorded as a composition error. A short comes
+   first, whatever else is wrong, and names its assets. An asset owned at one broker and short at another counts as their net. The weights
+   keep their sign: a short's is below zero.
 5. **Existence check.** A scope asset id that does not exist → **404**. A benchmark named by
    `comparison_asset_id` or `benchmark_asset_ids` that does not exist only makes its own analytic `invalid_parameters`.
 6. **One preparation.** The market holiday table is awaited once. The prices of the scope assets
@@ -100,8 +102,9 @@ bounds its window itself ([Replay Coverage](data_quality.md#replay-coverage)).
    ([table below](#primary-series)), the observed annualization factor, coverage, data quality,
    exclusions, weights and cash weight.
 9. **Per-analytic gates.** A current-composition portfolio analytic that needs valid weights
-   (`risk_contribution`, `stress`, `comparison`, `historical_var`, `simulation`) is refused with
-   `data_unavailable` when the composition is invalid.
+   (`asset_risk_return`, `risk_contribution`, `stress`, `comparison`, `historical_kpi`, `historical_var`,
+   `simulation`) is refused when the composition is invalid: with `short_position_open` and `details.asset_ids` for a
+   short, else with `data_unavailable`. The measures of the real history do not need them.
 10. **Own windows.** A historical replay prepares its own window
     ([Replay Coverage](data_quality.md#replay-coverage)), and so does the simulation
     ([The Simulation Window](quant_workers.md#simulation-window)). The trajectory layers get a
@@ -278,6 +281,7 @@ The `RiskAnalyticResult` validator enforces the pairing: a successful status req
 | `invalid_parameters` | `params_model` rejects the parameters; a benchmark or replay proxy that does not exist; replay options naming assets outside the scope; a bootstrap block longer than the history. |
 | `insufficient_history` | The observation gate, or a plugin (for example an optimization with fewer than two usable assets). |
 | `data_unavailable` | No usable series, or an invalid current composition. |
+| `short_position_open` | An analytic on today's weights, with an asset sold short: `details.asset_ids` names each one. |
 | `invalid_covariance` | The GBM simulation worker rejected the estimated covariance. |
 | `resource_limit` | A size limit of `simulation` or `portfolio_optimization`, or the scope's price budget: see [Budgets](quant_workers.md#budgets). |
 | `worker_busy`, `execution_timeout` | The spawn pool and its queue are full; the job exceeded the pool's timeout. |

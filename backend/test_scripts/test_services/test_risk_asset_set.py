@@ -2043,7 +2043,7 @@ async def test_a_portfolio_result_keeps_exactly_the_issues_of_the_engine(lab_ass
             net_worth=Currency(code="EUR", amount=sum(holdings.values(), Decimal("0"))),
             cash_total=Currency(code="EUR", amount=Decimal("0")),
             in_transit_market_value=None,
-            holdings=[PortfolioHolding.model_construct(asset_id=asset_id, current_value=value) for asset_id, value in holdings.items()],
+            holdings=[PortfolioHolding.model_construct(asset_id=asset_id, quantity=Decimal("1"), current_value=value) for asset_id, value in holdings.items()],
         ),
         history=[],
         data_quality=engine_report,
