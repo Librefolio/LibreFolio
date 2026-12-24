@@ -370,6 +370,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Choosing a month from the list in a calendar now changes the month instead of closing the calendar, and the calendar no longer covers the list.
 - **File sizes in tables.** After a language change, the unit of a size column («MB», «Mo») changes with it.
 - On a phone, a wide table with no rows now shows its message: the message, and the loading indicator, stay inside the card instead of being centred out of sight.
+- On a phone, an asset's profile now reads in full: figure names wrap inside their card, the names under «Asset enrichers» are no longer cut, and «Latest changes» shows its page selector only when there is more than one page, so it no longer covers the rows.
 
 #### 📈 Charts
 
