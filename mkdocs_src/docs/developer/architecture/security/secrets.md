@@ -110,9 +110,8 @@ Every test entry point goes through `configure_test_runtime()`: `dev.py test`, a
 - `dev.py server --test` also sets `LIBREFOLIO_PROBE_RATE_LIMIT=0`: the per-user limit of the
   [provider probe](../../backend/assets/architecture/provider-calls.md#provider-probe) is off, since the E2E suites probe many times
   as one user. Its own tests build their limiters in-process.
-- `--lane-setting NAME=VALUE` lets a lane set `LIBREFOLIO_PROFILE`, `LIBREFOLIO_FRAME_PROTECTION`,
-  `LIBREFOLIO_FRAME_ANCESTORS` and `LIBREFOLIO_CSP_REPORT_ONLY` (`TEST_LANE_SETTABLE`), none of them a secret, so a
-  suite can run on the managed profile.
+- `--lane-setting NAME=VALUE` lets a lane set the names of `TEST_LANE_SETTABLE`, none of them a secret, so a suite can
+  run on the managed profile or sign in through the lane's fake provider. `LIBREFOLIO_OIDC_CLIENT_SECRET` is refused.
 - `configure_test_runtime()` applies them after the cleanup and hands them down in `LIBREFOLIO_TEST_LANE_SETTINGS`,
   under the kept `LIBREFOLIO_TEST_*` prefix. That variable is the runner's alone: found in `.env`, it stops the lane with
   an error, under `pipenv run` too. See [Lane Settings](../../test-walkthrough/lanes.md#lane-settings).

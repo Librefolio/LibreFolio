@@ -1,5 +1,5 @@
 <script lang="ts">
-    import {untrack} from 'svelte';
+    import {untrack, type Snippet} from 'svelte';
     import {_} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {zodiosApi} from '$lib/api';
@@ -8,7 +8,11 @@
     import PasswordStrength from '$lib/components/ui/input/PasswordStrength.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import {minutesUntil} from '$lib/features/email/emailText';
+    import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
+    import {errorCodeOf, PASSWORD_CLOSED_NOTICE} from './oidcErrors';
+    import ProviderNotice from './ProviderNotice.svelte';
     import {describeRegistrationError} from './registrationErrors';
+    import {signInDoor} from './signInDoor';
 
     interface Props {
         /** The token of an invitation link (the `/invite` page): sent with the form, it sets the role of the account. */
@@ -17,10 +21,14 @@
         initialEmail?: string;
         /** The invitation creates an administrator. */
         grantsAdmin?: boolean;
+        /** A notice of the page above the form: why a round through the sign-in provider could not start. */
+        notice?: Snippet;
+        /** Another way to use the invitation, under the form. */
+        otherWay?: Snippet;
         ongotoLogin?: (data: {message?: string; tone?: 'warning'}) => void;
     }
 
-    let {inviteToken = null, initialEmail = '', grantsAdmin = false, ongotoLogin}: Props = $props();
+    let {inviteToken = null, initialEmail = '', grantsAdmin = false, notice, otherWay, ongotoLogin}: Props = $props();
 
     let username = $state('');
     let email = $state(untrack(() => initialEmail));
@@ -31,6 +39,8 @@
     let errorRaw = $state('');
     const error = $derived(errorKey ? $_(errorKey) : errorRaw);
     let loading = $state(false);
+    /** The rule on passwords changed while the form was open: the account would have a password it cannot use. */
+    let passwordClosed = $state(false);
 
     // Validation states: each holds a catalogue key, translated where it is drawn, so a language picked afterwards
     // changes the message on screen (FB-21)
@@ -94,6 +104,7 @@
     async function handleSubmit() {
         errorKey = '';
         errorRaw = '';
+        passwordClosed = false;
 
         // Strip leading/trailing whitespace (mobile keyboards often add trailing spaces)
         username = username.trim();
@@ -122,6 +133,10 @@
             const message = !answer.verification_required ? $_('auth.accountCreated') : held ? $_('email.verification.registeredHeld', {values: {minutes: minutesUntil(typeof retryAfter === 'number' ? retryAfter : null)}}) : $_('email.verification.registered');
             ongotoLogin?.(held ? {message, tone: 'warning'} : {message});
         } catch (e: unknown) {
+            if (errorCodeOf(e) === 'PASSWORD_LOGIN_CLOSED') {
+                passwordClosed = true;
+                return;
+            }
             const described = describeRegistrationError(e);
             errorKey = 'key' in described ? described.key : '';
             errorRaw = 'raw' in described ? described.raw : '';
@@ -145,6 +160,11 @@
     <!-- Body Section -->
     <div class="p-8 pt-6">
         <form class="space-y-4" data-testid="register-form" onsubmit={handleSubmitForm}>
+            {@render notice?.()}
+            {#if passwordClosed}
+                <ProviderNotice notice={PASSWORD_CLOSED_NOTICE} provider={signInDoor(instanceConfig.config).label} testId="password-closed" />
+            {/if}
+
             <!-- General Error Message -->
             <InfoBanner
                 dismissible
@@ -261,6 +281,8 @@
 
             <!-- Register Button -->
             <Button label={$_('auth.register')} variant="primary" size="lg" type="submit" busy={loading} busyLabel={$_('common.loading')} class="mt-2" data-testid="register-submit" />
+
+            {@render otherWay?.()}
 
             <!-- Login Link -->
             <div class="text-center pt-2 text-xs text-lf-secondary">
