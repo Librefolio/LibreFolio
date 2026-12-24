@@ -209,6 +209,40 @@ def test_on_one_disk_the_backups_named_cover_the_whole_build(four, apart):
     print_success("one disk: the list covers the build")
 
 
+@pytest.mark.parametrize(
+    ("lacks", "tight", "said"),
+    [
+        pytest.param(1, 0, ("certain", 1), id="the-disk-lacks-it"),
+        pytest.param(0, 1, ("possible", 1), id="the-build-may-lack-it"),
+        pytest.param(1, 5 * MIB, ("certain", 3), id="both"),
+        pytest.param(0, 0, (None, 0), id="room"),
+        pytest.param(0, 8 * MIB + 1, (None, 0), id="no-list-would-be-enough"),
+    ],
+)
+def test_the_report_tells_room_that_lacks_from_room_that_may_lack(four, databases, checked, apart, monkeypatch, lacks, tight, said):
+    from backend.app.services.platform.instance_backup import staging  # noqa: PLC0415
+
+    root, _items = four
+    monkeypatch.setattr(staging, "problem_after_restore", lambda *_, **__: (None, False, disk_problem(lacks) if lacks else None))
+    monkeypatch.setattr(staging, "safety_backup_estimate", lambda *_: MIB)
+    monkeypatch.setattr(restore_room, "tight_on_one_disk", lambda *_, **__: tight)
+    report = staging.with_storage_limit(checked.report, root)
+    assert (report.room_missing, len(report.backups_to_allow)) == said
+
+
+def test_what_the_rules_free_is_not_room_that_surely_lacks(four, checked, apart, monkeypatch):
+    """The disk lacks a little, which the clean-up's rules make without a yes; the yes is for what the build may lack."""
+    from backend.app.services.platform.instance_backup import staging  # noqa: PLC0415
+
+    root, (*_rest, oldest) = four
+    monkeypatch.setattr(staging, "problem_after_restore", lambda *_, **__: (None, False, disk_problem(1)))
+    monkeypatch.setattr(staging, "safety_backup_estimate", lambda *_: MIB)
+    monkeypatch.setattr(restore_room, "tight_on_one_disk", lambda *_, **__: 5 * MIB)
+    monkeypatch.setattr(restore_room.retention, "taken_for", lambda _root, kept, *_: [item for item in kept if item.job.job_id == oldest.job.job_id])
+    report = staging.with_storage_limit(checked.report, root)
+    assert (report.room_missing, len(report.backups_to_allow)) == ("possible", 3)
+
+
 def test_the_report_names_the_backups_instead_of_the_blocker(tmp_path, databases, checked, apart, monkeypatch):
     from backend.app.services.platform.instance_backup.staging import with_storage_limit  # noqa: PLC0415
 
@@ -358,13 +392,16 @@ def test_the_clean_up_spares_the_source_until_the_restore_ends(tmp_path, databas
 
 class Volume:
     """The data's volume beside a work folder on another disk: free, once the archive waits to be placed, its weight, the
-    reserve and ``growth``, less ``short``, and what the kept backups removed since gave back."""
+    reserve and ``growth``, less ``short``, and what the kept backups removed since gave back. ``between``: the same between
+    two starts too, once an archive waited there; otherwise all the room there is."""
 
     def __init__(self, root: Path) -> None:
         self.root = root.resolve()
         self.work = work_jobs_dir(root).parent.resolve()
         self.short = 0
         self.growth = 0
+        self.between = False
+        self._weight = 0
         self.held = self.kept_bytes()
 
     def kept_bytes(self) -> int:
@@ -372,9 +409,10 @@ class Volume:
 
     def free(self) -> int:
         waiting = list(self.work.glob("jobs/backup-*/*.zip"))
-        if not waiting:
+        if not waiting and not (self.between and self._weight):
             return 1 << 40
-        return os.stat(waiting[0]).st_size + disk_reserve_bytes() + self.growth - self.short + self.held - self.kept_bytes()
+        self._weight = os.stat(waiting[0]).st_size if waiting else self._weight
+        return self._weight + disk_reserve_bytes() + self.growth - self.short + self.held - self.kept_bytes()
 
 
 @pytest.fixture
@@ -532,7 +570,8 @@ def test_without_a_yes_nothing_else_goes_and_the_restore_waits(tmp_path, databas
     short = 5 * MIB if how == "past-the-rules" else MIB
     volume(instance.root, short=short)
     state = start(instance)
-    assert (state.status, state.waiting, state.reason, state.missing_bytes) == ("pending", "no_space", None, short), f"{state}"
+    ruled = 4 * MIB if how == "past-the-rules" else 0
+    assert (state.status, state.waiting, state.reason, state.missing_bytes) == ("pending", "no_space", None, short - ruled), f"what is missing beyond what the rules take: {state}"
     assert left(instance, planted) == [True, True, True] and state.removed_backups == 0
     replace_cases.assert_back_as_before(instance)
     print_success(f"{how}: nothing removed, the restore waits")
@@ -561,7 +600,7 @@ def test_the_approved_ones_not_enough_roll_the_restore_back(tmp_path, databases,
     boot = base.never_ran(apply)
     state = apply.apply_pending_restore(instance.root, boot=boot, now=instance.applied_at)
     assert (state.status, state.reason, state.waiting, state.finished_at) == ("rolled_back", restore_room.ALLOWED_NOT_ENOUGH, None, instance.applied_at), f"{state}"
-    assert (state.missing_bytes, state.removed_backups, state.safety_backup_restored) == (6 * MIB + 7, 0, False)
+    assert (state.missing_bytes, state.removed_backups, state.safety_backup_restored) == (7, 0, False), "what was missing even without the approved ones"
     assert left(instance, planted) == [True, True, True], "nothing removed"
     replace_cases.assert_back_as_before(instance)
     apply.finish_pending_restore(instance.root, boot=boot, now=instance.applied_at)
@@ -862,6 +901,106 @@ def test_a_restore_that_waited_forgets_what_it_lacked_once_applied(tmp_path, dat
     state = start(instance, pid=1)
     assert (state.status, state.missing_bytes, state.needed_bytes) == ("applied", None, None), f"{state}"
     print_success("applied: nothing missing any more")
+
+
+def waiting_room(instance, **options) -> tuple:
+    room = restore_room.waiting_room(instance.root, apply.read_restore(instance.root), now=instance.applied_at, **options)
+    return None if room is None else (room.remedy, room.missing_bytes, room.backups)
+
+
+def test_what_a_waiting_restore_is_said_to_need_is_what_the_next_start_needs(tmp_path, databases, checked, volume, monkeypatch):
+    """One byte less than what is said, and the start leaves it waiting; that many, and it applies it."""
+    instance = replace_cases.build(tmp_path / "instance", databases, checked)
+    replace_cases.confirm(instance)
+    rules(monkeypatch)
+    world = volume(instance.root, short=5 * MIB)
+    world.between = True
+    start(instance)
+    remedy, missing, backups = waiting_room(instance)
+    assert (remedy, missing, backups) == ("free_space", 5 * MIB, ()), "no backup kept: none to ask for"
+    world.short = 5 * MIB - (missing - 1)
+    assert start(instance, pid=1).waiting == "no_space"
+    world.short = 5 * MIB - missing
+    assert waiting_room(instance)[0] == "restart"
+    assert start(instance, pid=2).status == "applied"
+    print_success("the room said is the room needed")
+
+
+def test_the_yes_given_to_a_waiting_restore_lets_the_next_start_apply_it(tmp_path, databases, checked, volume, monkeypatch):
+    instance = replace_cases.build(tmp_path / "instance", databases, checked)
+    planted = three(instance)
+    replace_cases.confirm(instance)
+    rules(monkeypatch)
+    volume(instance.root, short=3 * MIB).between = True
+    assert start(instance).waiting == "no_space"
+    remedy, missing, backups = waiting_room(instance)
+    assert (remedy, missing, backups) == ("allow_removing_backups", 3 * MIB, ids(*planted[1:]))
+    state = apply.allow_removing_backups(backups, data_dir=instance.root, now=instance.applied_at)
+    assert (state.waiting, state.allow_removing_backups, state.allowed_at) == ("no_space", list(backups), instance.applied_at)
+    assert waiting_room(instance) == ("restart", 0, backups)
+    state = start(instance, pid=1)
+    assert (state.status, state.removed_backups, left(instance, planted)) == ("applied", 2, [True, False, False]), f"{state}"
+    print_success("asked, allowed, applied")
+
+
+def test_what_the_rules_take_needs_no_yes(tmp_path, databases, checked, volume, monkeypatch):
+    instance = replace_cases.build(tmp_path / "instance", databases, checked)
+    planted = three(instance)
+    replace_cases.confirm(instance)
+    rules(monkeypatch)
+    volume(instance.root, short=3 * MIB).between = True
+    start(instance)
+    rules(monkeypatch, max_days=30)
+    assert waiting_room(instance) == ("allow_removing_backups", MIB, ids(*planted[1:])), "the rules make a part of the room"
+    rules(monkeypatch, max_days=15)
+    assert waiting_room(instance) == ("restart", 0, ()), "the rules changed meanwhile: they are enough"
+    print_success("the rules counted, never asked")
+
+
+def test_a_yes_for_a_restore_no_start_tried_yet_goes_by_the_check(tmp_path, databases, checked, apart, monkeypatch):
+    instance = replace_cases.build(tmp_path / "instance", databases, checked)
+    old = plant(instance.root, 40, now=instance.confirm_at)
+    replace_cases.confirm(instance)
+    rules(monkeypatch)
+    monkeypatch.setattr(storage_limit, "problem_at_confirmation", lambda *_args, **_kwargs: disk_problem(MIB))
+    assert waiting_room(instance) is None, "nothing measured, nothing said to a machine"
+    assert waiting_room(instance, estimate=True) == ("allow_removing_backups", MIB, ids(old))
+    monkeypatch.setattr(storage_limit, "problem_at_confirmation", lambda *_args, **_kwargs: None)
+    assert waiting_room(instance, estimate=True) == ("restart", 0, ())
+    print_success("no measure yet: the check's own numbers")
+
+
+@pytest.mark.parametrize("via", ["admin", "panel"])
+def test_a_yes_is_refused_as_at_the_confirmation(tmp_path, databases, checked, via):
+    instance = replace_cases.build(tmp_path / "instance", databases, checked)
+    old = plant(instance.root, 5, now=instance.confirm_at)
+    with pytest.raises(apply.RestoreNotPendingError):
+        apply.allow_removing_backups(ids(old), data_dir=instance.root, now=instance.applied_at)
+    apply.confirm_restore(instance.stage_id, confirmed_by="x", confirmed_via=via, data_dir=instance.root, now=instance.confirm_at)
+    before = restore_state_path(instance.root).read_bytes()
+    with pytest.raises(apply.RestoreBackupsNotRemovableError):
+        apply.allow_removing_backups(ids(old) if via == "panel" else ("0" * 32,), data_dir=instance.root, now=instance.applied_at)
+    assert restore_state_path(instance.root).read_bytes() == before
+    print_success(f"{via}: refused, nothing saved")
+
+
+def test_on_one_disk_what_is_said_to_be_missing_is_enough_once_freed(tmp_path, databases, checked, one_disk, monkeypatch):
+    """There the archive, already built when the room is weighed, is gone at the next start and must fit again."""
+    instance = replace_cases.build(tmp_path / "instance", databases, checked)
+    replace_cases.confirm(instance)
+    rules(monkeypatch)
+    spare = -MIB
+    for pid in range(12):
+        one_disk(instance.root, spare=spare)
+        state = start(instance, pid=pid + 100)
+        if state.status == "applied":
+            break
+        remedy, missing, _backups = waiting_room(instance)
+        assert (state.waiting, remedy) == ("no_space", "free_space"), f"{state}"
+        spare += missing
+        assert pid == 0, f"what was said once was not enough: {missing} more"
+    assert state.status == "applied"
+    print_success("one disk: freed once, applied")
 
 
 # =====================================================================================================================
