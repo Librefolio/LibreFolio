@@ -48,10 +48,17 @@ Under the report: **Drop this archive** drops the check and its copy, nothing is
 
 If the server may lack room for the safety backup, a yellow box above the word lists the backups kept on the server that the restore may delete.
 
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="restore-allow" alt="The end of the restore window: a yellow box with two backups that may be deleted, each with its size and a Download button, the box to tick, and the word to type"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
+
 1. **Download** the ones you need, from their row.
 2. Tick **I understand: the backups listed may be deleted**. **Restore and restart** needs both the tick and the word.
 
-The restore deletes only as many as it needs, the oldest first ([When the Safety Backup Has No Room](next_start.md#safety-room)).
+When the window says that there is probably enough room, the tick is optional. Without it no backup is deleted, and the restore waits if the room is not enough.
+
+The restore deletes only as many as it needs, those with a damaged database first, then the oldest ([When the Safety Backup Has No Room](next_start.md#safety-room)).
 
 ---
 
@@ -67,7 +74,8 @@ When LibreFolio answers again, the page shows the outcome.
 | Outcome | What you see | What to do |
 | --- | --- | --- |
 | ✅ **It worked** | The sign-in page, with no message: every session has ended | Sign in with an administrator of the backup, with the password it had when the backup was made |
-| ↩️ **It did not go through** | **The restore did not go through**, with the reason. *The data is as it was before: …* means rolled back, *… put back from the safety backup made before the restore* when the data came back from it; *LibreFolio restarted, but the restore was not applied.* means a start left it waiting | **Back to Backup**, then [What Settings › Administration › Backup Says](../backup_moving.md#restore-settings-problems) |
+| ↩️ **It did not go through** | **The restore did not go through**, with the reason. *The data is as it was before: …* means rolled back, *… put back from the safety backup made before the restore* when the data came back from it | **Back to Backup**, then [What Settings › Administration › Backup Says](../backup_moving.md#restore-settings-problems) |
+| ⏳ **It still waits** | **The restore is still waiting**, with *LibreFolio restarted, but the restore was not applied.* and the reason: that start left it waiting | **Back to Backup**: the card says what it needs ([A Restore Waiting](#restore-waiting)) |
 | ⏳ **It takes long** | After a minute: *LibreFolio has not come back yet …* or, if it never stopped, *LibreFolio has not stopped …*, with **Back to Backup** | Start or restart LibreFolio yourself: the restore is applied at that start ([What Settings › Administration › Backup Says](../backup_moving.md#restore-settings-problems)) |
 
 ??? info "🎟️ How the page knows the outcome"
@@ -80,7 +88,7 @@ When LibreFolio answers again, the page shows the outcome.
 
 ---
 
-## ⏳ A Restore Waiting
+## ⏳ A Restore Waiting {: #restore-waiting }
 
 A restore confirmed and not applied yet takes the place of **Choose an archive…**: one confirmed from the command line, or here when LibreFolio did not stop or a start left it waiting. The card says **A restore waits for the next start of LibreFolio**, with the backup, who confirmed it (`cli` from the command line), when, and the reason if a start left it waiting.
 
@@ -92,6 +100,22 @@ It waits at most 24 hours from its confirmation, and only in the same container:
 | **Cancel the restore** | Drops it with its checked copy, as `backup pending --cancel` does: the data stays as it is |
 
 While a start applies the restore, the card says *A start of LibreFolio is applying the restore.*
+
+### 🧹 When There Was No Room {: #restore-waiting-room }
+
+A start with no room for the [safety backup](next_start.md#safety-room) leaves the restore waiting. The card then says what it needs now:
+
+| The card | What to do |
+| --- | --- |
+| Lists the kept backups that would have to go, with a box to tick | Download those you need, tick the box, then **Restart now and restore**: it stays off until you do. Or free the room it names some other way |
+| Lists the same backups, already allowed | **Restart now and restore** |
+| Names the room to free | Free it on the disk of the data, then restart |
+| Says there is room now | **Restart now and restore** |
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" data-category="settings" data-name="restore-waiting" alt="The Restore an archive card with a restore that waits for room: a yellow box with two backups that would have to be deleted, each with its size and a Download button, the box to tick, and the restart button still off"
+         style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 
