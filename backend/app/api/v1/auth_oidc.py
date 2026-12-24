@@ -5,7 +5,8 @@ JSON. What went wrong is a code of a closed list in ``/?auth_error=``, which the
 log. A precise code comes only after the provider's ticket was checked: every fault before that is ``OIDC_FAILED``.
 
 One return serves every kind of round (``oidc_flow.FlowKind``), and does one thing for each. A round begun in Profile ends on
-the page it began from, with ``auth_done=<outcome>`` or ``auth_error=<code>``; the others say what went wrong on the login page.
+the page it began from, with ``auth_done=<outcome>`` or ``auth_error=<code>``; the others say what went wrong on the login page,
+with ``auth_from=<kind>`` beside the code when they began from a link, which that page's own button would not use again.
 
 A round that carries a secret of the app — an invitation, an administrator's link — or that acts on the account signed in
 starts from a POST that answers with the provider's address: the secret never stands in an address a proxy logs, and no
@@ -87,6 +88,8 @@ PROFILE_ERROR_CODES = frozenset(
 # What ``auth_done=`` may say: ``linked`` (from Profile, or on the login page from an administrator's link), ``email_updated``
 # and ``email_unchanged``.
 _PROFILE_PAGE = "/settings"
+#: The rounds that begin from a link: ``auth_from=`` names the kind, never the link's token.
+_FROM_A_LINK = frozenset({"invite", "reset_link"})
 #: What a provider says when the person, or its own rules, stopped the sign-in; any other word is a fault of the round.
 _DENIED = frozenset({"access_denied", "login_required", "consent_required", "interaction_required", "account_selection_required"})
 _LATER = frozenset({"temporarily_unavailable", "server_error"})
@@ -162,7 +165,9 @@ def _begun(request: Request) -> Flow | None:
 
 def _back_with(code: str, flow: Flow | None = None) -> RedirectResponse:
     """The page that explains the code: the one a round of Profile began from, the login page for any other."""
-    return _to(_saying(flow.landing if flow is not None and flow.kind in oidc_flow.FROM_PROFILE else "/", auth_error=code))
+    if flow is not None and flow.kind in oidc_flow.FROM_PROFILE:
+        return _to(_saying(flow.landing, auth_error=code))
+    return _to(_saying("/", auth_error=code, **({"auth_from": flow.kind} if flow is not None and flow.kind in _FROM_A_LINK else {})))
 
 
 def _saying(page: str, **said: str) -> str:

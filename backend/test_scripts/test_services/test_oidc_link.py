@@ -392,7 +392,9 @@ async def test_a_link_that_does_not_work_is_not_spent(browser: httpx.AsyncClient
             await session.commit()
         status = "expired"
     before = await _user(engine, user_id)
-    assert _ended(await _through(browser, provider, begun, CARLA)) == ("/", code)
+    back = await _through(browser, provider, begun, CARLA)
+    assert back.headers["location"] == f"/?auth_error={code}&auth_from=reset_link", "the login page has to know which link to open again"
+    assert _ended(back) == ("/", code)
     assert (await _token_status(engine, token), await _links(engine, user_id)) == (status, {ISSUER: "bruno-before"})
     assert (await _user(engine, user_id)).session_version == before.session_version
 
