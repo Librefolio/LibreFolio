@@ -17,7 +17,6 @@ from backend.app.db.models import (
     PriceHistory,
 )
 from backend.app.db.precision import decimal_limit_issue, integer_digits_issue, max_integer_digits, storable_price, storable_value, truncate_priceHistory
-from backend.app.db.real_decimal import REAL_SIGNIFICANT_DIGITS
 from backend.app.schemas import (
     FAAssetDelete,
     FABulkDeleteResponse,
@@ -27,6 +26,7 @@ from backend.app.schemas import (
 )
 from backend.app.schemas.prices import CLEAR, FACurrentValue
 from backend.app.schemas.refresh import FAStoredPriceCount, FAStoredPriceCountItem
+from backend.app.services.financial_math.significant_digits import REAL_SIGNIFICANT_DIGITS
 from backend.app.utils.date_range_limits import DateOutOfRangeError, latest_stored_date
 from backend.app.utils.datetime_utils import utcnow
 from backend.app.utils.sql_chunks import chunks

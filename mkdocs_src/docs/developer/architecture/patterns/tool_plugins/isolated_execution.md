@@ -36,7 +36,7 @@ On non-POSIX systems this entry point reports `service_unavailable`; it is not a
 
 Once started, the child:
 
-1. Resolves the definition and verifies the requested versions and fingerprint.
+1. Resolves the definition and verifies the requested versions and fingerprint. `ToolPluginRegistry.load_definition` discovers the plugins and refuses them as the catalogue does, but builds the schemas and the fingerprint of the called Tool alone.
 2. Bounds and decodes input, validates it with the input adapter in strict mode, and verifies the operation.
 3. Constructs the plugin once, binds the job's settings on it when it carries any (`bind_settings`), and calls synchronous `compute`, with checkpoints around the execution phases.
 4. Requires a model result, serializes through the output adapter, encodes bounded JSON, and validates the emitted bytes with the output adapter in strict mode.
