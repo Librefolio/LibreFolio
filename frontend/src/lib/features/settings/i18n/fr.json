@@ -364,8 +364,9 @@
       "toasts": {
         "signedOut": "{username} est déconnecté partout.",
         "guidesRestarted": "Les guides de {username} recommencent.",
-        "resetLinkCreated": "Lien créé pour {username}.",
-        "setupCancelled": "Le lien de configuration de {username} ne fonctionne plus."
+        "resetLinkCreated": "Lien de réinitialisation créé pour {username}.",
+        "setupCancelled": "Le lien de configuration de {username} ne fonctionne plus.",
+        "backLinkCreated": "Lien créé pour {username}."
       },
       "pendingSetupHint": "Ce compte administrateur s'active par son lien de configuration. Si le lien est perdu, lancez « dev.py user setup-link » sur le serveur, ou demandez à votre hébergeur.",
       "pendingVerificationHint": "Son titulaire n'a pas encore ouvert le lien de vérification : en se connectant, il peut s'en faire envoyer un nouveau. Réactiver le laisse entrer tout de suite, sans l'e-mail.",

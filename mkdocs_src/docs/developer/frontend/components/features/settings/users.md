@@ -249,7 +249,8 @@ On an instance with a [sign-in provider](../../../../architecture/security/sign-
 - `users-last-sso` is the last sign-in through the provider, when there was one.
 - `users-door`, in the panel, says why and what to do (`data-tone`, `warning` or `plain`).
 - The reset link is then a way back in, and `ResetLinkDialog` says what it does (`users-reset-purpose`, with
-  `data-purpose`): `choose`, `closed` or `stranded`. A plain reset draws none.
+  `data-purpose`): `choose`, `closed` or `stranded`. A plain reset draws none. The toast follows the purpose too:
+  `toasts.resetLinkCreated` for a reset, `toasts.backLinkCreated` for a way back in.
 
 An account that waits for its setup or its verification, or a deactivated one, shows only that state.
 
