@@ -4,6 +4,9 @@
 
   - It reads the notice from `globalThis.__lfDemo` and follows the window event; when the page changes it takes the
     notices away, before the next page asks anything.
+  - When the notice changes it gives the app the signal of «Aggiorna»: what the app holds stays on screen, and is asked
+    again at the next choice. The first script sees only what is asked, so a page drawn again from the app's memory would
+    keep a notice no longer true, or lack one.
   - «Cloud» is a link only when `/demo/links.json`, published beside the demo, gives `{"cloud": "https://…"}`: it can be
     turned on without recording again.
   - While it is on screen `<html>` carries `lf-demo-bar` and `--lf-demo-bar` (its height), and the style below moves
@@ -16,6 +19,8 @@
     import {_} from '$lib/i18n';
     import {currentLanguage} from '$lib/stores/app/language';
     import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
+    import {clearAssetPageAnswers, fxSignalAnswers} from '$lib/stores/signalResultCache';
     import {docsUrl} from '$lib/utils/docs/docsUrl';
     import {PUBLIC_PROJECT_URL} from '$lib/features/support/supportLinks';
     import {DEMO_NOTICE_EVENT, type DemoNotice, type DemoNotices} from './demoNotice';
@@ -37,6 +42,14 @@
 
     const say = (message: BarMessage) => $_(message.key, {values: message.values});
 
+    /** Every answer the app holds is old: at once, because a new page asks right after the notices are taken away. */
+    function askAgain(): void {
+        requestPortfolioRefresh();
+        // The indicators of the two detail pages do not listen to that signal.
+        clearAssetPageAnswers();
+        fxSignalAnswers.clear();
+    }
+
     onNavigate((navigation) => {
         // A period or a filter kept in the address is the same page: its notice stays.
         if (navigation.from && navigation.to && navigation.from.url.pathname !== navigation.to.url.pathname) demo.__lfDemo?.clearNotices?.();
@@ -53,9 +66,13 @@
     }
 
     onMount(() => {
-        const follow = (event: Event) => (notice = (event as CustomEvent<DemoNotice | null>).detail ?? null);
+        const follow = (event: Event) => {
+            notice = (event as CustomEvent<DemoNotice | null>).detail ?? null;
+            askAgain();
+        };
         window.addEventListener(DEMO_NOTICE_EVENT, follow);
         notice = demo.__lfDemo?.notice ?? null;
+        if (notice) askAgain();
         void readLinks();
 
         const root = document.documentElement;
