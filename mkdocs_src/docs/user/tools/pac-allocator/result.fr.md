@@ -91,7 +91,7 @@ Le dernier badge indique comment la recherche s'est terminée : **Terminé**, **
 2. **Allocation par ligne** : pour chaque Actif, et pour chaque ligne de liquidités avec une cible, sa **Part cible** à côté de sa **Part finale**, sa **Valeur idéale**,
    sa **Valeur finale** et son **Écart à l'idéal**. Les deux dernières lignes, **Liquidités libres** et **Coûts de la base**,
    complètent les 100 % de la base. Lorsqu'une ligne a une limite, des colonnes **Minimum** et **Maximum** apparaissent.
-    - Avec une cible, la ligne [**Toutes les liquidités**](routing-targets.md#all-the-cash) prend la place de **Liquidités libres**.
+    - Avec une cible, la ligne [**Toutes les liquidités**](cash-targets.md#all-the-cash) prend la place de **Liquidités libres**.
     - Avec des limites seules, **Toutes les liquidités** est une ligne de plus, hors des 100 %, avec sa valeur finale et ses limites.
     - Les lignes de liquidités sans cible peuvent montrer le même argent plus d'une fois : une ligne sous le tableau le signale.
 3. **Plan opérationnel** : les étapes à suivre, dans l'ordre : les liquidités (**Liquidités disponibles**, **Virement**,

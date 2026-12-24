@@ -20216,7 +20216,7 @@
     }
   },
   "user/tools/portfolio-rebalancer/routing-targets.en.md": {
-    "md5": "02ef8b55b86e9885bea1fa4e7f22815e",
+    "md5": "d86734f423a9bbbe8f8dd81bd7e0e098",
     "langs_done": [
       "es",
       "fr",
@@ -20236,7 +20236,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 290.3,
-        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
+        "stamped_at": "2026-12-24T13:57:30.283515+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -20249,7 +20249,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 338.2,
-        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
+        "stamped_at": "2026-12-24T13:57:30.283515+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -20262,13 +20262,13 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 397.5,
-        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
+        "stamped_at": "2026-12-24T13:57:30.283515+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "user/tools/pac-allocator/strategy.en.md": {
-    "md5": "d4866067bdfe5f4d6f3ae4d0b2a3c38f",
+    "md5": "16453265680c1c7951048f5a0a065c7d",
     "langs_done": [
       "es",
       "fr",
@@ -20288,7 +20288,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 453.2,
-        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
+        "stamped_at": "2026-12-24T13:57:30.283515+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -20301,7 +20301,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 549.6,
-        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
+        "stamped_at": "2026-12-24T13:57:30.283515+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -20314,7 +20314,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 333.4,
-        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
+        "stamped_at": "2026-12-24T13:57:30.283515+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -21712,7 +21712,7 @@
     }
   },
   "user/tools/pac-allocator/result.en.md": {
-    "md5": "6ff16efb058a56dfaeb87cbeac354d3f",
+    "md5": "ddf7c562d83be3e330b5af3ac57728bb",
     "langs_done": [
       "es",
       "fr",
@@ -21734,7 +21734,7 @@
         "elapsed_s": 358.1,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=87, translated=90 (Δ+3)\n  L5: src=0 trn=1\n    EN: \n    TR: - Il **Punteggio** è il $J$ del piano ([Strategia](strategy.md)); la sua spiegazione riporta il $\\lambda$, la\n  L6: src=1 trn=2\n    EN: - **Score** is the plan's $J$ ([Strategy](strategy.md)); its explanation gives the $\\lambda$, the\n    TR: **Distanza in denaro** e i **Costi e commissioni**.\n  L7: src=2 trn=1\n    EN: **Distance in money** and the **Costs and fees**.\n    TR: - Un badge conta le note lasciate dal calcolo; sono elencate sotto **Note sul calcolo**.\n  L8: src=1 trn=3\n    EN: - A badge counts the notes the calculation left; they are listed under **Notes on the calculation**.\n    TR: - **Modifica configurazione** ti riporta a **Riepilogo**; **Calcola nuovo piano** esegue di nuovo il calcolo.\n  L9: src=3 trn=0\n    EN: - **Edit configuration** takes you back to **Review**; **Calculate new plan** runs the calculation again.\n    TR: \n  L20: src=0 trn=1\n    EN: |---|---|\n    TR: | **Piano disponibile** | Un piano che rispetta ogni vincolo. Un secondo badge dice quanto è buono: vedi sotto |\n  L22: src=1 trn=2\n    EN: | **No operation** | With the cash you chose, no purchase meets the constraints: the plan is to do nothing |\n    TR: | **Impossibile con questi vincoli** | Nessuna combinazione soddisfa insieme ogni vincolo rigido (**Impossibilità dimost\n  L24: src=2 trn=1\n    EN: | **No plan within the limits** | The search found no plan before its limit (**Optimality not proven**). It is not a pro\n    TR: | **Servono più dati** | Manca qualcosa. La tua bozza è intatta: aggiungi il dato mancante o rimuovi l'Asset |\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # 📊 5. Reading the result {: #reading-the-result }\n    ## 🏁 The outcome\n      ### 🏅 Proven or not\n      ### 🚧 When nothing fits\n    ## 🗂️ How a plan is laid out\n      ### 🔎 An order in detail\n    ## 🙈 Privacy mode\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
+        "stamped_at": "2026-12-24T13:57:30.283515+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -21747,7 +21747,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 579.5,
-        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
+        "stamped_at": "2026-12-24T13:57:30.283515+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -21760,7 +21760,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 634.3,
-        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
+        "stamped_at": "2026-12-24T13:57:30.283515+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -23278,7 +23278,7 @@
     }
   },
   "user/tools/pac-allocator/routing-targets.en.md": {
-    "md5": "e44fa9cde69ea9aa629e8bee1fd64feb",
+    "md5": "55e150cc2ebadeb04c5169fc3597f17f",
     "langs_done": [
       "es",
       "fr",
@@ -23298,7 +23298,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 640.9,
-        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
+        "stamped_at": "2026-12-24T13:57:30.283515+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -23311,7 +23311,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 575.2,
-        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
+        "stamped_at": "2026-12-24T13:57:30.283515+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -23324,7 +23324,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 267.5,
-        "stamped_at": "2026-12-24T13:02:02.463482+00:00",
+        "stamped_at": "2026-12-24T13:57:30.283515+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -25973,6 +25973,29 @@
       },
       "es": {
         "stamped_at": "2026-12-24T00:25:41.115826+00:00",
+        "stamped_by": "translate-stamp"
+      }
+    }
+  },
+  "user/tools/pac-allocator/cash-targets.en.md": {
+    "md5": "dc01528a41f34f5795feee63701cd7ff",
+    "langs_done": [
+      "es",
+      "fr",
+      "it"
+    ],
+    "last_translated": "2026-12-24T13:57:30.283515+00:00",
+    "langs": {
+      "it": {
+        "stamped_at": "2026-12-24T13:57:30.283515+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "fr": {
+        "stamped_at": "2026-12-24T13:57:30.283515+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "es": {
+        "stamped_at": "2026-12-24T13:57:30.283515+00:00",
         "stamped_by": "translate-stamp"
       }
     }

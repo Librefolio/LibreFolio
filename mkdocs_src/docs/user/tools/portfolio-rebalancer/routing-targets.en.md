@@ -36,7 +36,7 @@ that ends neither in an Asset nor in a row with a target counts as off target.
 **All the cash**, a choice of **Add a cash entry**, is one row for every cash
 with no target of its own: its target says *keep this share of the portfolio
 in cash, wherever it is*. It works
-[as in the PAC](../pac-allocator/routing-targets.md#all-the-cash), except that
+[as in the PAC](../pac-allocator/cash-targets.md#all-the-cash), except that
 the base is already everything, so nothing is added to it.
 
 !!! example "10 % in cash"
