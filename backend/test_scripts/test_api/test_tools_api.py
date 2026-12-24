@@ -7,7 +7,7 @@ import gzip
 import json
 import re
 import time
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import NoReturn
@@ -389,6 +389,7 @@ IN_PROCESS_BASE_URL = "http://tools.test"
 CATALOG_PATH = "/api/v1/tools/catalog"
 DIAGNOSTICS_PATH = "/api/v1/tools/diagnostics"
 COMPUTE_PATH = "/api/v1/tools/compute"
+COMPUTE_STREAM_PATH = "/api/v1/tools/compute/stream"
 DEADLINE_EXCEEDED = {"detail": "Tool request deadline exceeded"}
 # The documented budget of the catalogue and diagnostics routes, capped by the
 # policy's request_timeout_ms (the default of ``_execution_request``).
@@ -592,6 +593,62 @@ async def test_compute_keeps_its_ingress_window(monkeypatch):
     assert executor.compute_path_calls == []
 
 
+#: What a compute request answers when its body did not arrive within the ingress window (PN-LIMITI of release 1.5).
+REQUEST_NOT_RECEIVED = {"detail": {"code": "request_not_received", "retryable": True}}
+
+
+def _halves(envelope: dict[str, object]) -> tuple[bytes, bytes]:
+    body = json.dumps(envelope).encode()
+    return body[: len(body) // 2], body[len(body) // 2 :]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("sent_before_the_stall", ["nothing", "half"])
+@pytest.mark.parametrize("path", [pytest.param(COMPUTE_PATH, id="compute"), pytest.param(COMPUTE_STREAM_PATH, id="stream")])
+async def test_a_body_that_does_not_arrive_in_time_has_a_code_of_its_own(monkeypatch, path, sent_before_the_stall):
+    """A slow connection is not a refusal: the page can say so and offer Retry. Nothing ran: the request was never whole, so
+    nobody was authenticated and no calculation started."""
+    executor, _builds = _install_transport_fakes(monkeypatch, ToolPlatformPolicy(ingress_timeout_ms=50))
+    envelope, _items = _unknown_envelope()
+    authentications: list[str] = []
+    stalled: list[str] = []
+
+    async def slow_upload() -> AsyncIterator[bytes]:
+        if sent_before_the_stall == "half":
+            yield _halves(envelope)[0]
+        stalled.append(sent_before_the_stall)
+        await asyncio.Event().wait()  # nobody sets it
+        yield b""
+
+    response = await _request_tool_route(_stalled_authentication(authentications), "POST", path, content=slow_upload(), headers={"content-type": "application/json"})
+
+    assert stalled == [sent_before_the_stall], "barrier: the route was reading the body when the rest was kept back"
+    assert authentications == []
+    assert executor.compute_path_calls == []
+    assert response.status_code == 503, response.text
+    assert response.json() == REQUEST_NOT_RECEIVED
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("path", [pytest.param(COMPUTE_PATH, id="compute"), pytest.param(COMPUTE_STREAM_PATH, id="stream")])
+async def test_a_body_that_arrived_in_parts_is_not_a_slow_upload(monkeypatch, path):
+    """The whole body is here and the authentication takes the window: the connection is not to blame, the answer stays."""
+    executor, _builds = _install_transport_fakes(monkeypatch, ToolPlatformPolicy(ingress_timeout_ms=250))
+    envelope, _items = _unknown_envelope()
+    authentications: list[str] = []
+
+    async def upload_in_parts() -> AsyncIterator[bytes]:
+        for part in _halves(envelope):
+            yield part
+
+    response = await _request_tool_route(_stalled_authentication(authentications), "POST", path, content=upload_in_parts(), headers={"content-type": "application/json"})
+
+    assert authentications == ["authenticate"], "barrier: the body was read whole"
+    assert executor.compute_path_calls == []
+    assert response.status_code == 503, response.text
+    assert response.json() == DEADLINE_EXCEEDED
+
+
 @pytest.mark.asyncio
 async def test_tools_endpoints_require_authentication(test_server):
     envelope, _items = _unknown_envelope()
@@ -784,7 +841,6 @@ async def test_tools_diagnostics_is_strict_safe_for_normal_user(test_server):
 # The streaming route (lot V1 of project 67): one JSON line per progress message, then the result of /compute
 # ---------------------------------------------------------------------------
 
-COMPUTE_STREAM_PATH = "/api/v1/tools/compute/stream"
 NDJSON = "application/x-ndjson"
 
 

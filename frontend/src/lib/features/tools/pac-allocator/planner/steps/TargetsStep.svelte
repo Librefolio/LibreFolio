@@ -1,5 +1,5 @@
 <script lang="ts">
-    import {PieChart, Plus, Scale, Trash2} from 'lucide-svelte';
+    import {Coins, PieChart, Plus, Scale, Trash2} from 'lucide-svelte';
     import type {Snippet} from 'svelte';
     import {MediaQuery} from 'svelte/reactivity';
     import {t} from '$lib/i18n';
@@ -8,7 +8,7 @@
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {canonicalInput, compareDecimal, decimalSign, rebalanceControlPercentages, remainingControlPercentage, sumControlPercentages} from '$lib/utils/core/exactDecimal';
     import type {PlannerDraft, TargetRow} from '../draft.svelte';
-    import {EXTERNAL_CASH_KEY, entityLabel, isExternalCashRefusal, previewReasonKey} from '../issues';
+    import {EXTERNAL_CASH_KEY, OTHER_CASH_UNREACHABLE_KEY, entityLabel, isExternalCashRefusal, isOtherCashRefusal, previewReasonKey} from '../issues';
     import {STEP_FALLBACKS, stepKey} from '../labels';
     import type {PlannerStep} from '../types';
     import {formatExactMoneyPlain, formatExactPercent, formatPlannerPercentUnits} from '../format';
@@ -19,6 +19,8 @@
     import AssetNameCell from '../shared/AssetNameCell.svelte';
     import CashEntryIcon from '../shared/CashEntryIcon.svelte';
     import CashEntryNameCell from '../shared/CashEntryNameCell.svelte';
+    import OtherCashNameCell from '../shared/OtherCashNameCell.svelte';
+    import {hasOwnCashTarget, isInsideOtherCash} from '../otherCash';
     import PlannerDialog from '../shared/PlannerDialog.svelte';
     import HelpTip from '../shared/HelpTip.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -56,6 +58,8 @@
     const stale = $derived(preview?.stale ?? false);
     /** The cash a refused preview is about, by its name: the sentence says «this cash», as the issue lists do with theirs. */
     const refusedCash = $derived(preview?.reasonEntity?.kind === 'cash' ? entityLabel(draft, preview.reasonEntity) : null);
+    /** A weight on «All the cash» that no money can take: its own sentence, which names it. */
+    const otherCashRefusal = $derived(Boolean(preview?.reason) && isOtherCashRefusal(preview!.reason!, preview!.reasonEntity));
     const externalRefusal = $derived(Boolean(preview?.reason) && isExternalCashRefusal(draft, preview!.reason!, preview!.reasonEntity));
     /** «Now» (U5): a Tool that works on positions shows each row's weight today. */
     const showNow = $derived(profile.positions);
@@ -67,8 +71,9 @@
     const TOTAL_CLASS: Record<TotalState, string> = STATUS_TONES.pacTargetTotal;
 
     /**
-     * A row of the table: an Asset or a cash entry (F3a of project 67). The cash without an entry of its own (the backend's
-     * `other_cash`) is counted by the plan, never shown here (TL-2 of project 67, the developer's testlist of 21/11).
+     * A row of the table: an Asset, a cash entry (F3a of project 67) or «All the cash» (release 1.5). Without that entry the
+     * cash with no entry of its own (the backend's `other_cash` item) is counted by the plan and has no row (TL-2 of project
+     * 67, the developer's testlist of 21/11).
      */
     type TableRow = TargetRow;
     const R = 'tools.portfolioRebalancer.planner.targets';
@@ -128,7 +133,8 @@
      * The backend's weight, shown as «Now» shows its own.
      */
     const otherCashText = $derived.by((): string | null => {
-        if (!showNow) return null;
+        // With «All the cash» that money is a row, which says its own «Now».
+        if (!showNow || draft.data.otherCash) return null;
         const item = numbers?.items?.find((candidate) => candidate.kind === 'other_cash');
         return item && exactSign(item.weight) === 1 ? formatExactPercent(item.weight, 1) : null;
     });
@@ -155,8 +161,12 @@
      */
     const maxWeight = $derived(Math.max(1, ...editable.map((row) => percentNumber(draft.data.targets[row.key])), ...(showNow ? rows.map((row) => chartPercent(nowItem(row)?.weight) ?? 0) : [])));
 
+    /** «All the cash», or what is left of it when another cash has a target of its own. */
+    const otherCashLabel = $derived(hasOwnCashTarget(draft) ? $t(`${R}.otherCashRest`) : $t(`${R}.otherCash`));
+
     function rowLabel(row: TableRow): string {
         if (row.kind === 'asset') return [row.asset.ticker, row.asset.name].filter((part) => part.trim() !== '').join(' ');
+        if (row.kind === 'other_cash') return otherCashLabel;
         return $t(`${R}.cashEntry`, {values: {broker: draft.broker(row.entry.brokerKey)?.name || '—', currency: row.entry.currency}});
     }
 
@@ -316,12 +326,17 @@
     function nameCell(row: TableRow) {
         const now = nowLine(row);
         if (row.kind === 'asset') return {type: 'custom' as const, component: AssetNameCell, props: {label: rowLabel(row), iconUrl: row.asset.iconUrl, assetType: row.asset.assetClass ? row.asset.assetClass.toUpperCase() : null, now}};
-        return {type: 'custom' as const, component: CashEntryNameCell, props: {broker: draft.broker(row.entry.brokerKey), currency: row.entry.currency, now}};
+        if (row.kind === 'other_cash') return {type: 'custom' as const, component: OtherCashNameCell, props: {label: otherCashLabel, help: profile.text === 'pac' ? $t(`${KEY}.otherCashHelp`) : null, now}};
+        const note = isInsideOtherCash(draft, row) ? $t(`${R}.otherCashIncluded`) : null;
+        return {type: 'custom' as const, component: CashEntryNameCell, props: {broker: draft.broker(row.entry.brokerKey), currency: row.entry.currency, now, note}};
     }
 
     /** A row's item in the preview: its value and weight today; none without a preview. */
     function nowItem(row: TableRow) {
-        return row.kind === 'asset' ? numbers?.items?.find((candidate) => candidate.kind === 'asset' && candidate.asset_id === row.key) : numbers?.items?.find((candidate) => candidate.kind === 'cash' && candidate.broker_id === row.entry.brokerKey && candidate.currency === row.entry.currency);
+        if (row.kind === 'asset') return numbers?.items?.find((candidate) => candidate.kind === 'asset' && candidate.asset_id === row.key);
+        // Without the entry that item is the cash of no row; with it, the row's (a cash entry at 0 % is inside, so has none).
+        if (row.kind === 'other_cash') return numbers?.items?.find((candidate) => candidate.kind === 'other_cash');
+        return numbers?.items?.find((candidate) => candidate.kind === 'cash' && candidate.broker_id === row.entry.brokerKey && candidate.currency === row.entry.currency);
     }
 
     /** Today's weight of a row, as the preview gives it; empty without a preview. */
@@ -425,13 +440,18 @@
             icon: Trash2,
             label: () => $t(`${R}.removeCash`),
             onClick: (row) => draft.removeCashEntry(row.key),
-            visible: (row) => row.kind === 'cash',
+            visible: (row) => row.kind !== 'asset',
             testid: testId('cash-entry-remove', profile),
         },
     ]);
 
     function addCash(brokerKey: string, currency: string): void {
         draft.addCashEntry(brokerKey, currency);
+        addingCash = false;
+    }
+
+    function addOtherCash(): void {
+        draft.addOtherCash();
         addingCash = false;
     }
 </script>
@@ -469,6 +489,8 @@
             <p class="{HINT} mt-3" role="status" data-testid={testId('targets-preview-reason', profile)} data-reason={preview.reason}>
                 {#if externalRefusal}
                     {$t(EXTERNAL_CASH_KEY)}
+                {:else if otherCashRefusal}
+                    {$t(OTHER_CASH_UNREACHABLE_KEY)}
                 {:else}
                     {preview.reason === 'incomplete' ? $t(`${KEY}.previewIncomplete`) : preview.reason === 'unavailable' ? $t(`${KEY}.previewUnavailable`) : $t(previewReasonKey(preview.reason), {default: $t(`${KEY}.previewUnavailable`)})}
                 {/if}
@@ -562,8 +584,19 @@
 {/if}
 {#if addingCash}
     <PlannerDialog open title={$t(`${R}.addCash`)} testid={testId('cash-entry-dialog', profile)} onclose={() => (addingCash = false)}>
+        {#if !draft.data.otherCash}
+            <!-- «All the cash» first, apart from the Broker × currency pairs (release 1.5). -->
+            <Button label={$t(`${R}.otherCash`)} spread wrap class="w-full" data-testid={testId('cash-entry-other', profile)} onclick={addOtherCash}>
+                {#snippet leading()}<Coins size={18} aria-hidden="true" />{/snippet}
+                <span class="flex flex-col items-start">
+                    <span class="font-medium">{$t(`${R}.otherCash`)}</span>
+                    <span class={HINT}>{$t(`${R}.otherCashChoice`)}</span>
+                </span>
+            </Button>
+            {#if draft.cashEntryChoices.length > 0}<hr class="my-3 border-lf-subtle" />{/if}
+        {/if}
         {#if draft.cashEntryChoices.length === 0}
-            <p class={NOTICE.info} data-testid={testId('cash-entry-none', profile)}>{$t(`${R}.addCashNone`)}</p>
+            {#if draft.data.otherCash}<p class={NOTICE.info} data-testid={testId('cash-entry-none', profile)}>{$t(`${R}.addCashNone`)}</p>{/if}
         {:else}
             <ul class="grid gap-2 sm:grid-cols-2">
                 {#each draft.cashEntryChoices as choice (choice.brokerKey + choice.currency)}

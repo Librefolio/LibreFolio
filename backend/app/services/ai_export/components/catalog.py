@@ -160,7 +160,7 @@ _ASSET_COMPONENTS: tuple[ComponentSpec, ...] = (
     _component(Domain.ASSET, "identity", "Asset identity", version=2, period_behavior=PeriodBehavior.NONE),
     _component(Domain.ASSET, "profile", "Asset profile: its voices as dated facts", period_behavior=PeriodBehavior.WINDOWED),
     _component(Domain.ASSET, "market_snapshot", "Current market snapshot", dependencies=("asset.identity",), period_behavior=PeriodBehavior.AS_OF),
-    _component(Domain.ASSET, "position_scope", "Position scope across brokers", version=2, period_behavior=PeriodBehavior.AS_OF),
+    _component(Domain.ASSET, "position_scope", "Position scope across brokers", version=3, period_behavior=PeriodBehavior.AS_OF),
     _component(Domain.ASSET, "provenance", "Semantics and provenance", version=2, period_behavior=PeriodBehavior.NONE),
     _component(Domain.ASSET, "positions_by_broker", "Positions per broker", version=3, dependencies=("asset.position_scope",), period_behavior=PeriodBehavior.AS_OF),
     _component(Domain.ASSET, "cost_value_pl", "Cost, value and P&L", version=2, dependencies=("asset.positions_by_broker",), period_behavior=PeriodBehavior.AS_OF),

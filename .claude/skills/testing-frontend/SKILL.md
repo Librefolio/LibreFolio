@@ -346,6 +346,35 @@ Two caveats when reading it:
 - **Verify the precondition, do not infer it**: filtering to the right *kind* of row is not the same as finding one that can still do what you need
 - **An enumerating gate is deterministic about its forms, never about the world**: see below — when you add a rule, extend the forms with it
 
+### The contract-fields check: a warning, not a red
+
+`./dev.py test front-utility contract-fields` (in `front-utility all`) lists every response field of the API and of
+the Tool contracts that nothing in `frontend/src` reads by name. Type declarations, tests and fixtures do not count. The
+routes of the cloud (`/panel/*`, `/backup/panel/*`, `/system/*`) and the schemas no route reaches are left out. Each
+field without a reader needs a row in `frontend/scripts/contract/contract-fields.list.tsv`: `source`, `schema`,
+`field`, `reason`.
+
+- **It exits 0 whatever it finds** (developer decision, 24/12/2026). Its findings show as `⚠️ WARN` and in the block
+  «⚠️ Warnings to look at» at the end of the run summary. It exits non-zero only when the check itself breaks: the
+  OpenAPI files missing (`./dev.py api sync`), a source it cannot parse, a malformed list.
+- **Reading a warning.** A *new field* has no reader and no row; a *stale row* names a field that is now read, gone, or
+  served only to the cloud. For a new field, decide one of three:
+  - **remove** it from the answer;
+  - **connect** it where the user needs it;
+  - **keep** it with a reason.
+  For a stale row: delete it.
+- **Removing a field is a breaking change** for whoever reads the API: it gets a line under «⚠️ Breaking changes» in
+  the CHANGELOG, and the developer is asked first.
+- **A field kept only until a later clean-up** (nothing reads it, and nobody needs it yet, but it is not removed now)
+  goes in two places: a line in `TODO_FUTURI.md`, section «🧹 Campi da ripulire» (developer decision, 24/12/2026),
+  and its row here with the reason «to clean up: TODO_FUTURI.md, Campi da ripulire». The fields already listed there
+  have that reason from the start.
+- **A reason is mandatory.** For example «read by an API test: `test_fx_api.py`», «read by the AI Export backend»,
+  «sent back whole in `POST /brokers/import/gap-fix`». «needed later: <what for>» is valid: a field added now for a
+  feature still to come.
+- **What it cannot see.** The search is by name: a dead field with a namesake read elsewhere looks read. Scripts
+  outside the app do not exist for it.
+
 ### ⚠️ A gate that enumerates source sites: extend the forms with the rule
 
 Some tests do not exercise behaviour — they assert that a *premise* still holds. The privacy gate

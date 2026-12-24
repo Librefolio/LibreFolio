@@ -16,6 +16,9 @@ from backend.app.schemas.pac_allocator.exact import AvailableExactNumber
 from backend.app.schemas.pac_allocator.request import RebalancerCustomFidelityInput, RebalancerFidelityInput, RebalancerLevelFidelityInput, RebalancerTargetFirstFidelityInput
 from backend.app.schemas.pac_allocator.results import PacScenarioBasis, RebalancerScenarioBasis
 from backend.app.schemas.pac_allocator.rows import (
+    OtherCashEntryRow,
+    OtherCashItemRef,
+    OtherCashItemRow,
     PacCashEntryRow,
     PlannerTransfer,
     RebalancerAssetItemRef,
@@ -35,7 +38,7 @@ from backend.app.services.financial_math.weights import largest_weight_deviation
 from backend.app.services.pac_allocator import planner_report as report
 from backend.app.services.pac_allocator.evaluation.economics import final_cash_by_cell, initial_cash_by_cell
 from backend.app.services.pac_allocator.evaluation.facts import rebalancer_score
-from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits, zero_reference_share
+from backend.app.services.pac_allocator.evaluation.limits import plan_costs, plan_reference, resolve_scenario_limits, zero_reference_share
 from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index
 from backend.app.services.pac_allocator.models import FIDELITY_LEVEL_WEIGHTS, ExactCashEntry, ExactEvaluation, ExactPlannerScenario, ExactPolicyView, ExactRoundingTopUp
 from backend.app.services.pac_allocator.numeric import ExactRatio
@@ -44,6 +47,7 @@ from backend.app.services.pac_allocator.wire_numbers import ratio_to_exact_numbe
 
 __all__ = [
     "build_cash_item_rows",
+    "build_other_cash_row",
     "build_pac_cash_rows",
     "build_rebalancer_asset_rows",
     "build_rebalancer_exposure_rows",
@@ -200,6 +204,38 @@ def build_pac_cash_rows(scenario: ExactPlannerScenario, evaluation: ExactEvaluat
     return rows
 
 
+def build_other_cash_row(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) -> OtherCashItemRow | OtherCashEntryRow | None:
+    """«All the cash» of the request (release 1.5): an item on ``R`` with a weight, its value and limits alone without one."""
+    row = evaluation.other_cash
+    if row is None:
+        return None
+    accounting = _accounting(evaluation)
+    currency = scenario.valuation_currency
+    wealth = plan_reference(scenario, accounting)
+    bounds = resolve_scenario_limits(scenario, wealth).other_cash()
+    limits = {name: None if value is None else ratio_to_money(value, currency) for name, value in (("minimum", bounds.minimum), ("maximum", bounds.maximum))}
+    if row.target_weight == _ZERO:
+        return OtherCashEntryRow(final_value=ratio_to_money(row.final_value, currency), **limits)
+    before_value = _untargeted_before(scenario, evaluation)
+    return OtherCashItemRow(
+        before_value=ratio_to_money(before_value, currency),
+        before_weight=_share(before_value, wealth),
+        target_weight=ratio_to_exact_number(row.target_weight),
+        target_value=ratio_to_money(row.target_value, currency),
+        final_value=ratio_to_money(row.final_value, currency),
+        final_weight=_share(row.final_value, wealth),
+        residual=ratio_to_money(row.residual, currency),
+        **limits,
+    )
+
+
+def _untargeted_before(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) -> ExactRatio:
+    """``N`` before the plan: ``R`` less the Assets and the cash items with a target."""
+    accounting = _accounting(evaluation)
+    before, _final = _cash_values(scenario, evaluation)
+    return plan_reference(scenario, accounting) - accounting.current_invested - sum((before.get(cell, _ZERO) for cell in scenario.own_cash_cells), _ZERO)
+
+
 def build_uninvested_row(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) -> RebalancerUninvestedRow:
     """``N`` before and after: ``F`` less the Assets and the cash items with a target. After the plan it is the exact
     accounting's ``uninvested``; before, the same reading on the starting values."""
@@ -207,14 +243,11 @@ def build_uninvested_row(scenario: ExactPlannerScenario, evaluation: ExactEvalua
     currency = scenario.valuation_currency
     # ``R`` (lot SLIP, ``plan_reference``): ``F`` in the Rebalancer.
     wealth = plan_reference(scenario, accounting)
-    before, _final = _cash_values(scenario, evaluation)
-    before_items = sum((before.get((entry.broker_id, entry.currency), _ZERO) for entry in scenario.cash_entries if entry.weight != _ZERO), _ZERO)
-    before_value = wealth - accounting.current_invested - before_items
+    before_value = _untargeted_before(scenario, evaluation)
     # TL-5 of project 67: the row's two parts. The money lost is ``F − W`` (``wealth_loss``); what is left of ``N`` is the
-    # cash with no target and the contributions not deposited. In the PAC the base is ``R``, and the cash outside it pays its
-    # own losses (SLIP, the developer's decision (b) of 02/12/2026): the row's «costs» is what the base lost, ``F − W`` less
-    # ``trapped_loss``. In the Rebalancer the base is all of ``F``.
-    lost = accounting.wealth_loss if scenario.product == "rebalancer" else accounting.wealth_loss - accounting.trapped_loss
+    # cash with no target and the contributions not deposited. In the PAC the base is ``R``, and the row's «costs» is what the
+    # base lost (``plan_costs``).
+    lost = plan_costs(scenario, accounting)
 
     def part(before: ExactRatio, final: ExactRatio) -> RebalancerUninvestedPart:
         return RebalancerUninvestedPart(
@@ -286,7 +319,7 @@ def build_rebalancer_exposure_rows(scenario: ExactPlannerScenario, evaluation: E
     target = {row.asset_id: row.target_weight for row in evaluation.assets}
     current = {row.asset_id: row.current_value for row in evaluation.assets}
     after = {row.asset_id: row.final_value for row in evaluation.assets}
-    cash_target = sum((entry.weight for entry in scenario.cash_entries), _ZERO)
+    cash_target = sum((entry.weight for entry in scenario.cash_entries), scenario.other_cash_weight)
     cash_provenance = sorted({cash.provenance_id for cash in scenario.existing_cash} | {contribution.provenance_id for contribution in scenario.contributions})
     rows: list[RebalancerExposurePlanRow] = []
     for dimension in report._EXPOSURE_DIMENSIONS:
@@ -366,11 +399,11 @@ def build_score(scenario: ExactPlannerScenario, view: ExactPolicyView, evaluatio
     # ``R`` (lot SLIP, ``plan_reference``): ``F`` in the Rebalancer.
     wealth = plan_reference(scenario, accounting)
     fidelity = scenario.target_fidelity
-    score = rebalancer_score(fidelity, evaluation.assets, evaluation.cash_targets, accounting, reference=wealth)
+    score = rebalancer_score(fidelity, evaluation.assets, evaluation.cash_targets, accounting, costs=plan_costs(scenario, accounting), reference=wealth, other_cash=evaluation.other_cash)
     weighted = fidelity is not None and fidelity.kind == "weighted"
     before, final = _cash_values(scenario, evaluation)
     # The items of the distance in the order the plan publishes them (X14: the first item at the largest deviation is named):
-    # the Asset rows, then the cash rows with a target (``build_rebalancer_asset_rows``, ``build_cash_item_rows``).
+    # the Asset rows, the cash rows with a target, «all the cash» (``build_rebalancer_asset_rows``, ``build_cash_item_rows``).
     targeted = [entry for entry in scenario.cash_entries if entry.weight != 0]
     refs = [RebalancerAssetItemRef(kind="asset", asset_id=row.asset_id) for row in evaluation.assets]
     refs += [RebalancerCashItemRef(kind="cash", broker_id=entry.broker_id, currency=entry.currency) for entry in targeted]
@@ -378,6 +411,10 @@ def build_score(scenario: ExactPlannerScenario, view: ExactPolicyView, evaluatio
     before_items += [(before.get((entry.broker_id, entry.currency), _ZERO), entry.weight) for entry in targeted]
     after_items = [(row.final_value, row.target_weight) for row in evaluation.assets]
     after_items += [(final.get((entry.broker_id, entry.currency), _ZERO), entry.weight) for entry in targeted]
+    if evaluation.other_cash is not None and scenario.other_cash_weight != _ZERO:
+        refs.append(OtherCashItemRef(kind="other_cash"))
+        before_items.append((_untargeted_before(scenario, evaluation), scenario.other_cash_weight))
+        after_items.append((evaluation.other_cash.final_value, scenario.other_cash_weight))
     before_deviation, before_at = _largest_deviation(before_items, wealth)
     after_deviation, after_at = _largest_deviation(after_items, wealth)
     return RebalancerScoreSummary(

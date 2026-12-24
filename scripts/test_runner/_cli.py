@@ -273,9 +273,12 @@ def _check_unreachable_tests() -> int:
     it, so it silently stops running. This closes that gap by asking the
     inventory what the ``all`` actions would launch, without launching anything.
 
+    A spec that only a ``named_only`` action runs needs a lane of its own, so no
+    ``all`` can hold it: it is listed on a line of its own, and does not fail.
+
     Returns 0 if everything registered is reachable, 1 otherwise.
     """
-    from ._inventory import is_covered, on_disk, reachable_paths
+    from ._inventory import is_covered, named_only_specs, on_disk, reachable_paths
 
     unreachable_found = False
 
@@ -301,13 +304,17 @@ def _check_unreachable_tests() -> int:
         if not files:
             continue
         missing = [t for t in files if not is_covered(t, reached[engine])]
+        named = sorted(set(missing) & named_only_specs()) if engine == "playwright" else []
+        missing = [t for t in missing if t not in named]
+        if named:
+            print(f"  {Colors.YELLOW}ℹ️  {label}{Colors.NC}  (only when named, on a lane of its own: {', '.join(named)})")
         if missing:
             unreachable_found = True
             print(f"  {Colors.RED}❌ {label}{Colors.NC}  ({len(missing)} unreachable)")
             for t in missing:
                 print(f"     • {t}")
         else:
-            print(f"  {Colors.GREEN}✓ {label}{Colors.NC}  (all {len(files)} reachable from 'all')")
+            print(f"  {Colors.GREEN}✓ {label}{Colors.NC}  (all {len(files) - len(named)} reachable from 'all')")
 
     print()
     if unreachable_found:
@@ -1036,7 +1043,7 @@ def _parallel_for_scope(args, scope: str, workers: int, verbose: bool) -> tuple:
     assume = bool(getattr(args, "assume_scoped", False)) and len(classes) > 1
     p = plan(scope, workers, classes=classes, assume_scoped=assume)
     if p["errors"]:
-        print_warning(f"⚠️  Inventory incomplete, running serially: {sorted(p['errors'])}")
+        print_warning(f"Inventory incomplete, running serially: {sorted(p['errors'])}")
         return True, set()
     if len(p["groups"]) <= 1 or not p["parallel_paths"]:
         return True, set()
@@ -1256,15 +1263,15 @@ def _finish_coverage(success: bool) -> int:
         print()
         print_header("Coverage Report Summary")
         if success:
-            print_success("✅ All tests passed with coverage tracking!")
+            print_success("All tests passed with coverage tracking!")
         else:
-            print_warning("⚠️  Some tests failed, but coverage was still tracked")
+            print_warning("Some tests failed, but coverage was still tracked")
 
         is_front = _common._COVERAGE_SOURCE == "frontend"
         is_all = _common._COVERAGE_SOURCE is None
 
         print()
-        print(f"{Colors.GREEN}📊 Generating final coverage report...{Colors.NC}")
+        print("⏳ Generating final coverage report...")
         print()
         finalized = _finalize_coverage(is_front, is_all) if _common._COVERAGE_PY else None
         if _common._COVERAGE_JS:
@@ -1351,6 +1358,10 @@ def _dispatch_test_command_body(args):  # noqa: C901 — flat sequential step dr
 
     if not _apply_coverage_mode(args, coverage, resume, cov_clean_be, cov_clean_fe):
         return 1
+
+    # Only a fresh run of tests: a resumed one skips what passed, so the warnings found there still stand.
+    if not resume and args.category not in _UNTIMED_CATEGORIES:
+        _common.clear_run_warnings()
 
     result, parallel_ok, go_on = _run_passes(args, test_names, verbose)
     if not go_on:
@@ -1456,6 +1467,10 @@ def _main_body(parser, args):  # noqa: C901 — flat sequential step driver, no 
 
     if not _apply_coverage_mode(args, coverage, resume, cov_clean_be, cov_clean_fe):
         return 1
+
+    # Only a fresh run of tests: a resumed one skips what passed, so the warnings found there still stand.
+    if not resume and args.category not in _UNTIMED_CATEGORIES:
+        _common.clear_run_warnings()
 
     result, parallel_ok, go_on = _run_passes(args, test_names, verbose)
     if not go_on:

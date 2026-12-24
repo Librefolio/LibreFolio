@@ -3,7 +3,7 @@ import {normalizeJsonSafeValue} from '../../serialization';
 import {type EntityDirectory} from './entityDirectory';
 import {DIRECTORY_IDENTITY_FIELDS, flattenGenericRow, genericFieldName, genericLeaf, genericMethodPairCells, isMonetaryResidualPath, publicStructuredValue} from './fields';
 import {isMethodPair} from './methodPairs';
-import {type TableContext, isEmptyPublicValue, isExplicitNull, meansNoneWhenNull, omittedNullColumnsLine, pipeTable} from './tables';
+import {type TableContext, fieldMeansNoneWhenNull, isEmptyPublicValue, isExplicitNull, meansNoneWhenNull, omittedNullColumnsLine, pipeTable} from './tables';
 import {type JsonRecord, type MutableSnapshotFormatDiagnostics, isRecord, records} from './types';
 
 export interface GenericArrayTable {
@@ -47,6 +47,7 @@ export function renderGenericPayload(payload: JsonRecord, directory: EntityDirec
         for (const [key, nested] of Object.entries(record)) {
             if (DIRECTORY_IDENTITY_FIELDS.has(key)) continue;
             const path = prefix ? `${prefix}.${key}` : key;
+            if (nested === null && fieldMeansNoneWhenNull(path, componentId)) continue;
             if (Array.isArray(nested)) {
                 if (nested.length > 0) arrays.push({path, values: nested});
             } else if (isMethodPair(nested)) summaryRows.push(...genericMethodPairCells(path, nested, directory, diagnostics));

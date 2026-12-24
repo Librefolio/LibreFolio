@@ -290,7 +290,7 @@ flowchart TD
     A["Safety backup made and weighed"] --> B{"Fits?"}
     B -- yes --> Z["Placed in backups/"]
     B -- no --> C{"Enough without what the<br/>clean-up's rules take?"}
-    C -- yes --> D["Oldest removed first,<br/>as many as needed"] --> Z
+    C -- yes --> D["Damaged ones removed first,<br/>then the oldest,<br/>as many as needed"] --> Z
     C -- no --> E{"Administrator's yes?"}
     E -- no --> F["waiting: no_space"]
     E -- yes --> G{"Enough without<br/>the allowed ones?"}
@@ -300,7 +300,7 @@ flowchart TD
 
 - **The yes is a list of job ids**, `allow_removing_backups` in the state with `allowed_at`: those the report gave in
   `backups_to_allow`, as the administrator saw them. Beside them, `room_missing` tells how sure it is that they are needed:
-  `certain`, or `possible` when only the shared disk of the work folder and the data may lack room. A backup made after `allowed_at` never goes, not even by the rules.
+  `certain`, or `possible` when only the shared disk of the work folder and the data may lack room: a confirmation without the yes is refused by the command line, and by the window, only for `certain`. A backup made after `allowed_at` never goes, not even by the rules.
 - **Three are never candidates**: a safety backup, the kept backup the restore started from (`source_backup`), and
   anything at all for a restore a hosting panel confirmed, unless an administrator allowed it.
 - **Weighed, then removed.** The check asks on an estimate, an upper bound; the start removes only once the archive
@@ -308,9 +308,12 @@ flowchart TD
   it first, and only when it stopped for room do backups go by the estimate, and the archive is tried once more.
 - **The state counts them.** `removed_backups` is written before each removal, so that an interrupted start never hides
   one; `missing_bytes` is what lacks even without all the backups that may go.
+- **One that cannot be removed.** A folder nobody can write is found before the first removal (`retention.can_remove`), so
+  the others are not lost in vain. When the rest is not enough, `stuck_backups` holds the ids of those allowed that stayed.
 - **Asked again while it waits.** `waiting_room()` tells which of three remedies the restore needs now
   (`allow_removing_backups`, `free_space`, `restart`); `apply.allow_removing_backups()` adds the yes to a waiting restore.
-  Both serve `backup pending`, `--json` included (`space`).
+  Both serve `backup pending`, `--json` included (`space`), and the restore card, through the status and the restart
+  ([The HTTP API](backup-restore.md)).
 
 ## 🧪 Tests {: #backup-restore-apply-tests }
 

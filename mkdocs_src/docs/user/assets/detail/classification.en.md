@@ -24,9 +24,18 @@ An **interactive world map** with countries colored by allocation weight. Hover 
 
 1. Open the **Profile** tab, between **Overview** and **Risk & Scenarios**
 2. The classification is at the top, with the date of its data («data as of …», or «from …» when the source gives none)
-3. When the composition changed in the period chosen at the top of the page, pick another date to see that day's
-   composition. Each date of the source («data as of …») is listed once, with its latest reading
+3. When the composition changed in the period chosen at the top of the page, **‹** and **›** beside the date show the
+   older and the newer version. Each date of the source («data as of …») counts as one version, with its latest reading
 4. Hover over pie chart slices or map regions for details
+
+### 🕘 Versions over time
+
+With two versions or more, the **Versions over time** panel, closed at first, shows them on a line: one mark per
+version, coloured by who wrote it, the source or you. Click a mark to see the composition of that day.
+
+<div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
+    <img class="gallery-img" loading="lazy" data-category="assets" data-name="detail-classification-timeline" alt="The Versions over time panel of the classification: a line for the countries and one for the sectors, with a mark for each version in the colour of who wrote it" style="width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);">
+</div>
 
 ---
 

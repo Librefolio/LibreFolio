@@ -64,7 +64,12 @@
             "percent": "A percentage: «35%» means 35% of the total that enters the plan.",
             "percentTotal": "A percentage: «35%» means 35% of the total that enters the plan, {total}."
           },
-          "nowOtherCash": "of which cash without an entry: {weight}"
+          "nowOtherCash": "of which cash without an entry: {weight}",
+          "otherCash": "All the cash",
+          "otherCashRest": "Cash · everything else",
+          "otherCashAny": "any Broker and currency",
+          "otherCashChoice": "any Broker, any currency",
+          "otherCashIncluded": "included in «All the cash»"
         },
         "removal": {
           "cashEntry": "Cash entry of the targets {broker} · {currency}"
@@ -161,7 +166,8 @@
             "costs": "Costs and fees",
             "costsHelp": "What the plan spends: fees, exchange spreads, price margins, taxes and rounding. Nothing before the plan. With the cash with no target it makes up what is not invested.",
             "sold": "Value sold",
-            "soldHelp": "The value of what the plan sells of this Asset, at the market price: before fees, price margin and taxes."
+            "soldHelp": "The value of what the plan sells of this Asset, at the market price: before fees, price margin and taxes.",
+            "otherCashNote": "“{name}” repeats “{untargeted}”, so you can compare it with your limits: it does not add to the 100 %."
           },
           "kpi": {
             "valueToday": "Worth today",
@@ -192,7 +198,7 @@
             "score": "Score {value}",
             "scoreHelp": "How far the plan stays from your targets, plus what it costs. Lower is better: among all the plans, the calculation looks for the one with the lowest score.\n\nIt is in money ({currency}) because the distance is counted as a cost too: the most you would accept to pay to correct it, at the target fidelity chosen in Strategy. That way it can be added to the costs. What you really pay is only the costs.\n\nHere: {distance} of distance in money × {lambda} (target fidelity) + {lost} of costs and fees.",
             "distance": "Distance in money {value}",
-            "distanceHelp": "How far the portfolio ends from its targets, in money: the squared gaps of every entry over the whole portfolio. «Target first» makes it as small as it can, then the costs and fees.",
+            "distanceHelp": "How far the portfolio ends from its targets, in money: the squared gaps of every entry over the whole portfolio. «Target first» makes it as small as it can, then the costs and fees. Costs count as extra cash, where they weigh most: so spending never brings it closer.",
             "moneyLost": "Costs and fees {value}"
           },
           "ledger": {

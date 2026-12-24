@@ -29,6 +29,14 @@ export const TEST_EMPTY = {
     password: 'E2eEmptyPass123!',
 };
 
+// A margin broker of its own with one asset still sold short (populate_short_position): the pictures and checks of
+// short sales. No other user can open it.
+export const TEST_SHORT = {
+    username: 'e2e_user_short',
+    email: 'short@test.example.com',
+    password: 'E2eShortPass123!',
+};
+
 // A year of operations a person could have written, on three brokers of its own (demo_year.py): the guide's pictures and
 // the public demo. No other user can open them.
 export const TEST_DEMO = {

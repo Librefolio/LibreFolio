@@ -299,3 +299,19 @@ describe('ContributionTable — pointing at a row (`onPoint`)', () => {
         expect(onPoint).toHaveBeenLastCalledWith(null);
     });
 });
+
+describe('ContributionTable — a short position says so (SH-5)', () => {
+    it('badges the row the backend calls SHORT, and no other', async () => {
+        render(ContributionTable, {
+            positions: [
+                {...position(11, 1), direction: 'SHORT'},
+                {...position(22, 1), direction: 'LONG'},
+            ],
+        });
+
+        await waitFor(() => expect(document.querySelectorAll('tbody tr[data-row-id]')).toHaveLength(2));
+
+        expect(rowEl(11, 1).querySelector('[data-testid="direction-badge"]')?.getAttribute('data-direction')).toBe('SHORT');
+        expect(rowEl(22, 1).querySelector('[data-testid="direction-badge"]')).toBeNull();
+    });
+});

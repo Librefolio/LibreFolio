@@ -41,6 +41,7 @@ backend/data/**
 # Testing
 .pytest_cache/
 scripts/test_runner/.run_cache.json
+scripts/test_runner/.contract-fields-warnings.json
 scripts/test_runner/.campaign.json
 
 # OS

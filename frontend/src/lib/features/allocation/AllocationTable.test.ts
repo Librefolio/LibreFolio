@@ -153,6 +153,24 @@ describe('the hint', () => {
         render(AllocationTable, {view: view({base_share_of_portfolio: null}), testId: 't'});
         expect(screen.getByTestId('t-hint').textContent).not.toContain('46');
     });
+
+    // SH-5: the slices' shares divide by the slices plus what is sold short, so the column alone adds up to more than 100.
+    it('counts the short positions in what the columns add up to, when the selection has any', () => {
+        const hintOf = (overrides: Partial<AllocationResponse>) => {
+            const {unmount} = render(AllocationTable, {view: view(overrides), testId: 't'});
+            const sentence = screen.getByTestId('t-hint').textContent ?? '';
+            unmount();
+            return sentence;
+        };
+        const shorts = {total: '-500.00', items: [{asset_id: 7, name: 'Short X', value: '-500.00'}]};
+
+        const owned = hintOf({});
+        const withShorts = hintOf({shorts});
+
+        expect(withShorts).not.toBe(owned);
+        // Still the sentence with the second column's share, not the one without any.
+        expect(withShorts).toContain('46');
+    });
 });
 
 describe('the tools of the table (86, C2–C3)', () => {

@@ -25,6 +25,9 @@ For the people who install and run LibreFolio. Almost everything is done in one 
 - ⚙️ **[Global Settings](settings/index.md)**: the runtime settings (session TTL, upload limits, market data sync intervals), the **Administration** tabs and the **Security** checks of the instance.
 - 👥 **[Users & Invitations](users/index.md)**: the app's **Users** tab: invitations, password-reset links, administrator rights, deactivation and deletion.
 
+### 🔒 Privacy
+- 🔒 **[Privacy for Hosts](privacy_for_hosts.md)**: who can read the data, what the browser stores, what leaves your server and how to answer a request about data.
+
 ### 🧹 Maintenance & Operations
 - 🛠️ **[CLI Admin Tools](cli_tools/index.md)**: the `dev.py` script for user management, database upgrades and instance backups.
 - 💾 **[Backup, Restore & Moving](backup_restore/index.md)**: one archive with the whole instance, from Settings › Administration › Backup or from the command line: make it, check it, restore it, move LibreFolio between two installations.

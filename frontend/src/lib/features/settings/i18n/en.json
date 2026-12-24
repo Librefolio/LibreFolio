@@ -91,7 +91,8 @@
       "scheduler_enabled": "Scheduler Enabled",
       "registration_mode": "Registration",
       "default_chart_line_shape": "Default Chart Line Shape",
-      "update_check_enabled": "Check for a new version"
+      "update_check_enabled": "Check for a new version",
+      "password_login": "Password Sign-in"
     },
     "globalSettingDescriptions": {
       "session_ttl_hours": "How long a user session remains valid before requiring re-login",
@@ -107,7 +108,8 @@
       "scheduler_history_sync_horizon_days": "How many days back to look for missing historical data",
       "registration_mode": "Who can create an account: anyone (open), only people with an invitation link (by invitation), or nobody (closed).",
       "default_chart_line_shape": "Chart line shape of every user who has not chosen one",
-      "update_check_enabled": "Once an hour, when an administrator opens LibreFolio, the server asks GitHub for the latest version. When off, only a manual check asks."
+      "update_check_enabled": "Once an hour, when an administrator opens LibreFolio, the server asks GitHub for the latest version. When off, only a manual check asks.",
+      "password_login": "Who may sign in with a LibreFolio password: everyone, administrators only or nobody."
     },
     "globalSettingUnits": {
       "session_ttl_hours": "hours",
@@ -267,7 +269,8 @@
         "protected": "Protected",
         "pendingSetup": "Waiting for setup",
         "pendingVerification": "Waiting for verification",
-        "pendingEmailChange": "Email change pending"
+        "pendingEmailChange": "Email change pending",
+        "noWayIn": "No way in"
       },
       "actions": {
         "deactivate": "Deactivate",
@@ -277,7 +280,8 @@
         "resetLink": "Password-reset link",
         "signOut": "Sign out everywhere",
         "restartGuides": "Restart the guides",
-        "cancelSetup": "Cancel setup link"
+        "cancelSetup": "Cancel setup link",
+        "backLink": "Link to get back in"
       },
       "reasons": {
         "protected": "This account is protected: nobody can deactivate, demote or delete it.",
@@ -360,7 +364,7 @@
       "toasts": {
         "signedOut": "{username} is signed out everywhere.",
         "guidesRestarted": "The guides of {username} start again.",
-        "resetLinkCreated": "Reset link created for {username}.",
+        "resetLinkCreated": "Link created for {username}.",
         "setupCancelled": "The setup link of {username} no longer works."
       },
       "pendingSetupHint": "This administrator account activates through its setup link. If the link is lost, run «dev.py user setup-link» on the server, or ask your hosting provider.",
@@ -404,6 +408,44 @@
         "usedBy": "by {username}",
         "anyone": "Anyone with the link",
         "revoke": "Revoke"
+      },
+      "lastSso": "Last SSO sign-in: {date}",
+      "door": {
+        "ssoOnly": {
+          "reason": "Signs in only with {provider}, which does not tell LibreFolio when it suspends or removes a user: the sign is a last sign-in long ago.",
+          "remedy": "Should this person come back in? Create a link to get back in. Should they stay out? Deactivate the account: its data stays."
+        },
+        "both": {
+          "reason": "Can sign in with the password and with {provider}.",
+          "remedy": "To keep this person out deactivate the account: removing them only from {provider} is not enough."
+        },
+        "closedAdmins": {
+          "reason": "{username} cannot sign in: here the password works only for administrators, and the account is not linked to {provider}."
+        },
+        "closedOff": {
+          "reason": "{username} cannot sign in: here the password is off, and the account is not linked to {provider}."
+        },
+        "closedRemedy": "Create a link to get back in and share it with {username}: they link their user from there.",
+        "stranded": {
+          "reason": "{username} cannot sign in: no password, and no other way in.",
+          "remedy": "Create a link to get back in and share it with {username}: they choose how to sign in from there."
+        }
+      },
+      "back": {
+        "title": "Link to let {username} back in",
+        "once": "It works once, for 30 minutes. The links created before for this account stop working.",
+        "choose": {
+          "reason": "{username} has no password: they sign in with {provider}.",
+          "remedy": "With this link they can choose a password, or link another {provider} user."
+        },
+        "closed": {
+          "reason": "On this LibreFolio {username} can sign in only with {provider}.",
+          "remedy": "With this link they can link a {provider} user. First check that it is active there."
+        },
+        "stranded": {
+          "reason": "{username} has no password, and no other way in.",
+          "remedy": "With this link they choose how to sign in."
+        }
       }
     },
     "linkShare": {
@@ -510,6 +552,138 @@
     "attention": {
       "count": "{count, plural, one {# thing to look at} other {# things to look at}}",
       "dot": "Something to look at"
+    },
+    "sso": {
+      "title": "SSO account",
+      "unlink": "Unlink",
+      "sync": "Synchronise",
+      "unlinkTitle": "Unlink {provider}?",
+      "unlinkBody": "From now on you sign in only with your LibreFolio password. You can link it again whenever you like.",
+      "ask": {
+        "reason": "Type your LibreFolio password: it checks that it is you.",
+        "remedy": "Then you go through {provider} and come back here."
+      },
+      "unlinked": {
+        "reason": "Your account is not linked to {provider}.",
+        "remedy": "Link it to sign in with that too, without typing your password."
+      },
+      "lastCall": {
+        "reason": "Here you now sign in only with {provider}, and your account is not linked: when this session ends you stay out.",
+        "remedy": "Link it now: your LibreFolio password is all it takes."
+      },
+      "stranded": {
+        "reason": "You have no password, and no other way in: when this session ends you stay out.",
+        "remedy": "Ask an administrator now for a link to get back in."
+      },
+      "linked": {
+        "reason": "Linked to {provider} since {date}. Last sign-in: {last}.",
+        "reasonNever": "Linked to {provider} since {date}.",
+        "remedy": "You can sign in with that or with your password."
+      },
+      "onlyWay": {
+        "reason": "You cannot unlink it: it is your only way in.",
+        "remedy": "You need a password first, as explained above."
+      },
+      "closedWay": {
+        "reason": "You cannot unlink it: here you sign in only with {provider}, and you would stay out.",
+        "remedy": "To move to another {provider} user, ask an administrator for a link to get back in."
+      },
+      "noPassword": {
+        "reason": "You do not have one: you sign in with {provider}.",
+        "remedy": "If you want one, ask an administrator for a link to get back in: you choose it from there."
+      },
+      "noPasswordAdmin": {
+        "reason": "You do not have one: you sign in with {provider}, and if it stops you stay out.",
+        "remedy": "To have one, ask another administrator for a link to get back in, or run «dev.py user reset-link» on the server."
+      },
+      "noPasswordNeeded": {
+        "reason": "You do not have one, and you do not need it: here you sign in with {provider}."
+      },
+      "followed": {
+        "reason": "It comes from {provider}: you change it there, not here.",
+        "remedy": "LibreFolio updates it at every sign-in. «Synchronise» does it at once."
+      },
+      "done": {
+        "linked": {
+          "reason": "Your account is linked to {provider}.",
+          "remedy": "From now on you can sign in with that too."
+        },
+        "email_updated": {
+          "reason": "Email address updated.",
+          "remedy": "It is now {email}."
+        },
+        "email_unchanged": {
+          "reason": "The email address is already the one on {provider}.",
+          "remedy": "Did you just change it there? Check that you saved it, then try again."
+        }
+      },
+      "error": {
+        "sessionChanged": {
+          "reason": "While you were on {provider} the account open in LibreFolio changed: nothing was linked.",
+          "remedy": "Check which account you are using here, then try again."
+        },
+        "otherIdentity": {
+          "reason": "On {provider} you used another user: nothing changed here.",
+          "remedy": "Sign out of {provider}, sign in with your own user, then press «Synchronise» again."
+        },
+        "emailTaken": {
+          "reason": "The new email address on {provider} already belongs to another account: the previous one stays.",
+          "remedy": "Change it on {provider}, or ask an administrator to check the two accounts."
+        },
+        "emailUnverified": {
+          "reason": "{provider} says the new email address is not verified yet: the previous one stays.",
+          "remedy": "Verify it on {provider}, then press «Synchronise» again."
+        },
+        "emailMissing": {
+          "reason": "{provider} did not give us your email address: the previous one stays.",
+          "remedy": "Ask whoever manages {provider} to add an email address to your user, then press «Synchronise» again."
+        },
+        "expired": {
+          "reason": "More than 10 minutes went by on the {provider} page: nothing changed here.",
+          "remedy": "Try again from this page."
+        },
+        "unavailable": {
+          "reason": "{provider} is not responding: nothing changed here.",
+          "remedy": "Try again in a few minutes."
+        }
+      }
+    },
+    "passwordLogin": {
+      "modes": {
+        "on": "Everyone",
+        "admins": "Administrators only",
+        "off": "Nobody"
+      },
+      "everyLinked": "Every linked account signs in with {provider}.",
+      "noAdmin": {
+        "reason": "«Administrators only» is off: no active administrator has a password, so there would be no spare way in.",
+        "remedy": "Give an administrator one: another administrator creates the link from the Users tab, or run «dev.py user reset-link» on the server."
+      },
+      "notProven": {
+        "reason": "«Nobody» is off: you have not signed in with {provider} yet, and you could stay out.",
+        "remedy": "Link your account from your Profile, sign out and come back in with {provider}. Then return here."
+      },
+      "confirm": {
+        "admins": {
+          "title": "Keep the password for administrators?",
+          "confirm": "Administrators only",
+          "inside": "Users already in with a password stay in until their session expires. Then they sign in only with {provider}. Administrators keep signing in with a password too."
+        },
+        "off": {
+          "title": "Turn off the password sign-in?",
+          "confirm": "Turn off",
+          "inside": "Whoever is already in with a password stays in until their session expires. Then everyone signs in only with {provider}. This holds for administrators too."
+        },
+        "sooner": "Do you want someone out sooner? Use «Sign out everywhere» in the Users tab.",
+        "risk": {
+          "reason": "If {provider} stops nobody can sign in any more, not even you.",
+          "remedy": "It reopens only from the server: LIBREFOLIO_PASSWORD_LOGIN=on and a restart."
+        },
+        "leftOut": {
+          "reason": "{count, plural, one {# active account is not linked to {provider}, and would stay out.} other {# active accounts are not linked to {provider}, and would stay out.}}",
+          "remedy": "Before you confirm, ask them to press «Link SSO account» in their Profile, or create a link to get back in for each of them afterwards, from the Users tab."
+        }
+      }
     }
   }
 }

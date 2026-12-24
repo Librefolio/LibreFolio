@@ -1,7 +1,7 @@
 <!--
   The head of the result: title, the two tiles of PN-R2B (how good the plan is, and its score), the badges, the figures
   the plan publishes beside it, and the actions. The tiles show published figures only, the end of the colour scale
-  apart (`planMarginScale`); the colour is the margin's, the badge of the proof takes the same.
+  included (`planMarginScale`); the colour is the margin's, the badge of the proof takes the same.
 -->
 <script lang="ts">
     import {ArrowDown, CircleCheck} from 'lucide-svelte';
@@ -66,7 +66,7 @@
     const scale = $derived(quality === 'within' ? planMarginScale(result) : null);
     const level = $derived(scale === null ? null : scale.level);
     /** The end of the scale, at the currency's minor unit: a point to read the bar by, not a figure of the plan. */
-    const scaleEnd = $derived(scale?.end ? formatPlannerMoneyPlain(roundDecimal(scale.end.amount, digits(scale.end.currency)) ?? scale.end.amount, scale.end.currency, {digits}) : '');
+    const scaleEnd = $derived(scale ? formatPlannerMoneyPlain(roundDecimal(scale.end.amount, digits(scale.end.currency)) ?? scale.end.amount, scale.end.currency, {digits}) : '');
     const QUALITY_CLASS = {proven: 'border-lf-success-line bg-lf-success-soft text-lf-success-on-soft', unknown: 'border-lf-warning-line bg-lf-warning-soft text-lf-warning-on-soft', within: 'border-lf-subtle'} as const;
 </script>
 
@@ -102,7 +102,7 @@
                     {:else}
                         <p class="text-xl font-bold tabular-nums">{$t(`${QUALITY}.within`, {default: 'Local optimum within {margin}', values: {margin: margin ?? ''}})}</p>
                         <p class="text-sm">{$t(`${QUALITY}.withinText`, {default: 'The best possible plan should do at most {margin} better than this one.', values: {margin: margin ?? ''}})}</p>
-                        {#if scale?.end}
+                        {#if scale}
                             <div class="pt-2 text-xs tabular-nums" data-testid={testId('outcome-quality-scale', profile)}>
                                 <div class="quality-bar" aria-hidden="true"><i style="left: clamp(0px, calc({(scale.level * 100).toFixed(1)}% - 2px), calc(100% - 4px))"></i></div>
                                 <div class="flex justify-between gap-2">

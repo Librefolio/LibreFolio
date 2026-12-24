@@ -14,7 +14,7 @@ from typing import Annotated, List, Literal, Optional
 from pydantic import Field, StringConstraints
 
 from backend.app.schemas.common import IconAddress, OpenDateRangeModel, SafeDecimal, StrictModel
-from backend.app.schemas.portfolio.summary import AllocationHistoryPoint, AllocationItem
+from backend.app.schemas.portfolio.summary import AllocationHistoryPoint, AllocationItem, ShortPositions
 
 AllocationDimensionName = Literal["sector", "geography", "type", "asset"]
 #: The buckets a user may exclude. Liquidity is only a class: it is filtered by ``classes``, never excluded
@@ -129,16 +129,17 @@ class AllocationMatrixCell(StrictModel):
 
 
 class AllocationMatrix(StrictModel):
-    """Class × dimension of the whole portfolio, whatever the filters: cells + unattributed = NAV."""
+    """Class × dimension of the whole portfolio, whatever the filters: cells + unattributed + shorts = NAV."""
 
     rows: List[str] = Field(default_factory=list, description="Classes, largest first")
     columns: List[str] = Field(default_factory=list, description="Buckets, largest first")
     cells: List[AllocationMatrixCell] = Field(default_factory=list)
     unattributed: List[AllocationUnattributableAmount] = Field(default_factory=list, description="What has no column: the cash in the geography, the securities in transit")
+    shorts: SafeDecimal = Field(..., description="The value of everything sold short, below zero; 0 without shorts")
 
 
 class AllocationViewHistoryStep(AllocationHistoryPoint):
-    """A step of the selection's history: the slices hold from ``date`` to ``through``; ``base`` is their sum."""
+    """A step of the selection's history: the slices hold from ``date`` to ``through``; ``base`` is their sum, the ``Short`` component included."""
 
     base: SafeDecimal
 
@@ -152,9 +153,10 @@ class PortfolioAllocationResponse(StrictModel):
     dimension: AllocationDimensionName
     applicable_buckets: List[ExcludableBucket] = Field(default_factory=list, description="The excludable buckets that exist in this dimension: the panel shows only these")
     portfolio_total: SafeDecimal = Field(..., description="The NAV of the view's day, the KPI «Patrimonio netto»")
-    base: SafeDecimal = Field(..., description="The sum of the slices, the 100 % of the chart")
+    base: SafeDecimal = Field(..., description="The sum of the slices and of short_positions, the 100 % of the chart")
     base_share_of_portfolio: Optional[SafeDecimal] = None
-    slices: List[AllocationViewSlice] = Field(default_factory=list, description="Largest first")
+    slices: List[AllocationViewSlice] = Field(default_factory=list, description="Largest first; the units owned only")
+    short_positions: Optional[ShortPositions] = Field(None, description="What the selection sold short, in no slice; None without shorts. An asset whose class is off, or that is excluded, is not here: outside and excluded hold its net value")
     outside: AllocationOutside
     excluded: AllocationExcluded
     classes: List[AllocationScopeClass] = Field(default_factory=list, description="Classes held on some day of the period, with the view's day's amount and their types, largest first")

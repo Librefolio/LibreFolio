@@ -11,7 +11,7 @@ from itertools import product
 
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_exact_candidate
 from backend.app.services.pac_allocator.evaluation.facts import rebalancer_score
-from backend.app.services.pac_allocator.evaluation.limits import plan_reference
+from backend.app.services.pac_allocator.evaluation.limits import plan_costs, plan_reference
 from backend.app.services.pac_allocator.models import CandidateActionVector, CandidateDecision, ExactCashEntry, ExactEvaluation, ExactPlannerScenario, ExactTargetFidelity
 from backend.test_scripts.test_services import _reb_small_cases as cases
 from backend.test_scripts.test_services._pac_exhaustive_oracle import estimate_oracle_domain_size
@@ -26,7 +26,7 @@ def _candidate(view, quanta: tuple[int, ...]) -> CandidateActionVector:
 
 
 def _score(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) -> dict:
-    return rebalancer_score(scenario.target_fidelity, evaluation.assets, evaluation.cash_targets, evaluation.accounting, reference=plan_reference(scenario, evaluation.accounting))
+    return rebalancer_score(scenario.target_fidelity, evaluation.assets, evaluation.cash_targets, evaluation.accounting, costs=plan_costs(scenario, evaluation.accounting), reference=plan_reference(scenario, evaluation.accounting))
 
 
 def test_p1_equal_final_entries_rank_by_money_lost() -> None:

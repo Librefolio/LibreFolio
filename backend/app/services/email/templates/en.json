@@ -74,5 +74,28 @@
     "requested_subject": "A change of the email address of your LibreFolio account was requested",
     "requested_intro": "Someone asked to change the email address of your account on $instance.\n**Nothing has changed yet**: the new address must be confirmed from inside the account first.",
     "requested_advice": "If you asked for it, there is nothing to do.\nIf you did not, someone may be using your account: **change your password at once**, which also cancels the request, and tell the administrator of $instance."
+  },
+  "provider_sign_in": {
+    "subject": "How to sign in to LibreFolio",
+    "reason": "**Your account cannot use a password**: you sign in with $provider.",
+    "remedy": "Open LibreFolio and press “Sign in with $provider”.\nIf it does not let you in, ask an administrator of this LibreFolio for a link to get back in.",
+    "action": "Open LibreFolio",
+    "ignore": "If you did not ask for it, you can ignore this email: nothing has changed."
+  },
+  "provider_linked": {
+    "subject": "Your LibreFolio account was linked",
+    "reason": "**Your account was linked to $provider**: from now on you can sign in with it too.",
+    "remedy": "If it was not you, tell an administrator at once: they can disable the account and end its sessions."
+  },
+  "provider_email_changed": {
+    "subject": "The email address of your LibreFolio account changed",
+    "reason": "**The email address of your account changed**: it is now the one you have at $provider. This message goes to the address it had before.",
+    "remedy": "If you changed it at $provider, or you were told about it, there is nothing to do.\nOtherwise tell whoever manages $provider at once: somebody may be using your user there."
+  },
+  "no_way_in": {
+    "subject": "How to get back into LibreFolio",
+    "reason": "**Your account has no password**, and no other way to sign in.",
+    "remedy": "Ask an administrator of this LibreFolio for a link to get back in: your data is still here.",
+    "ignore": "If you did not ask for it, you can ignore this email: nothing has changed."
   }
 }

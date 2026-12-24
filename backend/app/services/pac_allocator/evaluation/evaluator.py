@@ -24,7 +24,7 @@ from backend.app.services.pac_allocator.evaluation.economics import evaluate_eco
 from backend.app.services.pac_allocator.evaluation.errors import ExactPolicyContractError, ExactReplayRejectedError
 from backend.app.services.pac_allocator.evaluation.facts import constraint_facts, objective_value_map
 from backend.app.services.pac_allocator.evaluation.keys import candidate_quanta
-from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits
+from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits, uninvested_reference
 from backend.app.services.pac_allocator.evaluation.policy import build_decision_accesses, canonical_tie_breaks, default_exact_view_id
 from backend.app.services.pac_allocator.evaluation.references import build_constraint_refs, build_objective_refs
 from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, build_scenario_index, exact_scenario_fingerprint, to_valuation
@@ -291,6 +291,7 @@ def evaluate_exact_candidate(
         holdings=state.holdings,
         assets=state.assets,
         cash_targets=state.cash_targets,
+        other_cash=state.other_cash,
         tax_scopes=state.tax_scopes,
         accounting=state.accounting,
         costs=state.costs,
@@ -340,6 +341,7 @@ def cash_limit_overshoots(scenario: ExactPlannerScenario, evaluation: ExactEvalu
     index = build_scenario_index(scenario)
     entries = {f"{_LIMIT_REF_PREFIX}{entry.key}": entry for entry in resolve_scenario_limits(scenario, plan_reference(scenario, evaluation.accounting)).by_entry}
     reserves = posting_reserves(scenario)
+    own = scenario.own_cash_cells
     kept: dict[tuple[str, str], list[ExactRatio]] = {}
     for posting in evaluation.postings:
         reserve = reserves.get(posting.posting_id, _EXACT_ZERO)
@@ -351,22 +353,24 @@ def cash_limit_overshoots(scenario: ExactPlannerScenario, evaluation: ExactEvalu
         entry = entries.get(constraint.ref_id)
         if entry is None or constraint.satisfied:
             continue
-        if entry.kind != "cash":
+        if entry.kind == "asset":
             raise ExactReplayRejectedError("the exact replay rejected an Asset limit")
-        value = constraint.value + added.get((entry.broker_id, entry.currency), _EXACT_ZERO)
+        # A cell reads its own postings; «all the cash» those of every cell with no target of its own, in the valuation currency.
+        cells = [(entry.broker_id, entry.currency)] if entry.kind == "cash" else sorted({*kept, *added} - own)
+        currency = entry.currency if entry.kind == "cash" else scenario.valuation_currency
+        value = constraint.value + sum((added.get(cell, _EXACT_ZERO) for cell in cells), _EXACT_ZERO)
         above = constraint.upper_bound is not None and value > constraint.upper_bound
         below = constraint.lower_bound is not None and value < constraint.lower_bound
         if not above and not below:
             continue  # the top-up brings the cell back inside its band
         miss = value - constraint.upper_bound if above else constraint.lower_bound - value
-        cell_reserves = kept.get((entry.broker_id, entry.currency), [])
-        allowance = sum(cell_reserves, _EXACT_ZERO)
-        if miss <= _EXACT_ZERO or miss > to_valuation(index, allowance, entry.currency):
-            raise ExactReplayRejectedError(f"the exact replay missed the cash limit of {entry.broker_id}/{entry.currency} beyond its postings' reserves")
-        quantum = index.currency_quantum[entry.currency]
-        units = miss / to_valuation(index, quantum, entry.currency)
+        allowance = sum((to_valuation(index, reserve, cell[1]) for cell in cells for reserve in kept.get(cell, [])), _EXACT_ZERO)
+        if miss <= _EXACT_ZERO or miss > allowance:
+            raise ExactReplayRejectedError(f"the exact replay missed the cash limit of {entry.entity_id} beyond its postings' reserves")
+        quantum = index.currency_quantum[currency]
+        units = miss / to_valuation(index, quantum, currency)
         whole = units.numerator // units.denominator + (1 if units.numerator % units.denominator else 0)
-        overshoots.append(ExactCashLimitOvershoot(broker_id=entry.broker_id, currency=entry.currency, side="maximum" if above else "minimum", amount=whole * quantum, reserved_postings=len(cell_reserves)))
+        overshoots.append(ExactCashLimitOvershoot(broker_id=entry.broker_id, currency=currency, side="maximum" if above else "minimum", amount=whole * quantum, reserved_postings=sum(len(kept.get(cell, [])) for cell in cells)))
     return tuple(overshoots)
 
 
@@ -456,6 +460,6 @@ def rounding_top_ups(
     if "ROUNDING_BOUND" in codes:
         accounting = evaluation.accounting
         topped_up = sum((item.valuation_amount for item in top_ups), _EXACT_ZERO)
-        if abs(accounting.rounding_adjustment) > accounting.rounding_bound or accounting.shortfall + topped_up < -accounting.rounding_bound:
+        if abs(accounting.rounding_adjustment) > accounting.rounding_bound or uninvested_reference(scenario, accounting) + topped_up < -accounting.rounding_bound:
             raise ExactReplayRejectedError("the exact replay rejected a rounding bound the top-ups do not repair")
     return tuple(top_ups)

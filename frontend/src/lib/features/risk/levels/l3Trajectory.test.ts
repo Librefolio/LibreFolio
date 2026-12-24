@@ -186,6 +186,16 @@ describe('buildL3Trajectory', () => {
         expect(subject('asset-2')?.samples[MARCH_6]).toBeUndefined();
     });
 
+    // S20: a short is in the portfolio. Its negative weight is a weight, never read as «not held» (SH-5).
+    it('reads a negative weight as held: an asset sold short is not «not held»', () => {
+        const holdings = {...TRACKS.portfolio!.holdings, 'asset:1': {assetId: 1, label: 'World shares', weights: {[MARCH_20]: -0.125}, unvalued: []}};
+        const row = byId(buildL3TrajectoryRows(input({tracks: {...TRACKS, portfolio: {...TRACKS.portfolio!, holdings}}}))).get('1');
+
+        expect(row).toMatchObject({weight: -0.125});
+        expect(row?.notHeld).toBeUndefined();
+        expect(row?.weightUnknown).toBeUndefined();
+    });
+
     it('says whether an asset was held: a share, not held (null), or held without a value (no weight)', () => {
         const samples = subject('asset-2')?.samples;
 

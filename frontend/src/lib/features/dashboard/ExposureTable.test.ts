@@ -1327,3 +1327,16 @@ describe('ExposureTable — pointing at a row (`onPoint`)', () => {
         expect(onPoint).toHaveBeenLastCalledWith(null);
     });
 });
+
+describe('ExposureTable — a short position says so (SH-5)', () => {
+    it('badges the row the backend calls SHORT, and no other', async () => {
+        const short = {...holding(11, 1, {yieldOnCost: noIncomeYieldOnCost(), currentValue: '-500'}), quantity: '-10', direction: 'SHORT'};
+        const long = {...holding(22, 1, {yieldOnCost: noIncomeYieldOnCost()}), direction: 'LONG'};
+        render(ExposureTable, {holdings: [short, long], displayCurrency: 'EUR'});
+
+        await waitFor(() => expect(document.querySelectorAll('tbody tr[data-row-id]')).toHaveLength(2));
+
+        expect(within(rowEl(11, 1)).getByTestId('direction-badge').dataset.direction).toBe('SHORT');
+        expect(within(rowEl(22, 1)).queryByTestId('direction-badge')).toBeNull();
+    });
+});

@@ -63,6 +63,7 @@ from backend.app.services.email import delivery, flows, messages, smtp
 from backend.app.services.email.messages import EMAIL_LANGUAGES, EmailContent, EmailKind, build_password_reset
 from backend.app.utils.datetime_utils import ensure_utc
 from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
+from backend.test_scripts.test_utilities.test_cli_output import assert_shape
 from backend.test_scripts.test_utils import print_section
 
 OWNER_MODULE = "backend.app.services.accounts.instance_owner"
@@ -668,7 +669,8 @@ async def test_reassign_owner_takes_the_account_back_and_emails_one_link(engine:
 
     answer, printed = await _reassign(user_cli, capsys, "wrong_owner")
 
-    assert answer is True and printed.lstrip().startswith("✅"), printed
+    assert answer is True and printed.startswith("✅ 'wrong_owner' now owns this instance\n"), printed
+    assert_shape(printed.rstrip().splitlines())
     after = await _account(engine, owner_id)
     assert (after.email, after.is_superuser, after.is_active, after.is_instance_owner) == (OWNER_EMAIL, True, True, True)
     assert after.session_version == before.session_version + 1
@@ -697,6 +699,8 @@ async def test_reassign_owner_without_email_names_the_command_that_sends_the_lin
     assert len(issued) == 1 and len(_not_sent(events)) == 1, events
     assert issued[0] not in printed and issued[0] not in _log_text(events)
     assert "user owner-link" in printed and "reset-link" not in printed and "⚠" in printed, printed
+    assert "log line" not in printed and printed.rstrip().endswith("\n      ./dev.py user owner-link"), printed
+    assert_shape(printed.rstrip().splitlines())
 
 
 @pytest.mark.asyncio
