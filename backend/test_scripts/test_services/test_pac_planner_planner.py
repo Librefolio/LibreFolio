@@ -498,18 +498,20 @@ def test_rounding_tie_buys_only_what_the_cash_covers(currency):
 
 @pytest.mark.parametrize("currency", sorted(_ROUNDING_TIES))
 def test_rounding_tie_with_one_more_minor_unit_needs_no_top_up(currency):
-    """The counterfactual, on the prudent model (SLIP of project 67, SLIP-0 §6.3): one more minor unit of cash is exactly
-    what the third unit lacks, but its debit rounds, and the model keeps one minor unit back for it. So the plan buys two
-    units, with no top-up; today's PAC (before SLIP) bought the third (3 units, the pool at zero).
+    """The counterfactual: one more minor unit of cash is exactly what the third unit lacks. The prudent model keeps one back
+    for its debit, which rounds, and stops at two; the wide one is asked before the plan is called proven (plan §9.72 of
+    release 1.5). So the plan buys three units, the pool at zero, with no top-up.
     """
     price, cash, one_more = _ROUNDING_TIES[currency]
     wire = _plan_wire(_tie_payload(currency, price, one_more))
 
     assert (wire["result_state"], wire["outcome"], wire["stop_reason"]) == ("ready_incumbent", "incumbent_found", "completed")
     assert wire["proof"]["kind"] == "optimal_proven"
-    _assert_units_bought(wire, 2)
-    assert Decimal(one_more) - Decimal(cash) == _published_minor_unit(wire, currency)
-    assert _broker_one_final_cash(wire, currency) == (Decimal(one_more) - 2 * Decimal(price), Decimal(one_more) - 2 * Decimal(price))
+    _assert_units_bought(wire, 3)
+    minor = _published_minor_unit(wire, currency)
+    assert Decimal(one_more) - Decimal(cash) == minor
+    assert (3 * Decimal(price)).quantize(minor, rounding=ROUND_CEILING) == Decimal(one_more), "three units' ceiled debit must be all the cash"
+    assert _broker_one_final_cash(wire, currency) == (Decimal(0), Decimal(0))
 
     assert "rounding_top_ups" in wire["primary_solution"], sorted(wire["primary_solution"])
     assert wire["primary_solution"]["rounding_top_ups"] == []
@@ -1660,28 +1662,33 @@ def test_rounding_direction_converts_only_what_a_floored_credit_affords(rounding
     assert _fx_orders(wire) == orders
 
 
-@pytest.mark.parametrize("case", [pytest.param(case, id=f"rounding-direction-{case}") for case in ("P1-11.20", "CTRL")])
-def test_rounding_direction_the_prudent_model_leaves_a_plan_to_the_last_cent(rounding_direction_plans, case):
-    """The prudent model (SLIP of project 67, SLIP-0 §6.3): a conversion whose floored credit pays the order to the last cent
-    is one the model cannot hold, because it keeps one minor unit of the credit back. A proven no-op, with no conversion.
+@pytest.mark.parametrize(
+    ("case", "fx_actions", "orders"),
+    (
+        pytest.param("P1-11.20", [("USD", "11.2", "EUR", "10")], [("asset-1", "10", "EUR")], id="rounding-direction-P1-11.20"),
+        pytest.param("CTRL", [("EUR", "10", "USD", "11.19")], [("asset-1", "11.19", "USD")], id="rounding-direction-CTRL"),
+    ),
+)
+def test_rounding_direction_uses_a_credit_to_the_last_cent(rounding_direction_plans, case, fx_actions, orders):
+    """A conversion whose floored credit pays the order to the last cent. The prudent model keeps one minor unit of the credit
+    back and does nothing; the wide one, asked before that is called proven (plan §9.72 of release 1.5), has the plan.
 
-    * P1-11.20: 11.20 USD credit exactly 10.00572… EUR, floored to 10.00, the unit's price. Today's PAC converted the whole
-      contribution and bought the unit.
-    * CTRL: 10.00 EUR credit exactly 11.19359… USD, floored to 11.19, the USD Asset's price. Today's PAC bought it.
+    * P1-11.20: 11.20 USD credit exactly 10.00572… EUR, floored to 10.00, the unit's price.
+    * CTRL: 10.00 EUR credit exactly 11.19359… USD, floored to 11.19, the USD Asset's price.
     """
     _, wire = rounding_direction_plans[case]
 
-    assert (wire["result_state"], wire["proof"]["kind"], wire["stop_reason"]) == ("ready_no_op", "optimal_proven", "completed")
-    assert _fx_actions(wire) == []
-    assert wire["primary_solution"]["order_rows"] == []
+    assert (wire["result_state"], wire["proof"]["kind"], wire["stop_reason"]) == ("ready_incumbent", "optimal_proven", "completed")
+    assert _fx_actions(wire) == fx_actions
+    assert _fx_orders(wire) == orders
 
 
 @pytest.mark.parametrize(
     ("case", "order_rows"),
     (
         pytest.param("P2", range(1, 2), id="rounding-direction-P2"),
-        pytest.param("P2-ctrl", range(1, 2), id="rounding-direction-P2-ctrl"),
-        pytest.param("P4-ctrl", range(0, 1), id="rounding-direction-P4-ctrl"),
+        pytest.param("P2-ctrl", range(2, 3), id="rounding-direction-P2-ctrl"),
+        pytest.param("P4-ctrl", range(1, 2), id="rounding-direction-P4-ctrl"),
         pytest.param("R2s", range(0, 2), id="rounding-direction-R2s"),
     ),
 )
@@ -1694,10 +1701,8 @@ def test_rounding_direction_buys_no_more_than_one_conversion_affords(rounding_di
       conversion credits exactly 1233.41087… USD, floored to 1233.41: one Asset, not both.
       Posted HALF_UP, a split conversion (0.13 EUR → 0.15 USD, 1101.76 EUR → 1233.27 USD)
       created the missing cent, and the plan bought both.
-    * P2-ctrl: 1101.90 EUR credit exactly 1233.42206… USD, floored to 1233.42, both Assets to the last cent; the prudent
-      model (SLIP-0 §6.3) keeps a cent of the credit back, so one Asset (today's PAC bought both).
-    * P4-ctrl: 10.01 EUR against the EUR Asset at 10.004, whose debit is ceiled to 10.01: to the last cent, so the prudent
-      model keeps the cent back and buys nothing (today's PAC bought it).
+    * P2-ctrl: 1101.90 EUR credit exactly 1233.42206… USD, floored to 1233.42, both Assets to the last cent.
+    * P4-ctrl: 10.01 EUR against the EUR Asset at 10.004, whose debit is ceiled to 10.01: bought to the last cent.
     * R2s: P2 with a 0.1% spread and the second Asset at 616.56, 1232.19 USD for both. One
       conversion credits exactly 1232.17745… USD, floored to 1232.17: one Asset at most.
     """
